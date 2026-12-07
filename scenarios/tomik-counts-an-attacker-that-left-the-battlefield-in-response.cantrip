@@ -1,6 +1,8 @@
-# Tomik, Wielder of Law: an intervening "if" (CR 603.4) is checked again as the ability resolves. Two creatures attack Bot1 and the
-# ability triggers; Bot1 casts Lightning Bolt on Llanowar Elves in response (Mox Ruby is untapped), so only one creature is attacking
-# Bot1 as it would resolve: it does nothing - Bot2 keeps its life and Bot1 draws nothing (Bolt leaves one card in hand).
+# Tomik, Wielder of Law: the intervening "if" (CR 603.4) is checked again as the ability resolves, and a creature that has left
+# the battlefield counts by what it was attacking as it left (CR 608.2h; Mangara, the Diplomat's ruling of 2020-06-23 on the same
+# sentence). Two creatures attack Bot1 and the ability triggers; Bot1 casts Lightning Bolt on Llanowar Elves in response (Mox Ruby
+# is untapped). Llanowar Elves was attacking Bot1 as it died, so two of those creatures still attack Bot1: Bot2 loses 3 life and
+# Bot1 draws a card (Bolt leaves one card in hand, the draw makes two).
 
 [Bot1 Deck]
 Mox Ruby
@@ -51,13 +53,17 @@ Bot1.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Llanowar Elves)
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Pass
 Bot2.Pass
+? Stack.Count = 1
+? Bot1.Hand.Count = 1
 Bot1.Pass
 Bot2.Pass
 ? Stack.Count = 0
+? Bot2.Life = 17
+? Bot1.Hand.Count = 2
 [T4 Bot2.Main2]
 
 [Expect]
-Bot2.Life = 20
-Bot1.Hand.Count = 1
+Bot2.Life = 17
+Bot1.Hand.Count = 2
 Bot1.Life = 19
 Bot2.Graveyard = Llanowar Elves; Black Lotus

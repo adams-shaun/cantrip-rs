@@ -1,0 +1,60 @@
+# Tomik, Wielder of Law: the intervening "if" (CR 603.4) is checked again as the ability resolves, and a creature removed from
+# combat (CR 506.4) while it stays on the battlefield no longer counts - it is not attacking anything (Mangara, the Diplomat's
+# ruling of 2020-06-23 on the same sentence: its current information). Bot2 attacks Bot1 with Young Wolf and Llanowar Elves, so
+# the ability triggers; Bot2 responds with Reconnaissance, removing Llanowar Elves from combat, so only one creature is attacking
+# Bot1 as the ability would resolve: Bot2 keeps its life and Bot1 draws nothing.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Tomik, Wielder of Law
+Plains x20
+
+[Bot2 Deck]
+Black Lotus
+Mox Pearl
+Young Wolf
+Llanowar Elves
+Reconnaissance
+Swamp x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Tomik, Wielder of Law.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Young Wolf.Cast
+Bot2.Hand.Llanowar Elves.Cast
+Bot2.Hand.Reconnaissance.Cast
+[T4 Bot2.Main1]
+? Bot1.Hand.Count = 4
+Bot2.Attack(Young Wolf > Bot1; Llanowar Elves > Bot1)
+? Stack.Count = 1
+Bot2.Battlefield.Reconnaissance.Activate(Llanowar Elves)
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+? Bot2.Life = 20
+? Bot1.Hand.Count = 4
+[T4 Bot2.Main2]
+
+[Expect]
+Bot2.Life = 20
+Bot1.Hand.Count = 4
+Bot1.Life = 19
+Bot2.Battlefield.Llanowar Elves.Tapped = false
+Stack.Count = 0
