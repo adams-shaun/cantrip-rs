@@ -328,6 +328,46 @@ pub fn during_opponents_turn_before_attackers(q: &dyn Query, asker: &Asker) -> b
     q.state().opponents(asker.controller).any(|p| p == q.state().turn.active) && before_attackers_are_declared(q, asker)
 }
 
+/// "Whenever an opponent attacks with creatures, if two or more of those creatures are attacking you and/or planeswalkers you
+/// control" as the intervening "if" (CR 603.4) of a trigger on the declaration (`Event::AttackersDeclared`): of the creatures
+/// that opponent declared (CR 508.1), those attacking this ability's controller or a planeswalker they control. Asked as the
+/// ability triggers (the history leaves out the batch being judged, so every creature now attacking was just declared) and
+/// again as it resolves: then "those creatures" are the ones the declaration's `Event::Attacks` records hold - a creature put
+/// onto the battlefield attacking afterwards was never declared (CR 508.4) - and one still on the battlefield counts by what it
+/// attacks now, so one removed from combat (CR 506.4: phased out too) or whose planeswalker has been (CR 506.4c) does not,
+/// while one that has left the battlefield counts by the player or planeswalker it was attacking as it left (Mangara's ruling
+/// of 2020-06-23 on this sentence; `Query::attacked_as_it_left`) - nothing, if that planeswalker had left, changed controller
+/// or phased out first (CR 506.4c), however it is now. That planeswalker is asked of as it is if it is still on the
+/// battlefield, and as it last was there if it has left it too (CR 608.2h). One that is phased out is treated as though it
+/// doesn't exist (CR 702.26b): it is no planeswalker you control, and what was attacking it doesn't count. Mangara, the
+/// Diplomat and Tomik, Wielder of Law print it.
+pub fn two_or_more_attacking_you_or_your_planeswalkers(q: &dyn Query, asker: &Asker) -> bool {
+    let me = asker.controller;
+    let mine = |target: Target| match target {
+        Target::Player(p) => p == me,
+        // As it is on the battlefield, or as it last existed there once it has left it (`Query::controller` and `Query::chars`
+        // give its last-known information then, CR 608.2h). They give a phased-out one's too, which is not asked for here.
+        Target::Object(o) => !q.obj(o).zone.is(ZoneKind::PhasedOut) && q.controller(o) == me && q.chars(o).is(CardType::Planeswalker),
+        _ => false,
+    };
+    let this_combat = crate::history::this_combat(q);
+    if !this_combat.iter().any(|r| matches!(r.event, Event::AttackersDeclared { .. })) {
+        return q.state().attackers.iter().filter(|a| mine(a.target)).count() >= 2;
+    }
+    this_combat
+        .iter()
+        .filter_map(|r| match r.event {
+            Event::Attacks { attacker, .. } => Some(attacker),
+            _ => None,
+        })
+        .filter(|&attacker| match q.state().attackers.iter().find(|a| a.id == attacker) {
+            Some(now) => mine(now.target),
+            None => mine(q.attacked_as_it_left(attacker)),
+        })
+        .count()
+        >= 2
+}
+
 fn compel_target_filter(q: &dyn Query, asker: &Asker, t: Target) -> bool {
     let Target::Object(id) = t else { return false };
     crate::targets::permanent(q, id)
