@@ -1,0 +1,51 @@
+# Mangara, the Diplomat: the intervening "if" is checked again as the ability resolves (CR 603.4). Bot2 attacks Bot1 with Young
+# Wolf and Llanowar Elves, so the ability triggers; Bot2 responds with Reconnaissance, removing Llanowar Elves from combat
+# (CR 506.4) while it stays on the battlefield (the ruling of 2020-06-23: its current information counts), so only one creature
+# is attacking Bot1 as the ability would resolve and Bot1 draws nothing.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mangara, the Diplomat
+Plains x20
+
+[Bot2 Deck]
+Black Lotus
+Mox Pearl
+Young Wolf
+Llanowar Elves
+Reconnaissance
+Swamp x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Mangara, the Diplomat.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Young Wolf.Cast
+Bot2.Hand.Llanowar Elves.Cast
+Bot2.Hand.Reconnaissance.Cast
+[T4 Bot2.Main1]
+? Bot1.Hand.Count = 6
+Bot2.Attack(Young Wolf > Bot1; Llanowar Elves > Bot1)
+? Stack.Count = 1
+Bot2.Battlefield.Reconnaissance.Activate(Llanowar Elves)
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 6
+[T4 Bot2.Main2]
+
+[Expect]
+Bot1.Hand.Count = 6
+Bot2.Battlefield.Llanowar Elves.Tapped = false
+Stack.Count = 0

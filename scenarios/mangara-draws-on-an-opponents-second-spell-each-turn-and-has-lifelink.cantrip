@@ -1,0 +1,101 @@
+# Mangara, the Diplomat ({3}{W}, Legendary Creature - Human Cleric 2/4, lifelink): "Whenever an opponent casts their second spell
+# each turn, draw a card." Bot1 casts it on turn 3 (a refusal while only black mana, then while three mana, is there). On turn 4
+# Bot2's first spell does nothing, its second makes Bot1 draw (the trigger resolves before the spell, CR 603.3b), and its third does
+# nothing; on turn 6 Bot2's first spell again does nothing (the count starts afresh each turn). Bot1's own second spell (two Mox
+# Sapphires on turn 5) never draws for it. On turn 5 Mangara attacks and lifelink gains 2.
+
+[Bot1 Deck]
+Mox Jet
+Black Lotus
+Mox Pearl
+Mox Ruby
+Mox Emerald
+Mangara, the Diplomat
+Plains
+Mox Sapphire
+Mox Sapphire
+Plains x12
+
+[Bot2 Deck]
+Mox Ruby
+Mox Pearl
+Mox Emerald
+Mox Sapphire
+Island
+Island
+Island
+Island x12
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+! Bot1.Hand.Mangara, the Diplomat.Cast(Mana: short)
+[T3 Bot1.Main1]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+! Bot1.Hand.Mangara, the Diplomat.Cast(Mana: short)
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Mangara, the Diplomat.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Mangara, the Diplomat.Types = Creature
+[T4 Bot2.Main1]
+? Bot1.Hand.Count = 2
+Bot2.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 2
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Pass
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+? Bot1.Hand.Count = 3
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 3
+[T5 Bot1.Main1]
+Bot1.Attack(Mangara, the Diplomat > Bot2)
+[T5 Bot1.Main2]
+? Bot2.Life = 18
+? Bot1.Life = 22
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 2
+[T6 Bot2.Main1]
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+[T6 Bot2.Main2]
+
+[Expect]
+Bot1.Battlefield.Mangara, the Diplomat.Types = Creature
+Bot1.Battlefield.Mangara, the Diplomat.Subtypes = Cleric; Human
+Bot1.Battlefield.Mangara, the Diplomat.Supertypes = Legendary
+Bot1.Battlefield.Mangara, the Diplomat.Power = 2
+Bot1.Battlefield.Mangara, the Diplomat.Toughness = 4
+Bot1.Battlefield.Mangara, the Diplomat.Keywords = Lifelink
+Bot1.Hand.Count = 2
+Bot2.Life = 18
+Bot1.Life = 22
+Stack.Count = 0

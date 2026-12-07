@@ -1,0 +1,103 @@
+# Mangara, the Diplomat: a creature that has left the battlefield counts by the player or planeswalker it was attacking as it
+# left (the ruling of 2020-06-23) - nothing, if the planeswalker it attacked was removed from combat first by a change of
+# controller (CR 506.4, 506.4c), though it is that player's planeswalker again by then. Both players hold Dack Fayden's
+# emblem. Bot2 attacks Bot1 with Grizzly Bears and Wrenn and Six with Llanowar Elves, so the ability triggers. In response
+# Bot2 casts Healing Salve on Wrenn and Six and its emblem gives Bot2 Wrenn and Six; Bot1 casts Healing Salve on it and takes
+# it back; then Bot1's Holy Light (no target, so no emblem) kills Llanowar Elves. Llanowar Elves was attacking nothing as it
+# died, Grizzly Bears alone counts, and Bot1 draws nothing.
+
+[Variant]
+Bot1: hand 9; emblem Dack Fayden emblem
+Bot2: emblem Dack Fayden emblem
+
+[Bot1 Deck]
+Mox Ruby
+Mox Emerald
+Wrenn and Six
+Plains
+Black Lotus
+Mangara, the Diplomat
+Mox Pearl
+Healing Salve
+Holy Light
+Plains x20
+
+# Outside the game, so the card tools that build only the cards a scenario deals build its emblem.
+[Bot1 Sideboard]
+Dack Fayden
+
+[Bot2 Deck]
+Black Lotus
+Grizzly Bears
+Llanowar Elves
+Mox Pearl
+Healing Salve
+Swamp x20
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Wrenn and Six.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Grizzly Bears.Cast
+Bot2.Hand.Llanowar Elves.Cast
+Bot2.Hand.Mox Pearl.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Mangara, the Diplomat.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Pearl.Cast
+[T4 Bot2.Main1]
+Bot2.Attack(Grizzly Bears > Bot1; Llanowar Elves > Bot1.Battlefield.Wrenn and Six)
+? Stack.Count = 1
+? Bot1.Hand.Count = 2
+Bot2.Hand.Healing Salve.Cast
+Bot2.Modes(Prevent the next 3 damage)
+Bot2.Target(Bot1.Battlefield.Wrenn and Six)
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Wrenn and Six.Counters.Loyalty = 3
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Healing Salve.Cast
+Bot1.Modes(Prevent the next 3 damage)
+Bot1.Target(Bot2.Battlefield.Wrenn and Six)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Wrenn and Six.Counters.Loyalty = 3
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Holy Light.Cast
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Battlefield.Plains#2.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot2.Graveyard = Llanowar Elves; Healing Salve; Black Lotus
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 0
+[T4 Bot2.Main2]
+
+[Expect]
+Bot1.Hand.Count = 0
+Bot1.Battlefield.Wrenn and Six.Counters.Loyalty = 3
+Bot2.Battlefield.Grizzly Bears.Tapped = true
+Stack.Count = 0

@@ -1,0 +1,58 @@
+# Mangara, the Diplomat: a creature that phases out is removed from combat (CR 702.26b, 506.4) without leaving the battlefield
+# (CR 702.26d), so it counts by its current information - not attacking (the ruling of 2020-06-23) - and not by what it was
+# attacking, as one that left would. Bot2 attacks Bot1 with Young Wolf and Llanowar Elves, so the ability triggers; Bot1 casts
+# Teferi's Reproach on Bot2 in response and both phase out. None of those creatures is attacking Bot1, so Bot1 draws nothing.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mangara, the Diplomat
+Mox Ruby
+Mox Emerald
+Teferi's Reproach
+Plains x20
+
+[Bot2 Deck]
+Black Lotus
+Young Wolf
+Llanowar Elves
+Swamp x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Mangara, the Diplomat.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Young Wolf.Cast
+Bot2.Hand.Llanowar Elves.Cast
+[T4 Bot2.Main1]
+Bot2.Attack(Young Wolf > Bot1; Llanowar Elves > Bot1)
+? Stack.Count = 1
+? Bot1.Hand.Count = 4
+Bot2.Pass
+Bot1.Hand.Teferi's Reproach.Cast(Bot2)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot2.PhasedOut = Young Wolf; Llanowar Elves
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 3
+[T4 Bot2.Main2]
+
+[Expect]
+Bot1.Hand.Count = 3
+Bot2.PhasedOut = Young Wolf; Llanowar Elves
+Stack.Count = 0

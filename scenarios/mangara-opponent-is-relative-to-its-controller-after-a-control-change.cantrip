@@ -1,0 +1,89 @@
+# Mangara, the Diplomat: "an opponent" is relative to Mangara's controller, not its owner (CR 109.5, 603.2). Bot1 owns and casts
+# Mangara on turn 1; on turn 6 Bot2 casts Act of Treason on it (spell one) and gains control. Bot2 then casts Mox Ruby, its own
+# second spell: Mangara's controller is Bot2, so Bot1 (the owner, now an opponent of the controller) does not draw and neither does
+# Bot2. Bot1 then casts two Lightning Bolts at instant speed: its second spell is an opponent's second spell for Bot2, who draws
+# a card; Bot1's own first spell draws nothing.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mangara, the Diplomat
+Mox Ruby
+Mox Ruby
+Lightning Bolt
+Lightning Bolt
+Plains
+Plains
+Plains
+Plains x12
+
+[Bot2 Deck]
+Mountain
+Mountain
+Mountain
+Act of Treason
+Mox Ruby
+Island
+Island
+Island
+Island
+Island
+Island x12
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Mangara, the Diplomat.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+[T6 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Mangara, the Diplomat)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Mangara, the Diplomat.Tapped = false
+? Stack.Count = 0
+? Bot1.Hand.Count = 4
+? Bot2.Hand.Count = 6
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 4
+? Bot2.Hand.Count = 5
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot2.Hand.Count = 5
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Bot2.Hand.Count = 6
+? Bot1.Hand.Count = 2
+[T6 Bot2.Main2]
+
+[Expect]
+Bot2.Hand.Count = 6
+Bot1.Hand.Count = 2
+Bot2.Life = 14
+Stack.Count = 0

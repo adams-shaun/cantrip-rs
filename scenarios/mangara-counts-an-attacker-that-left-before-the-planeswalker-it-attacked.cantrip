@@ -1,0 +1,70 @@
+# Mangara, the Diplomat: a creature that has left the battlefield counts by the player or planeswalker it was attacking as it
+# left (the ruling of 2020-06-23), and a planeswalker that has left the battlefield since is asked of as it last existed there
+# (CR 608.2h, 113.7a). Bot2 attacks Bot1 with Young Wolf and Wrenn and Six with Llanowar Elves, so the ability triggers; Bot1
+# Lightning Bolts Llanowar Elves, then its own Wrenn and Six (3 loyalty, so it dies), in response. Llanowar Elves was attacking
+# a planeswalker Bot1 controlled as it died, so two of those creatures count and Bot1 draws a card.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Emerald
+Wrenn and Six
+Black Lotus
+Mangara, the Diplomat
+Mox Ruby
+Lightning Bolt
+Lightning Bolt
+Plains x20
+
+[Bot2 Deck]
+Black Lotus
+Young Wolf
+Llanowar Elves
+Swamp x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Wrenn and Six.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Young Wolf.Cast
+Bot2.Hand.Llanowar Elves.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Mangara, the Diplomat.Cast
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Main1]
+Bot2.Attack(Young Wolf > Bot1; Llanowar Elves > Bot1.Battlefield.Wrenn and Six)
+? Stack.Count = 1
+? Bot1.Hand.Count = 2
+Bot1.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Llanowar Elves)
+Bot1.Battlefield.Mox Ruby#1.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot2.Graveyard = Llanowar Elves; Black Lotus
+Bot1.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Wrenn and Six)
+Bot1.Battlefield.Mox Ruby#2.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot1.Graveyard = Wrenn and Six; Lightning Bolt; Lightning Bolt; Black Lotus
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 1
+[T4 Bot2.Main2]
+
+[Expect]
+Bot1.Hand.Count = 1
+Bot1.Battlefield.Wrenn and Six = (absent)
+Bot2.Graveyard = Llanowar Elves; Black Lotus
+Stack.Count = 0

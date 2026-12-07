@@ -1,0 +1,11 @@
+{
+  "name": "Mangara, the Diplomat",
+  "manaCost": "{3}{W}",
+  "type": "Legendary Creature — Human Cleric",
+  "power": 2,
+  "toughness": 4,
+  "oracleText": "Lifelink\nWhenever an opponent attacks with creatures, if two or more of those creatures are attacking you and/or planeswalkers you control, draw a card.\nWhenever an opponent casts their second spell each turn, draw a card.",
+  "keywords": [
+    "Lifelink"
+  ]
+}

@@ -1,0 +1,72 @@
+# Mangara, the Diplomat: "planeswalkers you control" is control, not ownership (CR 109.4, 508.1). Bot2 owns Wrenn and Six and gives
+# it to Bot1 with Harmless Offering on turn 2. On turn 6 Bot2 attacks it with two creatures: both attack a planeswalker Bot1
+# controls, so Bot1 (Mangara's controller) draws a card, though Bot2 owns the planeswalker.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mangara, the Diplomat
+Plains
+Plains
+Plains
+Plains
+Plains x12
+
+[Bot2 Deck]
+Mox Ruby
+Mox Emerald
+Wrenn and Six
+Black Lotus
+Harmless Offering
+Young Wolf
+Llanowar Elves
+Forest
+Forest
+Forest
+Forest x12
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Mangara, the Diplomat.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Wrenn and Six.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Harmless Offering.Cast
+Bot2.Target(Bot1)
+Bot2.Target(Wrenn and Six)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Wrenn and Six.Counters.Loyalty = 3
+[T4 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Forest.Activate
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Young Wolf.Cast
+Bot2.Hand.Llanowar Elves.Cast
+[T6 Bot2.Main1]
+? Bot1.Hand.Count = 7
+Bot2.Attack(Young Wolf > Bot1.Battlefield.Wrenn and Six; Llanowar Elves > Bot1.Battlefield.Wrenn and Six)
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 8
+[T6 Bot2.Main2]
+
+[Expect]
+Bot1.Battlefield.Wrenn and Six.Counters.Loyalty = 1
+Bot1.Life = 20
+Bot1.Hand.Count = 8

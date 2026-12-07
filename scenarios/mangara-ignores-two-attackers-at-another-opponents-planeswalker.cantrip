@@ -1,0 +1,62 @@
+# Mangara, the Diplomat counts only attackers at "you and/or planeswalkers you control" (CR 603.4, 508.1): in a three-player game
+# Bot2 attacks Bot3's Wrenn and Six with two creatures, which attack neither Bot1 nor a planeswalker Bot1 controls, so Bot1 draws
+# nothing (its hand is the same after the passes that would resolve a trigger).
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Emerald
+Mangara, the Diplomat
+Plains x30
+
+[Bot2 Deck]
+Black Lotus
+Young Wolf
+Llanowar Elves
+Swamp x30
+
+[Bot3 Deck]
+Mox Ruby
+Mox Emerald
+Wrenn and Six
+Forest x30
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Mangara, the Diplomat.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Young Wolf.Cast
+Bot2.Hand.Llanowar Elves.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Mox Ruby.Cast
+Bot3.Hand.Mox Emerald.Cast
+Bot3.Battlefield.Mox Ruby.Activate
+Bot3.Battlefield.Mox Emerald.Activate
+Bot3.Hand.Wrenn and Six.Cast
+[T5 Bot2.Main1]
+? Bot1.Hand.Count = 6
+Bot2.Attack(Young Wolf > Bot3.Battlefield.Wrenn and Six; Llanowar Elves > Bot3.Battlefield.Wrenn and Six)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 6
+[T5 Bot2.Main2]
+
+[Expect]
+Bot1.Battlefield.Mangara, the Diplomat.Tapped = false
+Bot2.Life = 20
+Bot1.Life = 20
+Bot3.Life = 20
+Bot3.Battlefield.Wrenn and Six.Counters.Loyalty = 1
+Stack.Count = 0

@@ -1,0 +1,56 @@
+# Mangara, the Diplomat counts attackers at "you and/or planeswalkers you control" only (CR 603.4, 508.1): a battle is neither,
+# though Bot1 controls it. Bot1 casts Invasion of Gobakhan on turn 4 (Bot2 protects it); on turn 6 Bot3 attacks it with two
+# creatures, which attack neither Bot1 nor a planeswalker, so Bot1 draws nothing.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mangara, the Diplomat
+Mox Jet
+Invasion of Gobakhan
+Plains
+Plains
+Plains x20
+
+[Bot2 Deck]
+Swamp x30
+
+[Bot3 Deck]
+Black Lotus
+Young Wolf
+Llanowar Elves
+Forest x30
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Mangara, the Diplomat.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Black Lotus.Cast
+Bot3.Battlefield.Black Lotus.Activate(Color: Green)
+Bot3.Hand.Young Wolf.Cast
+Bot3.Hand.Llanowar Elves.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Invasion of Gobakhan.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T6 Bot3.Main1]
+? Bot1.Hand.Count = 5
+Bot3.Attack(Young Wolf > Bot1.Battlefield.Invasion of Gobakhan; Llanowar Elves > Bot1.Battlefield.Invasion of Gobakhan)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 5
+[T6 Bot3.Main2]
+
+[Expect]
+Bot1.Battlefield.Invasion of Gobakhan.Counters.Defense = 1
+Bot1.Life = 20
+Stack.Count = 0
