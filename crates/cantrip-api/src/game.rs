@@ -1130,6 +1130,21 @@ pub trait Query {
         self.state().last_known(id).is_some_and(|row| row.attacking)
     }
 
+    /// What a creature that has left the battlefield was attacking as it last was there (CR 506.4c, 608.2h), from its
+    /// last-known information: the player, planeswalker or battle, or `Target::None` if it was attacking nothing (what it
+    /// attacked had been removed from combat before it left) or was not attacking - as for one that has not left. Like the
+    /// other combat relationships of a last-known row, a read of the past (`history::note_read`). Mangara, the Diplomat's
+    /// "the player or planeswalker they were attacking before they left" (its ruling of 2020-06-23).
+    fn attacked_as_it_left(&self, id: ObjectId) -> Target {
+        match self.state().last_known(id) {
+            Some(row) => {
+                crate::history::note_read();
+                row.attacked
+            }
+            None => Target::None,
+        }
+    }
+
     /// Whether a creature that has left the battlefield was suspected as it last was there (CR 701.60b, 608.2h), from its
     /// last-known information: the designation ended with the object, so `is_suspected` no longer says.
     fn was_suspected(&self, id: ObjectId) -> bool {

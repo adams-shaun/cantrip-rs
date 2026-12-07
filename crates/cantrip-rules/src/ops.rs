@@ -3212,6 +3212,7 @@ pub fn last_known_from(cx: &mut Cx, id: ObjectId, c: &Chars) -> LastKnown {
         };
         (blocked, blocking, banded)
     };
+    let attacker = cx.s().attackers.iter().find(|a| a.id == id).map(|a| a.target);
     LastKnown {
         id,
         commander_ids: crate::merge::commander_ids(cx.s(), id),
@@ -3241,7 +3242,8 @@ pub fn last_known_from(cx: &mut Cx, id: ObjectId, c: &Chars) -> LastKnown {
         protection_everything: c.protection_everything,
         hexproof_from: c.hexproof_from,
         must_attack: c.must_attack,
-        attacking: cx.s().attackers.iter().any(|a| a.id == id),
+        attacking: attacker.is_some(),
+        attacked: attacker.unwrap_or(Target::None),
         enchanted: cx.s().last_known(id).or_else(|| cx.s().phased_last_known(id)).is_some_and(|last| last.enchanted),
         suspected: cx.s().last_known(id).or_else(|| cx.s().phased_last_known(id)).is_some_and(|last| last.suspected),
         blocked_creatures,

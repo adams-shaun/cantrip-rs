@@ -3037,6 +3037,11 @@ pub struct LastKnown {
     /// It was an attacking creature (CR 506.3) as it last was on the battlefield: combat forgets a permanent that leaves it, so
     /// "whenever an attacking creature you control dies" asks this (CR 603.10a).
     pub attacking: bool,
+    /// What it was attacking as it last was on the battlefield (CR 506.4c, 608.2h): the player, planeswalker or battle -
+    /// `Target::None` if it was not attacking, or was attacking nothing because what it attacked had been removed from
+    /// combat. "The player or planeswalker it was attacking before it left" (Mangara, the Diplomat's ruling) asks this
+    /// (`Query::attacked_as_it_left`). Like the other combat relationships here, a record of the past.
+    pub attacked: Target,
     /// Whether an Aura enchanted this object as it left or phased out (CR 303.4b, 608.2h).
     pub enchanted: bool,
     /// Whether it was suspected (CR 701.60b) as it left the battlefield (CR 608.2h): the designation ends with the object, so

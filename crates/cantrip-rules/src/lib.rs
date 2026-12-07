@@ -1453,6 +1453,7 @@ impl Game {
                     hexproof_from: c.hexproof_from,
                     must_attack: c.must_attack,
                     attacking: false,
+                    attacked: Target::None,
                     enchanted: false,
                     suspected: false,
                     blocked_creatures: Default::default(),

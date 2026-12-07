@@ -337,8 +337,11 @@ fn arena_offsets_are_not_loop_identity_and_hidden_rebinding_preserves_public_rel
     g.state.members_push(&[ObjectId::NONE]);
     let duplicate = g.state.members_push(&members);
     assert_ne!(last.blocked_creatures.start, duplicate.start);
+    // What it was attacking is such a record too (`Query::attacked_as_it_left`): no part of the position, kept by a rebinding.
+    let attacked = Target::Object(a);
     let row = g.state.last_known_push(LastKnown {
         blocked_creatures: duplicate,
+        attacked,
         ..last
     });
     g.state.update_obj(b, |o| o.last_known = Some(row));
@@ -359,6 +362,7 @@ fn arena_offsets_are_not_loop_identity_and_hidden_rebinding_preserves_public_rel
         [a],
         "private characteristic sampling does not erase public combat history"
     );
+    assert_eq!(cantrip_api::Query::attacked_as_it_left(&g, b), attacked);
 }
 
 fn pending(g: &mut Game) -> Request {
