@@ -38,7 +38,7 @@ static SPOILS: CardDef = CardDef { name: "X Paid Test Spoils", x_rule: Some(XRul
 
 /// Your precombat main phase with priority, nothing anywhere but the libraries.
 fn game() -> Game {
-    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BLAST, &VOID_BLAST, &KICKED_BLAST, &SPOILS, &CONVOKED, &BEAR, &DELVED, &ASSISTED, &BENT])));
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BLAST, &VOID_BLAST, &KICKED_BLAST, &SPOILS, &CONVOKED, &BEAR, &DELVED, &ASSISTED, &BENT, &ASSISTED_SPOILS, &BREACH, &STAR])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     while !g.state.agenda.is_empty() {
@@ -221,4 +221,92 @@ fn a_defined_x_is_paid_with_mana_for_the_mana_value_it_gives_the_spell() {
     }
     add(&mut g, YOU, Mana::R, 4, Some(ManaRestriction::mana_value_at_least(4)));
     assert_eq!(cast_with_defined_x(&mut g, card), Some(3));
+}
+
+fn offered(g: &mut Game, card: ObjectId) -> bool {
+    let r = next(g);
+    let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
+    options.iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card))
+}
+
+/// Your spell whose defined X is `x`, put in `zone`.
+fn defined(g: &mut Game, def: &'static CardDef, zone: Zone, x: usize) -> ObjectId {
+    for _ in 0..x {
+        put(g, &FILLER, THEM, Zone::graveyard(THEM));
+    }
+    put(g, def, YOU, zone)
+}
+
+const FOUR_OR_MORE: Option<ManaRestriction> = Some(ManaRestriction::mana_value_at_least(4));
+
+/// CR 107.3c, 202.3e: a defined X is no more than the text says, so mana for spells of mana value 4 or greater never pays for
+/// one it makes 2.
+#[test]
+fn a_defined_x_is_not_raised_to_the_mana_value_limited_mana_asks_for() {
+    let mut g = game();
+    let card = defined(&mut g, &SPOILS, Zone::hand(YOU), 1);
+    add(&mut g, YOU, Mana::R, 4, FOUR_OR_MORE);
+    assert!(!offered(&mut g, card), "mana value 2, with mana for 4 or greater alone");
+}
+
+static ASSISTED_SPOILS: CardDef = CardDef { name: "X Paid Test Assisted Spoils", pay_with: PayWith { assist: true, ..PayWith::NONE }, ..SPOILS };
+
+/// CR 702.132a, 106.6, 202.3e: the mana another player could assist with is judged at the X announced too: theirs for spells
+/// of mana value 4 or greater pays the {3} of a spell X makes one.
+#[test]
+fn a_defined_x_is_assisted_with_mana_for_the_mana_value_it_gives_the_spell() {
+    let mut g = game();
+    let card = defined(&mut g, &ASSISTED_SPOILS, Zone::hand(YOU), 3);
+    add(&mut g, YOU, Mana::R, 1, None);
+    add(&mut g, THEM, Mana::G, 3, FOUR_OR_MORE);
+    let r = begin(&mut g, card, 0);
+    assert!(!matches!(r.kind, RequestKind::Priority { .. }), "taken back as X is defined");
+}
+
+/// Each card in your graveyard may be cast from it for its mana cost, as by Underworld Breach's escape.
+static BREACH: CardDef = CardDef {
+    name: "X Paid Test Breach",
+    types: TypeSet::of(&[CardType::Enchantment]),
+    granted_ways: &[GrantedWay { text: "Cast from your graveyard.", cost: |q, _, card, _| Some(Cost::mana(q.card(q.chars(card).card).cost)), ..GrantedWay::CAST }],
+    ..CardDef::BLANK
+};
+
+/// CR 106.6, 107.3c, 202.3e: so it is where a permanent gives the way it is cast by.
+#[test]
+fn a_defined_x_of_a_granted_way_is_paid_with_mana_for_the_mana_value_it_gives_the_spell() {
+    let mut g = game();
+    put(&mut g, &BREACH, YOU, Zone::BATTLEFIELD);
+    let card = defined(&mut g, &SPOILS, Zone::graveyard(YOU), 3);
+    add(&mut g, YOU, Mana::R, 4, FOUR_OR_MORE);
+    assert_eq!(cast_with_defined_x(&mut g, card), Some(3));
+}
+
+/// CR 107.3, 106.6: mana for costs that contain {X} pays for a spell whose X is defined (Rosheen Meanderer's).
+#[test]
+fn a_defined_x_is_paid_with_mana_for_costs_that_contain_x() {
+    let mut g = game();
+    let card = defined(&mut g, &SPOILS, Zone::hand(YOU), 2);
+    add(&mut g, YOU, Mana::R, 3, Some(ManaRestriction::XCosts));
+    assert_eq!(cast_with_defined_x(&mut g, card), Some(2));
+}
+
+/// "Spend mana as though it were mana of any type to pay that spell's mana cost": North Star's.
+static STAR: CardDef = CardDef {
+    name: "X Paid Test Star",
+    types: TypeSet::of(&[CardType::Artifact]),
+    mana_cost_spend_rules: &[ManaCostSpendRule { text: "any type", lets: |_, _, _| AnyMana::Type }],
+    ..CardDef::BLANK
+};
+
+/// CR 609.4b: a rule that reaches only the spell's mana cost lets it be spent on one whose X is defined.
+#[test]
+fn a_defined_x_is_paid_as_a_rule_for_the_mana_cost_alone_lets_it_be() {
+    let mut g = game();
+    let star = put(&mut g, &STAR, YOU, Zone::BATTLEFIELD);
+    let timestamp = g.state.timestamp();
+    let kind = EffectKind::ManaCostRuleForOneSpell { card: g.cards.id_of(&STAR), index: 0 };
+    g.state.effect_push(ContinuousEffect { source: star, controller: YOU, timestamp, affected: star, kind, duration: Duration::EndOfTurn, words: Words::NONE });
+    let card = defined(&mut g, &SPOILS, Zone::hand(YOU), 2);
+    add(&mut g, YOU, Mana::W, 3, None);
+    assert_eq!(cast_with_defined_x(&mut g, card), Some(2));
 }
