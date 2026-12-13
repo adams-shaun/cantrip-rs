@@ -3922,3 +3922,27 @@ pub fn you_cast_an_adventure_spell(q: &dyn Query, me: &Asker, event: &Event) -> 
 }
 
 pub const ADVENTURE_SPELL_YOU_CAST: Trigger = when_asked(EventMask::SPELL_CAST, you_cast_an_adventure_spell);
+
+/// "Whenever the final chapter ability of a Saga you control resolves" (CR 603.2, 608.2n, 714.2d-e): that Saga is the subject
+/// ("that Saga's mana value"). "The final chapter ability of a Saga is the ability with the greatest chapter number among
+/// chapter abilities that Saga has" (the rulings of both cards), judged once the ability has left the stack of the Saga as it
+/// is then, or as it last was on the battlefield if it has left (CR 603.10, 608.2h): whether it is a Saga, who controls it -
+/// not who controls the ability - and the chapter abilities it has. One it no longer has is not among them, and of "III, IV"
+/// (two abilities, CR 714.2c) only IV is the final one. Each resolution is one event, a copy's and an additional triggering's
+/// alike; a chapter ability that is countered or has no legal target does not resolve (CR 608.2b). Tom Bombadil and Narci, Fable
+/// Singer print it.
+pub fn final_chapter_ability_of_a_saga_you_control_resolves(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
+    let Event::Resolved { source: saga, ability, .. } = *event else { return None };
+    let chapter = q.triggered_ability(ability)?.chapter;
+    if chapter == 0 || q.controller(saga) != me.controller {
+        return None;
+    }
+    let chars = q.chars(saga);
+    let is_final = chars.has_subtype(Subtype::Saga)
+        && chars.abilities().any(|a| a == ability)
+        && chapter == final_chapter(chars.abilities().map(|a| q.card_table().ability(a)));
+    if is_final { Fired::about(Target::Object(saga)) } else { None }
+}
+
+pub const FINAL_CHAPTER_ABILITY_OF_YOUR_SAGA_RESOLVES: Trigger =
+    when_asked(EventMask::RESOLVED, final_chapter_ability_of_a_saga_you_control_resolves);

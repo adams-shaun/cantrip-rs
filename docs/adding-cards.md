@@ -119,6 +119,11 @@ abilities: &[
   `triggers::activation` (the object, the activating player, the `ActivatedDef`: `is_loyalty_ability()`,
   `is_mana_ability()`, `from`); only abilities that use the stack are activations a trigger sees - a mana ability's is
   not emitted yet.
+  "Whenever the final chapter ability of a Saga you control resolves" is `triggers::FINAL_CHAPTER_ABILITY_OF_YOUR_SAGA_RESOLVES`,
+  that Saga its subject ("that Saga's mana value" is `g.mana_value` of it, on the battlefield or gone). It listens to
+  `EventMask::RESOLVED`, the event of any spell or ability that has resolved and left the stack (CR 608.2n; a mana ability has
+  none). "When this ability resolves for the third time this turn" (CR 603.12) is no such trigger but a reflexive one the
+  resolving ability makes.
   "Whenever you commit a crime" (CR 700.13) is `triggers::YOU_COMMIT_A_CRIME`, on `Event::CrimeCommitted`: the core
   records one for each spell cast, ability activated or triggered ability put on the stack that targets an opponent,
   anything an opponent controls or a card in an opponent's graveyard (never a copy, never a changed target); "if you've

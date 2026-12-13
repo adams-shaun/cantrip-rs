@@ -1047,6 +1047,8 @@ once the spell or ability has left the stack (`resolve::resolution_triggers`; CR
 permanent the resolution put onto the battlefield sees it, and the state-based actions are checked between it and the
 trigger going on the stack. One that is countered or has no legal target does not resolve (CR 608.2b) and has no such
 event, and neither has a mana ability, which is never on the stack (CR 605.3b, 605.4a).
+Which of a Saga's chapter abilities is its final one (CR 714.2d-e) is judged of the Saga then, or as it last was, with the
+`final_chapter` the state-based action reads too (`triggers::FINAL_CHAPTER_ABILITY_OF_YOUR_SAGA_RESOLVES`).
 Where a triggered ability functions (CR 113.6) is `TriggeredDef::functions`, and the engine asks it in
 those zones only, so no matcher checks its own zone: the battlefield, unless its trigger condition can't trigger from
 there (CR 113.6k) - "when you cast this spell" is made by `when_this_spell_is_cast` and functions from the stack, "when
