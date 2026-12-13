@@ -1,0 +1,44 @@
+# Metallic Mimic reads what the entering creature would be on the battlefield (CR 614.12, 613.1d), as Arcane Adaptation's ruling
+# of 2017-09-29 says of these two cards: Bot1's Mimic and Arcane Adaptation both chose Construct, so Bot1's creatures are
+# Constructs, and Ornithopter, a Thopter alone by its card, enters with one counter (a 1/3).
+
+[Bot1 Deck]
+Mox Jet
+Mox Pearl
+Mox Sapphire
+Mox Ruby
+Mox Emerald
+Metallic Mimic
+Arcane Adaptation
+Ornithopter
+Island x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Metallic Mimic.Cast
+Bot1.Pass
+Bot1.Modes(Construct)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Arcane Adaptation.Cast
+Bot1.Pass
+Bot1.Modes(Construct)
+[T3 Bot1.Main1]
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Ornithopter.Counters.PlusOnePlusOne = 1
+Bot1.Battlefield.Ornithopter.Power = 1
+Bot1.Battlefield.Ornithopter.Subtypes = Construct; Thopter

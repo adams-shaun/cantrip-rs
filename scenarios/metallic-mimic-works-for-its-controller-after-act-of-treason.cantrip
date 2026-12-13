@@ -1,0 +1,59 @@
+# Metallic Mimic's "you control" is its controller now, and the entering creature's controller (CR 614.1d, 614.12): Bot1's Mimic
+# chose Construct and Bot1's Memnite entering after it has a counter. Bot2 takes the Mimic with Act of Treason on its turn:
+# Bot2's own Memnite, a Construct entering under Bot2, then has one counter. Control is back with Bot1 on turn 3, and a Memnite
+# that Bot1 casts then (a second one) enters with one again.
+
+[Bot1 Deck]
+Mox Jet
+Mox Pearl
+Metallic Mimic
+Memnite
+Memnite
+Island x14
+
+[Bot2 Deck]
+Mox Ruby
+Mox Jet
+Mox Pearl
+Act of Treason
+Memnite
+Island x14
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Metallic Mimic.Cast
+Bot1.Pass
+Bot1.Modes(Construct)
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Memnite.Counters.PlusOnePlusOne = 1
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Act of Treason.Cast(Metallic Mimic)
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Memnite.Counters.PlusOnePlusOne = 1
+? Bot2.Battlefield.Memnite.Power = 2
+? Bot2.Battlefield.Metallic Mimic.Subtypes = Construct; Shapeshifter
+[T3 Bot1.Main1]
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Metallic Mimic.Subtypes = Construct; Shapeshifter
+Bot1.Battlefield.Memnite#1.Counters.PlusOnePlusOne = 1
+Bot1.Battlefield.Memnite#2.Counters.PlusOnePlusOne = 1
+Bot2.Battlefield.Memnite.Counters.PlusOnePlusOne = 1

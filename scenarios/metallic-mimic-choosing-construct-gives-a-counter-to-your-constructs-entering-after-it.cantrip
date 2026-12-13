@@ -1,0 +1,78 @@
+# Metallic Mimic choosing Construct (CR 614.1d, 614.12): a Universal Automaton (a changeling, so a Construct) that entered before
+# it has no counter, and neither has the Mimic itself (a 2/1 Artifact Creature - Construct Shapeshifter). After it, Bot1's Memnite
+# (a Construct) and Woodland Changeling (a Construct only by changeling) each enter with one +1/+1 counter, Ornithopter (a Thopter)
+# none, and Bot2's Memnite, a Construct under the other player's control, none. Firdoch Core, every creature type but no
+# creature, enters with none.
+
+[Bot1 Deck]
+Mox Jet
+Mox Pearl
+Mox Emerald
+Metallic Mimic
+Memnite
+Ornithopter
+Universal Automaton
+Woodland Changeling
+Firdoch Core
+Island x14
+
+[Bot2 Deck]
+Memnite
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Universal Automaton.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Metallic Mimic.Cast
+Bot1.Pass
+Bot1.Modes(Construct)
+? Bot1.Battlefield.Metallic Mimic.Subtypes = Construct; Shapeshifter
+? Bot1.Battlefield.Metallic Mimic.Types = Artifact; Creature
+? Bot1.Battlefield.Metallic Mimic.Power = 2
+? Bot1.Battlefield.Metallic Mimic.Toughness = 1
+? Bot1.Battlefield.Metallic Mimic.Counters.PlusOnePlusOne = (absent)
+? Bot1.Battlefield.Universal Automaton.Counters.PlusOnePlusOne = (absent)
+? Bot1.Battlefield.Universal Automaton.Power = 1
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Memnite.Counters.PlusOnePlusOne = 1
+? Bot1.Battlefield.Memnite.Power = 2
+? Bot1.Battlefield.Ornithopter.Counters.PlusOnePlusOne = (absent)
+? Bot1.Battlefield.Ornithopter.Power = 0
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Woodland Changeling.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Firdoch Core.Cast
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Woodland Changeling.Counters.PlusOnePlusOne = 1
+Bot1.Battlefield.Woodland Changeling.Power = 3
+Bot1.Battlefield.Woodland Changeling.Toughness = 3
+Bot1.Battlefield.Firdoch Core.Types = Kindred; Artifact
+Bot1.Battlefield.Firdoch Core.Counters.PlusOnePlusOne = (absent)
+Bot2.Battlefield.Memnite.Counters.PlusOnePlusOne = (absent)
+Bot2.Battlefield.Memnite.Power = 1

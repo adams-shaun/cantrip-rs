@@ -1,0 +1,47 @@
+# Two Metallic Mimics entering together (CR 614.12, 614.12a): Bot1's Mimic chose Construct. Devastating Onslaught for X=2 on it
+# makes two Mimic tokens at once, each choosing Construct as it enters. Each is a Construct as it would exist on the battlefield
+# and gets the original Mimic's one counter, but not the other token's: neither is on the battlefield yet. So each token has
+# exactly one counter, while the original (already there) has none.
+
+[Bot1 Deck]
+Mox Jet
+Mox Pearl
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Metallic Mimic
+Devastating Onslaught
+Island x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Metallic Mimic.Cast
+Bot1.Pass
+Bot1.Modes(Construct)
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Devastating Onslaught.Cast(Metallic Mimic; X: 2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Construct)
+Bot1.Modes(Construct)
+
+[Expect]
+Bot1.Battlefield.Metallic Mimic#1.Counters.PlusOnePlusOne = (absent)
+Bot1.Battlefield.Metallic Mimic#2.Token = true
+Bot1.Battlefield.Metallic Mimic#2.Counters.PlusOnePlusOne = 1
+Bot1.Battlefield.Metallic Mimic#3.Token = true
+Bot1.Battlefield.Metallic Mimic#3.Counters.PlusOnePlusOne = 1

@@ -1,0 +1,39 @@
+# "Each other creature you control ... enters with an additional +1/+1 counter" (CR 614.1d, 614.12) is judged by who controls the
+# creature as it enters, not who owns it. Bot1's Mimic chose Construct. Bot2's Memnite, drawn on turn 2 over a full hand, is
+# discarded at cleanup. Bot1's Reanimate puts it onto the battlefield under Bot1's control on turn 3: it enters with one
+# counter though Bot2 owns it (a 2/2), and Bot1 loses no life for its mana value of 0.
+
+[Bot1 Deck]
+Mox Jet
+Mox Pearl
+Metallic Mimic
+Reanimate
+Island x16
+
+[Bot2 Deck]
+Island x7
+Memnite
+Island x12
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mox Jet.Activate
+! Bot1.Hand.Metallic Mimic.Cast(Mana: short)
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Metallic Mimic.Cast
+Bot1.Pass
+? Bot1.Mana =
+Bot1.Modes(Construct)
+[T3 Bot1.Main1]
+? Bot2.Graveyard = Memnite
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Reanimate.Cast(Bot2.Graveyard.Memnite)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Memnite.Counters.PlusOnePlusOne = 1
+Bot1.Battlefield.Memnite.Power = 2
+Bot1.Life = 20
+Bot2.Graveyard =

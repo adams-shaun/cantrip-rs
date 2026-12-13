@@ -1,0 +1,72 @@
+# Two Metallic Mimics choosing Construct (CR 614.1d, 614.12): Bot1's Memnite entering after both has two +1/+1 counters, one from
+# each. The second Mimic's choice is made before it enters (CR 614.12a), and its own static ability makes it a Construct as it
+# would exist on the battlefield (CR 614.12), so the first gives it a counter; the first, already there, gets none from the
+# second. A third Mimic, choosing Thopter, is no Construct and enters with none. It alone gives Ornithopter a counter; a
+# changeling Universal Automaton, every type, enters with all three.
+
+[Bot1 Deck]
+Mox Jet
+Mox Pearl
+Mox Ruby
+Mox Sapphire
+Metallic Mimic
+Metallic Mimic
+Memnite
+Metallic Mimic
+Ornithopter
+Universal Automaton
+Island x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Metallic Mimic.Cast
+Bot1.Pass
+Bot1.Modes(Construct)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Metallic Mimic.Cast
+Bot1.Pass
+Bot1.Modes(Construct)
+? Bot1.Battlefield.Metallic Mimic#1.Counters.PlusOnePlusOne = (absent)
+? Bot1.Battlefield.Metallic Mimic#2.Counters.PlusOnePlusOne = 1
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Replace(1)
+? Bot1.Battlefield.Memnite.Counters.PlusOnePlusOne = 2
+? Bot1.Battlefield.Memnite.Power = 3
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Metallic Mimic.Cast
+Bot1.Pass
+Bot1.Modes(Thopter)
+? Bot1.Battlefield.Metallic Mimic#3.Subtypes = Shapeshifter; Thopter
+? Bot1.Battlefield.Metallic Mimic#3.Counters.PlusOnePlusOne = (absent)
+[T5 Bot1.Main1]
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Ornithopter.Counters.PlusOnePlusOne = 1
+? Bot1.Battlefield.Ornithopter.Power = 1
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Universal Automaton.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Replace(1)
+Bot1.Replace(1)
+
+[Expect]
+Bot1.Battlefield.Universal Automaton.Counters.PlusOnePlusOne = 3
+Bot1.Battlefield.Universal Automaton.Power = 4
+Bot1.Battlefield.Memnite.Counters.PlusOnePlusOne = 2
+Bot1.Battlefield.Ornithopter.Counters.PlusOnePlusOne = 1
