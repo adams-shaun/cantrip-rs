@@ -93,7 +93,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 
 **Breaks that prove nothing**
 - Read which line failed: only the line that tests the decision counts. One break changes one decision.
-- "Nothing triggers" is a `? Stack.Count` directly after the action, before any pass. A refusal has exactly one reason
+- "Nothing triggers" is a `? Stack.Count` directly after the action, before any pass. Make it where one trigger
+  at most could fire: two wait off the stack for their order. A refusal has exactly one reason
   to fail. A bare refusal of a question (`! Bot1.Target`) proves nothing; check the state instead.
 - A shared function chosen among siblings (may / must, damage / loss of life, each opponent / each player) is broken to
   the sibling, and a declaration your model card has and yours lacks (`.sorcery_speed()`) is broken by adding it. The
