@@ -1,0 +1,50 @@
+# Starnheim Aspirant: "Angel spells you cast cost {2} less to cast." It costs {2}{W} itself: two Mox Sapphires and a Mox Jet can't pay
+# it. Avian Changeling ({2}{W}) has changeling, so on the stack it is every creature type, an Angel among them (CR 702.73a, 604.3).
+# The reduction takes only generic mana (CR 118.7a): {W} is left, which the Jet can't pay (turn 1) and one Mox Pearl pays exactly
+# (turn 3). Crib Swap ({2}{W}), a Kindred instant with changeling, is an Angel spell though no creature spell: a spell that matches
+# "Angel" is one that has the subtype (CR 109.2b, 308.2), so one Plains pays its {W}.
+
+[Bot1 Deck]
+Mox Sapphire x2
+Mox Jet
+Mox Pearl
+Starnheim Aspirant
+Avian Changeling
+Crib Swap
+Plains x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Hand.Starnheim Aspirant.Cast(Mana: short)
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Sapphire#1.Activate
+Bot1.Battlefield.Mox Sapphire#2.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Starnheim Aspirant.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+! Bot1.Hand.Avian Changeling.Cast(Mana: short)
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Avian Changeling.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Avian Changeling.Power = 2
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Crib Swap.Cast(Bot1.Battlefield.Avian Changeling)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[Expect]
+Exile = Avian Changeling
+Bot1.Graveyard = Crib Swap

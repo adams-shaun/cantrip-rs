@@ -1,0 +1,37 @@
+# Starnheim Aspirant's "Angel" is a word of its text (CR 612.2): Artificial Evolution changes it to Goblin, so Goblin Hero
+# ({2}{R}) costs {R} and the Mox Ruby alone pays it, with nothing left in the pool. Read as printed, the Hero would cost three.
+
+[Bot1 Deck]
+Black Lotus
+Starnheim Aspirant
+Artificial Evolution
+Mox Sapphire
+Mox Ruby
+Goblin Hero
+Plains x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Ability: Sacrifice; Color: White)
+Bot1.Hand.Starnheim Aspirant.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Artificial Evolution.Cast(Bot1.Battlefield.Starnheim Aspirant)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Angel)
+Bot1.Modes(Goblin)
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Goblin Hero.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[Expect]
+Bot1.Battlefield.Goblin Hero.Power = 2

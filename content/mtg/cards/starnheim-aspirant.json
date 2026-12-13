@@ -1,0 +1,8 @@
+{
+  "name": "Starnheim Aspirant",
+  "manaCost": "{2}{W}",
+  "type": "Creature — Human Cleric",
+  "power": 2,
+  "toughness": 2,
+  "oracleText": "Angel spells you cast cost {2} less to cast."
+}
