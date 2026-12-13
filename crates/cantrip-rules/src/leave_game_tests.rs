@@ -196,6 +196,7 @@ fn a_leaving_players_objects_leave_together_and_what_they_still_control_is_exile
     crate::ops::settle_control(&mut cx);
     assert_eq!(cx.s().obj(stolen).controller, P3);
     assert_eq!(cx.chars(own_bear).power, Some(3));
+    cx.st().update_player(P3, |p| p.lost = true);
     crate::ops::leave_game(&mut cx, &[P3], None);
     let s = cx.s();
     assert!(s.obj(anthem).zone.is(ZoneKind::Gone) && s.obj(own_bear).zone.is(ZoneKind::Gone));

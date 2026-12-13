@@ -6501,7 +6501,7 @@ pub(crate) fn control_may_change(cx: &Cx) -> bool {
     let s = cx.s();
     let cards = cx.cards();
     s.effects.iter().any(|e| matches!(e.kind, EffectKind::Control(_)))
-        || s.battlefield().iter().any(|&id| {
+        || s.battlefield().iter().chain(s.zone(Zone::PHASED_OUT)).any(|&id| {
             let o = s.obj(id);
             o.marks.control_base.is_some() || (s.statics_seen && cards.texts(s, o).any(|c| cards.control_statics[c.0 as usize]))
         })
@@ -6764,7 +6764,8 @@ pub(crate) fn control_settled(cx: &Cx) -> layers::ControlOrder {
 /// Settles the controller of every permanent (CR 613.1b, layer 2) as layer 2's order says (`control_settled`): the
 /// control-changing effects in timestamp order unless one depends on another (CR 613.8) - one permanent's controller can
 /// decide whom another's effect gives control to (an Aura's controller), and that is a dependency, not a repetition. Whether
-/// any controller changed. Free while no control-changing effect applies and no permanent's control was ever changed.
+/// any controller changed, or a permanent was exiled because no one is left to control it (CR 800.4c, `left_without_a_player`).
+/// Free while no control-changing effect applies and no permanent's control was ever changed.
 pub fn settle_control(cx: &mut Cx) -> bool {
     if !control_may_change(cx) {
         return false;
@@ -6779,7 +6780,38 @@ pub fn settle_control(cx: &mut Cx) -> bool {
         let before = before.as_ref().map(|(battlefield, then)| crate::settle::Before { battlefield, then, seen_by_all: &[] });
         collect_control_changes(cx, &events, before, start);
     }
-    changed
+    // CR 800.4c: "This is not a state-based action. It happens as soon as the control-changing effect ends." What a player
+    // controls who is only now leaving stays theirs until `leave_game` exiles it, once their own objects have left (CR 800.4a).
+    let mut without = left_without_a_player(cx);
+    without.retain(|&id| cx.s().in_game(cx.s().obj(id).controller));
+    if without.is_empty() {
+        return changed;
+    }
+    let moves: Vec<Moving> = without.into_iter().map(|id| Moving::to(id, Zone::exile(cx.s().obj(id).owner))).collect();
+    move_together(cx, &moves, ZoneReason::Exile);
+    true
+}
+
+/// The permanents no player in the game controls, to be exiled (CR 800.4a, 800.4c): those the effects that apply give to no
+/// one, whose controller without them has left the game. Each keeps the controller it had until it is exiled: it doesn't
+/// change to the control of a player who has left (CR 800.4b). One phased out is among them once the effect that gave its
+/// control has ended (CR 702.26n), which an Aura that phased out with it has not: it phases in with it (CR 702.26g).
+fn left_without_a_player(cx: &Cx) -> Vec<ObjectId> {
+    let s = cx.s();
+    if s.players.iter().all(|p| !p.lost) {
+        return Vec::new();
+    }
+    let held_by_an_aura = |id: ObjectId| {
+        s.zone(Zone::PHASED_OUT).iter().map(|&a| s.obj(a)).any(|a| {
+            a.attached_to == Some(id) && s.in_game(a.controller) && cx.cards().texts(s, a).any(|c| cx.cards().control_statics[c.0 as usize])
+        })
+    };
+    control_settled(cx)
+        .order
+        .into_iter()
+        .filter(|&(id, controller, _)| !s.in_game(controller) && !(s.obj(id).zone.is(ZoneKind::PhasedOut) && held_by_an_aura(id)))
+        .map(|(id, _, _)| id)
+        .collect()
 }
 
 /// What the changes of control `events` trigger (CR 603.2c), recorded from `start` on. The changes of control are what an
@@ -6808,13 +6840,16 @@ fn settle_control_recorded(cx: &mut Cx, look_back: bool) -> (bool, Option<(Vec<O
     for _ in 0..=cx.s().battlefield().len() {
         let layers::ControlOrder { order, applied, waiting: held } = control_settled(cx);
         // The board just before the changes, which an ability that triggers on losing control looks back on (CR 603.10d).
-        let moving = order.iter().any(|&(id, controller, _)| cx.s().obj(id).zone.is(ZoneKind::Battlefield) && cx.s().obj(id).controller != controller);
+        // None goes to a player who has left the game (CR 800.4b): it is exiled instead (`left_without_a_player`).
+        let moving = order.iter().any(|&(id, controller, _)| {
+            cx.s().obj(id).zone.is(ZoneKind::Battlefield) && cx.s().obj(id).controller != controller && cx.s().in_game(controller)
+        });
         if moving && look_back && before.is_none() {
             before = Some((cx.s().battlefield().to_vec(), crate::settle::Then::now(cx)));
         }
         let mut round = false;
         for (id, controller, by_effect) in order {
-            if cx.s().obj(id).zone.is(ZoneKind::Battlefield) {
+            if cx.s().obj(id).zone.is(ZoneKind::Battlefield) && cx.s().in_game(controller) {
                 round |= write_controller(cx, id, controller, by_effect);
             }
         }
@@ -7181,13 +7216,13 @@ pub(crate) fn leave_game(cx: &mut Cx, players: &[PlayerId], before: Option<crate
         }
     }
     // What they still control is exiled (CR 800.4a), a phased-out permanent included (CR 702.26n) once the effects that
-    // gave them control of it have ended; one that goes back to another player phases in later (`phasing::untap_step`).
+    // gave them control of it have ended; one that goes back to another player phases in later (`phasing::untap_step`). So is
+    // what an effect that ended as they left would give back to a player who has left, them or another (CR 800.4c).
     let phased: Vec<ObjectId> = cx.s().zone(Zone::PHASED_OUT).iter().copied().filter(|&id| players.contains(&cx.s().obj(id).controller)).collect();
     for &id in &phased {
         settle_controller(cx, id);
     }
-    exiled.extend(cx.s().battlefield().iter().copied().filter(|&id| players.contains(&cx.s().obj(id).controller)));
-    exiled.extend(phased.into_iter().filter(|&id| players.contains(&cx.s().obj(id).controller)));
+    exiled.extend(left_without_a_player(cx));
     let moves: Vec<Moving> = exiled.into_iter().map(|id| Moving::to(id, Zone::exile(cx.s().obj(id).owner))).collect();
     if !moves.is_empty() {
         move_together(cx, &moves, ZoneReason::Exile);

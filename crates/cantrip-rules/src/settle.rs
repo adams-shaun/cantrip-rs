@@ -1879,7 +1879,8 @@ pub fn collect_triggers(cx: &mut Cx, event: &Event, before: Option<Before>, star
 pub(crate) fn verify_control(cx: &Cx) {
     if crate::layers::verifying() && cx.s().settle_held.get() == 0 && crate::ops::control_may_change(cx) {
         for (id, controller, _) in crate::ops::control_settled(cx).order {
-            if cx.s().obj(id).zone.is(ZoneKind::Battlefield) {
+            // One that would go to a player who has left is exiled instead (CR 800.4c, `ops::settle_control`).
+            if cx.s().obj(id).zone.is(ZoneKind::Battlefield) && cx.s().in_game(controller) {
                 assert_eq!(cx.s().obj(id).controller, controller, "{id:?}'s stored controller is not what layer 2 says");
             }
         }

@@ -59,7 +59,7 @@ static TAPPER: CardDef = CardDef {
 
 /// A game of three with nothing in it and a frame running.
 fn game() -> Game {
-    let table = Box::leak(Box::new(CardTable::new([&BEAR, &ROCK, &CHARM, &SHIFTER, &SPELL, &TAPPER, &VOID, &TIDE, &REVEL])));
+    let table = Box::leak(Box::new(CardTable::new([&BEAR, &ROCK, &CHARM, &SHIFTER, &SPELL, &TAPPER, &VOID, &TIDE, &MIND, &REVEL])));
     let mut g = Game::new(table, &Setup { decks: vec![vec![], vec![], vec![]], ..Default::default() });
     g.state.frame_push(Frame::new(FrameKind::Resolve { serial: 1 }));
     g
@@ -272,4 +272,61 @@ fn who_leaves_choosing_new_targets_puts_no_copy_on_the_stack() {
         assert!(cx.s().player(P3).lost, "P3 conceded at the copy's question");
         assert_eq!(cx.s().stack.len(), 1, "only the original is on the stack");
     }
+}
+
+/// CR 800.4c: an effect that gives P2 control of a permanent P3 controls by default ends after P3 left. No effect gives
+/// anyone control of it, so it is exiled, at once, and it never changes to P3's control (CR 800.4b); a phased-out one too (CR
+/// 702.26n). One whose default controller is still here goes back to them.
+#[test]
+fn what_only_a_player_who_has_left_would_control_is_exiled_as_the_effect_ends() {
+    for phased in [false, true] {
+        let mut g = game();
+        let bears: Vec<ObjectId> = if phased { vec![P3] } else { vec![P3, P1] }.into_iter().map(|default| {
+            let bear = put(&mut g, &BEAR, P1, Zone::BATTLEFIELD);
+            g.state.update_obj(bear, |o| o.controller = default);
+            assert!(cantrip_api::Game::gain_control(&mut cx(&mut g), bear, bear, P2, Duration::EndOfTurn));
+            bear
+        }).collect();
+        ops::concede(&mut cx(&mut g), P3);
+        assert!(battlefield(&g).iter().all(|&b| b == (BEAR.name, P2)) && battlefield(&g).len() == bears.len(), "P2 keeps them while the effect lasts");
+        let mut cx = cx(&mut g);
+        if phased {
+            crate::phasing::phase_out(&mut cx, &bears, None, false);
+        }
+        let start = cx.g.log.len();
+        cx.st().effects_retain(|_| false);
+        ops::settle_control(&mut cx);
+        assert_eq!(battlefield(cx.g), if phased { vec![] } else { vec![(BEAR.name, P1)] }, "phased {phased}");
+        assert_eq!(cx.s().zone(Zone::exile(P1)).len(), 1, "phased {phased}");
+        assert!(cx.s().zone(Zone::PHASED_OUT).is_empty());
+        assert!(!cx.g.log[start..].iter().any(|r| matches!(r.event, Event::ControlChanged { controller, .. } if controller == P3)), "it never was P3's again");
+    }
+}
+
+fn enchanted(q: &dyn LayerQuery, source: ObjectId, affected: ObjectId, _: &Chars) -> bool {
+    q.state().obj(source).attached_to == Some(affected)
+}
+/// "You control enchanted creature."
+static MIND: CardDef = CardDef { name: "Departed Test Mind", statics: &[control_changing(enchanted, "")], ..CHARM };
+
+/// CR 702.26g, 800.4c: a permanent P3 controls by default, which P2's Aura gives P2, phases out with the Aura on it after P3
+/// left. The Aura's effect has not ended for it - it phases in with it - so it is not exiled, and phases in P2's.
+#[test]
+fn a_permanent_phased_out_with_the_aura_that_gives_its_control_is_not_exiled() {
+    let mut g = game();
+    let bear = put(&mut g, &BEAR, P1, Zone::BATTLEFIELD);
+    g.state.update_obj(bear, |o| o.controller = P3);
+    let mind = put(&mut g, &MIND, P2, Zone::BATTLEFIELD);
+    g.state.update_obj(mind, |o| o.attached_to = Some(bear));
+    g.state.see_statics();
+    ops::settle_control(&mut cx(&mut g));
+    ops::concede(&mut cx(&mut g), P3);
+    assert_eq!(battlefield(&g), vec![(BEAR.name, P2), (MIND.name, P2)]);
+    let mut cx = cx(&mut g);
+    crate::phasing::phase_out(&mut cx, &[bear], None, false);
+    ops::settle_control(&mut cx);
+    assert_eq!(cx.s().zone(Zone::PHASED_OUT).len(), 2);
+    crate::phasing::untap_step(&mut cx, P2);
+    assert_eq!(battlefield(cx.g).len(), 2, "both phased in");
+    assert_eq!(cx.s().obj(bear).controller, P2);
 }

@@ -1,0 +1,64 @@
+# CR 800.4c: a player reanimates an opponent's Grizzly Bears, a third player takes it with Control Magic, and the first leaves the game. As
+# Control Magic is destroyed no effect gives control of the creature to anyone, and the player who controlled it by default has left: it
+# is exiled at once, not handed to a player who is gone (CR 800.4b).
+
+[Bot1 Deck]
+Swamp
+Reanimate
+Swamp x18
+
+[Bot2 Deck]
+Grizzly Bears
+Plains
+Mox Pearl
+Disenchant
+Plains x16
+
+[Bot3 Deck]
+Mox Sapphire
+Mox Pearl
+Mox Jet
+Island
+Control Magic
+Island x15
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot2.Discard(Grizzly Bears)
+[T4 Bot1.Main1]
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Reanimate.Cast(Target: Grizzly Bears)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Bot1.Battlefield = Grizzly Bears; Swamp
+[T6 Bot3.Main1]
+Bot3.Hand.Island.Play
+Bot3.Hand.Mox Sapphire.Cast
+Bot3.Hand.Mox Pearl.Cast
+Bot3.Hand.Mox Jet.Cast
+Bot3.Battlefield.Mox Sapphire.Activate
+Bot3.Battlefield.Mox Pearl.Activate
+Bot3.Battlefield.Mox Jet.Activate
+Bot3.Battlefield.Island.Activate
+Bot3.Hand.Control Magic.Cast(Target: Grizzly Bears)
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot3.Battlefield = Control Magic; Grizzly Bears; Island; Mox Jet; Mox Pearl; Mox Sapphire
+Bot1.Concede
+[T7 Bot2.Main1]
+Bot2.Hand.Plains.Play
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Battlefield.Plains.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Disenchant.Cast(Target: Control Magic)
+Bot2.Pass
+Bot3.Pass
+
+[Expect]
+Exile = Grizzly Bears
+Bot1.Battlefield.Count = 0
+Bot3.Battlefield = Island; Mox Jet; Mox Pearl; Mox Sapphire
+Bot3.Graveyard.Count = 2
+Stack.Count = 0

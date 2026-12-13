@@ -2015,6 +2015,10 @@ asks about that; each verb does, once, of the player it is given (800.4b, 800.4d
 - no effect gives them control (`Cx::begin_effect`), no spell is cast (`castable_from_where_it_is`), no turn is added
   (`add_extra_turn`) and no triggered ability of theirs is put on the stack.
 
+When the last effect that gives someone control of a permanent ends and the player who would control it without one has left,
+it is exiled as control is settled (800.4c, `ops::left_without_a_player`, which also finds what is exiled as a player
+leaves, 800.4a); it never changes to that player's control.
+
 Someone who concedes while they announce or pay for a cast a resolution has them make ends that cast there
 (`Cx::still_casting`): the spell left with them or was exiled, the resolution goes on, and what the cast did stands, as it
 does when they concede in an action of their own (`Game::concede`). A concession is never undone with the action it came in
