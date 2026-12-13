@@ -2367,10 +2367,21 @@ pub fn return_it_tapped_and_transformed(g: &mut dyn Game, item: &StackItem) -> R
 /// `return_it_tapped_and_transformed`, each card entering with `counters` as well (CR 122.6, 614.1c): they are part of how it
 /// enters, so a replacement of counters applies to them. Ojer Pakpatiq, Deepest Epoch's "with three time counters on it".
 pub fn return_it_tapped_and_transformed_with_counters(g: &mut dyn Game, item: &StackItem, counters: &[(CounterKind, i32)]) -> Result<(), Suspend> {
+    return_it_transformed_under_its_owners_control(g, item, true, counters)
+}
+
+/// "When [this] dies, return it to the battlefield transformed under its owner's control" (CR 712.11a): untapped, otherwise as
+/// `return_it_tapped_and_transformed`, whose body it shares: which cards are found, whose control each returns under and which
+/// can't return transformed are decided there once. Edgar, Charmed Groom prints it.
+pub fn return_it_transformed(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
+    return_it_transformed_under_its_owners_control(g, item, false, &[])
+}
+
+fn return_it_transformed_under_its_owners_control(g: &mut dyn Game, item: &StackItem, tapped: bool, counters: &[(CounterKind, i32)]) -> Result<(), Suspend> {
     // Each card of a merged permanent (CR 731.3c), of which only a double-faced one returns (CR 712.11a).
     for card in g.found_all_after_move(item.object) {
         let owner = g.obj(card).owner;
-        g.put_onto_battlefield_transformed_with_counters(card, owner, true, counters)?;
+        g.put_onto_battlefield_transformed_with_counters(card, owner, tapped, counters)?;
     }
     Ok(())
 }

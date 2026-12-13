@@ -1436,6 +1436,17 @@ pub static VAMPIRE_LIFELINK: CardDef = CardDef {
     ..token!(Vampire)
 };
 
+/// A 1/1 white and black Vampire creature token with lifelink (CR 111). Edgar Markov's Coffin and Glass-Cast Heart create this
+/// exact token. It shares its name with the white-only [`VAMPIRE_LIFELINK`] but is another token definition.
+pub static VAMPIRE_WHITE_BLACK_LIFELINK: CardDef = CardDef {
+    colors: Some(ColorSet(ColorSet::of(Color::White).0 | ColorSet::of(Color::Black).0)),
+    types: TypeSet::of(&[CardType::Creature]),
+    power: Some(1),
+    toughness: Some(1),
+    keywords: Keywords::of(&[Keyword::Lifelink]),
+    ..token!(Vampire)
+};
+
 /// A 2/2 black Vampire creature token with flying (CR 111). Bloodline Keeper and Sorin, Solemn Visitor create this exact token. It
 /// shares its name with the 1/1 white [`VAMPIRE_LIFELINK`].
 pub static VAMPIRE_FLYING_2_2: CardDef = CardDef {
