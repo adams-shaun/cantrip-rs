@@ -445,7 +445,8 @@ shapes have an example:
   `CardType::Dungeon` (CR 309.1). The dungeon is one object in the command zone from the venture that enters it until it is
   completed or its owner leaves (CR 309.2b), and the source of its room abilities (CR 309.4c), so an effect on "cards that
   aren't on the battlefield" reaches it through the layers (Painter's Servant). The Undercity is
-  `cards/undercity.rs`; `g.venture(p)` enters or moves on, and the rules complete it (CR 704.5t, `history::completed_a_dungeon`).
+  `cards/undercity.rs`; `g.venture(p)` enters or moves on, and the rules complete it (CR 704.5t, `history::completed_a_dungeon`;
+  "whenever you complete a dungeon" listens for `EventMask::DUNGEON_COMPLETED`).
 - **Cases** (CR 719): `cantrip_mechanics::solved`. A Case's file lists `solved::to_solve(condition, text)` with its own
   condition (an intervening "if" asked of the Case and its controller) and its "Solved" ability as `solved::triggered(trigger,
   effect, text)`, `solved::ability(cost, effect, text)` or, for play rules, `play_rules: &[solved::play_rules(&[..])]`. Solved

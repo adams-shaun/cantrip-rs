@@ -67,6 +67,31 @@ static PALADIN: CardDef = CardDef {
     statics: &[static_ability(Layer::PtModify, others_once_completed, plus_one, "Other creatures you control get +1/+1 as long as you've completed a dungeon.")],
     ..CardDef::BLANK
 };
+/// "Whenever you complete a dungeon": with how many cards the command zone held as it triggered.
+fn you_complete(q: &dyn Query, source: ObjectId, event: &Event) -> Option<Fired> {
+    matches!(*event, Event::DungeonCompleted { player } if player == q.state().obj(source).controller)
+        .then(|| Fired { subject: Target::None, data: [q.state().zone(Zone::COMMAND).len() as u32, 0] })
+}
+fn anyone_completes(_: &dyn Query, _: ObjectId, event: &Event) -> Option<Fired> {
+    matches!(event, Event::DungeonCompleted { .. }).then_some(Fired { subject: Target::None, data: [0; 2] })
+}
+static HERALD: CardDef = CardDef {
+    name: "Dungeon Test Herald",
+    types: TypeSet::of(&[CardType::Creature]),
+    power: Some(2),
+    toughness: Some(2),
+    abilities: &[
+        triggered(when(EventMask::DUNGEON_COMPLETED, you_complete), nothing, "Whenever you complete a dungeon, do nothing."),
+        triggered(when(EventMask::DUNGEON_COMPLETED, anyone_completes), nothing, "Whenever one or more players complete a dungeon, do nothing.").once_per_batch(),
+    ],
+    ..CardDef::BLANK
+};
+/// Dungeon Crawler's: "Whenever you complete a dungeon, you may return this card from your graveyard to your hand."
+static CRAWLER: CardDef = CardDef {
+    name: "Dungeon Test Crawler",
+    abilities: &[triggered(when(EventMask::DUNGEON_COMPLETED, you_complete).functions_in(IN_A_GRAVEYARD), nothing, "Whenever you complete a dungeon, do nothing.")],
+    ..WARDED
+};
 static FILLER: CardDef = CardDef { name: "Dungeon Test Filler", has_cost: false, types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
 static EMBLEM: CardDef = CardDef { name: "Dungeon Test Emblem", has_cost: false, ..CardDef::BLANK };
 
@@ -75,7 +100,7 @@ fn cx(game: &mut Game) -> Cx<'_> {
 }
 
 fn game(players: usize) -> Game {
-    let table = Box::leak(Box::new(CardTable::new([&DUNGEON, &PAINTER, &WARDED, &PALADIN, &FILLER, &EMBLEM])));
+    let table = Box::leak(Box::new(CardTable::new([&DUNGEON, &PAINTER, &WARDED, &PALADIN, &HERALD, &CRAWLER, &FILLER, &EMBLEM])));
     Game::new(table, &Setup { decks: vec![vec![table.id_of(&FILLER); 20]; players], ..Default::default() })
 }
 
@@ -84,6 +109,23 @@ fn painter(game: &mut Game) -> ObjectId {
     game.state.zone_push(Zone::BATTLEFIELD, id);
     game.state.see_statics();
     id
+}
+
+fn put(game: &mut Game, card: &'static CardDef, player: PlayerId) -> ObjectId {
+    let id = game.state.push_obj(Obj::new(game.cards.id_of(card), player, Zone::BATTLEFIELD));
+    game.state.zone_push(Zone::BATTLEFIELD, id);
+    game.state.see_statics();
+    id
+}
+
+/// Takes `player`'s marker to the bottommost room, each room ability it triggered on the way gone.
+fn to_the_last_room(game: &mut Game, player: PlayerId) {
+    for _ in 0..3 {
+        venture(game, player);
+    }
+    while !game.state.triggers.is_empty() {
+        game.state.trigger_remove(0);
+    }
 }
 
 fn venture(game: &mut Game, player: PlayerId) {
@@ -290,6 +332,97 @@ fn two_players_complete_their_dungeons_in_one_check() {
     assert!(check(&mut g));
     assert_eq!([A, B].map(|p| (completed(&g, p), dungeon(&mut g, p), g.state.player(p).room)), [(1, None, 0); 2]);
     assert!(g.state.zone(Zone::COMMAND).is_empty() && dungeons.iter().all(|&d| is_red(&g, d)));
+}
+
+/// "Whenever you complete a dungeon" (CR 309.7) triggers for its controller alone; and players who complete theirs in one check do
+/// it in one event (CR 704.3, 603.2c), in two checks in two.
+#[test]
+fn dungeons_completed_in_one_check_are_one_event() {
+    let mut g = game(2);
+    let herald = put(&mut g, &HERALD, A);
+    to_the_last_room(&mut g, A);
+    to_the_last_room(&mut g, B);
+    assert!(check(&mut g));
+    assert_eq!(waiting(&g), [(herald, 0, A), (herald, 1, A)]);
+    let mut g = game(2);
+    let herald = put(&mut g, &HERALD, A);
+    for p in [B, A] {
+        for _ in 0..3 {
+            venture(&mut g, p);
+        }
+        while g.state.triggers.iter().any(|t| t.source != herald) {
+            let at = g.state.triggers.iter().position(|t| t.source != herald).unwrap();
+            g.state.trigger_remove(at);
+        }
+        assert!(check(&mut g));
+    }
+    assert_eq!(waiting(&g), [(herald, 1, A), (herald, 0, A), (herald, 1, A)]);
+}
+
+/// What is there just after the event is asked (CR 603.10): a creature that dies in the check that completes the dungeon sees no
+/// completion, and a card put into the graveyard by it, with an ability that functions there (Dungeon Crawler), does.
+#[test]
+fn what_dies_as_the_dungeon_is_completed_sees_it_only_from_the_graveyard() {
+    let mut g = game(2);
+    let (herald, crawler) = (put(&mut g, &HERALD, A), put(&mut g, &CRAWLER, A));
+    to_the_last_room(&mut g, A);
+    for id in [herald, crawler] {
+        g.state.update_obj(id, |o| o.damage = 2);
+    }
+    assert!(check(&mut g));
+    let buried = g.state.obj(crawler).became.expect("a card in the graveyard");
+    assert!(g.state.obj(buried).zone == Zone::graveyard(A) && g.state.obj(herald).became.is_some());
+    assert_eq!((completed(&g, A), waiting(&g)), (1, vec![(buried, 0, A)]));
+}
+
+/// A player who loses the game in the check that completes their dungeon has completed it - both are actions of one check (CR
+/// 704.3) - and another player's permanent sees that. They have left with all they own (CR 800.4a), so nothing of theirs
+/// triggers or is there to ask whether they completed one, and what they had is last known as it was before either.
+#[test]
+fn a_player_who_loses_as_they_complete_a_dungeon_leaves_nothing_that_reads_it() {
+    let c = PlayerId(2);
+    let mut g = game(3);
+    put(&mut g, &PALADIN, B);
+    let theirs = put(&mut g, &WARDED, B);
+    put(&mut g, &HERALD, B);
+    let watching = put(&mut g, &HERALD, A);
+    to_the_last_room(&mut g, B);
+    let dungeon_card = dungeon(&mut g, B).unwrap();
+    g.state.update_player(B, |p| p.life = 0);
+    assert!(check(&mut g));
+    assert!(!g.is_over() && g.state.player(B).lost);
+    assert_eq!((completed(&g, B), g.state.player(B).room, dungeon(&mut g, B)), (1, 0, None));
+    assert!(g.state.obj(dungeon_card).zone.is(ZoneKind::Gone));
+    assert_eq!(waiting(&g), [(watching, 1, A)]);
+    assert_eq!(g.state.battlefield(), [watching]);
+    assert!(g.state.zones.iter().flatten().all(|&id| g.state.obj(id).owner != B), "they own nothing in the game");
+    assert_eq!(Query::chars(&g, theirs).power, Some(2), "as it last existed");
+    assert_eq!([A, c].map(|p| completed(&g, p)), [0, 0]);
+    assert!(!check(&mut g));
+    // With two players the game is over as they leave it (CR 104.2a).
+    let mut g = game(2);
+    to_the_last_room(&mut g, B);
+    g.state.update_player(B, |p| p.life = 0);
+    check(&mut g);
+    assert_eq!((g.state.outcome, completed(&g, B)), (Outcome::Won(A), 1));
+}
+
+/// CR 701.49c, 309.7: a venture past the bottommost room removes the card, which completes the dungeon, and then puts another into
+/// the command zone. What triggers on the completion does so with no dungeon there, before the new one's first room does; "as long
+/// as you've completed a dungeon" applies from then on, and did not to the card as it last existed.
+#[test]
+fn a_venture_past_the_bottommost_room_completes_the_dungeon_before_it_enters_another() {
+    let mut g = game(2);
+    put(&mut g, &PALADIN, A);
+    let (creature, herald) = (put(&mut g, &WARDED, A), put(&mut g, &HERALD, A));
+    to_the_last_room(&mut g, A);
+    assert_eq!((Query::chars(&g, creature).power, completed(&g, A)), (Some(2), 0));
+    venture(&mut g, A);
+    let second = dungeon(&mut g, A).unwrap();
+    assert_eq!(waiting(&g), [(herald, 0, A), (herald, 1, A), (second, 0, A)]);
+    assert_eq!(g.state.triggers[0].data, [0, 0], "the first card was gone and the second not there yet");
+    assert_eq!((Query::chars(&g, creature).power, completed(&g, A)), (Some(3), 1));
+    assert!(!check(&mut g), "the second dungeon's first room leads on");
 }
 
 /// CR 800.4a: the dungeon of a player who leaves the game leaves with them, and completes nothing.

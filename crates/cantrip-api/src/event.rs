@@ -573,8 +573,9 @@ pub enum Event {
     /// (Power Surge; `History::untapped_lands_as_turn_began`). A count, and the active player's alone: every printed
     /// card that asks about the beginning of the turn asks about the player whose turn it is, and this one only how many.
     TurnBegan { player: PlayerId, extra: bool, untapped_lands: u32 },
-    /// `player` completed a dungeon (CR 309.7): their venture marker left its bottommost room, by the state-based action
-    /// (CR 704.5t) or by venturing on from it (CR 701.49c). Recorded only.
+    /// `player` completed a dungeon (CR 309.7): its card was removed from the game with their venture marker on its bottommost
+    /// room, by the state-based action (CR 704.5t) or by venturing on from it (CR 701.49c). What triggers "whenever you complete a
+    /// dungeon" (Varis, Silverymoon Ranger).
     DungeonCompleted { player: PlayerId },
     /// `player` committed a crime (CR 700.13): as they cast a spell, activated an ability or put a triggered ability on
     /// the stack, it targeted at least one opponent; at least one permanent, spell or ability an opponent controls; and/or
@@ -1021,7 +1022,7 @@ impl EventMask {
     pub const TOOK_INITIATIVE: EventMask = EventMask(1 << 50);
     /// A turn began (CR 502): recorded only, for the history.
     pub const TURN_BEGAN: EventMask = EventMask(1 << 51);
-    /// A dungeon was completed (CR 309.7): recorded only, for the history.
+    /// A dungeon was completed (CR 309.7).
     pub const DUNGEON_COMPLETED: EventMask = EventMask(1 << 52);
     /// What a seat was shown, a library shuffled, a card put on the bottom at random: recorded only, for what each
     /// player knows of the hidden zones.
@@ -1105,7 +1106,6 @@ impl EventMask {
             Event::Done { .. } => EventMask::DONE,
             Event::TurnEnded { .. } => EventMask::TURN_ENDED,
             Event::TurnBegan { .. } => EventMask::TURN_BEGAN,
-            Event::DungeonCompleted { .. } => EventMask::DUNGEON_COMPLETED,
             Event::GameLost { .. } | Event::GameDrawn { .. } => EventMask::GAME_OVER,
             Event::ManaSpent { .. } | Event::SpentOnX { .. } => EventMask::MANA_SPENT,
             Event::Convoked { .. } => EventMask::CONVOKED,
@@ -1184,6 +1184,7 @@ impl EventMask {
             Event::BecameSaddled { .. } => EventMask::BECAME_SADDLED,
             Event::BecameMonarch { .. } => EventMask::BECAME_MONARCH,
             Event::TookInitiative { .. } => EventMask::TOOK_INITIATIVE,
+            Event::DungeonCompleted { .. } => EventMask::DUNGEON_COMPLETED,
             Event::CoinFlipped { .. } => EventMask::COIN_FLIPPED,
             Event::DieRolled { .. } => EventMask::DIE_ROLLED,
             Event::ChosenAtRandom { .. } => EventMask::CHOSEN_AT_RANDOM,

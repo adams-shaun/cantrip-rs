@@ -40,11 +40,11 @@ fn remove_dungeons(cx: &mut Cx, dungeons: &[(PlayerId, ObjectId)]) {
 }
 
 /// `players` have completed the dungeons they removed from the game (CR 309.7): from here on, and for nothing that left with or
-/// before those cards, they have "completed a dungeon".
+/// before those cards, they have "completed a dungeon", and what triggers whenever they do (Varis, Silverymoon Ranger) triggers,
+/// found among what is there now (CR 603.10). Players who complete theirs at once do it in one event (CR 603.2c).
 pub fn completed(cx: &mut Cx, players: &[PlayerId]) {
-    for &player in players {
-        cx.record(Event::DungeonCompleted { player });
-    }
+    let events: Vec<Event> = players.iter().map(|&player| Event::DungeonCompleted { player }).collect();
+    cx.emit_batch(&events, None);
 }
 
 /// `player`'s venture marker moves into `room` of `dungeon`, theirs, whose room ability triggers (CR 309.4c): the dungeon card

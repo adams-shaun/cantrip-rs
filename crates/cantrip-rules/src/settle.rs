@@ -523,6 +523,7 @@ fn check_once(cx: &mut Cx) -> R<bool> {
     }
 
     // The dungeons removed above are completed (CR 309.7), by a player who lost in this same check too: both happened (CR 704.3).
+    // Nothing of theirs is left to see it (CR 800.4a), but what another player has may.
     if !completed.is_empty() {
         crate::designations::completed(cx, &completed);
         acted = true;
