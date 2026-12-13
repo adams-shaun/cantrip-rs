@@ -1,0 +1,102 @@
+# Flare of Malice against a permanent that can't be sacrificed (CR 101.2, 701.21a), twice, for its alternative cost. Bot2's March
+# of the Machines makes its Hithlain Rope ("can't be sacrificed") a creature of mana value 2, beside Glory Seeker (2) and Muck
+# Rats (1). The first Flare finds the Rope and the Seeker tied: the Seeker is the only one Bot2 can sacrifice, so it goes
+# unasked. The second finds the Rope alone with the greatest: nothing is sacrificed, not the Muck Rats in its place, for the
+# greatest is judged among all Bot2 controls, whether or not it can be sacrificed.
+# The cost reads "black" as the layers have it (CR 105.3, 613.1e), and only among Bot1's own creatures (CR 701.21a): with its Muck
+# Rats made red by Dream Coat, its Llanowar Elves green and Bot2's Muck Rats black, it is not offered. Deathlace makes the Elves
+# black and they pay for the first Flare; on turn 6 Dream Coat makes the Rats black and they pay for the second.
+
+[Bot1 Deck]
+Forest
+Llanowar Elves
+Swamp
+Muck Rats
+Dream Coat
+Flare of Malice
+Flare of Malice
+Deathlace
+Island
+Swamp x10
+
+[Bot2 Deck]
+Mox Jet
+Mox Pearl
+Mox Ruby
+Mox Sapphire
+Island
+Muck Rats
+Glory Seeker
+Hithlain Rope
+March of the Machines
+Island x10
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Llanowar Elves.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Hand.Island.Play
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Glory Seeker.Cast
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.Hithlain Rope.Cast
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Muck Rats.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Muck Rats.Cast
+[T4 Bot2.Main1]
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.March of the Machines.Cast
+[T5 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Dream Coat.Cast(Bot1.Battlefield.Muck Rats)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Dream Coat.Activate
+Bot1.Modes(Red)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Muck Rats.Colors = Red
+! Bot1.Hand.Flare of Malice.Cast(Ability: Sacrifice)
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Deathlace.Cast(Bot1.Battlefield.Llanowar Elves)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield.Hithlain Rope.Power = 2
+Bot1.Hand.Flare of Malice.Cast(Ability: Sacrifice)
+Bot1.Pass
+Bot2.Pass
+! Bot2.Choose
+[T5 Bot1.Main2]
+? Bot1.Graveyard = Flare of Malice; Llanowar Elves; Deathlace
+? Bot2.Battlefield = Hithlain Rope; Island; March of the Machines; Muck Rats
+[T6 Bot2.Main1]
+Bot1.Battlefield.Dream Coat.Activate
+Bot1.Modes(Black)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Flare of Malice.Cast(Ability: Sacrifice)
+Bot1.Pass
+Bot2.Pass
+! Bot2.Choose
+[T6 Bot2.Main2]
+
+[Expect]
+Turn = 6
+Stack.Count = 0
+Bot1.Graveyard = Flare of Malice; Dream Coat; Muck Rats; Flare of Malice; Llanowar Elves; Deathlace
+Bot2.Graveyard = Glory Seeker; Mox Sapphire; Mox Ruby; Mox Pearl; Mox Jet
+Bot2.Battlefield = Hithlain Rope; Island; March of the Machines; Muck Rats

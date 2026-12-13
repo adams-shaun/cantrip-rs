@@ -1,0 +1,55 @@
+# Flare of Malice for its mana cost {2}{B}{B}. On turn 1 Bot1 controls only Llanowar Elves (a nontoken creature, not black) and
+# a Pest token (a black creature, not a nontoken one), so the alternative cost "sacrifice a nontoken black creature" is not
+# offered (the control: the other scenarios pay it with Muck Rats). Then, with one black mana (what Hunt for Specimens left of a
+# Black Lotus) and green mana besides (six in all), the spell is short of its second black mana and is refused too. On turn 3
+# Bot1 pays it with exactly four black mana, nothing left in the pool, and Bot2 sacrifices its Memnite, its only creature or
+# planeswalker: Bot1 keeps both of its creatures.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Black Lotus
+Black Lotus
+Hunt for Specimens
+Llanowar Elves
+Flare of Malice
+Swamp x11
+
+[Bot2 Deck]
+Memnite
+Swamp x12
+
+[Actions]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: B)
+Bot1.Hand.Hunt for Specimens.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose()
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: G)
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: G)
+! Bot1.Hand.Flare of Malice.Cast(Ability: Sacrifice)
+! Bot1.Hand.Flare of Malice.Cast(Mana: short)
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: B)
+Bot1.Hand.Flare of Malice.Cast
+Bot1.Pass
+? Bot1.Mana =
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Stack.Count = 0
+Bot1.Graveyard.Count = 6
+Bot1.Graveyard.Flare of Malice.Colors = Black
+Bot1.Battlefield = Llanowar Elves; Pest Token; Swamp
+Bot2.Graveyard = Memnite
+Bot2.Battlefield.Count = 0

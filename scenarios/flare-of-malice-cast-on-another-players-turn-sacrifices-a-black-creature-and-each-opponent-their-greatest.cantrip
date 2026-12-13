@@ -1,0 +1,80 @@
+# Flare of Malice cast in a game of three on Bot3's turn, for its alternative cost: Bot1 sacrifices Muck Rats (a nontoken black
+# creature) and pays no mana. Each opponent sacrifices a creature or planeswalker with the greatest mana value among those
+# they control: Bot3 (the active player, so first, CR 101.4) has Kiora (planeswalker, 3) tied with Centaur Courser (3) over
+# Llanowar Elves (1) and chooses Centaur Courser; Bot2 has Walking Corpse tied with Wei Infantry (2) over Memnite (0) and
+# chooses Wei Infantry, the second of the two. Bot1's own Python (3) is not touched: "each opponent".
+# A choice order other than Bot3 then Bot2 would give Bot2's default (the first) and fail the dump.
+
+[Bot1 Deck]
+Black Lotus
+Swamp
+Python
+Muck Rats
+Flare of Malice
+Swamp
+Swamp
+Swamp x10
+
+[Bot2 Deck]
+Black Lotus
+Swamp
+Walking Corpse
+Wei Infantry
+Memnite
+Swamp
+Swamp
+Swamp x10
+
+[Bot3 Deck]
+Black Lotus
+Mox Sapphire
+Mox Emerald
+Kiora, Behemoth Beckoner
+Centaur Courser
+Forest
+Llanowar Elves
+Forest x10
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Black Lotus.Activate(Color: B)
+Bot1.Hand.Python.Cast
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Muck Rats.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Swamp.Play
+Bot2.Battlefield.Black Lotus.Activate(Color: B)
+Bot2.Hand.Walking Corpse.Cast
+Bot2.Battlefield.Swamp.Activate
+Bot2.Hand.Wei Infantry.Cast
+Bot2.Hand.Memnite.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Black Lotus.Cast
+Bot3.Hand.Mox Sapphire.Cast
+Bot3.Hand.Mox Emerald.Cast
+Bot3.Hand.Forest.Play
+Bot3.Battlefield.Black Lotus.Activate(Color: G)
+Bot3.Hand.Kiora, Behemoth Beckoner.Cast
+Bot3.Battlefield.Mox Sapphire.Activate
+Bot3.Battlefield.Mox Emerald.Activate
+Bot3.Battlefield.Forest.Activate
+Bot3.Hand.Centaur Courser.Cast
+[T3 Bot3.Main2]
+? Bot1.Battlefield.Swamp.Tapped = true
+Bot1.Hand.Flare of Malice.Cast(Ability: Sacrifice)
+Bot1.Choose(Muck Rats)
+Bot1.Pass
+Bot3.Choose(Centaur Courser)
+Bot2.Choose(Wei Infantry)
+
+[Expect]
+Turn = 3
+Stack.Count = 0
+Bot1.Graveyard = Flare of Malice; Muck Rats; Black Lotus
+Bot1.Battlefield = Python; Swamp
+Bot2.Graveyard = Wei Infantry; Black Lotus
+Bot2.Battlefield = Memnite; Swamp; Walking Corpse
+Bot3.Graveyard = Centaur Courser; Black Lotus
+Bot3.Battlefield = Forest; Kiora, Behemoth Beckoner; Mox Emerald; Mox Sapphire

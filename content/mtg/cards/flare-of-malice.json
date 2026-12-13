@@ -1,0 +1,6 @@
+{
+  "name": "Flare of Malice",
+  "manaCost": "{2}{B}{B}",
+  "type": "Instant",
+  "oracleText": "You may sacrifice a nontoken black creature rather than pay this spell's mana cost.\nEach opponent sacrifices a creature or planeswalker with the greatest mana value among creatures and planeswalkers they control."
+}

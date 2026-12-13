@@ -1,0 +1,67 @@
+# Flare of Malice cast by Bot1 on its own turn for its alternative cost (Muck Rats, its only nontoken black creature). Each
+# opponent sacrifices their permanent with the greatest mana value: Bot2 its Mazirek, Kraul Death Priest (5) over its Llanowar
+# Elves (1), and Bot3 its Llanowar Elves. They go at the same time (CR 701.21a, 101.4), Bot2 first in turn order, so Mazirek, which
+# looks back (CR 603.10a), sees Bot3's Elves sacrificed with it, and the Muck Rats Bot1 sacrificed to cast the spell: Bot2's
+# remaining Elves gets two +1/+1 counters, 3/3. Were Bot2's choice sacrificed before Bot3's, Mazirek would see only the Rats
+# (and not itself: "another"), and the Elves would be 2/2.
+
+[Bot1 Deck]
+Swamp
+Muck Rats
+Flare of Malice
+Swamp
+Swamp
+Swamp
+Swamp
+Swamp x10
+
+[Bot2 Deck]
+Mox Jet
+Mox Emerald
+Black Lotus
+Mazirek, Kraul Death Priest
+Llanowar Elves
+Forest
+Forest
+Forest x10
+
+[Bot3 Deck]
+Forest
+Llanowar Elves
+Forest x6
+Forest x10
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Muck Rats.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Black Lotus.Activate(Color: G)
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Mazirek, Kraul Death Priest.Cast
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Llanowar Elves.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Forest.Play
+Bot3.Battlefield.Forest.Activate
+Bot3.Hand.Llanowar Elves.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Flare of Malice.Cast(Ability: Sacrifice)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T4 Bot1.Main2]
+
+[Expect]
+Turn = 4
+Stack.Count = 0
+Bot1.Graveyard = Flare of Malice; Muck Rats
+Bot2.Graveyard = Mazirek, Kraul Death Priest; Black Lotus
+Bot2.Battlefield.Llanowar Elves.Power = 3
+Bot3.Graveyard = Llanowar Elves
+Bot3.Battlefield = Forest
