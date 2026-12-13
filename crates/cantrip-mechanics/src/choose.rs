@@ -585,6 +585,10 @@ pub fn option(g: &mut dyn Game, player: PlayerId, source: ObjectId, card: CardId
 /// Siege), the Tarkir: Dragonstorm Sieges ("Jeskai or Temur": Frostcliff Siege; "Mardu or Jeskai": Windcrag Siege; the other
 /// Tarkir: Dragonstorm Sieges name their own pair), Mirrodin Besieged ("Mirran or Phyrexian"), Gollum, Riddle Master and Lavabrink Venturer ("odd or even")
 /// print it. The linked abilities read it with `chosen_option`.
+///
+/// "As [this] enters, choose a card type" (CR 607.2d) is this choice among the card types: the card's `labels` are
+/// `CardType::WORDS` with all of them its `options` ("you may choose any card type", Serra's Emissary's ruling), and the
+/// linked abilities read the type with `chosen_card_type`. Arachne, Psionic Weaver lists those that are not creature.
 pub fn option_as_enters(g: &mut dyn Game, entering: &mut Entering, def: &'static CardDef, options: core::ops::Range<u8>) -> Result<(), Suspend> {
     let card = g.card_id(def);
     let start = options.start;
@@ -624,6 +628,24 @@ pub fn chosen_number(q: &dyn Query, asker: &Asker) -> Option<u32> {
 /// it this text, or the permanent's own where an effect gave it the ability asking.
 pub fn chosen_option(q: &dyn Query, asker: &Asker, def: &'static CardDef) -> Option<u8> {
     q.state().chosen_option(q.linked_to(asker)).filter(|c| std::ptr::eq(q.card(c.card), def)).map(|c| c.index)
+}
+
+/// "The chosen card type" (CR 607.2d): the card type chosen as `asker`'s source entered (`option_as_enters` among card
+/// types), read by the ability that asks as `chosen_option` is. The word chosen says which, so a card's `labels` may list any
+/// of the card types in any order. None if none was chosen, or if it is a type no object here has (`CardType::WORDS`: a
+/// scheme): nothing is of that type. Arachne, Psionic Weaver and Serra's Emissary print it.
+pub fn chosen_card_type(q: &dyn Query, asker: &Asker) -> Option<CardType> {
+    q.state().chosen_option(q.linked_to(asker)).and_then(|c| card_type_of(q.card(c.card), c))
+}
+
+/// `chosen_card_type` for a static ability, which reads through the layers (CR 613), of the source `id`.
+pub fn chosen_card_type_in_layers(q: &dyn LayerQuery, id: ObjectId) -> Option<CardType> {
+    q.state().chosen_option(q.linked_to(id)).and_then(|c| card_type_of(q.cards().get(c.card), c))
+}
+
+/// The card type the word `chosen`, one of `def`'s `labels`, names.
+fn card_type_of(def: &CardDef, chosen: ChosenOption) -> Option<CardType> {
+    CardType::named(def.labels.get(usize::from(chosen.index))?)
 }
 
 /// "As [this] enters, choose [a permanent]" (CR 614.12a, 607.2d): before it enters, its controller chooses one of the

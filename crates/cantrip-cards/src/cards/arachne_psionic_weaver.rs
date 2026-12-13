@@ -2,18 +2,9 @@ use cantrip_api::*;
 use cantrip_mechanics::{choose, web_slinging};
 use cantrip_oracle as oracle;
 
-/// The card types Arachne offers, in the order of her `labels`: the card types a spell can have, but creature (CR 205.2a lists 15 types). The others
+/// The card types Arachne offers: the card types a spell can have, but creature (CR 205.2a lists 15 types). The others
 /// are never a spell's type, so choosing one would tax nothing, as Land does (ruling 2025-09-19).
-const TYPES: [CardType; 8] = [
-    CardType::Artifact,
-    CardType::Battle,
-    CardType::Enchantment,
-    CardType::Instant,
-    CardType::Kindred,
-    CardType::Land,
-    CardType::Planeswalker,
-    CardType::Sorcery,
-];
+const TYPES: &[&str] = &["Artifact", "Battle", "Enchantment", "Instant", "Kindred", "Land", "Planeswalker", "Sorcery"];
 
 /// "As Arachne enters, look at an opponent's hand, then choose a card type other than creature" (CR 614.12a): the opponent
 /// is chosen, their hand looked at, then the type, kept on the permanent as its chosen option.
@@ -29,9 +20,9 @@ fn enters(g: &mut dyn Game, entering: &mut Entering) -> Result<(), Suspend> {
 /// "Spells of the chosen type cost {1} more to cast" (CR 601.2f), whoever casts them.
 fn tax(q: &dyn Query, source: ObjectId, _player: PlayerId, costed: Costed, _: &[Target]) -> CostDelta {
     // A cost change of its own text (CR 601.2f): asked as that text.
-    let Some(index) = choose::chosen_option(q, &Asker::new(source, q.controller(source)), &CARD) else { return CostDelta::NONE };
+    let Some(chosen) = choose::chosen_card_type(q, &Asker::new(source, q.controller(source))) else { return CostDelta::NONE };
     match costed {
-        Costed::Spell(id) if q.chars(id).is(TYPES[usize::from(index)]) => CostDelta::more(1),
+        Costed::Spell(id) if q.chars(id).is(chosen) => CostDelta::more(1),
         _ => CostDelta::NONE,
     }
 }
@@ -39,7 +30,7 @@ fn tax(q: &dyn Query, source: ObjectId, _player: PlayerId, costed: Costed, _: &[
 pub static CARD: CardDef = CardDef {
     ways: &[web_slinging::way(mana("{W}"), "Web-slinging {W}")],
     enters: Some(enters),
-    labels: &["Artifact", "Battle", "Enchantment", "Instant", "Kindred", "Land", "Planeswalker", "Sorcery"],
+    labels: TYPES,
     cost_changes: &[tax],
     ..oracle::ARACHNE_PSIONIC_WEAVER
 };

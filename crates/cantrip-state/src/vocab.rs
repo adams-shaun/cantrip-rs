@@ -1157,6 +1157,33 @@ impl CardType {
         CardType::Sorcery,
     ];
 
+    /// The word of every card type there is (CR 205.2a), as "choose a card type" offers them: first those an object of a
+    /// game may have (`ALL`), then those only cards of variants and cards outside a deck have, which may be chosen all the
+    /// same (Serra's Emissary's ruling: "You may choose any card type"). A card that prints the choice has them as its
+    /// `labels` (`cantrip_mechanics::choose::option_as_enters`).
+    pub const WORDS: &'static [&'static str] = &[
+        "Artifact",
+        "Battle",
+        "Creature",
+        "Enchantment",
+        "Instant",
+        "Kindred",
+        "Land",
+        "Planeswalker",
+        "Sorcery",
+        "Conspiracy",
+        "Dungeon",
+        "Phenomenon",
+        "Plane",
+        "Scheme",
+        "Vanguard",
+    ];
+
+    /// The card type `word` names (`name`): none for a word that is no card type, and for a card type no object here has.
+    pub fn named(word: &str) -> Option<CardType> {
+        CardType::ALL.into_iter().find(|t| t.name() == word)
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             CardType::Artifact => "Artifact",

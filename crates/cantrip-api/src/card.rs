@@ -104,7 +104,8 @@ pub struct Entering {
     /// The card name chosen as it enters (CR 614.12a).
     pub chosen_card: Option<CardId>,
     /// One of the words its text offers to choose between, chosen as it enters (CR 614.12a, 607.2f): Gollum, Riddle
-    /// Master's odd or even, a Siege's "Khans or Dragons" (`cantrip_mechanics::choose::option_as_enters`).
+    /// Master's odd or even, a Siege's "Khans or Dragons" (`cantrip_mechanics::choose::option_as_enters`), or a card type
+    /// (CR 607.2d, `cantrip_mechanics::choose::chosen_card_type`).
     pub chosen_option: Option<ChosenOption>,
     /// The number chosen as this permanent enters (CR 614.12a, 607.2d).
     pub chosen_number: Option<u32>,

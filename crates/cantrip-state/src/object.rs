@@ -527,8 +527,9 @@ impl Choices {
     }
 }
 
-/// One of the words a card's text offers to choose between, words that otherwise have no rules meaning (CR 607.2f): the
-/// `index`th of `card`'s `labels` (the face whose text offered them).
+/// One of the words a card's text offers to choose between - words that otherwise have no rules meaning (CR 607.2f), or the
+/// card types "choose a card type" offers (CR 607.2d, `CardType::WORDS`): the `index`th of `card`'s `labels` (the face whose
+/// text offered them).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ChosenOption {
     pub card: CardId,
