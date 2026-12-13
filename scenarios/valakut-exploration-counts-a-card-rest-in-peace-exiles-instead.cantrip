@@ -1,7 +1,7 @@
-# Valakut Exploration with Rest in Peace on the battlefield (CR 614.6, 603.4, 120.3a). Mountain entering exiles Lightning Bolt with
-# Valakut Exploration. At Bot1's end step the trigger is on the stack; resolving it, Rest in Peace replaces the put-into-the-graveyard
-# with exile: that event never happens, so Bolt is not put into a graveyard, stays in exile, and "that much damage" is 0 (Bot2 stays
-# at 20, Bot1's graveyard stays empty).
+# Valakut Exploration with Rest in Peace on the battlefield (CR 614.1a, 603.4, 120.3a). Mountain entering exiles Lightning Bolt with
+# Valakut Exploration. At Bot1's end step the trigger is on the stack; as it resolves, Rest in Peace exiles Bolt again instead of
+# letting it be put into the graveyard, which stays empty. "That much damage" counts every card the instruction moved, wherever it
+# ended up (the rulings of Glimpse of Tomorrow, 2021-06-18, and Settle the Wreckage, 2026-06-29): Bot2 is dealt 1.
 
 [Bot1 Deck]
 Black Lotus
@@ -43,6 +43,6 @@ Bot2.Pass
 ? Bot1.Exile.Lightning Bolt.Colors = Red
 
 [Expect]
-Bot2.Life = 20
+Bot2.Life = 19
 Bot1.Graveyard.Count = 0
 Bot1.Exile.Lightning Bolt.Colors = Red

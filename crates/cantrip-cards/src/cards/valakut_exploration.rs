@@ -21,12 +21,14 @@ fn cards_exiled_with_this(q: &dyn Query, asker: &Asker) -> bool {
 
 /// "Put them into their owner's graveyard, then this enchantment deals that much damage to each opponent" (CR 608.2c, 120.3a):
 /// every card still exiled with this enchantment goes to its owner's graveyard together, and the damage is the number of cards
-/// that got there (a card a replacement kept elsewhere is not counted; a card already played is no longer linked).
+/// moved, one a replacement exiled again instead among them (`effects::moved_this_way`; the 2020-09-25 ruling, "2 life for each card
+/// put into its owner's graveyard", is about the doubled loss of Two-Headed Giant). A card already played is no longer linked.
 fn put_them_into_graveyards_then_damage(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let exiled = g.exiled_with(g.linked(item));
-    let moved = g.put_into_graveyard(&exiled);
-    let put = moved.iter().filter(|&&id| g.obj(id).zone.is(ZoneKind::Graveyard)).count() as u32;
-    effects::damage_each_opponent(g, item, put);
+    let moved = effects::moved_this_way(g, &exiled, |g| {
+        g.put_into_graveyard(&exiled);
+    });
+    effects::damage_each_opponent(g, item, moved.len() as u32);
     Ok(())
 }
 
