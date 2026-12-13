@@ -2346,7 +2346,7 @@ pub struct TriggeredDef {
     /// another object ("Each instant and sorcery spell you cast has casualty 1") - beside the printed one
     /// (`CardDef::optional_cost`). The static ability that offers the cost and this "when you cast this spell, if its cost was
     /// paid" ability are kept as one, so each instance of the pair offers its own cost and triggers only on its own payment
-    /// (CR 702.153b, 702.78c): the cost is announced as the spell is cast, after the printed one, and paid with its other
+    /// (CR 702.153b, 702.78b): the cost is announced as the spell is cast, after the printed one, and paid with its other
     /// costs; the ability triggers on the `SpellCast` whose `options` has the bit of its place among the spell's abilities
     /// that have such a cost. The core owns the trigger: `listens` and `matches` are not used.
     pub cast_option: Option<OptionalCost>,

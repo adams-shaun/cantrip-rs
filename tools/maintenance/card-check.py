@@ -1310,6 +1310,8 @@ def cmd_status(args):
         if check == "mutate":
             listed = survivors(entry["summary"])
             for s in ledger.get("settled", []):
+                if not changed and s["mutant"] not in listed:
+                    continue  # a current run no longer has this survivor: nothing is left to settle
                 gone = stale(s, current, SETTLE_DEPS)
                 how = (f"DIRTY - {'; '.join(WORDS[c] for c in gone)}" if gone else
                        "not a survivor of the recorded run" if s["mutant"] not in listed else

@@ -2000,7 +2000,7 @@ fn watcher_triggered(g: &Game, watcher: ObjectId) -> bool {
 
 /// A permanent exiled as a craft ability's material is exiled while that ability is activated (CR 602.2b, 601.2h): "when this is
 /// exiled from the battlefield while you are activating an ability" triggers (CR 603.2), and the activation is over once its costs
-/// are paid, so nothing later is asked as part of it (CR 602.2c).
+/// are paid, so nothing later is asked as part of it (CR 601.2i).
 #[test]
 fn a_permanent_exiled_as_material_is_exiled_while_its_controller_activates() {
     let mut g = game();

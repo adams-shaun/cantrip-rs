@@ -17762,7 +17762,7 @@ fn activate(
 
     note_activation(cx, source, index as usize, def);
 
-    // CR 602.2c: its costs paid, the ability is activated; what happens after is no longer while it is being activated.
+    // CR 602.2b, 601.2i: its costs paid, the ability is activated; what happens after is no longer while it is being activated.
     cx.g.activation = None;
     cx.emit(Event::AbilityActivated { source, ability, player, by: Grant::of(granted) });
     if item.instance != AbilityAcquisition::OWN {

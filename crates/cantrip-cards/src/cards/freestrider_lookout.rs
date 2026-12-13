@@ -11,7 +11,7 @@ fn look_for_a_land(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 }
 
 pub static CARD: CardDef = CardDef {
-    // Reach is a core keyword. "This ability triggers only once each turn" (CR 603.4a).
+    // Reach is a core keyword. "This ability triggers only once each turn" is the trigger's own limit (`.triggers_each_turn(1)`).
     abilities: &[triggered(
         YOU_COMMIT_A_CRIME,
         look_for_a_land,

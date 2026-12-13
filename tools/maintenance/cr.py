@@ -99,6 +99,27 @@ def terms_in(text):
     return sorted(set(found), key=lambda nt: tuple(int(x) for x in nt[0].split(".")))
 
 
+NUMBER = r"\d{3}(?:\.\d+[a-z]{0,2})?"
+NUMBERS = NUMBER + r"(?:\s*[-,]\s*" + NUMBER + r")*"
+COMMENT = r"^\s*(?://[/!]?|#)\s*"
+
+
+def _citing(lines, n):
+    """Line `n` with what its last citation carries on to: a comment wraps after "(CR" or between the numbers of a list, and the
+    numbers on the next line have no "CR" of their own."""
+    text = lines[n].rstrip()
+    while n + 1 < len(lines) and re.search(r"\bCR(?:\s+" + NUMBERS + r"\s*,)?$", text):
+        n += 1
+        more = re.match(r"\d{3}(?:\.\d+[a-z]{0,2})(?:\s*[-,]\s*" + NUMBER + r")*\s*,?", re.sub(COMMENT, "", lines[n]))
+        if not more:
+            break
+        rest = re.sub(COMMENT, "", lines[n]).rstrip()
+        text += " " + more.group(0).rstrip()
+        if more.group(0).rstrip() != rest:
+            break
+    return text
+
+
 def check(paths, show=False):
     """The `CR <number>` citations in files that name no rule of the current CR: a rule renumbered or mistyped. With
     `show`, every citation too, the comment beside the first words of the rule it names, to read whether the rule says
@@ -106,14 +127,15 @@ def check(paths, show=False):
     lines, where = _rules()
     bad = 0
     for path in paths:
-        for n, line in enumerate(open(path, encoding="utf-8", errors="replace"), 1):
-            for m in re.finditer(r"\bCR\s+(\d{3}(?:\.\d+[a-z]{0,2})?(?:\s*[-,]\s*\d{3}(?:\.\d+[a-z]{0,2})?)*)", line):
-                for number in re.findall(r"\d{3}(?:\.\d+[a-z]{0,2})?", m.group(1)):
+        text = open(path, encoding="utf-8", errors="replace").read().splitlines()
+        for n, line in enumerate(text, 1):
+            for m in re.finditer(r"\bCR\s+(" + NUMBERS + ")", _citing(text, n - 1)):
+                for number in re.findall(NUMBER, m.group(1)):
                     if number not in where:
                         bad += 1
                         print(f"{path}:{n}: CR {number} is no rule of the current Comprehensive Rules")
                     elif show:
-                        said = re.sub(r"^\s*(?:///?|#)\s*", "", line.strip())
+                        said = re.sub(COMMENT, "", line.strip())
                         print(f"{path}:{n}: {said[:150]}\n    CR {lines[where[number]][:220]}")
     print(f"{bad} citation{'' if bad == 1 else 's'} to check" if bad else "every cited rule exists")
     sys.exit(1 if bad else 0)

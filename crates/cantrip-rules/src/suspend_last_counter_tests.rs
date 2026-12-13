@@ -291,7 +291,7 @@ fn a_permanent_with_suspend_on_the_battlefield_triggers_nothing() {
 /// counter having come off.
 fn siege_defeat_triggers(instant: &'static CardDef) -> usize {
     let (mut g, siege, instant) = game_in(Zone::BATTLEFIELD, &SIEGE, 0, instant);
-    // Their Siege, which you protect (CR 310.11a).
+    // Their Siege, which you protect (CR 310.12a).
     g.state.update_obj(siege, |o| o.marks.protector = Some(YOU));
     crate::counters::put(&mut cx(&mut g), siege, CounterKind::Defense, 1, THEM, crate::counters::How::Effect);
     let id = g.state.obj(instant).card;

@@ -12,7 +12,7 @@ pub static ANCESTRAL_CRAVING: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
-/// "Target player draws three cards and loses 3 life." (CR 121.1, 118.3.)
+/// "Target player draws three cards and loses 3 life." (CR 121.2, 119.3.)
 fn draw_three_lose_three(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     if let Some(player) = targets::player(g, item, 0) {
         g.draw(player, 3);
