@@ -1,0 +1,81 @@
+# Danitha Capashen, Paragon reads the spell as it is cast, and takes off generic mana alone (CR 118.7a). T3 the Plains pays Ethereal
+# Armor, an Aura of {W} with no generic mana: it costs {W} still. With the Forest the only mana left, Springheart Nantuko ({1}{G},
+# bestow {1}{G}) is refused as an enchantment creature and is offered, and paid with {G}, bestowed: that is an Aura spell (CR
+# 702.103b). T5 Concealed Weapon, an Equipment, has no subtypes cast face down (CR 702.168b): {3} is refused with two mana and takes
+# all of three. T7 My Precious cast as Allure of Power ({1}{B}) is an instant and no Equipment (CR 715.3b), and takes both mana; T9
+# the Equipment itself ({3}), cast from exile, costs {2}.
+
+[Bot1 Deck]
+Black Lotus
+Forest
+Danitha Capashen, Paragon
+Ethereal Armor
+Springheart Nantuko
+Concealed Weapon
+My Precious
+Plains
+Mox Jet
+Memnite
+Swamp x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Danitha Capashen, Paragon.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Ethereal Armor.Cast(Bot1.Battlefield.Danitha Capashen, Paragon)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+! Bot1.Hand.Springheart Nantuko.Cast(Ability: #1; Mana: short)
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Springheart Nantuko.Cast(Bot1.Battlefield.Danitha Capashen, Paragon; Ability: Bestow)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Springheart Nantuko.AttachedTo = Danitha Capashen, Paragon
+[T5 Bot1.Main1]
+! Bot1.Hand.Concealed Weapon.Cast(Ability: Disguise; Mana: short)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Concealed Weapon.Cast(Ability: Disguise)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main1]
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.My Precious.Cast(Ability: Adventure)
+Bot1.Choose(Memnite)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Exile = My Precious
+[T9 Bot1.Main1]
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Exile.My Precious.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 9
+Bot1.Battlefield.Ethereal Armor.AttachedTo = Danitha Capashen, Paragon
+Bot1.Battlefield..FaceDown = true
+Bot1.Battlefield.My Precious.Types = Artifact

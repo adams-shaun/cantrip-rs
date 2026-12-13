@@ -1,0 +1,48 @@
+# Danitha Capashen, Paragon {2}{W}: Legendary Creature - Human Knight 2/2, first strike, vigilance, lifelink. Cast T1 off a Black
+# Lotus, she attacks T3 and Bot2's Grizzly Bears (2/2) blocks: first strike kills the Bears before they deal damage (CR 702.7b), so
+# she takes none, lifelink gains her controller 2 (CR 702.15b), and vigilance leaves her untapped after attacking (CR 702.20b).
+
+[Bot1 Deck]
+Black Lotus
+Danitha Capashen, Paragon
+Plains x18
+
+[Bot2 Deck]
+Mox Emerald
+Forest
+Grizzly Bears
+Forest x17
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains.Activate
+! Bot1.Hand.Danitha Capashen, Paragon.Cast(Mana: short)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Danitha Capashen, Paragon.Cast
+? Bot1.Mana = {W}
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Grizzly Bears.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Attack(Danitha Capashen, Paragon > Bot2)
+Bot2.Block(Grizzly Bears > Danitha Capashen, Paragon)
+[T3 Bot1.Main2]
+? Bot1.Battlefield.Danitha Capashen, Paragon.Tapped = false
+
+[Expect]
+Bot1.Life = 22
+Bot2.Life = 20
+Bot1.Battlefield.Danitha Capashen, Paragon.Tapped = false
+Bot1.Battlefield.Danitha Capashen, Paragon.Power = 2
+Bot1.Battlefield.Danitha Capashen, Paragon.Toughness = 2
+Bot1.Battlefield.Danitha Capashen, Paragon.Keywords = FirstStrike; Lifelink; Vigilance
+Bot2.Battlefield.Grizzly Bears = (absent)
+Bot2.Graveyard = Grizzly Bears

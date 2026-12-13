@@ -1,0 +1,80 @@
+# Danitha Capashen, Paragon: "Aura and Equipment spells you cast cost {1} less to cast." (CR 601.2f, 118.7a.) Each cast taps exactly
+# the reduced cost and the pool is checked right after: empty means the spell took that much and no more. T1 Danitha is cast off a
+# Black Lotus. T3 Pacifism (an Aura, {1}{W}) costs {W} and Swiftfoot Boots (an Equipment, {2}) costs {1}: two Plains pay both,
+# and the colored {W} stays. T5 Bad Moon (a non-Aura Enchantment, {1}{B}) and Sol Ring (a non-Equipment Artifact, {1}) pay in
+# full - the {1} not taken would show as mana left. Bot2's Swiftfoot Boots on T2 is refused with one mana and pays {2} in
+# full with two: the reduction is for spells Bot1 casts.
+
+[Bot1 Deck]
+Black Lotus
+Plains
+Plains
+Plains
+Mox Jet
+Danitha Capashen, Paragon
+Pacifism
+Swiftfoot Boots
+Bad Moon
+Sol Ring
+Plains x12
+
+[Bot2 Deck]
+Island
+Mox Pearl
+Swiftfoot Boots
+Island x17
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Danitha Capashen, Paragon.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Battlefield.Island.Activate
+! Bot2.Hand.Swiftfoot Boots.Cast(Mana: short)
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Swiftfoot Boots.Cast
+? Bot2.Mana =
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Hand.Pacifism.Cast(Bot1.Battlefield.Danitha Capashen, Paragon)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Plains#2.Activate
+Bot1.Hand.Swiftfoot Boots.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Hand.Bad Moon.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main1]
+Bot1.Battlefield.Plains#2.Activate
+Bot1.Hand.Sol Ring.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Mana =
+Bot2.Mana =
+Bot1.Battlefield.Pacifism.Types = Enchantment
+Bot1.Battlefield.Swiftfoot Boots.Types = Artifact
+Bot1.Battlefield.Bad Moon.Types = Enchantment
+Bot1.Battlefield.Sol Ring.Types = Artifact
+Bot2.Battlefield.Swiftfoot Boots.Types = Artifact

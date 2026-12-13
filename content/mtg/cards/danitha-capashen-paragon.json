@@ -1,0 +1,13 @@
+{
+  "name": "Danitha Capashen, Paragon",
+  "manaCost": "{2}{W}",
+  "type": "Legendary Creature — Human Knight",
+  "power": 2,
+  "toughness": 2,
+  "oracleText": "First strike, vigilance, lifelink\nAura and Equipment spells you cast cost {1} less to cast.",
+  "keywords": [
+    "FirstStrike",
+    "Vigilance",
+    "Lifelink"
+  ]
+}

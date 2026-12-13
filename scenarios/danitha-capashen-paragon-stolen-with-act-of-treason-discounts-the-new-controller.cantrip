@@ -1,0 +1,49 @@
+# Danitha Capashen, Paragon: "you" in "spells you cast" is her controller (CR 601.2f). Bot1 casts her T1 off a Black Lotus; on T2
+# Bot2 takes her with Act of Treason (Black Lotus red, {2}{R}) and then casts Swiftfoot Boots ({2}) for {1} off its one Mountain
+# - a Mountain alone pays it only if the discount is now Bot2's. T3 Bot1 has her back and its own Swiftfoot Boots costs {1} again.
+
+[Bot1 Deck]
+Black Lotus
+Danitha Capashen, Paragon
+Plains
+Swiftfoot Boots
+Plains x16
+
+[Bot2 Deck]
+Black Lotus
+Mountain
+Act of Treason
+Swiftfoot Boots
+Mountain x16
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Danitha Capashen, Paragon.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Danitha Capashen, Paragon)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Danitha Capashen, Paragon = (absent)
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Swiftfoot Boots.Cast
+? Bot2.Mana =
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Swiftfoot Boots.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Danitha Capashen, Paragon.Types = Creature
+Bot1.Battlefield.Swiftfoot Boots.Types = Artifact
+Bot2.Battlefield.Swiftfoot Boots.Types = Artifact
