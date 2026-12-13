@@ -27,7 +27,8 @@ pub const YOU_HAVE_PROTECTION_FROM_THE_CHOSEN_CARD_TYPE: PlayerProtectionRule = 
 
 /// "Protection from the chosen card type" (CR 702.16a, layer 6) as a static ability's `StaticDef::apply`: the card type
 /// chosen as the source entered (CR 607.2d, `choose::chosen_card_type_in_layers`). Nothing while none is chosen, or while the
-/// one chosen is one of the five no object here has (a scheme): there is no source of it. A dungeon is one (CR 309.4c).
+/// one chosen is one of the five no object here has (a scheme): there is no source of it. A dungeon is a
+/// source, of its room abilities (CR 309.4c), so it is none of the five.
 pub fn from_chosen_card_type_apply(view: &dyn LayerQuery, source: ObjectId, chars: &mut Chars) {
     if let Some(chosen) = crate::choose::chosen_card_type_in_layers(view, source) {
         chars.protection_types = chars.protection_types.with(chosen);
