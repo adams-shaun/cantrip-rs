@@ -509,9 +509,9 @@ static BESTOWED: CardDef = CardDef {
 };
 
 /// What the ways `WAYS_PROBE` asks of are cast by: the card's own costs, then each cost an effect may name instead (CR 118.9a).
-fn ways_terms() -> [CastTerms; 5] {
+fn ways_terms() -> [CastTerms; 6] {
     let own = CastTerms::default();
-    [own, CastTerms { instead: Some(ManaCost::ZERO), ..own }, CastTerms { life: 1, ..own }, CastTerms { discard: 1, ..own }, CastTerms { flashback: true, ..own }]
+    [own, CastTerms { instead: Some(ManaCost::ZERO), ..own }, CastTerms { life: 1, ..own }, CastTerms { discard: 1, ..own }, CastTerms { flashback: true, ..own }, CastTerms { harmonize: true, ..own }]
 }
 
 /// Gains its controller life that says by which ways the first card of their graveyard could be cast by each of `ways_terms`:
@@ -521,6 +521,8 @@ fn judge_ways(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Sus
     let mut bits = 0;
     for (n, terms) in ways_terms().into_iter().enumerate() {
         for way in g.cast_ways_during_resolution_as(card, terms) {
+            // An alternative cost leaves the mana value what the mana cost makes it (CR 118.9c, 202.3).
+            assert_eq!(way.mana_value, g.mana_value(card));
             bits |= match way.way {
                 0 => 1,
                 WAY_BESTOW => 2,
@@ -1955,21 +1957,52 @@ fn an_overload_cost_is_open_from_each_zone_a_rule_lets_the_card_be_cast_from() {
 
 /// CR 608.2g, 118.9, 118.9a: a card an effect has cast as it resolves may be cast for its overload or bestow cost where its own
 /// costs are paid, and for no such cost where the effect names one. With nothing to target only the overloaded spell could
-/// be cast (CR 702.96b), so only then may it be at all.
+/// be cast (CR 702.96b), so only then may it be at all; and with no creature to enchant it is not cast bestowed (CR 601.2c).
 #[test]
 fn a_cast_as_an_effect_resolves_is_open_to_overload_and_bestow_only_for_the_cards_own_costs() {
-    for (name, ways) in [("Route Overloader", 0x0_0001), ("Route Bestower", 0x1_1113)] {
+    for (name, creature, ways) in [("Route Overloader", true, 0x00_0001), ("Route Bestower", true, 0x11_1113), ("Route Bestower", false, 0x11_1111)] {
         let cards = table();
         let (probe, card, filler) = (cards.find("Route Ways Probe").unwrap(), cards.find(name).unwrap(), cards.find("Route Filler").unwrap());
         let mut game = RulesGame::new(cards, &Setup { decks: vec![vec![probe, card, filler, filler, filler, filler, filler], vec![filler; 7]], seed: 1, ..Setup::default() });
         let (probe, card) = (game.state.zone(Zone::hand(ME))[0], game.state.zone(Zone::hand(ME))[1]);
         move_to(&mut game, card, Zone::graveyard(ME));
-        put(&mut game, "Route Bear", ME);
+        if creature {
+            put(&mut game, "Route Bear", ME);
+        }
         begin(&mut game, 0);
         game.run();
         let option = casts_of(&game, probe).into_iter().next().expect("the probe is castable");
         take(&mut game, &option);
         resolve(&mut game);
-        assert_eq!(game.state.player(ME).life - 20, ways, "{name}: {:#x}", game.state.player(ME).life - 20);
+        assert_eq!(game.state.player(ME).life - 20, ways, "{name}, a creature: {creature}: {:#x}", game.state.player(ME).life - 20);
     }
+}
+
+/// CR 601.2c, 702.96b, 118.9a: with nothing to target, a card an effect has cast as it resolves is cast for its overload cost or not
+/// at all: neither its mana cost nor an alternative cost another object gives, which leave it the target it needs, is a choice.
+#[test]
+fn only_the_overload_cost_is_a_choice_as_an_effect_resolves_where_nothing_can_be_targeted() {
+    let cards = table();
+    let (instruction, card, filler) = (cards.find("Route Flashback Instruction Probe").unwrap(), cards.find("Route Overloader").unwrap(), cards.find("Route Filler").unwrap());
+    let mut game = RulesGame::new(cards, &Setup { decks: vec![vec![instruction, card, filler, filler, filler, filler, filler], vec![filler; 7]], seed: 1, ..Setup::default() });
+    let (instruction, overloader) = (game.state.zone(Zone::hand(ME))[0], game.state.zone(Zone::hand(ME))[1]);
+    move_to(&mut game, overloader, Zone::graveyard(ME));
+    put(&mut game, "Route Free Alternative", ME);
+    begin(&mut game, 1);
+    game.run();
+    let option = casts_of(&game, instruction).into_iter().find(|o| o.paid_by.is_none()).expect("the instruction is castable");
+    take(&mut game, &option);
+    for _ in 0..4 {
+        game.run();
+        let request = game.pending().cloned().expect("asked before the cast resolves");
+        match request.kind {
+            RequestKind::Priority { .. } => game.answer(request.id, request.player, Answer::Pass).unwrap(),
+            RequestKind::ChooseModes { modes, .. } => {
+                assert_eq!(modes, [Label::Overload(card)]);
+                return;
+            }
+            other => panic!("unexpected request: {other:?}"),
+        }
+    }
+    panic!("the cost was not asked for");
 }

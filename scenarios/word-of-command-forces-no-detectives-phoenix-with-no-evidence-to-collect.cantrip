@@ -1,0 +1,35 @@
+# "If you can't exile enough cards to meet or exceed the required mana value, you can't choose to collect evidence at all" (Detective's
+# Phoenix's ruling): with an empty graveyard its bestow cost, {R} and evidence 6 (CR 702.103a, 701.59b), can't be paid, and one Mountain
+# can't pay {2}{R}. Bot2 is not able to cast it (CR 608.2g), so Word of Command begins no cast: no creature to enchant is asked for.
+
+[Bot1 Deck]
+Swamp
+Swamp
+Word of Command
+Swamp x15
+
+[Bot2 Deck]
+Mountain
+Ornithopter
+Detective's Phoenix
+Mountain x14
+
+[Actions]
+Bot1.Hand.Swamp.Play
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Swamp.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Detective's Phoenix)
+! Bot2.Target
+[T3 Bot1.Main2]
+
+[Expect]
+Bot2.Battlefield = Mountain; Ornithopter
+Bot2.Battlefield.Mountain.Tapped = false

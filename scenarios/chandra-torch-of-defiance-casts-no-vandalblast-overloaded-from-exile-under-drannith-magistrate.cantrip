@@ -1,0 +1,48 @@
+# Drannith Magistrate: "Your opponents can't cast spells from anywhere other than their hands." A prohibition beats the permission (CR
+# 101.2, 601.3), so Vandalblast, exiled by Chandra, Torch of Defiance, is not cast overloaded with the five mana for it: nothing is asked.
+
+[Bot1 Deck]
+Mountain
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Chandra, Torch of Defiance
+Island
+Island
+Vandalblast
+Island x10
+
+[Bot2 Deck]
+Gleemox
+Gleemox
+Drannith Magistrate
+Swamp x17
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Chandra, Torch of Defiance.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+[T2 Bot2.Main1]
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Battlefield.Gleemox.Activate(Color: White)
+Bot2.Battlefield.Gleemox.Activate(Color: White)
+Bot2.Hand.Drannith Magistrate.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: Exile the top)
+Bot1.Pass
+Bot2.Pass
+! Bot1.Accept
+
+[Expect]
+Bot2.Life = 18
+Exile = Vandalblast
+Bot2.Battlefield = Drannith Magistrate; Gleemox; Gleemox

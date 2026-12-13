@@ -1,0 +1,70 @@
+# Brand of Ill Omen: "Enchanted creature's controller can't cast creature spells." Only what the spell is once bestowed decides whether
+# it may be cast so (CR 601.3e, 702.103d): as Conduit of Worlds resolves, Bot1 can't cast Springheart Nantuko as the creature it is, and
+# can cast it bestowed, an Aura spell. No way is asked for, as there is one.
+
+[Bot1 Deck]
+Forest
+Gleemox
+Gleemox
+Gleemox
+Faithless Looting
+Conduit of Worlds
+Memnite
+Springheart Nantuko
+Island
+Forest x10
+
+[Bot2 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Brand of Ill Omen
+Island x15
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Memnite.Cast
+Bot1.Battlefield.Gleemox#1.Activate(Color: Red)
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Springheart Nantuko; Island)
+[T2 Bot2.Main1]
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Battlefield.Gleemox.Activate(Color: Red)
+Bot2.Battlefield.Gleemox.Activate(Color: Red)
+Bot2.Battlefield.Gleemox.Activate(Color: Red)
+Bot2.Battlefield.Gleemox.Activate(Color: Red)
+Bot2.Hand.Brand of Ill Omen.Cast(Memnite)
+[T3 Bot1.Main1]
+Bot1.Hand.Conduit of Worlds.Cast
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+[T4 Bot2.Upkeep]
+Bot2.Battlefield.Gleemox.Activate(Color: Red)
+Bot2.PayCost
+[T5 Bot1.Main1]
+Bot1.Battlefield.Conduit of Worlds.Activate(Bot1.Graveyard.Springheart Nantuko)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+! Bot1.Modes
+Bot1.Target(Memnite)
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Springheart Nantuko.AttachedTo = Memnite
+Bot1.Battlefield.Springheart Nantuko.Types = Enchantment
+Bot2.Battlefield.Brand of Ill Omen.AttachedTo = Memnite

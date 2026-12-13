@@ -1,0 +1,49 @@
+# Deafening Silence: "Each player can't cast more than one noncreature spell each turn." Bot1 has cast Gleemox, and paying an overload cost
+# leaves Vandalblast a noncreature spell (CR 702.96a, 601.3), so as Chandra, Torch of Defiance resolves it can't be cast: nothing is asked,
+# though its overload cost could be paid and it would need no target, and she deals 2 damage.
+
+[Bot1 Deck]
+Mountain
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Chandra, Torch of Defiance
+Gleemox
+Island
+Vandalblast
+Island x10
+
+[Bot2 Deck]
+Gleemox
+Gleemox
+Deafening Silence
+Swamp x17
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Chandra, Torch of Defiance.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+[T2 Bot2.Main1]
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Battlefield.Gleemox.Activate(Color: White)
+Bot2.Hand.Deafening Silence.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: Exile the top)
+Bot1.Pass
+Bot2.Pass
+! Bot1.Accept
+
+[Expect]
+Bot2.Life = 18
+Exile = Vandalblast
+Bot2.Battlefield = Deafening Silence; Gleemox; Gleemox

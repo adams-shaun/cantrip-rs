@@ -1,0 +1,57 @@
+# White Knight has protection from black, so the one creature can't be the target of Damn (CR 702.16b) and its mana cost casts nothing
+# (CR 601.2c). Overloaded Damn has no target (CR 702.96b), so as Chandra, Torch of Defiance resolves that is the one cost there is
+# (CR 608.2g, 118.9), and it destroys the Knight.
+
+[Bot1 Deck]
+Mountain
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Chandra, Torch of Defiance
+Island
+Island
+Damn
+Island x10
+
+[Bot2 Deck]
+Gleemox
+Gleemox
+White Knight
+Swamp x17
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Chandra, Torch of Defiance.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+[T2 Bot2.Main1]
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Battlefield.Gleemox.Activate(Color: White)
+Bot2.Battlefield.Gleemox.Activate(Color: White)
+Bot2.Hand.White Knight.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: Exile the top)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+! Bot1.Modes(Pay its mana cost)
+Bot1.Modes(Overload)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot2.Life = 20
+Bot2.Graveyard = White Knight
+Bot1.Graveyard = Damn

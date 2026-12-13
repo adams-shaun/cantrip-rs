@@ -1,0 +1,46 @@
+# Word of Command: "The player plays that card if able" (CR 608.2g). With no creature Damn has no target, so its mana cost casts nothing (CR
+# 601.2c), but overloaded it needs none (CR 702.96b) and Bot2's four Plains pay {2}{W}{W}: Bot2 is able to cast it, and does.
+
+[Bot1 Deck]
+Swamp
+Swamp
+Word of Command
+Swamp x15
+
+[Bot2 Deck]
+Plains
+Plains
+Plains
+Plains
+Damn
+Plains x14
+
+[Actions]
+Bot1.Hand.Swamp.Play
+[T2 Bot2.Main1]
+Bot2.Hand.Plains.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+[T4 Bot2.Main1]
+Bot2.Hand.Plains.Play
+[T6 Bot2.Main1]
+Bot2.Hand.Plains.Play
+[T8 Bot2.Main1]
+Bot2.Hand.Plains.Play
+[T9 Bot1.Main1]
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Swamp.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Damn)
+Bot2.Modes(Overload)
+Bot2.Battlefield.Plains.Activate
+Bot2.Battlefield.Plains.Activate
+Bot2.Battlefield.Plains.Activate
+Bot2.Battlefield.Plains.Activate
+[T9 Bot1.Main2]
+
+[Expect]
+Bot2.Graveyard = Damn
+Bot2.Battlefield.Plains#1.Tapped = true
