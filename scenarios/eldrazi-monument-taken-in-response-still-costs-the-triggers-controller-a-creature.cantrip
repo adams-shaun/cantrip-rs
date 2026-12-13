@@ -1,0 +1,53 @@
+# "Sacrifice a creature" is said to the player who controlled Eldrazi Monument as it triggered (CR 603.3a, 109.5). At Bot1's turn-5
+# upkeep Bot2 takes the Monument with Aladdin in response: Bot1 still sacrifices its Memnite, and Bot2, who controls the
+# Monument as the ability resolves, sacrifices nothing.
+[Bot1 Deck]
+Eldrazi Monument
+Black Lotus x2
+Memnite
+Swamp x20
+
+[Bot2 Deck]
+Aladdin
+Black Lotus
+Mox Ruby
+Mountain x20
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Aladdin.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Eldrazi Monument.Cast
+Bot1.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+[T5 Bot1.Upkeep]
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Battlefield.Mountain#1.Activate
+Bot2.Battlefield.Mountain#2.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Aladdin.Activate(Bot1.Battlefield.Eldrazi Monument)
+? Stack.Count = 2
+[T5 Bot1.Main1]
+[Expect]
+Bot1.Battlefield.Memnite = (absent)
+Bot1.Graveyard.Count = 3
+Bot2.Battlefield.Aladdin.Power = 2
+Bot2.Battlefield.Eldrazi Monument.Types = Artifact

@@ -1,0 +1,41 @@
+# Eldrazi Monument does not say "other": animated by Ensoul Artifact it is a creature Bot1 controls, so it gives itself +1/+1,
+# flying and indestructible, and Bot1 may sacrifice it as the creature of its upkeep and keep the Memnite (CR 613.1f, 613.4c,
+# 701.21a).
+[Bot1 Deck]
+Eldrazi Monument
+Ensoul Artifact
+Black Lotus x2
+Mox Sapphire
+Memnite
+Swamp x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Eldrazi Monument.Cast
+Bot1.Pass
+Bot1.Hand.Ensoul Artifact.Cast(Bot1.Battlefield.Eldrazi Monument)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Eldrazi Monument.Power = 6
+? Bot1.Battlefield.Eldrazi Monument.Keywords = Flying; Indestructible
+[T3 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Eldrazi Monument)
+[T3 Bot1.Main1]
+[Expect]
+Bot1.Battlefield = Memnite; Mox Sapphire
+Bot1.Battlefield.Memnite.Power = 1

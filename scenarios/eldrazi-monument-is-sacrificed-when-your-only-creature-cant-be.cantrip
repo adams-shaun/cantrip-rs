@@ -1,0 +1,37 @@
+# Bot1's only creature at its upkeep is a Hithlain Rope animated by Ensoul Artifact, which can't be sacrificed. Bot1 can't
+# sacrifice a creature, though it controls one, so the Monument is sacrificed and the Rope is a plain 5/5 again (CR 101.2, 101.3,
+# 701.21a).
+[Bot1 Deck]
+Eldrazi Monument
+Hithlain Rope
+Ensoul Artifact
+Black Lotus x3
+Swamp x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Eldrazi Monument.Cast
+Bot1.Pass
+Bot1.Hand.Hithlain Rope.Cast
+Bot1.Pass
+Bot1.Hand.Ensoul Artifact.Cast(Bot1.Battlefield.Hithlain Rope)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Hithlain Rope.Power = 6
+[T3 Bot1.Main1]
+[Expect]
+Bot1.Battlefield = Hithlain Rope; Ensoul Artifact
+Bot1.Battlefield.Hithlain Rope.Power = 5
+Bot1.Battlefield.Hithlain Rope.Keywords = CantBeSacrificed
+Bot1.Graveyard.Count = 4

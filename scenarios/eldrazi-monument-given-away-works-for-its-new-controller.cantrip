@@ -1,0 +1,60 @@
+# Eldrazi Monument's "you control" and "your upkeep" read the controller, not the owner. Bot1 casts it and a pair of Memnites,
+# one is sacrificed at Bot1's turn-3 upkeep, then Harmless Offering gives the Monument to Bot2. At Bot2's turn-4 upkeep Bot2
+# sacrifices its own Memnite to it (Bot1's stays); until then that Memnite was pumped, and Bot1's is a plain 1/1 from the moment
+# the Monument changes hands (CR 109.5, 613.1f, 613.4c, 701.21a).
+[Bot1 Deck]
+Eldrazi Monument
+Black Lotus
+Mox Pearl
+Mox Sapphire
+Memnite
+Memnite
+Harmless Offering
+Black Lotus
+Swamp x20
+
+[Bot2 Deck]
+Memnite
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Eldrazi Monument.Cast
+Bot1.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+? Bot1.Graveyard.Count = 2
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Harmless Offering.Cast
+Bot1.Target(Bot2)
+Bot1.Target(Eldrazi Monument)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield.Eldrazi Monument.Types = Artifact
+? Bot2.Battlefield.Memnite.Power = 2
+? Bot2.Battlefield.Memnite.Keywords = Flying; Indestructible
+? Bot1.Battlefield.Memnite.Power = 1
+[T4 Bot2.Main1]
+? Bot2.Battlefield.Memnite = (absent)
+? Bot1.Battlefield.Memnite.Power = 1
+? Bot1.Battlefield.Memnite.Keywords = (absent)
+[Expect]
+Bot2.Battlefield.Eldrazi Monument.Types = Artifact
+Bot1.Battlefield.Count = 3
+Bot2.Graveyard.Count = 1

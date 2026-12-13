@@ -1,0 +1,64 @@
+# Eldrazi Monument gives only its controller's creatures +1/+1, flying and indestructible (the opponent's Memnite stays 1/1 with
+# no keywords); each of its controller's upkeeps sacrifices one of that player's creatures (never the opponent's), and the
+# upkeep with none left sacrifices the Monument itself (CR 613.1f, 613.4c, 702.9, 702.12, 701.21a, 101.3). Bot1's Ornithopter
+# and Memnite are the only creatures it controls: at T3 it chooses the Ornithopter - the Monument and a Mox, noncreature, can't be
+# chosen - T5 takes the Memnite, T7 finds none.
+[Bot1 Deck]
+Eldrazi Monument
+Black Lotus
+Mox Pearl
+Mox Sapphire
+Ornithopter
+Memnite
+Swamp
+Swamp x20
+
+[Bot2 Deck]
+Memnite
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Pearl.Activate
+! Bot1.Hand.Eldrazi Monument.Cast(Mana: short)
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Eldrazi Monument.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+? Bot1.Battlefield.Memnite.Power = 2
+? Bot1.Battlefield.Memnite.Toughness = 2
+? Bot1.Battlefield.Memnite.Keywords = Flying; Indestructible
+? Bot1.Battlefield.Ornithopter.Power = 1
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+[T3 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+! Bot1.Choose(Eldrazi Monument)
+! Bot1.Choose(Mox Pearl)
+Bot1.Choose(Ornithopter)
+[T3 Bot1.Main1]
+? Bot1.Graveyard = Ornithopter; Black Lotus
+? Bot1.Battlefield.Memnite.Power = 2
+? Bot2.Battlefield.Memnite.Power = 1
+? Bot2.Battlefield.Memnite.Keywords = (absent)
+[T5 Bot1.Main1]
+? Bot1.Battlefield.Memnite = (absent)
+? Bot1.Battlefield.Eldrazi Monument.Tapped = false
+[T7 Bot1.Main1]
+[Expect]
+Bot1.Battlefield.Eldrazi Monument = (absent)
+Bot1.Graveyard.Count = 4
+Bot2.Battlefield.Memnite.Power = 1
+Bot2.Battlefield.Memnite.Keywords = (absent)
