@@ -34,6 +34,7 @@ import shutil
 import subprocess
 import sys
 import time
+import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
@@ -125,9 +126,20 @@ def conflict(synced):
 def unknown_cards(slot, cards):
     """A `--card` name no card file has stops the landing before anything is built: the scenario runner refuses
     such a name only at the end of the gate, after the builds - two landings lost half an hour each to one wrong
-    name. A name (a card's, or one of its faces' or halves') is looked for as the JSON files spell it."""
+    name. A name (a card's, or one of its faces' or halves') is looked for as the JSON files spell it: first in the
+    file named for it, then in all of them - thirty thousand reads, which took seven minutes on a busy disk."""
     wanted = {json.dumps(c, ensure_ascii=False): c for c in cards}
-    for folder in glob.glob(os.path.join(slot, "content", "*", "cards")):
+    folders = glob.glob(os.path.join(slot, "content", "*", "cards"))
+    for spelled, card in list(wanted.items()):
+        plain = unicodedata.normalize("NFKD", card).encode("ascii", "ignore").decode().lower()
+        file = re.sub(r"[^a-z0-9]+", "-", re.sub(r"['’]", "", plain)).strip("-") + ".json"
+        for path in (os.path.join(folder, file) for folder in folders):
+            if os.path.exists(path):
+                with open(path, encoding="utf-8") as f:
+                    if f'"name": {spelled}' in f.read():
+                        del wanted[spelled]
+                        break
+    for folder in folders:
         for entry in os.scandir(folder):
             if not wanted:
                 return
