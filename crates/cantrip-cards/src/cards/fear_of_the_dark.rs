@@ -7,9 +7,8 @@ use cantrip_oracle as oracle;
 /// the one this creature attacked, still known once it is no longer attacking (CR 508.5).
 fn defending_player_controls_no_glimmer_creatures(q: &dyn Query, asker: &Asker) -> bool {
     let glimmer = q.words(asker.source).subtype(Subtype::Glimmer);
-    !q.state().battlefield().iter().any(|&id| {
-        q.defending_player(asker.source) == Some(q.controller(id)) && q.chars(id).is(CardType::Creature) && q.chars(id).has_subtype(glimmer)
-    })
+    !q.defending_player(asker.source)
+        .is_some_and(|defending| q.permanents_of(defending).into_iter().any(|id| q.chars(id).is(CardType::Creature) && q.chars(id).has_subtype(glimmer)))
 }
 
 /// "It gains menace and deathtouch until end of turn" (CR 611.2a): one layer 6 effect on this creature for the rest of the turn;

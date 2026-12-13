@@ -1824,7 +1824,7 @@ pub fn has_no_abilities(q: &dyn Query, id: ObjectId) -> bool {
 /// How many permanent cards (CR 110.4a) are in a player's graveyard, each judged as it is there: an artifact, battle, creature,
 /// enchantment, land or planeswalker card; never a token. Diamond Weapon and Gran Pulse Ochu count them.
 pub fn permanent_cards_in_graveyard(q: &dyn Query, player: PlayerId) -> usize {
-    q.state().zone(Zone::graveyard(player)).iter().filter(|&&id| is_permanent_card(&q.chars(id))).count()
+    q.graveyard_of(player).iter().filter(|&&id| is_permanent_card(&q.chars(id))).count()
 }
 
 /// "If there are N or more permanent cards in your graveyard" (descend N, CR 207.2c; CR 110.4a) as an ability's condition: asked

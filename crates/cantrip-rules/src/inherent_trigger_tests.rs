@@ -231,7 +231,7 @@ fn a_concession_leaves_the_game_at_once_and_stays() {
     assert!(g.state.player(B).lost, "the concession did not take");
     assert!(!g.state.battlefield().contains(&bear), "the conceding player's permanent stayed");
     assert!(g.state.player(A).monarch && g.state.player(A).initiative, "the active player did not take the designations");
-    assert!(g.log.iter().any(|r| matches!(r.event, Event::GameLost { player, reason: LossReason::Conceded } if player == B)));
+    assert!(g.log.iter().any(|r| matches!(r.event, Event::GameLost { player, reason: LossReason::Conceded, .. } if player == B)));
     for _ in 0..20 {
         let Some(request) = g.pending().cloned() else { break };
         assert_ne!(request.player, B, "the conceding player was asked");

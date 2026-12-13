@@ -1,0 +1,66 @@
+# CR 800.4i: kicked Fires of Victory has Bot1 draw a card first, Golgari Grave-Troll in their graveyard asking whether to dredge
+# instead, then deals damage equal to the number of cards in their hand. Bot1 concedes as they are asked. The spell goes on
+# resolving (CR 608.2m) and counts the two cards their hand held as they left the game: Bot2's Spellskite (0/4) takes 2, not 0.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Jet
+Mox Pearl
+Mox Sapphire
+Mox Emerald
+Thoughtseize
+Golgari Grave-Troll
+Swamp
+Fires of Victory
+Island
+Island
+Island x20
+
+[Bot2 Deck]
+Mox Ruby
+Mox Jet
+Spellskite
+Island x20
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Thoughtseize.Cast(Bot1)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Choose(Golgari Grave-Troll)
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Spellskite.Cast
+[T4 Bot1.Draw]
+Bot1.Decline
+[T7 Bot1.Draw]
+Bot1.Decline
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Fires of Victory.Cast(Bot2.Battlefield.Spellskite; Kicked: 1)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Concede
+? Stack.Count = 0
+? Bot2.Battlefield.Spellskite.Damage = 2
+
+[Expect]
+Bot1.Status = Lost

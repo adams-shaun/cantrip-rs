@@ -1,0 +1,61 @@
+# CR 800.4i: Quag Feast has Bot1 mill two cards, then destroys the chosen permanent if its mana value is at most the number of
+# cards in Bot1's graveyard. Bot2's Bruvac the Grandiloquent and The Water Crystal would both change the mill, and Bot1 concedes
+# as they are asked which applies first. The spell goes on resolving (CR 608.2m) and counts the one card Bot1's graveyard held
+# as they left the game, Black Lotus: Bot2's Llanowar Elves, of mana value 1, is destroyed.
+
+[Bot1 Deck]
+Black Lotus
+Quag Feast
+Swamp x20
+
+[Bot2 Deck]
+Black Lotus
+Black Lotus
+Gleemox
+Gleemox
+The Water Crystal
+Bruvac the Grandiloquent
+Llanowar Elves
+Island x20
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Gleemox.Activate(Color: Blue)
+Bot2.Hand.The Water Crystal.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Hand.Bruvac the Grandiloquent.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Battlefield.Gleemox.Activate(Color: Green)
+Bot2.Hand.Llanowar Elves.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Quag Feast.Cast(Bot2.Battlefield.Llanowar Elves)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Concede
+? Stack.Count = 0
+
+[Expect]
+Bot1.Status = Lost
+Bot2.Graveyard = Llanowar Elves; Black Lotus; Black Lotus

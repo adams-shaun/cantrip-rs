@@ -1,0 +1,83 @@
+# CR 800.4i: "create a 1/1 black Ninja creature token. Then if you control five or more Ninjas, that player loses half their life,
+# rounded up." Bot1 has Dark Leo & Shredder and four Prehistoric Pets, five Ninjas, and two effects that would double the token,
+# Doubling Season and Parallel Lives, which Bot1 is asked to order. Bot1 concedes there. The ability goes on resolving (CR
+# 608.2m): no token is made (CR 800.4d), and the Ninjas Bot1 controlled as they left the game are five, so Bot2, dealt 1 by
+# Dark Leo & Shredder, loses half of 19, rounded up: 10.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Doubling Season
+Dark Leo & Shredder
+Prehistoric Pet
+Parallel Lives
+Prehistoric Pet
+Prehistoric Pet
+Prehistoric Pet
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Hand.Doubling Season.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T4 Bot1.Main1]
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Hand.Parallel Lives.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Hand.Prehistoric Pet.Cast
+[T7 Bot1.Main1]
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: Black)
+Bot1.Hand.Dark Leo & Shredder.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Hand.Prehistoric Pet.Cast
+[T10 Bot1.Main1]
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Hand.Prehistoric Pet.Cast
+[T13 Bot1.Main1]
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Hand.Prehistoric Pet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Attack(Dark Leo & Shredder > Bot2)
+[T13 Bot1.CombatDamage]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Concede
+? Stack.Count = 0
+
+[Expect]
+Bot1.Status = Lost
+Bot2.Life = 9
+Bot3.Life = 20

@@ -1,0 +1,50 @@
+# CR 800.4i: Borrowed Knowledge's first mode has Bot1 discard their hand, Library of Leng asking where each card goes, then
+# draw cards equal to the number of cards in target opponent's hand. Bot2, the target, concedes as Bot1 is asked. The spell
+# goes on resolving and counts the seven cards Bot2's hand held as they left the game.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Library of Leng
+Borrowed Knowledge
+Forest
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Hand.Library of Leng.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Hand.Borrowed Knowledge.Cast
+Bot1.Modes(1)
+Bot1.Target(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot2.Concede
+Bot1.Decline
+? Stack.Count = 0
+
+[Expect]
+Bot2.Status = Lost
+Bot1.Hand.Count = 7
+Bot1.Graveyard = Borrowed Knowledge; Forest

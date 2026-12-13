@@ -231,6 +231,12 @@ An effect is `fn(&mut dyn Game, &StackItem) -> Result<(), Suspend>`. It reads th
 `damage`, `move_together`, `put_onto_battlefield`, `create_tokens`, `counter`, `may_pay`, `add_effect`...). The
 full list is `crates/cantrip-api/src/game.rs`.
 
+**A player may have left the game** (CR 800.4i). What "that player" controls, holds or has in their graveyard is asked through
+`g.permanents_of(p)`, `g.hand_of(p)`, `g.graveyard_of(p)` and the shared counts over them (`lands_you_control`, `cards_in_hand`...),
+which answer with what they last had; a walk over `state().battlefield()` or a zone of theirs finds nothing. What opponents or
+players have done this turn is asked of the history for `state().opponents_ever(you)` or `state().seats()`; whom an effect does
+something to is `opponents(you)` or `apnap()`.
+
 **Asking a question:** `let answer = g.ask(player, RequestKind::...)?;`. The first time it is reached, the effect
 stops there (`?` carries the `Suspend` out). Once the question is answered, the effect runs again from the start and
 `ask` returns the answer. So:

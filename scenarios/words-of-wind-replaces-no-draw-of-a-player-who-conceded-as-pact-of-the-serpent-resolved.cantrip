@@ -1,0 +1,73 @@
+# A player who has left the game draws nothing, so there is no draw of theirs to replace (CR 800.4a, 614.6). Bot1 activates
+# Words of Wind ("the next time you would draw a card this turn, each player returns a permanent they control to its
+# owner's hand instead") and casts Pact of the Serpent on itself, then concedes as a creature type is asked for. Bot2 names
+# it, as the next player in turn order (CR 800.4h): Construct, so X is the one Memnite Bot1 last controlled (CR 800.4i).
+# Nobody draws or loses life, and Bot2 and Bot3 keep their permanents.
+
+[Bot1 Deck]
+Island
+Black Lotus
+Words of Wind
+Sol Ring
+Memnite
+Pact of the Serpent
+Black Lotus
+Plains
+Mountain x10
+
+[Bot2 Deck]
+Island
+Mox Sapphire
+Island x20
+
+[Bot3 Deck]
+Island
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: U)
+Bot1.Hand.Words of Wind.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Hand.Mox Sapphire.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Island.Play
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Words of Wind.Activate
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: B)
+Bot1.Hand.Pact of the Serpent.Cast(Bot1)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Concede
+Bot2.Modes(Construct)
+
+[Expect]
+Turn = 4
+Stack.Count = 0
+Bot2.Battlefield = Island; Mox Sapphire
+Bot3.Battlefield = Island
+Bot2.Life = 20
+Bot3.Life = 20

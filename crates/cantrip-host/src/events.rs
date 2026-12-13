@@ -235,7 +235,7 @@ impl Tracker {
             Event::CoinFlipped { player, result } => out.push(Proto::Coin { player, result }),
             Event::TurnEnded { player } => out.push(Proto::TurnEnded { player }),
             // A loss the rules recorded says why (CR 104.3): Phyrexian Unlife's player at -2 life loses to poison, not life.
-            Event::GameLost { player, reason } if !self.lost.get(player.index()).copied().unwrap_or(true) => {
+            Event::GameLost { player, reason, .. } if !self.lost.get(player.index()).copied().unwrap_or(true) => {
                 self.lost[player.index()] = true;
                 let reason = match reason {
                     LossReason::Life => LossReasonView::Life,
@@ -1050,7 +1050,7 @@ mod tests {
             step: Step::Upkeep,
             active: player,
             cause: Cause::Turn,
-            event: Event::GameLost { player, reason: LossReason::CommanderDamage },
+            event: Event::GameLost { player, reason: LossReason::CommanderDamage, had: None },
         };
         let proto = tracker.collect(&game, &[record], 0).into_iter().find(|proto| matches!(proto, Proto::Lost { .. })).expect("loss proto");
         assert!(matches!(&proto, Proto::Lost { player: lost, reason: LossReasonView::CommanderDamage } if *lost == player));

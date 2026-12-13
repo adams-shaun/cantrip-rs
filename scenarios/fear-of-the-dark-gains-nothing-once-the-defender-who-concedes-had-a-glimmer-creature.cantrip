@@ -1,0 +1,59 @@
+# CR 800.4i, 603.4: Fear of the Dark attacks Bot2, who controls no Glimmer creature, and triggers. In response Bot2 casts
+# Enduring Curiosity (a Glimmer creature with flash), then concedes. "If defending player controls no Glimmer creatures" is
+# checked again as the ability resolves, of what Bot2 controlled as they left the game: a Glimmer creature, so Fear of the
+# Dark gains nothing.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Black Lotus
+Fear of the Dark
+Swamp x16
+
+[Bot2 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Enduring Curiosity
+Swamp x15
+
+[Bot3 Deck]
+Swamp x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Black)
+Bot1.Battlefield.Gleemox.Activate(Color: Black)
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Fear of the Dark.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+[T4 Bot1.Main1]
+Bot1.Attack(Fear of the Dark > Bot2)
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Battlefield.Gleemox.Activate(Color: Blue)
+Bot2.Battlefield.Gleemox.Activate(Color: Blue)
+Bot2.Battlefield.Gleemox.Activate(Color: Blue)
+Bot2.Battlefield.Gleemox.Activate(Color: Blue)
+Bot2.Hand.Enduring Curiosity.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+? Bot2.Battlefield.Enduring Curiosity.Power = 4
+? Stack.Count = 1
+Bot2.Concede
+Bot3.Pass
+Bot1.Pass
+? Stack.Count = 0
+? Bot1.Battlefield.Fear of the Dark.Keywords = (absent)
+
+[Expect]
+Bot2.Status = Lost
+Bot1.Battlefield.Fear of the Dark.Keywords = (absent)

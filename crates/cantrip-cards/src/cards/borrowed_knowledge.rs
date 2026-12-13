@@ -1,13 +1,14 @@
 use cantrip_api::*;
-use cantrip_mechanics::targets;
+use cantrip_mechanics::{cards_in_hand, targets};
 use cantrip_oracle as oracle;
 
 /// Mode 1: "Discard your hand, then draw cards equal to the number of cards in target opponent's hand." The count is taken after the
-/// discard, as the spell resolves (CR 608.2c). With the one target illegal the spell does nothing (CR 608.2b), so no hand is discarded.
+/// discard, as the spell resolves (CR 608.2c), of an opponent who leaves the game as it asks something the one they left with
+/// (CR 800.4i). With the one target illegal the spell does nothing (CR 608.2b), so no hand is discarded.
 fn discard_then_draw_for_their_hand(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(opponent) = targets::player(g, item, 0) else { return Ok(()) };
     g.discard_hand(item.controller);
-    let cards = g.state().zone(Zone::hand(opponent)).len() as u32;
+    let cards = cards_in_hand(g, opponent) as u32;
     g.draw(item.controller, cards);
     Ok(())
 }

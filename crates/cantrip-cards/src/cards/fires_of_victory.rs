@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::{damage_target, effects, targets};
+use cantrip_mechanics::{cards_in_hand, damage_target, effects, targets};
 use cantrip_oracle as oracle;
 
 /// "If this spell was kicked, draw a card. Fires of Victory deals damage to target creature or planeswalker equal to the
@@ -10,7 +10,7 @@ fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
         effects::draw(g, item, 1)?;
         g.end_sentence();
     }
-    let cards = g.state().zone(Zone::hand(item.controller)).len() as u32;
+    let cards = cards_in_hand(g, item.controller) as u32;
     damage_target(g, item, 0, cards);
     Ok(())
 }

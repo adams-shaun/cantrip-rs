@@ -503,7 +503,7 @@ impl StateDump {
             }
             // How they lost (CR 104.3), from the history: absent for a player who has not, or who left another way.
             if let Some(reason) = game.log.iter().find_map(|r| match r.event {
-                Event::GameLost { player, reason } if player == p => Some(reason),
+                Event::GameLost { player, reason, .. } if player == p => Some(reason),
                 _ => None,
             }) {
                 d.set(format!("{b}.LostTo"), format!("{reason:?}"));

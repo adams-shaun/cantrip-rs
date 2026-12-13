@@ -109,7 +109,7 @@ fn loss_settles_control_and_keeps_the_pre_loss_board(reason: LossReason) {
     assert!(!cx.s().battlefield().contains(&mind));
     assert!(cx.s().triggers.iter().any(|t| t.source == witness && t.controller == P1 && t.subject == Target::Player(P3)),
         "loss trigger must see the Bear's pre-loss controller for {reason:?}");
-    assert!(cx.g.log.iter().any(|r| r.event == Event::GameLost { player: P3, reason }));
+    assert!(cx.g.log.iter().any(|r| matches!(r.event, Event::GameLost { player: P3, reason: why, .. } if why == reason)));
     assert!(!cx.s().triggers.iter().any(|t| t.controller == P3), "the leaver's own loss triggers must be removed");
 }
 

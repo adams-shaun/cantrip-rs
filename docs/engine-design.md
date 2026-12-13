@@ -2020,6 +2020,22 @@ that board only when it has a loser, and marks all its losers after judging and 
 neither its legend-rule choices nor its commander-return choices are asked of a player leaving in that check. All
 simultaneous losers are marked before the monarch or initiative is passed, so neither passes to another loser.
 
+**What is known of a player who has left (800.4i).** An effect that asks about a player who has left reads what was last known of
+them before they did. Their life, counters and the like stay in `Player`; what they had is in the record of their loss
+(`Event::GameLost`'s `had`, a run of `GameState::members`): the permanents they controlled, their hand and their graveyard, as
+they were just before the loss, which for a state-based one is before the check, whose actions all happen at once (704.3).
+`Query::permanents_of`, `hand_of` and `graveyard_of` read it once the player is out of the game, and the zones until then, so a
+card asks the same question either way and a game nobody has left pays one look at `Player::lost`. The objects that left with their
+owner are listed themselves, with last-known rows taken from that same board (`ops::cease_together_as`); a permanent of a player who
+stays goes on being theirs, so an object in no zone stands for it as it was (`ops::as_it_was`). Nothing can be done to any of them:
+verbs find them in no zone, and a question that lists them is asked without them (`Cx::as_allowed`, `without_departed`). The record
+can't change, so reading it is no look at the history (`note_read`). A static ability or a characteristic-defining one reads the
+game as it is now through `LayerQuery`, with nothing left to find: the rulings on Sewer Nemesis and Entropic Specter.
+
+What players *did* is asked of the history, which has it whoever has left since (800.4i's second sentence): "if an opponent lost
+life this turn" goes over `GameState::opponents_ever`, "if a player ..." over `seats`. `opponents` and `apnap` are the players an
+effect does something to or with now.
+
 A player can leave in the middle of a resolution, which goes on (608.2m), and its "you" is then a player who has left. No card
 asks about that; each verb does, once, of the player it is given (800.4b, 800.4d):
 

@@ -306,6 +306,8 @@ mod count_width_tests;
 #[cfg(test)]
 mod left_player_choice_tests;
 #[cfg(test)]
+mod departed_information_tests;
+#[cfg(test)]
 mod look_back_tests;
 #[cfg(test)]
 mod functioning_zone_tests;
@@ -2996,8 +2998,10 @@ impl Cx<'_> {
     /// as many as it can (CR 701.21a). What is chosen to change zones as a permanent enters - to exile, discard, return or put
     /// anywhere - is never that object or one that moves with it (CR 614.13a, `ops::moves_already`); a choice that moves
     /// nothing (what to copy, what to reveal) is not narrowed. Asked with nothing left to choose among public objects, it is
-    /// answered with nothing, unasked.
-    fn as_allowed(&self, player: PlayerId, mut kind: RequestKind) -> Result<RequestKind, Answer> {
+    /// answered with nothing, unasked. What left the game with a player who has left is not there to be chosen (CR 800.4a),
+    /// though what they had is still known (CR 800.4i, `Query::permanents_of`).
+    fn as_allowed(&self, player: PlayerId, kind: RequestKind) -> Result<RequestKind, Answer> {
+        let mut kind = if self.s().seats().all(|p| self.s().in_game(p)) { kind } else { cantrip_state::without_departed(self.s(), kind, false)? };
         // `cards` as `rule` lists them, but for those `allowed` refuses.
         let narrow = |rule: &mut Selection, cards: &[ObjectId], allowed: &dyn Fn(ObjectId) -> bool| {
             if cards.iter().any(|&c| rule.listed_card(c) && !allowed(c)) {

@@ -29,7 +29,7 @@ fn sacrifice_or_lose_life(g: &mut dyn Game, item: &StackItem) -> Result<(), Susp
         Ok(())
     })?;
     let left = g.sacrifice_each(&chosen);
-    let cards = g.state().zone(Zone::graveyard(you)).iter().filter(|&&c| library::instant_or_sorcery_card(g, c)).count() as i32;
+    let cards = g.graveyard_of(you).iter().filter(|&&c| library::instant_or_sorcery_card(g, c)).count() as i32;
     let didnt: Vec<(PlayerId, i32)> = opponents
         .into_iter()
         .filter(|&p| g.state().in_game(p) && !chosen.iter().any(|&(who, id)| who == p && left.permanents().contains(&id)))

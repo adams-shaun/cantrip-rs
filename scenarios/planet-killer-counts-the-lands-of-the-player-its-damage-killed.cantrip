@@ -1,0 +1,46 @@
+# CR 800.4i, 704.5a: Planet Killer's 9 combat damage kills Bot2, at 5 life, in a game of three. Bot2 loses to the state-based
+# actions checked before the trigger is put on the stack (CR 704.3), and leaves with their land; "for each land that player
+# controls" still counts the one they controlled as they left.
+
+[Life]
+Bot2: 5
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Black Lotus
+Black Lotus
+Planet Killer
+Memnite
+Memnite x13
+
+[Bot2 Deck]
+Forest
+Forest x19
+
+[Bot3 Deck]
+Memnite x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Planet Killer.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+[T4 Bot1.Main1]
+Bot1.Attack(Planet Killer > Bot2)
+[T4 Bot1.CombatDamage]
+? Bot2.Status = Lost
+? Bot2.Battlefield =
+? Stack.Count = 1
+[T4 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield.Planet Killer.Counters.PlusOnePlusOne = 1

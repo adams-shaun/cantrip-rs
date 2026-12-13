@@ -1,0 +1,45 @@
+# CR 800.4i, 603.4: Bot2's second Island enters on turn 5, and Bot1, with one land, has Archaeomancer's Map trigger. Bot2
+# concedes with the trigger on the stack. "If that player controls more lands than you" is checked again as it resolves, of
+# the two lands Bot2 controlled as they left the game, so Bot1 may still put a land card onto the battlefield.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Archaeomancer's Map
+Forest
+Memnite
+Island
+Memnite x13
+
+[Bot2 Deck]
+Island x20
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Hand.Archaeomancer's Map.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+[T5 Bot2.Main1]
+Bot2.Hand.Island.Play
+? Stack.Count = 1
+Bot2.Concede
+Bot3.Pass
+Bot1.Pass
+Bot1.Choose(Forest)
+
+[Expect]
+Bot2.Status = Lost
+Bot1.Battlefield = Archaeomancer's Map; Forest; Gleemox; Gleemox; Gleemox; Island

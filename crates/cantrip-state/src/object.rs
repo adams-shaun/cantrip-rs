@@ -2771,6 +2771,35 @@ pub struct Span {
     pub len: u32,
 }
 
+/// What a player who left the game had just before they did (CR 800.4i): the permanents they controlled, in battlefield
+/// order, then the cards of their hand, then those of their graveyard, one after another in `GameState::members`. A
+/// permanent of another player's, which didn't leave with them, is there as an object in no zone that keeps it as it was.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Had {
+    start: u32,
+    permanents: u32,
+    hand: u32,
+    graveyard: u32,
+}
+
+impl Had {
+    pub fn permanents(self) -> Span {
+        Span { start: self.start, len: self.permanents }
+    }
+
+    pub fn hand(self) -> Span {
+        Span { start: self.start + self.permanents, len: self.hand }
+    }
+
+    pub fn graveyard(self) -> Span {
+        Span { start: self.start + self.permanents + self.hand, len: self.graveyard }
+    }
+
+    pub(crate) fn new(start: u32, permanents: usize, hand: usize, graveyard: usize) -> Had {
+        Had { start, permanents: permanents as u32, hand: hand as u32, graveyard: graveyard as u32 }
+    }
+}
+
 /// A delayed triggered ability waiting for its moment (CR 603.7).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Delayed {

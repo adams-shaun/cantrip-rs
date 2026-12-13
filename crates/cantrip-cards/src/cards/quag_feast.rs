@@ -18,7 +18,7 @@ fn creature_planeswalker_or_vehicle(q: &dyn Query, _: &Asker, t: Target) -> bool
 fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(permanent) = targets::object(g, item, 0) else { return Ok(()) };
     g.mill(item.controller, 2);
-    let in_graveyard = g.state().zone(Zone::graveyard(item.controller)).len() as u32;
+    let in_graveyard = g.graveyard_of(item.controller).len() as u32;
     if g.mana_value(permanent) <= in_graveyard {
         g.destroy(permanent);
     }

@@ -1,0 +1,56 @@
+# CR 800.4i: "Each opponent who doesn't loses 2 life for each instant and sorcery card in your graveyard." Bot1, whose ability it
+# is, concedes as Bot2 is asked to sacrifice. The ability goes on resolving (CR 608.2m) and counts the one card there was in
+# Bot1's graveyard as they left, Lightning Bolt: Bot2 and Bot3 sacrifice nothing and lose 2 each, where an empty graveyard
+# would cost them nothing. Bot2 had already lost 3 to the Bolt.
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Pearl
+Fandaniel, Telophoroi Ascian
+Lightning Bolt
+Mountain
+Swamp x20
+
+[Bot2 Deck]
+Memnite
+Swamp x20
+
+[Bot3 Deck]
+Memnite
+Swamp x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: B)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Fandaniel, Telophoroi Ascian.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Memnite.Cast
+[T4 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Arrange(Swamp |)
+[T4 Bot1.End]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Concede
+Bot2.Choose()
+Bot3.Choose()
+? Stack.Count = 0
+
+[Expect]
+Bot1.Status = Lost
+Bot2.Life = 15
+Bot3.Life = 18

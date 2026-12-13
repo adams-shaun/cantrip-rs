@@ -1,0 +1,47 @@
+# CR 800.4i: what an effect asks about a player who has left the game is what was last known of them before they left. Planet
+# Killer (9/9) deals Bot2 combat damage on turn 4 and "put a +1/+1 counter on it for each land that player controls" is on the
+# stack as Bot2 concedes: the one land Bot2 controlled as they left is counted, though it left the game with them (CR 800.4a).
+# Bot1 and Bot3 control no land.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Black Lotus
+Black Lotus
+Planet Killer
+Memnite
+Memnite x13
+
+[Bot2 Deck]
+Forest
+Forest x19
+
+[Bot3 Deck]
+Memnite x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Planet Killer.Cast
+? Bot1.Mana =
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+[T4 Bot1.Main1]
+Bot1.Attack(Planet Killer > Bot2)
+[T4 Bot1.CombatDamage]
+? Stack.Count = 1
+? Bot2.Life = 11
+Bot2.Concede
+[T4 Bot1.Main2]
+
+[Expect]
+Bot2.Status = Lost
+Bot1.Battlefield.Planet Killer.Counters.PlusOnePlusOne = 1
+Bot1.Battlefield.Planet Killer.Power = 10

@@ -779,6 +779,22 @@ impl GameState {
         id
     }
 
+    /// An object in no zone that keeps `id` as it is now - its row, the counters on it included, which nobody puts there - and
+    /// `known`, its characteristics (CR 608.2h), while `id` itself goes on as it was: what a player who leaves the game had of
+    /// another's (`Had`).
+    pub fn push_as_it_was(&mut self, id: ObjectId, known: LastKnown) -> ObjectId {
+        let it = ObjectId(self.objects.len() as u32);
+        let known = self.last_known_push(LastKnown { id: it, ..known });
+        let mut o = *self.obj(id);
+        o.zone = Zone::GONE;
+        o.last_known = Some(known);
+        o.commander_id = o.commander_id.or(o.commander.then_some(id));
+        o.commander_return_pending = false;
+        self.objects.push(o);
+        self.log(Undo::ObjectPushed);
+        it
+    }
+
     /// Takes back `id`, the last object pushed, before anything has come to refer to it: an object made only to be asked
     /// about, which turned out not to be needed.
     pub fn pop_obj(&mut self, id: ObjectId) {
@@ -1463,6 +1479,12 @@ impl GameState {
         self.members.extend_from_slice(objects);
         self.log(Undo::MembersPushed(start as u32));
         Span { start: start as u32, len: objects.len() as u32 }
+    }
+
+    /// Keeps what a player had as they left the game (`Had`, CR 800.4i).
+    pub fn had_push(&mut self, permanents: &[ObjectId], hand: &[ObjectId], graveyard: &[ObjectId]) -> Had {
+        let span = self.members_push(&[permanents, hand, graveyard].concat());
+        Had::new(span.start, permanents.len(), hand.len(), graveyard.len())
     }
 
     /// The objects a span names.

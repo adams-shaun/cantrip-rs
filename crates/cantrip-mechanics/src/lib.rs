@@ -604,21 +604,21 @@ pub fn delirium(q: &dyn Query, player: PlayerId) -> bool {
 /// Spell mastery (an ability word, CR 207.2c): two or more instant and/or sorcery cards in `player`'s graveyard. Fiery Impulse reads
 /// it as it resolves; Ghitu Lavarunner's static ability asks the same of a `LayerQuery` with `statics::spell_mastery`.
 pub fn spell_mastery(q: &dyn Query, player: PlayerId) -> bool {
-    q.state().zone(Zone::graveyard(player)).iter().filter(|&&c| q.chars(c).is(CardType::Instant) || q.chars(c).is(CardType::Sorcery)).count() >= 2
+    q.graveyard_of(player).iter().filter(|&&c| q.chars(c).is(CardType::Instant) || q.chars(c).is(CardType::Sorcery)).count() >= 2
 }
 
 /// How many creature cards are in `player`'s graveyard (CR 404.1, 109.5): cards only, never tokens, counted as it is asked.
 /// Grist, the Hunger Tide, Kraul Harpooner and Golgari Grave Troll count them for a number; Arnim Zola, Bio-Fanatic, HYDRA
 /// Troopers and Klaw, Sonic Subjugator ask it against a limit.
 pub fn creature_cards_in_graveyard(q: &dyn Query, player: PlayerId) -> usize {
-    q.state().zone(Zone::graveyard(player)).iter().filter(|&&card| q.chars(card).is(CardType::Creature)).count()
+    q.graveyard_of(player).iter().filter(|&&card| q.chars(card).is(CardType::Creature)).count()
 }
 
 /// How many noncreature, nonland cards are in `player`'s graveyard (CR 404.1, 205.2): cards only, never tokens, counted as it is
 /// asked, the types a card has there, so an artifact creature or a land creature does not count and a Kindred noncreature card does.
 /// Serpent of the Pass and Ravenous Cosmozoan reduce their cost by it and Summon: Esper Ramuh deals that much damage.
 pub fn noncreature_nonland_cards_in_graveyard(q: &dyn Query, player: PlayerId) -> usize {
-    q.state().zone(Zone::graveyard(player)).iter().filter(|&&card| !q.chars(card).is(CardType::Creature) && !q.chars(card).is(CardType::Land)).count()
+    q.graveyard_of(player).iter().filter(|&&card| !q.chars(card).is(CardType::Creature) && !q.chars(card).is(CardType::Land)).count()
 }
 
 /// How many cards in `player`'s graveyard are instant cards, sorcery cards, and/or have an Adventure (CR 716.1, 404.1): each counted
@@ -626,8 +626,7 @@ pub fn noncreature_nonland_cards_in_graveyard(q: &dyn Query, player: PlayerId) -
 /// a card the graveyard holds counts as the card it is there, so a creature card with an Adventure is not an instant or a sorcery but
 /// has one (the Hearth Elemental ruling). Hearth Elemental reduces its cost by it and Frantic Firebolt adds it to its damage.
 pub fn instant_sorcery_or_adventure_cards_in_graveyard(q: &dyn Query, player: PlayerId) -> usize {
-    q.state()
-        .zone(Zone::graveyard(player))
+    q.graveyard_of(player)
         .iter()
         .filter(|&&id| library::instant_or_sorcery_card(q, id) || library::card_has_an_adventure(q, id))
         .count()
@@ -637,7 +636,7 @@ pub fn instant_sorcery_or_adventure_cards_in_graveyard(q: &dyn Query, player: Pl
 /// Kindred noncreature card included, counted as it is asked. Morcant's Eyes, Dawnhand Eulogist, Creakwood Safewright and Gloom
 /// Ripper count the Elf cards for a number; Lys Alana Dignitary and Trystan, Callous Cultivator ask whether there is one.
 pub fn subtype_cards_in_graveyard(q: &dyn Query, player: PlayerId, subtype: Subtype) -> usize {
-    q.state().zone(Zone::graveyard(player)).iter().filter(|&&card| q.chars(card).has_subtype(subtype)).count()
+    q.graveyard_of(player).iter().filter(|&&card| q.chars(card).has_subtype(subtype)).count()
 }
 
 /// How many card types are among the cards in `player`'s graveyard (CR 205.2a, 702.138a): each type counted once however many
@@ -645,7 +644,7 @@ pub fn subtype_cards_in_graveyard(q: &dyn Query, player: PlayerId, subtype: Subt
 /// more card types among cards in your graveyard" reads it again against six as its ability resolves.
 pub fn card_types_in_graveyard(q: &dyn Query, player: PlayerId) -> usize {
     let mut types = TypeSet::NONE;
-    for &id in q.state().zone(Zone::graveyard(player)) {
+    for &id in q.graveyard_of(player) {
         for t in q.chars(id).types.iter() {
             types = types.with(t);
         }
@@ -663,7 +662,7 @@ pub static PAY_FOUR_OR_SACRIFICE_AN_ARTIFACT_OR_CREATURE: [ExtraCost; 2] = [
 /// Threshold (ability word, CR 207.2c): seven or more cards in `player`'s graveyard, counted as the question is asked.
 /// Cabal Ritual's "threshold" (the resolving spell is on the stack, so not counted), Eye of Jace and Tersa Lightshatter read it.
 pub fn threshold(q: &dyn Query, player: PlayerId) -> bool {
-    q.state().zone(Zone::graveyard(player)).len() >= 7
+    q.graveyard_of(player).len() >= 7
 }
 
 /// "If there are seven or more cards in your graveyard" / "activate only if ..." as a condition on an ability (CR 603.4, 602.5b):
@@ -993,7 +992,7 @@ pub fn airbend_all(g: &mut dyn Game, player: PlayerId, objects: &[ObjectId]) {
 
 /// "The cards in a player's hand" (CR 402.1). Beza, the Bounding Spring and Robber of the Rich compare it.
 pub fn cards_in_hand(q: &dyn Query, player: PlayerId) -> usize {
-    q.state().zone(Zone::hand(player)).len()
+    q.hand_of(player).len()
 }
 
 /// The zone a spell is cast from while its cost is worked out (CR 601.2f): the zone the card is in before it is cast,

@@ -709,9 +709,44 @@ pub trait Query {
         self.state().zone(Zone::sideboard(player)).to_vec()
     }
 
-    /// The permanents a player controls, in battlefield order.
+    /// The permanents a player controls, in battlefield order - of one who has left the game, those they controlled just before
+    /// they left, as they were then (CR 800.4i). Those count and are read as any others (`chars`, `obj`), and nothing can be
+    /// done to them or chosen among them: they are in no zone (CR 800.4a).
     fn permanents_of(&self, player: PlayerId) -> Vec<ObjectId> {
+        if let Some(had) = self.had_on_leaving(player) {
+            return self.state().members(had.permanents()).to_vec();
+        }
         self.state().battlefield().iter().copied().filter(|&id| self.obj(id).controller == player).collect()
+    }
+
+    /// The cards in a player's hand - of one who has left the game, those in it just before they left (CR 800.4i): what an
+    /// effect that asks about that player's hand reads.
+    fn hand_of(&self, player: PlayerId) -> &[ObjectId] {
+        match self.had_on_leaving(player) {
+            Some(had) => self.state().members(had.hand()),
+            None => self.state().zone(Zone::hand(player)),
+        }
+    }
+
+    /// The cards in a player's graveyard, in its order - of one who has left the game, those in it just before they left, as
+    /// they were there (CR 800.4i).
+    fn graveyard_of(&self, player: PlayerId) -> &[ObjectId] {
+        match self.had_on_leaving(player) {
+            Some(had) => self.state().members(had.graveyard()),
+            None => self.state().zone(Zone::graveyard(player)),
+        }
+    }
+
+    /// What `player` had just before they left the game, if they have (CR 800.4i): the record of their loss says
+    /// (`Event::GameLost`). It can't change from then on, so this isn't an effect looking at the history (`Query::history`).
+    fn had_on_leaving(&self, player: PlayerId) -> Option<Had> {
+        if self.state().in_game(player) {
+            return None;
+        }
+        self.events().iter().rev().find_map(|r| match r.event {
+            Event::GameLost { player: p, had, .. } if p == player => Some(had),
+            _ => None,
+        })?
     }
 
     /// The targets already chosen for the earlier slots of the spell or ability whose target is being chosen or

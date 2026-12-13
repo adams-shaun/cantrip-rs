@@ -10,12 +10,7 @@ use cantrip_oracle as oracle;
 fn make_a_ninja_then_drain_half(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     tokens::create(g, item.controller, &NINJA, 1)?;
     let ninja = g.words(item.object).subtype(Subtype::Ninja);
-    let ninjas = g
-        .state()
-        .battlefield()
-        .iter()
-        .filter(|&&id| g.obj(id).controller == item.controller && g.chars(id).has_subtype(ninja))
-        .count();
+    let ninjas = g.permanents_of(item.controller).into_iter().filter(|&id| g.chars(id).has_subtype(ninja)).count();
     if ninjas >= 5
         && let Target::Player(player) = item.subject
     {

@@ -2,7 +2,7 @@
 //! (CR 704), then triggered abilities onto the stack (CR 603.3), and again until neither does anything.
 
 use cantrip_api::*;
-use cantrip_state::{PendingTrigger, Span};
+use cantrip_state::{Had, PendingTrigger, Span};
 
 use crate::layers::{self, live};
 use crate::{Cx, Flow, R, counters, ops};
@@ -136,7 +136,7 @@ fn check_once(cx: &mut Cx) -> R<bool> {
     // The game they lost is looked back on (CR 603.10f): as the board was before this check, whose actions all happen at
     // once with the losses (CR 704.3) - a permanent dying in it still sees its controller's opponent lose. Take it before
     // marking anyone lost: that mark ends control effects, which must not change how this check judges the other SBAs.
-    let lost_before = (!leavers.is_empty()).then(|| (cx.s().battlefield().to_vec(), Then::now(cx)));
+    let lost_before = (!leavers.is_empty()).then(|| BeforeLoss::now(cx, &leavers));
     // CR 903.9a: a commander that entered graveyard or exile since the previous check may move to command zone now.
     let mut pending = Vec::new();
     if cx.s().commander {
@@ -512,13 +512,13 @@ fn check_once(cx: &mut Cx) -> R<bool> {
     // the check were judged with their objects on the battlefield, and performed - so what dies in this check is seen as it
     // last existed with those objects there (CR 603.10a). The game goes on without them, or ends with the one left (CR
     // 104.2a).
-    if let Some((battlefield, then)) = &lost_before {
+    if let Some(before) = &lost_before {
         // Every loser leaves in the same check. Until its other actions were judged and performed, their control effects
         // still described that pre-check board. Now the loss procedure can end those effects and settle the new board.
         for &(p, _) in &leavers {
             cx.st().update_player(p, |pl| { pl.lost = true; pl.drew_from_empty = false; });
         }
-        lost_the_game(cx, &leavers, battlefield, then);
+        lost_the_game(cx, &leavers, before);
     }
 
     // The dungeons removed above are completed (CR 309.7), by a player who lost in this same check too: both happened (CR 704.3).
@@ -1536,6 +1536,11 @@ impl Then {
         self.board.binary_search_by_key(&id, |r| r.0).ok().map(|at| &self.board[at])
     }
 
+    /// The characteristics and controller `id` had on the battlefield then, if it was there.
+    pub(crate) fn known(&self, id: ObjectId) -> Option<(&Chars, PlayerId)> {
+        self.on_board(id).map(|(_, chars, controller, _)| (chars, *controller))
+    }
+
     /// Nothing taken: the look-back pass judges the permanents as they are now.
     pub(crate) fn none() -> Then {
         Then { taken: false, rules_given: false, trigger_effects: Vec::new(), objects: Vec::new(), acquired: Vec::new(), board: Vec::new(), battlefield: Vec::new() }
@@ -1742,9 +1747,14 @@ impl Query for BoardThen<'_> {
         self.then.on_board(id).map_or_else(|| self.q.controller(id), |r| r.2)
     }
 
-    /// The permanents `player` controlled then, in battlefield order.
+    /// The permanents `player` controlled then, in battlefield order; of one who had already left the game, what they had as
+    /// they left (CR 800.4i), none of which was on the battlefield then.
     fn permanents_of(&self, player: PlayerId) -> Vec<ObjectId> {
-        self.then.battlefield.iter().copied().filter(|&id| self.then.on_board(id).is_some_and(|r| r.2 == player)).collect()
+        let there: Vec<ObjectId> = self.then.battlefield.iter().copied().filter(|&id| self.then.on_board(id).is_some_and(|r| r.2 == player)).collect();
+        match self.had_on_leaving(player) {
+            Some(had) if there.is_empty() => self.state().members(had.permanents()).to_vec(),
+            _ => there,
+        }
     }
 
     /// What it was attached to then, both being on the battlefield.
@@ -1839,12 +1849,49 @@ pub(crate) fn could_have<'a>(cx: &'a Cx, table: &'a [bool], kind: fn(&TriggeredD
     }
 }
 
+/// The game just before players lose it (CR 603.10f): what their loss and their leaving are looked back on as, and what each of
+/// them had (`Event::GameLost`'s `had`, CR 800.4i). Taken before any of them is marked lost, which ends what gave them control
+/// of anything (CR 800.4a) - by a state-based check, before its other actions, which happen at once with the losses (CR 704.3):
+/// what dies in it was still theirs.
+pub(crate) struct BeforeLoss {
+    battlefield: Vec<ObjectId>,
+    then: Then,
+    had: Vec<Option<Had>>,
+}
+
+impl BeforeLoss {
+    pub(crate) fn now(cx: &mut Cx, losses: &[(PlayerId, LossReason)]) -> BeforeLoss {
+        let (battlefield, then) = (cx.s().battlefield().to_vec(), Then::now(cx));
+        let losers: Vec<PlayerId> = losses.iter().map(|&(p, _)| p).collect();
+        // Where they leave one player or none the game ends, and nobody's objects go anywhere (`ops::leave_game`).
+        let goes_on = cx.s().apnap().filter(|p| !losers.contains(p)).count() > 1;
+        let had = losers.iter().map(|&p| goes_on.then(|| had(cx, &then, p, &losers))).collect();
+        BeforeLoss { battlefield, then, had }
+    }
+}
+
+/// What `player`, one of `losers`, has now, `then` (`Had`, CR 800.4i). Each object they own leaves with them and is kept as it
+/// was (`ops::leave_game`); so does one another of the losers owns. A permanent of a player who stays goes on being that
+/// player's, so an object in no zone stands for it as it is now (`ops::as_it_was`).
+fn had(cx: &mut Cx, then: &Then, player: PlayerId, losers: &[PlayerId]) -> Had {
+    let permanents: Vec<ObjectId> = then
+        .battlefield
+        .iter()
+        .filter_map(|&id| then.on_board(id))
+        .filter(|r| r.2 == player)
+        .map(|&(id, chars, ..)| if losers.contains(&cx.s().obj(id).owner) { id } else { ops::as_it_was(cx, id, &chars) })
+        .collect();
+    let [hand, graveyard] = [Zone::hand(player), Zone::graveyard(player)].map(|zone| cx.s().zone(zone).to_vec());
+    cx.st().had_push(&permanents, &hand, &graveyard)
+}
+
 /// `losses`, players marked lost at once (CR 104.3, 800.4a): record their loss, settle its continuous consequences, collect
 /// its triggers looking back on the captured pre-loss board (CR 603.10f), then clear their objects and abilities. A control
 /// effect cannot leave a stored controller inconsistent with layer 2 while triggers are asked. Concession, Phage the Untouchable and ordinary lethal
 /// damage all use this procedure; their own abilities cannot survive their leaving (CR 800.4a).
-pub(crate) fn lost_the_game(cx: &mut Cx, losses: &[(PlayerId, LossReason)], battlefield: &[ObjectId], then: &Then) {
-    let events: Vec<Event> = losses.iter().map(|&(player, reason)| Event::GameLost { player, reason }).collect();
+pub(crate) fn lost_the_game(cx: &mut Cx, losses: &[(PlayerId, LossReason)], before: &BeforeLoss) {
+    let BeforeLoss { battlefield, then, had } = before;
+    let events: Vec<Event> = losses.iter().zip(had).map(|(&(player, reason), &had)| Event::GameLost { player, reason, had }).collect();
     let start = cx.g.log.len();
     for &event in &events {
         cx.record(event);

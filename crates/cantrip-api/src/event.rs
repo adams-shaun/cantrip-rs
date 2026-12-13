@@ -629,8 +629,10 @@ pub enum Event {
     /// `player`'s speed became `speed` (CR 702.179): set to 1 by the state-based action (CR 704.5aa), or increased
     /// (CR 702.179c-d). Never for an increase that changed nothing.
     SpeedChanged { player: PlayerId, speed: u8 },
-    /// `player` lost the game (CR 104.3), and why: recorded as they leave it (CR 800.4a).
-    GameLost { player: PlayerId, reason: LossReason },
+    /// `player` lost the game (CR 104.3), and why: recorded as they leave it (CR 800.4a). `had` is what they had just before
+    /// they did, which an effect that asks about them reads from then on (CR 800.4i; `Query::permanents_of`, `hand_of`,
+    /// `graveyard_of`): none where the game ended with the loss, so that nothing of theirs went anywhere.
+    GameLost { player: PlayerId, reason: LossReason, had: Option<Had> },
     /// The game ended in a draw (CR 104.4), and why.
     GameDrawn { reason: DrawReason },
     /// A hidden card was named by a question `player` was asked (the cards looked at by a scry or surveil, a library

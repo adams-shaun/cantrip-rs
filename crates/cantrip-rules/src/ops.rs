@@ -3068,11 +3068,24 @@ pub fn cease_to_exist(cx: &mut Cx, zone: Zone, id: ObjectId) {
 /// end together): each one's last-known information is taken before any of them is gone, so none misses the effects of
 /// another (a Glorious Anthem leaving with the creatures it pumped).
 pub fn cease_together(cx: &mut Cx, objects: &[(Zone, ObjectId)]) {
+    cease_together_as(cx, objects, None);
+}
+
+/// `cease_together`, each permanent as it was `then`, where that was taken: just before the loss its owner leaves the game
+/// with (CR 800.4i, 704.3), not as the loss, and what else the check that made it did, have left it.
+fn cease_together_as(cx: &mut Cx, objects: &[(Zone, ObjectId)], then: Option<&crate::settle::Then>) {
     let retained_statics = if layers::has_lingering_statics(cx.cards(), cx.s()) {
         let leaving: Vec<_> = objects.iter().filter_map(|&(zone, id)| zone.is(ZoneKind::Battlefield).then_some(id)).collect();
         layers::departing_statics(cx.cards(), cx.s(), &cx.g.log, &leaving)
     } else { Vec::new() };
-    let rows: Vec<LastKnown> = objects.iter().map(|&(zone, id)| if zone.is(ZoneKind::Battlefield) { departure_known_of(cx, id) } else { last_known_of(cx, id) }).collect();
+    let rows: Vec<LastKnown> = objects
+        .iter()
+        .map(|&(zone, id)| match then.and_then(|then| then.known(id)) {
+            Some((chars, controller)) => LastKnown { controller, ..departure_known_from(cx, id, chars) },
+            None if zone.is(ZoneKind::Battlefield) => departure_known_of(cx, id),
+            None => last_known_of(cx, id),
+        })
+        .collect();
     for (&(zone, id), row) in objects.iter().zip(rows) {
         let row = cx.st().last_known_push(row);
         cx.st().zone_remove(zone, id);
@@ -3120,8 +3133,14 @@ pub fn last_known_of(cx: &mut Cx, id: ObjectId) -> LastKnown {
 /// Capture the attachment relationship before a simultaneous departure or phasing (CR 303.4b, 608.2h).
 /// Only actual battlefield exits pay for this scan; entries, attacks, and damage snapshots do not.
 pub(crate) fn departure_known_of(cx: &mut Cx, id: ObjectId) -> LastKnown {
+    let chars = layers::source_chars(cx.cards(), cx.s(), &cx.g.log, id);
+    departure_known_from(cx, id, &chars)
+}
+
+/// `departure_known_of` with `id`'s characteristics `chars` already worked out.
+fn departure_known_from(cx: &mut Cx, id: ObjectId, chars: &Chars) -> LastKnown {
     let enchanted = cx.battlefield_source_is_enchanted(id);
-    let mut row = last_known_of(cx, id);
+    let mut row = last_known_from(cx, id, chars);
     row.enchanted = enchanted;
     row.suspected = Query::is_suspected(cx, id);
     row
@@ -4353,7 +4372,8 @@ pub fn draw(cx: &mut Cx, player: PlayerId) {
 fn draw_with_receipt(cx: &mut Cx, player: PlayerId) -> Option<ObjectId> {
     // CR 121.2b, 614.17c: a card the player can't draw is not drawn, and no replacement effect replaces the draw that can't
     // happen (Spirit of the Labyrinth's ruling), so neither does a player who can't draw from an empty library lose for it.
-    if crate::static_rules::cant_draw(&*cx, cx.cards(), player, 1) {
+    // Nor does a player who has left the game draw (CR 800.4a): Words of Wind does nothing instead of it.
+    if !cx.s().in_game(player) || crate::static_rules::cant_draw(&*cx, cx.cards(), player, 1) {
         return None;
     }
     // CR 121.6: a replacement applies even with no cards in the library to draw.
@@ -4448,8 +4468,8 @@ fn draw_cards_receipted<const RECEIPT: bool>(cx: &mut Cx, player: PlayerId, coun
     // A run going on past a question it could not stop at is thrown away from that question (`Cx::past_its_question`): it
     // makes no draws, which are the 2^K K "draw two cards instead" make of one, each asking (#3451). Nor is any made once
     // the game has ended, which it does at once (CR 104.1): Laboratory Maniac's win instead of the first of Mathemagics's
-    // 2^X draws ends them.
-    if cx.s().is_over() || cx.past_its_question() {
+    // 2^X draws ends them. Nor does an effect change how many a player who has left the game draws: none.
+    if cx.s().is_over() || !cx.s().in_game(player) || cx.past_its_question() {
         return Vec::new();
     }
     let (count, replaced) = if RECEIPT {
@@ -6945,9 +6965,10 @@ pub fn concede(cx: &mut Cx, player: PlayerId) {
 /// `player` has lost for `reason` and leaves the game; the game ends if one or no player is left (CR 104.2a, 104.4a).
 fn leaves_having_lost(cx: &mut Cx, player: PlayerId, reason: LossReason) {
     // The board just before the loss, which an ability that triggers on it looks back on (CR 603.10f).
-    let (battlefield, then) = (cx.s().battlefield().to_vec(), crate::settle::Then::now(cx));
+    let losses = [(player, reason)];
+    let before = crate::settle::BeforeLoss::now(cx, &losses);
     cx.st().update_player(player, |pl| pl.lost = true);
-    crate::settle::lost_the_game(cx, &[(player, reason)], &battlefield, &then);
+    crate::settle::lost_the_game(cx, &losses, &before);
     let left: Vec<PlayerId> = cx.s().apnap().collect();
     match left.len() {
         0 => {
@@ -7040,7 +7061,7 @@ pub fn win_game(cx: &mut Cx, player: PlayerId) {
     crate::designations::monarch_left(cx);
     crate::designations::initiative_left(cx);
     for o in opponents {
-        cx.record(Event::GameLost { player: o, reason: LossReason::Effect });
+        cx.record(Event::GameLost { player: o, reason: LossReason::Effect, had: None });
     }
     end_game(cx, Outcome::Won(player));
 }
@@ -7083,6 +7104,13 @@ fn nowhere(cx: &mut Cx, left: ObjectId) -> ObjectId {
         cx.st().update_obj(new, |o| o.last_known = Some(row));
     }
     new
+}
+
+/// An object in no zone that keeps the permanent `id` as it is now, with the characteristics `chars` (CR 608.2h), in what its
+/// controller had as they leave the game (`Had`, CR 800.4i): the permanent itself goes on being its owner's, who stays.
+pub(crate) fn as_it_was(cx: &mut Cx, id: ObjectId, chars: &Chars) -> ObjectId {
+    let row = departure_known_from(cx, id, chars);
+    cx.st().push_as_it_was(id, row)
 }
 
 /// Players have left a game that goes on without them, at once (CR 800.4a; those losing in one state-based check, CR 704.3):
@@ -7133,7 +7161,7 @@ pub(crate) fn leave_game(cx: &mut Cx, players: &[PlayerId], before: Option<crate
             cx.st().stack_remove(at);
         }
     }
-    cease_together(cx, &owned);
+    cease_together_as(cx, &owned, before.map(|before| before.then));
     // A dungeon among them took their venture marker with it (CR 309.4).
     for &p in players {
         cx.st().update_player(p, |pl| pl.room = 0);
