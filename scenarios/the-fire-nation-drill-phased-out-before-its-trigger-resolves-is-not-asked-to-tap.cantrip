@@ -1,0 +1,63 @@
+# The Fire Nation Drill: "When this enters, you may tap it." In response to the trigger Bot1 phases the Drill out with Clever
+# Concealment. A phased-out permanent is treated as though it doesn't exist (CR 702.26b), so as the trigger resolves the Drill,
+# untapped as it is, can't be tapped and nothing is asked (the refusal): no reflexive trigger is created (CR 603.12), and Bot2's
+# Grizzly Bears, a creature with power 4 or less, stays.
+
+[Bot1 Deck]
+Mox Jet x2
+Mox Ruby
+Mox Sapphire
+The Fire Nation Drill
+Clever Concealment
+Black Lotus
+Plains x15
+
+[Bot2 Deck]
+Mox Emerald
+Grizzly Bears
+Forest x17
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Black Lotus.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Grizzly Bears.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Mox Jet#1.Activate
+Bot1.Battlefield.Mox Jet#2.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.The Fire Nation Drill.Cast
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Clever Concealment.Cast
+Bot1.Target(Bot1.Battlefield.The Fire Nation Drill)
+Bot1.Pass
+Bot2.Pass
+? Bot1.PhasedOut = The Fire Nation Drill
+? Bot1.PhasedOut.The Fire Nation Drill.Tapped = false
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+! Bot1.Accept
+? Stack.Count = 0
+[T3 Bot1.Main1]
+
+[Expect]
+Bot1.PhasedOut = The Fire Nation Drill
+Bot1.PhasedOut.The Fire Nation Drill.Tapped = false
+Bot2.Battlefield = Forest; Grizzly Bears; Mox Emerald
+Stack.Count = 0

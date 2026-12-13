@@ -7,10 +7,10 @@ const ASK: Question = Question::new("TapFireNationDrill", "tap The Fire Nation D
 
 /// "When The Fire Nation Drill enters, you may tap it. When you do, ..." (CR 603.12): tapping is a choice made as the triggered
 /// ability resolves, not a cost, and a reflexive trigger is created only if it really became tapped. A Drill that has left the
-/// battlefield by now (CR 400.7) or is already tapped cannot be tapped, so nothing is asked. The target of the reflexive trigger is chosen as it goes
-/// on the stack.
+/// battlefield by now (CR 400.7), is phased out (CR 702.26b) or is already tapped cannot be tapped, so nothing is asked. The target of
+/// the reflexive trigger is chosen as it goes on the stack.
 fn tap_it(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if !is_live(g, item.object) || g.obj(item.object).tapped {
+    if !g.is_on_battlefield(item.object) || g.obj(item.object).tapped {
         return Ok(());
     }
     if !effects::ask_may(g, item.controller, item.object, Purpose::Ask(&ASK))? {
