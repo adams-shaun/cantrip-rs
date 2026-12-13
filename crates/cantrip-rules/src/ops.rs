@@ -2773,7 +2773,7 @@ pub(crate) fn attached_entry(cx: &mut Cx, entering: &Entering, entering_ids: &[O
     let it = prospective.chars;
     let attachable = match (entering.attach, entering.attach_player) {
         (Some(host), _) => crate::attach::enters_attachable(cx, entering.object, &it, entering.controller, prospective.mana_value, host, entering_ids),
-        (None, Some(player)) => crate::attach::enters_attachable_to_player(cx, entering.object, &it, entering.controller, player),
+        (None, Some(player)) => crate::attach::enters_attachable_to_player(cx, entering.object, &it, entering.controller, prospective.mana_value, player),
         (None, None) => false,
     };
     match (attachable, it.has_subtype(Subtype::Aura)) {
@@ -5142,13 +5142,20 @@ fn apply_damage_with(cx: &mut Cx, event: DamageEvent, view: Option<DamageView>, 
 }
 
 /// Whether protection prevents the damage `source` is about to deal to `target` (CR 702.16e): a permanent's protection from
-/// the source's qualities or its controller, or a player's protection from everything or from the source's controller
-/// (CR 702.16j, 702.16k), unless the damage can't be prevented (CR 615.12). The object whose protection it is - the
+/// the source's qualities or its controller, or a player's protection from either or from everything (CR 702.16j, 702.16k),
+/// unless the damage can't be prevented (CR 615.12). The object whose protection it is - the
 /// permanent, or the source of the player's effect or static ability - for a player ordering it with replacement effects
 /// (CR 616.1).
 pub(crate) fn protection_prevents(cx: &Cx, source: ObjectId, target: Target, combat: bool) -> Option<ObjectId> {
+    // Protection prevents damage from a source with the quality (CR 702.16e): the source as a source of damage,
+    // colorless where a static ability makes it a colorless source of damage (Ghostly Flame), while targeting,
+    // blocking and attaching ask the object's own colors (CR 702.16b-d, f).
+    let read = || {
+        let chars = cx.damage_source_chars(source);
+        (chars, cantrip_api::mana_value_of(&|card| cx.card(card), cx.s(), source, &chars))
+    };
     let by = match target {
-        Target::Player(p) => layers::player_protection(cx.cards(), cx.s(), &cx.g.log, p, cx.controller(source))?,
+        Target::Player(p) => layers::player_protection(cx.cards(), cx.s(), &cx.g.log, p, cx.controller(source), read)?,
         Target::Object(id) => {
             if !live(cx.s(), id) || !cx.s().obj(id).zone.is(ZoneKind::Battlefield) {
                 return None;
@@ -5157,11 +5164,8 @@ pub(crate) fn protection_prevents(cx: &Cx, source: ObjectId, target: Target, com
             if !target_chars.has_protection() {
                 return None;
             }
-            // Protection prevents damage from a source with the quality (CR 702.16e): the source as a source of damage,
-            // colorless where a static ability makes it a colorless source of damage (Ghostly Flame), while targeting,
-            // blocking and attaching ask the object's own colors (CR 702.16b-d, f).
-            let source_chars = cx.damage_source_chars(source);
-            if !target_chars.protected_from_by(&source_chars, || cantrip_api::mana_value_of(&|card| cx.card(card), cx.s(), source, &source_chars), cx.controller(source)) {
+            let (source_chars, mana_value) = read();
+            if !target_chars.protected_from_by(&source_chars, || mana_value, cx.controller(source)) {
                 return None;
             }
             id

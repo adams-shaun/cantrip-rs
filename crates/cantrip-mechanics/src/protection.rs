@@ -1,10 +1,38 @@
 //! Protection (CR 702.16) printed on a permanent: "protection from [quality]". The core does what protection does - it
 //! can't be the target of, enchanted or equipped by, blocked by, or dealt damage by what it is protected from (CR 702.16b-e,
-//! `Chars::protected_from`); this is the static ability that gives the permanent its own protection.
+//! `Chars::protected_from`); this is the static ability that gives the permanent its own protection, or gives it to a player
+//! (`PlayerProtectionRule`), who can't be targeted, enchanted or dealt damage by the same.
 
 use cantrip_api::*;
 
-use crate::statics::{itself, subtype_word};
+use crate::statics::{itself, subtype_word, you};
+
+/// "You have protection from each of your opponents" (CR 702.16i, 702.16k) as a `CardDef::player_protection` entry: the
+/// permanent's controller has a protection from each player who is their opponent, as control and the opponents are now, while
+/// it is on the battlefield with its abilities. A keyword ability, so shared from its first card: Absolute Virtue prints it.
+pub const YOU_HAVE_PROTECTION_FROM_EACH_OPPONENT: PlayerProtectionRule = PlayerProtectionRule { applies: you, apply: from_each_opponent_apply };
+
+/// "Protection from each of your opponents" (CR 702.16i, 702.16k): "you" is the source's controller.
+fn from_each_opponent_apply(view: &dyn LayerQuery, source: ObjectId, chars: &mut Chars) {
+    let state = view.state();
+    for opponent in state.opponents(state.obj(source).controller) {
+        chars.protection_players |= 1 << opponent.0;
+    }
+}
+
+/// "You have protection from the chosen card type" (CR 702.16a, 607.2d) as a `CardDef::player_protection` entry: the
+/// permanent's controller, from sources of the type chosen as it entered, while it is on the battlefield with its abilities.
+/// Serra's Emissary prints it ("You and creatures you control have ..."), its creatures' half `from_chosen_card_type_apply`.
+pub const YOU_HAVE_PROTECTION_FROM_THE_CHOSEN_CARD_TYPE: PlayerProtectionRule = PlayerProtectionRule { applies: you, apply: from_chosen_card_type_apply };
+
+/// "Protection from the chosen card type" (CR 702.16a, layer 6) as a static ability's `StaticDef::apply`: the card type
+/// chosen as the source entered (CR 607.2d, `choose::chosen_card_type_in_layers`). Nothing while none is chosen, or while the
+/// one chosen is a type no object here has: there is no source of it.
+pub fn from_chosen_card_type_apply(view: &dyn LayerQuery, source: ObjectId, chars: &mut Chars) {
+    if let Some(chosen) = crate::choose::chosen_card_type_in_layers(view, source) {
+        chars.protection_types = chars.protection_types.with(chosen);
+    }
+}
 
 /// "Protection from [color]" (CR 702.16a, layer 6) as a static ability's `StaticDef::apply`, `COLOR` a `Color` as `u8`. The
 /// color is a word of the permanent's own text (CR 612.2): a text-changing effect changes what it is protected from.

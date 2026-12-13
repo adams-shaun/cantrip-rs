@@ -3829,7 +3829,8 @@ pub fn can_target(cards: &CardTable, state: &GameState, log: &[Record], asker: &
         Target::Ability(serial) => state.stack.iter().any(|i| i.serial == serial && i.kind != StackKind::Spell),
         // A player with hexproof (CR 702.11c) can't be targeted by their opponents' spells and abilities.
         // A player with protection from everything (CR 702.16j) can't be targeted by anything, their own included; one with
-        // protection from a player (CR 702.16k), by nothing that player controls.
+        // protection from a player (CR 702.16k), by nothing that player controls; one with protection from [quality] (CR
+        // 702.16b), by no [quality] spell nor ability of a [quality] source, their own included.
         // A player with shroud (CR 702.18a) can't be targeted by anything, their own included.
         // A player with hexproof from [quality] (CR 702.11d) can't be targeted by their opponents' [quality] spells, nor by
         // abilities their opponents control from [quality] sources.
@@ -3847,15 +3848,14 @@ pub fn can_target(cards: &CardTable, state: &GameState, log: &[Record], asker: &
                     _ => {}
                 }
             }
-            if player_statics_forbid_targeting(cards, state, log, p, asker.controller) {
+            // A spell not yet cast is judged as the spell it would be on the stack (`Object` below, `targeting_readers`): here,
+            // on everything that does not read its characteristics.
+            let source = state.obj(asker.source);
+            let cast = !asker.spell || source.zone.is(ZoneKind::Battlefield) || source.zone.is(ZoneKind::Stack);
+            if player_statics_forbid_targeting(cards, state, log, p, asker, cast) {
                 return false;
             }
-            if hexproof_from == HexproofFrom::NONE {
-                return true;
-            }
-            // A spell not yet cast is judged as the spell it would be on the stack (`Object` below, `targeting_readers`).
-            let source = state.obj(asker.source);
-            if asker.spell && !source.zone.is(ZoneKind::Battlefield) && !source.zone.is(ZoneKind::Stack) {
+            if hexproof_from == HexproofFrom::NONE || !cast {
                 return true;
             }
             // The spell, or the ability's source as it is now or as it last was (CR 608.2b).
@@ -3914,7 +3914,8 @@ pub fn can_target(cards: &CardTable, state: &GameState, log: &[Record], asker: &
 
 /// What now could refuse a target for what the spell or ability targeting it is (`can_target`): `None` where nothing could;
 /// otherwise the permanents with a hexproof from a quality (CR 702.11d) or a protection (CR 702.16) and the players with a
-/// hexproof from a quality (`EffectKind::PlayerHexproofFrom`), which only they could be refused for, or every object
+/// hexproof from a quality (`EffectKind::PlayerHexproofFrom`) or a protection from one (`CardDef::player_protection`),
+/// which only they could be refused for, or every object
 /// (`Readers::Any`) where a permanent's static ability says what can't target what (`TargetingRuleKind::Forbid`). Where
 /// nothing could, a spell not yet cast is judged on all there is by `can_target` where its card is, and need not be judged on
 /// the stack (`actions::priority_options`).
@@ -3922,6 +3923,8 @@ pub fn targeting_readers(cards: &CardTable, state: &GameState, log: &[Record]) -
     if !static_sources(cards, state).targeting.is_empty() {
         return Some(Readers::Any);
     }
+    // One look for a permanent that gives players anything, before asking of each player what they have.
+    let gives_players = state.battlefield().iter().any(|&id| gives_players_abilities(cards, state, id));
     let some: Vec<Target> = state
         .battlefield()
         .iter()
@@ -3932,6 +3935,12 @@ pub fn targeting_readers(cards: &CardTable, state: &GameState, log: &[Record]) -
         })
         .map(Target::Object)
         .chain(state.effects.iter().filter(|e| matches!(e.kind, EffectKind::PlayerHexproofFrom(_))).map(|e| Target::Player(e.controller)))
+        .chain(
+            state
+                .seats()
+                .filter(|&p| gives_players && !state.player(p).lost && player_static_protection(cards, state, log, p).is_some_and(|given| given.protection_reads_source()))
+                .map(Target::Player),
+        )
         .collect();
     (!some.is_empty()).then_some(Readers::Some(some))
 }
@@ -4110,49 +4119,106 @@ pub fn player_has(cards: &CardTable, state: &GameState, log: &[Record], player: 
 }
 
 /// Whether a static ability of a permanent on the battlefield with its abilities keeps `asker` from targeting `player`, in
-/// one look at the battlefield: shroud (CR 702.18a), hexproof against an opponent (CR 702.11c), or protection from `asker`
-/// (CR 702.16b, 702.16k) - what `player_has` and `player_protected_by_static` each say.
-fn player_statics_forbid_targeting(cards: &CardTable, state: &GameState, log: &[Record], player: PlayerId, asker: PlayerId) -> bool {
+/// one look at the battlefield: shroud (CR 702.18a), hexproof against an opponent (CR 702.11c), or protection from the spell
+/// or the ability's source (CR 702.16b, `gives_player_protection_from`). `cast` is false for a spell not yet cast, whose
+/// characteristics are not those of the card where it is: a protection that reads them says nothing of it here.
+fn player_statics_forbid_targeting(cards: &CardTable, state: &GameState, log: &[Record], player: PlayerId, asker: &Asker, cast: bool) -> bool {
     let view = View::new(cards, state, log, Layer::Ability);
-    let opponent = player != asker;
+    let opponent = player != asker.controller;
+    let read = std::cell::OnceCell::new();
+    let source_read = || cast.then(|| *read.get_or_init(|| source_and_mana_value(cards, state, asker.source, source_chars(cards, state, log, asker.source))));
     state.battlefield().iter().any(|&source| {
-        cards.texts(state, state.obj(source)).any(|card| {
-            if !cards.player_keywords[card.0 as usize] {
-                return false;
+        gives_players_abilities(cards, state, source)
+            && (cards.texts(state, state.obj(source)).any(|card| {
+                cards
+                    .get(card)
+                    .player_keywords
+                    .iter()
+                    .any(|r| (r.keyword == Keyword::Shroud || (opponent && r.keyword == Keyword::Hexproof)) && (r.applies)(&view, source, player))
+            }) || gives_player_protection_from(&view, source, player, asker.controller, &source_read))
+            && !lost_all_abilities(cards, state, log, source)
+    })
+}
+
+/// Whether the permanent `source` has a static ability that gives players a keyword ability or protection
+/// (`CardDef::player_keywords`, `CardDef::player_protection`): a table lookup, which nearly every permanent answers no.
+fn gives_players_abilities(cards: &CardTable, state: &GameState, source: ObjectId) -> bool {
+    cards.texts(state, state.obj(source)).any(|card| cards.player_keywords[card.0 as usize])
+}
+
+/// A source's characteristics with its mana value, what a protection from a quality reads of it (CR 702.16a).
+fn source_and_mana_value(cards: &CardTable, state: &GameState, source: ObjectId, chars: Chars) -> (Chars, u32) {
+    (chars, mana_value_of(&|card| cards.get(card), state, source, &chars))
+}
+
+/// Adds to `given` the protection the static abilities of the permanent `source` give `player` (`CardDef::player_protection`),
+/// each asked as an ability of the text it is printed on (CR 607.5, 702.140e), so what it calls "the chosen card type" is the
+/// one that text chose. Whether it has lost its abilities (CR 613.1f) is the caller's to ask.
+fn add_player_protection(view: &View, source: ObjectId, player: PlayerId, given: &mut Option<Chars>) {
+    for (card, link) in view.cards.texts_linked(view.state, source) {
+        let view = view.as_text(link.map(|l| (l, card)));
+        for rule in view.cards.get(card).player_protection {
+            if (rule.applies)(&view, source, player) {
+                (rule.apply)(&view, source, given.get_or_insert(Chars::PLAYER));
             }
-            let def = cards.get(card);
-            def.player_keywords
-                .iter()
-                .any(|r| (r.keyword == Keyword::Shroud || (opponent && r.keyword == Keyword::Hexproof)) && (r.applies)(&view, source, player))
-                || def.player_protection.iter().any(|r| (r.applies)(&view, source, player, asker))
-        }) && !lost_all_abilities(cards, state, log, source)
+        }
+    }
+}
+
+/// Whether a static ability of the permanent `source` gives `player` protection from an object `controller` controls (CR
+/// 702.16a, 702.16k) whose characteristics and mana value `read` gives, asked only where the protection reads them - or
+/// doesn't give, where they can't be known yet.
+fn gives_player_protection_from(view: &View, source: ObjectId, player: PlayerId, controller: PlayerId, read: &dyn Fn() -> Option<(Chars, u32)>) -> bool {
+    let mut given = None;
+    add_player_protection(view, source, player, &mut given);
+    given.is_some_and(|given| {
+        given.protected_from_all_of(controller)
+            || (given.protection_reads_source() && read().is_some_and(|(chars, mana_value)| given.protected_from_by(&chars, || mana_value, controller)))
     })
 }
 
-/// The permanent on the battlefield with its abilities whose static ability gives `player` protection from `from`
-/// (`CardDef::player_protection`: Absolute Virtue's "You have protection from each of your opponents", CR 702.16k), if any.
-pub fn player_protected_by_static(cards: &CardTable, state: &GameState, log: &[Record], player: PlayerId, from: PlayerId) -> Option<ObjectId> {
+/// All the protection static abilities of permanents on the battlefield with their abilities give `player` now
+/// (`CardDef::player_protection`), as the protection of `Chars::PLAYER`; several from one quality are as one (CR 702.16m).
+/// None where none gives them any.
+pub fn player_static_protection(cards: &CardTable, state: &GameState, log: &[Record], player: PlayerId) -> Option<Chars> {
     let view = View::new(cards, state, log, Layer::Ability);
-    state.battlefield().iter().copied().find(|&source| {
-        cards.texts(state, state.obj(source)).any(|card| {
-            cards.player_keywords[card.0 as usize] && cards.get(card).player_protection.iter().any(|r| (r.applies)(&view, source, player, from))
-        }) && !lost_all_abilities(cards, state, log, source)
-    })
+    let mut given = None;
+    for &source in state.battlefield() {
+        // A permanent that has lost all its abilities has no static abilities (CR 613.1f).
+        if gives_players_abilities(cards, state, source) && !lost_all_abilities(cards, state, log, source) {
+            add_player_protection(&view, source, player, &mut given);
+        }
+    }
+    given
 }
 
-/// What gives `player` protection from objects `from` controls (CR 702.16j, 702.16k), if anything: a resolved effect giving
-/// them protection from everything (Teferi's Protection, The One Ring), or a static ability giving them protection from
-/// `from` (Absolute Virtue). The object whose protection it is, for ordering it with replacement effects (CR 616.1) and
-/// recording a prevention. `from` controls the spell, ability, Aura or damage source - its owner, when no one controls it
-/// (CR 702.16k "owned by that player but not controlled by another player", 108.4a): a card off the battlefield and the
-/// stack is its owner's (`Object::controller`).
-pub fn player_protection(cards: &CardTable, state: &GameState, log: &[Record], player: PlayerId, from: PlayerId) -> Option<ObjectId> {
+/// What gives `player` protection from an object (CR 702.16), if anything: a resolved effect giving them protection from
+/// everything (CR 702.16j: Teferi's Protection, The One Ring), or a static ability giving them protection from what the
+/// object is (CR 702.16a) or from who controls it (CR 702.16k: Absolute Virtue). The one question damage (CR 702.16e) and
+/// enchanting (CR 702.16c) ask, and targeting asks in its look at the battlefield (`player_statics_forbid_targeting`). The
+/// answer is the object whose protection it is, for ordering it with replacement effects (CR 616.1) and recording a
+/// prevention.
+///
+/// `controller` controls the Aura or damage source - its owner, when no one controls it (CR 702.16k "owned by that player but
+/// not controlled by another player", 108.4a): a card off the battlefield and the stack is its owner's
+/// (`Object::controller`). `read` gives the object's characteristics, as a source of what it does, and its mana value: asked
+/// only where a protection reads them.
+pub fn player_protection(cards: &CardTable, state: &GameState, log: &[Record], player: PlayerId, controller: PlayerId, read: impl Fn() -> (Chars, u32)) -> Option<ObjectId> {
+    if let Some(e) = state.effects.iter().find(|e| e.kind == EffectKind::PlayerProtectionFromEverything && e.controller == player) {
+        return Some(e.source);
+    }
+    let view = View::new(cards, state, log, Layer::Ability);
+    let read = || Some(read());
     state
-        .effects
+        .battlefield()
         .iter()
-        .find(|e| e.kind == EffectKind::PlayerProtectionFromEverything && e.controller == player)
-        .map(|e| e.source)
-        .or_else(|| player_protected_by_static(cards, state, log, player, from))
+        .copied()
+        // A permanent that has lost all its abilities has no static abilities (CR 613.1f).
+        .find(|&source| {
+            gives_players_abilities(cards, state, source)
+                && gives_player_protection_from(&view, source, player, controller, &read)
+                && !lost_all_abilities(cards, state, log, source)
+        })
 }
 
 /// Summoning sickness (CR 302.6): a creature that has not been under its controller's control continuously since

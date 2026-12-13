@@ -621,7 +621,15 @@ searches only the values those players have. An activated ability's defined X is
 - **Ordered subtype choices (CR 614.12a, 607.2d)**: an entering permanent can choose a typed pair of subtypes.
   `Entering::chosen_subtype_pair` is kept in the existing linked `Choices` record and read through
   `GameState::chosen_subtype_pair`; the pair is not a copiable value, and each new object chooses for itself. The host
-  presents both values in order and labels their subtype families. A single chosen subtype uses its existing record.
+  presents both values in order and labels their subtype families. A single chosen subtype uses its existing record. A
+  chosen card type has no record of its own: it is the chosen option of a card whose `labels` are card types
+  (`CardType::WORDS`, all fifteen of CR 205.2a), read as a `CardType` by `cantrip_mechanics::choose::chosen_card_type` and
+  shown by the host as the "card type" chosen.
+- **A player's protection (CR 702.16)**: `PlayerProtectionRule::apply` writes the protection fields of a `Chars` that has
+  nothing else (`Chars::PLAYER`), as a static ability writes a permanent's, so one question, `Chars::protected_from_by`,
+  decides what either covers. A source's characteristics are read only where a protection reads them
+  (`Chars::protection_reads_source`), and such a player is one of `layers::targeting_readers`, so a spell not yet cast is
+  judged as the spell it would be on the stack. Boards with no such permanent pay a table lookup a permanent.
 - **The order of a permanent's entering replacements (CR 616.1c-e)**: a replacement that has it enter as a copy applies
   first, then one that has it enter back face up (daybound at night, judged on the copy, `ops::enters_by_daybound`), then
   the rest. A card's own copy replacement is its typed `CardDef::enters_as_copy` (built with

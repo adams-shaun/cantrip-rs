@@ -1102,10 +1102,17 @@ impl<'a> Projector<'a> {
                 summary.pending_effects.push(format!("{} have {word}.", if p == self.viewer { "You" } else { "They" }));
             }
         }
-        // Protection from players (CR 702.16k) from a static ability of a permanent, as it applies now: "each of your
-        // opponents" when it covers every one of them (Absolute Virtue), else the players by name.
+        // Protection (CR 702.16) from a static ability of a permanent, as it applies now: from qualities, worded as a permanent's
+        // (Serra's Emissary's chosen card type), then from players (CR 702.16k) - "each of your opponents" when it covers every
+        // one of them (Absolute Virtue), else the players by name.
+        let protection = game.player_static_protection(p);
+        if let Some(text) = protection.and_then(|given| self.protection_text(&Chars { protection_players: 0, ..given })) {
+            let you = if p == self.viewer { "You" } else { "They" };
+            summary.pending_effects.push(format!("{you} have {}.", text.replacen("Protection", "protection", 1)));
+        }
         let opponents: Vec<PlayerId> = s.opponents(p).collect();
-        let from: Vec<PlayerId> = opponents.iter().copied().filter(|&o| game.player_protected_by_static_from(p, o)).collect();
+        let from: Vec<PlayerId> =
+            opponents.iter().copied().filter(|&o| protection.is_some_and(|given| given.protection_players & (1 << o.0) != 0)).collect();
         if !from.is_empty() {
             let you = if p == self.viewer { "You" } else { "They" };
             let whom = if from.len() == opponents.len() && from.len() > 1 {

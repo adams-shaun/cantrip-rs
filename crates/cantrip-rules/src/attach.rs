@@ -110,17 +110,21 @@ fn enchants_allow(q: &dyn Query, chars: &Chars, asker: &Asker, what: Target) -> 
 }
 
 /// Whether an Aura with "enchant player" can enchant `player` right now (CR 303.4, 704.5m): a player still in the game,
-/// without protection from it (CR 702.16c: from everything, CR 702.16j, or from the Aura's controller, 702.16k), whom its
-/// enchant abilities allow. An Aura that is also a creature can enchant no one (CR 303.4d).
+/// without protection from it (CR 702.16c: from what it is, CR 702.16a, from everything, 702.16j, or from its controller,
+/// 702.16k), whom its enchant abilities allow. An Aura that is also a creature can enchant no one (CR 303.4d).
 pub fn player_allows(cx: &Cx, aura: ObjectId, player: PlayerId) -> bool {
     let q: &dyn Query = cx;
-    player_allows_as(cx, aura, &q.chars(aura), q.controller(aura), player)
+    player_allows_as(cx, aura, &q.chars(aura), q.controller(aura), || q.mana_value(aura), player)
 }
 
-/// `player_allows` for the Aura `aura` with the characteristics `ac` under `controller`: as it is (`player_allows`), or as
-/// it would exist on the battlefield when it is about to enter (`enters_attachable_to_player`, `aura_hosts`).
-fn player_allows_as(cx: &Cx, aura: ObjectId, ac: &Chars, controller: PlayerId, player: PlayerId) -> bool {
-    if cx.s().player(player).lost || crate::layers::player_protection(cx.cards(), cx.s(), &cx.g.log, player, controller).is_some() {
+/// `player_allows` for the Aura `aura` with the characteristics `ac` (and the mana value `mana_value` gives) under
+/// `controller`: as it is (`player_allows`), or as it would exist on the battlefield when it is about to enter
+/// (`enters_attachable_to_player`, `aura_hosts`). Attached or attaching is one question: no Aura gives the player it
+/// enchants a protection that spares an Aura (CR 702.16n is about an enchanted creature).
+fn player_allows_as(cx: &Cx, aura: ObjectId, ac: &Chars, controller: PlayerId, mana_value: impl Fn() -> u32, player: PlayerId) -> bool {
+    if cx.s().player(player).lost
+        || crate::layers::player_protection(cx.cards(), cx.s(), &cx.g.log, player, controller, || (*ac, mana_value())).is_some()
+    {
         return false;
     }
     let asker = Asker { instance: None, source: aura, controller, by: None, spell: false };
@@ -130,13 +134,13 @@ fn player_allows_as(cx: &Cx, aura: ObjectId, ac: &Chars, controller: PlayerId, p
 /// Whether an Aura about to enter the battlefield attached to `player` - an Aura spell resolving, which names the player it
 /// targeted (CR 608.3c) - could enchant them: judged on it as it would exist there (`it`, CR 614.12) under `controller`
 /// (`player_allows`). Otherwise it doesn't enter (CR 303.4i).
-pub(crate) fn enters_attachable_to_player(cx: &Cx, id: ObjectId, it: &Chars, controller: PlayerId, player: PlayerId) -> bool {
-    it.has_subtype(Subtype::Aura) && player_allows_as(cx, id, it, controller, player)
+pub(crate) fn enters_attachable_to_player(cx: &Cx, id: ObjectId, it: &Chars, controller: PlayerId, mana_value: u32, player: PlayerId) -> bool {
+    it.has_subtype(Subtype::Aura) && player_allows_as(cx, id, it, controller, || mana_value, player)
 }
 
 /// What an Aura card about to enter would enchant (CR 303.4f: "a legal object or player"): the battlefield, then the
 /// graveyards, as the C# engine lists them, leaving out itself and everything entering with it; then the players, in turn
-/// order, still in the game and without protection from its controller (CR 702.16k). Judged on the Aura as it would exist there
+/// order, still in the game and without protection from it (CR 702.16c). Judged on the Aura as it would exist there
 /// (`aura_chars`, CR 614.12) under `controller`: each of its enchant abilities allows it, and it has no protection from the
 /// Aura. An Aura that would be a creature can enchant nothing (CR 303.4d).
 pub(crate) fn aura_hosts(cx: &Cx, aura: ObjectId, aura_chars: &Chars, controller: PlayerId, mana_value: u32, entering: &[ObjectId]) -> Vec<Target> {
@@ -157,7 +161,7 @@ pub(crate) fn aura_hosts(cx: &Cx, aura: ObjectId, aura_chars: &Chars, controller
         }
     }
     for p in state.apnap() {
-        if player_allows_as(cx, aura, aura_chars, controller, p) {
+        if player_allows_as(cx, aura, aura_chars, controller, || mana_value, p) {
             hosts.push(Target::Player(p));
         }
     }

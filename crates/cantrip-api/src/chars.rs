@@ -265,6 +265,40 @@ pub fn noting_lent(chars: usize, f: impl FnOnce()) -> Vec<(usize, Lent)> {
 }
 
 impl Chars {
+    /// What a player has of an object's characteristics: nothing, until their protection is written on it (CR 702.16,
+    /// `PlayerProtectionRule::apply`). Only its protection is ever read.
+    pub const PLAYER: Chars = Chars {
+        card: CardId(0),
+        name: "",
+        types: TypeSet::NONE,
+        supertypes: Supertypes { basic: false, legendary: false, snow: false, world: false },
+        subtypes: SubtypeSet::NONE,
+        colors: ColorSet::NONE,
+        power: None,
+        toughness: None,
+        base_power: None,
+        keywords: Keywords::NONE,
+        protection: ColorSet::NONE,
+        protection_spared: SparedProtection::NONE,
+        protection_colorless: false,
+        protection_players: 0,
+        protection_types: TypeSet::NONE,
+        protection_subtypes: SubtypeSet::NONE,
+        protection_mana_value: None,
+        spell: false,
+        protection_colored_spells: false,
+        protection_everything: false,
+        hexproof_from: HexproofFrom::NONE,
+        must_attack: 0,
+        toxic: 0,
+        riot: 0,
+        abilities: [None; MAX_ABILITIES],
+        no_cost: true,
+        name_set: false,
+        lost_all: false,
+        text_lost: false,
+    };
+
     /// Gives one ability with its physical donor, lent for as long as that object exists (`Lent::of`), preserving equal
     /// definitions as independent instances.
     pub fn grant_ability_from(&mut self, ability: AbilityRef, origin: ObjectId) {
@@ -337,15 +371,25 @@ impl Chars {
     /// Whether it has any protection (CR 702.16a) - a quality `protected_from` or `protected_from_by` reads: from a color,
     /// colorless, a player, a card type, colored spells or everything.
     pub fn has_protection(&self) -> bool {
+        self.protection_reads_source() || self.protection_players != 0 || self.protection_everything
+    }
+
+    /// Whether some of its protection is from a characteristic of the source (CR 702.16a), which only the source's own
+    /// characteristics answer: not from a player or from everything alone (`protected_from_all_of`).
+    pub fn protection_reads_source(&self) -> bool {
         !self.protection.is_empty()
             || !self.protection_spared.is_empty()
             || self.protection_colorless
-            || self.protection_players != 0
             || self.protection_types != TypeSet::NONE
             || self.protection_subtypes != SubtypeSet::NONE
             || self.protection_mana_value.is_some()
             || self.protection_colored_spells
-            || self.protection_everything
+    }
+
+    /// Whether its protection covers every source `controller` controls, whatever its characteristics: from everything (CR
+    /// 702.16j) or from that player (CR 702.16k).
+    pub fn protected_from_all_of(&self, controller: PlayerId) -> bool {
+        self.protection_everything || self.protection_players & (1 << controller.0) != 0
     }
 
     /// Whether its protection covers a source with these characteristics (CR 702.16a): a color it is protected

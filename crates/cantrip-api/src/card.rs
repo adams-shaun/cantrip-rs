@@ -3657,16 +3657,21 @@ pub struct PlayerKeywordRule {
     pub applies: fn(&dyn LayerQuery, ObjectId, PlayerId) -> bool,
 }
 
-/// A static ability that gives a player protection from a player (CR 702.16k), while its source is on the battlefield with
-/// its abilities: `applies` is asked of the source, the player who would have the protection, and the player it would be
-/// from, and sees the layers as they are before the abilities layer. The protected player can't be targeted by spells or
-/// abilities that player controls, can't be enchanted by Auras that player controls, and damage from sources that player
-/// controls (or owns, while no one controls them) is prevented; nothing else changes - an effect that targets no one still
-/// applies to them. "Protection from each of your opponents" is a protection from each opponent (CR 702.16i): Absolute
-/// Virtue prints it.
+/// A static ability that gives players protection (CR 702.16), while its source is on the battlefield with its abilities:
+/// `applies` is asked of the source and a player, and `apply` gives a player it applies to the protection, both seeing the
+/// layers as they are before the abilities layer. `apply` is what a static ability giving a permanent the same protection
+/// has (`StaticDef::apply`): it writes the protection fields of a `Chars` that has nothing else (`Chars::PLAYER`), so a
+/// player's protection can be from anything a permanent's can (CR 702.16a) and covers a source by the same question
+/// (`Chars::protected_from_by`). "You and creatures you control have protection from [quality]" is one `apply` in two rules.
+///
+/// The protected player can't be targeted by spells with the quality or abilities of sources with it (CR 702.16b), can't be
+/// enchanted by Auras with it (CR 702.16c), and damage from sources with it is prevented (CR 702.16e); nothing else changes -
+/// an effect that targets no one still applies to them. From a player, the quality is being controlled by that player, or
+/// owned by them while no one controls it (CR 702.16k). Absolute Virtue prints protection from each opponent (CR 702.16i).
 #[derive(Clone, Copy)]
 pub struct PlayerProtectionRule {
-    pub applies: fn(&dyn LayerQuery, ObjectId, PlayerId, PlayerId) -> bool,
+    pub applies: fn(&dyn LayerQuery, ObjectId, PlayerId) -> bool,
+    pub apply: fn(&dyn LayerQuery, ObjectId, &mut Chars),
 }
 
 /// A triggered ability that an event would trigger, as a [`TriggerRule`] or an [`AdditionalTrigger`] is asked about it: its
@@ -4816,8 +4821,8 @@ pub struct CardDef {
     /// Its static abilities that give players keyword abilities ("You have shroud", CR 702.18a), while it is on the
     /// battlefield with its abilities.
     pub player_keywords: &'static [PlayerKeywordRule],
-    /// Its static abilities that give players protection from players ("You have protection from each of your opponents",
-    /// CR 702.16k), while it is on the battlefield with its abilities.
+    /// Its static abilities that give players protection (CR 702.16: "You have protection from each of your opponents", "You
+    /// ... have protection from the chosen card type"), while it is on the battlefield with its abilities.
     pub player_protection: &'static [PlayerProtectionRule],
     /// Its static abilities that make some damage unpreventable (CR 615.12), while it is on the battlefield with its
     /// abilities - or, an instant or sorcery's, while it is a spell on the stack (CR 113.6).

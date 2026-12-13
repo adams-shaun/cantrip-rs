@@ -334,6 +334,8 @@ mod ward_words_tests;
 #[cfg(test)]
 mod player_hexproof_from_tests;
 #[cfg(test)]
+mod player_protection_tests;
+#[cfg(test)]
 mod mana_cost_change_tests;
 #[cfg(test)]
 mod mana_replacement_tests;
@@ -1519,10 +1521,10 @@ impl Game {
         layers::player_has(self.cards, &self.state, &self.log, player, keyword)
     }
 
-    /// Whether a static ability on the battlefield gives `player` protection from `from` right now (CR 702.16k: "You have
-    /// protection from each of your opponents").
-    pub fn player_protected_by_static_from(&self, player: PlayerId, from: PlayerId) -> bool {
-        layers::player_protected_by_static(self.cards, &self.state, &self.log, player, from).is_some()
+    /// What the static abilities on the battlefield give `player` protection from right now (CR 702.16: "You have protection
+    /// from each of your opponents"), as the protection of `Chars::PLAYER`: none where they give none.
+    pub fn player_static_protection(&self, player: PlayerId) -> Option<Chars> {
+        layers::player_static_protection(self.cards, &self.state, &self.log, player)
     }
 
     /// Whether `player` can't lose life right now (CR 119.8): a static ability on the battlefield says so.
