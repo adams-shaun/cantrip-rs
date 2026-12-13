@@ -784,7 +784,7 @@ fn modes_detail(game: &Game, modes: &[Label], faces: bool) -> (String, bool) {
     // 708.2a, 202.3a); a land can only be played, or cast face down.
     if faces && modes.iter().any(|l| matches!(l, Label::Way(..))) {
         return if modes.iter().any(|l| matches!(l, Label::Face(face) if game.cards.get(*face).is(CardType::Land))) {
-            ("Face up, a land is your land play and a spell is cast for its own cost; face down, it is cast for {3} and its mana value is 0".into(), false)
+            ("Face up, a land is the land play and a spell is cast for its own cost; face down, it is cast for {3} and its mana value is 0".into(), false)
         } else {
             ("Face up, it is cast for its own cost; face down, it is cast for {3} and its mana value is 0".into(), false)
         };
@@ -3502,7 +3502,7 @@ mod tests {
             "Putrid Raptor face down as a 2/2 for {3} \u{2014} Morph\u{2014}Discard a Zombie card turns it face up"
         );
         let land = asked("Branch of Vitu-Ghazi");
-        assert!(land.detail.starts_with("Face up, a land is your land play"), "{}", land.detail);
+        assert!(land.detail.starts_with("Face up, a land is the land play"), "{}", land.detail);
     }
 
     /// Whether to cast a land card an effect has its controller cast (CR 702.168b, 601.3e) is asked as the one cast it could be, face
