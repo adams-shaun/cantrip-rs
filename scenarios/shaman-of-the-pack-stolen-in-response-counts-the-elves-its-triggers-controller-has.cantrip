@@ -1,0 +1,61 @@
+# "The number of Elves you control": "you" is the controller of the ability (CR 109.5), not of the Shaman. Bot1 casts it and
+# chooses Bot3; with the trigger on the stack Bot2 casts Caught Red-Handed on the Shaman, so Bot2 controls it. Bot1 still controls
+# Llanowar Elves and Firdoch Core (a noncreature Elf) = 2 Elves, and the Shaman now under Bot2 does not count for Bot1: Bot3
+# goes 20 -> 18, not 19 (Bot2's count, the Shaman alone) and not 17 (all three). Bot2 pays {4}{R} with Ruby, Jet and Black Lotus.
+
+[Bot1 Deck]
+Mox Jet
+Mox Emerald
+Mox Ruby
+Mox Pearl
+Llanowar Elves
+Firdoch Core
+Shaman of the Pack
+Island x13
+
+[Bot2 Deck]
+Mox Ruby
+Mox Jet
+Black Lotus
+Caught Red-Handed
+Island x16
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Firdoch Core.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Black Lotus.Cast
+[T4 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Shaman of the Pack.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Target(Bot3)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Black Lotus.Activate(Color: B)
+Bot2.Hand.Caught Red-Handed.Cast(Shaman of the Pack)
+Bot2.Pass
+Bot1.Pass
+Bot3.Pass
+
+[Expect]
+Bot2.Battlefield.Shaman of the Pack.Power = 3
+Bot1.Life = 20
+Bot2.Life = 20
+Bot3.Life = 18

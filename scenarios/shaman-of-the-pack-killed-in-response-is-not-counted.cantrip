@@ -1,0 +1,62 @@
+# The Elves are counted as the ability resolves, the Shaman among them only if it is still on the battlefield (the ruling, CR
+# 608.2h): Bot2's Lightning Bolt kills it with its trigger on the stack, so Bot1's Llanowar Elves and Firdoch Core (a noncreature
+# Elf) count: Bot2 goes 20 -> 18, where counting the departed Shaman as well would make it 17. It is loss of life, not damage (CR
+# 119.3): Bot2's Heal, whose shield would prevent 1 damage, saves nothing (19 if it did). In turn 1 {B}{R}{W}, three mana with no
+# {G}, cannot cast the Shaman.
+
+[Bot1 Deck]
+Mox Jet
+Mox Emerald
+Mox Ruby
+Mox Pearl
+Llanowar Elves
+Firdoch Core
+Shaman of the Pack
+Island x13
+
+[Bot2 Deck]
+Mox Ruby
+Lightning Bolt
+Mox Pearl
+Heal
+Island x16
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+! Bot1.Hand.Shaman of the Pack.Cast(Mana: short)
+Bot1.Hand.Firdoch Core.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Pearl.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Shaman of the Pack.Cast
+Bot1.Pass
+Bot2.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Shaman of the Pack)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Graveyard = Shaman of the Pack
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Heal.Cast(Bot2)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Graveyard = Heal; Lightning Bolt
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot2.Life = 18

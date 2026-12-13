@@ -1,0 +1,51 @@
+# A text change on the Shaman while it is a spell goes on applying to the permanent it becomes (CR 400.7a), so "Elves" in its
+# enters ability is read through it (CR 612.1): Artificial Evolution changes Elf to Goblin on the stack, the Shaman enters a Goblin
+# Shaman, and its ability counts Bot1's Goblins, the Shaman and Mons's Goblin Raiders = 2. Bot2 goes 20 -> 18; "Elves" as printed
+# would count Llanowar Elves alone, 19. In turn 1 {G}{R}{U}, three mana with no {B}, cannot cast the Shaman (Mox Jet comes after).
+
+[Bot1 Deck]
+Mox Jet
+Mox Emerald
+Mox Ruby
+Mox Sapphire
+Mons's Goblin Raiders
+Llanowar Elves
+Shaman of the Pack
+Artificial Evolution
+Island x12
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+! Bot1.Hand.Shaman of the Pack.Cast(Mana: short)
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Hand.Mons's Goblin Raiders.Cast
+Bot1.Hand.Mox Jet.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Shaman of the Pack.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Artificial Evolution.Cast(Stack.Shaman of the Pack)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Elf)
+Bot1.Modes(Goblin)
+? Stack.Shaman of the Pack.Subtypes = Goblin; Shaman
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Shaman of the Pack.Subtypes = Goblin; Shaman
+Bot1.Battlefield.Llanowar Elves.Subtypes = Druid; Elf
+Bot2.Life = 18

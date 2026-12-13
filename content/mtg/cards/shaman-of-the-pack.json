@@ -1,0 +1,8 @@
+{
+  "name": "Shaman of the Pack",
+  "manaCost": "{1}{B}{G}",
+  "type": "Creature — Elf Shaman",
+  "power": 3,
+  "toughness": 2,
+  "oracleText": "When this creature enters, target opponent loses life equal to the number of Elves you control."
+}

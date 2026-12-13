@@ -1,0 +1,64 @@
+# Shaman of the Pack {1}{B}{G} 3/2 Elf Shaman: "When this creature enters, target opponent loses life equal to the number of Elves
+# you control" (CR 119.3). Three players: Bot1 controls Llanowar Elves, Firdoch Core (a noncreature Elf, being every creature type)
+# and the Shaman itself = 3 Elves; Bot2 controls an Elf too, which must not count. Bot1 targets Bot3, so Bot3 goes 20 -> 17 and
+# Bot2 stays at 20; Bot1 is refused as its own target. The cost is {1}{B}{G}: Jet, Emerald and Ruby are tapped and the pool is
+# empty after the cast. In turn 4 Llanowar Elves is tapped in the upkeep so only the three Moxen pay.
+
+[Bot1 Deck]
+Mox Jet
+Mox Emerald
+Mox Ruby
+Mox Pearl
+Llanowar Elves
+Firdoch Core
+Island
+Shaman of the Pack
+Island x12
+
+[Bot2 Deck]
+Mox Emerald
+Llanowar Elves
+Island x18
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Firdoch Core.Cast
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Llanowar Elves.Cast
+[T4 Bot1.Upkeep]
+Bot1.Battlefield.Llanowar Elves.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+[T4 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Shaman of the Pack.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+! Bot1.Target(Bot1)
+Bot1.Target(Bot3)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+
+[Expect]
+Bot1.Life = 20
+Bot2.Life = 20
+Bot3.Life = 17
+Bot1.Battlefield.Shaman of the Pack.Subtypes = Elf; Shaman
+Bot1.Battlefield.Shaman of the Pack.Power = 3
+Bot1.Battlefield.Shaman of the Pack.Toughness = 2
