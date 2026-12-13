@@ -2388,8 +2388,8 @@ fn activation_takes(cx: &Cx, sources: &[ObjectId], player: PlayerId, costed: Cos
 /// activate in the window may take a permanent off the battlefield or does more than its listing says (`ManaFeed::leaves`,
 /// `opaque`), or the cost itself takes one (`takes`) - which may take away what bans paying life or stops their life total
 /// changing (Phyrexian Altar or Mondrak's own sacrifice taking Platinum Emperion), so neither is counted - and unbounded
-/// where a mana ability may gain them life (`opaque`: The Great Henge). An upper bound: the payment judges the life. Asked
-/// only where what may be paid now falls short, for the mana abilities it reads.
+/// where a mana ability may gain them more than can be told (`life_gained_by_mana`). An upper bound: the payment judges the
+/// life. Asked only where what may be paid now may fall short, for the mana abilities it reads.
 fn life_by_payment(cx: &Cx, player: PlayerId, paid: Option<CostFor>, takes: &dyn Fn() -> bool) -> i64 {
     if life_fixed(cx, player) {
         return 0;
@@ -2398,7 +2398,47 @@ fn life_by_payment(cx: &Cx, player: PlayerId, paid: Option<CostFor>, takes: &dyn
     if life_restricted(cx, player, paid) && !feed.leaves && !feed.opaque && !takes() {
         return 0;
     }
-    if feed.opaque { i64::from(u32::MAX) } else { i64::from(cx.s().player(player).life.max(0)) }
+    let gained = if feed.opaque { life_gained_by_mana(cx, player, feed.leaves) } else { Some(0) };
+    gained.map_or(i64::from(u32::MAX), |n| (i64::from(cx.s().player(player).life) + i64::from(n)).max(0))
+}
+
+/// The most life the mana abilities `player` could activate in the window before a cost is paid (CR 601.2g) would gain them
+/// between them, each activated as often as it may be: what each one's effect gains, run as it would resolve now for every
+/// answer it asks (`effect_productions`: The Great Henge's 2). The gains of printed mana abilities are of a fixed size, some
+/// only with a permanent there (Altar of the Pantheon's God), which the window can take away and never bring. `None` where one
+/// could gain more than that tells: again and again, by what its cost takes (an X), by an answer not tried, or once a permanent
+/// that stops or replaces the gain is gone (`leaves`, CR 119.7, 614.1a).
+fn life_gained_by_mana(cx: &Cx, player: PlayerId, leaves: bool) -> Option<u32> {
+    let mut options = Vec::new();
+    mana_ability_options_as(cx, player, ManaWindow::Payment, &mut options, Judged::Nested);
+    let mut gained = 0;
+    for o in options.iter().filter(|o| o.index < PLAYER_SPECIAL_ACTION) {
+        let source = o.source?;
+        if !cx.s().obj(source).zone.is(ZoneKind::Battlefield) {
+            // One that functions from the hand (Elvish Spirit Guide's) is a cost and mana alone.
+            match cx.card(cx.s().obj(source).card).abilities.get(o.index as usize) {
+                Some(AbilityDef::Activated(def)) if def.mana.is_none() => continue,
+                _ => return None,
+            }
+        }
+        let chars = cx.chars(source);
+        let index = o.index as usize;
+        let ability = chars.abilities().nth(index)?;
+        let def = activated(cx, ability)?;
+        if def.mana.is_none() {
+            continue;
+        }
+        if def.cost.variable.is_some() || def.cost.total_mana().x > 0 {
+            return None;
+        }
+        let effect = effect_productions(cx, source, player, cx.cards().ability(ability), ability, index, cx.link_nth(source, &chars, index)).filter(|e| !e.unjudged)?;
+        let again = !def.cost.tap && !def.cost.sacrifice_self && activations_left(cx, source, &chars, index, def) != Some(1);
+        if effect.life_gain && (leaves || again) {
+            return None;
+        }
+        gained += effect.life;
+    }
+    Some(gained)
 }
 
 /// How many cards an object of `player`'s would put into their graveyard or hand as it leaves, and the most mana value they
@@ -8453,7 +8493,7 @@ fn turned(filters: &[Filter], as_though: &[u8; 6], supply: &Supply) -> [u8; 2] {
 /// bound, which asks no restriction and no snow of it.
 fn turned_into(filters: &[Filter], as_though: &[u8; 6], types: u8) -> u8 {
     let reaches = |m: usize| {
-        let [plain, snow] = turned(filters, as_though, &Supply { snow: true, stage: 0, types: 1 << m, restriction: None, n: 1 });
+        let [plain, snow] = turned(filters, as_though, &Supply { snow: true, stage: 0, types: spent_as(as_though, 1 << m), restriction: None, n: 1 });
         (spent_as(as_though, 1 << m) | plain | snow) & types != 0
     };
     (0..6).filter(|&m| reaches(m)).fold(0, |t, m| t | 1 << m)
@@ -8837,13 +8877,15 @@ fn gang_shape(cost: &Cost) -> Option<(PermanentCost, bool)> {
     .then_some((p, cost.tap))
 }
 
-/// A mana ability of a permanent whose cost is mana, life or both and nothing else, and so may be activated again for as long
-/// as that can be paid (CR 602.2, 605.3a) and its own limit allows (CR 602.5b): Farrelite Priest's {1}, Prismite's {2}, Blood
-/// Celebrant's "{B}, Pay 1 life", Manaforge Cinder's "no more than three times each turn".
+/// A mana ability that neither taps nor sacrifices its source, nor taps or sacrifices another permanent (`Gang`, `Repeat`): it is
+/// activated whatever else the source is spent for, and again for as long as its cost can be paid (CR 602.2, 605.3a) and its own
+/// limit allows (CR 602.5b): Farrelite Priest's {1}, Prismite's {2}, Blood Celebrant's "{B}, Pay 1 life", Manaforge Cinder's "no
+/// more than three times each turn", Wall of Roots's once, Cryptic Trilobite's for each counter.
 struct Repeated {
     /// What one activation could add, as a source's alternatives are.
     makes: Vec<Alternative>,
-    /// How many times it could be activated whatever mana there were: what its own limit and the life to pay leave of it.
+    /// How many times it could be activated whatever mana there were: what its own limit and the rest of its cost leave of it
+    /// (`activations_paid`).
     /// `None` where only mana limits it.
     limit: Option<u32>,
 }
@@ -8888,11 +8930,6 @@ impl Alternative {
             joins: None,
             then: None,
         }
-    }
-
-    /// Whether it spends its source: taps it ({T}, or tapped for the cost judged) or sacrifices it (`source_units`).
-    fn spends(&self) -> bool {
-        self.tapped || self.sacrificed
     }
 
     /// The source tapped for a gang's activations (`Join`) rather than making mana.
@@ -9123,7 +9160,7 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
     }
     let mut flex = [0u32; 64];
     // The special actions effects let the player take at mana-ability times (CR 116.2c, 117.1d; Channel's): paid with life, as
-    // often as the life total allows (CR 119.4), and never while the player can't pay life (`payable_life`).
+    // often as the life there could be by then allows (CR 119.4, `life_by_payment`).
     // While a card is played with the mana of lands alone (Word of Command, CR 724.7), none of these, and only the player's lands
     // make mana for it (`lands_only` below).
     let lands_only = static_rules::land_mana_only(cx, player);
@@ -9134,7 +9171,7 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
                 && let Some(def) = activated(cx, action.ability)
                 && def.cost.life > 0
             {
-                let times = payable_life(cx, player).max(0) as u32 / def.cost.life;
+                let times = life_activations(life_by_payment(cx, player, None, &|| false), def.cost.life);
                 for (available, &adds) in from_actions.iter_mut().zip(&def.adds.0) {
                     // Multiple grants compete for the same life total.
                     *available = adds.saturating_mul(times).max(*available);
@@ -9176,7 +9213,7 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
     // The mana abilities whose costs tap other permanents (`Gang`), each with the untapped permanents its cost could tap.
     let mut gangs: Vec<Gang> = Vec::new();
     let mut tappable: Vec<Vec<ObjectId>> = Vec::new();
-    // The mana abilities that cost mana or life alone, with how often each may be activated (`Repeated`).
+    // The mana abilities that leave their source as it is, with how often each may be activated (`Repeated`).
     let mut repeated: Vec<Repeated> = Vec::new();
     // What the sacrifices that follow a tap make (`Alternative::then`).
     let mut seconds: Vec<Alternative> = Vec::new();
@@ -9196,6 +9233,9 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
         tappable.push(eligible);
     }
     let given = layers::acquisition_possible(cx.cards(), cx.s());
+    // The most life there could be to pay for a mana ability's cost, with what another gains first: asked of one that costs life.
+    let life_first = std::cell::OnceCell::new();
+    let life_first = || *life_first.get_or_init(|| life_by_payment(cx, player, Some(CostFor::ManaAbility), &|| false));
     // The permanents that may let mana be spent as though it were mana of another kind (CR 609.4b), found once: first asked of
     // a mana ability with a mana cost of its own.
     let spenders = std::cell::OnceCell::new();
@@ -9208,12 +9248,9 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
         let chars = cx.chars(id);
         // Each mana ability the source could be activated for now: alternatives, of which one is (CR 605.3b).
         alternatives.clear();
-        // Some alternative neither taps nor sacrifices it (Prismite's): it could make that mana and be tapped for the cost.
-        let mut keeps = false;
-        // Some mana ability taps or sacrifices it; some sacrifices it without tapping it (an Eldrazi Spawn's): with `keeps`,
-        // whether its alternatives are more than one choice as they are (`source_units`). Read from the abilities, so a source
-        // with none of these pays nothing for it.
-        let (mut spends_it, mut sacrifices_it) = (false, false);
+        // Some mana ability sacrifices it without tapping it (an Eldrazi Spawn's): whether its alternatives are more than one
+        // choice as they are (`source_units`). Read from the abilities, so a source with none of these pays nothing for it.
+        let mut sacrifices_it = false;
         for (index, ability) in chars.abilities().enumerate() {
             // Asked as the ability it is (CR 607.5): one an effect gave the source reads only its own links.
             let by = if given { cx.link_nth(id, &chars, index) } else { None };
@@ -9232,7 +9269,9 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
             }
             let costed = Costed::Ability(id, ability, by);
             let cost = mana_activation_cost(cx, &changers, player, costed, def);
-            if !mana_ability_payable(cx, id, player, def, &cost, Judged::Activation, by) {
+            let payable = |cost: &Cost| mana_ability_payable(cx, id, player, def, cost, Judged::Activation, by);
+            // One whose life falls short now may be activated once another has gained it (CR 601.2g: The Great Henge's).
+            if !payable(&cost) && !(cost.life > 0 && life_first() >= i64::from(cost.life) && payable(&Cost { life: 0, ..cost })) {
                 continue;
             }
             // The additional costs static abilities apply to it (CR 118.8, 605.3a), judged where its cost changes are.
@@ -9332,7 +9371,6 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
             if def.cost.sacrifice_self && !waiting.is_empty() {
                 sacrifice_triggers(cx, &waiting, &statics, id, &mut alternative);
             }
-            spends_it |= def.cost.tap || def.cost.sacrifice_self;
             sacrifices_it |= def.cost.sacrifice_self && !def.cost.tap;
             // A cost that taps other permanents (`Gang`): what one activation makes is worked out as a source's alternatives
             // are, apart from the source's own, and is the gang's; the source's own {T}, where it has one, is its alternative.
@@ -9340,21 +9378,10 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
             if gang.is_some() && !defer {
                 return available_judged(cx, player, skip, window, true, tap, work_out, claims);
             }
-            // One that costs mana or life alone and may be activated more than once is kept apart too (`Repeated`).
-            let again = if def.cost_choice.is_empty() && def.cost.mana.x == 0 && mana_or_life_alone(&cost) {
-                let by_turn = activations_left(cx, id, &chars, index, def);
-                // What its own limit leaves, and the life there is to pay with: judged for it alone, as any life cost is (KI-108).
-                let by_life = (cost.life > 0).then(|| (payable_life_for(cx, player, Some(CostFor::ManaAbility)).max(0) as u32 / cost.life).max(1));
-                let limit = by_turn.into_iter().chain(by_life).min();
-                if by_turn == Some(1) {
-                    None
-                } else {
-                    Some(limit)
-                }
-            } else {
-                None
-            };
-            let own_alternatives = (gang.is_some() || again.is_some()).then(|| (std::mem::take(&mut alternatives), keeps));
+            // One that neither taps nor sacrifices its source leaves it for its other abilities, each activated for itself (CR
+            // 113.2c, 602.5b-c: two a Necrotic Ooze has): a source of its own, as often as it may be (`Repeated`).
+            let own_source = gang.is_none() && !def.cost.tap && !def.cost.sacrifice_self;
+            let earlier = (gang.is_some() || own_source).then(|| std::mem::take(&mut alternatives));
             let from = alternatives.len();
             'yields: {
             if worked_out {
@@ -9368,7 +9395,6 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
                         }
                     }
                 }
-                keeps |= !def.cost.tap && !def.cost.sacrifice_self;
                 break 'yields;
             }
             if let Some(ManaCapability::FiniteBundles(bundles, _)) = def.mana_capability {
@@ -9388,7 +9414,7 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
                             tap_triggers(cx, &waiting, &statics, id, player, types, &mut each);
                         }
                         if let Some(repeat) = Repeat::of(&cost, def.colors_from_sacrifice) {
-                            if !defer && matches!(repeat, Repeat::Tap(..) | Repeat::Sacrifice(..)) {
+                            if !defer {
                                 return available_judged(cx, player, skip, window, true, tap, work_out, claims);
                             }
                             repeatable.push((each, id, repeat, by));
@@ -9397,7 +9423,6 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
                         }
                     }
                 }
-                keeps |= !def.cost.tap && !def.cost.sacrifice_self;
                 break 'yields;
             }
             // Mana of a type chosen from none is no mana (Thespian's Stage copying Sunken Citadel has no chosen color).
@@ -9448,13 +9473,12 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
             if let Some(repeat) = Repeat::of(&cost, def.colors_from_sacrifice) {
                 // One that taps or sacrifices other permanents shares them with their own abilities: theirs are kept until
                 // it is known (`source_units`).
-                if !defer && matches!(repeat, Repeat::Tap(..) | Repeat::Sacrifice(..)) {
+                if !defer {
                     return available_judged(cx, player, skip, window, true, tap, work_out, claims);
                 }
                 repeatable.push((alternative, id, repeat, by));
                 break 'yields;
             }
-            keeps |= !def.cost.tap && !def.cost.sacrifice_self;
             alternatives.push(alternative);
             } // 'yields
             if !waiting.is_empty()
@@ -9463,11 +9487,14 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
             {
                 sacrificed_alternatives(cx, &waiting, &statics, player, id, &cost, &p, by, from, &mut alternatives);
             }
-            if let Some((earlier, kept_before)) = own_alternatives {
+            if let Some(earlier) = earlier {
                 let makes = std::mem::replace(&mut alternatives, earlier);
-                keeps = kept_before;
                 let Some((p, sourced)) = gang else {
-                    repeated.push(Repeated { makes, limit: again.flatten() });
+                    // None made where each activation takes something else (`Repeat`), counted by what there is of it.
+                    if !makes.is_empty() {
+                        let by_cost = activations_paid(cx, id, def, &cost, life_first);
+                        repeated.push(Repeated { makes, limit: activations_left(cx, id, &chars, index, def).into_iter().chain(by_cost).min() });
+                    }
                     continue;
                 };
                 let i = join_gang(cx, player, skip, id, &cost, &p, by, sourced, makes, &mut gangs, &mut tappable);
@@ -9481,21 +9508,20 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
         // it - one of those (`source_units`).
         if let Some(colors) = tap.filter(|_| skip != Some(id) && cx.s().obj(id).controller == player).and_then(|t| t.payer(cx, id, &chars)) {
             payers.push((id, colors));
-            if alternatives.iter().any(Alternative::spends) {
+            if !alternatives.is_empty() {
                 alternatives.push(Alternative::tapping(colors));
                 placed.push(id);
             }
         }
         if !defer {
-            if keeps && spends_it || sacrifices_it {
-                let (spending, free) = source_units(&alternatives, &[], &[], &[], &mut seconds, &mut too_many);
+            if sacrifices_it {
+                let spending = source_units(&alternatives, &[], &[], &[], &mut seconds, &mut too_many);
                 account_uses(&spending, &mut gangs, &seconds, &mut fixed, &mut flex, &mut restricted, &mut linked, &mut complex);
-                account(&free, 1, &mut fixed, &mut flex, &mut restricted, &mut linked, &mut complex);
             } else {
                 account(&alternatives, 1, &mut fixed, &mut flex, &mut restricted, &mut linked, &mut complex);
             }
         } else if !alternatives.is_empty() {
-            own.push((id, kept.len(), kept.len() + alternatives.len(), keeps && spends_it || sacrifices_it));
+            own.push((id, kept.len(), kept.len() + alternatives.len(), sacrifices_it));
             kept.extend_from_slice(&alternatives);
         }
     }
@@ -9571,7 +9597,7 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
     for &(id, from, to, split) in &own {
         let alternatives = &kept[from..to];
         let (mut tap_outlets, mut sacrifice_outlets, mut claimed) = (Vec::new(), Vec::new(), Vec::new());
-        if others && alternatives.iter().any(Alternative::spends) {
+        if others {
             tap_outlets = tapping(id);
             joining(id, &mut tap_outlets, &mut claimed);
             if sacrifices {
@@ -9587,14 +9613,13 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
             }
             continue;
         }
-        let (spending, free) = source_units(alternatives, &tap_outlets, &sacrifice_outlets, &claimed, &mut seconds, &mut too_many);
-        account(&free, 1, &mut fixed, &mut flex, &mut restricted, &mut linked, &mut complex);
+        let spending = source_units(alternatives, &tap_outlets, &sacrifice_outlets, &claimed, &mut seconds, &mut too_many);
         account_uses(&spending, &mut gangs, &seconds, &mut fixed, &mut flex, &mut restricted, &mut linked, &mut complex);
     }
     if others {
         for target in cx.permanents_of(player) {
             // A permanent whose own {T} is in the cost being paid stays to be tapped for it (CR 602.2b, 605.3b).
-            if skip == Some(target) || own.iter().any(|&(id, from, to, _)| id == target && kept[from..to].iter().any(Alternative::spends)) {
+            if skip == Some(target) || own.iter().any(|&(id, ..)| id == target) {
                 continue;
             }
             let (mut tap_outlets, mut claimed) = (tapping(target), Vec::new());
@@ -9609,7 +9634,7 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
                 alternatives.push(Alternative::tapping(colors));
                 placed.push(target);
             }
-            let (spending, _) = source_units(&alternatives, &tap_outlets, &sacrifice_outlets, &claimed, &mut seconds, &mut too_many);
+            let spending = source_units(&alternatives, &tap_outlets, &sacrifice_outlets, &claimed, &mut seconds, &mut too_many);
             account_uses(&spending, &mut gangs, &seconds, &mut fixed, &mut flex, &mut restricted, &mut linked, &mut complex);
         }
     }
@@ -9637,14 +9662,8 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
             a.joins = join.map(Joined::of);
         }
     }
-    for &(a, source, repeat, _) in &repeatable {
-        if let Repeat::Counters(kind, each) = repeat {
-            let times = cx.s().obj(source).counters(kind).max(0) as u32 / u32::from(each.max(1));
-            account(&[a], times, &mut fixed, &mut flex, &mut restricted, &mut linked, &mut complex);
-        }
-    }
-    // One that costs life alone is activated for each time it can be paid; one that costs mana is counted once everything that
-    // could pay for it is (`Available::add_repeated`).
+    // One that costs no mana is activated as often as it may be; one that does is counted once everything that could pay for it
+    // is (`Available::add_repeated`).
     repeated.retain(|r| {
         let mana = r.makes.iter().any(|a| !a.cost.is_zero());
         if !mana {
@@ -9696,17 +9715,40 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
     available
 }
 
-/// Whether `cost` is mana, life or both and nothing else (`Repeated`).
-fn mana_or_life_alone(cost: &Cost) -> bool {
-    !cost.tap && (!cost.mana.is_zero() || cost.life > 0) && Cost { tap: true, mana: ManaCost::ZERO, life: 0, ..*cost }.is_tap_only()
+/// How many times the cost `cost` of a mana ability that neither taps nor sacrifices its source could be paid in one window
+/// (CR 605.3a), whatever mana there is (`Repeated`): `None` where only mana limits it. `life` is the most life there could be to
+/// pay with (`life_by_payment`), judged for it alone, as any life cost is (KI-108).
+///
+/// Counters it removes from its source `id` are counted by those there are (Cryptic Trilobite, Ramos's five). Any other cost is
+/// paid once: it exiles or returns its source (Grinning Ignus), which nothing does twice; or it puts a counter on its source or
+/// is nothing ({0}), which nothing would stop again, and every printed one is limited to once each turn (Wall of Roots, Vivi
+/// Ornitier). One that takes a card from a hand or a graveyard (Skirge Familiar's discard) is to be counted here, by the cards
+/// there are. Those that tap or sacrifice another permanent are counted apart (`Repeat`, `Gang`).
+fn activations_paid(cx: &Cx, id: ObjectId, def: &ActivatedDef, cost: &Cost, life: impl Fn() -> i64) -> Option<u32> {
+    let counters = cost.remove_counters.filter(|&(_, each)| each > 0);
+    let again = def.cost_choice.is_empty()
+        && def.cost.mana.x == 0
+        && (!cost.mana.is_zero() || cost.life > 0 || counters.is_some())
+        && Cost { tap: true, mana: ManaCost::ZERO, life: 0, remove_counters: None, ..*cost }.is_tap_only();
+    if !again {
+        return Some(1);
+    }
+    let by_life = (cost.life > 0).then(|| life_activations(life(), cost.life));
+    let by_counters = counters.map(|(kind, each)| cx.s().obj(id).counters(kind).max(0) as u32 / u32::from(each));
+    by_life.into_iter().chain(by_counters).min()
+}
+
+/// How many times `each` life could be paid out of `life`: no more than a game records events (`MAX_GAME_EVENTS`, RX-1), each
+/// activation being one, where there could be any amount of it.
+fn life_activations(life: i64, each: u32) -> u32 {
+    (life / i64::from(each)).min(crate::MAX_GAME_EVENTS as i64) as u32
 }
 
 /// A permanent's own alternatives, `taps` - what other mana abilities could make of its tap (Urza's, a gang's) - and
 /// `sacrifices` - what those that could sacrifice it would make (Ashnod's Altar's, Krark-Clan Ironworks's) - as the sources
-/// the search chooses for (CR 601.2g-h, 602.2b): the first a choice of the uses that spend it, the second its abilities that
-/// neither tap nor sacrifice it (a {T} mana ability and one that costs {1}: Foraging Wickermaw under Cryptolith Rite),
-/// activated whatever it was spent for. Asked only of a permanent whose alternatives need it: another's ability may tap or
-/// sacrifice it, or its own abilities mix those that spend it with those that don't, or one only sacrifices it.
+/// the search chooses for (CR 601.2g-h, 602.2b): a choice of the uses that spend it. Its abilities that neither tap nor
+/// sacrifice it are sources of their own (`Repeated`). Asked only of a permanent whose alternatives need it: another's ability
+/// may tap or sacrifice it, or one of its own only sacrifices it.
 ///
 /// Its tap is spent once: its own {T} abilities, its tap for another's cost, its tap for the cost judged (convoke's,
 /// improvise's, waterbend's: `Alternative::taps`), one of them. So is its sacrifice: an ability of its own that sacrifices it
@@ -9740,8 +9782,7 @@ fn source_units(
     claimed: &[Alternative],
     seconds: &mut Vec<Alternative>,
     too_many: &mut bool,
-) -> (Vec<Alternative>, Vec<Alternative>) {
-    let free: Vec<Alternative> = alternatives.iter().copied().filter(|a| !a.spends()).collect();
+) -> Vec<Alternative> {
     let is_first = |a: &Alternative| a.tapped && !a.sacrificed && a.taps.is_none();
     let is_after = |a: &Alternative| a.sacrificed && !a.tapped;
     let all_after: Vec<Alternative> = alternatives.iter().copied().filter(is_after).chain(sacrifices.iter().copied()).collect();
@@ -9761,7 +9802,7 @@ fn source_units(
     let mut spending: Vec<Alternative> = alternatives
         .iter()
         .copied()
-        .filter(|a| a.spends() && !(free_after && is_first(a)) && !(is_after(a) && (free_first || !after.contains(a))))
+        .filter(|a| !(free_after && is_first(a)) && !(is_after(a) && (free_first || !after.contains(a))))
         .collect();
     if !free_after {
         spending.extend_from_slice(taps);
@@ -9791,7 +9832,7 @@ fn source_units(
             }
         }
     }
-    (spending, free)
+    spending
 }
 
 /// Whether sacrifice `by` dominates sacrifice `s` of the same permanent (`source_units`): it costs no mana, and makes at least
@@ -9887,14 +9928,13 @@ fn join_gang(
 
 /// What one activation of a mana ability without {T} spends, where its cost is that alone and so may be paid again for as
 /// long as there is more of it (CR 602.2): a permanent sacrificed (Ashnod's Altar, Phyrexian Altar, Krark-Clan Ironworks),
-/// an untapped permanent tapped (Urza, Lord High Artificer), or counters removed from its source (Cryptic Trilobite).
+/// or an untapped permanent tapped (Urza, Lord High Artificer).
 #[derive(Clone, Copy)]
 enum Repeat {
     /// With whether it adds a type the sacrificed permanent could produce (Squandered Resources, CR 106.7), which is then
     /// that permanent's own.
     Sacrifice(Cost, PermanentCost, bool),
     Tap(Cost, PermanentCost),
-    Counters(CounterKind, u8),
 }
 
 impl Repeat {
@@ -9914,7 +9954,6 @@ impl Repeat {
             {
                 Some(Repeat::Tap(*cost, p))
             }
-            (None, Some((kind, n))) if n > 0 && Cost { remove_counters: None, tap: true, ..*cost }.is_tap_only() => Some(Repeat::Counters(kind, n)),
             _ => None,
         }
     }
@@ -19439,11 +19478,13 @@ pub(crate) struct HypotheticalChance {
     chosen: Vec<u32>,
     pub(crate) alternatives: Vec<(usize, Vec<u32>)>,
     pub(crate) terminal_types: u8,
+    /// Whether the run was to gain a player life, though the player could gain none or something replaced it (CR 119.7, 614.1a).
+    pub(crate) life_gain: bool,
     pub(crate) probing: Option<Box<crate::speculate::Probing>>,
 }
 
 impl HypotheticalChance {
-    fn new(route: Vec<u32>) -> Self { Self { route, chosen: Vec::new(), alternatives: Vec::new(), terminal_types: 0, probing: None } }
+    fn new(route: Vec<u32>) -> Self { Self { route, chosen: Vec::new(), alternatives: Vec::new(), terminal_types: 0, life_gain: false, probing: None } }
 
     /// A speculative resolution's chance: `route` the outcomes it replays, in the order their operations were first met.
     pub(crate) fn probing(route: Vec<u32>, probing: crate::speculate::Probing) -> Self {
@@ -19504,6 +19545,10 @@ impl HypotheticalChance {
 struct EffectProductions {
     pools: Vec<[u32; 6]>,
     terminal_types: u8,
+    /// The most life the player has more of after one of those runs.
+    life: u32,
+    /// Whether one of those runs was to gain a player life, whatever came of it (`HypotheticalChance::life_gain`).
+    life_gain: bool,
     /// Not every answer was judged: the productions found are some of what it could produce, not all.
     unjudged: bool,
 }
@@ -19689,6 +19734,8 @@ fn effect_productions(cx: &Cx, id: ObjectId, player: PlayerId, definition: &Abil
                             made[h.mana as usize] += h.amount;
                         }
                         out.terminal_types |= chance.terminal_types;
+                        out.life_gain |= chance.life_gain;
+                        out.life = out.life.max((copy.state.player(player).life - cx.s().player(player).life).max(0) as u32);
                         if !out.pools.contains(&made) {
                             out.pools.push(made);
                         }

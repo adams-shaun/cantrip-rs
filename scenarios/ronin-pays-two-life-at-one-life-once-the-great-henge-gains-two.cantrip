@@ -1,0 +1,47 @@
+# Ronin, Shadow Stalker's "Pay 2 life: Add two mana of any one color" can't be activated at 1 life (CR 119.4), but The Great
+# Henge's "{T}: Add {G}{G}. You gain 2 life." may come first in the same payment (CR 601.2g): Darksteel Plate ({3}, an
+# Equipment) is offered at 1 life, and paid with both.
+
+[Life]
+Bot1: 1
+
+[Bot1 Deck]
+Black Lotus x4
+The Great Henge
+Ronin, Shadow Stalker
+Darksteel Plate
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.The Great Henge.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Ronin, Shadow Stalker.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Life = 1
+! Bot1.Battlefield.Ronin, Shadow Stalker.Activate(Color: White)
+Bot1.Hand.Darksteel Plate.Cast
+Bot1.Battlefield.The Great Henge.Activate
+? Bot1.Life = 3
+Bot1.Battlefield.Ronin, Shadow Stalker.Activate(Color: White)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Life = 1
+Bot1.Battlefield = The Great Henge; Ronin, Shadow Stalker; Darksteel Plate

@@ -141,7 +141,8 @@ fn game() -> Game {
     let table: &'static CardTable = Box::leak(Box::new(CardTable::new([
         &FILLER, &PRIEST, &SNOW_PRIEST, &SKYSHROUD, &AGENT, &PRISMITE, &REFRACTOR, &ENVOY, &CINDER, &ONCE, &CELEBRANT, &OGRE, &TRANSLATOR, &GREEN, &RED,
         &BLACK, &WHITE, &SNOW_GREEN, &LOTUS, &SIGNET, &WORKSHOP, &SUNGLASSES, &CAULDRON, &TAPPING_PRIEST, &X_ABILITY, &FOR_BLACK, &FOR_CREATURES, &CAIRNS,
-        &LEAFCALLER, &PARENTS, &MACHINIST, &KEPT, &LOCUS,
+        &LEAFCALLER, &PARENTS, &MACHINIST, &KEPT, &LOCUS, &TWO, &NOUGHT, &IGNUS,
+        &WORKHORSE, &RAMOS, &HENGE, &SPRING, &PAINFUL, &CONFLUENCE, &FORBIDDING, &ALTAR, &LORD,
     ])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
@@ -657,4 +658,125 @@ fn every_small_board_is_judged_as_every_order_of_its_activations_is() {
         }
     }
     assert!(judged > 100_000, "{judged} judged");
+}
+
+/// Necrotic Ooze with Scarecrow Guide and Kozilek's Translator in graveyards; and with Vivi Ornitier and Wall of Roots.
+static TWO: CardDef = CardDef {
+    name: "Repeated Mana Two",
+    types: CREATURE,
+    abilities: &[
+        mana_ability(cost("{1}"), add_any_color(1), "{1}: Add one mana of any color. Activate only once each turn.").once_each_turn(),
+        mana_ability(life(1), add(Mana::C), "Pay 1 life: Add {C}. Activate only once each turn.").once_each_turn(),
+    ],
+    ..CardDef::BLANK
+};
+static NOUGHT: CardDef = CardDef {
+    name: "Repeated Mana Nought",
+    types: CREATURE,
+    abilities: &[
+        mana_ability(Cost::NONE, add(Mana::U), "{0}: Add {U}. Activate only once each turn.").once_each_turn(),
+        mana_ability(Cost { put_counters: Some((CounterKind::PlusOne, 1)), ..Cost::NONE }, add(Mana::G), "Put a +1/+1 counter on this creature: Add {G}. Activate only once each turn.").once_each_turn(),
+    ],
+    ..CardDef::BLANK
+};
+/// Grinning Ignus, with a {T} mana ability another gives it.
+static IGNUS: CardDef = CardDef {
+    name: "Repeated Mana Ignus",
+    types: CREATURE,
+    abilities: &[
+        mana_ability(Cost { return_self: true, ..cost("{R}") }, Adds { pool: ManaPool([0, 0, 0, 1, 0, 2]), ..add(Mana::C) }, "{R}, Return this creature to its owner's hand: Add {C}{C}{R}."),
+        mana_ability(TAP, add(Mana::G), "{T}: Add {G}."),
+    ],
+    ..CardDef::BLANK
+};
+/// Workhorse, and Ramos, Dragon Engine's once each turn.
+static WORKHORSE: CardDef = CardDef {
+    name: "Repeated Mana Workhorse",
+    types: CREATURE,
+    abilities: &[mana_ability(remove_counters(CounterKind::PlusOne, 1), add(Mana::C), "Remove a +1/+1 counter from this creature: Add {C}.")],
+    ..CardDef::BLANK
+};
+static RAMOS: CardDef = CardDef {
+    name: "Repeated Mana Ramos",
+    types: CREATURE,
+    abilities: &[mana_ability(remove_counters(CounterKind::PlusOne, 2), add_n(Mana::W, 2), "Remove two +1/+1 counters from this creature: Add {W}{W}. Activate only once each turn.").once_each_turn()],
+    ..CardDef::BLANK
+};
+fn green_and_two_life(g: &mut dyn cantrip_api::Game, asker: &Asker, _: Option<Color>) -> Result<(), Suspend> {
+    g.add_mana(asker.controller, Mana::G, 1);
+    g.gain_life(asker.controller, 2);
+    Ok(())
+}
+fn red_for_a_life(g: &mut dyn cantrip_api::Game, asker: &Asker, _: Option<Color>) -> Result<(), Suspend> {
+    g.add_mana(asker.controller, Mana::R, 1);
+    g.lose_life(asker.controller, 1);
+    Ok(())
+}
+/// The Great Henge, of one {G}; the same without {T}, for {1}; and mana whose effect does more and gains no life.
+static HENGE: CardDef = mox("Repeated Mana Henge", &[mana_ability(TAP, add(Mana::G).by(green_and_two_life), "{T}: Add {G}. You gain 2 life.")]);
+static SPRING: CardDef = mox("Repeated Mana Spring", &[mana_ability(cost("{1}"), add(Mana::G).by(green_and_two_life), "{1}: Add {G}. You gain 2 life.")]);
+static PAINFUL: CardDef = mox("Repeated Mana Painful", &[mana_ability(TAP, add(Mana::R).by(red_for_a_life), "{T}: Add {R}. You lose 1 life.")]);
+/// Mana Confluence, of {B} and 2 life (Boseiju, Who Shelters All's).
+static CONFLUENCE: CardDef = mox("Repeated Mana Confluence", &[mana_ability(TAP.and(life(2)), add(Mana::B), "{T}, Pay 2 life: Add {B}.")]);
+/// Lord of the Forsaken, of mana for anything.
+static LORD: CardDef = CardDef { name: "Repeated Mana Lord", types: CREATURE, abilities: &[mana_ability(life(1), add(Mana::C), "Pay 1 life: Add {C}.")], ..CardDef::BLANK };
+/// A creature under which nobody gains life, and Ashnod's Altar, of one {C}.
+static FORBIDDING: CardDef = CardDef { name: "Repeated Mana Forbidding", types: CREATURE, cant_gain_life: &[|_, _, _| true], ..CardDef::BLANK };
+static ALTAR: CardDef = mox("Repeated Mana Altar", &[mana_ability(Cost::sacrifice(1, |q, _, id| q.chars(id).is(CardType::Creature)), add(Mana::C), "Sacrifice a creature: Add {C}.")]);
+
+/// CR 113.2c, 602.5b-c: abilities of one permanent that neither tap nor sacrifice it are each activated for one payment, as
+/// often as its own cost and limit allow: one that costs nothing or puts a counter on it once, each with its other.
+#[test]
+fn each_ability_that_does_not_spend_its_permanent_is_activated_for_itself() {
+    judged(&[&TWO, &RED], &["{W}{C}", "{C}{R}"], &["{W}{W}", "{W}{C}{1}"]);
+    judged(&[&NOUGHT], &["{U}{G}"], &["{U}{U}", "{3}"]);
+    // It is tapped for mana and then returned for more, once.
+    judged(&[&IGNUS, &RED, &RED], &["{R}{R}{G}{C}{C}"], &["{R}{R}{G}{C}{C}{1}"]);
+}
+
+/// CR 118.3, 602.5b: an ability that removes counters is activated for those there are, and no more than its limit.
+#[test]
+fn counters_are_removed_for_mana_while_there_are_any_and_the_limit_allows() {
+    for (def, yes, no) in [(&WORKHORSE, "{C}{C}{C}{C}{C}", "{C}{C}{C}{C}{C}{C}"), (&RAMOS, "{W}{W}", "{W}{W}{W}")] {
+        let (mut g, source) = board(&[]);
+        let id = put(&mut g, def);
+        cantrip_api::Game::add_counters_by(&mut cx(&mut g), YOU, id, CounterKind::PlusOne, 5);
+        assert!(can_afford(&cx(&mut g), YOU, source, &mana(yes)), "{yes}");
+        assert!(!can_afford(&cx(&mut g), YOU, source, &mana(no)), "{no}");
+    }
+}
+
+/// CR 609.4b: white mana spent as though it were red pays Agent's {R}, whose {B} pays Blood Celebrant's.
+#[test]
+fn mana_spent_as_though_it_were_another_is_turned_and_then_pays_for_another() {
+    judged(&[&AGENT, &CELEBRANT, &SUNGLASSES, &WHITE], &["{U}"], &["{U}{1}"]);
+}
+
+/// CR 119.4, 601.2g, 605.3a: life another mana ability gains in the same payment pays for it too, though there was not enough
+/// for it before, with {T} in its cost or not - and no more than that life.
+#[test]
+fn life_gained_while_paying_pays_for_it() {
+    judged_at(4, &[&OGRE, &HENGE], &["{R}{R}{G}"], &["{R}{R}{R}", "{R}{R}{G}{1}"]);
+    judged_at(2, &[&OGRE, &HENGE], &["{R}"], &["{R}{R}"]);
+    judged_at(1, &[&CELEBRANT, &HENGE, &BLACK, &BLACK], &["{W}{W}"], &[]);
+    judged_at(1, &[&CONFLUENCE, &HENGE], &["{B}{G}"], &["{B}{B}"]);
+    judged_at(1, &[&CONFLUENCE, &GREEN], &["{G}"], &["{B}"]);
+    // Gained as often as there is mana for it.
+    judged_at(1, &[&OGRE, &SPRING, &GREEN], &["{R}"], &[]);
+    judged_at(1, &[&LORD, &SPRING, &PRISMITE, &RED, &GREEN, &BLACK], &["{9}{G}", "{U}{U}"], &[]);
+    // The rest of its cost is not there for the life: it is tapped already.
+    let (mut g, source) = board(&[&HENGE]);
+    let id = put(&mut g, &CONFLUENCE);
+    g.state.update_player(YOU, |p| p.life = 1);
+    g.state.update_obj(id, |o| o.tapped = true);
+    assert!(!can_afford(&cx(&mut g), YOU, source, &mana("{B}")));
+}
+
+/// CR 119.7: where no life can be gained the life there is bounds it, unless what forbids it may leave first.
+#[test]
+fn life_that_cant_be_gained_while_paying_pays_for_nothing() {
+    judged_at(5, &[&OGRE, &PAINFUL], &["{R}{R}"], &["{R}{R}{R}"]);
+    judged_at(5, &[&OGRE, &PAINFUL, &ALTAR], &["{R}{R}{C}"], &["{R}{R}{R}"]);
+    judged_at(5, &[&OGRE, &HENGE, &FORBIDDING], &["{R}{G}"], &["{R}{R}"]);
+    judged_at(5, &[&OGRE, &HENGE, &FORBIDDING, &ALTAR], &["{R}{R}"], &[]);
 }

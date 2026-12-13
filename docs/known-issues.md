@@ -783,9 +783,11 @@ Life a cost pays - a Phyrexian symbol's 2, a printed "Pay N life" - is judged as
 window and the cost's other parts (CR 601.2g-h), and the offer judges it as an upper bound, so these are offered and then
 refused as the life is paid, the action taken back whole (display only):
 - Where the life that may be paid now falls short, a Phyrexian symbol is counted payable with the life it could have by
-  then (`life_by_payment`), and a printed life cost likewise (`life_payable_fed`): unbounded where a mana ability the payer
-  could activate does more than its listing says (`ManaFeed::opaque`, The Great Henge's life), and the life total alone,
-  no ban or life total that can't change counted, where one of those mana abilities' costs or the cost's own takes a
+  then (`life_by_payment`), and a printed life cost likewise (`life_payable_fed`): the first, and the life a mana ability or
+  Channel's action costs (`available_judged`), with all that the mana abilities the payer could activate would gain
+  (`life_gained_by_mana`: The Great Henge's 2; no bound where that can't be told, or where what stops the gain may leave);
+  the second unbounded where one of them does more than its listing says (`ManaFeed::opaque`). And no ban or life total that
+  can't change is counted where one of those mana abilities does, or where their costs or the cost's own takes a
   permanent off the battlefield (`ManaFeed::leaves`, `takes_a_permanent`) - whether or not that permanent is what imposes
   it (Yasharn with Phyrexian Altar and only other creatures to sacrifice; Flooded Strand's own sacrifice under Platinum
   Emperion). A life total a resolved effect keeps from changing for a time (`life_fixed`: Teferi's Protection), which

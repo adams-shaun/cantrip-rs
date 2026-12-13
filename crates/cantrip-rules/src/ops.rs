@@ -5522,6 +5522,9 @@ fn prepare_life_change(cx: &mut Cx, player: PlayerId, delta: impl Into<i64>, pai
     if delta == 0 || !cx.s().in_game(player) {
         return 0;
     }
+    if delta > 0 && let Some(advice) = cx.g.hypothetical_chance.as_mut() {
+        advice.life_gain = true;
+    }
     // CR 119.7: a player who can't gain life gains none, and nothing happens: no life gain event, so nothing that
     // triggers on one (CR 119.9) triggers, and no replacement effect of a life gain event does anything.
     if blocked(cx, player, delta) {

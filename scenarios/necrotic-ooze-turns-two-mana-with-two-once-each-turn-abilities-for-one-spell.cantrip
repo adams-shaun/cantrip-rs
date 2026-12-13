@@ -1,0 +1,54 @@
+# Each activated ability of a permanent has its own "activate only once each turn" (CR 113.2c, 602.5b-c): Necrotic Ooze with
+# Scarecrow Guide and Three Tree Mascot ("{1}: Add one mana of any color. Activate only once each turn.") in the graveyard
+# turns Mox Emerald's {G} and Mox Ruby's {R} into {W}{W}, so White Knight is offered from an empty pool and paid in its window.
+
+[Bot1 Deck]
+Entomb
+Entomb
+Necrotic Ooze
+Black Lotus
+Mox Jet
+Mox Emerald
+Mox Ruby
+Scarecrow Guide
+Three Tree Mascot
+White Knight x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Entomb.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Search(Scarecrow Guide)
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Entomb.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Search(Three Tree Mascot)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Necrotic Ooze.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana =
+[T3 Bot1.Main1]
+? Bot1.Mana =
+Bot1.Hand.White Knight.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Necrotic Ooze.Activate(Ability: #1; Color: White)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Necrotic Ooze.Activate(Ability: #2; Color: White; Spend: G)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.White Knight.Power = 2
+Bot1.Battlefield.Mox Jet.Tapped = false
+Bot1.Mana =

@@ -1,0 +1,46 @@
+# Channel's "pay 1 life: add {C}" may be taken as often as there is life to pay (CR 119.4), and The Great Henge's "{T}: Add
+# {G}{G}. You gain 2 life." is activated in the same window (CR 601.2g). Bot1, at 1 life with {G} left from Channel's payment,
+# is offered Gilded Lotus ({5}): the Henge's {G}{G} and 2 life, then 2 life for {C}{C}, leaving 1.
+
+[Life]
+Bot1: 1
+
+[Bot1 Deck]
+Black Lotus x4
+The Great Henge
+Channel
+Gilded Lotus
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.The Great Henge.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Channel.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana = {G}
+? Bot1.Life = 1
+Bot1.Hand.Gilded Lotus.Cast
+Bot1.Battlefield.The Great Henge.Activate
+? Bot1.Life = 3
+Bot1.Channel.Activate
+Bot1.Channel.Activate
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Life = 1
+Bot1.Mana =
+Bot1.Battlefield = The Great Henge; Gilded Lotus

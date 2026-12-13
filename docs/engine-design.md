@@ -3219,8 +3219,10 @@ on to the next step. Without a choice the pools empty with no frame, as before. 
 it, and is replayed with the answer (`Cx::ask_core`).
 
 A mana ability without {T} may be activated again for as long as its cost can be paid (CR 602.2, 605): where that cost is
-one permanent sacrificed or counters removed from its source (`actions::Repeat`), the advice counts it once for each thing
-it can spend: each counter one activation (Cryptic Trilobite), and each permanent it could sacrifice once. An ability that
+one permanent sacrificed (`actions::Repeat`), the advice counts it once for each permanent it could sacrifice. One that
+leaves its source and every other permanent as they are - it costs mana, life, counters from its source (Cryptic Trilobite)
+or nothing - is a source of its own (`actions::Repeated`), counted as often as its own limit, the life there could be by
+then and its counters allow (`activations_paid`), two of one permanent (Necrotic Ooze's) each for itself. An ability that
 taps an untapped permanent instead (Urza, Lord High Artificer's "Tap an untapped artifact you control: Add {U}") is
 activated once for each permanent it could tap.
 
@@ -3236,8 +3238,7 @@ with each sacrifice after it (`Alternative::then`), the two manas each as its ow
 and triggered mana (Mana Flare's on a Swamp Rain of Filth lets be sacrificed) - every such pair one alternative. Its mana
 abilities that neither tap nor sacrifice it (Foraging Wickermaw's "{1}: Add one mana of any color" beside Cryptolith Rite's
 {T}) are a source apart: they may be activated whatever it was spent for. Only a permanent whose uses need it is built so:
-another's ability could tap or sacrifice it, or its own abilities mix those that spend it with those that don't, or one
-only sacrifices it; an ordinary board's are counted as they were. What the pair dominates is left out: a tap alone where a
+another's ability could tap or sacrifice it, or one of its own only sacrifices it; an ordinary board's are counted as they were. What the pair dominates is left out: a tap alone where a
 sacrifice that costs nothing may follow it, a sacrifice alone where a tap that costs nothing may come before it, and a
 sacrifice another makes at least as much as, unrestricted and for nothing (Ashnod's {C}{C} over a Spawn's own {C}) - each
 spends no more and makes no less, every other use of the permanent is an alternative of the same choice, and more mana never
@@ -4597,7 +4598,8 @@ Phyrexian symbol's is only announced (601.2b), so before a window every symbol m
 paid then (`announce_life_for`, its advice within the life payable now), and the payment refuses what is then not allowed
 and takes the action back (`rest_payable`, the `SpellPayment::Life` step). The offer counts, where the life payable now
 falls short, what could be paid by then (`life_by_payment` for Phyrexian symbols, `life_payable_fed` for printed life): a
-mana ability that may gain life (`ManaFeed::opaque`), or one whose cost or the cost's own that takes a permanent off the
+mana ability that may gain life (`ManaFeed::opaque`; how much, `life_gained_by_mana` tells by running its effect on the
+advice copy), or one whose cost or the cost's own that takes a permanent off the
 battlefield (`ManaFeed::leaves`, `takes_a_permanent`), which may take away a ban on paying life or a life total that can't
 change (Platinum Emperion sacrificed to Phyrexian Altar) - but not a life total a resolved effect keeps from changing for
 a time (`life_fixed`: Teferi's Protection), which nothing in the window ends, so no life is announced or offered then. A
