@@ -1733,7 +1733,7 @@ fn pay_exert_and_tappers(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: 
 /// turn, by anyone, as many times as it may be (an `ActivationAllowance` may allow more). Counted for the object (a new
 /// object is a new count) and for each instance of an identically worded ability on its own.
 fn limit_reached(cx: &Cx, id: ObjectId, chars: &Chars, index: usize, def: &ActivatedDef) -> bool {
-    if !def.once && !def.once_each_turn && cx.card(chars.card).granted_once_each_turn.is_none() {
+    if !def.once && !def.once_each_turn && def.times_each_turn == 0 && cx.card(chars.card).granted_once_each_turn.is_none() {
         return false;
     }
     let Some(ability) = chars.abilities().nth(index) else { return false };
@@ -1764,6 +1764,9 @@ fn limit_reached(cx: &Cx, id: ObjectId, chars: &Chars, index: usize, def: &Activ
     if granted_limit_reached(cx, id, chars, index) {
         return true;
     }
+    if def.times_each_turn > 0 && activated_this_turn(cx, id, chars, index) >= u32::from(def.times_each_turn) {
+        return true;
+    }
     if !def.once_each_turn {
         return false;
     }
@@ -1782,6 +1785,19 @@ fn limit_reached(cx: &Cx, id: ObjectId, chars: &Chars, index: usize, def: &Activ
     !LimitedAbilities::any_includes(def) || 1 + activations.count() >= static_rules::activations_allowed(cx, id, def) as usize
 }
 
+/// How many times the `index`th ability of `id` has been activated this turn, by anyone, this instance of it alone (CR
+/// 113.2c, 602.5c).
+fn activated_this_turn(cx: &Cx, id: ObjectId, chars: &Chars, index: usize) -> u32 {
+    let Some(ability) = chars.abilities().nth(index) else { return 0 };
+    let instance = instance_nth(cx, id, chars, index);
+    cantrip_state::count_u32(
+        cx.history()
+            .select(EventQuery::kind(EventMask::ABILITY_ACTIVATED).object(id).this_turn())
+            .filter(|r| matches!(r.event, Event::AbilityActivated { ability: a, .. } if a == ability) && cx.history().activation_instance(r) == instance)
+            .count(),
+    )
+}
+
 /// "You may activate each of those abilities only once each turn" (CR 602.5b, `CardDef::granted_once_each_turn`): the
 /// `index`th ability of `id` is an instance its own static ability gave it with that limit. Another printed or granted
 /// copy does not share its budget (CR 113.2c, 602.5c).
@@ -1797,13 +1813,7 @@ fn granted_limit_reached(cx: &Cx, id: ObjectId, chars: &Chars, index: usize) -> 
     if !giver.static_grant || giver.from != id {
         return false;
     }
-    let instance = instance_nth(cx, id, chars, index);
-    let used = cx
-        .history()
-        .select(EventQuery::kind(EventMask::ABILITY_ACTIVATED).object(id).this_turn())
-        .filter(|r| matches!(r.event, Event::AbilityActivated { ability: a, .. } if a == ability) && cx.history().activation_instance(r) == instance)
-        .count();
-    used > 0
+    activated_this_turn(cx, id, chars, index) > 0
 }
 
 /// Notes that the `index`th ability of an object was activated this turn.

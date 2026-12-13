@@ -761,6 +761,11 @@ impl AbilityDef {
         AbilityDef::Activated(ActivatedDef { once_each_turn: true, ..activated(self, "only an activated ability is activated once each turn") })
     }
 
+    /// "Activate no more than `times` times each turn." (CR 602.5b)
+    pub const fn times_each_turn(self, times: u8) -> AbilityDef {
+        AbilityDef::Activated(ActivatedDef { times_each_turn: times, ..activated(self, "only an activated ability is activated a number of times each turn") })
+    }
+
     /// Exhaust (CR 702.177a): activated only once.
     pub const fn exhaust(self) -> AbilityDef {
         AbilityDef::Activated(ActivatedDef { exhaust: true, once: true, ..activated(self, "only an activated ability has exhaust") })

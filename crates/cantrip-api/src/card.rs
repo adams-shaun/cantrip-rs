@@ -1878,6 +1878,10 @@ pub struct ActivatedDef {
     /// "Activate only once each turn" (CR 602.5b-c): counted for this object and for each instance of the ability on
     /// its own, whoever activated it.
     pub once_each_turn: bool,
+    /// "Activate no more than N times each turn" (CR 602.5b-c: Vampire Bats, Soul Kiss, Manaforge Cinder), counted as
+    /// `once_each_turn` is; 0 for no such limit. Said here rather than in `condition`, so that what a player can pay with
+    /// counts a mana ability as often as it may still be activated. A number the board decides (Withering Wisps) is a condition.
+    pub times_each_turn: u8,
     /// Exhaust (CR 702.177a): "Activate each exhaust ability only once" by this permanent. Implies `once`.
     pub exhaust: bool,
     /// "Activate only once" (CR 602.5b; exhaust 702.177a, power-up 702.193a): this object has never activated this
@@ -2021,6 +2025,7 @@ impl ActivatedDef {
         adds_any: 0,
         condition: None,
         once_each_turn: false,
+        times_each_turn: 0,
         exhaust: false,
         once: false,
         power_up: false,

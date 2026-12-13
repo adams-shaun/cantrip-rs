@@ -5,7 +5,8 @@
 use cantrip_api::*;
 
 /// "This ability has been activated N times this turn" (CR 113.2c, 602.5c), for the exact selected instance.
-/// Vampire Bats and Farrelite Priest count their own independently acquired copies this way.
+/// Farrelite Priest and Withering Wisps count their own independently acquired copies this way; a plain "no more than twice each
+/// turn" is `AbilityDef::times_each_turn`.
 pub fn this_ability_activations_this_turn(q: &dyn Query, asker: &Asker) -> usize {
     // Asked without its instance, the ability is no activation of its own to count.
     let Some(instance) = asker.instance else { return 0 };
