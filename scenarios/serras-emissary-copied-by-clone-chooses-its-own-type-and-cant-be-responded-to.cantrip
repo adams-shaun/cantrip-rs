@@ -1,0 +1,80 @@
+# Serra's Emissary: the type chosen isn't copied. Bot2's Clone entering as a copy of Bot1's Emissary makes a choice of its own
+# (CR 707.6), and each Emissary protects its own controller's side from the type chosen for it alone (CR 607.2d): Bot1's
+# from sorceries, Bot2's from instants. The choice is made as it enters, without the stack (CR 614.12a; ruling 2021-06-18):
+# with the Clone a spell, Bot1's Lightning Bolt targets Bot2 (17); the next time Bot1 can act the type is chosen, the stack is
+# empty and the second Bolt can't target Bot2 or the copy, only Bot1 (17), whom sorceries alone can't target. Bot2's Firebolt
+# (a sorcery) can't target Bot1 or Bot1's Emissary, and does target Bot2 (15).
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Ruby
+Mox Sapphire
+Serra's Emissary
+Lightning Bolt
+Lightning Bolt
+Plains x12
+
+[Bot2 Deck]
+Mountain
+Black Lotus
+Mox Sapphire
+Clone
+Firebolt
+Mountain x15
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby#1.Activate
+Bot1.Battlefield.Mox Ruby#2.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Serra's Emissary.Cast
+Bot1.Name(Sorcery)
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Clone.Cast
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby#1.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Life = 17
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Pass
+Bot2.Accept
+Bot2.Name(Instant)
+? Stack.Count = 0
+? Bot2.Battlefield.Serra's Emissary.ChosenOption = Instant
+? Bot1.Battlefield.Serra's Emissary.ChosenOption = Sorcery
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby#2.Activate
+! Bot1.Hand.Lightning Bolt.Cast(Bot2)
+! Bot1.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Serra's Emissary)
+Bot1.Hand.Lightning Bolt.Cast(Bot1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Life = 17
+Bot2.Battlefield.Mountain.Activate
+! Bot2.Hand.Firebolt.Cast(Bot1)
+! Bot2.Hand.Firebolt.Cast(Bot1.Battlefield.Serra's Emissary)
+Bot2.Hand.Firebolt.Cast(Bot2)
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Main2]
+
+[Expect]
+Turn = 4
+Bot1.Life = 17
+Bot2.Life = 15

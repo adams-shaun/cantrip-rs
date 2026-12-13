@@ -1,0 +1,73 @@
+# Serra's Emissary: the protection is from the type chosen, and only that. Bot1 chooses Sorcery, so on turn 2 Bot2's
+# Lightning Bolts (instants) still hit Bot1 (20 -> 17) and the Emissary (3 damage marked): the same position as the
+# chosen-Instant scenario with another word, where both are refused. The Emissary is a 7/7 Angel creature with flying: on
+# turn 3 it attacks with Bot1's Memnite, and Bot2's Memnite (no flying or reach) can't block it but can block the Memnite (the
+# positive control), so Bot2 takes 7 and the Memnites trade.
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Serra's Emissary
+Memnite
+Plains x12
+
+[Bot2 Deck]
+Mountain
+Mox Ruby
+Lightning Bolt
+Lightning Bolt
+Memnite
+Mountain x11
+
+[Actions]
+Bot1.Hand.Memnite.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Serra's Emissary.Cast
+Bot1.Name(Sorcery)
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot2.Pass
+? Bot1.Battlefield.Serra's Emissary.ChosenOption = Sorcery
+? Bot1.Battlefield.Serra's Emissary.Types = Creature
+? Bot1.Battlefield.Serra's Emissary.Subtypes = Angel
+? Bot1.Battlefield.Serra's Emissary.Power = 7
+? Bot1.Battlefield.Serra's Emissary.Toughness = 7
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1)
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Serra's Emissary)
+Bot2.Pass
+Bot1.Pass
+[T2 Bot2.Main2]
+? Bot1.Battlefield.Serra's Emissary.Damage = 3
+[T3 Bot1.Main1]
+Bot1.Attack(Serra's Emissary > Bot2; Memnite > Bot2)
+! Bot2.Block(Memnite > Serra's Emissary)
+Bot2.Block(Memnite > Memnite)
+[T3 Bot1.Main2]
+? Bot1.Battlefield.Serra's Emissary.Keywords = Flying
+
+[Expect]
+Turn = 3
+Bot1.Life = 17
+Bot2.Life = 13
+Bot1.Graveyard = Memnite; Black Lotus
+Bot2.Graveyard = Memnite; Lightning Bolt; Lightning Bolt

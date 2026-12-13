@@ -1,0 +1,56 @@
+# Serra's Emissary: "You may choose any card type" (ruling 2021-06-18; CR 205.2a), one no card of a normal game has among them.
+# Bot1 chooses Vanguard, the last on the list: no source is one, so Bot2's Lightning Bolts still hit Bot1 (17) and the Emissary
+# (3 damage). It costs {4}{W}{W}{W}: refused with seven mana of which two are white, cast once a third white replaces the red.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Pearl
+Mox Jet
+Mox Ruby
+Plains
+Serra's Emissary
+Plains x13
+
+[Bot2 Deck]
+Mountain
+Mox Ruby
+Lightning Bolt
+Lightning Bolt
+Mountain x12
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Pearl#1.Activate
+Bot1.Battlefield.Mox Pearl#2.Activate
+Bot1.Battlefield.Mox Jet.Activate
+? Bot1.Mana = {W}{W}{B}{B}{B}{B}
+! Bot1.Hand.Serra's Emissary.Cast(Mana: short)
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Serra's Emissary.Cast
+Bot1.Name(Vanguard)
+? Bot1.Mana =
+? Bot1.Battlefield.Serra's Emissary.ChosenOption = Vanguard
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1)
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Serra's Emissary)
+Bot2.Pass
+Bot1.Pass
+[T2 Bot2.Main2]
+
+[Expect]
+Turn = 2
+Bot1.Life = 17
+Bot1.Battlefield.Serra's Emissary.Damage = 3

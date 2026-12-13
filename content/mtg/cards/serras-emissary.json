@@ -1,0 +1,11 @@
+{
+  "name": "Serra's Emissary",
+  "manaCost": "{4}{W}{W}{W}",
+  "type": "Creature — Angel",
+  "power": 7,
+  "toughness": 7,
+  "oracleText": "Flying\nAs this creature enters, choose a card type.\nYou and creatures you control have protection from the chosen card type.",
+  "keywords": [
+    "Flying"
+  ]
+}

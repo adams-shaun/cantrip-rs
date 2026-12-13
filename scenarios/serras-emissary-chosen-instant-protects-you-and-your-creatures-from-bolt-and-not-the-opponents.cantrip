@@ -1,0 +1,63 @@
+# Serra's Emissary: "You and creatures you control have protection from the chosen card type" (CR 702.16a, 702.16b). Bot1
+# casts it on turn 1 from Black Lotus and four Moxen (WWW + 4) with a Memnite out, choosing Instant. On turn 2 Bot2's
+# Lightning Bolt (an instant) can't target Bot1, the Emissary or Bot1's Memnite, but can target Bot2's own Memnite (the
+# positive control: protection is only for Bot1's side) - which dies.
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Pearl
+Serra's Emissary
+Memnite
+Plains x12
+
+[Bot2 Deck]
+Mountain
+Lightning Bolt
+Memnite
+Mountain x13
+
+[Actions]
+Bot1.Hand.Memnite.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+! Bot1.Hand.Serra's Emissary.Cast(Mana: short)
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Serra's Emissary.Cast
+Bot1.Name(Instant)
+? Bot1.Mana =
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot2.Pass
+? Bot1.Battlefield.Serra's Emissary.ChosenOption = Instant
+? Bot1.Battlefield.Serra's Emissary.Types = Creature
+? Bot1.Battlefield.Serra's Emissary.Subtypes = Angel
+! Bot2.Hand.Lightning Bolt.Cast(Bot1)
+! Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Serra's Emissary)
+! Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Memnite)
+Bot2.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Memnite)
+Bot2.Battlefield.Mountain.Activate
+Bot2.Pass
+Bot1.Pass
+[T2 Bot2.Main2]
+
+[Expect]
+Turn = 2
+Bot1.Life = 20
+Bot1.Battlefield.Serra's Emissary.Damage = 0
+Bot1.Battlefield.Memnite.Damage = 0
+Bot2.Battlefield = Mountain
+Bot2.Graveyard = Memnite; Lightning Bolt

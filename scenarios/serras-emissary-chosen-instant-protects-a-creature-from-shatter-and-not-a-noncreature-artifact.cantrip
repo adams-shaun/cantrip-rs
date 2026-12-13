@@ -1,0 +1,54 @@
+# Serra's Emissary: "creatures you control" have the protection, not every permanent you control. Bot1 chooses Instant with
+# a Memnite (an artifact creature) and Mox Jet (a noncreature artifact) out. Bot2's Shatter (an instant) on turn 2 can't
+# target the Memnite, but can target the Mox (the positive control), which is destroyed.
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Serra's Emissary
+Memnite
+Plains x12
+
+[Bot2 Deck]
+Mountain
+Mox Ruby
+Shatter
+Mountain x13
+
+[Actions]
+Bot1.Hand.Memnite.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Serra's Emissary.Cast
+Bot1.Name(Instant)
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot2.Pass
+? Bot1.Battlefield.Serra's Emissary.ChosenOption = Instant
+! Bot2.Hand.Shatter.Cast(Bot1.Battlefield.Memnite)
+Bot2.Hand.Shatter.Cast(Bot1.Battlefield.Mox Jet)
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Pass
+Bot1.Pass
+[T2 Bot2.Main2]
+
+[Expect]
+Turn = 2
+Bot1.Battlefield = Memnite; Mox Emerald; Mox Ruby; Mox Sapphire; Serra's Emissary
+Bot1.Graveyard = Mox Jet; Black Lotus
+Bot2.Graveyard = Shatter

@@ -1,0 +1,60 @@
+# Serra's Emissary: you have protection from the chosen type, so damage from a source of it is prevented (CR 702.16e), and so
+# have your creatures, so a creature can't block them (CR 702.16f). Bot1 chooses Creature. Turn 2's Lightning Bolt (an instant,
+# not a creature) takes 3 (17); on turn 3 Bot2's Memnite (an artifact creature) can't block Bot1's, which deals 1 (19 - the
+# chosen-Sorcery scenario has the same block made); on turn 4 Bot2's Memnite attacks and Bot1 stays at 17.
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Serra's Emissary
+Memnite
+Plains x12
+
+[Bot2 Deck]
+Mountain
+Memnite
+Lightning Bolt
+Mountain x13
+
+[Actions]
+Bot1.Hand.Memnite.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Serra's Emissary.Cast
+Bot1.Name(Creature)
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot2.Pass
+? Bot1.Battlefield.Serra's Emissary.ChosenOption = Creature
+Bot2.Hand.Lightning Bolt.Cast(Bot1)
+Bot2.Battlefield.Mountain.Activate
+Bot2.Pass
+Bot1.Pass
+[T2 Bot2.Main2]
+? Bot1.Life = 17
+[T3 Bot1.Main1]
+Bot1.Attack(Memnite > Bot2)
+! Bot2.Block(Memnite > Memnite)
+[T3 Bot1.Main2]
+? Bot2.Life = 19
+[T4 Bot2.Main1]
+Bot2.Attack(Memnite > Bot1)
+[T4 Bot2.Main2]
+
+[Expect]
+Turn = 4
+Bot1.Life = 17

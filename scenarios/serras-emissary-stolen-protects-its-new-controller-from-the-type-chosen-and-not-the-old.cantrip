@@ -1,0 +1,78 @@
+# Serra's Emissary: "you" and "creatures you control" are its controller's as control is now, and the type stays the one
+# chosen as it entered (CR 109.5, 607.2d). Bot1 chose Instant; on turn 2 Bot2 takes the Emissary with Act of Treason. While
+# Bot2 has it, Bot2's Lightning Bolts can't target Bot2, Bot2's Memnite or the Emissary, and do target Bot1 (17) and Bot1's
+# Memnite (dies). It is back with Bot1 on turn 4: the third Bolt can't target Bot1 and does target Bot2 (17).
+
+[Bot1 Deck]
+Memnite
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Serra's Emissary
+Plains x13
+
+[Bot2 Deck]
+Mountain
+Black Lotus
+Mox Ruby
+Memnite
+Act of Treason
+Lightning Bolt
+Lightning Bolt
+Lightning Bolt
+Mountain x12
+
+[Actions]
+Bot1.Hand.Memnite.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Serra's Emissary.Cast
+Bot1.Name(Instant)
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Serra's Emissary)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Serra's Emissary.ChosenOption = Instant
+Bot2.Battlefield.Mountain.Activate
+! Bot2.Hand.Lightning Bolt.Cast(Bot2)
+! Bot2.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Memnite)
+! Bot2.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Serra's Emissary)
+Bot2.Hand.Lightning Bolt.Cast(Bot1)
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Memnite)
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Main1]
+? Bot1.Life = 17
+? Bot1.Battlefield.Serra's Emissary.ChosenOption = Instant
+Bot2.Battlefield.Mountain.Activate
+! Bot2.Hand.Lightning Bolt.Cast(Bot1)
+Bot2.Hand.Lightning Bolt.Cast(Bot2)
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Main2]
+
+[Expect]
+Turn = 4
+Bot1.Life = 17
+Bot2.Life = 17
+Bot1.Graveyard = Memnite; Black Lotus
+Bot2.Battlefield.Memnite.Damage = 0
