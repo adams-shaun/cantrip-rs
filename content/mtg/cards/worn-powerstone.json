@@ -1,0 +1,6 @@
+{
+  "name": "Worn Powerstone",
+  "manaCost": "{3}",
+  "type": "Artifact",
+  "oracleText": "This artifact enters tapped.\n{T}: Add {C}{C}."
+}

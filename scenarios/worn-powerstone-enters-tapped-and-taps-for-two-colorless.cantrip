@@ -1,0 +1,46 @@
+# Worn Powerstone ({3}, Artifact): two Moxen are one short of its cost (refused with Mana: short, then cast with the
+# third), three pay it exactly and leave the pool empty. It enters tapped (CR 614.1d), so its {T} cost can't be paid
+# when it arrives (CR 107.5); untapped on turn 3, "{T}: Add {C}{C}" puts exactly two colorless mana in the pool
+# (CR 106.4) and taps it, so a second activation is refused (CR 107.5).
+
+[Bot1 Deck]
+Worn Powerstone
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+! Bot1.Hand.Worn Powerstone.Cast(Mana: short)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Worn Powerstone.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana =
+? Bot1.Battlefield.Worn Powerstone.Types = Artifact
+? Bot1.Battlefield.Worn Powerstone.Tapped = true
+! Bot1.Battlefield.Worn Powerstone.Activate
+[T3 Bot1.Main1]
+Bot1.Battlefield.Worn Powerstone.Activate
+? Bot1.Mana = {C}{C}
+? Bot1.Battlefield.Worn Powerstone.Tapped = true
+! Bot1.Battlefield.Worn Powerstone.Activate
+
+[Expect]
+Bot1.Mana = {C}{C}
+Bot1.Battlefield.Worn Powerstone.Tapped = true
