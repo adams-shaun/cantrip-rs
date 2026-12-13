@@ -2388,8 +2388,10 @@ fn activation_takes(cx: &Cx, sources: &[ObjectId], player: PlayerId, costed: Cos
 /// activate in the window may take a permanent off the battlefield or does more than its listing says (`ManaFeed::leaves`,
 /// `opaque`), or the cost itself takes one (`takes`) - which may take away what bans paying life or stops their life total
 /// changing (Phyrexian Altar or Mondrak's own sacrifice taking Platinum Emperion), so neither is counted - and unbounded
-/// where a mana ability may gain them more than can be told (`life_gained_by_mana`). An upper bound: the payment judges the
-/// life. Asked only where what may be paid now may fall short, for the mana abilities it reads.
+/// where a mana ability may gain them life (`mana_may_gain_life`), or one that does more than its listing says may once a
+/// permanent has left: a card it had exiled returns at once (CR 610.3: the Nissa a Hostage Taker held, for Avid Reclaimer), or
+/// what stopped the gain is gone. An upper bound: the payment judges the life. Asked only where what may be paid now may fall
+/// short, for the mana abilities it reads.
 fn life_by_payment(cx: &Cx, player: PlayerId, paid: Option<CostFor>, takes: &dyn Fn() -> bool) -> i64 {
     if life_fixed(cx, player) {
         return 0;
@@ -2398,47 +2400,33 @@ fn life_by_payment(cx: &Cx, player: PlayerId, paid: Option<CostFor>, takes: &dyn
     if life_restricted(cx, player, paid) && !feed.leaves && !feed.opaque && !takes() {
         return 0;
     }
-    let gained = if feed.opaque { life_gained_by_mana(cx, player, feed.leaves) } else { Some(0) };
-    gained.map_or(i64::from(u32::MAX), |n| (i64::from(cx.s().player(player).life) + i64::from(n)).max(0))
+    if feed.opaque && (feed.leaves || mana_may_gain_life(cx, player)) { i64::from(u32::MAX) } else { i64::from(cx.s().player(player).life.max(0)) }
 }
 
-/// The most life the mana abilities `player` could activate in the window before a cost is paid (CR 601.2g) would gain them
-/// between them, each activated as often as it may be: what each one's effect gains, run as it would resolve now for every
-/// answer it asks (`effect_productions`: The Great Henge's 2). The gains of printed mana abilities are of a fixed size, some
-/// only with a permanent there (Altar of the Pantheon's God), which the window can take away and never bring. `None` where one
-/// could gain more than that tells: again and again, by what its cost takes (an X), by an answer not tried, or once a permanent
-/// that stops or replaces the gain is gone (`leaves`, CR 119.7, 614.1a).
-fn life_gained_by_mana(cx: &Cx, player: PlayerId, leaves: bool) -> Option<u32> {
+/// Whether a mana ability `player` could activate in the window before a cost is paid (CR 601.2g) may gain them life, where none
+/// of them takes a permanent off the battlefield (`life_by_payment`). Each one's effect is run as it would resolve now, for
+/// every answer it asks (`advised_productions`), and only a run that gains nothing is proof, of nothing: what one gains may be
+/// more by then, the life total itself deciding it (Phial of Galadriel's "5 or less life", twice as much). What makes it gain
+/// nothing stays while every permanent does: what it asks of the board ("If you control a Nissa planeswalker"), and that the
+/// player can't gain life (CR 119.7), which every printed effect says of a permanent's or of a time that outlasts the payment.
+fn mana_may_gain_life(cx: &Cx, player: PlayerId) -> bool {
     let mut options = Vec::new();
     mana_ability_options_as(cx, player, ManaWindow::Payment, &mut options, Judged::Nested);
-    let mut gained = 0;
-    for o in options.iter().filter(|o| o.index < PLAYER_SPECIAL_ACTION) {
-        let source = o.source?;
+    options.iter().filter(|o| o.index < PLAYER_SPECIAL_ACTION).any(|o| {
+        let Some(source) = o.source else { return true };
+        let index = o.index as usize;
         if !cx.s().obj(source).zone.is(ZoneKind::Battlefield) {
             // One that functions from the hand (Elvish Spirit Guide's) is a cost and mana alone.
-            match cx.card(cx.s().obj(source).card).abilities.get(o.index as usize) {
-                Some(AbilityDef::Activated(def)) if def.mana.is_none() => continue,
-                _ => return None,
-            }
+            return !matches!(cx.card(cx.s().obj(source).card).abilities.get(index), Some(AbilityDef::Activated(def)) if def.mana.is_none());
         }
         let chars = cx.chars(source);
-        let index = o.index as usize;
-        let ability = chars.abilities().nth(index)?;
-        let def = activated(cx, ability)?;
-        if def.mana.is_none() {
-            continue;
-        }
-        if def.cost.variable.is_some() || def.cost.total_mana().x > 0 {
-            return None;
-        }
-        let effect = effect_productions(cx, source, player, cx.cards().ability(ability), ability, index, cx.link_nth(source, &chars, index)).filter(|e| !e.unjudged)?;
-        let again = !def.cost.tap && !def.cost.sacrifice_self && activations_left(cx, source, &chars, index, def) != Some(1);
-        if effect.life_gain && (leaves || again) {
-            return None;
-        }
-        gained += effect.life;
-    }
-    Some(gained)
+        let Some(ability) = chars.abilities().nth(index) else { return true };
+        let Some(def) = activated(cx, ability) else { return true };
+        def.mana.is_some()
+            && (def.cost.variable.is_some()
+                || def.cost.total_mana().x > 0
+                || advised_productions(cx, source, player, ability, index, cx.link_nth(source, &chars, index)).is_none_or(|e| e.life_gain))
+    })
 }
 
 /// How many cards an object of `player`'s would put into their graveyard or hand as it leaves, and the most mana value they
@@ -6853,8 +6841,8 @@ fn replaced_mana_yields_in(cx: &Cx, player: PlayerId, source: ObjectId, index: u
 /// it on a copy of the position for every answer it asks (`effect_productions`), the judgment the payability advice makes of
 /// such an ability (`worked_out_yields`, `spent_on_what_is_owed`). For a player's autotapper, which can't read the yield from
 /// the ability. None where the yield is stated (`ActivatedDef::adds`, `adds_any`, its bundles, its source's power), where it is
-/// no mana ability, or where not every answer could be judged - which under `CANTRIP_VERIFY` panics instead, naming the card
-/// and the gap (KI-124), as every judgment of such an ability does.
+/// no mana ability, where it meets what the player can't know (a card of a library, a chance), or where not every answer could
+/// be judged - which under `CANTRIP_VERIFY` panics instead, naming the card and the gap (KI-124), as every judgment of such an ability does.
 pub fn worked_out_mana_yields(game: &crate::Game, player: PlayerId, source: ObjectId, index: u8) -> Option<Vec<ManaPool>> {
     let ability = game.chars(source).abilities().nth(index as usize)?;
     let definition = game.cards.ability(ability);
@@ -6866,8 +6854,8 @@ pub fn worked_out_mana_yields(game: &crate::Game, player: PlayerId, source: Obje
     let cx = Cx { g: &mut copy, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
     // Asked as the ability it is (CR 607.5): one an effect gave the source reads only its own links.
     let by = cx.link_of_nth(source, index as usize);
-    let made = effect_productions(&cx, source, player, definition, ability, index as usize, by)?;
-    (!made.unjudged && made.terminal_types == 0).then(|| made.pools.into_iter().map(ManaPool).collect())
+    let made = advised_productions(&cx, source, player, ability, index as usize, by)?;
+    (made.terminal_types == 0).then(|| made.pools.into_iter().map(ManaPool).collect())
 }
 
 /// The face a cast option casts (CR 709.3, 716.3, 721.3, 712.6a): the card itself, or the face its way number names.
@@ -8569,8 +8557,12 @@ impl Available {
     /// mana, so what an activation makes has one use; were it, through other such abilities, part of what pays for the same
     /// ability again, the first could have made what the second does and the rest been left out. So none of the mana paid for
     /// an ability comes from itself, and each of its activations spends as many units made by something else as its cost has,
-    /// none of them twice. The search then holds those that cost more than they make to what is left over (`exact`). (No
-    /// printed ability of the kind makes more than one mana.)
+    /// none of them twice. The search then holds those that cost more than they make to what is left over (`exact`).
+    ///
+    /// One printed ability that costs mana makes more than one: Grinning Ignus's "{R}, Return this creature to its owner's
+    /// hand: Add {C}{C}{R}". It can't pay for itself, activated once (`activations_paid`), but the proof leaves out what its
+    /// mana pays for beyond what it cost. It is activated only as a sorcery, so never while a cost is paid: its card is to
+    /// say so (`ActivatedDef::priority_only`).
     #[cold]
     #[inline(never)]
     fn add_repeated(&mut self, repeated: Vec<Repeated>) {
@@ -9021,7 +9013,7 @@ fn add_available(list: &mut Vec<(ManaRestriction, [u32; 6], u32)>, restriction: 
 #[inline(never)]
 fn worked_out_yields(cx: &Cx, id: ObjectId, player: PlayerId, ability: AbilityRef, index: usize, by: Option<Linked>, into: &mut Vec<[u32; 6]>) -> bool {
     into.clear();
-    match effect_productions(cx, id, player, cx.cards().ability(ability), ability, index, by).filter(|p| !p.unjudged && p.terminal_types == 0) {
+    match advised_productions(cx, id, player, ability, index, by).filter(|p| p.terminal_types == 0) {
         Some(made) => {
             *into = made.pools;
             true
@@ -9719,23 +9711,28 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
 /// (CR 605.3a), whatever mana there is (`Repeated`): `None` where only mana limits it. `life` is the most life there could be to
 /// pay with (`life_by_payment`), judged for it alone, as any life cost is (KI-108).
 ///
-/// Counters it removes from its source `id` are counted by those there are (Cryptic Trilobite, Ramos's five). Any other cost is
-/// paid once: it exiles or returns its source (Grinning Ignus), which nothing does twice; or it puts a counter on its source or
-/// is nothing ({0}), which nothing would stop again, and every printed one is limited to once each turn (Wall of Roots, Vivi
-/// Ornitier). One that takes a card from a hand or a graveyard (Skirge Familiar's discard) is to be counted here, by the cards
-/// there are. Those that tap or sacrifice another permanent are counted apart (`Repeat`, `Gang`).
+/// Counters it removes from its source `id` are counted by those there are (Cryptic Trilobite, Ramos's five). A cost that is
+/// nothing, or puts a counter on its source, never runs out: as often as a game records events (`MAX_GAME_EVENTS`, RX-1), each
+/// activation being one. Every ability printed so is limited to once each turn (Vivi Ornitier's {0}, Wall of Roots's counter),
+/// but a cost is the cost as changed, and one of {1} may be nothing (Farrelite Priest's, a Forest by Maskwood Nexus and Life and
+/// Limb, with Blossoming Tortoise). Any other is paid once: it exiles or returns its source (Grinning Ignus), which nothing does
+/// twice. Those that tap or sacrifice another permanent are counted apart (`Repeat`, `Gang`).
+///
+/// To be counted here too (#4128), by what there is to take: a card from a hand or a graveyard (Skirge Familiar's discard,
+/// Cadaverous Bloom, Titans' Nest) and a permanent exiled (Food Chain's "Exile a creature you control"). And Petalmane Baku's
+/// "{1}, Remove X ki counters": its counters may be split between activations, each of its own color.
 fn activations_paid(cx: &Cx, id: ObjectId, def: &ActivatedDef, cost: &Cost, life: impl Fn() -> i64) -> Option<u32> {
     let counters = cost.remove_counters.filter(|&(_, each)| each > 0);
     let again = def.cost_choice.is_empty()
         && def.cost.mana.x == 0
-        && (!cost.mana.is_zero() || cost.life > 0 || counters.is_some())
-        && Cost { tap: true, mana: ManaCost::ZERO, life: 0, remove_counters: None, ..*cost }.is_tap_only();
+        && Cost { tap: true, mana: ManaCost::ZERO, life: 0, remove_counters: None, put_counters: None, ..*cost }.is_tap_only();
     if !again {
         return Some(1);
     }
     let by_life = (cost.life > 0).then(|| life_activations(life(), cost.life));
     let by_counters = counters.map(|(kind, each)| cx.s().obj(id).counters(kind).max(0) as u32 / u32::from(each));
-    by_life.into_iter().chain(by_counters).min()
+    let unending = cost.mana.is_zero().then_some(crate::MAX_GAME_EVENTS as u32);
+    by_life.into_iter().chain(by_counters).chain(unending).min()
 }
 
 /// How many times `each` life could be paid out of `life`: no more than a game records events (`MAX_GAME_EVENTS`, RX-1), each
@@ -19478,13 +19475,14 @@ pub(crate) struct HypotheticalChance {
     chosen: Vec<u32>,
     pub(crate) alternatives: Vec<(usize, Vec<u32>)>,
     pub(crate) terminal_types: u8,
-    /// Whether the run was to gain a player life, though the player could gain none or something replaced it (CR 119.7, 614.1a).
-    pub(crate) life_gain: bool,
+    /// The players, a bit each, the run was to gain life who can gain it (CR 119.7), though something may have replaced it
+    /// (CR 614.1a).
+    pub(crate) life_gain: u32,
     pub(crate) probing: Option<Box<crate::speculate::Probing>>,
 }
 
 impl HypotheticalChance {
-    fn new(route: Vec<u32>) -> Self { Self { route, chosen: Vec::new(), alternatives: Vec::new(), terminal_types: 0, life_gain: false, probing: None } }
+    fn new(route: Vec<u32>) -> Self { Self { route, chosen: Vec::new(), alternatives: Vec::new(), terminal_types: 0, life_gain: 0, probing: None } }
 
     /// A speculative resolution's chance: `route` the outcomes it replays, in the order their operations were first met.
     pub(crate) fn probing(route: Vec<u32>, probing: crate::speculate::Probing) -> Self {
@@ -19545,9 +19543,7 @@ impl HypotheticalChance {
 struct EffectProductions {
     pools: Vec<[u32; 6]>,
     terminal_types: u8,
-    /// The most life the player has more of after one of those runs.
-    life: u32,
-    /// Whether one of those runs was to gain a player life, whatever came of it (`HypotheticalChance::life_gain`).
+    /// Whether one of those runs was to gain its player life (`HypotheticalChance::life_gain`).
     life_gain: bool,
     /// Not every answer was judged: the productions found are some of what it could produce, not all.
     unjudged: bool,
@@ -19557,8 +19553,33 @@ struct EffectProductions {
 /// Cataracts' five mana in any combination of colors being 126.
 const MOST_RUNS: usize = 4096;
 
-#[allow(clippy::too_many_arguments)]
+/// `effect_productions` of `player`'s mana ability as advice to them: `None` where not every answer was judged, or where a run
+/// met what the player can't know, whatever came of it - a hidden card (`hidden_met`) or a chance - since the advice given would
+/// tell them of it (Selvala, Explorer Returned's mana and life, a nonland on top of a library).
+fn advised_productions(cx: &Cx, id: ObjectId, player: PlayerId, ability: AbilityRef, nth: usize, by: Option<Linked>) -> Option<EffectProductions> {
+    effect_productions_as(cx, id, player, cx.cards().ability(ability), ability, nth, by, true).filter(|p| !p.unjudged)
+}
+
+/// What the ability would produce, for the rules to ask (CR 106.7): as the game is, what is hidden included.
 fn effect_productions(cx: &Cx, id: ObjectId, player: PlayerId, definition: &AbilityDef, ability: AbilityRef, nth: usize, by: Option<Linked>) -> Option<EffectProductions> {
+    effect_productions_as(cx, id, player, definition, ability, nth, by, false)
+}
+
+/// Whether the run of an effect made on `copy`, a copy of `cx`'s position, met a card hidden from `player` as the run began
+/// (`hidden_from`: one in a library, in another player's hand, or face down). Every way a card becomes known or moves is a
+/// record that names it (docs/engine-design.md, "Visibility is derived"), so the records tell it of every effect - a draw, a
+/// reveal, a mill, a look, a search, a question that showed cards (`Event::Shown`, as each answer is tried) - and no effect is
+/// asked which of them it does. A card of a library is hidden here though its owner may look at the top, or plays with it
+/// revealed: more may then be offered, never less.
+fn hidden_met(cx: &Cx, copy: &crate::Game, player: PlayerId) -> bool {
+    let hidden: Vec<ObjectId> =
+        (0..cx.s().objects.len()).map(|i| ObjectId(i as u32)).filter(|&id| crate::hidden_from(cx.s(), player, id)).collect();
+    // A library searched was seen whole, though no card of it was one to choose.
+    copy.log[cx.g.log.len()..].iter().any(|r| matches!(r.event, Event::Searched { .. }) || hidden.iter().any(|&id| r.event.is_about(id)))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn effect_productions_as(cx: &Cx, id: ObjectId, player: PlayerId, definition: &AbilityDef, ability: AbilityRef, nth: usize, by: Option<Linked>, advice: bool) -> Option<EffectProductions> {
     let (def, trigger) = match definition {
         AbilityDef::Activated(def) => (Some(def), None),
         AbilityDef::Triggered(trigger) => (None, Some(trigger)),
@@ -19725,6 +19746,9 @@ fn effect_productions(cx: &Cx, id: ObjectId, player: PlayerId, definition: &Abil
                     });
                     let held = run.producing.take().unwrap_or_default();
                     let chance = run.g.hypothetical_chance.take().unwrap_or_else(|| HypotheticalChance::new(Vec::new()));
+                    if advice && (chance.chosen_len() > 0 || hidden_met(cx, &copy, player)) {
+                        return Some(EffectProductions { unjudged: true, ..Default::default() });
+                    }
                     for (used, route) in chance.alternatives {
                         waiting.push((answers[..used.min(answers.len())].to_vec(), route));
                     }
@@ -19734,8 +19758,7 @@ fn effect_productions(cx: &Cx, id: ObjectId, player: PlayerId, definition: &Abil
                             made[h.mana as usize] += h.amount;
                         }
                         out.terminal_types |= chance.terminal_types;
-                        out.life_gain |= chance.life_gain;
-                        out.life = out.life.max((copy.state.player(player).life - cx.s().player(player).life).max(0) as u32);
+                        out.life_gain |= chance.life_gain & 1 << player.0 != 0;
                         if !out.pools.contains(&made) {
                             out.pools.push(made);
                         }
@@ -21617,8 +21640,8 @@ fn spent_on_what_is_owed(cx: &Cx, player: PlayerId, pool: &ManaPool, due: &ManaC
                 made = def.adds.0;
                 vec![made]
             }
-            _ => match effect_productions(cx, id, player, cx.cards().ability(ability), ability, o.index as usize, by) {
-                Some(made) if !made.unjudged && made.terminal_types == 0 => made.pools,
+            _ => match advised_productions(cx, id, player, ability, o.index as usize, by) {
+                Some(made) if made.terminal_types == 0 => made.pools,
                 _ => return true,
             },
         };

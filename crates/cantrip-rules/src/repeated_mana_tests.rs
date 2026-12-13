@@ -143,6 +143,8 @@ fn game() -> Game {
         &BLACK, &WHITE, &SNOW_GREEN, &LOTUS, &SIGNET, &WORKSHOP, &SUNGLASSES, &CAULDRON, &TAPPING_PRIEST, &X_ABILITY, &FOR_BLACK, &FOR_CREATURES, &CAIRNS,
         &LEAFCALLER, &PARENTS, &MACHINIST, &KEPT, &LOCUS, &TWO, &NOUGHT, &IGNUS,
         &WORKHORSE, &RAMOS, &HENGE, &SPRING, &PAINFUL, &CONFLUENCE, &FORBIDDING, &ALTAR, &LORD,
+        &LESS, &ROOTS, &PHIAL, &RECLAIMER, &TAKER, &GROVE,
+        &SELVALA, &DRAWING, &MILLING, &PEEKING, &SCRYING, &SEARCHING, &SPYING, &GAMBLING, &METALWORKER, &PARLEY, &UNSTATED,
     ])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
@@ -770,6 +772,120 @@ static LORD: CardDef = CardDef { name: "Repeated Mana Lord", types: CREATURE, ab
 static FORBIDDING: CardDef = CardDef { name: "Repeated Mana Forbidding", types: CREATURE, cant_gain_life: &[|_, _, _| true], ..CardDef::BLANK };
 static ALTAR: CardDef = mox("Repeated Mana Altar", &[mana_ability(Cost::sacrifice(1, |q, _, id| q.chars(id).is(CardType::Creature)), add(Mana::C), "Sacrifice a creature: Add {C}.")]);
 
+/// Blossoming Tortoise's and Mutagen Man's: abilities cost {1} less, which may be nothing.
+static LESS: CardDef = CardDef {
+    name: "Repeated Mana Less",
+    types: CREATURE,
+    cost_changes: &[|_, _, _, costed, _| if matches!(costed, Costed::Ability(..)) { CostDelta::less(1) } else { CostDelta::NONE }],
+    ..CardDef::BLANK
+};
+/// Wall of Roots, for {1} more and with no limit.
+static ROOTS: CardDef = CardDef {
+    name: "Repeated Mana Roots",
+    types: CREATURE,
+    abilities: &[mana_ability(Cost { put_counters: Some((CounterKind::PlusOne, 1)), ..cost("{1}") }, add(Mana::G), "{1}, Put a +1/+1 counter on this creature: Add {G}.")],
+    ..CardDef::BLANK
+};
+/// Phial of Galadriel: life gained at 5 or less is gained twice.
+static PHIAL: CardDef = CardDef {
+    name: "Repeated Mana Phial",
+    types: ARTIFACT,
+    replacements: &[replacement(
+        ReplacementKind::LifeChange,
+        |q, asker, p| matches!(p, Proposal::LifeChange(l) if l.amount > 0 && l.player == asker.controller && q.state().player(asker.controller).life <= 5),
+        |_, _, p| if let Proposal::LifeChange(l) = p { l.amount *= 2 },
+        "If you would gain life while you have 5 or less life, you gain twice that much life instead.",
+    )],
+    ..CardDef::BLANK
+};
+fn green_and_life_without_a_taker(g: &mut dyn cantrip_api::Game, asker: &Asker, _: Option<Color>) -> Result<(), Suspend> {
+    g.add_mana(asker.controller, Mana::G, 1);
+    if !g.state().battlefield().iter().any(|&id| g.chars(id).name == TAKER.name) {
+        g.gain_life(asker.controller, 2);
+    }
+    Ok(())
+}
+/// Avid Reclaimer, whose Nissa a Hostage Taker holds in exile until it leaves.
+static RECLAIMER: CardDef = mox("Repeated Mana Reclaimer", &[mana_ability(TAP, add(Mana::G).by(green_and_life_without_a_taker), "{T}: Add {G}. If you control a Nissa planeswalker, you gain 2 life.")]);
+/// Grove of the Burnwillows: the life is an opponent's.
+static GROVE: CardDef = mox("Repeated Mana Grove", &[mana_ability(TAP, add(Mana::G).by(|g, asker, _| {
+    g.add_mana(asker.controller, Mana::G, 1);
+    g.gain_life(PlayerId(1 - asker.controller.0), 1);
+    Ok(())
+}), "{T}: Add {G}. Each opponent gains 1 life.")]);
+static TAKER: CardDef = CardDef { name: "Repeated Mana Taker", types: CREATURE, ..CardDef::BLANK };
+/// The top card of the library of the ability's controller, and whether it is no land.
+fn top(g: &dyn cantrip_api::Game, asker: &Asker) -> (Vec<ObjectId>, bool) {
+    let top: Vec<ObjectId> = g.state().library_top(asker.controller).into_iter().collect();
+    let nonland = top.iter().any(|&id| !g.chars(id).is(CardType::Land));
+    (top, nonland)
+}
+fn green_and_a_life_if(g: &mut dyn cantrip_api::Game, asker: &Asker, nonland: bool) -> Result<(), Suspend> {
+    if nonland {
+        g.add_mana(asker.controller, Mana::G, 1);
+        g.gain_life(asker.controller, 1);
+    }
+    Ok(())
+}
+/// Selvala, Explorer Returned; the same of a card drawn, milled, looked at, scried and searched for; of the cards of an
+/// opponent's hand; of a coin; and of one's own hand (Metalworker).
+static SELVALA: CardDef = mox("Repeated Mana Selvala", &[mana_ability(TAP, add(Mana::G).by(|g, asker, _| {
+    let (top, nonland) = top(g, asker);
+    g.reveal(asker.controller, &top);
+    green_and_a_life_if(g, asker, nonland)
+}), "{T}: Reveal the top card of your library. If it's a nonland card, add {G} and you gain 1 life.")]);
+static PARLEY: CardDef = mox("Repeated Mana Parley", &[mana_ability(TAP, add_by(|g, asker, _| {
+    let (top, nonland) = top(g, asker);
+    g.reveal(asker.controller, &top);
+    green_and_a_life_if(g, asker, nonland)
+}), "{T}: Reveal the top card of your library. If it's a nonland card, add {G} and you gain 1 life.")]);
+static UNSTATED: CardDef = mox("Repeated Mana Unstated", &[mana_ability(TAP, add_by(green_and_two_life), "{T}: Add {G}. You gain 2 life.")]);
+static DRAWING: CardDef = mox("Repeated Mana Drawing", &[mana_ability(TAP, add(Mana::G).by(|g, asker, _| {
+    let (_, nonland) = top(g, asker);
+    g.draw(asker.controller, 1);
+    green_and_a_life_if(g, asker, nonland)
+}), "{T}: Draw a card. If it's a nonland card, add {G} and you gain 1 life.")]);
+static MILLING: CardDef = mox("Repeated Mana Milling", &[mana_ability(TAP, add(Mana::G).by(|g, asker, _| {
+    let (_, nonland) = top(g, asker);
+    g.mill(asker.controller, 1);
+    green_and_a_life_if(g, asker, nonland)
+}), "{T}: Mill a card. If it's a nonland card, add {G} and you gain 1 life.")]);
+static PEEKING: CardDef = mox("Repeated Mana Peeking", &[mana_ability(TAP, add(Mana::G).by(|g, asker, _| {
+    let (top, nonland) = top(g, asker);
+    g.look_at(asker.controller, &top);
+    green_and_a_life_if(g, asker, nonland)
+}), "{T}: Look at the top card of your library. If it's a nonland card, add {G} and you gain 1 life.")]);
+static SCRYING: CardDef = mox("Repeated Mana Scrying", &[mana_ability(TAP, add(Mana::G).by(|g, asker, _| {
+    let (_, nonland) = top(g, asker);
+    let cards: Vec<ObjectId> = g.state().library_top(asker.controller).into_iter().collect();
+    let to = |kind| Destination { kind, min: 0, max: u32::MAX, eligible: cards.clone() };
+    let destinations = vec![to(DestinationKind::LibraryTop), to(DestinationKind::LibraryBottom)];
+    g.ask(asker.controller, RequestKind::DistributeCards { source: asker.source, cards: cards.clone(), destinations, may_shuffle: false })?;
+    green_and_a_life_if(g, asker, nonland)
+}), "{T}: Scry 1. If it was a nonland card, add {G} and you gain 1 life.")]);
+static SEARCHING: CardDef = mox("Repeated Mana Searching", &[mana_ability(TAP, add(Mana::G).by(|g, asker, _| {
+    let (_, nonland) = top(g, asker);
+    g.searched(asker.controller, asker.controller);
+    green_and_a_life_if(g, asker, nonland)
+}), "{T}: Search your library for a nonland card. If you find one, add {G} and you gain 1 life.")]);
+static SPYING: CardDef = mox("Repeated Mana Spying", &[mana_ability(TAP, add(Mana::G).by(|g, asker, _| {
+    let hand = g.state().zone(Zone::hand(PlayerId(1))).to_vec();
+    let nonland = hand.iter().any(|&id| !g.chars(id).is(CardType::Land));
+    g.reveal(PlayerId(1), &hand);
+    green_and_a_life_if(g, asker, nonland)
+}), "{T}: An opponent reveals their hand. If it has a nonland card, add {G} and you gain 1 life.")]);
+static GAMBLING: CardDef = mox("Repeated Mana Gambling", &[mana_ability(TAP, add(Mana::G).by(|g, asker, _| {
+    g.add_mana(asker.controller, Mana::G, 1);
+    g.flip_coin(asker.controller);
+    Ok(())
+}), "{T}: Add {G}. Flip a coin.")]);
+static METALWORKER: CardDef = mox("Repeated Mana Metalworker", &[mana_ability(TAP, add(Mana::C).by(|g, asker, _| {
+    let hand = g.state().zone(Zone::hand(asker.controller)).to_vec();
+    g.reveal(asker.controller, &hand);
+    g.add_mana(asker.controller, Mana::C, 1);
+    Ok(())
+}), "{T}: Reveal your hand. Add {C}.")]);
+
 /// CR 113.2c, 602.5b-c: abilities of one permanent that neither tap nor sacrifice it are each activated for one payment, as
 /// often as its own cost and limit allow: one that costs nothing or puts a counter on it once, each with its other.
 #[test]
@@ -778,6 +894,21 @@ fn each_ability_that_does_not_spend_its_permanent_is_activated_for_itself() {
     judged(&[&NOUGHT], &["{U}{G}"], &["{U}{U}", "{3}"]);
     // It is tapped for mana and then returned for more, once.
     judged(&[&IGNUS, &RED, &RED], &["{R}{R}{G}{C}{C}"], &["{R}{R}{G}{C}{C}{1}"]);
+}
+
+/// CR 601.2f, 602.2b, 605.3a: a cost reduced to nothing, or to a counter put on its source, is paid as often as its mana is
+/// wanted, and no more than the ability's own limit allows, if it has one, or than its source is there for.
+#[test]
+fn an_ability_whose_cost_is_reduced_to_nothing_is_activated_for_all_that_is_needed() {
+    judged(&[&PRIEST, &LESS], &["{W}", "{W}{W}", "{W}{W}{W}{W}{W}"], &["{U}", "{W}{B}"]);
+    judged(&[&ROOTS, &LESS], &["{G}{G}{G}{G}{G}"], &["{W}"]);
+    judged(&[&ONCE, &LESS], &["{W}"], &["{W}{W}"]);
+    judged(&[&CINDER, &LESS], &["{B}{B}{R}"], &["{B}{B}{R}{1}"]);
+    judged(&[&SNOW_PRIEST, &LESS], &["{S}{S}{W}{W}"], &["{S}{G}"]);
+    // Its mana pays for what costs more, and two of them are more than there is a use for.
+    judged(&[&PRIEST, &PRIEST, &ENVOY, &LESS, &GREEN], &["{U}{W}{W}"], &["{U}{U}"]);
+    judged(&[&SKYSHROUD, &PRIEST, &PRISMITE, &LESS], &["{R}{W}{U}{B}"], &[]);
+    judged(&[&PRIEST, &LESS, &CELEBRANT, &BLACK, &BLACK], &["{U}{U}{W}"], &["{U}{U}{U}"]);
 }
 
 /// CR 118.3, 602.5b: an ability that removes counters is activated for those there are, and no more than its limit.
@@ -799,14 +930,17 @@ fn mana_spent_as_though_it_were_another_is_turned_and_then_pays_for_another() {
 }
 
 /// CR 119.4, 601.2g, 605.3a: life another mana ability gains in the same payment pays for it too, though there was not enough
-/// for it before, with {T} in its cost or not - and no more than that life.
+/// for it before, with {T} in its cost or not. How much it gains is not told, so more may be offered (KI-108): a gain may begin
+/// to be doubled as life is paid (Phial of Galadriel: 8 life, 2 of 3 paid, 4 gained, 6 left).
 #[test]
 fn life_gained_while_paying_pays_for_it() {
-    judged_at(4, &[&OGRE, &HENGE], &["{R}{R}{G}"], &["{R}{R}{R}", "{R}{R}{G}{1}"]);
-    judged_at(2, &[&OGRE, &HENGE], &["{R}"], &["{R}{R}"]);
+    judged_at(4, &[&OGRE, &HENGE], &["{R}{R}{G}"], &["{W}"]);
+    judged_at(2, &[&OGRE, &HENGE], &["{R}"], &[]);
     judged_at(1, &[&CELEBRANT, &HENGE, &BLACK, &BLACK], &["{W}{W}"], &[]);
     judged_at(1, &[&CONFLUENCE, &HENGE], &["{B}{G}"], &["{B}{B}"]);
     judged_at(1, &[&CONFLUENCE, &GREEN], &["{G}"], &["{B}"]);
+    judged_at(8, &[&OGRE, &HENGE, &PHIAL], &["{R}{R}{R}{R}"], &[]);
+    judged_at(8, &[&LORD, &HENGE, &PHIAL], &["{11}{G}"], &[]);
     // Gained as often as there is mana for it.
     judged_at(1, &[&OGRE, &SPRING, &GREEN], &["{R}"], &[]);
     judged_at(1, &[&LORD, &SPRING, &PRISMITE, &RED, &GREEN, &BLACK], &["{9}{G}", "{U}{U}"], &[]);
@@ -818,11 +952,56 @@ fn life_gained_while_paying_pays_for_it() {
     assert!(!can_afford(&cx(&mut g), YOU, source, &mana("{B}")));
 }
 
-/// CR 119.7: where no life can be gained the life there is bounds it, unless what forbids it may leave first.
+/// CR 119.7: where no life can be gained the life there is bounds it, unless a permanent may leave first: what forbids the gain,
+/// or what holds a card the gain waits for, which returns at once (CR 610.3: Hostage Taker).
 #[test]
 fn life_that_cant_be_gained_while_paying_pays_for_nothing() {
     judged_at(5, &[&OGRE, &PAINFUL], &["{R}{R}"], &["{R}{R}{R}"]);
-    judged_at(5, &[&OGRE, &PAINFUL, &ALTAR], &["{R}{R}{C}"], &["{R}{R}{R}"]);
     judged_at(5, &[&OGRE, &HENGE, &FORBIDDING], &["{R}{G}"], &["{R}{R}"]);
     judged_at(5, &[&OGRE, &HENGE, &FORBIDDING, &ALTAR], &["{R}{R}"], &[]);
+    judged_at(1, &[&OGRE, &RECLAIMER, &TAKER], &["{G}"], &["{R}"]);
+    judged_at(1, &[&OGRE, &RECLAIMER, &TAKER, &ALTAR], &["{R}"], &[]);
+    // Another player's gain is none of theirs.
+    judged_at(2, &[&OGRE, &GROVE], &["{G}"], &["{R}"]);
+    // Nothing that could gain any is there.
+    judged_at(5, &[&OGRE, &GREEN, &ALTAR], &["{R}{G}"], &["{R}{R}"]);
+}
+
+/// CR 400.2, 706.1: what a mana ability's effect does with a card its controller can't see, or a chance, decides no offer: what is
+/// offered is the same whatever the card is. A card of their own hand they see.
+#[test]
+fn what_is_offered_tells_nothing_of_a_hidden_card() {
+    for def in [&SELVALA, &DRAWING, &MILLING, &PEEKING, &SCRYING, &SEARCHING, &SPYING] {
+        let offered = [&FILLER, &PRIEST].map(|hidden| {
+            let (mut g, source) = board(&[&OGRE, def]);
+            g.state.update_player(YOU, |p| p.life = 2);
+            for zone in [Zone::library(YOU), Zone::hand(PlayerId(1))] {
+                let id = g.state.push_obj(Obj::new(g.cards.id_of(hidden), zone.player, zone));
+                g.state.zone_insert(zone, 0, id);
+            }
+            can_afford(&cx(&mut g), YOU, source, &mana("{R}"))
+        });
+        assert_eq!(offered, [true, true], "{}", def.name);
+    }
+    judged_at(2, &[&OGRE, &GAMBLING], &["{R}"], &[]);
+    let (mut g, source) = board(&[&OGRE, &METALWORKER]);
+    let id = g.state.push_obj(Obj::new(g.cards.id_of(&PRIEST), YOU, Zone::hand(YOU)));
+    g.state.zone_push(Zone::hand(YOU), id);
+    g.state.update_player(YOU, |p| p.life = 2);
+    assert!(!can_afford(&cx(&mut g), YOU, source, &mana("{R}")));
+}
+
+/// The same of the mana an ability's effect adds where nothing states it: not worked out from a hidden card for its controller
+/// to pay with, though what the rules ask (CR 106.7) is answered as the library is.
+#[test]
+fn the_mana_worked_out_for_its_controller_tells_nothing_of_a_hidden_card() {
+    let (mut g, _) = board(&[]);
+    let unstated = [put(&mut g, &PARLEY), put(&mut g, &UNSTATED)];
+    for (top, types) in [(&FILLER, 0), (&PRIEST, 1 << Mana::G as u8)] {
+        let id = g.state.push_obj(Obj::new(g.cards.id_of(top), YOU, Zone::library(YOU)));
+        g.state.zone_insert(Zone::library(YOU), 0, id);
+        assert_eq!(crate::actions::worked_out_mana_yields(&g, YOU, unstated[0], 0), None, "{}", top.name);
+        assert_eq!(crate::actions::producible_types_in(&g, unstated[0]).0.0, types, "{}", top.name);
+    }
+    assert_eq!(crate::actions::worked_out_mana_yields(&g, YOU, unstated[1], 0), Some(vec![ManaPool([0, 0, 0, 0, 1, 0])]));
 }

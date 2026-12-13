@@ -1,0 +1,58 @@
+# Blossoming Tortoise takes {1} off the activated abilities of lands (CR 601.2f, 602.2b), and Farrelite Priest is one: Maskwood
+# Nexus makes it every creature type, so a Saproling, which Life and Limb makes a Forest. Its "{1}: Add {W}" then costs nothing
+# and is limited by nothing, so with no other mana White Knight ({W}{W}) is offered, and paid by activating it twice.
+
+[Bot1 Deck]
+Black Lotus x5
+Farrelite Priest
+Maskwood Nexus
+Black Lotus
+White Knight
+Blossoming Tortoise
+Life and Limb
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Farrelite Priest.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Maskwood Nexus.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+[T9 Bot1.Main1]
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Life and Limb.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Blossoming Tortoise.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Island)
+? Turn = 9
+? Bot1.Mana = {G}
+Bot1.Hand.White Knight.Cast
+Bot1.Battlefield.Farrelite Priest.Activate(Ability: #1)
+Bot1.Battlefield.Farrelite Priest.Activate(Ability: #1)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 9
+Bot1.Battlefield.White Knight.Power = 2

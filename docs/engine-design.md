@@ -3222,8 +3222,8 @@ A mana ability without {T} may be activated again for as long as its cost can be
 one permanent sacrificed (`actions::Repeat`), the advice counts it once for each permanent it could sacrifice. One that
 leaves its source and every other permanent as they are - it costs mana, life, counters from its source (Cryptic Trilobite)
 or nothing - is a source of its own (`actions::Repeated`), counted as often as its own limit, the life there could be by
-then and its counters allow (`activations_paid`), two of one permanent (Necrotic Ooze's) each for itself. An ability that
-taps an untapped permanent instead (Urza, Lord High Artificer's "Tap an untapped artifact you control: Add {U}") is
+then and its counters allow (`activations_paid`), and without end where its cost, as changed, is nothing; two of one
+permanent (Necrotic Ooze's) each count for themselves. An ability that taps an untapped permanent instead (Urza, Lord High Artificer's "Tap an untapped artifact you control: Add {U}") is
 activated once for each permanent it could tap.
 
 Each permanent is then one source for `Available` whose alternatives are its uses (`actions::source_units`), so it is
@@ -3448,6 +3448,9 @@ the tap symbol in their cost (CR 106.12b). Unsupported hypothetical announcement
 gap. Hypothetical announcements use the normal target, modal, divided and late-target rules, including
 target-bounded X without an affordability limit. Effect questions enumerate legal ordered targets, colors,
 card selections, modes and chance outcomes; each advice copy preserves ordinary sequencing and history.
+Where the run is advice to a player about what they can pay with (`advised_productions`), one that meets a card hidden from
+them, or a chance, tells nothing, since what they are offered would tell them of it: the records it leaves
+name every card it drew, revealed, milled, looked at or searched through (`hidden_met`), whatever the effect is.
 Mana-producing triggered abilities can also declare `.produces_mana()` (Lotus Cobra's Landfall trigger). The
 query resolves their effect hypothetically without making a trigger event happen. The annotation leaves their
 ordinary stack/mana classification unchanged (CR 605.1b). Current intervening conditions are checked by the
@@ -4598,8 +4601,8 @@ Phyrexian symbol's is only announced (601.2b), so before a window every symbol m
 paid then (`announce_life_for`, its advice within the life payable now), and the payment refuses what is then not allowed
 and takes the action back (`rest_payable`, the `SpellPayment::Life` step). The offer counts, where the life payable now
 falls short, what could be paid by then (`life_by_payment` for Phyrexian symbols, `life_payable_fed` for printed life): a
-mana ability that may gain life (`ManaFeed::opaque`; how much, `life_gained_by_mana` tells by running its effect on the
-advice copy), or one whose cost or the cost's own that takes a permanent off the
+mana ability that may gain life (`ManaFeed::opaque`; `mana_may_gain_life` rules it out by running its effect on
+the advice copy), or one whose cost or the cost's own that takes a permanent off the
 battlefield (`ManaFeed::leaves`, `takes_a_permanent`), which may take away a ban on paying life or a life total that can't
 change (Platinum Emperion sacrificed to Phyrexian Altar) - but not a life total a resolved effect keeps from changing for
 a time (`life_fixed`: Teferi's Protection), which nothing in the window ends, so no life is announced or offered then. A

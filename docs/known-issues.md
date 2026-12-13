@@ -784,9 +784,13 @@ window and the cost's other parts (CR 601.2g-h), and the offer judges it as an u
 refused as the life is paid, the action taken back whole (display only):
 - Where the life that may be paid now falls short, a Phyrexian symbol is counted payable with the life it could have by
   then (`life_by_payment`), and a printed life cost likewise (`life_payable_fed`): the first, and the life a mana ability or
-  Channel's action costs (`available_judged`), with all that the mana abilities the payer could activate would gain
-  (`life_gained_by_mana`: The Great Henge's 2; no bound where that can't be told, or where what stops the gain may leave);
-  the second unbounded where one of them does more than its listing says (`ManaFeed::opaque`). And no ban or life total that
+  Channel's action costs (`available_judged`), unbounded where a mana ability the payer could activate may gain them life
+  (`mana_may_gain_life`). So beside The Great Henge any amount of life counts as payable: how much is gained is not told, since
+  a gain may grow while the cost is paid (Phial of Galadriel doubles it at 5 or less life). And so does it beside a mana
+  ability that only does more than its listing says (a pain land's damage) and another that takes a permanent - Treasonous
+  Ogre, a pain land and a Treasure - since a permanent that leaves may return what it had exiled (CR 610.3); and beside one
+  whose effect meets a card hidden from the payer, or a chance, which the offer must not tell of (`advised_productions`).
+  The second is unbounded where one of them does more than its listing says (`ManaFeed::opaque`). And no ban or life total that
   can't change is counted where one of those mana abilities does, or where their costs or the cost's own takes a
   permanent off the battlefield (`ManaFeed::leaves`, `takes_a_permanent`) - whether or not that permanent is what imposes
   it (Yasharn with Phyrexian Altar and only other creatures to sacrifice; Flooded Strand's own sacrifice under Platinum
