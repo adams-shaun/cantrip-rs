@@ -1,0 +1,55 @@
+# Chandra, Torch of Defiance exiles Abzan Guide, Morph {2}{W}{B}{G}: whether it is cast as itself or face down by its morph is one
+# question (CR 601.2b, 702.37c), so cast as itself it is for {3}{W}{B}{G}, and how to pay for it is not asked again: its morph is
+# no cost of that cast (118.9a). The mana is in the pool before the ability resolves, and all of it but one {R} is spent.
+
+[Bot1 Deck]
+Mountain
+Black Lotus
+Chandra, Torch of Defiance
+Mox Pearl
+Mox Jet
+Mox Emerald
+Island
+Black Lotus
+Abzan Guide
+Island x12
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mountain.Activate
+Bot1.Hand.Chandra, Torch of Defiance.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: Exile the top)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Modes(Abzan Guide)
+! Bot1.Modes
+? Bot1.Mana = {R}
+[T3 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield.Abzan Guide.Power = 4
+Bot1.Battlefield.Abzan Guide.FaceDown = (absent)
+Bot2.Life = 20
+Exile =

@@ -1,0 +1,48 @@
+# Conduit of Worlds: "Choose target nonland permanent card in your graveyard. ... You may cast that card." The text names a card,
+# not a spell of some kind, so Abzan Guide may be cast by its morph, as a face-down 2/2 creature spell (CR 702.37c, 708.4), for {3}:
+# all the mana there is. Which way is asked as it is cast. It left the graveyard and entered face down.
+
+[Bot1 Deck]
+Mox Ruby
+Faithless Looting
+Black Lotus
+Mox Emerald
+Conduit of Worlds
+Mox Pearl
+Mox Jet
+Abzan Guide
+Island x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Choose(Abzan Guide; Island)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Conduit of Worlds.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Conduit of Worlds.Activate(Bot1.Graveyard.Abzan Guide)
+Bot1.Accept
+Bot1.Modes(Morph)
+? Stack..FaceDown = true
+? Stack..ManaValue = 0
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield..FaceDown = true
+Bot1.Battlefield..Power = 2
+Bot1.Graveyard = Black Lotus; Faithless Looting; Island
