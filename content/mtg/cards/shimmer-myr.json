@@ -1,0 +1,11 @@
+{
+  "name": "Shimmer Myr",
+  "manaCost": "{3}",
+  "type": "Artifact Creature — Myr",
+  "power": 2,
+  "toughness": 2,
+  "oracleText": "Flash\nYou may cast artifact spells as though they had flash.",
+  "keywords": [
+    "Flash"
+  ]
+}

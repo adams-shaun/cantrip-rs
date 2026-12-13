@@ -1,0 +1,47 @@
+# Shimmer Myr: "You may cast artifact spells as though they had flash" (CR 601.3b, 702.8a). In Bot2's upkeep Bot1's Sol Ring
+# is refused with four Moxen untapped; Bot1 flashes the Myr in (its own flash), and now Mox Emerald's mana casts the same Sol Ring.
+# Llanowar Elves, a creature spell that is no artifact, is refused just before with the same Emerald untapped.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Emerald
+Shimmer Myr
+Sol Ring
+Llanowar Elves
+Forest x14
+
+[Bot2 Deck]
+Mountain x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+[T2 Bot2.Upkeep]
+! Bot1.Hand.Sol Ring.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Shimmer Myr.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Shimmer Myr.Types = Artifact; Creature
+? Bot1.Battlefield.Shimmer Myr.Subtypes = Myr
+? Bot1.Battlefield.Shimmer Myr.Keywords = Flash
+? Bot1.Battlefield.Shimmer Myr.Power = 2
+? Bot1.Battlefield.Shimmer Myr.Toughness = 2
+! Bot1.Hand.Llanowar Elves.Cast
+Bot1.Hand.Sol Ring.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Pass
+Bot2.Pass
+? Turn = 2
+? Step = Upkeep
+[T2 Bot2.Main1]
+
+[Expect]
+Bot1.Battlefield = Mox Emerald; Mox Jet; Mox Pearl; Mox Ruby; Shimmer Myr; Sol Ring
+Bot1.Hand = Llanowar Elves

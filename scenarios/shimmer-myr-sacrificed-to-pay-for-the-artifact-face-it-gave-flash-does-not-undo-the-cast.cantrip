@@ -1,0 +1,57 @@
+# Shimmer Myr, two decisions on one card. The permission is judged on the face that would be cast (CR 601.3e, 712.6a): in
+# Bot2's turn 4 upkeep, with mana for either, Birgi, God of Storytelling, a creature that is no artifact, is refused, and her
+# back face Harnfel, Horn of Bounty, an artifact, is cast. And once a spell is announced the Myr leaving does not undo it (the
+# ruling): Harnfel's {4}{R} is Mox Ruby's {R} and Krark-Clan Ironworks's {C}{C} twice, for the Myr and the tapped Sol Ring, so
+# the Myr is in the graveyard while Harnfel is on the stack, and Harnfel resolves. Mox Pearl, an artifact that costs {0}, is
+# refused right after: the permission went with the Myr.
+# Turn 1: Mox Jet pays for Sol Ring; Sol Ring and two of Black Lotus's three mana pay for the Ironworks. Turn 3: Sol Ring and
+# Mox Jet pay for the Myr.
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Ruby
+Sol Ring
+Krark-Clan Ironworks
+Shimmer Myr
+Birgi, God of Storytelling
+Mox Pearl
+Mountain x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Krark-Clan Ironworks.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Shimmer Myr.Cast
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Upkeep]
+! Bot1.Hand.Birgi, God of Storytelling.Cast(Ability: #1)
+Bot1.Hand.Birgi, God of Storytelling.Cast(Ability: back face)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Sol Ring)
+Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Shimmer Myr)
+? Stack = Harnfel, Horn of Bounty
+? Bot1.Mana =
+? Bot1.Battlefield.Shimmer Myr = (absent)
+! Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+? Turn = 4
+? Step = Upkeep
+? Bot1.Battlefield = Harnfel, Horn of Bounty; Krark-Clan Ironworks; Mox Jet; Mox Ruby
+
+[Expect]
+Bot1.Graveyard = Shimmer Myr; Sol Ring; Black Lotus
+Bot1.Hand = Mox Pearl

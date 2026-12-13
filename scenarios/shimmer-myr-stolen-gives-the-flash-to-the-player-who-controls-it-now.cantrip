@@ -1,0 +1,52 @@
+# Shimmer Myr: "You may cast artifact spells as though they had flash" speaks to the player who controls it, not its owner
+# (CR 109.5). In Bot2's turn 2 Bot1, whose Myr it is, casts an Ornithopter in response to Act of Treason. Act of Treason gives
+# Bot2 the Myr, and at the beginning of combat Bot2 casts its own Ornithopter, and Bot1's second one, which costs {0}, is refused.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Sapphire
+Shimmer Myr
+Ornithopter
+Ornithopter
+Plains x14
+
+[Bot2 Deck]
+Mox Ruby
+Mox Jet
+Mox Pearl
+Act of Treason
+Ornithopter
+Island x15
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Shimmer Myr.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Act of Treason.Cast(Shimmer Myr)
+Bot1.Hand.Ornithopter.Cast
+? Stack = Ornithopter; Act of Treason
+[T2 Bot2.BeginCombat]
+? Bot2.Battlefield.Shimmer Myr.Types = Artifact; Creature
+Bot2.Hand.Ornithopter.Cast
+? Turn = 2
+? Step = BeginCombat
+? Stack = Ornithopter
+Bot2.Pass
+! Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+? Bot2.Battlefield.Ornithopter.Types = Artifact; Creature
+
+[Expect]
+Bot1.Hand = Ornithopter; Plains
