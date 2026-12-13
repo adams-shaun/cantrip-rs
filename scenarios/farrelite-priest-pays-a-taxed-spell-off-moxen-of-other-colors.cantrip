@@ -1,0 +1,45 @@
+# An additional cost is judged with a mana ability that costs mana alone (CR 601.2f-h, 605.3a): under Sphere of Resistance White
+# Knight costs {1}{W}{W}, which Farrelite Priest and two Moxen of other colors don't pay and three do, two of their mana turned into
+# {W}.
+[Bot1 Deck]
+Farrelite Priest
+Black Lotus
+Mox Ruby
+Mox Emerald
+Mox Sapphire
+Mox Jet
+White Knight
+Island x20
+[Bot2 Deck]
+Black Lotus
+Sphere of Resistance
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Farrelite Priest.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Sapphire.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Hand.Sphere of Resistance.Cast
+[T3 Bot1.Upkeep]
+Bot1.Battlefield.Mox Sapphire.Activate
+[T3 Bot1.Main1]
+! Bot1.Hand.White Knight.Cast(Mana: short)
+[T5 Bot1.Main1]
+Bot1.Hand.White Knight.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Farrelite Priest.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Farrelite Priest.Activate(Spend: G)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Pass
+Bot2.Pass
+[Expect]
+Bot1.Battlefield.White Knight.Types = Creature
+Bot1.Mana =

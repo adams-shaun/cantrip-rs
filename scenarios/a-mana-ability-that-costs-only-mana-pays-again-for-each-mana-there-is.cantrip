@@ -1,0 +1,44 @@
+# A mana ability whose cost is mana alone may be activated again for as long as its cost can be paid, while a spell is being
+# cast too (CR 605.3a, 601.2g): Farrelite Priest's "{1}: Add {W}" turns two Moxen's {R} and {G} into {W}{W}, so White Knight is
+# offered with nothing in the pool and cast so. With one Mox it isn't: the Priest makes no more mana than it is paid.
+[Bot1 Deck]
+Farrelite Priest
+Black Lotus
+Mox Ruby
+Mox Emerald
+White Knight
+White Knight
+Mox Sapphire
+Island x20
+[Bot2 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Farrelite Priest.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+! Bot1.Hand.White Knight.Cast(Mana: short)
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.White Knight.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Farrelite Priest.Activate
+? Bot1.Mana = {W}
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Farrelite Priest.Activate(Spend: G)
+Bot1.Pass
+? Bot1.Mana =
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Hand.White Knight.Cast(Mana: short)
+[Expect]
+Bot1.Battlefield.White Knight.Types = Creature
+Bot1.Battlefield.Mox Ruby.Tapped = true
+Bot1.Battlefield.Mox Emerald.Tapped = true
+Bot1.Battlefield.Mox Sapphire.Tapped = false

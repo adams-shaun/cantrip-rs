@@ -1,0 +1,45 @@
+# An alternative cost is judged with a mana ability that costs mana alone as a mana cost is (CR 601.2b, 601.2f-h, 605.3a): with
+# Farrelite Priest and four Moxen of no white, Damn is offered for its overload cost {2}{W}{W}, two of them turned into {W}, and
+# with three it isn't; nor, ever, for its {B}{B}, which the Priest does not make and one Mox Jet does not pay.
+[Bot1 Deck]
+Farrelite Priest
+Black Lotus
+Mox Ruby
+Mox Emerald
+Mox Sapphire
+Mox Jet
+Damn
+Island x20
+[Bot2 Deck]
+Ornithopter
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Farrelite Priest.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Jet.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot1.Main1]
+! Bot1.Hand.Damn.Cast(Ability: Overload; Mana: short)
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Hand.Damn.Cast(Bot2.Battlefield.Ornithopter; Mana: short)
+Bot1.Hand.Damn.Cast(Ability: Overload)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Farrelite Priest.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Farrelite Priest.Activate(Spend: G)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Pass
+Bot2.Pass
+[Expect]
+Bot2.Graveyard = Ornithopter
+Bot1.Graveyard = Damn; Farrelite Priest; Black Lotus
+Bot1.Mana =

@@ -1798,22 +1798,33 @@ fn activated_this_turn(cx: &Cx, id: ObjectId, chars: &Chars, index: usize) -> u3
     )
 }
 
-/// "You may activate each of those abilities only once each turn" (CR 602.5b, `CardDef::granted_once_each_turn`): the
-/// `index`th ability of `id` is an instance its own static ability gave it with that limit. Another printed or granted
-/// copy does not share its budget (CR 113.2c, 602.5c).
-fn granted_limit_reached(cx: &Cx, id: ObjectId, chars: &Chars, index: usize) -> bool {
+/// Whether the `index`th ability of `id` is one its own static ability gave it to be activated only once each turn
+/// (`granted_limit_reached`).
+fn granted_limited(cx: &Cx, id: ObjectId, chars: &Chars, index: usize) -> bool {
     let Some(limited) = cx.card(chars.card).granted_once_each_turn else { return false };
     let Some(ability) = chars.abilities().nth(index) else { return false };
-    let limited = limited(cx, id, ability);
-    if limited == 0 {
+    if limited(cx, id, ability) == 0 {
         return false;
     }
     let Some((slot, _)) = chars.abilities.iter().enumerate().filter(|(_, a)| a.is_some()).nth(index) else { return false };
     let giver = layers::ability_givers(cx.cards(), cx.s(), &cx.g.log, id)[slot];
-    if !giver.static_grant || giver.from != id {
-        return false;
+    giver.static_grant && giver.from == id
+}
+
+/// How many times more the `index`th ability of `id` may be activated this turn (CR 602.5b), one `limit_reached` does not
+/// stop: `None` where nothing but its cost limits it.
+fn activations_left(cx: &Cx, id: ObjectId, chars: &Chars, index: usize, def: &ActivatedDef) -> Option<u32> {
+    if def.once || def.once_each_turn || granted_limited(cx, id, chars, index) {
+        return Some(1);
     }
-    activated_this_turn(cx, id, chars, index) > 0
+    (def.times_each_turn > 0).then(|| u32::from(def.times_each_turn).saturating_sub(activated_this_turn(cx, id, chars, index)))
+}
+
+/// "You may activate each of those abilities only once each turn" (CR 602.5b, `CardDef::granted_once_each_turn`): the
+/// `index`th ability of `id` is an instance its own static ability gave it with that limit. Another printed or granted
+/// copy does not share its budget (CR 113.2c, 602.5c).
+fn granted_limit_reached(cx: &Cx, id: ObjectId, chars: &Chars, index: usize) -> bool {
+    granted_limited(cx, id, chars, index) && activated_this_turn(cx, id, chars, index) > 0
 }
 
 /// Notes that the `index`th ability of an object was activated this turn.
@@ -8355,6 +8366,8 @@ struct More {
     /// (`covers_as`, `without_complex`).
     symbol_life: static_rules::SymbolLife,
     symbol_budget: SymbolBudget,
+    /// The mana abilities that each turn one mana into one other, as often as there is mana to pay them (`Filter`).
+    filters: Vec<Filter>,
 }
 
 /// The most life a player could pay for mana symbols a static ability lets be paid with life (`More::symbol_life`), by what
@@ -8398,6 +8411,54 @@ impl SymbolBudget {
     }
 }
 
+/// A mana ability whose whole cost is one mana, that makes one mana of no restriction, and that nothing limits (Farrelite
+/// Priest's "{1}: Add {W}", Agent of Stromgald's "{R}: Add {B}", Skyshroud Elf's "{1}: Add {R} or {W}"): activated again for
+/// as long as its cost can be paid (CR 605.3a), it turns any number of mana it may be paid with into as many of what it makes,
+/// each by itself, whatever else is done. So it is no source to choose for but what each mana there is may be spent as, through
+/// any run of such abilities (`turned`): the payment's flow then settles how many are turned, exactly, with no count to bound
+/// and no loop to walk.
+#[derive(Clone, Copy)]
+struct Filter {
+    /// The mana types that may pay its cost (a bit for each `Mana`), and whether only snow mana may ({S}).
+    from: u8,
+    from_snow: bool,
+    /// What paying it is (CR 106.6: restricted mana that may be spent so becomes mana of no restriction).
+    source: ManaPayment,
+    /// The types it makes, one of them chosen each time, snow mana where its source is snow (CR 106.3, 107.4h).
+    types: u8,
+    snow: bool,
+}
+
+/// What one unit of `supply` may be turned into by `filters`, one after another as often as it takes: the types it may then
+/// be, as mana that isn't snow and as snow mana, each spendable as though it were another type where a static ability lets it
+/// (`as_though`, CR 609.4b). Finite: each step adds a type or is the last.
+fn turned(filters: &[Filter], as_though: &[u8; 6], supply: &Supply) -> [u8; 2] {
+    let mut made = [0u8; 2];
+    loop {
+        let before = made;
+        for f in filters {
+            let itself = supply.types & f.from != 0 && (!f.from_snow || supply.snow) && supply.restriction.is_none_or(|r| r.may_pay(&f.source));
+            let again = if f.from_snow { made[1] } else { made[0] | made[1] } & f.from != 0;
+            if itself || again {
+                made[usize::from(f.snow)] |= spent_as(as_though, f.types);
+            }
+        }
+        if made == before {
+            return made;
+        }
+    }
+}
+
+/// The types a unit of which may be spent as one of `types`, as it is (`as_though`, CR 609.4b) or turned by `filters`: an upper
+/// bound, which asks no restriction and no snow of it.
+fn turned_into(filters: &[Filter], as_though: &[u8; 6], types: u8) -> u8 {
+    let reaches = |m: usize| {
+        let [plain, snow] = turned(filters, as_though, &Supply { snow: true, stage: 0, types: 1 << m, restriction: None, n: 1 });
+        (spent_as(as_though, 1 << m) | plain | snow) & types != 0
+    };
+    (0..6).filter(|&m| reaches(m)).fold(0, |t, m| t | 1 << m)
+}
+
 impl More {
     /// `None` where it would hold nothing.
     fn of(gangs: Vec<Gang>, seconds: Vec<Alternative>, joined: Vec<[u32; 2]>, claims: Vec<Claim>) -> Option<Box<More>> {
@@ -8420,22 +8481,25 @@ impl More {
 impl Available {
     /// The most mana all of it could make together, or None where some yield can't be told (`unknown`): every unit of the
     /// pool and of each source's largest alternative, with what its tap triggers add. An upper bound, never less.
+    /// A source whose mana costs as much as it makes adds none.
     fn most(&self) -> Option<u32> {
-        if self.unknown {
-            return None;
-        }
-        let sum = |p: &[u32; 6]| p.iter().sum::<u32>();
-        let mut most = sum(&self.fixed) + self.flex.iter().sum::<u32>();
-        for s in &self.snow {
+        let net = |a: &Alternative| if a.cost.mana_value() >= a.units() { 0 } else { a.units() };
+        (!self.unknown).then(|| self.total(63, net))
+    }
+
+    /// What all of it could make together of `types`, each alternative counted as `made` says: each source's largest.
+    fn total(&self, types: u8, made: impl Fn(&Alternative) -> u32 + Copy) -> u32 {
+        let sum = |p: &[u32; 6]| (0..6).filter(|&m| types & (1 << m) != 0).map(|m| p[m]).sum::<u32>();
+        let mut most = sum(&self.fixed) + self.flex.iter().enumerate().filter(|&(of, _)| of as u8 & types != 0).map(|(_, n)| n).sum::<u32>();
+        for s in self.snow.iter().filter(|s| s.types & types != 0) {
             most += s.n;
         }
         for (_, pool, flex) in &self.restricted {
-            most += sum(pool) + *flex;
+            most += sum(pool) + if types & ANY_COLOR != 0 { *flex } else { 0 };
         }
-        for &(_, n) in &self.linked {
+        for &(_, n) in self.linked.iter().filter(|&&(of, _)| of & types != 0) {
             most += n;
         }
-        let made = |a: &Alternative| sum(&a.fixed) + a.k + a.triggered();
         for (alternatives, n) in &self.complex {
             let one = alternatives.iter().map(|a| made(a) + self.second(a).map_or(0, made)).max().unwrap_or(0);
             most += one * *n;
@@ -8444,7 +8508,81 @@ impl Available {
             let one = gang.makes.iter().map(made).max().unwrap_or(0);
             most += one * self.gang_most(i);
         }
-        Some(most)
+        most
+    }
+
+    /// The abilities that turn mana into other mana (`Filter`).
+    fn filters(&self) -> &[Filter] {
+        self.more.as_ref().map_or(&[], |m| &m.filters)
+    }
+
+    /// Whether all the mana there is or could be pays for anything (CR 106.6).
+    fn unrestricted(&self) -> bool {
+        self.restricted.is_empty() && self.snow.iter().all(|s| s.restriction.is_none()) && self.choosing().all(|a| a.restriction.is_none())
+    }
+
+    /// Adds the mana abilities that cost mana and may be activated more than once (`Repeated`), the rest already counted.
+    ///
+    /// One that costs one mana and makes one, with no other limit, is a `Filter`. The others are sources of the search, as many
+    /// alike as activations could be of use: no more than their limit, and no more than the mana everything else makes pays for
+    /// (`total`), symbol by symbol. The proof: take a way of paying with the fewest activations. Each such ability makes one
+    /// mana, so what an activation makes has one use; were it, through other such abilities, part of what pays for the same
+    /// ability again, the first could have made what the second does and the rest been left out. So none of the mana paid for
+    /// an ability comes from itself, and each of its activations spends as many units made by something else as its cost has,
+    /// none of them twice. The search then holds those that cost more than they make to what is left over (`exact`). (No
+    /// printed ability of the kind makes more than one mana.)
+    #[cold]
+    #[inline(never)]
+    fn add_repeated(&mut self, repeated: Vec<Repeated>) {
+        let mut costed: Vec<(Repeated, Vec<Demand>)> = Vec::new();
+        for r in repeated {
+            let Some(&Alternative { cost, source, .. }) = r.makes.first() else { continue };
+            let mut asks = Vec::new();
+            Demand::of(&cost, 0, None, &mut asks);
+            asks.retain(|d| d.n > 0);
+            if r.limit.is_none()
+                && let [Demand { n: 1, types, snow, .. }] = asks[..]
+                && r.makes.iter().all(|a| a.units() == 1 && a.triggered() == 0 && a.restriction.is_none())
+            {
+                let filters = r.makes.iter().map(|a| Filter { from: types, from_snow: snow, source, types: a.types | a.produces(None), snow: a.snow });
+                self.more.get_or_insert_default().filters.extend(filters);
+            } else {
+                costed.push((r, asks));
+            }
+        }
+        // Another just like one that nothing limits adds nothing to it, where whatever may pay for the one may pay for the other.
+        let kinds: Vec<ManaRestriction> = self.restricted.iter().map(|&(r, ..)| r).chain(self.snow.iter().filter_map(|s| s.restriction)).chain(self.choosing().filter_map(|a| a.restriction)).collect();
+        let alike = |a: &Alternative| Alternative { source: ManaPayment::OTHER, ..*a };
+        let mut at = 0;
+        while at < costed.len() {
+            let (of, before) = (&costed[at].0, &costed[..at]);
+            let again = before.iter().any(|(by, _)| {
+                of.limit.is_none() && by.limit.is_none() && by.makes.iter().map(alike).eq(of.makes.iter().map(alike)) && kinds.iter().all(|r| !r.may_pay(&of.makes[0].source) || r.may_pay(&by.makes[0].source))
+            });
+            if again {
+                costed.remove(at);
+            } else {
+                at += 1;
+            }
+        }
+        // How often each could be paid for, of what there is before any of them is counted: where another makes mana a symbol
+        // may be paid with, of everything, since that mana was paid for with as much or more.
+        let times: Vec<u32> = costed
+            .iter()
+            .enumerate()
+            .map(|(i, (r, asks))| {
+                let of = |types: u8| {
+                    let types = turned_into(self.filters(), &self.as_though, types);
+                    let others = costed.iter().enumerate().any(|(j, (by, _))| j != i && by.makes.iter().any(|a| (a.types | a.produces(None)) & types != 0));
+                    self.total(if others { 63 } else { types }, |a| a.units_of(if others { 63 } else { types }))
+                };
+                let whole = self.total(63, Alternative::units) / asks.iter().map(|d| d.n).sum::<u32>().max(1);
+                asks.iter().map(|d| of(d.types) / d.n).chain([whole]).chain(r.limit).min().unwrap_or(0)
+            })
+            .collect();
+        for ((r, _), n) in costed.into_iter().zip(times) {
+            account(&r.makes, n, &mut self.fixed, &mut self.flex, &mut self.restricted, &mut self.linked, &mut self.complex);
+        }
     }
 
     /// What `player` has to pay with for a cost whose parts `claims` tap permanents of theirs (`Claim`): worked out again with
@@ -8699,7 +8837,38 @@ fn gang_shape(cost: &Cost) -> Option<(PermanentCost, bool)> {
     .then_some((p, cost.tap))
 }
 
+/// A mana ability of a permanent whose cost is mana, life or both and nothing else, and so may be activated again for as long
+/// as that can be paid (CR 602.2, 605.3a) and its own limit allows (CR 602.5b): Farrelite Priest's {1}, Prismite's {2}, Blood
+/// Celebrant's "{B}, Pay 1 life", Manaforge Cinder's "no more than three times each turn".
+struct Repeated {
+    /// What one activation could add, as a source's alternatives are.
+    makes: Vec<Alternative>,
+    /// How many times it could be activated whatever mana there were: what its own limit and the life to pay leave of it.
+    /// `None` where only mana limits it.
+    limit: Option<u32>,
+}
+
 impl Alternative {
+    /// How much mana it makes, with what its activation triggers.
+    fn units(&self) -> u32 {
+        self.units_of(63)
+    }
+
+    /// How much of it could be of `types`.
+    fn units_of(&self, types: u8) -> u32 {
+        let of = |may_be: u8, n: u32| if may_be & types != 0 { n } else { 0 };
+        let produced = self.types | self.produces(None);
+        (0..6).map(|m| of(1 << m, self.fixed[m] + self.extra[m] + self.extra_snow[m])).sum::<u32>()
+            + of(self.types, self.k)
+            + of(produced, self.produced + self.produced_snow)
+            + of(ANY_COLOR, self.any + self.any_snow)
+    }
+
+    /// How much more mana it costs than it makes; 0 for one a sacrifice may follow, which makes more (`then`).
+    fn loss(&self) -> u32 {
+        if self.then.is_some() { 0 } else { self.cost.mana_value().saturating_sub(self.units()) }
+    }
+
     /// The source tapped for the cost being judged (`TapFor::payer`) rather than making mana.
     fn tapping(colors: Tap) -> Alternative {
         Alternative {
@@ -9007,6 +9176,8 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
     // The mana abilities whose costs tap other permanents (`Gang`), each with the untapped permanents its cost could tap.
     let mut gangs: Vec<Gang> = Vec::new();
     let mut tappable: Vec<Vec<ObjectId>> = Vec::new();
+    // The mana abilities that cost mana or life alone, with how often each may be activated (`Repeated`).
+    let mut repeated: Vec<Repeated> = Vec::new();
     // What the sacrifices that follow a tap make (`Alternative::then`).
     let mut seconds: Vec<Alternative> = Vec::new();
     // More gangs or sacrifices after a tap than an alternative can tell apart (`Joined::MOST`, `Then::MOST`): no game has as
@@ -9169,7 +9340,21 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
             if gang.is_some() && !defer {
                 return available_judged(cx, player, skip, window, true, tap, work_out, claims);
             }
-            let own_alternatives = gang.map(|_| (std::mem::take(&mut alternatives), keeps));
+            // One that costs mana or life alone and may be activated more than once is kept apart too (`Repeated`).
+            let again = if def.cost_choice.is_empty() && def.cost.mana.x == 0 && mana_or_life_alone(&cost) {
+                let by_turn = activations_left(cx, id, &chars, index, def);
+                // What its own limit leaves, and the life there is to pay with: judged for it alone, as any life cost is (KI-108).
+                let by_life = (cost.life > 0).then(|| (payable_life_for(cx, player, Some(CostFor::ManaAbility)).max(0) as u32 / cost.life).max(1));
+                let limit = by_turn.into_iter().chain(by_life).min();
+                if by_turn == Some(1) {
+                    None
+                } else {
+                    Some(limit)
+                }
+            } else {
+                None
+            };
+            let own_alternatives = (gang.is_some() || again.is_some()).then(|| (std::mem::take(&mut alternatives), keeps));
             let from = alternatives.len();
             'yields: {
             if worked_out {
@@ -9278,9 +9463,13 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
             {
                 sacrificed_alternatives(cx, &waiting, &statics, player, id, &cost, &p, by, from, &mut alternatives);
             }
-            if let (Some((p, sourced)), Some((earlier, kept_before))) = (gang, own_alternatives) {
+            if let Some((earlier, kept_before)) = own_alternatives {
                 let makes = std::mem::replace(&mut alternatives, earlier);
                 keeps = kept_before;
+                let Some((p, sourced)) = gang else {
+                    repeated.push(Repeated { makes, limit: again.flatten() });
+                    continue;
+                };
                 let i = join_gang(cx, player, skip, id, &cost, &p, by, sourced, makes, &mut gangs, &mut tappable);
                 too_many |= i > Joined::MOST;
                 if sourced {
@@ -9454,6 +9643,15 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
             account(&[a], times, &mut fixed, &mut flex, &mut restricted, &mut linked, &mut complex);
         }
     }
+    // One that costs life alone is activated for each time it can be paid; one that costs mana is counted once everything that
+    // could pay for it is (`Available::add_repeated`).
+    repeated.retain(|r| {
+        let mana = r.makes.iter().any(|a| !a.cost.is_zero());
+        if !mana {
+            account(&r.makes, r.limit.unwrap_or(1), &mut fixed, &mut flex, &mut restricted, &mut linked, &mut complex);
+        }
+        mana
+    });
     // The rest are tapped for the cost: nothing else would spend them.
     let (mut tapped, mut bent) = ([0u32; 32], 0u32);
     for &(id, pays) in &payers {
@@ -9465,7 +9663,7 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
         }
     }
     let spenders = spenders.into_inner().unwrap_or_else(|| static_rules::any_mana_spenders(cx));
-    Available {
+    let mut available = Available {
         snow,
         fixed,
         flex,
@@ -9491,7 +9689,16 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
         // Suppression's "Sacrifice a land"), counted wherever one is applied to anything (`imposed_any`).
         if symbol_life.is_none() { SymbolBudget::default() } else { SymbolBudget::of(cx, player, gains, leaves || imposed_any(cx)) },
         ),
+    };
+    if !repeated.is_empty() {
+        available.add_repeated(repeated);
     }
+    available
+}
+
+/// Whether `cost` is mana, life or both and nothing else (`Repeated`).
+fn mana_or_life_alone(cost: &Cost) -> bool {
+    !cost.tap && (!cost.mana.is_zero() || cost.life > 0) && Cost { tap: true, mana: ManaCost::ZERO, life: 0, ..*cost }.is_tap_only()
 }
 
 /// A permanent's own alternatives, `taps` - what other mana abilities could make of its tap (Urza's, a gang's) - and
@@ -10286,7 +10493,7 @@ impl Available {
 
     /// `covers_for` at the cost as it is.
     fn covers_as(&self, cost: &ManaCost, payment: &ManaPayment) -> bool {
-        if !self.complex.is_empty() || !self.gangs().is_empty() {
+        if !self.complex.is_empty() || !self.gangs().is_empty() || !self.filters().is_empty() {
             return self.exact(cost, Some(payment));
         }
         let cost = &self.less_taps(cost);
@@ -10367,7 +10574,8 @@ impl Available {
         if self.unknown {
             return u32::MAX;
         }
-        let pays = |r: Option<ManaRestriction>| r.is_none_or(|r| payment.is_some_and(|p| r.may_pay(p)));
+        // Restricted mana that may pay for turning it into other mana (`Filter`) pays as that.
+        let pays = |r: Option<ManaRestriction>| r.is_none_or(|r| payment.is_some_and(|p| r.may_pay(p)) || self.filters().iter().any(|f| r.may_pay(&f.source)));
         // What an alternative could pay of it, net of its own cost: nothing where its mana may not.
         // What its activation triggers is mana of no restriction of its own (`Search::within`).
         let net = |a: &Alternative| {
@@ -10399,6 +10607,9 @@ impl Available {
             named |= (0..6).filter(|&m| a.cost.symbols[m] > 0).fold(0u8, |t, m| t | 1 << m);
         }
         named |= (0..6).filter(|&m| cost.symbols[m] > 0).fold(0u8, |t, m| t | 1 << m);
+        for f in self.filters().iter().filter(|f| f.from != 0b11_1111) {
+            named |= f.from;
+        }
         // The types X's part asks for, where only some may pay it (CR 107.3, 601.2h).
         if cost.x_part() > 0 {
             named |= cost.x_mana.types;
@@ -10470,6 +10681,13 @@ impl Available {
                 costed.push(a.source);
             }
         }
+        // So may mana turned into other mana (`Filter`): for the bounds, the types that could be turned into one of each set.
+        let filters = self.filters();
+        let mut reach: [u8; 64] = std::array::from_fn(|types| types as u8);
+        if !filters.is_empty() {
+            costed.extend(filters.iter().map(|f| f.source));
+            reach = std::array::from_fn(|types| turned_into(filters, &self.as_though, types as u8));
+        }
         let mut search = Search {
             cost,
             payment,
@@ -10482,8 +10700,12 @@ impl Available {
             // it were another type it is no bound, so nothing is pruned and every choice is judged.
             demand: if as_though { [0; 64] } else { demand_by_types(cost) },
             costed,
+            filters,
+            as_though: self.as_though,
+            reach,
             later: Vec::new(),
             each: Vec::new(),
+            unrestricted: self.any == AnyMana::No && self.unrestricted(),
             budget: std::cell::Cell::new(SEARCH_BUDGET),
         };
         // At most what a source of each group could make of each set of types, its best choice for that set; and the sum
@@ -10507,7 +10729,20 @@ impl Available {
             .collect();
         // A gang's activations: as many as its choices could allow at most, for the bounds (`later`); the choices made say
         // how many there are (`Search::group`).
-        let counts: Vec<u32> = self.complex.iter().map(|&(_, n)| n).chain((0..self.gangs().len()).map(|i| self.gang_most(i))).collect();
+        let mut counts: Vec<u32> = self.complex.iter().map(|&(_, n)| n).chain((0..self.gangs().len()).map(|i| self.gang_most(i))).collect();
+        let mut with = self.without_complex();
+        // What each choice spends for each gang (`More::joined`): nothing yet.
+        with.more = More::of(Vec::new(), Vec::new(), vec![[0; 2]; self.gangs().len()], Vec::new());
+        let held = search.held(&with);
+        // An ability that costs more mana than it makes (Prismite's {2}) leaves less to pay with each time: no more of them than
+        // what could pay the cost (as `within` counts it, those adding nothing) can spare.
+        let most = search.each.iter().zip(&counts).fold(held[63], |most, (each, &n)| most.saturating_add(each[63].saturating_mul(n)));
+        let spare = most.saturating_sub(demand_by_types(cost)[63]);
+        for ((alternatives, _), n) in self.complex.iter().zip(&mut counts).filter(|(_, n)| **n > 1) {
+            if let Some(loss) = alternatives.iter().map(Alternative::loss).min().filter(|&loss| loss > 0) {
+                *n = (*n).min(spare / loss);
+            }
+        }
         search.later = vec![[0u32; 128]; choices.len() + 1];
         for g in (0..choices.len()).rev() {
             for i in 0..128 {
@@ -10515,10 +10750,6 @@ impl Available {
             }
         }
         search.counts = &counts;
-        let mut with = self.without_complex();
-        // What each choice spends for each gang (`More::joined`): nothing yet.
-        with.more = More::of(Vec::new(), Vec::new(), vec![[0; 2]; self.gangs().len()], Vec::new());
-        let held = search.held(&with);
         let covered = search.group(0, &Leaf { with, costed: Vec::new(), held });
         // Out of steps, it answered that the cost might be covered: a guess (`guessed`).
         if covered && search.budget.get() == 0 {
@@ -10558,7 +10789,7 @@ impl Available {
         if self.unknown || cost.mana_value() == 0 {
             return true;
         }
-        if !self.complex.is_empty() || !self.gangs().is_empty() {
+        if !self.complex.is_empty() || !self.gangs().is_empty() || !self.filters().is_empty() {
             return self.exact(cost, None);
         }
         self.covers_left(&self.less_taps(cost))
@@ -10683,16 +10914,17 @@ const SEARCH_BUDGET: u32 = 768;
 /// How many symbols of `cost` only mana of the types in each set (a bit for each `Mana`) may pay: a colored symbol its
 /// type, a hybrid one either, the generic mana every type.
 fn demand_by_types(cost: &ManaCost) -> [u32; 64] {
-    let mut demand = [0u32; 64];
-    for (types, demand) in demand.iter_mut().enumerate() {
-        let mut n: u32 = (0..6).filter(|&m| types & (1 << m) != 0).map(|m| cost.symbols[m]).sum();
-        n += cost.hybrid.kinds().filter(|&((a, b), _)| types & (1 << a as usize) != 0 && types & (1 << b as usize) != 0).map(|(_, k)| k).sum::<u32>();
-        if types == 63 {
-            n += cost.generic;
-        }
-        *demand = n;
+    std::array::from_fn(|types| demand_of(cost, types))
+}
+
+/// `demand_by_types` for one set of types.
+fn demand_of(cost: &ManaCost, types: usize) -> u32 {
+    let mut n: u32 = (0..6).filter(|&m| types & (1 << m) != 0).map(|m| cost.symbols[m]).sum();
+    n += cost.hybrid.kinds().filter(|&((a, b), _)| types & (1 << a as usize) != 0 && types & (1 << b as usize) != 0).map(|(_, k)| k).sum::<u32>();
+    if types == 63 {
+        n += cost.generic;
     }
-    demand
+    n
 }
 
 /// `Available::exact`'s search over the choices of the complex sources, group by group.
@@ -10710,8 +10942,16 @@ struct Search<'a> {
     seconds: &'a [Alternative],
     /// `demand_by_types` of the cost.
     demand: [u32; 64],
-    /// What the activations some choice pays mana for are paid as (`Alternative::source`).
+    /// What the activations some choice pays mana for are paid as (`Alternative::source`, `Filter::source`).
     costed: Vec<ManaPayment>,
+    /// The abilities that turn mana into other mana (`Filter`), and what mana may be spent as though it were (CR 609.4b).
+    filters: &'a [Filter],
+    as_though: [u8; 6],
+    /// Whether all the mana pays for the cost and for each activation alike (`Available::unrestricted`), by its own type.
+    unrestricted: bool,
+    /// For each set of types, the types a mana of which is one of them or may be turned into one (`turned`): what `within` and
+    /// `held` count of each set, an upper bound.
+    reach: [u8; 64],
     /// For each group, what one of its sources could make at most of each set of types (`Search::within`).
     each: Vec<[u32; 128]>,
     /// For each group, what all the groups from it on could make at most of each set of types.
@@ -10756,7 +10996,10 @@ impl Search<'_> {
             None => {}
         }
         let made = a.made(chosen);
-        let own = if a.restriction.is_none_or(|r| self.may_pay(r) || (types == 63 && self.pays_activation(r))) {
+        let asked = types;
+        let any_use = asked == 63 || !self.filters.is_empty();
+        let types = self.reach[usize::from(asked)];
+        let own = if a.restriction.is_none_or(|r| self.may_pay(r) || (any_use && self.pays_activation(r))) {
             (0..6).filter(|&m| types & (1 << m) != 0).map(|m| made[m]).fold(0u32, u32::saturating_add)
         } else {
             0
@@ -10765,18 +11008,25 @@ impl Search<'_> {
         let produced = if a.produces(chosen) & types != 0 { a.produced + a.produced_snow } else { 0 };
         let any = if types & ANY_COLOR != 0 { a.any + a.any_snow } else { 0 };
         let n = own.saturating_add(extra).saturating_add(produced).saturating_add(any);
-        if types == 63 { n.saturating_sub(a.cost.mana_value()) } else { n }
+        // Less what only mana of those types pays of what it costs, where that mana might have paid the cost judged instead.
+        match asked {
+            63 => n.saturating_sub(a.cost.mana_value()),
+            _ if self.unrestricted && !a.cost.is_zero() => n.saturating_sub(demand_of(&a.cost, usize::from(asked))),
+            _ => n,
+        }
     }
 
     /// What `with` holds of each set of types that could pay the cost (Hall's condition, as `flex_pays`).
     fn held(&self, with: &Available) -> [u32; 64] {
         let mut held = [0u32; 64];
         let flex: Vec<(usize, u32)> = with.flex.iter().enumerate().filter(|&(_, &k)| k > 0).map(|(mask, &k)| (mask, k)).collect();
-        for (types, held) in held.iter_mut().enumerate() {
+        for (asked, held) in held.iter_mut().enumerate() {
+            let any_use = asked == 63 || !self.filters.is_empty();
+            let types = usize::from(self.reach[asked]);
             let mut n: u32 = (0..6).filter(|&m| types & (1 << m) != 0).map(|m| with.fixed[m]).fold(0, u32::saturating_add);
             n = flex.iter().filter(|&&(mask, _)| mask & types != 0).fold(n, |n, &(_, k)| n.saturating_add(k));
             for &(kind, fixed, k) in &with.restricted {
-                if self.may_pay(kind) || (types == 63 && self.pays_activation(kind)) {
+                if self.may_pay(kind) || (any_use && self.pays_activation(kind)) {
                     n = (0..6).filter(|&m| types & (1 << m) != 0).fold(n, |n, m| n.saturating_add(fixed[m]));
                     if types & ANY_COLOR as usize != 0 {
                         n = n.saturating_add(k);
@@ -10784,18 +11034,18 @@ impl Search<'_> {
                 }
             }
             for snow in &with.snow {
-                if snow.types as usize & types != 0 && snow.restriction.is_none_or(|r| self.may_pay(r) || (types == 63 && self.pays_activation(r))) {
+                if snow.types as usize & types != 0 && snow.restriction.is_none_or(|r| self.may_pay(r) || (any_use && self.pays_activation(r))) {
                     n += snow.n;
                 }
             }
             n = with.linked.iter().filter(|&&(mask, _)| mask as usize & types != 0).fold(n, |n, &(_, k)| n.saturating_add(k));
             // The permanents tapped for the cost, as `within` counts one.
             for (colors, &k) in with.tapped.iter().enumerate().filter(|&(_, &k)| k > 0) {
-                if types == 63 || types & colors != 0 {
+                if asked == 63 || asked & colors != 0 {
                     n = n.saturating_add(k);
                 }
             }
-            if types == 63 {
+            if asked == 63 {
                 n = n.saturating_add(with.bent.min(with.tap_cap));
             }
             *held = n;
@@ -10881,6 +11131,8 @@ impl Search<'_> {
         for (types, held) in next.held.iter_mut().enumerate() {
             *held = held.saturating_add(self.within(choice, types as u8).saturating_mul(n));
         }
+        // What it costs beyond what it makes comes out of the rest.
+        next.held[63] = next.held[63].saturating_sub(a.loss().saturating_mul(n));
         if let Some(pays) = a.taps {
             match pays {
                 Tap::Pays(colors) => next.with.tapped[colors.0 as usize] += n,
@@ -10923,7 +11175,7 @@ impl Search<'_> {
     /// order of the activations, each paid with mana there before it (CR 605.3a: a mana ability's cost is paid as it is
     /// activated, never with its own mana).
     fn judge(&self, leaf: &Leaf) -> bool {
-        if leaf.costed.is_empty() || leaf.with.unknown {
+        if leaf.costed.is_empty() && self.filters.is_empty() || leaf.with.unknown {
             return match self.payment {
                 Some(payment) => leaf.with.covers_as(self.cost, payment),
                 None => leaf.with.covers(self.cost),
@@ -10975,6 +11227,9 @@ impl Search<'_> {
             let all: Vec<usize> = left.iter().enumerate().flat_map(|(i, &n)| std::iter::repeat_n(i, n as usize)).collect();
             if !self.staged(leaf, supply, &all, true) {
                 return false;
+            }
+            if all.is_empty() {
+                return true;
             }
         }
         if left.iter().all(|&n| n == 0) {
@@ -11028,12 +11283,14 @@ impl Search<'_> {
         if leaf.with.as_though != [0; 6] {
             spend_as_though(&mut supply, &leaf.with.as_though);
         }
+        // What each unit may be turned into first by the abilities that do only that (`Filter`), activated whenever it is there.
+        let turned: Vec<[u8; 2]> = if self.filters.is_empty() { Vec::new() } else { supply.iter().map(|s| turned(self.filters, &self.as_though, s)).collect() };
         // X's part that only some mana may pay (CR 107.3, 601.2h): paid in one of the shapes it could be (`x_shapes`).
         let owed = leaf.with.less_taps(self.cost);
         let pays = |shape: &ManaCost, mut demand: Vec<Demand>| {
             Demand::of(shape, u32::MAX, self.payment.copied(), &mut demand);
             demand.retain(|d| d.n > 0);
-            transports(&supply, &demand)
+            transport_flow_by(&supply, &demand, false, &|i, d| d.takes(&supply[i]) || turned.get(i).is_some_and(|&made| d.takes_turned(&supply[i], made))).is_some()
         };
         if owed.x_part() == 0 {
             return pays(&owed, demand);
@@ -11077,6 +11334,12 @@ impl Demand {
         }
         out.push(Demand { snow: false, stage, types: 0b11_1111, payment, n: cost.generic });
         out.push(Demand { snow: true, stage, types: 0b11_1111, payment, n: cost.snow });
+    }
+
+    /// Whether a unit of `supply` may pay it once turned into mana of one of the types of `made` (`turned`), which has no
+    /// restriction.
+    fn takes_turned(&self, supply: &Supply, made: [u8; 2]) -> bool {
+        supply.stage < self.stage && if self.snow { made[1] } else { made[0] | made[1] } & self.types != 0
     }
 
     /// Whether `supply` may pay it.
@@ -11137,6 +11400,11 @@ fn transport_flow(supply: &[Supply], demand: &[Demand]) -> Option<Vec<Vec<u64>>>
 
 /// A maximum partial allocation is also the advice shown when the pool does not yet cover a cost.
 fn transport_flow_as(supply: &[Supply], demand: &[Demand], partial: bool) -> Option<Vec<Vec<u64>>> {
+    transport_flow_by(supply, demand, partial, &|i, d| d.takes(&supply[i]))
+}
+
+/// `transport_flow_as`, with `takes` whether a unit of the supply of an index may pay a demand.
+fn transport_flow_by(supply: &[Supply], demand: &[Demand], partial: bool, takes: &dyn Fn(usize, &Demand) -> bool) -> Option<Vec<Vec<u64>>> {
     let need: u64 = demand.iter().map(|d| u64::from(d.n)).sum();
     if need == 0 {
         return Some(vec![vec![0; supply.len() + demand.len() + 2]; supply.len() + demand.len() + 2]);
@@ -11151,7 +11419,7 @@ fn transport_flow_as(supply: &[Supply], demand: &[Demand], partial: bool) -> Opt
     for (i, s) in supply.iter().enumerate() {
         capacity[source][1 + i] = u64::from(s.n);
         for (j, d) in demand.iter().enumerate() {
-            if d.takes(s) {
+            if takes(i, d) {
                 capacity[1 + i][first_demand + j] = u64::from(s.n);
             }
         }

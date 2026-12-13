@@ -1,0 +1,57 @@
+# Farrelite Priest's "{1}: Add {W}" pays an activated ability as it pays a spell (CR 602.2b, 605.3a): Order of Leitbur's {W}{W}
+# ability is offered for two Moxen of other colors with an empty pool, and for one it isn't. Each activation while paying counts as
+# one (CR 603.7): the fourth this turn has the Priest sacrificed at the beginning of the next end step.
+[Bot1 Deck]
+Farrelite Priest
+Order of Leitbur
+Black Lotus
+Black Lotus
+Mox Ruby
+Mox Emerald
+Mox Sapphire
+Mox Jet
+Island x20
+[Bot2 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: White)
+Bot1.Hand.Farrelite Priest.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Order of Leitbur.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Battlefield.Order of Leitbur.Activate(Ability: +1/+0; Mana: short)
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Order of Leitbur.Activate(Ability: +1/+0)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Farrelite Priest.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Farrelite Priest.Activate(Spend: G)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Order of Leitbur.Power = 3
+Bot1.Battlefield.Order of Leitbur.Activate(Ability: +1/+0)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Farrelite Priest.Activate
+? Delayed.Count = 0
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Farrelite Priest.Activate(Spend: B)
+Bot1.Pass
+? Delayed.Count = 1
+Bot2.Pass
+? Bot1.Battlefield.Order of Leitbur.Power = 4
+[T4 Bot2.Main1]
+[Expect]
+Bot1.Graveyard = Farrelite Priest; Black Lotus; Black Lotus
