@@ -1,0 +1,63 @@
+# Mogis, God of Slaughter: the trigger's source leaving does not stop it (CR 608.2h: Mogis is used as it last existed). Turn 2,
+# Bot2's upkeep: no creature, 2 damage (18). Bot2 then plays Mox Ruby, Mox Sapphire and Mox Pearl and casts Dwarven Trader.
+# Turn 4's upkeep: in response to the trigger Bot2 casts Into the Roil on Mogis (Sapphire and Pearl), returning it to Bot1's
+# hand; when the trigger resolves Bot2 still chooses (it declines to sacrifice the Trader) and Mogis, gone, deals the 2
+# damage: Bot2 is at 16, Bot1 holds Mogis again, a God creature card there whatever its owner's devotion (the ruling of 2020-01-24).
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Mogis, God of Slaughter
+Swamp x13
+
+[Bot2 Deck]
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Dwarven Trader
+Into the Roil
+Swamp x13
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Mogis, God of Slaughter.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Upkeep]
+Bot2.Pass
+Bot1.Pass
+[T2 Bot2.Main1]
+? Bot2.Life = 18
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Dwarven Trader.Cast
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Upkeep]
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Into the Roil.Cast(Bot1.Battlefield.Mogis, God of Slaughter)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Hand.Mogis, God of Slaughter.Colors = Black; Red
+Bot2.Choose
+[T4 Bot2.Main1]
+
+[Expect]
+Bot2.Life = 16
+Bot2.Battlefield.Dwarven Trader.Power = 1
+Bot1.Battlefield.Mogis, God of Slaughter = (absent)
+Bot1.Hand.Mogis, God of Slaughter.Subtypes = God

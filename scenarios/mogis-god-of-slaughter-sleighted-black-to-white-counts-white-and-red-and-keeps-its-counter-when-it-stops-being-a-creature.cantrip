@@ -1,0 +1,81 @@
+# Mogis, God of Slaughter: the colors of "your devotion to black and red" are the words of its text (CR 612.1, 700.5a). Turn 3:
+# Bot1's two Healer's Flocks ({W}{W}{W} each) are no devotion to black and red: Mogis alone is 2, no creature. Turn 4: Bot2's
+# Sleight of Mind changes its "black" to "white": the six {W} and its own {R} make seven, and Mogis is a 7/5 creature. Turn 5:
+# Fleeting Flight puts a +1/+1 counter on it (8/6). Turn 6: Bot2's Bolt kills a Flock, devotion drops to four and Mogis is no
+# creature, but the counter stays on it (the ruling of 2020-01-24).
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Black Lotus
+Mox Ruby
+Mogis, God of Slaughter
+Healer's Flock
+Healer's Flock
+Plains
+Fleeting Flight
+Plains x10
+
+[Bot2 Deck]
+Island
+Mountain
+Sleight of Mind
+Lightning Bolt
+Island x12
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Mogis, God of Slaughter.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Healer's Flock.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Healer's Flock.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Mogis, God of Slaughter.Types = Enchantment
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.Sleight of Mind.Cast(Bot1.Battlefield.Mogis, God of Slaughter)
+Bot2.Pass
+Bot1.Pass
+Bot2.Colors(Black)
+Bot2.Colors(White)
+? Bot1.Battlefield.Mogis, God of Slaughter.Types = Enchantment; Creature
+[T5 Bot1.Main1]
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Fleeting Flight.Cast(Bot1.Battlefield.Mogis, God of Slaughter)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Mogis, God of Slaughter.Power = 8
+[T6 Bot2.Main1]
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Healer's Flock#1)
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Bot1.Battlefield.Mogis, God of Slaughter.Types = Enchantment
+Bot1.Battlefield.Mogis, God of Slaughter.Power = (absent)
+Bot1.Battlefield.Mogis, God of Slaughter.Counters.PlusOnePlusOne = 1

@@ -1,0 +1,60 @@
+# Mogis, God of Slaughter: "Mogis deals 2 damage to that player" - Mogis is the source, a red (and black) one though it is no
+# creature (CR 609.7a: a permanent is a source whatever it is). Turn 2, Bot2's upkeep: no Circle of Protection yet, no creature
+# to sacrifice (Moxen are artifacts), so Bot2 takes 2 (18). Bot2 then casts Circle of Protection: Red ({1}{W}, Mox Pearl and Mox
+# Ruby). Turn 4's upkeep: in response to the trigger Bot2 pays {1} (Mox Sapphire) and chooses Mogis, and the 2 damage is
+# prevented: Bot2 stays at 18.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Mogis, God of Slaughter
+Swamp x13
+
+[Bot2 Deck]
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Circle of Protection: Red
+Swamp x14
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Mogis, God of Slaughter.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Upkeep]
+Bot2.Pass
+Bot1.Pass
+[T2 Bot2.Main1]
+? Bot2.Life = 18
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Circle of Protection: Red.Cast
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Upkeep]
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Battlefield.Circle of Protection: Red.Activate
+Bot2.Pass
+Bot1.Pass
+Bot2.Choose(Mogis, God of Slaughter)
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Main1]
+
+[Expect]
+Bot2.Life = 18

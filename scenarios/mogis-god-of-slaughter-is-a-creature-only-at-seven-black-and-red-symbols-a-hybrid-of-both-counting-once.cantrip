@@ -1,0 +1,115 @@
+# Mogis, God of Slaughter: "As long as your devotion to black and red is less than seven, Mogis isn't a creature" (CR 700.5,
+# 613.1d) and the ruling of 2020-01-24: a hybrid symbol of both colors counts once. Turn 1: Mogis alone ({2}{B}{R}) is
+# devotion 2. Turn 3: Rakdos Cackler's {B/R} is 1 (not 2: once for black and once for red would be 2), Hurloon Minotaur's
+# {1}{R}{R} is 2 (the generic {1} is nothing) and Isamaru's {W} is nothing: devotion 5. Turn 4: Bot2 keeps its own Mons's Goblin
+# Raiders and takes 2. Turn 5: Bot1's Raiders makes 6, one short: still no creature - with the hybrid counted twice, the {W}, or
+# the {R} of Bot2's Raiders it would be 7. Turn 7: a second Cackler makes the seventh symbol and Mogis is a 7/5 God creature at once,
+# attacking (under Bot1's control since turn 1, CR 302.6). Turn 8: Bot2's Bolt kills that Cackler, devotion drops to 6 and Mogis
+# is a legendary indestructible enchantment again, with no creature type, power or toughness (the rulings of 2020-01-24).
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Mox Ruby
+Mogis, God of Slaughter
+Rakdos Cackler
+Hurloon Minotaur
+Isamaru, Hound of Konda
+Plains
+Mons's Goblin Raiders
+Rakdos Cackler
+Plains x10
+
+[Bot2 Deck]
+Mountain
+Mountain
+Mountain
+Mons's Goblin Raiders
+Lightning Bolt
+Island
+Island
+Island x10
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+! Bot1.Hand.Mogis, God of Slaughter.Cast(Mana: short)
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Mogis, God of Slaughter.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana =
+? Bot1.Battlefield.Mogis, God of Slaughter.Types = Enchantment
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Mons's Goblin Raiders.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot2.Life = 18
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Rakdos Cackler.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Hurloon Minotaur.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Isamaru, Hound of Konda.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Mogis, God of Slaughter.Types = Enchantment
+[T4 Bot2.Upkeep]
+Bot2.Pass
+Bot1.Pass
+Bot2.Choose
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Mons's Goblin Raiders.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Mogis, God of Slaughter.Types = Enchantment
+[T6 Bot2.Upkeep]
+Bot2.Pass
+Bot1.Pass
+Bot2.Choose(Mons's Goblin Raiders)
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Rakdos Cackler.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Decline
+? Bot1.Battlefield.Mogis, God of Slaughter.Types = Enchantment; Creature
+? Bot1.Battlefield.Mogis, God of Slaughter.Power = 7
+? Bot1.Battlefield.Mogis, God of Slaughter.Toughness = 5
+? Bot1.Battlefield.Mogis, God of Slaughter.Subtypes = God
+[T7 Bot1.DeclareAttackers]
+Bot1.Attack(Mogis, God of Slaughter > Bot2)
+[T8 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mountain#1.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Rakdos Cackler#2)
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Bot2.Life = 7
+Bot1.Graveyard = Rakdos Cackler; Black Lotus; Black Lotus
+Bot2.Graveyard = Lightning Bolt; Island; Mons's Goblin Raiders
+Bot1.Battlefield.Mogis, God of Slaughter.Types = Enchantment
+Bot1.Battlefield.Mogis, God of Slaughter.Subtypes = (absent)
+Bot1.Battlefield.Mogis, God of Slaughter.Power = (absent)
+Bot1.Battlefield.Mogis, God of Slaughter.Toughness = (absent)
+Bot1.Battlefield.Mogis, God of Slaughter.Supertypes = Legendary
+Bot1.Battlefield.Mogis, God of Slaughter.Keywords = Indestructible

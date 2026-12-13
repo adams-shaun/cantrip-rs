@@ -1,0 +1,125 @@
+# Mogis, God of Slaughter in a three-player game: "At the beginning of each opponent's upkeep, Mogis deals 2 damage to that
+# player unless they sacrifice a creature of their choice" (CR 603.2, 118.12, 701.21a; the ruling of 2014-02-01). Bot1 casts
+# Mogis on turn 1 (it is no creature). Bot2's upkeep on turn 2 and Bot3's on turn 3 each find no creature (Bot2's Moxen are
+# artifacts, not creatures): each takes 2 from their own trigger alone (Bot2 18, Bot3 18 only after its own upkeep) and
+# Bot1's own upkeep on turn 4 costs Bot1 nothing. Both then hold two creatures (Bot2 a Dwarven Trader and an Eager Cadet,
+# Bot3 a Dwarven Trader and an Elite Vanguard). Turn 5, Bot2's upkeep: Bot2 sacrifices the creature it chooses, the Cadet (a
+# Mox is refused), and takes no damage. Turn 6, Bot3's upkeep: Bot3 declines, keeps both creatures and takes 2 (16).
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Mogis, God of Slaughter
+Swamp x13
+
+[Bot2 Deck]
+Mox Ruby
+Mox Pearl
+Dwarven Trader
+Eager Cadet
+Swamp x14
+
+[Bot3 Deck]
+Mox Ruby
+Mox Pearl
+Dwarven Trader
+Elite Vanguard
+Swamp x14
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Mogis, God of Slaughter.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Bot1.Battlefield.Mogis, God of Slaughter.Types = Enchantment
+[T2 Bot2.Upkeep]
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+[T2 Bot2.Main1]
+? Bot2.Life = 18
+? Bot3.Life = 20
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Dwarven Trader.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Eager Cadet.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+[T3 Bot3.Upkeep]
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+[T3 Bot3.Main1]
+? Bot2.Life = 18
+? Bot3.Life = 18
+Bot3.Hand.Mox Ruby.Cast
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot3.Hand.Mox Pearl.Cast
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot3.Battlefield.Mox Ruby.Activate
+Bot3.Hand.Dwarven Trader.Cast
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot3.Battlefield.Mox Pearl.Activate
+Bot3.Hand.Elite Vanguard.Cast
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+[T4 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T4 Bot1.Main1]
+? Bot1.Life = 20
+[T5 Bot2.Upkeep]
+Bot2.Pass
+! Bot2.Choose(Mox Ruby)
+! Bot2.Choose(Dwarven Trader; Eager Cadet)
+Bot2.Choose(Eager Cadet)
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+[T5 Bot2.Main1]
+? Bot2.Life = 18
+? Bot2.Graveyard = Eager Cadet
+[T6 Bot3.Upkeep]
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot3.Choose
+[T6 Bot3.Main1]
+
+[Expect]
+Bot1.Life = 20
+Bot2.Life = 18
+Bot3.Life = 16
+Bot2.Graveyard = Eager Cadet
+Bot2.Battlefield.Dwarven Trader.Power = 1
+Bot3.Graveyard =
+Bot3.Battlefield.Dwarven Trader.Power = 1
+Bot3.Battlefield.Elite Vanguard.Power = 2
+Bot1.Battlefield.Mogis, God of Slaughter.Types = Enchantment

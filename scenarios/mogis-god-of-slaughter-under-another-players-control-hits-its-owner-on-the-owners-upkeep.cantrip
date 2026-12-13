@@ -1,0 +1,82 @@
+# Mogis, God of Slaughter: "each opponent" and "your devotion" are read from Mogis's controller, not its owner. Turn 2, Bot2's
+# upkeep: no creature, 2 damage (18). Bot2 then casts Uncle Istvan ({1}{B}{B}{B}) and Black Knight ({B}{B}): five symbols that are
+# no devotion of Bot1's, so Mogis (2) is no creature. Turn 3: Bot1 gives Mogis to Bot2 with Harmless Offering, whose devotion is
+# now seven: a creature at once. Turn 4, Bot2's upkeep: Bot2 controls it, so nothing happens (still 18, nothing sacrificed). Turn
+# 5, Bot1's upkeep: Bot1, its owner, is now an opponent of its controller and takes 2 (18). CR 109.5, 603.2, 700.5.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Mogis, God of Slaughter
+Harmless Offering
+Swamp
+Swamp
+Swamp
+Swamp x10
+
+[Bot2 Deck]
+Swamp
+Black Lotus
+Black Lotus
+Uncle Istvan
+Black Knight
+Swamp x12
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Mogis, God of Slaughter.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Upkeep]
+Bot2.Pass
+Bot1.Pass
+[T2 Bot2.Main1]
+? Bot2.Life = 18
+Bot2.Hand.Swamp.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Battlefield.Swamp.Activate
+Bot2.Hand.Uncle Istvan.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Black Knight.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Mogis, God of Slaughter.Types = Enchantment
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Swamp#1.Activate
+Bot1.Battlefield.Swamp#2.Activate
+Bot1.Hand.Harmless Offering.Cast
+Bot1.Target(Bot2)
+Bot1.Target(Mogis, God of Slaughter)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield.Mogis, God of Slaughter.Types = Enchantment; Creature
+[T4 Bot2.Upkeep]
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Main1]
+? Bot2.Life = 18
+? Bot2.Graveyard = Black Lotus; Black Lotus
+[T5 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+
+[Expect]
+Bot1.Life = 18
+Bot2.Life = 18
