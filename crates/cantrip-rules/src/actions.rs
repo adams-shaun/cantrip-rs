@@ -12759,7 +12759,9 @@ fn land_plays(cx: &Cx, player: PlayerId, options: &mut Vec<ActionOption>) {
         }
         match p.what {
             Playable::Card(card) => {
-                if !cx.s().obj(card).zone.is(ZoneKind::Hand) {
+                // Only while it is still that card: once it changes zones or leaves the game the permission says nothing of what
+                // it has become (CR 400.7, 800.4a).
+                if live(cx.s(), card) && !cx.s().obj(card).zone.is(ZoneKind::Hand) {
                     offer(card, Some(p.by), options);
                 }
             }

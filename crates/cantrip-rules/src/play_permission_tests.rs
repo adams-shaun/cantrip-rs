@@ -152,3 +152,28 @@ fn it_ends_when_the_permanent_phases_out_and_stays_ended_once_it_phases_in() {
     assert!(!land_playable(&mut cx, land));
     assert!(permissions_for(&cx, spell, YOU).next().is_none());
 }
+
+/// A permission for a card is for the card where it is (CR 400.7): a land that has left exile for another zone, or has left the
+/// game with its owner (CR 800.4a), is no land play - whether the permission came before it left, or after (a player concedes
+/// while the ability that exiled their card resolves).
+#[test]
+fn a_land_that_has_gone_is_not_played() {
+    let (mut game, spider, land, _) = game();
+    let mut cx = cx(&mut game);
+    allow(&mut cx, spider, &[land]);
+    assert!(land_playable(&mut cx, land));
+    ops::move_to(&mut cx, land, Zone::graveyard(YOU));
+    assert!(!land_playable(&mut cx, land), "moved to the graveyard");
+    allow(&mut cx, spider, &[land]);
+    assert!(!land_playable(&mut cx, land), "allowed once it has moved");
+
+    let (mut game, spider, _, _) = self::game();
+    let id = game.cards.id_of(&LAND);
+    let theirs = game.state.push_obj(Obj::new(id, THEM, Zone::exile(THEM)));
+    game.state.zone_push(Zone::exile(THEM), theirs);
+    let mut cx = self::cx(&mut game);
+    allow(&mut cx, spider, &[theirs]);
+    assert!(land_playable(&mut cx, theirs));
+    ops::leave_game(&mut cx, &[THEM], None);
+    assert!(!land_playable(&mut cx, theirs), "left the game");
+}
