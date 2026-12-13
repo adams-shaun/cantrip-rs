@@ -1,25 +1,17 @@
 use cantrip_api::*;
-use cantrip_mechanics::targets;
+use cantrip_mechanics::{library, targets};
 use cantrip_oracle as oracle;
 
-/// Target player mills two cards; if two cards that share a color were milled this way, repeat this process. Each pass
-/// is one simultaneous mill of the top two cards (CR 701.13a), and every card milled counts wherever it went (CR 701.17c: Rest in
-/// Peace exiles it, it is still milled): a pass with fewer than two cannot share a color, and colorless cards share none (CR 105.2a). The pass that
-/// does not shorten the library stops the loop rather than spinning. A replacement may mill more than two (The Water
-/// Crystal); any two of the cards milled that share a color repeat it (CR 701.17d).
+/// "Target player mills two cards. If two cards that share a color were milled this way, repeat this process." (CR 701.17a,
+/// 608.2c): each pass is one simultaneous mill, and any two of the cards milled that share a color repeat it, however many a
+/// replacement effect made it (The Water Crystal) and wherever they went (CR 701.17c: Rest in Peace exiles them). Colorless cards
+/// share no color (CR 105.2c), and one card milled or none, the library being short, is no two cards. Each pass that repeats
+/// took two cards or more out of the library, so it ends.
 fn grind(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(who) = item.target(0).player() else { return Ok(()) };
     loop {
-        let library = g.state().zone(Zone::library(who)).to_vec();
-        if library.is_empty() {
-            return Ok(());
-        }
         let milled = g.mill(who, 2);
-        let shares = |i: usize, j: usize| g.chars(milled[i]).colors.intersects(g.chars(milled[j]).colors);
-        if !(0..milled.len()).any(|i| (i + 1..milled.len()).any(|j| shares(i, j))) {
-            return Ok(());
-        }
-        if g.state().zone(Zone::library(who)).len() >= library.len() {
+        if !library::two_milled_cards_share(&milled, |a, b| g.chars(a).colors.intersects(g.chars(b).colors)) {
             return Ok(());
         }
     }

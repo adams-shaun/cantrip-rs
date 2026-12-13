@@ -1108,6 +1108,15 @@ fn top_take_one_rest_to_graveyard(
     Ok(())
 }
 
+/// "If two cards that share [a quality] were milled this way" (CR 608.2c, 701.17c): whether any two of `milled`, the cards a
+/// `Game::mill` returned, are such a pair, `share` judging two of them where they went (a graveyard, or exile by a replacement
+/// effect). It is asked of every card milled, however many that is and not the two the text says to mill: a replacement effect
+/// may have made it more (CR 614.1a: The Water Crystal), and a short library fewer (CR 701.17b), one or none being no two
+/// cards. Grindstone (a color) and The Tale of Tamiyo (a card type) print it.
+pub fn two_milled_cards_share(milled: &[ObjectId], share: impl Fn(ObjectId, ObjectId) -> bool) -> bool {
+    milled.iter().enumerate().any(|(i, &card)| milled[i + 1..].iter().any(|&other| share(card, other)))
+}
+
 /// "Mill `count` cards. You may put a [`kind`] card from among them into your hand" (CR 701.17, 701.17c): the cards milled
 /// are the ones it may take from, as they are where they went (a graveyard, or exile by a replacement effect); `wanted`
 /// says which of them qualify, `kind` is how the question words it. Nobody is asked when none qualifies, and choosing none

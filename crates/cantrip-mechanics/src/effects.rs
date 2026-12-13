@@ -2839,21 +2839,29 @@ const MAY_MILL_TWO: Question = Question::new("Mill", "mill two cards?", "The top
 const MAY_MILL_THREE: Question = Question::new("Mill", "mill three cards?", "The top three cards of your library go into your graveyard", "Mill three", "Don't mill");
 const MAY_MILL_CARDS: Question = Question::new("Mill", "mill cards?", "That many cards from the top of your library go into your graveyard", "Mill", "Don't mill");
 
-/// "You may mill `n` cards" (CR 701.17a, 701.17b): asked of the ability's controller, then the mill. A player can't choose to mill
-/// more cards than their library holds, so with fewer than `n` cards in it nothing is asked and nothing is milled. Mole Man's
-/// Moloid tokens and Patchwork Beastie (one card), Visage of Dread (two), Rainveil Rejuvenator (three) and Lasyd Prowler (the
-/// lands they control) print it.
-pub fn may_mill(g: &mut dyn Game, item: &StackItem, n: usize) -> Result<(), Suspend> {
-    if g.state().zone(Zone::library(item.controller)).len() < n {
-        return Ok(());
+/// Whether the ability's controller chooses to mill `n` cards, `question` the `May` they are asked; the mill is the caller's. A
+/// player can't choose to mill more cards than their library holds (CR 701.17b, 608.2d), so with fewer than `n` cards in it they
+/// are not asked and the answer is no: that says nothing of a hidden zone, as anyone may count a library (CR 401.3). `n` is the
+/// number the text says, whatever a replacement effect would make of it (CR 614.1a). `may_mill`, Barrowgoyf ("you may mill that
+/// many cards. If you do") and Deep Spawn ("unless you mill two cards") ask it.
+pub fn ask_may_mill(g: &mut dyn Game, item: &StackItem, n: usize, question: &'static Question) -> Result<bool, Suspend> {
+    if g.state().library_cards(item.controller).count() < n {
+        return Ok(false);
     }
+    ask_may(g, item.controller, item.object, Purpose::Ask(question))
+}
+
+/// "You may mill `n` cards" (CR 701.17a): asked of the ability's controller if their library holds that many (`ask_may_mill`), then
+/// the mill. Mole Man's Moloid tokens and Patchwork Beastie (one card), Visage of Dread (two), Rainveil Rejuvenator (three) and
+/// Lasyd Prowler (the lands they control) print it.
+pub fn may_mill(g: &mut dyn Game, item: &StackItem, n: usize) -> Result<(), Suspend> {
     let question = match n {
         1 => &MAY_MILL_A_CARD,
         2 => &MAY_MILL_TWO,
         3 => &MAY_MILL_THREE,
         _ => &MAY_MILL_CARDS,
     };
-    if ask_may(g, item.controller, item.object, Purpose::Ask(question))? {
+    if ask_may_mill(g, item, n, question)? {
         g.mill(item.controller, n as u32);
     }
     Ok(())

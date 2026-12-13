@@ -6,13 +6,13 @@ const MILL_TWO: Question = Question::new(
     "Mill", "mill two cards?", "If you don't, sacrifice this creature", "Mill two", "Don't mill",
 );
 
-/// "At the beginning of your upkeep, sacrifice this creature unless you mill two cards." (CR 608.2, 701.21a, 701.17a).
+/// "At the beginning of your upkeep, sacrifice this creature unless you mill two cards." (CR 608.2, 701.21a, 701.17a): a player
+/// with fewer than two cards in their library can't choose to (CR 701.17b), and it is sacrificed.
 fn sacrifice_creature_unless_mill_two(
     g: &mut dyn Game,
     item: &StackItem,
 ) -> Result<(), Suspend> {
-    let paid = g.state().zone(Zone::library(item.controller)).len() >= 2
-        && effects::ask_may(g, item.controller, item.object, Purpose::Ask(&MILL_TWO))?;
+    let paid = effects::ask_may_mill(g, item, 2, &MILL_TWO)?;
     if paid {
         g.mill_together(&[(item.controller, 2)]);
     }
