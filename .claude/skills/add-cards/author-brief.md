@@ -119,7 +119,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   written, not noted; "for budget" is never a reason to leave a ruling unshown.
 
 **Sharing**
-- Before any local helper, grep `crates/cantrip-mechanics/src` for its nouns. `card-dupes` naming another card is not a
+- Before any local helper, grep `crates/cantrip-mechanics/src` for its nouns. Never make a private one public before reading what its
+  public callers take: a `fn(&dyn Query, ObjectId) -> bool` can ask about the whole group ("the greatest among ..."). `card-dupes` naming another card is not a
   reason to share: a filter plus a shared helper stays in both cards. Share a keyword, or a body holding a rules
   subtlety (reading last-known information, such as a departed Aura's `attached_to`, is one), and name the subtlety in the commit message; then run every caller's scenarios.
 
