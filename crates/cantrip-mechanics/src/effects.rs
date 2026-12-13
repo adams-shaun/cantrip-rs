@@ -3114,7 +3114,7 @@ pub fn exiled_cards_owner_creates_x_x(g: &mut dyn Game, item: &StackItem, token:
     Ok(())
 }
 
-/// "Return target [card] from your graveyard to the battlefield" (CR 400.3): the first target, under the controller of the
+/// "Return target [card] from your graveyard to the battlefield" (CR 110.2a): the first target, under the controller of the
 /// spell or ability, untapped; nothing if it is no longer a legal target (CR 608.2b), which for a lone required target
 /// means the spell or ability does not resolve at all. Emptiness, Ral Zarek, Guest Lecturer's −2, Primary Research, Recurring Nightmare,
 /// Restoration Seminar and Unearth print it.
@@ -3138,7 +3138,7 @@ pub fn return_first_target_to_battlefield_with_counters<const KIND: usize, const
     Ok(())
 }
 
-/// "Return target [card] from your graveyard to the battlefield tapped" (CR 400.3, 110.2a): `return_first_target_to_battlefield`, but the
+/// "Return target [card] from your graveyard to the battlefield tapped" (CR 110.2a): `return_first_target_to_battlefield`, but the
 /// card enters tapped. Deadly Plot's second mode, Glimpse the Core's, Helping Hand and Phoenix Down print it.
 pub fn return_first_target_to_battlefield_tapped(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     if let Some(card) = crate::targets::object(g, item, 0) {
@@ -3157,7 +3157,7 @@ pub fn return_targets_to_battlefield(g: &mut dyn Game, item: &StackItem) -> Resu
     Ok(())
 }
 
-/// "Return [up to N] target [creature cards] from your graveyard to the battlefield. Put a +1/+1 counter on each of them" (CR 400.3,
+/// "Return [up to N] target [creature cards] from your graveyard to the battlefield. Put a +1/+1 counter on each of them" (CR 110.2a,
 /// 122.1): the targets still legal enter under your control (CR 608.2b, 110.2a), all at once; then, as the next sentence (CR 608.2c),
 /// one +1/+1 counter goes on each that did enter - a new object each (CR 400.7), one instruction (CR 122.6). A card a replacement
 /// effect sent elsewhere (Containment Priest's exile) never became one of them. Scout for Survivors and Smile at Death print it.
