@@ -8499,6 +8499,8 @@ struct Alternative {
     /// Lotus): {R}{G} as well as {R}{R}.
     combination: bool,
     restriction: Option<ManaRestriction>,
+    /// Its mana cost, as the mana that may pay for this ability pays it: each symbol mana of any color or type may pay as
+    /// generic mana (CR 609.4b, `AnyMana::view`).
     cost: ManaCost,
     source: ManaPayment,
     extra: [u32; 6],
@@ -8943,6 +8945,9 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
         tappable.push(eligible);
     }
     let given = layers::acquisition_possible(cx.cards(), cx.s());
+    // The permanents that may let mana be spent as though it were mana of another kind (CR 609.4b), found once: first asked of
+    // a mana ability with a mana cost of its own.
+    let spenders = std::cell::OnceCell::new();
     // The yields of a land's mana ability worked out while a card is played with the mana of lands alone (`worked_out_yields`).
     let mut worked: Vec<[u32; 6]> = Vec::new();
     for &id in cx.s().battlefield() {
@@ -9042,6 +9047,16 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
                     more: None,
                 };
             }
+            let source = ability_payment(cx, id, &chars, false, cost.mana.x > 0);
+            // Its own cost, as the mana that may pay for this ability pays it (CR 609.4b, 605.3a).
+            let mut owed = ManaCost { x: 0, ..cost.mana };
+            if !owed.is_zero() {
+                let spenders = spenders.get_or_init(|| static_rules::any_mana_spenders(cx));
+                if !spenders.is_empty() {
+                    let purpose = SpendingFor::Activating(source, AbilityInstance { ability, acquisition: instance_nth(cx, id, &chars, index) });
+                    owed = static_rules::lets_spend_any_mana(cx, spenders, &Spending { player, source: Some(id), purpose }).view(&owed);
+                }
+            }
             let mut alternative = Alternative {
                 snow: chars.supertypes.snow, extra_snow: [0; 6], produced_snow: 0, any: 0, any_snow: 0,
                 fixed: def.adds.0,
@@ -9049,8 +9064,8 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
                 types: if one_color > 0 { any_types(cx, id, player, def, by) } else { 0 },
                 combination: one_color > 1 && !def.any_color && def.mana_capability.is_none(),
                 restriction: def.restricted.filter(|r| r.limits()).map(|r| restriction_from(cx, id, r, by)),
-                cost: ManaCost { x: 0, ..cost.mana },
-                source: ability_payment(cx, id, &chars, false, cost.mana.x > 0),
+                cost: owed,
+                source,
                 extra: [0; 6],
                 produced: 0,
                 tapped: false,
@@ -9367,7 +9382,7 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
             }
         }
     }
-    let spenders = static_rules::any_mana_spenders(cx);
+    let spenders = spenders.into_inner().unwrap_or_else(|| static_rules::any_mana_spenders(cx));
     Available {
         snow,
         fixed,
@@ -10840,8 +10855,8 @@ impl Search<'_> {
         for (step, &i) in order.iter().enumerate() {
             let stage = if at_once { 0 } else { step as u32 + 1 };
             let (a, chosen, _) = leaf.costed[i];
-            let cost = leaf.with.any.view(&a.cost);
-            Demand::of(&cost, if at_once { 1 } else { stage }, Some(a.source), &mut demand);
+            // Its cost is already as the mana that may pay for it pays it (CR 609.4b, `available_judged`).
+            Demand::of(&a.cost, if at_once { 1 } else { stage }, Some(a.source), &mut demand);
             let made = a.made(chosen);
             for m in 0..6 {
                 supply.push(Supply { snow: a.snow, stage, types: 1 << m, restriction: a.restriction, n: made[m] });

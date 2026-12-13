@@ -1,0 +1,42 @@
+# Agatha's Soul Cauldron: "You may spend mana as though it were mana of any color to activate abilities of creatures you
+# control" (CR 609.4b), a mana ability among them, activated while a spell is paid for (CR 605.3a). Turn 3 Forest and Mox
+# Emerald are tapped for the Cauldron and only Mox Pearl is left, which makes {W}. Shock costs {R}: it is offered, since the
+# {W} pays Fire Sprites' "{G}, {T}: Add {R}", and Bot2 is dealt 2.
+
+[Bot1 Deck]
+Forest
+Mox Emerald
+Mox Pearl
+Fire Sprites
+Agatha's Soul Cauldron
+Shock
+Island x15
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Fire Sprites.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Agatha's Soul Cauldron.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Shock.Cast(Bot2)
+Bot1.Battlefield.Fire Sprites.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main2]
+
+[Expect]
+Bot2.Life = 18
+Bot1.Mana =
+Bot1.Battlefield.Fire Sprites.Tapped = true
+Bot1.Battlefield.Mox Pearl.Tapped = true

@@ -1,7 +1,7 @@
 //! "[This] has all activated abilities of all creatures your opponents control. You may spend mana as though it were mana of
 //! any color to activate those abilities." (Drana and Linvala, CR 609.4b, 113.2c), over test cards: no card in the engine
 //! prints it, so a scenario cannot show it. "Those abilities" are the ones this static ability gives, each ability judged as
-//! the one it is - whether it is offered, its payment, and the
+//! the one it is - whether it is offered, its payment, the mana abilities activated to pay for something else, and the
 //! advice of how much X could be paid - and as it was when its activation began (CR 602.2a, 113.7a).
 
 use crate::{Game, Setup};
@@ -86,6 +86,16 @@ static ORACLE: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
+/// A creature spell that costs {G}.
+static CUB: CardDef = CardDef {
+    name: "Lent Ability Test Cub",
+    types: TypeSet::of(&[CardType::Creature]),
+    cost: cost("{G}").mana,
+    power: Some(1),
+    toughness: Some(1),
+    ..CardDef::BLANK
+};
+
 /// Another effect that lends abilities: "Creatures you control have all activated abilities of creatures your opponents
 /// control."
 static BANNER: CardDef = CardDef {
@@ -130,7 +140,7 @@ static LURE_ROCK: CardDef = CardDef {
 /// Your main phase with priority and an empty battlefield.
 fn game() -> Game {
     let table: &'static CardTable =
-        Box::leak(Box::new(CardTable::new([&FILLER, &HUNTER, &BRUTE, &SAGE, &ORACLE, &BANNER, &VOID_ROCK, &LURE_ROCK])));
+        Box::leak(Box::new(CardTable::new([&FILLER, &HUNTER, &BRUTE, &SAGE, &ORACLE, &CUB, &BANNER, &VOID_ROCK, &LURE_ROCK])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     while !g.state.agenda.is_empty() {
@@ -264,6 +274,37 @@ fn the_lender_leaving_or_changing_controller_while_costs_are_paid_changes_nothin
         let r = pay(&mut g, r);
         assert!(matches!(r.kind, RequestKind::Priority { .. }), "the activation is made: {:?}", r.kind);
         assert_eq!(g.state.stack.len(), 1, "the ability is on the stack");
+        assert_eq!(g.state.player(YOU).pool.total(), 0);
+    }
+}
+
+/// CR 605.3a, 609.4b: the Sage's "{R}: Add {G}", lent by the Hunter's own ability, is paid with {W} while a spell that costs {G}
+/// is cast, so the spell is offered with {W} alone; lent by the Banner instead, it isn't, and neither is the ability.
+#[test]
+fn a_lent_mana_ability_is_paid_as_one_of_those_while_paying_for_something_else() {
+    for by_hunter in [true, false] {
+        let mut g = game();
+        put(&mut g, &SAGE, THEY, Zone::BATTLEFIELD);
+        let holder = if by_hunter {
+            put(&mut g, &HUNTER, YOU, Zone::BATTLEFIELD)
+        } else {
+            put(&mut g, &BANNER, YOU, Zone::BATTLEFIELD);
+            put(&mut g, &BRUTE, YOU, Zone::BATTLEFIELD)
+        };
+        let cub = put(&mut g, &CUB, YOU, Zone::hand(YOU));
+        mana(&mut g, Mana::W, 1);
+        let r = next(&mut g);
+        let cast = options(&r).iter().find(|o| o.source == Some(cub)).cloned();
+        assert_eq!(cast.is_some(), by_hunter, "{{W}} makes {{G}} only through the Hunter's own lending");
+        assert_eq!(!activations(&r, holder).is_empty(), by_hunter);
+        let Some(cast) = cast else { continue };
+        let r = answer(&mut g, &r, Answer::Act(Action::of(&cast)));
+        let act = Answer::Act(Action::of(activations(&r, holder).first().expect("offered while paying")));
+        let mut r = answer(&mut g, &r, act);
+        // The ability's own {R}, then the spell's {G}.
+        r = pay(&mut g, r);
+        assert!(matches!(r.kind, RequestKind::Priority { .. }), "the spell is cast: {:?}", r.kind);
+        assert_eq!(g.state.stack.len(), 1);
         assert_eq!(g.state.player(YOU).pool.total(), 0);
     }
 }
