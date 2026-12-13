@@ -114,6 +114,21 @@ static MUTANT: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
+/// "Target creature becomes a copy of the Aura card in your hand. Attach it to another creature you control." A merged Aura on a
+/// creature, as a Licid mutated onto another creature becomes one by its own ability ("... becomes an Aura enchantment with
+/// enchant creature. Attach it to target creature": no Licid is in the engine).
+fn graft(g: &mut dyn Rules, item: &StackItem) -> Result<(), Suspend> {
+    let Target::Object(permanent) = item.target(0) else { return Ok(()) };
+    let aura = g.state().zone(Zone::hand(item.controller)).iter().copied().find(|&c| g.chars(c).has_subtype(Subtype::Aura)).expect("an Aura card to copy");
+    let values = g.copiable_values(aura);
+    g.become_copy(item.object, permanent, values, Duration::Indefinite);
+    let host = creatures(g).into_iter().find(|&c| c != permanent && g.controller(c) == item.controller).expect("another creature");
+    g.attach(permanent, host);
+    Ok(())
+}
+
+static GRAFT: CardDef = CardDef { name: "Probe Graft", types: TypeSet::of(&[CardType::Sorcery]), spell: spell(&[target(creature_on_battlefield)], graft), ..CardDef::BLANK };
+
 /// A 2/2 Bear that costs nothing.
 static BEAR: CardDef = CardDef {
     name: "Probe Bear",
@@ -139,7 +154,7 @@ static GIFT: CardDef = CardDef { name: "Probe Gift", types: TypeSet::of(&[CardTy
 fn table() -> &'static CardTable {
     static TABLE: OnceLock<CardTable> = OnceLock::new();
     TABLE.get_or_init(|| {
-        CardTable::new(cantrip_cards::all().into_iter().chain([&PORTAL, &RITUAL, &SMITE, &NUDGE, &MOLD, &SHRINK, &MILL, &MAKER, &MUTANT, &BEAR, &WALKER, &GIFT]))
+        CardTable::new(cantrip_cards::all().into_iter().chain([&PORTAL, &RITUAL, &SMITE, &NUDGE, &MOLD, &SHRINK, &MILL, &MAKER, &MUTANT, &BEAR, &WALKER, &GIFT, &GRAFT]))
     })
 }
 
@@ -764,4 +779,54 @@ fn craft_returns_the_craft_card_of_a_merged_permanent_transformed() {
     assert_eq!(names(&game, Zone::exile(YOU)), vec!["Grizzly Bears", "Probe Mutant"], "the Mutant, no double-faced card, stays in exile");
     let materials: Vec<&str> = cantrip_mechanics::craft::exiled_cards_used_to_craft(&game, sepulcher[0]).into_iter().map(|c| game.name(c)).collect();
     assert_eq!(materials, vec!["Grizzly Bears"], "the material is linked to the permanent the craft card became");
+}
+
+/// An Aura that finds itself in the graveyard once the creature it enchanted has died (CR 400.7f) finds every card of a merged
+/// permanent (CR 730.3c): each is returned to its owner's hand, for Puppet Master's one payment.
+#[test]
+fn an_aura_returning_itself_returns_every_card_of_a_merged_permanent() {
+    for aura in ["Angelic Destiny", "Avatar Destiny", "Puppet Master"] {
+        let mut game = start(&["Probe Portal", "Probe Bear", "Ornithopter", "Probe Mutant", "Probe Graft", "Probe Smite", aura, "Probe Ritual"], &[aura]);
+        let steps = [
+            cast("Probe Portal"),
+            cast("Probe Mutant").mutating("Probe Bear"),
+            cast("Probe Graft").at("Probe Mutant"),
+            cast("Probe Ritual"),
+            cast("Probe Smite").at("Ornithopter"),
+        ];
+        // The eighth card is drawn on turn 3; until then nothing is cast, so that the mana is there when the trigger asks for it.
+        let mut hook = |g: &Game, r: &Request| matches!(r.kind, RequestKind::Priority { .. } if g.state.turn.number < 3).then_some(Answer::Pass);
+        run(&mut game, &steps, OVER, &mut hook, &|g| count(g, Zone::graveyard(YOU), "Probe Smite") == 1 && g.state.stack.is_empty() && g.state.triggers.is_empty());
+        assert_eq!(in_graveyard(&game, &["Probe Bear", "Probe Mutant"]), 0, "{aura}: neither card is left behind");
+        let hand = names(&game, Zone::hand(YOU));
+        assert!(hand.contains(&"Probe Bear") && hand.contains(&"Probe Mutant"), "{aura}: both cards are in the hand: {hand:?}");
+    }
+}
+
+/// Every card of a merged Aura exiled with the creature it enchanted is among "the other exiled cards" that return (CR 730.3c):
+/// Tawnos's Coffin, returning them as it untaps. Neither card is an Aura any more (CR 400.7), so each returns unattached (CR 303.4h).
+#[test]
+fn tawnoss_coffin_returns_every_card_of_a_merged_aura() {
+    let hand = ["Probe Portal", "Probe Bear", "Ornithopter", "Probe Mutant", "Probe Graft", "Angelic Destiny", "Tawnos's Coffin", "Probe Ritual"];
+    let mut game = start(&hand, &["Angelic Destiny"]);
+    let steps = [cast("Probe Portal"), cast("Probe Mutant").mutating("Probe Bear"), cast("Probe Graft").at("Probe Mutant"), cast("Probe Ritual")];
+    let mut buried = false;
+    let mut hook = |g: &Game, r: &Request| match &r.kind {
+        RequestKind::Priority { .. } if g.state.turn.number < 3 => Some(Answer::Pass),
+        RequestKind::Priority { options } if r.player == YOU && !buried && g.state.stack.is_empty() && count(g, Zone::graveyard(YOU), "Probe Ritual") == 1 => {
+            let coffin = options.iter().find(|o| o.kind == ActionKind::ActivateAbility && o.source.is_some_and(|s| g.name(s) == "Tawnos's Coffin")).expect("the Coffin can be activated");
+            let mut action = Action::of(coffin);
+            action.targets = vec![pick(g, &coffin.target_candidates, Some("Ornithopter"))];
+            buried = true;
+            Some(Answer::Act(action))
+        }
+        _ => None,
+    };
+    run(&mut game, &steps, OVER, &mut hook, &|g| g.state.zone(Zone::exile(YOU)).len() == 3 && g.state.stack.is_empty());
+    assert_eq!(names(&game, Zone::exile(YOU)), vec!["Ornithopter", "Probe Bear", "Probe Mutant"]);
+    until_turn(&mut game, OVER, 6, &mut hook);
+    assert_eq!(names(&game, Zone::exile(YOU)), Vec::<&str>::new(), "no card stays in exile");
+    for name in ["Ornithopter", "Probe Bear", "Probe Mutant"] {
+        assert_eq!(on_battlefield(&game, name).len(), 1, "{name} returned");
+    }
 }

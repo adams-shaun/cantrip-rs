@@ -12,30 +12,31 @@ fn each_player_sacrifices_x_creatures(g: &mut dyn Game, item: &StackItem) -> Res
     Ok(())
 }
 
-/// "Whenever a creature you control dies" (CR 700.4, 603.10a), about that card: the creature that died, as the card now in its
-/// owner's graveyard (CR 400.7), is the trigger's subject.
+/// "Whenever a creature you control dies" (CR 700.4, 603.10a), about the creature that died, whose card in its owner's
+/// graveyard "that card" finds (CR 400.7e).
 fn your_creature_dies(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
-    let Event::ZoneChange { new, .. } = event else { return None };
+    let Event::ZoneChange { old, .. } = event else { return None };
     triggers::creature_you_control_dies(q, me, event)?;
-    Fired::about(Target::Object(*new))
+    Fired::about(Target::Object(*old))
 }
 
-/// "Whenever a creature an opponent controls dies" (CR 700.4, 603.10a), about that card as above; `data[0]` is the player who
+/// "Whenever a creature an opponent controls dies" (CR 700.4, 603.10a), about that creature as above; `data[0]` is the player who
 /// controlled the creature as it died, the "they" who may pay (CR 608.2h).
 fn opponents_creature_dies(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
-    let Event::ZoneChange { old, new, .. } = event else { return None };
+    let Event::ZoneChange { old, .. } = event else { return None };
     triggers::creature_an_opponent_controls_dies(q, me, event)?;
-    Some(Fired { subject: Target::Object(*new), data: [u32::from(q.controller(*old).0), 0] })
+    Some(Fired { subject: Target::Object(*old), data: [u32::from(q.controller(*old).0), 0] })
 }
 
 const PAY_LIFE: Question = Question::new("Pay", "pay 3 life?", "", "Pay 3 life", "Don't pay");
 
 /// "Return that card under your control with a finality counter on it" (CR 400.7, 122.6, 122.1h): it enters with the counter,
-/// under this ability's controller. A card that has left the graveyard since, or a token that has ceased to exist (CR 111.7),
-/// is a new object the engine leaves where it is.
+/// under this ability's controller, every card of a merged creature together (CR 730.3c). A card that has left the graveyard
+/// since, or a token that has ceased to exist (CR 111.7), is not found.
 fn return_that_card_with_finality(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    let Target::Object(card) = item.subject else { return Ok(()) };
-    g.put_onto_battlefield_with_counters(card, item.controller, false, &[(CounterKind::Finality, 1)])?;
+    let Target::Object(creature) = item.subject else { return Ok(()) };
+    let cards: Vec<(ObjectId, PlayerId, bool)> = g.found_all_after_move(creature).into_iter().map(|card| (card, item.controller, false)).collect();
+    g.put_all_onto_battlefield_with_counters(&cards, &[(CounterKind::Finality, 1)])?;
     Ok(())
 }
 

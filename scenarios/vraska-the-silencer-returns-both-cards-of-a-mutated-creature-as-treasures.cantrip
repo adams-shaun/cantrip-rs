@@ -1,0 +1,52 @@
+# Cubwarden mutated onto Ornithopter dies under an opponent's control: one trigger and one {1} return both cards under
+# Vraska's controller, and each is a Treasure artifact and nothing else (CR 730.3c, 205.1a).
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Emerald
+Mox Sapphire
+Vraska, the Silencer
+Lightning Bolt
+Plains x20
+
+[Bot2 Deck]
+Plains
+Ornithopter
+Black Lotus
+Cubwarden
+Plains x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Vraska, the Silencer.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Plains.Play
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Battlefield.Plains.Activate
+Bot2.Hand.Cubwarden.Cast(Ornithopter; Ability: Mutate)
+Bot2.Pass
+Bot1.Pass
+Bot2.Modes(2)
+[T3 Bot1.Main1]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Ornithopter)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Graveyard.Count = 3
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.PayCost
+[T3 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield.Cubwarden.Types = Artifact
+Bot1.Battlefield.Ornithopter.Types = Artifact

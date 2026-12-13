@@ -15,11 +15,11 @@ fn another_nontoken_creature(q: &dyn Query, asker: &Asker, id: ObjectId) -> bool
 /// that left the graveyard in between is a new object and does not return.
 fn return_sacrificed_at_next_end_step(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(&sacrificed) = g.cost_objects(item).first() else { return Ok(()) };
-    // "That card" is the new object the sacrificed permanent became in the graveyard (CR 400.7): the delayed ability is set
-    // up about it, and returns it under its owner's control (CR 110.2a). A token has ceased to exist (CR 111.7), and the
-    // ability finds nothing.
-    let Some(card) = g.found_after_move(sacrificed) else { return Ok(()) };
-    delayed::at_next_end_step(g, item, 0, Target::Object(card));
+    // "That card" is the new object the sacrificed permanent became in the graveyard (CR 400.7j), every one of them for a
+    // merged permanent (CR 730.3c): the delayed ability is set up about them, and returns each under its owner's control (CR
+    // 110.2a). One that has left the graveyard since is not found.
+    let cards = g.found_all_after_move(sacrificed);
+    delayed::at_next_end_step_about(g, item, 0, &cards);
     Ok(())
 }
 

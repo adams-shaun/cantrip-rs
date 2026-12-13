@@ -1,0 +1,56 @@
+# Thunderbolts Conspiracy: Cubwarden mutated under Ares, God of War, a Villain, and the merged creature dies. "It" is both
+# cards, returned together, and the same is done to each (CR 730.3c): a finality counter on each, and each a Hero.
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Pearl
+Thunderbolts Conspiracy
+Ares, God of War
+Black Lotus
+Cubwarden
+Lightning Bolt
+Plains x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Thunderbolts Conspiracy.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Ares, God of War.Cast
+[T5 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Cubwarden.Cast(Ares, God of War; Ability: Mutate)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Ares, God of War)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Graveyard.Count = 4
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Ares, God of War.Counters.Finality = 1
+Bot1.Battlefield.Ares, God of War.Subtypes = God; Hero; Villain; Warrior
+Bot1.Battlefield.Cubwarden.Counters.Finality = 1
+Bot1.Battlefield.Cubwarden.Subtypes = Cat; Hero
+Bot1.Graveyard.Count = 2

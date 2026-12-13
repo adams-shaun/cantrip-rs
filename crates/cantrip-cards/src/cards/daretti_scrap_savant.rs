@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::{choose, sacrifice_chosen, select, targets, tokens};
+use cantrip_mechanics::{choose, delayed, sacrifice_chosen, select, targets, tokens};
 use cantrip_oracle as oracle;
 
 /// +2: "Discard up to two cards, then draw that many cards." The cards are discarded together (CR 701.9) and as many
@@ -41,22 +41,25 @@ fn make_emblem(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 // --- The emblem ---------------------------------------------------------------------------------------------------
 
 /// "Whenever an artifact is put into your graveyard from the battlefield": your graveyard is the card owner's, and it
-/// was an artifact as it last was on the battlefield (CR 603.10a).
+/// was an artifact as it last was on the battlefield (CR 603.10a). The trigger is about that artifact, whose card in the
+/// graveyard "that card" finds (CR 400.7e).
 fn artifact_to_your_graveyard(q: &dyn Query, source: ObjectId, event: &Event) -> Option<Fired> {
     match event {
-        Event::ZoneChange { old, new, from, to, .. }
+        Event::ZoneChange { old, from, to, .. }
             if from.is(ZoneKind::Battlefield) && *to == Zone::graveyard(q.controller(source)) && q.chars(*old).is(CardType::Artifact) =>
         {
-            Fired::about(Target::Object(*new))
+            Fired::about(Target::Object(*old))
         }
         _ => None,
     }
 }
 
 /// Set up "at the beginning of the next end step, return that card to the battlefield" (CR 603.7), about the card in
-/// the graveyard. Created even when the card has already left the graveyard (CR 603.7c).
+/// the graveyard, every card of a merged artifact (CR 730.3c). Created even when the card has already left the graveyard (CR
+/// 603.7c).
 fn schedule_return(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    cantrip_mechanics::delayed::at_next_end_step(g, item, 0, item.subject);
+    let cards = item.subject.object().map(|artifact| g.found_all_after_move(artifact)).unwrap_or_default();
+    delayed::at_next_end_step_about(g, item, 0, &cards);
     Ok(())
 }
 
@@ -64,7 +67,7 @@ pub static EMBLEM: CardDef = CardDef {
     name: "Daretti, Scrap Savant emblem",
     has_cost: false,
     abilities: &[triggered(when(EventMask::ZONE_CHANGE, artifact_to_your_graveyard), schedule_return, "Whenever an artifact is put into your graveyard from the battlefield, return that card to the battlefield at the beginning of the next end step.")],
-    delayed: &[delayed_trigger(cantrip_mechanics::delayed::return_subject_to_battlefield, "Return that card to the battlefield.")],
+    delayed: &[delayed_trigger(delayed::return_subject_to_battlefield, "Return that card to the battlefield.")],
     text: "Whenever an artifact is put into your graveyard from the battlefield, return that card to the battlefield at the beginning of the next end step.",
     ..CardDef::BLANK
 };

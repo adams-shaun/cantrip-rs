@@ -9,7 +9,8 @@ use cantrip_oracle as oracle;
 /// has ceased to exist by the time it resolves and leaves its Auras in exile forever (the rulings) - and watches this
 /// artifact as the object the ability came from: one that left the battlefield before this resolved never triggers it
 /// (CR 603.7a, the ruling). It carries the creature as it was, whose counters are the noted ones as it last existed (CR
-/// 113.7a) and whose cards in exile it finds then (CR 400.7, 730.3c), then the Aura cards that reached exile.
+/// 113.7a) and whose cards in exile it finds then (CR 400.7, 730.3c), then the Aura cards that reached exile, every card
+/// of a merged Aura among them.
 fn exile_and_note(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(creature) = targets::object(g, item, 0) else { return Ok(()) };
     let aura = g.words(item.object).subtype(Subtype::Aura);
@@ -24,7 +25,7 @@ fn exile_and_note(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     exiling.extend(&auras);
     g.exile_all(&exiling);
     let mut carried = vec![creature];
-    carried.extend(auras.iter().filter_map(|&a| g.found_after_move(a)).filter(|&card| library::is_still_exiled(g, card)));
+    carried.extend(auras.iter().flat_map(|&a| g.found_all_after_move(a)).filter(|&card| library::is_still_exiled(g, card)));
     // With no subject of its own, a "when [event]" ability watches its source (`Delayed::watched`): this artifact.
     g.delayed_trigger_about(DelayedWhen::WhenEvent, item.object, item.controller, AbilityRef::delayed(item.ability.card, 0), &carried);
     Ok(())

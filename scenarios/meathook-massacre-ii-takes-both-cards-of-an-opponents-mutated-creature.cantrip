@@ -1,0 +1,48 @@
+# Meathook Massacre II: an opponent's Cubwarden mutated onto Ornithopter dies and they decline to pay: "that card" is both
+# cards, and each comes under your control with a finality counter (CR 730.3c).
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Ruby
+Meathook Massacre II
+Lightning Bolt
+Plains x20
+
+[Bot2 Deck]
+Plains
+Ornithopter
+Black Lotus
+Cubwarden
+Plains x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Meathook Massacre II.Cast(X: 0)
+[T2 Bot2.Main1]
+Bot2.Hand.Plains.Play
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Battlefield.Plains.Activate
+Bot2.Hand.Cubwarden.Cast(Ornithopter; Ability: Mutate)
+Bot2.Pass
+Bot1.Pass
+Bot2.Modes(2)
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Ornithopter)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot2.Decline
+
+[Expect]
+Bot2.Life = 20
+Bot1.Battlefield.Cubwarden.Counters.Finality = 1
+Bot1.Battlefield.Ornithopter.Counters.Finality = 1
+Bot2.Graveyard = Black Lotus
