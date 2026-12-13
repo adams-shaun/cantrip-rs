@@ -1074,10 +1074,11 @@ impl ExtraAbility {
 pub struct Copiable {
     pub card: CardId,
     /// Card types added by exceptions: Phyrexian Metamorph is an artifact in addition to its other types. With
-    /// its types stated (`types_stated`), every card type it has but a kept instant or sorcery (CR 205.1a).
+    /// its types stated (`types_stated`), every card type it has but a kept instant or sorcery (CR 205.1a). With its creature
+    /// types alone stated (`creature_types_stated`), still added to the card's.
     pub extra_types: TypeSet,
     /// Subtypes added by exceptions, as Phantasmal Image is an Illusion in addition to its other types. With
-    /// its types stated, every subtype it has.
+    /// its types stated, every subtype it has; with its creature types alone stated, every creature type it has.
     pub extra_subtypes: SubtypeSet,
     /// Abilities added by exceptions, in order, each distinct ability once with the number of its instances (CR 113.2c):
     /// a Thespian's Stage that copies a Stage-copy, or itself, has one more instance of the Stage's ability each time.
@@ -1184,7 +1185,7 @@ impl Copiable {
         self
     }
 
-    /// "Except it's a 5/5 black Demon" (CR 707.9b, 205.1a): the exception states what it is (`typed`).
+    /// "Except it's a 6/6 green Dinosaur creature" (CR 707.9b, 205.1a): the exception states its card types (`typed`).
     pub const STATED_TYPES: u16 = 1;
     /// "Except it has no mana cost" (`costless`).
     pub const STATED_NO_COST: u16 = 1 << 1;
@@ -1209,6 +1210,9 @@ impl Copiable {
     /// "Except it's [color] in addition to its other colors" (`with_color`): `colors` are added to the colors of the copied
     /// card's mana cost (CR 707.9d), not its colors.
     pub const STATED_ADDED_COLOR: u16 = 1 << 10;
+    /// "Except it's a 4/4 black Zombie" (CR 707.9b, 205.1a): the exception states its creature types, and no card type
+    /// (`creature_typed`).
+    pub const STATED_CREATURE_TYPES: u16 = 1 << 11;
     /// The bits that are no exception.
     const STATED_FACES: u16 = Copiable::STATED_BACK_UP | Copiable::STATED_OWN_FACES | Copiable::STATED_FACES_OF;
 
@@ -1249,11 +1253,18 @@ impl Copiable {
         self.stated & Copiable::STATED_OWN_FACES != 0
     }
 
-    /// "Except it's a 5/5 black Demon" (CR 707.9b, 205.1a): the exception states what it is, so its card types and
-    /// subtypes are `extra_types` and `extra_subtypes` instead of the copied card's, and a characteristic-defining
+    /// "Except it's a 6/6 green Dinosaur creature" (CR 707.9b, 205.1a): the exception states its card types, so its card types
+    /// and subtypes are `extra_types` and `extra_subtypes` instead of the copied card's, and a characteristic-defining
     /// ability that defines them (Changeling) is not copied (CR 707.9d). See `Copiable::typed`.
     pub fn types_stated(&self) -> bool {
         self.stated & Copiable::STATED_TYPES != 0
+    }
+
+    /// "Except it's a 4/4 black Zombie" (CR 707.9b, 205.1a): the exception states its creature types alone, so those of
+    /// `extra_subtypes` are its creature types instead of the copied card's, and its card types and its subtypes of other sets
+    /// are the copied card's. See `Copiable::creature_typed`.
+    pub fn creature_types_stated(&self) -> bool {
+        self.stated & Copiable::STATED_CREATURE_TYPES != 0
     }
 
     /// "Except it has no mana cost" (CR 707.9b): its mana value is 0 and it cannot be cast for a cost.
@@ -1309,20 +1320,36 @@ impl Copiable {
         self
     }
 
-    /// "Except it's a [subtypes] [types]", with no "in addition to its other types" (CR 707.9b, 205.1a): these are its card
-    /// types and subtypes instead of the copied card's, as the rulings spell out ("The token is a Demon creature instead of
-    /// its other types and is black instead of its other colors"). Supertypes are kept: a copy of a legendary card is
-    /// legendary. An instant or sorcery keeps that type (CR 205.1a). A characteristic-defining ability of the copied card
-    /// that defines its subtypes is not copied (CR 707.9d: Changeling). It replaces the types and subtypes earlier
-    /// exceptions of these values added, and an exception applied after it adds to it; a copy of the copy is what the copy
-    /// is (CR 707.9b). Ardyn, the Usurper ("except it's a 5/5 black Demon": `.typed(TypeSet::of(&[CardType::Creature]),
-    /// SubtypeSet::of(&[Subtype::Demon])).colored(ColorSet::of(Color::Black)).sized(5, 5)`), The Scarab God, God-Pharaoh's
-    /// Gift and Hour of Eternity ("except it's a 4/4 black Zombie") print it. Eternalize and embalm (CR 702.128a, 702.129a)
-    /// make a Zombie in addition to its other types, and use `with_subtype`.
+    /// "Except it's a [subtypes] [card type]", with no "in addition to its other types": an exception that names a card type
+    /// ("a 6/6 green Dinosaur creature"), so these are its card types and subtypes instead of the copied card's (CR 707.9b,
+    /// 205.1a: "the new card type(s) replaces any existing card types", and the subtypes correlated with a removed card type go
+    /// with it). One that names a subtype alone ("a 4/4 black Zombie") sets no card type: it is `creature_typed`. Supertypes
+    /// are kept: a copy of a legendary card is legendary. An instant or sorcery keeps that type (CR 205.1a). A
+    /// characteristic-defining ability of the copied card that defines its subtypes is not copied (CR 707.9d: Changeling). It
+    /// replaces the types and subtypes earlier exceptions of these values added, and an exception applied after it adds to it;
+    /// a copy of the copy is what the copy is (CR 707.9b). Taskmaster, Mercenary Mimic ("he's a legendary Human Mercenary
+    /// Villain creature") and Dino DNA ("a 6/6 green Dinosaur creature") print it. Ardyn, the Usurper ("a 5/5 black Demon")
+    /// names no card type and uses it all the same, for its own ruling's sake (its card file says which).
     pub fn typed(mut self, types: TypeSet, subtypes: SubtypeSet) -> Copiable {
         self.extra_types = types;
         self.extra_subtypes = subtypes;
         self.stated |= Copiable::STATED_TYPES;
+        self.exclude_cdas(CdaExclusions::TYPES)
+    }
+
+    /// "Except it's a [creature types]", with no card type named and no "in addition to its other types" ("a 4/4 black
+    /// Zombie"): these are its creature types instead of the copied card's, and nothing else of its type line changes (CR
+    /// 707.9b, 205.1a: "the new subtype(s) replaces any existing subtypes from the appropriate set", and "removing an object's
+    /// subtype doesn't affect its card types at all"). So a copy of an artifact creature is an artifact creature still, and of
+    /// an Equipment, a Forest or a Saga still that; the creature types earlier exceptions of these values added are
+    /// replaced, the card types and other subtypes they added stay, and an exception applied after it adds to it. A copy that
+    /// is neither a creature nor a kindred gains none of them (CR 205.3d, `cantrip_api::copiable_subtypes`). Changeling, which
+    /// defines its creature types, is not copied (CR 707.9d). An exception that names a card type is `typed`. The Scarab God,
+    /// Hashaton, Scarab's Fist, Lazotep Quarry and Croaking Counterpart ("a 1/1 green Frog") print it. Eternalize and embalm
+    /// (CR 702.128a, 702.129a) make a Zombie in addition to its other types, and use `with_subtype`.
+    pub fn creature_typed(mut self, creature_types: SubtypeSet) -> Copiable {
+        self.extra_subtypes = self.extra_subtypes.minus(SubtypeSet::CREATURE_TYPES).union(creature_types);
+        self.stated |= Copiable::STATED_CREATURE_TYPES;
         self.exclude_cdas(CdaExclusions::TYPES)
     }
 

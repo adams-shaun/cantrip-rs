@@ -313,3 +313,30 @@ fn a_double_faced_token_made_with_changed_words_transforms() {
     assert!(ops::turn_over(&mut cx, token).expect("nothing is asked"));
     assert!(cx.chars(token).is(CardType::Creature));
 }
+
+/// CR 707.8a, 205.1a: "except it's a 4/4 black Zombie" applies to each face of a double-faced token. The Incubator's front face is no
+/// creature, so it gains no creature type (CR 205.3d) and stays the artifact it is; its back face is an artifact creature still, a
+/// Zombie instead of a Phyrexian. A token copy of the token with its back face up is the same two faces.
+#[test]
+fn a_token_copy_except_its_a_zombie_has_the_creature_type_on_each_face_that_is_a_creature() {
+    let (mut game, table) = game();
+    let values = Copiable::of(table.id_of(&INCUBATOR))
+        .from_faces(Some(table.id_of(&INCUBATOR)), false)
+        .creature_typed(SubtypeSet::of(&[Subtype::Zombie]))
+        .colored(ColorSet::of(Color::Black))
+        .sized(4, 4);
+    let mut cx = cx(&mut game);
+    let token = ops::create_token_copies(&mut cx, values, YOU, 1).expect("nothing is asked")[0];
+    let front = (TypeSet::of(&[CardType::Artifact]), SubtypeSet::of(&[Subtype::Incubator]));
+    let back = (TypeSet::of(&[CardType::Artifact, CardType::Creature]), SubtypeSet::of(&[Subtype::Zombie]));
+    let face = |cx: &Cx, id| (cx.chars(id).types, cx.chars(id).subtypes);
+    assert_eq!(face(&cx, token), front);
+    assert!(ops::turn_over(&mut cx, token).expect("nothing is asked"));
+    assert_eq!(face(&cx, token), back);
+    assert_eq!((cx.chars(token).power, cx.chars(token).colors), (Some(4), ColorSet::of(Color::Black)));
+    let again = cx.copiable_values(token);
+    let copy = ops::create_token_copies(&mut cx, again, YOU, 1).expect("nothing is asked")[0];
+    assert_eq!(face(&cx, copy), back);
+    assert!(ops::turn_over(&mut cx, copy).expect("nothing is asked"));
+    assert_eq!(face(&cx, copy), front);
+}

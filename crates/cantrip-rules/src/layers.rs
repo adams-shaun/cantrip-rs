@@ -1572,9 +1572,9 @@ fn initial(cards: &CardTable, card: CardId, copy: Option<&Copiable>) -> Chars {
         }
         _ => colors,
     };
-    // "Except it's a 5/5 black Demon" (CR 707.9b, 205.1a): the types and subtypes the exception states, instead of the
-    // card's; an instant or sorcery stays one, with its spell types. Changeling, which defines the subtypes it replaced,
-    // is not copied (CR 707.9d), though an exception may give it again.
+    // "Except it's a 6/6 green Dinosaur creature" (CR 707.9b, 205.1a): the types and subtypes the exception states, instead of
+    // the card's; an instant or sorcery stays one, with its spell types. "Except it's a 4/4 black Zombie": the creature types
+    // alone. Changeling, which defines the subtypes it replaced, is not copied (CR 707.9d), though an exception may give it again.
     let types = cantrip_api::copiable_types(def, copy);
     // The type line its copiable values give it, the one its text changes are judged on (`cantrip_api::text_changes`).
     let subtypes = cantrip_api::copiable_subtypes(def, copy);
@@ -5330,6 +5330,87 @@ mod tests {
         let changeling = chars(&cards, &state, &[], ids[3]);
         assert!(changeling.has_subtype(Subtype::Demon) && changeling.has(Keyword::Changeling) && !changeling.has_subtype(Subtype::Equipment));
         assert!(values.has_exceptions() && Copiable::of(idol).typed(TypeSet::NONE, SubtypeSet::NONE).has_exceptions());
+    }
+
+    /// "Except it's a 4/4 black Zombie" over `values`: a creature type, and no card type.
+    fn zombie(values: Copiable) -> Copiable {
+        values.creature_typed(SubtypeSet::of(&[Subtype::Zombie])).colored(ColorSet::of(Color::Black)).sized(4, 4)
+    }
+
+    /// CR 205.1a, 707.9b, 707.9d (Lazotep Quarry's ruling: "The token is a Zombie instead of its other creature types, and it's
+    /// black instead of its other colors"): a copy "except it's a 4/4 black Zombie" loses its creature types alone. It is an
+    /// artifact creature still and its Equipment type is no creature type; Changeling, which defines the creature types, is not
+    /// copied. A copy of that copy has the same values, and an exception applied on top of them adds to them.
+    #[test]
+    fn a_copy_except_its_a_zombie_is_a_zombie_instead_of_its_other_creature_types_alone() {
+        let cards = CardTable::new([&IDOL]);
+        let (mut state, ids) = battlefield(&cards, &["Idol", "Idol", "Idol"]);
+        state.update_obj(ids[0], |o| o.copy = Some(zombie(Copiable::of(cards.id_of(&IDOL)))));
+        let values = state.obj(ids[0]).copy.unwrap();
+        state.update_obj(ids[1], |o| o.copy = Some(values));
+        for id in [ids[0], ids[1]] {
+            let c = chars(&cards, &state, &[], id);
+            assert_eq!(c.types, TypeSet::of(&[CardType::Artifact, CardType::Creature]));
+            assert_eq!(c.subtypes, SubtypeSet::of(&[Subtype::Equipment, Subtype::Zombie]));
+            assert_eq!(c.colors, ColorSet::of(Color::Black));
+            assert_eq!((c.power, c.toughness), (Some(4), Some(4)));
+            assert!(c.supertypes.legendary && c.has(Keyword::Flying) && !c.has(Keyword::Changeling));
+        }
+        // "In addition" exceptions after it add to it, and Changeling an exception gives again counts.
+        state.update_obj(ids[2], |o| o.copy = Some(values.with_subtype(Subtype::Illusion).with_type(CardType::Enchantment)));
+        let image = chars(&cards, &state, &[], ids[2]);
+        assert_eq!(image.types, TypeSet::of(&[CardType::Artifact, CardType::Creature, CardType::Enchantment]));
+        assert_eq!(image.subtypes, SubtypeSet::of(&[Subtype::Equipment, Subtype::Illusion, Subtype::Zombie]));
+        state.update_obj(ids[2], |o| o.copy = Some(values.with_keyword(Keyword::Changeling)));
+        assert!(chars(&cards, &state, &[], ids[2]).has_subtype(Subtype::Elf));
+    }
+
+    /// CR 205.1a, 707.9b: over the exceptions of an earlier copy, "except it's a 4/4 black Zombie" replaces the creature types they
+    /// added and keeps the card types and the subtypes of other sets; over one that states card types, it keeps those stated, and
+    /// one that states card types after it replaces the whole.
+    #[test]
+    fn a_copy_except_its_a_zombie_over_earlier_exceptions_replaces_their_creature_types_alone() {
+        let cards = CardTable::new([&IDOL]);
+        let idol = cards.id_of(&IDOL);
+        let (mut state, ids) = battlefield(&cards, &["Idol"]);
+        let mut types = |values: Copiable| {
+            state.update_obj(ids[0], |o| o.copy = Some(values));
+            let c = chars(&cards, &state, &[], ids[0]);
+            (c.types, c.subtypes)
+        };
+        let added = Copiable::of(idol).with_type(CardType::Enchantment).with_subtype(Subtype::Rogue).with_subtype(Subtype::Aura);
+        assert_eq!(
+            types(zombie(added)),
+            (
+                TypeSet::of(&[CardType::Artifact, CardType::Creature, CardType::Enchantment]),
+                SubtypeSet::of(&[Subtype::Aura, Subtype::Equipment, Subtype::Zombie]),
+            )
+        );
+        assert_eq!(types(zombie(ardyn(idol))), (TypeSet::of(&[CardType::Creature]), SubtypeSet::of(&[Subtype::Zombie])));
+        let demon = zombie(added).typed(TypeSet::of(&[CardType::Creature]), SubtypeSet::of(&[Subtype::Demon]));
+        assert_eq!(types(demon), (TypeSet::of(&[CardType::Creature]), SubtypeSet::of(&[Subtype::Demon])));
+        assert!(Copiable::of(idol).creature_typed(SubtypeSet::NONE).has_exceptions());
+    }
+
+    /// CR 612.4, 707.2: a token made by an ability whose text was changed has the land type the changed text names, and a copy of it
+    /// "except it's a 4/4 black Zombie" keeps that one, not the one its definition prints.
+    #[test]
+    fn a_copy_except_its_a_zombie_keeps_the_land_type_of_a_changed_text() {
+        static GROVE: CardDef = CardDef {
+            name: "Grove",
+            types: TypeSet::of(&[CardType::Creature, CardType::Land]),
+            subtypes: SubtypeSet::of(&[Subtype::Dryad, Subtype::Forest]),
+            power: Some(1),
+            toughness: Some(1),
+            ..CardDef::BLANK
+        };
+        let cards = CardTable::new([&GROVE]);
+        let (mut state, ids) = battlefield(&cards, &["Grove"]);
+        let words = Words::NONE.changed(Word::Subtype(Subtype::Forest), Word::Subtype(Subtype::Island));
+        state.update_obj(ids[0], |o| o.copy = Some(zombie(Copiable { words, ..Copiable::of(cards.id_of(&GROVE)) })));
+        let c = chars(&cards, &state, &[], ids[0]);
+        assert_eq!(c.types, TypeSet::of(&[CardType::Creature, CardType::Land]));
+        assert_eq!(c.subtypes, SubtypeSet::of(&[Subtype::Island, Subtype::Zombie]));
     }
 
     fn all_colors(_: &dyn LayerQuery, _: ObjectId, c: &mut Chars) {

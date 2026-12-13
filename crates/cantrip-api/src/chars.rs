@@ -157,8 +157,9 @@ pub fn text_changes(cards: &CardTable, state: &GameState, id: ObjectId, card: Ca
 }
 
 /// The card types an object of `def` has with copiable values `copy` (CR 707.2): the card's, or those a copy effect's
-/// exception states instead ("except it's a 5/5 black Demon", CR 707.9b, 205.1a; an instant or sorcery stays one), with
-/// those an exception adds. What the layers start an object from (`cantrip_rules::layers`).
+/// exception states instead ("except it's a 6/6 green Dinosaur creature", CR 707.9b, 205.1a; an instant or sorcery stays one),
+/// with those an exception adds. One that states its creature types alone ("except it's a 4/4 black Zombie") leaves them. What
+/// the layers start an object from (`cantrip_rules::layers`).
 pub fn copiable_types(def: &CardDef, copy: Option<&Copiable>) -> TypeSet {
     let Some(c) = copy else { return def.types };
     let kept = if c.types_stated() { def.types.0 & TypeSet::of(&[CardType::Instant, CardType::Sorcery]).0 } else { def.types.0 };
@@ -166,8 +167,9 @@ pub fn copiable_types(def: &CardDef, copy: Option<&Copiable>) -> TypeSet {
 }
 
 /// The subtypes of the type line an object of `def` has with copiable values `copy` (CR 707.2, 612.1): the card's, as the
-/// copiable values' words make them (CR 612.4), or, where a copy effect's exception states the types instead ("except it's
-/// a 5/5 black Demon", CR 707.9b), an instant's or sorcery's spell types alone; and those an exception adds that correspond
+/// copiable values' words make them (CR 612.4), or, where a copy effect's exception states the card types instead ("except
+/// it's a 6/6 green Dinosaur creature", CR 707.9b), an instant's or sorcery's spell types alone, or, where it states the creature
+/// types alone ("except it's a 4/4 black Zombie", CR 205.1a), all but its creature types; and those an exception adds that correspond
 /// to a card type it has (`copiable_types`) - CR 205.3d, 707.9b: one that corresponds to none is not gained, and is not
 /// part of its copiable values (a Glasspool Mimic that copies a crewed Vehicle is no Shapeshifter Rogue, even once it is
 /// crewed itself, its ruling). What the layers start an object from, and the type line its text changes are judged on
@@ -180,6 +182,8 @@ pub fn copiable_subtypes(def: &CardDef, copy: Option<&Copiable>) -> SubtypeSet {
         } else {
             SubtypeSet::NONE
         }
+    } else if c.creature_types_stated() {
+        c.words.subtypes(def.subtypes).minus(SubtypeSet::CREATURE_TYPES)
     } else {
         c.words.subtypes(def.subtypes)
     };
