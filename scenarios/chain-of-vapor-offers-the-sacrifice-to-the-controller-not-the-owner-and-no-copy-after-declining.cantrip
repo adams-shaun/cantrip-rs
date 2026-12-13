@@ -1,0 +1,57 @@
+# "That permanent's controller" is the one it has, not its owner (CR 108.3, 110.2). Bot1 gives its Mox Emerald to Bot2 with
+# Harmless Offering on turn 1; on Bot2's turn 2, the time for an instant (CR 304.1), Bot1 returns it to its owner's hand with Chain
+# of Vapor. Bot2, the controller, is asked whether to sacrifice a land, and declines (the empty answer), so no copy is offered (CR
+# 118.12): nothing is asked of anybody after it. Bot1, the owner, is never asked: its Island stays on the battlefield and Bot2 keeps
+# its Forest.
+
+[Bot1 Deck]
+Island
+Mox Ruby
+Mox Jet
+Mox Pearl
+Mox Emerald
+Harmless Offering
+Chain of Vapor
+Island x10
+
+[Bot2 Deck]
+Forest
+Forest x10
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Harmless Offering.Cast
+Bot1.Target(Bot2)
+Bot1.Target(Mox Emerald)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield = Mox Emerald
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Pass
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Chain of Vapor.Cast(Bot2.Battlefield.Mox Emerald)
+? Turn = 2
+Bot1.Pass
+Bot2.Pass
+Bot2.Choose()
+! Bot2.Accept
+[T2 Bot2.Main2]
+
+[Expect]
+Turn = 2
+Stack.Count = 0
+Bot2.Battlefield = Forest
+Bot2.Graveyard =
+Bot1.Hand.Mox Emerald.Colors =
+Bot1.Battlefield.Island.Tapped = true
+Bot1.Graveyard.Count = 2

@@ -1,0 +1,54 @@
+# Bot1 casts Chain of Vapor on turn 5 at Bot2's Mox Pearl: it needs {U}, which Bot1's lone Mox Ruby cannot pay (and a land is
+# refused as a target, CR 115.1). The Pearl returns to Bot2's hand; then its controller, Bot2, may sacrifice one land of its
+# choice (two are refused, and so is a Mox Emerald, a nonland; CR 701.21a) and sacrifices a Forest. Having sacrificed, Bot2 accepts
+# the copy (CR 707.10) and aims it at Bot1's Mox Ruby, a new target (CR 707.10c). The copy is Bot2's and is not cast: it returns
+# the Ruby, and Bot1, its controller, may sacrifice a land and declines, so nothing is copied back. Bot1 keeps its Island.
+
+[Bot1 Deck]
+Island
+Mox Ruby
+Chain of Vapor
+Island x4
+Island x10
+
+[Bot2 Deck]
+Forest
+Forest
+Mox Pearl
+Mox Emerald
+Forest x3
+Forest x10
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Emerald.Cast
+[T4 Bot2.Main1]
+Bot2.Hand.Forest.Play
+[T5 Bot1.Main1]
+! Bot1.Hand.Chain of Vapor.Cast(Bot2.Battlefield.Mox Pearl; Mana: short)
+Bot1.Hand.Island.Play
+! Bot1.Hand.Chain of Vapor.Cast(Bot2.Battlefield.Forest)
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Chain of Vapor.Cast(Bot2.Battlefield.Mox Pearl)
+? Bot1.Mana =
+Bot1.Pass
+! Bot2.Choose(Mox Emerald)
+! Bot2.Choose(Forest#1; Forest#2)
+Bot2.Choose(Forest#1)
+Bot2.Accept
+Bot2.Target(Bot1.Battlefield.Mox Ruby)
+Bot1.Choose()
+[T5 Bot1.Main2]
+
+[Expect]
+Turn = 5
+Stack.Count = 0
+Bot2.Hand.Mox Pearl.Colors =
+Bot2.Battlefield = Forest; Mox Emerald
+Bot2.Graveyard = Forest
+Bot1.Hand.Mox Ruby.Colors =
+Bot1.Battlefield = Island
+Bot1.Graveyard = Chain of Vapor

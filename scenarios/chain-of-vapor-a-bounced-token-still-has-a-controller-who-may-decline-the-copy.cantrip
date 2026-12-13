@@ -1,0 +1,46 @@
+# A token has a controller too (CR 110.2): Bot1 makes two Spirit tokens with Lingering Souls on turn 1 and returns one with Chain
+# of Vapor. The token ceases to exist in the hand (CR 111.7), but its controller, Bot1, is asked all the same: it may sacrifice a
+# land (the Mox Ruby, a nonland, is refused) and sacrifices its Island, so the copy is offered (CR 118.12), and it declines it.
+# Nothing is on the stack afterwards, one Spirit is left, and Bot1's hand has no token.
+
+[Bot1 Deck]
+Island
+Mox Pearl
+Mox Ruby
+Mox Jet
+Lingering Souls
+Chain of Vapor
+Island
+Island x10
+
+[Bot2 Deck]
+Forest x11
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Lingering Souls.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Chain of Vapor.Cast(Spirit Token)
+Bot1.Pass
+! Bot1.Choose(Mox Ruby)
+Bot1.Choose(Island)
+Bot1.Decline
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Bot1.Battlefield.Count = 4
+Bot1.Battlefield.Spirit Token.Types = Creature
+Bot1.Hand.Count = 1
+Bot1.Graveyard.Count = 3
