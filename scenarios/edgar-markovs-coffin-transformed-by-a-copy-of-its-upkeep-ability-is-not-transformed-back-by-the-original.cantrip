@@ -1,0 +1,103 @@
+# Edgar Markov's Coffin with two Doubling Seasons: each resolution of its upkeep ability makes four Vampires and puts four bloodline
+# counters on it (CR 614.1). Bot2 Murders Edgar on turn 8, so the Coffin returns. In turn 9's upkeep Bot1 copies the ability with Strionic
+# Resonator. The copy resolves first: four counters, removed, and the Coffin transforms into Edgar. The original then puts four counters on
+# Edgar - the same object (CR 701.27c) - and there are three or more: it removes them, but the permanent has transformed since the ability
+# was put on the stack, so the instruction to transform it is ignored (CR 701.27g). Edgar stays, with no counter and eight Vampires.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Emerald
+Edgar, Charmed Groom
+Doubling Season
+Doubling Season
+Plains
+Strionic Resonator
+Plains x12
+
+[Bot2 Deck]
+Black Lotus
+Murder
+Island x18
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Edgar, Charmed Groom.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Doubling Season.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Doubling Season.Cast
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Strionic Resonator.Cast
+Bot1.Pass
+Bot2.Pass
+[T8 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Murder.Cast(Bot1.Battlefield.Edgar, Charmed Groom)
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Edgar Markov's Coffin.Tapped = false
+[T9 Bot1.Upkeep]
+? Stack.Count = 1
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Strionic Resonator.Activate(Stack.Edgar Markov's Coffin)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+? Bot1.Battlefield.Edgar, Charmed Groom.Counters.Bloodline = (absent)
+? Bot1.Battlefield.Vampire Token#4.Power = 2
+? Bot1.Battlefield.Count = 13
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Bot1.Battlefield.Edgar, Charmed Groom.Counters.Bloodline = (absent)
+Bot1.Battlefield.Edgar, Charmed Groom.Power = 4
+Bot1.Battlefield.Edgar Markov's Coffin = (absent)
+Bot1.Battlefield.Vampire Token#8.Power = 2
+Bot1.Battlefield.Count = 17

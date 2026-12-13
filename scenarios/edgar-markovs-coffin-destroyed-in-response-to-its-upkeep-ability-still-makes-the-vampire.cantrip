@@ -1,0 +1,81 @@
+# Edgar Markov's Coffin: "create a 1/1 white and black Vampire creature token with lifelink and put a bloodline counter on [it]. Then if there
+# are three or more bloodline counters on it, remove those counters and transform it." Bot2 Murders Edgar on turn 2, so the Coffin returns.
+# On turn 3, with the upkeep ability on the stack, Bot2 Disenchants the Coffin (Mox Pearl and a Plains pay {1}{W}). The ability still
+# resolves (CR 113.7a): the token is created, the counter goes to no permanent and nothing transforms. The card in the graveyard is a new
+# object (CR 400.7) with only its front face's characteristics (CR 712.6a), and it stays there: the Coffin has no ability that returns it.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Edgar, Charmed Groom
+Plains
+Plains
+Plains x14
+
+[Bot2 Deck]
+Black Lotus
+Murder
+Disenchant
+Mox Pearl
+Plains
+Island
+Island
+Island x14
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Edgar, Charmed Groom.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Plains.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Murder.Cast(Bot1.Battlefield.Edgar, Charmed Groom)
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Edgar Markov's Coffin.Tapped = false
+[T3 Bot1.Upkeep]
+Bot1.Pass
+? Stack.Count = 1
+Bot2.Hand.Disenchant.Cast(Bot1.Battlefield.Edgar Markov's Coffin)
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Plains.Activate
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Bot1.Graveyard = Edgar, Charmed Groom
+Bot1.Battlefield.Vampire Token.Power = 1
+Bot1.Battlefield.Count = 5
+Bot1.Battlefield.Edgar, Charmed Groom = (absent)
+Stack.Count = 0

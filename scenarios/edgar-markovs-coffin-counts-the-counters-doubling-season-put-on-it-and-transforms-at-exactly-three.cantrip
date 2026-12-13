@@ -1,0 +1,80 @@
+# Edgar Markov's Coffin: "create a 1/1 white and black Vampire creature token with lifelink and put a bloodline counter on [it]. Then if there
+# are three or more bloodline counters on it, remove those counters and transform it" - the counters on it, whatever put them there (CR
+# 608.2c, 122.6). Bot2 Murders Edgar on turn 2 (Coffin returns). Turn 3's upkeep: 1 token, 1 counter. Bot1 then casts Doubling Season
+# (Mox Emerald's {G}, Black Lotus's three and Mox Pearl pay {4}{G}). Turn 5's upkeep: two tokens, and the counter is two (CR 614.1,
+# 122.6): 1 + 2 = three, so the Coffin transforms at once, all three counters removed - not after another upkeep. The three Vampire tokens
+# are then 2/2 under Edgar's +1/+1.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Edgar, Charmed Groom
+Mox Emerald
+Black Lotus
+Doubling Season
+Plains x14
+
+[Bot2 Deck]
+Black Lotus
+Murder
+Island x18
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Edgar, Charmed Groom.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Murder.Cast(Bot1.Battlefield.Edgar, Charmed Groom)
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+? Bot1.Battlefield.Edgar Markov's Coffin.Counters.Bloodline = 1
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: B)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Doubling Season.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Main1]
+? Bot1.Battlefield.Edgar Markov's Coffin.Counters.Bloodline = 1
+? Bot1.Battlefield.Vampire Token.Power = 1
+[T5 Bot1.Main1]
+? Bot1.Battlefield.Edgar, Charmed Groom.Power = 4
+[T6 Bot2.Main1]
+
+[Expect]
+Bot1.Battlefield.Edgar, Charmed Groom.Counters.Bloodline = (absent)
+Bot1.Battlefield.Vampire Token#3.Power = 2
+Bot1.Battlefield.Count = 10

@@ -1,0 +1,85 @@
+# Edgar, Charmed Groom: "Other Vampires you control get +1/+1" (CR 613.4c, 205.3m). Bot1's Barony Vampire (3/2) is 4/3, Edgar himself stays
+# 4/4 (other), Bot1's Mox Pearl (not a creature) is untouched, and Bot2's Falkenrath Reaver (a Vampire Bot1 does not control, 2/2) is not
+# pumped. Then Bot2 steals Edgar with Act of Treason (CR 613.1b): Bot2's Reaver is 3/3 while Bot1's Barony Vampire drops to 3/2.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Black Lotus
+Edgar, Charmed Groom
+Barony Vampire
+Plains x14
+
+[Bot2 Deck]
+Mox Ruby
+Mox Ruby
+Mox Sapphire
+Black Lotus
+Falkenrath Reaver
+Act of Treason
+Mountain x13
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Edgar, Charmed Groom.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: B)
+Bot1.Hand.Barony Vampire.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Barony Vampire.Power = 4
+? Bot1.Battlefield.Edgar, Charmed Groom.Power = 4
+? Bot1.Battlefield.Edgar, Charmed Groom.Toughness = 4
+? Bot1.Battlefield.Barony Vampire.Toughness = 3
+? Bot1.Battlefield.Mox Pearl.Types = Artifact
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Falkenrath Reaver.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Falkenrath Reaver.Power = 2
+Bot2.Battlefield.Mox Ruby#1.Activate
+Bot2.Battlefield.Mox Ruby#2.Activate
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Edgar, Charmed Groom)
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Bot2.Battlefield.Edgar, Charmed Groom.Power = 4
+Bot2.Battlefield.Falkenrath Reaver.Power = 3
+Bot1.Battlefield.Barony Vampire.Power = 3

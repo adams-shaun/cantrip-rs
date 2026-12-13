@@ -1,0 +1,78 @@
+# Edgar, Charmed Groom ({2}{W}{B}, Legendary Vampire Noble 4/4) and Edgar Markov's Coffin (Legendary Artifact, white and black by its
+# color indicator). Bot1 pays Edgar exactly with four Moxen (pool empty right after). Bot2 Murders it on turn 2 (Black Lotus pays): "When
+# Edgar dies, return it to the battlefield transformed under its owner's control" (CR 712.11a), untapped, as the Coffin. Each Bot1 upkeep
+# (T3, T5, T7) the Coffin creates a 1/1 white and black Vampire token with lifelink and puts a bloodline counter on itself; on T7 the third
+# makes three, the counters are removed and it transforms (CR 701.27a) into Edgar, which pumps the three Vampire tokens to 2/2 (Edgar
+# himself stays 4/4). Before the third upkeep a token is 1/1 (no Edgar on the battlefield).
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Edgar, Charmed Groom
+Plains
+Plains
+Plains x14
+
+[Bot2 Deck]
+Black Lotus
+Murder
+Island x16
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Edgar, Charmed Groom.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Edgar, Charmed Groom.Power = 4
+? Bot1.Battlefield.Edgar, Charmed Groom.Types = Creature
+? Bot1.Battlefield.Edgar, Charmed Groom.Subtypes = Noble; Vampire
+? Bot1.Battlefield.Edgar, Charmed Groom.Colors = Black; White
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Murder.Cast(Bot1.Battlefield.Edgar, Charmed Groom)
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Edgar Markov's Coffin.Types = Artifact
+? Bot1.Battlefield.Edgar Markov's Coffin.Tapped = false
+? Bot1.Battlefield.Edgar Markov's Coffin.Colors = Black; White
+? Bot1.Graveyard.Count = 0
+[T4 Bot2.Main1]
+? Bot1.Battlefield.Edgar Markov's Coffin.Counters.Bloodline = 1
+? Bot1.Battlefield.Vampire Token.Power = 1
+? Bot1.Battlefield.Vampire Token.Colors = Black; White
+? Bot1.Battlefield.Vampire Token.Keywords = Lifelink
+[T6 Bot2.Main1]
+? Bot1.Battlefield.Edgar Markov's Coffin.Counters.Bloodline = 2
+? Bot1.Battlefield.Vampire Token#1.Power = 1
+[T8 Bot2.Main1]
+
+[Expect]
+Bot1.Battlefield.Edgar, Charmed Groom.Counters.Bloodline = (absent)
+Bot1.Battlefield.Edgar, Charmed Groom.Power = 4
+Bot1.Battlefield.Edgar, Charmed Groom.Tapped = false
+Bot1.Battlefield.Vampire Token#1.Power = 2
+Bot1.Battlefield.Vampire Token#3.Power = 2
+Bot1.Battlefield.Count = 8

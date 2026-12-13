@@ -1,0 +1,75 @@
+# Edgar, Charmed Groom: "When Edgar dies, return it to the battlefield transformed under its owner's control" (CR 712.11a). Bot2
+# steals it with Act of Treason (Mox Ruby, Sapphire and Emerald pay {2}{R}) and Murders it (Black Lotus pays {1}{B}{B}); the trigger is
+# Bot2's, as Edgar's last controller, yet Edgar Markov's Coffin enters under Bot1, its owner, untapped. Bot2 has no Coffin.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Edgar, Charmed Groom
+Plains
+Plains
+Plains x14
+
+[Bot2 Deck]
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Black Lotus
+Act of Treason
+Murder
+Island x14
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Edgar, Charmed Groom.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Edgar, Charmed Groom)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Edgar, Charmed Groom.Power = 4
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Murder.Cast(Bot2.Battlefield.Edgar, Charmed Groom)
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Bot1.Battlefield.Edgar Markov's Coffin.Tapped = false
+Bot1.Battlefield.Edgar Markov's Coffin.Types = Artifact
+Bot2.Battlefield.Edgar Markov's Coffin = (absent)
+Bot1.Graveyard.Count = 0

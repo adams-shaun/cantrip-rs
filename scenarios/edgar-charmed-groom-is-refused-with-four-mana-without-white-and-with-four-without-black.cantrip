@@ -1,0 +1,59 @@
+# Edgar, Charmed Groom costs {2}{W}{B}. On turn 1 Bot1 has {B}{R}{U}{G} in the pool, four mana and none of it white, and the cast is refused
+# (CR 601.2h, 118.3). On turn 3, Mox Jet's mana spent in the upkeep, it has {W}{R}{U}{G}, four and none of it black, and the cast is refused
+# again. A second Mox Jet adds the {B}, and Edgar is cast: one mana is left, the {G}.
+
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Mox Pearl
+Mox Jet
+Edgar, Charmed Groom
+Plains x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+! Bot1.Hand.Edgar, Charmed Groom.Cast(Mana: short)
+[T3 Bot1.Upkeep]
+Bot1.Battlefield.Mox Jet.Activate
+[T3 Bot1.Main1]
+? Bot1.Mana =
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+! Bot1.Hand.Edgar, Charmed Groom.Cast(Mana: short)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet#2.Activate
+Bot1.Hand.Edgar, Charmed Groom.Cast
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Edgar, Charmed Groom.Power = 4
+Bot1.Battlefield.Edgar, Charmed Groom.Toughness = 4
+Bot1.Mana = {G}

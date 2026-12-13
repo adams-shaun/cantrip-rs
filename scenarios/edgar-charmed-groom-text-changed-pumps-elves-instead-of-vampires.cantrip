@@ -1,0 +1,70 @@
+# "Vampires" in Edgar's text is a creature type word (CR 612.2), so Artificial Evolution replacing Vampire with Elf in it (CR 612.1) makes it
+# "Other Elves you control get +1/+1"; the word changes in his type line too, so he is an Elf Noble.
+# Bot1's Llanowar Elves goes from 1/1 to 2/2 and Barony Vampire, a Vampire, from 4/3 back to 3/2.
+
+[Bot1 Deck]
+Mox Pearl
+Black Lotus
+Mox Jet
+Mox Emerald
+Mox Sapphire
+Edgar, Charmed Groom
+Barony Vampire
+Llanowar Elves
+Artificial Evolution
+Plains x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: B)
+Bot1.Hand.Edgar, Charmed Groom.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Barony Vampire.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Barony Vampire.Power = 4
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Llanowar Elves.Power = 1
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Artificial Evolution.Cast(Bot1.Battlefield.Edgar, Charmed Groom)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Vampire)
+Bot1.Modes(Elf)
+
+[Expect]
+Bot1.Battlefield.Edgar, Charmed Groom.Subtypes = Elf; Noble
+Bot1.Battlefield.Edgar, Charmed Groom.Power = 4
+Bot1.Battlefield.Llanowar Elves.Power = 2
+Bot1.Battlefield.Llanowar Elves.Toughness = 2
+Bot1.Battlefield.Barony Vampire.Power = 3
+Bot1.Battlefield.Barony Vampire.Toughness = 2

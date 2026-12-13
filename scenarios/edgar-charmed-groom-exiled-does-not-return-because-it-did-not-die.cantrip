@@ -1,0 +1,55 @@
+# Edgar, Charmed Groom: "When Edgar dies" is a trigger of going to a graveyard from the battlefield (CR 700.4), not of leaving it. Bot2's
+# Swords to Plowshares exiles Edgar (Bot1 gains 4 life): nothing triggers, the card stays in exile and no Edgar Markov's Coffin enters.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Edgar, Charmed Groom
+Plains
+Plains
+Plains x14
+
+[Bot2 Deck]
+Mox Pearl
+Swords to Plowshares
+Plains x18
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Edgar, Charmed Groom.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Swords to Plowshares.Cast(Bot1.Battlefield.Edgar, Charmed Groom)
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+
+[Expect]
+Exile = Edgar, Charmed Groom
+Bot1.Battlefield.Edgar Markov's Coffin = (absent)
+Bot1.Battlefield.Count = 4
+Bot1.Graveyard.Count = 0

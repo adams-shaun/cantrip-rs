@@ -1,0 +1,73 @@
+# Ruling 2021-11-19: "If a card that isn't a double-faced card is a copy of Edgar, Charmed Groom, it won't return to the battlefield when
+# it dies." Bot2's Phantasmal Image copies Bot1's Edgar on turn 2 and has Edgar's dies ability; Bot2's Lightning Bolt targets the Image,
+# whose own ability sacrifices it. The copy's trigger finds the card in the graveyard but Phantasmal Image has no back face, so it stays
+# there (CR 712.11a). Bot1's own Edgar is untouched.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Edgar, Charmed Groom
+Plains
+Plains
+Plains x14
+
+[Bot2 Deck]
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Phantasmal Image
+Lightning Bolt
+Island
+Island x14
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Edgar, Charmed Groom.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Phantasmal Image.Cast
+Bot2.Accept
+? Bot2.Battlefield.Edgar, Charmed Groom.Power = 4
+Bot2.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Edgar, Charmed Groom)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Bot2.Graveyard = Lightning Bolt; Phantasmal Image
+Bot2.Battlefield.Edgar Markov's Coffin = (absent)
+Bot2.Battlefield.Count = 3
+Bot1.Battlefield.Edgar, Charmed Groom.Tapped = false
+Bot1.Battlefield.Count = 5
+Stack.Count = 0
