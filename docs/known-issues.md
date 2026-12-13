@@ -543,6 +543,21 @@ it is an object the player may see, and the client names it and points at it.
 **Scenarios.**
 - none needed (display only); `amulet-of-vigor-entering-tapped-itself-untaps-itself-and-what-enters-beside-it` shows two.
 
+### KI-187: The proliferate question says "targets", though proliferating targets nothing
+
+| Priority | Status | Area | Found |
+| --- | --- | --- | --- |
+| Pri-2 | Open | client, host | 2026-12-13, review of Unnatural Restoration |
+
+**Notes.** `ops::proliferate` asks with `Purpose::Targets` (`crates/cantrip-rules/src/ops.rs`), so the host sends the question with
+`targeted: true` (`prompt.rs`) and the client captions it "Any number of targets for ..." (`MainPage.Prompts.cs`). Proliferating
+chooses permanents and players and targets none (CR 701.34a). Rules are unaffected: hexproof and shroud stop nothing there. The
+client's fixture `choose-any-number` assumes `Targeted = false`, so it hides this. A fix asks with a purpose of its own and reads
+the other places that use `Purpose::Targets` for a choice that isn't one (`ops.rs`, `settle.rs`, `loops.rs`).
+
+**Scenarios.**
+- none needed (display only).
+
 ### KI-149: No test reads a noncreature permanent's printed power and toughness off the wire
 
 | Priority | Status | Area | Found |
