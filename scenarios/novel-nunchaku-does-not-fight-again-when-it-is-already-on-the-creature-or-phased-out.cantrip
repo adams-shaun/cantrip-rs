@@ -1,0 +1,120 @@
+# Novel Nunchaku: "attach it to target creature you control. When you do, equipped creature fights". Panharmonicon has the enters
+# ability trigger twice (CR 603.2d), both times for Bot1's only creature. The first to resolve attaches the Nunchaku, and the
+# reflexive ability (CR 603.12) has Grizzly Bears, a 3/3 now, fight Llanowar Elves. The second does nothing: in response Bot1
+# phases the Nunchaku out with Clever Concealment, so there is no Equipment to attach (CR 702.26b) though it was on the Bears as it
+# last was phased in. On turn 5 a second Nunchaku enters with nothing phasing it out: its second ability tries to attach it to the
+# creature it is already on, which does nothing (CR 701.3b). Either way nothing triggers: the
+# stack is empty at Bot1's next priority, when it taps Mox Sapphire.
+
+[Variant]
+Bot1: hand 10
+
+[Bot1 Deck]
+Black Lotus
+Mox Emerald
+Mox Pearl
+Panharmonicon
+Grizzly Bears
+Novel Nunchaku
+Black Lotus
+Black Lotus
+Clever Concealment
+Mox Sapphire
+Forest
+Novel Nunchaku
+Forest x15
+
+[Bot2 Deck]
+Black Lotus
+Mox Emerald
+Llanowar Elves
+Hill Giant
+Mox Ruby
+Forest x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Panharmonicon.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Llanowar Elves.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Hill Giant.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Grizzly Bears.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Green)
+Bot1.Hand.Novel Nunchaku.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Triggers(Novel Nunchaku; Novel Nunchaku)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot1.Target(Bot2.Battlefield.Llanowar Elves)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Graveyard = Llanowar Elves; Black Lotus
+? Bot1.Battlefield.Novel Nunchaku.AttachedTo = Grizzly Bears
+? Stack.Count = 1
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Clever Concealment.Cast
+Bot1.Target(Bot1.Battlefield.Novel Nunchaku)
+Bot1.Pass
+Bot2.Pass
+? Bot1.PhasedOut = Novel Nunchaku
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+? Stack.Count = 0
+? Bot1.Battlefield.Grizzly Bears.Damage = 1
+[T5 Bot1.Main1]
+? Bot1.Battlefield.Novel Nunchaku.AttachedTo = Grizzly Bears
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Novel Nunchaku.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Triggers(Novel Nunchaku; Novel Nunchaku)
+Bot1.Pass
+Bot2.Pass
+Bot1.Target()
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Grizzly Bears.Power = 4
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+? Stack.Count = 0
+[T5 Bot1.Main2]
+
+[Expect]
+Bot2.Battlefield.Hill Giant.Damage = 0
+Bot1.Battlefield.Grizzly Bears.Damage = 0
+Bot1.Battlefield.Grizzly Bears.Power = 4
+Stack.Count = 0
