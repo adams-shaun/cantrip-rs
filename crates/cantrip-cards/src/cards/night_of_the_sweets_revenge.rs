@@ -25,7 +25,7 @@ pub static CARD: CardDef = CardDef {
         )
         .sorcery_speed(),
     ],
-    // "{T}: Add {G}.", the mana ability the Foods are given: the Food is its source (CR 113.6).
+    // "{T}: Add {G}.", the mana ability the Foods are given: the Food is its source (CR 113.7).
     delayed: &[mana_ability(TAP, add(Mana::G), "{T}: Add {G}.")],
     // "Foods you control have ..." (CR 613.1f, layer 6): the Foods are artifacts with the Food subtype, tokens or not, each one's own
     // Food ability kept (CR 111.10b).

@@ -7,7 +7,7 @@ use cantrip_oracle as oracle;
 
 /// Greenhouse: "Lands you control have '{T}: Add one mana of any color'" (CR 613.1f, layer 6), while this door is unlocked.
 /// The ability granted is the door's own `delayed[0]` (`statics::grant_delayed_ability` reads the card whose static is being
-/// applied), each land its own source (CR 113.6); the lands keep their other abilities.
+/// applied), each land its own source (CR 113.7); the lands keep their other abilities.
 pub static GREENHOUSE: CardDef = CardDef {
     delayed: &[mana_ability(TAP, add_any_color(1), "{T}: Add one mana of any color.")],
     statics: &[static_ability(

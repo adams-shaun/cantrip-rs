@@ -1359,7 +1359,7 @@ pub const fn granted_regeneration_ban(rule: RegenerationBan, text: &'static str)
 }
 
 /// A static ability an effect gives an object (CR 613.1f) that affects the objects `affects` accepts, the object that
-/// has it as the source (CR 113.6): The Irencrag's "it gains 'Equipped creature gets +3/+3'". Granted with
+/// has it as the source (CR 113.7): The Irencrag's "it gains 'Equipped creature gets +3/+3'". Granted with
 /// `EffectKind::AddAbility` from the card's `delayed` list, it applies in `layer` (`Layer::Ability`, ordered with the other layer 6 effects by `appear`, or `Layer::PtDefine` and later;
 /// never layers 1-5) at the later of the object's timestamp and the granting effect's (CR 613.7a), while the object is on the
 /// battlefield and still has the ability.
