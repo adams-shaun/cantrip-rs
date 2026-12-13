@@ -9,8 +9,7 @@ use cantrip_oracle as oracle;
 fn may_trade_a_land(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
     // "If you do": the tokens follow only a sacrifice that happened (CR 608.2c).
-    let rule = Selection::new(select::up_to(1)).with(select::LAND).called("land");
-    if effects::may_sacrifice(g, you, item.object, rule)?.is_empty() {
+    if effects::may_sacrifice(g, you, item.object, select::LAND_CARD)?.is_empty() {
         return Ok(());
     }
     let heartwood = g.card_id(&tokens::HEARTWOOD);
