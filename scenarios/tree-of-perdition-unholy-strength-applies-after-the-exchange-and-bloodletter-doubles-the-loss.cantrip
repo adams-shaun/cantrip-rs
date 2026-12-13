@@ -1,0 +1,51 @@
+# Rulings 2016-07-13, with the opponent's life: the toughness read is the one it has as the ability resolves, Unholy
+# Strength's +1 included (14), so Bot2 (life 20) would lose 6, and Bot1's Bloodletter of Aclazotz makes the opponent lose
+# 12 instead (CR 701.12g, 614.1a), to 8. The toughness is set to Bot2's former life total, 20, not the 8 it ended at, and
+# Unholy Strength applies after that (CR 613.4b-c): 2/21.
+
+[Bot1 Deck]
+Tree of Perdition
+Black Lotus
+Mox Jet
+Mox Ruby
+Swamp
+Unholy Strength
+Dark Ritual
+Bloodletter of Aclazotz
+Island x20
+
+[Bot2 Deck]
+Island x24
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Tree of Perdition.Cast
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Unholy Strength.Cast(Bot1.Battlefield.Tree of Perdition)
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Dark Ritual.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Bloodletter of Aclazotz.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Bloodletter of Aclazotz.Power = 2
+? Bot1.Battlefield.Tree of Perdition.Toughness = 14
+? Bot2.Life = 20
+Bot1.Battlefield.Tree of Perdition.Activate(Bot2)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot2.Life = 8
+Bot1.Life = 20
+Bot1.Battlefield.Tree of Perdition.Toughness = 21
+Bot1.Battlefield.Tree of Perdition.Power = 2

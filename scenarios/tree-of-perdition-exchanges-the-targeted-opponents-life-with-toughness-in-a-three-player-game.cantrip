@@ -1,0 +1,78 @@
+# Tree of Perdition {3}{B}, 0/13 black Plant creature with defender: cast with its cost paid exactly (refused with the B
+# missing, CR 202.1), characteristics as printed, a defender that can't attack (CR 702.3b). "{T}: Exchange target
+# opponent's life total with this creature's toughness" (CR 701.12g), three players: you can't target yourself, and the
+# opponent not targeted is untouched. Turn 4: Bot2 (life 5) targeted gains 8 to 13 and the toughness becomes 5. Turn 7,
+# after it untaps: Bot3 (life 30) loses 25 to 5 and the toughness becomes 30 (the toughness read is the 5 the first
+# exchange left, CR 613.4b).
+
+[Life]
+Bot2: 5
+Bot3: 30
+
+[Bot1 Deck]
+Tree of Perdition
+Black Lotus
+Mox Ruby
+Mox Jet
+Ornithopter
+Island x20
+
+[Bot2 Deck]
+Island x24
+
+[Bot3 Deck]
+Island x24
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Ruby.Activate
+! Bot1.Hand.Tree of Perdition.Cast(Mana: short)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Tree of Perdition.Cast
+? Bot1.Mana = {R}
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Bot1.Battlefield.Tree of Perdition.Power = 0
+? Bot1.Battlefield.Tree of Perdition.Toughness = 13
+? Bot1.Battlefield.Tree of Perdition.Colors = Black
+? Bot1.Battlefield.Tree of Perdition.Types = Creature
+? Bot1.Battlefield.Tree of Perdition.Subtypes = Plant
+[T4 Bot1.Main1]
+! Bot1.Attack(Tree of Perdition > Bot2)
+Bot1.Attack(Ornithopter > Bot2)
+? Bot1.Battlefield.Tree of Perdition.Keywords = Defender
+! Bot1.Battlefield.Tree of Perdition.Activate(Bot1)
+Bot1.Battlefield.Tree of Perdition.Activate(Bot2)
+? Stack.Count = 1
+? Bot2.Life = 5
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Bot2.Life = 13
+? Bot3.Life = 30
+? Bot1.Life = 20
+? Bot1.Battlefield.Tree of Perdition.Toughness = 5
+? Bot1.Battlefield.Tree of Perdition.Tapped = true
+[T7 Bot1.Main1]
+Bot1.Battlefield.Tree of Perdition.Activate(Bot3)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+
+[Expect]
+Bot3.Life = 5
+Bot2.Life = 13
+Bot1.Life = 20
+Bot1.Battlefield.Tree of Perdition.Toughness = 30
+Bot1.Battlefield.Tree of Perdition.Power = 0

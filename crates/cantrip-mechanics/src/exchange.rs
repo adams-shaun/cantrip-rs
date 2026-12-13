@@ -34,7 +34,7 @@ pub enum Stat {
 /// CR 702.26b), or has no such characteristic (a noncreature permanent has no power or toughness, CR 208.3 - not 0), there is
 /// no value, the exchange can't be completed and no part of it occurs (CR 701.12a). Likewise if the player can't gain life to
 /// reach a higher value or can't lose life to reach a lower one (CR 119.7, 119.8). Returns whether the exchange happened.
-/// Evra, Halcyon Witness (power) and Tree of Redemption (toughness) print it.
+/// Evra, Halcyon Witness (power), Tree of Redemption (toughness) and Tree of Perdition (an opponent's life, toughness) print it.
 pub fn life_total_with_value(g: &mut dyn Game, player: PlayerId, object: ObjectId, stat: Stat) -> bool {
     if !is_live(g, object) || !g.obj(object).zone.is(ZoneKind::Battlefield) {
         return false;

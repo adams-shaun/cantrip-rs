@@ -1,0 +1,55 @@
+# Bot2 (life 30) against toughness 13 would have to lose 17, but Platinum Emperion ("your life total can't change", CR
+# 119.7-8) is Bot2's: the entire exchange can't be completed and no part of it occurs (CR 701.12a, 701.12g). Bot2's life
+# stays 30 and Tree's toughness stays 13 instead of becoming 30. Tree is tapped: the ability was paid and resolved.
+
+[Life]
+Bot2: 30
+
+[Bot1 Deck]
+Tree of Perdition
+Black Lotus
+Island x20
+
+[Bot2 Deck]
+Platinum Emperion
+Black Lotus
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Emerald
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Tree of Perdition.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Platinum Emperion.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Tree of Perdition.Activate(Bot2)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Battlefield.Tree of Perdition.Tapped = true
+
+[Expect]
+Bot2.Life = 30
+Bot1.Battlefield.Tree of Perdition.Toughness = 13

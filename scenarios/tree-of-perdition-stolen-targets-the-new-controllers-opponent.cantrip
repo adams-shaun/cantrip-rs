@@ -1,0 +1,42 @@
+# "Target opponent" is relative to the ability's controller, not the owner: Bot2 steals Tree with Act of Treason on turn 2
+# (it untaps and gains haste, so it can tap), and the only opponent it may target is Bot1 (the owner, life 5): Bot2 can't
+# target itself. Bot1 gains 8 to 13 and the toughness becomes 5; Bot2's life stays 20.
+
+[Life]
+Bot1: 5
+
+[Bot1 Deck]
+Tree of Perdition
+Black Lotus
+Mox Jet
+Island x20
+
+[Bot2 Deck]
+Black Lotus
+Act of Treason
+Island x24
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Tree of Perdition.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Tree of Perdition)
+Bot2.Pass
+Bot1.Pass
+! Bot2.Battlefield.Tree of Perdition.Activate(Bot2)
+Bot2.Battlefield.Tree of Perdition.Activate(Bot1)
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Bot1.Life = 13
+Bot2.Life = 20
+Bot2.Battlefield.Tree of Perdition.Toughness = 5

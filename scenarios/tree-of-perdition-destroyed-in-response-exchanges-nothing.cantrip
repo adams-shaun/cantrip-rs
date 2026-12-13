@@ -1,0 +1,41 @@
+# Ruling 2016-07-13: if Tree of Perdition isn't on the battlefield when the ability resolves, the exchange can't happen
+# (CR 701.12a); the opponent doesn't lose the game. Bot2 (life 5) is targeted on turn 3 and Bot1 destroys Tree with
+# Go for the Throat in response: Bot2's life stays 5, not 13.
+
+[Life]
+Bot2: 5
+
+[Bot1 Deck]
+Tree of Perdition
+Black Lotus
+Mox Jet
+Mox Ruby
+Go for the Throat
+Island x20
+
+[Bot2 Deck]
+Island x24
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Tree of Perdition.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Tree of Perdition.Activate(Bot2)
+Bot1.Hand.Go for the Throat.Cast(Bot1.Battlefield.Tree of Perdition)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Bot2.Life = 5
+Bot1.Life = 20
+Bot1.Graveyard = Go for the Throat; Tree of Perdition; Black Lotus
