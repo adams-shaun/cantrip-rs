@@ -3993,7 +3993,7 @@ pub fn may_cast_first_target_exiling_it_paying_costs(g: &mut dyn Game, item: &St
 }
 
 /// "You may cast [the target card]" as the ability resolves, whatever the timing restrictions of its types (CR 608.2g): the
-/// first target is cast if its controller says yes and it can be cast; the way is chosen for a card that has several (CR 715.3,
+/// first target is cast if its controller says yes, asked about that card by name, and it can be cast; the way is chosen for a card that has several (CR 715.3,
 /// 720.3), and a cast that cannot be paid for is given up (CR 733.1). `instead` is the cost paid in place of its own (`None`:
 /// its own costs), `any_type` is "mana of any type can be spent to cast that spell" (CR 609.4b), and `exile_instead` the card's own
 /// "If that spell would be put into a graveyard, exile it instead" (CR 614.1a) or `ExileInstead::Never`. Tinybones, the
@@ -4002,7 +4002,8 @@ pub fn may_cast_first_target(g: &mut dyn Game, item: &StackItem, instead: Option
     let Some(card) = crate::targets::object(g, item, 0) else { return Ok(()) };
     // Judged by its terms: with its costs paid, X announced, a ban some X lifts lets it be begun (CR 601.3a).
     let terms = CastTerms { instead, any_type, exile_instead, ..CastTerms::default() };
-    if g.cast_ways_during_resolution_as(card, terms).is_empty() || !ask_may(g, item.controller, item.object, Purpose::Cast)? {
+    let asked = if instead == Some(ManaCost::ZERO) { Purpose::CastFree } else { Purpose::Cast };
+    if g.cast_ways_during_resolution_as(card, terms).is_empty() || !ask_may(g, item.controller, card, asked)? {
         return Ok(());
     }
     let ways = g.cast_ways_during_resolution_as(card, terms);

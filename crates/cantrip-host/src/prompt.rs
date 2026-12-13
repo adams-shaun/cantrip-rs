@@ -780,6 +780,19 @@ fn modes_detail(game: &Game, modes: &[Label], faces: bool) -> (String, bool) {
     if faces && modes.iter().any(|l| matches!(l, Label::Fused(_))) {
         return ("Only the face you choose is cast, with its own cost and mana value; fused, both halves are, for both costs".into(), false);
     }
+    // Face up for that face's own cost, or face down for {3}, with no mana cost and so no mana value (CR 702.37c, 702.168b,
+    // 708.2a, 202.3a); a land can only be played, or cast face down.
+    if faces && modes.iter().any(|l| matches!(l, Label::Way(..))) {
+        return if modes.iter().any(|l| matches!(l, Label::Face(face) if game.cards.get(*face).is(CardType::Land))) {
+            ("Face up, a land is your land play and a spell is cast for its own cost; face down, it is cast for {3} and its mana value is 0".into(), false)
+        } else {
+            ("Face up, it is cast for its own cost; face down, it is cast for {3} and its mana value is 0".into(), false)
+        };
+    }
+    // The card as an Aura spell with enchant creature, for its bestow cost (CR 702.103a-b).
+    if faces && modes.iter().any(|l| matches!(l, Label::Bestow(_))) {
+        return ("As itself, or bestowed: for its bestow cost, as an Aura spell that targets a creature".into(), false);
+    }
     // A face that is a land is played (Word of Command's "the player plays that card", CR 305.1, 712.12).
     if faces && modes.iter().any(|l| matches!(l, Label::Face(face) if game.cards.get(*face).is(CardType::Land))) {
         return ("Only the face you choose is played: a land face as the land play, a spell face cast with its own cost".into(), false);
@@ -909,6 +922,21 @@ fn miracle_prompt(game: &Game, player: i32, handle: ViewHandle, purpose: Purpose
 fn face_text(game: &Game, face: CardId) -> String {
     let def = game.cards.get(face);
     if def.has_cost { format!("{} {}", def.name, def.cost) } else { def.name.to_string() }
+}
+
+/// What the spell of a way that casts a card face down is, and the {3} it costs (CR 702.37c, 702.168b).
+fn face_down_spell(way: &WayDef) -> &'static str {
+    if way.kind == WayKind::Disguise { "face down as a 2/2 with ward {2} for {3}" } else { "face down as a 2/2 for {3}" }
+}
+
+/// The keyword's line as what turns the permanent face up, which its cost is (CR 702.37e, 702.168d).
+fn turns_it_up(way: &WayDef) -> String {
+    format!("{} turns it face up", way.text.trim_end_matches('.'))
+}
+
+/// The way that casts `card` face down, where it can be cast no other way: a land card's (CR 305.9, 601.3e).
+fn face_down_only(card: &CardDef) -> Option<&WayDef> {
+    card.ways.iter().find(|way| matches!(way.kind, WayKind::Morph | WayKind::Megamorph | WayKind::Disguise)).filter(|_| card.is(CardType::Land))
 }
 
 /// A part of a question its card words (`Question`: the question, its detail, its two buttons) as the text asking it reads
@@ -1459,10 +1487,13 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
         }
         RequestKind::ChooseModes { source, modes, eligible, count, at_most, affordable, additional_cost, repeat, pawprints } => {
             // The faces a card may be cast as (CR 709.3): not modes, so each is its name and its cost, and the question says so. A
-            // card that may also be cast face down has that way of its own beside them (CR 702.37c, 702.168b, `CastWay::label`).
+            // card that may also be cast face down has that way of its own beside them (CR 702.37c, 702.168b, `CastWay::label`),
+            // said as what that cast is: the spell it is and the {3} it costs, its keyword's cost only what turns it up.
             // So has one that may be cast bestowed (CR 702.103a).
             let face = |l: &Label| matches!(l, Label::Face(_) | Label::Fused(_) | Label::Bestow(_));
             let faces = modes.iter().any(face) && modes.iter().all(|l| face(l) || matches!(l, Label::Way(..)));
+            // Ways to cast one face - face down, bestowed - and not only faces to choose among.
+            let ways = faces && modes.iter().any(|l| matches!(l, Label::Way(..) | Label::Bestow(_)));
             let (mut detail, extra_modes_cost) = modes_detail(game, modes, faces);
             if matches!(modes.first(), Some(Label::TargetSlot(..))) {
                 detail = format!("That target becomes {}", game.name(*source));
@@ -1478,6 +1509,11 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
                     .iter()
                     .map(|l| match l {
                         Label::Face(face) => face_text(game, *face),
+                        Label::Way(card, n) if faces => {
+                            let card = game.cards.get(*card);
+                            let way = &card.ways[usize::from(*n)];
+                            format!("{} {} \u{2014} {}", card.name, face_down_spell(way), turns_it_up(way))
+                        }
                         // Both halves at once, for both mana costs (CR 702.102a, 702.102c).
                         Label::Fused(card) => format!("Fuse: both halves {}", game.cards.get(*card).cost),
                         Label::Miracle(m) => miracle_label(game, *m),
@@ -1516,7 +1552,9 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
                 count: i32::from(*count),
                 may_repeat: *repeat,
                 additional_cost: *additional_cost,
-                heading: if faces {
+                heading: if ways {
+                    "Choose how to cast it".into()
+                } else if faces {
                     "Choose which face to cast".into()
                 } else if matches!(modes.first(), Some(Label::Miracle(..))) {
                     "Choose which miracle to reveal it with".into()
@@ -1673,7 +1711,17 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
         }
         RequestKind::May { source, purpose } => {
             let (verb, amount) = may_verb(*purpose);
-            PromptPayload::MayPromptMessage(MayPrompt { player, source: source_handle(game, handles, *source), verb, amount, ..MayPrompt::default() })
+            let asked = MayPrompt { player, source: source_handle(game, handles, *source), verb, amount, ..MayPrompt::default() };
+            PromptPayload::MayPromptMessage(match face_down_only(game.cards.get(game.obj(*source).card)).filter(|_| *purpose == Purpose::Cast) {
+                Some(way) => MayPrompt {
+                    question: format!("Cast {{source}} {}?", face_down_spell(way)),
+                    detail: format!("{}. If you don't, it stays where it is", turns_it_up(way)),
+                    yes: "Cast".into(),
+                    no: "Don't cast".into(),
+                    ..asked
+                },
+                None => asked,
+            })
         }
         RequestKind::ChoosePlayer { source, candidates, verb, amount, subject } => PromptPayload::ChoosePlayerPromptMessage(ChoosePlayerPrompt {
             player,
@@ -3423,22 +3471,56 @@ mod tests {
     }
 
     /// A card that can be cast as itself or face down as an effect resolves (Chandra, Torch of Defiance's, CR 702.37c) is asked
-    /// about as one with two faces is: its name and cost, and the way that casts it face down, each with its place among the texts.
+    /// about by what each cast is: its name and its cost, and face down the 2/2 that {3} casts - with ward {2} by its disguise
+    /// (CR 702.168b) - the keyword's own cost named only as what turns it up, a cost in words too.
     #[test]
-    fn the_face_down_way_stands_beside_the_face_of_a_card() {
-        let (game, hand) = game_with(&["Abzan Guide"]);
-        let guide = game.obj(hand[0]).card;
-        let request = Request {
-            id: 1, player: PlayerId(0), may_cancel: false, words: None,
-            kind: RequestKind::ChooseModes { source: hand[0], modes: vec![Label::Face(guide), Label::Way(guide, 0)], eligible: vec![0, 1], count: 1,
-                at_most: 0, affordable: Vec::new(), additional_cost: false, repeat: false, pawprints: Vec::new() },
+    fn the_face_down_way_says_what_is_cast_for_three_and_what_turns_it_up() {
+        let asked = |name: &str| {
+            let (game, hand) = game_with(&[name]);
+            let card = game.obj(hand[0]).card;
+            let request = Request {
+                id: 1, player: PlayerId(0), may_cancel: false, words: None,
+                kind: RequestKind::ChooseModes { source: hand[0], modes: vec![Label::Face(card), Label::Way(card, 0)], eligible: vec![0, 1], count: 1,
+                    at_most: 0, affordable: Vec::new(), additional_cost: false, repeat: false, pawprints: Vec::new() },
+            };
+            let PromptPayload::ChooseModesPromptMessage(p) = prompt(&game, &request, &mut HandleSpace::new()).expect("a prompt").0
+                else { panic!("a choice of ways") };
+            p
         };
-        let PromptPayload::ChooseModesPromptMessage(p) = prompt(&game, &request, &mut HandleSpace::new()).expect("a prompt").0
-            else { panic!("a choice of ways") };
-        assert_eq!(p.heading, "Choose which face to cast");
-        assert_eq!(p.modes, ["Abzan Guide {3}{W}{B}{G}", "Morph {2}{W}{B}{G}"]);
-        assert_eq!(p.texts.len(), 2);
-        assert_eq!(p.texts[1], "");
+        let guide = asked("Abzan Guide");
+        assert_eq!(guide.heading, "Choose how to cast it");
+        assert_eq!(guide.detail, "Face up, it is cast for its own cost; face down, it is cast for {3} and its mana value is 0");
+        assert_eq!(guide.modes, ["Abzan Guide {3}{W}{B}{G}", "Abzan Guide face down as a 2/2 for {3} \u{2014} Morph {2}{W}{B}{G} turns it face up"]);
+        assert_eq!(guide.texts.len(), 2);
+        assert_eq!(guide.texts[1], "");
+        assert_eq!(
+            asked("Alley Assailant").modes[1],
+            "Alley Assailant face down as a 2/2 with ward {2} for {3} \u{2014} Disguise {4}{B}{B} turns it face up"
+        );
+        assert_eq!(
+            asked("Putrid Raptor").modes[1],
+            "Putrid Raptor face down as a 2/2 for {3} \u{2014} Morph\u{2014}Discard a Zombie card turns it face up"
+        );
+        let land = asked("Branch of Vitu-Ghazi");
+        assert!(land.detail.starts_with("Face up, a land is your land play"), "{}", land.detail);
+    }
+
+    /// Whether to cast a land card an effect has its controller cast (CR 702.168b, 601.3e) is asked as the one cast it could be, face
+    /// down; a card that may be cast as itself is asked about by name, and how comes next.
+    #[test]
+    fn a_land_card_is_asked_about_as_the_face_down_cast_it_would_be() {
+        let asked = |name: &str, purpose: Purpose| {
+            let (game, hand) = game_with(&[name]);
+            let request = Request { id: 1, player: PlayerId(0), may_cancel: false, words: None, kind: RequestKind::May { source: hand[0], purpose } };
+            let PromptPayload::MayPromptMessage(p) = prompt(&game, &request, &mut HandleSpace::new()).expect("a prompt").0 else { panic!("a may") };
+            (p.verb, p.question, p.detail)
+        };
+        let (verb, question, detail) = asked("Branch of Vitu-Ghazi", Purpose::Cast);
+        assert_eq!(verb, "CastDuringResolution");
+        assert_eq!(question, "Cast {source} face down as a 2/2 with ward {2} for {3}?");
+        assert_eq!(detail, "Disguise {3} turns it face up. If you don't, it stays where it is");
+        assert_eq!(asked("Branch of Vitu-Ghazi", Purpose::Play).1, "");
+        assert_eq!(asked("Abzan Guide", Purpose::Cast).1, "");
     }
 
     /// A card cast bestowed stands beside itself as the Aura it becomes (CR 702.103b: Springheart Nantuko under Conduit of
@@ -3461,7 +3543,8 @@ mod tests {
         };
         let nantuko = asked(0, vec![Label::Face(card(0)), Label::Bestow(card(0))]);
         assert_eq!(nantuko.modes, ["Springheart Nantuko {1}{G}", "Bestow {1}{G}"]);
-        assert_eq!((nantuko.heading.as_str(), nantuko.texts.len()), ("Choose which face to cast", 2));
+        assert_eq!((nantuko.heading.as_str(), nantuko.texts.len()), ("Choose how to cast it", 2));
+        assert_eq!(nantuko.detail, "As itself, or bestowed: for its bestow cost, as an Aura spell that targets a creature");
         let vandalblast = asked(1, vec![Label::ManaCost, Label::Overload(card(1))]);
         assert_eq!(vandalblast.modes, ["Pay its mana cost", "Overload {4}{R}"]);
         assert_eq!((vandalblast.heading.as_str(), vandalblast.texts.len()), ("Choose how to pay for it", 0));

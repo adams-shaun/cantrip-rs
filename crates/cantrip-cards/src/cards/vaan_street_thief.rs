@@ -28,7 +28,7 @@ fn scouts_pirates_or_rogues_deal_combat_damage_to_a_player(q: &dyn Query, me: &A
 /// empty library - the Treasure is made.
 fn steal_or_treasure(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Player(whose) = item.subject else { return Ok(()) };
-    if !library::exile_top_may_cast(g, whose, item.controller, item.object)? {
+    if !library::exile_top_may_cast(g, whose, item.controller)? {
         tokens::create(g, item.controller, &tokens::TREASURE, 1)?;
     }
     Ok(())

@@ -1245,15 +1245,15 @@ pub fn each_opponent_exiles_top(g: &mut dyn Game, controller: PlayerId, count: u
 /// only if it really reached exile and could be cast now (a land only face down, where it has morph or disguise, CR 601.3e;
 /// any other card with a legal target for all it needs); it is
 /// cast as the effect resolves, paying its costs. Whether it was cast, so the caller can do "if you don't"; a cast given up
-/// (CR 733.1) is not a cast. An empty library exiles nothing, and nothing was cast. Chandra, Torch of Defiance (her own library)
+/// (CR 733.1) is not a cast. The question is about the exiled card, and names it. An empty library exiles nothing, and nothing was cast. Chandra, Torch of Defiance (her own library)
 /// and Vaan, Street Thief (the damaged player's) print it.
-pub fn exile_top_may_cast(g: &mut dyn Game, from: PlayerId, caster: PlayerId, source: ObjectId) -> Result<bool, Suspend> {
+pub fn exile_top_may_cast(g: &mut dyn Game, from: PlayerId, caster: PlayerId) -> Result<bool, Suspend> {
     let Some(&top) = g.state().zone(Zone::library(from)).first() else { return Ok(false) };
     let exiled = g.exile(top);
     // Its costs paid, X announced: a ban some X lifts lets it be begun (CR 601.3a).
     if g.obj(exiled).zone.is(ZoneKind::Exile)
         && !g.cast_ways_during_resolution_as(exiled, CastTerms::default()).is_empty()
-        && crate::effects::ask_may(g, caster, source, Purpose::Cast)?
+        && crate::effects::ask_may(g, caster, exiled, Purpose::Cast)?
     {
         return g.cast_during_resolution(exiled, None);
     }

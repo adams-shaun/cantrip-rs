@@ -1,6 +1,8 @@
+# Browser
 # Chandra, Torch of Defiance has the exiled card cast as her ability resolves, for its own costs (CR 608.2g, 118.9): Abzan Guide,
 # Morph {2}{W}{B}{G}, may be cast as itself or face down by its morph (702.37c), and which is chosen as it is cast. It is cast face
-# down, for {3}: only that choice can be paid for with a Mox Jet, a Mox Ruby and a Mox Pearl.
+# down, for {3}: only that choice can be paid for with a Mox Jet, a Mox Ruby and a Mox Pearl. The page
+# names the exiled card, not Chandra, and says what the face-down cast is: a 2/2 for {3}, the morph cost what turns it up.
 
 [Bot1 Deck]
 Mountain
@@ -32,7 +34,11 @@ Bot2.Pass
 Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: Exile the top)
 Bot1.Pass
 Bot2.Pass
+? Client.Bot1.Prompt.Title = Cast Abzan Guide?
 Bot1.Accept
+? Client.Bot1.Prompt.Title = Choose how to cast it
+? Client.Bot1.Prompt.Detail = Face up, it is cast for its own cost; face down, it is cast for {3} and its mana value is 0
+? Client.Bot1.Prompt.Modes = Abzan Guide {3}{W}{B}{G}; Abzan Guide face down as a 2/2 for {3} — Morph {2}{W}{B}{G} turns it face up
 Bot1.Modes(Morph)
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
