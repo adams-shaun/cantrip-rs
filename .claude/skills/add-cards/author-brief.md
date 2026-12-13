@@ -91,6 +91,9 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   wrong one refused: two identical Memnites show no choice.
 - "Gets +1/+1 and has [keyword]" is one effect in two layers (CR 613.6): the `Layer::Ability` part first, then the `PtModify` part
   with `.continues()`.
+- "Target creature card" with no "another" is broken to its `ANOTHER_` sibling: the card itself may be the target.
+- A library that was searched is shuffled: a card needed from it later is fixed with `[Shuffles]`.
+- A ruling's scenario that no break of the card turns red gets a break in the shared function it relies on.
 - A permanent whose ability reads last-known information is best taken by the other player and then sacrificed with the rest:
   one scenario shows "you", the last controller and the last power.
 - "Its controller" of a spell or permanent owes one whose controller isn't its owner (Invert Polarity, Act of Treason).
