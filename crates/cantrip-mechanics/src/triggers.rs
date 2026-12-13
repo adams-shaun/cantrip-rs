@@ -3932,13 +3932,16 @@ pub const ADVENTURE_SPELL_YOU_CAST: Trigger = when_asked(EventMask::SPELL_CAST, 
 /// alike; a chapter ability that is countered or has no legal target does not resolve (CR 608.2b). Tom Bombadil and Narci, Fable
 /// Singer print it.
 ///
-/// Two of these are readings the owner is asked about, not settled rules: that a Saga which became a copy of another Saga with the
-/// same final chapter number no longer has the ability that resolved, so it triggers nothing; and that a Saga which has phased out
-/// counts as it last was phased in (CR 702.26b, 608.2h).
+/// A Saga that is phased out then is treated as though it doesn't exist (CR 702.26b): it is not a Saga you control, whatever it last
+/// was phased in, and its ability's resolution triggers nothing.
+///
+/// One of these is a reading the owner is asked about, not a settled rule: that a Saga which became a copy of another Saga with the
+/// same final chapter number no longer has the ability that resolved, so it triggers nothing.
 pub fn final_chapter_ability_of_a_saga_you_control_resolves(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     let Event::Resolved { source: saga, ability, .. } = *event else { return None };
     let chapter = q.triggered_ability(ability)?.chapter;
-    if chapter == 0 || q.controller(saga) != me.controller {
+    // `Query::controller` and `Query::chars` would answer of a phased-out Saga as it last was phased in.
+    if chapter == 0 || q.obj(saga).zone.is(ZoneKind::PhasedOut) || q.controller(saga) != me.controller {
         return None;
     }
     let chars = q.chars(saga);

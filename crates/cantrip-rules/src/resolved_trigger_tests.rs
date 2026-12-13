@@ -480,16 +480,20 @@ fn a_saga_that_has_left_counts_as_it_last_was() {
     assert_eq!(life(&g, YOU), 23);
 }
 
-/// CR 702.26b, 608.2h: a phased-out Saga is as it last was phased in. A reading the owner is asked about, not a settled rule.
+/// CR 702.26b: a Saga that is phased out as its final chapter ability resolves is treated as though it doesn't exist, so it is not a
+/// Saga you control and nothing triggers, though it was one as it last was phased in. The ability resolves all the same (CR 113.7a).
 #[test]
-fn a_phased_out_saga_counts_as_it_last_was() {
+fn a_phased_out_saga_is_not_a_saga_you_control() {
     let mut g = game();
     put(&mut g, &NARCI);
     let saga = saga_at(&mut g, &SAGA, 2);
     reach_then(&mut g, saga, 1, |cx| cantrip_api::Game::phase_out(cx, &[saga]));
-    assert!(!g.state.battlefield().contains(&saga));
-    resolve_all(&mut g);
-    assert_eq!(life(&g, YOU), 23);
+    assert!(g.state.obj(saga).zone.is(ZoneKind::PhasedOut));
+    assert_eq!(sources_on_stack(&g), [saga]);
+    resolve_top(&mut g);
+    assert_eq!(resolutions(&g), 1, "the chapter ability resolved");
+    assert!(sources_on_stack(&g).is_empty(), "and nothing triggered");
+    assert_eq!(life(&g, YOU), 20);
 }
 
 /// "A Saga you control": the Saga's controller as the ability has resolved, or as the Saga last was (CR 603.10, 608.2h), not
