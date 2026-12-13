@@ -1,0 +1,59 @@
+# Marvin, Murderous Mimic (CR 612.3, 613.1f, 602.2b): Marvin has Northern Paladin's "{W}{W}, {T}: Destroy target black permanent."
+# Sleight of Mind replaces black with white in Marvin's text, which the ability the Paladin lends is no part of: the white Savannah
+# Lions are no target of it, and the black Prickly Boggart is, and dies.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Mox Ruby
+Black Lotus
+Marvin, Murderous Mimic
+Northern Paladin
+Sleight of Mind
+Plains x10
+
+[Bot2 Deck]
+Mox Pearl
+Mox Jet
+Savannah Lions
+Prickly Boggart
+Island x16
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Marvin, Murderous Mimic.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Northern Paladin.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Savannah Lions.Cast
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Prickly Boggart.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Sleight of Mind.Cast(Bot1.Battlefield.Marvin, Murderous Mimic)
+Bot1.Pass
+Bot2.Pass
+Bot1.Colors(Black)
+Bot1.Colors(White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Plains.Activate
+! Bot1.Battlefield.Marvin, Murderous Mimic.Activate(Ability: Destroy; Bot2.Battlefield.Savannah Lions)
+Bot1.Battlefield.Marvin, Murderous Mimic.Activate(Ability: Destroy; Bot2.Battlefield.Prickly Boggart)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Bot2.Battlefield = Mox Jet; Mox Pearl; Savannah Lions
+Bot2.Graveyard = Prickly Boggart
+Bot1.Battlefield.Marvin, Murderous Mimic.Tapped = true

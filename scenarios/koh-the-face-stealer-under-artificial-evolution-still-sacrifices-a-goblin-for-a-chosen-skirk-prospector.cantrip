@@ -1,0 +1,67 @@
+# Koh, the Face Stealer (CR 612.3, 613.1f, 605.3b): Bot1 chooses the exiled Skirk Prospector, so Koh has its "Sacrifice a Goblin: Add
+# {R}." Artificial Evolution then replaces Goblin with Elf in Koh's text, which the ability it was given is no part of: with an Elf
+# alone beside Koh the ability can't be activated, and the Goblin cast on turn 7 is what it sacrifices, the Elf untouched.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Jet
+Mox Sapphire
+Mox Emerald
+Black Lotus
+Skirk Prospector
+Willow Elf
+Koh, the Face Stealer
+Artificial Evolution
+Mons's Goblin Raiders
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Skirk Prospector.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Willow Elf.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Koh, the Face Stealer.Cast
+Bot1.Pass
+Bot1.Target(Bot1.Battlefield.Skirk Prospector)
+Bot1.Pass
+Bot2.Pass
+? Exile = Skirk Prospector
+[T5 Bot1.Main1]
+Bot1.Battlefield.Koh, the Face Stealer.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot1.Life = 19
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Artificial Evolution.Cast(Bot1.Battlefield.Koh, the Face Stealer)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Goblin)
+Bot1.Modes(Elf)
+Bot1.Pass
+! Bot1.Battlefield.Koh, the Face Stealer.Activate(Ability: Sacrifice a Goblin)
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Mons's Goblin Raiders.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Koh, the Face Stealer.Activate(Ability: Sacrifice a Goblin)
+? Bot1.Mana = {R}
+
+[Expect]
+Turn = 7
+Bot1.Graveyard = Mons's Goblin Raiders; Artificial Evolution; Black Lotus
+Bot1.Battlefield.Willow Elf.Power = 1
+Bot1.Life = 19

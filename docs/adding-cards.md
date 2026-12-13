@@ -336,7 +336,9 @@ through `words` and gets what the rules give, and never orders or combines chang
 it without the card doing anything (CR 612.4); a token a keyword's own rules make (For Mirrodin!'s Rebel) is created
 with `create_tokens_worded(.., Words::NONE)`, and so is every keyword's added later (afterlife's Spirits, fabricate's
 Servos). An object that has left the battlefield keeps the words it last had
-(`words` reads its last-known information), so a sacrificed source's ability reads them too. A `Question` is written in
+(`words` reads its last-known information), so a sacrificed source's ability reads them too. An ability another object
+gave or lent reads the words of the text that gave it by the same call (CR 612.3): the engine answers `words` of the
+ability's source so wherever it asks the ability anything, and a card never has to know. A `Question` is written in
 its card's printed words and never built from `words`: the core captures the words of the text asking it
 (`Request::words`, a resolving ability's as it was put on the stack) and the prompt reads its question, detail and
 buttons through them, so Lys Alana Huntmaster changed Elf to Goblin asks "create a 1/1 green Goblin Warrior token?". A

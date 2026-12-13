@@ -473,8 +473,25 @@ searches only the values those players have. An activated ability's defined X is
   and goes on the stack, with them (`PendingTrigger::words`, `layers::granted_words`, by the effect the layers say put each
   instance there, `Giver::by`). One another object's static ability grants is that static ability's text, its source's
   words now (612.3), and one a donor lends (Koh, the Face Stealer; Marvin, Murderous Mimic) is in the words the donor has it
-  in as the layers lend it (`Giver::lent_words`, 613.1c before 613.1f). A look back reads the words each slot had just before
-  the event (`layers::acquisitions`, `settle::Then`, 603.10a). Layer 3
+  in as the layers lend it (`Giver::words`, 613.1c before 613.1f). A look back reads the words each slot had just before
+  the event (`layers::acquisitions`, `settle::Then`, 603.10a). Which text an ability is of is decided once, where it is taken
+  up, and every question asked of it from there reads that text through the plain `Query::words` of its source, so no card
+  and no call site names it: an activated ability, a mana ability too, is taken up by `actions::ability_text` as the menu, a
+  forecast or a row's advice judges it (its condition, costs, targets, what its mana may be spent on), and by
+  `Cx::as_ability` as it is announced, paid for and, for a mana ability, resolved; a triggered one by `resolve::Given` as it
+  is asked and `Cx::as_ability` as it is put on the stack, a mana one as it resolves; a static one by the layers' view
+  (`layers::View::as_given`, the words its entry carries; an ability that static ability gives on is of the same text,
+  `Giver::words`). The converse is `Query::others_text`: whatever asks a static ability, a replacement or a cost change in
+  the middle of one ability holds its guard, so each reads its own text. A static ability's rule gets it from who asks it:
+  `static_rules::StaticAsker`, the one way a rule of `static_rules.rs` is given its `Asker` (a test of the file refuses a bare
+  one), reads its source's own text until it is dropped. `Game::run` checks, in a debug build, that whoever read one ability's
+  text gave it back as each frame ends, so a copy or a search between frames carries none. An effect that gives an object
+  another object's abilities as it resolves (Quicksilver Elemental, Havengul Lich; no card built does) has no verb yet:
+  `Game::add_effect` keeps the words of the effect's source, so theirs has to take the lender's (`ContinuousEffect::words`).
+  A copy of the game made in the middle of it, to
+  judge its cost on another board, is asked in the middle of it too (`Game::hypothetical`). `Query::words` has no default,
+  so a view over another `Query` can't lose the scope. Nothing of this is worked out until a text has been changed
+  (`GameState::text_changed`). Layer 3
   also changes the words of printed keyword abilities that name a color or a land type: "hexproof from [color]",
   "protection from [color]" (`CardDef::protection`, White Knight) and a basic landwalk (`Keyword::Islandwalk` ...,
   702.14: Bog Wraith's swampwalk to Magical Hack's plainswalk); an ability another permanent grants reads the word through
@@ -3407,7 +3424,7 @@ Master's modes, "black and/or red mana" for Soul Burn) restricts what pays the X
 declaration is the printed text; its color words are words of the text (CR 612.1, `XMana::color_words`; "colored" and
 "colorless" are not), so every place a cost is judged or paid reads it through the words of the spell or ability whose cost
 it is (`actions::x_mana`, `XMana::through`): the spell's own words (`spell_x_mana`: Swirl the Mists changes a spell's text
-as it is cast), an activated ability's the words its stack item is put on the stack with (`activated_words`, the granting
+as it is cast), an activated ability's the words its stack item is put on the stack with (`ability_words`, the granting
 text's for a granted one; Sleight of Mind on Crypt Rats makes it "Spend only red mana on X"). "Black and/or red" with both
 words made red is red alone. It is read as X is announced (CR 601.2b), for the announcement and its advice; what is locked
 in as the total cost is determined is the amount (CR 601.2f), not the restriction, which applies as the spell's text says

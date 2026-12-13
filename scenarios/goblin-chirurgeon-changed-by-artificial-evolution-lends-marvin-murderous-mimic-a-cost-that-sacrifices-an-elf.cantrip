@@ -1,0 +1,50 @@
+# Marvin, Murderous Mimic (CR 613.1c, 613.1f, 602.2b): Marvin has Goblin Chirurgeon's "Sacrifice a Goblin: Regenerate target creature."
+# Artificial Evolution replaces Goblin with Elf in the Chirurgeon's text before it lends the ability, so Marvin's is paid with an Elf:
+# Willow Elf (or the Chirurgeon, an Elf now itself), and not Mons's Goblin Raiders.
+
+[Bot1 Deck]
+Mox Emerald
+Mox Sapphire
+Mox Ruby
+Black Lotus
+Marvin, Murderous Mimic
+Goblin Chirurgeon
+Willow Elf
+Mons's Goblin Raiders
+Artificial Evolution
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Goblin Chirurgeon.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Willow Elf.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Marvin, Murderous Mimic.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Mons's Goblin Raiders.Cast
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Artificial Evolution.Cast(Bot1.Battlefield.Goblin Chirurgeon)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Goblin)
+Bot1.Modes(Elf)
+Bot1.Battlefield.Marvin, Murderous Mimic.Activate(Ability: Sacrifice a; Marvin, Murderous Mimic)
+! Bot1.Choose(Mons's Goblin Raiders)
+Bot1.Choose(Willow Elf)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 5
+Bot1.Graveyard = Willow Elf; Artificial Evolution; Black Lotus
+Stack.Count = 0

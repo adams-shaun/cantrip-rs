@@ -111,8 +111,21 @@ own judgement is pri-3: the engine is right, and the bot only plays less well.
 | [KI-181](#ki-181-a-costs-x-symbols-and-hybrid-phyrexian-symbols-of-one-pair-are-counted-to-255) | A cost's {X} symbols, and hybrid Phyrexian symbols of one pair, are counted to 255 | Pri-3 | Won't fix: beyond practical scale |
 | [KI-184](#ki-184-a-permanent-whose-own-text-says-protection-from-doesnt-show-protection-another-permanent-gives-it) | A permanent whose own text says "protection from" doesn't show protection another permanent gives it | Pri-2 | Open |
 | [KI-185](#ki-185-the-order-of-two-replacements-of-a-mill-is-asked-without-saying-what-is-replaced) | The order of two replacements of a mill is asked without saying what is replaced | Pri-2 | Open |
+| [KI-188](#ki-188-the-prompt-that-orders-triggers-and-the-summarys-waiting-effects-show-an-abilitys-printed-words) | The prompt that orders triggers, and the summary's waiting effects, show an ability's printed words | Pri-2 | Open |
 
 ## Issues
+
+### KI-188: The prompt that orders triggers, and the summary's waiting effects, show an ability's printed words
+
+| Priority | Status | Area | Found |
+| --- | --- | --- | --- |
+| Pri-2 | Open | host prompt and view (`crates/cantrip-host/src/prompt.rs`, `view.rs`) | 2026-12-13, the text of given abilities (#4136) |
+
+**Notes.** After a text change (CR 612.1), or for an ability another object gave (CR 612.3), the engine asks the ability in the
+words of its text, and its menu row, its line on the card and the log show them. `OrderTriggersPrompt::texts` still shows each
+trigger's printed text, as do two lines of the player summary's `pending_effects`: a waiting delayed trigger and a permission a
+resolved effect gave the player. So does the line of an ability a permanent has lost (`lost_abilities`). Display only. The
+triggers' words are on `PendingTrigger::words`, so the request has to carry them; a delayed trigger's are `Delayed::words` and an effect's `ContinuousEffect::words`.
 
 ### KI-185: The order of two replacements of a mill is asked without saying what is replaced
 

@@ -1,0 +1,74 @@
+# Koh, the Face Stealer (CR 612.3, 613.1f, 602.5b): Bot1 chooses the exiled Lys Alana Dignitary, so Koh has its "{T}: Add {G}{G}.
+# Activate only if there is an Elf card in your graveyard." Artificial Evolution then replaces Elf with Goblin in Koh's text, which
+# the ability it was given is no part of: the Willow Elf that died on turn 2 is all it asks for.
+
+[Bot1 Deck]
+Mox Jet
+Mox Sapphire
+Mox Emerald
+Black Lotus
+Lys Alana Dignitary
+Willow Elf
+Swamp
+Swamp
+Swamp
+Koh, the Face Stealer
+Artificial Evolution
+Island x10
+
+[Bot2 Deck]
+Mountain
+Lightning Bolt
+Island x18
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Willow Elf.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Lys Alana Dignitary.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Willow Elf)
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+[T5 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Koh, the Face Stealer.Cast
+Bot1.Pass
+Bot1.Target(Bot1.Battlefield.Lys Alana Dignitary)
+Bot1.Pass
+Bot2.Pass
+[T9 Bot1.Main1]
+Bot1.Battlefield.Koh, the Face Stealer.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Artificial Evolution.Cast(Bot1.Battlefield.Koh, the Face Stealer)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Elf)
+Bot1.Modes(Goblin)
+Bot1.Battlefield.Koh, the Face Stealer.Activate(Ability: Elf card)
+? Bot1.Mana = {G}{G}
+
+[Expect]
+Turn = 9
+Bot1.Life = 19
+Exile = Lys Alana Dignitary
+Bot1.Battlefield.Koh, the Face Stealer.Tapped = true

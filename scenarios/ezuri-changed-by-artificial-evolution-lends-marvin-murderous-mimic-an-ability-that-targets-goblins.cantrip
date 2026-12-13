@@ -1,0 +1,62 @@
+# Marvin, Murderous Mimic (CR 613.1c, 613.1f, 602.2b): Marvin has Ezuri, Renegade Leader's "{G}: Regenerate another target Elf."
+# Artificial Evolution replaces Elf with Goblin in Ezuri's text before Ezuri lends the ability, so Marvin's names Goblin too: Willow
+# Elf is no target of it, and Mons's Goblin Raiders are. The Lightning Bolt
+# that follows finds it regenerated: tapped, and still there.
+
+[Bot1 Deck]
+Mox Emerald
+Mox Sapphire
+Mox Ruby
+Black Lotus
+Marvin, Murderous Mimic
+Ezuri, Renegade Leader
+Mons's Goblin Raiders
+Willow Elf
+Artificial Evolution
+Island x10
+
+[Bot2 Deck]
+Mountain
+Lightning Bolt
+Island x18
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Ezuri, Renegade Leader.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Marvin, Murderous Mimic.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Mons's Goblin Raiders.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Willow Elf.Cast
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Artificial Evolution.Cast(Bot1.Battlefield.Ezuri, Renegade Leader)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Elf)
+Bot1.Modes(Goblin)
+Bot1.Battlefield.Mox Emerald.Activate
+! Bot1.Battlefield.Marvin, Murderous Mimic.Activate(Ability: Regenerate; Willow Elf)
+Bot1.Battlefield.Marvin, Murderous Mimic.Activate(Ability: Regenerate; Mons's Goblin Raiders)
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Mons's Goblin Raiders)
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Turn = 5
+Bot1.Battlefield.Mons's Goblin Raiders.Tapped = true
+Bot2.Graveyard = Lightning Bolt; Island

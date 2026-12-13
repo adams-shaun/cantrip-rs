@@ -1,0 +1,48 @@
+# Rowan, Scion of War (CR 612.2, 611.2c, 601.2f): Sleight of Mind replaces black with blue in Rowan's text, so the ability she
+# activates then says "spells you cast this turn that are blue and/or red", and the effect it makes keeps those words. Bot1 has lost 1
+# life to Mana Confluence, so the blue Horned Turtle ({2}{U}) costs {1}{U}, all the mana the two Moxen have.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Sapphire
+Black Lotus
+Rowan, Scion of War
+Sleight of Mind
+Horned Turtle
+Mana Confluence
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Rowan, Scion of War.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Mana Confluence.Play
+Bot1.Battlefield.Mana Confluence.Activate(Color: Blue)
+Bot1.Hand.Sleight of Mind.Cast(Bot1.Battlefield.Rowan, Scion of War)
+Bot1.Pass
+Bot2.Pass
+Bot1.Colors(Black)
+Bot1.Colors(Blue)
+Bot1.Battlefield.Rowan, Scion of War.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Horned Turtle.Cast
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Bot1.Life = 19
+Bot1.Battlefield.Horned Turtle.ManaValue = 3
+Bot1.Graveyard = Sleight of Mind; Black Lotus
