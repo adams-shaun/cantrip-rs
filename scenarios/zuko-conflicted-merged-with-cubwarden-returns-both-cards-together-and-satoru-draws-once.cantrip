@@ -1,0 +1,67 @@
+# Zuko, Conflicted's fourth mode on a merged permanent: "Exile Zuko, then return him to the battlefield under an opponent's control."
+# Scale Up makes Zuko a Wurm alone until end of turn, no Human, so Cubwarden mutates onto him (CR 702.140a). On turn 5 he is exiled,
+# and the effect finds both cards he became and returns each (CR 730.3c), together: one action on several objects is processed
+# simultaneously (CR 608.2f), so they enter in one event (CR 603.6a). Bot2's Satoru, the Infiltrator, whose ability triggers
+# "whenever Satoru and/or one or more other nontoken creatures you control enter", sees one entry and draws one card, not two
+# (CR 603.2c).
+
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Emerald
+Mox Pearl
+Zuko, Conflicted
+Scale Up
+Black Lotus
+Cubwarden
+Plains x20
+
+[Bot2 Deck]
+Mox Sapphire
+Mox Jet
+Satoru, the Infiltrator
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Zuko, Conflicted.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Satoru, the Infiltrator.Cast
+[T3 Bot1.Main1]
+Bot1.Modes(Draw a card)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Scale Up.Cast(Bot1.Battlefield.Zuko, Conflicted)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Zuko, Conflicted.Subtypes = Wurm
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Cubwarden.Cast(Zuko, Conflicted; Ability: Mutate)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(1)
+[T5 Bot1.Main1]
+? Bot2.Hand.Count = 6
+Bot1.Modes(Exile Zuko)
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main2]
+
+[Expect]
+Stack.Count = 0
+Bot1.Battlefield = Cat Token; Cat Token; Mox Emerald; Mox Jet; Mox Pearl; Mox Ruby
+Bot2.Battlefield = Cubwarden; Mox Jet; Mox Sapphire; Satoru, the Infiltrator; Zuko, Conflicted
+Exile.Count = 0
+Bot2.Hand.Count = 7

@@ -1,0 +1,46 @@
+# Ajani, Nacatl Pariah's "you may exile Ajani, then return him to the battlefield transformed under his owner's control" on a merged
+# permanent: Cubwarden is mutated onto Ajani (a Cat Warrior, no Human), a Cat token dies and Ajani is exiled. The effect finds both
+# cards he became (CR 730.3c) and the same is done to each, but only a double-faced card is put onto the battlefield transformed: one
+# that is not stays in its current zone (CR 712.14a). Ajani, Nacatl Avenger enters with loyalty 3 and Cubwarden stays in exile.
+
+[Bot1 Deck]
+Plains
+Mox Pearl
+Mox Ruby
+Black Lotus
+Ajani, Nacatl Pariah
+Lightning Bolt
+Cubwarden
+Plains x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Ajani, Nacatl Pariah.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Cubwarden.Cast(Ajani, Nacatl Pariah; Ability: Mutate)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield = Cat Token; Cat Token; Cat Warrior Token; Cubwarden; Mox Pearl; Plains
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Cat Warrior Token)
+Bot1.Accept
+[T3 Bot1.Main2]
+
+[Expect]
+Stack.Count = 0
+Bot1.Battlefield = Ajani, Nacatl Avenger; Cat Token; Cat Token; Mox Pearl; Mox Ruby; Plains
+Bot1.Battlefield.Ajani, Nacatl Avenger.Counters.Loyalty = 3
+Exile = Cubwarden
