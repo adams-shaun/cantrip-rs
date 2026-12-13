@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::{choose, class, effects, targets, tokens, triggers};
+use cantrip_mechanics::{choose, class, effects, select, targets, tokens, triggers};
 use cantrip_oracle as oracle;
 
 /// Level 2: "Whenever you sacrifice a permanent" (CR 701.21a), once the Class is level 2 (CR 717.2a): one trigger for each
@@ -34,8 +34,18 @@ fn sacrifice_three_to_reanimate(g: &mut dyn Game, item: &StackItem) -> Result<()
     if eligible.len() < 3 || !effects::ask_may(g, me, item.object, Purpose::Ask(&ASK))? {
         return Ok(());
     }
-    let chosen = if eligible.len() == 3 { eligible } else { choose::cards(g, me, item.object, Purpose::Sacrifice, eligible, 3, false)? };
-    g.sacrifice(me, &chosen);
+    let chosen = if eligible.len() == 3 { eligible } else { choose::select(g, me, item.object, Purpose::Sacrifice, eligible, select::cards(select::exactly(3)))? };
+    // All three or none (CR 118.3): a player who leaves the game as they are chosen or sacrificed takes theirs along (CR 800.4a).
+    let mut sacrificed = false;
+    g.one_event(&mut |g| {
+        sacrificed = chosen.len() == 3 && chosen.iter().all(|&p| g.can_sacrifice(me, p));
+        if sacrificed {
+            g.sacrifice(me, &chosen);
+        }
+    });
+    if !sacrificed {
+        return Ok(());
+    }
     let creatures: Vec<ObjectId> =
         g.state().zone(Zone::graveyard(me)).iter().copied().filter(|&c| g.chars(c).is(CardType::Creature)).collect();
     if let Some(card) = choose::card(g, me, item.object, Purpose::PutOntoBattlefield, creatures)? {

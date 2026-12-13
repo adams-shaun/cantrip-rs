@@ -1,0 +1,74 @@
+# CR 118.3, 118.12, 800.4a: Bot1's Scavenger's Talent is level 3, and Bot1 has four other nonland permanents: two Control Magics and the
+# two creatures of Bot2's they enchant. Bot2 concedes as Bot1 chooses the three to sacrifice. Two are left, none is sacrificed, and the
+# Memnite in Bot1's graveyard stays there.
+
+[Bot1 Deck]
+Swamp
+Black Lotus
+Scavenger's Talent
+Memnite
+Black Lotus
+Lightning Bolt
+Black Lotus
+Control Magic
+Black Lotus
+Control Magic
+Black Lotus
+Island x9
+
+[Bot2 Deck]
+Ornithopter
+Phyrexian Walker
+Island x18
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Memnite.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Lightning Bolt.Cast(Memnite)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Scavenger's Talent.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Scavenger's Talent.Activate(Ability: Level 2)
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Phyrexian Walker.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Target(Bot3)
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Control Magic.Cast(Ornithopter)
+[T7 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Target(Bot3)
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Control Magic.Cast(Phyrexian Walker)
+[T10 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Target(Bot3)
+Bot1.Battlefield.Scavenger's Talent.Activate(Ability: Level 3)
+[T10 Bot1.End]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Accept
+Bot2.Concede
+[T11 Bot3.Main1]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Battlefield = Scavenger's Talent; Swamp

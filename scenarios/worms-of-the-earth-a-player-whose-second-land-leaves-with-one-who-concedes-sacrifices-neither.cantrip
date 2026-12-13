@@ -1,0 +1,47 @@
+# CR 118.3, 118.12, 800.4a: at Bot1's upkeep Bot1 chooses to sacrifice two lands to Bot3's Worms of the Earth, their Island and Bot2's
+# Rainbow Vale, which they control. Bot2 concedes as they are asked in turn, and the Vale leaves with them. Two lands can't be
+# sacrificed any more: the Island stays, and nobody having done either, so does Worms of the Earth.
+
+[Bot1 Deck]
+Island x20
+
+[Bot2 Deck]
+Rainbow Vale
+Island x19
+
+[Bot3 Deck]
+Black Lotus
+Black Lotus
+Worms of the Earth
+Island x17
+
+[Actions]
+Bot1.Hand.Island.Play
+[T2 Bot2.Main1]
+Bot2.Hand.Rainbow Vale.Play
+Bot2.Battlefield.Rainbow Vale.Activate(Color: Blue)
+[T2 Bot2.End]
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.ChoosePlayer(Bot1)
+[T3 Bot3.Main1]
+Bot3.Hand.Black Lotus.Cast
+Bot3.Hand.Black Lotus.Cast
+Bot3.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot3.Battlefield.Black Lotus.Activate(Color: Black)
+Bot3.Hand.Worms of the Earth.Cast
+[T4 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Modes(Sacrifice two lands)
+Bot1.Choose(Island; Rainbow Vale)
+Bot2.Concede
+Bot3.Modes(Neither)
+[T4 Bot1.Main1]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Battlefield = Island
+Bot3.Battlefield = Worms of the Earth

@@ -1,0 +1,46 @@
+# CR 118.3, 118.12, 800.4a: Bot1 accepts to tap five artifacts and creatures for Thousand Moons Smithy: the Smithy, the Gnome Soldier,
+# two Moxen and Bot2's Ornithopter, theirs under Control Magic. Bot2 concedes as the five are chosen. Four are left, so the five can't
+# be tapped: none is, and the Smithy doesn't transform.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Thousand Moons Smithy
+Black Lotus
+Mox Sapphire
+Control Magic
+Island x14
+
+[Bot2 Deck]
+Ornithopter
+Island x19
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Thousand Moons Smithy.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Control Magic.Cast(Ornithopter)
+[T7 Bot1.Main1]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Accept
+Bot2.Concede
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Battlefield.Thousand Moons Smithy.Tapped = false
+Bot1.Battlefield.Gnome Soldier Token.Tapped = false
+Bot1.Battlefield.Mox Pearl.Tapped = false

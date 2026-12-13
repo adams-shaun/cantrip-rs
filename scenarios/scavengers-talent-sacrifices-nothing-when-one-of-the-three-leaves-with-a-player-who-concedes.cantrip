@@ -1,0 +1,53 @@
+# CR 118.3, 118.12, 800.4a: Bot1's Scavenger's Talent is level 3, and Bot1 has three other nonland permanents: a Memnite, Control Magic
+# and Bot2's Ornithopter it enchants. Bot2 concedes as Bot1 is asked whether to sacrifice three. Two are left, so the three can't be
+# sacrificed though Bot1 says yes: the Memnite stays.
+
+[Bot1 Deck]
+Swamp
+Black Lotus
+Scavenger's Talent
+Memnite
+Black Lotus
+Control Magic
+Black Lotus
+Island x13
+
+[Bot2 Deck]
+Ornithopter
+Island x19
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Scavenger's Talent.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Scavenger's Talent.Activate(Ability: Level 2)
+Bot1.Hand.Memnite.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Control Magic.Cast(Ornithopter)
+[T7 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Scavenger's Talent.Activate(Ability: Level 3)
+[T7 Bot1.End]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot2.Concede
+Bot1.Accept
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Battlefield = Memnite; Scavenger's Talent; Swamp

@@ -1,0 +1,54 @@
+# CR 118.3, 118.12, 800.4a: Bot1 accepts to tap three creatures for Aziza, Mage Tower Captain: Aziza, a Memnite and Bot2's Ornithopter,
+# theirs under Control Magic. Bot2 concedes as the three are chosen. Two creatures are left, so the three can't be tapped: both stay
+# untapped, and Lightning Bolt is not copied.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Pearl
+Aziza, Mage Tower Captain
+Memnite
+Black Lotus
+Control Magic
+Mox Sapphire
+Lightning Bolt
+Island x12
+
+[Bot2 Deck]
+Ornithopter
+Island x19
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Aziza, Mage Tower Captain.Cast
+Bot1.Hand.Memnite.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Control Magic.Cast(Ornithopter)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot3)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Accept
+Bot2.Concede
+[T4 Bot1.Main2]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Battlefield.Memnite.Tapped = false
+Bot1.Battlefield.Aziza, Mage Tower Captain.Tapped = false
+Bot3.Life = 17

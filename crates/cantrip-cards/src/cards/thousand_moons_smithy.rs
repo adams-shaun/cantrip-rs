@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::{choose, effects, lands, spent, tokens, triggers};
+use cantrip_mechanics::{choose, effects, lands, select, spent, tokens, triggers};
 use cantrip_oracle as oracle;
 
 const GNOME_SOLDIER_TEXT: &str = "This creature's power and toughness are each equal to the number of artifacts and/or creatures you control.";
@@ -54,7 +54,11 @@ fn may_tap_five_to_transform(g: &mut dyn Game, item: &StackItem) -> Result<(), S
     if untapped.len() < 5 || !effects::ask_may(g, you, item.object, Purpose::Ask(&TAP_FIVE))? {
         return Ok(());
     }
-    let chosen = choose::cards(g, you, item.object, Purpose::Tap, untapped, 5, false)?;
+    let chosen = choose::select(g, you, item.object, Purpose::Tap, untapped, select::cards(select::exactly(5)))?;
+    // None, where somebody who left the game as the five were chosen left fewer than five (CR 800.4a, 118.3).
+    if chosen.is_empty() {
+        return Ok(());
+    }
     g.tap_together(&chosen);
     g.transform_by(item.object, item)?;
     Ok(())

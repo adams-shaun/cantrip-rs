@@ -15,6 +15,10 @@ fn tap_three_to_copy(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> 
         return Ok(());
     }
     let chosen = choose::select(g, you, item.object, Purpose::Tap, untapped, select::creature_cards(select::exactly(3)))?;
+    // None, where somebody who left the game as the three were chosen left fewer than three (CR 800.4a, 118.3).
+    if chosen.is_empty() {
+        return Ok(());
+    }
     g.tap_together(&chosen);
     copy::copy_the_cast_spell(g, item)
 }

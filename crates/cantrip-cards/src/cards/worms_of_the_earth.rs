@@ -29,8 +29,8 @@ const NEITHER: u8 = 2;
 /// enchantment is destroyed (CR 701.8a) - not if it is a new object by then (CR 400.7).
 fn any_player_may_sacrifice_two_lands_or_take_five(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let card = g.obj(item.object).card;
-    let mut damage: Vec<(ObjectId, Target, u32)> = Vec::new();
-    let mut sacrifices: Vec<(PlayerId, ObjectId)> = Vec::new();
+    let mut damaged: Vec<PlayerId> = Vec::new();
+    let mut sacrificing: Vec<(PlayerId, Vec<ObjectId>)> = Vec::new();
     let players: Vec<PlayerId> = g.state().apnap().collect();
     cantrip_mechanics::players::each_in_turn(g, &players, |g, player| {
         let lands: Vec<ObjectId> = g
@@ -47,16 +47,25 @@ fn any_player_may_sacrifice_two_lands_or_take_five(g: &mut dyn Game, item: &Stac
         match options[choose::one_of(g, player, item.object, labels)? as usize] {
             SACRIFICE => {
                 let two = choose::select(g, player, item.object, Purpose::Sacrifice, lands, select::land_cards(select::exactly(2)))?;
-                sacrifices.extend(two.into_iter().map(|land| (player, land)));
+                sacrificing.push((player, two));
             }
-            DAMAGE => damage.push((item.object, Target::Player(player), 5)),
+            DAMAGE => damaged.push(player),
             _ => {}
         }
         Ok(())
     })?;
-    g.together(Together { sacrifices: &sacrifices, damage: &damage, ..Together::default() });
-    let sacrificed = sacrifices.iter().any(|&(_, land)| !g.is_on_battlefield(land));
-    if !damage.is_empty() || sacrificed {
+    // A player who has left the game by then does neither (CR 800.4a), and one whose second land left with another player doesn't
+    // sacrifice the first (CR 118.3, 118.12).
+    let mut either = false;
+    g.one_event(&mut |g| {
+        let whole = sacrificing.iter().filter(|(player, two)| two.iter().all(|&land| g.can_sacrifice(*player, land)));
+        let sacrifices: Vec<(PlayerId, ObjectId)> = whole.flat_map(|(player, two)| two.iter().map(|&land| (*player, land))).collect();
+        let dealt: Vec<(ObjectId, Target, u32)> =
+            damaged.iter().filter(|&&player| g.state().in_game(player)).map(|&player| (item.object, Target::Player(player), 5)).collect();
+        g.together(Together { sacrifices: &sacrifices, damage: &dealt, ..Together::default() });
+        either = !dealt.is_empty() || sacrifices.iter().any(|&(_, land)| !g.is_on_battlefield(land));
+    });
+    if either {
         g.destroy(item.object);
     }
     Ok(())

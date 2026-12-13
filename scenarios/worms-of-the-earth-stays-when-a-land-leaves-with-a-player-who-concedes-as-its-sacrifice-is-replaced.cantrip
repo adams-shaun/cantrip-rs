@@ -1,0 +1,66 @@
+# CR 118.3, 118.12, 701.21a, 800.4a: at Bot1's upkeep Bot1 sacrifices two lands to Bot3's Worms of the Earth, their Island and Bot2's
+# Rainbow Vale, which they control. Bot3's Rest in Peace and Leyline of the Void would each replace where they go, and Bot2 concedes as
+# Bot1 chooses. The Vale leaves with Bot2: the Island stays, and so does Worms of the Earth.
+
+[Bot1 Deck]
+Island x20
+
+[Bot2 Deck]
+Rainbow Vale
+Island x19
+
+[Bot3 Deck]
+Mox Pearl
+Mox Ruby
+Rest in Peace
+Black Lotus
+Mox Jet
+Leyline of the Void
+Black Lotus
+Black Lotus
+Worms of the Earth
+Island x11
+
+[Actions]
+Bot1.Hand.Island.Play
+[T2 Bot2.Main1]
+Bot2.Hand.Rainbow Vale.Play
+[T3 Bot3.Main1]
+Bot3.Hand.Mox Pearl.Cast
+Bot3.Hand.Mox Ruby.Cast
+Bot3.Battlefield.Mox Pearl.Activate
+Bot3.Battlefield.Mox Ruby.Activate
+Bot3.Hand.Rest in Peace.Cast
+Bot3.Hand.Black Lotus.Cast
+Bot3.Hand.Mox Jet.Cast
+Bot3.Battlefield.Black Lotus.Activate(Color: Black)
+Bot3.Battlefield.Mox Jet.Activate
+Bot3.Hand.Leyline of the Void.Cast
+[T5 Bot2.Main1]
+Bot2.Battlefield.Rainbow Vale.Activate(Color: Blue)
+[T5 Bot2.End]
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.ChoosePlayer(Bot1)
+[T6 Bot3.Main1]
+Bot3.Hand.Black Lotus.Cast
+Bot3.Hand.Black Lotus.Cast
+Bot3.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot3.Battlefield.Black Lotus.Activate(Color: Black)
+Bot3.Hand.Worms of the Earth.Cast
+[T7 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Modes(Sacrifice two lands)
+Bot1.Choose(Island; Rainbow Vale)
+Bot2.Modes(Neither)
+Bot3.Modes(Neither)
+Bot2.Concede
+[T7 Bot1.Main1]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Battlefield = Island
+Bot3.Battlefield = Leyline of the Void; Mox Jet; Mox Pearl; Mox Ruby; Rest in Peace; Worms of the Earth

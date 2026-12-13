@@ -24,8 +24,11 @@ fn tap_two_or_sacrifice(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspen
     if untapped.len() >= 2 && effects::ask_may(g, you, item.object, Purpose::TapToPay)? {
         let chosen =
             choose::select(g, you, item.object, Purpose::Tap, untapped, Selection::of(select::exactly(2), &[CREATURE_OR_TREASURE]).called("creature or Treasure"))?;
-        g.tap_together(&chosen);
-        return effects::draw(g, item, 1);
+        // None, where somebody who left the game as the two were chosen left fewer than two (CR 800.4a, 118.3).
+        if !chosen.is_empty() {
+            g.tap_together(&chosen);
+            return effects::draw(g, item, 1);
+        }
     }
     effects::sacrifice_self(g, item)
 }
