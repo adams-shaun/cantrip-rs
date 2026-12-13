@@ -1,0 +1,63 @@
+# Warp Tannuk, Steadfast Second gives is the cost Word of Command has Platinum Angel cast for (CR 608.2g, 702.185a, 400.7g), so it "was cast
+# for its warp cost" for another card too: Full Bore gives it +3/+2, and trample and haste.
+
+[Bot1 Deck]
+Swamp
+Swamp
+Word of Command
+Swamp x14
+
+[Bot2 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Tannuk, Steadfast Second
+Mountain
+Mountain
+Platinum Angel
+Mountain
+Full Bore
+Mountain x11
+
+[Actions]
+Bot1.Hand.Swamp.Play
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Battlefield.Gleemox.Activate(Color: Red)
+Bot2.Battlefield.Gleemox.Activate(Color: Red)
+Bot2.Battlefield.Gleemox.Activate(Color: Red)
+Bot2.Battlefield.Gleemox.Activate(Color: Red)
+Bot2.Hand.Tannuk, Steadfast Second.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+[T6 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+[T7 Bot1.Main1]
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Swamp.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Platinum Angel)
+Bot2.Modes(Warp {2}{R})
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Mountain.Activate
+[T7 Bot1.Main2]
+? Bot2.Battlefield.Platinum Angel.Power = 4
+Bot1.Pass
+Bot2.Hand.Full Bore.Cast(Platinum Angel)
+Bot2.Battlefield.Gleemox.Activate(Color: Red)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Platinum Angel.Keywords = Flying; Haste; Trample
+
+[Expect]
+Bot2.Battlefield.Platinum Angel.Power = 7

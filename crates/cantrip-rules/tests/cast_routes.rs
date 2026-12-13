@@ -838,8 +838,8 @@ fn a_cast_as_an_effect_resolves_is_open_to_the_cards_costs_and_to_no_permission_
 
 /// CR 608.2g, 400.7g, 702.185a, 113.6d: the same of the ways a permanent gives the cards in its controller's hand: a cost is open to
 /// an effect that has the card cast from there, the cost of the face cast (CR 709.3a), and to a card with no mana cost (CR 118.6a);
-/// a permission is not, nor a cost that can't be paid (50 life), nor one for any time an instant could be cast, nor a way from the graveyard (Underworld Breach's
-/// escape); and nothing is given to a card that is not in that hand.
+/// a permission is not, nor a cost that can't be paid (50 life), nor one for any time an instant could be cast, nor a way from the
+/// graveyard (Underworld Breach's escape); and nothing is given to a card that is not in that hand.
 #[test]
 fn a_cast_as_an_effect_resolves_is_open_to_a_cost_given_to_the_cards_in_hand() {
     let given = |generic| Label::GivenWay(AbilityRef::granted_way(table().find("Route Hand Grantor").unwrap(), 3), ManaCost { generic, ..ManaCost::ZERO });
@@ -861,6 +861,54 @@ fn a_cast_as_an_effect_resolves_is_open_to_a_cost_given_to_the_cards_in_hand() {
     ] {
         assert_eq!(costs_asked(instruction, name, zone, mana, Some(grantor)), expected, "{instruction}: {name} from {:?}, {mana} mana, {grantor:?}'s", zone(ME));
     }
+}
+
+/// CR 601.2c, 702.96b: a cost a permanent gives leaves a spell the target it needs, so with nothing to target a card with overload is
+/// cast from the hand for its overload cost alone.
+#[test]
+fn a_given_cost_is_no_choice_as_an_effect_resolves_where_nothing_can_be_targeted() {
+    let card = table().find("Route Overloader").unwrap();
+    for instruction in ["Route Cast First Probe", "Route Cast First If Able Probe"] {
+        assert_eq!(costs_asked(instruction, "Route Overloader", Zone::hand, 2, Some(ME)), [Label::Overload(card)], "{instruction}");
+    }
+}
+
+/// CR 608.2g, 601.2, 733.1: a cast begun for a cost a permanent gives, {2}, that its caster's one mana can't pay is undone whole: the
+/// card is in the hand it was cast from, nothing was cast, and the mana is still theirs.
+#[test]
+fn a_cast_for_a_given_cost_given_up_as_an_effect_resolves_is_undone() {
+    let cards = table();
+    let (probe, card, filler) = (cards.find("Route Cast First Probe").unwrap(), cards.find("Route Probe").unwrap(), cards.find("Route Filler").unwrap());
+    let mut game = RulesGame::new(cards, &Setup { decks: vec![vec![probe, card, filler, filler, filler, filler, filler], vec![filler; 7]], seed: 1, ..Setup::default() });
+    let (probe, card_id) = (game.state.zone(Zone::hand(ME))[0], game.state.zone(Zone::hand(ME))[1]);
+    put(&mut game, "Route Hand Grantor", ME);
+    begin(&mut game, 0);
+    game.state.add_mana(ME, Mana::C, 1, ObjectId::NONE, None, ManaLasts::Step, false);
+    game.run();
+    let option = casts_of(&game, probe).into_iter().find(|o| o.granted_by.is_none()).expect("the instruction is castable");
+    take(&mut game, &option);
+    let mut given_up = false;
+    for _ in 0..8 {
+        game.run();
+        let request = game.pending().cloned().expect("asked");
+        let answer = match request.kind {
+            RequestKind::ChooseModes { modes, .. } => {
+                Answer::Modes(vec![modes.iter().position(|m| matches!(m, Label::GivenWay(..))).expect("the given cost") as u8])
+            }
+            RequestKind::PayCosts { options, .. } => {
+                given_up = true;
+                Answer::Act(Action::of(options.iter().find(|o| o.kind == ActionKind::CancelCasting).expect("a cast it may give up")))
+            }
+            RequestKind::Priority { .. } if !game.state.stack.is_empty() => Answer::Pass,
+            RequestKind::Priority { .. } => break,
+            other => panic!("unexpected request: {other:?}"),
+        };
+        game.answer(request.id, request.player, answer).unwrap();
+    }
+    assert!(given_up && game.state.stack.is_empty());
+    assert_eq!(game.state.obj(card_id).zone, Zone::hand(ME));
+    assert_eq!(game.state.player(ME).pool.0[Mana::C as usize], 1);
+    assert_eq!(game.log.iter().filter(|r| matches!(r.event, Event::Cast(c) if c.from == ZoneKind::Hand)).count(), 1, "the instruction alone");
 }
 
 /// CR 601.3, 118.9, 709.3a: a split card on top of the library is offered by each permission for each half - for life

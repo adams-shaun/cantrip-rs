@@ -1,0 +1,51 @@
+# Timeline Culler: "You may cast this card from your graveyard using its warp ability" is a permission of its own, and warp's cost is one for
+# a card cast from the hand (CR 702.185a). Conduit of Worlds has it cast from the graveyard by its own permission (CR 601.3, 608.2g), so with
+# {B}{B} and the life for "Warp - {B}, Pay 2 life" there, no cost is asked about: it is cast for {B}{B}, and no exile waits for it.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Faithless Looting
+Conduit of Worlds
+Timeline Culler
+Island
+Forest
+Forest x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Timeline Culler; Island)
+[T3 Bot1.Main1]
+Bot1.Hand.Conduit of Worlds.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+[T5 Bot1.Main1]
+Bot1.Battlefield.Gleemox.Activate(Color: Black)
+Bot1.Battlefield.Gleemox.Activate(Color: Black)
+Bot1.Battlefield.Conduit of Worlds.Activate(Bot1.Graveyard.Timeline Culler)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+! Bot1.Modes
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Timeline Culler.Power = 2
+? Delayed =
+? Bot1.Mana =
+
+[Expect]
+Bot1.Life = 20
