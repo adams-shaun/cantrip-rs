@@ -225,6 +225,26 @@ fn a_dungeon_completed_as_the_servant_dies_is_last_known_red() {
     assert!(is_red(&g, mine));
 }
 
+/// Two players complete theirs in one check, at once (CR 704.3): each card is last known as it was before either left, with the
+/// Servant that dies in the same check still there.
+#[test]
+fn two_players_complete_their_dungeons_in_one_check() {
+    let mut g = game(2);
+    let servant = painter(&mut g);
+    for _ in 0..3 {
+        venture(&mut g, A);
+        venture(&mut g, B);
+    }
+    let dungeons = [A, B].map(|p| dungeon(&mut g, p).unwrap());
+    while !g.state.triggers.is_empty() {
+        g.state.trigger_remove(0);
+    }
+    g.state.update_obj(servant, |o| o.damage = 3);
+    assert!(check(&mut g));
+    assert_eq!([A, B].map(|p| (completed(&g, p), dungeon(&mut g, p), g.state.player(p).room)), [(1, None, 0); 2]);
+    assert!(g.state.zone(Zone::COMMAND).is_empty() && dungeons.iter().all(|&d| is_red(&g, d)));
+}
+
 /// CR 800.4a: the dungeon of a player who leaves the game leaves with them, and completes nothing.
 #[test]
 fn a_dungeon_leaves_the_game_with_its_owner() {

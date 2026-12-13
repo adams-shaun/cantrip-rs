@@ -1,0 +1,62 @@
+# The color of a room ability's source is asked again as the ability resolves (CR 608.2b, 113.7a): the Undercity is colorless as Arena
+# targets Kor Firewalker (protection from red). In response Bot2, whose spells have flash from Leyline of Anticipation, casts Painter's
+# Servant and names red. The Undercity is red as Arena resolves, so its target is illegal (CR 702.16b) and nothing is goaded.
+
+[Bot1 Deck]
+Mountain
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Caves of Chaos Adventurer
+Island x5
+Forest
+Mountain x12
+
+[Bot2 Deck]
+Leyline of Anticipation
+Plains
+Mox Pearl
+Mox Jet
+Mox Emerald
+Painter's Servant
+Kor Firewalker
+Plains x18
+
+[Actions]
+Bot2.Accept
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Caves of Chaos Adventurer.Cast
+Bot1.Search(Forest)
+[T2 Bot2.Main1]
+Bot2.Hand.Plains.Play
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Battlefield.Plains.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Kor Firewalker.Cast
+[T3 Bot1.Upkeep]
+Bot1.Modes(Lost Well)
+[T5 Bot1.Upkeep]
+Bot1.Modes(Arena)
+Bot1.Target(Kor Firewalker)
+Bot1.Pass
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Painter's Servant.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Colors(Red)
+? Stack = Undercity
+[T5 Bot1.Main1]
+
+[Expect]
+Bot1.Dungeon = Undercity: Arena
+Bot2.Battlefield.Kor Firewalker.GoadedBy = (absent)

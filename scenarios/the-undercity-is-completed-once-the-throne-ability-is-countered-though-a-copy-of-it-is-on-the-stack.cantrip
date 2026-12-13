@@ -1,0 +1,65 @@
+# A room ability that is countered has left the stack (CR 603.3), and a copy of one was never triggered (CR 707.10), so neither keeps the
+# dungeon (CR 309.6, 704.5t). Bot1 copies Throne of the Dead Three's ability with Strionic Resonator; while both are on the stack the
+# Undercity stays, and as Stifle counters the original it is completed with the copy still there, which then resolves on its own (CR 113.7a).
+
+[Bot1 Deck]
+Mountain
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Caves of Chaos Adventurer
+Strionic Resonator
+Island x5
+Forest
+Mountain x25
+
+[Bot2 Deck]
+Island
+Stifle
+Island x28
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Caves of Chaos Adventurer.Cast
+Bot1.Search(Forest)
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+[T3 Bot1.Upkeep]
+Bot1.Modes(Lost Well)
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Strionic Resonator.Cast
+[T5 Bot1.Upkeep]
+Bot1.Modes(Stash)
+[T9 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+? Bot1.Dungeon = Undercity: Throne of the Dead Three
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Strionic Resonator.Activate(Stack.Undercity)
+Bot1.Pass
+Bot2.Pass
+? Stack = Undercity; Undercity
+? Bot1.Dungeon = Undercity: Throne of the Dead Three
+Bot1.Pass
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.Stifle.Cast(Stack.Undercity#2)
+Bot2.Pass
+Bot1.Pass
+? Stack = Undercity
+? Bot1.Dungeon = (absent)
+? Bot1.DungeonsCompleted = 1
+[T9 Bot1.Main1]
+
+[Expect]
+Bot1.DungeonsCompleted = 1
+Bot1.Dungeon = (absent)
