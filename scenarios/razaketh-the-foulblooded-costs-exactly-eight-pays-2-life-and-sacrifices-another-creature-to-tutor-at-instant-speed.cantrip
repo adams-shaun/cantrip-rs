@@ -1,0 +1,105 @@
+# Razaketh, the Foulblooded {5}{B}{B}{B}, a legendary 8/8 Demon with flying and trample: "Pay 2 life, Sacrifice another
+# creature: Search your library for a card, put that card into your hand, then shuffle." With Black Lotus (BBB) and four Moxen
+# tapped the pool holds seven, so the cast is refused (Mana: short) with Mox Emerald still in hand, and the fifth Mox makes it
+# exactly payable (CR 601.2f). On turn 3 Razaketh attacks: Memnite can't block a flyer (CR 702.9b), Bot2's Ornithopter does, and 6
+# of the 8 tramples over its toughness of 2 (CR 702.19b). In Bot2's upkeep Razaketh, still tapped, activates (no {T}, instant
+# speed, CR 117.1b) with Bot1's Ornithopter as the sacrifice: not Razaketh ("another"), not Bot2's Memnite, not Mox Pearl (no
+# creature). It pays exactly 2 life (CR 119.4). Finding nothing is refused, since "a card" has no quality to miss (CR 701.23d);
+# Grizzly Bears goes to the hand, never revealed (CR 701.23e), and Bot1's library is shuffled, while Bot2's, with a Grizzly Bears
+# of its own, is neither searched nor shuffled.
+
+[Bot1 Deck]
+Razaketh, the Foulblooded
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Mox Emerald
+Ornithopter
+Grizzly Bears
+Swamp x10
+
+[Bot2 Deck]
+Memnite
+Ornithopter
+Island x5
+Grizzly Bears
+Island x12
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+? Bot1.Mana = {W}{U}{B}{B}{B}{B}{R}
+! Bot1.Hand.Razaketh, the Foulblooded.Cast(Mana: short)
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Razaketh, the Foulblooded.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Razaketh, the Foulblooded.Power = 8
+? Bot1.Battlefield.Razaketh, the Foulblooded.Toughness = 8
+? Bot1.Battlefield.Razaketh, the Foulblooded.Types = Creature
+? Bot1.Battlefield.Razaketh, the Foulblooded.Supertypes = Legendary
+? Bot1.Battlefield.Razaketh, the Foulblooded.Subtypes = Demon
+! Bot1.Battlefield.Razaketh, the Foulblooded.Activate
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Attack(Razaketh, the Foulblooded > Bot2)
+! Bot2.Block(Memnite > Razaketh, the Foulblooded)
+Bot2.Block(Ornithopter > Razaketh, the Foulblooded)
+[T3 Bot1.Main2]
+? Bot2.Life = 14
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Upkeep]
+? Bot1.Battlefield.Razaketh, the Foulblooded.Tapped = true
+Bot1.Battlefield.Razaketh, the Foulblooded.Activate(Sacrifice: Ornithopter)
+! Bot1.Choose(Razaketh, the Foulblooded)
+! Bot1.Choose(Bot2.Battlefield.Memnite)
+! Bot1.Choose(Mox Pearl)
+? Bot1.Life = 18
+? Turn = 4
+? Step = Upkeep
+Bot1.Pass
+Bot2.Pass
+! Bot1.Search()
+Bot1.Search(Grizzly Bears)
+[T4 Bot2.Draw]
+
+[Expect]
+Bot1.Life = 18
+Bot1.Hand = Grizzly Bears
+Bot1.Revealed = (absent)
+Bot1.Library.Count = 10
+Bot1.Shuffles = 1
+Bot1.Graveyard = Ornithopter; Black Lotus
+Bot1.Battlefield.Razaketh, the Foulblooded.Keywords = Flying; Trample
+Bot2.Battlefield = Memnite
+Bot2.Library.Count = 11
+Bot2.Searches = 0
+Bot2.Shuffles = 0

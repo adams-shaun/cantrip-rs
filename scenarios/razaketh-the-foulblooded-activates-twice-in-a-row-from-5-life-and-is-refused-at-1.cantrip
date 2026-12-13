@@ -1,0 +1,78 @@
+# Razaketh, the Foulblooded's ability is activated as often as it can be paid. Bot1, at 5 life, makes four Dogs on turn 3 (Release
+# the Dogs) and activates twice before either resolves (CR 117.3c), down to 1 life with two abilities on the stack. Two Dogs are
+# left to sacrifice, but 2 life can't be paid with 1 (CR 119.4), so a third activation is refused. Each ability makes a search
+# and a shuffle of its own.
+
+[Life]
+Bot1: 5
+
+[Bot1 Deck]
+Razaketh, the Foulblooded
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Mox Emerald
+Release the Dogs
+Grizzly Bears
+Lightning Bolt
+Swamp x9
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Razaketh, the Foulblooded.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Release the Dogs.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Razaketh, the Foulblooded.Activate(Sacrifice: Dog Token)
+? Bot1.Life = 3
+Bot1.Battlefield.Razaketh, the Foulblooded.Activate(Sacrifice: Dog Token)
+! Bot1.Battlefield.Razaketh, the Foulblooded.Activate
+? Bot1.Life = 1
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot1.Search(Lightning Bolt)
+? Stack.Count = 1
+? Bot1.Hand = Lightning Bolt
+Bot1.Pass
+Bot2.Pass
+Bot1.Search(Grizzly Bears)
+[T3 Bot1.Main2]
+
+[Expect]
+Bot1.Life = 1
+Bot1.Hand = Grizzly Bears; Lightning Bolt
+Bot1.Battlefield = Dog Token; Dog Token; Mox Emerald; Mox Jet; Mox Pearl; Mox Ruby; Mox Sapphire; Razaketh, the Foulblooded
+Bot1.Searches = 2
+Bot1.Shuffles = 2
+Bot1.Library.Count = 9

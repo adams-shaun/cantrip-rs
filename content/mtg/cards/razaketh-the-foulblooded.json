@@ -1,0 +1,12 @@
+{
+  "name": "Razaketh, the Foulblooded",
+  "manaCost": "{5}{B}{B}{B}",
+  "type": "Legendary Creature — Demon",
+  "power": 8,
+  "toughness": 8,
+  "oracleText": "Flying, trample\nPay 2 life, Sacrifice another creature: Search your library for a card, put that card into your hand, then shuffle.",
+  "keywords": [
+    "Flying",
+    "Trample"
+  ]
+}

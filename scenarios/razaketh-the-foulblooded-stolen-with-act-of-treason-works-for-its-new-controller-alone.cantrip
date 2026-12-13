@@ -1,0 +1,76 @@
+# Razaketh, the Foulblooded: "you" is the ability's controller, not the owner. Bot2 casts Act of Treason (off Black Lotus's RRR)
+# on Bot1's Razaketh in its own turn, then activates it: Bot2 pays the 2 life (20 to 18, Bot1 stays at 20), sacrifices its
+# own Memnite (Razaketh itself is not "another", and Bot1 can no longer activate it), and searches its own library for Grizzly
+# Bears, which goes to Bot2's hand; Bot1's library and hand are untouched.
+
+[Bot1 Deck]
+Razaketh, the Foulblooded
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Mox Emerald
+Grizzly Bears
+Swamp x12
+
+[Bot2 Deck]
+Black Lotus
+Act of Treason
+Memnite
+Island x5
+Grizzly Bears
+Island x11
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Razaketh, the Foulblooded.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Razaketh, the Foulblooded)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Razaketh, the Foulblooded.Power = 8
+! Bot1.Battlefield.Razaketh, the Foulblooded.Activate
+Bot2.Battlefield.Razaketh, the Foulblooded.Activate(Sacrifice: Memnite)
+! Bot2.Choose(Razaketh, the Foulblooded)
+? Bot2.Life = 18
+Bot2.Pass
+Bot1.Pass
+Bot2.Search(Grizzly Bears)
+[T2 Bot2.Main2]
+
+[Expect]
+Bot2.Life = 18
+Bot1.Life = 20
+Bot2.Hand = Grizzly Bears; Island; Island; Island; Island; Island
+Bot2.Library.Count = 11
+Bot1.Hand =
+Bot1.Library.Count = 13
+Bot2.Graveyard = Memnite; Act of Treason; Black Lotus

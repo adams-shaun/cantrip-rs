@@ -1,0 +1,58 @@
+# Razaketh, the Foulblooded: "Pay 2 life" can be paid with exactly 2 life (CR 119.4). Bot1 starts at 2 life with Razaketh and an
+# Ornithopter to sacrifice: in Bot2's upkeep it activates, pays its life down to 0 and sacrifices Ornithopter, and loses to
+# state-based actions (CR 704.5a, 104.3b) before the search resolves, so Grizzly Bears never reaches the hand.
+
+[Life]
+Bot1: 2
+
+[Bot1 Deck]
+Razaketh, the Foulblooded
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Mox Emerald
+Ornithopter
+Grizzly Bears
+Swamp x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Razaketh, the Foulblooded.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Upkeep]
+Bot1.Battlefield.Razaketh, the Foulblooded.Activate(Sacrifice: Ornithopter)
+
+[Expect]
+Bot1.Life = 0
+Bot1.Status = Lost
+Bot1.LostTo = Life
+Bot1.Hand =
+Bot1.Graveyard = Ornithopter; Black Lotus

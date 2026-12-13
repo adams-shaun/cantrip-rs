@@ -1,0 +1,42 @@
+# Razaketh, the Foulblooded costs {5}{B}{B}{B}: three of its eight mana must be black. Black Lotus chooses red (RRR), and
+# with Mox Jet and a Swamp (two black), Mox Ruby, Mox Pearl and Mox Sapphire the pool holds exactly eight mana of which only
+# two are black, so the cast is refused (Mana: short; every source is tapped and none is left in the hand).
+
+[Bot1 Deck]
+Razaketh, the Foulblooded
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Swamp
+Swamp x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Swamp.Activate
+? Bot1.Mana = {W}{U}{B}{B}{R}{R}{R}{R}
+! Bot1.Hand.Razaketh, the Foulblooded.Cast(Mana: short)
+
+[Expect]
+Bot1.Mana = {W}{U}{B}{B}{R}{R}{R}{R}
+Bot1.Hand = Razaketh, the Foulblooded
