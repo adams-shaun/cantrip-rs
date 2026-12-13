@@ -2003,6 +2003,11 @@ that board only when it has a loser, and marks all its losers after judging and 
 neither its legend-rule choices nor its commander-return choices are asked of a player leaving in that check. All
 simultaneous losers are marked before the monarch or initiative is passed, so neither passes to another loser.
 
+Someone who concedes while they announce or pay for a cast a resolution has them make ends that cast there
+(`Cx::still_casting`): the spell left with them or was exiled, the resolution goes on, and what the cast did stands, as it
+does when they concede in an action of their own (`Game::concede`). A concession is never undone with the action it came in
+the middle of: `takeback::take_back` winds the position back and then has the conceded leave again.
+
 Loops are `loops.rs`'s (CR 104.4b, 732; `docs/rules-exceptions.md`, RX-4), watched in `GameState::loop_watch` and
 `GameState::loop_keys`, journalled like any other write. The engine finds one kind of loop only: a run of passes that
 comes back to the same exact position. Any choice ends a run - an action at priority, or an answer to any other question

@@ -6785,7 +6785,7 @@ pub fn advice_copies() -> u64 {
 /// A copy of the position (no tree) to ask the rules of, through a frame's view, for a menu row's advice.
 fn advice_game(game: &crate::Game) -> crate::Game {
     ADVICE_COPIES.with(|n| n.set(n.get() + 1));
-    crate::Game { state: game.state.clone(), log: game.log.clone(), tree: crate::tree::Tree::new(), at: crate::tree::NodeId::ROOT, cards: game.cards, verify: false, max_events: game.max_events, history_end: None, check: crate::StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: game.producible_path.clone(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false }
+    crate::Game { state: game.state.clone(), log: game.log.clone(), tree: crate::tree::Tree::new(), at: crate::tree::NodeId::ROOT, cards: game.cards, verify: false, max_events: game.max_events, history_end: None, check: crate::StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: game.producible_path.clone(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None }
 }
 
 /// What `player` would be offered at this priority with a thousand mana of every type in their pool: what a script's refusal
@@ -15158,6 +15158,8 @@ fn cast(
         crate::takeback::take_back(cx, mark, log_mark, since);
         begun = Some((cx.s().mark(), cx.g.log.len(), crate::takeback::action_begins(cx.g), cx.cursor));
     };
+    // A player who left as it was paid for (CR 104.3a) took the spell with them: nothing of it is left to write down.
+    cx.still_casting()?;
     let (_way_paid, _exiled, way_attacking, mut spent, mut restrictions, taken, variable_paid, beheld_type, _) = paid;
     if let Some(announced) = beheld_type { item.choice = StackItem::announce_type(announced); }
     // The mana the assisting player spent was spent to cast it too (CR 601.2h, 106.6).
@@ -15198,6 +15200,7 @@ fn cast(
     // The cast is committed (CR 601.2h): nothing asked from here on gives it up, so what its payment chose to discard,
     // exile or reveal from a hidden zone is carried out now, all of it, in the order it was paid.
     commit(cx, &mut later)?;
+    cx.still_casting()?;
     // Sneak (CR 702.190b): the permanent the spell becomes attacks what the creature its cost returns to hand is attacking
     // as the cost is paid, kept on the spell for its resolution. An instant or sorcery becomes no permanent, and keeps none.
     // The way is the card's own, or one a permanent gave it (Ninja Teen's).
@@ -16008,13 +16011,31 @@ fn cast_during_resolution_inner(cx: &mut Cx, card: ObjectId, terms: CastTerms) -
         }
         alternative = Some(cost);
     }
+    cast_as_it_resolves(cx, player, card, way, terms, CastBy { alternative, paid_by, ..CastBy::default() })
+}
+
+/// Casts `card` as a spell or ability resolves (CR 608.2g), its way and cost chosen: whether it was cast. One given up is
+/// undone, and nothing happens (CR 733.1). A player who leaves the game while they cast it casts it no further
+/// (`Cx::still_casting`): as with a spell cast with priority (`Game::concede`) what they did stands, and the spell left with
+/// them or was exiled as what they controlled (CR 800.4a).
+fn cast_as_it_resolves(cx: &mut Cx, player: PlayerId, card: ObjectId, way: u8, terms: CastTerms, by: CastBy) -> R<bool> {
+    // One who left as they were asked how to cast it, before the cast began: it stays where it is (CR 800.4b).
+    if !cx.s().in_game(player) {
+        return Ok(false);
+    }
     let mark = cx.s().mark();
     let log_mark = cx.g.log.len();
     let since = crate::takeback::action_begins(cx.g);
     // CR 707.12: it is a copy of the card that is cast, and the card stays where it is. A cast given up reverts the copy too.
     let card = if terms.copy { ops::copy_card(cx, card, player) } else { card };
-    let by = CastBy { alternative, paid_by, ..CastBy::default() };
-    match cast(cx, player, card, way, &[], terms, by, true) {
+    let outer = cx.g.casting.replace(player);
+    let done = cast(cx, player, card, way, &[], terms, by, true);
+    cx.g.casting = outer;
+    if !cx.s().in_game(player) && cx.s().agenda[cx.frame].pending.is_none() {
+        crate::takeback::abandoned(cx.g, since);
+        return Ok(false);
+    }
+    match done {
         Ok(()) => {
             crate::takeback::finished(cx.g, since);
             Ok(true)
@@ -16072,20 +16093,7 @@ pub fn cast_transformed_during_resolution(cx: &mut Cx, card: ObjectId) -> R<bool
         return Ok(false);
     }
     let Some(player) = cx.resolving().map(|i| i.controller) else { return Ok(false) };
-    let mark = cx.s().mark();
-    let log_mark = cx.g.log.len();
-    let since = crate::takeback::action_begins(cx.g);
-    match cast(cx, player, card, WAY_TRANSFORMED, &[], CastTerms { instead: Some(ManaCost::ZERO), ..CastTerms::default() }, CastBy::default(), true) {
-        Ok(()) => {
-            crate::takeback::finished(cx.g, since);
-            Ok(true)
-        }
-        Err(Stop::Cancel) => {
-            crate::takeback::take_back(cx, mark, log_mark, since);
-            Ok(false)
-        }
-        Err(stop) => Err(stop),
-    }
+    cast_as_it_resolves(cx, player, card, WAY_TRANSFORMED, CastTerms { instead: Some(ManaCost::ZERO), ..CastTerms::default() }, CastBy::default())
 }
 
 /// Whether the resolving effect's controller could cast `card` face down as a 2/2 creature spell now, from where it is
@@ -16113,20 +16121,8 @@ pub fn cast_face_down_during_resolution(cx: &mut Cx, card: ObjectId) -> R<Option
         return Ok(None);
     }
     let Some(player) = cx.resolving().map(|i| i.controller) else { return Ok(None) };
-    let mark = cx.s().mark();
-    let log_mark = cx.g.log.len();
-    let since = crate::takeback::action_begins(cx.g);
-    match cast(cx, player, card, WAY_FACE_DOWN, &[], CastTerms { instead: Some(ManaCost::ZERO), ..CastTerms::default() }, CastBy::default(), true) {
-        Ok(()) => {
-            crate::takeback::finished(cx.g, since);
-            Ok(cx.s().obj(card).became)
-        }
-        Err(Stop::Cancel) => {
-            crate::takeback::take_back(cx, mark, log_mark, since);
-            Ok(None)
-        }
-        Err(stop) => Err(stop),
-    }
+    let cast = cast_as_it_resolves(cx, player, card, WAY_FACE_DOWN, CastTerms { instead: Some(ManaCost::ZERO), ..CastTerms::default() }, CastBy::default())?;
+    Ok(cx.s().obj(card).became.filter(|_| cast))
 }
 
 /// A slot whose targets together are judged (`TargetSpec::together`; CR 601.2c, 603.3d, 115.1), `counted` its count: the
@@ -18773,7 +18769,7 @@ pub(crate) fn producible_types_in(game: &crate::Game, permanent: ObjectId) -> (C
 
 /// A rules query over a read-only state, as target and cost checks outside a frame read it.
 pub(crate) fn producible_types_on(cards: &'static CardTable, state: &GameState, events: &[Record], permanent: ObjectId) -> (ColorSet, bool) {
-    let mut copy = crate::Game { state: state.clone(), log: events.to_vec(), tree: crate::tree::Tree::new(), at: crate::tree::NodeId::ROOT, cards, verify: false, max_events: crate::MAX_GAME_EVENTS, history_end: None, check: crate::StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false };
+    let mut copy = crate::Game { state: state.clone(), log: events.to_vec(), tree: crate::tree::Tree::new(), at: crate::tree::NodeId::ROOT, cards, verify: false, max_events: crate::MAX_GAME_EVENTS, history_end: None, check: crate::StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None };
     let cx = Cx { g: &mut copy, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
     producible_types(&cx, permanent)
 }

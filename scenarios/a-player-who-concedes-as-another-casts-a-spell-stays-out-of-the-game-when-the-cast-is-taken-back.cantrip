@@ -1,0 +1,30 @@
+# CR 104.3a, 733.1: an opponent concedes a game of three while a player is paying for a creature spell, and that player then gives the cast
+# up. The cast is taken back, the concession is not.
+
+[Bot1 Deck]
+Mox Emerald
+Mox Jet
+Grizzly Bears
+Forest x14
+
+[Bot2 Deck]
+Island x15
+
+[Bot3 Deck]
+Island x15
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Grizzly Bears.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot2.Concede
+Bot1.Cancel
+
+[Expect]
+Bot1.Hand = Forest; Forest; Forest; Forest; Forest; Grizzly Bears
+Bot1.Battlefield.Mox Emerald.Tapped = false
+Bot2.LostTo = Conceded
+Stack.Count = 0

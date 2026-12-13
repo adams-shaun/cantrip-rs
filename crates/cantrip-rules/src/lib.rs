@@ -539,6 +539,9 @@ pub struct Game {
     /// done together (CR 101.4), each told to every player as it is made (CR 101.4b, `Event::Chose`): set only inside
     /// `Game::choosing_in_turn`, which restores it as it returns, and cleared as each frame begins. Bookkeeping of a call.
     pub(crate) choices_announced: bool,
+    /// The player casting a spell as a spell or ability resolves (CR 608.2g), while they announce and pay for it
+    /// (`actions::cast_as_it_resolves`): the cast goes no further once they leave the game (`Cx::still_casting`).
+    pub(crate) casting: Option<PlayerId>,
 }
 
 /// An immediate mana ability's own declaration, final {T} cost and resolution boundaries (CR 605.3, 611.2b).
@@ -626,7 +629,7 @@ impl Clone for Game {
             spells_as_cast: Default::default(),
             own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None,
             takeback: Default::default(),
-            effect_scope: None, choices_announced: false,
+            effect_scope: None, choices_announced: false, casting: None,
         }
     }
 }
@@ -649,7 +652,7 @@ impl Game {
             own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None,
             effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None,
             takeback: Default::default(),
-            effect_scope: None, choices_announced: false,
+            effect_scope: None, choices_announced: false, casting: None,
         }
     }
 }
@@ -835,7 +838,7 @@ impl Game {
             t.priority = chooser;
         });
 
-        let mut game = Game { state, log: Vec::new(), tree: tree::Tree::new(), at: tree::NodeId::ROOT, cards, verify: false, max_events: MAX_GAME_EVENTS, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false };
+        let mut game = Game { state, log: Vec::new(), tree: tree::Tree::new(), at: tree::NodeId::ROOT, cards, verify: false, max_events: MAX_GAME_EVENTS, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None };
         // CR 103.2b: the companion chosen as the deck was built is revealed once the starting player is known, if the starting
         // deck - the library as dealt - fulfils its condition; one that doesn't is a sideboard card, and nothing is said of it.
         for (p, id) in companions {
@@ -950,6 +953,7 @@ impl Game {
             // No instruction is open as a frame begins, even after a host caught a panic in one (`effect_scope`).
             self.effect_scope = None;
             self.choices_announced = false;
+            self.casting = None;
             let (flow, asked_at) = {
                 let mut cx = Cx { g: self, frame: at, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
                 let flow = match kind {
@@ -1057,7 +1061,8 @@ impl Game {
                 Err(Stop::Cancel) => {
                     // Everything the announcement did is undone (CR 733.1) but the mana abilities that may not be
                     // (`takeback`), and the frame goes.
-                    let mut cx = Cx { g: self, frame: at, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
+                    let cursor = self.state.agenda[at].answers.len();
+                    let mut cx = Cx { g: self, frame: at, cursor, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
                     takeback::take_back(&mut cx, mark, log_mark as usize, takeback::Since::frame(objects_mark));
                     self.state.frame_remove(at);
                 }
@@ -1332,7 +1337,7 @@ impl Game {
         let state = self.state.clone_with_journal_from(floor);
         let root = self.tree.next();
         let tree = tree::Tree::rooted(root, (state.mark(), self.log.len()));
-        Game { state, log: self.log.clone(), tree, at: root, cards: self.cards, verify: self.verify, max_events: self.max_events, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false }
+        Game { state, log: self.log.clone(), tree, at: root, cards: self.cards, verify: self.verify, max_events: self.max_events, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None }
     }
 
     /// Gives the game's generator another seed (`GameState::reseed`): a fork for search that must not shuffle or roll
@@ -1763,8 +1768,6 @@ impl<'a> Cx<'a> {
         self.g.cards
     }
 
-    /// A player who conceded at this point of the run leaves the game here, on every replay (`Game::concede`). Again at the
-    /// same point does nothing more: a player who has left does not leave again.
     /// How the source of the spell or ability resolving now acquired that ability (CR 607.5), where `source` is that source:
     /// what a delayed or reflexive triggered ability it creates is linked by. Own for anything else.
     pub(crate) fn resolving_acquired(&self, source: ObjectId) -> Acquired {
@@ -1779,18 +1782,28 @@ impl<'a> Cx<'a> {
             .map_or(Acquired::OWN, |i| i.acquired)
     }
 
+    /// A player who conceded by this point of the run leaves the game here, on every replay (`Game::concede`). Again at the
+    /// same point does nothing more: a player who has left does not leave again - but one whose leaving was undone with the
+    /// action it came in the middle of (`takeback::take_back`) does.
     pub(crate) fn concessions_here(&mut self) -> bool {
         if self.g.state.agenda[self.frame].conceded.is_empty() {
             return false;
         }
         let here: Vec<PlayerId> = self.g.state.agenda[self.frame].conceded.iter()
-            .filter(|&&(at, p)| at as usize == self.cursor && !self.g.state.player(p).lost)
+            .filter(|&&(at, p)| at as usize <= self.cursor && !self.g.state.player(p).lost)
             .map(|&(_, p)| p).collect();
         let changed = !here.is_empty();
         for p in here {
             ops::concede(self, p);
         }
         changed
+    }
+
+    /// Stops a cast made as a spell or ability resolves (`Game::casting`) once the player casting it has left the game (CR
+    /// 104.3a): the spell left with them or was exiled (CR 800.4a), so nobody goes on announcing or paying for it. It stops
+    /// with no question waiting, which only `actions::cast_as_it_resolves` sees: the resolution goes on from there.
+    pub(crate) fn still_casting(&self) -> R<()> {
+        if self.g.casting.is_some_and(|p| self.g.state.player(p).lost) { Err(Stop::Suspend) } else { Ok(()) }
     }
 
     /// A question a rule procedure asks a player about their own game action - priority, attacks, blocks, the discard to hand
@@ -1870,6 +1883,8 @@ impl<'a> Cx<'a> {
         if !self.g.state.player(player).lost {
             self.concessions_here();
         }
+        // A cast whose player has just left goes no further, whoever is asked (CR 800.4a).
+        self.still_casting()?;
         // A player who has left the game makes no choice: a cost is not paid, and anything else is chosen by another player
         // (CR 800.4f-h). Any question this asks is one of the run's, replayed as the others are.
         if self.g.state.player(player).lost {

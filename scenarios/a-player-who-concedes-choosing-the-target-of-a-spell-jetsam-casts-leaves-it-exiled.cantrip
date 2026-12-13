@@ -1,0 +1,58 @@
+# CR 800.4a: Jetsam's controller concedes a game of three as they choose a target for the Lightning Bolt Jetsam has them cast. The Bolt is
+# on the stack, its controller's though another player owns it, so it is exiled as they leave. Jetsam goes on resolving (CR 608.2m),
+# and a player who left casts nothing more: the other opponent's creature card stays in the graveyard (CR 800.4b).
+
+[Bot1 Deck]
+Flotsam // Jetsam
+Mox Pearl
+Mox Ruby
+Mox Emerald
+Mox Sapphire
+Mox Jet
+Island
+Island x14
+
+[Bot2 Deck]
+Island x7
+Lightning Bolt
+Shock
+Island x11
+
+[Bot3 Deck]
+Island x7
+Grizzly Bears
+Island x11
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Flotsam // Jetsam.Cast(Ability: Jetsam)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Choose(Lightning Bolt)
+Bot1.Concede
+
+[Expect]
+Exile = Lightning Bolt
+Bot2.Graveyard = Island; Shock
+Bot3.Graveyard = Island; Island; Grizzly Bears
+Bot1.Battlefield.Count = 0
+Bot3.Life = 20
+Stack.Count = 0
+Bot1.LostTo = Conceded

@@ -264,6 +264,13 @@ pub(crate) fn committing(g: &mut Game, on: bool) {
     g.takeback.trail.committing = on;
 }
 
+/// The action begun at `since` ended with the player taking it, who left the game part-way (CR 800.4a): what it did stands,
+/// and nothing of it is part of whatever the run goes on to do, a mana ability it was in the middle of least of all.
+pub(crate) fn abandoned(g: &mut Game, since: Since) {
+    truncate(g, since);
+    g.takeback.trail.committing = false;
+}
+
 /// The action begun at `since` was made: what its payment fixed (`paid`) is no part of whatever the run goes on to do.
 pub(crate) fn finished(g: &mut Game, since: Since) {
     g.takeback.trail.fixed.truncate(since.fixed);
@@ -550,8 +557,17 @@ fn script(t: &Trail, outermost: &[usize]) -> Script {
 
 /// Takes back the action begun at `mark` (the journal), `log_mark` (the history) and `since` (the trail): reverts everything
 /// it did (CR 733.1), then activates again each mana ability activated during it that may not be reversed, with what it was
-/// given and paid then. Every write is journalled.
+/// given and paid then. Every write is journalled. A player who conceded while it was under way has left the game all the
+/// same (CR 104.3a, 800.4a): no action given up brings them back, so they leave it again once it is taken back.
 pub(crate) fn take_back(cx: &mut Cx, mark: Mark, log_mark: usize, since: Since) {
+    undo(cx, mark, log_mark, since);
+    if cx.s().agenda.get(cx.frame).is_some() {
+        cx.concessions_here();
+    }
+}
+
+/// `take_back`, but for the players who conceded meanwhile.
+fn undo(cx: &mut Cx, mark: Mark, log_mark: usize, since: Since) {
     let (outermost, aside) = kept(cx.g, log_mark, since);
     let script = if outermost.is_empty() { None } else { Some(script(&cx.g.takeback.trail, &outermost)) };
     let runs: Vec<(Activation, (usize, usize))> = outermost.iter().map(|&r| (cx.g.takeback.trail.runs[r].act.clone(), cx.g.takeback.trail.runs[r].objects)).collect();
