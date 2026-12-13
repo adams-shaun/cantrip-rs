@@ -1,0 +1,26 @@
+# The creature whose own {T} is in an ability's cost still makes the mana for it that does not tap it (CR 602.2b, 601.2g): with no
+# other mana, Cryptic Trilobite's "{1}, {T}: Put a +1/+1 counter" is offered, and paid by removing a +1/+1 counter from it for
+# {C}{C} to activate abilities with. Its last counter gone, it would be put into the graveyard, so it has two.
+[Bot1 Deck]
+Cryptic Trilobite
+Black Lotus
+Black Lotus
+Island x20
+[Bot2 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Cryptic Trilobite.Cast(X: 2)
+[T3 Bot1.Main1]
+? Bot1.Battlefield.Cryptic Trilobite.Power = 2
+Bot1.Battlefield.Cryptic Trilobite.Activate(Ability: Put a +1/+1 counter)
+Bot1.Battlefield.Cryptic Trilobite.Activate(Ability: Remove a +1/+1 counter)
+? Bot1.Battlefield.Cryptic Trilobite.Tapped = true
+? Bot1.Battlefield.Cryptic Trilobite.Power = 1
+Bot1.Pass
+Bot2.Pass
+[Expect]
+Bot1.Battlefield.Cryptic Trilobite.Power = 2

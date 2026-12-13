@@ -8842,8 +8842,8 @@ pub fn available(cx: &Cx, player: PlayerId) -> Available {
     available_without(cx, player, None, ManaWindow::Payment)
 }
 
-/// What `player` has to pay with, `skip` apart: a permanent whose own {T} is in the cost being paid cannot also be
-/// tapped for mana to pay it (CR 602.2b, 605.3b).
+/// What `player` has to pay with, `skip` kept untapped: a permanent whose own {T} is in the cost being paid cannot also be
+/// tapped or sacrificed for mana to pay it (CR 602.2b, 605.3b). Its other mana abilities count.
 fn available_without(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaWindow) -> Available {
     available_as(cx, player, skip, window, false, None)
 }
@@ -9031,7 +9031,7 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
     // The yields of a land's mana ability worked out while a card is played with the mana of lands alone (`worked_out_yields`).
     let mut worked: Vec<[u32; 6]> = Vec::new();
     for &id in cx.s().battlefield() {
-        if skip == Some(id) || !activation_source(cx, id, player, given) || lands_only && !static_rules::land_of(cx, id, player) {
+        if !activation_source(cx, id, player, given) || lands_only && !static_rules::land_of(cx, id, player) {
             continue;
         }
         let chars = cx.chars(id);
@@ -9048,7 +9048,9 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
             let by = if given { cx.link_nth(id, &chars, index) } else { None };
             let Some(def) = activated(cx, ability) else { continue };
             if !activation_permitted(cx, id, player, ability, index, def, by) { continue; }
+            // One kept for its own {T} (`skip`) makes the mana that neither taps nor takes it: a counter off Cryptic Trilobite.
             if !def.is_mana_ability()
+                || skip == Some(id) && (def.cost.tap || def.cost.sacrifice_self)
                 || !window.allows(def)
                 || def.from != ZoneKind::Battlefield
                 || under_way.bars(cx, id, &chars, index, ability, def)
@@ -9288,7 +9290,7 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
         }
         // Tapped for the cost, or for its mana: one alternative more of a source some of whose mana abilities tap or sacrifice
         // it - one of those (`source_units`).
-        if let Some(colors) = tap.filter(|_| cx.s().obj(id).controller == player).and_then(|t| t.payer(cx, id, &chars)) {
+        if let Some(colors) = tap.filter(|_| skip != Some(id) && cx.s().obj(id).controller == player).and_then(|t| t.payer(cx, id, &chars)) {
             payers.push((id, colors));
             if alternatives.iter().any(Alternative::spends) {
                 alternatives.push(Alternative::tapping(colors));

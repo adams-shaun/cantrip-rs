@@ -1720,22 +1720,29 @@ fn alternate_way_discard_can_feed_permission_graveyard_exile() {
 #[test]
 fn a_harmonize_a_permission_gives_taps_a_creature_for_its_power_and_exiles_the_spell() {
     let harmonize = PlayGrant { harmonize: true, ..PlayGrant::CAST };
-    // The mana cost is {2}: no creature does not cover it, one with power 1 does not, one with power 2 does, and a cast
-    // without harmonize is not paid by it.
+    // The mana cost is {2}: no creature does not cover it, one with power 1 does not - its own {T}: Add {C} is the tap that
+    // reduces the cost (CR 702.180b) - unless it makes the rest without being tapped, one with power 2 does, and a cast without
+    // harmonize is not paid by it.
     for (creature, grant, offered) in [
         (None, harmonize, false),
-        (Some("Route Untapped Mana Creature"), harmonize, false),
+        (Some("Route Tapped Mana Creature"), harmonize, false),
+        (Some("Route Untapped Mana Creature"), harmonize, true),
         (Some("Route Bear"), PlayGrant::CAST, false),
         (Some("Route Bear"), harmonize, true),
     ] {
         let (mut game, spell) = game_with("Route Probe", Zone::graveyard, 0);
         let source = put(&mut game, "Route Permission Source", ME);
         let tapper = creature.map(|name| put(&mut game, name, ME));
+        // No summoning sickness (CR 302.6): what keeps the creature's {T} from making mana is harmonize.
+        game.state.update_player(ME, |p| p.turn_began = 1);
+        if let Some(id) = tapper {
+            game.state.update_obj(id, |o| o.controlled_since = 0);
+        }
         game.state.permission_push(permission(spell, source, grant));
         game.run();
         let options = casts_of(&game, spell);
         assert_eq!(options.iter().any(|o| by(o) == Some(source)), offered, "{creature:?} {grant:?}");
-        if !offered {
+        if !offered || creature != Some("Route Bear") {
             continue;
         }
         assert_eq!(describe(&game, &options[0]), "Harmonize {2}", "named as the card's own harmonize would be");
