@@ -1,0 +1,6 @@
+{
+  "name": "Dark Deal",
+  "manaCost": "{2}{B}",
+  "type": "Sorcery",
+  "oracleText": "Each player discards all the cards in their hand, then draws that many cards minus one."
+}

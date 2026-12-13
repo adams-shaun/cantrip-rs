@@ -1,0 +1,58 @@
+# Dark Deal in a game of three: each player draws their own count, what they discarded minus one, not a shared one.
+# The caster discards a single Swamp and draws none (one card minus one, "won't draw any cards" - the ruling), while
+# both opponents discard seven and draw six, the third too (CR 101.4, 121.2c). The first player of a game of three
+# draws on turn 1 (CR 103.8c), which is why the caster holds eight cards before the casts. White, blue and red mana alone
+# can't pay {2}{B}; with one black mana more it is cast, and one mana is left.
+# Dark Deal {2}{B}: Sorcery
+#   Each player discards all the cards in their hand, then draws that many cards minus one.
+
+[Bot1 Deck]
+Dark Deal
+Black Lotus
+Mox Pearl
+Mox Sapphire
+Mox Ruby
+Mox Emerald
+Swamp
+Mox Jet
+Island x20
+
+[Bot2 Deck]
+Plains x7
+Island x20
+
+[Bot3 Deck]
+Forest x7
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+! Bot1.Hand.Dark Deal.Cast(Mana: short)
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Dark Deal.Cast(Spend: W, U)
+Bot1.Pass
+? Bot1.Mana = {R}
+? Bot1.Hand.Count = 1
+
+[Expect]
+Bot1.Hand =
+Bot1.Graveyard.Count = 2
+Bot1.Library.Count = 20
+Bot2.Hand = Island; Island; Island; Island; Island; Island
+Bot2.Graveyard = Plains; Plains; Plains; Plains; Plains; Plains; Plains
+Bot3.Hand = Island; Island; Island; Island; Island; Island
+Bot3.Graveyard = Forest; Forest; Forest; Forest; Forest; Forest; Forest

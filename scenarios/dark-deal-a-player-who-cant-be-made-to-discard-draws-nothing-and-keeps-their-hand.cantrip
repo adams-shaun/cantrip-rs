@@ -1,0 +1,54 @@
+# Dark Deal draws "that many cards minus one": that many is what a player discarded, not what their hand held. Tamiyo,
+# Collector of Tales keeps her controller from being made to discard by the caster's spell (CR 101.2), so the
+# opponent's five cards stay in hand, nothing was discarded and they draw none (zero minus one is no cards, CR 107.1b),
+# not four. The caster discards four and draws three (CR 701.9a, 121.2c).
+# Dark Deal {2}{B}: Sorcery
+#   Each player discards all the cards in their hand, then draws that many cards minus one.
+
+[Bot1 Deck]
+Dark Deal
+Mox Sapphire
+Mox Pearl
+Mox Jet
+Swamp x3
+Island x20
+
+[Bot2 Deck]
+Tamiyo, Collector of Tales
+Black Lotus
+Mox Emerald
+Forest x4
+Island x20
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Tamiyo, Collector of Tales.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Dark Deal.Cast
+? Bot1.Hand.Count = 4
+? Bot2.Hand.Count = 5
+Bot1.Pass
+
+[Expect]
+Bot1.Hand = Island; Island; Island
+Bot1.Graveyard.Count = 5
+Bot1.Library.Count = 16
+Bot2.Hand.Count = 5
+Bot2.Graveyard = Black Lotus
+Bot2.Library.Count = 19

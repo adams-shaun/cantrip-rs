@@ -1,0 +1,55 @@
+# Dark Deal cast by the player whose turn it is not (Leyline of Anticipation), each step pinned at a question asked while
+# it resolves. Bot2's Library of Leng asks about Bot2's two cards as they are discarded: Bot1's seven are still in hand
+# then, so every hand goes at once (CR 701.9a, 101.4). Bot2 lets the Golgari Grave-Troll go to the graveyard and puts the
+# Plains on top of the library: it was discarded all the same, so Bot2 discarded two and draws one. That draw asks about
+# the Troll's dredge, and by then Bot1, the active player, holds all six of their new cards: they drew first, not the
+# caster (CR 121.2c). Bot2 declines and draws the Plains.
+# Dark Deal {2}{B}: Sorcery
+#   Each player discards all the cards in their hand, then draws that many cards minus one.
+
+[Bot1 Deck]
+Forest x7
+Island x20
+
+[Bot2 Deck]
+Leyline of Anticipation
+Black Lotus
+Mox Jet
+Library of Leng
+Dark Deal
+Golgari Grave-Troll
+Plains
+Island x20
+
+[Actions]
+Bot2.Accept
+[T1 Bot1.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Library of Leng.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Dark Deal.Cast
+? Turn = 1
+? Bot2.Hand.Count = 2
+Bot2.Pass
+Bot1.Pass
+Bot2.Decline
+? Bot1.Hand.Count = 7
+Bot2.Accept
+? Bot1.Hand = Island; Island; Island; Island; Island; Island
+Bot2.Decline
+
+[Expect]
+Turn = 1
+Bot1.Hand.Count = 6
+Bot1.Graveyard.Count = 7
+Bot2.Hand = Plains
+Bot2.Graveyard = Dark Deal; Golgari Grave-Troll; Black Lotus
+Bot2.Library.Count = 20

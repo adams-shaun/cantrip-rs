@@ -1,0 +1,34 @@
+# Dark Deal: every player discards their whole hand, then draws as many cards as they discarded minus one. The caster
+# is left with five cards after casting and draws four; the opponent discards seven and draws six. Each hand is one
+# land and each library another, so the new hands show the discard came before the draw ("then", CR 608.2c) and the
+# graveyards show both hands went, the opponent's too (CR 701.9a, 101.4).
+# Dark Deal {2}{B}: Sorcery
+#   Each player discards all the cards in their hand, then draws that many cards minus one.
+
+[Bot1 Deck]
+Dark Deal
+Black Lotus
+Swamp x5
+Island x20
+
+[Bot2 Deck]
+Plains x7
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Dark Deal.Cast
+? Bot1.Mana =
+? Bot1.Hand.Count = 5
+? Bot2.Hand.Count = 7
+Bot1.Pass
+
+[Expect]
+Bot1.Hand = Island; Island; Island; Island
+Bot1.Graveyard.Count = 7
+Bot1.Library.Count = 16
+Bot2.Hand = Island; Island; Island; Island; Island; Island
+Bot2.Graveyard = Plains; Plains; Plains; Plains; Plains; Plains; Plains
+Bot2.Library.Count = 14

@@ -1,0 +1,46 @@
+# Dark Deal with the caster's hand empty once it is cast: they discard nothing and draw nothing (zero minus one is no
+# cards, CR 107.1b - not a draw of "minus one"), while the opponent still discards seven and draws six. With its mana in
+# the pool and the last Mox still on the stack, the sorcery can't be cast (CR 307.1); once the Mox has resolved, it can.
+# Dark Deal {2}{B}: Sorcery
+#   Each player discards all the cards in their hand, then draws that many cards minus one.
+
+[Bot1 Deck]
+Dark Deal
+Black Lotus
+Mox Pearl
+Mox Sapphire
+Mox Ruby
+Mox Emerald
+Mox Jet
+Island x20
+
+[Bot2 Deck]
+Plains x7
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Mox Jet.Cast
+! Bot1.Hand.Dark Deal.Cast
+Bot1.Pass
+Bot1.Hand.Dark Deal.Cast
+? Bot1.Mana =
+? Bot1.Hand.Count = 0
+Bot1.Pass
+
+[Expect]
+Bot1.Hand =
+Bot1.Graveyard.Count = 2
+Bot1.Library.Count = 20
+Bot2.Hand = Island; Island; Island; Island; Island; Island
+Bot2.Graveyard = Plains; Plains; Plains; Plains; Plains; Plains; Plains
