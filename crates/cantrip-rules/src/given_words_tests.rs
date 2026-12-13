@@ -62,6 +62,8 @@ static TRAINER: CardDef = CardDef {
 };
 /// A creature that prints such an ability: "{T}: [something about Goblins]."
 static TEACHER: CardDef = CardDef { name: "Given Words Teacher", abilities: &[ability(TAP, tell_word, "{T}: Gain Goblin life.")], ..BEAR };
+/// A creature that prints "When this creature dies, [something about Goblins]."
+static MARTYR: CardDef = CardDef { name: "Given Words Martyr", abilities: &[triggered(cantrip_mechanics::triggers::THIS_DIES, tell_word, "When this creature dies, gain Goblin life.")], ..BEAR };
 static SWAMP: CardDef = CardDef {
     name: "Swamp",
     types: TypeSet::of(&[CardType::Land]),
@@ -88,7 +90,7 @@ static ISLAND: CardDef = CardDef { name: "Island", subtypes: SubtypeSet::of(&[Su
 fn game() -> Game {
     let cards: &'static CardTable = Box::leak(Box::new(CardTable::new(
         cantrip_cards::all().into_iter().filter(|c| c.name != SWAMP.name && c.name != ISLAND.name)
-            .chain([&FILLER, &BEAR, &OTHER, &LORD, &MOURNER, &TRAINER, &TEACHER, &SWAMP, &GHAST, &DIVER, &ISLAND]),
+            .chain([&FILLER, &BEAR, &OTHER, &LORD, &MOURNER, &TRAINER, &TEACHER, &SWAMP, &GHAST, &DIVER, &ISLAND, &MARTYR]),
     )));
     let deck = || vec![cards.id_of(&FILLER); 20];
     let mut g = Game::new(cards, &Setup { decks: vec![deck(), deck()], ..Default::default() });
@@ -332,4 +334,65 @@ fn a_lent_triggered_mana_ability_is_asked_in_the_lending_cards_words() {
     g.answer(r.id, r.player, Answer::Act(Action::of(tap))).expect("a legal answer");
     to_priority(&mut g);
     assert_eq!(g.state.player(YOU).pool.get(Mana::B), 2);
+}
+
+/// A copy of a lent ability that looked back (CR 707.10: Strionic Resonator) has the words the ability was put on the stack with,
+/// though the object it was lent to has gone.
+#[test]
+fn a_copy_of_a_lent_dies_ability_has_its_words() {
+    let mut g = game();
+    let (koh, _) = koh_with(&mut g, &MARTYR);
+    change(&mut g, koh, Subtype::Goblin, Subtype::Elf);
+    cantrip_api::Game::destroy_all(&mut cx(&mut g), &[koh]);
+    to_priority(&mut g);
+    let serial = g.state.stack.last().expect("the dies ability").serial;
+    assert!(matches!(cantrip_api::Game::copy_ability(&mut cx(&mut g), Target::Ability(serial), YOU, false), Ok(Some(_))));
+    let words: Vec<_> = g.state.stack.iter().map(|i| (i.copied, i.words.subtype(Subtype::Goblin))).collect();
+    assert_eq!(words, [(false, Subtype::Goblin), (true, Subtype::Goblin)]);
+}
+
+/// A permanent that becomes a copy keeps an ability an effect gave it, in the giving text. The copied text is the one printed, no
+/// text change on the original being copied (CR 707.2), as the permanent's own text changes leave it (CR 613.1a, 613.1c). Marvin,
+/// Murderous Mimic borrows each in its own words.
+#[test]
+fn a_permanent_that_becomes_a_copy_keeps_a_given_ability_in_the_giving_text() {
+    let text = "{T}: Gain Goblin life.";
+    for changed in [None, Some(Subtype::Orc)] {
+        let mut g = game();
+        let bear = put(&mut g, &BEAR);
+        let giver = put(&mut g, &FILLER);
+        change(&mut g, giver, Subtype::Goblin, Subtype::Elf);
+        let ability = AbilityRef { card: g.cards.id_of(&TEACHER), index: 0 };
+        cantrip_api::Game::add_effect(&mut cx(&mut g), giver, bear, EffectKind::AddAbility(ability), Duration::Indefinite);
+        let teacher = put(&mut g, &TEACHER);
+        change(&mut g, teacher, Subtype::Goblin, Subtype::Dragon);
+        if let Some(to) = changed {
+            change(&mut g, bear, Subtype::Goblin, to);
+        }
+        let mut cx = cx(&mut g);
+        let values = cx.copiable_values(teacher);
+        cantrip_api::Game::become_copy(&mut cx, giver, bear, values, Duration::Indefinite);
+        assert_eq!(read_by(&g, bear, text), [None, Some(Subtype::Elf)], "changed: {changed:?}");
+        let marvin = real(&g, "Marvin, Murderous Mimic");
+        let marvin = put(&mut g, marvin);
+        let own = changed.unwrap_or(Subtype::Goblin);
+        assert_eq!(read_by(&g, marvin, text), [Some(own), Some(Subtype::Elf), Some(Subtype::Dragon)], "changed: {changed:?}");
+    }
+}
+
+/// An ability lent on: Marvin borrows from Koh what the card exiled with Koh lent it, in that card's words, beside what another
+/// creature prints, in that creature's.
+#[test]
+fn an_ability_lent_twice_over_reads_the_card_that_prints_it() {
+    let text = "{T}: Gain Goblin life.";
+    let mut g = game();
+    let marvin = real(&g, "Marvin, Murderous Mimic");
+    let marvin = put(&mut g, marvin);
+    let (koh, _) = koh_with(&mut g, &TEACHER);
+    let teacher = put(&mut g, &TEACHER);
+    for (id, to) in [(marvin, Subtype::Merfolk), (koh, Subtype::Orc), (teacher, Subtype::Elf)] {
+        change(&mut g, id, Subtype::Goblin, to);
+    }
+    assert_eq!(read_by(&g, koh, text), [Some(Subtype::Goblin)]);
+    assert_eq!(read_by(&g, marvin, text), [Some(Subtype::Goblin), Some(Subtype::Elf)]);
 }
