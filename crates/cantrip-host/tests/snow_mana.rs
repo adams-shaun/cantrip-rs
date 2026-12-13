@@ -67,10 +67,10 @@ fn real_mana_undo_restores_the_captured_quality_rows() {
     g.answer(request.id, YOU, action).unwrap(); g.run();
     let mut undo = cantrip_engine::undo::Undo::<()>::default();
     assert!(undo.may_take_back(&g, &before)); undo.push(before, ());
-    assert_eq!(g.state.mana_from_of(YOU).filter(|m| m.snow).map(|m| m.pool.total()).sum::<u32>(), 1);
+    assert_eq!(g.state.mana_from_of(YOU).filter(|m| m.snow()).map(|m| m.pool.total()).sum::<u32>(), 1);
     assert!(undo.take_back(&mut g, YOU).is_some());
     assert_eq!(g.state.player(YOU).pool.get(Mana::U), 1);
-    assert!(g.state.mana_from_of(YOU).all(|m| !m.snow));
+    assert!(g.state.mana_from_of(YOU).all(|m| !m.snow()));
     assert!(!g.state.obj(source).tapped);
 }
 

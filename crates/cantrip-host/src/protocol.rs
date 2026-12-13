@@ -546,10 +546,16 @@ pub struct RestrictedManaView {
     /// (`view::restriction_card`); none otherwise.
     #[serde(default)]
     pub spend_card: ViewHandle,
-    /// The permanent that produced it, for ordinary mana a rule tells apart by its source (CR 106.3: "mana produced by
-    /// Barracks of the Thousand"), which `AssignMana` options name as their `Source`, and for the mana a "when that mana is
-    /// spent" ability rides (Path of Ancestry's, CR 603.7a), which is told apart from the rest of its source's; none otherwise.
+    /// What produced it, for mana a rule tells apart by its source (CR 106.3: "mana produced by Barracks of the Thousand",
+    /// "mana from a Cave"), restricted mana too, which `AssignMana` options name as their `Source`, and for the mana a "when
+    /// that mana is spent" ability rides (Path of Ancestry's, CR 603.7a), which is told apart from the rest of its source's;
+    /// none otherwise.
     pub source: ViewHandle,
+    /// What `source` was as it produced this mana, of the kinds the rules that tell it apart ask about: "Cave", "creature",
+    /// "artifact, Treasure"; empty for none of them. The source may be something else by now, and may have made mana as both:
+    /// each is shown apart, and `AssignMana` options name it as their `SourceWas`.
+    #[serde(default)]
+    pub source_was: String,
     /// Captured snow-source quality (CR 107.4h), independent of type and restriction.
     #[serde(default)]
     pub snow: bool,
@@ -905,6 +911,10 @@ pub struct ActionOptionMessage {
     /// (`RestrictedManaView::rider`); 0 for none. Two riders of one source are two kinds of mana its payer chooses between.
     #[serde(default)]
     pub rider: u32,
+    /// For `AssignMana`: what the source of its mana was as it produced it, as the pool names it
+    /// (`RestrictedManaView::source_was`); empty for mana not told apart by that.
+    #[serde(default)]
+    pub source_was: String,
     /// Mutually exclusive full bundles from one mana activation, chosen as it resolves.
     #[serde(default)]
     pub produces_alternatives: Vec<Vec<ManaTypeView>>,
@@ -951,6 +961,7 @@ impl ActionOptionMessage {
             snow: false,
             pay_snow: false,
             rider: 0,
+            source_was: String::new(),
             produces_alternatives: Vec::new(),
         }
     }

@@ -830,14 +830,17 @@ impl GameState {
     /// Adds `n` mana of one kind that `source` produced (CR 106.3) to `player`'s pool (CR 106.4): mana `restriction` limits,
     /// if it has one (CR 106.6), kept apart; mana that lasts as `lasts` says (CR 106.4, 500.5), restricted or not - Klauth,
     /// Unrivaled Ancient's mana is both spent only to cast spells and not lost as steps and phases end until end of turn.
-    /// How long each of it lasts is its entry's in `mana_from`, which the pools' emptying reads (`empty_mana_keeping`).
+    /// How long each of it lasts is its entry's in `mana_from`, which the pools' emptying reads (`empty_mana_keeping`). Its
+    /// source is a snow source or nothing a card asks about: a test's mana; the rules say what it was (`add_mana_riding`).
     pub fn add_mana(&mut self, player: PlayerId, mana: Mana, n: u32, source: ObjectId, restriction: Option<ManaRestriction>, lasts: ManaLasts, snow: bool) {
-        self.add_mana_riding(player, mana, n, source, restriction, lasts, snow, 0);
+        let kinds = if snow { SourceKinds::of(SourceKind::Snow) } else { SourceKinds::NONE };
+        self.add_mana_riding(player, mana, n, source, restriction, lasts, kinds, 0);
     }
 
-    /// `add_mana`, of mana a delayed triggered ability rides (`ManaFrom::rider`; 0 for none).
+    /// `add_mana`, of a source that was `kinds` as it produced it (`ManaFrom::kinds`), and that a delayed triggered ability
+    /// rides (`ManaFrom::rider`; 0 for none).
     #[allow(clippy::too_many_arguments)]
-    pub fn add_mana_riding(&mut self, player: PlayerId, mana: Mana, n: u32, source: ObjectId, restriction: Option<ManaRestriction>, lasts: ManaLasts, snow: bool, rider: u32) {
+    pub fn add_mana_riding(&mut self, player: PlayerId, mana: Mana, n: u32, source: ObjectId, restriction: Option<ManaRestriction>, lasts: ManaLasts, kinds: SourceKinds, rider: u32) {
         let m = mana as usize;
         // A pool has no limit (CR 106.4); its counts are `u32`, past any number of rounds a loop is let run, and saturate
         // rather than wrap so that the sources' entries still add up to them.
@@ -858,7 +861,7 @@ impl GameState {
                 p.pool.0[m] += n;
             }),
         }
-        match self.mana_from.iter().position(|e| e.player == player && e.restriction == restriction && e.source == source && e.lasts == lasts && e.snow == snow && e.rider == rider) {
+        match self.mana_from.iter().position(|e| e.player == player && e.restriction == restriction && e.source == source && e.lasts == lasts && e.kinds == kinds && e.rider == rider) {
             Some(at) => {
                 let old = self.mana_from[at];
                 self.mana_from[at].pool.0[m] += n;
@@ -867,7 +870,7 @@ impl GameState {
             None => {
                 let mut pool = ManaPool::default();
                 pool.0[m] = n;
-                self.mana_from.push(ManaFrom { player, restriction, source, snow, lasts, rider, pool });
+                self.mana_from.push(ManaFrom { player, restriction, source, kinds, lasts, rider, pool });
                 self.log(Undo::ManaFromPushed);
             }
         }
@@ -875,8 +878,8 @@ impl GameState {
 
     /// Spends up to `n` mana of one kind from `player`'s pool: of `restriction`, or ordinary mana for none, and of the
     /// sources `pick` allows - the mana that does not last before the mana that does, then in the order it came. How much
-    /// there was to spend; each source's share is pushed onto `taken` (CR 106.3), with whether that source was snow and the
-    /// delayed ability that mana carries (`ManaFrom::rider`).
+    /// there was to spend; each source's share is pushed onto `taken` (CR 106.3), with what that source was as it produced it
+    /// and the delayed ability that mana carries (`ManaFrom::rider`).
     pub fn spend_mana(
         &mut self,
         player: PlayerId,
@@ -884,7 +887,7 @@ impl GameState {
         mana: Mana,
         n: u32,
         pick: ManaPick,
-        taken: &mut Vec<(ObjectId, Mana, u32, bool, u32)>,
+        taken: &mut Vec<ManaTaken>,
     ) -> u32 {
         let m = mana as usize;
         let mut left = n;
@@ -892,10 +895,10 @@ impl GameState {
             let mut at = 0;
             while left > 0 && at < self.mana_from.len() {
                 let e = self.mana_from[at];
-                if e.player == player && e.restriction == restriction && e.lasts == lasts && e.pool.0[m] > 0 && pick.takes(e.source, e.snow, e.rider) {
+                if e.player == player && e.restriction == restriction && e.lasts == lasts && e.pool.0[m] > 0 && pick.takes(&e) {
                     let take = e.pool.0[m].min(left);
                     left -= take;
-                    taken.push((e.source, mana, take, e.snow, e.rider));
+                    taken.push(ManaTaken { source: e.source, mana, n: take, kinds: e.kinds, rider: e.rider });
                     let mut after = e;
                     after.pool.0[m] -= take;
                     if after.pool.is_empty() {
@@ -1005,9 +1008,9 @@ impl GameState {
                 if pool.is_empty() {
                     continue;
                 }
-                // What is kept is ordinary mana from now on: one entry per source and restriction, as `add_mana` keeps it. The
-                // parts add up to no more than the pool holds, so this cannot overflow.
-                match after.iter_mut().find(|a| a.player == player && a.source == e.source && a.restriction == e.restriction && a.rider == e.rider && a.lasts == ManaLasts::Step) {
+                // What is kept is ordinary mana from now on: one entry per source, what it was and restriction, as `add_mana`
+                // keeps it. The parts add up to no more than the pool holds, so this cannot overflow.
+                match after.iter_mut().find(|a| a.player == player && a.source == e.source && a.kinds == e.kinds && a.restriction == e.restriction && a.rider == e.rider && a.lasts == ManaLasts::Step) {
                     Some(a) => {
                         for (k, n) in a.pool.0.iter_mut().zip(pool.0) {
                             *k += n;
@@ -3267,8 +3270,50 @@ mod tests {
         s.add_mana(p, Mana::G, 1, ObjectId(1), spells, ManaLasts::Step, false);
         let mut taken = Vec::new();
         assert_eq!(s.spend_mana(p, spells, Mana::G, 1, ManaPick::Any, &mut taken), 1);
-        assert_eq!(taken[0].0, ObjectId(1));
+        assert_eq!(taken[0].source, ObjectId(1));
         s.empty_mana(p, ManaLasts::Step);
         assert_eq!(s.restricted_of(p).map(|(_, pool)| pool.get(Mana::G)).sum::<u32>(), 1);
+    }
+
+    /// Mana one source made as a Cave and mana it made as none (CR 106.3) are two entries, each spent as its own, also once
+    /// they are kept as a step ends; mana it made as the same thing is one.
+    #[test]
+    fn mana_one_source_made_as_two_kinds_of_thing_is_two_entries_through_an_ending() {
+        let mut s = GameState::new(2, 1);
+        let (p, land) = (PlayerId(0), ObjectId(1));
+        let cave = SourceKinds::of(SourceKind::Cave);
+        s.add_mana_riding(p, Mana::R, 1, land, None, ManaLasts::Step, cave, 0);
+        s.add_mana_riding(p, Mana::R, 1, land, None, ManaLasts::Step, SourceKinds::NONE, 0);
+        s.add_mana_riding(p, Mana::R, 1, land, None, ManaLasts::Step, cave, 0);
+        let rows = |s: &GameState| s.mana_from_of(p).map(|e| (e.kinds, e.pool.get(Mana::R))).collect::<Vec<_>>();
+        assert_eq!(rows(&s), [(cave, 2), (SourceKinds::NONE, 1)]);
+        s.empty_mana_keeping(p, ManaLasts::Step, [true; 6], None);
+        assert_eq!(rows(&s), [(cave, 2), (SourceKinds::NONE, 1)]);
+        let part = crate::ManaPart::of(land, cave, 0, cave);
+        let mut taken = Vec::new();
+        assert_eq!(s.spend_mana(p, None, Mana::R, 3, ManaPick::Except(&[part]), &mut taken), 1);
+        assert_eq!(s.spend_mana(p, None, Mana::R, 1, ManaPick::From(part), &mut taken), 1);
+        assert_eq!(taken.iter().map(|t| (t.kinds, t.n)).collect::<Vec<_>>(), [(SourceKinds::NONE, 1), (cave, 1)]);
+        assert_eq!(rows(&s), [(cave, 1)]);
+        // Where Caves aren't asked about, the land's mana is all one part.
+        let any = crate::ManaPart::of(land, cave, 0, SourceKinds::of(SourceKind::Creature));
+        assert!(any.takes(land, SourceKinds::NONE, 0));
+    }
+
+    /// CR 109.2: a kind named by its noun is a permanent; "a snow source" and "an artifact source" are sources in any zone
+    /// (CR 109.2c). A basic land is both basic and a land.
+    #[test]
+    fn what_a_source_is_by_its_type_line_and_where_it_is() {
+        let of = |supertypes, types: &[CardType], subtypes: &[Subtype], permanent| {
+            SourceKinds::of_source(supertypes, TypeSet::of(types), SubtypeSet::of(subtypes), permanent).iter().collect::<Vec<_>>()
+        };
+        let plain = Supertypes { basic: false, legendary: false, snow: false, world: false };
+        let snow_basic = Supertypes { basic: true, snow: true, ..plain };
+        use SourceKind::*;
+        assert_eq!(of(plain, &[CardType::Artifact, CardType::Creature], &[Subtype::Treasure], true), [ArtifactSource, Artifact, Creature, Treasure]);
+        assert_eq!(of(plain, &[CardType::Artifact, CardType::Creature], &[Subtype::Treasure], false), [ArtifactSource]);
+        assert_eq!(of(snow_basic, &[CardType::Land], &[Subtype::Cave, Subtype::Desert], true), [Snow, BasicLand, Cave, Desert]);
+        assert_eq!(of(snow_basic, &[CardType::Land], &[], false), [Snow]);
+        assert_eq!(of(Supertypes { basic: true, ..plain }, &[CardType::Creature], &[], true), [Creature]);
     }
 }

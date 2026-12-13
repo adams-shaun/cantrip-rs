@@ -101,7 +101,7 @@ fn snow_observation_caps_aggregate_across_distinct_restricted_pools() {
     for restriction in [ManaRestriction::ARTIFACT_SPELLS, ManaRestriction::ABILITIES] {
         g.state.add_mana(YOU, Mana::G, 1 << 31, source, Some(restriction), ManaLasts::Step, true);
     }
-    let total: u64 = g.state.mana_from_of(YOU).filter(|row| row.snow).map(|row| u64::from(row.pool.get(Mana::G))).sum();
+    let total: u64 = g.state.mana_from_of(YOU).filter(|row| row.snow()).map(|row| u64::from(row.pool.get(Mana::G))).sum();
     assert_eq!(total, 1u64 << 32, "both restricted pools retain their accepted native quantities");
     let r = g.pending().unwrap();
     let (obs, index) = observe_indexed(&g, &Knowledge::of(&g, YOU), YOU, InfoMode::Full).unwrap();

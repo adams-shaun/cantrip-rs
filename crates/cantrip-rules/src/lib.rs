@@ -32,6 +32,8 @@ mod takeback_tests;
 #[cfg(test)]
 mod mana_rider_tests;
 #[cfg(test)]
+mod mana_source_tests;
+#[cfg(test)]
 mod repeated_option_tests;
 #[cfg(test)]
 mod legendary_mana_tests;
@@ -914,7 +916,7 @@ impl Game {
     /// Pool assignments that leave a complete payment in the pool, for shared scripted payment. This is advice:
     /// the payer's other offered assignments remain legal, and the native AI can choose each of them directly.
     pub fn viable_pool_assignments(&self, player: PlayerId, remaining: &ManaCost, options: &[ActionOption]) -> Vec<usize> {
-        actions::viable_pool_assignments(&self.state, player, remaining, options)
+        actions::viable_pool_assignments(&self.state, player, remaining, options, &self.mana_told_apart(player))
     }
 
     pub fn pending(&self) -> Option<&Request> {
@@ -1598,9 +1600,9 @@ impl Game {
         turn::attack_rules_allow(self, self.cards, creature)
     }
 
-    /// The parts of the ordinary mana in `player`'s pool that a rule tells apart from other mana (CR 106.3; a source, and
-    /// the "when that mana is spent" ability that rides its mana, 0 for none): mana the player spends only by choosing it,
-    /// which the pool shows as that source's. While the player is asked to pay for something (`RequestKind::PayCosts`), the
+    /// The parts of the mana in `player`'s pool that a rule tells apart from other mana (CR 106.3; a source, what it was as it
+    /// produced the mana, and the "when that mana is spent" ability that rides it, 0 for none): mana the player spends only by
+    /// choosing it, which the pool shows as that source's. While the player is asked to pay for something (`RequestKind::PayCosts`), the
     /// rules of what they pay for are asked too, as the payment asks them: the parts it offers are the parts shown.
     pub fn mana_told_apart(&self, player: PlayerId) -> Vec<cantrip_state::ManaPart> {
         let paying = match self.pending() {
@@ -1700,7 +1702,8 @@ pub(crate) struct Produced {
     pub amount: u32,
     pub restriction: Option<ManaRestriction>,
     pub lasts: ManaLasts,
-    pub snow: bool,
+    /// What its source was as the effect added it (`ManaFrom::kinds`).
+    pub kinds: SourceKinds,
 }
 
 /// What the answer to a question asked of one of several players in turn (`Game::choosing_in_turn`, announced) is published
@@ -2539,11 +2542,24 @@ impl<'a> Cx<'a> {
         if interval.found.first().is_some_and(|&(head, _)| head <= at) { Some(interval.found.remove(0).1) } else { None }
     }
 
-    /// CR 107.4h: current characteristics at production, including LKI if the source has left (CR 608.2h).
-    fn mana_is_snow(&self) -> bool {
+    /// What the source of mana added now is (CR 106.3, 107.4h), kept with the mana (`ManaFrom::kinds`): its type line as it
+    /// produces it, or as it last was if it has left, sacrificed for its own mana (CR 608.2h). A player's own mana ability has
+    /// no source and is nothing.
+    fn mana_source_kinds(&self) -> SourceKinds {
         let source = self.mana_source();
-        // Snow is a supertype (CR 205.4g), set by layer 4 at the latest: the layers after it are not worked out for it.
-        source != ObjectId::NONE && layers::chars_before(self.g.cards, &self.g.state, &self.g.log, source, Layer::Color).supertypes.snow
+        if source == ObjectId::NONE {
+            return SourceKinds::NONE;
+        }
+        // A type line is settled by layer 4 at the latest: the layers after it are not worked out for it. One that has phased
+        // out is as it last was, as one that has left is (CR 608.2h, `layers::source_chars`).
+        let chars = match self.g.state.phased_last_known(source) {
+            Some(_) => layers::source_chars(self.g.cards, &self.g.state, &self.g.log, source),
+            None => layers::chars_before(self.g.cards, &self.g.state, &self.g.log, source, Layer::Color),
+        };
+        // An object that has left keeps the zone it was in as it did.
+        let zone = self.g.state.obj(source).zone;
+        let permanent = zone.is(ZoneKind::Battlefield) || zone.is(ZoneKind::PhasedOut);
+        SourceKinds::of_source(chars.supertypes, chars.types, chars.subtypes, permanent)
     }
 
     /// The source of mana added now (CR 106.3): the mana ability's source while one runs, else the spell resolving or the
@@ -4053,13 +4069,13 @@ impl cantrip_api::Game for Cx<'_> {
     }
 
     fn add_mana_with(&mut self, player: PlayerId, mana: Mana, amount: u32, restriction: Option<ManaRestriction>, lasts: ManaLasts) {
-        let snow = self.mana_is_snow();
-        if self.hold(Produced { to: player, mana, amount, restriction, lasts, snow }) {
+        let kinds = takeback::source_kinds(self.g, self.mana_source_kinds());
+        if self.hold(Produced { to: player, mana, amount, restriction, lasts, kinds }) {
             return;
         }
         let source = self.mana_source();
         takeback::produced(self.g, source);
-        self.g.state.add_mana_riding(player, mana, amount, source, restriction, lasts, snow, self.g.mana_rider);
+        self.g.state.add_mana_riding(player, mana, amount, source, restriction, lasts, kinds, self.g.mana_rider);
     }
 
     fn add_mana_in_any_combination(&mut self, asker: &Asker, colors: ColorSet, count: u32) -> Result<(), Suspend> {
@@ -4099,6 +4115,20 @@ impl cantrip_api::Game for Cx<'_> {
             lost = ManaPool::default();
         }
         lost
+    }
+
+    fn give_unspent_mana(&mut self, from: PlayerId, to: PlayerId) {
+        let held: Vec<ManaFrom> = self.g.state.mana_from_of(from).copied().collect();
+        // All of it is lost, or none: a rule that turns it into other mana turns all of it (`empty_mana_pool`).
+        if self.empty_mana_pool(from).is_empty() {
+            return;
+        }
+        for e in held {
+            let lasts = if to == from { e.lasts } else { ManaLasts::Step };
+            for mana in Mana::ALL.into_iter().filter(|&m| e.pool.get(m) > 0) {
+                self.g.state.add_mana_riding(to, mana, e.pool.get(mana), e.source, e.restriction, lasts, e.kinds, e.rider);
+            }
+        }
     }
 
     fn activate_a_mana_ability_of(&mut self, player: PlayerId, source: ObjectId, of: &[ObjectId]) -> Result<Option<ObjectId>, Suspend> {

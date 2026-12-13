@@ -4116,10 +4116,29 @@ pub type DamageStaysRule = fn(&dyn Query, &Asker, ObjectId) -> bool;
 /// true of its source, "untap all permanents you control" (Seedborn Muse) of every permanent its controller controls.
 pub type OthersUntapRule = fn(&dyn Query, &Asker, ObjectId) -> bool;
 
-/// Whether an ability of this permanent asks of the mana spent where it came from (CR 106.3): whether mana that `source`
-/// produced is told apart from other mana for it, given the rule's own asker. "Using mana produced by [this]" (Barracks of the
-/// Thousand) tells apart its own; "mana from a Treasure" (Kalain, Reclusive Painter) would tell apart a Treasure's.
-pub type ManaSourceRule = fn(&dyn Query, &Asker, ObjectId) -> bool;
+/// What an ability of this permanent or spell asks of the mana spent about where it came from (CR 106.3), given the rule's
+/// own asker: the mana it asks about is told apart from other mana for its payer. "Using mana produced by [this]" (Barracks
+/// of the Thousand) asks for its own; "mana from a Treasure" (Kalain, Reclusive Painter) for a Treasure's.
+pub type ManaSourceRule = fn(&dyn Query, &Asker) -> ManaAsked;
+
+/// What a `ManaSourceRule` asks of mana: whether the asking object itself produced it, and whether its source was one of
+/// these kinds as it produced it (`ManaFrom::kinds`), whatever that is by now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ManaAsked {
+    pub own: bool,
+    pub kinds: SourceKinds,
+}
+
+impl ManaAsked {
+    pub const NOTHING: ManaAsked = ManaAsked { own: false, kinds: SourceKinds::NONE };
+    /// "Mana produced by [this]".
+    pub const OWN: ManaAsked = ManaAsked { own: true, kinds: SourceKinds::NONE };
+
+    /// "Mana from a [kind]".
+    pub const fn from(kind: SourceKind) -> ManaAsked {
+        ManaAsked { own: false, kinds: SourceKinds::of(kind) }
+    }
+}
 
 /// Whether a static ability keeps this planeswalker on the battlefield with 0 loyalty: it isn't put into its owner's
 /// graveyard by the state-based action of CR 704.5i. Given the rule's own asker and the planeswalker. "Planeswalkers you

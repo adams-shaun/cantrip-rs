@@ -1517,6 +1517,127 @@ impl SubtypeSet {
     }
 }
 
+/// A kind of source a printed card asks of mana whether it came from (CR 106.3, 601.2h), or a cost symbol takes mana of
+/// (CR 107.4h). Every kind the cards print has its place here, and a question about another can't be put until it has one:
+/// `SourceKinds::of_source` is where what each means is settled.
+///
+/// Named by its noun alone ("mana from a Treasure", "mana produced by basic lands", "mana from creatures"), it is a
+/// permanent: a description with a card type or subtype and without the word "source" means a permanent on the battlefield
+/// (CR 109.2; Myr Superion's ruling: mana of a creature card not on the battlefield, Elvish Spirit Guide's, is not mana
+/// produced by a creature). With the word "source" it is a source in any zone (CR 109.2c): "a snow source", "an artifact
+/// source". "A legendary source" ({L}) is printed by a playtest card alone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[repr(u8)]
+pub enum SourceKind {
+    /// A snow source, in any zone: {S} (CR 107.4h), Boreal Outrider.
+    Snow = 0,
+    /// An artifact source, in any zone: Coin of Mastery.
+    ArtifactSource = 1,
+    /// An artifact: Shadow the Hedgehog.
+    Artifact = 2,
+    /// A creature: Inga and Esika, Myr Superion.
+    Creature = 3,
+    /// A basic land: Imperiosaur.
+    BasicLand = 4,
+    /// A Treasure: Smaug, Wicked Worm, Kalain, Reclusive Painter.
+    Treasure = 5,
+    /// A Cave: Bat Colony.
+    Cave = 6,
+    /// A Desert: Cataclysmic Prospecting.
+    Desert = 7,
+}
+
+impl SourceKind {
+    pub const ALL: [SourceKind; 8] = [
+        SourceKind::Snow,
+        SourceKind::ArtifactSource,
+        SourceKind::Artifact,
+        SourceKind::Creature,
+        SourceKind::BasicLand,
+        SourceKind::Treasure,
+        SourceKind::Cave,
+        SourceKind::Desert,
+    ];
+
+    /// As the cards word it.
+    pub fn name(self) -> &'static str {
+        match self {
+            SourceKind::Snow => "snow",
+            SourceKind::ArtifactSource => "artifact source",
+            SourceKind::Artifact => "artifact",
+            SourceKind::Creature => "creature",
+            SourceKind::BasicLand => "basic land",
+            SourceKind::Treasure => "Treasure",
+            SourceKind::Cave => "Cave",
+            SourceKind::Desert => "Desert",
+        }
+    }
+}
+
+/// What the source of some mana was as it produced it (CR 106.3), of every kind a printed card asks of (`SourceKind`), as a
+/// set: kept with the mana in its pool (`ManaFrom::kinds`) and with the mana spent (`Event::ManaSpent`), since the source may
+/// be something else, or gone, by the time it is asked. A byte: `Event` has no room for more without growing.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct SourceKinds(pub u8);
+
+impl SourceKinds {
+    pub const NONE: SourceKinds = SourceKinds(0);
+    pub const ALL: SourceKinds = SourceKinds(u8::MAX);
+
+    pub const fn of(kind: SourceKind) -> SourceKinds {
+        SourceKinds(1 << kind as u8)
+    }
+
+    /// What a source with this type line is, a permanent on the battlefield (or one that last was there, CR 608.2h) or not:
+    /// a spell, a card in a hand, an emblem.
+    pub fn of_source(supertypes: Supertypes, types: TypeSet, subtypes: SubtypeSet, permanent: bool) -> SourceKinds {
+        let mut kinds = SourceKinds::NONE;
+        let mut put = |kind: SourceKind, is: bool| {
+            if is {
+                kinds.0 |= 1 << kind as u8;
+            }
+        };
+        put(SourceKind::Snow, supertypes.snow);
+        put(SourceKind::ArtifactSource, types.has(CardType::Artifact));
+        if permanent {
+            put(SourceKind::Artifact, types.has(CardType::Artifact));
+            put(SourceKind::Creature, types.has(CardType::Creature));
+            put(SourceKind::BasicLand, supertypes.basic && types.has(CardType::Land));
+            put(SourceKind::Treasure, subtypes.has(Subtype::Treasure));
+            put(SourceKind::Cave, subtypes.has(Subtype::Cave));
+            put(SourceKind::Desert, subtypes.has(Subtype::Desert));
+        }
+        kinds
+    }
+
+    pub const fn has(self, kind: SourceKind) -> bool {
+        self.0 & (1 << kind as u8) != 0
+    }
+
+    pub const fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    pub const fn and(self, other: SourceKinds) -> SourceKinds {
+        SourceKinds(self.0 | other.0)
+    }
+
+    /// Those of these kinds that are in `other`.
+    pub const fn among(self, other: SourceKinds) -> SourceKinds {
+        SourceKinds(self.0 & other.0)
+    }
+
+    pub fn iter(self) -> impl Iterator<Item = SourceKind> {
+        SourceKind::ALL.into_iter().filter(move |&k| self.has(k))
+    }
+}
+
+impl std::fmt::Debug for SourceKinds {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_set().entries(self.iter()).finish()
+    }
+}
+
 /// `SubtypeSet::iter`: the set bits, lowest first, word by word.
 pub struct SubtypeIter {
     bits: [u64; SUBTYPE_WORDS],

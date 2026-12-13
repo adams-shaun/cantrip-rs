@@ -285,6 +285,9 @@ pub struct ActionOption {
     /// for none. Mana of each rider is told apart from all other mana (`ManaPart`): two riders are two abilities, whose
     /// words may differ (CR 603.7, 612), so which of them pays is the payer's choice (CR 601.2h).
     pub rider: u32,
+    /// For `AssignMana` naming a source: what that was as it produced the mana, of the kinds some rule asks about
+    /// (`ManaPart::kinds`, CR 106.3). Mana one source made as a Cave and as no Cave is two options.
+    pub kinds: SourceKinds,
     /// For a mana ability offered while a cost is paid: the mana it adds is restricted so that none of it may pay this
     /// cost (CR 106.6). Activating it is still a choice the player has (CR 601.2g, 605.3a); it only fills the pool.
     pub pays_nothing: bool,
@@ -311,6 +314,7 @@ impl ActionOption {
             snow: false,
             pay_snow: false,
             rider: 0,
+            kinds: SourceKinds::NONE,
             pays_nothing: false,
             spend_as: None,
         }
@@ -339,6 +343,8 @@ pub struct Action {
     pub pay_snow: bool,
     /// For AssignMana, the delayed ability the mana carries (`ActionOption::rider`).
     pub rider: u32,
+    /// For AssignMana, what the source it names was as it produced the mana (`ActionOption::kinds`).
+    pub kinds: SourceKinds,
     /// For AssignMana, the type the unit is spent as though it were (`ActionOption::spend_as`).
     pub spend_as: Option<Mana>,
     /// For an action taken with priority: whether the seat taking it has no auto-mana from now on (`Player::manual_mana`,
@@ -361,6 +367,7 @@ impl Action {
             snow: option.snow,
             pay_snow: option.pay_snow,
             rider: option.rider,
+            kinds: option.kinds,
             spend_as: option.spend_as,
             manual_mana: None,
         }

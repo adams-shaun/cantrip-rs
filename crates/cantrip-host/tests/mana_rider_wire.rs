@@ -20,8 +20,8 @@ fn two_riders_of_one_source_cross_the_wire_apart_and_each_answer_spends_its_own(
     let source = g.state.zone(Zone::library(YOU))[0];
     let spell = g.state.push_obj(Obj::new(cards.id_of(&SPELL), YOU, Zone::hand(YOU)));
     g.state.zone_push(Zone::hand(YOU), spell);
-    g.state.add_mana_riding(YOU, Mana::R, 1, source, None, ManaLasts::Step, false, 7);
-    g.state.add_mana_riding(YOU, Mana::R, 1, source, None, ManaLasts::Step, false, 9);
+    g.state.add_mana_riding(YOU, Mana::R, 1, source, None, ManaLasts::Step, SourceKinds::NONE, 7);
+    g.state.add_mana_riding(YOU, Mana::R, 1, source, None, ManaLasts::Step, SourceKinds::NONE, 9);
     g.run();
     let request = g.pending().unwrap().clone();
     let RequestKind::Priority { options } = &request.kind else { panic!("priority") };

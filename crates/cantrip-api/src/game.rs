@@ -2233,8 +2233,14 @@ pub trait Game: Query {
     ) -> Result<(), Suspend>;
     /// The player loses all unspent mana (CR 106.4, 609.1): normal, restricted and extended-duration mana alike.
     /// Unlike step/phase emptying, this ignores rules keeping mana as steps and phases end. Returns the lost types,
-    /// within the native per-type quantity bound, for an instruction such as Drain Power's "add the mana lost".
+    /// for an instruction that counts them ("add an amount of {C} equal to the amount of mana lost this way", Pygmy Hippo).
     fn empty_mana_pool(&mut self, player: PlayerId) -> ManaPool;
+    /// "[`from`] loses all unspent mana and [`to`] adds the mana lost this way" (CR 106.13: Drain Power): the mana `from`
+    /// loses (`empty_mana_pool`: none that becomes other mana instead) is put into `to`'s pool, the same mana - what produced
+    /// it, and what that was as it did, its restrictions (CR 106.6) and the "when that mana is spent" ability it carries
+    /// unchanged. `from` and `to` may be one player, whose pool is then as it was. That "you don't lose this mana as steps and
+    /// phases end" was said of `from`, and of nobody else: another player's pool loses it as any mana (CR 500.5).
+    fn give_unspent_mana(&mut self, from: PlayerId, to: PlayerId);
     /// "[Player] activates a mana ability of [a permanent]" as the effect of `source` resolves (CR 117.2e, 605.3a): the player
     /// activates one mana ability of one of `of`, choosing which permanent, which ability and its color, mode or amount, as
     /// any mana ability is activated - its whole cost paid (CR 602.2b), its tapping for mana triggering and replaced (CR

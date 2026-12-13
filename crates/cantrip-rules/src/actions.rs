@@ -6,7 +6,7 @@
 //! first one offered.
 
 use cantrip_api::*;
-use cantrip_state::{ManaPart, Span};
+use cantrip_state::{ManaPart, ManaTaken, Span};
 use cantrip_state::{XCost, XCosted};
 
 use crate::layers::{self, live, summoning_sick};
@@ -9289,7 +9289,7 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
         }
     }
     let mut snow = Vec::new();
-    for entry in cx.s().mana_from_of(player).filter(|e| e.snow) {
+    for entry in cx.s().mana_from_of(player).filter(|e| e.snow()) {
         let restriction = entry.restriction.filter(|r| r.limits());
         for m in 0..6 {
             let n = entry.pool.0[m];
@@ -19526,7 +19526,7 @@ fn activate_mana_as(
                 let rider = cx.g.mana_rider;
                 for h in &held {
                     crate::takeback::produced(cx.g, source);
-                    cx.st().add_mana_riding(h.to, h.mana, h.amount, source, h.restriction, h.lasts, h.snow, rider);
+                    cx.st().add_mana_riding(h.to, h.mana, h.amount, source, h.restriction, h.lasts, h.kinds, rider);
                 }
             }
         }
@@ -19598,19 +19598,19 @@ fn produce(cx: &mut Cx, player: PlayerId, source: ObjectId, held: &[crate::Produ
     // One event for each pool and rider the mana has. A mana ability's mana goes to one pool with one rider (every printed
     // one); one that gave some of its mana a rider and some another, or sent it to two pools, would leave the effects nothing
     // to say which rider or pool the mana they make has.
-    let mut parts: Vec<(PlayerId, Option<ManaRestriction>, ManaLasts, bool)> = Vec::new();
+    let mut parts: Vec<(PlayerId, Option<ManaRestriction>, ManaLasts, SourceKinds)> = Vec::new();
     for h in held {
-        if !parts.contains(&(h.to, h.restriction, h.lasts, h.snow)) {
-            parts.push((h.to, h.restriction, h.lasts, h.snow));
+        if !parts.contains(&(h.to, h.restriction, h.lasts, h.kinds)) {
+            parts.push((h.to, h.restriction, h.lasts, h.kinds));
         }
     }
     if crate::layers::verifying() {
         let riders: Vec<_> = parts.iter().map(|&(to, restriction, lasts, _)| (to, restriction, lasts)).collect();
         assert!(riders.iter().all(|r| *r == riders[0]), "{source:?}'s mana ability produced mana of two riders or to two pools in one production (CR 106.12b)");
     }
-    for (to, restriction, lasts, snow) in parts {
+    for (to, restriction, lasts, kinds) in parts {
         let mut mana = ManaPool::default();
-        for h in held.iter().filter(|h| (h.to, h.restriction, h.lasts, h.snow) == (to, restriction, lasts, snow)) {
+        for h in held.iter().filter(|h| (h.to, h.restriction, h.lasts, h.kinds) == (to, restriction, lasts, kinds)) {
             mana.0[h.mana as usize] += h.amount;
         }
         let result = crate::replace::mana_production(cx, ManaProduction { permanent: source, player, to, mana, restriction, lasts });
@@ -19619,7 +19619,7 @@ fn produce(cx: &mut Cx, player: PlayerId, source: ObjectId, held: &[crate::Produ
             if n > 0 {
                 crate::takeback::produced(cx.g, source);
                 let rider = cx.g.mana_rider;
-                cx.st().add_mana_riding(result.to, m, n, source, result.restriction, result.lasts, snow, rider);
+                cx.st().add_mana_riding(result.to, m, n, source, result.restriction, result.lasts, kinds, rider);
                 produced.0[m as usize] += n;
             }
         }
@@ -21196,14 +21196,13 @@ fn quality_groups(cx: &Cx, player: PlayerId, source: ObjectId, purpose: Paying, 
     let payment = payment_for(cx, player, source, purpose);
     let mut groups: Vec<ManaGroup> = Vec::new();
     for row in cx.s().mana_from_of(player).filter(|e| e.restriction.is_none_or(|r| r.may_pay(&payment))) {
-        let part = (row.source, row.rider);
-        let from = (row.restriction.is_none() && told.contains(&part)).then_some(part);
+        let from = told.iter().find(|p| p.holds(row)).copied();
         for mana in Mana::ALL {
             let n = row.pool.get(mana);
             if n == 0 { continue; }
-            match groups.iter_mut().find(|g| g.mana == mana && g.snow == row.snow && g.restriction == row.restriction && g.from == from) {
+            match groups.iter_mut().find(|g| g.mana == mana && g.snow == row.snow() && g.restriction == row.restriction && g.from == from) {
                 Some(group) => group.n += n,
-                None => groups.push(ManaGroup { mana, snow: row.snow, restriction: row.restriction, from, n, as_though: 0 }),
+                None => groups.push(ManaGroup { mana, snow: row.snow(), restriction: row.restriction, from, n, as_though: 0 }),
             }
         }
     }
@@ -21261,14 +21260,24 @@ fn quality_uncovered(groups: &[ManaGroup], owed: &ManaCost) -> ManaCost {
     out
 }
 
+/// Names in an `AssignMana` option the part its mana is of (`ManaPart`), none for mana no rule tells apart.
+fn name_part(option: &mut ActionOption, part: Option<ManaPart>) {
+    let Some(part) = part else { return };
+    (option.source, option.rider, option.kinds) = (Some(part.source), part.rider, part.kinds);
+}
+
+/// The part of `told` an `AssignMana` option or answer names (`name_part`).
+fn named_part(told: &[ManaPart], source: Option<ObjectId>, rider: u32, kinds: SourceKinds) -> Option<ManaPart> {
+    told.iter().find(|p| (Some(p.source), p.rider, p.kinds) == (source, rider, kinds)).copied()
+}
+
 fn quality_assign_options(groups: &[ManaGroup], owed: &ManaCost) -> Vec<ActionOption> {
     let mut out = Vec::new();
     for g in groups {
         for pay_snow in [false, true] {
             if if pay_snow { !g.snow || owed.snow == 0 } else { !pays(owed, g.mana) } { continue; }
             let mut option = ActionOption::simple(ActionKind::AssignMana);
-            option.source = g.from.map(|(source, _)| source);
-            option.rider = g.from.map_or(0, |(_, rider)| rider);
+            name_part(&mut option, g.from);
             option.mana = Some(g.mana);
             option.restriction = g.restriction;
             option.snow = g.snow;
@@ -21280,8 +21289,7 @@ fn quality_assign_options(groups: &[ManaGroup], owed: &ManaCost) -> Vec<ActionOp
         if g.as_though == 0 { continue; }
         for spent_as in Mana::ALL.into_iter().filter(|&t| g.as_though & (1 << t as u8) != 0 && pays_only_as(owed, g.mana, t)) {
             let mut option = ActionOption::simple(ActionKind::AssignMana);
-            option.source = g.from.map(|(source, _)| source);
-            option.rider = g.from.map_or(0, |(_, rider)| rider);
+            name_part(&mut option, g.from);
             option.mana = Some(g.mana);
             option.restriction = g.restriction;
             option.snow = g.snow;
@@ -21294,19 +21302,18 @@ fn quality_assign_options(groups: &[ManaGroup], owed: &ManaCost) -> Vec<ActionOp
 
 /// Advisory completions for shared scripted payment, using the exact same snow/type matching as the rules. Every
 /// offered assignment remains legal; this does not hide a payer's choice to spend a different source or pay another symbol.
-pub(crate) fn viable_pool_assignments(state: &GameState, player: PlayerId, remaining: &ManaCost, options: &[ActionOption]) -> Vec<usize> {
-    let part = |o: &ActionOption| o.source.map(|source| (source, o.rider));
-    let told: Vec<ManaPart> = options.iter().filter(|o| o.kind == ActionKind::AssignMana && o.restriction.is_none()).filter_map(part).collect();
+/// `told` is what the payment tells apart (`static_rules::mana_told_apart`).
+pub(crate) fn viable_pool_assignments(state: &GameState, player: PlayerId, remaining: &ManaCost, options: &[ActionOption], told: &[ManaPart]) -> Vec<usize> {
     let mut groups: Vec<ManaGroup> = Vec::new();
     let mut mapped = Vec::new();
     for (index, option) in options.iter().enumerate().filter(|(_, o)| o.kind == ActionKind::AssignMana) {
         let Some(mana) = option.mana else { continue };
-        let from = part(option);
+        let from = named_part(told, option.source, option.rider, option.kinds);
         let at = match groups.iter().position(|g| g.mana == mana && g.snow == option.snow && g.restriction == option.restriction && g.from == from) {
             Some(at) => at,
             None => {
-                let n = state.mana_from_of(player).filter(|row| row.snow == option.snow && row.restriction == option.restriction
-                    && from.map_or(row.restriction.is_some() || !told.contains(&(row.source, row.rider)), |p| p == (row.source, row.rider)))
+                let pick = cantrip_state::ManaPick::Quality { snow: option.snow, from, except: told };
+                let n = state.mana_from_of(player).filter(|row| row.restriction == option.restriction && pick.takes(row))
                     .map(|row| row.pool.get(mana)).sum();
                 groups.push(ManaGroup { mana, snow: option.snow, restriction: option.restriction, from, n, as_though: 0 });
                 groups.len() - 1
@@ -21332,10 +21339,9 @@ pub(crate) fn viable_pool_assignments(state: &GameState, player: PlayerId, remai
     }).collect()
 }
 
-fn take_group(cx: &mut Cx, player: PlayerId, group: ManaGroup, n: u32, told: &[ManaPart], taken: &mut Vec<(ObjectId, Mana, u32, bool, u32)>, record: bool) -> u32 {
-    let except = if group.restriction.is_none() { told } else { &[] };
+fn take_group(cx: &mut Cx, player: PlayerId, group: ManaGroup, n: u32, told: &[ManaPart], taken: &mut Vec<ManaTaken>, record: bool) -> u32 {
     crate::takeback::spend(cx, player, group.restriction, group.mana, n,
-        cantrip_state::ManaPick::Quality { snow: group.snow, from: group.from, except }, taken, record)
+        cantrip_state::ManaPick::Quality { snow: group.snow, from: group.from, except: told }, taken, record)
 }
 
 /// The pool units that would pay something owed, as `AssignMana` options, in the C# engine's order: colorless first,
@@ -21370,12 +21376,11 @@ fn assign_options(pool: &ManaPool, restricted: &[(ManaRestriction, ManaPool)], t
                 option.mana = Some(mana);
                 out.push(option);
             }
-            for &((source, rider), from) in told {
+            for &(part, from) in told {
                 if from.get(mana) > 0 {
                     let mut option = ActionOption::simple(ActionKind::AssignMana);
                     option.mana = Some(mana);
-                    option.source = Some(source);
-                    option.rider = rider;
+                    name_part(&mut option, Some(part));
                     out.push(option);
                 }
             }
@@ -21389,7 +21394,7 @@ fn told_pools(cx: &Cx, player: PlayerId, told: &[ManaPart]) -> Vec<(ManaPart, Ma
     let mut out: Vec<(ManaPart, ManaPool)> = told.iter().map(|&p| (p, ManaPool::default())).collect();
     for e in cx.s().mana_from_of(player) {
         if e.restriction.is_none()
-            && let Some(at) = told.iter().position(|&p| p == (e.source, e.rider))
+            && let Some(at) = told.iter().position(|p| p.holds(e))
         {
             for m in 0..6 {
                 out[at].1 .0[m] += e.pool.0[m];
@@ -21401,23 +21406,24 @@ fn told_pools(cx: &Cx, player: PlayerId, told: &[ManaPart]) -> Vec<(ManaPart, Ma
 
 /// Records what a payment for `on` spent, one `Event::ManaSpent` for each source it took mana from, in the order it first
 /// took from each (CR 106.3, 601.2h).
-fn record_spent(cx: &mut Cx, player: PlayerId, on: ObjectId, cast: bool, taken: &[(ObjectId, Mana, u32, bool, u32)]) {
-    // A source's snow mana and its other mana are two records (CR 107.4h: a source's snow-ness is captured as it produces
-    // the mana, and may differ from one time to the next), so each record is all snow or none: what "mana from a snow source
-    // spent on" a cost is, by type, can be read back (Illusionary Mask's {S}).
-    let mut by: Vec<(ObjectId, u32, bool, ManaTally)> = Vec::new();
-    for &(source, mana, n, snow, rider) in taken {
-        let at = match by.iter().position(|(s, r, w, ..)| *s == source && *r == rider && *w == snow) {
+fn record_spent(cx: &mut Cx, player: PlayerId, on: ObjectId, cast: bool, taken: &[ManaTaken]) {
+    // The mana a source made as a Cave, or as a snow source, and the mana it made as neither are two records (CR 106.3,
+    // 107.4h: what it was is captured as it produces the mana, and may differ from one time to the next), so each record is
+    // all of one kind or none of it: what "mana from a snow source spent on" a cost is, by type, can be read back
+    // (Illusionary Mask's {S}).
+    let mut by: Vec<(ObjectId, u32, SourceKinds, ManaTally)> = Vec::new();
+    for t in taken {
+        let at = match by.iter().position(|&(source, rider, kinds, _)| (source, rider, kinds) == (t.source, t.rider, t.kinds)) {
             Some(at) => at,
             None => {
-                by.push((source, rider, snow, ManaTally::default()));
+                by.push((t.source, t.rider, t.kinds, ManaTally::default()));
                 by.len() - 1
             }
         };
-        by[at].3.add(mana, n);
+        by[at].3.add(t.mana, t.n);
     }
-    for (source, rider, snow, mana) in by {
-        cx.record(Event::ManaSpent { player, source, on, cast, mana, snow, rider });
+    for (source, rider, kinds, mana) in by {
+        cx.record(Event::ManaSpent { player, source, on, cast, mana, kinds, rider });
     }
 }
 
@@ -21566,7 +21572,7 @@ fn spendable(cx: &Cx, player: PlayerId, source: ObjectId, purpose: Paying) -> Ma
 
 /// Takes `spent` out of the pool, restricted mana first (it is what the C# engine prefers spending), each unit's source
 /// pushed onto `taken`. What the mana taken does to what it pays for (`ManaRestriction::effects`).
-fn take_mana(cx: &mut Cx, player: PlayerId, source: ObjectId, purpose: Paying, spent: &[u32; 6], taken: &mut Vec<(ObjectId, Mana, u32, bool, u32)>, record: bool) -> u8 {
+fn take_mana(cx: &mut Cx, player: PlayerId, source: ObjectId, purpose: Paying, spent: &[u32; 6], taken: &mut Vec<ManaTaken>, record: bool) -> u8 {
     let restricted = restricted_for(cx, player, source, purpose);
     let mut used = 0u8;
     for mana in Mana::ALL {
@@ -21930,7 +21936,7 @@ fn commit_mana_helpers(cx: &mut Cx, source: ObjectId, scope: Option<PaymentScope
 /// Commit the units spent so far before another cost may inspect the game, then resume that cost's scheduler. Whether the
 /// position changed meanwhile (`GameState::epoch`): another part of the cost paid can change what the mana may be spent as
 /// (`spend_any_now`); going straight back to the mana does not.
-fn checkpoint_mana(cx: &mut Cx, player: PlayerId, source: ObjectId, purpose: Paying, taken: &mut Vec<(ObjectId, Mana, u32, bool, u32)>, tapped: &mut Vec<Event>, helper_receipts: &mut Vec<(ObjectId, CostPart)>, delved: &mut Vec<ObjectId>, checkpoint: &mut Option<&mut dyn FnMut(&mut Cx, &mut Vec<Event>, &mut Vec<(ObjectId, CostPart)>, &mut Vec<ObjectId>) -> R<bool>>) -> R<bool> {
+fn checkpoint_mana(cx: &mut Cx, player: PlayerId, source: ObjectId, purpose: Paying, taken: &mut Vec<ManaTaken>, tapped: &mut Vec<Event>, helper_receipts: &mut Vec<(ObjectId, CostPart)>, delved: &mut Vec<ObjectId>, checkpoint: &mut Option<&mut dyn FnMut(&mut Cx, &mut Vec<Event>, &mut Vec<(ObjectId, CostPart)>, &mut Vec<ObjectId>) -> R<bool>>) -> R<bool> {
     let Some(hook) = checkpoint.as_deref_mut() else { return Ok(false) };
     let cast = purpose.casting() && cx.s().obj(source).zone.is(ZoneKind::Stack);
     record_spent(cx, player, source, cast, taken);
@@ -22195,7 +22201,7 @@ fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: Ma
     // How many of the generic mana tapping has paid for as waterbend (CR 701.67b), against what waterbend may pay.
     let mut bent: u32 = 0;
     // The mana spent, unit by unit, with the source of each (CR 106.3).
-    let mut taken: Vec<(ObjectId, Mana, u32, bool, u32)> = Vec::new();
+    let mut taken: Vec<ManaTaken> = Vec::new();
     // The mana of each type spent on X's part, where only some mana may pay it (CR 107.3, 601.2h: `Event::SpentOnX`).
     let mut on_x = [0u32; 6];
     let record = helpers.mana_ability;
@@ -22211,10 +22217,12 @@ fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: Ma
                     crate::takeback::step(cx.g, crate::takeback::Step::Activate(a.clone()));
                     activate_recorded_mana(cx, &a)?;
                 }
-                // The very mana it spent then: of that source and that rider (`ManaPart`). Mana of two riders is never alike
-                // (CR 603.7, 601.2h); a rider made during the action is made again under its number (`takeback::rider`).
-                crate::takeback::Step::Spend { restriction, mana, n, source: from, snow, rider } => {
-                    let got = crate::takeback::spend(cx, player, restriction, mana, n, cantrip_state::ManaPick::Quality { snow, from: Some((from, rider)), except: &[] }, &mut taken, true);
+                // The very mana it spent then: of that source, of all it was, and of that rider (`ManaPart`). Mana of two riders
+                // is never alike (CR 603.7, 601.2h); a rider made during the action is made again under its number
+                // (`takeback::rider`).
+                crate::takeback::Step::Spend { restriction, mana, n, source: from, kinds, rider } => {
+                    let part = ManaPart::of(from, kinds, rider, SourceKinds::ALL);
+                    let got = crate::takeback::spend(cx, player, restriction, mana, n, cantrip_state::ManaPick::From(part), &mut taken, true);
                     if got < n {
                         crate::takeback::script_failed(cx.g);
                         return Err(Stop::Cancel);
@@ -22256,11 +22264,13 @@ fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: Ma
         let candidates =
             if helpers.any() { pay_candidates(cx, player, source, helpers, &cost, &left, &convoking, &delved, bent) } else { Vec::new() };
         let mut decided = ways(&pool, &due);
-        // Ordinary mana a rule tells apart by its source (CR 106.3), by the source that produced it.
+        // Mana a rule tells apart by its source (CR 106.3), by the source that produced it.
         let told = if helpers.no_mana { Vec::new() } else { static_rules::mana_told_apart(cx, cx.cards(), player, source) };
         let told_mana = told_pools(cx, player, &told);
-        // Mana that may be spent as though it were another type is paid as a flow too (`ManaGroup::as_though`).
-        let qualified = due.snow > 0 || as_though != [0; 6] || cx.s().mana_from_of(player).any(|m| m.snow);
+        // Mana that may be spent as though it were another type is paid as a flow too (`ManaGroup::as_though`), and so is
+        // restricted mana (CR 106.6) told apart by its source, each restriction's mana from each source a group of its own.
+        let qualified = due.snow > 0 || as_though != [0; 6]
+            || cx.s().mana_from_of(player).any(|m| m.snow() || m.restriction.is_some() && told.iter().any(|p| p.holds(m)));
         let groups = if qualified && !helpers.no_mana { Some(with_as_though(quality_groups(cx, player, source, helpers.purpose, &told), &as_though)) } else { None };
         // Which mana pays X's part, where only some mana may (CR 107.3, 601.2h), is the payer's choice as much as which pays
         // the rest: the pool pays the cost one way only where it pays X's part one way. Mana spent as though it were another
@@ -22319,7 +22329,7 @@ fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: Ma
         if matches!(decided, Ways::One(_)) && x_paid.is_none() {
             decided = Ways::Many;
         }
-        let spend_pool = |cx: &mut Cx, paid: &mut ManaPool, used: &mut u8, taken: &mut Vec<(ObjectId, Mana, u32, bool, u32)>, spent: [u32; 6]| {
+        let spend_pool = |cx: &mut Cx, paid: &mut ManaPool, used: &mut u8, taken: &mut Vec<ManaTaken>, spent: [u32; 6]| {
             *used |= take_mana(cx, player, source, helpers.purpose, &spent, taken, record);
             for mana in Mana::ALL {
                 paid.0[mana as usize] += spent[mana as usize];
@@ -22380,7 +22390,7 @@ fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: Ma
                 ActionKind::AssignMana => {
                     let mana = action.mana.expect("mana");
                     if groups.is_some() {
-                        let from = action.source.map(|source| (source, action.rider));
+                        let from = named_part(&told, action.source, action.rider, action.kinds);
                         let group = ManaGroup { mana, snow: action.snow, restriction: action.restriction, from, n: 1, as_though: 0 };
                         if take_group(cx, player, group, 1, &told, &mut taken, record) != 1 { return Err(Stop::Cancel); }
                         if let Some(r) = action.restriction { used |= spent_effects(cx, player, source, helpers.purpose, r); }
@@ -22416,8 +22426,8 @@ fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: Ma
                         }
                         // Mana of the source the option names, or of none a rule tells apart (CR 106.3).
                         None => {
-                            let pick = match action.source {
-                                Some(from) => cantrip_state::ManaPick::From((from, action.rider)),
+                            let pick = match named_part(&told, action.source, action.rider, action.kinds) {
+                                Some(part) => cantrip_state::ManaPick::From(part),
                                 None => cantrip_state::ManaPick::Except(&told),
                             };
                             crate::takeback::spend(cx, player, None, mana, 1, pick, &mut taken, record);
@@ -24518,7 +24528,7 @@ mod delayed_watched_mana_tests {
         let mut statics = crate::settle::TriggerStatics::new(None);
         delayed_mana_abilities(&mut c, &event, &mut statics).unwrap();
         assert_eq!(c.s().player(you).pool.get(Mana::G), 1);
-        assert!(c.s().mana_from_of(you).any(|entry| entry.snow));
+        assert!(c.s().mana_from_of(you).any(|entry| entry.snow()));
     }
 }
 

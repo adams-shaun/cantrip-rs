@@ -1,0 +1,65 @@
+# One land's mana of one color made as two kinds of thing is two lots for a payer whose spell asks (CR 106.3, 601.2h). On turn 7
+# Bot1 taps Hidden Volcano for {R} while Blood Moon makes it a Mountain, destroys Blood Moon with Disenchant, untaps the Volcano
+# with Candelabra of Tawnos and taps it for {R} again, as a Cave. Bat Colony's payment offers the two {R} apart; Bot1 spends the
+# Cave's and keeps the Mountain's: one Bat, and {R} left.
+
+[Bot1 Deck]
+Hidden Volcano
+Mox Pearl
+Sol Ring
+Black Lotus
+Blood Moon
+Disenchant
+Candelabra of Tawnos
+Plains
+Bat Colony
+Plains
+Plains x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Hidden Volcano.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.Candelabra of Tawnos.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Blood Moon.Cast
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Hidden Volcano.Activate
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Battlefield.Plains#2.Activate
+Bot1.Hand.Disenchant.Cast(Blood Moon; Spend: W, W)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Candelabra of Tawnos.Activate(X: 1; Spend: C)
+Bot1.Target(Bot1.Battlefield.Hidden Volcano)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Hidden Volcano.Activate(Ability: Add {R})
+Bot1.Battlefield.Mox Pearl.Activate
+? Bot1.Mana = {W}{R}{R}{C}
+Bot1.Hand.Bat Colony.Cast(Spend: R Cave from Hidden Volcano, C, W)
+Bot1.Pass
+? Bot1.ManaFrom = {R} Hidden Volcano
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Bat Token.Power = 1
+Bot1.Battlefield.Count = 8

@@ -483,7 +483,7 @@ public static class GameText
                 _ => "",
             };
             text.Append(CultureInfo.InvariantCulture,
-                $", unspent {(apart.Snow ? "snow-source " : "")}mana {apart.Amount} {apart.Type.ToString().ToLowerInvariant()}{(apart.Source.IsNone ? "" : $" from {GameText.Named(client, apart.Source)}")}{only}");
+                $", unspent {(apart.Snow ? "snow-source " : "")}mana {apart.Amount} {apart.Type.ToString().ToLowerInvariant()}{(apart.Source.IsNone ? "" : $" from {GameText.Named(client, apart.Source)}")}{(apart.SourceWas.Length == 0 ? "" : $" (as a source that was: {apart.SourceWas})")}{only}");
         }
 
         if (player.PoisonCounters > 0)

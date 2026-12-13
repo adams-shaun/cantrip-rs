@@ -24,9 +24,10 @@ pub(crate) fn fits(option: &ActionOption, action: &Action) -> bool {
         return false;
     }
     // Restricted mana is a kind of its own (CR 106.6): spending it is answered with its restriction. So is the mana each
-    // "when that mana is spent" ability rides (CR 603.7a): answered with its rider. Mana spent as though it were another type
-    // (CR 609.4b) is answered with that type.
-    if option.kind == ActionKind::AssignMana && (option.mana != action.mana || option.restriction != action.restriction || option.snow != action.snow || option.pay_snow != action.pay_snow || option.rider != action.rider || option.spend_as != action.spend_as) {
+    // "when that mana is spent" ability rides (CR 603.7a): answered with its rider; and the mana a source made as what some
+    // rule asks about (CR 106.3): answered with what it was. Mana spent as though it were another type (CR 609.4b) is answered
+    // with that type.
+    if option.kind == ActionKind::AssignMana && (option.mana != action.mana || option.restriction != action.restriction || option.snow != action.snow || option.pay_snow != action.pay_snow || option.rider != action.rider || option.kinds != action.kinds || option.spend_as != action.spend_as) {
         return false;
     }
     match action.color {

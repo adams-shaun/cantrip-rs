@@ -1,0 +1,47 @@
+# Bat Colony counts the mana "from a Cave" spent to cast it (CR 106.3), and what produced mana is settled as it is produced. On
+# turn 3 Bot1 taps Promising Vein, a Cave, for {C}, then casts Blood Moon with Black Lotus's {R}{R}{R}: the Vein is a Mountain by
+# the time its {C} pays for Bat Colony, but that {C} came from a Cave. The payment tells it from Sol Ring's {C}{C}, and Bot1
+# spends it: one Bat. One {C} of Sol Ring's is left.
+
+[Bot1 Deck]
+Promising Vein
+Mox Pearl
+Sol Ring
+Black Lotus
+Blood Moon
+Bat Colony
+Plains
+Plains x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Promising Vein.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Promising Vein.Activate(Ability: Add {C})
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Blood Moon.Cast(Spend: R, R, R)
+Bot1.Pass
+Bot2.Pass
+? Bot1.ManaFrom = {C} Promising Vein
+? Bot1.Battlefield.Promising Vein.Subtypes = Mountain
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Bat Colony.Cast(Spend: C Cave from Promising Vein, C, W)
+Bot1.Pass
+? Bot1.ManaFrom = {C} Sol Ring
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Bat Token.Power = 1
+Bot1.Battlefield.Count = 6

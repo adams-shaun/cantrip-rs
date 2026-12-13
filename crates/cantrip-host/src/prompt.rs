@@ -139,6 +139,7 @@ fn option_message(advice: &Advice, handles: &mut HandleSpace, o: &ActionOption) 
     m.snow = o.snow;
     m.pay_snow = o.pay_snow;
     m.rider = o.rider;
+    m.source_was = crate::view::source_was(o.kinds);
 
     // A face-down permanent's special action that turns it face up (CR 116.2b): for its mana cost (CR 701.40b, 701.58b), or
     // for the morph or disguise cost it would have face up (CR 702.37e, 702.168d), that way's keyword line naming the cost.

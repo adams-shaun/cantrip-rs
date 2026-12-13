@@ -8,10 +8,26 @@ use crate::*;
 
 /// Pool mana a payment spends: its kind, its restriction (CR 106.6), and the name of the source that produced it, for
 /// mana of one kind from several sources.
-/// A `Spend:` item: the mana, its restriction, the source it is told apart by, whether it is snow, whether it pays {S},
-/// whether a "when that mana is spent" ability rides it (`Riding` / `NonRiding`, CR 603.7a: the first rider offered), and
-/// the type it is spent as though it were (`W as R`, CR 609.4b: `ActionOption::spend_as`), none for as itself.
-pub type Spend = (Mana, Option<ManaRestriction>, Option<String>, Option<bool>, Option<bool>, Option<bool>, Option<Mana>);
+/// A `Spend:` item: the mana, its restriction, the source it is told apart by, what that source was and wasn't as it produced
+/// it (`Snow`, `NonSnow`, `Cave`), whether it pays {S}, whether a "when that mana is spent" ability rides it (`Riding` /
+/// `NonRiding`, CR 603.7a: the first rider offered), and the type it is spent as though it were (`W as R`, CR 609.4b:
+/// `ActionOption::spend_as`), none for as itself.
+pub type Spend = (Mana, Option<ManaRestriction>, Option<String>, SourceWas, Option<bool>, Option<bool>, Option<Mana>);
+
+/// What a `Spend:` item says the source of its mana was as it produced it (CR 106.3), and what it says it was not; nothing
+/// said is either.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SourceWas {
+    pub is: SourceKinds,
+    pub not: SourceKinds,
+}
+
+impl SourceWas {
+    /// Whether mana of a source that was `kinds` is what the item says.
+    pub fn fits(self, kinds: SourceKinds) -> bool {
+        self.is.among(kinds) == self.is && self.not.among(kinds).is_empty()
+    }
+}
 
 /// What a payment is told to do beyond paying what is owed from the pool: the X or kicker count to announce, the pool
 /// mana to spend first, and how many cards Delve exiles from the graveyard, the first offered each time (CR 702.66a).
@@ -83,7 +99,8 @@ pub fn auto_pay(
         let from = |o: &ActionOption| o.source.map(|s| game.known_name(s).to_string());
         return match assign.iter().find(|o| {
             (o.mana, o.restriction, o.spend_as) == (Some(wanted.0), wanted.1, wanted.6)
-                && wanted.3.is_none_or(|snow| snow == o.snow)
+                // An option names what its source was of the kinds the payment tells apart alone, and whether it was snow.
+                && wanted.3.fits(if o.snow { o.kinds.and(SourceKinds::of(SourceKind::Snow)) } else { o.kinds })
                 && wanted.4.is_none_or(|pay_snow| pay_snow == o.pay_snow)
                 // An option says which delayed ability rides its mana, if one does (`ActionOption::rider`): `Riding` takes the
                 // first of a source's riders offered.

@@ -67,7 +67,7 @@ fn captured_quality_survives_the_producer_losing_snow_and_leaving() {
     g.state.update_obj(source, |o| o.card = plain);
     g.state.see_statics();
     cx(&mut g, source).add_mana(YOU, Mana::U, 1);
-    let qualities: Vec<_> = g.state.mana_from_of(YOU).map(|m| (m.snow, m.pool.get(Mana::U))).collect();
+    let qualities: Vec<_> = g.state.mana_from_of(YOU).map(|m| (m.snow(), m.pool.get(Mana::U))).collect();
     assert_eq!(qualities, vec![(true, 1), (false, 1)]);
     g.state.zone_remove(Zone::BATTLEFIELD, source);
     g.state.update_obj(source, |o| o.zone = Zone::graveyard(YOU));
@@ -76,7 +76,7 @@ fn captured_quality_survives_the_producer_losing_snow_and_leaving() {
     // The snow unit is the only possible assignment; source characteristics at spending do not matter.
     actions::pay_mana(&mut cx(&mut g, source), YOU, source, mana("{S}")).unwrap();
     assert_eq!(g.state.player(YOU).pool.get(Mana::U), 1);
-    assert!(g.state.mana_from_of(YOU).all(|m| !m.snow));
+    assert!(g.state.mana_from_of(YOU).all(|m| !m.snow()));
 }
 
 #[test]
@@ -99,7 +99,7 @@ fn snow_large_payment_has_exact_provenance_without_a_unit_limit() {
     let paid = actions::pay_mana(&mut cx(&mut g, source), YOU, source, c).unwrap();
     assert_eq!(paid.get(Mana::U), 300);
     assert_eq!(g.state.player(YOU).pool.get(Mana::U), 0);
-    assert!(cx(&mut g, source).history().all().iter().any(|e| matches!(e.event, Event::ManaSpent { snow: true, mana, .. } if mana.get(Mana::U) == 300)));
+    assert!(cx(&mut g, source).history().all().iter().any(|e| matches!(e.event, Event::ManaSpent { kinds, mana, .. } if kinds.has(SourceKind::Snow) && mana.get(Mana::U) == 300)));
 }
 
 static TAP_SNOW: CardDef = CardDef { name: "Snow tap source", abilities: &[mana_ability(TAP, add(Mana::U), "{T}: Add {U}.")], ..SNOW };
@@ -162,12 +162,12 @@ fn snow_ability_advice_nested_cost_and_sacrificed_source_are_exact() {
         choose(&mut g, |o| o.kind == ActionKind::AssignMana && o.pay_snow);
     }
     assert_eq!(g.state.player(YOU).pool.get(Mana::R), 2);
-    assert!(g.state.mana_from_of(YOU).all(|m| !m.snow), "filter, not payment producer, is source of new mana");
+    assert!(g.state.mana_from_of(YOU).all(|m| !m.snow()), "filter, not payment producer, is source of new mana");
     assert!(!g.state.obj(plain).tapped);
     let mut g = runtime(); let sacrifice = put(&mut g, &SAC_SNOW, Zone::BATTLEFIELD);
     choose(&mut g, |o| o.source == Some(sacrifice));
     assert!(!g.state.battlefield().contains(&sacrifice));
-    assert!(g.state.mana_from_of(YOU).any(|m| m.snow && m.source == sacrifice));
+    assert!(g.state.mana_from_of(YOU).any(|m| m.snow() && m.source == sacrifice));
 }
 #[test]
 fn allocation_choices_validate_cancel_undo_and_goto_without_losing_quality() {
@@ -191,7 +191,7 @@ fn allocation_choices_validate_cancel_undo_and_goto_without_losing_quality() {
     let paid = g.at;
     g.goto(node);
     assert_eq!(g.state.player(YOU).pool.get(Mana::U), 2);
-    assert!(g.state.mana_from_of(YOU).all(|m| m.snow));
+    assert!(g.state.mana_from_of(YOU).all(|m| m.snow()));
     g.goto(paid);
     assert_eq!(g.state.player(YOU).pool.get(Mana::U), 0);
     g.goto(node);
@@ -222,14 +222,14 @@ fn replacement_mana_keeps_original_producer_quality_and_triggered_mana_uses_its_
         put(&mut g, replacement, Zone::BATTLEFIELD);
         choose(&mut g, |o| o.kind == ActionKind::ActivateAbility && o.source == Some(land));
         assert_eq!(g.state.player(YOU).pool.get(Mana::C), 2);
-        assert!(g.state.mana_from_of(YOU).all(|m| m.snow == expected && m.source == land));
+        assert!(g.state.mana_from_of(YOU).all(|m| m.snow() == expected && m.source == land));
     }
     for (producer, trigger) in [(&TAP_SNOW, &FLARE), (&TAP_PLAIN, &SNOW_FLARE)] {
         let mut g = runtime(); let land = put(&mut g, producer, Zone::BATTLEFIELD); let flare = put(&mut g, trigger, Zone::BATTLEFIELD);
         choose(&mut g, |o| o.kind == ActionKind::ActivateAbility && o.source == Some(land));
-        assert_eq!(g.state.mana_from_of(YOU).filter(|m| m.snow).map(|m| m.pool.total()).sum::<u32>(), 1);
-        assert_eq!(g.state.mana_from_of(YOU).filter(|m| !m.snow).map(|m| m.pool.total()).sum::<u32>(), 1);
-        assert!(g.state.mana_from_of(YOU).any(|m| m.source == flare && m.snow == trigger.supertypes.snow));
+        assert_eq!(g.state.mana_from_of(YOU).filter(|m| m.snow()).map(|m| m.pool.total()).sum::<u32>(), 1);
+        assert_eq!(g.state.mana_from_of(YOU).filter(|m| !m.snow()).map(|m| m.pool.total()).sum::<u32>(), 1);
+        assert!(g.state.mana_from_of(YOU).any(|m| m.source == flare && m.snow() == trigger.supertypes.snow));
     }
 }
 fn reduce(_: &dyn Query, _: ObjectId, _: PlayerId, _: Costed, _: &[Target]) -> CostDelta { CostDelta::less(10) }

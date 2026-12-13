@@ -141,24 +141,34 @@ public sealed class CardActions
     /// <summary>
     /// The offer to put one mana of this kind towards the spell, or null when none is free. Mana restricted to spells of
     /// some subtypes is told apart by them too: Dragon mana and Elf mana are different mana (CR 106.6); and mana for spells
-    /// of a mana value or greater by that mana value. Ordinary mana a rule tells apart by the permanent that produced it
-    /// (CR 106.3) is offered as that permanent's (<paramref name="source"/>), apart from the rest of its kind.
+    /// of a mana value or greater by that mana value. Mana a rule tells apart by what produced it (CR 106.3) is offered as that
+    /// permanent's (<paramref name="source"/>), apart from the rest of its kind, and as what that was as it produced it
+    /// (<paramref name="sourceWas"/>).
     /// </summary>
-    public ActionOptionMessage? AssignFor(ManaTypeView type, ManaSpendFilterView filter, ManaSpendEffectView effect, IReadOnlyList<string>? subtypes = null, int manaValue = 0, ViewHandle source = default, bool snow = false, uint rider = 0, ViewHandle spendCard = default) =>
-        Assignable.FirstOrDefault(option => AssignmentMatches(option, type, filter, effect, subtypes, manaValue, source, snow, rider, spendCard));
+    public ActionOptionMessage? AssignFor(ManaTypeView type, ManaSpendFilterView filter, ManaSpendEffectView effect, IReadOnlyList<string>? subtypes = null, int manaValue = 0, ViewHandle source = default, bool snow = false, uint rider = 0, ViewHandle spendCard = default, string sourceWas = "") =>
+        Assignable.FirstOrDefault(option => AssignmentMatches(option, type, filter, effect, subtypes, manaValue, source, snow, rider, spendCard, sourceWas));
 
     /// <summary>Every allocation offered for this pool chip, including choosing whether snow mana pays {S}. Mana a "when that
-    /// mana is spent" ability rides (CR 603.7a) is told apart by its <paramref name="rider"/> too, and mana for one card by
-    /// that card (<paramref name="spendCard"/>).</summary>
-    public IReadOnlyList<ActionOptionMessage> AssignmentsFor(ManaTypeView type, ManaSpendFilterView filter, ManaSpendEffectView effect, IReadOnlyList<string>? subtypes = null, int manaValue = 0, ViewHandle source = default, bool snow = false, uint rider = 0, ViewHandle spendCard = default) =>
-        [.. Assignable.Where(option => AssignmentMatches(option, type, filter, effect, subtypes, manaValue, source, snow, rider, spendCard))];
+    /// mana is spent" ability rides (CR 603.7a) is told apart by its <paramref name="rider"/> too, mana for one card by
+    /// that card (<paramref name="spendCard"/>), and the mana one permanent made as two kinds of thing by which it was
+    /// (<paramref name="sourceWas"/>).</summary>
+    public IReadOnlyList<ActionOptionMessage> AssignmentsFor(ManaTypeView type, ManaSpendFilterView filter, ManaSpendEffectView effect, IReadOnlyList<string>? subtypes = null, int manaValue = 0, ViewHandle source = default, bool snow = false, uint rider = 0, ViewHandle spendCard = default, string sourceWas = "") =>
+        [.. Assignable.Where(option => AssignmentMatches(option, type, filter, effect, subtypes, manaValue, source, snow, rider, spendCard, sourceWas))];
 
-    private static bool AssignmentMatches(ActionOptionMessage option, ManaTypeView type, ManaSpendFilterView filter, ManaSpendEffectView effect, IReadOnlyList<string>? subtypes, int manaValue, ViewHandle source, bool snow, uint rider, ViewHandle spendCard) =>
+    private static bool AssignmentMatches(ActionOptionMessage option, ManaTypeView type, ManaSpendFilterView filter, ManaSpendEffectView effect, IReadOnlyList<string>? subtypes, int manaValue, ViewHandle source, bool snow, uint rider, ViewHandle spendCard, string sourceWas) =>
         option.Produces.Count == 1 && option.Produces[0] == type
         && option.Filter == filter && option.Effect == effect
         && option.SpendSubtypes.SequenceEqual(subtypes ?? [])
         && option.SpendManaValue == manaValue && option.Source == source && option.Snow == snow && option.Rider == rider
-        && option.SpendCard == spendCard;
+        && option.SpendCard == spendCard && option.SourceWas == sourceWas;
+
+    /// <summary>
+    /// How the pool names mana told apart by what produced it (CR 106.3): "from Barracks of the Thousand", and with what that
+    /// was as it made the mana where a rule asks (<see cref="RestrictedManaView.SourceWas"/>): "from Echoing Deeps (Cave)",
+    /// whatever it is by now. Not said twice of a source named for it, "from Treasure".
+    /// </summary>
+    public static string SourceCaption(string name, string was) =>
+        was.Length == 0 || string.Equals(name, was, StringComparison.OrdinalIgnoreCase) ? $"from {name}" : $"from {name} ({was})";
 
     public IReadOnlyList<ActionOptionMessage> For(ViewHandle handle) =>
         _bySource.TryGetValue(handle.Value, out List<ActionOptionMessage>? options) ? options : None;

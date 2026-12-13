@@ -3622,22 +3622,41 @@ which write the counts too, so the two cannot disagree; each entry is undone on 
 kin), not by copying the list. Card code still says `g.add_mana(player, mana, n)`: `Cx::mana_source` says whose it is.
 
 What a payment spent is in the history, not on the spell: `actions::pay_mana_used` records one `Event::ManaSpent { player,
-source, on, cast, mana }` for each source it took mana from, as the payment completes, so a spell's records come before its
-`Cast`. "Whenever you cast a spell using mana produced by [this]" asks `History::cast_using_mana_from(spell, source)`
+source, on, cast, mana, kinds, rider }` for each source it took mana from, as the payment completes, so a spell's records come
+before its `Cast`. "Whenever you cast a spell using mana produced by [this]" asks `History::cast_using_mana_from(spell, source)`
 (`mana_spent_to_cast` gives each source with its mana); a copy was not cast and had none spent (CR 707.10). Mana that was
 spent on anything else (an ability, "unless pays") is recorded with `cast: false`, for whatever asks next.
 
+**What the source was is settled as it produces the mana.** "Mana from a Treasure" is mana whose source was a Treasure as it
+made it: the source may be sacrificed, changed or changed back before the mana is spent (Blood Moon resolving with a Cave's
+mana in the pool; Kitesail Larcenist making a tapped Sol Ring a Treasure), so nothing asks the source about it later. Each
+entry of `mana_from`, and each `ManaSpent`, holds `kinds: SourceKinds`, a set with one place for every kind of source a
+printed card asks about (`SourceKind`: snow, an artifact source, an artifact, a creature, a basic land, a Treasure, a Cave, a
+Desert). `SourceKinds::of_source` alone decides what each means: a noun by itself ("creatures", "a Cave") is a permanent
+(CR 109.2, Myr Superion's ruling: Elvish Spirit Guide's mana is not a creature's), "a snow source" or "an artifact source"
+a source in any zone. `Cx::mana_source_kinds` reads the type line as the mana is added, last known for a source that has left
+(CR 608.2h); a replacement's mana keeps the ability's source (CR 106.12b), a triggered mana ability's is its own. A card
+reads it with `History::mana_from_spent_to_cast(spell, kind)`, the amount. Mana one source made as two kinds of thing is two
+entries and two records. A take-back's replay gives the mana of a mana ability it keeps the kinds it had
+(`takeback::source_kinds`), and Drain Power's "you add the mana lost this way" is `Game::give_unspent_mana`: the same mana,
+its sources, kinds, restrictions and riders unchanged (CR 106.13).
+
 The player chooses which mana pays a cost (CR 601.2h, 118.3a), and mana that some rule tells apart by its source is a kind
 of its own while it is: a permanent's `CardDef::mana_told_apart` rule (`ManaSourceRule`, asked of the permanents on the
-battlefield with their abilities) says which sources' mana it cares about, and `static_rules::mana_told_apart` gives the
-sources in a player's pool it tells apart, asked only while that pool's ordinary mana came from more than one source. Such
-mana is offered as an `AssignMana` option naming its source, after the ordinary mana of its kind, and a payment that would
+battlefield with their abilities, and of the spell being paid for) says what it asks (`ManaAsked`: its own mana, or the mana of
+kinds of source), and `static_rules::mana_told_apart` gives the parts of a player's pool told apart by that, each a
+`ManaPart`: a source, what it was of the kinds asked about and no others, and a rider. So lots that differ only in what nobody
+asks about are one, and ask the payer nothing; nor is anything asked while no two entries that could pay for the same things
+(one restriction, or none) differ. Such mana is offered as an `AssignMana` option naming its source, after the ordinary mana of its kind, and a payment that would
 spend only some of a kind split among such sources is the player's choice rather than paid at once, as restricted mana is.
-The host shows it as a pool chip of its own (`RestrictedManaView::source`, captioned "from Barracks of the Thousand"); a
-scenario spends it with `Spend: W from Barracks of the Thousand` and the dump lists the pool by source (`BotN.ManaFrom`).
+The host shows it as a pool chip of its own (`RestrictedManaView::source`, captioned "from Barracks of the Thousand"), with what
+the source was where that is asked (`source_was`: "from Hidden Volcano (Cave)"); a scenario spends it with `Spend: W from
+Barracks of the Thousand`, `Spend: R Cave from Hidden Volcano`, and the dump lists the pool by source (`BotN.ManaFrom`).
 Mana no rule tells apart is spent in the order it came, ordinary before lasting, as before. Barracks of the Thousand tells
-apart its own. The same records answer "mana from a Treasure was spent to cast it" (Kalain, Reclusive Painter), "spend only
-mana produced by creatures" (Myr Superion). Restricted mana is told apart by its restriction alone, since no card yet tells it apart by source too. The benchmark
+apart its own, Smaug, Wicked Worm a Treasure's (`spent::mana_from_is_told_apart::<{ SourceKind::Treasure as u8 }>`). Restricted
+mana is told apart by its source among the mana of the same restriction too ("mana from creatures" that a land and a creature
+each made for creature spells only), each lot still under its restriction; the payment pays such a pool as a flow (`ManaGroup`),
+as it does snow mana. The benchmark
 (`cantrip-bench --games 128`, "engine answering", 2026-10-17, main 13a3944f against the branch, three back-to-back pairs):
 9.82/9.93, 9.53/9.92, 9.81/10.06 us, about 2.5% for keeping every unit's source and recording each payment.
 
@@ -4759,7 +4778,7 @@ mana amount keeps its full width; Wizard's Rockets no longer truncates X.
 `ManaCost::snow` counts {S} separately from generic and the six mana types. Icehide Troll and Rime Transfusion
 use the same requirement; Snow-Covered Island and Snow-Covered Mountain produce ordinary blue/red mana whose
 source has the snow supertype. The source's current characteristics (or LKI for a sacrificed source) are captured
-when mana is produced, in `ManaFrom::snow`. Spending never consults the now-live source to reconstruct that quality.
+when mana is produced, as `SourceKind::Snow` in `ManaFrom::kinds` ("Where mana came from"). Spending never consults the now-live source to reconstruct that quality.
 Replacement production retains the original producer's quality; a triggered mana ability has its own source.
 Nested activation costs preserve the enclosing source and are included in the staged availability flow.
 
@@ -4768,9 +4787,9 @@ delve and improvise do not pay {S}. Explicit AssignMana options identify both th
 whether that unit pays {S} (`pay_snow`), alongside its ordinary mana type, source and spending restriction.
 The shared script payment planner uses the same exact matching to avoid consuming a snow unit needed elsewhere.
 `Spend: {U} Snow for {S}` selects it explicitly. Undo, cancellation and goto retain the journaled quality.
-`ManaSpent::snow` says whether the record's mana came from a snow source (each record is all snow or none), and
-its `ManaTally` counts each kind in 32 bits. `History::snow_mana_spent_to_cast` sums the snow records' mana
-(Blood on the Snow).
+`ManaSpent::kinds` says whether the record's mana came from a snow source (each record is all snow or none), and
+its `ManaTally` counts each kind in 32 bits. `History::mana_from_spent_to_cast(spell, SourceKind::Snow)` sums the snow
+records' mana (Blood on the Snow).
 
 The host exposes snow pool chips and both allocation choices, including restricted snow mana. Protocol 230
 carries Snow/PaySnow flags and RemainingSnow. Raw observation schema 7 includes snow pool, cost, and option

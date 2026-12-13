@@ -3155,8 +3155,9 @@ pub struct ManaFrom {
     pub restriction: Option<ManaRestriction>,
     /// The object that produced it (CR 106.3), `ObjectId::NONE` for a player's own mana ability (CR 605.1a).
     pub source: ObjectId,
-    /// Whether that source was snow when it produced this mana (CR 107.4h), not its current characteristics.
-    pub snow: bool,
+    /// What that source was as it produced this mana (CR 106.3), of the kinds the cards ask about - snow (CR 107.4h), a
+    /// creature, a Treasure, a Cave - and not what it is now: mana one source made as two kinds of thing is two entries.
+    pub kinds: SourceKinds,
     /// How long the mana lasts (CR 106.4, 500.5a).
     pub lasts: ManaLasts,
     /// The delayed triggered ability "when that mana is spent" the ability that produced it created (CR 603.7a, 106.3:
@@ -3164,6 +3165,13 @@ pub struct ManaFrom {
     /// apart from all other mana, the same source's included.
     pub rider: u32,
     pub pool: ManaPool,
+}
+
+impl ManaFrom {
+    /// Whether a snow source produced it (CR 107.4h).
+    pub fn snow(&self) -> bool {
+        self.kinds.has(SourceKind::Snow)
+    }
 }
 
 /// How long mana added to a pool lasts before it is lost (CR 106.4): as the step it was added in ends (CR 500.4), as the combat
@@ -3179,34 +3187,69 @@ pub enum ManaLasts {
     Turn,
 }
 
-/// Mana told apart for its payer (CR 106.3, 601.2h): the source that produced it, and the "when that mana is spent"
-/// delayed ability that rides it (`ManaFrom::rider`, CR 603.7a), 0 for none. Each rider is told apart from all other mana,
-/// its own source's other riders included: each is a delayed ability of its own, created with its own words and at its own
-/// moment (CR 603.7, 612: Pyromancer's Goggles' "red" rewritten between two activations), so mana of two riders is never
-/// interchangeable, and which of them pays is the payer's choice.
-pub type ManaPart = (ObjectId, u32);
+/// Mana told apart for its payer (CR 106.3, 601.2h): the source that produced it, what that was as it produced it where a
+/// rule asks, and the "when that mana is spent" delayed ability that rides it (`ManaFrom::rider`, CR 603.7a), 0 for none.
+/// Each rider is told apart from all other mana, its own source's other riders included: each is a delayed ability of its
+/// own, created with its own words and at its own moment (CR 603.7, 612: Pyromancer's Goggles' "red" rewritten between two
+/// activations), so mana of two riders is never interchangeable, and which of them pays is the payer's choice.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ManaPart {
+    pub source: ObjectId,
+    pub rider: u32,
+    /// What the source was as it produced the mana (`ManaFrom::kinds`), of the kinds in `asked`.
+    pub kinds: SourceKinds,
+    /// The kinds some rule asks the mana about: a source's mana made as two kinds of thing that nobody asks about is one
+    /// part. All of them for the very mana of one entry.
+    pub asked: SourceKinds,
+}
+
+impl ManaPart {
+    /// The part mana of this source, rider and kinds is of, where rules ask about the kinds `asked`.
+    pub fn of(source: ObjectId, kinds: SourceKinds, rider: u32, asked: SourceKinds) -> ManaPart {
+        ManaPart { source, rider, kinds: kinds.among(asked), asked }
+    }
+
+    /// Whether mana of this source, rider and kinds is of this part.
+    pub fn takes(&self, source: ObjectId, kinds: SourceKinds, rider: u32) -> bool {
+        self.source == source && self.rider == rider && self.kinds == kinds.among(self.asked)
+    }
+
+    pub fn holds(&self, entry: &ManaFrom) -> bool {
+        self.takes(entry.source, entry.kinds, entry.rider)
+    }
+}
+
+/// Some mana spent out of a pool (`GameState::spend_mana`): how much of one type, the source that produced it and what that
+/// was then (CR 106.3), and the delayed ability that rode it (`ManaFrom::rider`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ManaTaken {
+    pub source: ObjectId,
+    pub mana: Mana,
+    pub n: u32,
+    pub kinds: SourceKinds,
+    pub rider: u32,
+}
 
 /// Which mana of a kind a spending takes, by its source (CR 106.3) and the delayed ability that rides it.
 #[derive(Clone, Copy, Debug)]
 pub enum ManaPick<'a> {
     /// Any: the mana that does not last first (`Player::spend_mana`'s order), then in the order it came.
     Any,
-    /// Mana this source produced, of this rider (0 for none).
+    /// Mana of this part.
     From(ManaPart),
     /// Mana of none of these parts.
     Except(&'a [ManaPart]),
-    /// A captured source quality, optionally one part or excluding the parts told apart by another rule.
+    /// Snow mana, or mana that isn't (CR 107.4h), optionally of one part or of none of the parts told apart by a rule.
     Quality { snow: bool, from: Option<ManaPart>, except: &'a [ManaPart] },
 }
 
 impl ManaPick<'_> {
-    pub fn takes(&self, source: ObjectId, snow: bool, rider: u32) -> bool {
-        let part = (source, rider);
+    pub fn takes(&self, entry: &ManaFrom) -> bool {
         match self {
             ManaPick::Any => true,
-            ManaPick::From(p) => *p == part,
-            ManaPick::Except(not) => !not.contains(&part),
-            ManaPick::Quality { snow: wanted, from, except } => *wanted == snow && from.map_or(!except.contains(&part), |p| p == part),
+            ManaPick::From(p) => p.holds(entry),
+            ManaPick::Except(not) => !not.iter().any(|p| p.holds(entry)),
+            ManaPick::Quality { snow, from, except } => *snow == entry.snow() && from.map_or(!except.iter().any(|p| p.holds(entry)), |p| p.holds(entry)),
         }
     }
 }

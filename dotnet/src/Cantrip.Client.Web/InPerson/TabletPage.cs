@@ -618,10 +618,11 @@ public sealed partial class TabletPage : UserControl
 
         foreach (RestrictedManaView restricted in player.RestrictedMana)
         {
-            string caption = restricted.Source.IsNone
-                ? CardActions.PoolCaption(restricted.Filter, restricted.Effect, restricted.SpendSubtypes, restricted.SpendManaValue,
-                    restricted.Filter == ManaSpendFilterView.Card ? _client.Object(restricted.SpendCard)?.Name : null)
-                : $"from {_client.Object(restricted.Source)?.Name ?? "a permanent"}";
+            string use = CardActions.PoolCaption(restricted.Filter, restricted.Effect, restricted.SpendSubtypes, restricted.SpendManaValue,
+                restricted.Filter == ManaSpendFilterView.Card ? _client.Object(restricted.SpendCard)?.Name : null);
+            bool limited = restricted.Filter != ManaSpendFilterView.None || restricted.Effect != ManaSpendEffectView.None;
+            string caption = restricted.Source.IsNone ? use
+                : $"{(limited ? $"{use} · " : string.Empty)}{CardActions.SourceCaption(_client.Object(restricted.Source)?.Name ?? "a permanent", restricted.SourceWas)}";
             mana.Add(new PlayerRail.ManaChipSpec(restricted.Type, restricted.Amount, restricted.Snow ? $"snow · {caption}" : caption, null, null));
         }
 

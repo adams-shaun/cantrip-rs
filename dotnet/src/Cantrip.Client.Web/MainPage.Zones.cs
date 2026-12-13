@@ -635,25 +635,35 @@ public sealed partial class MainPage
             if (!restricted.Source.IsNone)
             {
                 string from = client.Object(restricted.Source)?.Name ?? "a permanent";
+                string caption = CardActions.SourceCaption(from, restricted.SourceWas);
+                // Restricted mana told apart by its source says what it is for too (CR 106.6).
+                bool limited = restricted.Filter != ManaSpendFilterView.None || restricted.Effect != ManaSpendEffectView.None;
+                string? only = restricted.Filter == ManaSpendFilterView.Card ? client.Object(restricted.SpendCard)?.Name : null;
+                string use = limited ? $"{CardActions.PoolCaption(restricted.Filter, restricted.Effect, restricted.SpendSubtypes, restricted.SpendManaValue, only)} · " : string.Empty;
+                string rule = limited ? $"{RestrictionTooltip(restricted.Filter, restricted.Effect, restricted.SpendSubtypes, restricted.SpendManaValue, only)} " : string.Empty;
                 // Mana a "when that mana is spent" ability rides (CR 603.7a) is that ability's: each rider a chip of its own.
                 string riding = restricted.Rider == 0 ? string.Empty : $" · ability #{restricted.Rider}";
-                string why = restricted.Rider == 0
-                    ? $"kept apart because {from} cares whether it is spent"
-                    : $"carrying {from}'s \"when that mana is spent\" ability #{restricted.Rider}";
+                string why = restricted.Rider != 0
+                    ? $"carrying {from}'s \"when that mana is spent\" ability #{restricted.Rider}"
+                    : restricted.SourceWas.Length > 0
+                    ? $"kept apart because something asks whether the mana spent came from such a source ({restricted.SourceWas})"
+                    : $"kept apart because {from} cares whether it is spent";
                 chips.Add(Chip(
                     restricted.Type,
-                    ManaSpendFilterView.None,
-                    ManaSpendEffectView.None,
-                    [],
-                    0,
+                    restricted.Filter,
+                    restricted.Effect,
+                    restricted.SpendSubtypes,
+                    restricted.SpendManaValue,
                     restricted.Amount,
-                    restricted.Snow ? $"snow · from {from}{riding}" : $"from {from}{riding}",
+                    $"{(restricted.Snow ? "snow · " : string.Empty)}{use}{caption}{riding}",
                     restricted.Snow
-                        ? $"Mana {from} produced, {why}. Produced by a snow source; may also pay {{S}}"
-                        : $"Mana {from} produced, {why}",
+                        ? $"{rule}Mana {from} produced, {why}. Produced by a snow source; may also pay {{S}}"
+                        : $"{rule}Mana {from} produced, {why}",
                     restricted.Source,
                     restricted.Snow,
-                    restricted.Rider));
+                    restricted.Rider,
+                    restricted.SpendCard,
+                    restricted.SourceWas));
                 continue;
             }
 
@@ -701,7 +711,7 @@ public sealed partial class MainPage
 
         return chips;
 
-        PlayerRail.ManaChipSpec Chip(ManaTypeView type, ManaSpendFilterView filter, ManaSpendEffectView effect, List<string> subtypes, int manaValue, int count, string? caption, string? tooltip, ViewHandle source = default, bool snow = false, uint rider = 0, ViewHandle spendCard = default)
+        PlayerRail.ManaChipSpec Chip(ManaTypeView type, ManaSpendFilterView filter, ManaSpendEffectView effect, List<string> subtypes, int manaValue, int count, string? caption, string? tooltip, ViewHandle source = default, bool snow = false, uint rider = 0, ViewHandle spendCard = default, string sourceWas = "")
         {
             if (paying is null)
             {
@@ -709,13 +719,13 @@ public sealed partial class MainPage
             }
 
             int committed = paying.Committed
-                .Where(c => c.Type == type && c.Filter == filter && c.Effect == effect && c.SpendSubtypes.SequenceEqual(subtypes) && c.SpendManaValue == manaValue && c.Source == source && c.Snow == snow && c.Rider == rider && c.SpendCard == spendCard)
+                .Where(c => c.Type == type && c.Filter == filter && c.Effect == effect && c.SpendSubtypes.SequenceEqual(subtypes) && c.SpendManaValue == manaValue && c.Source == source && c.Snow == snow && c.Rider == rider && c.SpendCard == spendCard && c.SourceWas == sourceWas)
                 .Sum(c => c.Amount);
 
             string spokenFor = committed == 0 ? string.Empty : $"{committed} to spell";
             string full = caption is null ? spokenFor : spokenFor.Length == 0 ? caption : $"{caption} · {spokenFor}";
 
-            IReadOnlyList<ActionOptionMessage> assignments = _actions.AssignmentsFor(type, filter, effect, subtypes, manaValue, source, snow, rider, spendCard);
+            IReadOnlyList<ActionOptionMessage> assignments = _actions.AssignmentsFor(type, filter, effect, subtypes, manaValue, source, snow, rider, spendCard, sourceWas);
             if (assignments.Count == 0)
             {
                 return new PlayerRail.ManaChipSpec(type, count, full.Length == 0 ? null : full, tooltip, null);

@@ -34,7 +34,7 @@
 use std::collections::VecDeque;
 
 use cantrip_api::*;
-use cantrip_state::{ManaPick, Mark};
+use cantrip_state::{ManaPick, ManaTaken, Mark};
 
 use crate::{Cx, Game};
 
@@ -56,8 +56,8 @@ pub(crate) struct Activation {
 pub(crate) enum Step {
     /// Another mana ability was activated to pay it.
     Activate(Activation),
-    /// Mana of the pool was spent on it: `n` of `mana` that `source` produced, of this restriction or none.
-    Spend { restriction: Option<ManaRestriction>, mana: Mana, n: u32, source: ObjectId, snow: bool, rider: u32 },
+    /// Mana of the pool was spent on it: `n` of `mana` that `source` produced as it was `kinds`, of this restriction or none.
+    Spend { restriction: Option<ManaRestriction>, mana: Mana, n: u32, source: ObjectId, kinds: SourceKinds, rider: u32 },
 }
 
 /// A mana ability's activation as the run made it.
@@ -76,6 +76,8 @@ struct Run {
     objects: (usize, usize),
     /// The "when that mana is spent" riders made while it was under way (`Trail::riders`).
     riders: (usize, usize),
+    /// What the sources of the mana added while it was under way were (`Trail::kinds`).
+    kinds: (usize, usize),
     /// The sources of the mana added while it was the innermost activation (CR 106.3): its own, and that of the triggered
     /// mana abilities it triggered (CR 605.1b, 605.4a).
     produced: Vec<ObjectId>,
@@ -96,6 +98,9 @@ pub(crate) struct Trail {
     /// The number of each "when that mana is spent" delayed ability a mana ability made while one was under way
     /// (`DelayedWhen::ThatMana`, `ManaFrom::rider`), in the order made.
     riders: Vec<u32>,
+    /// What the source of each mana added while a mana ability was under way was as it produced it (`ManaFrom::kinds`), in the
+    /// order added.
+    kinds: Vec<SourceKinds>,
     /// The activations under way, innermost last.
     open: Vec<usize>,
     /// The payments under way, innermost last.
@@ -123,6 +128,7 @@ pub(crate) struct Since {
     asks: usize,
     pays: usize,
     riders: usize,
+    kinds: usize,
     fixed: usize,
     /// How many objects the game had.
     objects: usize,
@@ -145,6 +151,8 @@ pub(crate) struct Script {
     /// The numbers of the riders they made, made again under the same numbers (`rider`): the mana they paid with is named
     /// by them (`Step::Spend`), as the objects they made keep their ids.
     riders: VecDeque<u32>,
+    /// What the sources of the mana they added were (`source_kinds`).
+    kinds: VecDeque<SourceKinds>,
     /// The replay asked something the script has no answer to, or could not spend what it says.
     failed: bool,
 }
@@ -176,6 +184,7 @@ impl Takeback {
         t.asks.clear();
         t.pays.clear();
         t.riders.clear();
+        t.kinds.clear();
         t.open.clear();
         t.paying.clear();
         t.fixed.clear();
@@ -199,7 +208,7 @@ impl Takeback {
 /// Where the trail stands now.
 fn since(g: &Game) -> Since {
     let t = &g.takeback.trail;
-    Since { runs: t.runs.len(), asks: t.asks.len(), pays: t.pays.len(), riders: t.riders.len(), fixed: t.fixed.len(), objects: g.state.objects.len(), actions: t.actions.len() }
+    Since { runs: t.runs.len(), asks: t.asks.len(), pays: t.pays.len(), riders: t.riders.len(), kinds: t.kinds.len(), fixed: t.fixed.len(), objects: g.state.objects.len(), actions: t.actions.len() }
 }
 
 /// An action begins that a take-back may wind back to where the journal stands now (CR 734.1): where the trail stands, for
@@ -290,6 +299,7 @@ pub(crate) fn begin(g: &mut Game, act: Activation) -> usize {
         pays: (t.pays.len(), t.pays.len()),
         objects: (objects, objects),
         riders: (t.riders.len(), t.riders.len()),
+        kinds: (t.kinds.len(), t.kinds.len()),
         produced: Vec::new(),
         done: false,
     });
@@ -304,12 +314,13 @@ pub(crate) fn end(g: &mut Game, run: usize, done: bool) {
     if let Some(at) = t.open.iter().rposition(|&r| r == run) {
         t.open.truncate(at);
     }
-    let (asks, pays, riders) = (t.asks.len(), t.pays.len(), t.riders.len());
+    let (asks, pays, riders, kinds) = (t.asks.len(), t.pays.len(), t.riders.len(), t.kinds.len());
     if let Some(r) = t.runs.get_mut(run) {
         r.log.1 = log;
         r.asks.1 = asks;
         r.pays.1 = pays;
         r.riders.1 = riders;
+        r.kinds.1 = kinds;
         r.objects.1 = objects;
         r.done = done;
     }
@@ -363,6 +374,27 @@ pub(crate) fn rider(g: &mut Game) -> u32 {
         t.riders.push(rider);
     }
     rider
+}
+
+/// What the source of mana being added is, `kinds` (`ManaFrom::kinds`), kept for a take-back of the action it is added during.
+/// While a replay runs, what it was as the activation it replays added the mana, which a mana ability that was reversed may have
+/// changed first: that activation stands (CR 734.1), so its mana is what it was, and what it paid for is paid with it
+/// (`Step::Spend`).
+pub(crate) fn source_kinds(g: &mut Game, kinds: SourceKinds) -> SourceKinds {
+    let scripted = g.takeback.script.as_mut().map(|s| s.kinds.pop_front());
+    let kinds = match scripted {
+        Some(Some(was)) => was,
+        Some(None) => {
+            script_failed(g);
+            kinds
+        }
+        None => kinds,
+    };
+    let t = &mut g.takeback.trail;
+    if !t.open.is_empty() {
+        t.kinds.push(kinds);
+    }
+    kinds
 }
 
 /// A mana ability's payment of its own mana cost begins.
@@ -551,6 +583,7 @@ fn script(t: &Trail, outermost: &[usize]) -> Script {
         script.asks.extend(t.asks[run.asks.0..run.asks.1].iter().filter(|(_, paying)| !paying).map(|(a, _)| a.clone()));
         script.pays.extend(t.pays[run.pays.0..run.pays.1].iter().cloned());
         script.riders.extend(t.riders[run.riders.0..run.riders.1].iter().copied());
+        script.kinds.extend(t.kinds[run.kinds.0..run.kinds.1].iter().copied());
     }
     script
 }
@@ -619,7 +652,7 @@ fn undo(cx: &mut Cx, mark: Mark, log_mark: usize, since: Since) {
         }
     }
     let script = cx.g.takeback.script.take().unwrap_or_default();
-    ok &= !script.failed && script.asks.is_empty() && script.pays.is_empty() && script.riders.is_empty();
+    ok &= !script.failed && script.asks.is_empty() && script.pays.is_empty() && script.riders.is_empty() && script.kinds.is_empty();
     for (zone, at, id) in set_aside.into_iter().rev() {
         let at = at.min(cx.s().zone(zone).len());
         cx.st().zone_insert(zone, at, id);
@@ -697,6 +730,7 @@ fn truncate(g: &mut Game, since: Since) {
     t.asks.truncate(since.asks);
     t.pays.truncate(since.pays);
     t.riders.truncate(since.riders);
+    t.kinds.truncate(since.kinds);
     t.fixed.truncate(since.fixed);
     t.open.retain(|&r| r < since.runs);
     t.paying.retain(|&p| p < since.pays);
@@ -713,14 +747,14 @@ pub(crate) fn spend(
     mana: Mana,
     n: u32,
     pick: ManaPick,
-    taken: &mut Vec<(ObjectId, Mana, u32, bool, u32)>,
+    taken: &mut Vec<ManaTaken>,
     record: bool,
 ) -> u32 {
     let from = taken.len();
     let got = cx.st().spend_mana(player, restriction, mana, n, pick, taken);
     if record {
-        for &(source, mana, n, snow, rider) in &taken[from..] {
-            step(cx.g, Step::Spend { restriction, mana, n, source, snow, rider });
+        for &ManaTaken { source, mana, n, kinds, rider } in &taken[from..] {
+            step(cx.g, Step::Spend { restriction, mana, n, source, kinds, rider });
         }
     }
     got

@@ -2726,6 +2726,13 @@ public sealed class ActionOptionMessage
     [Key(39)]
     public List<List<ManaTypeView>> ProducesAlternatives { get; set; } = [];
 
+    /// <summary>
+    /// For <see cref="ActionKindView.AssignMana"/>: what the source of its mana was as it produced it, as the pool names it
+    /// (<see cref="RestrictedManaView.SourceWas"/>); empty for mana not told apart by that.
+    /// </summary>
+    [Key(40)]
+    public string SourceWas { get; set; } = string.Empty;
+
 }
 
 /// <summary>

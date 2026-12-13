@@ -4,7 +4,7 @@
 
 use std::collections::VecDeque;
 
-use cantrip_engine::pay::{PayPlan, Spend};
+use cantrip_engine::pay::{PayPlan, SourceWas, Spend};
 use cantrip_engine::undo::Undo;
 use cantrip_engine::*;
 
@@ -1906,8 +1906,8 @@ impl<'s> Run<'s> {
     /// what was spent on that ability's own mana cost (`on` its source), a unit the cast's or activation's line names to
     /// what was spent on anything but the mana abilities activated while paying for it - the spell or ability itself. Within
     /// each payment every unit named for it - those its questions took and those left - is matched with a unit of mana its
-    /// player spent there, of the unit's type, from the source it names (`from`), snow or not as it says (`Snow`,
-    /// `NonSnow`), ridden or not (`Riding`, `NonRiding`), and restricted as it says (CR 106.6: a bare `R` is ordinary mana),
+    /// player spent there, of the unit's type, from the source it names (`from`), which was and was not what it says as it
+    /// produced the mana (`Snow`, `NonSnow`, `Cave`), ridden or not (`Riding`, `NonRiding`), and restricted as it says (CR 106.6: a bare `R` is ordinary mana),
     /// each spent unit matched once. What restricts the mana spent is not in the record: it is read back from the pool, the
     /// entries the payment took its mana from (`pool_spends`), each record's units the ones its source spent
     /// (`restricted_records`). A payment made one way spends its mana all at once, in no order (CR 601.2h), so the units are
@@ -1934,14 +1934,14 @@ impl<'s> Run<'s> {
         }
         let (step, _) = &named[first_unread];
         let left = || named[first_unread..].iter().map(|(_, unit)| spend_text(unit)).collect::<Vec<_>>().join(", ");
-        // The mana spent, a record for each payment, type, source, snow-ness and rider (`record_spent`), with what restricts
-        // its units.
-        let mut records: Vec<(ObjectId, ObjectId, bool, u32, ManaTally)> = Vec::new();
+        // The mana spent, a record for each payment, type, source, what the source was and rider (`record_spent`), with what
+        // restricts its units.
+        let mut records: Vec<(ObjectId, ObjectId, SourceKinds, u32, ManaTally)> = Vec::new();
         for record in self.game.log.get(casting.began..).unwrap_or(&[]) {
-            if let Event::ManaSpent { player, source, on, mana, snow, rider, .. } = record.event
+            if let Event::ManaSpent { player, source, on, mana, kinds, rider, .. } = record.event
                 && player == casting.player
             {
-                records.push((on, source, snow, rider, mana));
+                records.push((on, source, kinds, rider, mana));
             }
         }
         let Some((spends, before)) = pool_spends(&self.game, casting.player, casting.began_mark) else {
@@ -2000,7 +2000,7 @@ impl<'s> Run<'s> {
             unit.0 == spent.mana
                 && unit.1 == spent.restriction
                 && unit.2.as_ref().is_none_or(|from| source_name(spent.source).is_some_and(|name| name.eq_ignore_ascii_case(from)))
-                && unit.3.is_none_or(|s| s == spent.snow)
+                && unit.3.fits(spent.kinds)
                 && unit.5.is_none_or(|riding| riding == (spent.rider != 0))
         };
         // A unit of mana for each named unit, each spent unit once (a bipartite matching, by augmenting paths).
@@ -2049,7 +2049,7 @@ impl<'s> Run<'s> {
                 let quality = format!(
                     "{}{}{}",
                     r.restriction.map_or(String::new(), |restriction| format!(" {}", restriction.name())),
-                    if r.snow { " Snow" } else { "" },
+                    r.kinds.iter().map(|k| format!(" {k:?}")).collect::<String>(),
                     if r.rider != 0 { " Riding" } else { "" }
                 );
                 paid.push(format!("{}{quality}{from}", format!("{{{:?}}}", r.mana).repeat(r.n as usize)));
@@ -4115,7 +4115,8 @@ fn colors_of(step: &ActionStep) -> R<Option<Vec<Color>>> {
 
 /// `Spend:` names pool mana by its symbol, and for mana that carries a restriction its name after it: `R`, `R GainsHaste`;
 /// mana told apart by its source names the source after `from`: `W from Barracks of the Thousand`, and `Riding` or
-/// `NonRiding` says whether a "when that mana is spent" ability rides it (`W Riding from Path of Ancestry`), and `as` a type it is
+/// `NonRiding` says whether a "when that mana is spent" ability rides it (`W Riding from Path of Ancestry`), a kind of source or
+/// `Non` and it what that source was as it produced the mana (`R NonCave from Echoing Deeps`; `SourceKind`), and `as` a type it is
 /// spent as though it were (`W as R`, CR 609.4b: Sunglasses of Urza). A restriction's name
 /// has a comma in it (`LegendarySpells, CantBeCountered`), so pieces are split where a symbol begins.
 fn spend_of(step: &ActionStep) -> R<VecDeque<Spend>> {
@@ -4145,11 +4146,11 @@ fn spend_of(step: &ActionStep) -> R<VecDeque<Spend>> {
                 }
                 None => None,
             };
-            let mut snow = None;
+            let mut was = SourceWas::default();
             let mut riding = None;
             rest.retain(|word| {
-                if word.eq_ignore_ascii_case("Snow") { snow = Some(true); false }
-                else if word.eq_ignore_ascii_case("NonSnow") { snow = Some(false); false }
+                if let Some(kind) = SourceKind::ALL.into_iter().find(|k| word.eq_ignore_ascii_case(&format!("{k:?}"))) { was.is = was.is.and(SourceKinds::of(kind)); false }
+                else if let Some(kind) = SourceKind::ALL.into_iter().find(|k| word.eq_ignore_ascii_case(&format!("Non{k:?}"))) { was.not = was.not.and(SourceKinds::of(kind)); false }
                 else if word.eq_ignore_ascii_case("Riding") { riding = Some(true); false }
                 else if word.eq_ignore_ascii_case("NonRiding") { riding = Some(false); false }
                 else { true }
@@ -4173,27 +4174,26 @@ fn spend_of(step: &ActionStep) -> R<VecDeque<Spend>> {
                     None => return fail(format!("line {}: Spend: {piece} names something that is not a mana restriction", step.line)),
                 }
             };
-            out.push_back((mana, restriction, from, snow, pay_snow, riding, spend_as));
+            out.push_back((mana, restriction, from, was, pay_snow, riding, spend_as));
         }
     }
     Ok(out)
 }
 
-/// Mana a player spent of one kind: on what (`Event::ManaSpent`'s `on`), its type, its source, whether that source was snow,
-/// the rider it carried, what restricts it (CR 106.6), and how much.
+/// Mana a player spent of one kind: on what (`Event::ManaSpent`'s `on`), its type, its source, what that source was, the rider it carried, what restricts it (CR 106.6), and how much.
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct SpentUnit {
     on: ObjectId,
     mana: Mana,
     source: ObjectId,
-    snow: bool,
+    kinds: SourceKinds,
     rider: u32,
     restriction: Option<ManaRestriction>,
     n: u32,
 }
 
 /// The mana that left `player`'s pool since the journal stood at `since`, in the order it left (`on` unset): what left their
-/// pool's entries (`GameState::mana_from`), each of which holds its source, snow-ness, rider and restriction. Read back from
+/// pool's entries (`GameState::mana_from`), each of which holds its source, what it was, rider and restriction. Read back from
 /// the journal of the game-log tree, which holds every write to them: a copy of the state is stepped back one write at a
 /// time, and a write after which an entry of the player's holds less of a type than before it took that much out
 /// (`GameState::spend_mana`: within a payment mana leaves a pool no other way, the pools emptying only as a step ends) -
@@ -4204,7 +4204,7 @@ fn pool_spends(game: &Game, player: PlayerId, since: Mark) -> Option<(Vec<SpentU
     if since.0 < state.journal.base || since.0 > state.mark().0 {
         return None;
     }
-    let same = |a: &ManaFrom, b: &ManaFrom| (a.source, a.snow, a.rider, a.restriction) == (b.source, b.snow, b.rider, b.restriction);
+    let same = |a: &ManaFrom, b: &ManaFrom| (a.source, a.kinds, a.rider, a.restriction) == (b.source, b.kinds, b.rider, b.restriction);
     let held = |rows: &[ManaFrom], key: &ManaFrom, mana: Mana| -> u32 {
         rows.iter().filter(|e| e.player == player && same(e, key)).map(|e| e.pool.get(mana)).sum()
     };
@@ -4227,7 +4227,7 @@ fn pool_spends(game: &Game, player: PlayerId, since: Mark) -> Option<(Vec<SpentU
             for mana in Mana::ALL {
                 let (was, is) = (held(&copy.mana_from, key, mana), held(&after, key, mana));
                 if was > is {
-                    spent.push(SpentUnit { on: ObjectId::NONE, mana, source: key.source, snow: key.snow, rider: key.rider, restriction: key.restriction, n: was - is });
+                    spent.push(SpentUnit { on: ObjectId::NONE, mana, source: key.source, kinds: key.kinds, rider: key.rider, restriction: key.restriction, n: was - is });
                 }
             }
         }
@@ -4237,8 +4237,8 @@ fn pool_spends(game: &Game, player: PlayerId, since: Mark) -> Option<(Vec<SpentU
     Some((spent, copy))
 }
 
-/// The units each `Event::ManaSpent` record (`on`, `source`, snow-ness, rider, mana) counts, with what restricts them, from
-/// what left the pool (`pool_spends`). A unit a record counts left the pool from an entry of its source, snow-ness, rider
+/// The units each `Event::ManaSpent` record (`on`, `source`, its kinds, rider, mana) counts, with what restricts them, from
+/// what left the pool (`pool_spends`). A unit a record counts left the pool from an entry of its source, kinds, rider
 /// and type, so where all that left of that kind had one restriction, so did the record's units - mana a payment took out
 /// and put back included, which leaves the pool more than once. Where what left of that kind had more than one, each
 /// record's units are the earliest of that kind not yet counted, the records and what left both in the order made (a
@@ -4246,10 +4246,10 @@ fn pool_spends(game: &Game, player: PlayerId, since: Mark) -> Option<(Vec<SpentU
 /// of a later one), and that holds only if nothing of that kind was put back: the records must count every unit that left,
 /// no more and no fewer. `None` where it can't be told: a record more than what left makes up, or units of more than one
 /// restriction that left and are not all counted.
-fn restricted_records(records: &[(ObjectId, ObjectId, bool, u32, ManaTally)], spends: &[SpentUnit]) -> Option<Vec<SpentUnit>> {
-    let kind = |s: &SpentUnit| (s.mana, s.source, s.snow, s.rider);
+fn restricted_records(records: &[(ObjectId, ObjectId, SourceKinds, u32, ManaTally)], spends: &[SpentUnit]) -> Option<Vec<SpentUnit>> {
+    let kind = |s: &SpentUnit| (s.mana, s.source, s.kinds, s.rider);
     // Of each kind, its one restriction - `Some` - or `None` where what left had more than one.
-    let one_restriction = |k: (Mana, ObjectId, bool, u32)| -> Option<Option<ManaRestriction>> {
+    let one_restriction = |k: (Mana, ObjectId, SourceKinds, u32)|-> Option<Option<ManaRestriction>> {
         let mut of_kind = spends.iter().filter(|s| kind(s) == k).map(|s| s.restriction);
         let first = of_kind.next()?;
         of_kind.all(|r| r == first).then_some(first)
@@ -4260,13 +4260,13 @@ fn restricted_records(records: &[(ObjectId, ObjectId, bool, u32, ManaTally)], sp
         Some(unit) => unit.n += n,
         None => out.push(SpentUnit { on, n, ..*s }),
     };
-    for &(on, source, snow, rider, tally) in records {
+    for &(on, source, kinds, rider, tally) in records {
         for mana in Mana::ALL {
             let mut need = tally.get(mana);
             if need == 0 {
                 continue;
             }
-            let k = (mana, source, snow, rider);
+            let k = (mana, source, kinds, rider);
             for (s, n) in spends.iter().zip(left.iter_mut()) {
                 if need == 0 {
                     break;
@@ -4292,15 +4292,16 @@ fn restricted_records(records: &[(ObjectId, ObjectId, bool, u32, ManaTally)], sp
 
 /// A `Spend:` unit as a line writes it (`spend_of`): `R GainsHaste`, `W Riding from Path of Ancestry`, `W as R`.
 fn spend_text(unit: &Spend) -> String {
-    let (mana, restriction, from, snow, pay_snow, riding, spend_as) = unit;
+    let (mana, restriction, from, was, pay_snow, riding, spend_as) = unit;
     let mut text = format!("{mana:?}");
     if let Some(r) = restriction {
         text.push_str(&format!(" {}", r.name()));
     }
-    match snow {
-        Some(true) => text.push_str(" Snow"),
-        Some(false) => text.push_str(" NonSnow"),
-        None => {}
+    for kind in was.is.iter() {
+        text.push_str(&format!(" {kind:?}"));
+    }
+    for kind in was.not.iter() {
+        text.push_str(&format!(" Non{kind:?}"));
     }
     match riding {
         Some(true) => text.push_str(" Riding"),

@@ -22,7 +22,7 @@ namespace Cantrip.Protocol;
 public sealed class PlayerView
 {
     /// <summary>Protocol version, checked at the handshake so mismatched builds fail loudly.</summary>
-    public const int ProtocolVersion = 262;
+    public const int ProtocolVersion = 263;
 
     [Key(0)]
     public int Version { get; set; } = ProtocolVersion;
@@ -241,9 +241,9 @@ public sealed class RestrictedManaView
     public int SpendManaValue { get; set; }
 
     /// <summary>
-    /// The permanent that produced it, for ordinary mana a rule tells apart by its source (CR 106.3: "mana produced by
-    /// Barracks of the Thousand"): a kind of mana of its own, which an <see cref="ActionKindView.AssignMana"/> option names
-    /// as its <c>Source</c>. None for restricted mana and for mana no rule tells apart.
+    /// What produced it, for mana a rule tells apart by its source (CR 106.3: "mana produced by Barracks of the Thousand",
+    /// "mana from a Cave"), restricted mana too: a kind of mana of its own, which an <see cref="ActionKindView.AssignMana"/>
+    /// option names as its <c>Source</c>. None for mana no rule tells apart.
     /// </summary>
     [Key(7)]
     public ViewHandle Source { get; set; }
@@ -265,6 +265,15 @@ public sealed class RestrictedManaView
     /// </summary>
     [Key(10)]
     public ViewHandle SpendCard { get; set; }
+
+    /// <summary>
+    /// What <see cref="Source"/> was as it produced this mana (CR 106.3), of the kinds the rules that tell it apart ask about:
+    /// "Cave", "creature", "artifact, Treasure"; empty for none of them. The source may be something else by now, and may have
+    /// made mana as both: each is a kind of mana of its own, which an <see cref="ActionKindView.AssignMana"/> option names as
+    /// its <c>SourceWas</c>.
+    /// </summary>
+    [Key(11)]
+    public string SourceWas { get; set; } = string.Empty;
 
 }
 

@@ -157,6 +157,7 @@ pub fn translate(
                 snow: a.snow,
                 pay_snow: a.pay_snow,
                 rider: 0,
+                kinds: SourceKinds::NONE,
                 spend_as: None,
                 // Said only with an action taken with priority, the one that may change it (`Player::manual_mana`).
                 manual_mana: a.manual_mana.filter(|_| matches!(request.kind, RequestKind::Priority { .. })),
@@ -211,7 +212,7 @@ pub fn translate(
                 } else {
                     let mut matching = options.iter().filter(alike);
                     match (matching.next(), matching.next()) {
-                        (Some(first), Some(second)) if (first.granted_by, first.paid_by, first.rider, first.spend_as) != (second.granted_by, second.paid_by, second.rider, second.spend_as) => {
+                        (Some(first), Some(second)) if (first.granted_by, first.paid_by, first.rider, first.kinds, first.spend_as) != (second.granted_by, second.paid_by, second.rider, second.kinds, second.spend_as) => {
                             return Err(Untranslatable::Illegal("several options are alike: say which with its OptionId".into()));
                         }
                         (Some(first), _) => first,
@@ -220,9 +221,11 @@ pub fn translate(
                 };
                 action.granted_by = taken.granted_by;
                 action.paid_by = taken.paid_by;
-                // So is the delayed ability riding the mana it assigns (CR 603.7a), which the wire does not name, and the type a
-                // unit is spent as though it were (CR 609.4b), which the option's description says.
+                // So are the delayed ability riding the mana it assigns (CR 603.7a) and what its source was as it made it (CR
+                // 106.3), which an answer does not name, and the type a unit is spent as though it were (CR 609.4b), which the
+                // option's description says.
                 action.rider = taken.rider;
+                action.kinds = taken.kinds;
                 action.spend_as = taken.spend_as;
             }
             Answer::Act(action)
@@ -384,7 +387,7 @@ pub fn payload_of(answer: &Answer, request: &Request, handles: &mut HandleSpace,
                         && o.index == action.index
                         && o.granted_by == action.granted_by
                         && o.paid_by == action.paid_by
-                        && (action.kind != ActionKind::AssignMana || (o.mana, o.restriction, o.snow, o.pay_snow, o.rider, o.spend_as) == (action.mana, action.restriction, action.snow, action.pay_snow, action.rider, action.spend_as))
+                        && (action.kind != ActionKind::AssignMana || (o.mana, o.restriction, o.snow, o.pay_snow, o.rider, o.kinds, o.spend_as) == (action.mana, action.restriction, action.snow, action.pay_snow, action.rider, action.kinds, action.spend_as))
                 })
             {
                 a.option_id = i as i32 + 1;

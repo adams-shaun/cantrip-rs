@@ -583,7 +583,7 @@ impl StateDump {
             // {W}{W} Plains" (restricted mana too, without its restriction).
             let from: Vec<String> = s
                 .mana_from_of(p)
-                .map(|e| format!("{} {}", format!("{}{}", mana_text(&e.pool), if e.snow { " snow" } else { "" }), if e.source == ObjectId::NONE { "none".to_string() } else { game.known_name(e.source).to_string() }))
+                .map(|e| format!("{} {}", format!("{}{}", mana_text(&e.pool), if e.snow() { " snow" } else { "" }), if e.source == ObjectId::NONE { "none".to_string() } else { game.known_name(e.source).to_string() }))
                 .collect();
             if !from.is_empty() {
                 d.list(&format!("{b}.ManaFrom"), from, false);

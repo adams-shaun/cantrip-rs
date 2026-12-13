@@ -916,8 +916,8 @@ fn mana_units_spent_on(records: &[Record], end: usize, source: ObjectId) -> Vec<
     let mut spent = Vec::new();
     for r in records[..end].iter().rev() {
         match r.event {
-            Event::ManaSpent { on, cast: false, mana, snow, .. } if on == source => {
-                spent.extend(Mana::ALL.map(|m| (m, mana.get(m), snow)));
+            Event::ManaSpent { on, cast: false, mana, kinds, .. } if on == source => {
+                spent.extend(Mana::ALL.map(|m| (m, mana.get(m), kinds.has(SourceKind::Snow))));
             }
             Event::AbilityActivated { .. } | Event::Resolved { .. } => break,
             _ => {}

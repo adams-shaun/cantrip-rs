@@ -28,7 +28,7 @@ pub static CARD: CardDef = CardDef {
         ),
     ],
     // The mana a Treasure produces is told apart from other mana (CR 106.3): its payer chooses whether the spell is paid with it.
-    mana_told_apart: &[spent::treasure_mana_is_told_apart],
+    mana_told_apart: &[spent::mana_from_is_told_apart::<{ SourceKind::Treasure as u8 }>],
     ..oracle::SMAUG_WICKED_WORM
 };
 

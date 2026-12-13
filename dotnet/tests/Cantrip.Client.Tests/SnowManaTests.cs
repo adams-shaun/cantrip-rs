@@ -37,4 +37,19 @@ public sealed class SnowManaTests
         Assert.False(AutoPlay.Helps(prompt, ordinary));
         Assert.True(AutoPlay.Helps(prompt, snow));
     }
+
+    /// <summary>Mana one land made as a Cave and mana it made as no Cave are two chips, each with its own option (CR 106.3).</summary>
+    [Fact]
+    public void Mana_one_source_made_as_two_kinds_of_thing_is_matched_and_captioned_apart()
+    {
+        ViewHandle land = new(7);
+        ActionOptionMessage cave = new() { Kind = ActionKindView.AssignMana, Produces = [ManaTypeView.Red], Source = land, SourceWas = "Cave", OptionId = 1 };
+        ActionOptionMessage other = new() { Kind = ActionKindView.AssignMana, Produces = [ManaTypeView.Red], Source = land, OptionId = 2 };
+        var actions = new CardActions(new PayCostsPromptMessage { Options = [cave, other] });
+        Assert.Equal(new[] { cave }, actions.AssignmentsFor(ManaTypeView.Red, ManaSpendFilterView.None, ManaSpendEffectView.None, source: land, sourceWas: "Cave"));
+        Assert.Equal(new[] { other }, actions.AssignmentsFor(ManaTypeView.Red, ManaSpendFilterView.None, ManaSpendEffectView.None, source: land));
+        Assert.Equal("from Echoing Deeps (Cave)", CardActions.SourceCaption("Echoing Deeps", "Cave"));
+        Assert.Equal("from Echoing Deeps", CardActions.SourceCaption("Echoing Deeps", ""));
+        Assert.Equal("from Treasure", CardActions.SourceCaption("Treasure", "Treasure"));
+    }
 }

@@ -311,10 +311,11 @@ pub enum Event {
     /// of it, or a payment as something resolves. One record for each source a payment took mana from, recorded as the
     /// payment is made, so a spell's come before its `Cast`: "using mana produced by [this]", "mana from a Treasure was spent
     /// to cast it" (`History::mana_spent_to_cast`). Only recorded.
-    /// `rider` is the "when that mana is spent" delayed ability the mana carried (`ManaFrom::rider`), 0 for none: one event
-    /// for each source and rider, and its snow mana (CR 107.4h) apart from its other mana, so `snow` says whether all of
-    /// `mana` came from a snow source or none of it did.
-    ManaSpent { player: PlayerId, source: ObjectId, on: ObjectId, cast: bool, mana: ManaTally, snow: bool, rider: u32 },
+    /// `rider` is the "when that mana is spent" delayed ability the mana carried (`ManaFrom::rider`), 0 for none. `kinds` is
+    /// what the source was as it produced the mana - snow (CR 107.4h), a Treasure, a creature (`ManaFrom::kinds`) - which the
+    /// source itself no longer says: it may have changed or gone since. One event for each source, rider and `kinds`, so all
+    /// of `mana` is of that or none of it: "mana from a Treasure" is asked of it (`History::mana_from_spent_to_cast`).
+    ManaSpent { player: PlayerId, source: ObjectId, on: ObjectId, cast: bool, mana: ManaTally, kinds: SourceKinds, rider: u32 },
     /// Of the mana `player` spent to pay a cost of `on` (as `ManaSpent` says), `n` of the type `mana` paid its X, where only
     /// some mana may be spent on X ("Spend only black and/or red mana on X", CR 107.3, 601.2h): which mana pays which part
     /// of a cost is the payer's choice as it is paid, and the mana's own type, not one it was spent as though it were (CR
@@ -1254,7 +1255,7 @@ mod tests {
 
     /// History retains every event; independently acquired activations retain their grant and donor.
     /// Damage and mana spending use the published u32 domain. The largest is the mana one payment spent from one source
-    /// (`ManaSpent`): a 32-bit count of each of the six kinds (`ManaTally`, CR 106.3), its snow-ness a flag beside them.
+    /// (`ManaSpent`): a 32-bit count of each of the six kinds (`ManaTally`, CR 106.3), what the source was a byte beside them.
     #[test]
     fn an_event_stays_small() {
         assert!(std::mem::size_of::<Event>() <= 40, "Event is {} bytes", std::mem::size_of::<Event>());

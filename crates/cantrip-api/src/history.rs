@@ -476,8 +476,8 @@ impl<'a> History<'a> {
 
     /// The mana spent to cast the spell on the stack as `spell` (CR 601.2h), by the source that produced it (CR 106.3): each
     /// source with the mana of it spent, its total cost's whole (additional costs too), once for each part of the payment it
-    /// gave to. Nothing for a copy, which was not cast and had no mana spent on it (CR 707.10), or for a spell cast without
-    /// spending mana. A spell is cast and paid for in one turn, so this turn's records hold it.
+    /// gave to. What a source is now is not what it was as it produced the mana: that is `mana_from_spent_to_cast`'s. Nothing
+    /// for a copy, which was not cast and had no mana spent on it (CR 707.10), or for a spell cast without spending mana. A spell is cast and paid for in one turn, so this turn's records hold it.
     pub fn mana_spent_to_cast(&self, spell: ObjectId) -> impl Iterator<Item = (ObjectId, ManaTally)> + 'a {
         self.this_turn().iter().filter_map(move |r| match r.event {
             Event::ManaSpent { source, on, cast: true, mana, .. } if on == spell => Some((source, mana)),
@@ -505,12 +505,19 @@ impl<'a> History<'a> {
         (before, before + now)
     }
 
-    /// Mana from snow sources spent to cast this spell, captured when produced (CR 107.4h), regardless of the sources'
-    /// later characteristics or zones. Icehide Troll and Rime Transfusion use snow payment; Blood on the Snow reads it.
-    pub fn snow_mana_spent_to_cast(&self, spell: ObjectId) -> u32 {
-        self.this_turn().iter().filter_map(|r| match r.event {
-            Event::ManaSpent { on, cast: true, mana, snow: true, .. } if on == spell => Some(mana.total()), _ => None,
-        }).sum::<u32>()
+    /// How much of the mana spent to cast the spell on the stack as `spell` came from a source that was `kind` as it produced
+    /// it (CR 106.3, 601.2h), whatever that source is by now, or wherever: "for each mana from a Cave spent to cast it" (Bat
+    /// Colony), "if mana from a Treasure was spent" (Smaug, Wicked Worm: more than 0), "three or more mana from creatures"
+    /// (Inga and Esika), "{S} spent to cast this spell" (Blood on the Snow, CR 107.4h). All of the payment counts, additional
+    /// costs too, and mana another player spent on it (assist). A copy was not cast and had nothing spent (CR 707.10).
+    pub fn mana_from_spent_to_cast(&self, spell: ObjectId, kind: SourceKind) -> u32 {
+        self.this_turn()
+            .iter()
+            .filter_map(|r| match r.event {
+                Event::ManaSpent { on, cast: true, mana, kinds, .. } if on == spell && kinds.has(kind) => Some(mana.total()),
+                _ => None,
+            })
+            .sum()
     }
 
     /// Whether mana `source` produced was spent to cast `spell` (CR 106.3, 601.2h): "whenever you cast a spell using mana

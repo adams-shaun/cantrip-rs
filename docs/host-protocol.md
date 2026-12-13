@@ -615,3 +615,12 @@ never by the cards it happens to list. The request's `RequestKind::SearchLibrary
 
 Protocol 260 adds the spells mana spend filter (`Spells`, 43; CR 106.6, 601.2g-h): "Spend this mana only to cast spells"
 (Klauth, Unrivaled Ancient). Prior filter values are unchanged.
+
+**What the source of mana was.** Protocol 263 adds `SourceWas`, a string, to `RestrictedManaView` (key 11) and to an
+`AssignMana` option (key 40): what `Source` was as it produced this mana (CR 106.3), of the kinds the rules that tell the mana
+apart ask about - "Cave", "creature", "artifact, Treasure" - and empty for none of them, or for mana not told apart by it. The
+source may be something else by now and may have made mana as both, so one source's mana of one color can be two chips and two
+options that differ in `SourceWas` alone: a client matches a chip to its option by it too, and says it ("from Hidden Volcano
+(Cave)"). The answer names the option by its `OptionId`; without one, an answer that could be either lot is refused.
+`RestrictedManaView.Source` and the option's `Source` are now also set on mana with a spending restriction, where a rule tells
+it apart by its source from other mana of that restriction.

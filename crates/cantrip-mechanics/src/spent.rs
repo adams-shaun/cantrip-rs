@@ -41,12 +41,13 @@ pub fn less_than_its_mana_value(q: &dyn Query, spell: ObjectId) -> bool {
 }
 
 /// "If mana from a Treasure was spent to cast [the spell]" (CR 601.2h, 106.3): some of the mana paid for the spell, additional
-/// costs too, was produced by a Treasure - an artifact with the Treasure subtype as it last was on the battlefield (a Treasure
-/// sacrificed for its mana is gone by then, CR 608.2h). A copy was not cast and had nothing spent (CR 707.10), and a spell cast
-/// without spending mana has none. Read from the history of the payment, so it still answers once the spell has left the stack.
-/// Smaug, Wicked Worm and Mastermind Plum print it as a trigger condition.
+/// costs too, was produced by a permanent that was a Treasure as it produced it (`History::mana_from_spent_to_cast`): one
+/// sacrificed for its mana as it last was on the battlefield (CR 608.2h), one that is something else by now as it was then. A
+/// copy was not cast and had nothing spent (CR 707.10), and a spell cast without spending mana has none. Read from the history
+/// of the payment, so it still answers once the spell has left the stack. Smaug, Wicked Worm and Mastermind Plum print it as a
+/// trigger condition.
 pub fn mana_from_a_treasure_spent_to_cast(q: &dyn Query, spell: ObjectId) -> bool {
-    q.history().mana_spent_to_cast(spell).any(|(source, _)| source != ObjectId::NONE && q.chars(source).has_subtype(Subtype::Treasure))
+    q.history().mana_from_spent_to_cast(spell, SourceKind::Treasure) > 0
 }
 
 /// "Whenever you cast a spell, if mana from a Treasure was spent to cast it" (CR 603.2, 603.4): a spell its controller cast, paid
@@ -62,13 +63,15 @@ pub fn you_cast_a_spell_with_mana_from_a_treasure(q: &dyn Query, me: &Asker, eve
 /// "Mana produced by [this permanent]" is told apart from other mana (CR 106.3): its payer chooses whether to spend it (a
 /// `CardDef::mana_told_apart` entry), where a trigger asks `History::cast_using_mana_from` of the spell. Barracks of the Thousand
 /// and The Myriad Pools print the question.
-pub fn this_permanents_mana_is_told_apart(_: &dyn Query, me: &Asker, source: ObjectId) -> bool {
-    source == me.source
+pub fn this_permanents_mana_is_told_apart(_: &dyn Query, _: &Asker) -> ManaAsked {
+    ManaAsked::OWN
 }
 
-/// Mana a Treasure produced is told apart from other mana (CR 106.3): its payer chooses whether to spend it, where a permanent asks
-/// of the mana spent whether it came from a Treasure (a `CardDef::mana_told_apart` entry). Smaug, Wicked Worm and Mastermind Plum
-/// print the question, of other spells while on the battlefield: not of the payment for the spell itself (`Asker::spell`).
-pub fn treasure_mana_is_told_apart(q: &dyn Query, me: &Asker, source: ObjectId) -> bool {
-    !me.spell && q.chars(source).has_subtype(Subtype::Treasure)
+/// Mana a source that was `K` (a `SourceKind` as `u8`: `spent::mana_from_is_told_apart::<{ SourceKind::Treasure as u8 }>`) as it
+/// produced it is told apart from other mana (CR 106.3): its payer chooses whether to spend it, where a permanent on the
+/// battlefield asks of the mana spent on spells whether it came from one (a `CardDef::mana_told_apart` entry). Not asked of the
+/// payment for that permanent's own spell (`Asker::spell`), which its ability is not yet there to read. Smaug, Wicked Worm and
+/// Mastermind Plum ask it of Treasures, Inga and Esika of creatures.
+pub fn mana_from_is_told_apart<const K: u8>(_: &dyn Query, me: &Asker) -> ManaAsked {
+    if me.spell { ManaAsked::NOTHING } else { ManaAsked::from(SourceKind::ALL[K as usize]) }
 }

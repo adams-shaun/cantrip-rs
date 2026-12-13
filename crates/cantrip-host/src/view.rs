@@ -115,6 +115,12 @@ pub fn color_of(view: ColorView) -> Color {
     }
 }
 
+/// What a source was as it produced mana told apart by that (`ManaPart::kinds`), as the wire says it: "Cave", "artifact,
+/// Treasure"; empty for none of the kinds asked about.
+pub(crate) fn source_was(kinds: SourceKinds) -> String {
+    kinds.iter().map(SourceKind::name).collect::<Vec<_>>().join(", ")
+}
+
 /// What a restriction on mana is, as the wire says it (CR 106.6): what the mana may be spent on, what it does to what it
 /// pays for, the subtypes the spell must have one of and the least mana value it may have. Every restriction has its
 /// own, so `restriction_of` reads it back.
@@ -741,52 +747,38 @@ impl<'a> Projector<'a> {
         for mana in Mana::ALL {
             summary.mana[mana as usize] = count(player.pool.get(mana));
         }
-        // Ordinary mana a rule tells apart by the source that produced it (CR 106.3) is a kind of its own, as restricted mana
-        // is: that source's, shown apart from the rest and named by it.
-        // The mana a "when that mana is spent" ability rides is told apart too (`ManaPart`), shown as its source's and named by
-        // its rider, apart from its source's other mana and every other rider's.
+        // Mana a rule tells apart by the source that produced it (CR 106.3) is a kind of its own, as restricted mana is: that
+        // source's, shown apart from the rest and named by it and by what it was as it produced the mana (`ManaPart::kinds`).
+        // The mana a "when that mana is spent" ability rides is told apart too, shown as its source's and named by its rider,
+        // apart from its source's other mana and every other rider's. Snow mana is shown apart from other mana, told apart or
+        // not. The parts told apart come first, then the snow mana, then the restricted mana that is neither.
         let told = game.mana_told_apart(p);
-        for &(source, rider) in &told {
-            for e in s.mana_from_of(p).filter(|e| !e.snow && e.restriction.is_none() && e.source == source && e.rider == rider) {
-                for mana in Mana::ALL {
-                    let n = e.pool.get(mana);
-                    if n > 0 {
-                        summary.mana[mana as usize] -= count(n);
-                        let handle = handles.handle(source);
-                        match summary.restricted_mana.iter_mut().find(|r| !r.snow && r.source == handle && r.rider == rider && r.r#type == Some(mana_view(mana))) {
-                            Some(r) => r.amount += count(n),
-                            None => summary.restricted_mana.push(RestrictedManaView {
-                                r#type: Some(mana_view(mana)),
-                                amount: count(n),
-                                source: handle,
-                                rider,
-                                ..Default::default()
-                            }),
-                        }
-                    }
-                }
-            }
-        }
-        for entry in s.mana_from_of(p).filter(|e| e.snow) {
+        let part_of = |e: &ManaFrom| told.iter().position(|part| part.holds(e));
+        let mut apart: Vec<&ManaFrom> = s.mana_from_of(p).filter(|e| e.snow() || part_of(e).is_some()).collect();
+        apart.sort_by_key(|e| if e.snow() { told.len() } else { part_of(e).unwrap_or(0) });
+        for entry in apart {
             let (filter, effect, spend_subtypes, spend_mana_value) = entry.restriction.map_or((ManaSpendFilterView::None, ManaSpendEffectView::None, Vec::new(), 0), restriction_view);
             let spend_card = entry.restriction.map_or(ViewHandle::NONE, |r| restriction_card(handles, game, r));
-            let (source, rider) = if entry.restriction.is_none() && told.contains(&(entry.source, entry.rider)) { (handles.handle(entry.source), entry.rider) } else { (ViewHandle::NONE, 0) };
+            let (source, rider, source_was) = match part_of(entry) {
+                Some(at) => (handles.handle(entry.source), entry.rider, source_was(told[at].kinds)),
+                None => (ViewHandle::NONE, 0, String::new()),
+            };
             for mana in Mana::ALL {
                 let n = entry.pool.get(mana);
                 if n == 0 { continue; }
                 if entry.restriction.is_none() { summary.mana[mana as usize] -= count(n); }
-                match summary.restricted_mana.iter_mut().find(|r| r.snow && r.source == source && r.rider == rider && r.r#type == Some(mana_view(mana))
+                match summary.restricted_mana.iter_mut().find(|r| r.snow == entry.snow() && r.source == source && r.rider == rider && r.source_was == source_was && r.r#type == Some(mana_view(mana))
                     && r.filter == filter && r.effect == effect && r.spend_subtypes == spend_subtypes && r.spend_mana_value == spend_mana_value && r.spend_card == spend_card) {
                     Some(r) => r.amount += count(n),
                     None => summary.restricted_mana.push(RestrictedManaView { r#type: Some(mana_view(mana)), amount: count(n),
-                        filter, effect, spend_subtypes: spend_subtypes.clone(), spend_mana_value, spend_card, source, snow: true, rider }),
+                        filter, effect, spend_subtypes: spend_subtypes.clone(), spend_mana_value, spend_card, source, source_was: source_was.clone(), snow: entry.snow(), rider }),
                 }
             }
         }
         for (restriction, pool) in s.restricted_of(p) {
             for mana in Mana::ALL {
-                let snow: u32 = s.mana_from_of(p).filter(|e| e.snow && e.restriction == Some(restriction)).map(|e| e.pool.get(mana)).sum();
-                let n = pool.get(mana) - snow;
+                let shown: u32 = s.mana_from_of(p).filter(|e| (e.snow() || part_of(e).is_some()) && e.restriction == Some(restriction)).map(|e| e.pool.get(mana)).sum();
+                let n = pool.get(mana) - shown;
                 if n > 0 {
                     let (filter, effect, spend_subtypes, spend_mana_value) = restriction_view(restriction);
                     summary.restricted_mana.push(RestrictedManaView {
@@ -797,9 +789,7 @@ impl<'a> Projector<'a> {
                         spend_subtypes,
                         spend_mana_value,
                         spend_card: restriction_card(handles, game, restriction),
-                        source: ViewHandle::NONE,
-                        snow: false,
-                        rider: 0,
+                        ..Default::default()
                     });
                 }
             }

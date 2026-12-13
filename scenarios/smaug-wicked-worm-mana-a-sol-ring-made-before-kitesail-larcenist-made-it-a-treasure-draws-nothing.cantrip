@@ -1,0 +1,71 @@
+# Smaug, Wicked Worm asks whether mana "from a Treasure" was spent to cast the spell (CR 106.3), and what produced mana is
+# settled as it is produced. On turn 5 Bot1 taps Sol Ring for {C}{C}, then casts Kitesail Larcenist, whose ability makes the Sol
+# Ring a Treasure. The {C}{C} it pays for Mind Stone with came from a Sol Ring that was no Treasure: Smaug does not trigger. The
+# Sol Ring, untapped on turn 7 and sacrificed as the Treasure it is now, pays for Lightning Bolt: Smaug triggers, once.
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Ruby
+Sol Ring
+Smaug, Wicked Worm
+Kitesail Larcenist
+Mind Stone
+Swamp
+Lightning Bolt
+Swamp
+Swamp x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.Smaug, Wicked Worm.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Kitesail Larcenist.Cast(Spend: U, U, U)
+Bot1.Pass
+Bot2.Pass
+Bot1.Target(Sol Ring)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Sol Ring.Subtypes = Treasure
+? Bot1.ManaFrom = {C}{C} Sol Ring
+Bot1.Hand.Mind Stone.Cast
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Bot1.Life = 20
+[T7 Bot1.Main1]
+Bot1.Battlefield.Sol Ring.Activate(Color: Red)
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Life = 19
+Bot2.Life = 17
+Bot1.Battlefield.Mind Stone.Tapped = false

@@ -177,55 +177,67 @@ pub(crate) fn choose_mana_lost_becomes(cx: &mut Cx, player: PlayerId, becomes: &
     Ok(Some(chosen.unwrap_or(theirs[0]).0))
 }
 
-/// The parts of the ordinary mana in `player`'s pool told apart for its payer (CR 106.3): mana its payer chooses to spend
-/// or keep (CR 601.2h, 118.3a). Each is a source with the delayed ability that rides its mana, 0 for none (`ManaPart`). A
-/// source's mana is told apart where an ability of a permanent on the battlefield says so (`CardDef::mana_told_apart`), or
-/// one of `paying`, the spell or the source of the ability being paid for (`ObjectId::NONE` for none), wherever it is: "for
-/// each mana from a Cave spent to cast it" (Bat Colony) and "if mana from a Treasure was spent to cast this spell" (Devour
-/// Intellect, Spoils of the Hunt, Hired Hexblade) ask it of the spell's own payment, which its payer makes by choosing the
-/// mana to spend (CR 601.2h);
+/// The parts of the mana in `player`'s pool told apart for its payer (CR 106.3): mana its payer chooses to spend or keep (CR
+/// 601.2h, 118.3a), ordinary or restricted (CR 106.6). Each is a source, what it was as it produced the mana of the kinds some
+/// rule asks about (`ManaFrom::kinds`, whatever it is by now), and the delayed ability that rides its mana, 0 for none
+/// (`ManaPart`): mana one source made as a Cave and as no Cave is two parts where Caves are asked about, and one where they
+/// aren't. A source's mana is told apart where an ability of a permanent on the battlefield says so
+/// (`CardDef::mana_told_apart`), or one of `paying`, the spell or the source of the ability being paid for (`ObjectId::NONE`
+/// for none), wherever it is: "for each mana from a Cave spent to cast it" (Bat Colony) and "if mana from a Treasure was
+/// spent to cast this spell" (Devour Intellect, Spoils of the Hunt, Hired Hexblade) ask it of the spell's own payment, which
+/// its payer makes by choosing the mana to spend (CR 601.2h);
 /// mana a "when that mana is spent" delayed ability rides (`ManaFrom::rider`, CR 603.7a) is told apart by the rules
 /// themselves, wherever its source has gone, from every other mana - its own source's other mana and every other rider's,
 /// the same source's included: whether it is spent decides whether that ability triggers, and two riders are two abilities,
-/// each with its own words (CR 603.7, 612). Asked only while the pool holds more than one part, since one part's mana is
-/// all alike: a pool of one land's mana searches nothing. Restricted mana is told apart by its restriction alone (CR
-/// 106.6); none in content is told apart by source too.
+/// each with its own words (CR 603.7, 612). Asked only while the pool holds mana of one restriction, or of none, that differs
+/// so, since one part's mana is all alike: a pool of one land's mana searches nothing.
 pub fn mana_told_apart(q: &dyn Query, cards: &'static CardTable, player: PlayerId, paying: ObjectId) -> Vec<ManaPart> {
     let s = q.state();
+    // Whether two entries that could pay for the same things are of different parts, where the kinds `asked` are asked about.
+    let differ = |asked: SourceKinds| {
+        s.mana_from_of(player).enumerate().any(|(i, a)| {
+            let part = ManaPart::of(a.source, a.kinds, a.rider, asked);
+            s.mana_from_of(player).skip(i + 1).any(|b| a.restriction == b.restriction && !part.holds(b))
+        })
+    };
+    if !differ(SourceKinds::ALL) {
+        return Vec::new();
+    }
+    let riding = s.mana_from_of(player).any(|e| e.rider != 0);
+    // The object paid for, where the battlefield's walk does not already ask it: a spell asks as a spell (`Asker::spell`).
+    let paid_for = (paying != ObjectId::NONE && !s.obj(paying).zone.is(ZoneKind::Battlefield)).then_some(paying);
+    // What they ask: the objects that ask for their own mana, and the kinds of source asked about.
+    let mut own: Vec<ObjectId> = Vec::new();
+    let mut asked = SourceKinds::NONE;
+    for &id in s.battlefield().iter().chain(paid_for.iter()) {
+        // A merged permanent has its other components' rules (CR 702.140e); one that has lost all its abilities has none (CR
+        // 613.1f).
+        for (card, by) in cards.texts_linked(s, id) {
+            let def = cards.get(card);
+            if def.mana_told_apart.is_empty() || q.lost_all_abilities(id) {
+                continue;
+            }
+            let obj = s.obj(id);
+            let asker = Asker { instance: None, source: id, controller: obj.controller, by, spell: Some(id) == paid_for && obj.zone.is(ZoneKind::Stack) };
+            for rule in def.mana_told_apart {
+                let asks = rule(q, &asker);
+                asked = asked.and(asks.kinds);
+                if asks.own {
+                    own.push(id);
+                }
+            }
+        }
+    }
+    if own.is_empty() && asked.is_empty() && !riding || !differ(asked) {
+        return Vec::new();
+    }
     let mut parts: Vec<ManaPart> = Vec::new();
     for e in s.mana_from_of(player) {
-        let part = (e.source, e.rider);
-        if e.restriction.is_none() && !parts.contains(&part) {
+        let part = ManaPart::of(e.source, e.kinds, e.rider, asked);
+        if (part.rider != 0 || !part.kinds.is_empty() || own.contains(&part.source)) && !parts.contains(&part) {
             parts.push(part);
         }
     }
-    if parts.len() < 2 {
-        return Vec::new();
-    }
-    let riding = parts.iter().any(|&(_, rider)| rider != 0);
-    // The object paid for, where the battlefield's walk does not already ask it: a spell asks as a spell (`Asker::spell`).
-    let paid_for = (paying != ObjectId::NONE && !s.obj(paying).zone.is(ZoneKind::Battlefield)).then_some(paying);
-    let rules: Vec<(ObjectId, PlayerId, &'static CardDef, Option<Linked>)> = s
-        .battlefield()
-        .iter()
-        .chain(paid_for.iter())
-        .flat_map(|&id| {
-            let obj = s.obj(id);
-            // A permanent that has lost all its abilities has none of these rules (CR 613.1f); a merged permanent has its
-            // other components' (CR 702.140e).
-            cards
-                .texts_linked(s, id)
-                .map(|(c, by)| (cards.get(c), by))
-                .filter(move |(def, _)| !def.mana_told_apart.is_empty() && !q.lost_all_abilities(id))
-                .map(move |(def, by)| (id, obj.controller, def, by))
-        })
-        .collect();
-    if rules.is_empty() && !riding {
-        return Vec::new();
-    }
-    parts.retain(|&(source, rider)| {
-        rider != 0 || rules.iter().any(|&(id, controller, def, by)| def.mana_told_apart.iter().any(|rule| rule(q, &Asker { instance: None, source: id, controller, by, spell: Some(id) == paid_for && s.obj(id).zone.is(ZoneKind::Stack) }, source)))
-    });
     parts
 }
 
