@@ -330,3 +330,52 @@ fn a_permanent_phased_out_with_the_aura_that_gives_its_control_is_not_exiled() {
     assert_eq!(battlefield(cx.g).len(), 2, "both phased in");
     assert_eq!(cx.s().obj(bear).controller, P2);
 }
+
+/// CR 800.4c: two effects, one over the other, give control of what P3 controls by default, and P3 has left. As the later ends, the
+/// one under it still gives it to a player in the game, to whom it goes; only as that ends too is it exiled - with another permanent the same
+/// effects' end leaves to no one, in one event.
+#[test]
+fn a_permanent_under_two_control_effects_is_exiled_only_as_the_last_one_ends() {
+    let mut g = game();
+    let bears: Vec<ObjectId> = (0..2).map(|_| {
+        let bear = put(&mut g, &BEAR, P1, Zone::BATTLEFIELD);
+        g.state.update_obj(bear, |o| o.controller = P3);
+        for to in [P1, P2] {
+            assert!(cantrip_api::Game::gain_control(&mut cx(&mut g), bear, bear, to, Duration::EndOfTurn));
+        }
+        bear
+    }).collect();
+    ops::concede(&mut cx(&mut g), P3);
+    assert_eq!(battlefield(&g), vec![(BEAR.name, P2); 2]);
+    let mut cx = cx(&mut g);
+    cx.st().effects_retain(|e| e.kind != EffectKind::Control(P2));
+    ops::settle_control(&mut cx);
+    assert_eq!(battlefield(cx.g), vec![(BEAR.name, P1); 2], "the effect under it is P1's");
+    let start = cx.g.log.len();
+    cx.st().effects_retain(|e| e.kind != EffectKind::Control(P1));
+    ops::settle_control(&mut cx);
+    assert!(battlefield(cx.g).is_empty());
+    assert_eq!(cx.s().zone(Zone::exile(P1)).len(), 2);
+    let moved: Vec<ObjectId> = cx.g.log[start..].iter().filter_map(|r| match r.event {
+        Event::ZoneChange { old, to, .. } if to.is(ZoneKind::Exile) => Some(old),
+        _ => None,
+    }).collect();
+    assert_eq!(moved, bears);
+    assert!(!cx.g.log[start..].iter().any(|r| matches!(r.event, Event::ControlChanged { .. })), "neither was P3's again");
+}
+
+/// The same where the effect that ends is the one under the other: nothing changes, and the later one goes on.
+#[test]
+fn the_earlier_of_two_control_effects_ending_exiles_nothing() {
+    let mut g = game();
+    let bear = put(&mut g, &BEAR, P1, Zone::BATTLEFIELD);
+    g.state.update_obj(bear, |o| o.controller = P3);
+    for to in [P1, P2] {
+        assert!(cantrip_api::Game::gain_control(&mut cx(&mut g), bear, bear, to, Duration::EndOfTurn));
+    }
+    ops::concede(&mut cx(&mut g), P3);
+    let mut cx = cx(&mut g);
+    cx.st().effects_retain(|e| e.kind != EffectKind::Control(P1));
+    ops::settle_control(&mut cx);
+    assert_eq!(battlefield(cx.g), vec![(BEAR.name, P2)]);
+}
