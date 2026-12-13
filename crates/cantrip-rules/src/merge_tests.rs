@@ -157,6 +157,29 @@ static WOLF_FRONT: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
+/// A double-faced card with a keyword of its own on each face: a 1/1 with reach, its back a 3/3 with flying.
+static MOTH_FRONT: CardDef = CardDef {
+    name: "Mutate Test Larva",
+    cost: mana("{G}"),
+    types: TypeSet::of(&[CardType::Creature]),
+    subtypes: SubtypeSet::of(&[Subtype::Insect]),
+    keywords: Keywords::of(&[Keyword::Reach]),
+    power: Some(1),
+    toughness: Some(1),
+    back: Some(&MOTH_BACK),
+    ..CardDef::BLANK
+};
+static MOTH_BACK: CardDef = CardDef {
+    name: "Mutate Test Moth",
+    has_cost: false,
+    types: TypeSet::of(&[CardType::Creature]),
+    subtypes: SubtypeSet::of(&[Subtype::Insect]),
+    keywords: Keywords::of(&[Keyword::Flying]),
+    power: Some(3),
+    toughness: Some(3),
+    ..CardDef::BLANK
+};
+
 fn creature_on_battlefield(q: &dyn Query, _: &Asker, t: Target) -> bool {
     matches!(t, Target::Object(id) if q.is_on_battlefield(id) && q.chars(id).is(CardType::Creature))
 }
@@ -278,7 +301,7 @@ fn cx(game: &mut Game) -> Cx<'_> {
 
 /// Your main phase with priority and an empty stack, every answer round-tripped through the game-log tree (`Game::verify`).
 fn game() -> Game {
-    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BEAR, &SOLDIER, &BEAST, &ELK, &CAT, &WOLF_FRONT, &TUCK, &TUCK_BOTTOM, &VOID, &SQUELCHER, &KEEPER, &TOLL_TOAD])));
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BEAR, &SOLDIER, &BEAST, &ELK, &CAT, &WOLF_FRONT, &MOTH_FRONT, &TUCK,&TUCK_BOTTOM, &VOID, &SQUELCHER, &KEEPER, &TOLL_TOAD])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     while !g.state.agenda.is_empty() {
@@ -743,6 +766,36 @@ fn transforming_a_merged_permanent_turns_its_double_faced_component() {
     assert!(c.has(Keyword::Trample));
     let values = cantrip_api::Query::copiable_values(&g, pup);
     assert_eq!(values.faces(), None, "a copy of it is single-faced (CR 731.2i)");
+}
+
+/// CR 731.2a, 731.2i, 707.8a: merged under, or over, a double-faced token with exceptions of its own and its back face up, the
+/// component the token is has the values of the face that is up under those exceptions, and the other face's once it transforms.
+#[test]
+fn a_double_faced_token_with_exceptions_is_the_face_up_as_a_component() {
+    for on_top in [false, true] {
+        let mut g = game();
+        let (front, back) = (g.cards.id_of(&MOTH_FRONT), g.cards.id_of(&MOTH_BACK));
+        let values = Copiable::of(back).from_faces(Some(front), true).with_keyword(Keyword::Haste);
+        let token = crate::ops::create_token_copies(&mut cx(&mut g), values, YOU, 1).expect("nothing is asked")[0];
+        unask(&mut g);
+        assert!(g.state.obj(token).transformed);
+        let beast = put(&mut g, &BEAST, YOU, Zone::hand(YOU));
+        add(&mut g, Mana::G, 2);
+        cast_mutating(&mut g, beast, token);
+        resolve_all(&mut g, on_top);
+        // Its name and power, and whether it flies and has reach: the back face's keyword, or the front face's.
+        let up = |g: &Game| {
+            let c = g.chars(token);
+            assert!(c.has(Keyword::Haste) && c.has(Keyword::Trample), "the exception's, and the Beast's");
+            (c.name, c.power, c.has(Keyword::Flying), c.has(Keyword::Reach))
+        };
+        let top = |face: &CardDef| if on_top { (BEAST.name, Some(5)) } else { (face.name, face.power) };
+        let (name, power) = top(&MOTH_BACK);
+        assert_eq!(up(&g), (name, power, true, false));
+        cantrip_api::Game::transform(&mut cx(&mut g), token).expect("nothing is asked");
+        let (name, power) = top(&MOTH_FRONT);
+        assert_eq!(up(&g), (name, power, false, true));
+    }
 }
 
 /// CR 731.3e: a replacement effect for a card put into a zone, saying nothing of tokens, applies to every component of a

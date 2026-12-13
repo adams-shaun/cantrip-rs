@@ -266,7 +266,7 @@ impl From<&'static Question> for Wording {
 pub fn may_cause(q: &dyn Query, causer: PlayerId, player: PlayerId, kind: CauseKind) -> bool {
     for &id in q.state().battlefield() {
         let o = q.obj(id);
-        let def = q.card(o.copied_card().unwrap_or(o.card));
+        let def = q.card(q.card_table().current(o));
         // A permanent that has lost all its abilities has no such rule (CR 613.1f).
         if def.cause_rules.is_empty() || q.lost_all_abilities(id) {
             continue;
@@ -318,14 +318,11 @@ pub fn mana_value_as_permanent(card: &dyn Fn(CardId) -> &'static CardDef, obj: &
 
 fn mana_value_with_x(card: &dyn Fn(CardId) -> &'static CardDef, obj: &Obj, c: &Chars, x: u32) -> u32 {
     let front = card(obj.card);
-    // CR 202.3b, 712.6b, 712.6d: a nonmodal double-faced permanent with its back face up, or a spell of one cast transformed (its
-    // own back face as the face it is on the stack as, not a copy of one: `card_copy`), has its front face's mana cost for its
-    // mana value; a copy of a back face has 0.
-    let cast_transformed = obj.zone.is(ZoneKind::Stack) && !obj.card_copy && front.back.is_some_and(|back| std::ptr::eq(card(c.card), back));
+    // CR 202.3b, 712.6b, 712.6d: a nonmodal double-faced permanent or spell with its back face up, a double-faced token or copy of
+    // one among them (CR 707.8a, 707.10g), has its front face's mana cost for its mana value; one that a copy effect makes a copy of
+    // a back face has 0, whichever double-faced card it is.
     let cost = match front.back {
-        Some(back)
-            if ((obj.transformed && obj.copied_card().is_none()) || cast_transformed) && !back.has_cost && !front.back_land && !c.no_cost =>
-        {
+        Some(back) if obj.transformed && obj.copied_card().is_none() && !back.has_cost && !front.back_land && !c.no_cost => {
             front.cost
         }
         _ => mana_cost_of(card, obj, c),
@@ -664,33 +661,35 @@ pub trait Query {
     }
 
     /// An object's copiable values (CR 707.2): what a copy of it copies, the exceptions of its own copy effect
-    /// included, and the face that is up for a double-faced permanent (CR 707.8). Those of a permanent or card represented
+    /// included, and the face that is up for a double-faced permanent (CR 707.8). Those of a permanent, card or spell represented
     /// by a double-faced card or token name its front face and whether its back face is up (`Copiable::faces`): a token copy
-    /// of it is double-faced too, each face as modified by the copy effects on it (CR 707.8a) - Glasspool Mimic's copy
-    /// effect over both of its faces. Those of a melded permanent are the face up alone (CR 707.8). A Clone, a token made of
-    /// one face, a meld card, a face-down permanent are no double-faced object.
+    /// of it is double-faced too, each face as modified by the copy effects on it (CR 707.8a, 707.10g) - Glasspool Mimic's copy
+    /// effect over both of its faces (`Copiable::is_over_both_faces`), whichever card that is: a Delver of Secrets that became a
+    /// copy of another is Delver of Secrets on both. Those of a melded permanent are the face up alone (CR 707.8). A Clone, a
+    /// token made of one face, a meld card, a face-down permanent are no double-faced object.
     fn copiable_values(&self, id: ObjectId) -> Copiable {
         let obj = self.obj(id);
         if obj.marks.face_down_as.is_some() {
             return obj.copiable().unwrap_or_else(|| Copiable::of(self.chars(id).card));
         }
         let front = self.double_faced(id).then_some(obj.card);
-        let values = match obj.copiable() {
-            // A double-faced token's own faces: the face up, under its exceptions.
-            Some(c) if obj.own_faces(&c) => Copiable { card: self.chars(id).card, ..c },
-            Some(c) => c,
-            None => Copiable::of(self.chars(id).card),
+        // Its own faces' (the one up, a token's under its exceptions), or a copy effect's over it.
+        let (values, copied) = match obj.copiable() {
+            Some(c) if obj.own_faces(&c) => (Copiable { card: self.chars(id).card, ..c }, false),
+            Some(c) => (c, true),
+            None => (Copiable::of(self.chars(id).card), false),
         };
         // A copy effect that didn't copy color left the colors beneath it (CR 707.9c): a copy of this copies the colors that
         // gives it now, as a fixed value (CR 707.9b; Vesuvan Doppelganger's ruling).
         let values = if values.color_uncopied() { values.colored(self.copiable_colors(id)) } else { values };
         // What their exceptions couldn't give for want of the card type was never gained (CR 205.3d, 707.9b), whatever card
         // type the copy's own exception adds: left behind here, on each face by itself where they are its faces' (CR 707.8a).
-        let values = match front.filter(|&front| self.card_table().is_face_of(values.card, front)).map(|front| self.card(front)) {
+        let values = match front.filter(|_| !copied).map(|front| self.card(front)) {
             Some(front) => settled_subtypes(values, &[front, front.back.unwrap_or(front)]),
             None => settled_subtypes(values, &[self.card(values.card)]),
         };
-        values.from_faces(front, obj.transformed)
+        let values = values.from_faces(front, obj.transformed);
+        if front.is_some() && copied { values.over_both_faces() } else { values }
     }
 
     /// The colors an object's copiable values give it in layer 1 (CR 613.2a, 707.2), before any other effect: where a copy

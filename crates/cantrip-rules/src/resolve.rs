@@ -6,10 +6,9 @@ use crate::layers::{self, live};
 use crate::{Cx, Flow, R, ops};
 
 /// The card whose characteristics a spell on the stack has: its Adventure's or Omen's while it is cast as one (CR 716.3b,
-/// 721.3b).
-fn face(state: &GameState, spell: ObjectId) -> CardId {
-    let obj = state.obj(spell);
-    obj.copied_card().unwrap_or(obj.card)
+/// 721.3b), a double-faced spell's face that is up (CR 712.6b, 712.6e).
+fn face(cards: &CardTable, state: &GameState, spell: ObjectId) -> CardId {
+    cards.current(state.obj(spell))
 }
 
 /// The delayed abilities the static abilities of the permanent spell `item` create as the permanent it becomes is put onto
@@ -29,7 +28,7 @@ fn face(state: &GameState, spell: ObjectId) -> CardId {
 /// effects grant, and was not cast, so it has none of it.
 fn end_step_riders(cx: &mut Cx, item: &StackItem) {
     let spell = item.object;
-    let face = face(cx.s(), spell);
+    let face = face(cx.cards(), cx.s(), spell);
     let way = cx.s().obj(spell).cast_way;
     // The card's own ways are numbered from 1 (`ways[n - 1]`); a spell cast for its mana cost, or by a way a permanent gave
     // it, has none of them.
@@ -74,7 +73,7 @@ fn granted_end_step_rider(cx: &Cx, spell: ObjectId) -> Option<AbilityRef> {
 fn target_specs(cards: &CardTable, state: &GameState, item: &StackItem) -> &'static [TargetSpec] {
     match item.kind {
         StackKind::Spell => {
-            let def = cards.get(face(state, item.object));
+            let def = cards.get(face(cards, state, item.object));
             // A fused split spell's (CR 702.102b), and as it resolves each half's own, on the view of the item that half's
             // instructions are followed with (`run_fused`).
             match (def.split, item.way) {
@@ -94,7 +93,7 @@ fn target_specs(cards: &CardTable, state: &GameState, item: &StackItem) -> &'sta
 /// The modes an item on the stack was put there with (CR 700.2), if it is modal.
 pub fn modal_of(cards: &CardTable, state: &GameState, item: &StackItem) -> Option<&'static ModalDef> {
     match item.kind {
-        StackKind::Spell => cards.get(face(state, item.object)).modal,
+        StackKind::Spell => cards.get(face(cards, state, item.object)).modal,
         StackKind::Activated => match cards.ability(item.ability) {
             AbilityDef::Activated(a) => a.modal,
             AbilityDef::Triggered(_) | AbilityDef::Static(_) | AbilityDef::PlayRule(_) | AbilityDef::RegenerationBan(_) | AbilityDef::BlockAllowance(_) | AbilityDef::BandsWithOthers(_) | AbilityDef::TriggersAgain(_) | AbilityDef::GrantedWay(_) => None,
@@ -805,7 +804,7 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
 
     match item.kind {
         StackKind::Spell => {
-            let def = cx.card(face(cx.s(), item.object));
+            let def = cx.card(face(cx.cards(), cx.s(), item.object));
             if fizzles {
                 if let Some(at) = on_stack(cx) {
                     cx.st().stack_remove(at);
@@ -896,8 +895,9 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
                     attach: if def.enchant.is_some() { item.target(0).object() } else { None },
                     attach_player: if def.enchant.is_some() { item.target(0).player() } else { None },
                     x: item.x,
-                    // Cast as its back face, or transformed, it enters with that face up (CR 712.6b, 712.6e, 712.10).
-                    transformed: item.way == WAY_BACK_FACE || item.way == WAY_TRANSFORMED,
+                    // It enters with the face up that was face up on the stack (CR 712.10): cast as its back face, or
+                    // transformed, that one (CR 712.8a-b).
+                    transformed: cx.s().obj(item.object).transformed,
                     protector: None, read_ahead: None, riot_haste: false,
                     instead: None,
                     becomes: None,

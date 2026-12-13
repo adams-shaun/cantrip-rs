@@ -1211,7 +1211,7 @@ fn arrange_graveyards(cx: &mut Cx, binned: &[(PlayerId, ObjectId)]) {
 /// every card that could ever look.
 fn graveyard_order_read(cx: &Cx) -> bool {
     let cards = cx.cards();
-    cx.s().objects.iter().any(|o| cards.get(o.card).reads_graveyard_order || o.copy.is_some_and(|c| cards.get(c.card).reads_graveyard_order))
+    cx.s().objects.iter().any(|o| cards.get(o.card).reads_graveyard_order || cards.get(cards.current(o)).reads_graveyard_order)
 }
 
 /// Whether `attach` would attach `attachment` to `host` now (CR 701.3a-b): both are the permanents they were on the
@@ -2154,6 +2154,18 @@ pub(crate) fn as_it_would_exist(cx: &mut Cx, entering: &Entering) -> WouldExist 
     WouldExist { object: id, entering: *entering, chars, mana_value, lost }
 }
 
+/// Makes the spell `o` the face it is cast as, `face`, which is not its card's own: a double-faced card's back face is the face
+/// it has up (CR 712.8a-b: "put on the stack with its back face up"), and any other set of characteristics - an Adventure (CR
+/// 716.3b), an Omen, a half (CR 709.3b), a bestowed Aura (CR 702.103b), a prototyped or a mutating spell - the copiable values
+/// it has in place of its card's.
+pub(crate) fn put_as_face(cards: &CardTable, o: &mut Obj, face: CardId) {
+    if cards.backs[o.card.0 as usize] == Some(face) {
+        o.transformed = true;
+    } else {
+        o.copy = Some(Copiable::of(face));
+    }
+}
+
 /// Runs `f` with `card` judged as the spell it would be, cast by `player` as `face` (its own card's face where `None`): a
 /// spell is put on the stack before its modes and targets are announced (CR 601.2a-c), with the characteristics of the face
 /// it is cast as alone (CR 709.3 a split card's half, 716.3 an Adventure, 712.6 a double-faced card's back, 721.3 an Omen)
@@ -2169,13 +2181,14 @@ pub(crate) fn as_cast<T>(cx: &mut Cx, card: ObjectId, face: Option<CardId>, by: 
     let mark = cx.s().mark();
     let from = cx.s().obj(card).zone;
     cx.st().zone_remove(from, card);
+    let cards = cx.cards();
     cx.st().update_obj(card, |o| {
         o.zone = Zone::STACK;
         o.controller = player;
         o.cast_from = Some(from.kind());
         o.face_down = false;
         if let Some(face) = face {
-            o.copy = Some(Copiable::of(face));
+            put_as_face(cards, o, face);
         }
     });
     cx.st().zone_push(Zone::STACK, card);
@@ -3364,22 +3377,24 @@ fn create_tokens_as(
     create_tokens_batch(cx, &tokens, tapped, copy, with)
 }
 
-/// The card, copy values and face up of a token made with `card` and `copy` (CR 707.8a). A copy of a double-faced
-/// permanent or card (`Copiable::faces`) is a double-faced token whose card is that front face, entering with the face up
-/// that was: copying one of its own faces, its copy values are kept only for their exceptions, which apply to either face
-/// (`Obj::own_faces`); copying what a copy effect over it made it (Glasspool Mimic as a copy of a creature), they are that
-/// copy effect, over both faces, as on the card. A copy of one face of a double-faced card - a copy of a Clone that copied
+/// The card, copy values and face up of a token made with `card` and `copy` (CR 707.8a), or of a copy of a double-faced spell
+/// (CR 707.10g). A copy of a double-faced permanent, card or spell (`Copiable::faces`) is double-faced, its card
+/// that front face, with the face up that was: copying its own faces, its copy values are kept only for their exceptions,
+/// which apply to either face (`Obj::own_faces`); copying what a copy effect over it made it (`Copiable::is_over_both_faces`:
+/// Glasspool Mimic as a copy of a creature, a Delver of Secrets as a copy of another), they are that copy effect, over both
+/// faces, as on the card. A copy of one face of a double-faced card - a copy of a Clone that copied
 /// one - is single-faced (`TokenFaces::One`). Any other copy, that of a meld card or a melded permanent included (CR 707.8,
 /// 713.1), is of the card its values name, kept only for its exceptions. The token's card, its copy values, whether it enters
 /// back face up, and whether it is single-faced where its card is not.
 fn token_faces(cards: &CardTable, card: CardId, copy: Option<Copiable>) -> (CardId, Option<Copiable>, bool, TokenFaces) {
     let Some(c) = copy else { return (card, None, false, TokenFaces::Card) };
     match c.faces() {
-        Some(front) if cards.is_face_of(c.card, front) => {
+        Some(front) if c.is_over_both_faces() => (front, Some(c.from_faces(None, false)), c.back_up(), TokenFaces::Card),
+        Some(front) => {
+            debug_assert!(c.card == cards.face(front, c.back_up()), "a double-faced object's own values are those of its face that is up");
             let own = Copiable { card: front, ..c }.own_faces_of(front);
-            (front, own.has_exceptions().then_some(own), c.card != front, TokenFaces::Card)
+            (front, own.has_exceptions().then_some(own), c.back_up(), TokenFaces::Card)
         }
-        Some(front) => (front, Some(c.from_faces(None, false)), c.back_up(), TokenFaces::Card),
         None => {
             let c = c.from_faces(None, false);
             let faces = if cards.get(c.card).double_faced() { TokenFaces::One } else { TokenFaces::Card };
@@ -3553,6 +3568,8 @@ fn create_tokens_entering(
         token.transformed = back_up;
         token.token_faces = faces;
         token.token = true;
+        // The definition it has (CR 712.6d): a double-faced token's face that is up.
+        let current = cx.cards().current(&token);
         token.controlled_since = turn;
         token.timestamp = timestamp;
         // The token a copy of a permanent spell becomes has what was chosen and paid for the spell, as a card's permanent has
@@ -3576,7 +3593,7 @@ fn create_tokens_entering(
             carry_effects(cx, spell.object, id);
             cx.st().update_obj(spell.object, |o| o.became = Some(id));
         }
-        let aura = spell.filter(|_| cx.card(card).enchant.is_some());
+        let aura = spell.filter(|_| cx.card(current).enchant.is_some());
         let mut entering = Entering { object: id, controller, tapped, counters: entry_counters(with), copy, prepared: false, chosen_color: None, chosen_subtype: None, chosen_subtype_pair: None, chosen_player: None, chosen_card: None, chosen_option: None, chosen_number: None, chosen_object: None, emblem: None, attach: aura.and_then(|i| i.target(0).object()), attach_player: aura.and_then(|i| i.target(0).player()), x: spell.map_or(0, |s| s.x), transformed: back_up, protector: None, read_ahead: None, riot_haste: false, instead: None, becomes: None, own: None, melded: None, counters_if: None };
         prepare_entry(cx, &mut entering)?;
         // A token that would be a copy of an instant or sorcery card is not created (CR 111.5), nor one with such a face up
@@ -3940,7 +3957,13 @@ pub fn copy_spell_as(cx: &mut Cx, spell: ObjectId, copier: PlayerId, new_targets
         obj.marks.face_down_as = None;
     }
     if let Some(values) = values {
-        obj.copy = Some(values);
+        // A copy of a double-faced spell is double-faced, each of its faces under the exceptions (CR 707.10g); any other spell's
+        // values are over the card it is, which a bestowed or mutating copy still needs.
+        if values.faces().is_some() {
+            (obj.card, obj.copy, obj.transformed, obj.token_faces) = token_faces(cx.cards(), values.card, Some(values));
+        } else {
+            obj.copy = Some(values);
+        }
     }
     let copy = cx.st().push_obj(obj);
     item.object = copy;
@@ -4368,13 +4391,17 @@ pub fn set_spell_exile_instead(cx: &mut Cx, spell: ObjectId, instead: ExileInste
 /// the stack (CR 707.10a).
 pub fn resolve_copy_as_token(cx: &mut Cx, item: &StackItem, at: usize) -> R<()> {
     let spell = *cx.s().obj(item.object);
+    let copiable = cantrip_api::Query::copiable_values(&*cx, item.object);
     cx.st().stack_remove(at);
     cease_to_exist(cx, Zone::STACK, item.object);
     // A copy of a Room spell keeps the choice of door and the characteristics of both (CR 709.5b); the token it becomes is a
     // Room that enters with that door unlocked (CR 709.5d, 707.10f). Its copiable values are the whole card's, with the
     // exceptions the spell's had (CR 707.9b, 707.10): the door it was cast as is only the face it was on the stack.
     let door = if cx.cards().get(spell.card).is_room() { cast_door(spell.cast_way) } else { 0 };
+    // A copy of a double-faced spell is double-faced, with the face up that the spell had, and so is its token (CR 707.10g):
+    // its copiable values name its faces (`Copiable::faces`), which the creation makes the token of (`token_faces`).
     let values = match spell.copy {
+        _ if copiable.faces().is_some() => copiable,
         Some(copy) if door != 0 => Copiable { card: spell.card, ..copy },
         Some(copy) => copy,
         None => Copiable::of(spell.card),
@@ -4382,7 +4409,7 @@ pub fn resolve_copy_as_token(cx: &mut Cx, item: &StackItem, at: usize) -> R<()> 
     // Its words are its copiable values' (CR 707.2); a text change an effect made to the spell is one of the effects the token
     // keeps (CR 400.7a, `create_tokens_entering`), applied once, on top.
     let words = if values.has_exceptions() { Words::NONE } else { values.words };
-    let copy = if values.has_exceptions() { Some(values) } else { None };
+    let copy = if values.has_exceptions() || values.faces().is_some() { Some(values) } else { None };
     // A copy keeps the alternative cost paid for the original (CR 707.10): a copy of a spell cast for sneak becomes a token
     // that enters tapped and attacking what the original's returned creature attacked (CR 702.190b), unless the rules keep
     // it out of combat (`enter_attacking`, CR 506.3b: its controller is not the attacking player).

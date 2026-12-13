@@ -2,8 +2,8 @@
 
 use crate::vocab::*;
 
-/// Whether a token is a double-faced token (CR 707.8a, 712.1), fixed as it is created, whatever copy effect later
-/// applies to it (`Obj::represented_double_faced`).
+/// Whether a token, or a copy of a card or spell, is double-faced (CR 707.8a, 707.10g, 712.1), fixed as it is created,
+/// whatever copy effect later applies to it (`Obj::represented_double_faced`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum TokenFaces {
     /// As its card says: double-faced if its card is a double-faced card (an Incubator; a copy of a double-faced permanent,
@@ -57,7 +57,11 @@ pub struct Obj {
     pub world_since: u32,
     /// The copy effects on it (CR 707.2, 613.2, layer 1a): the values it copied, which are its copiable values unless it
     /// is face down (`copiable`, layer 1b). An object about to be put onto the battlefield face down holds the face-down
-    /// values here until it enters (`put_onto_battlefield_face_down`).
+    /// values here until it enters (`put_onto_battlefield_face_down`). A double-faced token or copy holds its own faces'
+    /// exceptions here (`own_faces`), which are no copy effect on it. A spell cast as another set of its card's
+    /// characteristics has those (an Adventure, CR 716.3b; a half, 709.3b; a bestowed Aura, 702.103b; prototyped, 719.3b), but a
+    /// double-faced one cast as its back face has that face up (`transformed`, CR 712.6b, 712.6e) and nothing here: which face
+    /// is up is no copiable value, and a copy effect over a double-faced object is told from its own faces by this field.
     pub copy: Option<Copiable>,
     /// The turn a loyalty ability of it was last activated (CR 606.3), zero for never.
     pub loyalty_turn: u32,
@@ -97,8 +101,8 @@ pub struct Obj {
     /// A copy of a card (CR 707.12, 723.3): not a card; it ceases to exist anywhere but where it may be, and leaves
     /// the stack for nowhere.
     pub card_copy: bool,
-    /// For a token, whether it is a double-faced token where its card alone does not say (CR 707.8a), whatever copy effect
-    /// later applies to it (`TokenFaces`).
+    /// For a token or a copy of a card or spell, whether it is double-faced where its card alone does not say (CR 707.8a,
+    /// 707.10g), whatever copy effect later applies to it (`TokenFaces`).
     pub token_faces: TokenFaces,
     /// For a prepare spell's copy in exile: the prepared permanent it belongs to, for as long as its exemption lasts
     /// (CR 723.3c). The link is severed for good when that permanent becomes unprepared or phases out (CR 702.26f), even
@@ -128,7 +132,7 @@ pub struct Obj {
     pub x: u32,
     /// Designations and choices a permanent carries that no counter or characteristic holds.
     pub marks: Marks,
-    /// A double-faced permanent with its back face up (CR 712.6d): its characteristics are the back face's.
+    /// A double-faced permanent or spell with its back face up (CR 712.6b, 712.6d-e): its characteristics are the back face's.
     pub transformed: bool,
     /// For a card in exile: the permanent whose ability exiled it, which a linked ability finds it by (CR 607.2a).
     /// A new object (CR 400.7) has none.
@@ -907,7 +911,7 @@ impl Obj {
     /// The card whose values it has from its copy effects and face-down status (layers 1a and 1b), if not its own card:
     /// `copiable().map(|c| c.card)` without copying the values.
     ///
-    /// A double-faced token's own copiable values (CR 707.8a) are no copy effect over another card: its faces are those of
+    /// A double-faced token's or copy's own copiable values (CR 707.8a, 707.10g) are no copy effect over another card: its faces are those of
     /// its card, as a double-faced card's are, and its exceptions apply to whichever is up (`layers`), so it has none here.
     pub fn copied_card(&self) -> Option<CardId> {
         match self.marks.face_down_as {
@@ -916,12 +920,13 @@ impl Obj {
         }
     }
 
-    /// Whether `copy`, its copy values, are a double-faced token's own faces (CR 707.8a): a token whose card is the front
-    /// face of the double-faced card or token it copies, and whose values its creation kept for their exceptions, which
-    /// apply to whichever face is up (`Copiable::own_faces`). Values a copy effect gives it later - Mirrorweave, Saheeli's
-    /// "becomes a copy", a Clone's copy it entered as - are a copy effect over it, as on a card (CR 707.2).
+    /// Whether `copy`, its copy values, are a double-faced token's own faces (CR 707.8a), or those of a copy of a double-faced
+    /// spell (CR 707.10g): a token or copy whose card is the front face of the double-faced object it copies, and whose values
+    /// its creation kept for their exceptions, which apply to whichever face is up (`Copiable::own_faces_of`). Values a copy
+    /// effect gives it later - Mirrorweave, Saheeli's "becomes a copy", a Clone's copy it entered as - are a copy effect over
+    /// it, as on a card (CR 707.2), even where the card they copy is one of its own faces.
     pub fn own_faces(&self, copy: &Copiable) -> bool {
-        self.token && copy.is_own_faces()
+        (self.token || self.card_copy) && copy.is_own_faces()
     }
 
     /// Whether it is represented by a double-faced card or a double-faced token (CR 707.8a, 712.1), with a back face to be
@@ -930,7 +935,7 @@ impl Obj {
     /// one face alone (a copy of a Clone that copied a double-faced permanent, CR 707.8a's example) is single-faced
     /// (`TokenFaces::One`).
     pub fn represented_double_faced(&self, card_double_faced: bool) -> bool {
-        card_double_faced && !(self.token && self.token_faces == TokenFaces::One)
+        card_double_faced && self.token_faces != TokenFaces::One
     }
 
     /// Whether it has any counter on it.
@@ -1108,7 +1113,8 @@ pub struct Copiable {
     /// No exception: with `STATED_FACES_OF`, the front face of the double-faced card or token these are the copiable
     /// values of (CR 707.8a), with `STATED_BACK_UP` if its back face was up - so a token made as a copy of them is
     /// double-faced, its card that front face (`faces`). A copy effect on an object copies `card` alone, whatever this says
-    /// (CR 707.8: the face that is up). Kept in the bytes the values had to spare, as `stated` is.
+    /// (CR 707.8: the face that is up). With `STATED_COPY_EFFECT`, these are not that object's own faces' values but a copy
+    /// effect's over both of them. Kept in the bytes the values had to spare, as `stated` is.
     pub front: CardId,
     /// The values of a merged permanent (CR 731.2a, 702.140e): these are its topmost component's, and it also has every
     /// ability of each of the values this names in `GameState::merged_sources` (one more than the index of their run, zero for
@@ -1222,8 +1228,12 @@ impl Copiable {
     /// "Except it's a 4/4 black Zombie" (CR 707.9b, 205.1a): the exception states its creature types, and no card type
     /// (`creature_typed`).
     pub const STATED_CREATURE_TYPES: u16 = 1 << 11;
+    /// No exception: with `faces`, these are the values a copy effect gives that double-faced object, over both of its faces
+    /// (`over_both_faces`). Said of them, never worked out from the card they name: an object may be a copy of one of its own
+    /// faces (a Delver of Secrets Mirrorweave made a copy of another), and both its faces are then that face (CR 707.8a).
+    pub const STATED_COPY_EFFECT: u16 = 1 << 12;
     /// The bits that are no exception.
-    const STATED_FACES: u16 = Copiable::STATED_BACK_UP | Copiable::STATED_OWN_FACES | Copiable::STATED_FACES_OF;
+    const STATED_FACES: u16 = Copiable::STATED_BACK_UP | Copiable::STATED_OWN_FACES | Copiable::STATED_FACES_OF | Copiable::STATED_COPY_EFFECT;
 
     /// The front face of the double-faced card or token these are the copiable values of (CR 707.8a), if they are one's.
     pub fn faces(&self) -> Option<CardId> {
@@ -1231,7 +1241,8 @@ impl Copiable {
     }
 
     /// These values, as those of the double-faced card or token whose front face is `front`, back face up if `back_up`
-    /// (`faces`), or of no double-faced object with `None`.
+    /// (`faces`), or of no double-faced object with `None`. They are its own faces': a copy effect's over them are
+    /// `over_both_faces`.
     pub fn from_faces(mut self, front: Option<CardId>, back_up: bool) -> Copiable {
         self.stated &= !Copiable::STATED_FACES;
         self.front = front.unwrap_or(CardId(0));
@@ -1244,20 +1255,33 @@ impl Copiable {
         self
     }
 
+    /// These values, of a double-faced object (`from_faces`), as those a copy effect on it gives it: each of its faces has
+    /// them, whichever card they copy (CR 707.8a: "as modified by any other copy effects that apply to that object").
+    pub fn over_both_faces(mut self) -> Copiable {
+        self.stated |= Copiable::STATED_COPY_EFFECT;
+        self
+    }
+
+    /// Whether these are a copy effect's over both faces of the double-faced object they are the values of (`faces`), and not
+    /// that object's own faces' (`over_both_faces`).
+    pub fn is_over_both_faces(&self) -> bool {
+        self.stated & Copiable::STATED_COPY_EFFECT != 0
+    }
+
     /// Whether the double-faced object these are the values of (`faces`) had its back face up.
     pub fn back_up(&self) -> bool {
         self.stated & Copiable::STATED_BACK_UP != 0
     }
 
-    /// These values as a double-faced token's own, over its faces from `front` (`STATED_OWN_FACES`): only a token's
-    /// creation makes them.
+    /// These values as a double-faced token's or copy's own, over its faces from `front` (`STATED_OWN_FACES`): only the
+    /// creation of a token, or of a copy of a card or spell, makes them.
     pub fn own_faces_of(self, front: CardId) -> Copiable {
         let mut c = self.from_faces(Some(front), false);
         c.stated |= Copiable::STATED_OWN_FACES;
         c
     }
 
-    /// Whether these are a double-faced token's own copy values (`STATED_OWN_FACES`).
+    /// Whether these are a double-faced token's or copy's own copy values (`STATED_OWN_FACES`).
     pub fn is_own_faces(&self) -> bool {
         self.stated & Copiable::STATED_OWN_FACES != 0
     }
@@ -5081,6 +5105,10 @@ mod copiable_tests {
         assert_eq!((faces.faces(), faces.from_faces(None, true).faces()), (Some(CardId(7)), None));
         assert!(plain.own_faces_of(CardId(7)).is_own_faces() && !plain.own_faces_of(CardId(7)).has_exceptions());
         assert!(!plain.own_faces_of(CardId(7)).from_faces(Some(CardId(7)), false).is_own_faces());
+        // A copy effect's values over both faces are told apart from the object's own, and that is no exception either.
+        let over = faces.over_both_faces();
+        assert!(over.is_over_both_faces() && !faces.is_over_both_faces() && !over.has_exceptions() && over.back_up());
+        assert!(!over.from_faces(Some(CardId(7)), false).is_over_both_faces() && !over.own_faces_of(CardId(7)).is_over_both_faces());
     }
 
     /// The subtypes one face alone has (`one_face_subtypes`) are an exception, read back as they were set, equal where the sets

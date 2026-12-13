@@ -3102,6 +3102,15 @@ copied a Vehicle). It is done there and not in the builders, as only there is on
 before `with_type` is one exception's wording. Each face of a double-faced object is judged by itself (CR 707.8a); a subtype one
 face alone gained is kept for that face (`Copiable::one_face_subtypes`, an interned set).
 
+Which face of a double-faced object is up is no copiable value: it is `Obj::transformed`, on the stack as on the battlefield
+(CR 712.6b-e), so a spell cast as its back face has it set (`ops::put_as_face`) and enters as it is (CR 712.10). `Obj::copy` on a
+double-faced object is then always a copy effect over it, but for a double-faced token's or copy's own exceptions, which are
+marked (`Obj::own_faces`); any other set of characteristics a card is cast as (an Adventure, a half, a bestowed Aura, a
+prototype) is in `Obj::copy` still. A copy effect is over both faces (CR 707.8a), and the values taken of such an object say so
+(`Copiable::over_both_faces`, set by `Query::copiable_values` alone): the card they name can't, as a Delver of Secrets that
+Mirrorweave made a copy of another is a copy of its own front face. `ops::token_faces` makes the token from them, and the copy of
+a double-faced spell too (CR 707.10g), whose token is double-faced with the face up that the spell had.
+
 ### Effects that end when a card is cast from exile
 
 "Until this card is cast from exile" (CR 611.2a, 400.7) is `Duration::UntilCastFromExile(card)`, the object in exile.

@@ -1,0 +1,58 @@
+# A copy of a double-faced permanent spell is a double-faced permanent spell, its back face up if the original's is, and the token
+# it becomes is a double-faced token (CR 707.10g). The Clone Saga's chapter II copies Jennifer Walters cast as her back face,
+# "except the copy isn't legendary" (CR 707.9b): the token enters as The Sensational She-Hulk with its back face up, as the card
+# does (CR 712.10), and both stay, the token not being legendary (CR 704.5j).
+
+[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Mox Emerald
+The Clone Saga
+Jennifer Walters
+Plains
+Plains
+Plains
+Island
+Island
+Island x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Plains.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.The Clone Saga.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Arrange(Plains | Island; Island)
+[T5 Bot1.Main1]
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Battlefield.Plains#2.Activate
+Bot1.Battlefield.Plains#3.Activate
+Bot1.Hand.Jennifer Walters.Cast(Ability: back face)
+[T5 Bot1.Main2]
+
+[Expect]
+Turn = 5
+Bot1.Battlefield = Mox Emerald; Mox Jet; Mox Pearl; Mox Sapphire; Plains; Plains; Plains; The Clone Saga; The Sensational She-Hulk; The Sensational She-Hulk
+Bot1.Battlefield.The Sensational She-Hulk#1.Transformed = true
+Bot1.Battlefield.The Sensational She-Hulk#2.Transformed = true
+Bot1.Battlefield.The Sensational She-Hulk#1.ManaValue = 6
+Bot1.Battlefield.The Sensational She-Hulk#2.ManaValue = 6

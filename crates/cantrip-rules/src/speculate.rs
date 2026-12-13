@@ -192,7 +192,7 @@ pub(crate) fn graveyard_order_unread(cx: &Cx) -> bool {
         return false;
     }
     let cards = cx.cards();
-    let reads = |o: &Obj| cards.get(o.card).reads_graveyard_order || o.copy.is_some_and(|c| cards.get(c.card).reads_graveyard_order);
+    let reads = |o: &Obj| cards.get(o.card).reads_graveyard_order || cards.get(cards.current(o)).reads_graveyard_order;
     let resolving = cx.g.state.agenda.iter().filter_map(|f| match f.kind { FrameKind::Resolve { serial } => Some(serial), _ => None }).last();
     let object = resolving.and_then(|serial| cx.s().stack.iter().chain(&cx.s().left_stack).find(|i| i.serial == serial)).map(|i| i.object);
     !object.is_some_and(|id| reads(cx.s().obj(id)))

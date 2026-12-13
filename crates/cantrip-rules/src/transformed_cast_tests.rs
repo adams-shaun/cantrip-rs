@@ -139,3 +139,95 @@ fn a_back_face_cast_transformed_is_recorded_with_its_front_faces_mana_value() {
     }).collect();
     assert_eq!(recorded, [4]);
 }
+
+fn creature(q: &dyn Query, _: &Asker, t: Target) -> bool {
+    matches!(t, Target::Object(id) if q.is_on_battlefield(id) && q.chars(id).is(CardType::Creature))
+}
+/// A creature with an Aura for its back face (the disturb cards' shape).
+static SPIRIT: CardDef = CardDef {
+    name: "Transformed Cast Test Spirit",
+    types: TypeSet::of(&[CardType::Creature]),
+    power: Some(1),
+    toughness: Some(1),
+    back: Some(&SHROUD),
+    ..CardDef::BLANK
+};
+static SHROUD: CardDef = CardDef {
+    name: "Transformed Cast Test Shroud",
+    has_cost: false,
+    types: TypeSet::of(&[CardType::Enchantment]),
+    subtypes: SubtypeSet::of(&[Subtype::Aura]),
+    enchant: Some(target(creature)),
+    ..CardDef::BLANK
+};
+
+/// The face that is up is what enters, an Aura here though the front face is none: the token a copy of a spell with that face up
+/// becomes is attached to what the spell targeted (CR 707.10f-g, 608.3c).
+#[test]
+fn the_token_of_a_spell_copy_whose_back_face_is_an_aura_enters_attached() {
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&HEAVY_FRONT, &SPIRIT])));
+    let mut game = Game::new(table, &Setup { decks: vec![Vec::new(), Vec::new()], ..Default::default() });
+    let mut put = |def: &'static CardDef, zone: Zone| {
+        let id = game.state.push_obj(Obj::new(table.id_of(def), YOU, zone));
+        game.state.zone_push(zone, id);
+        id
+    };
+    let host = put(&HEAVY_FRONT, Zone::BATTLEFIELD);
+    let spell = put(&SPIRIT, Zone::STACK);
+    game.state.update_obj(spell, |o| o.transformed = true);
+    game.state.stack_push(stack_item(StackKind::Spell, spell, AbilityRef { card: table.id_of(&SHROUD), index: u8::MAX }, YOU, &[Target::Object(host)]));
+    game.state.frame_push(cantrip_state::Frame::new(cantrip_state::FrameKind::Priority));
+    let cx = &mut cx(&mut game);
+    let copy = crate::ops::copy_spell(cx, spell, YOU, false).ok().flatten().expect("the spell is copied");
+    let at = cx.s().stack.iter().position(|i| i.object == copy).expect("the copy is on the stack");
+    let item = cx.s().stack[at];
+    crate::ops::resolve_copy_as_token(cx, &item, at).expect("the copy resolves");
+    let token = *cx.s().battlefield().iter().find(|&&id| cx.s().obj(id).token).expect("the copy became a token");
+    assert_eq!(cx.chars(token).name, SHROUD.name);
+    assert_eq!(cx.s().obj(token).attached_to, Some(host));
+}
+
+/// CR 712.8a, 712.6a: judged as the spell it would be, its back face up, the card is put back as it was, its front face's alone.
+#[test]
+fn a_card_judged_as_cast_transformed_is_its_front_face_again() {
+    let (mut game, card) = squire_game(false);
+    assert!(could_cast_transformed_during_resolution(&mut cx(&mut game), card));
+    let obj = game.state.obj(card);
+    assert!(!obj.transformed && obj.copy.is_none());
+    assert_eq!(cantrip_api::Query::chars(&game, card).name, HEAVY_FRONT.name);
+}
+
+/// CR 707.10g: a copy of a double-faced permanent spell cast transformed is one too, its back face up, with the mana value of the
+/// front face it has (CR 202.3b, 712.6b), and the token it becomes is double-faced, its back face up (CR 712.10), and transforms.
+/// Exceptions (CR 707.9b) are on both of its faces, as on both faces of a copy of that copy.
+#[test]
+fn a_copy_of_a_spell_cast_transformed_is_double_faced_and_so_is_its_token() {
+    for (named, twice) in [(None, false), (Some("Copycat"), false), (Some("Copycat"), true)] {
+        let (mut game, card) = squire_game(false);
+        assert_eq!(crate::actions::cast_transformed_during_resolution(&mut cx(&mut game), card).ok(), Some(true));
+        let spell = game.state.stack.last().expect("the spell").object;
+        let cx = &mut cx(&mut game);
+        let values = cantrip_api::Query::copiable_values(cx, spell);
+        assert_eq!((values.faces(), values.back_up()), (Some(cx.cards().id_of(&HEAVY_FRONT)), true));
+        let mut copy = match named {
+            Some(name) => crate::ops::copy_spell_as(cx, spell, YOU, false, Some(values.named(name))),
+            None => crate::ops::copy_spell(cx, spell, YOU, false),
+        }.ok().flatten().expect("the spell is copied");
+        if twice {
+            copy = crate::ops::copy_spell(cx, copy, YOU, false).ok().flatten().expect("the copy is copied");
+            let again = cantrip_api::Query::copiable_values(cx, copy);
+            copy = crate::ops::copy_spell_as(cx, copy, YOU, false, Some(again)).ok().flatten().expect("and again");
+        }
+        let name = |face: &CardDef| named.unwrap_or(face.name);
+        assert_eq!((cx.chars(copy).name, cx.chars(copy).power), (name(&HEAVY_BACK), Some(6)));
+        assert_eq!(cantrip_api::Query::mana_value(cx, copy), 4);
+        let at = cx.s().stack.iter().position(|i| i.object == copy).expect("the copy is on the stack");
+        let item = cx.s().stack[at];
+        crate::ops::resolve_copy_as_token(cx, &item, at).expect("the copy resolves");
+        let token = *cx.s().battlefield().iter().find(|&&id| cx.s().obj(id).token).expect("the copy became a token");
+        assert!(cantrip_api::Query::double_faced(cx, token) && cx.s().obj(token).transformed);
+        assert_eq!((cx.chars(token).name, cx.chars(token).power), (name(&HEAVY_BACK), Some(6)));
+        assert!(crate::ops::turn_over(cx, token).expect("nothing is asked"));
+        assert_eq!((cx.chars(token).name, cx.chars(token).power), (name(&HEAVY_FRONT), Some(1)));
+    }
+}

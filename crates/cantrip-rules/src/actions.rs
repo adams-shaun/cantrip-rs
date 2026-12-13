@@ -7011,7 +7011,7 @@ pub fn payment_mana_options_with_mana_to_spare(game: &crate::Game, player: Playe
 pub fn sacrifices_for_reduction(advice: &Advice, spell: ObjectId, player: PlayerId) -> Option<(u8, usize)> {
     let game = advice.game;
     let obj = game.state.obj(spell);
-    let def = game.cards.get(obj.copied_card().unwrap_or(obj.card));
+    let def = game.cards.get(game.cards.current(obj));
     let Some(variable @ VariableCost::SacrificeAnyNumber { less_each, .. }) = def.additional_cost.and_then(|c| c.variable) else { return None };
     Some((less_each, advice.with(|cx| variable_candidates(cx, spell, player, variable, Some(CostFor::Spell), None).len())))
 }
@@ -7050,7 +7050,7 @@ fn most_affordable_x_in(cx: &Cx, player: PlayerId, source: ObjectId, paid: &XCos
     let raised = match (&once, paid.costed) {
         (Some(a), XCosted::Spell) => {
             let obj = cx.s().obj(source);
-            raised_x(cx, a, player, source, cx.card(obj.copied_card().unwrap_or(obj.card)), paid.base.x)
+            raised_x(cx, a, player, source, cx.card(cx.cards().current(obj)), paid.base.x)
         }
         _ => Vec::new(),
     };
@@ -7114,7 +7114,7 @@ fn x_payable(cx: &Cx, a: &Available, player: PlayerId, source: ObjectId, paid: &
     };
     let asker = Asker { instance: None, source, controller: player, by, spell };
     let obj = *cx.s().obj(source);
-    let card = spell.then(|| cx.card(obj.copied_card().unwrap_or(obj.card)));
+    let card = spell.then(|| cx.card(cx.cards().current(&obj)));
     // The spell as it is once X is announced (`cast`), for the changes and the targets to read.
     let mut announced = obj;
     if spell {
@@ -7299,7 +7299,7 @@ pub fn granted_cast_cost(advice: &Advice, player: PlayerId, option: &ActionOptio
 /// (`deltas_watched`), which is never a merged permanent.
 fn own_cost_changes(cx: &Cx, id: ObjectId) -> &'static [CostChange] {
     let obj = cx.s().obj(id);
-    cx.card(obj.copied_card().unwrap_or(obj.card)).own_cost_changes
+    cx.card(cx.cards().current(obj)).own_cost_changes
 }
 
 fn change_with(
@@ -12221,7 +12221,7 @@ fn granted_by(
     givers: &std::cell::OnceCell<[layers::Giver; cantrip_state::MAX_ABILITIES]>,
 ) -> Option<Grant> {
     let obj = cx.s().obj(id);
-    if ability.card == cx.cards().intrinsic || ability.card == obj.card || obj.copy.is_some_and(|c| c.card == ability.card) {
+    if ability.card == cx.cards().intrinsic || ability.card == obj.card || ability.card == cx.cards().current(obj) || obj.copy.is_some_and(|c| c.card == ability.card) {
         return None;
     }
     let worked_out;
@@ -15402,9 +15402,8 @@ fn cast(
     // Cast for its mutate cost, it is a mutating creature spell (CR 702.140a) until it ceases to be one or merges.
     let mutating = mutating_face_of(whole, way);
     if inset.is_some() || back.is_some() || bestow.is_some() || half.is_some() || prototyped.is_some() || mutating.is_some() {
-        cx.st().update_obj(spell, |o| {
-            o.copy = Some(Copiable::of(face))
-        });
+        let cards = cx.cards();
+        cx.st().update_obj(spell, |o| ops::put_as_face(cards, o, face));
     }
     let mut item = stack_item(StackKind::Spell, spell, AbilityRef { card: face, index: u8::MAX }, player, targets);
     item.way = way;
@@ -18508,7 +18507,7 @@ fn x_bound(cx: &Cx, player: PlayerId, spell: ObjectId, base: ManaCost, per: u32,
     // What the cost changes could take off a cost as large as all of that and they together (CR 601.2f, 118.7), at whichever X
     // they take the most.
     let obj = cx.s().obj(spell);
-    let def = cx.card(obj.copied_card().unwrap_or(obj.card));
+    let def = cx.card(cx.cards().current(obj));
     let off = deltas_by_x(cx, &cost_change_sources(cx), player, spell, def, targets)
         .into_iter()
         .map(|(_, d)| {

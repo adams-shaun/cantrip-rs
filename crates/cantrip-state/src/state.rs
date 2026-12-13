@@ -1582,7 +1582,12 @@ impl GameState {
                 _ => parts[i].prior,
             };
             parts[i].prior = prior;
-            let base = prior.unwrap_or(Copiable::of(merge.own_face));
+            let base = match prior {
+                // A double-faced token's own faces (`Copiable::is_own_faces`): the one of them that is up, under its exceptions.
+                Some(own) if own.is_own_faces() => Copiable { card: merge.own_face, ..own }.from_faces(None, false),
+                Some(values) => values,
+                None => Copiable::of(merge.own_face),
+            };
             let base_gives = !(own_below && merge.own_face_down.is_some());
             let part = parts[i];
             let values = part.copy.unwrap_or(Copiable::of(part.face));

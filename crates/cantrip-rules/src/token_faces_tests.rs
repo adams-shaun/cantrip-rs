@@ -275,7 +275,7 @@ fn a_token_copy_of_a_back_face_has_none_of_its_front_faces_entering() {
 fn a_token_copy_over_a_daybound_card_enters_as_its_copy_at_night() {
     let (mut game, table) = game();
     game.state.update_turn(|t| t.day_night = DayNight::Night);
-    let values = Copiable::of(table.id_of(&BEAR)).from_faces(Some(table.id_of(&PUP)), false);
+    let values = Copiable::of(table.id_of(&BEAR)).from_faces(Some(table.id_of(&PUP)), false).over_both_faces();
     let mut cx = cx(&mut game);
     let token = ops::create_token_copies(&mut cx, values, YOU, 1).expect("nothing is asked")[0];
     let obj = *cx.s().obj(token);
@@ -294,12 +294,98 @@ fn a_token_copy_over_a_daybound_card_enters_as_its_copy_at_night() {
 #[test]
 fn a_token_copy_over_a_double_faced_card_has_none_of_its_cards_entering() {
     let (mut game, table) = game();
-    let values = Copiable::of(table.id_of(&BEAR)).from_faces(Some(table.id_of(&SIEGE)), false);
+    let values = Copiable::of(table.id_of(&BEAR)).from_faces(Some(table.id_of(&SIEGE)), false).over_both_faces();
     let mut cx = cx(&mut game);
     let token = ops::create_token_copies(&mut cx, values, YOU, 1).expect("nothing is asked")[0];
     assert_eq!(cx.s().obj(token).card, table.id_of(&SIEGE));
     assert!(!cx.s().obj(token).has_counters());
     assert_eq!(cx.chars(token).name, BEAR.name);
+}
+
+/// A Villager on the battlefield (a card, its back face up if `back_up`), and the power of each face of a token copy of
+/// `id`: the face it enters with up, then the other.
+fn villager(cx: &mut Cx, back_up: bool) -> ObjectId {
+    let mut obj = Obj::new(cx.cards().id_of(&VILLAGER), YOU, Zone::BATTLEFIELD);
+    (obj.timestamp, obj.transformed) = (cx.st().timestamp(), back_up);
+    let id = cx.st().push_obj(obj);
+    cx.st().zone_push(Zone::BATTLEFIELD, id);
+    id
+}
+fn faces_of_a_token_copy(cx: &mut Cx, id: ObjectId) -> (bool, [Option<i32>; 2]) {
+    let values = cx.copiable_values(id);
+    let token = ops::create_token_copies(cx, values, YOU, 1).expect("nothing is asked")[0];
+    assert!(cx.double_faced(token));
+    let (back_up, up) = (cx.s().obj(token).transformed, cx.chars(token).power);
+    // A copy of the token is the same two faces.
+    let again = cx.copiable_values(token);
+    let copy = ops::create_token_copies(cx, again, YOU, 1).expect("nothing is asked")[0];
+    for id in [token, copy] {
+        assert_eq!((cx.s().obj(id).transformed, cx.chars(id).power), (back_up, up));
+        assert!(ops::turn_over(cx, id).expect("nothing is asked"));
+    }
+    assert_eq!(cx.chars(copy).power, cx.chars(token).power);
+    (back_up, [up, cx.chars(token).power])
+}
+
+/// CR 707.8a: a double-faced permanent that became a copy of one of its own faces (Mirrorweave on a Delver of Secrets beside
+/// another) is that face on both of its faces, the copy effect being over each, and so is a token copy of it. Both with the
+/// face it copies up on the original and with the other, whichever of them is up on the permanent that copies it.
+#[test]
+fn a_token_copy_of_a_double_faced_permanent_that_became_a_copy_of_its_own_face_is_that_face_on_both() {
+    for copied_back_up in [false, true] {
+        for back_up in [false, true] {
+            let (mut game, _) = game();
+            let cx = &mut cx(&mut game);
+            let (original, copier) = (villager(cx, copied_back_up), villager(cx, back_up));
+            let values = cx.copiable_values(original);
+            ops::become_copy(cx, original, copier, values, Duration::Indefinite);
+            let power = if copied_back_up { BEAST.power } else { VILLAGER.power };
+            assert_eq!(cx.chars(copier).power, power);
+            assert_eq!(faces_of_a_token_copy(cx, copier), (back_up, [power; 2]));
+            // It transforms, and stays what it copies (CR 707.2); so does a token made of it then, entering with that face up.
+            assert!(ops::turn_over(cx, copier).expect("nothing is asked"));
+            assert_eq!(cx.chars(copier).power, power);
+            assert_eq!(faces_of_a_token_copy(cx, copier), (!back_up, [power; 2]));
+            // The one it copied is only itself.
+            let own = if copied_back_up { [BEAST.power, VILLAGER.power] } else { [VILLAGER.power, BEAST.power] };
+            assert_eq!(faces_of_a_token_copy(cx, original), (copied_back_up, own));
+        }
+    }
+}
+
+/// The same over a double-faced token with exceptions of its own: its own faces are told from the copy effect over it, which
+/// takes their place while it lasts (CR 613.2a, 707.2), and they are its faces again once it ends.
+#[test]
+fn a_copy_effect_over_a_token_of_the_same_card_is_over_both_its_faces_until_it_ends() {
+    let (mut game, table) = game();
+    let cx = &mut cx(&mut game);
+    let own = Copiable::of(table.id_of(&VILLAGER)).from_faces(Some(table.id_of(&VILLAGER)), false).with_keyword(Keyword::Haste);
+    let token = ops::create_token_copies(cx, own, YOU, 1).expect("nothing is asked")[0];
+    let original = villager(cx, false);
+    let values = cx.copiable_values(original);
+    let mark = cx.s().mark();
+    ops::become_copy(cx, original, token, values, Duration::EndOfTurn);
+    assert!(!cx.chars(token).has(Keyword::Haste));
+    assert_eq!(faces_of_a_token_copy(cx, token), (false, [VILLAGER.power; 2]));
+    cx.st().effects_retain(|e| !matches!(e.kind, EffectKind::RestoreCopy(_)));
+    assert!(cx.chars(token).has(Keyword::Haste));
+    assert_eq!(faces_of_a_token_copy(cx, token), (false, [VILLAGER.power, BEAST.power]));
+    // Taken back, it is the token it was too.
+    cx.st().revert(mark);
+    assert!(cx.chars(token).has(Keyword::Haste));
+    assert_eq!(faces_of_a_token_copy(cx, token), (false, [VILLAGER.power, BEAST.power]));
+}
+
+/// A copy of one that has left the battlefield is of what it last was (CR 608.2h, 707.2): the copy effect over both faces.
+#[test]
+fn a_token_copy_of_what_a_copy_of_its_own_face_last_was_is_that_face_on_both() {
+    let (mut game, _) = game();
+    let cx = &mut cx(&mut game);
+    let (original, copier) = (villager(cx, false), villager(cx, false));
+    let values = cx.copiable_values(original);
+    ops::become_copy(cx, original, copier, values, Duration::Indefinite);
+    assert!(!cantrip_api::Game::sacrifice(cx, YOU, &[copier]).into_objects().is_empty());
+    assert_eq!(faces_of_a_token_copy(cx, copier), (false, [VILLAGER.power; 2]));
 }
 
 /// An Incubator token made by an ability whose text was changed (Sleight of Mind on Sunfall) is still double-faced: it
