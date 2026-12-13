@@ -55,8 +55,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - "You" is the controller, not the owner: after a control change (Act of Treason for a creature, Harmless Offering for
   any permanent, Sudden Substitution for a spell) the card works for the new controller.
 - A trigger's "you" is fixed when it triggers (CR 603.3a): control of the source changing in response does not move it.
-- "That player", "each opponent", "each player" are told apart only with three players. "Any target", "each creature"
-  and the like owe a line on your own side.
+- "That player", "each opponent", "each player" are told apart only with three players. "Any target" is narrowed both ways
+  (creatures only, players only); it, "each creature" and the like owe a line on your own side.
 
 **When, and what triggers**
 - Break the trigger's event to its nearest wider one (dies / leaves, cast / enters, tapped for mana / tapped) and add the
@@ -71,7 +71,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - Characteristics are read through the layers: one object that is the kind only by an effect. A colour word, land type
   or creature type follows a text change.
 - A set owes an object on each side of every word the text says, and of the obvious word it does not say (nontoken,
-  noncreature, "other"). A number owes the exact limit and one past it; a difference or a power owes a negative value.
+  noncreature, "other"). A number owes the exact limit and one past it; "for each" owes two of them, or "if any" passes; a
+  difference or a power owes a negative value.
 - "That many" counts what arrived: a replacement (Rest in Peace) sends one elsewhere. "All" is one simultaneous event.
 - "You may X. If you do, Y" asks whether the player chose to, not what happened (CR 118.12; read it).
 - A linked "the exiled card" reads every card exiled (Panharmonicon), never the first.
@@ -81,7 +82,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - "Nothing triggers" is a `? Stack.Count` directly after the action, before any pass. A refusal has exactly one reason
   to fail. A bare refusal of a question (`! Bot1.Target`) proves nothing; check the state instead.
 - A shared function chosen among siblings (may / must, damage / loss of life, each opponent / each player) is broken to
-  the sibling. The decision your design rests on is the first break you make.
+  the sibling, and a declaration your model card has and yours lacks (`.sorcery_speed()`) is broken by adding it. The
+  decision your design rests on is the first break you make.
 - A surviving break is a missing scenario until the code shows why no game can differ. Never delete correct code because
   a mutant of it survived.
 - After a response line, check `? Stack = ...`: the runner may have waited until the thing resolved. A claim about a
