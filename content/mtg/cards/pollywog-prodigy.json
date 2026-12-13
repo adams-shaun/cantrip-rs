@@ -1,0 +1,8 @@
+{
+  "name": "Pollywog Prodigy",
+  "manaCost": "{1}{U}",
+  "type": "Creature — Frog Wizard",
+  "power": 1,
+  "toughness": 3,
+  "oracleText": "Evolve (Whenever a creature you control enters, if that creature has greater power or toughness than this creature, put a +1/+1 counter on this creature.)\nWhenever an opponent casts a noncreature spell with mana value less than this creature's power, draw a card."
+}

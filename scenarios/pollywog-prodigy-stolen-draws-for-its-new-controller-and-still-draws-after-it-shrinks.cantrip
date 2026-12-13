@@ -1,0 +1,118 @@
+# Pollywog Prodigy: "an opponent" is any opponent of its controller, not of its owner (CR 109.5, 603.3a), and once the
+# ability has triggered, reducing its power changes nothing (the 2024-07-26 ruling).
+# Three players. Bot1 owns it: Bot2's Black Lotus and Mox Ruby and Bot3's Black Lotus (0 < 1) each draw Bot1 a card. On turn 3
+# Bot3's Act of Treason (3) draws nothing and takes it; Bot3's own Mox Emerald and Giant Growth then draw nothing. At power 4
+# Bot1's Lightning Bolt (1), its owner's, triggers for Bot3, and in response so does Bot2's Dismember (3), which leaves it
+# -1/1. The Bolt's trigger still draws, before the Bolt resolves; Bot2's Lightning Bolt (1, not less than -1) draws nothing.
+
+[Bot1 Deck]
+Pollywog Prodigy
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Lightning Bolt
+Island x20
+
+[Bot2 Deck]
+Black Lotus
+Mox Ruby
+Dismember
+Lightning Bolt
+Island x20
+
+[Bot3 Deck]
+Black Lotus
+Act of Treason
+Mox Emerald
+Giant Growth
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Pollywog Prodigy.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+? Bot1.Hand.Count = 4
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+? Bot1.Hand.Count = 6
+[T3 Bot3.Main1]
+Bot3.Hand.Black Lotus.Cast
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Count = 7
+Bot3.Battlefield.Black Lotus.Activate(Color: Red)
+Bot3.Hand.Act of Treason.Cast(Bot1.Battlefield.Pollywog Prodigy)
+? Stack.Count = 1
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot3.Hand.Mox Emerald.Cast
+? Stack.Count = 1
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot3.Battlefield.Mox Emerald.Activate
+Bot3.Hand.Giant Growth.Cast(Bot3.Battlefield.Pollywog Prodigy)
+? Stack.Count = 1
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot3.Battlefield.Pollywog Prodigy.Power = 4
+? Bot3.Hand.Count = 4
+Bot3.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot3)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Dismember.Cast(Bot3.Battlefield.Pollywog Prodigy)
+Bot2.Modes()
+? Stack.Count = 4
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+? Stack.Count = 3
+? Bot3.Hand.Count = 5
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 2
+? Bot3.Battlefield.Pollywog Prodigy.Power = -1
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+? Stack = Lightning Bolt
+? Bot3.Hand.Count = 6
+? Bot3.Life = 20
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot3.Life = 17
+Bot3.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot3)
+? Stack.Count = 1
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+
+[Expect]
+Bot3.Hand.Count = 6
+Bot3.Life = 14
+Bot1.Hand.Count = 6

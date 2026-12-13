@@ -1,0 +1,115 @@
+# Pollywog Prodigy {1}{U}: Creature - Frog Wizard 1/3. Evolve. Whenever an opponent casts a noncreature spell with mana
+# value less than this creature's power, draw a card.
+# Bot1 pays it exactly (Mox Sapphire and Mox Jet; refused with Jet and Pearl tapped, no blue). On turn 2 Bot2's creature
+# spell (Ornithopter, mana value 0) draws nothing, its Mox Ruby (0 < power 1) draws, and its Lightning Bolt (1, not less than
+# 1) draws nothing: the limit is exact. Bot1's own noncreature Mox Emerald draws nothing. Grizzly Bears (2/2, greater power)
+# evolves it to 2/4 (CR 702.100a). On turn 4 a second Mox Ruby and Mox Jet draw (0 < 2), the Mind Stone (2, not less than 2)
+# does not, and the Lightning Bolt (1 < 2) draws. Bot1's hand size is the count of draws (CR 603.2, 601.2i, 202.3).
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Mox Pearl
+Mox Emerald
+Pollywog Prodigy
+Grizzly Bears
+Island x20
+
+[Bot2 Deck]
+Mox Ruby
+Mox Ruby
+Mox Jet
+Ornithopter
+Lightning Bolt
+Lightning Bolt
+Mind Stone
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+! Bot1.Hand.Pollywog Prodigy.Cast(Mana: short)
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Pollywog Prodigy.Cast(Spend: U, B)
+Bot1.Pass
+? Bot1.Mana = {W}
+Bot2.Pass
+? Bot1.Battlefield.Pollywog Prodigy.Types = Creature
+? Bot1.Battlefield.Pollywog Prodigy.Subtypes = Frog; Wizard
+? Bot1.Battlefield.Pollywog Prodigy.Supertypes = (absent)
+? Bot1.Battlefield.Pollywog Prodigy.Colors = Blue
+? Bot1.Battlefield.Pollywog Prodigy.Power = 1
+? Bot1.Battlefield.Pollywog Prodigy.Toughness = 3
+? Bot1.Hand.Count = 3
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 3
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot1.Hand.Count = 4
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1)
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+? Bot1.Life = 17
+? Bot1.Hand.Count = 4
+[T3 Bot1.Main1]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 4
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Grizzly Bears.Cast
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Pollywog Prodigy.Counters.PlusOnePlusOne = 1
+? Bot1.Battlefield.Pollywog Prodigy.Power = 2
+? Bot1.Hand.Count = 3
+[T4 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot1.Hand.Count = 4
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot1.Hand.Count = 5
+Bot2.Battlefield.Mox Ruby#1.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Mind Stone.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 5
+Bot2.Battlefield.Mox Ruby#2.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1)
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Bot1.Hand.Count = 6
+Bot1.Life = 14
+Bot1.Battlefield.Pollywog Prodigy.Power = 2
+Bot1.Battlefield.Pollywog Prodigy.Toughness = 4

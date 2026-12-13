@@ -1,0 +1,72 @@
+# Pollywog Prodigy: the mana value is the spell's on the stack, where {X} is the number chosen (CR 202.3e), and the ability
+# resolves though the spell was countered and the Prodigy has left the battlefield (the 2024-07-26 rulings).
+# Against its power of 1, Bot2's Engineered Explosives ({X}) with X = 1 triggers nothing; with X = 0 it triggers. With that
+# trigger waiting, Bot2's Lightning Bolt kills the Prodigy (1, not less than 1: no trigger) and Bot1's Counterspell counters
+# the Explosives. The trigger, alone on the stack, still draws Bot1 a card.
+
+[Bot1 Deck]
+Pollywog Prodigy
+Mox Sapphire
+Mox Jet
+Black Lotus
+Counterspell
+Island x20
+
+[Bot2 Deck]
+Island
+Engineered Explosives
+Engineered Explosives
+Mox Ruby
+Lightning Bolt
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Pollywog Prodigy.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+? Bot1.Hand.Count = 3
+Bot2.Hand.Island.Play
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.Engineered Explosives.Cast(X: 1)
+Bot2.Choose(Confirm X)
+? Stack = Engineered Explosives
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot1.Hand.Count = 4
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Engineered Explosives.Cast(X: 0)
+Bot2.Choose(Confirm X)
+? Stack.Count = 2
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Pollywog Prodigy)
+? Stack.Count = 3
+Bot2.Pass
+Bot1.Pass
+? Bot1.Graveyard = Pollywog Prodigy
+? Stack.Count = 2
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Counterspell.Cast(Stack.Engineered Explosives)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Graveyard = Engineered Explosives; Lightning Bolt
+? Stack.Count = 1
+? Bot1.Hand.Count = 3
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Stack.Count = 0
+Bot1.Hand.Count = 4
