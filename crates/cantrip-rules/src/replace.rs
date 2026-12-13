@@ -75,6 +75,11 @@ pub(crate) enum Origin {
     /// (CR 614.1c, `Entering::counters_if`): of the permanent itself, offered while it would be one of what it names, and
     /// ordered with the others that modify how it enters (CR 616.1).
     CountersIf,
+    /// "This permanent enters with a number of loyalty counters on it equal to its printed loyalty number" (CR 306.5b), a battle's
+    /// defense counters (CR 310.4b) and a Saga's lore counters (CR 715.3a-b): the intrinsic ability of the entering permanent,
+    /// offered while it would be one of those and have it (`ops::intrinsic_counters`), and ordered with the others that modify how
+    /// it enters (CR 616.1) where that can make a difference (`intrinsic_order_matters`).
+    Intrinsic,
     /// Stun counters' "if a permanent with a stun counter on it would become untapped, instead remove a stun counter from it"
     /// (CR 122.1d): one effect however many it has, of the permanent they are on.
     Stun,
@@ -147,6 +152,18 @@ const RIOT_HINT: &str = "riot: it enters with an additional +1/+1 counter, or ga
 /// What the "it enters with ... counters on it if it's a ..." of the effect putting it onto the battlefield says it does
 /// (CR 616.1, `Entering::counters_if`).
 const COUNTERS_IF_HINT: &str = "it enters with the additional counters the effect putting it onto the battlefield gives it";
+
+/// What the intrinsic ability of a planeswalker, a battle or a Saga (`Origin::Intrinsic`) says it does, for the player who orders
+/// it with others (CR 616.1, 306.5b, 310.4b, 715.3a).
+fn intrinsic_hint(def: &CardDef) -> &'static str {
+    if def.loyalty.is_some() {
+        "it enters with its loyalty counters"
+    } else if def.defense.is_some() {
+        "it enters with its defense counters"
+    } else {
+        "it enters with its lore counters"
+    }
+}
 
 /// What a permanent's own entering replacement (`CardDef::enters`) says it does, for the player who orders it with others
 /// (CR 616.1): the line of its card's rules text that says how it enters ("This land enters tapped.", "As this creature
@@ -821,6 +838,18 @@ fn candidates_for(cx: &Cx, proposal: &Proposal, applied: &[Applied], entry: Opti
     {
         found.push(Candidate { source: e.object, index: 0, origin: Origin::CountersIf });
     }
+    // The counters it enters with because of what it is (CR 306.5b, 310.4b, 715.3a), ordered with the rest (CR 616.1): offered
+    // while, as it would exist with those applied so far (CR 614.12, 616.1f), it has the ability that gives them. Offered first,
+    // as that is the order its controller almost always wants: one that makes it something else takes them.
+    if let (Some(e), Proposal::ZoneChange(z)) = (entry, proposal)
+        && z.object == e.object
+        && z.to.is(ZoneKind::Battlefield)
+        && !applied.contains(&(e.object, 0, Origin::Intrinsic))
+        && let Some(w) = cx.entering.filter(|w| w.object == e.object)
+        && crate::ops::intrinsic_counters(cx, &w.entering, Some(&w.chars)).iter().any(|&n| n > 0)
+    {
+        found.insert(0, Candidate { source: e.object, index: 0, origin: Origin::Intrinsic });
+    }
     // The discarded card's own madness (CR 702.35a), ordered with the rest (CR 616.1). It is offered first, as the
     // order its owner almost always wants: declining the cast still puts the card into the graveyard, where the other
     // effects meet it again. A player or bot who takes the first offer keeps the madness.
@@ -1015,6 +1044,7 @@ fn hint_of(cx: &Cx, proposal: &Proposal, c: &Candidate) -> &'static str {
         Origin::Enters(card) => enters_hint(cx.cards().get(card)),
         Origin::Riot => RIOT_HINT,
         Origin::CountersIf => COUNTERS_IF_HINT,
+        Origin::Intrinsic => cx.entering.map_or("", |w| intrinsic_hint(cx.card(crate::ops::entering_card(cx, &w.entering)))),
         Origin::Stun => STUN_HINT,
     }
 }
@@ -1130,6 +1160,149 @@ fn identical_sets(cx: &Cx, parts: &[Proposal], found: &[Candidate], alike: &dyn 
         sets.push((i, 1, probe));
     }
     sets.into_iter().map(|(first, n, _)| (first, n)).collect()
+}
+
+/// Whether it can make a difference where the intrinsic counters of the entering permanent (`intrinsic`, `Origin::Intrinsic`)
+/// come among `others`, the other effects that apply to its entry now (CR 616.1). It can't where they and each of the others make
+/// the same of it in either order, and so do each of the others and one that applies only once it has them (Deanna Troi's, of a
+/// Kaito they make a creature): then every order with them before one of `others` has the outcome of one with them after it, and
+/// they can wait. Judged again at each step (CR 616.1f). What can't be told without doing it (`outcomes`) is taken to make one.
+fn intrinsic_order_matters(cx: &mut Cx, entry: Entry, applied: &[Applied], intrinsic: Candidate, others: &[Candidate], declined: &[Option<Zone>; 8]) -> bool {
+    let differs = |cx: &mut Cx, one: &[Candidate], other: &[Candidate]| {
+        let made = in_turn(cx, entry, applied, one, declined);
+        made.is_none() || made != in_turn(cx, entry, applied, other, declined)
+    };
+    others.iter().any(|&c| differs(cx, &[intrinsic, c], &[c, intrinsic]))
+        || applying_after(cx, entry, applied, intrinsic, others, declined)
+            .into_iter()
+            .any(|new| others.iter().any(|&c| differs(cx, &[intrinsic, new, c], &[intrinsic, c, new])))
+}
+
+/// An entry as the effects applied so far have made it: the zone change, and the rest of how it enters.
+type Entry = (ZoneChange, Entering);
+
+/// The permanent `entry` describes, judged as it would exist on the battlefield (CR 614.12), where it still enters.
+fn judge(cx: &mut Cx, (z, e): &Entry) {
+    cx.entering = None;
+    if z.to.is(ZoneKind::Battlefield) {
+        let mut entering = Entering { controller: z.controller, tapped: z.tapped, ..*e };
+        crate::ops::add_counters(&mut entering, &z.counters);
+        cx.entering = Some(crate::ops::WouldExist { given: z.counters, ..crate::ops::as_it_would_exist(cx, &entering) });
+    }
+}
+
+/// The effects that apply to `entry` once `first` has, and are none of `others`.
+fn applying_after(cx: &mut Cx, entry: Entry, applied: &[Applied], first: Candidate, others: &[Candidate], declined: &[Option<Zone>; 8]) -> Vec<Candidate> {
+    let now = cx.entering;
+    let mut found = Vec::new();
+    let mut applied = applied.to_vec();
+    applied.push((first.source, first.index, first.origin));
+    for made in outcomes(cx, &entry, first).unwrap_or_default() {
+        judge(cx, &made);
+        found.extend(candidates(cx, &Proposal::ZoneChange(made.0), &applied, Some(&made.1), *declined).into_iter().filter(|c| !others.contains(c)));
+    }
+    cx.entering = now;
+    found
+}
+
+/// What `effects`, applied one after another, could make of `entry`, each where it still applies to what the ones before it made
+/// of it (CR 616.1f): nothing is asked and nothing is done. `None` where that can't be told without doing it.
+fn in_turn(cx: &mut Cx, entry: Entry, applied: &[Applied], effects: &[Candidate], declined: &[Option<Zone>; 8]) -> Option<Vec<Entry>> {
+    let now = cx.entering;
+    let mut applied = applied.to_vec();
+    let mut made = Some(vec![entry]);
+    for &c in effects {
+        let mut next = Some(Vec::new());
+        for entry in made.unwrap_or_default() {
+            judge(cx, &entry);
+            let applies = candidates(cx, &Proposal::ZoneChange(entry.0), &applied, Some(&entry.1), *declined).contains(&c);
+            match if applies { outcomes(cx, &entry, c) } else { Some(vec![entry]) } {
+                Some(more) => next.iter_mut().for_each(|all| all.extend(&more)),
+                None => next = None,
+            }
+        }
+        made = next;
+        if made.is_none() {
+            break;
+        }
+        applied.push((c.source, c.index, c.origin));
+    }
+    cx.entering = now;
+    // Sent elsewhere, nothing of how it would have entered is left.
+    made.map(|all| all.into_iter().map(|(z, e)| (z, if z.to.is(ZoneKind::Battlefield) { e } else { entry.1 })).collect())
+}
+
+/// What the effect `c` could make of an entry, judged already (`Cx::entering`), with nothing asked and nothing done: one outcome,
+/// or one for each choice it has (riot's). `None` where that can't be told without doing it: an effect with more to do to the
+/// game, or an "as this enters" of its own that could decide what it is.
+fn outcomes(cx: &mut Cx, (z, e): &Entry, c: Candidate) -> Option<Vec<Entry>> {
+    let mut entry = *e;
+    let before = Proposal::ZoneChange(*z);
+    let mut after = before;
+    let mut optional = false;
+    match c.origin {
+        Origin::Intrinsic => {
+            let would = cx.entering?;
+            let counts = crate::ops::intrinsic_counters(cx, &would.entering, Some(&would.chars));
+            crate::ops::add_counters(&mut entry, &counts);
+        }
+        Origin::Printed => {
+            let def = printed_replacement(cx, c.source, c.index);
+            if def.then.is_some() || def.afterward.is_some() {
+                return None;
+            }
+            optional = def.optional.is_some();
+            let controller = printed_controller(cx, c.source, c.index, &before);
+            let asker = Asker { instance: None, source: c.source, controller, by: printed_link(cx, c.source, c.index), spell: false };
+            def.reshape(cx, &asker, &mut after);
+        }
+        Origin::Granted(timestamp) => {
+            let (effect, def) = granted(cx, timestamp)?;
+            if def.then.is_some() {
+                return None;
+            }
+            optional = def.optional.is_some();
+            let asker = Asker { instance: None, source: c.source, controller: effect.controller, by: None, spell: false };
+            (def.apply)(&WithWords::effect(cx, effect), &asker, effect.affected, &mut after);
+        }
+        Origin::CountersIf => {
+            let counters = entry.counters_if.take()?;
+            crate::ops::add_counters(&mut entry, &counters.counters(&cx.entering?.chars));
+        }
+        Origin::Riot => {
+            let mut counter = entry;
+            counter.counters[CounterKind::PlusOne as usize] += 1;
+            entry.riot_haste = true;
+            return Some(vec![(*z, counter), (*z, entry)]);
+        }
+        Origin::PlayedTapped => return Some(vec![(ZoneChange { tapped: true, ..*z }, entry)]),
+        // Its own changes only how it enters (Tibalt's emblem, a battle's "enters tapped"), the same whatever counters it has, so
+        // it is left as still the same entry.
+        Origin::Enters(_) if !own_decides_what_it_is(cx, (z, e)) => entry.own = None,
+        _ => return None,
+    }
+    let Proposal::ZoneChange(after) = after else { unreachable!("an effect cannot change the kind of the event") };
+    Some(if optional { vec![(after, entry), (*z, entry)] } else { vec![(after, entry)] })
+}
+
+/// Whether the entering permanent's own "as this enters" could decide whether it is a planeswalker, a battle or a Saga there with
+/// its abilities: one of its own static abilities changes such things, and may read what it chose, or what it would be depends on
+/// whether it is tapped or on the counters on it.
+fn own_decides_what_it_is(cx: &mut Cx, (z, e): (&ZoneChange, &Entering)) -> bool {
+    if crate::layers::changes_kind(cx.card(crate::ops::entering_card(cx, e))) {
+        return true;
+    }
+    if !crate::ops::may_differ_there(cx, e) {
+        return false;
+    }
+    let mut counts = |tapped: bool, more: i32| {
+        let mut entering = Entering { controller: z.controller, tapped, ..*e };
+        crate::ops::add_counters(&mut entering, &z.counters.map(|n| n + more));
+        let would = crate::ops::as_it_would_exist(cx, &entering);
+        crate::ops::intrinsic_counters(cx, &entering, Some(&would.chars))
+    };
+    let as_is = counts(z.tapped, 0);
+    [(!z.tapped, 0), (z.tapped, 1), (!z.tapped, 1)].into_iter().any(|(tapped, more)| counts(tapped, more) != as_is)
 }
 
 /// Asks the affected player which of several effects applies first (CR 616.1). When the question has no answer yet
@@ -1385,13 +1558,24 @@ fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Enter
                 return None;
             }
         }
-        let found = match selected.take() {
+        let mut found = match selected.take() {
             // The effect chosen for the part it is still eligible for applies only if it still applies to it as that part
             // is now; otherwise it does nothing to it.
             Some(candidate) if candidates(cx, proposal, &applied, entry.as_deref(), *commander_declined_to).contains(&candidate) => vec![candidate],
             Some(_) => return None,
             None => candidates(cx, proposal, &applied, entry.as_deref(), *commander_declined_to),
         };
+        // A planeswalker's loyalty, a battle's defense, a Saga's lore counter: nobody is asked where they come among the others
+        // where that changes nothing, and they wait for those that remain (CR 616.1).
+        if found.len() > 1
+            && let Some(at) = found.iter().position(|c| c.origin == Origin::Intrinsic)
+            && let (Some(e), Proposal::ZoneChange(z)) = (entry.as_deref(), *proposal)
+        {
+            let intrinsic = found.remove(at);
+            if intrinsic_order_matters(cx, (z, *e), &applied, intrinsic, &found, commander_declined_to) {
+                found.insert(at, intrinsic);
+            }
+        }
         if found.is_empty() {
             return None;
         }
@@ -1488,6 +1672,20 @@ fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Enter
                     for (n, with) in e.counters.iter_mut().zip(counters.counters(&w.chars)) {
                         *n += with;
                     }
+                    cx.entering = Some(crate::ops::as_it_would_exist(cx, e));
+                }
+            }
+            // Its loyalty, defense or lore counters (CR 306.5b, 310.4b, 715.3a), of what it now would be, more it enters with (CR
+            // 122.6). It is judged again as it would exist with them (CR 614.12): Kaito, on his controller's turn, is a creature
+            // from then on, which "other creatures you control enter with ..." applies to (CR 616.1f).
+            Origin::Intrinsic => {
+                if let (Some(e), Proposal::ZoneChange(z)) = (entry.as_deref_mut(), &mut *proposal)
+                    && let Some(w) = cx.entering.filter(|w| w.object == e.object)
+                {
+                    e.controller = z.controller;
+                    e.tapped = z.tapped;
+                    let counts = crate::ops::intrinsic_counters(cx, &w.entering, Some(&w.chars));
+                    crate::ops::add_counters(e, &counts);
                     cx.entering = Some(crate::ops::as_it_would_exist(cx, e));
                 }
             }

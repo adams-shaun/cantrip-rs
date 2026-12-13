@@ -466,8 +466,10 @@ pub fn choose_kind(cx: &mut Cx, player: PlayerId, source: ObjectId, object: Obje
 /// What a permanent enters with because of what it is (CR 614.1c), counters it enters with like any other (CR 122.6),
 /// put on by its controller (CR 122.6a): a planeswalker its printed loyalty (CR 306.5b), a battle its printed defense
 /// (CR 310.4b), a Saga a lore counter (CR 715.3a) - or, with read ahead, the number its controller chose as it entered
-/// (`read_ahead`, CR 702.155b, 715.3b). Added to the counters the replacements give it, before the replacements of counters
-/// being put apply to them all (`entering`).
+/// (`read_ahead`, CR 702.155b, 715.3b). One of the replacement effects that modify how it enters, ordered with the others (CR
+/// 616.1, `ops::intrinsic_counters`, `replace::Origin::Intrinsic`), and applied before the replacements of counters being put
+/// apply to all it enters with (`entering`). `def` is the definition it enters with, and `stated` the loyalty a copy effect's
+/// exception gives it (CR 707.9b: "has starting loyalty X").
 ///
 /// Each is an intrinsic ability of what the permanent is on the battlefield, never of its card: `would` is it as it would
 /// exist there (CR 614.12), or `None` where nothing could make it other than what its definition prints. One that would be no
@@ -476,41 +478,33 @@ pub fn choose_kind(cx: &mut Cx, player: PlayerId, source: ObjectId, object: Obje
 /// creature under Dress Down), or those a land loses as an effect sets its land types (CR 305.7), which take the intrinsic
 /// ones too: "Urza's Saga will now enter with zero lore counters instead of one while Blood Moon is on the battlefield"
 /// (Wizards' Secrets of Strixhaven Update Bulletin, on the rule that is now CR 715.3a).
-pub(crate) fn intrinsic(cards: &CardTable, obj: &Obj, would: Option<&Chars>, read_ahead: Option<u8>, counts: &mut [i32; CounterKind::COUNT]) {
+pub(crate) fn intrinsic(def: &CardDef, stated: Option<i32>, would: Option<&Chars>, read_ahead: Option<u8>) -> [i32; CounterKind::COUNT] {
+    let mut counts = [0; CounterKind::COUNT];
     if would.is_some_and(|c| c.lost_all || c.text_lost) {
-        return;
+        return counts;
     }
-    let def = entered_as(cards, obj);
     let (types, subtypes) = would.map_or((def.types, def.subtypes), |c| (c.types, c.subtypes));
-    // A copy effect's exception may state its loyalty (CR 707.9b: "has starting loyalty X"); a face-down permanent has
-    // the values it is face down as, and none of a copy's.
     if types.has(CardType::Planeswalker)
-        && let Some(loyalty) = obj.copiable().and_then(|c| c.stated_loyalty()).or(def.loyalty)
+        && let Some(loyalty) = stated.or(def.loyalty)
     {
-        counts[CounterKind::Loyalty as usize] += i32::from(loyalty);
+        counts[CounterKind::Loyalty as usize] = loyalty;
     }
     if types.has(CardType::Battle)
         && let Some(defense) = def.defense
     {
-        counts[CounterKind::Defense as usize] += i32::from(defense);
+        counts[CounterKind::Defense as usize] = defense;
     }
     if subtypes.has(Subtype::Saga) {
         // One with read ahead has the number chosen in place of the one lore counter (CR 715.3a-b).
-        counts[CounterKind::Lore as usize] += i32::from(read_ahead.unwrap_or(1));
+        counts[CounterKind::Lore as usize] = i32::from(read_ahead.unwrap_or(1));
     }
+    counts
 }
 
-/// Whether `obj`, about to enter, could have one of the abilities `intrinsic` applies: its definition prints a loyalty, a
+/// Whether a permanent that enters as `def` could have one of the abilities `intrinsic` applies: it prints a loyalty, a
 /// defense or the Saga type, which nothing gives a card that has none. What nearly every entry stops at.
-pub(crate) fn intrinsic_possible(cards: &CardTable, obj: &Obj) -> bool {
-    let def = entered_as(cards, obj);
+pub(crate) fn intrinsic_possible(def: &CardDef) -> bool {
     def.loyalty.is_some() || def.defense.is_some() || def.subtypes.has(Subtype::Saga)
-}
-
-/// The definition `obj`, as it enters, has its values of: the card it copies or the face-down values', else its face that is
-/// up.
-fn entered_as(cards: &CardTable, obj: &Obj) -> &'static CardDef {
-    cards.get(obj.copied_card().unwrap_or_else(|| cards.face(obj.card, obj.transformed)))
 }
 
 /// The counters a permanent will enter with (CR 122.6, 614.1c), once the replacement effects of counters being put have

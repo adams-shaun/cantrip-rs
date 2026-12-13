@@ -100,6 +100,7 @@ fn another_loyalty(_: &mut dyn cantrip_api::Game, entering: &mut Entering) -> Re
 /// "As long as it has one or more loyalty counters on it, it's a creature", and it enters with an additional loyalty counter.
 static NINJA: CardDef = CardDef {
     name: "Intrinsic Test Ninja",
+    text: "It enters with an additional loyalty counter.",
     statics: &[static_ability(Layer::Type, has_loyalty, add_creature, "")],
     enters: Some(another_loyalty),
     ..WALKER
@@ -114,7 +115,7 @@ static DRESS_DOWN: CardDef = CardDef { name: "Intrinsic Test Dress Down", static
 
 fn game(board: &[&'static CardDef]) -> (Game, &'static CardTable) {
     let table: &'static CardTable =
-        Box::leak(Box::new(CardTable::new([&WALKER, &SIEGE, &SAGA, &HUMBLER, &MOON, &READER, &NINJA, &DRESS_DOWN])));
+        Box::leak(Box::new(CardTable::new([&WALKER, &SIEGE, &SAGA, &HUMBLER, &MOON, &READER, &NINJA, &DRESS_DOWN, &KAITO])));
     let mut game = Game::new(table, &Setup { decks: vec![Vec::new(), Vec::new()], ..Default::default() });
     for def in board {
         put(&mut game, table, def, Zone::BATTLEFIELD);
@@ -190,9 +191,273 @@ fn one_that_would_have_lost_all_its_abilities_enters_with_none_of_them() {
     assert_eq!(entered(&[&MOON, &READER], &SAGA, None), (0, 0, 0, None));
 }
 
-/// CR 616.1e: what it enters with because of what it is can be applied before another replacement: one that is a creature only
-/// with loyalty counters on it isn't yet, so "creatures lose all abilities" takes nothing, the additional counter or not.
+/// One to cast.
+static SAGA_SPELL: CardDef = CardDef { name: "Intrinsic Test Saga Spell", types: TypeSet::of(&[CardType::Enchantment]), ..SAGA };
+
+fn be_creature(_: &dyn LayerQuery, _: ObjectId, c: &mut Chars) {
+    c.types = TypeSet::of(&[CardType::Creature]);
+}
+
+/// "As long as it has one or more loyalty counters on it, it's a 3/4 creature" and no planeswalker (Kaito, Bane of Nightmares, on
+/// his controller's turn).
+static KAITO: CardDef = CardDef { name: "Intrinsic Test Kaito", statics: &[static_ability(Layer::Type, has_loyalty, be_creature, "")], ..WALKER };
+
+fn enters_tapped(_: &mut dyn cantrip_api::Game, entering: &mut Entering) -> Result<(), Suspend> {
+    entering.tapped = true;
+    Ok(())
+}
+
+/// A planeswalker with an "enters tapped" of its own.
+static TAPPED_WALKER: CardDef = CardDef { name: "Intrinsic Test Tapped Walker", text: "It enters tapped.", enters: Some(enters_tapped), ..WALKER };
+
+fn a_permanent_enters(_: &dyn Query, asker: &Asker, p: &Proposal) -> bool {
+    matches!(p, Proposal::ZoneChange(z) if z.to.is(ZoneKind::Battlefield) && z.object != asker.source && !z.tapped)
+}
+
+fn a_creature_enters(q: &dyn Query, asker: &Asker, p: &Proposal) -> bool {
+    matches!(p, Proposal::ZoneChange(z) if z.to.is(ZoneKind::Battlefield) && z.object != asker.source && q.chars(z.object).is(CardType::Creature))
+}
+
+fn a_planeswalker_enters(q: &dyn Query, asker: &Asker, p: &Proposal) -> bool {
+    matches!(p, Proposal::ZoneChange(z) if z.to.is(ZoneKind::Battlefield) && z.object != asker.source && q.chars(z.object).is(CardType::Planeswalker))
+}
+
+fn tapped(_: &dyn Query, _: &Asker, p: &mut Proposal) {
+    if let Proposal::ZoneChange(z) = p {
+        z.tapped = true;
+    }
+}
+
+fn untapped(_: &dyn Query, _: &Asker, p: &mut Proposal) {
+    if let Proposal::ZoneChange(z) = p {
+        z.tapped = false;
+    }
+}
+
+fn one_more<const KIND: usize>(_: &dyn Query, _: &Asker, p: &mut Proposal) {
+    if let Proposal::ZoneChange(z) = p {
+        z.counters[KIND] += 1;
+    }
+}
+
+const LOYALTY: usize = CounterKind::Loyalty as usize;
+const PLUS_ONE: usize = CounterKind::PlusOne as usize;
+
+/// "Other permanents enter tapped."
+static TAPPER: CardDef = CardDef {
+    name: "Intrinsic Test Tapper",
+    types: TypeSet::of(&[CardType::Enchantment]),
+    replacements: &[replacement(ReplacementKind::ZoneChange, a_permanent_enters, tapped, "permanents enter tapped")],
+    ..CardDef::BLANK
+};
+/// "Other creatures enter with an additional +1/+1 counter." (Deanna Troi's)
+static TROI: CardDef = CardDef {
+    name: "Intrinsic Test Troi",
+    types: TypeSet::of(&[CardType::Enchantment]),
+    replacements: &[replacement(ReplacementKind::ZoneChange, a_creature_enters, one_more::<PLUS_ONE>, "an additional +1/+1 counter")],
+    ..CardDef::BLANK
+};
+/// "Other creatures enter untapped."
+static UNTAPPER: CardDef = CardDef {
+    name: "Intrinsic Test Untapper",
+    types: TypeSet::of(&[CardType::Enchantment]),
+    replacements: &[replacement(ReplacementKind::ZoneChange, a_creature_enters, untapped, "creatures enter untapped")],
+    ..CardDef::BLANK
+};
+/// "Planeswalkers enter with an additional loyalty counter." (Oath of Gideon's)
+static OATH: CardDef = CardDef {
+    name: "Intrinsic Test Oath",
+    types: TypeSet::of(&[CardType::Enchantment]),
+    replacements: &[replacement(ReplacementKind::ZoneChange, a_planeswalker_enters, one_more::<LOYALTY>, "an additional loyalty counter")],
+    ..CardDef::BLANK
+};
+
+fn is_tapped(q: &dyn LayerQuery, _: ObjectId, id: ObjectId, _: &Chars) -> bool {
+    q.state().obj(id).tapped
+}
+
+/// "Tapped permanents lose all abilities."
+static FREEZER: CardDef = CardDef { name: "Intrinsic Test Freezer", statics: &[loses_all_abilities(is_tapped, "")], ..HUMBLER };
+
+/// "Return this spell's target to the battlefield with an additional +1/+1 counter on it if it's a creature and an additional
+/// loyalty counter on it if it's a planeswalker" (Semester's End's), here of the one card in your graveyard.
+fn return_it(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+    let card = g.state().zone(Zone::graveyard(item.controller))[0];
+    let parts = &[(CounterKind::PlusOne, EnteringIs::Type(CardType::Creature)), (CounterKind::Loyalty, EnteringIs::Type(CardType::Planeswalker))];
+    g.put_onto_battlefield_with_counters_if(card, item.controller, false, CountersIf { amount: 1, parts })?;
+    Ok(())
+}
+
+static RETURNER: CardDef =
+    CardDef { name: "Intrinsic Test Returner", types: TypeSet::of(&[CardType::Instant]), spell: spell(&[], return_it), ..CardDef::BLANK };
+
+/// How a permanent entered: its loyalty, defense, lore and +1/+1 counters, whether it's tapped, and the hints of each order of
+/// replacement effects its controller was asked for.
+#[derive(Debug, PartialEq)]
+struct Way {
+    counters: (i32, i32, i32, i32),
+    tapped: bool,
+    asked: Vec<Vec<String>>,
+}
+
+/// `cast`, cast from your hand beside `board`, with `back` in your graveyard: how the permanent it becomes, or else the card it
+/// returns, entered, each order of replacement effects answered with the effect whose hint has `first` in it, and any after the
+/// first that has none such with the first offered.
+fn cast(board: &[&'static CardDef], cast: &'static CardDef, back: Option<&'static CardDef>, first: &str) -> Way {
+    use cantrip_state::{Frame, FrameKind};
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([
+        &WALKER, &SIEGE, &SAGA, &SAGA_SPELL, &NINJA, &KAITO, &TAPPED_WALKER, &TAPPER, &TROI, &UNTAPPER, &OATH, &FREEZER, &DRESS_DOWN, &RETURNER, &MOON,
+    ])));
+    let deck = || vec![table.id_of(&SAGA); 20];
+    let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
+    while !g.state.agenda.is_empty() {
+        g.state.frame_remove(0);
+    }
+    g.state.update_turn(|t| {
+        t.active = P0;
+        t.priority = P0;
+        t.set_step(Step::PrecombatMain);
+    });
+    g.state.frame_push(Frame::new(FrameKind::Priority));
+    g.state.update_player(P0, |p| p.turn_began = 1);
+    for def in board {
+        put(&mut g, table, def, Zone::BATTLEFIELD);
+    }
+    let card = put(&mut g, table, cast, Zone::hand(P0));
+    let returning = back.map(|def| put(&mut g, table, def, Zone::graveyard(P0)));
+    let mut asked = Vec::new();
+    let mut begun = false;
+    for _ in 0..60 {
+        g.run();
+        let moved = returning.or_else(|| g.state.obj(card).became.filter(|_| cast.spell.is_none())).unwrap_or(card);
+        if let Some(new) = g.state.obj(moved).became.filter(|&new| g.state.obj(new).zone.is(ZoneKind::Battlefield)) {
+            let o = g.state.obj(new);
+            let n = |kind| o.counters(kind);
+            let counters = (n(CounterKind::Loyalty), n(CounterKind::Defense), n(CounterKind::Lore), n(CounterKind::PlusOne));
+            return Way { counters, tapped: o.tapped, asked };
+        }
+        let r = g.pending().cloned().expect("a question");
+        let reply = match &r.kind {
+            RequestKind::Priority { options } => match options.iter().find(|o| o.source == Some(card)) {
+                Some(option) if !begun => {
+                    begun = true;
+                    Answer::Act(Action::of(option))
+                }
+                _ => Answer::Pass,
+            },
+            RequestKind::PayCosts { options, .. } => {
+                let pay = options.iter().find(|o| matches!(o.kind, ActionKind::ConfirmCasting | ActionKind::AssignMana)).expect("it costs nothing");
+                Answer::Act(Action::of(pay))
+            }
+            RequestKind::ChooseReplacement { hints, .. } => {
+                assert_eq!(r.player, P0, "its controller orders them (CR 616.1)");
+                let pick = hints.iter().position(|h| h.contains(first));
+                assert!(pick.is_some() || !asked.is_empty(), "no {first:?} in {hints:?}");
+                let pick = pick.unwrap_or(0);
+                asked.push(hints.iter().map(|h| h.to_string()).collect());
+                Answer::Index(pick as u8)
+            }
+            other => panic!("unexpected question {other:?}"),
+        };
+        g.answer(r.id, r.player, reply).expect("a legal answer");
+    }
+    panic!("it never entered");
+}
+
+const ITS_LOYALTY: &str = "its loyalty counters";
+
+/// CR 616.1, 306.5b: one that loyalty counters make a creature, which loses its abilities there. Its printed loyalty and the
+/// additional counter of its own are asked in order, and either one applied leaves it without the other.
 #[test]
-fn its_own_counters_are_judged_before_any_other_counter_is_on_it() {
-    assert_eq!(entered(&[&DRESS_DOWN], &NINJA, None), (5, 0, 0, None));
+fn its_printed_loyalty_is_ordered_with_its_own_additional_counter() {
+    for (first, loyalty) in [(ITS_LOYALTY, 4), ("additional", 1)] {
+        let way = cast(&[&DRESS_DOWN], &NINJA, None, first);
+        assert_eq!((way.counters, way.asked.len()), ((loyalty, 0, 0, 0), 1), "{first} first: {way:?}");
+    }
+}
+
+/// "Planeswalkers you control enter with an additional loyalty counter", as one that stops being a planeswalker with loyalty
+/// counters on it enters: its printed loyalty first, and that applies to it no more; that first, and it's no planeswalker with a
+/// printed loyalty to enter with (CR 616.1f). Never both.
+#[test]
+fn its_printed_loyalty_and_another_effect_apply_in_the_order_its_controller_chooses() {
+    for (first, loyalty) in [(ITS_LOYALTY, 4), ("additional loyalty", 1)] {
+        let way = cast(&[&OATH], &KAITO, None, first);
+        assert_eq!(way.counters, (loyalty, 0, 0, 0), "{first} first");
+        assert_eq!(way.asked.len(), 1, "{way:?}");
+        assert!(way.asked[0][0].contains(ITS_LOYALTY), "offered first: {way:?}");
+    }
+    // The counters of the effect putting it there (`Entering::counters_if`): a creature once it has its loyalty.
+    for (first, loyalty, plus_one) in [(ITS_LOYALTY, 4, 1), ("the additional counters", 1, 0)] {
+        let way = cast(&[], &RETURNER, Some(&KAITO), first);
+        assert_eq!((way.counters, way.asked.len()), ((loyalty, 0, 0, plus_one), 1), "{first} first: {way:?}");
+    }
+}
+
+/// An effect that takes the ability: "enters tapped" where tapped permanents have none.
+#[test]
+fn its_counters_are_ordered_with_an_effect_that_takes_the_ability_giving_them() {
+    for (def, all) in [(&WALKER, (4, 0, 0, 0)), (&SIEGE, (0, 5, 0, 0)), (&SAGA_SPELL, (0, 0, 1, 0))] {
+        for (first, counters) in [("it enters with its", all), ("permanents enter", (0, 0, 0, 0))] {
+            let way = cast(&[&FREEZER, &TAPPER], def, None, first);
+            assert_eq!((way.counters, way.tapped, way.asked.len()), (counters, true, 1), "{}, {first} first: {way:?}", def.name);
+        }
+    }
+    // Its own "enters tapped" as much as another's.
+    for (first, loyalty) in [(ITS_LOYALTY, 4), ("It enters tapped.", 0)] {
+        let way = cast(&[&FREEZER], &TAPPED_WALKER, None, first);
+        assert_eq!((way.counters, way.tapped, way.asked.len()), ((loyalty, 0, 0, 0), true, 1), "{first} first: {way:?}");
+    }
+}
+
+/// CR 616.1f, 614.12: an effect about creatures applies to one that is a creature once it has its loyalty, with nothing to
+/// order: nothing else applies until then. Nor is anything asked where another effect is the same before and after.
+#[test]
+fn an_effect_its_loyalty_lets_apply_applies_after_it_unasked() {
+    let way = |tapped| Way { counters: (4, 0, 0, 1), tapped, asked: Vec::new() };
+    assert_eq!(cast(&[&TROI], &KAITO, None, ""), way(false));
+    assert_eq!(cast(&[&TROI, &TAPPER], &KAITO, None, ""), way(true));
+}
+
+/// "Creatures enter untapped", which its loyalty lets apply, beside "permanents enter tapped": with its loyalty first it can be
+/// untapped and then tapped, so where its loyalty comes is asked though it makes no difference to "enters tapped" itself.
+#[test]
+fn its_loyalty_is_ordered_where_it_lets_an_effect_apply_before_another() {
+    for (first, tapped, asked) in [(ITS_LOYALTY, true, 2), ("permanents enter", false, 1)] {
+        let way = cast(&[&UNTAPPER, &TAPPER], &KAITO, None, first);
+        assert_eq!((way.counters, way.tapped, way.asked.len()), ((4, 0, 0, 0), tapped, asked), "{first} first: {way:?}");
+    }
+}
+
+/// Counters the instruction putting it there gives it, or the copy effect it enters by (Spark Double's ruling: "the appropriate
+/// number of loyalty counters as printed on the card plus one"), don't take its printed ones, though it would be no planeswalker
+/// with them alone. One its move had no entry prepared for (a discarded card put onto the battlefield instead) has them too.
+#[test]
+fn the_counters_it_is_put_there_with_do_not_take_its_own() {
+    for (def, loyalty) in [(&WALKER, 5), (&KAITO, 5)] {
+        let (mut game, table) = game(&[]);
+        let card = put(&mut game, table, def, Zone::hand(P0));
+        let new = ops::put_onto_battlefield_with(&mut cx(&mut game), &[(card, P0, false)], ZoneReason::Other, &[(CounterKind::Loyalty, 1)]);
+        assert_eq!(game.state.obj(new.expect("nothing is asked")[0]).counters(CounterKind::Loyalty), loyalty, "{}", def.name);
+    }
+    let (mut game, table) = game(&[]);
+    let card = put(&mut game, table, &WALKER, Zone::hand(P0));
+    let new = ops::move_together(&mut cx(&mut game), &[ops::Moving::to(card, Zone::BATTLEFIELD)], ZoneReason::Other);
+    assert_eq!(game.state.obj(new[0]).counters(CounterKind::Loyalty), 4);
+}
+
+/// CR 616.1: nobody is asked where the order can't make a difference - a planeswalker, a battle or a Saga beside an additional
+/// counter, "enters tapped", its own or another's, and a static ability that would change it no differently for any of them.
+#[test]
+fn nothing_is_asked_where_no_order_makes_a_difference() {
+    let way = |counters, tapped| Way { counters, tapped, asked: Vec::new() };
+    assert_eq!(cast(&[], &WALKER, None, ""), way((4, 0, 0, 0), false));
+    assert_eq!(cast(&[&OATH], &WALKER, None, ""), way((5, 0, 0, 0), false));
+    assert_eq!(cast(&[&OATH, &DRESS_DOWN], &WALKER, None, ""), way((5, 0, 0, 0), false));
+    assert_eq!(cast(&[], &RETURNER, Some(&WALKER), ""), way((5, 0, 0, 0), false));
+    assert_eq!(cast(&[], &TAPPED_WALKER, None, ""), way((4, 0, 0, 0), true));
+    assert_eq!(cast(&[&DRESS_DOWN, &MOON], &TAPPED_WALKER, None, ""), way((4, 0, 0, 0), true));
+    for (def, all) in [(&WALKER, (4, 0, 0, 0)), (&SIEGE, (0, 5, 0, 0)), (&SAGA_SPELL, (0, 0, 1, 0))] {
+        assert_eq!(cast(&[&TAPPER, &TROI], def, None, ""), way(all, true), "{}", def.name);
+    }
 }

@@ -1,0 +1,32 @@
+# On his controller's turn Kaito, Bane of Nightmares is a creature as long as he has a loyalty counter on him. His printed loyalty
+# is a replacement effect of how he enters (CR 306.5b), and once it has applied, Deanna Troi's "other creatures you control enter
+# with an additional +1/+1 counter" applies to him too (CR 614.12, 616.1f).
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Mox Jet
+Deanna Troi, Psychic Counsel
+Kaito, Bane of Nightmares
+Island x20
+[Bot2 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: White)
+Bot1.Hand.Deanna Troi, Psychic Counsel.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Kaito, Bane of Nightmares.Cast
+Bot1.Pass
+Bot2.Pass
+[Expect]
+Turn = 3
+Bot1.Battlefield.Kaito, Bane of Nightmares.Types = Creature
+Bot1.Battlefield.Kaito, Bane of Nightmares.Counters.Loyalty = 4
+Bot1.Battlefield.Kaito, Bane of Nightmares.Counters.PlusOnePlusOne = 1
+Bot1.Battlefield.Kaito, Bane of Nightmares.Power = 4

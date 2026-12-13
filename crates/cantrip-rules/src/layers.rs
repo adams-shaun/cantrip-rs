@@ -4216,6 +4216,12 @@ pub fn abilities_may_be_lost(cards: &CardTable, state: &GameState) -> bool {
     }
 }
 
+/// Whether a static ability `def` prints can decide an object's card types, its subtypes or whether it has its abilities (CR
+/// 613.1d, 613.1f, 305.7).
+pub(crate) fn changes_kind(def: &CardDef) -> bool {
+    def.statics.iter().any(|s| matches!(s.layer, Layer::Text | Layer::Type) || s.loses_all || s.sets_land_subtypes)
+}
+
 /// Whether a targeting rule of `kind` (CR 609.4, 702.11, 702.21) applies to `subject`: some permanent on the battlefield has a static
 /// ability that names it. Found from the board, so asked only when it would change the answer (a hexproof target, a ward trigger).
 pub fn targeting_rule(cards: &CardTable, state: &GameState, log: &[Record], kind: TargetingRuleKind, subject: ObjectId) -> bool {

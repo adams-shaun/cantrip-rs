@@ -653,14 +653,15 @@ fn move_together_entering_moves(
             new.marks.face_down_as = Some(c.card);
         }
         if entering {
-            if counters::intrinsic_possible(cx.cards(), &new) {
-                let entry = m.entering.map(|e| Entering { controller: change.controller, tapped: change.tapped, ..e });
-                let would = entry.and_then(|e| judged_for_intrinsic(cx, &e));
-                counters::intrinsic(cx.cards(), &new, would.as_ref(), m.entering.and_then(|e| e.read_ahead), &mut counts);
+            // A discarded card a replacement puts onto the battlefield instead had no entry prepared, nothing being about to
+            // enter: it has what its card's intrinsic ability gives (`Origin::Intrinsic` is an entry's).
+            if m.entering.is_none() && !new.face_down {
+                let own = counters::intrinsic(cx.card(new.card), None, None, None);
+                counts.iter_mut().zip(own).for_each(|(n, with)| *n += with);
             }
-            // Counters it enters with are counters put on it (CR 122.6, 614.1a), by its controller (CR 122.6a):
-            // replacements that change how many apply to them, the permanent judged as it would exist on the battlefield
-            // (CR 614.12).
+            // Counters it enters with, a planeswalker's loyalty among them (`entry_replacements`), are counters put on it (CR
+            // 122.6, 614.1a), by its controller (CR 122.6a): replacements that change how many apply to them, the permanent
+            // judged as it would exist on the battlefield (CR 614.12).
             let controller = new.controller;
             counts_by = controller;
             let with = counts;
@@ -1961,17 +1962,29 @@ fn keep_chosen(cx: &Cx, entering: &Entering) -> impl Fn(&mut Obj) + use<> {
 /// Each instance of riot it would have is one of them (CR 702.136b, `apply_riot`), offered while it would have more
 /// instances than have applied.
 ///
-/// Where nothing could apply but one kind - its own, its riot, or the others - there is nothing to order: they are applied
-/// as they are, and nothing is judged but riot's instances.
+/// The counters it enters with because of what it is - a planeswalker's loyalty, a battle's defense, a Saga's lore counter - are
+/// one of them too (CR 306.5b, 310.4b, 715.3a, `intrinsic_counters`), asked about only where their place among the others can
+/// make a difference (`replace::intrinsic_order_matters`).
+///
+/// Where nothing could apply but one kind - its own, its riot, its intrinsic counters or the others - there is nothing to order:
+/// they are applied as they are, and nothing is judged but riot's instances and those counters.
 fn entry_replacements(cx: &mut Cx, entering: &mut Entering, proposed: ZoneChange) -> ZoneChange {
     let own = entering.own.is_some();
+    let intrinsic = intrinsic_may_apply(cx, entering);
+    if intrinsic && apply_intrinsic_past_given(cx, entering) {
+        // It has had its one opportunity (CR 614.5).
+        cx.lineage.push((entering.object, 0, crate::replace::Origin::Intrinsic));
+        let change = ordered_entry(cx, entering, proposed);
+        cx.lineage.pop();
+        return change;
+    }
     let riot = riot_may_apply(cx, entering);
     // A copy's own replacements that function from every zone are its, not its card's (`judged_entering`).
     let copy_replaces = copy_over(cx, entering) && cx.cards().replaces[entering_card(cx, entering).0 as usize];
     let others = copy_replaces || crate::replace::zone_change_possible(cx, &proposed);
     // The counters the effect putting it there gives it for what it is (`Entering::counters_if`) are judged on it as it would
     // exist as they apply, ordered with the rest (CR 614.12, 616.1): never the shortcut.
-    if entering.counters_if.is_none() && !(own && (riot || others)) && !(riot && others) {
+    if entering.counters_if.is_none() && [own, riot, intrinsic, others].into_iter().filter(|&kind| kind).count() <= 1 {
         let mut proposed = proposed;
         apply_own_entering(cx, entering, proposed.controller, proposed.tapped);
         proposed.controller = entering.controller;
@@ -1988,14 +2001,43 @@ fn entry_replacements(cx: &mut Cx, entering: &mut Entering, proposed: ZoneChange
                 applied += 1;
             }
         }
+        if intrinsic {
+            let would = may_differ_there(cx, entering).then(|| as_it_would_exist(cx, entering).chars);
+            let counts = intrinsic_counters(cx, entering, would.as_ref());
+            add_counters(entering, &counts);
+        }
         return judged_entering(cx, entering, false, |cx| crate::replace::zone_change(cx, proposed));
     }
-    // Judged as it would exist from the start, whatever its own replacements make of it (CR 614.12).
+    ordered_entry(cx, entering, proposed)
+}
+
+/// `entry_replacements` where more than one effect could apply: each judged on the permanent as it would exist with the ones
+/// before it, from the start, whatever its own replacements make of it (CR 614.12).
+fn ordered_entry(cx: &mut Cx, entering: &mut Entering, proposed: ZoneChange) -> ZoneChange {
     let would = as_it_would_exist(cx, entering);
     let outer = cx.entering.replace(would);
     let change = crate::replace::entry(cx, proposed, entering);
     cx.entering = outer;
     change
+}
+
+/// Applies `entering`'s intrinsic counters at once where the counters it already enters with would take that ability from it,
+/// and says whether it did. Those are the ones the copy effect it enters by gives it, or the instruction putting it there: no
+/// effect ordered with the intrinsic one (CR 616.1c, 707.9e). Spark Double as Kaito, Bane of Nightmares on his controller's turn
+/// would be a creature and no planeswalker with its additional loyalty counter alone, but its ruling is that it "enters with the
+/// appropriate number of loyalty counters as printed on the card plus one".
+fn apply_intrinsic_past_given(cx: &mut Cx, entering: &mut Entering) -> bool {
+    if entering.counters.iter().all(|&n| n == 0) || !may_differ_there(cx, entering) {
+        return false;
+    }
+    let without = as_it_would_exist(cx, &Entering { counters: [0; CounterKind::COUNT], ..*entering });
+    let counts = intrinsic_counters(cx, entering, Some(&without.chars));
+    let with = as_it_would_exist(cx, entering);
+    if counts.iter().all(|&n| n == 0) || intrinsic_counters(cx, entering, Some(&with.chars)) == counts {
+        return false;
+    }
+    add_counters(entering, &counts);
+    true
 }
 
 /// A copy replacement that doesn't copy color (CR 707.9c, `Copiable::uncopied_color`), applied over the copy an earlier copy
@@ -2064,6 +2106,9 @@ pub(crate) struct WouldExist {
     pub object: ObjectId,
     /// How it enters, as the replacements applied so far have made it: what it is judged again from when one changes it.
     pub entering: Entering,
+    /// Those of `entering`'s counters that are the zone change's own (`ZoneChange::counters`: Deanna Troi's "enter with an
+    /// additional +1/+1 counter"), as it was last judged (`rejudge_entering`).
+    pub given: [i32; CounterKind::COUNT],
     pub chars: Chars,
     /// Read before the hypothetical battlefield object is reverted: face,
     /// copy, unlocked Room doors and off-stack X all belong to that object.
@@ -2151,7 +2196,7 @@ pub(crate) fn as_it_would_exist(cx: &mut Cx, entering: &Entering) -> WouldExist 
     let lost = layers::lost_all_abilities(cx.cards(), cx.s(), &cx.g.log, id);
     cx.s().judged_entering.set(judged);
     cx.st().revert(mark);
-    WouldExist { object: id, entering: *entering, chars, mana_value, lost }
+    WouldExist { object: id, entering: *entering, given: [0; CounterKind::COUNT], chars, mana_value, lost }
 }
 
 /// Makes the spell `o` the face it is cast as, `face`, which is not its card's own: a double-faced card's back face is the face
@@ -2234,7 +2279,7 @@ fn judged_entering<T>(cx: &mut Cx, entering: &Entering, counters: bool, f: impl 
 /// Whether the permanent `entering` would be on the battlefield (CR 614.12) could be other than the object it is now where it
 /// is: the guard of judging it as it would exist there. A static ability that could apply to it there (its own or another's), a
 /// copy effect or a face it enters with, "it's a ...", an effect on it, a Room or an X it has as a spell.
-fn may_differ_there(cx: &Cx, entering: &Entering) -> bool {
+pub(crate) fn may_differ_there(cx: &Cx, entering: &Entering) -> bool {
     let id = entering.object;
     let obj = cx.s().obj(id);
     // The X a spell has where it is counts in its mana value there (`mana_value_of`), and is 0 on the battlefield (CR 202.3e).
@@ -2250,12 +2295,31 @@ fn may_differ_there(cx: &Cx, entering: &Entering) -> bool {
         || cx.cards().get(obj.card).is_room()
 }
 
-/// The permanent `entering` would be, for the counters it enters with because of what it is (`counters::intrinsic`, CR
-/// 614.12), where it could be other than what its definition prints. Judged before any counter is on it: its controller chooses
-/// the order of the replacements that modify how it enters (CR 616.1e), and one that is a creature only while it has loyalty
-/// counters (Kaito, Bane of Nightmares) has its printed loyalty under Dress Down when that is applied first.
-fn judged_for_intrinsic(cx: &mut Cx, entering: &Entering) -> Option<Chars> {
-    may_differ_there(cx, entering).then(|| as_it_would_exist(cx, &Entering { counters: [0; CounterKind::COUNT], ..*entering }).chars)
+/// Whether the permanent `entering` describes could have an intrinsic ability that gives it counters as it enters: the guard of
+/// `intrinsic_counters`, on the definition it enters with. A face-down permanent has none (CR 708.2a).
+fn intrinsic_may_apply(cx: &Cx, entering: &Entering) -> bool {
+    counters::intrinsic_possible(cx.card(entering_card(cx, entering)))
+        && !cx.s().obj(entering.object).copy.is_some_and(|c| cx.card(c.card).face_down)
+}
+
+/// `counts` more counters for `entering` to enter with (CR 122.6).
+pub(crate) fn add_counters(entering: &mut Entering, counts: &[i32; CounterKind::COUNT]) {
+    for (n, with) in entering.counters.iter_mut().zip(counts) {
+        *n += with;
+    }
+}
+
+/// The counters the permanent `entering` describes enters with because of what it is (`counters::intrinsic`: loyalty, defense,
+/// lore), where that is what applies to it now: `would` is it as it would exist there with the replacements applied so far (CR
+/// 614.12, 616.1f), or `None` where nothing could make it other than what its definition prints. Its controller chooses their
+/// place among those replacements (CR 616.1e), which decides what it enters with where one of them changes what it would be: one
+/// that is a creature only while it has loyalty counters (Kaito, Bane of Nightmares) is no planeswalker any more once another
+/// has given it one, so its printed loyalty is applied before that or not at all.
+pub(crate) fn intrinsic_counters(cx: &Cx, entering: &Entering, would: Option<&Chars>) -> [i32; CounterKind::COUNT] {
+    if !intrinsic_may_apply(cx, entering) {
+        return [0; CounterKind::COUNT];
+    }
+    counters::intrinsic(cx.card(entering_card(cx, entering)), entering.copy.and_then(|c| c.stated_loyalty()), would, entering.read_ahead)
 }
 
 /// Whether the permanent `entering` describes can't enter the battlefield: it would enter under the control of a player who
@@ -2290,18 +2354,21 @@ pub(crate) fn judged_entry_forbidden(cx: &Cx, object: ObjectId) -> bool {
 
 /// After a replacement has modified how a permanent enters (CR 614.12: "taking into account replacement effects that have
 /// already modified how it enters"), the ones after it judge it as it would exist now: under the player it now enters
-/// under, tapped or not; and one that sends it elsewhere (Containment Priest) leaves it no permanent to judge, so the rest
-/// see the card it is. Called by `replace::apply` after each replacement of a zone change.
+/// under, tapped or not, and with the counters they give it; and one that sends it elsewhere (Containment Priest) leaves it no
+/// permanent to judge, so the rest see the card it is. Called by `replace::apply` after each replacement of a zone change.
 pub(crate) fn rejudge_entering(cx: &mut Cx, change: &ZoneChange) {
     let Some(would) = cx.entering.filter(|w| w.object == change.object) else { return };
     if !change.to.is(ZoneKind::Battlefield) {
         cx.entering = None;
         return;
     }
-    if change.controller != would.entering.controller || change.tapped != would.entering.tapped {
-        let entering = Entering { controller: change.controller, tapped: change.tapped, ..would.entering };
+    if change.controller != would.entering.controller || change.tapped != would.entering.tapped || change.counters != would.given {
+        let mut entering = Entering { controller: change.controller, tapped: change.tapped, ..would.entering };
+        for (kind, n) in entering.counters.iter_mut().enumerate() {
+            *n += change.counters[kind] - would.given[kind];
+        }
         cx.entering = None;
-        cx.entering = Some(as_it_would_exist(cx, &entering));
+        cx.entering = Some(WouldExist { given: change.counters, ..as_it_would_exist(cx, &entering) });
     }
 }
 
@@ -3703,14 +3770,9 @@ fn create_tokens_entering(
         for (n, with) in entering.counters.iter_mut().zip(change.counters) {
             *n += with;
         }
-        // A token copy of a planeswalker, a battle or a Saga enters with its loyalty, defense or lore counters too
-        // (CR 306.5b, 310.4b, 715.3a), put on by its controller like the rest (CR 122.6a).
-        let mut counts = entering.counters;
-        if counters::intrinsic_possible(cx.cards(), cx.s().obj(id)) {
-            let would = judged_for_intrinsic(cx, &entering);
-            counters::intrinsic(cx.cards(), cx.s().obj(id), would.as_ref(), entering.read_ahead, &mut counts);
-        }
-        entering.counters = counts;
+        // A token copy's loyalty, defense or lore counters among them (CR 306.5b, 310.4b, 715.3a), put on by its controller like
+        // the rest (CR 122.6a).
+        let counts = entering.counters;
         entering.counters =
             judged_entering(cx, &entering, counts.iter().any(|&n| n > 0), |cx| counters::entering(cx, id, controller, controller, counts));
         if change.attacking {

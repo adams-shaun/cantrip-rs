@@ -1,0 +1,37 @@
+# Spark Double enters as a copy of Kaito, Bane of Nightmares on its controller's turn, when a Kaito with a loyalty counter on him
+# is a creature and no planeswalker. It still "enters with the appropriate number of loyalty counters as printed on the card plus
+# one" (the 2019-05-03 ruling): its additional loyalty counter doesn't take the printed ones (CR 306.5b), and it was no creature
+# as it entered as the copy, so it has no +1/+1 counter.
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Mox Jet
+Mox Sapphire
+Kaito, Bane of Nightmares
+Spark Double
+Island x20
+[Bot2 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Blue)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Kaito, Bane of Nightmares.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Spark Double.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+[Expect]
+Turn = 3
+Bot1.Battlefield.Kaito, Bane of Nightmares#1.Counters.Loyalty = 4
+Bot1.Battlefield.Kaito, Bane of Nightmares#2.Counters.Loyalty = 5
+Bot1.Battlefield.Kaito, Bane of Nightmares#2.Counters.PlusOnePlusOne = (absent)
+Bot1.Battlefield.Kaito, Bane of Nightmares#2.Types = Creature

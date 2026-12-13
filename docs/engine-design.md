@@ -646,6 +646,14 @@ searches only the values those players have. An activated ability's defined X is
   exist once the ones before it applied (CR 616.1f): a land's own "enters tapped" and Spelunking's "lands you control enter
   untapped" in either order, so it enters tapped or untapped (Spelunking's ruling). Where no other replacement could apply
   (`replace::zone_change_possible`) its own simply apply, and nothing is judged or asked.
+  A planeswalker's loyalty, a battle's defense and a Saga's lore counters (CR 306.5b, 310.4b, 715.3a, `Origin::Intrinsic`) are one
+  of them, offered while the permanent as it would exist with the ones applied so far has that ability, its counters among what it
+  is judged with: on his controller's turn Kaito, Bane of Nightmares is a creature from then on, so Deanna Troi's "other creatures
+  you control enter with an additional +1/+1 counter" applies after it, and one loyalty counter from another effect first leaves
+  him no planeswalker and without his own. Their place is asked only where it can make a difference
+  (`replace::intrinsic_order_matters`, which works out both orders with nothing done): never for a planeswalker beside "enters
+  tapped" or an additional loyalty counter. Counters the copy effect it enters by or the instruction putting it there gives it are
+  no effect ordered with them, and don't take them (`ops::apply_intrinsic_past_given`: Spark Double's ruling).
 
 - **An Aura or Equipment put onto the battlefield attached to a named object (303.4f, 303.4i, 301.5e)**:
   `Game::put_onto_battlefield_attached(card, controller, host)` ("return this card from your graveyard to the battlefield attached
