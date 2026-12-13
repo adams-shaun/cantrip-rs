@@ -38,7 +38,7 @@ static SPOILS: CardDef = CardDef { name: "X Paid Test Spoils", x_rule: Some(XRul
 
 /// Your precombat main phase with priority, nothing anywhere but the libraries.
 fn game() -> Game {
-    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BLAST, &VOID_BLAST, &KICKED_BLAST, &SPOILS, &CONVOKED, &BEAR, &DELVED, &ASSISTED, &BENT, &ASSISTED_SPOILS, &BREACH, &STAR, &CHEAPER, &HELM, &AIMED, &OVERLOADED, &CAPPED, &RED_LIFE, &LIFE_BAN, &SACRIFICED, &MODAL, &SNOW_LAND, &EITHER])));
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BLAST, &VOID_BLAST, &KICKED_BLAST, &SPOILS, &CONVOKED, &BEAR, &DELVED, &ASSISTED, &BENT, &ASSISTED_SPOILS, &BREACH, &STAR, &CHEAPER, &HELM, &AIMED, &OVERLOADED, &CAPPED, &RED_LIFE, &LIFE_BAN, &SACRIFICED, &MODAL, &SNOW_LAND, &EITHER, &PEAKS])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     while !g.state.agenda.is_empty() {
@@ -614,6 +614,28 @@ fn the_most_x_counts_life_that_the_ways_own_sacrifice_may_free() {
     let card = put(&mut g, &SACRIFICED, YOU, Zone::graveyard(YOU));
     add(&mut g, YOU, Mana::C, 2, None);
     assert_eq!(most_x(&mut g, card, 1), Some(2), "{{R}} with life, the mana for X");
+}
+
+/// Terror of the Peaks's "cost an additional 3 life to cast", of a spell that targets a creature.
+fn three_life_for_a_creature(q: &dyn Query, _: ObjectId, _: PlayerId, _: Costed, targets: &[Target]) -> CostDelta {
+    let creature = targets.iter().any(|&t| matches!(t, Target::Object(id) if q.chars(id).is(CardType::Creature)));
+    CostDelta { life: if creature { 3 } else { 0 }, ..CostDelta::NONE }
+}
+
+static PEAKS: CardDef = CardDef { name: "X Paid Test Peaks", cost_changes: &[three_life_for_a_creature], ..BEAR };
+
+/// CR 118.3, 119.4, 601.2f: the life a target adds to the cost is owed by a way of the card's own too, so it is not offered
+/// where every target asks for more life than its caster has.
+#[test]
+fn a_way_is_judged_with_the_life_its_target_adds() {
+    for (life, payable) in [(3, true), (2, false)] {
+        let mut g = game();
+        put(&mut g, &PEAKS, THEM, Zone::BATTLEFIELD);
+        g.state.update_player(YOU, |p| p.life = life);
+        let card = put(&mut g, &CHEAPER, YOU, Zone::graveyard(YOU));
+        add(&mut g, YOU, Mana::R, 8, None);
+        assert_eq!(offered_as(&mut g, card, 1), payable, "{life} life");
+    }
 }
 
 /// CR 106.6, 107.3c, 202.3e: a cast an effect asks for if able (Word of Command's) is judged at the X its text defines too.
