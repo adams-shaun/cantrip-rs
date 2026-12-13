@@ -1,0 +1,62 @@
+# Persist returns Kitchen Finks (3/2, persist) with the -1/-1 counter already on it, so it enters as a 2/1 (CR 122.6): Vicious Clown, which
+# watches for another creature with power 2 or less entering (CR 603.6a), triggers and is a 4/3 - a 3/2 given its counter afterwards would not
+# count. Finks' own enters trigger gains 2. When Lightning Bolt kills it, it has that counter on it, so its persist (CR 702.79a: "if it had
+# no -1/-1 counters on it") does not return it: it stays in the graveyard and Bot1 gains no more life.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Jet
+Mox Pearl
+Faithless Looting
+Persist
+Vicious Clown
+Island
+Kitchen Finks
+Island x20
+
+[Bot2 Deck]
+Mox Ruby
+Lightning Bolt
+Island x24
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot1.Choose(Kitchen Finks; Island)
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Vicious Clown.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Persist.Cast(Kitchen Finks)
+Bot1.Pass
+Bot2.Pass
+Bot1.Triggers(Kitchen Finks; Vicious Clown)
+? Bot1.Battlefield.Kitchen Finks.Power = 2
+? Bot1.Battlefield.Kitchen Finks.Toughness = 1
+[T5 Bot1.Main2]
+? Bot1.Life = 22
+? Bot1.Battlefield.Vicious Clown.Power = 4
+[T6 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Kitchen Finks)
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+
+[Expect]
+Bot1.Battlefield = Mox Ruby; Mox Jet; Mox Pearl; Vicious Clown
+Bot1.Graveyard = Kitchen Finks; Persist; Faithless Looting; Island
+Bot1.Life = 22

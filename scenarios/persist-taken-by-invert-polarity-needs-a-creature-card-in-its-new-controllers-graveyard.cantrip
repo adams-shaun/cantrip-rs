@@ -1,0 +1,85 @@
+# "Your graveyard" is the spell controller's (CR 109.5), asked again as Persist resolves (CR 608.2b). Bot1 casts Persist twice on its Grizzly
+# Bears, and each time Bot2 wins the flip of Invert Polarity (the first coin face is a win) and controls the spell. The first time Bot2 leaves
+# the target as it is (CR 115.7d): the Bears are still in Bot1's graveyard but not in "your" graveyard any more, so the only target is illegal
+# and nothing returns. The second time Bot2 chooses its own Hill Giant, which enters under Bot2's control (CR 110.2a) as a 2/2 with the counter.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Faithless Looting
+Persist
+Persist
+Grizzly Bears
+Island
+Island x20
+
+[Bot2 Deck]
+Gleemox
+Gleemox
+Gleemox
+Faithless Looting
+Invert Polarity
+Invert Polarity
+Hill Giant
+Gleemox
+Island x20
+
+[Dice]
+1
+1
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Pass
+Bot1.Battlefield.Gleemox#1.Activate(Color: Red)
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot1.Choose(Grizzly Bears; Island)
+[T2 Bot2.Main1]
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Pass
+Bot2.Battlefield.Gleemox#4.Activate(Color: Red)
+Bot2.Hand.Faithless Looting.Cast
+Bot2.Pass
+Bot2.Choose(Hill Giant; Island)
+[T3 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Black)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Black)
+Bot1.Hand.Persist.Cast(Bot1.Graveyard.Grizzly Bears)
+Bot1.Pass
+Bot2.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot2.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot2.Battlefield.Gleemox#3.Activate(Color: Red)
+Bot2.Hand.Invert Polarity.Cast(Persist)
+Bot2.Pass
+Bot1.Pass
+? Stack.Persist.Controller = Bot2
+Bot2.Pass
+[T3 Bot1.Main2]
+? Bot1.Battlefield = Gleemox; Gleemox
+? Bot2.Battlefield = Gleemox; Gleemox; Gleemox; Gleemox
+? Bot1.Graveyard = Persist; Faithless Looting; Island; Grizzly Bears
+[T5 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Black)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Black)
+Bot1.Hand.Persist.Cast(Bot1.Graveyard.Grizzly Bears)
+Bot1.Pass
+Bot2.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot2.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot2.Battlefield.Gleemox#3.Activate(Color: Red)
+Bot2.Hand.Invert Polarity.Cast(Persist)
+Bot2.Pass
+Bot1.Pass
+Bot2.Target(Bot2.Graveyard.Hill Giant)
+[T5 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield = Gleemox; Gleemox
+Bot2.Battlefield = Gleemox; Gleemox; Gleemox; Gleemox; Hill Giant
+Bot2.Battlefield.Hill Giant.Power = 2
+Bot2.Battlefield.Hill Giant.Counters.MinusOneMinusOne = 1
+Bot1.Graveyard = Persist; Persist; Faithless Looting; Island; Grizzly Bears

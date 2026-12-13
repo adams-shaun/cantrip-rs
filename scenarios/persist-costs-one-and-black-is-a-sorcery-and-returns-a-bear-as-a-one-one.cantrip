@@ -1,0 +1,46 @@
+# Persist costs {1}{B}: refused with Mox Pearl and Mox Emerald (no black) untapped, refused at instant speed on Bot2's turn with the
+# mana there, then cast on Bot1's next turn with Mox Jet and Mox Pearl alone (Emerald stays untapped, so it costs exactly two). Grizzly
+# Bears, discarded to Faithless Looting, returns untapped as a 1/1 with one -1/-1 counter under Bot1's control (CR 110.2a, 122.6).
+
+[Bot1 Deck]
+Mox Ruby
+Mox Pearl
+Mox Emerald
+Mox Jet
+Faithless Looting
+Persist
+Grizzly Bears
+Island x20
+
+[Bot2 Deck]
+Island x24
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot1.Choose(Grizzly Bears; Island)
+! Bot1.Hand.Persist.Cast(Grizzly Bears; Mana: short)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+[T2 Bot2.Upkeep]
+! Bot1.Hand.Persist.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Persist.Cast(Grizzly Bears)
+? Bot1.Mana =
+? Bot1.Battlefield.Mox Emerald.Tapped = false
+Bot1.Pass
+Bot1.Pass
+
+[Expect]
+Bot1.Battlefield.Grizzly Bears.Power = 1
+Bot1.Battlefield.Grizzly Bears.Toughness = 1
+Bot1.Battlefield.Grizzly Bears.Counters.MinusOneMinusOne = 1
+Bot1.Battlefield.Grizzly Bears.Tapped = false
+Bot1.Graveyard = Persist; Faithless Looting; Island

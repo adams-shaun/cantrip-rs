@@ -1,0 +1,59 @@
+# Persist's target is a nonlegendary creature card in your own graveyard, each half shown alone. Bot1's graveyard holds Isamaru, Hound of
+# Konda (a creature card, legendary) and Lightning Bolt (nonlegendary, not a creature); Bot2's holds Hill Giant (a nonlegendary creature
+# card, the other player's). With mana to spare none of the three is accepted, not even by the bare cast (no legal target). Then Bears,
+# discarded to a second Faithless Looting, is accepted beside them, and the three others stay where they are (CR 115.1, 205.4a).
+
+[Bot1 Deck]
+Mox Ruby
+Mox Jet
+Mox Pearl
+Faithless Looting
+Faithless Looting
+Persist
+Isamaru, Hound of Konda
+Lightning Bolt
+Island
+Grizzly Bears
+Island x20
+
+[Bot2 Deck]
+Mox Ruby
+Faithless Looting
+Hill Giant
+Island x24
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot1.Choose(Isamaru, Hound of Konda; Lightning Bolt)
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Faithless Looting.Cast
+Bot2.Pass
+Bot2.Choose(Hill Giant; Island)
+[T3 Bot1.Main1]
+! Bot1.Hand.Persist.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot1.Choose(Grizzly Bears; Island)
+! Bot1.Hand.Persist.Cast(Bot1.Graveyard.Isamaru, Hound of Konda)
+! Bot1.Hand.Persist.Cast(Bot1.Graveyard.Lightning Bolt)
+! Bot1.Hand.Persist.Cast(Bot2.Graveyard.Hill Giant)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Persist.Cast(Bot1.Graveyard.Grizzly Bears)
+Bot1.Pass
+Bot1.Pass
+
+[Expect]
+Bot1.Battlefield.Grizzly Bears.Counters.MinusOneMinusOne = 1
+Bot1.Graveyard = Persist; Faithless Looting; Island; Faithless Looting; Lightning Bolt; Isamaru, Hound of Konda
+Bot2.Graveyard = Faithless Looting; Island; Hill Giant

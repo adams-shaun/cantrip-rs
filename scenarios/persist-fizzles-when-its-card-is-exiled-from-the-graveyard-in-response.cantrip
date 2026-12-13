@@ -1,0 +1,43 @@
+# Persist targets Grizzly Bears in Bot1's graveyard; in response Bot2 sacrifices Tormod's Crypt to exile that graveyard. The card is no
+# longer in the graveyard as the spell resolves, so the target is illegal and the spell does nothing (CR 608.2b, 115.1): no Bears on the
+# battlefield, and Persist itself ends in the graveyard.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Jet
+Mox Pearl
+Faithless Looting
+Persist
+Island
+Grizzly Bears
+Island x20
+
+[Bot2 Deck]
+Tormod's Crypt
+Island x24
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot1.Choose(Grizzly Bears; Island)
+[T2 Bot2.Main1]
+Bot2.Hand.Tormod's Crypt.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Persist.Cast(Grizzly Bears)
+Bot2.Battlefield.Tormod's Crypt.Activate(Bot1)
+Bot2.Pass
+Bot1.Pass
+Bot1.Pass
+
+[Expect]
+Bot1.Battlefield.Grizzly Bears = (absent)
+Exile.Count = 3
+Bot1.Graveyard = Persist

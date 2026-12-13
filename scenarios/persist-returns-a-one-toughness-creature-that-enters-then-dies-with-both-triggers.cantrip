@@ -1,0 +1,45 @@
+# Persist returns Stitcher's Supplier (1/1) with a -1/-1 counter on it (CR 122.6), so it is a 0/0 that did enter the
+# battlefield: Soul Warden sees it enter (+1 life) and its own "enters or dies, mill three" trigger fires twice, once for
+# entering and once for dying (CR 704.5f). Bot1's graveyard ends with Looting, the discarded Island, Persist, the Supplier and six milled Islands.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Jet
+Mox Pearl
+Mox Emerald
+Faithless Looting
+Soul Warden
+Persist
+Stitcher's Supplier
+Island x20
+
+[Bot2 Deck]
+Island x24
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Soul Warden.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot1.Choose(Stitcher's Supplier; Island)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Persist.Cast(Stitcher's Supplier)
+Bot1.Pass
+Bot1.Pass
+Bot1.Pass
+Bot1.Pass
+Bot1.Pass
+Bot1.Pass
+
+[Expect]
+Bot1.Life = 21
+Bot1.Graveyard.Count = 10
+Bot1.Battlefield.Stitcher's Supplier = (absent)
