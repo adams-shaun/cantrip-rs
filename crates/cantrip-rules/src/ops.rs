@@ -7018,6 +7018,10 @@ pub(crate) fn leave_game(cx: &mut Cx, players: &[PlayerId], before: Option<crate
         }
     }
     cease_together(cx, &owned);
+    // A dungeon among them took their venture marker with it (CR 309.4).
+    for &p in players {
+        cx.st().update_player(p, |pl| pl.room = 0);
+    }
     // The effects that gave them control of objects or of players end (CR 800.4a, 723), and control is settled again (CR
     // 613.1b). One still waiting for a turn ends as it would apply (`turn::take_controlled_turn`), as what else it does
     // (an extra turn for the player it was about) is not the leaver's.

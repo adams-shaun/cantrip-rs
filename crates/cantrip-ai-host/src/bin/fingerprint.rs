@@ -560,8 +560,13 @@ fn snapshot(game: &Game, probe_card: ObjectId) -> Snapshot {
         stack: s.zone(Zone::STACK).iter().copied().collect(),
         tracked,
         gleemox_untapped: untapped_gleemox(game),
-        emblems: s.zone(Zone::COMMAND).len(),
+        emblems: emblems(game),
     }
+}
+
+/// The emblems in the command zone (CR 114), which commanders and dungeons share.
+fn emblems(game: &Game) -> usize {
+    game.state.zone(Zone::COMMAND).iter().filter(|&&id| game.cards.is_emblem(game.state.obj(id))).count()
 }
 
 /// Where an object that left has gone: the last object of its chain of `became`.
@@ -585,7 +590,7 @@ fn features(game: &Game, snap: &Snapshot, capped: bool) -> Vec<f32> {
     };
     f.extend([won, lost, f32::from(capped)]);
     f.push(snap.gleemox_untapped as f32 - untapped_gleemox(game) as f32);
-    f.push((s.zone(Zone::COMMAND).len() as f32) - snap.emblems as f32);
+    f.push(emblems(game) as f32 - snap.emblems as f32);
     f.push(s.zone(Zone::STACK).len() as f32);
     for (i, p) in [ME, OPP].into_iter().enumerate() {
         let hand: HashSet<ObjectId> = s.zone(Zone::hand(p)).iter().copied().collect();

@@ -80,7 +80,9 @@ any seat's run is in progress the public keeps the view it was last sent, as an 
 
 Each `PlayerView` partitions the shared command zone into one `ZoneKindView.Command` `ZoneView` per owner. A commander is
 an `ObjectView` of kind `Card` with `Commander: true`; `CommanderCastCount` and `CommanderDamage` carry that card's cast
-history and combat damage to each player. Emblems remain kind `Emblem`.
+history and combat damage to each player. Emblems remain kind `Emblem`. The
+dungeon a player is in is there too (CR 309.2b), of kind `Card` and card type `Dungeon`; the room their venture marker is
+on is in their summary (`DungeonRoom`).
 Its `Events` carry the same `Sequence` numbers as every seat's copy, and a mana ability taken back restores its handles as it
 does a seat's, the retraction told to it too. `Handles` is, by seat, each public handle of an object that seat names by a
 handle of its own now, with that handle: `[public, seat]`. An object that no longer exists, has become another (CR 400.7), or

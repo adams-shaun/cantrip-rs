@@ -2380,14 +2380,15 @@ fn life_by_payment(cx: &Cx, player: PlayerId, paid: Option<CostFor>, takes: &dyn
 
 /// How many cards an object of `player`'s would put into their graveyard or hand as it leaves, and the most mana value they
 /// could have there between them: none for a token (a token is no card, CR 108.2b, 111.1), or for a card another player owns,
-/// which goes to its owner's zone (CR 400.3); every component of a merged permanent (CR 730.3), so a card mutated onto a
-/// token is still one. A card's mana value in a graveyard is its card's, which a permanent's may differ from (a copy, a
-/// transformed face, CR 202.3b): both are counted, as an upper bound.
-fn cards_represented(cx: &Cx, player: PlayerId, id: ObjectId) -> (u32, u32) {
+/// which goes to its owner's zone (CR 400.3), or for what stays in the command zone - an emblem, which is no card (CR 114.5), a
+/// dungeon (CR 309.2c); every component of a merged permanent (CR 730.3), so a card mutated onto a token is still one. A
+/// card's mana value in a graveyard is its card's, which a permanent's may differ from (a copy, a transformed face, CR 202.3b):
+/// both are counted, as an upper bound.
+pub(crate) fn cards_represented(cx: &Cx, player: PlayerId, id: ObjectId) -> (u32, u32) {
     let o = cx.s().obj(id);
     let printed = |card: CardId| cx.card(card).cost.mana_value();
     let Some(merge) = cx.s().merge_of(id) else {
-        return if o.token || o.owner != player { (0, 0) } else { (1, cx.mana_value(id).max(printed(o.card))) };
+        return if o.token || o.owner != player || (o.zone.is(ZoneKind::Command) && !o.commander) { (0, 0) } else { (1, cx.mana_value(id).max(printed(o.card))) };
     };
     let (mut cards, mut value) = (0, cx.mana_value(id));
     if !merge.own_token && o.owner == player {

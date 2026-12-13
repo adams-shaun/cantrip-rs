@@ -1,0 +1,59 @@
+# "All cards that aren't on the battlefield ... are the chosen color": the Undercity is a card in the command zone (CR 309.2b) and
+# the source of its room abilities (CR 309.4c). On turn 3 it is colorless, so Forge may target a creature with protection from red;
+# once Painter's Servant names red it is red, and Arena can't target the same creature (CR 702.16b).
+[Bot1 Deck]
+Mountain
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Caves of Chaos Adventurer
+Island x5
+Forest
+Mountain x12
+
+[Bot2 Deck]
+Plains
+Mox Pearl
+Mox Jet
+Painter's Servant
+Kor Firewalker
+Plains x18
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Caves of Chaos Adventurer.Cast
+Bot1.Search(Forest)
+[T2 Bot2.Main1]
+Bot2.Hand.Plains.Play
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Plains.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Kor Firewalker.Cast
+[T3 Bot1.Upkeep]
+Bot1.Modes(Forge)
+Bot1.Target(Kor Firewalker)
+[T4 Bot2.Main1]
+Bot2.Hand.Plains.Play
+Bot2.Battlefield.Plains.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Painter's Servant.Cast
+Bot2.Colors(Red)
+[T5 Bot1.Upkeep]
+Bot1.Modes(Arena)
+! Bot1.Target(Kor Firewalker)
+Bot1.Target(Painter's Servant)
+[T5 Bot1.Main1]
+? Bot2.Battlefield.Painter's Servant.GoadedBy = Bot1
+
+[Expect]
+Bot1.Dungeon = Undercity: Arena
+Bot2.Battlefield.Kor Firewalker.Counters.PlusOnePlusOne = 2
+Bot2.Battlefield.Kor Firewalker.GoadedBy = (absent)

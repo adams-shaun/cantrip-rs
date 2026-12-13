@@ -1,0 +1,60 @@
+# A player on the bottommost room completes the dungeon only once it isn't the source of a room ability that has triggered but not
+# yet left the stack (CR 309.6, 704.5t) - the ability waiting to be put on the stack as state-based actions are checked among them
+# (CR 704.3). With Throne of the Dead Three's ability on the stack no dungeon has been completed: Undermountain Adventurer adds
+# {G}{G}, not six {G}. Once it has resolved the Undercity is completed (CR 309.7) and the next venture enters another.
+[Bot1 Deck]
+Forest
+Mox Emerald
+Mox Pearl
+Mox Ruby
+Undermountain Adventurer
+White Plume Adventurer
+Caves of Chaos Adventurer
+Plains
+Forest x20
+
+[Bot2 Deck]
+Forest x15
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Undermountain Adventurer.Cast
+Bot1.Search(Plains)
+[T3 Bot1.Upkeep]
+Bot1.Modes(Lost Well)
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.White Plume Adventurer.Cast
+Bot1.Modes(Stash)
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Undermountain Adventurer.Activate
+Bot1.Hand.Caves of Chaos Adventurer.Cast
+[T5 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+? Stack = Undercity
+? Bot1.Dungeon = Undercity: Throne of the Dead Three
+? Bot1.DungeonsCompleted = (absent)
+? Bot1.Emblems.Count = 0
+Bot1.Battlefield.Undermountain Adventurer.Activate
+? Bot1.Mana = {G}{G}
+[T5 Bot1.Main1]
+? Bot1.Dungeon = (absent)
+? Bot1.DungeonsCompleted = 1
+[T7 Bot1.Main1]
+
+[Expect]
+Bot1.Dungeon = Undercity: Secret Entrance
+Bot1.DungeonsCompleted = 1

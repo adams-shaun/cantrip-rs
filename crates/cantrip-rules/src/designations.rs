@@ -1,6 +1,9 @@
 //! Player designations and the dungeon: the monarch (CR 725), the initiative (CR 726) and venturing into the Undercity
-//! (CR 701.49, 309); and the triggered ability of rad counters (CR 728). Their abilities have no source object: the rules put them on the stack themselves, from an
-//! object of the rules' own that is in no zone.
+//! (CR 701.49, 309); and the triggered ability of rad counters (CR 728). The designations' and the rad counters' abilities have
+//! no source (CR 725.2, 726.2, 728.1): the rules put them on the stack themselves, from an object of the rules' own that is in
+//! no zone (`settle::inherent`). A room ability has one, the dungeon card (CR 309.4c): a card in the command zone from the
+//! venture that puts it there until it leaves the game (CR 309.2a-b), one object all that while, which every effect on cards
+//! that aren't on the battlefield reaches through the layers as it reaches any other.
 
 use cantrip_api::intrinsic::{INITIATIVE_TAKEN, INITIATIVE_VENTURE, MONARCH_DRAW, MONARCH_TAKEN, RADIATION};
 use cantrip_api::*;
@@ -8,15 +11,52 @@ use cantrip_state::{PendingTrigger, Span};
 
 use crate::{Cx, R};
 
-/// Puts an ability of the rules' own on its way to the stack (CR 603.3), controlled by `controller` and about
-/// `subject`. Its source is a new object in no zone: it ceases to matter once the ability resolves. The source.
-pub(crate) fn queue(cx: &mut Cx, card: CardId, index: u8, controller: PlayerId, subject: Target) -> ObjectId {
-    let source = cx.st().push_obj(Obj::new(card, controller, Zone::GONE));
+/// The dungeon card `player` owns in the command zone, if any: never more than one (CR 309.3). While there is one, their venture
+/// marker is on it (`PlayerState::room`).
+pub(crate) fn dungeon_of(cx: &Cx, player: PlayerId) -> Option<ObjectId> {
+    let s = cx.s();
+    s.zone(Zone::COMMAND).iter().copied().find(|&id| s.obj(id).owner == player && !cx.card(s.obj(id).card).dungeon.is_empty())
+}
+
+/// Puts a dungeon card `player` owns from outside the game into the command zone (CR 309.2a): a new object there (CR 400.7),
+/// with the timestamp of its arrival (CR 613.7d).
+fn enter_dungeon(cx: &mut Cx, card: CardId, player: PlayerId) -> ObjectId {
+    let mut dungeon = Obj::new(card, player, Zone::COMMAND);
+    dungeon.timestamp = cx.st().timestamp();
+    let id = cx.st().push_obj(dungeon);
+    cx.st().zone_push(Zone::COMMAND, id);
+    id
+}
+
+/// Each player removes their dungeon card from the game, at once, and has no venture marker on one any more (CR 309.4): half of
+/// completing it (CR 309.7), the other being `completed`. A room ability still on the stack - with a venture past the bottommost
+/// room, or a copy (CR 707.10b) - reads the card as it last existed (CR 113.7a, 608.2h), the others still there.
+fn remove_dungeons(cx: &mut Cx, dungeons: &[(PlayerId, ObjectId)]) {
+    let cards: Vec<(Zone, ObjectId)> = dungeons.iter().map(|&(_, dungeon)| (Zone::COMMAND, dungeon)).collect();
+    crate::ops::cease_together(cx, &cards);
+    for &(player, _) in dungeons {
+        cx.st().update_player(player, |p| p.room = 0);
+    }
+}
+
+/// `players` have completed the dungeons they removed from the game (CR 309.7): from here on, and for nothing that left with or
+/// before those cards, they have "completed a dungeon".
+pub fn completed(cx: &mut Cx, players: &[PlayerId]) {
+    for &player in players {
+        cx.record(Event::DungeonCompleted { player });
+    }
+}
+
+/// `player`'s venture marker moves into `room` of `dungeon`, theirs, whose room ability triggers (CR 309.4c): the dungeon card
+/// is its source and the card's owner controls it.
+fn move_marker(cx: &mut Cx, player: PlayerId, dungeon: ObjectId, room: u8) {
+    cx.st().update_player(player, |p| p.room = room + 1);
+    let card = cx.s().obj(dungeon).card;
     cx.st().trigger_push(PendingTrigger { chosen: None, cause: None, event_amount: None,
-        source,
-        ability: AbilityRef { card, index },
-        controller,
-        subject,
+        source: dungeon,
+        ability: AbilityRef { card, index: room },
+        controller: player,
+        subject: Target::None,
         data: [0; 2],
         members: Span::default(),
         count: None,
@@ -25,7 +65,6 @@ pub(crate) fn queue(cx: &mut Cx, card: CardId, index: u8, controller: PlayerId, 
         instance: Acquired::OWN,
         words: None,
     });
-    source
 }
 
 fn in_game(cx: &Cx, player: PlayerId) -> bool {
@@ -74,7 +113,7 @@ pub fn initiative_left(cx: &mut Cx) {
 
 /// The inherent triggered abilities of the monarch and the initiative (CR 725.2, 726.2), of a player with speed (CR
 /// 702.179d) and of rad counters (CR 728.1) that `event` triggers: each the intrinsic ability's index, its controller and what it is about. No object has
-/// them, so the rules put them on their way to the stack from an object of their own (`queue`) - but they are triggered
+/// them, so the rules put them on their way to the stack from an object of their own (`settle::inherent`) - but they are triggered
 /// abilities like any other (CR 603.2), looked for over the events as `settle::collect_batch` looks for the others, so what
 /// stops abilities triggering or makes them trigger again applies to them (CR 603.2d) and they see the history as it was before
 /// the event.
@@ -188,27 +227,30 @@ pub fn ring_tempts(cx: &mut Cx, player: PlayerId, bearer: Option<ObjectId>) {
 }
 
 /// Venturing into the Undercity (CR 701.49): enter it at its first room; or from a room move on along an arrow, the
-/// player's choice where there are two (CR 309.5a); or from the bottommost room complete it (CR 309.7) and enter it
-/// again (CR 701.49c). The room moved into triggers its ability (CR 309.4c).
+/// player's choice where there are two (CR 309.5a); or from the bottommost room complete it (CR 309.7) and enter
+/// another (CR 701.49c). The room moved into triggers its ability (CR 309.4c).
 pub fn venture(cx: &mut Cx, player: PlayerId) -> R<()> {
-    let Some(dungeon) = cx.cards().undercity else { return Ok(()) };
+    let Some(undercity) = cx.cards().undercity else { return Ok(()) };
     if !in_game(cx, player) {
         return Ok(());
     }
-    let def = cx.card(dungeon);
-    let here = cx.s().player(player).room;
+    let mut dungeon = dungeon_of(cx, player);
     let mut room = 0u8;
-    if here != 0 {
-        let arrows = def.dungeon[here as usize - 1];
+    if let Some(inside) = dungeon {
+        let card = cx.s().obj(inside).card;
+        let arrows = cx.card(card).dungeon[cx.s().player(player).room as usize - 1];
         match arrows.len() {
             0 => {
-                // Out of the bottommost room: completed, and entered again from the top.
-                cx.record(Event::DungeonCompleted { player });
+                // Out of the bottommost room: the card is removed, which completes it, and only then is a dungeon card entered
+                // from the top, a new object (CR 701.49c).
+                remove_dungeons(cx, &[(player, inside)]);
+                completed(cx, &[player]);
+                dungeon = None;
             }
             1 => room = arrows[0],
             _ => {
                 let source = cx.resolving().map_or(ObjectId(0), |i| i.object);
-                let modes: Vec<Label> = arrows.iter().map(|&r| Label::Card(dungeon, r)).collect();
+                let modes: Vec<Label> = arrows.iter().map(|&r| Label::Card(card, r)).collect();
                 let eligible: Vec<u8> = (0..arrows.len() as u8).collect();
                 let ask = RequestKind::ChooseModes { source, modes, eligible, count: 1, at_most: 0, affordable: Vec::new(), additional_cost: false, repeat: false, pawprints: Vec::new() };
                 let chosen = match cx.ask_core(player, ask, false)? {
@@ -219,30 +261,36 @@ pub fn venture(cx: &mut Cx, player: PlayerId) -> R<()> {
             }
         }
     }
-    cx.st().update_player(player, |p| p.room = room + 1);
-    queue(cx, dungeon, room, player, Target::None);
+    let dungeon = dungeon.unwrap_or_else(|| enter_dungeon(cx, undercity, player));
+    move_marker(cx, player, dungeon, room);
     Ok(())
 }
 
-/// State-based action (CR 704.5t): a player whose venture marker is on the bottommost room of a dungeon, with none of
-/// that room's abilities on the stack, completes it (CR 309.7). Whether anyone did.
-pub fn complete_dungeons(cx: &mut Cx) -> bool {
-    let Some(dungeon) = cx.cards().undercity else { return false };
-    let def = cx.card(dungeon);
-    let mut any = false;
-    for p in cx.s().seats().collect::<Vec<_>>() {
-        let room = cx.s().player(p).room;
-        if room == 0 || !def.dungeon[room as usize - 1].is_empty() {
-            continue;
-        }
-        if cx.s().stack.iter().any(|i| i.kind == StackKind::Triggered && i.ability.card == dungeon && i.controller == p) {
-            continue;
-        }
-        cx.st().update_player(p, |pl| pl.room = 0);
-        cx.record(Event::DungeonCompleted { player: p });
-        any = true;
+/// State-based action (CR 309.6, 704.5t): a player whose venture marker is on the bottommost room of a dungeon card removes it
+/// from the game, unless the card is the source of a room ability that has triggered but not yet left the stack: one waiting to
+/// be put there too, as this check comes before that (CR 704.3), but not a copy of one, which didn't trigger (CR 707.10). Who
+/// did: they complete it (CR 309.7), which the caller says (`completed`) once what else the check does is done, all of it one
+/// event (CR 704.3).
+#[must_use]
+pub fn remove_finished_dungeons(cx: &mut Cx) -> Vec<PlayerId> {
+    // Nobody is in a dungeon, nearly always.
+    if cx.s().players.iter().all(|p| p.room == 0) {
+        return Vec::new();
     }
-    any
+    let mut finished = Vec::new();
+    for p in cx.s().seats().collect::<Vec<_>>() {
+        let Some(dungeon) = dungeon_of(cx, p) else { continue };
+        let s = cx.s();
+        if !cx.card(s.obj(dungeon).card).dungeon[s.player(p).room as usize - 1].is_empty()
+            || s.triggers.iter().any(|t| t.source == dungeon)
+            || s.stack.iter().any(|i| i.kind == StackKind::Triggered && !i.copied && i.object == dungeon)
+        {
+            continue;
+        }
+        finished.push((p, dungeon));
+    }
+    remove_dungeons(cx, &finished);
+    finished.into_iter().map(|(p, _)| p).collect()
 }
 
 /// The designations a static keyword ability gives "any time" the board allows it, for the rest of the game: the city's

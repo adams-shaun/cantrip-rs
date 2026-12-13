@@ -828,8 +828,8 @@ impl Obj {
         self.token && !matches!(self.zone.kind(), ZoneKind::Battlefield | ZoneKind::PhasedOut | ZoneKind::Gone)
     }
 
-    /// A fresh object in `zone`, with nothing about it set: the rules' own source for an ability no card has (the
-    /// monarch's, a dungeon room's), which is in no zone's list.
+    /// A fresh object in `zone`, with nothing about it set: the rules' own source for an ability that has none (the
+    /// monarch's, rad counters'), which is in no zone's list, as well as any new object its caller puts in one.
     pub fn new(card: CardId, owner: PlayerId, zone: Zone) -> Obj {
         Obj {
             card,
@@ -3057,8 +3057,8 @@ pub struct Player {
     pub monarch: bool,
     /// The player with the initiative (CR 726): at most one.
     pub initiative: bool,
-    /// The room of the Undercity this player's venture marker is on (CR 309.4, 701.49): 0 for none, else the room's
-    /// index plus one.
+    /// The room this player's venture marker is on (CR 309.4, 701.49), of the dungeon card they own in the command zone, which is
+    /// an object of its own there (CR 309.2b): 0 with none, else the room's index plus one.
     pub room: u8,
     /// The player's speed (CR 702.179): none until a rule or effect sets it (CR 702.179b), 1 once they control a
     /// permanent with start your engines! (CR 704.5aa), and up from there to 4. Nothing decreases it.

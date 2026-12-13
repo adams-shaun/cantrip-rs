@@ -6564,7 +6564,7 @@ impl CardTable {
     }
 
     /// Whether `obj` is an emblem (CR 114): an object in the command zone with no types (CR 114.3), all of whose abilities
-    /// function there (CR 113.6p, 114.4). Anything else there is a card - a commander - whose abilities function there only
+    /// function there (CR 113.6p, 114.4). Anything else there is a card - a commander, a dungeon - whose abilities function there only
     /// where they say so (CR 113.6b: eminence), the others on the battlefield alone (CR 113.6).
     pub fn is_emblem(&self, obj: &Obj) -> bool {
         obj.zone.is(ZoneKind::Command) && self.get(self.current(obj)).types == TypeSet::NONE

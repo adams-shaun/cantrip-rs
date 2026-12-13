@@ -705,11 +705,11 @@ impl StateDump {
             }
 
             // CR 114: the emblems a player owns, from the one shared command zone.
-            let emblems = s.zone(Zone::COMMAND).iter().filter(|&&id| s.obj(id).owner == p && !s.obj(id).commander).map(|&id| game.known_name(id).to_string()).collect();
+            let emblems = s.zone(Zone::COMMAND).iter().filter(|&&id| s.obj(id).owner == p && game.cards.is_emblem(s.obj(id))).map(|&id| game.known_name(id).to_string()).collect();
             d.list(&format!("{b}.Emblems"), emblems, false);
             // What made each emblem whose text names its maker (`Query::made_by`), in the order of the list above, and the cards
             // in exile linked to it: absent with none. An entry is that object as it was, wherever it is now (CR 400.7).
-            let makers: Vec<Linked> = s.zone(Zone::COMMAND).iter().filter(|&&id| s.obj(id).owner == p && !s.obj(id).commander).filter_map(|&id| s.made_by(id)).collect();
+            let makers: Vec<Linked> = s.zone(Zone::COMMAND).iter().filter(|&&id| s.obj(id).owner == p && game.cards.is_emblem(s.obj(id))).filter_map(|&id| s.made_by(id)).collect();
             if !makers.is_empty() {
                 d.list(&format!("{b}.Emblems.MadeBy"), makers.iter().map(|by| game.known_name(by.object).to_string()).collect(), false);
                 // Each emblem's cards sorted, the emblems' groups apart by a `|` item, in emblem order.

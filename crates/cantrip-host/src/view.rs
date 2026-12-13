@@ -1741,7 +1741,7 @@ impl<'a> Projector<'a> {
                 ObjectKindView::CardCopy
             } else if obj.token {
                 ObjectKindView::Token
-            } else if zone.is(ZoneKind::Command) && !obj.commander {
+            } else if game.cards.is_emblem(obj) {
                 ObjectKindView::Emblem
             } else {
                 ObjectKindView::Card
@@ -2928,6 +2928,28 @@ mod tests {
             assert_eq!(commander.commander_damage.len(), 2);
             assert!(commander.commander_damage.iter().any(|damage| damage.player == commander.owner), "damage to the commander's owner is tracked too");
             assert_eq!(commander.commander_damage[0].damage, 0);
+        }
+    }
+
+    /// The dungeon a player is in is a card in their command zone, not an emblem, of the colors it has there (CR 309.2b, 309.1),
+    /// shown to every viewer; the room their venture marker is on is in their summary.
+    #[test]
+    fn a_dungeon_is_shown_as_a_card_in_its_owners_command_zone() {
+        let cards = cantrip_engine::cards();
+        let mut game = Game::new(cards, &Setup { decks: vec![vec![], vec![]], ..Default::default() });
+        let owner = PlayerId(1);
+        let dungeon = game.state.push_obj(Obj::new(cards.undercity.expect("the Undercity"), owner, Zone::COMMAND));
+        game.state.zone_push(Zone::COMMAND, dungeon);
+        game.state.update_player(owner, |p| p.room = 1);
+        for viewer in [PlayerId(0), owner] {
+            let view = player_view(&game, viewer, &mut HandleSpace::new(), &["Alice".into(), "Bob".into()], &[false, false], &HashSet::new(), &HashSet::new(), &HashSet::new());
+            let shown: Vec<_> = view.objects.iter().filter(|object| object.zone == Some(ZoneKindView::Command)).collect();
+            let [card] = shown[..] else { panic!("one object in the command zone: {}", shown.len()) };
+            assert_eq!((card.kind, card.name.as_str(), card.owner), (ObjectKindView::Card, "Undercity", 2));
+            assert_eq!(card.card_types, [CardTypeView::Dungeon]);
+            assert!(!card.commander && card.colors.is_empty());
+            let summary = view.players.iter().find(|p| p.seat == 2).expect("Bob");
+            assert_eq!((summary.dungeon.as_str(), summary.dungeon_room.as_str()), ("Undercity", "Secret Entrance"));
         }
     }
 

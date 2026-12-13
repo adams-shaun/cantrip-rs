@@ -1051,8 +1051,8 @@ Pyromancer's nonland cards). A cycle (CR 702.29c) is the discard paying a cyclin
 `cantrip-cards/tests/cycling_matches_oracle.rs`), never another "Discard this card" cost (channel): `Event::Cycled`
 follows that `Discarded` in the discard's batch, naming the same object, the card where it ended - or its own text
 names the zone (CR 113.6b, 113.6m: "return this card from your graveyard"), which the card declares with `functions_in`.
-The command zone is one such zone: an emblem's abilities all function there (CR 113.6p), but a card there - a commander -
-has only those that say so (eminence, "if Edgar is in the command zone or on the battlefield", CR 113.6b), its ability
+The command zone is one such zone: an emblem's abilities all function there (CR 113.6p), but a card there - a commander,
+a dungeon - has only those that say so (eminence, "if Edgar is in the command zone or on the battlefield", CR 113.6b), its ability
 controlled by its owner (CR 109.4, 113.8); its battlefield abilities - triggered, state-triggered, static (`StaticDef::from`
 is `Command` for one of the command zone) and play rules - do nothing there (`CardTable::is_emblem` tells the two apart).
 Its cost changes function there when `CardDef::cost_changes_function_in` names the command zone (The Ur-Dragon's "as long

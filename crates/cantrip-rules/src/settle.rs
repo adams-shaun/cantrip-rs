@@ -484,6 +484,11 @@ fn check_once(cx: &mut Cx) -> R<bool> {
             sba_moves.push(moving);
         }
     }
+    // CR 704.5t: a player on the bottommost room of a dungeon removes it from the game. At the same time as the rest (CR 704.3), so
+    // neither is last known as the other left it (CR 608.2h): the dungeon card goes first, with the permanents this check moves
+    // still there (Painter's Servant dying in it), and that it was completed is said after the last of them has gone (Nadaar,
+    // Selfless Paladin's "as long as you've completed a dungeon" never applied to a creature dying in it).
+    let completed = crate::designations::remove_finished_dungeons(cx);
     if !sba_moves.is_empty() {
         ops::move_together(cx, &sba_moves, ZoneReason::StateBased);
         acted = true;
@@ -517,8 +522,11 @@ fn check_once(cx: &mut Cx) -> R<bool> {
         lost_the_game(cx, &leavers, battlefield, then);
     }
 
-    // CR 704.5t: a player on the bottommost room of a dungeon with none of its abilities on the stack completes it.
-    acted |= crate::designations::complete_dungeons(cx);
+    // The dungeons removed above are completed (CR 309.7), by a player who lost in this same check too: both happened (CR 704.3).
+    if !completed.is_empty() {
+        crate::designations::completed(cx, &completed);
+        acted = true;
+    }
 
     // CR 104.2a: the game ends when one player is left (or none).
     if acted {
@@ -1107,8 +1115,8 @@ fn push_occurrences(into: &mut Found, times: u32, triggering: (PendingTrigger, &
 }
 
 /// One of the players' inherent triggered abilities (`designations::inherent_triggers`) that `event` triggered: from an object of
-/// the rules' own in no zone (`designations::queue`), controlled by `controller` and about `subject`, unless something stops it
-/// triggering (CR 603.2), and once more for each static ability that makes it trigger again (CR 603.2d). The initiative's "one
+/// the rules' own in no zone, as they have no source (CR 725.2, 726.2, 728.1), controlled by `controller` and about `subject`,
+/// unless something stops it triggering (CR 603.2), and once more for each static ability that makes it trigger again (CR 603.2d). The initiative's "one
 /// or more creatures a player controls" triggers once for that player in a batch (CR 603.2c); speed's once each turn, its
 /// triggering noted in the history - an ability stopped from triggering has not triggered.
 fn inherent(cx: &mut Cx, index: u8, controller: PlayerId, subject: Target, event: &Event, seen: bool, statics: &mut TriggerStatics, found: &mut Found) {
@@ -1165,9 +1173,10 @@ fn state_trigger_waiting(cx: &Cx, source: ObjectId, ability: AbilityRef, found: 
         || cx.s().stack.iter().any(|i| i.kind == StackKind::Triggered && !i.copied && i.object == source && i.ability == ability)
 }
 
-/// Whether `source` is a card in the command zone (a commander), not an emblem: its triggered abilities function there only
-/// where they say so (CR 113.6b: eminence), the others on the battlefield alone (CR 113.6); and the card is controlled by no
-/// one (CR 109.4), so its owner controls what triggers there (CR 113.8).
+/// Whether `source` is a card in the command zone (a commander, a dungeon), not an emblem: its triggered abilities function there
+/// only where they say so (CR 113.6b: eminence), the others on the battlefield alone (CR 113.6); and the card is controlled by no
+/// one (CR 109.4), so its owner, who stands in wherever its controller is asked for (CR 108.4a), controls what triggers there
+/// (CR 113.8).
 fn command_card(cx: &Cx, source: ObjectId) -> bool {
     let obj = cx.s().obj(source);
     obj.zone.is(ZoneKind::Command) && !cx.cards().is_emblem(obj)

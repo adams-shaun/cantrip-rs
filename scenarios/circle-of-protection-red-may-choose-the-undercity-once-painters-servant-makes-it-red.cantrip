@@ -1,0 +1,60 @@
+# "A red source of your choice": a face-up object in the command zone may be chosen (CR 609.7a), with no room ability on the stack.
+# The Undercity is one (CR 309.2b), and is red only while Painter's Servant names red.
+[Bot1 Deck]
+Mountain
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Caves of Chaos Adventurer
+Island x5
+Forest
+Mountain x12
+
+[Bot2 Deck]
+Plains
+Mox Pearl
+Mox Jet
+Circle of Protection: Red
+Painter's Servant
+Plains x18
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Caves of Chaos Adventurer.Cast
+Bot1.Search(Forest)
+[T2 Bot2.Main1]
+Bot2.Hand.Plains.Play
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Plains.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Circle of Protection: Red.Cast
+[T2 Bot2.Main2]
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Circle of Protection: Red.Activate
+! Bot2.Choose(Undercity)
+Bot2.Choose(Caves of Chaos Adventurer)
+[T3 Bot1.Upkeep]
+Bot1.Modes(Lost Well)
+[T4 Bot2.Main1]
+Bot2.Hand.Plains.Play
+Bot2.Battlefield.Plains.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Painter's Servant.Cast
+Bot2.Colors(Red)
+[T4 Bot2.Main2]
+? Stack.Count = 0
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Circle of Protection: Red.Activate
+Bot2.Choose(Undercity)
+[Bot2.End]
+
+[Expect]
+Bot1.Dungeon = Undercity: Lost Well

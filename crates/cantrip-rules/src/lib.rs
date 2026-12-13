@@ -186,6 +186,8 @@ mod name_kind_tests;
 #[cfg(test)]
 mod inherent_trigger_tests;
 #[cfg(test)]
+mod dungeon_tests;
+#[cfg(test)]
 mod copy_card_tests;
 #[cfg(test)]
 mod copy_spell_tests;
