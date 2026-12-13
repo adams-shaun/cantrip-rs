@@ -14,19 +14,12 @@ fn blink_tapped_and_attacking(g: &mut dyn Game, item: &StackItem) -> Result<(), 
     let Some(creature) = targets::object(g, item, 0) else { return Ok(()) };
     let cards: Vec<ObjectId> = g.exile_all(&[creature]).into_iter().filter(|&c| !g.obj(c).token && g.obj(c).zone.is(ZoneKind::Exile)).collect();
     let you = item.controller;
-    // What each attacks is chosen for that creature (CR 508.4), paired with it by object: a card kept from entering has none.
-    let mut defenders = Vec::new();
+    // What each attacks is chosen for that creature (CR 508.4).
+    let mut entering = Vec::new();
     for &card in &cards {
-        defenders.push((card, choose_attack_target(g, you, card)?.unwrap_or(Target::None)));
+        entering.push((card, choose_attack_target(g, you, card)?.unwrap_or(Target::None)));
     }
-    let entering: Vec<(ObjectId, PlayerId, bool)> = cards.iter().map(|&c| (c, you, true)).collect();
-    let entered = g.put_all_onto_battlefield_as(&entering)?;
-    for (card, defender) in defenders {
-        // The permanent a card became as it entered: its `became` names it.
-        if let Some(&permanent) = entered.iter().find(|&&e| g.obj(card).became == Some(e)) {
-            g.enter_attacking(&[permanent], defender);
-        }
-    }
+    g.put_all_onto_battlefield_attacking(&entering, you)?;
     Ok(())
 }
 

@@ -928,7 +928,11 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
                 }
                 ops::move_together(
                     cx,
-                    &[ops::Moving { entering: Some(entering), ..ops::Moving::to(item.object, Zone::BATTLEFIELD) }],
+                    &[ops::Moving {
+                        entering: Some(entering),
+                        attacking: attacking.then_some(item.subject),
+                        ..ops::Moving::to(item.object, Zone::BATTLEFIELD)
+                    }],
                     ZoneReason::Resolve,
                 );
                 // CR 608.3e: one a static ability keeps from entering, as it would exist there with what the replacement
@@ -941,9 +945,6 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
                 if let Some(new) = cx.s().obj(item.object).became
                     && cx.s().obj(new).zone.is(ZoneKind::Battlefield)
                 {
-                    if attacking {
-                        ops::enter_attacking(cx, &[new], item.subject);
-                    }
                     end_step_riders(cx, &item);
                     // "If you cast it any time a sorcery couldn't have been cast, the controller of the permanent it becomes
                     // sacrifices it at the beginning of the next cleanup step": a static ability that functions on the stack

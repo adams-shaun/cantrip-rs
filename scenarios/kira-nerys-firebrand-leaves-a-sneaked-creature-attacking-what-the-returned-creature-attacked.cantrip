@@ -1,0 +1,49 @@
+# If more than one effect has a creature put onto the battlefield attacking, what one of them says it attacks still applies,
+# whichever is applied first (CR 508.4e, the rules of 2026-11-06). Leonardo, Cutting Edge, cast for his sneak cost, enters
+# attacking what the returned Ornithopter attacked, Bot2's Liliana of the Veil (CR 702.190b), and Kira Nerys, Firebrand's
+# replacement ("instead it enters tapped and attacking", with Kira attacking Bot2) names nothing: Bot1 is asked nothing, and
+# Leonardo attacks Liliana. A 1/1, 2/2 for Kira's trigger, he takes her from 3 loyalty to 1; only Kira's 4 is dealt to Bot2.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Pearl
+Mox Jet
+Kira Nerys, Firebrand
+Ornithopter
+Leonardo, Cutting Edge
+Lightning Bolt
+Plains x13
+
+[Bot2 Deck]
+Black Lotus
+Liliana of the Veil
+Island x18
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Kira Nerys, Firebrand.Cast
+Bot1.Hand.Ornithopter.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Liliana of the Veil.Cast
+[T3 Bot1.Main1]
+Bot1.Attack(Ornithopter > Liliana of the Veil; Kira Nerys, Firebrand > Bot2)
+[T3 Bot1.DeclareBlockers]
+Bot1.Hand.Leonardo, Cutting Edge.Cast(Ability: Sneak)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Choose(Ornithopter)
+Bot1.Pass
+Bot2.Pass
+? Combat.Attackers = Kira Nerys, Firebrand > Bot2; Leonardo, Cutting Edge > Liliana of the Veil
+[T3 Bot1.Main2]
+
+[Expect]
+Bot2.Life = 16
+Bot2.Battlefield.Liliana of the Veil.Counters.Loyalty = 1
+Bot1.Life = 22

@@ -1463,6 +1463,10 @@ pub trait Game: Query {
     /// tapped. The object enters with `counters` as well (CR 122.6, 614.1c: Grim Reaper's finality counter), none for most.
     /// Returns the new object.
     fn put_onto_battlefield_attacking(&mut self, object: ObjectId, controller: PlayerId, defender: Target, counters: &[(CounterKind, i32)]) -> Result<ObjectId, Suspend>;
+    /// `put_onto_battlefield_attacking` for several objects at once (CR 101.4), each tapped and attacking what it is paired
+    /// with (`Target::None`: nothing to attack, it is only tapped): the cards of a merged permanent The Neutrinos return
+    /// (CR 730.3c). The permanents that entered.
+    fn put_all_onto_battlefield_attacking(&mut self, objects: &[(ObjectId, Target)], controller: PlayerId) -> Result<Vec<ObjectId>, Suspend>;
     /// Puts an object onto the battlefield and attaches an Aura already on the battlefield to it, which now
     /// enchants "the creature put onto the battlefield with this Aura" (Animate Dead, Necromancy). It enters tapped when
     /// `tapped` (CR 110.5b: Dance of the Dead's "put enchanted creature card onto the battlefield tapped"). Returns the new
@@ -1557,11 +1561,6 @@ pub trait Game: Query {
     /// `create_token_copies_of`, each token tapped when `tapped` ("a token that's a copy of ..., tapped" - myriad's, CR 702.116a):
     /// they all enter together, tapped as they enter, not tapped afterwards.
     fn create_token_copies_tapped(&mut self, values: Copiable, controller: PlayerId, count: u32, tapped: bool) -> Result<Vec<ObjectId>, Suspend>;
-    /// Makes these permanents, just put onto the battlefield, attack `defender` (CR 508.4): attacking, but never declared as
-    /// attackers, so nothing that watches attackers being declared sees them. Each one the rules keep out of combat
-    /// (`create_tokens_attacking`'s limits: no combat, not a creature, a defender that can't be attacked) only stays where it
-    /// is. A copy that enters attacking is made by `create_token_copies_attacking` instead, so that it is attacking as its entry is matched.
-    fn enter_attacking(&mut self, entered: &[ObjectId], defender: Target);
     /// "For each of them, you may reselect which player or permanent that creature is attacking" (CR 508.4, 508.5): an
     /// attacking creature attacks `defender` from now on - still attacking, still declared as the attacker it was, blocked or
     /// not as it was, and in its band (a band attacks one player, planeswalker or battle, CR 702.22d, so its other members move with it). Nothing if it is

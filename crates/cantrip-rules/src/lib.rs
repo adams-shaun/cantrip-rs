@@ -3426,6 +3426,10 @@ impl cantrip_api::Game for Cx<'_> {
         ops::put_onto_battlefield_attacking(self, object, controller, defender, counters).map_err(|_| Suspend)
     }
 
+    fn put_all_onto_battlefield_attacking(&mut self, objects: &[(ObjectId, Target)], controller: PlayerId) -> Result<Vec<ObjectId>, Suspend> {
+        ops::put_all_onto_battlefield_attacking(self, objects, controller, &[]).map_err(|_| Suspend)
+    }
+
     fn put_onto_battlefield_with_aura(&mut self, object: ObjectId, controller: PlayerId, aura: ObjectId, tapped: bool) -> Result<ObjectId, Suspend> {
         let new = self.put_onto_battlefield(object, controller, tapped)?;
         if new != object && live(&self.g.state, aura) && self.g.state.obj(aura).zone.is(ZoneKind::Battlefield) {
@@ -3539,10 +3543,6 @@ impl cantrip_api::Game for Cx<'_> {
 
     fn create_token_copies_attacking_each(&mut self, copies: &[(Copiable, EntersAttacking)], controller: PlayerId, tapped: bool) -> Result<Vec<ObjectId>, Suspend> {
         ops::create_token_copies_attacking_each(self, copies, controller, tapped).map_err(|_| Suspend)
-    }
-
-    fn enter_attacking(&mut self, entered: &[ObjectId], defender: Target) {
-        ops::attack_with_tokens(self, entered, defender);
     }
 
     fn become_blocked(&mut self, attacker: ObjectId) {

@@ -1,0 +1,51 @@
+# The Neutrinos return a creature "tapped and attacking", and Kira Nerys, Firebrand has it enter tapped and attacking too. The
+# two are one attack: its controller chooses once what it attacks, and that choice still applies whichever effect is applied
+# first (CR 508.4, 508.4e of the rules of 2026-11-06). The Ornithopter comes back attacking Bot2's Liliana of the Veil, a 1/3
+# for Kira's trigger, and Bot1 is not asked again. Kira attacks Bot2 for 4 and The Neutrinos for 3 (alliance).
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Mox Pearl
+Mox Jet
+Kira Nerys, Firebrand
+The Neutrinos
+Ornithopter
+Mountain x13
+
+[Bot2 Deck]
+Black Lotus
+Liliana of the Veil
+Island x18
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Kira Nerys, Firebrand.Cast
+Bot1.Hand.Ornithopter.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Liliana of the Veil.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.The Neutrinos.Cast
+[T5 Bot1.Main1]
+Bot1.Attack(The Neutrinos > Bot2; Kira Nerys, Firebrand > Bot2)
+Bot1.Target(Ornithopter)
+Bot1.Pass
+Bot2.Pass
+Bot1.Target(Liliana of the Veil)
+? Combat.Attackers = The Neutrinos > Bot2; Kira Nerys, Firebrand > Bot2; Ornithopter > Liliana of the Veil
+[T5 Bot1.Main2]
+
+[Expect]
+Bot2.Life = 13
+Bot2.Battlefield.Liliana of the Veil.Counters.Loyalty = 2
+Bot1.Battlefield.Ornithopter.Tapped = true

@@ -82,6 +82,9 @@ pub struct Moving {
     pub id: ObjectId,
     pub to: Zone,
     pub entering: Option<Entering>,
+    /// What the instruction putting it onto the battlefield says it attacks as it enters, if it says it enters attacking (CR
+    /// 508.4). A replacement that has it enter attacking besides names nothing, and changes nothing of that (CR 508.4e).
+    pub attacking: Option<Target>,
     pub put_by: PutBy,
     /// Why this move happens when it is not why the rest of the batch does: a sacrifice and a return made at once (CR 101.4).
     pub reason: Option<ZoneReason>,
@@ -112,7 +115,7 @@ pub struct Moving {
 
 impl Moving {
     pub fn to(id: ObjectId, to: Zone) -> Moving {
-        Moving { id, to, entering: None, put_by: PutBy::Current, reason: None, revealed: false, pays_characteristic: false, flashback: false, exile_instead: ExileInsteads::NONE, countered_to: None, adventure: false, omen: false, rebound: false, destroy: false, aura_host_left: None }
+        Moving { id, to, entering: None, attacking: None, put_by: PutBy::Current, reason: None, revealed: false, pays_characteristic: false, flashback: false, exile_instead: ExileInsteads::NONE, countered_to: None, adventure: false, omen: false, rebound: false, destroy: false, aura_host_left: None }
     }
 }
 
@@ -294,14 +297,9 @@ pub fn move_together(cx: &mut Cx, moves: &[Moving], reason: ZoneReason) -> Vec<O
 /// `move_together`, which also returns the objects, by their old ids, put into a hand or a library that every player could
 /// see as they moved (`seen_by_all`, decided as the moves were made): the rest put there were not revealed.
 fn move_together_seen(cx: &mut Cx, moves: &[Moving], reason: ZoneReason) -> (Vec<ObjectId>, Vec<ObjectId>) {
-    move_together_entering(cx, moves, reason, None)
-}
-
-/// An instruction can name the defender of the arriving creatures (CR 508.4).
-fn move_together_entering(cx: &mut Cx, moves: &[Moving], reason: ZoneReason, attacking: Option<Target>) -> (Vec<ObjectId>, Vec<ObjectId>) {
     // A simultaneous move, including its replacement bookkeeping, is one rules
     // instruction (CR 614.6, 603.2c), not one instruction per saved permanent.
-    let (created, seen, _) = cx.instruction(|cx| move_together_entering_event(cx, moves, reason, attacking, &[], false, &[]), |_| true);
+    let (created, seen, _) = cx.instruction(|cx| move_together_entering_event(cx, moves, reason, &[], false, &[]), |_| true);
     (created, seen)
 }
 
@@ -374,7 +372,7 @@ fn moving_proposal(cx: &Cx, mut m: Moving, reason: ZoneReason) -> (Moving, ZoneC
     (m, proposed)
 }
 
-/// The moves of `move_together_entering`, and with them the changes of life `life` of the same simultaneous action
+/// The moves of `move_together`, and with them the changes of life `life` of the same simultaneous action
 /// (`together`, CR 101.4), each its own occurrence: replaced and judged allowed against the game as it is before any of the
 /// moves or changes is made (CR 616.1), applied with the moves and announced in their batch (CR 603.2c). The new objects,
 /// those seen by all as they moved, and the life lost.
@@ -382,7 +380,6 @@ fn move_together_entering_event(
     cx: &mut Cx,
     moves: &[Moving],
     reason: ZoneReason,
-    attacking: Option<Target>,
     life: &[(PlayerId, i64)],
     paid: bool,
     with: &[Event],
@@ -390,7 +387,7 @@ fn move_together_entering_event(
     // The replacement effects that apply to these moves with more of their modified events to do once the moves have
     // happened (CR 614.6), done at the end.
     let outer = replace::afterward_scope(cx);
-    let moved = move_together_entering_moves(cx, moves, reason, attacking, life, paid, with);
+    let moved = move_together_entering_moves(cx, moves, reason, life, paid, with);
     let rest = replace::afterward_done(cx, outer);
     replace::rest_of_replacements(cx, rest);
     moved
@@ -400,7 +397,6 @@ fn move_together_entering_moves(
     cx: &mut Cx,
     moves: &[Moving],
     reason: ZoneReason,
-    attacking: Option<Target>,
     life: &[(PlayerId, i64)],
     paid: bool,
     with: &[Event],
@@ -721,8 +717,9 @@ fn move_together_entering_moves(
     // A token or a copy of a card ceases to exist there (CR 111.7, 704.5d-e), so it is in no order anyone can ask.
     let mut binned: Vec<(PlayerId, ObjectId)> = Vec::new();
     let mut entered: Vec<ObjectId> = Vec::new();
-    // The permanents a replacement makes arrive attacking (CR 614.1c, 508.4), put into the combat once they all are.
-    let mut attacking_arrivals: Vec<ObjectId> = Vec::new();
+    // The permanents that arrive attacking (CR 508.4), put into the combat once they all are there: what the instruction says
+    // each attacks, or nothing where only a replacement says it does (CR 614.1c).
+    let mut attacking_arrivals: Vec<(ObjectId, Option<Target>)> = Vec::new();
     // The new objects of a merged permanent's components other than its topmost (CR 730.3): after every other, so the objects
     // returned line up with the moves asked for, and an effect that finds what the permanent became finds them too (CR
     // 730.3c, `merge::became_all`).
@@ -952,20 +949,20 @@ fn move_together_entering_moves(
         if entering {
             entered.push(new_id);
         }
-        if entering && change.attacking {
-            attacking_arrivals.push(new_id);
+        if entering && (m.attacking.is_some() || change.attacking) {
+            attacking_arrivals.push((new_id, m.attacking));
         }
         if m.entering.is_some_and(|e| e.prepared) && entering {
             become_prepared(cx, new_id);
         }
     }
-    // A replacement that has it arrive attacking (CR 614.1c, 508.4): in the combat as it arrives, before anything of its
-    // entry is announced, and attacking what its controller chooses (CR 508.4).
-    if attacking.is_none() && !attacking_arrivals.is_empty() {
-        enter_attacking_by_choice(cx, &attacking_arrivals);
-    }
-    if let Some(defender) = attacking {
-        enter_attacking(cx, &entered, defender);
+    // In the combat as it arrives, before anything of its entry is announced: attacking what the instruction names, or else what
+    // its controller chooses (CR 508.4, 508.4e).
+    for (id, named) in attacking_arrivals {
+        match named {
+            Some(defender) => enter_attacking(cx, &[id], defender),
+            None => enter_attacking_by_choice(cx, &[id]),
+        }
     }
     if binned.len() > 1 {
         arrange_graveyards(cx, &binned);
@@ -1565,7 +1562,7 @@ pub fn return_exiled(cx: &mut Cx) -> R<bool> {
         .collect();
     // One move (CR 610.3d): the cards going back to a hand or a graveyard and the permanents entering arrive together.
     let actors: Vec<_> = due.iter().map(|&(id, link)| (id, link.return_by.map_or(PutBy::Rules, PutBy::Player))).collect();
-    put_onto_battlefield_into(cx, elsewhere, &to_battlefield, ZoneReason::Other, &[], None, None, None, &actors)?;
+    put_onto_battlefield_into(cx, elsewhere, &to_battlefield, ZoneReason::Other, &[], None, None, &[], &actors)?;
     // The return is one one-shot effect, created once (CR 610.3): the duration is over whether or not the card got where
     // it went. One that could not - an Aura with nothing to enchant (CR 303.4g), a move a replacement left in exile - stays
     // there as a card exiled with that permanent and nothing more, never returned again. Cleared once the moves are done,
@@ -2323,21 +2320,21 @@ pub fn put_onto_battlefield_along(
     with: &[(CounterKind, i32)],
     becomes: Option<Becomes>,
 ) -> R<Vec<ObjectId>> {
-    put_onto_battlefield_into(cx, moves, objects, reason, with, becomes, None, None, &[])
+    put_onto_battlefield_into(cx, moves, objects, reason, with, becomes, None, &[], &[])
 }
 
 /// `put_onto_battlefield` of one object, which enters with the counters the effect putting it there gives it for what it
 /// is as it would exist on the battlefield ("if it's a creature", CR 614.1c, 614.12): a replacement effect applied among the
 /// others that modify how it enters (`Entering::counters_if`, `replace::entry`).
 pub fn put_onto_battlefield_with_counters_if(cx: &mut Cx, id: ObjectId, controller: PlayerId, tapped: bool, counters: CountersIf) -> R<Vec<ObjectId>> {
-    put_onto_battlefield_into(cx, Vec::new(), &[(id, controller, tapped)], ZoneReason::Other, &[], None, Some(counters), None, &[])
+    put_onto_battlefield_into(cx, Vec::new(), &[(id, controller, tapped)], ZoneReason::Other, &[], None, Some(counters), &[], &[])
 }
 
 /// A named player, separately from its entering controller, performs each put (CR 110.2a, 608.2c).
 pub fn put_onto_battlefield_by(cx: &mut Cx, objects: &[(ObjectId, PlayerId, bool, PlayerId)], with: &[(CounterKind, i32)]) -> R<Vec<ObjectId>> {
     let rows: Vec<_> = objects.iter().map(|&(id, controller, tapped, _)| (id, controller, tapped)).collect();
     let actors: Vec<_> = objects.iter().map(|&(id, _, _, by)| (id, PutBy::Player(by))).collect();
-    put_onto_battlefield_into(cx, Vec::new(), &rows, ZoneReason::Other, with, None, None, None, &actors)
+    put_onto_battlefield_into(cx, Vec::new(), &rows, ZoneReason::Other, with, None, None, &[], &actors)
 }
 
 /// `put_onto_battlefield_by` and `return_to_hand_as` in one move (CR 101.4, 608.2c): the cards of `into_hand` go to their
@@ -2357,7 +2354,7 @@ pub fn put_onto_battlefield_and_into_hand(
         .collect();
     let rows: Vec<_> = onto.iter().map(|&(id, controller, tapped, _)| (id, controller, tapped)).collect();
     let actors: Vec<_> = onto.iter().map(|&(id, _, _, by)| (id, PutBy::Player(by))).collect();
-    put_onto_battlefield_into(cx, moves, &rows, ZoneReason::Other, &[], None, None, None, &actors)
+    put_onto_battlefield_into(cx, moves, &rows, ZoneReason::Other, &[], None, None, &[], &actors)
 }
 
 fn put_onto_battlefield_into(
@@ -2368,7 +2365,7 @@ fn put_onto_battlefield_into(
     with: &[(CounterKind, i32)],
     becomes: Option<Becomes>,
     counters_if: Option<CountersIf>,
-    attacking: Option<Target>,
+    attacking: &[(ObjectId, Target)],
     putters: &[(ObjectId, PutBy)],
 ) -> R<Vec<ObjectId>> {
 
@@ -2380,13 +2377,18 @@ fn put_onto_battlefield_into(
     let prepared = prepare_entries(cx, &mut moves, objects, with, becomes, counters_if);
     *cx.s().moving_together.borrow_mut() = outer_moving;
     prepared?;
+    if !attacking.is_empty() {
+        for moving in &mut moves {
+            moving.attacking = attacking.iter().find(|(id, _)| *id == moving.id).map(|&(_, defender)| defender);
+        }
+    }
     if !putters.is_empty() {
         for moving in &mut moves {
             if let Some((_, by)) = putters.iter().find(|(id, _)| *id == moving.id) { moving.put_by = *by; }
         }
     }
     crate::attach::choose_aura_hosts(cx, &mut moves)?;
-    Ok(move_together_entering(cx, &moves, reason, attacking).0)
+    Ok(move_together(cx, &moves, reason))
 }
 
 /// Whether `id` would enter the battlefield as an instant or sorcery card, which can't (CR 304.4, 307.4, 110.4, 400.4a): if
@@ -5331,7 +5333,7 @@ pub fn pay_life_with_permanents(cx: &mut Cx, source: ObjectId, permanents: &[Obj
     if moves.is_empty() {
         life_together(cx, &life, true);
     } else {
-        cx.instruction(|cx| move_together_entering_event(cx, &moves, ZoneReason::Other, None, &life, true, &[]), |_| true);
+        cx.instruction(|cx| move_together_entering_event(cx, &moves, ZoneReason::Other, &life, true, &[]), |_| true);
     }
 }
 
@@ -5352,7 +5354,7 @@ pub fn together(cx: &mut Cx, parts: cantrip_api::Together) -> i32 {
         if moves.is_empty() {
             return life_together(cx, &life, false);
         }
-        let (_, seen, lost) = cx.instruction(|cx| move_together_entering_event(cx, &moves, ZoneReason::Other, None, &life, false, &[]), |_| true);
+        let (_, seen, lost) = cx.instruction(|cx| move_together_entering_event(cx, &moves, ZoneReason::Other, &life, false, &[]), |_| true);
         let events = discarded_events(cx, &moves[..discarding], &seen);
         if !events.is_empty() {
             cx.emit_batch(&events, None);
@@ -5377,7 +5379,7 @@ pub fn together(cx: &mut Cx, parts: cantrip_api::Together) -> i32 {
                 }
                 lost
             } else {
-                let (_, seen, lost) = move_together_entering_event(cx, &moves, ZoneReason::Other, None, &life, false, &dealt);
+                let (_, seen, lost) = move_together_entering_event(cx, &moves, ZoneReason::Other, &life, false, &dealt);
                 let events = discarded_events(cx, &moves[..discarding], &seen);
                 if !events.is_empty() {
                     cx.emit_batch(&events, None);
@@ -6183,20 +6185,20 @@ pub fn create_tokens_attacking(cx: &mut Cx, tokens: &[(CardId, PlayerId)], tappe
     create_tokens_batch_attacking(cx, tokens, tapped, None, &[], Some(defender))
 }
 
-/// Makes created tokens attack `defender` (CR 508.4), when there is a combat to attack in.
-pub fn attack_with_tokens(cx: &mut Cx, created: &[ObjectId], defender: Target) {
-    enter_attacking(cx, created, defender);
-}
-
 /// Puts a card onto the battlefield tapped and attacking `defender` (CR 508.4): ninjutsu's "put this card onto the
 /// battlefield from your hand tapped and attacking". Outside combat it is only tapped. It enters with `counters` as well
 /// (CR 122.6, 614.1c): Grim Reaper's finality counter.
 pub fn put_onto_battlefield_attacking(cx: &mut Cx, object: ObjectId, controller: PlayerId, defender: Target, counters: &[(CounterKind, i32)]) -> R<ObjectId> {
     // Thousand-Faced Shadow and Fallen Shinobi use this ninjutsu path.
-    // It is attacking before its arrival is observed (CR 603.6a, 508.4).
-    let new = put_onto_battlefield_into(cx, Vec::new(), &[(object, controller, true)], ZoneReason::Other, counters, None, None, Some(defender), &[])?
-        .first().copied().unwrap_or(object);
-    Ok(new)
+    Ok(put_all_onto_battlefield_attacking(cx, &[(object, defender)], controller, counters)?.first().copied().unwrap_or(object))
+}
+
+/// `put_onto_battlefield_attacking` for several objects at once (CR 101.4), each tapped and attacking its own defender: The
+/// Neutrinos' creature, when it was a merged permanent (CR 730.3c). Each is attacking before its arrival is observed (CR
+/// 603.6a, 508.4). The permanents that entered.
+pub fn put_all_onto_battlefield_attacking(cx: &mut Cx, attacking: &[(ObjectId, Target)], controller: PlayerId, counters: &[(CounterKind, i32)]) -> R<Vec<ObjectId>> {
+    let objects: Vec<(ObjectId, PlayerId, bool)> = attacking.iter().map(|&(id, _)| (id, controller, true)).collect();
+    put_onto_battlefield_into(cx, Vec::new(), &objects, ZoneReason::Other, counters, None, None, attacking, &[])
 }
 
 /// An attacking creature attacks `defender` from now on (`Game::set_attack_target`; Tuvok, Chief Tactical Officer's
@@ -6252,21 +6254,8 @@ pub fn enter_attacking(cx: &mut Cx, entered: &[ObjectId], defender: Target) {
         if !eligible_to_enter_attacking(cx, id) {
             continue;
         }
-        // One already in this combat as it arrived - a replacement made it attack (`ZoneChange::attacking`, CR 508.4), which
-        // could only choose a defender - attacks what this instruction says instead: it names one, and the permanent is
-        // not put onto the battlefield twice.
-        match attackers.iter().position(|a| a.id == id) {
-            Some(at) => {
-                if attackers[at].target != defender {
-                    attackers[at] = Attacker::new(id, defender, defending, attacked_as);
-                    assignments.push(Event::AttackAssigned { attacker: id, defender, defending });
-                }
-            }
-            None => {
-                attackers.push(Attacker::new(id, defender, defending, attacked_as));
-                assignments.push(Event::AttackAssigned { attacker: id, defender, defending });
-            }
-        }
+        attackers.push(Attacker::new(id, defender, defending, attacked_as));
+        assignments.push(Event::AttackAssigned { attacker: id, defender, defending });
     }
     if !assignments.is_empty() {
         cx.st().set_attackers(attackers);
