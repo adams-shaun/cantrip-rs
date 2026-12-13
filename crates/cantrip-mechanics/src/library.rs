@@ -1242,7 +1242,8 @@ pub fn each_opponent_exiles_top(g: &mut dyn Game, controller: PlayerId, count: u
 }
 
 /// "Exile the top card of `from`'s library. `caster` may cast it. If [they] don't, ..." (CR 608.2g, 601.2): the card is offered
-/// only if it really reached exile and could be cast now (it is not a land, and has a legal target for all it needs); it is
+/// only if it really reached exile and could be cast now (a land only face down, where it has morph or disguise, CR 601.3e;
+/// any other card with a legal target for all it needs); it is
 /// cast as the effect resolves, paying its costs. Whether it was cast, so the caller can do "if you don't"; a cast given up
 /// (CR 733.1) is not a cast. An empty library exiles nothing, and nothing was cast. Chandra, Torch of Defiance (her own library)
 /// and Vaan, Street Thief (the damaged player's) print it.

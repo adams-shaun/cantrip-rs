@@ -4,7 +4,7 @@
 //! "plays with [that card] revealed in their hand" (CR 701.20a), which makes the card public while it is in a hand, as a hand
 //! a static ability reveals is (`hand_visibility`). Firestorm Phoenix's, over test cards.
 
-use crate::actions::{cast_ways_during_resolution, could_play_land_during_resolution, priority_options, stack_item};
+use crate::actions::{cast_ways_as, cast_ways_during_resolution, could_play_land_during_resolution, priority_options, stack_item};
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 
@@ -39,6 +39,7 @@ static BEAR: CardDef = CardDef {
     power: Some(2),
     toughness: Some(2),
     spell: spell(&[], nothing),
+    ways: &[face_down_way(WayKind::Morph, Cost::mana(mana("{1}")), "Morph {1}")],
     ..CardDef::BLANK
 };
 static LAND: CardDef = CardDef { name: "Lasting Card Rule Test Land", has_cost: false, types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
@@ -115,6 +116,8 @@ fn a_card_that_cant_be_played_is_neither_cast_nor_played_as_a_land() {
     let mut cx = resolving(&mut game);
     assert!(cast_ways_during_resolution(&mut cx, bear, YOU, false).is_empty(), "nor cast by an effect");
     assert!(!cast_ways_during_resolution(&mut cx, other_bear, YOU, false).is_empty());
+    assert!(cast_ways_as(&mut cx, bear, CastTerms::default()).is_empty(), "not face down either: it is that card that can't be played");
+    assert_eq!(cast_ways_as(&mut cx, other_bear, CastTerms::default()).len(), 2, "itself and its morph");
     assert!(!could_play_land_during_resolution(&cx, land), "nor played by an effect");
     assert!(could_play_land_during_resolution(&cx, other_land));
 }

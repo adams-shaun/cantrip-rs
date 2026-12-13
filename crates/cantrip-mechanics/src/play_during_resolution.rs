@@ -29,12 +29,10 @@ pub fn ways(g: &mut dyn Game, card: ObjectId, player: PlayerId, terms: CastTerms
 }
 
 /// Each way `card` could be cast by `terms` now as an effect resolves (`Game::cast_ways_during_resolution_as`), labelled with
-/// the face it casts (CR 709.3, 712.11b), a fused cast as both halves (CR 702.102a).
+/// what it casts (`CastWay::label`): its face (CR 709.3, 712.11b), or its morph or disguise for the card face down.
 fn cast_ways(g: &mut dyn Game, card: ObjectId, terms: CastTerms) -> Vec<(Label, Play)> {
-    g.cast_ways_during_resolution_as(card, terms)
-        .into_iter()
-        .map(|way| (if way.way == WAY_FUSED { Label::Fused(way.face) } else { Label::Face(way.face) }, Play::Cast(way.way)))
-        .collect()
+    let printed = g.obj(card).card;
+    g.cast_ways_during_resolution_as(card, terms).into_iter().map(|way| (way.label(printed, g.card(printed)), Play::Cast(way.way))).collect()
 }
 
 /// "[`player`] may play [`card`]" - or, without `lands`, "may cast" it - by `terms` as an effect resolves (CR 305.1, 601.2,

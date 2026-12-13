@@ -1,0 +1,51 @@
+# Bilbo, Thief in the Night: "Whenever Bilbo attacks, you may cast an artifact, instant, or sorcery spell from your graveyard."
+# Essence of Antiquity is an artifact creature card with disguise: cast face down it would be a 2/2 creature spell and no
+# artifact (CR 601.3e, 702.168b, 708.4), so it may only be cast as itself, for {2}{W}{W} ({1} less), and no choice of how is asked.
+
+[Bot1 Deck]
+Volcanic Island
+Faithless Looting
+Bilbo, Thief in the Night
+Mountain
+Black Lotus
+Mox Pearl
+Mox Jet
+Essence of Antiquity
+Llanowar Elves
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Volcanic Island.Play
+Bot1.Battlefield.Volcanic Island.Activate(Ability: {R})
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Essence of Antiquity; Llanowar Elves)
+[T3 Bot1.Main1]
+Bot1.Hand.Mountain.Play
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Volcanic Island.Activate(Ability: {U})
+Bot1.Hand.Bilbo, Thief in the Night.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Attack(Bilbo, Thief in the Night)
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Essence of Antiquity)
+! Bot1.Modes
+[T5 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield.Essence of Antiquity.Power = 1
+Bot1.Battlefield.Essence of Antiquity.FaceDown = (absent)
+Bot1.Graveyard = Black Lotus; Faithless Looting; Llanowar Elves

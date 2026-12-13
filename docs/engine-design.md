@@ -688,7 +688,9 @@ searches only the values those players have. An activated ability's defined X is
   `Megamorph` or `Disguise` (`cantrip_api::face_down_way`, made by the keyword modules `cantrip_mechanics::morph`,
   `megamorph`, `disguise`) costs {3} and casts the face `intrinsic::MORPHED` or `intrinsic::DISGUISED` (`actions::cast_face`),
   so everything that judges a spell before it is cast - permissions (601.3e), its speed, bans, cost changes, its additional
-  costs (none) - judges that 2/2 with no text. `cast` gives the card those values as its copy before the move, and the move to
+  costs (none) - judges that 2/2 with no text. So a land card with such a way may be cast, though a land never is
+  (`CardDef::can_be_cast`, the one test of whether anything of a card can be), and as an effect has a card cast for its own
+  costs the face-down cast is a `CastWay` of its own beside the card's (`face_down_ways_during_resolution`). `cast` gives the card those values as its copy before the move, and the move to
   the stack makes the spell face down with them as `Marks::face_down_as`, as one onto the battlefield does (708.3); resolving,
   it enters face down the same way (`resolve`). Its controller alone may look at it (708.5: `hidden_from`,
   `visibility::knows_face`); a face-down spell or permanent that goes to any other zone arrives face up and is `Revealed`

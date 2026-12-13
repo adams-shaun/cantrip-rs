@@ -1,0 +1,40 @@
+# Word of Command: "The player plays that card if able", which is to cast it or to play it as a land (the 2004 ruling). In Bot2's
+# fourth upkeep Branch of Vitu-Ghazi can be either: a land play is left (CR 305.2), and three untapped Islands can pay the {3} of
+# its disguise (601.3e, 702.168b). Bot1, controlling Bot2, has it cast face down, and Bot2's land play is still there for the
+# main phase.
+
+[Bot1 Deck]
+Black Lotus
+Word of Command
+Swamp x18
+
+[Bot2 Deck]
+Branch of Vitu-Ghazi
+Island x19
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+[T4 Bot2.Main1]
+Bot2.Hand.Island.Play
+[T6 Bot2.Main1]
+Bot2.Hand.Island.Play
+[T8 Bot2.Upkeep]
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Branch of Vitu-Ghazi)
+Bot2.Modes(Disguise)
+Bot2.Battlefield.Island.Activate
+Bot2.Battlefield.Island.Activate
+Bot2.Battlefield.Island.Activate
+[T8 Bot2.Main1]
+Bot2.Hand.Island.Play
+
+[Expect]
+Bot2.Battlefield..FaceDown = true
+Bot2.Battlefield..Types = Creature
+Bot2.Battlefield.Count = 5

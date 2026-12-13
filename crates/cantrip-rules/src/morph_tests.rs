@@ -178,6 +178,26 @@ fn nothing(_: &mut dyn cantrip_api::Game, _: &StackItem) -> Result<(), Suspend> 
 /// A sorcery whose resolution stands in for an effect that lets you cast a card (CR 608.2g).
 static CASTER: CardDef = CardDef { name: "Morph Test Caster", types: TypeSet::of(&[CardType::Sorcery]), spell: spell(&[], nothing), ..CardDef::BLANK };
 
+/// "You may cast creature spells without paying their mana costs."
+fn creature_spell_you_cast(q: &dyn Query, asker: &Asker, spell: ObjectId, player: PlayerId) -> bool {
+    player == asker.controller && q.chars(spell).is(CardType::Creature)
+}
+static PRAYERS: CardDef = CardDef {
+    name: "Morph Test Prayers",
+    types: TypeSet::of(&[CardType::Enchantment]),
+    spell_alternatives: &[SpellAlternative { text: "Without paying its mana cost", applies: creature_spell_you_cast, cost: InsteadOfManaCost::WithoutPaying, flash: false, kind: WayKind::Other }],
+    ..CardDef::BLANK
+};
+
+/// "Split second".
+static HUSH: CardDef = CardDef {
+    name: "Morph Test Hush",
+    types: TypeSet::of(&[CardType::Instant]),
+    keywords: Keywords::of(&[Keyword::SplitSecond]),
+    spell: spell(&[], nothing),
+    ..CardDef::BLANK
+};
+
 /// A vanilla 2/2 creature card for {1}: no morph.
 static BEAR: CardDef = CardDef {
     name: "Morph Test Bear",
@@ -250,7 +270,7 @@ fn cx(game: &mut Game) -> Cx<'_> {
 
 /// Your main phase with priority and an empty stack.
 fn game() -> Game {
-    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &SKYWARDEN, &GROWER, &MASK, &CUTTHROAT, &SWELLER, &BIRD_FLASH, &CREATURE_FLASH, &COLORLESS_FROM_TOP, &WHITE_FROM_TOP, &CREATURE_FROM_TOP, &INSTANT_FROM_TOP, &LANDS_FROM_TOP, &CAVERN, &NO_WHITE, &NO_COLORLESS, &CASTER, &BEAR, &HUMBLER, &SHROUDER, &WATCHER, &BUBBLER, &REDUCER])));
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &SKYWARDEN, &GROWER, &MASK, &CUTTHROAT, &SWELLER, &BIRD_FLASH, &CREATURE_FLASH, &COLORLESS_FROM_TOP, &WHITE_FROM_TOP, &CREATURE_FROM_TOP, &INSTANT_FROM_TOP, &LANDS_FROM_TOP, &CAVERN, &HUSH, &PRAYERS, &NO_WHITE, &NO_COLORLESS, &CASTER, &BEAR, &HUMBLER, &SHROUDER, &WATCHER, &BUBBLER, &REDUCER])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     while !g.state.agenda.is_empty() {
@@ -772,26 +792,96 @@ fn a_land_on_top_of_the_library_is_offered_as_what_each_permission_allows() {
     }
 }
 
+/// CR 601.3e, 702.37c, 708.4, 118.9a: as an effect has a card cast for its own costs, its morph is a way of its own, judged as
+/// the face-down spell: the only one of a land card, beside the card itself for a creature card, with a mana value of 0 and the
+/// characteristics of a nameless 2/2. Cast without paying its mana cost, or for another cost, it has none. One that has to be
+/// cast if able has only those that could be paid for.
+#[test]
+fn a_cast_as_an_effect_resolves_has_the_face_down_way_apart_and_only_for_the_cards_own_costs() {
+    let free = CastTerms { instead: Some(ManaCost::ZERO), ..CastTerms::default() };
+    let discarding = CastTerms { discard: 1, ..CastTerms::default() };
+    let required = CastTerms { if_able: true, ..CastTerms::default() };
+    for (def, terms, mana, expected) in [
+        (&CAVERN, CastTerms::default(), 0, &[(1, 0)][..]),
+        (&CAVERN, free, 0, &[][..]),
+        (&CAVERN, discarding, 0, &[][..]),
+        (&CAVERN, required, 2, &[][..]),
+        (&CAVERN, required, 3, &[(1, 0)][..]),
+        (&FILLER, CastTerms::default(), 0, &[][..]),
+        (&SKYWARDEN, CastTerms::default(), 0, &[(0, 5), (1, 0)][..]),
+        (&SKYWARDEN, free, 0, &[(0, 5)][..]),
+        (&SKYWARDEN, required, 4, &[(1, 0)][..]),
+        (&BEAR, CastTerms::default(), 0, &[(0, 1)][..]),
+    ] {
+        let mut g = game();
+        add(&mut g, Mana::C, mana);
+        let card = put(&mut g, def, Zone::exile(YOU));
+        let mut resolving = resolving(&mut g);
+        let ways = crate::actions::cast_ways_as(&mut resolving, card, terms);
+        assert_eq!(ways.iter().map(|w| (w.way, w.mana_value)).collect::<Vec<_>>(), expected, "{}, {mana} mana", def.name);
+        if ways.iter().any(|w| w.way == 1) {
+            let spell = crate::actions::spell_chars_as_cast(&mut resolving, card, 1, YOU);
+            assert_eq!((spell.name, spell.power, spell.is(CardType::Creature), spell.is(CardType::Land)), ("", Some(2), true, false), "{}", def.name);
+        }
+    }
+}
+
+/// CR 118.9a, 702.37c: a card cast face down as an effect resolves is cast for its morph's {3}, its one alternative cost, so a
+/// permanent that has creature spells cast for nothing (Primal Prayers' for {E}) is no way to pay for it: without {3}, an effect
+/// that requires the cast has none, while a creature card is cast as itself.
+#[test]
+fn a_card_cast_face_down_by_an_effect_is_cast_for_no_other_alternative_cost() {
+    for (def, mana, expected) in [(&CAVERN, 0, &[][..]), (&CAVERN, 3, &[1][..]), (&SKYWARDEN, 0, &[0][..])] {
+        let mut g = game();
+        put(&mut g, &PRAYERS, Zone::BATTLEFIELD);
+        add(&mut g, Mana::C, mana);
+        let card = put(&mut g, def, Zone::exile(YOU));
+        let ways = crate::actions::cast_ways_as(&mut resolving(&mut g), card, CastTerms { if_able: true, ..CastTerms::default() });
+        assert_eq!(ways.iter().map(|w| w.way).collect::<Vec<_>>(), expected, "{}, {mana} mana", def.name);
+    }
+}
+
+/// CR 702.61a: with a split second spell on the stack under what resolves, a card is cast face down by the effect no more than
+/// as itself.
+#[test]
+fn split_second_under_a_resolving_effect_keeps_a_card_from_being_cast_face_down() {
+    for (hushed, expected) in [(false, &[1][..]), (true, &[][..])] {
+        let mut g = game();
+        let card = put(&mut g, &CAVERN, Zone::exile(YOU));
+        if hushed {
+            let hush = put(&mut g, &HUSH, Zone::STACK);
+            let ability = AbilityRef { card: g.cards.id_of(&HUSH), index: 0 };
+            g.state.stack_push(crate::actions::stack_item(StackKind::Spell, hush, ability, THEM, &[]));
+        }
+        let ways = crate::actions::cast_ways_as(&mut resolving(&mut g), card, CastTerms::default());
+        assert_eq!(ways.iter().map(|w| w.way).collect::<Vec<_>>(), expected, "split second: {hushed}");
+    }
+}
+
+/// The engine as a sorcery of yours resolves, an effect that may let you cast a card (CR 608.2g).
+fn resolving(g: &mut Game) -> Cx<'_> {
+    let caster = put(g, &CASTER, Zone::STACK);
+    let ability = AbilityRef { card: g.cards.id_of(&CASTER), index: 0 };
+    g.state.stack_push(crate::actions::stack_item(StackKind::Spell, caster, ability, YOU, &[]));
+    let serial = g.state.stack.last().expect("the caster").serial;
+    g.state.frame_push(Frame::new(FrameKind::Resolve { serial }));
+    let frame = g.state.agenda.len() - 1;
+    Cx { frame, ..cx(g) }
+}
+
 /// CR 101.2, 601.3e, 708.4: a ban on casting spells is judged on the spell each way would cast, as an effect resolving lets
 /// you cast the card (CR 608.2g): "white spells can't be cast" leaves the white card its face-down cast, a colorless spell,
 /// and "colorless spells can't be cast" its own; both leave it none.
 #[test]
 fn a_ban_judges_the_face_down_spell_apart_during_resolution() {
-    for (bans, castable) in [(&[&NO_WHITE][..], true), (&[&NO_COLORLESS][..], true), (&[&NO_WHITE, &NO_COLORLESS][..], false)] {
+    for (bans, castable) in [(&[&NO_WHITE][..], &[1][..]), (&[&NO_COLORLESS][..], &[0][..]), (&[&NO_WHITE, &NO_COLORLESS][..], &[][..])] {
         let mut g = game();
         for &ban in bans {
             put(&mut g, ban, Zone::BATTLEFIELD);
         }
         let card = put(&mut g, &SKYWARDEN, Zone::hand(YOU));
-        let caster = put(&mut g, &CASTER, Zone::STACK);
-        let ability = AbilityRef { card: g.cards.id_of(&CASTER), index: 0 };
-        g.state.stack_push(crate::actions::stack_item(StackKind::Spell, caster, ability, YOU, &[]));
-        let serial = g.state.stack.last().expect("the caster").serial;
-        g.state.frame_push(Frame::new(FrameKind::Resolve { serial }));
-        let frame = g.state.agenda.len() - 1;
-        let mut resolving = Cx { frame, ..cx(&mut g) };
-        let ways = crate::actions::cast_ways_during_resolution(&mut resolving, card, YOU, false);
-        assert_eq!(!ways.is_empty(), castable, "{:?}", bans.iter().map(|b| b.name).collect::<Vec<_>>());
+        let ways = crate::actions::cast_ways_as(&mut resolving(&mut g), card, CastTerms::default());
+        assert_eq!(ways.iter().map(|w| w.way).collect::<Vec<_>>(), castable, "{:?}", bans.iter().map(|b| b.name).collect::<Vec<_>>());
     }
 }
 

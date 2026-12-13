@@ -1458,8 +1458,10 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
             })
         }
         RequestKind::ChooseModes { source, modes, eligible, count, at_most, affordable, additional_cost, repeat, pawprints } => {
-            // The faces a card may be cast as (CR 709.3): not modes, so each is its name and its cost, and the question says so.
-            let faces = !modes.is_empty() && modes.iter().all(|l| matches!(l, Label::Face(_) | Label::Fused(_)));
+            // The faces a card may be cast as (CR 709.3): not modes, so each is its name and its cost, and the question says so. A
+            // card that may also be cast face down has that way of its own beside them (CR 702.37c, 702.168b, `CastWay::label`).
+            let face = |l: &Label| matches!(l, Label::Face(_) | Label::Fused(_));
+            let faces = modes.iter().any(face) && modes.iter().all(|l| face(l) || matches!(l, Label::Way(..)));
             let (mut detail, extra_modes_cost) = modes_detail(game, modes, faces);
             if matches!(modes.first(), Some(Label::TargetSlot(..))) {
                 detail = format!("That target becomes {}", game.name(*source));
@@ -1562,6 +1564,8 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
                     .iter()
                     .filter_map(|l| match l {
                         Label::Face(face) | Label::Fused(face) => Some(game.cards.get(*face).text.to_string()),
+                        // A way beside the faces keeps its place among the texts.
+                        Label::Way(..) if faces => Some(String::new()),
                         _ => None,
                     })
                     .collect(),
@@ -3414,6 +3418,25 @@ mod tests {
         assert_eq!(may_verb(Purpose::CastTransformedFree).0, "CastTransformed");
         assert_eq!(may_verb(Purpose::CastOrBottom).0, "CastWithoutPaying");
         assert_eq!(may_verb(Purpose::CastFoundOrHand).0, "CastFoundOrPutIntoHand");
+    }
+
+    /// A card that can be cast as itself or face down as an effect resolves (Chandra, Torch of Defiance's, CR 702.37c) is asked
+    /// about as one with two faces is: its name and cost, and the way that casts it face down, each with its place among the texts.
+    #[test]
+    fn the_face_down_way_stands_beside_the_face_of_a_card() {
+        let (game, hand) = game_with(&["Abzan Guide"]);
+        let guide = game.obj(hand[0]).card;
+        let request = Request {
+            id: 1, player: PlayerId(0), may_cancel: false, words: None,
+            kind: RequestKind::ChooseModes { source: hand[0], modes: vec![Label::Face(guide), Label::Way(guide, 0)], eligible: vec![0, 1], count: 1,
+                at_most: 0, affordable: Vec::new(), additional_cost: false, repeat: false, pawprints: Vec::new() },
+        };
+        let PromptPayload::ChooseModesPromptMessage(p) = prompt(&game, &request, &mut HandleSpace::new()).expect("a prompt").0
+            else { panic!("a choice of ways") };
+        assert_eq!(p.heading, "Choose which face to cast");
+        assert_eq!(p.modes, ["Abzan Guide {3}{W}{B}{G}", "Morph {2}{W}{B}{G}"]);
+        assert_eq!(p.texts.len(), 2);
+        assert_eq!(p.texts[1], "");
     }
 
     #[test]

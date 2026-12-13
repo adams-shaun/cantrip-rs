@@ -1,0 +1,46 @@
+# Chandra, Torch of Defiance: "Exile the top card of your library. You may cast that card." A land card is not played so and
+# is never cast as itself (CR 305.1, 305.9), but the top card here is Branch of Vitu-Ghazi: it may be cast by its disguise, as a
+# face-down 2/2 creature spell and not the land (601.3e, 702.168b, 708.4), for {3}. It was cast, so Bot2 takes no damage.
+
+[Bot1 Deck]
+Mountain
+Black Lotus
+Chandra, Torch of Defiance
+Mox Jet
+Mox Ruby
+Mox Pearl
+Island
+Branch of Vitu-Ghazi
+Island x12
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mountain.Activate
+Bot1.Hand.Chandra, Torch of Defiance.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: Exile the top)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+[T1 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield..FaceDown = true
+Bot1.Battlefield..Types = Creature
+Bot1.Battlefield..Power = 2
+Bot2.Life = 20
+Exile =

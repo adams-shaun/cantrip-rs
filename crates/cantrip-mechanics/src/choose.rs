@@ -407,7 +407,8 @@ pub fn cast_way(g: &mut dyn Game, player: PlayerId, card: ObjectId, ways: Vec<Ca
         0 => Ok(None),
         1 => Ok(Some(ways[0])),
         _ => {
-            let faces = ways.iter().map(|w| if w.way == WAY_FUSED { Label::Fused(w.face) } else { Label::Face(w.face) }).collect();
+            let printed = g.obj(card).card;
+            let faces = ways.iter().map(|w| w.label(printed, g.card(printed))).collect();
             Ok(Some(ways[one_of(g, player, card, faces)? as usize]))
         }
     }

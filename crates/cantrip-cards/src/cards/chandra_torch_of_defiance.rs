@@ -3,8 +3,8 @@ use cantrip_mechanics::{effects, library, targets, tokens};
 use cantrip_oracle as oracle;
 
 /// +1: "Exile the top card of your library. You may cast that card. If you don't, Chandra deals 2 damage to each
-/// opponent." The card is offered only if it could be cast now (CR 608.2g): it is not a land and has a legal target
-/// for everything it needs. An empty library exiles nothing, and then nothing was cast.
+/// opponent." The card is offered only if it could be cast now (CR 608.2g): it is not a land, unless its morph or disguise
+/// casts it face down (CR 601.3e), and has a legal target for everything it needs. An empty library exiles nothing, and then nothing was cast.
 fn impulse(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     if !library::exile_top_may_cast(g, item.controller, item.controller, item.object)? {
         effects::damage_each_opponent(g, item, 2);

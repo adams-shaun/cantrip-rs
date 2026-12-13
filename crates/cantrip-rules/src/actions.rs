@@ -15451,28 +15451,48 @@ pub fn cast_ways_during_resolution(cx: &mut Cx, card: ObjectId, player: PlayerId
     let mut kept = Vec::with_capacity(ways.len());
     for way in ways {
         let face = cast_face_id(cx, card, way.way);
-        let allowed = (forbidders.is_empty() || !forbidden_as_cast(cx, &forbidders, card, face, None, player, x)) && targets_as_cast(cx, card, way.way, player);
-        // The card cast face down by one of its own ways is the face-down spell (CR 708.4), judged as that: a ban the card
-        // itself falls under may leave it (Void Winnower's even mana value, a face-down spell's 0, the other way about).
-        if allowed || (way.way == 0 && !face_down_ways_allowed(cx, card, player, &forbidders).is_empty()) {
+        if (forbidders.is_empty() || !forbidden_as_cast(cx, &forbidders, card, face, None, player, x)) && targets_as_cast(cx, card, way.way, player) {
             kept.push(way);
         }
     }
     kept
 }
 
-/// The card's own ways that cast it face down (morph, megamorph, disguise: CR 702.37c, 702.168b) that no static ability among
-/// `forbidders` forbids `player` to cast it by, judged on the face-down spell it would be (CR 601.3, 708.4, `ops::as_cast`).
-fn face_down_ways_allowed(cx: &mut Cx, card: ObjectId, player: PlayerId, forbidders: &static_rules::SpellBans) -> Vec<u8> {
+/// The card's own ways that cast it face down (morph, megamorph, disguise: CR 702.37c, 702.168b), each a way of its own for an
+/// effect that has it cast for its costs (an alternative cost, so none for one that names another, CR 118.9a). It is the
+/// face-down spell and not the card (CR 601.3e, 708.4) that is judged - by a static ability that forbids it (CR 601.3), by
+/// what the effect says of the spell (`Game::chars_as_cast`), by its mana value, 0 - so a land card is cast this way though it
+/// never is as itself (CR 305.1), and a card the effect or a ban refuses may be.
+fn face_down_ways_during_resolution(cx: &mut Cx, card: ObjectId, player: PlayerId) -> Vec<CastWay> {
     let whole = cx.card(cx.s().obj(card).card);
-    let mut allowed = Vec::new();
+    let mut ways = Vec::new();
     for n in 1..=whole.ways.len() as u8 {
+        let Some(face) = face_down_values_of(whole, n) else { continue };
+        let asker = Asker { instance: None, source: card, controller: player, by: None, spell: true };
+        if !castable_from_where_it_is(cx, card, player) || !cast_only_if_met(cx, face, &asker) {
+            continue;
+        }
+        let face = cx.card_id(face);
+        let forbidders = static_rules::spell_bans(cx, player);
         // The face-down spell has no mana cost, so no X (CR 708.2, 702.37c).
-        if face_down_values_of(whole, n).is_some() && (forbidders.is_empty() || !forbidden_as_cast(cx, forbidders, card, cast_face_id(cx, card, n), None, player, false)) {
-            allowed.push(n);
+        if forbidders.is_empty() || !forbidden_as_cast(cx, &forbidders, card, Some(face), None, player, false) {
+            ways.push(CastWay { way: n, face, mana_value: 0 });
         }
     }
-    allowed
+    ways
+}
+
+/// Whether `player` may cast a spell from where `card` is as an effect resolves, whatever the spell would be (CR 608.2g): the
+/// card is there to be cast, nothing bars them from casting from there (`cast_barred`), and there is no split second on the
+/// stack under what resolves (CR 702.61a; Krosan Grip's ruling: "If the resolution of a triggered ability involves casting a
+/// spell, that spell can't be cast if a spell with split second is on the stack").
+fn castable_from_where_it_is(cx: &Cx, card: ObjectId, player: PlayerId) -> bool {
+    let Some(serial) = cx.resolving().map(|i| i.serial) else { return false };
+    let zone = cx.s().obj(card).zone;
+    live(cx.s(), card)
+        && !matches!(zone.kind(), ZoneKind::Battlefield | ZoneKind::Stack)
+        && !cx.s().stack.iter().any(|i| i.serial != serial && i.kind == StackKind::Spell && has_split_second(cx, i.object))
+        && !cast_barred(cx, player).contains(zone)
 }
 
 /// Whether `card` cast by `player` its way `way` could announce its modes and targets as the spell it would be on the stack
@@ -15494,20 +15514,10 @@ fn targets_as_cast(cx: &mut Cx, card: ObjectId, way: u8, player: PlayerId) -> bo
 
 /// `cast_ways_during_resolution` judged where the card is (`layers::can_target`), but for what static abilities forbid.
 fn cast_ways_where_it_is(cx: &Cx, card: ObjectId, player: PlayerId) -> Vec<CastWay> {
-    let Some(serial) = cx.resolving().map(|i| i.serial) else { return Vec::new() };
+    if !castable_from_where_it_is(cx, card, player) {
+        return Vec::new();
+    }
     let obj = cx.s().obj(card);
-    if !live(cx.s(), card) || matches!(obj.zone.kind(), ZoneKind::Battlefield | ZoneKind::Stack) {
-        return Vec::new();
-    }
-    // Split second (CR 702.61a): no spell is cast, by a resolving effect either, while a spell with it is on the stack under
-    // what resolves (Krosan Grip's ruling: "If the resolution of a triggered ability involves casting a spell, that spell can't
-    // be cast if a spell with split second is on the stack").
-    if cx.s().stack.iter().any(|i| i.serial != serial && i.kind == StackKind::Spell && has_split_second(cx, i.object)) {
-        return Vec::new();
-    }
-    if cast_barred(cx, player).contains(obj.zone) {
-        return Vec::new();
-    }
     // A card exiled face down is judged as the spell it would be (CR 406.3a-b).
     let _face_up = layers::judged_face_up(cx.s(), card);
     let def = cx.card(obj.card);
@@ -15695,18 +15705,10 @@ fn cast_during_resolution_required(cx: &mut Cx, card: ObjectId, terms: CastTerms
 fn cost_choices(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u8, terms: CastTerms) -> Vec<(Label, u8, Option<Given<SpellAlternative>>)> {
     let whole = cx.card(cx.s().obj(card).card);
     let face = cast_face(whole, way);
-    // The card itself and the face-down spell its morph or disguise would cast are judged apart (CR 601.3, 708.4): a ban
-    // on the one need not be on the other.
-    let (whole_forbidden, face_down_allowed) = if way == 0 && whole.ways.iter().any(|w| w.kind.face_down()) {
-        let forbidders = static_rules::spell_bans(cx, player);
-        let whole_forbidden = (!forbidders.is_empty() && forbidden_as_cast(cx, &forbidders, card, None, None, player, terms_announce_x(&terms)))
-            || !targets_as_cast(cx, card, 0, player);
-        (whole_forbidden, face_down_ways_allowed(cx, card, player, &forbidders))
-    } else {
-        (false, Vec::new())
-    };
+    // Cast face down by a way of its own, that way's is the one alternative cost of the cast (CR 118.9a, 702.37c, 702.168b).
+    let face_down = face_down_values_of(whole, way).is_some();
     // What the alternative costs read of the spell is the spell it would be on the stack (`SpellsAsCast`).
-    let all = if whole_forbidden { Vec::new() } else { spell_alternatives_of(cx.cards(), cx.s(), &cx.g.log) };
+    let all = if face_down { Vec::new() } else { spell_alternatives_of(cx.cards(), cx.s(), &cx.g.log) };
     let spell = if all.is_empty() { None } else { chars_as_cast_now(cx, card, cast_face_id(cx, card, way), player) };
     // A card exiled face down is judged as the spell it would be (CR 406.3a-b); the question below is asked of the
     // card, and `cast` turns it face up.
@@ -15714,7 +15716,9 @@ fn cost_choices(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u8, terms: C
         let _face_up = layers::judged_face_up(cx.s(), card);
         let obj = cx.s().obj(card);
         let asker = Asker { instance: None, source: card, controller: player, by: None, spell: true };
-        let ways: Vec<u8> = if way == 0 {
+        let ways: Vec<u8> = if face_down {
+            vec![way]
+        } else if way == 0 {
             whole
                 .ways
                 .iter()
@@ -15722,8 +15726,7 @@ fn cost_choices(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u8, terms: C
                 .filter(|&(n, w)| {
                     let open = (w.from == ZoneKind::Hand && (!w.only_from || obj.zone == Zone::hand(player)))
                         || (w.from == obj.zone.kind() && obj.zone.player == player);
-                    let allowed = if w.kind.face_down() { face_down_allowed.contains(&((n + 1) as u8)) } else { !whole_forbidden };
-                    open && allowed
+                    open && face_down_values_of(whole, (n + 1) as u8).is_none()
                         && w.condition.is_none_or(|c| c(&*cx, &asker))
                         && can_pay_other(cx, card, player, &w.cost)
                         && !x_only_zero(face.x_cant_be_zero, face.cost.x, w.cost.mana.x)
@@ -15743,7 +15746,7 @@ fn cost_choices(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u8, terms: C
     };
     // The choices: the mana cost's own, where the face has one, then the card's ways, then each alternative cost.
     let mut choices: Vec<(Label, u8, Option<Given<SpellAlternative>>)> = Vec::new();
-    if face.has_cost && !whole_forbidden {
+    if face.has_cost {
         choices.push((Label::ManaCost, way, None));
     }
     let printed = cx.cards().current(cx.s().obj(card));
@@ -15805,15 +15808,24 @@ fn could_pay_cast(cx: &Cx, card: ObjectId, player: PlayerId, face: &'static Card
     offer_costed(cx, &a, &asker, face, base.x, false, &mut option, covered)
 }
 
-/// The ways `player` could cast `card` by `terms` as an effect resolves (`cast_ways_during_resolution`); where the effect
-/// requires the cast (`CastTerms::if_able`), only those some cost could be paid for (CR 608.2g, 601.2f-h).
+/// Whether a cast by `terms` is made for the card's own costs (CR 601.2b, 118.9a): neither without paying its mana cost nor for
+/// another cost, so for its mana cost or an alternative cost it has or is given, chosen as it is cast (`cost_choices`).
+fn pays_its_own_costs(terms: &CastTerms) -> bool {
+    terms.instead.is_none() && terms.life == 0 && terms.discard == 0 && !terms.flashback
+}
+
+/// The ways `player` could cast `card` by `terms` as an effect resolves (`cast_ways_during_resolution`), and face down by a way
+/// of its own where it is cast for its own costs (`face_down_ways_during_resolution`); where the effect requires the cast
+/// (`CastTerms::if_able`), only those some cost could be paid for (CR 608.2g, 601.2f-h).
 fn payable_ways(cx: &mut Cx, card: ObjectId, player: PlayerId, terms: CastTerms) -> Vec<CastWay> {
     let mut ways = cast_ways_during_resolution(cx, card, player, terms_announce_x(&terms));
+    if pays_its_own_costs(&terms) {
+        ways.extend(face_down_ways_during_resolution(cx, card, player));
+    }
     if terms.if_able {
-        let pays_mana_cost = terms.instead.is_none() && terms.life == 0 && terms.discard == 0;
         let whole = cx.card(cx.s().obj(card).card);
         ways.retain(|w| {
-            if pays_mana_cost && !terms.flashback {
+            if pays_its_own_costs(&terms) {
                 !cost_choices(cx, card, player, w.way, terms).is_empty()
             } else {
                 let face = cast_face(whole, w.way);
@@ -15859,7 +15871,8 @@ fn cast_during_resolution_inner(cx: &mut Cx, card: ObjectId, terms: CastTerms) -
         (Some(_), _) => return Ok(false),
         (None, 1) => ways[0].way,
         (None, _) => {
-            let modes = ways.iter().map(|w| if w.way == WAY_FUSED { Label::Fused(w.face) } else { Label::Face(w.face) }).collect();
+            let printed = cx.s().obj(card).card;
+            let modes = ways.iter().map(|w| w.label(printed, cx.card(printed))).collect();
             let ask = RequestKind::ChooseModes {
                 source: card,
                 modes,
@@ -15887,7 +15900,7 @@ fn cast_during_resolution_inner(cx: &mut Cx, card: ObjectId, terms: CastTerms) -
     let face = cast_face(whole, way);
     let mut alternative: Option<Cost> = None;
     let mut paid_by: Option<Grant> = None;
-    if pays_mana_cost && !terms.flashback {
+    if pays_its_own_costs(&terms) {
         let choices = cost_choices(cx, card, player, way, terms);
         // Its mana cost alone is no choice to ask about; an alternative cost is announced, even the only one (CR 601.2b).
         let chosen = match choices.len() {
@@ -16016,16 +16029,8 @@ pub fn cast_transformed_during_resolution(cx: &mut Cx, card: ObjectId) -> R<bool
 /// no text, no name, no subtypes and no mana cost (CR 708.2a, `intrinsic::MORPHED`) - and not as the card (CR 708.4): a
 /// ban on spells like the card need not be one on it. Split second on the stack forbids it (CR 702.61a).
 pub fn could_cast_face_down_during_resolution(cx: &mut Cx, card: ObjectId) -> bool {
-    let Some(item) = cx.resolving().copied() else { return false };
-    let player = item.controller;
-    let obj = cx.s().obj(card);
-    if !live(cx.s(), card) || matches!(obj.zone.kind(), ZoneKind::Battlefield | ZoneKind::Stack) {
-        return false;
-    }
-    if cx.s().stack.iter().any(|i| i.serial != item.serial && i.kind == StackKind::Spell && has_split_second(cx, i.object)) {
-        return false;
-    }
-    if cast_barred(cx, player).contains(obj.zone) {
+    let Some(player) = cx.resolving().map(|i| i.controller) else { return false };
+    if !castable_from_where_it_is(cx, card, player) {
         return false;
     }
     let forbidders = static_rules::spell_bans(cx, player);

@@ -194,7 +194,8 @@ pub struct CastTerms {
 }
 
 /// One way a card could be cast as an effect resolves (CR 608.2g): the card as itself, one half of a split card (CR 709.3),
-/// its Adventure (CR 715.3) or Omen (CR 720.3), or the back face of a modal double-faced card (CR 712.8a). Only that face is evaluated to see if
+/// its Adventure (CR 715.3) or Omen (CR 720.3), the back face of a modal double-faced card (CR 712.8a), or the card face down by
+/// its morph or disguise (CR 702.37c, 702.168b), the index of that way of its own. Only that face is evaluated to see if
 /// it can be cast (CR 709.3a, 715.3a, 712.8a) and only it is on the stack (CR 709.3b), so its mana value is the spell's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CastWay {
@@ -204,6 +205,19 @@ pub struct CastWay {
     pub face: CardId,
     /// Its mana value as the spell on the stack: the printed cost's, an X in it being 0 (CR 107.3b).
     pub mana_value: u32,
+}
+
+impl CastWay {
+    /// What names this way in a choice among the ways of a card, `card`, whose definition is `def`: the face it casts (CR
+    /// 709.3, 715.3, 712.8a), both halves for a fused cast (CR 702.102a), and for a way of the card's own that casts it face
+    /// down the words of that way (CR 702.37c, 702.168b), since the face-down spell has no name (CR 708.2a).
+    pub fn label(&self, card: CardId, def: &CardDef) -> Label {
+        match self.way.checked_sub(1) {
+            Some(n) if usize::from(n) < def.ways.len() => Label::Way(card, n),
+            _ if self.way == WAY_FUSED => Label::Fused(self.face),
+            _ => Label::Face(self.face),
+        }
+    }
 }
 
 /// What a payment during a resolution says (`Game::may_pay_worded`, CR 118.12): its own `question`, or words chosen afresh
@@ -2532,7 +2546,8 @@ pub trait Game: Query {
     fn cast_ways_during_resolution(&mut self, card: ObjectId) -> Vec<CastWay>;
     /// `cast_ways_during_resolution` for `player`, who the effect has cast it (`CastTerms::caster`; CR 608.2g).
     fn cast_ways_during_resolution_by(&mut self, card: ObjectId, player: PlayerId) -> Vec<CastWay>;
-    /// The ways `card` could be cast by `terms` now (CR 608.2g): `cast_ways_during_resolution_by` for the caster they name, and for
+    /// The ways `card` could be cast by `terms` now (CR 608.2g): `cast_ways_during_resolution_by` for the caster they name, its
+    /// morph or disguise casting it face down beside them where its own costs are paid (CR 118.9a, 601.3e), and for
     /// a cast the effect requires (`CastTerms::if_able`) only the ways some cost of which the caster could pay (CR 601.2f-h),
     /// with the mana of their lands alone where the terms say so (`CastTerms::land_mana_only`). Each is one the cast may be
     /// made by (`CastTerms::way`). A cast whose terms pay a cost with {X} may be begun where some X it could announce lifts
