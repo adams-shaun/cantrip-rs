@@ -9656,8 +9656,18 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
     }
     // One that costs no mana is activated as often as it may be; one that does is counted once everything that could pay for it
     // is (`Available::add_repeated`).
+    // Of those that nothing would stop (`activations_paid`), another just like one adds nothing, and is not added up: what such a
+    // one counts for is no count of play's, and a couple of thousand of them (tokens) would come to more than 32 bits hold.
+    let mut unending: Vec<Vec<Alternative>> = Vec::new();
     repeated.retain(|r| {
         let mana = r.makes.iter().any(|a| !a.cost.is_zero());
+        if !mana && r.limit == Some(crate::MAX_GAME_EVENTS as u32) {
+            let makes: Vec<Alternative> = r.makes.iter().map(|a| Alternative { source: ManaPayment::OTHER, ..*a }).collect();
+            if unending.contains(&makes) {
+                return false;
+            }
+            unending.push(makes);
+        }
         if !mana {
             account(&r.makes, r.limit.unwrap_or(1), &mut fixed, &mut flex, &mut restricted, &mut linked, &mut complex);
         }
@@ -9716,7 +9726,8 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
 /// activation being one. Every ability printed so is limited to once each turn (Vivi Ornitier's {0}, Wall of Roots's counter),
 /// but a cost is the cost as changed, and one of {1} may be nothing (Farrelite Priest's, a Forest by Maskwood Nexus and Life and
 /// Limb, with Blossoming Tortoise). Any other is paid once: it exiles or returns its source (Grinning Ignus), which nothing does
-/// twice. Those that tap or sacrifice another permanent are counted apart (`Repeat`, `Gang`).
+/// twice. ({Q} can be paid again and again beside something that taps the permanent, CR 107.6: it is counted here with the first
+/// card that has it, Pili-Pala, beside Grand Architect.) Those that tap or sacrifice another permanent are counted apart (`Repeat`, `Gang`).
 ///
 /// To be counted here too (#4128), by what there is to take: a card from a hand or a graveyard (Skirge Familiar's discard,
 /// Cadaverous Bloom, Titans' Nest) and a permanent exiled (Food Chain's "Exile a creature you control"). And Petalmane Baku's

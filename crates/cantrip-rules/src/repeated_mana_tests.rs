@@ -1022,3 +1022,15 @@ fn a_worked_out_offer_tells_nothing_of_a_hidden_card() {
         assert_eq!(judged(&UNSTATED, top), [Some(true), Some(false)], "{}", top.name);
     }
 }
+
+/// Scale: what nothing stops is not added up for each permanent that has it, so as many as tokens come to (Farrelite Priest's,
+/// for nothing; Treasonous Ogre's, beside The Great Henge) pay for what one of them does, with a Mox beside them.
+#[test]
+fn thousands_of_abilities_that_never_run_out_pay_for_what_one_does() {
+    for n in [1, 2048, 2100] {
+        judged(&[vec![&PRIEST; n], vec![&LESS, &GREEN]].concat(), &["{5}", "{G}{W}{W}{4}"], &["{G}{G}"]);
+        judged(&[vec![&PRIEST; n], vec![&LESS, &BLACK, &BLACK, &CELEBRANT]].concat(), &["{U}{U}{W}"], &["{U}{U}{U}"]);
+        judged(&[vec![&SNOW_PRIEST; n], vec![&LESS, &GREEN]].concat(), &["{S}{S}{G}{4}"], &["{G}{G}"]);
+        judged_at(1, &[vec![&OGRE; n], vec![&HENGE, &BLACK]].concat(), &["{R}{R}{G}{B}{5}"], &["{B}{B}"]);
+    }
+}
