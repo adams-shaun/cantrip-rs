@@ -104,6 +104,12 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   205.1a). A landed card with the same wording may be wrong: read the official rulings of the other cards that print it.
 - A question about a card or a permanent names it (`{subject}`): two of one ability may wait at once.
 - "As it last existed" is shown only if the object had really left before the ability resolved: check where it is first.
+- CR 603.10a (a trigger that looks back) is for zone changes and the few events it lists. "Triggers though it died in the same
+  combat damage" is CR 603.10 with 704.3: it was still there right after the damage.
+- Each coloured symbol of a cost is broken to generic ({2}{U}{B} as {3}{B}), not only to another colour.
+- A text change rewrites the source's type line too, and one made to the creature spell stays with the permanent (CR 400.7a): that
+  is how an enters trigger is shown to read its words.
+- "No card reaches this" about an ability resolving twice or late: try Strionic Resonator and two Doubling Seasons first.
 - "No cheap scenario exists" is written after a `git grep` of the effect's words over `content/mtg/cards` ("-1/-1 counter on each
   creature"), and names it. A condition on one kind of counter is also broken to any counter, with a creature that has another kind.
 - "Target creature card" with no "another" is broken to its `ANOTHER_` sibling: the card itself may be the target.
