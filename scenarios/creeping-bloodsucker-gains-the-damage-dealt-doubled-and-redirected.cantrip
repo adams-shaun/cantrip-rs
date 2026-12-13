@@ -1,0 +1,46 @@
+# The life gained is the amount of damage dealt, as replacement effects changed it (CR 120.4b): Bot1's Furnace of Rath doubles
+# Creeping Bloodsucker's 1 damage to 2, and Bot2's Ancient Adamantoise takes it instead of Bot2 - the same damage, still dealt
+# by the Bloodsucker (CR 614.9). Bot1 gains 2: not the 1 printed, nor the 0 life Bot2 lost. Either order of the two effects,
+# which Bot2 chooses (CR 616.1), deals 2. Show and Tell puts both onto the battlefield.
+[Bot1 Deck]
+Creeping Bloodsucker
+Mox Jet
+Mox Pearl
+Furnace of Rath
+Swamp x20
+[Bot2 Deck]
+Black Lotus
+Show and Tell
+Ancient Adamantoise
+Island x20
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Creeping Bloodsucker.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Hand.Show and Tell.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Choose(Ancient Adamantoise)
+Bot1.Choose(Furnace of Rath)
+[T3 Bot1.Upkeep]
+? Stack.Count = 1
+? Bot1.Life = 20
+Bot1.Pass
+Bot2.Pass
+Bot2.Replace(Furnace of Rath)
+[Expect]
+Turn = 3
+Bot1.Life = 22
+Bot2.Life = 20
+Bot2.Battlefield.Ancient Adamantoise.Damage = 2

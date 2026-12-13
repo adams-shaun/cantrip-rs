@@ -1,0 +1,39 @@
+# Healing Salve prevents the 1 damage Creeping Bloodsucker would deal, so its controller gains no life: "damage
+# dealt this way" is what was actually dealt (CR 120.4b, 615.6). Bot2's life stays 20.
+[Bot1 Deck]
+Creeping Bloodsucker
+Mox Jet
+Mox Pearl
+Swamp x20
+[Bot2 Deck]
+Plains
+Healing Salve
+Island x20
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Creeping Bloodsucker.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Plains.Play
+[T3 Bot1.Upkeep]
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Battlefield.Plains.Activate
+Bot2.Hand.Healing Salve.Cast
+Bot2.Modes(Prevent the next 3 damage)
+Bot2.Target(Bot2)
+Bot2.Pass
+Bot1.Pass
+Bot1.Pass
+Bot2.Pass
+[Expect]
+Turn = 3
+Bot1.Life = 20
+Bot2.Life = 20
+Prevented = 1 Creeping Bloodsucker > Bot2 by Healing Salve

@@ -1,0 +1,37 @@
+# Creeping Bloodsucker deals damage only to opponents, never to its controller: Bot1's own Healing Salve
+# (a prevention shield for the next 3 damage to Bot1, cast in response to the trigger) prevents nothing. Life totals
+# alone cannot show this - damage to Bot1 would be offset by the life it gains - so the shield stays unused and
+# nothing is recorded as prevented (CR 120.3, 615.6).
+[Bot1 Deck]
+Creeping Bloodsucker
+Mox Jet
+Mox Pearl
+Healing Salve
+Swamp x20
+[Bot2 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Creeping Bloodsucker.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Upkeep]
+? Stack.Count = 1
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Healing Salve.Cast
+Bot1.Modes(Prevent the next 3 damage)
+Bot1.Target(Bot1)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[Expect]
+Turn = 3
+Bot1.Life = 21
+Bot2.Life = 19
+Prevented = (absent)

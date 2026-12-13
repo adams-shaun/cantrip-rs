@@ -1,0 +1,36 @@
+# In a three-player game Creeping Bloodsucker deals 1 damage to each opponent and its controller gains the sum, 2
+# (CR 120.3, 119.3). Only its controller's upkeep (turn 4 is Bot1's again) counts; Bot3's upkeep does nothing.
+[Bot1 Deck]
+Creeping Bloodsucker
+Mox Jet
+Mox Pearl
+Swamp x20
+[Bot2 Deck]
+Island x20
+[Bot3 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Creeping Bloodsucker.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T3 Bot3.Upkeep]
+? Stack.Count = 0
+? Bot1.Life = 20
+[T4 Bot1.Upkeep]
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[Expect]
+Turn = 4
+Bot1.Life = 22
+Bot2.Life = 19
+Bot3.Life = 19

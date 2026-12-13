@@ -1,0 +1,40 @@
+# Creeping Bloodsucker (a black 1/2 Vampire creature for {1}{B}, paid exactly by two Moxen) deals exactly 1 damage
+# to the opponent at the beginning of its controller's upkeep and the controller gains the 1 dealt (CR 120.3,
+# 119.3). Nothing happens at the opponent's upkeep (turn 2).
+[Bot1 Deck]
+Creeping Bloodsucker
+Mox Jet
+Mox Pearl
+Swamp x20
+[Bot2 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+! Bot1.Hand.Creeping Bloodsucker.Cast(Mana: short)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Creeping Bloodsucker.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Upkeep]
+? Bot1.Life = 20
+? Bot2.Life = 20
+[T3 Bot1.Upkeep]
+? Stack.Count = 1
+? Bot2.Life = 20
+Bot1.Pass
+Bot2.Pass
+? Bot1.Life = 21
+? Bot2.Life = 19
+[Expect]
+Turn = 3
+Bot1.Battlefield.Creeping Bloodsucker.Colors = Black
+Bot1.Battlefield.Creeping Bloodsucker.Subtypes = Vampire
+Bot1.Battlefield.Creeping Bloodsucker.Power = 1
+Bot1.Battlefield.Creeping Bloodsucker.Toughness = 2

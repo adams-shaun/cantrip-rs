@@ -1,0 +1,45 @@
+# Bot2 steals Creeping Bloodsucker with Control Magic on turn 2: "your upkeep" and "each opponent" are the
+# controller's, not the owner's. Bot1's upkeep (turn 3) now does nothing; Bot2's (turn 4) drains Bot1 and Bot2 gains 1.
+[Bot1 Deck]
+Creeping Bloodsucker
+Mox Jet
+Mox Pearl
+Swamp x20
+[Bot2 Deck]
+Black Lotus
+Mox Sapphire
+Control Magic
+Island x20
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Creeping Bloodsucker.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Control Magic.Cast(Bot1.Battlefield.Creeping Bloodsucker)
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Upkeep]
+? Stack.Count = 0
+? Bot1.Life = 20
+? Bot2.Life = 20
+[T4 Bot2.Upkeep]
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Pass
+[Expect]
+Turn = 4
+Bot1.Life = 19
+Bot2.Life = 21
+Bot2.Battlefield.Creeping Bloodsucker.Power = 1

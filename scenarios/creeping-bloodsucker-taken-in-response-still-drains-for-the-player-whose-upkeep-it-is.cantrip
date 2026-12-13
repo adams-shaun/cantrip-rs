@@ -1,0 +1,49 @@
+# The triggered ability is controlled by the player who controlled Creeping Bloodsucker as it triggered (CR 603.3a): Bot2 takes
+# it with Ray of Command while the trigger is on the stack, and the trigger still deals its damage to Bot2, Bot1's opponent,
+# and gains Bot1 the life.
+[Bot1 Deck]
+Creeping Bloodsucker
+Mox Jet
+Mox Pearl
+Swamp x20
+[Bot2 Deck]
+Mox Sapphire
+Mox Pearl
+Mox Jet
+Mox Ruby
+Ray of Command
+Island x20
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Creeping Bloodsucker.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Ruby.Cast
+[T3 Bot1.Upkeep]
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Ray of Command.Cast(Bot1.Battlefield.Creeping Bloodsucker)
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 1
+? Bot2.Battlefield.Creeping Bloodsucker.Power = 1
+? Bot1.Life = 20
+Bot1.Pass
+Bot2.Pass
+[Expect]
+Turn = 3
+Bot1.Life = 21
+Bot2.Life = 19
