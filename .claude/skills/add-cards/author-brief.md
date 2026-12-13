@@ -109,6 +109,9 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - A keyword that pays (improvise, convoke, delve) is broken to its sibling in the JSON, with a permanent untapped that only
   the sibling could use. `X:` on a refused cast is ignored: an X that can't be paid is `Cast(X: n)`, `Choose(Confirm X)`,
   `! PayCost(Mana: short)`, `Cancel`. "Up to one" owes a scenario that finds nothing, and X one at zero, as the model has.
+- A `Mana: short` refusal with nothing left to tap passes whatever the cost is: leave exactly the mana the wrong cost would take.
+- A ruling worded narrower than the rules ("an Angel spell is a creature spell ...") is paired with the case where the two
+  differ (a kindred instant), and the rule decides.
 - A cost reduction of {1} owes a spell with no generic mana in its cost (from {1}{W}, {W} off looks the same), and one that
   reads a type or subtype a card that has it only by the way it is cast (bestow), offered at exactly the mana it takes.
 - A card that changes a number (twice that many, plus four) owes a scenario beside a landed card that changes the same
