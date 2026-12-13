@@ -1,0 +1,87 @@
+# Goreclaw, Terror of Qal Sisma triggers as she attacks and not as she blocks (Bot2's Memnite, turn 4). On turn 5 each
+# creature Bot1 controls with power 4 or greater as the trigger resolves gets +1/+1 and gains trample until end of turn:
+# Goreclaw (5/4) and Golden Bear (4/3, at home: 5/4); not Centaur Courser (3/3, one under), and not Fire Nation Warship,
+# a 4/4 Vehicle that is no creature then: crewed later that turn it is 4/4 without trample. Both bonuses last through
+# the second main phase and are gone on Bot1's next turn.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Emerald
+Mox Sapphire
+Goreclaw, Terror of Qal Sisma
+Black Lotus
+Golden Bear
+Centaur Courser
+Fire Nation Warship
+Island x13
+
+[Bot2 Deck]
+Memnite
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Goreclaw, Terror of Qal Sisma.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Golden Bear.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Centaur Courser.Cast
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Main1]
+Bot2.Attack(Memnite > Bot1)
+Bot2.Pass
+Bot1.Block(Goreclaw, Terror of Qal Sisma > Memnite)
+? Stack.Count = 0
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Fire Nation Warship.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Attack(Goreclaw, Terror of Qal Sisma > Bot2)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Battlefield.Goreclaw, Terror of Qal Sisma.Power = 5
+? Bot1.Battlefield.Goreclaw, Terror of Qal Sisma.Toughness = 4
+? Bot1.Battlefield.Goreclaw, Terror of Qal Sisma.Keywords = Trample
+? Bot1.Battlefield.Centaur Courser.Power = 3
+? Bot1.Battlefield.Centaur Courser.Keywords = (absent)
+[T5 Bot1.Main2]
+? Bot1.Battlefield.Golden Bear.Power = 5
+? Bot1.Battlefield.Golden Bear.Toughness = 4
+? Bot1.Battlefield.Golden Bear.Keywords = Trample
+Bot1.Battlefield.Fire Nation Warship.Activate(Ability: Crew)
+Bot1.Choose(Centaur Courser)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Fire Nation Warship.Power = 4
+? Bot1.Battlefield.Fire Nation Warship.Keywords = Reach
+[T7 Bot1.Main1]
+? Bot1.Battlefield.Golden Bear.Power = 4
+? Bot1.Battlefield.Golden Bear.Toughness = 3
+? Bot1.Battlefield.Golden Bear.Keywords = (absent)
+
+[Expect]
+Bot2.Life = 15

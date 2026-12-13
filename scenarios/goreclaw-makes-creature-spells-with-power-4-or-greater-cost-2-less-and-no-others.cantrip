@@ -1,0 +1,106 @@
+# Goreclaw, Terror of Qal Sisma ({3}{G}) can't be cast without green mana; on the battlefield she takes {2} of generic
+# mana off creature spells with power 4 or greater, each pool checked right after the cast (CR 601.2f). Golden Bear
+# (4/3, {3}{G}, exactly the limit) costs {1}{G} of {G}{G}{G}; Branchsnap Lorian (4/1, {1}{G}{G}) costs {G}{G} (CR
+# 118.7a). Full price: Fire Nation Warship (a 4/4 Vehicle, {3}: no creature spell), Centaur Courser (3/3, {2}{G}: one
+# under), Plant Beans ({1}{G}, the Adventure of a 5/4 creature card, CR 716.3b), and Goldvein Hydra (0/0, {X}{G}) with X
+# = 4, which enters with four +1/+1 counters that aren't considered (the ruling of 2018-07-13).
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Sapphire
+Mox Ruby
+Mox Emerald
+Ancestral Recall
+Goreclaw, Terror of Qal Sisma
+Black Lotus
+Golden Bear
+Branchsnap Lorian
+Ancestral Recall
+Centaur Courser
+Fire Nation Warship
+Beanstalk Wurm
+Forest
+Goldvein Hydra
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+! Bot1.Hand.Goreclaw, Terror of Qal Sisma.Cast(Mana: short)
+Bot1.Hand.Ancestral Recall.Cast(Bot1)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Goreclaw, Terror of Qal Sisma.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Golden Bear.Cast
+? Bot1.Mana = {G}
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Branchsnap Lorian.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Ancestral Recall.Cast(Bot1)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Fire Nation Warship.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Centaur Courser.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Beanstalk Wurm.Cast(Ability: Plant Beans)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Goldvein Hydra.Cast(X: 4)
+Bot1.Choose(Confirm X)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Goreclaw, Terror of Qal Sisma.Types = Creature
+Bot1.Battlefield.Goreclaw, Terror of Qal Sisma.Supertypes = Legendary
+Bot1.Battlefield.Goreclaw, Terror of Qal Sisma.Subtypes = Bear
+Bot1.Battlefield.Goreclaw, Terror of Qal Sisma.Colors = Green
+Bot1.Battlefield.Goreclaw, Terror of Qal Sisma.Power = 4
+Bot1.Battlefield.Goreclaw, Terror of Qal Sisma.Toughness = 3
+Bot1.Battlefield.Goldvein Hydra.Power = 4

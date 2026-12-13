@@ -1,0 +1,74 @@
+# Goreclaw, Terror of Qal Sisma: "you" is her controller. While Bot1 controls her, Bot2 can't cast Golden Bear (4/3,
+# {3}{G}) with three mana. Bot2 takes her with Act of Treason and casts it for {1}{G}; attacking for Bot2, she gives
+# +1/+1 and trample to herself and to Bot2's Golden Bear, and nothing to the Golden Bear of Bot1, her owner.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Emerald
+Mox Sapphire
+Goreclaw, Terror of Qal Sisma
+Black Lotus
+Golden Bear
+Island x13
+
+[Bot2 Deck]
+Mox Pearl
+Mox Ruby
+Mox Emerald
+Golden Bear
+Black Lotus
+Act of Treason
+Island x14
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Goreclaw, Terror of Qal Sisma.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+! Bot2.Hand.Golden Bear.Cast(Mana: short)
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Golden Bear.Cast
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Goreclaw, Terror of Qal Sisma)
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Golden Bear.Cast
+? Bot2.Mana =
+Bot2.Pass
+Bot1.Pass
+Bot2.Attack(Goreclaw, Terror of Qal Sisma > Bot1)
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+? Bot2.Battlefield.Goreclaw, Terror of Qal Sisma.Power = 5
+? Bot2.Battlefield.Golden Bear.Power = 5
+? Bot2.Battlefield.Golden Bear.Keywords = Trample
+? Bot1.Battlefield.Golden Bear.Power = 4
+? Bot1.Battlefield.Golden Bear.Keywords = (absent)
+[T4 Bot2.Main2]
+
+[Expect]
+Bot1.Life = 15

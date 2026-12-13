@@ -1,0 +1,63 @@
+# Goreclaw, Terror of Qal Sisma's attack trigger reads power once, as it resolves (the rulings of 2018-07-13). Menagerie
+# Liberator (3/2, melee: +1/+1 as it attacks) attacks beside her twice. On turn 5 its melee resolves first: it is 4/3 by
+# then and becomes 5/4. On turn 7 Goreclaw's trigger resolves first, finds it 3/2 and gives it nothing, then or after
+# melee makes it 4/3. With Goreclaw's 5 each time, Bot2 takes 10 and then 9.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Emerald
+Mox Sapphire
+Goreclaw, Terror of Qal Sisma
+Black Lotus
+Menagerie Liberator
+Island x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Goreclaw, Terror of Qal Sisma.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Menagerie Liberator.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Attack(Goreclaw, Terror of Qal Sisma; Menagerie Liberator > Bot2)
+Bot1.Triggers(Goreclaw, Terror of Qal Sisma; Menagerie Liberator)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Battlefield.Menagerie Liberator.Power = 5
+? Bot1.Battlefield.Menagerie Liberator.Toughness = 4
+[T5 Bot1.Main2]
+? Bot2.Life = 10
+[T7 Bot1.Main1]
+Bot1.Attack(Goreclaw, Terror of Qal Sisma; Menagerie Liberator > Bot2)
+Bot1.Triggers(Menagerie Liberator; Goreclaw, Terror of Qal Sisma)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Battlefield.Menagerie Liberator.Power = 4
+? Bot1.Battlefield.Menagerie Liberator.Toughness = 3
+[T7 Bot1.Main2]
+
+[Expect]
+Bot2.Life = 1

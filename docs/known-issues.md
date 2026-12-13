@@ -1085,10 +1085,13 @@ caption is right. A fix builds the sentence with its spaces.
 **Notes.** What the engine offers and what a cast is paid with read the spell the card would be on the stack (CR
 601.3e, 601.2f). The menu's cost figures - `option_costs` and `cast_total`, read by
 `crates/cantrip-host/src/prompt.rs` - still read the card where it is, so a reduction that applies only to the spell
-(Herald's Horn with Arcane Adaptation, on an opponent's card you cast) shows the unreduced figure on the row. No
-implemented card combination reaches it. A fix reads those helpers through the same `AsSpell` judgement.
+(Herald's Horn with Arcane Adaptation, on an opponent's card you cast) shows the unreduced figure on the row. Goreclaw,
+Terror of Qal Sisma with Psychosis Crawler reaches it: with four cards in the hand, the Crawler among them, the row says
+{3} where the cast costs {5}, since the spell's power is 3. A fix reads those helpers through the same `AsSpell`
+judgement.
 
-**Scenarios.** None yet: no implemented combination shows it.
+**Scenarios.** `goreclaw-reads-the-power-a-creature-spell-has-on-the-stack-not-in-the-hand` plays that hand with four mana,
+where the cast is rightly not offered; with five it is, and the row is wrong.
 
 ### KI-137: The host shows an attacker attacking nothing as attacking a player at seat 0
 

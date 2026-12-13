@@ -1,0 +1,8 @@
+{
+  "name": "Goreclaw, Terror of Qal Sisma",
+  "manaCost": "{3}{G}",
+  "type": "Legendary Creature — Bear",
+  "power": 4,
+  "toughness": 3,
+  "oracleText": "Creature spells you cast with power 4 or greater cost {2} less to cast.\nWhenever Goreclaw attacks, each creature you control with power 4 or greater gets +1/+1 and gains trample until end of turn."
+}
