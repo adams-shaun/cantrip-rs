@@ -1,0 +1,98 @@
+# Bident of Thassa, three players: "{1}{U}, {T}: Creatures your opponents control attack this turn if able" (CR 508.1d,
+# 611.2c). Short of a blue source (Plains and Mox Pearl) it is refused on turn 2; on turn 5 Island and Plains pay exactly
+# {1}{U}. Bot2's and Bot3's Memnites are both bound (each opponent), Bot1's own is not; Bot2's must attack. Bot2's Memnite
+# hitting Bot1 draws Bot1 nothing (a creature Bot1 does not control). The rule ends with the turn: Bot3's Memnite on turn 6
+# is not bound. On turn 7 the Bident is used in Bot1's own turn and Bot1's Memnite is still free to stay home.
+
+[Bot1 Deck]
+Plains
+Mox Pearl
+Black Lotus
+Mox Sapphire
+Bident of Thassa
+Memnite
+Island
+Island x15
+
+[Bot2 Deck]
+Mox Jet
+Memnite
+Island x19
+
+[Bot3 Deck]
+Memnite
+Island x19
+
+[Actions]
+Bot1.Hand.Plains.Play
+! Bot1.Hand.Bident of Thassa.Cast(Mana: short)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Bident of Thassa.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+[T2 Bot2.Upkeep]
+! Bot1.Battlefield.Bident of Thassa.Activate(Mana: short)
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+[T3 Bot3.Main1]
+Bot3.Hand.Memnite.Cast
+Bot3.Pass
+[T4 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+[T5 Bot2.Upkeep]
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Bident of Thassa.Activate
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Bot2.Battlefield.Memnite.LastingRules = Creatures your opponents control attack this turn if able.
+? Bot3.Battlefield.Memnite.LastingRules = Creatures your opponents control attack this turn if able.
+? Bot1.Battlefield.Memnite.LastingRules = (absent)
+? Bot2.Battlefield.Mox Jet.LastingRules = (absent)
+[T5 Bot2.DeclareAttackers]
+! Bot2.Attack()
+Bot2.Attack(Memnite > Bot1)
+[T5 Bot2.CombatDamage]
+? Stack.Count = 0
+? Bot1.Life = 19
+? Bot1.Hand.Count = 2
+[T6 Bot3.Main1]
+? Bot3.Battlefield.Memnite.LastingRules = (absent)
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Bident of Thassa.Activate
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Bot2.Battlefield.Memnite.LastingRules = Creatures your opponents control attack this turn if able.
+? Bot1.Battlefield.Memnite.LastingRules = (absent)
+[T7 Bot1.DeclareAttackers]
+Bot1.Attack()
+[T7 Bot1.Main2]
+
+[Expect]
+Turn = 7
+Bot2.Life = 20
+Bot3.Life = 20
+Bot1.Battlefield.Bident of Thassa.Tapped = true
+Bot1.Battlefield.Bident of Thassa.Types = Artifact; Enchantment
+Bot1.Battlefield.Bident of Thassa.Supertypes = Legendary

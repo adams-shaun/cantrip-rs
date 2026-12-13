@@ -1,0 +1,68 @@
+# Bident of Thassa: "Whenever a creature you control deals combat damage to a player, you may draw a card" (CR 510.2,
+# 603.2): one trigger for each creature, not one for the batch. Bot1's three Memnites attack; Bot2's Memnite blocks one
+# (damage to a creature is no trigger), the other two hit Bot2, each with its own trigger: one is accepted (a card drawn),
+# one declined. A Fanatical Firebrand's noncombat 1 damage to Bot2 first triggers nothing. Bot2: 20 - 1 - 2 = 17.
+# Bot1's hand: only the one accepted card.
+
+[Bot1 Deck]
+Mox Ruby
+Black Lotus
+Mox Sapphire
+Bident of Thassa
+Memnite x3
+Fanatical Firebrand
+Island x14
+
+[Bot2 Deck]
+Memnite
+Island x19
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Bident of Thassa.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Fanatical Firebrand.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Fanatical Firebrand.Activate(Bot2)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Life = 19
+? Stack.Count = 0
+[T3 Bot1.DeclareAttackers]
+Bot1.Attack(Memnite#1 > Bot2; Memnite#2 > Bot2; Memnite#3 > Bot2)
+Bot2.Block(Memnite > Memnite#1)
+[T3 Bot1.CombatDamage]
+Bot1.Triggers(Bident of Thassa; Bident of Thassa)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Decline
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+[T3 Bot1.Main2]
+
+[Expect]
+Turn = 3
+Bot2.Life = 17
+Bot1.Hand.Count = 1

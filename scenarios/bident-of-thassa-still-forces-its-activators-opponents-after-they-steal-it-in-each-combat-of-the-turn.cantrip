@@ -1,0 +1,115 @@
+# Bident of Thassa, activated by Bot1 in Bot2's upkeep while Bot2 has no creature. "Creatures your opponents control" is
+# read as attackers are declared (CR 611.2c), so it takes in Bot1's own Memnite once Bot2 takes it (Act of Treason), and
+# an Ornithopter cast this turn, which can't attack yet and so needn't (the ruling). "Your" stays Bot1, who activated it,
+# when Bot2 takes the Bident too (Steal Artifact). "This turn" is each declare attackers step of the turn (CR 508.1d): Full
+# Throttle gives three combats, and Memnite may stay home in none. The trigger's "you" is the Bident's controller, now
+# Bot2: one draw taken, two declined. Bot1: 20 - 3 = 17.
+
+[Bot1 Deck]
+Island
+Black Lotus
+Mox Sapphire
+Mox Pearl
+Bident of Thassa
+Memnite
+Island x14
+
+[Bot2 Deck]
+Mox Ruby
+Black Lotus x4
+Act of Treason
+Steal Artifact
+Full Throttle
+Ornithopter
+Island x11
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Bident of Thassa.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Upkeep]
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Bident of Thassa.Activate
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Memnite)
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Steal Artifact.Cast(Bot1.Battlefield.Bident of Thassa)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Bident of Thassa.Tapped = true
+? Bot2.Battlefield.Ornithopter.LastingRules = Creatures your opponents control attack this turn if able.
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus#1.Activate(Color: Red)
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Full Throttle.Cast
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.DeclareAttackers]
+! Bot2.Attack()
+Bot2.Attack(Memnite > Bot1)
+[T4 Bot2.CombatDamage]
+Bot2.Pass
+Bot1.Pass
+Bot2.Accept
+[T4 Bot2.EndCombat]
+? Bot1.Life = 19
+? Bot2.Hand.Count = 1
+[T4 Bot2.DeclareAttackers]
+! Bot2.Attack()
+Bot2.Attack(Memnite > Bot1)
+[T4 Bot2.CombatDamage]
+Bot2.Pass
+Bot1.Pass
+Bot2.Decline
+[T4 Bot2.EndCombat]
+? Bot1.Life = 18
+[T4 Bot2.DeclareAttackers]
+! Bot2.Attack()
+Bot2.Attack(Memnite > Bot1)
+[T4 Bot2.CombatDamage]
+Bot2.Pass
+Bot1.Pass
+Bot2.Decline
+[T4 Bot2.Main2]
+
+[Expect]
+Turn = 4
+Bot1.Life = 17
+Bot1.Hand.Count = 2
+Bot2.Hand.Count = 1
+Bot2.Battlefield.Ornithopter.Tapped = false
