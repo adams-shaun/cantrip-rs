@@ -22648,9 +22648,10 @@ mod tests {
     /// one pointer, allocated only where there is some) or packed (`Joined`, `Then`): box or pack what grows, rather than
     /// raise these. An alternative's triggered mana of any color (`Alternative::any`, snow and not) is the one exception: 8
     /// bytes, measured with no slowdown beyond noise, where holding it apart would mean a table for it read by every judgment.
+    /// The 16 bytes of an alternative over 432 are the ninth word of a `SubtypeSet`, in its restriction and its source.
     #[test]
     fn an_alternative_the_mana_at_hand_and_a_choice_keep_their_size() {
-        assert_eq!(std::mem::size_of::<Alternative>(), 432);
+        assert_eq!(std::mem::size_of::<Alternative>(), 448);
         assert_eq!(std::mem::size_of::<Available>(), 632);
         assert_eq!(std::mem::size_of::<Leaf>(), 912);
     }

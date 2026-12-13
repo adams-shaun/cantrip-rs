@@ -6,9 +6,9 @@
 
 use crate::vocab::{CardType, Mana, TypeSet};
 
-pub const SUBTYPE_WORDS: usize = 8;
+pub const SUBTYPE_WORDS: usize = 9;
 
-/// In order of `name()` up to Zubera, then each subtype added since (Borg, Klingon, Andorian, Caitian, Gorn, Vulcan, then the Star Trek set's Aenar to Xindi, then Melkotian, then Brikar, Jem'Hadar and Talaxian): a subtype's number (`as u16`) is recorded (the AI's
+/// In order of `name()` up to Zubera, then each subtype added since (Borg, Klingon, Andorian, Caitian, Gorn, Vulcan, then the Star Trek set's Aenar to Xindi, then Melkotian, then Brikar, Jem'Hadar and Talaxian, Communicator, Edosian, and the planeswalker types of the rules of 2026-11-06, Arzakon to Worzel): a subtype's number (`as u16`) is recorded (the AI's
 /// observations and answers), so a new one is appended at the end, never inserted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[repr(u16)]
@@ -521,10 +521,17 @@ pub enum Subtype {
     Talaxian,
     Communicator,
     Edosian,
+    Arzakon,
+    Dyfed,
+    Feroz,
+    Greensleeves,
+    Sifa,
+    Thomil,
+    Worzel,
 }
 
 impl Subtype {
-    pub const ALL: [Subtype; 508] = [
+    pub const ALL: [Subtype; 515] = [
         Subtype::Adventure,
         Subtype::Advisor,
         Subtype::Aetherborn,
@@ -1033,6 +1040,13 @@ impl Subtype {
         Subtype::Talaxian,
         Subtype::Communicator,
         Subtype::Edosian,
+        Subtype::Arzakon,
+        Subtype::Dyfed,
+        Subtype::Feroz,
+        Subtype::Greensleeves,
+        Subtype::Sifa,
+        Subtype::Thomil,
+        Subtype::Worzel,
     ];
 
     pub const fn name(self) -> &'static str {
@@ -1545,6 +1559,13 @@ impl Subtype {
             Subtype::JemHadar => "Jem'Hadar",
             Subtype::Talaxian => "Talaxian",
             Subtype::Edosian => "Edosian",
+            Subtype::Arzakon => "Arzakon",
+            Subtype::Dyfed => "Dyfed",
+            Subtype::Feroz => "Feroz",
+            Subtype::Greensleeves => "Greensleeves",
+            Subtype::Sifa => "Sifa",
+            Subtype::Thomil => "Thomil",
+            Subtype::Worzel => "Worzel",
         }
     }
 
@@ -1569,7 +1590,7 @@ impl Subtype {
             Subtype::Attraction | Subtype::Blood | Subtype::Bobblehead | Subtype::Book | Subtype::Clue | Subtype::Communicator | Subtype::Contraption | Subtype::Equipment | Subtype::Food | Subtype::Fortification | Subtype::Gold | Subtype::Heartwood | Subtype::Incubator | Subtype::Infinity | Subtype::Junk | Subtype::Lander | Subtype::Map | Subtype::Mutagen | Subtype::Powerstone | Subtype::Spacecraft | Subtype::Stone | Subtype::Treasure | Subtype::Vehicle | Subtype::Vibranium => TypeSet::of(&[CardType::Artifact]),
             Subtype::Aura | Subtype::Background | Subtype::Cartouche | Subtype::Case | Subtype::Class | Subtype::Curse | Subtype::Plan | Subtype::Role | Subtype::Room | Subtype::Rune | Subtype::Saga | Subtype::Shard | Subtype::Shrine => TypeSet::of(&[CardType::Enchantment]),
             Subtype::Cave | Subtype::Desert | Subtype::Forest | Subtype::Gate | Subtype::Island | Subtype::Lair | Subtype::Locus | Subtype::Mine | Subtype::Mountain | Subtype::Plains | Subtype::Planet | Subtype::PowerPlant | Subtype::Sphere | Subtype::Swamp | Subtype::Tower | Subtype::Town | Subtype::Urzas => TypeSet::of(&[CardType::Land]),
-            Subtype::Ajani | Subtype::Aminatou | Subtype::Angrath | Subtype::Arlinn | Subtype::Ashiok | Subtype::Bahamut | Subtype::Basri | Subtype::Bolas | Subtype::Calix | Subtype::Chandra | Subtype::Comet | Subtype::Dack | Subtype::Dakkon | Subtype::Daretti | Subtype::Davriel | Subtype::Dellian | Subtype::Dihada | Subtype::Domri | Subtype::Dovin | Subtype::Ellywick | Subtype::Elminster | Subtype::Elspeth | Subtype::Estrid | Subtype::Freyalise | Subtype::Garruk | Subtype::Gideon | Subtype::Grist | Subtype::Guff | Subtype::Huatli | Subtype::Jace | Subtype::Jared | Subtype::Jaya | Subtype::Jeska | Subtype::Kaito | Subtype::Karn | Subtype::Kasmina | Subtype::Kaya | Subtype::Kiora | Subtype::Koth | Subtype::Liliana | Subtype::Lolth | Subtype::Lukka | Subtype::Minsc | Subtype::Mordenkainen | Subtype::Nahiri | Subtype::Narset | Subtype::Niko | Subtype::Nissa | Subtype::Nixilis | Subtype::Oko | Subtype::Quintorius | Subtype::Ral | Subtype::Rowan | Subtype::Saheeli | Subtype::Samut | Subtype::Sarkhan | Subtype::Serra | Subtype::Sivitri | Subtype::Sorin | Subtype::Szat | Subtype::Tamiyo | Subtype::Tasha | Subtype::Teferi | Subtype::Teyo | Subtype::Tezzeret | Subtype::Tibalt | Subtype::Tyvar | Subtype::Ugin | Subtype::Urza | Subtype::Venser | Subtype::Vivien | Subtype::Vraska | Subtype::Vronos | Subtype::Will | Subtype::Windgrace | Subtype::Wrenn | Subtype::Xenagos | Subtype::Yanggu | Subtype::Yanling | Subtype::Zariel => TypeSet::of(&[CardType::Planeswalker]),
+            Subtype::Ajani | Subtype::Aminatou | Subtype::Angrath | Subtype::Arlinn | Subtype::Arzakon | Subtype::Ashiok | Subtype::Bahamut | Subtype::Basri | Subtype::Bolas | Subtype::Calix | Subtype::Chandra | Subtype::Comet | Subtype::Dack | Subtype::Dakkon | Subtype::Daretti | Subtype::Davriel | Subtype::Dellian | Subtype::Dihada | Subtype::Domri | Subtype::Dovin | Subtype::Dyfed | Subtype::Ellywick | Subtype::Elminster | Subtype::Elspeth | Subtype::Estrid | Subtype::Feroz | Subtype::Freyalise | Subtype::Garruk | Subtype::Gideon | Subtype::Greensleeves | Subtype::Grist | Subtype::Guff | Subtype::Huatli | Subtype::Jace | Subtype::Jared | Subtype::Jaya | Subtype::Jeska | Subtype::Kaito | Subtype::Karn | Subtype::Kasmina | Subtype::Kaya | Subtype::Kiora | Subtype::Koth | Subtype::Liliana | Subtype::Lolth | Subtype::Lukka | Subtype::Minsc | Subtype::Mordenkainen | Subtype::Nahiri | Subtype::Narset | Subtype::Niko | Subtype::Nissa | Subtype::Nixilis | Subtype::Oko | Subtype::Quintorius | Subtype::Ral | Subtype::Rowan | Subtype::Saheeli | Subtype::Samut | Subtype::Sarkhan | Subtype::Serra | Subtype::Sifa | Subtype::Sivitri | Subtype::Sorin | Subtype::Szat | Subtype::Tamiyo | Subtype::Tasha | Subtype::Teferi | Subtype::Teyo | Subtype::Tezzeret | Subtype::Thomil | Subtype::Tibalt | Subtype::Tyvar | Subtype::Ugin | Subtype::Urza | Subtype::Venser | Subtype::Vivien | Subtype::Vraska | Subtype::Vronos | Subtype::Will | Subtype::Windgrace | Subtype::Worzel | Subtype::Wrenn | Subtype::Xenagos | Subtype::Yanggu | Subtype::Yanling | Subtype::Zariel => TypeSet::of(&[CardType::Planeswalker]),
             Subtype::Adventure | Subtype::Arcane | Subtype::Lesson | Subtype::Omen | Subtype::Trap => TypeSet::of(&[CardType::Instant, CardType::Sorcery]),
             Subtype::Siege => TypeSet::of(&[CardType::Battle]),
             Subtype::Undercity => TypeSet::of(&[CardType::Dungeon]),
@@ -2067,11 +2088,19 @@ mod card_type_tests {
             (Subtype::JemHadar, "Jem'Hadar"),
             (Subtype::Talaxian, "Talaxian"),
         ];
-        assert_eq!(Subtype::ALL.len(), 470 + appended.len() + 1 + 1);
+        let planeswalkers = [
+            (Subtype::Arzakon, "Arzakon"),
+            (Subtype::Dyfed, "Dyfed"),
+            (Subtype::Feroz, "Feroz"),
+            (Subtype::Greensleeves, "Greensleeves"),
+            (Subtype::Sifa, "Sifa"),
+            (Subtype::Thomil, "Thomil"),
+            (Subtype::Worzel, "Worzel"),
+        ];
+        assert_eq!(Subtype::ALL.len(), 470 + appended.len() + 1 + 1 + planeswalkers.len());
         assert_eq!(Subtype::CREATURE_TYPES.len(), 330 + appended.len() + 1);
-        // Communicator is the artifact type added after those creature types, so it holds no creature-type place; Edosian,
-        // a creature type added after it, holds the last number but the last creature-type place.
-        assert_eq!(Subtype::Communicator as u16, Subtype::ALL.len() as u16 - 2);
+        // Communicator is the artifact type added after those creature types, so it holds no creature-type place.
+        assert_eq!(Subtype::Communicator as usize, 470 + appended.len());
         assert_eq!(Subtype::named("Communicator"), Some(Subtype::Communicator));
         assert!(!Subtype::Communicator.is_creature_type());
         for (i, (n, name)) in appended.into_iter().enumerate() {
@@ -2082,14 +2111,21 @@ mod card_type_tests {
             assert_eq!(Subtype::ALL[470 + i], n);
             assert_eq!(Subtype::CREATURE_TYPES[330 + i], n);
         }
-        // Edosian, a creature type added after the Communicator artifact type, takes the last subtype number and the last
+        // Edosian, a creature type added after the Communicator artifact type, takes the next subtype number and the last
         // creature-type place.
         assert_eq!(Subtype::named("Edosian"), Some(Subtype::Edosian));
         assert_eq!(Subtype::Edosian.name(), "Edosian");
         assert!(Subtype::Edosian.is_creature_type());
-        assert_eq!(Subtype::Edosian as u16, Subtype::ALL.len() as u16 - 1);
-        assert_eq!(Subtype::ALL[Subtype::ALL.len() - 1], Subtype::Edosian);
+        assert_eq!(Subtype::Edosian as usize, 470 + appended.len() + 1);
         assert_eq!(Subtype::CREATURE_TYPES[Subtype::CREATURE_TYPES.len() - 1], Subtype::Edosian);
+        // The planeswalker types the rules of 2026-11-06 added (CR 205.3j) take the numbers after it, and no creature-type
+        // place.
+        for (i, (n, name)) in planeswalkers.into_iter().enumerate() {
+            assert_eq!(Subtype::named(name), Some(n));
+            assert_eq!(n.name(), name);
+            assert_eq!(n.card_types(), TypeSet::of(&[CardType::Planeswalker]));
+            assert_eq!(n as usize, Subtype::Edosian as usize + 1 + i, "{name}");
+        }
     }
 
     /// A subtype's number (`Subtype as u16`) and a creature type's place in `CREATURE_TYPES` are recorded - the AI's
