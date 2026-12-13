@@ -5774,7 +5774,16 @@ pub fn bottom_in_random_order(cx: &mut Cx, player: PlayerId, cards: &[ObjectId])
     }
 }
 
-/// Puts objects into their owners' libraries together and arranges them there (CR 401.4).
+/// Of `new`, the objects a move made, those in a zone of `kind`: what a verb that puts cards into a hand or a library
+/// answers with. A replacement that sends one elsewhere (a commander to the command zone, CR 903.9b) means it never was put
+/// there (CR 614.6), so "put into your hand this way" leaves it out; "that many", which counts it, does not read this
+/// (`cantrip_mechanics::effects::moved_this_way`).
+fn arrived_in(cx: &Cx, new: Vec<ObjectId>, kind: ZoneKind) -> Vec<ObjectId> {
+    new.into_iter().filter(|&n| cx.s().obj(n).zone.is(kind)).collect()
+}
+
+/// Puts objects into their owners' libraries together and arranges them there (CR 401.4). The new objects, in order, of
+/// those that arrived in a library (`arrived_in`).
 pub fn put_into_library(cx: &mut Cx, ids: &[ObjectId], place: LibraryPlace) -> Vec<ObjectId> {
     as_one_instruction(cx, |cx| put_into_library_ordered(cx, ids, place))
 }
@@ -5794,7 +5803,7 @@ fn put_into_library_ordered(cx: &mut Cx, ids: &[ObjectId], place: LibraryPlace) 
     }
     let moves: Vec<Moving> = live_ones(cx, ids).into_iter().map(|id| Moving::to(id, Zone::library(cx.s().obj(id).owner))).collect();
     let new = move_together(cx, &moves, ZoneReason::Other);
-    let arrived: Vec<ObjectId> = new.iter().copied().filter(|&n| cx.s().obj(n).zone.is(ZoneKind::Library)).collect();
+    let arrived = arrived_in(cx, new, ZoneKind::Library);
     let owners: Vec<PlayerId> = if place == LibraryPlace::ShuffledIn {
         shuffle_owners
     } else {
@@ -5853,16 +5862,24 @@ fn put_into_library_ordered(cx: &mut Cx, ids: &[ObjectId], place: LibraryPlace) 
             }
         }
     }
-    new
+    arrived
 }
 
-/// Returns objects to their owners' hands together (CR 400.3, 101.4).
+/// Returns objects to their owners' hands together (CR 400.3, 101.4). The new objects, in order, of those that arrived in a
+/// hand (`arrived_in`).
 pub fn return_to_hand(cx: &mut Cx, ids: &[ObjectId]) -> Vec<ObjectId> {
     return_to_hand_as(cx, ids, false)
 }
 
 /// `return_to_hand`, the move `revealed` (`Moving::revealed`) when the instruction moving the cards reveals them.
 pub fn return_to_hand_as(cx: &mut Cx, ids: &[ObjectId], revealed: bool) -> Vec<ObjectId> {
+    let new = move_toward_hand(cx, ids, revealed);
+    arrived_in(cx, new, ZoneKind::Hand)
+}
+
+/// The move of `return_to_hand`, answering with every new object it made, wherever a replacement sent it: a cost of
+/// returning permanents is paid with all of them (CR 118.11).
+pub(crate) fn move_toward_hand(cx: &mut Cx, ids: &[ObjectId], revealed: bool) -> Vec<ObjectId> {
     let moves: Vec<Moving> =
         live_ones(cx, ids).into_iter().map(|id| Moving { revealed, ..Moving::to(id, Zone::hand(cx.s().obj(id).owner)) }).collect();
     move_together(cx, &moves, ZoneReason::Other)
@@ -5896,7 +5913,8 @@ fn bring_into_hand_inner(cx: &mut Cx, ids: &[ObjectId], revealed: bool, companio
         .filter(|&id| cx.s().obj(id).zone.is(ZoneKind::Sideboard))
         .map(|id| Moving { revealed, ..Moving::to(id, Zone::hand(cx.s().obj(id).owner)) })
         .collect();
-    move_together(cx, &moves, ZoneReason::Other)
+    let new = move_together(cx, &moves, ZoneReason::Other);
+    arrived_in(cx, new, ZoneKind::Hand)
 }
 
 /// Ends the effects on `id` whose "for as long as" duration is no longer true of it (CR 611.2b), the moment it stops
@@ -7562,7 +7580,8 @@ mod tests {
         let mut cx = Cx { g: &mut game, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
         let rng = cx.s().rng;
         let moved = put_into_library(&mut cx, &[source], LibraryPlace::ShuffledIn);
-        assert_eq!(cx.s().obj(moved[0]).zone, Zone::exile(PlayerId(0)));
+        assert!(moved.is_empty(), "exiled instead, it was never put into the library (CR 614.6)");
+        assert_eq!(cx.s().zone(Zone::exile(PlayerId(0))), [cx.s().obj(source).became.unwrap()]);
         assert_ne!(cx.s().rng, rng);
 
         // Phasing leaves the same object, but does not make the library shuffle impossible.

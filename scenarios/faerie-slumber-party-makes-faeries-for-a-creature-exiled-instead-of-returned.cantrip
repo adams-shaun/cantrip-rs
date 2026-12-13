@@ -1,7 +1,7 @@
-# Faerie Slumber Party (CR 614.1a, 614.6): Bot2's only creature is a Dregscape Zombie that Dreams of the Dead returned from the
-# graveyard after Faithless Looting discarded it, so if it would leave the battlefield it is exiled instead. Returning it to
-# Bot2's hand is replaced by exiling it, so no creature Bot2 controlled was returned this way: the Zombie is exiled and Bot1
-# creates no Faeries.
+# Faerie Slumber Party (CR 614.1a): Bot2's only creature is a Dregscape Zombie that Dreams of the Dead returned from the
+# graveyard after Faithless Looting discarded it, so if it would leave the battlefield it is exiled instead. "A creature returned
+# this way" names no zone, so one that ended up elsewhere "because an effect exiled it instead" counts (the Flood of Tears ruling,
+# 2019-07-12): the Zombie is exiled and Bot1 creates two Faeries.
 
 [Bot1 Deck]
 Black Lotus
@@ -61,5 +61,5 @@ Bot2.Pass
 [Expect]
 Stack.Count = 0
 Exile = Dregscape Zombie
-Bot1.Battlefield = Mox Jet; Mox Pearl; Mox Sapphire
+Bot1.Battlefield = Faerie Token; Faerie Token; Mox Jet; Mox Pearl; Mox Sapphire
 Bot2.Battlefield = Dreams of the Dead; Mox Jet; Mox Pearl; Mox Ruby; Mox Sapphire

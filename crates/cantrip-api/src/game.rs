@@ -969,23 +969,29 @@ pub trait Query {
         all
     }
 
-    /// The permanents, by their ids on the battlefield, whose own moves made objects among `moved` (the new objects a verb
-    /// such as `exile_all` or `return_to_hand` returned), in that order: one for each permanent that left the battlefield,
-    /// a merged permanent once however many cards it became (CR 731.2; its other components' arrivals are
-    /// `ZoneChange::part`, CR 731.3), and none for a card moved from any other zone. "For each creature exiled this way",
-    /// "that many" of the permanents such a verb moved, counts these; `sacrifice` and `destroy_all` return them already
+    /// The permanents, by their ids on the battlefield, whose moves made objects among `moved` (the new objects a verb such as
+    /// `exile_all` or `return_to_hand` returned), in that order: one for each permanent that left the battlefield, a merged
+    /// permanent once however many cards it became (CR 731.2; its other components' arrivals are `ZoneChange::part`, CR
+    /// 731.3) - and though only some of them are there: a merged commander's other cards are put into the hand while the
+    /// commander goes to the command zone (CR 903.9c) - and none for a card moved from any other zone. "For each creature exiled
+    /// this way" counts these of what `exile_all` returned, "for each permanent returned to its owner's hand this way" of what
+    /// `return_to_hand` did, which leaves out one that arrived in no hand; `sacrifice` and `destroy_all` return them already
     /// (`LeftBattlefield`). Read from the event history, which recorded each move.
     fn permanents_left(&self, moved: &[ObjectId]) -> Vec<ObjectId> {
         let log = self.events();
-        moved
-            .iter()
-            .filter_map(|&arrived| {
-                log.iter().rev().find_map(|r| match r.event {
-                    Event::ZoneChange { old, new, from, part, .. } if new == arrived => Some((!part && from.is(ZoneKind::Battlefield)).then_some(old)),
-                    _ => None,
-                })?
-            })
-            .collect()
+        let mut left = Vec::new();
+        for &arrived in moved {
+            let from = log.iter().rev().find_map(|r| match r.event {
+                Event::ZoneChange { old, new, from, part, .. } if new == arrived => Some((part || from.is(ZoneKind::Battlefield)).then_some(old)),
+                _ => None,
+            });
+            if let Some(Some(permanent)) = from
+                && !left.contains(&permanent)
+            {
+                left.push(permanent);
+            }
+        }
+        left
     }
 
     /// `found_after_move` of every object `left` became (`became_all`): each still where its move put it (CR 400.7e, 731.3c).
@@ -1416,7 +1422,14 @@ pub trait Game: Query {
     fn can_attach(&self, attachment: ObjectId, host: ObjectId) -> bool;
     /// Returns objects to their owners' hands at once (CR 400.3, 101.4): from the battlefield, a graveyard, exile or
     /// anywhere else, whoever controls them. A token that leaves the battlefield ceases to exist (CR 111.7, 704.5d). Something
-    /// that is no longer the object it was is not returned (CR 400.7). The new objects, in order.
+    /// that is no longer the object it was is not returned (CR 400.7). The new objects, in order, of those that arrived in a
+    /// hand: one a replacement sent elsewhere - a commander its owner puts into the command zone instead (CR 903.9b), a
+    /// permanent exiled if it would leave the battlefield - was never put there (CR 614.6). So the answer is what a text that
+    /// names the hand counts ("returned to your hand this way"). "That many" and a "returned this way" that names no zone
+    /// count each object moved, wherever it ended up: `cantrip_mechanics::effects::moved_this_way`. The answer is not paired
+    /// with `objects` by position (the new object of one of them is `became`), and it does not say whether "if you do" holds
+    /// after "you may return ...", which asks only whether the player chose to, or began to, whatever then happened (CR
+    /// 118.12).
     fn return_to_hand(&mut self, objects: &[ObjectId]) -> Vec<ObjectId>;
     /// `return_to_hand` for the instruction that reveals the cards it puts there: "reveal it and put it into your hand",
     /// "reveal the top card ... if it's a land, put it into your hand" (CR 701.20a). The reveal lasts through that
@@ -1425,13 +1438,15 @@ pub trait Game: Query {
     fn return_to_hand_revealed(&mut self, cards: &[ObjectId]) -> Vec<ObjectId>;
     /// Puts cards their owners have outside the game (`Query::outside_the_game`) into their owners' hands, bringing them
     /// into the game (CR 400.11b): each is a new object from then on. One no longer outside the game is not moved. The new
-    /// objects, in order.
+    /// objects, in order, of those that arrived in a hand, as `return_to_hand` returns them.
     fn bring_into_hand(&mut self, cards: &[ObjectId]) -> Vec<ObjectId>;
     /// `bring_into_hand` for the instruction that reveals the cards it brings in ("reveal two cards you own from outside
     /// the game ... put that card into your hand", CR 701.20a): each is a card all players can see as it moves (CR 603.10a).
     fn bring_into_hand_revealed(&mut self, cards: &[ObjectId]) -> Vec<ObjectId>;
     /// Puts objects into their owners' libraries (CR 401.4, 400.3) at once, in `place`. The new objects, in order, of those
-    /// that arrived in a library: a replacement may have sent one elsewhere, and it is not arranged.
+    /// that arrived in a library: a replacement may have sent one elsewhere (a commander to the command zone, CR 903.9b), and
+    /// it is not arranged and was never put there (CR 614.6). What "shuffled into your library this way" counts, not what
+    /// "that many" does; not paired with `objects` by position, nor an answer to "if you do", as `return_to_hand` says.
     fn put_into_library(&mut self, objects: &[ObjectId], place: LibraryPlace) -> Vec<ObjectId>;
     /// Exiles objects at once (CR 406.2, 101.4), each to its owner's exile zone. Something that is no longer the object it
     /// was is not exiled (CR 400.7). The new objects, in order, of what was exiled.
@@ -2426,7 +2441,9 @@ pub trait Game: Query {
         true
     }
     /// Carries out `instruction` as one instruction (CR 608.2c): what continuous effects say of control and "for as long
-    /// as" durations is settled once it has finished, not between its parts (an exchange of control's two halves).
+    /// as" durations is settled once it has finished, not between its parts (an exchange of control's two halves), and so is
+    /// which card a library played with its top card revealed shows (CR 401.5): cards put there by one call and ordered by
+    /// the next show only the top they end with (Doomsday).
     fn settle_once(&mut self, instruction: &mut dyn FnMut(&mut dyn Game));
     /// Carries out `f`, several calls that are one instruction of a card's text, as one: what changes the game with no event
     /// (an effect beginning, an object becoming a copy) is judged by the state triggers once it is all done (CR 603.8), not

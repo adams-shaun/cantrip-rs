@@ -3146,7 +3146,9 @@ fn pay_permanents(cx: &mut Cx, player: PlayerId, cost: &Cost, chosen: &[ObjectId
         return ops::tap_together_with(cx, pending, chosen, player).into_iter().map(|id| (0, id)).collect();
     }
     let moved = match cost.permanents.map(|p| p.action) {
-        Some(PermanentAction::ReturnToHand | PermanentAction::BeamUp) => ops::return_to_hand(cx, chosen),
+        // Paid with each one returned, though a replacement sends it elsewhere (CR 118.11): a commander put into the command
+        // zone instead (CR 903.9b) is still the attacker ninjutsu returned.
+        Some(PermanentAction::ReturnToHand | PermanentAction::BeamUp) => ops::move_toward_hand(cx, chosen, false),
         Some(PermanentAction::Sacrifice) => ops::sacrifice(cx, player, chosen),
         Some(PermanentAction::Exile) => match ability {
             Some(source) => {

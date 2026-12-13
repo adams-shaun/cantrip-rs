@@ -1,0 +1,64 @@
+# Golbez, Crystal Collector: "return target creature card from your graveyard to your hand. Then if you control eight or more
+# artifacts, each opponent loses life equal to that card's power." With eight artifacts Bot1 returns its commander and puts it into
+# the command zone instead (CR 903.9b): "that card" is Isamaru wherever it went, so Bot2 loses 2 life.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Isamaru, Hound of Konda
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Mox Pearl
+Mox Ruby
+Mox Emerald
+Golbez, Crystal Collector
+Lightning Bolt
+Memnite
+Ornithopter
+Sol Ring
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Memnite.Cast
+[T5 Bot1.Main1]
+Bot1.Hand.Ornithopter.Cast
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Golbez, Crystal Collector.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Command.Isamaru, Hound of Konda.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Isamaru, Hound of Konda)
+Bot1.Pass
+Bot2.Pass
+Bot1.Decline
+[T7 Bot1.End]
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+[T8 Bot2.Upkeep]
+
+[Expect]
+Bot1.Command = Isamaru, Hound of Konda
+Bot2.Life = 38

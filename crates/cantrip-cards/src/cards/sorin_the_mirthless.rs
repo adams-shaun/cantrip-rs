@@ -11,22 +11,21 @@ const REVEAL_AND_PUT_INTO_HAND: Question = Question::new(
 );
 
 /// "+1: Look at the top card of your library. You may reveal that card and put it into your hand. If you do, you lose life equal to
-/// its mana value." (CR 701.20a, 608.2c, 119.3).
+/// its mana value." (CR 701.20a, 608.2c, 119.3): "if you do" asks only whether the player chose to (CR 118.12), and the value is the
+/// card's as it was revealed (CR 608.2h), so a commander put into the command zone instead (CR 903.9b) costs the life all the same.
 fn look_top_card_library_reveal(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    let top = top_of_library(g, item.controller, 1);
-    g.look_at(item.controller, &top);
+    let Some(&top) = top_of_library(g, item.controller, 1).first() else { return Ok(()) };
+    g.look_at(item.controller, &[top]);
     g.end_sentence();
-    if top.is_empty() || !effects::ask_may(g, item.controller, item.object, Purpose::Ask(&REVEAL_AND_PUT_INTO_HAND))? {
+    if !effects::ask_may(g, item.controller, item.object, Purpose::Ask(&REVEAL_AND_PUT_INTO_HAND))? {
         return Ok(());
     }
-    g.reveal(item.controller, &top);
+    let life = g.mana_value(top) as i32;
+    g.reveal(item.controller, &[top]);
     g.end_sentence();
-    let in_hand = g.return_to_hand_revealed(&top);
+    g.return_to_hand_revealed(&[top]);
     g.end_sentence();
-    if let Some(&card) = in_hand.first() {
-        let life = g.mana_value(card) as i32;
-        g.lose_life(item.controller,(life) as i32);
-    }
+    g.lose_life(item.controller, life);
     Ok(())
 }
 

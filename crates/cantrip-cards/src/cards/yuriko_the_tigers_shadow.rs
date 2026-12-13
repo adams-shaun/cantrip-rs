@@ -9,7 +9,7 @@ use cantrip_oracle as oracle;
 /// mana value." (CR 701.20, 119.3): the value is the card's as it was revealed (CR 608.2h), 0 for a land and for X in a
 /// library (CR 107.3g); nothing happens from an empty library.
 fn reveal_and_drain(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if let Some((_, value)) = reveal_top_to_hand(g, item.controller) {
+    if let Some(value) = reveal_top_to_hand(g, item.controller) {
         g.each_opponent_loses_life(item.controller, value as i32);
     }
     Ok(())

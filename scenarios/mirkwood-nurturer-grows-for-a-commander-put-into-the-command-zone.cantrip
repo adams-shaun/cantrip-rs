@@ -1,0 +1,40 @@
+# Mirkwood Nurturer: "return up to one other target permanent you control to its owner's hand. If you do, put a +1/+1 counter on this
+# creature." The permanent is Bot1's commander, which it puts into the command zone instead (CR 903.9b). "If you do" asks whether the
+# return was begun, "regardless of what events actually occurred" (CR 118.12), so the Nurturer is a 4/3.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Isamaru, Hound of Konda
+
+[Bot1 Deck]
+Mox Pearl
+Black Lotus
+Mirkwood Nurturer
+Plains x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Command.Isamaru, Hound of Konda.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Mirkwood Nurturer.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Target(Isamaru, Hound of Konda)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+[T1 Bot1.Main2]
+
+[Expect]
+Bot1.Command = Isamaru, Hound of Konda
+Bot1.Battlefield.Mirkwood Nurturer.Counters.PlusOnePlusOne = 1
+Bot1.Battlefield.Mirkwood Nurturer.Power = 4

@@ -8,7 +8,9 @@ use cantrip_oracle as oracle;
 /// One ordered choice over the library (bottom first, as the search lists it) and the graveyard together, not
 /// revealed: exactly five, or all of them when there are fewer (CR 701.23d). The last picked ends on top, as with
 /// Brainstorm. Everything else in both zones is exiled at once, the chosen graveyard cards move to the library, and
-/// the five end on top in order; nothing is shuffled. A life total of zero or less has no half to lose (CR 107.1b).
+/// the five end on top in order; nothing is shuffled. That is one instruction, so a library played with its top card revealed
+/// shows only the card that ends on top (CR 401.6). A commander chosen from the graveyard that its owner puts into the command
+/// zone instead (CR 903.9b) is no card of the pile, and the others keep their order. A life total of zero or less has no half to lose (CR 107.1b).
 ///
 /// A library search the spell can't cause (`Game::may_search`, CR 101.2: an opponent's Ashiok, Dream Render) is not made:
 /// the five are chosen from the graveyard alone, and "the rest" is still every other card of both zones, as it is when a
@@ -31,15 +33,14 @@ fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 
         let order: Vec<ObjectId> = chosen.iter().rev().copied().collect();
         let from_graveyard: Vec<ObjectId> = order.iter().copied().filter(|&c| g.obj(c).zone == Zone::graveyard(who)).collect();
-        let moved = g.put_into_library(&from_graveyard, LibraryPlace::Top);
-        let arranged: Vec<ObjectId> = order
-            .iter()
-            .map(|&c| match from_graveyard.iter().position(|&from| from == c) {
-                Some(i) => moved.get(i).copied().unwrap_or(c),
-                None => c,
-            })
-            .collect();
-        g.arrange_library(who, &arranged, &[]);
+        g.settle_once(&mut |g| {
+            let arrived = g.put_into_library(&from_graveyard, LibraryPlace::Top);
+            let pile: Vec<ObjectId> = order
+                .iter()
+                .filter_map(|&c| if from_graveyard.contains(&c) { g.obj(c).became.filter(|new| arrived.contains(new)) } else { Some(c) })
+                .collect();
+            g.arrange_library(who, &pile, &[]);
+        });
     }
     let life = g.state().player(who).life;
     if life > 0 {

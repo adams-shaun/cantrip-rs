@@ -15,7 +15,7 @@ fn you_have_the_citys_blessing(q: &dyn Query, asker: &Asker) -> bool {
 /// together.) The gain is X, not the life the opponents actually lost. With nothing to reveal there is no card and no X.
 fn reveal_and_drain(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
-    let Some((_, x)) = reveal_top_to_hand(g, you) else { return Ok(()) };
+    let Some(x) = reveal_top_to_hand(g, you) else { return Ok(()) };
     g.each_opponent_loses_life(you, x as i32);
     g.gain_life(you, x as i32);
     Ok(())

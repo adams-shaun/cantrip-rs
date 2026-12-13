@@ -1,0 +1,49 @@
+# Faerie Slumber Party: "For each opponent who controlled a creature returned this way, you create two 1/1 blue Faerie creature tokens".
+# Bot2's only creature is its commander, which it puts into the command zone instead of its hand (CR 903.9b). "Returned this way" names
+# no zone, so it counts wherever it ended up (the Flood of Tears ruling, 2019-07-12): Bot1 makes two Faeries.
+
+[Format]
+Commander
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Mox Pearl
+Mox Jet
+Faerie Slumber Party
+Island x15
+
+[Bot2 Commander]
+Isamaru, Hound of Konda
+
+[Bot2 Deck]
+Mox Pearl
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Command.Isamaru, Hound of Konda.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Isamaru, Hound of Konda.Power = 2
+[T3 Bot1.Main1]
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Faerie Slumber Party.Cast
+Bot1.Pass
+Bot2.Pass
+Bot2.Accept
+[T3 Bot1.Main2]
+
+[Expect]
+Bot2.Command = Isamaru, Hound of Konda
+Bot2.Battlefield = Mox Pearl
+Bot1.Battlefield = Faerie Token; Faerie Token; Mox Jet; Mox Pearl; Mox Sapphire

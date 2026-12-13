@@ -1,0 +1,55 @@
+# Courier of Comestibles: "If you don't put a card into your hand this way, create a Food token." The Food card Bot1 finds is its
+# commander, Syr Ginger, which it puts into the command zone instead (CR 903.9b): no card was put into the hand (CR 614.6), so the
+# Food token is made.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Syr Ginger, the Meal Ender
+
+[Bot1 Deck]
+Command Beacon
+Brainstorm
+Mox Sapphire
+Mox Emerald
+Mox Jet
+Courier of Comestibles
+Plains
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Command Beacon.Play
+Bot1.Battlefield.Command Beacon.Activate(Ability: Put your commander)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Brainstorm.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Plains; Syr Ginger, the Meal Ender)
+Bot1.Decline
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Courier of Comestibles.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Search(Syr Ginger, the Meal Ender)
+Bot1.Accept
+[T1 Bot1.Main2]
+
+[Expect]
+Bot1.Command = Syr Ginger, the Meal Ender
+Bot1.Hand = Island; Island; Island
+Bot1.Battlefield = Courier of Comestibles; Food Token; Mox Emerald; Mox Jet; Mox Sapphire

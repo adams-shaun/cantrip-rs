@@ -1,0 +1,56 @@
+# Cache Grab: "If you control a Squirrel or returned a Squirrel card to your hand this way, create a Food token." Bot1 mills its
+# commander, the Squirrel Chatterfang, chooses it, and puts it into the command zone instead of its hand (CR 903.9b): no Squirrel
+# card was returned to the hand (CR 614.6), and Bot1 controls none, so there is no Food.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Chatterfang, Squirrel General
+
+[Bot1 Deck]
+Command Beacon
+Brainstorm
+Mox Sapphire
+Mox Emerald
+Mox Jet
+Cache Grab
+Plains
+Island
+Island
+Island
+Plains x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Command Beacon.Play
+Bot1.Battlefield.Command Beacon.Activate(Ability: Put your commander)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Brainstorm.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Plains; Chatterfang, Squirrel General)
+Bot1.Decline
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Cache Grab.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Chatterfang, Squirrel General)
+Bot1.Accept
+[T1 Bot1.Main2]
+
+[Expect]
+Bot1.Command = Chatterfang, Squirrel General
+Bot1.Hand = Island; Island; Island
+Bot1.Graveyard = Cache Grab; Plains; Plains; Plains; Brainstorm; Command Beacon
+Bot1.Battlefield = Mox Emerald; Mox Jet; Mox Sapphire

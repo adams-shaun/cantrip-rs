@@ -1,0 +1,70 @@
+# Jester's Mask: "Target opponent puts the cards from their hand on top of their library. Search that player's library for that many
+# cards." Bot2 holds an Island, a Swamp and its commander, which it puts into the command zone instead (CR 903.9b). "That many" counts
+# every card the instruction moved, wherever it ended up (the rulings of Glimpse of Tomorrow, 2021-06-18, and Settle the Wreckage,
+# 2026-06-29), so Bot1 finds three; two and four are refused.
+
+[Format]
+Commander
+
+[Bot1 Deck]
+Black Lotus
+Sol Ring
+Mox Pearl
+Mox Jet
+Jester's Mask
+Plains x20
+
+[Bot2 Commander]
+Isamaru, Hound of Konda
+
+[Bot2 Deck]
+Command Beacon
+Mox Ruby
+Mox Pearl
+Mox Jet
+Mox Emerald
+Mox Sapphire
+Island
+Swamp
+Forest
+Forest
+Forest
+Mountain x10
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.Jester's Mask.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Command Beacon.Play
+Bot2.Battlefield.Command Beacon.Activate(Ability: Put your commander)
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Hand.Mox Sapphire.Cast
+[T3 Bot1.Main1]
+? Bot2.Hand = Island; Isamaru, Hound of Konda; Swamp
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Jester's Mask.Activate(Bot2; Ability: Target opponent puts)
+Bot1.Pass
+Bot2.Pass
+Bot2.Arrange(Island; Isamaru, Hound of Konda; Swamp)
+Bot2.Accept
+! Bot1.Search(Forest; Mountain)
+! Bot1.Search(Forest; Forest; Forest; Mountain)
+Bot1.Search(Forest; Forest; Mountain)
+[T3 Bot1.Main2]
+
+[Expect]
+Bot2.Command = Isamaru, Hound of Konda
+Bot2.Hand = Forest; Forest; Mountain

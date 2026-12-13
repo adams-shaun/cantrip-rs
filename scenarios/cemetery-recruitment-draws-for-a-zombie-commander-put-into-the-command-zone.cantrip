@@ -1,0 +1,51 @@
+# Cemetery Recruitment: "Return target creature card from your graveyard to your hand. If it's a Zombie card, draw a card." The card is
+# Bot1's commander, the Zombie Zul Ashur, which Bot1 puts into the command zone instead (CR 903.9b). The second sentence asks what the
+# card is, not where it went, so Bot1 draws the Sol Ring.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Zul Ashur, Lich Lord
+
+[Bot1 Deck]
+Mox Jet
+Mox Pearl
+Mox Ruby
+Lightning Bolt
+Black Lotus
+Cemetery Recruitment
+Island
+Sol Ring
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Command.Zul Ashur, Lich Lord.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Zul Ashur, Lich Lord)
+Bot1.Pass
+Bot2.Pass
+Bot1.Decline
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Cemetery Recruitment.Cast(Bot1.Graveyard.Zul Ashur, Lich Lord)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+[T1 Bot1.Main2]
+
+[Expect]
+Bot1.Command = Zul Ashur, Lich Lord
+Bot1.Hand = Island; Sol Ring

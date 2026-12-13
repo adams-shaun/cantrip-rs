@@ -1,0 +1,57 @@
+# Elixir: "You gain life equal to the number of cards shuffled into your library this way." Bot1's graveyard holds its commander,
+# Lightning Bolt and Black Lotus. The commander goes to the command zone instead (CR 903.9b), so two cards were shuffled in, and
+# Bot1 gains 2 life, not 3 (CR 614.6).
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Isamaru, Hound of Konda
+
+[Bot1 Deck]
+Mox Pearl
+Mox Ruby
+Mox Jet
+Sol Ring
+Elixir
+Lightning Bolt
+Black Lotus
+Plains x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Command.Isamaru, Hound of Konda.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Isamaru, Hound of Konda)
+Bot1.Pass
+Bot2.Pass
+Bot1.Decline
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.Elixir.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Sol Ring.Activate
+? Bot1.Graveyard = Black Lotus; Isamaru, Hound of Konda; Lightning Bolt
+Bot1.Battlefield.Elixir.Activate(Ability: Shuffle all nonland cards)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+[T3 Bot1.Main2]
+
+[Expect]
+Bot1.Command = Isamaru, Hound of Konda
+Bot1.Graveyard.Count = 0
+Bot1.Life = 42

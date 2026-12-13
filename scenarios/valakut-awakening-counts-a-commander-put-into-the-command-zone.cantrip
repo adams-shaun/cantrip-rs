@@ -1,0 +1,43 @@
+# Valakut Awakening, "then draw that many cards plus one": Bot1 chooses a Plains and its commander, and puts the commander into the
+# command zone instead of on the bottom of the library (CR 903.9b). "That many" counts every card the instruction moved, wherever it
+# ended up (the rulings of Glimpse of Tomorrow, 2021-06-18, and Settle the Wreckage, 2026-06-29), so Bot1 draws three.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Isamaru, Hound of Konda
+
+[Bot1 Deck]
+Command Beacon
+Mox Ruby
+Sol Ring
+Valakut Awakening
+Plains x30
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Command Beacon.Play
+Bot1.Battlefield.Command Beacon.Activate(Ability: Put your commander)
+[T3 Bot1.Main1]
+? Bot1.Hand.Count = 7
+? Bot1.Command.Count = 0
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.Valakut Awakening.Cast
+Bot1.Choose(Plains; Isamaru, Hound of Konda)
+Bot1.Arrange(Plains; Isamaru, Hound of Konda)
+Bot1.Accept
+
+[Expect]
+Bot1.Command = Isamaru, Hound of Konda
+Bot1.Graveyard = Valakut Awakening; Command Beacon
+Bot1.Hand.Count = 5

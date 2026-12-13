@@ -4857,7 +4857,12 @@ Their card packets remain separate.
 Command casts use the ordinary casting routes and timing. Additional tax is computed from prior command-zone
 `SpellCast` records for the same physical root and caster, before reductions (CR 903.8); hand casts do not add tax.
 Hand/library return is ordered as a replacement effect, repeatable after another replacement changes the destination
-(CR 903.9b). Merged noncommander components keep that original destination (903.9c). Graveyard/exile return is an owner
+(CR 903.9b). Merged noncommander components keep that original destination (903.9c). The verbs that put objects into a hand
+or a library answer with those that arrived (614.6), which a text naming the zone counts ("put into your hand this way").
+"That many", and a "returned this way" that names no zone, count every object the instruction moved wherever it ended up,
+such a commander too (the rulings of Settle the Wreckage, 2026-06-29, Glimpse of Tomorrow and Flood of Tears):
+`effects::moved_this_way` in `cantrip-mechanics`. "If you do" asks only whether the action was chosen or begun (118.12) and
+reads neither. Graveyard/exile return is an owner
 choice at the first subsequent state-based check, after the whole resolving spell completes (903.9a), with APNAP
 choices and simultaneous moves. A checkpoint event records that opportunity, including a decline. Combat damage
 records freeze each physical commander root at the actual damage event, then history totals the 21-damage loss

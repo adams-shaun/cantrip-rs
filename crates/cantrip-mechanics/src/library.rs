@@ -228,11 +228,13 @@ fn into_hand(g: &mut dyn Game, player: PlayerId, found: &[ObjectId], revealed: b
 
 /// The cards a search found put into `player`'s hand together (CR 701.23, 101.4), by the instruction that reveals them when
 /// the search says "reveal it" (CR 701.20a: `Game::move_together_revealed`, the cards shown with `reveal` first); no
-/// shuffle. The new objects, in order. `find_to_hand` uses it, and Delivery Moogle after `search_zone_and_or_library`, whose
-/// library is shuffled only if it was searched.
+/// shuffle. The new objects, in order, of those that arrived in a hand, as `Game::return_to_hand` returns them: a commander
+/// found and put into the command zone instead (CR 903.9b) is no "card put into your hand this way". `find_to_hand` uses it,
+/// and Delivery Moogle after `search_zone_and_or_library`, whose library is shuffled only if it was searched.
 pub fn put_found_into_hand(g: &mut dyn Game, player: PlayerId, found: &[ObjectId], revealed: bool) -> Vec<ObjectId> {
     let moves: Vec<(ObjectId, Zone)> = found.iter().map(|&c| (c, Zone::hand(player))).collect();
-    if revealed { g.move_together_revealed(&moves, MoveReason::Search) } else { g.move_together(&moves, MoveReason::Search) }
+    let moved = if revealed { g.move_together_revealed(&moves, MoveReason::Search) } else { g.move_together(&moves, MoveReason::Search) };
+    moved.into_iter().filter(|&c| g.obj(c).zone.is(ZoneKind::Hand)).collect()
 }
 
 fn into_graveyard(g: &mut dyn Game, player: PlayerId, found: &[ObjectId]) -> Vec<ObjectId> {
@@ -1217,15 +1219,15 @@ pub fn ask_library_order(
     })
 }
 
-/// "Reveal the top card of your library and put it into your hand" (CR 701.20, 400.3): a move, not a draw. The card, as
-/// it is in the hand, and its mana value as it was revealed (CR 608.2h); nothing from an empty library. Dark Confidant,
-/// Ad Nauseam and Caustic Bronco make the player lose life equal to that value.
-pub fn reveal_top_to_hand(g: &mut dyn Game, player: PlayerId) -> Option<(ObjectId, u32)> {
+/// "Reveal the top card of your library and put it into your hand" (CR 701.20, 400.3): a move, not a draw. The card's mana
+/// value as it was revealed (CR 608.2h), wherever a replacement then sends it (a commander to the command zone, CR 903.9b);
+/// nothing from an empty library. Dark Confidant, Ad Nauseam and Caustic Bronco make the player lose life equal to it.
+pub fn reveal_top_to_hand(g: &mut dyn Game, player: PlayerId) -> Option<u32> {
     let &top = top_of_library(g, player, 1).first()?;
     let value = g.mana_value(top);
     g.reveal(player, &[top]);
-    let moved = g.return_to_hand_revealed(&[top]);
-    Some((moved.first().copied().unwrap_or(top), value))
+    g.return_to_hand_revealed(&[top]);
+    Some(value)
 }
 
 /// Whether `card` is still the card it was and in exile (CR 400.7): "if it's still exiled", after it may have been cast or
@@ -1675,13 +1677,15 @@ pub fn put_first_target_on_the_bottom(g: &mut dyn Game, item: &StackItem) -> Res
 
 /// "When this dies, put it on the bottom of its owner's library" (CR 400.7e): the card the ability's source became in the
 /// graveyard, if it is still there - every card of a merged permanent, all of one owner (CR 702.140a), together (CR 731.3c) in
-/// the order that owner arranges them (CR 401.4). The cards that arrived in the library; a replacement may have sent one
-/// elsewhere. Chaos, the Endless, Fell Horseman and The Spot, Living Portal print it.
-pub fn put_what_this_became_on_the_bottom(g: &mut dyn Game, item: &StackItem) -> Result<Vec<ObjectId>, Suspend> {
+/// the order that owner arranges them (CR 401.4). Whether there was anything to put there, which is what "if you do" asks: it
+/// was begun, wherever a replacement then sent the card (CR 118.12; a commander to the command zone, CR 903.9b). Chaos, the
+/// Endless, Fell Horseman and The Spot, Living Portal print it.
+pub fn put_what_this_became_on_the_bottom(g: &mut dyn Game, item: &StackItem) -> Result<bool, Suspend> {
     let cards = g.found_all_after_move(item.object);
     let owner = g.obj(item.object).owner;
     let arranged = ask_library_order(g, owner, item.object, &cards, DestinationKind::LibraryBottom)?;
-    Ok(g.put_into_library(&arranged, LibraryPlace::Bottom))
+    g.put_into_library(&arranged, LibraryPlace::Bottom);
+    Ok(!cards.is_empty())
 }
 
 const TOP_OR_BOTTOM: Question = Question::new("PutOnTop", "put it on top of its owner's library?", "If you don't, it goes on the bottom", "Top", "Bottom");

@@ -1,0 +1,54 @@
+# Nashi, Searcher in the Dark: "If you put no cards into your hand this way, put a +1/+1 counter on Nashi." Bot1 mills two cards and
+# takes its legendary commander alone, which it puts into the command zone instead (CR 903.9b): no card was put into its hand (CR
+# 614.6), so Nashi gets the counter.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Isamaru, Hound of Konda
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Nashi, Searcher in the Dark
+Command Beacon
+Brainstorm
+Plains
+Island
+Island
+Island
+Island
+Island
+Plains x20
+
+[Bot2 Deck]
+Plains x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Nashi, Searcher in the Dark.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Command Beacon.Play
+Bot1.Battlefield.Command Beacon.Activate(Ability: Put your commander)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Brainstorm.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Plains; Isamaru, Hound of Konda)
+Bot1.Decline
+Bot1.Attack(Nashi, Searcher in the Dark)
+Bot1.Choose(Isamaru, Hound of Konda)
+Bot1.Accept
+[T3 Bot1.Main2]
+
+[Expect]
+Bot2.Life = 38
+Bot1.Command = Isamaru, Hound of Konda
+Bot1.Graveyard = Plains; Brainstorm; Command Beacon
+Bot1.Battlefield.Nashi, Searcher in the Dark.Counters.PlusOnePlusOne = 1

@@ -6,7 +6,7 @@ use cantrip_oracle as oracle;
 /// Reveal the top card of your library and put it into your hand. You lose life equal to that card's mana value if
 /// this creature isn't saddled; otherwise each opponent loses that much life. (Nothing to reveal, nothing is lost.)
 fn reveal_and_bleed(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    let Some((_, value)) = reveal_top_to_hand(g, item.controller) else { return Ok(()) };
+    let Some(value) = reveal_top_to_hand(g, item.controller) else { return Ok(()) };
     if g.is_saddled(item.object) {
         g.each_opponent_loses_life(item.controller,(value as i32) as i32);
     } else {

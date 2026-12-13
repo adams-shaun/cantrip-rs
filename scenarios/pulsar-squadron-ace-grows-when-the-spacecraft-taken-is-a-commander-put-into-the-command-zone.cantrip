@@ -1,0 +1,55 @@
+# Pulsar Squadron Ace: "If you didn't put a card into your hand this way, put a +1/+1 counter on this creature." The Spacecraft Bot1
+# takes is its commander, The Seriema, which it puts into the command zone instead (CR 903.9b): no card was put into the hand (CR
+# 614.6), so the Ace is a 2/3.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+The Seriema
+
+[Bot1 Deck]
+Command Beacon
+Brainstorm
+Mox Sapphire
+Mox Pearl
+Mox Jet
+Pulsar Squadron Ace
+Plains
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Command Beacon.Play
+Bot1.Battlefield.Command Beacon.Activate(Ability: Put your commander)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Brainstorm.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Plains; The Seriema)
+Bot1.Decline
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Pulsar Squadron Ace.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Arrange(The Seriema | Plains; Island; Island; Island)
+Bot1.Accept
+[T1 Bot1.Main2]
+
+[Expect]
+Bot1.Command = The Seriema
+Bot1.Hand = Island; Island; Island
+Bot1.Battlefield.Pulsar Squadron Ace.Power = 2
+Bot1.Battlefield.Pulsar Squadron Ace.Toughness = 3

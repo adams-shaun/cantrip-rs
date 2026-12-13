@@ -1,0 +1,62 @@
+# Arid Archway: "If another Desert was returned this way, surveil 1." Turn 5: Bot1's commander Absorbing Man becomes a copy of the first
+# Archway, a Desert that is still a creature, and the second Archway enters. Bot1 returns him and puts him into the command zone
+# instead of its hand (CR 903.9b). "Returned this way" names no zone, so he counts wherever he ended up (the Flood of Tears ruling,
+# 2019-07-12): Bot1 surveils, and the Island on top of its library goes to the graveyard.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Absorbing Man
+
+[Bot1 Deck]
+Mox Ruby
+Mox Emerald
+Mox Sapphire
+Arid Archway
+Arid Archway
+Plains
+Plains
+Swamp
+Swamp
+Island
+Swamp x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Command.Absorbing Man.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Plains.Play
+[T3 Bot1.Main1]
+Bot1.Target()
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Arid Archway.Play
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Plains)
+[T5 Bot1.Main1]
+Bot1.Target(Arid Archway)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Absorbing Man.Subtypes = Desert; Human; Villain
+Bot1.Hand.Arid Archway.Play
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Absorbing Man)
+Bot1.Accept
+Bot1.Arrange( | Island)
+
+[Expect]
+Bot1.Command = Absorbing Man
+Bot1.Graveyard = Island
+Bot1.Battlefield = Arid Archway; Arid Archway; Mox Emerald; Mox Ruby; Mox Sapphire

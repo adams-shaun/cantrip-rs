@@ -11,9 +11,9 @@ fn when_enchanted_creature_dies(q: &dyn Query, asker: &Asker, event: &Event) -> 
 /// Return the dead card, then offer to recover the Aura only if that card reached its owner's hand.
 fn return_card_owners_hand_if(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let cards = g.found_all_after_move(ObjectId(item.data[1]));
-    let moved = g.return_to_hand(&cards);
+    let returned = g.return_to_hand(&cards);
     g.end_sentence();
-    if moved.iter().any(|&id| g.obj(id).zone == Zone::hand(g.obj(id).owner)) {
+    if !returned.is_empty() {
         let paid = g.may_pay(item.controller, item.object, item.object, cost("{U}{U}{U}"), &PAY_QUESTION)?;
         g.end_sentence();
         if paid {

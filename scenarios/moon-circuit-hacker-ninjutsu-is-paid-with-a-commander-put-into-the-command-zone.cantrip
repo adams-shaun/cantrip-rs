@@ -1,0 +1,39 @@
+# Ninjutsu {U}, "Return an unblocked attacker you control to hand" (CR 702.49a): the attacker is Bot1's commander, which it puts into
+# the command zone instead (CR 903.9b). The cost is paid all the same (CR 118.11), and the Hacker enters attacking what the returned
+# creature was attacking: its 2 damage is dealt to Bot2.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Isamaru, Hound of Konda
+
+[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Moon-Circuit Hacker
+Plains x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Command.Isamaru, Hound of Konda.Cast
+[T3 Bot1.Main1]
+Bot1.Attack(Isamaru, Hound of Konda)
+[T3 Bot1.DeclareBlockers]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Moon-Circuit Hacker.Activate(Ability: Ninjutsu)
+Bot1.Accept
+Bot1.Pass
+Bot2.Pass
+? Bot1.Command = Isamaru, Hound of Konda
+? Combat.Attackers.Count = 1
+[T3 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield = Mox Pearl; Mox Sapphire; Moon-Circuit Hacker
+Bot2.Life = 38

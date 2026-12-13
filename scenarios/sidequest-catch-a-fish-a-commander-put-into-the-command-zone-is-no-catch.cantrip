@@ -1,0 +1,52 @@
+# Sidequest: Catch a Fish: "If you put a card into your hand this way, create a Food token and transform this enchantment." The top
+# card is Bot1's commander; Bot1 reveals it and puts it into the command zone instead of its hand (CR 903.9b). No card was put into
+# the hand (CR 614.6): no Food, and the enchantment stays as it is.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Isamaru, Hound of Konda
+
+[Bot1 Deck]
+Command Beacon
+Brainstorm
+Mox Sapphire
+Black Lotus
+Sidequest: Catch a Fish
+Plains
+Plains
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Command Beacon.Play
+Bot1.Battlefield.Command Beacon.Activate(Ability: Put your commander)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Brainstorm.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Plains; Isamaru, Hound of Konda)
+Bot1.Decline
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Sidequest: Catch a Fish.Cast
+[T3 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+? Bot1.Revealed = Isamaru, Hound of Konda
+Bot1.Accept
+[T3 Bot1.Main1]
+
+[Expect]
+Bot1.Command = Isamaru, Hound of Konda
+Bot1.Battlefield = Mox Sapphire; Sidequest: Catch a Fish
+Bot1.Battlefield.Sidequest: Catch a Fish.Types = Enchantment

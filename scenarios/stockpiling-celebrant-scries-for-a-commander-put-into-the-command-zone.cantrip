@@ -1,0 +1,48 @@
+# Stockpiling Celebrant: "you may return another target nonland permanent you control to its owner's hand. If you do, scry 2." The
+# permanent is Bot1's commander, which it puts into the command zone instead (CR 903.9b). "If you do" asks only whether Bot1 chose to
+# (CR 118.12), so it scries: the Island and the Swamp go to the bottom and the Forest is on top.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Isamaru, Hound of Konda
+
+[Bot1 Deck]
+Mox Pearl
+Black Lotus
+Stockpiling Celebrant
+Plains
+Plains
+Plains
+Plains
+Island
+Swamp
+Forest
+Forest
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Command.Isamaru, Hound of Konda.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Stockpiling Celebrant.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Target(Isamaru, Hound of Konda)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Accept
+Bot1.Arrange(| Island; Swamp)
+[T1 Bot1.Main2]
+
+[Expect]
+Bot1.Command = Isamaru, Hound of Konda
+Bot1.Library = Forest; Forest; Island; Swamp

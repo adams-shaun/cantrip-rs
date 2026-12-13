@@ -1,0 +1,54 @@
+# Sorin the Mirthless: "You may reveal that card and put it into your hand. If you do, you lose life equal to its mana value." The card
+# is Bot1's commander, which it puts into the command zone instead (CR 903.9b). "If you do" asks only whether Bot1 chose to (CR
+# 118.12): it loses 3 life, Chatterfang's mana value.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Chatterfang, Squirrel General
+
+[Bot1 Deck]
+Command Beacon
+Brainstorm
+Mox Sapphire
+Black Lotus
+Mox Jet
+Sorin the Mirthless
+Plains
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Command Beacon.Play
+Bot1.Battlefield.Command Beacon.Activate(Ability: Put your commander)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Brainstorm.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Plains; Chatterfang, Squirrel General)
+Bot1.Decline
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Sorin the Mirthless.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Sorin the Mirthless.Activate(Ability: #1)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Accept
+[T1 Bot1.Main2]
+
+[Expect]
+Bot1.Command = Chatterfang, Squirrel General
+Bot1.Life = 37

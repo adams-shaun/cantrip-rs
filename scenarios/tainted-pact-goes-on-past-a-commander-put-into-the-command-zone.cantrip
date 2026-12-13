@@ -1,0 +1,58 @@
+# Tainted Pact: "Repeat this process until you put a card into your hand". The first card exiled is Bot1's commander; Bot1 takes it
+# and puts it into the command zone instead (CR 903.9b). No card was put into the hand (CR 614.6), so the process goes on: the Plains
+# is exiled next and taken, which ends it with the Swamp under it untouched.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Isamaru, Hound of Konda
+
+[Bot1 Deck]
+Command Beacon
+Brainstorm
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Tainted Pact
+Plains
+Island
+Island
+Island
+Swamp
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Command Beacon.Play
+Bot1.Battlefield.Command Beacon.Activate(Ability: Put your commander)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Brainstorm.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Plains; Isamaru, Hound of Konda)
+Bot1.Decline
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Tainted Pact.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Accept
+Bot1.Accept
+[T1 Bot1.Main2]
+
+[Expect]
+Bot1.Command = Isamaru, Hound of Konda
+Bot1.Hand = Island; Island; Island; Plains
+Exile.Count = 0
+Bot1.Library.Count = 21

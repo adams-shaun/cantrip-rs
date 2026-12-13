@@ -1,0 +1,38 @@
+# Doomsday while players play with the top card of their libraries revealed (Field of Dreams). The chosen Mountain is the top of the
+# library, so revealed, when the Black Lotus chosen from the graveyard is put there: putting the five on top is one instruction (CR
+# 401.6), and the pile holds each of them once, in the order chosen, with its new top card revealed.
+
+[Bot1 Deck]
+Mox Sapphire
+Field of Dreams
+Black Lotus
+Doomsday
+Plains
+Plains
+Plains
+Mountain
+Island
+Swamp
+Forest
+Plains x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Field of Dreams.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Doomsday.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Mountain; Black Lotus; Island; Swamp; Forest)
+
+[Expect]
+Turn = 1
+Bot1.Library = Forest; Swamp; Island; Black Lotus; Mountain
+Bot1.Graveyard = Doomsday

@@ -1,0 +1,60 @@
+# Faerie Slumber Party: "For each opponent who controlled a creature returned this way, you create two 1/1 blue Faerie creature tokens".
+# Bot2's only creature is its commander Snapdax mutated onto an Ornithopter. Bot2 puts the commander into the command zone instead, and
+# the permanent's other card is put into its hand (CR 903.9c): a creature Bot2 controlled was returned, so Bot1 makes two Faeries.
+
+[Format]
+Commander
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Mox Pearl
+Mox Jet
+Faerie Slumber Party
+Island x15
+
+[Bot2 Commander]
+Snapdax, Apex of the Hunt
+
+[Bot2 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Ornithopter
+Island x19
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Command.Snapdax, Apex of the Hunt.Cast(Ornithopter; Ability: Mutate)
+Bot2.Pass
+Bot1.Pass
+Bot2.Modes(1)
+[T3 Bot1.Main1]
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Faerie Slumber Party.Cast
+Bot1.Pass
+Bot2.Pass
+Bot2.Accept
+[T3 Bot1.Main2]
+
+[Expect]
+Bot2.Command = Snapdax, Apex of the Hunt
+Bot2.Battlefield = Mox Jet; Mox Pearl
+Bot2.Hand.Ornithopter.Power = 0
+Bot1.Battlefield = Faerie Token; Faerie Token; Mox Jet; Mox Pearl; Mox Sapphire

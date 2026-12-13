@@ -1,0 +1,40 @@
+# Nurturing Pixie: "If a permanent was returned this way, put a +1/+1 counter on this creature." The permanent is Bot1's commander,
+# which it puts into the command zone instead of its hand (CR 903.9b). "Returned this way" names no zone, so a permanent the
+# instruction moved counts wherever it ended up (the Flood of Tears ruling, 2019-07-12): the Pixie gets the counter.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Isamaru, Hound of Konda
+
+[Bot1 Deck]
+Mox Pearl
+Plains
+Nurturing Pixie
+Plains x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Command.Isamaru, Hound of Konda.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Nurturing Pixie.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Target(Isamaru, Hound of Konda)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+[T1 Bot1.Main2]
+
+[Expect]
+Bot1.Command = Isamaru, Hound of Konda
+Bot1.Battlefield.Nurturing Pixie.Counters.PlusOnePlusOne = 1
+Bot1.Battlefield.Nurturing Pixie.Power = 2

@@ -1,0 +1,51 @@
+# Doomsday chooses Bot1's commander from the graveyard among its five cards, and Bot1 puts it into the command zone instead of its
+# library (CR 903.9b). It is nowhere else: the pile is the other four, in the order chosen, the last chosen on top, and a card that
+# was in the graveyard beside it (Plains) keeps its own place. Half of 40 life is lost all the same.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Isamaru, Hound of Konda
+
+[Bot1 Deck]
+Command Beacon
+Mox Ruby
+Faithless Looting
+Black Lotus
+Doomsday
+Plains
+Plains
+Plains
+Plains
+Plains
+Island
+Swamp
+Forest
+Mountain
+Plains x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Command Beacon.Play
+Bot1.Battlefield.Command Beacon.Activate(Ability: Put your commander)
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Choose(Isamaru, Hound of Konda; Plains)
+Bot1.Decline
+? Bot1.Command.Count = 0
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Doomsday.Cast
+Bot1.Choose(Swamp; Isamaru, Hound of Konda; Faithless Looting; Forest; Mountain)
+Bot1.Accept
+
+[Expect]
+Bot1.Command = Isamaru, Hound of Konda
+Bot1.Library = Mountain; Forest; Faithless Looting; Swamp
+Bot1.Graveyard = Doomsday
+Bot1.Life = 20

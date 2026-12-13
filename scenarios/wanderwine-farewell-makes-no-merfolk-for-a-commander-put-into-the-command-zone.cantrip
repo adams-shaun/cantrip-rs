@@ -1,0 +1,54 @@
+# Wanderwine Farewell: "create a 1/1 white and blue Merfolk creature token for each permanent returned to its owner's hand this way."
+# Bot1 returns an Ornithopter and its commander, which it puts into the command zone instead (CR 903.9b): one permanent was returned
+# to a hand (CR 614.6), so one token is made.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Isamaru, Hound of Konda
+
+[Bot1 Deck]
+Merfolk of the Pearl Trident
+Mox Sapphire
+Mox Pearl
+Mox Jet
+Black Lotus
+Ornithopter
+Wanderwine Farewell
+Sol Ring
+Island x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Merfolk of the Pearl Trident.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Command.Isamaru, Hound of Konda.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Wanderwine Farewell.Cast
+Bot1.Target(Ornithopter; Isamaru, Hound of Konda)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+[T3 Bot1.Main2]
+
+[Expect]
+Bot1.Command = Isamaru, Hound of Konda
+Bot1.Hand.Ornithopter.Power = 0
+Bot1.Battlefield = Merfolk of the Pearl Trident; Merfolk Token; Mox Jet; Mox Pearl; Mox Sapphire; Sol Ring

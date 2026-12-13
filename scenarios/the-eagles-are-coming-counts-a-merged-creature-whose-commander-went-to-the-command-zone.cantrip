@@ -1,0 +1,52 @@
+# The Eagles Are Coming!: "create a 4/4 white Bird Soldier creature token with flying for each creature returned to your hand this way."
+# The creature is Bot1's commander Snapdax mutated onto an Ornithopter. Bot1 puts the commander into the command zone instead, and the
+# permanent's other card is put into the hand (CR 903.9c): a creature was returned, so one Bird Soldier comes at the next upkeep.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Snapdax, Apex of the Hunt
+
+[Bot1 Deck]
+Plains
+Black Lotus
+Ornithopter
+Mox Pearl
+Mox Jet
+The Eagles Are Coming!
+Plains
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Command.Snapdax, Apex of the Hunt.Cast(Ornithopter; Ability: Mutate)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(1)
+[T3 Bot1.Main2]
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Battlefield.Plains#2.Activate
+Bot1.Hand.The Eagles Are Coming!.Cast
+Bot1.Target(Snapdax, Apex of the Hunt)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+[T4 Bot2.Main1]
+
+[Expect]
+Bot1.Command = Snapdax, Apex of the Hunt
+Bot1.Hand = Island; Ornithopter
+Bot1.Battlefield = Bird Soldier Token; Mox Jet; Mox Pearl; Plains; Plains

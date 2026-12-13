@@ -11,16 +11,15 @@ fn four_artifacts(q: &dyn Query, asker: &Asker) -> bool {
 
 /// "Return target creature card from your graveyard to your hand. Then if you control eight or more artifacts, each opponent
 /// loses life equal to that card's power." Nothing at all if the target is no longer legal (CR 608.2b), so no life is lost
-/// either. The card's power is read where it now is, in the hand; a negative power is no life (CR 107.1b).
+/// either. The card's power is the one it last had in the graveyard (CR 608.2h: the ability moved it to a hidden zone), whether or
+/// not it reached the hand (a commander may go to the command zone instead, CR 903.9b); a negative power is no life (CR 107.1b).
 fn recur_and_drain(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(creature) = targets::object(g, item, 0) else { return Ok(()) };
-    let returned = g.return_to_hand(&[creature]);
-    if artifacts_you_control(g, item.controller) < 8 {
-        return Ok(());
+    let power = g.chars(creature).power.unwrap_or_default().max(0);
+    g.return_to_hand(&[creature]);
+    if artifacts_you_control(g, item.controller) >= 8 {
+        g.each_opponent_loses_life(item.controller, power as i32);
     }
-    let Some(&card) = returned.first() else { return Ok(()) };
-    let power = u32::try_from(g.chars(card).power.unwrap_or_default()).unwrap_or_default();
-    g.each_opponent_loses_life(item.controller, power as i32);
     Ok(())
 }
 

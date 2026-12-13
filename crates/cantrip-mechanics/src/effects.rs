@@ -332,6 +332,19 @@ pub fn targets_gain(g: &mut dyn Game, item: &StackItem, keyword: Keyword) -> Res
     Ok(())
 }
 
+/// Which of `objects` the move `instruction` makes moved, wherever each ended up: what "that many", "as many" and a "returned this
+/// way" that names no zone count. One sent elsewhere instead - a commander put into the command zone (CR 903.9b), a permanent exiled
+/// by another effect - counts: the rulings of Settle the Wreckage (2026-06-29), Glimpse of Tomorrow (2021-06-18), Flood of Tears
+/// (2019-07-12) and Warp World (2019-05-03). One that had left before (CR 400.7) or can't be moved (phased out, CR 702.26b) does not.
+/// By their ids before the move, so a merged permanent is one however many cards it became (CR 731.2). Text that names the zone ("put
+/// into your hand this way") counts what arrived there, which `return_to_hand` and `put_into_library` answer with; "if you do" asks
+/// neither (CR 118.12). Winds of Change asks it of cards, Faerie Slumber Party of permanents.
+pub fn moved_this_way(g: &mut dyn Game, objects: &[ObjectId], instruction: impl FnOnce(&mut dyn Game)) -> Vec<ObjectId> {
+    let there: Vec<ObjectId> = objects.iter().copied().filter(|&id| cantrip_api::is_live(g, id)).collect();
+    instruction(g);
+    there.into_iter().filter(|&id| g.obj(id).became.is_some()).collect()
+}
+
 /// The permanents of `left` that a move of their own put into a graveyard - for creatures, "died this way" (CR 700.4) - by
 /// their ids on the battlefield (their last-known information, CR 608.2h): one that regenerated, was indestructible or went
 /// elsewhere instead did not, and a merged permanent counts once however many cards it became (CR 731.2, 731.3c). Hellfire
@@ -1109,7 +1122,7 @@ pub fn draw_two_cards_and_lose_2_life(g: &mut dyn Game, item: &StackItem) -> Res
 /// 119.3): the reveal and the move are one instruction, the life lost is the value as it was revealed (CR 608.2h); nothing from
 /// an empty library. Dark Confidant and Darkstar Augur print it.
 pub fn reveal_top_card_to_hand_you_lose_life_equal_to_its_mana_value(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if let Some((_, value)) = crate::library::reveal_top_to_hand(g, item.controller) {
+    if let Some(value) = crate::library::reveal_top_to_hand(g, item.controller) {
         g.lose_life(item.controller, value as i32);
     }
     Ok(())
@@ -1308,12 +1321,14 @@ pub fn may_discard_to_draw(g: &mut dyn Game, item: &StackItem, n: u32) -> Result
 }
 
 /// "You may put a card from your hand on the bottom of your library. If you do, draw a card" (CR 401.4, 121.1): the card is
-/// chosen as the effect resolves, so an empty hand is asked nothing; the draw follows a card actually put there (CR 608.2c).
-/// Volcanic Spite and Manhole Missile print it after their damage.
+/// chosen as the effect resolves, so an empty hand is asked nothing; the draw follows the choice to put one there, whatever
+/// became of it (CR 118.12: a commander put into the command zone instead, CR 903.9b, still draws). Volcanic Spite and Manhole
+/// Missile print it after their damage.
 pub fn may_put_a_card_from_hand_on_the_bottom_to_draw(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let hand = g.state().zone(Zone::hand(item.controller)).to_vec();
     let chosen = crate::choose::select(g, item.controller, item.object, Purpose::PutOnBottom, hand, crate::select::cards(crate::select::up_to(1)))?;
-    if !g.put_into_library(&chosen, LibraryPlace::Bottom).is_empty() {
+    if !chosen.is_empty() {
+        g.put_into_library(&chosen, LibraryPlace::Bottom);
         g.draw(item.controller, 1);
     }
     Ok(())
@@ -3050,15 +3065,15 @@ pub fn may_return_first_target_to_battlefield(g: &mut dyn Game, item: &StackItem
     Ok(())
 }
 
-/// "Return up to one target [permanent] to its owner's hand. If you do, put a +1/+1 counter on this creature" (CR 400.3, 122.1): a
-/// target that became illegal is not returned (CR 608.2b); the source gets the counter only if the permanent really arrived in a
-/// hand ("if a permanent was returned this way"), and only if it is still on the battlefield. Mirkwood Nurturer and Nurturing Pixie
-/// print it.
+/// "Return up to one target [permanent] to its owner's hand", then a +1/+1 counter on this creature (CR 400.3, 122.1) "if you do"
+/// (Mirkwood Nurturer) or "if a permanent was returned this way" (Nurturing Pixie). No target, or one that became illegal (CR
+/// 608.2b), and nothing is returned. One that is gives the counter wherever it ended up: "if you do" asks only whether the return
+/// was begun (CR 118.12), and "returned this way" names no zone (the Flood of Tears ruling, 2019-07-12; `moved_this_way`), so a
+/// commander put into the command zone instead (CR 903.9b) counts for both.
 pub fn return_first_target_to_hand_then_plus_one_counter_on_this(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(permanent) = crate::targets::object(g, item, 0) else { return Ok(()) };
-    if !g.return_to_hand(&[permanent]).is_empty() {
-        g.add_counters(item.object, CounterKind::PlusOne, 1);
-    }
+    g.return_to_hand(&[permanent]);
+    g.add_counters(item.object, CounterKind::PlusOne, 1);
     Ok(())
 }
 

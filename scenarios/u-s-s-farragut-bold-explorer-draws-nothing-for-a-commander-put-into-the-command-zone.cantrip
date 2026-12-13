@@ -1,0 +1,58 @@
+# U.S.S. Farragut, Bold Explorer: "At the beginning of the next end step, put it on the bottom of your library. When you do, draw a
+# card." The creature is Bot1's commander, which Bot1 puts into the command zone instead (CR 903.9b). "When you do" triggers on the
+# event (CR 603.12), and it never happened (CR 614.6): nothing is drawn.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Isamaru, Hound of Konda
+
+[Bot1 Deck]
+Black Lotus
+Sol Ring
+Mox Pearl
+Mox Jet
+U.S.S. Farragut, Bold Explorer
+Command Beacon
+Plains
+Plains x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Command Beacon.Play
+Bot1.Battlefield.Command Beacon.Activate(Ability: Put your commander)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.U.S.S. Farragut, Bold Explorer.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Isamaru, Hound of Konda)
+? Bot1.Battlefield.Isamaru, Hound of Konda.Keywords = Haste
+? Bot1.Hand = Plains
+[T3 Bot1.End]
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+[T4 Bot2.Upkeep]
+
+[Expect]
+Bot1.Command = Isamaru, Hound of Konda
+Bot1.Hand = Plains
+Bot1.Library.Count = 19

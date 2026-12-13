@@ -1,0 +1,58 @@
+# The Spot, Living Portal: "When The Spot dies, put him on the bottom of his owner's library. If you do, return the exiled cards to
+# their owners' hands." He is Bot1's commander and stays in the graveyard as he dies (the Decline); as the trigger resolves Bot1 puts
+# him into the command zone instead of the library (CR 903.9b). "If you do" asks whether that was begun, "regardless of what events
+# actually occurred" (CR 118.12): the Mox Jet and the Black Lotus come back.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+The Spot, Living Portal
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Island x3
+Island x28
+
+[Bot2 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Vindicate
+Island x31
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Command.The Spot, Living Portal.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Target(Mox Jet)
+Bot1.Target(Black Lotus)
+[T2 Bot2.Main1]
+? Exile = Black Lotus; Mox Jet
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Vindicate.Cast(The Spot, Living Portal)
+Bot2.Pass
+Bot1.Pass
+Bot1.Decline
+Bot2.Pass
+Bot1.Pass
+Bot1.Accept
+[T2 Bot2.Main2]
+
+[Expect]
+Bot1.Command = The Spot, Living Portal
+Bot1.Hand = Black Lotus; Island; Island; Island; Island; Mox Jet
+Exile.Count = 0

@@ -1,5 +1,7 @@
-# Mistbreath Elder returns Bot1's commander, which its owner puts into the command zone instead (CR 903.9b): it was not
-# returned to hand (the first Accept moves it there), so "if you do" fails (no counter) and Bot1 may return the Elder (Accept): the Elder ends in hand, not with a counter.
+# Mistbreath Elder: "return another creature you control to its owner's hand. If you do, put a +1/+1 counter on this creature.
+# Otherwise, you may return this creature to its owner's hand." Bot1 returns its commander, which it puts into the command zone
+# instead (CR 903.9b). "If you do" asks whether the return was begun, "regardless of what events actually occurred" (CR 118.12): the
+# Elder gets the counter, and Bot1 is not asked whether to return it (the refused Accept).
 [Format]
 Commander
 [Bot1 Commander]
@@ -27,8 +29,8 @@ Bot1.Pass
 Bot2.Pass
 Bot1.Choose(Bristly Bill, Spine Sower)
 Bot1.Accept
-Bot1.Accept
+! Bot1.Accept
 [T3 Bot1.Main1]
 [Expect]
 Bot1.Command = Bristly Bill, Spine Sower
-Bot1.Battlefield.Count = 3
+Bot1.Battlefield.Mistbreath Elder.Counters.PlusOnePlusOne = 1
