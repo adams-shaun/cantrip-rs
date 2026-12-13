@@ -1,0 +1,56 @@
+# Pawn of Ulamog: Wrath of God destroys Pawn, Bot1's Memnite and Bot2's Memnite at once. The dies trigger looks back (CR 603.10a,
+# 603.2c): it triggers for Pawn itself and for Bot1's Memnite (two triggers; the ruling says "that many times") and not for Bot2's
+# Memnite, which Bot1 does not control. Both are accepted: two Eldrazi Spawn tokens.
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Pearl
+Pawn of Ulamog
+Memnite
+Wrath of God
+Plains x20
+
+[Bot2 Deck]
+Memnite
+Island x20
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Pawn of Ulamog.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Battlefield.Plains#2.Activate
+Bot1.Hand.Wrath of God.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Triggers(Pawn of Ulamog; Pawn of Ulamog)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+
+[Expect]
+Stack.Count = 0
+Bot1.Graveyard = Wrath of God; Pawn of Ulamog; Memnite; Black Lotus
+Bot2.Graveyard = Memnite
+Bot1.Battlefield = Eldrazi Spawn Token; Eldrazi Spawn Token; Mox Jet; Mox Pearl; Plains; Plains

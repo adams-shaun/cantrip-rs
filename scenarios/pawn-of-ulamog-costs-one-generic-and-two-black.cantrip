@@ -1,0 +1,40 @@
+# Pawn of Ulamog costs {1}{B}{B}: with {B}{W}{R} in the pool - three mana, only one of them black - it cannot be cast; with
+# {B}{B}{W} (the generic paid by the white) it is, and the pool is empty afterwards.
+
+[Bot1 Deck]
+Mox Jet
+Mox Jet
+Mox Pearl
+Mox Ruby
+Pawn of Ulamog
+Plains x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+! Bot1.Hand.Pawn of Ulamog.Cast(Mana: short)
+? Bot1.Mana = {W}{B}{R}
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet#1.Activate
+Bot1.Battlefield.Mox Jet#2.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Pawn of Ulamog.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Pawn of Ulamog.Colors = Black
+
+[Expect]
+Bot1.Battlefield.Pawn of Ulamog.Power = 2
