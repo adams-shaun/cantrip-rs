@@ -1,0 +1,54 @@
+# Paradoxical Outcome: "If a melded or merged permanent is returned to your hand this way, you'll draw a card for each of its components
+# that are cards" (the 2021-03-19 ruling). The permanent is Cubwarden mutated over a Goblin token: the token goes to the hand too and
+# ceases to exist, but it is no card, so Bot1 draws one.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Pearl
+Mox Jet
+Dragon Fodder
+Cubwarden
+Black Lotus
+Paradoxical Outcome
+Plains
+Mox Sapphire
+Plains
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Dragon Fodder.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Cubwarden.Cast(Goblin Token#1; Ability: Mutate)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(1)
+[T5 Bot1.Main1]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+? Bot1.Library.Count = 21
+Bot1.Hand.Paradoxical Outcome.Cast
+Bot1.Target(Cubwarden)
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main2]
+
+[Expect]
+Bot1.Hand.Cubwarden.Power = 3
+Bot1.Library.Count = 20
