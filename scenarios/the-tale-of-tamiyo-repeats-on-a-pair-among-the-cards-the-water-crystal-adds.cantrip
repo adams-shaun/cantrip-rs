@@ -1,0 +1,62 @@
+# The Tale of Tamiyo under an opponent's The Water Crystal: "mill two cards" becomes six (CR 614.1a), and "if two cards that
+# share a card type were milled this way" asks for any two of the cards milled, however many there are. The first pass mills a
+# land, an instant, a sorcery, an artifact, an enchantment and an artifact: the two on top share no card type, nor do all six,
+# nor any card and the next, but the two Moxen do (CR 205.2a), both among the cards the Crystal added. Bot1 draws the
+# Bitterblossom under them and repeats. The second pass mills six cards no two of which share a card type, and the process ends:
+# twelve milled, one drawn.
+
+[Bot1 Deck]
+Black Lotus
+The Tale of Tamiyo
+Island x5
+Island
+Island
+Lightning Bolt
+Preordain
+Mox Jet
+Glorious Anthem
+Mox Pearl
+Bitterblossom
+Grizzly Bears
+Island
+Lightning Bolt
+Preordain
+Glorious Anthem
+Mox Jet
+Mox Pearl
+Island x9
+
+[Bot2 Deck]
+Island
+Black Lotus
+The Water Crystal
+Island x20
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.The Water Crystal.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.The Tale of Tamiyo.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Library.Count = 23
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield.The Tale of Tamiyo.Counters.Lore = 1
+Bot1.Hand = Bitterblossom; Island; Island; Island; Island; Island; Island
+Bot1.Graveyard.Count = 13
+Bot1.Library.Count = 10

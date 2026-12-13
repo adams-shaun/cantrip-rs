@@ -1,0 +1,30 @@
+# Chapter I with three cards left: the two artifacts on top are milled and share a card type, so Bot1 draws the Island, its
+# last card, and repeats the process. Nothing is left to mill (CR 701.17b), so no two cards were milled and the process ends
+# there without drawing again: Bot1 has not drawn from an empty library and is still in the game (CR 704.5b).
+
+[Bot1 Deck]
+Black Lotus
+The Tale of Tamiyo
+Island x5
+Mox Jet
+Ornithopter
+Island
+
+[Bot2 Deck]
+Island x24
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.The Tale of Tamiyo.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T1 Bot1.Main2]
+
+[Expect]
+Result = InProgress
+Bot1.Graveyard = Ornithopter; Mox Jet; Black Lotus
+Bot1.Hand.Count = 6
+Bot1.Library.Count = 0

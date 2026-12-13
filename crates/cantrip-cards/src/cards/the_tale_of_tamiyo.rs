@@ -1,15 +1,15 @@
 use cantrip_api::*;
-use cantrip_mechanics::{choose, select, targets};
+use cantrip_mechanics::{choose, library, select, targets};
 use cantrip_oracle as oracle;
 
 /// I, II, III: "Mill two cards. If two cards that share a card type were milled this way, draw a card and repeat this
-/// process." (CR 701.17a, 608.2c): the controller mills two, and when exactly two cards were milled (a library of one gives
-/// no pair, and a milled card a replacement exiled instead is found in exile, CR 701.17c) that share a card type, draws and mills two more,
-/// again and again until a pair does not share one. A library of none ends it, as nothing is milled.
+/// process." (CR 701.17a, 608.2c): the controller mills two, and while any two of the cards milled share a card type - of all that
+/// were milled, a replacement effect having made it more than two (The Water Crystal) or exiled them (CR 701.17c) - draws a card
+/// and mills two again. One card milled or none, the library being short (CR 701.17b), is no two cards and ends it.
 fn mill_and_repeat(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     loop {
         let milled = g.mill(item.controller, 2);
-        if milled.len() != 2 || !select::objects_share_a_card_type(&*g, &milled) {
+        if !library::two_milled_cards_share(&milled, |a, b| select::objects_share_a_card_type(&*g, &[a, b])) {
             return Ok(());
         }
         g.end_sentence();
