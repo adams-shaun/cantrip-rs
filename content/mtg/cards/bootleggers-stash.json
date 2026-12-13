@@ -1,0 +1,6 @@
+{
+  "name": "Bootleggers' Stash",
+  "manaCost": "{5}{G}",
+  "type": "Artifact",
+  "oracleText": "Lands you control have \"{T}: Create a Treasure token.\""
+}

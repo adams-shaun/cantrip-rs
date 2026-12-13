@@ -1,0 +1,84 @@
+# Bootleggers' Stash ({5}{G}): "Lands you control have '{T}: Create a Treasure token.'" (CR 613.1f). Two Black Lotuses' six
+# {U} and a Mountain can't pay for it, for want of {G}; with Mox Emerald's {G} it leaves exactly one {U}. Bot1's Mountain and
+# Forest each make one Treasure, by an ability that uses the stack (it is no mana ability, CR 605.1a). Bot2's Ornithopter,
+# a land only since Imprisoned in the Moon (CR 613.1d), and its Island have no such ability while Bot1 controls the Stash.
+# "You" is the Stash's controller, not its owner: once Harmless Offering has given it to Bot2, the Ornithopter makes Bot2 a
+# Treasure, the granted ability being newer than the Imprisonment (CR 613.7), and Bot1's untapped Forest has the ability no
+# more.
+
+[Bot1 Deck]
+Mountain
+Forest
+Black Lotus
+Black Lotus
+Mox Emerald
+Bootleggers' Stash
+Harmless Offering
+Forest x15
+
+[Bot2 Deck]
+Island
+Ornithopter
+Black Lotus
+Imprisoned in the Moon
+Island x15
+
+[Actions]
+Bot1.Hand.Mountain.Play
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Hand.Imprisoned in the Moon.Cast(Bot2.Battlefield.Ornithopter)
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+! Bot1.Hand.Bootleggers' Stash.Cast(Mana: short)
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Bootleggers' Stash.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana = {U}
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Mountain.Activate(Ability: Create a Treasure)
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Treasure Token.Tapped = false
+Bot1.Battlefield.Forest.Activate(Ability: Create a Treasure)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Treasure Token#2.Tapped = false
+Bot1.Battlefield.Treasure Token.Activate(Color: Red)
+Bot1.Battlefield.Treasure Token.Activate(Color: Red)
+Bot1.Hand.Harmless Offering.Cast
+Bot1.Target(Bot2)
+Bot1.Target(Bootleggers' Stash)
+Bot1.Pass
+! Bot2.Battlefield.Island.Activate(Ability: Create a Treasure)
+! Bot2.Battlefield.Ornithopter.Activate(Ability: Create a Treasure)
+Bot2.Pass
+[T4 Bot2.Main1]
+Bot2.Battlefield.Ornithopter.Activate(Ability: Create a Treasure)
+Bot2.Pass
+Bot1.Pass
+[T5 Bot1.Main1]
+? Bot1.Battlefield.Forest.Tapped = false
+! Bot1.Battlefield.Forest.Activate(Ability: Create a Treasure)
+
+[Expect]
+Turn = 5
+Bot1.Battlefield.Treasure Token = (absent)
+Bot2.Battlefield.Treasure Token.Tapped = false
+Bot2.Battlefield.Ornithopter.Types = Land
+Bot2.Battlefield.Bootleggers' Stash.Types = Artifact
