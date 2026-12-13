@@ -20,7 +20,7 @@ fn deal_damage(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 }
 
 /// "Choose one. If this spell was cast using teamwork, choose both instead." (CR 700.2, 702.194b): with teamwork both modes, each
-/// with its own targets (CR 700.2c), done in printed order (CR 700.2d).
+/// with its own targets (CR 700.2c), done in printed order (CR 608.2c).
 static MODAL: ModalDef = modes(&[
     mode(destroy_artifact, "Destroy target noncreature artifact.").targets(&[targets::NONCREATURE_ARTIFACT]),
     mode(deal_damage, "Target creature you control deals damage equal to its power to target creature an opponent controls.").targets(&[

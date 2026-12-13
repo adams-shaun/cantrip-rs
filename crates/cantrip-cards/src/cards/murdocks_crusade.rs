@@ -9,7 +9,7 @@ fn enchantment_with_mana_value_4_or_greater(q: &dyn Query, asker: &Asker, t: Tar
 }
 
 /// "Choose one. If this spell was cast using teamwork, choose both instead." (CR 700.2, 702.194b): with teamwork both modes, each with
-/// its own target (CR 700.2c), done in printed order (CR 700.2d).
+/// its own target (CR 700.2c), done in printed order (CR 608.2c).
 static MODAL: ModalDef = modes(&[
     mode(effects::exile_first_target, "Street Justice \u{2014} Exile target creature with toughness 4 or greater.")
         .targets(&[targets::CREATURE_WITH_TOUGHNESS_4_OR_GREATER]),

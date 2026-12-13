@@ -16,7 +16,7 @@ fn destroy_land(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     destroy_target_its_controller_may_fetch_basic(g, item, 0, true)
 }
 
-/// "Choose one or both" (CR 700.2): the modes are carried out in the order printed (CR 700.2d).
+/// "Choose one or both" (CR 700.2): the modes are carried out in the order printed (CR 608.2c).
 static MODAL: ModalDef = modes(&[
     mode(damage_creatures, "Avengers Disassembled deals 3 damage to each creature."),
     mode(destroy_land, "Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.")

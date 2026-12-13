@@ -196,7 +196,7 @@ pub(crate) fn spliced(state: &GameState, item: &StackItem) -> Vec<CardId> {
     members[..(item.data[0] as usize).min(members.len())].iter().map(|&o| state.obj(o).card).collect()
 }
 
-/// Runs the chosen modes of a modal item in printed order (CR 700.2d), each as if it were a spell of its own with
+/// Runs the chosen modes of a modal item in printed order (CR 608.2c), each as if it were a spell of its own with
 /// its own targets in slot 0 onward. A mode whose targets have all become illegal is still carried out, as long as the
 /// item resolves for another mode's legal target: only the parts of it that would act on an illegal target are not
 /// done, and its other instructions are (CR 608.2b; the rulings on the Commands and on escalate), so each mode's effect

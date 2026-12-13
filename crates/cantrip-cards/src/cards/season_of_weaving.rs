@@ -30,7 +30,7 @@ fn copy_an_artifact_or_creature_you_control(g: &mut dyn Game, item: &StackItem) 
 
 /// {P}{P}{P} - "Return each nonland, nontoken permanent to its owner's hand." Every one at once, its controller's and the
 /// opponents' alike (CR 608.2c); the tokens, which stay, include the copies an earlier {P}{P} made, since the modes run in
-/// printed order (CR 700.2d).
+/// printed order (CR 608.2c).
 fn return_each_nonland_nontoken_permanent(g: &mut dyn Game, _: &StackItem) -> Result<(), Suspend> {
     let returned: Vec<ObjectId> = {
         let q: &dyn Query = g;

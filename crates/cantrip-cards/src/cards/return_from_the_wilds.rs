@@ -8,7 +8,7 @@ fn create_a_human(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// "Choose two" (CR 700.2): the modes are carried out in the order printed (CR 700.2d), and the same mode cannot be chosen twice.
+/// "Choose two" (CR 700.2): the modes are carried out in the order printed (CR 608.2c), and the same mode cannot be chosen twice.
 static MODAL: ModalDef = modes(&[
     mode(
         |g, item| lands::search_basic_land_to_battlefield(g, item.controller, item.object, true),

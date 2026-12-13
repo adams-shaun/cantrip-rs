@@ -13,7 +13,7 @@ fn create_warriors(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 }
 
 /// "Choose one. If you control a commander as you cast this spell, you may choose both instead." (CR 601.2b, 700.2): one
-/// mode, or either or both while the condition holds as the modes are chosen. Both run in printed order (CR 700.2d), each
+/// mode, or either or both while the condition holds as the modes are chosen. Both run in printed order (CR 608.2c), each
 /// with its own target in slot 0 (CR 700.2c).
 static MODAL: ModalDef = modes(&[
     mode(create_warriors, "Create a number of 1/1 red Warrior creature tokens equal to the number of creatures target player controls.")

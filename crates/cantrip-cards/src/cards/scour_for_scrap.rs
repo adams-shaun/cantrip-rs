@@ -9,7 +9,7 @@ fn search(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// "Choose one or both" (CR 700.2): the modes are done in printed order (CR 700.2d); the second has its own target
+/// "Choose one or both" (CR 700.2): the modes are done in printed order (CR 608.2c); the second has its own target
 /// (CR 700.2c), and one whose target is gone by resolution is left alone, the search still being done (CR 608.2b).
 static MODAL: ModalDef = modes(&[
     mode(search, "Search your library for an artifact card, reveal it, put it into your hand, then shuffle."),

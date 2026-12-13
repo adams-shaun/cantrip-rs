@@ -2645,7 +2645,7 @@ pub struct ModeDef {
 }
 
 /// Modes chosen as a spell is cast or an ability activated (CR 601.2b, 602.2b, 700.2): between `min` and `max` of
-/// them, each at most once unless `repeat`, run in printed order as it resolves (CR 700.2d). Each chosen mode beyond the
+/// them, each at most once unless `repeat`, run in printed order as it resolves (CR 608.2c). Each chosen mode beyond the
 /// first costs `escalate` more (CR 702.120a): mana, a discard, life.
 #[derive(Clone, Copy)]
 pub struct ModalDef {

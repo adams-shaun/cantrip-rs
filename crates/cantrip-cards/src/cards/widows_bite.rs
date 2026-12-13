@@ -12,7 +12,7 @@ fn minus_two(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 }
 
 /// "Choose one. If this spell was cast using teamwork, choose both instead." (CR 700.2, 702.194b): with teamwork both modes, each
-/// with its own target (CR 700.2c), done in printed order (CR 700.2d), so a creature that gets deathtouch and -2/-2 in the same
+/// with its own target (CR 700.2c), done in printed order (CR 608.2c), so a creature that gets deathtouch and -2/-2 in the same
 /// spell gets both.
 static MODAL: ModalDef = modes(&[
     mode(effects::first_target_gains_until_end_of_turn::<{ Keywords::of(&[Keyword::Deathtouch]).0 }>, "Target creature gains deathtouch until end of turn.").targets(&[targets::CREATURE]),

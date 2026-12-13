@@ -1,7 +1,7 @@
 # Will of the Mardu: with a commander on the battlefield Bot1 may choose both modes (CR 601.2b, 700.2a, 903.3d). Raging
 # Goblin, Bot1's commander, is its only creature; Bot2 controls a Phyrexian Walker (0/3) and a Memnite, and Bot1 casts the
 # spell on Bot2's turn 2, at instant speed, off Black Lotus (WWW: {2}{W} exactly, nothing left). The modes run in printed
-# order (CR 700.2d): target player Bot2 controls two creatures, so Bot1 (the spell's controller) makes two red 1/1
+# order (CR 608.2c): target player Bot2 controls two creatures, so Bot1 (the spell's controller) makes two red 1/1
 # Warriors (CR 608.2h); then Bot1 controls three creatures and deals 3 to the Walker, which dies. A mode run in the other
 # order or counting Bot1's own creatures for the Warriors would deal less and leave it alive.
 

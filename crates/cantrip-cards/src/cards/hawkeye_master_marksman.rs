@@ -31,7 +31,7 @@ fn boomerang(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 }
 
 /// The reflexive ability's modes, as many as {1} was paid times at most (CR 603.12a, 700.2b), chosen with their targets as it is put
-/// on the stack (CR 603.3c) and carried out in the order printed (CR 700.2d).
+/// on the stack (CR 603.3c) and carried out in the order printed (CR 608.2c).
 static MODAL: ModalDef = modes(&[
     mode(effects::first_target_cant_block_this_turn, "Net \u{2014} Target creature can't block this turn.").targets(&[targets::CREATURE]),
     mode(effects::damage_first_target::<2>, "Explosive \u{2014} Hawkeye deals 2 damage to target player.").targets(&[targets::PLAYER]),

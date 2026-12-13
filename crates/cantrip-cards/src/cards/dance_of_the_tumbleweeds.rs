@@ -10,7 +10,7 @@ fn search_for_a_basic_land_or_desert(g: &mut dyn Game, item: &StackItem) -> Resu
 }
 
 /// Mode 1: "Create an X/X green Elemental creature token, where X is the number of lands you control" (CR 111.4, 107.3): the lands
-/// as the spell resolves, so the land mode before it (modes happen in printed order, CR 700.2d) counts. The token is X/X as it is made,
+/// as the spell resolves, so the land mode before it (modes happen in printed order, CR 608.2c) counts. The token is X/X as it is made,
 /// never a 0/0 for a moment, and as the spell's text now says it (a text change reaches it, CR 612.4); with no lands it is a 0/0 that state-based actions put into the graveyard (CR 704.5f).
 fn create_an_elemental(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let size = lands_you_control(g, item.controller) as i32;

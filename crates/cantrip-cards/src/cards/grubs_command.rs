@@ -29,7 +29,7 @@ fn mill_five_take_goblins(g: &mut dyn Game, item: &StackItem) -> Result<(), Susp
     Ok(())
 }
 
-/// "Choose two" (CR 700.2): the modes are carried out in the order printed (CR 700.2d).
+/// "Choose two" (CR 700.2): the modes are carried out in the order printed (CR 608.2c).
 static MODAL: ModalDef = modes(&[
     mode(copy::create_token_copy_of_target, "Create a token that's a copy of target Goblin you control.")
         .targets(&[target(targets::permanent_of_subtype_you_control::<{ lands::sub(Subtype::Goblin) }>)]),

@@ -12,7 +12,7 @@ fn destroy_its_target(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend>
 
 /// "Choose one. If this spell's additional cost was paid, choose both instead." (CR 700.2): with the blight paid, both
 /// modes, each with its own target (CR 700.2c; the same artifact creature may be the target of both, CR 601.2c), done in
-/// printed order (CR 700.2d).
+/// printed order (CR 608.2c).
 static MODAL: ModalDef = modes(&[
     mode(destroy_its_target, "Destroy target artifact or enchantment.")
         .targets(&[targets::ARTIFACT_OR_ENCHANTMENT]),

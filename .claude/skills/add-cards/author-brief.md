@@ -110,6 +110,7 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - A text change rewrites the source's type line too, and one made to the creature spell stays with the permanent (CR 400.7a): that
   is how an enters trigger is shown to read its words.
 - "No card reaches this" about an ability resolving twice or late: try Strionic Resonator and two Doubling Seasons first.
+- A spell with two targets owes each of them turning illegal alone, and every "even when ..." of a doc comment a line that shows it.
 - "No cheap scenario exists" is written after a `git grep` of the effect's words over `content/mtg/cards` ("-1/-1 counter on each
   creature"), and names it. A condition on one kind of counter is also broken to any counter, with a creature that has another kind.
 - "Target creature card" with no "another" is broken to its `ANOTHER_` sibling: the card itself may be the target.

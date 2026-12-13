@@ -15,7 +15,7 @@ fn fight_targets(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 }
 
 /// "Choose one. If this spell was cast using teamwork, choose both instead." (CR 700.2, 702.194b): with teamwork both modes, each
-/// with its own targets (CR 700.2c), done in printed order (CR 700.2d), so the counter lands before the fight.
+/// with its own targets (CR 700.2c), done in printed order (CR 608.2c), so the counter lands before the fight.
 static MODAL: ModalDef = modes(&[
     mode(counter, "Put a +1/+1 counter on target creature.").targets(&[targets::CREATURE]),
     mode(fight_targets, "Target creature you control fights target creature an opponent controls.")

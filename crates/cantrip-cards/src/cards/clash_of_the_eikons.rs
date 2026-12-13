@@ -25,7 +25,7 @@ fn put_lore_counter(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// "Choose one or more" (CR 700.2): each chosen mode has its own targets (CR 700.2c) and is done in printed order (CR 700.2d).
+/// "Choose one or more" (CR 700.2): each chosen mode has its own targets (CR 700.2c) and is done in printed order (CR 608.2c).
 static MODAL: ModalDef = modes(&[
     mode(fight_targets, "Target creature you control fights target creature an opponent controls.")
         .targets(&[targets::CREATURE_YOU_CONTROL, targets::CREATURE_AN_OPPONENT_CONTROLS]),

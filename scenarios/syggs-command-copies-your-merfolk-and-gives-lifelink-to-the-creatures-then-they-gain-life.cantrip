@@ -1,6 +1,6 @@
 # Sygg's Command, modes 1 and 2: "Create a token that's a copy of target Merfolk you control" and "Creatures target player controls gain
 # lifelink until end of turn". Bot1 controls a Coral Merfolk and an Ornithopter, Bot2 its own Coral Merfolk. Refused for the copy: Bot2's
-# Merfolk (not "you control") and Bot1's Ornithopter (not a Merfolk). Modes happen in printed order (CR 700.2d) and the lifelink takes the
+# Merfolk (not "you control") and Bot1's Ornithopter (not a Merfolk). Modes happen in printed order (CR 608.2c) and the lifelink takes the
 # creatures there are as it resolves (CR 611.2c), so the token copy has it too, as do the Merfolk and the Ornithopter; Bot2's Merfolk does
 # not. Bot1's Merfolk attacks for 2 and gains 2 life.
 

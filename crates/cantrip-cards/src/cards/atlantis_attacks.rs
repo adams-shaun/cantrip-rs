@@ -21,7 +21,7 @@ fn leviathan(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 }
 
 /// "Choose one. If this spell was cast using teamwork, choose both instead." (CR 700.2, 702.194): with the teamwork cost paid,
-/// both modes, each with its own targets (CR 700.2c), done in printed order (CR 700.2d).
+/// both modes, each with its own targets (CR 700.2c), done in printed order (CR 608.2c).
 static MODAL: ModalDef = modes(&[
     mode(leviathan, "Target player creates a 6/5 blue Leviathan creature token with hexproof.").targets(&[targets::PLAYER]),
     mode(effects::return_each_target_to_hand, "Return one or two target nonland permanents to their owners' hands.")

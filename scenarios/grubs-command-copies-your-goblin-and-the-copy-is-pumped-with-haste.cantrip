@@ -1,6 +1,6 @@
 # Grub's Command, modes 1 and 2: "Create a token that's a copy of target Goblin you control" and "Creatures target player controls get +1/+1
 # and gain haste until end of turn". Bot1 controls a Goblin Piker (2/1) and an Ornithopter, Bot2 its own Goblin Piker. Refused for the copy:
-# Bot2's Goblin (not "you control") and Bot1's Ornithopter (not a Goblin). Modes happen in printed order (CR 700.2d) and the pump takes the
+# Bot2's Goblin (not "you control") and Bot1's Ornithopter (not a Goblin). Modes happen in printed order (CR 608.2c) and the pump takes the
 # creatures there are as it resolves (CR 611.2c), so the token copy is a 3/2 with haste too, as are the Piker and the Ornithopter (1/3);
 # Bot2's Goblin Piker, whose controller is not the target player, stays 2/1.
 

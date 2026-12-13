@@ -30,7 +30,7 @@ fn team_pump_and_untap(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend
     Ok(())
 }
 
-/// "Choose two" (CR 700.2): the modes are carried out in the order printed (CR 700.2d).
+/// "Choose two" (CR 700.2): the modes are carried out in the order printed (CR 608.2c).
 static MODAL: ModalDef = modes(&[
     mode(copy::create_token_copy_of_target, "Create a token that's a copy of target Elf you control.")
         .targets(&[target(targets::permanent_of_subtype_you_control::<{ lands::sub(Subtype::Elf) }>)]),

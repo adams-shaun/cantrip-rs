@@ -10,7 +10,7 @@ fn spacecraft_card_in_your_graveyard(q: &dyn Query, asker: &Asker, t: Target) ->
         && matches!(t, Target::Object(id) if q.chars(id).has_subtype(Subtype::Spacecraft))
 }
 
-/// "Choose one —" (CR 700.2): one mode, its own target if it has one (CR 700.2c), in printed order (CR 700.2d).
+/// "Choose one —" (CR 700.2): one mode, its own target if it has one (CR 700.2c), in printed order (CR 608.2c).
 static MODAL: ModalDef = modes(&[
     mode(effects::return_first_target_to_hand, "Return target Spacecraft card from your graveyard to your hand.")
         .targets(&[target(spacecraft_card_in_your_graveyard)]),

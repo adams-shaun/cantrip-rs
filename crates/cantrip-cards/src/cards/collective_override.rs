@@ -18,7 +18,7 @@ fn draw_for_each_attacker(g: &mut dyn Game, item: &StackItem) -> Result<(), Susp
 
 /// "Choose one. If you control a commander as you cast this spell, you may choose both instead." (CR 601.2b, 700.2):
 /// one mode normally, either or both while the condition holds as the modes are chosen. The modes run in printed order
-/// (CR 700.2d).
+/// (CR 608.2c).
 static MODAL: ModalDef = modes(&[
     mode(create_borg_for_each_attacker, "Create a 1/1 colorless Borg artifact creature token for each attacking creature."),
     mode(draw_for_each_attacker, "Draw a card for each attacking creature."),

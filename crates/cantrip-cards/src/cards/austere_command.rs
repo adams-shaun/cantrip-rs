@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::effects;
 use cantrip_oracle as oracle;
 
-/// "Choose two" (CR 700.2): the two modes are carried out in the order printed (CR 700.2d). The two creature modes read the
+/// "Choose two" (CR 700.2): the two modes are carried out in the order printed (CR 608.2c). The two creature modes read the
 /// mana value of each creature as it is now (CR 202.3), through the shared mana-value-bounded destruction.
 static MODAL: ModalDef = modes(&[
     mode(effects::destroy_all_of_type::<{ CardType::Artifact as u8 }>, "Destroy all artifacts."),

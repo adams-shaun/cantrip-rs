@@ -7,7 +7,7 @@ fn target_player_loots_two(g: &mut dyn Game, item: &StackItem) -> Result<(), Sus
     effects::target_player_draws_then_discards(g, item, 0, 2)
 }
 
-/// "Choose two" (CR 700.2): each mode has its own target (CR 700.2c), done in printed order (CR 700.2d); a mode whose
+/// "Choose two" (CR 700.2): each mode has its own target (CR 700.2c), done in printed order (CR 608.2c); a mode whose
 /// target is gone is left alone and the other still does its part (CR 608.2b).
 static MODAL: ModalDef = modes(&[
     mode(
