@@ -111,6 +111,12 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   is how an enters trigger is shown to read its words.
 - "No card reaches this" about an ability resolving twice or late: try Strionic Resonator and two Doubling Seasons first.
 - A spell with two targets owes each of them turning illegal alone, and every "even when ..." of a doc comment a line that shows it.
+- A break that flips a bare `true` or `false` argument is named after what the function's signature says it is; the line that
+  goes red must be the one about that decision (a "no shuffle" that fails at `Revealed` broke something else).
+- An object a header says "counts for nothing" is there at the moment counting it would cross the limit, or the line shows nothing.
+- A search owes these lines, each with its own break: finding nothing (`! Bot1.Search()` where a card must be found, `Bot1.Search()`
+  where it may fail), `Revealed` (absent where the card isn't shown), `Shuffles`, and the other player's `Searches` and
+  `Shuffles` at 0. One break changes one decision: a sibling function that differs in two hides the one nothing checks.
 - "No cheap scenario exists" is written after a `git grep` of the effect's words over `content/mtg/cards` ("-1/-1 counter on each
   creature"), and names it. A condition on one kind of counter is also broken to any counter, with a creature that has another kind.
 - "Target creature card" with no "another" is broken to its `ANOTHER_` sibling: the card itself may be the target.

@@ -51,6 +51,16 @@ def git(*args, cwd=ROOT, check=True):
     return run(["git", *args], cwd, check=check).stdout.strip()
 
 
+def fetch():
+    """Fetches origin. Another fetch or push from this repository at the same moment moves origin/main's ref first and this one
+    fails on its lock ("cannot lock ref"): nothing is wrong, so it is tried again."""
+    for attempt in range(5):
+        if run(["git", "fetch", "-q"], ROOT).returncode == 0:
+            return
+        time.sleep(1 + attempt)
+    git("fetch", "-q")
+
+
 def pool(*args):
     return run([sys.executable, os.path.join(HERE, "worktrees.py"), *args], ROOT)
 
@@ -387,7 +397,7 @@ def land_settled(args, slot, base, commits, settling=None):
             open(settling, "w").close()
         lock = take_lock()
         try:
-            git("fetch", "-q")
+            fetch()
             now = git("rev-parse", "origin/main")
             moved = [f for f in git("diff", "--name-only", base, now).splitlines()
                      if not f.startswith(INERT) and not only_comments(base, now, f)]
@@ -494,7 +504,7 @@ def merge_and_push(args, commits):
                          f"({', '.join(sorted(dirty & touched))}): nothing landed")
     if git("rev-parse", "--abbrev-ref", "HEAD") != "main":
         raise SystemExit("the main checkout is not on main: nothing landed")
-    git("fetch", "-q")
+    fetch()
     if git("rev-list", "origin/main..main"):
         raise SystemExit("main holds commits that are not on origin/main (another landing in flight?): nothing landed")
     git("merge", "-q", "--ff-only", "origin/main")
