@@ -1,12 +1,12 @@
 use cantrip_api::*;
-use cantrip_mechanics::{effects, lands, statics, tokens, triggers};
+use cantrip_mechanics::{effects, lands, permanents_with_subtype_you_control, statics, tokens, triggers};
 use cantrip_oracle as oracle;
 
 /// "Creatures you control get +X/+X until end of turn, where X is the number of Foods you control" (CR 611.2, 611.2c, 608.2h): X is
 /// counted once as the ability resolves, the enchantment already sacrificed as a cost (it is no Food), and the creatures are those
 /// the controller controls then.
 fn creatures_you_control_get_plus_x_where_x_is_the_number_of_foods_you_control(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    let foods = g.permanents_of(item.controller).into_iter().filter(|&id| g.chars(id).has_subtype(Subtype::Food)).count() as i32;
+    let foods = permanents_with_subtype_you_control(g, item.controller, Subtype::Food) as i32;
     effects::pump_creatures_you_control(g, item, foods, foods);
     Ok(())
 }

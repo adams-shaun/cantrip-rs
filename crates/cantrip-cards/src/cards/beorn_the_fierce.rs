@@ -1,7 +1,7 @@
 use cantrip_api::*;
 use cantrip_mechanics::statics::{other_of_subtype_you_control, plus_pt};
 use cantrip_mechanics::triggers::BEGINNING_OF_YOUR_COMBAT;
-use cantrip_mechanics::{lands, targets};
+use cantrip_mechanics::{lands, permanents_with_subtype_you_control, targets};
 use cantrip_oracle as oracle;
 
 /// "Put a trample counter on up to one target creature you control. It becomes a Bear in addition to its other types. Then if
@@ -17,7 +17,7 @@ fn combat(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
         g.add_effect(item.object, creature, EffectKind::AddSubtype(bear), Duration::Indefinite);
         g.end_sentence();
     }
-    let bears = g.permanents_of(item.controller).into_iter().filter(|&id| g.chars(id).has_subtype(bear)).count();
+    let bears = permanents_with_subtype_you_control(g, item.controller, bear);
     if bears >= 3 {
         g.draw(item.controller, 2);
     }

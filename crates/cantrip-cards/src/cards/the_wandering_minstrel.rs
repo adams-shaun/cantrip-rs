@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::{effects, replacements, tokens, triggers};
+use cantrip_mechanics::{effects, permanents_with_subtype_you_control, replacements, tokens, triggers};
 use cantrip_oracle as oracle;
 
 /// The 2/2 Elemental creature token that's all colors (CR 105.2).
@@ -12,7 +12,7 @@ pub static ELEMENTAL: CardDef = CardDef {
 };
 
 fn towns(q: &dyn Query, player: PlayerId) -> usize {
-    q.permanents_of(player).into_iter().filter(|&id| q.chars(id).has_subtype(Subtype::Town)).count()
+    permanents_with_subtype_you_control(q, player, Subtype::Town)
 }
 
 /// "if you control five or more Towns" (CR 603.4): an intervening if, asked as it triggers and again as it resolves.

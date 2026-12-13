@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::tokens;
+use cantrip_mechanics::{permanents_with_subtype_you_control, tokens};
 use cantrip_oracle as oracle;
 
 /// I: "Create two 2/1 black Villain creature tokens with menace." (CR 111.1): both at once.
@@ -33,7 +33,7 @@ fn chapter_two(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 /// Villain as the chapter resolves, a Villain that is no creature too, and all the Treasures at once (CR 101.4).
 fn chapter_three(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let villain = g.words(item.object).subtype(Subtype::Villain);
-    let count = g.permanents_of(item.controller).into_iter().filter(|&id| g.chars(id).has_subtype(villain)).count() as u32;
+    let count = permanents_with_subtype_you_control(g, item.controller, villain) as u32;
     tokens::create_by_rule(g, item.controller, &tokens::TREASURE, count, false)?;
     Ok(())
 }

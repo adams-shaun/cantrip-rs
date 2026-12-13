@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::{lands, replacements::{plus_one, tokens_under_your_control}, solved, targets, tokens, triggers};
+use cantrip_mechanics::{lands, permanents_with_subtype_you_control, replacements::{plus_one, tokens_under_your_control}, solved, targets, tokens, triggers};
 use cantrip_oracle as oracle;
 
 /// "Whenever a Detective you control enters or is turned face up" (CR 603.6a, 708.8, 205.3): a Detective under your control as it
@@ -23,7 +23,7 @@ fn counter_on_that_detective(g: &mut dyn Game, item: &StackItem) -> Result<(), S
 /// the ability resolves. The type is read through the words of the Case's text (CR 612).
 fn three_or_more_detectives(q: &dyn Query, asker: &Asker) -> bool {
     let detective = lands::word(q, asker.source, lands::sub(Subtype::Detective));
-    q.permanents_of(asker.controller).into_iter().filter(|&id| q.chars(id).has_subtype(detective)).count() >= 3
+    permanents_with_subtype_you_control(q, asker.controller, detective) >= 3
 }
 
 /// "Solved — If one or more tokens would be created under your control": as long as this Case is solved (CR 702.169b), tokens that

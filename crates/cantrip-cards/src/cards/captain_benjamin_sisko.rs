@@ -1,6 +1,6 @@
 use cantrip_api::*;
 use cantrip_mechanics::history::faced_a_dilemma;
-use cantrip_mechanics::{choose, select, tokens, top_of_library, triggers};
+use cantrip_mechanics::{choose, permanents_with_subtype_you_control, select, tokens, top_of_library, triggers};
 use cantrip_oracle as oracle;
 
 fn make_token(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
@@ -17,7 +17,7 @@ fn make_token(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 fn exile_and_cast(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let player = item.controller;
     let officer = g.words(item.object).subtype(Subtype::Officer);
-    let officers = g.permanents_of(player).into_iter().filter(|&id| g.chars(id).has_subtype(officer)).count() as u32;
+    let officers = permanents_with_subtype_you_control(g, player, officer) as u32;
     let cards = top_of_library(g, player, 5);
     let exiled = g.exile_all(&cards);
     let within = |w: &CastWay| w.mana_value <= officers;

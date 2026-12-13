@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::{targets, tokens};
+use cantrip_mechanics::{permanents_with_subtype_you_control, targets, tokens};
 use cantrip_oracle as oracle;
 
 /// "I — Create a 1/1 white Human creature token." (CR 111.1)
@@ -13,7 +13,7 @@ fn create_human(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 /// its target illegal it does nothing.
 fn put_one_plus_foods_counters(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(creature) = targets::object(g, item, 0) else { return Ok(()) };
-    let foods = g.permanents_of(item.controller).into_iter().filter(|&id| g.chars(id).has_subtype(Subtype::Food)).count() as i32;
+    let foods = permanents_with_subtype_you_control(g, item.controller, Subtype::Food) as i32;
     g.add_counters(creature, CounterKind::PlusOne, 1 + foods);
     Ok(())
 }
