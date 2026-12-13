@@ -1,0 +1,56 @@
+# Festival of Embers is a permission with 1 life owed "in addition to their other costs" (CR 118.8, 601.3), so Vandalblast is cast from
+# the graveyard for its overload cost {4}{R} and 1 life (CR 702.96a, 118.9d). It is exiled instead of put into the graveyard.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Mountain
+Festival of Embers
+Vandalblast
+Island x10
+
+[Bot2 Deck]
+Swamp
+Duress
+Ornithopter
+Memnite
+Swamp x12
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Swamp.Play
+Bot2.Battlefield.Swamp.Activate
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Duress.Cast(Bot1)
+Bot2.Choose(Vandalblast)
+[T3 Bot1.Main1]
+Bot1.Hand.Festival of Embers.Cast
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+[T5 Bot1.Main1]
+Bot1.Graveyard.Vandalblast.Cast(Ability: Overload)
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+? Bot1.Life = 19
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Life = 19
+Bot2.Battlefield = Swamp
+Exile = Vandalblast
+Bot1.Graveyard.Count = 0

@@ -4322,8 +4322,8 @@ fn spend_text(unit: &Spend) -> String {
 }
 
 /// The text of every mode a choice of modes asked by `source` could have, wherever it is offered: its card's faces and
-/// halves by name, the fused cast of a fuse card, its modes, its own ways of being cast and alternative costs, and the
-/// labels its card names. What a refusal of an absent mode (`! Bot1.Modes(Fuse)`) is checked against, so that a mode
+/// halves by name, the fused cast of a fuse card, its mana cost, its modes, its own ways of being cast and alternative
+/// costs, and the labels its card names. What a refusal of an absent mode (`! Bot1.Modes(Fuse)`) is checked against, so that a mode
 /// the source never could offer is a typo, not a refusal that holds.
 fn modes_the_source_could_offer(game: &Game, source: ObjectId) -> Vec<String> {
     if source.0 as usize >= game.state.objects.len() {
@@ -4334,8 +4334,18 @@ fn modes_the_source_could_offer(game: &Game, source: ObjectId) -> Vec<String> {
     if let Some((left, right)) = def.split {
         out.extend([left.name.to_string(), right.name.to_string()]);
     }
+    let card = game.state.obj(source).card;
     if def.fuse {
-        out.push(label_text(&Label::Fused(game.state.obj(source).card)).into_owned());
+        out.push(label_text(&Label::Fused(card)).into_owned());
+    }
+    if def.has_cost {
+        out.push(label_text(&Label::ManaCost).into_owned());
+    }
+    if def.overload.is_some() {
+        out.push(label_text(&Label::Overload(card)).into_owned());
+    }
+    if def.bestow.is_some() {
+        out.push(label_text(&Label::Bestow(card)).into_owned());
     }
     out.extend(def.inset_faces().map(|(_, f)| f.name.to_string()));
     out.extend(def.back.map(|b| b.name.to_string()));

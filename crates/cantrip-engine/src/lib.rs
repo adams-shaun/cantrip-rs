@@ -240,6 +240,8 @@ pub fn label_text_in(table: &'static CardTable, label: &Label) -> Cow<'static, s
         // A symbol paid with life rather than its mana, as a static ability lets its payer (CR 601.2h: K'rrik's).
         Label::PayLifeFor(a, b, life) if a == b => Cow::Owned(format!("Pay {life} life for {{{}}}", a.symbol())),
         Label::PayLifeFor(a, b, life) => Cow::Owned(format!("Pay {life} life for {{{}/{}}}", a.symbol(), b.symbol())),
+        Label::Overload(card) => Cow::Owned(table.get(card).overload.map_or_else(String::new, |cost| format!("Overload {cost}"))),
+        Label::Bestow(card) => Cow::Owned(format!("Bestow {}", table.get(card).bestow_cost)),
         _ =>Cow::Borrowed(printed_label_text_in(table, label)),
     }
 }
@@ -437,6 +439,9 @@ fn printed_label_text_in(table: &'static CardTable, label: &Label) -> &'static s
         Label::AlternativeCost(card, i) => cards().get(card).spell_alternatives.get(i as usize).map_or("", |a| a.text),
         Label::LastingAlternativeCost(card, i) => cards().get(card).lasting_spell_alternatives.get(i as usize).map_or("", |a| a.text),
         Label::Way(card, i) => cards().get(card).ways.get(i as usize).map_or("", |w| w.text),
+        // Worded with their costs by `label_text_in`.
+        Label::Overload(_) => "Overload",
+        Label::Bestow(_) => "Bestow",
         Label::CastPermission { own: true, .. } => "Its own permission",
         Label::CastPermission { by: Some(card), .. } => cards().get(card).name,
         Label::CastPermission { by: None, .. } => "Its own speed",

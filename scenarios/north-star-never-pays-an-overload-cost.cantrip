@@ -1,0 +1,59 @@
+# North Star's rule reaches one spell's mana cost alone ("that spell's mana cost"), and an overload cost is paid rather than the mana
+# cost (CR 702.96a, 118.9, 609.4b). With North Star's effect and five Islands, Vandalblast is cast for {R} with blue mana at Memnite,
+# and is not offered for its overload cost, {4}{R}, though its mana cost's {R} is in that too.
+
+[Bot1 Deck]
+Island
+Mox Sapphire
+Mox Sapphire
+Mox Sapphire
+North Star
+Vandalblast
+Island
+Island x14
+
+[Bot2 Deck]
+Memnite
+Ornithopter
+Swamp x18
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.North Star.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+[T5 Bot1.Main1]
+Bot1.Hand.Island.Play
+[T7 Bot1.Main1]
+Bot1.Hand.Island.Play
+[T9 Bot1.Main1]
+Bot1.Hand.Island.Play
+[T11 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.North Star.Activate
+Bot1.Pass
+Bot2.Pass
+! Bot1.Hand.Vandalblast.Cast(Ability: Overload; Mana: short)
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Vandalblast.Cast(Memnite)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot2.Battlefield = Ornithopter
+Bot1.Graveyard = Vandalblast
+Bot1.Mana =

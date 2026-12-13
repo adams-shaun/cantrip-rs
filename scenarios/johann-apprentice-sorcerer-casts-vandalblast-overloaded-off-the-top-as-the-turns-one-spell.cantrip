@@ -1,0 +1,57 @@
+# Johann's permission to cast an instant or sorcery spell from the top of the library names no cost, so Vandalblast there may be cast
+# for its overload cost (CR 702.96a, 118.9; "you must pay all costs"). That cast is the turn's one: the Lightning Bolt then on top
+# is refused with the red mana for it floating.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Johann, Apprentice Sorcerer
+Black Lotus
+Mountain
+Island
+Vandalblast
+Lightning Bolt
+Island x10
+
+[Bot2 Deck]
+Island
+Sol Ring
+Ornithopter
+Island x12
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Johann, Apprentice Sorcerer.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.Sol Ring.Cast
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Mountain.Play
+Bot1.Library.Vandalblast.Cast(Ability: Overload)
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield = Island
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+! Bot1.Library.Lightning Bolt.Cast(Bot2)
+
+[Expect]
+Bot2.Graveyard = Ornithopter; Sol Ring
+Bot1.Graveyard = Black Lotus; Vandalblast
+Bot2.Life = 20

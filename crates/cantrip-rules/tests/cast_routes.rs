@@ -472,6 +472,68 @@ fn choose_one_card_of_hand(g: &mut dyn cantrip_api::Game, item: &StackItem) -> R
 /// "Choose a card in your hand", for nothing: a question of one card among many.
 static CHOOSE_ONE: CardDef = CardDef { name: "Route Choose One", cost: ManaCost::ZERO, spell: Some(SpellDef { targets: &[], effect: choose_one_card_of_hand }), ..PROBE_SPELL };
 
+fn an_unmade_thing(_: &dyn Query, _: &Asker, _: Target) -> bool {
+    false
+}
+
+/// A {2} instant with a target nothing is, and overload {1} (CR 702.96a): castable only overloaded.
+static OVERLOADER: CardDef = CardDef {
+    name: "Route Overloader",
+    spell: Some(SpellDef { targets: &[target(an_unmade_thing)], effect: nothing_happens }),
+    overload: Some(ManaCost { generic: 1, ..ManaCost::ZERO }),
+    ..PROBE_SPELL
+};
+
+fn a_creature(q: &dyn Query, _: &Asker, t: Target) -> bool {
+    matches!(t, Target::Object(id) if q.obj(id).zone.is(ZoneKind::Battlefield) && q.chars(id).is(CardType::Creature))
+}
+
+/// A {4} enchantment creature with bestow {1} (CR 702.103a), and the Aura it is bestowed.
+static BESTOWER: CardDef = CardDef {
+    name: "Route Bestower",
+    cost: ManaCost { generic: 4, ..ManaCost::ZERO },
+    has_cost: true,
+    types: TypeSet::of(&[CardType::Enchantment, CardType::Creature]),
+    bestow: Some(&BESTOWED),
+    bestow_cost: ManaCost { generic: 1, ..ManaCost::ZERO },
+    ..BEAR
+};
+static BESTOWED: CardDef = CardDef {
+    name: "Route Bestower",
+    cost: ManaCost { generic: 4, ..ManaCost::ZERO },
+    has_cost: true,
+    types: TypeSet::of(&[CardType::Enchantment]),
+    subtypes: SubtypeSet::of(&[Subtype::Aura]),
+    enchant: Some(target(a_creature)),
+    ..CardDef::BLANK
+};
+
+/// What the ways `WAYS_PROBE` asks of are cast by: the card's own costs, then each cost an effect may name instead (CR 118.9a).
+fn ways_terms() -> [CastTerms; 5] {
+    let own = CastTerms::default();
+    [own, CastTerms { instead: Some(ManaCost::ZERO), ..own }, CastTerms { life: 1, ..own }, CastTerms { discard: 1, ..own }, CastTerms { flashback: true, ..own }]
+}
+
+/// Gains its controller life that says by which ways the first card of their graveyard could be cast by each of `ways_terms`:
+/// four bits for each, 1 for the card itself and 2 for it bestowed, as nothing else the test reads would tell.
+fn judge_ways(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+    let Some(&card) = g.state().zone(Zone::graveyard(item.controller)).first() else { return Ok(()) };
+    let mut bits = 0;
+    for (n, terms) in ways_terms().into_iter().enumerate() {
+        for way in g.cast_ways_during_resolution_as(card, terms) {
+            bits |= match way.way {
+                0 => 1,
+                WAY_BESTOW => 2,
+                _ => 4,
+            } << (4 * n);
+        }
+    }
+    g.gain_life(item.controller, bits);
+    Ok(())
+}
+
+static WAYS_PROBE: CardDef = CardDef { name: "Route Ways Probe", cost: ManaCost::ZERO, spell: Some(SpellDef { targets: &[], effect: judge_ways }), ..PROBE_SPELL };
+
 static FILLER: CardDef = CardDef { name: "Route Filler", has_cost: false, ..CardDef::BLANK };
 
 static LAND: CardDef = CardDef { name: "Route Land", oracle: true, types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
@@ -538,6 +600,10 @@ fn table() -> &'static CardTable {
             &SPLIT_SECOND_PROBE,
             &GRANTOR_EMBLEM,
             &LAND,
+            &OVERLOADER,
+            &BESTOWER,
+            &BESTOWED,
+            &WAYS_PROBE,
         ])
     })
 }
@@ -1769,5 +1835,141 @@ fn an_effect_reaches_a_card_in_exile_or_a_graveyard_for_its_ability_only() {
         let chars = game.chars(card);
         assert_eq!(chars.abilities().count(), usize::from(reached), "its ability, in {zone:?}", zone = game.state.obj(card).zone);
         assert!(!chars.is(CardType::Creature), "not its types, in {zone:?}", zone = game.state.obj(card).zone);
+    }
+}
+
+/// The cast of `card` its way `way` that `source` grants, if it is offered.
+fn offered_way(game: &RulesGame, card: ObjectId, way: u8, source: Option<ObjectId>) -> Option<ActionOption> {
+    casts_of(game, card).into_iter().find(|o| o.index == way && by(o) == source)
+}
+
+/// CR 118.9, 118.9a, 702.96a, 702.103a, 601.3: overload and bestow are alternative costs, open by a permission that names no
+/// cost - with what it adds owed besides, at the time it says - and by none that names one: nothing, life, a flashback, a
+/// harmonize or a waterbend cost. The overloaded spell needs nothing to target (CR 702.96b), where the card has no target.
+#[test]
+fn an_overload_or_bestow_cost_is_open_by_each_permission_that_names_no_cost() {
+    let one = ManaCost { generic: 1, ..ManaCost::ZERO };
+    let cases: [(&str, PlayGrant, u8, bool); 11] = [
+        ("cast", PlayGrant::CAST, 1, true),
+        ("cast, too little mana", PlayGrant::CAST, 0, false),
+        ("as a sorcery", PlayGrant { sorcery_speed: true, ..PlayGrant::CAST }, 1, true),
+        ("for {1} more", PlayGrant { more: 1, ..PlayGrant::CAST }, 2, true),
+        ("for {1} more, too little mana", PlayGrant { more: 1, ..PlayGrant::CAST }, 1, false),
+        ("for another cost", PlayGrant { instead: Some(one), ..PlayGrant::CAST }, 4, false),
+        ("for life", PlayGrant { life_for_mana_value: true, ..PlayGrant::CAST }, 4, false),
+        ("flashback", PlayGrant { flashback: true, ..PlayGrant::CAST }, 4, false),
+        ("harmonize", PlayGrant { harmonize: true, ..PlayGrant::CAST }, 4, false),
+        ("waterbend", waterbending(1, 0, None), 4, false),
+        ("as its Adventure", PlayGrant { adventure_only: true, ..PlayGrant::CAST }, 4, false),
+    ];
+    for (name, way) in [("Route Overloader", WAY_OVERLOAD), ("Route Bestower", WAY_BESTOW)] {
+        for (case, grant, pool, open) in cases {
+            let (mut game, spell) = game_with(name, Zone::exile, pool);
+            let source = put(&mut game, "Route Permission Source", ME);
+            put(&mut game, "Route Bear", ME);
+            game.state.permission_push(permission(spell, source, grant));
+            game.run();
+            let offered = offered_way(&game, spell, way, Some(source));
+            assert_eq!(offered.is_some(), open, "{name}: {case}");
+            assert!(offered_way(&game, spell, way, None).is_none(), "{name}: {case}: from exile only by the permission");
+        }
+    }
+}
+
+/// CR 118.8, 118.9d, 601.2f: what a permission adds that is no mana is owed with an overload or a bestow cost: without the
+/// artifact to return to hand, the cast is not offered.
+#[test]
+fn an_overload_or_bestow_cast_owes_what_the_permission_adds() {
+    for (name, way) in [("Route Overloader", WAY_OVERLOAD), ("Route Bestower", WAY_BESTOW)] {
+        for material in [false, true] {
+            let (mut game, spell) = game_with(name, Zone::exile, 1);
+            let source = put(&mut game, "Route Composed Permission", ME);
+            put(&mut game, "Route Bear", ME);
+            if material {
+                put(&mut game, "Route Return Material", ME);
+            }
+            game.run();
+            assert_eq!(offered_way(&game, spell, way, Some(source)).is_some(), material, "{name}");
+        }
+    }
+}
+
+/// CR 702.96a-b, 601.3, 307.5: the spell cast by the permission is the overloaded one, with no target, its cost paid with what
+/// the permission adds; and a permission to cast it only as a sorcery lets it be cast so only then.
+#[test]
+fn an_overloaded_cast_by_a_permission_is_made_on_its_terms() {
+    let (mut game, spell) = game_with("Route Overloader", Zone::exile, 0);
+    game.state.add_mana(ME, Mana::C, 3, ObjectId::NONE, None, ManaLasts::Step, false);
+    let source = put(&mut game, "Route Permission Source", ME);
+    game.state.permission_push(permission(spell, source, PlayGrant { more: 1, exile_instead: ExileInstead::Spell, ..PlayGrant::CAST }));
+    game.run();
+    let option = offered_way(&game, spell, WAY_OVERLOAD, Some(source)).expect("overloaded by the permission");
+    assert_eq!((option.targets_required, option.target_candidates.len()), (0, 0));
+    take(&mut game, &option);
+    resolve(&mut game);
+    assert!(game.log.iter().any(|r| matches!(r.event, Event::Cast(c) if c.way == WAY_OVERLOAD && c.from == ZoneKind::Exile && c.granted_by().is_some_and(|g| g.object == source))));
+    assert_eq!(game.state.player(ME).pool.0[Mana::C as usize], 1, "{{1}} and {{1}} more");
+    assert!(in_zone(&game, Zone::exile(ME), table().find("Route Overloader").unwrap()), "exiled instead, as the permission says");
+
+    for (sorcery_speed, open) in [(false, true), (true, false)] {
+        let (mut game, spell) = game_with("Route Overloader", Zone::exile, 1);
+        game.state.update_turn(|t| t.active = PlayerId(1));
+        let source = put(&mut game, "Route Permission Source", ME);
+        game.state.permission_push(permission(spell, source, PlayGrant { sorcery_speed, ..PlayGrant::CAST }));
+        game.run();
+        assert_eq!(offered_way(&game, spell, WAY_OVERLOAD, Some(source)).is_some(), open, "as a sorcery: {sorcery_speed}");
+    }
+}
+
+/// CR 601.3, 702.96a: the routes that are no permission for one card: the hand, the graveyard under Yawgmoth's Will's effect,
+/// a static permission for exile, and the top of the library - for its costs, and not where life is paid instead.
+#[test]
+fn an_overload_cost_is_open_from_each_zone_a_rule_lets_the_card_be_cast_from() {
+    let (mut game, spell) = game_with("Route Overloader", Zone::hand, 1);
+    game.run();
+    assert!(offered_way(&game, spell, WAY_OVERLOAD, None).is_some(), "from the hand");
+
+    let (mut game, spell) = game_with("Route Overloader", Zone::graveyard, 1);
+    game.run();
+    assert!(casts_of(&game, spell).is_empty(), "nothing lets it be cast from the graveyard");
+    let (mut game, spell) = game_with("Route Overloader", Zone::graveyard, 1);
+    let source = put(&mut game, "Route Permission Source", ME);
+    game.state.effect_push(ContinuousEffect { source, controller: ME, timestamp: 1, affected: source, kind: EffectKind::PlayFromGraveyard, duration: Duration::Indefinite, words: Words::NONE });
+    game.run();
+    assert_eq!(casts_of(&game, spell).iter().map(|o| o.index).collect::<Vec<_>>(), [WAY_OVERLOAD], "from the graveyard, overloaded alone");
+
+    let (mut game, spell) = game_with("Route Overloader", Zone::exile, 1);
+    let source = put(&mut game, "Route Exile Permission", ME);
+    game.run();
+    assert!(offered_way(&game, spell, WAY_OVERLOAD, Some(source)).is_some(), "from exile");
+
+    let (mut game, top) = game_with("Route Overloader", Zone::library, 1);
+    game.state.zone_remove(Zone::library(ME), top);
+    game.state.zone_insert(Zone::library(ME), 0, top);
+    let life = put(&mut game, "Route Library Life Source", ME);
+    let mana = put(&mut game, "Route Library Mana Source", ME);
+    game.run();
+    assert!(offered_way(&game, top, WAY_OVERLOAD, Some(mana)).is_some(), "from the top of the library");
+    assert!(offered_way(&game, top, WAY_OVERLOAD, Some(life)).is_none(), "not where life is the cost");
+}
+
+/// CR 608.2g, 118.9, 118.9a: a card an effect has cast as it resolves may be cast for its overload or bestow cost where its own
+/// costs are paid, and for no such cost where the effect names one. With nothing to target only the overloaded spell could
+/// be cast (CR 702.96b), so only then may it be at all.
+#[test]
+fn a_cast_as_an_effect_resolves_is_open_to_overload_and_bestow_only_for_the_cards_own_costs() {
+    for (name, ways) in [("Route Overloader", 0x0_0001), ("Route Bestower", 0x1_1113)] {
+        let cards = table();
+        let (probe, card, filler) = (cards.find("Route Ways Probe").unwrap(), cards.find(name).unwrap(), cards.find("Route Filler").unwrap());
+        let mut game = RulesGame::new(cards, &Setup { decks: vec![vec![probe, card, filler, filler, filler, filler, filler], vec![filler; 7]], seed: 1, ..Setup::default() });
+        let (probe, card) = (game.state.zone(Zone::hand(ME))[0], game.state.zone(Zone::hand(ME))[1]);
+        move_to(&mut game, card, Zone::graveyard(ME));
+        put(&mut game, "Route Bear", ME);
+        begin(&mut game, 0);
+        game.run();
+        let option = casts_of(&game, probe).into_iter().next().expect("the probe is castable");
+        take(&mut game, &option);
+        resolve(&mut game);
+        assert_eq!(game.state.player(ME).life - 20, ways, "{name}: {:#x}", game.state.player(ME).life - 20);
     }
 }

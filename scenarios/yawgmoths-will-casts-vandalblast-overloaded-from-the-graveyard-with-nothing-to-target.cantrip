@@ -1,0 +1,53 @@
+# Yawgmoth's Will lets its caster cast spells from their graveyard and names no cost (CR 601.3), so Vandalblast may be cast for its
+# overload cost (CR 702.96a, 118.9). An overloaded spell needs no target (CR 702.96b): Bot2 controls no artifact, and Bot1's own are
+# no target, so it can't be cast for its mana cost, and it can be cast overloaded. It is exiled instead of put into the graveyard.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Black Lotus
+Yawgmoth's Will
+Vandalblast
+Mountain x10
+
+[Bot2 Deck]
+Swamp
+Duress
+Swamp x12
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Swamp.Play
+Bot2.Battlefield.Swamp.Activate
+Bot2.Hand.Duress.Cast(Bot1)
+Bot2.Choose(Vandalblast)
+[T3 Bot1.Main1]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+! Bot1.Graveyard.Vandalblast.Cast(Ability: Overload)
+Bot1.Hand.Yawgmoth's Will.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Graveyard.Vandalblast.Cast(Bot1.Battlefield.Gleemox#1)
+Bot1.Graveyard.Vandalblast.Cast(Ability: Overload)
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+? Stack = Vandalblast
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Exile = Vandalblast; Yawgmoth's Will
+Bot1.Battlefield = Gleemox; Gleemox; Gleemox; Gleemox; Mountain
+Bot1.Battlefield.Mountain.Tapped = true

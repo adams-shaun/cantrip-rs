@@ -1,0 +1,54 @@
+# Only one alternative cost applies to a spell (CR 118.9a): flashback is one (CR 702.34a), so a Cyclonic Rift given flashback by
+# Snapcaster Mage is never cast overloaded (Snapcaster Mage's ruling, "you can't pay any alternative costs such as overload
+# costs"). Bot1 has the seven mana {6}{U} would take; the flashback of {1}{U} is offered and is cast.
+
+[Bot1 Deck]
+Island
+Gleemox
+Gleemox
+Gleemox
+Black Lotus
+Snapcaster Mage
+Cyclonic Rift
+Island x10
+
+[Bot2 Deck]
+Swamp
+Duress
+Ornithopter
+Memnite
+Swamp x12
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Swamp.Play
+Bot2.Battlefield.Swamp.Activate
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Duress.Cast(Bot1)
+Bot2.Choose(Cyclonic Rift)
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+[T5 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Snapcaster Mage.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana = {U}
+! Bot1.Graveyard.Cyclonic Rift.Cast(Ability: Overload)
+Bot1.Graveyard.Cyclonic Rift.Cast(Ornithopter; Ability: Flashback)
+Bot1.Battlefield.Island#1.Activate
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot2.Battlefield = Memnite; Swamp
+Exile = Cyclonic Rift

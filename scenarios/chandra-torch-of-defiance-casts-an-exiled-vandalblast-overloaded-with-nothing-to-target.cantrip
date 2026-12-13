@@ -1,0 +1,63 @@
+# Chandra, Torch of Defiance: "You may cast that card", paying its costs as her ability resolves, an alternative cost among them (her
+# ruling; CR 608.2g, 118.9). Bot2 controls no artifact, only a Black Knight, so Vandalblast has no target and can't be
+# cast for its mana cost, but overloaded it needs none (CR 702.96b): Bot1 casts it for {4}{R}, and as the card was cast Chandra
+# deals no damage. (The Knight's protection has what is on the stack judged for a target, and there is none to judge.)
+
+[Bot1 Deck]
+Mountain
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Chandra, Torch of Defiance
+Island
+Island
+Vandalblast
+Island x10
+
+[Bot2 Deck]
+Swamp
+Dark Ritual
+Black Knight
+Swamp x17
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Chandra, Torch of Defiance.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+[T2 Bot2.Main1]
+Bot2.Hand.Swamp.Play
+Bot2.Battlefield.Swamp.Activate
+Bot2.Hand.Dark Ritual.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Black Knight.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: Exile the top)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+! Bot1.Modes(Pay its mana cost)
+Bot1.Modes(Overload)
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+? Stack = Vandalblast
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot2.Life = 20
+Bot2.Battlefield = Black Knight; Swamp
+Exile.Count = 0
+Bot1.Graveyard = Vandalblast
+Bot1.Battlefield.Mountain.Tapped = true

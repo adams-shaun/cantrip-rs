@@ -1,0 +1,61 @@
+# Drought: "Spells cost an additional 'Sacrifice a Swamp' to cast for each black mana symbol in their mana costs." Overloaded for
+# {2}{W}{W}, Damn still has its mana cost {B}{B} (CR 702.96a, 118.9c), and an additional cost is owed with an alternative one
+# (CR 118.9d): with one Swamp the cast is not offered, and with two both are sacrificed.
+
+[Bot1 Deck]
+Swamp
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Damn
+Swamp
+Plains x14
+
+[Bot2 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Drought
+Memnite
+Plains x14
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Memnite.Cast
+Bot2.Battlefield.Gleemox.Activate(Color: White)
+Bot2.Battlefield.Gleemox.Activate(Color: White)
+Bot2.Battlefield.Gleemox.Activate(Color: White)
+Bot2.Battlefield.Gleemox.Activate(Color: White)
+Bot2.Hand.Drought.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+! Bot1.Hand.Damn.Cast(Ability: Overload)
+[T4 Bot2.Upkeep]
+Bot2.Battlefield.Gleemox.Activate(Color: White)
+Bot2.Battlefield.Gleemox.Activate(Color: White)
+Bot2.PayCost
+[T5 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Hand.Damn.Cast(Ability: Overload)
+Bot1.Choose(Swamp; Swamp)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot2.Graveyard = Memnite
+Bot1.Battlefield = Gleemox; Gleemox; Gleemox; Gleemox
+Bot1.Graveyard.Count = 3

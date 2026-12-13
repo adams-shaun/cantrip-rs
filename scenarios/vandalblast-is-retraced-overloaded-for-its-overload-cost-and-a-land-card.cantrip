@@ -1,0 +1,67 @@
+# Retrace is a permission with an additional cost (CR 702.81a), not an alternative one, so a retraced spell may be cast for its
+# overload cost with the land card discarded as well (CR 118.9d; Wrenn and Six's emblem: "in addition to paying their other costs").
+# Turn 5: Vandalblast destroys Bot2's Sol Ring and is in the graveyard. Turn 11: with the emblem Bot1 retraces it for {4}{R} and a
+# Mountain, and each artifact Bot2 controls is destroyed. It goes back to the graveyard.
+
+[Bot1 Deck]
+Mountain
+Forest
+Wrenn and Six
+Vandalblast
+Mountain
+Mountain
+Mountain
+Mountain x20
+
+[Bot2 Deck]
+Island
+Sol Ring
+Ornithopter
+Memnite
+Island x20
+
+[Actions]
+Bot1.Hand.Mountain.Play
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.Sol Ring.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Wrenn and Six.Cast
+Bot1.Battlefield.Wrenn and Six.Activate(Ability: Return)
+[T5 Bot1.Main1]
+Bot1.Hand.Mountain.Play
+Bot1.Battlefield.Wrenn and Six.Activate(Ability: Return)
+Bot1.Battlefield.Mountain#1.Activate
+Bot1.Hand.Vandalblast.Cast(Sol Ring)
+[T6 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Memnite.Cast
+[T7 Bot1.Main1]
+Bot1.Hand.Mountain.Play
+Bot1.Battlefield.Wrenn and Six.Activate(Ability: Return)
+[T9 Bot1.Main1]
+Bot1.Hand.Mountain.Play
+Bot1.Battlefield.Wrenn and Six.Activate(Ability: Return)
+[T11 Bot1.Main1]
+! Bot1.Graveyard.Vandalblast.Cast(Ability: Overload)
+Bot1.Battlefield.Wrenn and Six.Activate(Ability: emblem)
+Bot1.Pass
+Bot2.Pass
+Bot1.Graveyard.Vandalblast.Cast(Ability: Overload)
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Choose(Mountain)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot2.Battlefield = Island
+Bot1.Graveyard = Vandalblast; Mountain; Wrenn and Six
+Bot1.Battlefield.Count = 5

@@ -1,0 +1,52 @@
+# Word of Command: "The player plays that card if able" (CR 608.2g). Bot2's four Plains can't pay Damn's {B}{B} but can pay its overload
+# cost {2}{W}{W} (CR 702.96a, 118.9), so Bot2 is able to cast it, and must: every creature is destroyed, Bot2's own among them.
+
+[Bot1 Deck]
+Swamp
+Swamp
+Word of Command
+Memnite
+Swamp x14
+
+[Bot2 Deck]
+Plains
+Plains
+Plains
+Plains
+Damn
+Ornithopter
+Plains x14
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Memnite.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Plains.Play
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+[T4 Bot2.Main1]
+Bot2.Hand.Plains.Play
+[T6 Bot2.Main1]
+Bot2.Hand.Plains.Play
+[T8 Bot2.Main1]
+Bot2.Hand.Plains.Play
+[T9 Bot1.Main1]
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Swamp.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Damn)
+Bot2.Modes(Overload)
+Bot2.Battlefield.Plains.Activate
+Bot2.Battlefield.Plains.Activate
+Bot2.Battlefield.Plains.Activate
+Bot2.Battlefield.Plains.Activate
+[T9 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield = Swamp; Swamp
+Bot2.Battlefield = Plains; Plains; Plains; Plains
+Bot1.Graveyard = Memnite; Word of Command
+Bot2.Graveyard = Damn; Ornithopter

@@ -2419,7 +2419,13 @@ mana cost or what the route names instead, for each alternative cost another obj
 118.9a), and for the card's own ways that name no zone (CR 118.9: evoke from exile by a permission; not warp, CR 702.185a),
 and bestowed (`Offer::bestow`, CR 702.103a) where the route names no cost of its own - judged as the Aura spell it would
 be (CR 601.3e, 702.103b), so Lurrus casts Springheart Nantuko bestowed and Leonardo's creature permission does not, and
-Bolas's Citadel's life never pays a bestow cost (CR 118.9a).
+Bolas's Citadel's life never pays a bestow cost (CR 118.9a). So is overload (`Offer::overload`, CR 702.96a), judged as the
+card it is (CR 118.9c) and whether or not it has a target (CR 702.96b): Robber of the Rich casts an exiled Vandalblast
+overloaded, and Snapcaster Mage's flashback never does. A cast an effect makes as it resolves (CR 608.2g,
+`payable_ways`) is open to the same costs where it pays the card's own (`pays_its_own_costs`): those that leave the spell what
+the card is are a choice of cost (`cost_choices`: the mana cost, evoke, overload, another object's alternative), and those that
+cast another spell - bestowed, or face down by morph or disguise - are each a `CastWay` with that spell's face, so a card's
+"cast an artifact spell" judges them by what they would be.
 A way a permanent gives that is its cost too (escape, mayhem, Iroh's flashback) is offered beside them. Nothing is
 first-found: Citadel and Mystic Forge both out offer both casts of the top card, two Yawgmoth's Wills two casts of a card in
 the graveyard, and the player chooses (CR 601.2b). Land plays are offered the same way (`land_plays`): by the rules from a

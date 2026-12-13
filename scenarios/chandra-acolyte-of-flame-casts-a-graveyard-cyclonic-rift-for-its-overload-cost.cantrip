@@ -1,0 +1,61 @@
+# Chandra, Acolyte of Flame has a card cast as her ability resolves, its costs paid: "If that spell has any alternative costs, you may
+# pay those" (her ruling; CR 608.2g, 118.9). The card targeted has mana value 2 whatever is paid for it (CR 118.9c), so Cyclonic Rift
+# is within her limit of 3 and is cast for {6}{U}. Every nonland permanent Bot2 controls is returned, and the Rift is exiled.
+
+[Bot1 Deck]
+Island
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Chandra, Acolyte of Flame
+Cyclonic Rift
+Island x10
+
+[Bot2 Deck]
+Swamp
+Duress
+Ornithopter
+Memnite
+Swamp x12
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Swamp.Play
+Bot2.Battlefield.Swamp.Activate
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Duress.Cast(Bot1)
+Bot2.Choose(Cyclonic Rift)
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Hand.Chandra, Acolyte of Flame.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+[T5 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Chandra, Acolyte of Flame.Activate(Bot1.Graveyard.Cyclonic Rift; Ability: instant or sorcery)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Modes(Overload)
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Gleemox.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox.Activate(Color: Blue)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot2.Battlefield = Swamp
+Exile = Cyclonic Rift
+Bot1.Battlefield.Chandra, Acolyte of Flame.Counters.Loyalty = 2

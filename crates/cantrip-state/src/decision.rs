@@ -2078,6 +2078,10 @@ pub enum Label {
     LastingAlternativeCost(CardId, u8),
     /// The `u8`th of a card's own alternative ways to be cast (`CardDef::ways`, CR 118.9): evoke, Force of Will's.
     Way(CardId, u8),
+    /// A card cast for its overload cost (CR 702.96a, 118.9: `CardDef::overload`), to pay rather than its mana cost.
+    Overload(CardId),
+    /// A card cast bestowed, for its bestow cost (CR 702.103a, 118.9: `CardDef::bestow_cost`), as the Aura it becomes.
+    Bestow(CardId),
     /// One instance of the word "target" on a spell or ability (CR 115.3), named by its slot's text, with what it holds:
     /// which of the instances that hold the same object a "change a target" effect changes (CR 115.7b, Spellskite). The
     /// slot's text is that spell's or ability's, so it is shown in the words it has (CR 612.1, 113.7a), captured as the

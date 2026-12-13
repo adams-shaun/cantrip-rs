@@ -1,0 +1,63 @@
+# Overload is an alternative cost (CR 702.96a, 118.9), and Robber of the Rich's permission names no cost of its own, so a card cast
+# by it may be cast overloaded. Turn 1: Robber attacks and exiles Bot2's Vandalblast. Turn 3: before the attack the permission does
+# not hold and no cast is offered; after it, Bot1 pays {4}{R} with two Islands and three Moxen, none of them red ("as though it were
+# mana of any color", CR 609.4b). Each artifact Bot1 doesn't control is destroyed, Bot1's own Moxen stay, and the card goes to its
+# owner's graveyard.
+
+[Bot1 Deck]
+Island
+Mox Ruby
+Robber of the Rich
+Island
+Mox Sapphire
+Mox Jet
+Mox Emerald
+Island x8
+
+[Bot2 Deck]
+Island
+Sol Ring
+Ornithopter
+Island
+Island
+Island
+Island
+Vandalblast
+Island x8
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Robber of the Rich.Cast
+Bot1.Attack(Robber of the Rich > Bot2)
+[T1 Bot1.Main2]
+? Exile = Vandalblast
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.Sol Ring.Cast
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+! Bot1.Exile.Vandalblast.Cast(Ability: Overload)
+Bot1.Attack(Robber of the Rich > Bot2)
+[T3 Bot1.Main2]
+Bot1.Battlefield.Island#1.Activate
+Bot1.Battlefield.Island#2.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Exile.Vandalblast.Cast(Ability: Overload)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Mana =
+Bot2.Battlefield = Island
+Bot2.Graveyard = Vandalblast; Ornithopter; Sol Ring
+Bot1.Battlefield = Island; Island; Mox Emerald; Mox Jet; Mox Ruby; Mox Sapphire; Robber of the Rich

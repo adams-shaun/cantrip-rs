@@ -195,7 +195,7 @@ pub struct CastTerms {
 
 /// One way a card could be cast as an effect resolves (CR 608.2g): the card as itself, one half of a split card (CR 709.3),
 /// its Adventure (CR 715.3) or Omen (CR 720.3), the back face of a modal double-faced card (CR 712.8a), or the card face down by
-/// its morph or disguise (CR 702.37c, 702.168b), the index of that way of its own. Only that face is evaluated to see if
+/// its morph or disguise (CR 702.37c, 702.168b), the index of that way of its own, or bestowed (CR 702.103b). Only that face is evaluated to see if
 /// it can be cast (CR 709.3a, 715.3a, 712.8a) and only it is on the stack (CR 709.3b), so its mana value is the spell's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CastWay {
@@ -210,11 +210,12 @@ pub struct CastWay {
 impl CastWay {
     /// What names this way in a choice among the ways of a card, `card`, whose definition is `def`: the face it casts (CR
     /// 709.3, 715.3, 712.8a), both halves for a fused cast (CR 702.102a), and for a way of the card's own that casts it face
-    /// down the words of that way (CR 702.37c, 702.168b), since the face-down spell has no name (CR 708.2a).
+    /// down the words of that way (CR 702.37c, 702.168b), since the face-down spell has no name (CR 708.2a); bestowed (CR 702.103a), its bestow cost.
     pub fn label(&self, card: CardId, def: &CardDef) -> Label {
         match self.way.checked_sub(1) {
             Some(n) if usize::from(n) < def.ways.len() => Label::Way(card, n),
             _ if self.way == WAY_FUSED => Label::Fused(self.face),
+            _ if self.way == WAY_BESTOW => Label::Bestow(card),
             _ => Label::Face(self.face),
         }
     }
@@ -2546,7 +2547,8 @@ pub trait Game: Query {
     /// `cast_ways_during_resolution` for `player`, who the effect has cast it (`CastTerms::caster`; CR 608.2g).
     fn cast_ways_during_resolution_by(&mut self, card: ObjectId, player: PlayerId) -> Vec<CastWay>;
     /// The ways `card` could be cast by `terms` now (CR 608.2g): `cast_ways_during_resolution_by` for the caster they name, its
-    /// morph or disguise casting it face down beside them where its own costs are paid (CR 118.9a, 601.3e), and for
+    /// morph or disguise casting it face down and its bestow cost beside them where its own costs are paid (CR 118.9a, 601.3e),
+    /// as is the card itself where only its overload cost could cast it, with nothing to target (CR 702.96b), and for
     /// a cast the effect requires (`CastTerms::if_able`) only the ways some cost of which the caster could pay (CR 601.2f-h),
     /// with the mana of their lands alone where the terms say so (`CastTerms::land_mana_only`). Each is one the cast may be
     /// made by (`CastTerms::way`). A cast whose terms pay a cost with {X} may be begun where some X it could announce lifts

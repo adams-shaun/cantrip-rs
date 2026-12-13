@@ -1,0 +1,52 @@
+# Conduit of Worlds has a nonland permanent card cast from the graveyard as its ability resolves, its costs paid (CR 608.2g), so
+# Springheart Nantuko may be cast bestowed for its bestow cost (CR 702.103a, 118.9), as it may by any other permission that names no
+# cost. It is an Aura on Memnite, no creature.
+
+[Bot1 Deck]
+Forest
+Gleemox
+Gleemox
+Gleemox
+Faithless Looting
+Conduit of Worlds
+Memnite
+Springheart Nantuko
+Island
+Forest x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Memnite.Cast
+Bot1.Battlefield.Gleemox#1.Activate(Color: Red)
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Springheart Nantuko; Island)
+[T3 Bot1.Main1]
+Bot1.Hand.Conduit of Worlds.Cast
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+[T5 Bot1.Main1]
+Bot1.Battlefield.Conduit of Worlds.Activate(Bot1.Graveyard.Springheart Nantuko)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Modes(Bestow)
+Bot1.Target(Memnite)
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Springheart Nantuko.AttachedTo = Memnite
+Bot1.Battlefield.Springheart Nantuko.Types = Enchantment
+Bot1.Battlefield.Memnite.Power = 2

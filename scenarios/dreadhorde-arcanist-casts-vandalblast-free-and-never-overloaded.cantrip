@@ -1,0 +1,50 @@
+# "Without paying its mana cost" is the one alternative cost of the cast (CR 118.9a; Vandalblast's ruling: "you can't choose to pay its
+# overload cost instead"). Dreadhorde Arcanist attacks with Bot1 having five mana untapped: Vandalblast is cast for nothing, no cost is
+# asked, and it destroys its one target.
+
+[Bot1 Deck]
+Mountain
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Dreadhorde Arcanist
+Vandalblast
+Island x10
+
+[Bot2 Deck]
+Swamp
+Duress
+Ornithopter
+Memnite
+Swamp x12
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Dreadhorde Arcanist.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+[T2 Bot2.Main1]
+Bot2.Hand.Swamp.Play
+Bot2.Battlefield.Swamp.Activate
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Duress.Cast(Bot1)
+Bot2.Choose(Vandalblast)
+[T3 Bot1.Main1]
+Bot1.Attack(Dreadhorde Arcanist)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+! Bot1.Modes
+Bot1.Target(Ornithopter)
+[T3 Bot1.Main2]
+
+[Expect]
+Bot2.Battlefield = Memnite; Swamp
+Exile = Vandalblast
+Bot1.Battlefield.Mountain.Tapped = false

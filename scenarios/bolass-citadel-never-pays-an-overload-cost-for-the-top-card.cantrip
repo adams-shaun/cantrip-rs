@@ -1,0 +1,49 @@
+# Bolas's Citadel has a spell cast from the top of the library by paying life rather than its mana cost: the one alternative cost of
+# that cast (CR 118.9a), so Vandalblast there is never cast overloaded, with the five mana {4}{R} takes untapped. For 1 life it
+# destroys one artifact.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Black Lotus
+Bolas's Citadel
+Island
+Vandalblast
+Island x10
+
+[Bot2 Deck]
+Island
+Sol Ring
+Ornithopter
+Island x12
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Bolas's Citadel.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.Sol Ring.Cast
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot1.Main1]
+! Bot1.Library.Vandalblast.Cast(Ability: Overload)
+Bot1.Library.Vandalblast.Cast(Sol Ring; Ability: 1 life)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Life = 19
+Bot2.Battlefield = Island; Ornithopter
+Bot1.Graveyard = Vandalblast; Black Lotus

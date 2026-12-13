@@ -1460,7 +1460,8 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
         RequestKind::ChooseModes { source, modes, eligible, count, at_most, affordable, additional_cost, repeat, pawprints } => {
             // The faces a card may be cast as (CR 709.3): not modes, so each is its name and its cost, and the question says so. A
             // card that may also be cast face down has that way of its own beside them (CR 702.37c, 702.168b, `CastWay::label`).
-            let face = |l: &Label| matches!(l, Label::Face(_) | Label::Fused(_));
+            // So has one that may be cast bestowed (CR 702.103a).
+            let face = |l: &Label| matches!(l, Label::Face(_) | Label::Fused(_) | Label::Bestow(_));
             let faces = modes.iter().any(face) && modes.iter().all(|l| face(l) || matches!(l, Label::Way(..)));
             let (mut detail, extra_modes_cost) = modes_detail(game, modes, faces);
             if matches!(modes.first(), Some(Label::TargetSlot(..))) {
@@ -1521,7 +1522,7 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
                     "Choose which miracle to reveal it with".into()
                 } else if matches!(modes.first(), Some(Label::ManaType(..))) {
                     "Choose which type of mana to add".into()
-                } else if matches!(modes.first(), Some(Label::ManaCost)) {
+                } else if matches!(modes.first(), Some(Label::ManaCost | Label::Overload(_))) {
                     "Choose how to pay for it".into()
                 } else if matches!(modes.first(), Some(Label::AbilityExtra(..))) {
                     // The ways of paying an activated ability's own cost (CR 602.2b, 601.2b): not an additional cost, and no cast.
@@ -1564,6 +1565,7 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
                     .iter()
                     .filter_map(|l| match l {
                         Label::Face(face) | Label::Fused(face) => Some(game.cards.get(*face).text.to_string()),
+                        Label::Bestow(card) => game.cards.get(*card).bestow.map(|aura| aura.text.to_string()),
                         // A way beside the faces keeps its place among the texts.
                         Label::Way(..) if faces => Some(String::new()),
                         _ => None,
@@ -3437,6 +3439,33 @@ mod tests {
         assert_eq!(p.modes, ["Abzan Guide {3}{W}{B}{G}", "Morph {2}{W}{B}{G}"]);
         assert_eq!(p.texts.len(), 2);
         assert_eq!(p.texts[1], "");
+    }
+
+    /// A card cast bestowed stands beside itself as the Aura it becomes (CR 702.103b: Springheart Nantuko under Conduit of
+    /// Worlds), named by its bestow cost and with that Aura's text; and overload stands beside the mana cost, a choice of what
+    /// to pay (CR 702.96a), alone where there is nothing to target.
+    #[test]
+    fn a_bestow_cost_names_a_way_to_cast_a_card_and_an_overload_cost_a_way_to_pay() {
+        let (game, hand) = game_with(&["Springheart Nantuko", "Vandalblast"]);
+        let card = |at: usize| game.obj(hand[at]).card;
+        let asked = |at: usize, modes: Vec<Label>| {
+            let request = Request {
+                id: 1, player: PlayerId(0), may_cancel: false, words: None,
+                kind: RequestKind::ChooseModes { source: hand[at], eligible: (0..modes.len() as u8).collect(), modes, count: 1,
+                    at_most: 0, affordable: Vec::new(), additional_cost: false, repeat: false, pawprints: Vec::new() },
+            };
+            match prompt(&game, &request, &mut HandleSpace::new()).expect("a prompt").0 {
+                PromptPayload::ChooseModesPromptMessage(p) => p,
+                other => panic!("a choice of ways, not {other:?}"),
+            }
+        };
+        let nantuko = asked(0, vec![Label::Face(card(0)), Label::Bestow(card(0))]);
+        assert_eq!(nantuko.modes, ["Springheart Nantuko {1}{G}", "Bestow {1}{G}"]);
+        assert_eq!((nantuko.heading.as_str(), nantuko.texts.len()), ("Choose which face to cast", 2));
+        let vandalblast = asked(1, vec![Label::ManaCost, Label::Overload(card(1))]);
+        assert_eq!(vandalblast.modes, ["Pay its mana cost", "Overload {4}{R}"]);
+        assert_eq!((vandalblast.heading.as_str(), vandalblast.texts.len()), ("Choose how to pay for it", 0));
+        assert_eq!(asked(1, vec![Label::Overload(card(1))]).heading, "Choose how to pay for it");
     }
 
     #[test]

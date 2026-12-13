@@ -606,7 +606,7 @@ A mode choice, `! Bot1.Modes(1; 2)`, is checked at that player's next modes ques
 those modes (too many for "choose one", a mode that is not eligible): the way to show a spell offers fewer modes than another case
 does ("choose one, or both if ..."). A mode named by text that the question does not have at all holds too: it is not offered
 (`! Bot1.Modes(Fuse)`, a fused cast over a mana-value limit) - but only when it is a mode the question's source could offer
-somewhere (its faces and halves, a fuse card's fused cast, its modes, ways, alternative costs and labels); any other text
+somewhere (its faces and halves, a fuse card's fused cast, its mana cost, its modes, ways, alternative costs and labels); any other text
 is a typo, and fails. `! Bot1.Modes(Count: 0)` refuses choosing no mode at all ("choose one or both" takes at least one). Pair it with the same line where the condition holds.
 At a subtype question ("choose a land type", a text change's "a different one"), `! Bot1.Modes(Elf)` fails if the question
 offers that subtype; a name that is no subtype at all proves nothing, and fails.
