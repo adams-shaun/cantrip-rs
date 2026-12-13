@@ -1,0 +1,63 @@
+# Helm of the Ghastlord on a black creature: it gets +1/+1 (Muck Rats 1/1 -> 2/2) and has "Whenever this creature deals damage to an
+# opponent, that player discards a card" (CR 603.2, 701.9b, 613.6) - the damaged player chooses the card (Bot2 keeps the Forest and
+# discards the Mountain) - but not the blue half's draw: Bot1's hand is unchanged. The Rats are not blue, so the blue half gives them
+# nothing beyond the one +1/+1 (Power 2, not 3).
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Sapphire
+Muck Rats
+Helm of the Ghastlord
+Island
+Island
+Island x12
+
+[Bot2 Deck]
+Mox Jet
+Muck Rats
+Forest
+Mountain
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Muck Rats.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Helm of the Ghastlord.Cast(Bot1.Battlefield.Muck Rats)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Muck Rats.Power = 2
+? Bot1.Battlefield.Muck Rats.Toughness = 2
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Muck Rats.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.DeclareAttackers]
+? Bot2.Battlefield.Muck Rats.Power = 1
+Bot1.Attack(Muck Rats > Bot2)
+[T3 Bot1.CombatDamage]
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Count = 3
+Bot2.Choose(Mountain)
+[T3 Bot1.Main2]
+
+[Expect]
+Bot2.Life = 18
+Bot1.Hand.Count = 3
+Bot2.Hand.Count = 5
+Bot2.Graveyard = Mountain
+Bot2.Battlefield.Muck Rats.Power = 1

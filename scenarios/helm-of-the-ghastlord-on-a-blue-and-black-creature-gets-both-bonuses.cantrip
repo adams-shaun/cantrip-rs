@@ -1,0 +1,64 @@
+# Helm of the Ghastlord on a creature that is both blue and black (the ruling): it gets both bonuses - Curious Cadaver 3/1 becomes
+# 5/3 (+1/+1 from each half, CR 613.6) - and has both abilities, so one hit on Bot2 draws a card for Bot1 and makes Bot2 discard a card
+# (two triggers, CR 603.2). Turn 3: Bot1's hand 2 -> 3 on the draw, 1 after Lotus and Helm, 2 after the Helm's draw; Bot2 loses 5.
+
+[Bot1 Deck]
+Mox Jet
+Mox Sapphire
+Mox Pearl
+Mox Ruby
+Curious Cadaver
+Helm of the Ghastlord
+Black Lotus
+Island x14
+
+[Bot2 Deck]
+Forest
+Mountain
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Curious Cadaver.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Curious Cadaver.Power = 3
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Helm of the Ghastlord.Cast(Bot1.Battlefield.Curious Cadaver)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Curious Cadaver.Power = 5
+? Bot1.Battlefield.Curious Cadaver.Toughness = 3
+[T3 Bot1.DeclareAttackers]
+Bot1.Attack(Curious Cadaver > Bot2)
+[T3 Bot1.CombatDamage]
+Bot1.Triggers(draw a card; discards a card)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot2.Choose(Mountain)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Count = 2
+[T3 Bot1.Main2]
+
+[Expect]
+Bot2.Life = 15
+Bot1.Hand.Count = 2
+Bot2.Hand.Count = 6
+Bot2.Graveyard = Mountain; Island

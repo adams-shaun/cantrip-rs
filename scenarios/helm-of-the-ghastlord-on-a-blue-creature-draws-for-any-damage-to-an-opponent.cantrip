@@ -1,0 +1,75 @@
+# Helm of the Ghastlord on a blue creature: it gets +1/+1 (Prodigal Sorcerer 1/1 -> 2/2) and has "Whenever this creature deals
+# damage to an opponent, draw a card" - any damage, not only combat (CR 603.2, 120.2, 613.1f, 613.6) - but not the black half's
+# discard. Turn 3 the Sorcerer pings Bot2 (noncombat damage to an opponent): Bot1 draws (hand 3 -> 4) and Bot2 discards nothing (its
+# hand stays at 6); Bot2's own blue Fugitive Wizard stays 1/1 (the Helm is on the Sorcerer alone). Turn 5 it pings Bot1 itself: a
+# player, not an opponent, so nothing is drawn (hand 5 after turn 5's own draw).
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Mox Sapphire
+Prodigal Sorcerer
+Helm of the Ghastlord
+Island
+Island
+Island x12
+
+[Bot2 Deck]
+Mox Sapphire
+Fugitive Wizard
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Blue)
+Bot1.Hand.Prodigal Sorcerer.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+! Bot1.Hand.Helm of the Ghastlord.Cast(Bot1.Battlefield.Mox Sapphire)
+Bot1.Hand.Helm of the Ghastlord.Cast(Bot1.Battlefield.Prodigal Sorcerer)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Prodigal Sorcerer.Power = 2
+? Bot1.Battlefield.Prodigal Sorcerer.Toughness = 2
+? Bot1.Battlefield.Helm of the Ghastlord.Types = Enchantment
+? Bot1.Battlefield.Helm of the Ghastlord.Subtypes = Aura
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Fugitive Wizard.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+? Bot1.Hand.Count = 3
+? Bot2.Battlefield.Fugitive Wizard.Power = 1
+Bot1.Battlefield.Prodigal Sorcerer.Activate(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Count = 4
+? Bot2.Hand.Count = 6
+[T5 Bot1.Main1]
+Bot1.Battlefield.Prodigal Sorcerer.Activate(Bot1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Life = 19
+? Stack.Count = 0
+? Bot1.Hand.Count = 5
+[T5 Bot1.Main2]
+
+[Expect]
+Bot1.Hand.Count = 5
+Bot2.Hand.Count = 7
+Bot2.Life = 19
+Bot2.Battlefield.Fugitive Wizard.Power = 1
+Bot1.Battlefield.Prodigal Sorcerer.Power = 2

@@ -1,0 +1,92 @@
+# Helm of the Ghastlord reads the creature's color as it is now (CR 613.1e) and only as the damage is dealt (the ruling). Three players.
+# Turn 4: Prodigal Sorcerer, blue, pings Bot2; with the draw on the stack Deathlace makes it black. Bot1 still draws, nobody discards, and
+# the Sorcerer is 2/2 from the black half alone. Turn 7: black, it pings its own controller, no opponent: nothing triggers. Turn 10: it
+# pings Bot3, and Unsummon in response takes the creature, and so the Helm: Bot3 still discards a card of its choice, and Bot2, the
+# other opponent, none (CR 603.2, 113.7a).
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Mox Jet
+Mox Sapphire
+Prodigal Sorcerer
+Helm of the Ghastlord
+Deathlace
+Unsummon
+Island x20
+
+[Bot2 Deck]
+Island x30
+
+[Bot3 Deck]
+Forest
+Mountain
+Island x30
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Blue)
+Bot1.Hand.Prodigal Sorcerer.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Helm of the Ghastlord.Cast(Bot1.Battlefield.Prodigal Sorcerer)
+[T4 Bot1.Main1]
+? Bot1.Hand.Count = 3
+Bot1.Battlefield.Prodigal Sorcerer.Activate(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Stack.Count = 1
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Deathlace.Cast(Bot1.Battlefield.Prodigal Sorcerer)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Bot1.Battlefield.Prodigal Sorcerer.Colors = Black
+? Bot1.Battlefield.Prodigal Sorcerer.Power = 2
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 3
+? Bot2.Hand.Count = 7
+[T7 Bot1.Main1]
+Bot1.Battlefield.Prodigal Sorcerer.Activate(Bot1)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Bot1.Life = 19
+? Stack.Count = 0
+[T10 Bot1.Main1]
+? Bot1.Hand.Count = 5
+? Bot3.Hand.Count = 7
+Bot1.Battlefield.Prodigal Sorcerer.Activate(Bot3)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Stack.Count = 1
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Unsummon.Cast(Bot1.Battlefield.Prodigal Sorcerer)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Bot1.Battlefield.Helm of the Ghastlord = (absent)
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot3.Choose(Mountain)
+? Stack.Count = 0
+[T10 Bot1.Main2]
+
+[Expect]
+Bot1.Life = 19
+Bot2.Life = 19
+Bot3.Life = 19
+Bot1.Hand.Count = 5
+Bot2.Hand.Count = 7
+Bot3.Hand.Count = 6

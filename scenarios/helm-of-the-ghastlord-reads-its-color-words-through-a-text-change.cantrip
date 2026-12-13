@@ -1,0 +1,84 @@
+# Helm of the Ghastlord reads its color words through its own text (CR 612.2): Bot1 enchants Crimson Kobolds (a red 0/1) with it, which
+# gives a red creature nothing (Power stays 0). Mind Bend then changes "black" to "red" in the Helm: the Kobolds get +1/+1 and the
+# discard ability, not the draw (turn 3: Bot2 discards, Bot1's hand is unchanged). A second Mind Bend changes "blue" to "red": both
+# clauses now apply, +2/+2 in all, and a hit makes Bot1 draw and Bot2 discard (turn 5).
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Sapphire
+Crimson Kobolds
+Helm of the Ghastlord
+Mind Bend
+Mind Bend
+Island x14
+
+[Bot2 Deck]
+Forest
+Mountain
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Crimson Kobolds.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+! Bot1.Hand.Helm of the Ghastlord.Cast(Bot1.Battlefield.Crimson Kobolds; Mana: short)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Helm of the Ghastlord.Cast(Bot1.Battlefield.Crimson Kobolds)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Helm of the Ghastlord.Types = Enchantment
+? Bot1.Battlefield.Helm of the Ghastlord.Subtypes = Aura
+? Bot1.Battlefield.Crimson Kobolds.Power = 0
+? Bot1.Battlefield.Crimson Kobolds.Toughness = 1
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Mind Bend.Cast(Bot1.Battlefield.Helm of the Ghastlord)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Replace a color word)
+Bot1.Colors(Black)
+Bot1.Colors(Red)
+? Bot1.Battlefield.Crimson Kobolds.Power = 1
+? Bot1.Battlefield.Crimson Kobolds.Toughness = 2
+[T3 Bot1.DeclareAttackers]
+Bot1.Attack(Crimson Kobolds > Bot2)
+[T3 Bot1.CombatDamage]
+Bot1.Pass
+Bot2.Pass
+Bot2.Choose(Mountain)
+? Bot2.Life = 19
+? Bot1.Hand.Count = 2
+[T3 Bot1.Main2]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Mind Bend.Cast(Bot1.Battlefield.Helm of the Ghastlord)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Replace a color word)
+Bot1.Colors(Blue)
+Bot1.Colors(Red)
+? Bot1.Battlefield.Crimson Kobolds.Power = 2
+? Bot1.Battlefield.Crimson Kobolds.Toughness = 3
+[T5 Bot1.DeclareAttackers]
+Bot1.Attack(Crimson Kobolds > Bot2)
+[T5 Bot1.CombatDamage]
+Bot1.Triggers(draw a card; discards a card)
+Bot1.Pass
+Bot2.Pass
+Bot2.Choose(Forest)
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main2]
+
+[Expect]
+Bot2.Life = 17
+Bot1.Hand.Count = 3
+Bot2.Hand.Count = 6
+Bot2.Graveyard = Forest; Mountain; Island
