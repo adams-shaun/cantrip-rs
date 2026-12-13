@@ -1,0 +1,82 @@
+# Firestorm Phoenix: "Until that player's next turn, that player ... can't play it", and casting a card is playing it (CR 701.18b, 101.2),
+# so Illusionary Mask's ability doesn't offer to cast it face down on turn 11. On turn 13, Bot1's next, it does.
+
+[Bot1 Deck]
+Illusionary Mask
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Firestorm Phoenix
+Black Lotus
+Lightning Bolt
+Mountain x20
+
+[Bot2 Deck]
+Island x24
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Illusionary Mask.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Firestorm Phoenix.Cast
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main1]
+Bot1.Hand.Mountain.Play
+[T9 Bot1.Main1]
+Bot1.Hand.Mountain.Play
+[T11 Bot1.Main1]
+Bot1.Hand.Mountain.Play
+Bot1.Battlefield.Mountain.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Firestorm Phoenix)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand = Firestorm Phoenix
+! Bot1.Hand.Firestorm Phoenix.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mountain#2.Activate
+Bot1.Battlefield.Mountain#3.Activate
+Bot1.Battlefield.Illusionary Mask.Activate(X: 6)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Firestorm Phoenix)
+! Bot1.Accept
+? Bot1.Hand = Firestorm Phoenix
+? Stack.Count = 0
+[T13 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mountain#2.Activate
+Bot1.Battlefield.Mountain#3.Activate
+Bot1.Battlefield.Illusionary Mask.Activate(X: 6)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Firestorm Phoenix)
+Bot1.Accept
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 13
+Bot1.Hand = Mountain
+Bot1.Battlefield..FaceDown = true

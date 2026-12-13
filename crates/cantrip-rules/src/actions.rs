@@ -15477,8 +15477,7 @@ fn face_down_ways_during_resolution(cx: &mut Cx, card: ObjectId, player: PlayerI
     let mut ways = Vec::new();
     for n in 1..=whole.ways.len() as u8 {
         let Some(face) = face_down_values_of(whole, n) else { continue };
-        let asker = Asker { instance: None, source: card, controller: player, by: None, spell: true };
-        if !castable_from_where_it_is(cx, card, player) || !cast_only_if_met(cx, face, &asker) {
+        if !castable_from_where_it_is(cx, card, player) {
             continue;
         }
         let face = cx.card_id(face);
@@ -15492,9 +15491,10 @@ fn face_down_ways_during_resolution(cx: &mut Cx, card: ObjectId, player: PlayerI
 }
 
 /// Whether `player` may cast a spell from where `card` is as an effect resolves, whatever the spell would be (CR 608.2g): the
-/// card is there to be cast, nothing bars them from casting from there (`cast_barred`), and there is no split second on the
-/// stack under what resolves (CR 702.61a; Krosan Grip's ruling: "If the resolution of a triggered ability involves casting a
-/// spell, that spell can't be cast if a spell with split second is on the stack").
+/// card is there to be cast, nothing bars them from casting from there (`cast_barred`), no resolved rule says they can't play
+/// that card, face down or not (`static_rules::play_forbidden`: Firestorm Phoenix's, CR 101.2, 701.18b), and there is no split
+/// second on the stack under what resolves (CR 702.61a; Krosan Grip's ruling: "If the resolution of a triggered ability
+/// involves casting a spell, that spell can't be cast if a spell with split second is on the stack").
 fn castable_from_where_it_is(cx: &Cx, card: ObjectId, player: PlayerId) -> bool {
     let Some(serial) = cx.resolving().map(|i| i.serial) else { return false };
     let zone = cx.s().obj(card).zone;
@@ -15502,6 +15502,7 @@ fn castable_from_where_it_is(cx: &Cx, card: ObjectId, player: PlayerId) -> bool 
         && !matches!(zone.kind(), ZoneKind::Battlefield | ZoneKind::Stack)
         && !cx.s().stack.iter().any(|i| i.serial != serial && i.kind == StackKind::Spell && has_split_second(cx, i.object))
         && !cast_barred(cx, player).contains(zone)
+        && !static_rules::play_forbidden(cx, cx.cards(), card, player)
 }
 
 /// Whether `card` cast by `player` its way `way` could announce its modes and targets as the spell it would be on the stack
