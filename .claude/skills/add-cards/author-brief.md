@@ -104,9 +104,12 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - A shared function chosen among siblings (may / must, damage / loss of life, each opponent / each player) is broken to
   the sibling, and a declaration your model card has and yours lacks (`.sorcery_speed()`) is broken by adding it. The
   decision your design rests on is the first break you make. A sibling trigger must carry the same subject and data, or
-  the card fails everywhere and the break proves nothing.
+  the card fails everywhere and the break proves nothing. A constant chosen among siblings (`AnyMana::Color` / `Type`) is
+  such a choice. A break that can only widen (`.. || true`) says nothing of the case already allowed.
 - A surviving break is a missing scenario until the code shows why no game can differ. Never delete correct code because
   a mutant of it survived.
+- Read each cited rule for what it is about: the citations check knows only that the number exists (702.16k is protection
+  from a player, not from a card type).
 - A card the header calls "in the library" is below the opening seven and the draws so far: count the decklist.
 - After a response line, check `? Stack = ...`: the runner may have waited until the thing resolved. A claim about a
   turn is pinned with `? Turn = N`.

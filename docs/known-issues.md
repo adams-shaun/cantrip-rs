@@ -107,8 +107,21 @@ own judgement is pri-3: the engine is right, and the bot only plays less well.
 | [KI-178](#ki-178-a-hideaway-cards-play-question-says-it-uses-a-land-play-when-the-card-may-instead-be-cast) | A hideaway card's "Play?" question says it uses a land play when the card may instead be cast | Pri-2 | Open |
 | [KI-180](#ki-180-a-creation-makes-a-player-no-more-tokens-than-bring-them-to-512-tokens) | A creation makes a player no more tokens than bring them to 512 tokens | Pri-3 | Allowed exception (RX-11) |
 | [KI-181](#ki-181-a-costs-x-symbols-and-hybrid-phyrexian-symbols-of-one-pair-are-counted-to-255) | A cost's {X} symbols, and hybrid Phyrexian symbols of one pair, are counted to 255 | Pri-3 | Won't fix: beyond practical scale |
+| [KI-184](#ki-184-a-permanent-whose-own-text-says-protection-from-doesnt-show-protection-another-permanent-gives-it) | A permanent whose own text says "protection from" doesn't show protection another permanent gives it | Pri-2 | Open |
 
 ## Issues
+
+### KI-184: A permanent whose own text says "protection from" doesn't show protection another permanent gives it
+
+| Priority | Status | Area | Found |
+| --- | --- | --- | --- |
+| Pri-2 | Open | host view (`crates/cantrip-host/src/view.rs`) | 2026-12-13, reviewing Serra's Emissary (#4085) |
+
+**Notes.** The view lists protection a permanent was given as a granted ability, unless its own Oracle text already says
+"protection from". Then only what resolved effects gave it is listed; what a static ability of another permanent gives is
+not told apart. With two Emissaries of different chosen types under one controller, each has protection from both types and
+the engine applies both, but neither shows the other's. Display only. The fix compares what the permanent has with what its
+own text gives it, which the layers know, instead of reading the words of its text.
 
 ### KI-181: A cost's {X} symbols, and hybrid Phyrexian symbols of one pair, are counted to 255
 
