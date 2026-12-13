@@ -1,0 +1,59 @@
+# Rites of Flourishing under Bot1's control: "Each player may play an additional land on each of their turns" is each player's own,
+# Bot1's and Bot2's alike - two lands and a refused third on turns 1 and 3 (Bot1) and turn 2 (Bot2), the land Bot1 played before the
+# Rites came counted among turn 1's (CR 305.2, 305.2a). "At the beginning of each player's draw step, that player draws an additional
+# card" is the player whose draw step it is: in turn 2 the trigger goes on the stack once Bot2 has drawn the turn's card (the ruling;
+# 7 + 1 = 8, then 9), and in turn 3 Bot1 draws two (2 + 2 = 4) (CR 121.1, 504.1, 603.2).
+# The Rites costs {2}{G}: {G}{U}, one mana short, doesn't cast it.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Rites of Flourishing
+Forest
+Forest
+Forest
+Island
+Island x13
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+! Bot1.Hand.Rites of Flourishing.Cast(Mana: short)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Rites of Flourishing.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Forest.Play
+? Bot1.LandsPlayed = 2
+! Bot1.Hand.Forest.Play
+[T2 Bot2.Draw]
+? Bot2.Hand.Count = 8
+? Stack.Count = 1
+[T2 Bot2.Main1]
+? Bot2.Hand.Count = 9
+Bot2.Hand.Island.Play
+Bot2.Hand.Island.Play
+? Bot2.LandsPlayed = 2
+! Bot2.Hand.Island.Play
+[T3 Bot1.Main1]
+? Bot1.Hand.Count = 4
+Bot1.Hand.Island.Play
+Bot1.Hand.Island.Play
+? Bot1.LandsPlayed = 2
+! Bot1.Hand.Island.Play
+[Bot1.Main2]
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Rites of Flourishing.Types = Enchantment
+Bot1.Battlefield.Count = 6
+Bot2.Battlefield.Count = 2
+Bot2.Hand.Count = 7

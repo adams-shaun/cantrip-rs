@@ -1,0 +1,51 @@
+# Rites of Flourishing is "each player", never "you" (CR 305.2, 121.1): Bot1 gives it to Bot2 with Harmless Offering in turn 1, after one
+# land of its own. Bot1, no longer its controller, still plays a second land in turn 1 (a third is refused), Bot2, the new controller,
+# draws 7 + 1 + 1 = 9 and plays two lands in turn 2, and Bot1 draws two again in turn 3 (hand 1 + 2 = 3).
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Rites of Flourishing
+Harmless Offering
+Forest
+Forest
+Forest
+Island x13
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Rites of Flourishing.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Harmless Offering.Cast
+Bot1.Target(Bot2)
+Bot1.Target(Rites of Flourishing)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield = Rites of Flourishing
+Bot1.Hand.Forest.Play
+? Bot1.LandsPlayed = 2
+! Bot1.Hand.Forest.Play
+[T2 Bot2.Main1]
+? Bot2.Hand.Count = 9
+Bot2.Hand.Island.Play
+Bot2.Hand.Island.Play
+? Bot2.LandsPlayed = 2
+! Bot2.Hand.Island.Play
+[T3 Bot1.Main1]
+? Bot1.Hand.Count = 3
+[Bot1.Main2]
+
+[Expect]
+Turn = 3
+Bot2.Battlefield.Count = 3
+Bot1.Battlefield.Count = 2

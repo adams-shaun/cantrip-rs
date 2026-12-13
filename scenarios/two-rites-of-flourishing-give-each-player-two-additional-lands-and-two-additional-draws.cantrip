@@ -1,0 +1,52 @@
+# Two Rites of Flourishing add up (CR 305.2: the number of lands is the sum of everything that increases it; each draw trigger is its
+# own): Bot1 plays two Forests in turn 1 (the third stays in hand), and in turn 3 draws 1 + 2 = 3 cards (hand 1 + 3 = 4) and plays three
+# lands, a fourth refused; Bot2 draws 7 + 1 + 2 = 10 in turn 2 and plays three lands, a fourth refused.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Rites of Flourishing
+Rites of Flourishing
+Forest
+Forest
+Forest
+Island x13
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Rites of Flourishing.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Rites of Flourishing.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Forest.Play
+Bot1.Hand.Forest.Play
+[T2 Bot2.Main1]
+? Bot2.Hand.Count = 10
+Bot2.Hand.Island.Play
+Bot2.Hand.Island.Play
+Bot2.Hand.Island.Play
+? Bot2.LandsPlayed = 3
+! Bot2.Hand.Island.Play
+[T3 Bot1.Main1]
+? Bot1.Hand.Count = 4
+Bot1.Hand.Island.Play
+Bot1.Hand.Island.Play
+Bot1.Hand.Island.Play
+? Bot1.LandsPlayed = 3
+! Bot1.Hand.Forest.Play
+[Bot1.Main2]
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Count = 7
+Bot2.Battlefield.Count = 3

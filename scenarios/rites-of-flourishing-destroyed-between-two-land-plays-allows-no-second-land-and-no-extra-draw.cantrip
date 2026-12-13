@@ -1,0 +1,47 @@
+# The allowance is judged as the land is played (CR 305.2a-b): Bot1 plays one Forest with Rites of Flourishing out, destroys the Rites
+# with Nature's Claim, and the second Forest is refused. In turn 2 Bot2, with the Rites gone before its draw step, draws only the
+# turn's card (7 + 1 = 8, no additional card) and plays one land and not a second.
+# The Rites costs {2}{G}: {U}{U}{U} doesn't cast it, and with Mox Emerald's {G} beside them it is cast.
+
+[Bot1 Deck]
+Black Lotus
+Mox Emerald
+Rites of Flourishing
+Nature's Claim
+Forest
+Forest
+Forest
+Island x13
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+! Bot1.Hand.Rites of Flourishing.Cast(Mana: short)
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Rites of Flourishing.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Nature's Claim.Cast(Rites of Flourishing)
+Bot1.Pass
+Bot2.Pass
+? Bot1.LandsPlayed = 1
+! Bot1.Hand.Forest.Play
+[T2 Bot2.Main1]
+? Bot2.Hand.Count = 8
+Bot2.Hand.Island.Play
+! Bot2.Hand.Island.Play
+[Bot2.Main2]
+
+[Expect]
+Turn = 2
+Bot1.Battlefield.Rites of Flourishing = (absent)
+Bot1.Battlefield.Count = 2
+Bot2.Battlefield.Count = 1

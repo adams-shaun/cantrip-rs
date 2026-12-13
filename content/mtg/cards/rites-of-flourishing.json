@@ -1,0 +1,6 @@
+{
+  "name": "Rites of Flourishing",
+  "manaCost": "{2}{G}",
+  "type": "Enchantment",
+  "oracleText": "At the beginning of each player's draw step, that player draws an additional card.\nEach player may play an additional land on each of their turns."
+}
