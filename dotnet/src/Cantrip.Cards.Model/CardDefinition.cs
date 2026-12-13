@@ -75,7 +75,7 @@ public sealed class CardDefinition
     /// </summary>
     public CardDefinition? BackFace;
 
-    /// <summary>A modal double-faced card whose land back face may be played (CR 712.4).</summary>
+    /// <summary>A modal double-faced card whose land back face may be played (CR 712.12).</summary>
     public bool BackFacePlayableAsLand;
 
     /// <summary>The Adventure of an adventurer card (CR 715.2), written as a card of its own under this card's id, or null.</summary>
