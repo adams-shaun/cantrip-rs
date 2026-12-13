@@ -1,0 +1,39 @@
+# Damping Sphere has Ancient Tomb make one {C} (CR 106.12b) until Krark-Clan Ironworks' cost sacrifices it: the Tomb then
+# makes {C}{C}, and with the Ironworks sacrificed to itself the six mana of Coveted Jewel are there, so it is offered (CR 601.2g).
+
+[Bot1 Deck]
+Ancient Tomb
+Black Lotus x2
+Krark-Clan Ironworks
+Damping Sphere
+Coveted Jewel
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Ancient Tomb.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Ancient Tomb.Activate
+Bot1.Hand.Krark-Clan Ironworks.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Damping Sphere.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Coveted Jewel.Cast
+Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Damping Sphere)
+Bot1.Choose(Damping Sphere)
+Bot1.Battlefield.Ancient Tomb.Activate
+Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Krark-Clan Ironworks)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Bot1.Battlefield = Ancient Tomb; Coveted Jewel

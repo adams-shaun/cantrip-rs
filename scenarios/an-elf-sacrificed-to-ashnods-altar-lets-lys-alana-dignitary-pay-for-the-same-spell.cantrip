@@ -1,0 +1,44 @@
+# Elvish Mystic taps for {G} and is sacrificed to Ashnod's Altar: with an Elf card in the graveyard Lys Alana Dignitary's
+# condition is met (CR 602.5b), and its {G}{G} pays for the same Overrun ({2}{G}{G}{G}), which is offered (CR 601.2g).
+
+[Bot1 Deck]
+Forest
+Black Lotus x2
+Lys Alana Dignitary
+Elvish Mystic
+Ashnod's Altar
+Overrun
+Forest x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Lys Alana Dignitary.Cast
+Bot1.Modes(Behold an Elf)
+Bot1.Choose(Elvish Mystic)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Elvish Mystic.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Ashnod's Altar.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Forest#1.Play
+! Bot1.Battlefield.Lys Alana Dignitary.Activate
+Bot1.Hand.Overrun.Cast
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Elvish Mystic.Activate
+Bot1.Battlefield.Ashnod's Altar.Activate(Sacrifice: Elvish Mystic)
+Bot1.Battlefield.Lys Alana Dignitary.Activate
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Lys Alana Dignitary.Power = 5

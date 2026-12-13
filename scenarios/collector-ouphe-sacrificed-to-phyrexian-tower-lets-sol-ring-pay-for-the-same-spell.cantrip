@@ -1,0 +1,38 @@
+# Collector Ouphe keeps Sol Ring's ability from being activated (CR 602.5) until Phyrexian Tower's cost sacrifices it for
+# {B}{B}: the ban ends at once (CR 611.3a), and the Ring pays the rest of the same Damnation (CR 601.2g), which is offered.
+
+[Bot1 Deck]
+Black Lotus x2
+Collector Ouphe
+Phyrexian Tower
+Sol Ring
+Damnation
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Phyrexian Tower.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Collector Ouphe.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+! Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.Damnation.Cast
+Bot1.Battlefield.Phyrexian Tower.Activate(Ability: #2; Sacrifice: Collector Ouphe)
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Bot1.Battlefield = Phyrexian Tower; Sol Ring
+Bot1.Mana =

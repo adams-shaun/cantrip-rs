@@ -1,0 +1,46 @@
+# Llanowar Elves tap for {G} and are sacrificed to Ashnod's Altar: their card in the graveyard gives Necrotic Ooze "{T}: Add
+# {G}" at once (CR 611.3a), and it pays for the same Harmonize ({2}{G}{G}), which is offered (CR 601.2g).
+
+[Bot1 Deck]
+Swamp
+Black Lotus x2
+Mox Jet
+Llanowar Elves
+Ashnod's Altar
+Necrotic Ooze
+Harmonize
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Ashnod's Altar.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Necrotic Ooze.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Harmonize.Cast
+Bot1.Battlefield.Llanowar Elves.Activate
+Bot1.Battlefield.Ashnod's Altar.Activate(Sacrifice: Llanowar Elves)
+Bot1.Battlefield.Necrotic Ooze.Activate
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Bot1.Hand = Island; Island; Island
+Bot1.Battlefield.Necrotic Ooze.Tapped = true

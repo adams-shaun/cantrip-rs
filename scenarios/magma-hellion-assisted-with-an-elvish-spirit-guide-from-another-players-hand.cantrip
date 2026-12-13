@@ -1,0 +1,35 @@
+# Assist (CR 702.132a): Bot1 has six mana for Magma Hellion ({6}{R}), and Bot2 pays the seventh with Elvish Spirit Guide from
+# their hand. Bot1 doesn't see that hand (CR 400.2): the cast is offered for the cards that are in it, whatever they are.
+
+[Bot1 Deck]
+Mountain
+Black Lotus
+Mox Ruby
+Mox Jet
+Magma Hellion
+Island x20
+
+[Bot2 Deck]
+Elvish Spirit Guide
+Island x20
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Magma Hellion.Cast
+Bot1.Accept
+Bot2.Hand.Elvish Spirit Guide.Activate
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot2.PayCost(X: 1)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 1
+Bot1.Battlefield.Magma Hellion.Power = 5
+Exile = Elvish Spirit Guide

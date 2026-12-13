@@ -1,0 +1,26 @@
+# Elvish Spirit Guide's mana ability from the hand pays for a spell (CR 601.2g, 605.1a): Llanowar Elves are offered with no other
+# mana. Not for the Guide itself, which has left the hand as it is cast (CR 601.2a): with two other mana it is short of one.
+
+[Bot1 Deck]
+Elvish Spirit Guide x2
+Llanowar Elves
+Forest
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+[Bot1.Main1]
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Hand.Elvish Spirit Guide#1.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield = Llanowar Elves
+Bot1.Hand.Forest#1.Play
+[T3 Bot1.Main1]
+! Bot1.Hand.Elvish Spirit Guide.Cast(Mana: short)
+
+[Expect]
+Turn = 3
+Exile = Elvish Spirit Guide

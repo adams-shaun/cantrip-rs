@@ -1,0 +1,53 @@
+# Pinnacle Starcage holds Bot1's own Sol Ring. Krark-Clan Ironworks sacrifices the Starcage as Colossus of Sardia is
+# paid for, and the Sol Ring is back at once (CR 610.3), untapped and under its owner's control (CR 610.3c).
+
+[Bot1 Deck]
+Plains
+Black Lotus x2
+Sol Ring
+Pinnacle Starcage
+Krark-Clan Ironworks
+Colossus of Sardia
+Rust Goliath
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Pinnacle Starcage.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Exile = Sol Ring
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Krark-Clan Ironworks.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+! Bot1.Hand.Rust Goliath.Cast(Mana: short)
+Bot1.Hand.Colossus of Sardia.Cast
+Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Pinnacle Starcage)
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Sol Ring)
+Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Krark-Clan Ironworks)
+Bot1.Battlefield.Plains.Activate
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 5
+Bot1.Battlefield = Colossus of Sardia; Plains
+Bot1.Graveyard = Krark-Clan Ironworks; Sol Ring; Pinnacle Starcage; Black Lotus; Black Lotus
+Exile =

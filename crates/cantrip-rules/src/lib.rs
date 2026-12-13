@@ -355,6 +355,8 @@ mod mana_replacement_tests;
 mod tap_cost_mana_tests;
 #[cfg(test)]
 mod repeated_mana_tests;
+#[cfg(test)]
+mod later_boards_tests;
 
 #[cfg(test)]
 mod mana_producible_tests;
