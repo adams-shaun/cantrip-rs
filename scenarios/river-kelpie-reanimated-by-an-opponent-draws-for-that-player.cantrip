@@ -1,0 +1,36 @@
+# "Draw a card" is the controller's draw (CR 109.5, 603.3a), not the owner's: Bot2 casts Reanimate on the River Kelpie in Bot1's
+# graveyard. It enters from a graveyard, an opponent's, under Bot2's control, and Bot2 draws for it: 7 cards and turn 2's draw,
+# less the Swamp and Reanimate, is 6, then 7. Bot1, its owner, stays at 5. Bot2 loses 5 life, the Kelpie's mana value.
+
+[Bot1 Deck]
+Swamp
+Entomb
+Swamp x6
+River Kelpie
+Swamp x11
+
+[Bot2 Deck]
+Swamp
+Reanimate
+Swamp x18
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Entomb.Cast
+Bot1.Search(River Kelpie)
+[T2 Bot2.Main1]
+Bot2.Hand.Swamp.Play
+Bot2.Battlefield.Swamp.Activate
+Bot2.Hand.Reanimate.Cast(Bot1.Graveyard.River Kelpie)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Hand.Count = 6
+
+[Expect]
+Turn = 2
+Stack.Count = 0
+Bot2.Battlefield = Swamp; River Kelpie
+Bot2.Life = 15
+Bot2.Hand.Count = 7
+Bot1.Hand.Count = 5

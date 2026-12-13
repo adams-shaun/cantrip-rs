@@ -1,0 +1,55 @@
+# River Kelpie costs {3}{U}{U}: five mana with one blue among it can't cast it, and the Island's blue makes six, {B} left over. Cast
+# from the hand, it draws nothing. Bot2's Lightning Bolt kills it, persist (CR 702.79a) returns it from the graveyard with a -1/-1
+# counter, and it draws for itself entering from a graveyard (CR 603.6a, "this creature or another permanent").
+# Bot1's hand: 7 cards less Black Lotus, two Moxen, an Island and the Kelpie is 2, then 3 after the draw.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Mox Jet
+River Kelpie
+Island x3
+Swamp x14
+
+[Bot2 Deck]
+Mox Ruby
+Lightning Bolt
+Island x19
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+! Bot1.Hand.River Kelpie.Cast(Mana: short)
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.River Kelpie.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Count = 2
+? Bot1.Mana = {B}
+? Bot1.Battlefield.River Kelpie.Types = Creature
+? Bot1.Battlefield.River Kelpie.Subtypes = Beast
+? Bot1.Battlefield.River Kelpie.Power = 3
+? Bot1.Battlefield.River Kelpie.Toughness = 3
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.River Kelpie)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Bot1.Battlefield.River Kelpie.Counters.MinusOneMinusOne = 1
+Bot1.Battlefield.River Kelpie.Power = 2
+Bot1.Hand.Count = 3
+Bot2.Hand.Count = 6

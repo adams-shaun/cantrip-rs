@@ -1,0 +1,44 @@
+# River Kelpie's second ability reads "a player" (CR 603.2): Bot1 controls the Kelpie; on turn 2 Bot2 casts Faithless Looting from
+# the hand (Bot1 draws nothing, Bot2 draws two and discards two) and then flashes it back from its own graveyard, and Bot1, the
+# Kelpie's controller, draws a card for it. Bot2 draws and discards two again, so its hand stays at 5.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+River Kelpie
+Island x4
+Swamp x14
+
+[Bot2 Deck]
+Black Lotus
+Mox Ruby
+Faithless Looting
+Island x17
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus#2.Activate(Color: Blue)
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.River Kelpie.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Choose(Island#1; Island#2)
+? Bot1.Hand.Count = 4
+? Bot2.Mana = {R}{R}{R}
+Bot2.Graveyard.Faithless Looting.Cast(Ability: Flashback)
+Bot1.Pass
+Bot2.Choose(Island#1; Island#2)
+
+[Expect]
+Stack.Count = 0
+Bot1.Hand.Count = 5
+Bot2.Hand.Count = 5
+Exile = Faithless Looting

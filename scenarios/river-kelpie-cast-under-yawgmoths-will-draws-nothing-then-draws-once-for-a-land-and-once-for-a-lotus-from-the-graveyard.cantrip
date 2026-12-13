@@ -1,0 +1,62 @@
+# River Kelpie's abilities need it on the battlefield: Faithless Looting discards the Kelpie (and an Island), and Yawgmoth's Will
+# lets Bot1 cast it from the graveyard. It goes on the stack and then enters from the stack, not from a graveyard, and it
+# was not on the battlefield when cast, so neither ability triggers: Bot1 draws nothing for it. Then the Island is played from the
+# graveyard: a land goes straight onto the battlefield and is no spell (CR 305.1), so only the first ability triggers, one
+# card. Then Black Lotus is cast from the graveyard: it enters from the stack, so only the second triggers, one card (rulings 2008-05-01).
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Mox Ruby
+Mox Sapphire
+Mox Jet
+Faithless Looting
+River Kelpie
+Yawgmoth's Will
+Island
+Island x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot1.Choose(River Kelpie; Island)
+? Bot1.Graveyard = Faithless Looting; Island; River Kelpie
+? Bot1.Hand.Count = 1
+Bot1.Battlefield.Black Lotus#2.Activate(Color: Black)
+Bot1.Hand.Yawgmoth's Will.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Graveyard.River Kelpie.Cast
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Battlefield.River Kelpie.Power = 3
+? Bot1.Hand.Count = 0
+Bot1.Graveyard.Island.Play
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Count = 1
+Bot1.Graveyard.Black Lotus.Cast
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Count = 2
+
+[Expect]
+Turn = 1
+Stack.Count = 0
+Bot1.Battlefield = Mox Ruby; Mox Sapphire; Mox Jet; River Kelpie; Island; Black Lotus
+Bot1.Hand.Count = 2

@@ -1,0 +1,46 @@
+# River Kelpie's second ability (CR 601.2a, 603.2): Bot1 casts the Kelpie, then Faithless Looting from the hand (draws two,
+# discards two: no draw for the Kelpie), then flashes it back from the graveyard ({2}{R}) and draws one extra card for casting a
+# spell from a graveyard. The hand ends at 1, one more than the two-for-two Looting alone leaves.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Mox Ruby
+Mox Sapphire
+Mox Jet
+River Kelpie
+Faithless Looting
+Island x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus#2.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.River Kelpie.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Island#1; Island#2)
+? Bot1.Hand.Count = 0
+? Bot1.Mana = {R}{R}{R}
+Bot1.Graveyard.Faithless Looting.Cast(Ability: Flashback)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Island#1; Island#2)
+
+[Expect]
+Stack.Count = 0
+Bot1.Hand.Count = 1
+Exile = Faithless Looting

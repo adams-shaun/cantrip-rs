@@ -1,0 +1,47 @@
+# River Kelpie's first ability triggers once for each permanent that enters (CR 603.2c, 603.6a; ruling 2008-05-01): Exhume puts the
+# Kelpie from Bot1's graveyard and Ornithopter from Bot2's onto the battlefield at the same time. The Kelpie sees itself and the
+# other permanent, which an opponent owns and controls and which left that opponent's graveyard: two triggers, two cards for Bot1.
+# Hand: 7 cards and turn 3's draw, less two Swamps, Entomb and Exhume, is 4; then 6.
+
+[Bot1 Deck]
+Swamp
+Entomb
+Exhume
+Swamp x5
+River Kelpie
+Swamp x11
+
+[Bot2 Deck]
+Swamp
+Entomb
+Swamp x8
+Ornithopter
+Swamp x10
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Entomb.Cast
+Bot1.Search(River Kelpie)
+[T2 Bot2.Main1]
+Bot2.Hand.Swamp.Play
+Bot2.Battlefield.Swamp.Activate
+Bot2.Hand.Entomb.Cast
+Bot2.Search(Ornithopter)
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp#1.Activate
+Bot1.Battlefield.Swamp#2.Activate
+Bot1.Hand.Exhume.Cast
+Bot1.Choose(River Kelpie)
+Bot2.Choose(Ornithopter)
+Bot1.Pass
+? Stack.Count = 2
+? Bot1.Hand.Count = 4
+
+[Expect]
+Turn = 3
+Stack.Count = 0
+Bot1.Battlefield = Swamp; Swamp; River Kelpie
+Bot2.Battlefield = Swamp; Ornithopter
+Bot1.Hand.Count = 6

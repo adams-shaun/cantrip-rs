@@ -1,0 +1,55 @@
+# River Kelpie's first ability (CR 603.6a): Bot1's Reassembling Skeleton cast from the hand draws nothing, and Bot2's Lightning Bolt
+# kills it; on turn 3 Bot1 returns it from the graveyard to the battlefield ({1}{B}, Mox Jet and a Swamp) and draws a card,
+# for another permanent entering from a graveyard. Turn 3 hand: Swamp, Island and the turn's draw, less the land played.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Mox Jet
+River Kelpie
+Reassembling Skeleton
+Swamp
+Island
+Swamp x14
+
+[Bot2 Deck]
+Mox Ruby
+Lightning Bolt
+Island x19
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus#2.Activate(Color: Blue)
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+? Bot1.Mana = {U}{U}{U}{B}{B}{B}{B}
+Bot1.Hand.River Kelpie.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Reassembling Skeleton.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Count = 2
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Reassembling Skeleton)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Graveyard = Reassembling Skeleton; Black Lotus; Black Lotus
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Graveyard.Reassembling Skeleton.Activate(Ability: {1}{B})
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Reassembling Skeleton.Tapped = true
+Bot1.Graveyard = Black Lotus; Black Lotus
+Bot1.Hand.Count = 3
