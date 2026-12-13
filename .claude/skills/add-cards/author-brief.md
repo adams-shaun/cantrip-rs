@@ -109,6 +109,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - A keyword that pays (improvise, convoke, delve) is broken to its sibling in the JSON, with a permanent untapped that only
   the sibling could use. `X:` on a refused cast is ignored: an X that can't be paid is `Cast(X: n)`, `Choose(Confirm X)`,
   `! PayCost(Mana: short)`, `Cancel`. "Up to one" owes a scenario that finds nothing, and X one at zero, as the model has.
+- A cost reduction of {1} owes a spell with no generic mana in its cost (from {1}{W}, {W} off looks the same), and one that
+  reads a type or subtype a card that has it only by the way it is cast (bestow), offered at exactly the mana it takes.
 - A surviving break is a missing scenario until the code shows why no game can differ. Never delete correct code because
   a mutant of it survived.
 - Read each cited rule for what it is about: the citations check knows only that the number exists (702.16k is protection
