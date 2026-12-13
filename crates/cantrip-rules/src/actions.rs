@@ -13169,10 +13169,7 @@ impl<'a> Offer<'a> {
         // A card exiled face down is judged as the spell it would be (CR 406.3a-b).
         let _face_up = layers::judged_face_up(cx.s(), card);
         let def = cx.card(cx.s().obj(card).card);
-        // A land card is played, never cast (CR 305.1, 305.9), but one with an Adventure may be cast as that (CR 715.3:
-        // Lindblum, Industrial Regency's Mage Siege), and only as that; one with a way that casts it face down is cast as the
-        // face-down creature spell (CR 702.168a, 708.4: Branch of Vitu-Ghazi), which is no land.
-        if def.is(CardType::Land) && def.inset_faces().next().is_none() && !def.ways.iter().any(|way| way.kind.face_down()) {
+        if !def.can_be_cast() {
             return;
         }
         if !cast_only_if_met(cx, def, &self.asker(card)) {
@@ -13458,7 +13455,7 @@ fn castable_ways(cx: &Cx, player: PlayerId, available: &std::cell::OnceCell<Avai
         });
         if !routes.is_empty() {
             let def = cx.card(cx.s().obj(top).card);
-            if (!def.is(CardType::Land) || def.inset_faces().next().is_some()) && cast_only_if_met(cx, def, &offer.asker(top)) {
+            if def.can_be_cast() && cast_only_if_met(cx, def, &offer.asker(top)) {
                 for route in &routes {
                     offer.by_route(top, def, route, |way| way.from == ZoneKind::Hand && !way.only_from, options);
                 }

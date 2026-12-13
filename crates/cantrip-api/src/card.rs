@@ -5240,6 +5240,14 @@ impl CardDef {
         self.inset_faces().find(|&(w, _)| w == way).map(|(_, f)| f)
     }
 
+    /// Whether anything of this card can be cast as a spell, whatever lets it be cast and from wherever. A land card is played,
+    /// never cast (CR 305.1, 305.9), but one printed with an inset face is cast as that (CR 715.3: Lindblum, Industrial Regency's
+    /// Mage Siege), and one with a way that casts it face down as the face-down creature spell, which is no land (CR 601.3e,
+    /// 702.37c, 702.168b, 708.4: Branch of Vitu-Ghazi). What casts it judges that spell, never the land.
+    pub fn can_be_cast(&self) -> bool {
+        !self.is(CardType::Land) || self.inset_faces().next().is_some() || self.ways.iter().any(|way| way.kind.face_down())
+    }
+
     /// Whether it is a double-faced card (CR 712.1): a nonmodal or a modal double-faced card, which has a back face
     /// (`back`, CR 712.2-712.3), or a meld card, whose other side is half of its pair's combined back face (`meld`, CR
     /// 712.4). Only the first kind can transform or convert (CR 712.4c, 712.9): that is a question of its back face.

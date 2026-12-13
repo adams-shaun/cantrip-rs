@@ -1,0 +1,53 @@
+# Two permissions for the top card of the library, each for what it says (CR 601.3, 305.1): Vizier of the Menagerie's "cast
+# creature spells" casts Branch of Vitu-Ghazi face down by its disguise (601.3e, 702.168b), and Augur of Autumn's "play lands"
+# plays the next Branch as the land it is. Augur and Vizier have powers 2 and 3 and the face-down creature 2, so Augur's coven
+# adds nothing. The face-down cast was no land play (305.9): the second Branch is the turn's one.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Black Lotus
+Mox Emerald
+Augur of Autumn
+Vizier of the Menagerie
+Island
+Branch of Vitu-Ghazi
+Branch of Vitu-Ghazi
+Island x12
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Augur of Autumn.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Vizier of the Menagerie.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Library.Branch of Vitu-Ghazi.Cast(Ability: Disguise)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield..FaceDown = true
+Bot1.Library.Branch of Vitu-Ghazi.Play
+
+[Expect]
+Turn = 1
+Bot1.Battlefield.Branch of Vitu-Ghazi.Types = Land
+Bot1.Battlefield..FaceDown = true
+Bot1.Battlefield..Types = Creature
+Bot1.Library.Count = 12

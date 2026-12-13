@@ -121,6 +121,43 @@ static WHITE_FROM_TOP: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
+/// "You may cast creature spells from the top of your library" (Vizier of the Menagerie's), "instant and sorcery spells"
+/// (Johann, Apprentice Sorcerer's), and "you may play lands from the top of your library" (Augur of Autumn's).
+fn creature_spell(q: &dyn Query, _: &Asker, card: ObjectId) -> bool {
+    q.chars(card).is(CardType::Creature)
+}
+fn instant_or_sorcery_spell(q: &dyn Query, _: &Asker, card: ObjectId) -> bool {
+    q.chars(card).is(CardType::Instant) || q.chars(card).is(CardType::Sorcery)
+}
+static CREATURE_FROM_TOP: CardDef = CardDef {
+    name: "Morph Test Creature From Top",
+    types: TypeSet::of(&[CardType::Artifact]),
+    play_rules: &[PlayRule::LibraryTopSpells(creature_spell, None)],
+    ..CardDef::BLANK
+};
+static INSTANT_FROM_TOP: CardDef = CardDef {
+    name: "Morph Test Instant From Top",
+    types: TypeSet::of(&[CardType::Artifact]),
+    play_rules: &[PlayRule::LibraryTopSpells(instant_or_sorcery_spell, None)],
+    ..CardDef::BLANK
+};
+static LANDS_FROM_TOP: CardDef = CardDef {
+    name: "Morph Test Lands From Top",
+    types: TypeSet::of(&[CardType::Artifact]),
+    play_rules: &[PlayRule::LibraryTopLands],
+    ..CardDef::BLANK
+};
+
+/// "Morph {2}": a land (Zoetic Cavern's).
+static CAVERN: CardDef = CardDef {
+    name: "Morph Test Cavern",
+    has_cost: false,
+    types: TypeSet::of(&[CardType::Land]),
+    text: "Morph {2}",
+    ways: &[face_down_way(WayKind::Morph, Cost::mana(mana("{2}")), "Morph {2}")],
+    ..CardDef::BLANK
+};
+
 /// "White spells can't be cast."
 fn no_white(q: &dyn Query, _: &Asker, _: PlayerId, spell: ObjectId) -> bool {
     !q.chars(spell).colors.has(Color::White)
@@ -213,7 +250,7 @@ fn cx(game: &mut Game) -> Cx<'_> {
 
 /// Your main phase with priority and an empty stack.
 fn game() -> Game {
-    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &SKYWARDEN, &GROWER, &MASK, &CUTTHROAT, &SWELLER, &BIRD_FLASH, &CREATURE_FLASH, &COLORLESS_FROM_TOP, &WHITE_FROM_TOP, &NO_WHITE, &NO_COLORLESS, &CASTER, &BEAR, &HUMBLER, &SHROUDER, &WATCHER, &BUBBLER, &REDUCER])));
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &SKYWARDEN, &GROWER, &MASK, &CUTTHROAT, &SWELLER, &BIRD_FLASH, &CREATURE_FLASH, &COLORLESS_FROM_TOP, &WHITE_FROM_TOP, &CREATURE_FROM_TOP, &INSTANT_FROM_TOP, &LANDS_FROM_TOP, &CAVERN, &NO_WHITE, &NO_COLORLESS, &CASTER, &BEAR, &HUMBLER, &SHROUDER, &WATCHER, &BUBBLER, &REDUCER])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     while !g.state.agenda.is_empty() {
@@ -694,6 +731,44 @@ fn a_permission_is_judged_on_the_face_down_spell() {
         let cast = |index: u8| offered.iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.index == index);
         assert_eq!(cast(1), face_down, "face down, under {}", permission.name);
         assert_eq!(cast(0), own, "for its mana cost, under {}", permission.name);
+    }
+}
+
+/// CR 601.3e, 305.1, 708.2a, 708.4: a land card with morph on top of the library is offered by each permission for what it
+/// lets be done with it, as itself: a permission for creature spells casts it face down, one for lands plays it, both at once
+/// offer both, and one for spells the face-down 2/2 is not (white, an instant) or a land with no such way nothing. It is never
+/// cast as the land it is, and not face down where its {3} can't be paid.
+#[test]
+fn a_land_on_top_of_the_library_is_offered_as_what_each_permission_allows() {
+    // (permissions, the card on top, mana, the face-down cast offered, the land play offered)
+    for (permissions, top, mana, face_down, played) in [
+        (&[&CREATURE_FROM_TOP][..], &CAVERN, 3, true, false),
+        (&[&COLORLESS_FROM_TOP][..], &CAVERN, 3, true, false),
+        (&[&LANDS_FROM_TOP][..], &CAVERN, 3, false, true),
+        (&[&CREATURE_FROM_TOP, &LANDS_FROM_TOP][..], &CAVERN, 3, true, true),
+        (&[&CREATURE_FROM_TOP, &LANDS_FROM_TOP][..], &CAVERN, 2, false, true),
+        (&[&CREATURE_FROM_TOP, &LANDS_FROM_TOP][..], &FILLER, 3, false, true),
+        (&[&WHITE_FROM_TOP, &INSTANT_FROM_TOP][..], &CAVERN, 3, false, false),
+    ] {
+        let mut g = game();
+        for &permission in permissions {
+            put(&mut g, permission, Zone::BATTLEFIELD);
+        }
+        let card = g.state.push_obj(Obj::new(g.cards.id_of(top), YOU, Zone::library(YOU)));
+        g.state.zone_insert(Zone::library(YOU), 0, card);
+        add(&mut g, Mana::C, mana);
+        let offered: Vec<(ActionKind, u8)> = options(&mut g).iter().filter(|o| o.source == Some(card)).map(|o| (o.kind, o.index)).collect();
+        let mut expected = Vec::new();
+        if played {
+            expected.push((ActionKind::PlayLand, 0));
+        }
+        if face_down {
+            expected.push((ActionKind::CastSpell, 1));
+        }
+        for action in &expected {
+            assert!(offered.contains(action), "{action:?} of {} with {mana} mana under {:?}", top.name, permissions.iter().map(|p| p.name).collect::<Vec<_>>());
+        }
+        assert_eq!(offered.len(), expected.len(), "{offered:?} of {} with {mana} mana under {:?}", top.name, permissions.iter().map(|p| p.name).collect::<Vec<_>>());
     }
 }
 

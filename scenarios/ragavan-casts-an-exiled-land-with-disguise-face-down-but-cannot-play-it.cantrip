@@ -1,0 +1,37 @@
+# Ragavan, Nimble Pilferer exiles the top card of Bot2's library, Branch of Vitu-Ghazi, and "you may cast that card this turn":
+# a land can't be played by that (CR 305.1), but one with disguise can be cast face down, as a 2/2 creature spell and no land
+# (601.3e, 702.168b, 708.4), for {3}: the Treasure, Mox Ruby and Mox Jet. Bot1 has played no land this turn.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Mox Jet
+Ragavan, Nimble Pilferer
+Island x12
+
+[Bot2 Deck]
+Island x7
+Branch of Vitu-Ghazi
+Island x12
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Ragavan, Nimble Pilferer.Cast(Ability: Dash)
+Bot1.Attack(Ragavan, Nimble Pilferer > Bot2)
+[T1 Bot1.Main2]
+! Bot1.Exile.Branch of Vitu-Ghazi.Play
+Bot1.Battlefield.Treasure Token.Activate(Color: Red)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Exile.Branch of Vitu-Ghazi.Cast(Ability: Disguise)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 1
+Bot1.Battlefield..FaceDown = true
+Bot1.Battlefield..Types = Creature
+Exile =

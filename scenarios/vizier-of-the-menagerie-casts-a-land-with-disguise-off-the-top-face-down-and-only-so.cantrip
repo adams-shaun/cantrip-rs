@@ -1,0 +1,56 @@
+# CR 601.3e: "You may cast creature spells from the top of your library" (Vizier of the Menagerie) lets a noncreature card with
+# morph or disguise there be cast face down, as a 2/2 creature spell - a land card too (Branch of Vitu-Ghazi, Disguise {3}:
+# 702.168b, 708.4). Two mana are one short of its {3}, the land itself is never cast (305.9), and Vizier lets no land be played
+# from there (305.1). With the third mana it is cast, and the turn's land play is still there for an Island.
+
+[Bot1 Deck]
+Black Lotus
+Mox Emerald
+Vizier of the Menagerie
+Mox Jet
+Mox Ruby
+Mox Pearl
+Island
+Branch of Vitu-Ghazi
+Island x12
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Vizier of the Menagerie.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Sees.Bot1.LibraryTop = Branch of Vitu-Ghazi
+! Bot1.Library.Branch of Vitu-Ghazi.Cast(Ability: Disguise; Mana: short)
+! Bot1.Library.Branch of Vitu-Ghazi.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Library.Branch of Vitu-Ghazi.Cast(Ability: #1)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Library.Branch of Vitu-Ghazi.Cast(Ability: Disguise)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Island.Play
+
+[Expect]
+Turn = 1
+Bot1.Battlefield..FaceDown = true
+Bot1.Battlefield..Types = Creature
+Bot1.Battlefield..Power = 2
+Bot1.Battlefield.Island.Tapped = false
+Bot1.Library.Count = 12

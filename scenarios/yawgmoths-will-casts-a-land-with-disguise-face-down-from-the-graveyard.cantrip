@@ -1,0 +1,49 @@
+# Yawgmoth's Will: "Until end of turn, you may play lands and cast spells from your graveyard." Branch of Vitu-Ghazi, discarded
+# there, is cast face down by its disguise for {3} (CR 601.3e, 702.168b), which is no land play: Bot1 has played its land, so the
+# Branch can't be played as one (305.2), and it is never cast as the land it is (305.9).
+
+[Bot1 Deck]
+Volcanic Island
+Faithless Looting
+Black Lotus
+Yawgmoth's Will
+Mox Jet
+Mox Ruby
+Mox Pearl
+Branch of Vitu-Ghazi
+Llanowar Elves
+Island x12
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Volcanic Island.Play
+Bot1.Battlefield.Volcanic Island.Activate(Ability: {R})
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Branch of Vitu-Ghazi; Llanowar Elves)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Yawgmoth's Will.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Graveyard.Branch of Vitu-Ghazi.Play
+! Bot1.Graveyard.Branch of Vitu-Ghazi.Cast(Ability: #1)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Graveyard.Branch of Vitu-Ghazi.Cast(Ability: Disguise)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 1
+Bot1.Battlefield..FaceDown = true
+Bot1.Battlefield..Types = Creature

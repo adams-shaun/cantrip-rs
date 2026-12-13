@@ -1,0 +1,49 @@
+# CR 601.3e, 708.2a: a permission is judged on the face-down spell, a 2/2 creature with no subtypes: "creature spells of the
+# chosen type from the top of your library" (Realmwalker, choosing Dryad) does not let Branch of Vitu-Ghazi, a land with disguise,
+# be cast from there though a Black Lotus could pay its {3}. Once Vizier of the Menagerie's "creature spells" is there too, it is.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Black Lotus
+Mox Emerald
+Realmwalker
+Vizier of the Menagerie
+Island
+Branch of Vitu-Ghazi
+Island x12
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Realmwalker.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Dryad)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Library.Branch of Vitu-Ghazi.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Vizier of the Menagerie.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Library.Branch of Vitu-Ghazi.Cast(Ability: Disguise)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 1
+Bot1.Battlefield..FaceDown = true
+Bot1.Battlefield..Types = Creature

@@ -1605,11 +1605,12 @@ impl<'a> Projector<'a> {
             _ => text.push_str(", exiled instead of put into the graveyard"),
         }
         // What the permission adds to playing it, for what the card can be played as: a spell's extra cost (CR 601.2f), a land's
-        // entering tapped (CR 614.1c). A modal double-faced card may be either (CR 712.3, 712.12).
+        // entering tapped (CR 614.1c). A modal double-faced card may be either (CR 712.3, 712.12), and so may a land
+        // with an Adventure or a way to cast it face down (`CardDef::can_be_cast`).
         let chars = self.game.chars(card);
         let def = self.game.cards.get(chars.card);
         let land = chars.is(CardType::Land) || def.back_land;
-        let spell = !chars.is(CardType::Land) || def.back.is_some_and(|b| b.has_cost);
+        let spell = def.can_be_cast();
         if grant.more > 0 && spell {
             text.push_str(&format!(", a spell costs {{{}}} more", grant.more));
         }
@@ -2980,6 +2981,25 @@ mod tests {
             assert_eq!(lines.len(), 1, "{lines:?}");
             assert!(lines[0].contains(words), "{lines:?}");
             assert_eq!(lines[0].contains("exiled"), exile_instead == ExileInstead::Spell, "{lines:?}");
+        }
+    }
+
+    /// What a permission has a spell cost more (CR 601.2f: Lightstall Inquisitor's) is said of every card something of which can
+    /// be cast, a land cast face down (CR 702.168b) or as its Adventure (CR 715.3) among them, and of no other land.
+    #[test]
+    fn a_permissions_added_cost_is_said_of_a_land_that_can_be_cast() {
+        let cards = cantrip_engine::cards();
+        for (name, said) in [("Branch of Vitu-Ghazi", true), ("Lindblum, Industrial Regency", true), ("Lightning Bolt", true), ("Forest", false)] {
+            let mut game = cantrip_engine::Game::new(cards, &Setup { decks: vec![vec![], vec![]], ..Default::default() });
+            let you = PlayerId(0);
+            let card = game.state.push_obj(Obj::new(cards.find(name).expect("the card"), you, Zone::exile(you)));
+            game.state.zone_push(Zone::exile(you), card);
+            let grant = PlayGrant { more: 1, lands: true, expiry: Expiry::EndOfTurn, ..PlayGrant::CAST };
+            game.state.permission_push(PlayPermission { what: Playable::Card(card), player: you, grant, by: Grant { object: card, ability: AbilityRef::default() }, turn: 0 });
+            let mut handles = HandleSpace::new();
+            let view = player_view(&game, you, &mut handles, &["Alice".into(), "Bob".into()], &[false, false], &HashSet::new(), &HashSet::new(), &HashSet::new());
+            let seen = view.objects.iter().find(|o| o.handle == handles.handle(card)).expect("the card");
+            assert_eq!(seen.play_permissions[0].text.contains("a spell costs {1} more"), said, "{name}: {}", seen.play_permissions[0].text);
         }
     }
 
