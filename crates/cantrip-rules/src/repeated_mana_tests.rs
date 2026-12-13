@@ -497,6 +497,8 @@ mod exhaustive {
         tap: bool,
         taps_creatures: usize,
         life: u8,
+        /// The life its effect gains.
+        gains: u8,
         limit: u8,
         /// Each way to make its mana, and what that mana may be spent on.
         ways: Vec<Vec<usize>>,
@@ -509,7 +511,7 @@ mod exhaustive {
     const ABILITIES: usize = 1;
     const ABILITIES_OF_ARTIFACTS: usize = 2;
 
-    fn abilities(def: &'static CardDef, source: usize) -> Option<Ability> {
+    fn abilities(def: &'static CardDef, source: usize) -> Vec<Ability> {
         let of = |mana, tap, limit, ways| Ability {
             source,
             creature: def.types.has(CardType::Creature),
@@ -519,12 +521,13 @@ mod exhaustive {
             tap,
             taps_creatures: 0,
             life: 0,
+            gains: 0,
             limit,
             ways,
             only: ANYTHING,
         };
         let any = |n: usize| (W..=G).map(|m| vec![m; n]).collect::<Vec<_>>();
-        Some(match def.name.strip_prefix("Repeated Mana ").expect("a test card") {
+        let one = match def.name.strip_prefix("Repeated Mana ").expect("a test card") {
             "Priest" | "Snow Priest" => of("1", false, FREELY, vec![vec![W]]),
             "Skyshroud" => of("1", false, FREELY, vec![vec![R], vec![W]]),
             "Agent" => of("R", false, FREELY, vec![vec![B]]),
@@ -533,6 +536,7 @@ mod exhaustive {
             "Envoy" => of("1G", false, FREELY, any(1)),
             "Cinder" => of("1", false, 3, vec![vec![B], vec![R]]),
             "Once" => of("1", false, 1, any(1)),
+            "Ogre" => Ability { life: 3, ..of("", false, FREELY, vec![vec![R]]) },
             "Celebrant" => Ability { life: 1, ..of("B", false, FREELY, any(1)) },
             "Parents" => Ability { taps_creatures: 2, ..of("", false, FREELY, any(1)) },
             "Emerald" => of("", true, FREELY, vec![vec![G]]),
@@ -541,9 +545,18 @@ mod exhaustive {
             "Cairns" => of("B", true, FREELY, vec![vec![R, R]]),
             "Workshop" => Ability { only: ABILITIES, ..of("", true, FREELY, vec![vec![C, C]]) },
             "Machinist" => Ability { only: ABILITIES_OF_ARTIFACTS, ..of("", true, FREELY, vec![vec![C, C]]) },
-            "Sunglasses" | "Cauldron" => return None,
+            "Two" => return vec![of("1", false, 1, any(1)), Ability { life: 1, ..of("", false, 1, vec![vec![C]]) }],
+            "Nought" => return vec![of("", false, 1, vec![vec![U]]), of("", false, 1, vec![vec![G]])],
+            "Lord" => Ability { life: 1, ..of("", false, FREELY, vec![vec![C]]) },
+            // With five counters.
+            "Workhorse" => of("", false, 5, vec![vec![C]]),
+            "Ramos" => of("", false, 1, vec![vec![W, W]]),
+            "Confluence" => Ability { life: 2, ..of("", true, FREELY, vec![vec![B]]) },
+            "Henge" => Ability { gains: 2, ..of("", true, FREELY, vec![vec![G]]) },
+            "Sunglasses" | "Cauldron" => return Vec::new(),
             other => panic!("{other} is not read"),
-        })
+        };
+        vec![one]
     }
 
     /// How many of each unit of mana: by type, snow or not, and what it may be spent on.
@@ -577,7 +590,7 @@ mod exhaustive {
 
     /// What can be paid with what `defs` make at `life` life, of `costs`, for anything but a spell or an ability.
     pub(super) fn payable(defs: &[&'static CardDef], life: u8, costs: &[String]) -> Vec<bool> {
-        let all: Vec<Ability> = defs.iter().enumerate().filter_map(|(i, d)| abilities(d, i)).collect();
+        let all: Vec<Ability> = defs.iter().enumerate().flat_map(|(i, d)| abilities(d, i)).collect();
         let creatures: Vec<usize> = (0..defs.len()).filter(|&i| defs[i].types.has(CardType::Creature)).collect();
         let has = |name: &str| defs.iter().any(|d| d.name.ends_with(name));
         let (white_as_red, cauldron) = (has("Sunglasses"), has("Cauldron"));
@@ -605,7 +618,7 @@ mod exhaustive {
                         for m in way {
                             pool[m + 6 * usize::from(a.snow) + 12 * a.only] += 1;
                         }
-                        let next = (pool, tapped, times.clone(), life - a.life);
+                        let next = (pool, tapped, times.clone(), life - a.life + a.gains);
                         if seen.insert(next.clone()) {
                             todo.push(next);
                         }
@@ -658,6 +671,39 @@ fn every_small_board_is_judged_as_every_order_of_its_activations_is() {
         }
     }
     assert!(judged > 100_000, "{judged} judged");
+}
+
+/// The same of abilities that cost life, counters or nothing, two of one permanent, and life gained while paying, at 2 life: what
+/// some order of activations pays for is never refused (CR 601.2g, 605.3a). Life several of them share is judged for each alone
+/// (KI-108), so more may be offered.
+#[test]
+fn no_small_board_of_life_and_counters_is_refused_what_some_order_of_its_activations_pays() {
+    let heads: [&'static CardDef; 10] = [&TWO, &NOUGHT, &LORD, &WORKHORSE, &RAMOS, &CONFLUENCE, &HENGE, &CELEBRANT, &OGRE, &PRISMITE];
+    let costs = exhaustive::costs(&['W', 'U', 'C', '1'], 4);
+    let written: Vec<ManaCost> = costs.iter().map(|cost| mana(&cost.chars().map(|c| format!("{{{c}}}")).collect::<String>())).collect();
+    let mut payable_costs = 0;
+    for (i, &a) in heads.iter().enumerate() {
+        for (j, &b) in heads.iter().enumerate().skip(i) {
+            for &c in &heads[j..] {
+                let defs = [a, b, c, &GREEN, &BLACK];
+                let (mut g, first) = board(&defs);
+                g.state.update_player(YOU, |p| p.life = 2);
+                for at in 0..3 {
+                    if matches!(defs[at].name, "Repeated Mana Workhorse" | "Repeated Mana Ramos") {
+                        cantrip_api::Game::add_counters_by(&mut cx(&mut g), YOU, ObjectId(first.0 + 1 + at as u32), CounterKind::PlusOne, 5);
+                    }
+                }
+                let a = available(&cx(&mut g), YOU);
+                for ((cost, written), payable) in costs.iter().zip(&written).zip(exhaustive::payable(&defs, 2, &costs)) {
+                    if payable {
+                        assert_ne!(attack_total_payable(&cx(&mut g), &a, YOU, written, false), Some(false), "{cost} with {:?}", defs.map(|d| d.name));
+                        payable_costs += 1;
+                    }
+                }
+            }
+        }
+    }
+    assert!(payable_costs > 5_000, "{payable_costs} payable");
 }
 
 /// Necrotic Ooze with Scarecrow Guide and Kozilek's Translator in graveyards; and with Vivi Ornitier and Wall of Roots.
