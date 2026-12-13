@@ -1,0 +1,46 @@
+# Two Bruvacs under one player, the second a Spark Double that isn't legendary: "each opponent mills four times as many cards
+# as originally instructed" (the ruling; each applies once, CR 614.5). Thought Scour's two become eight. Not being legendary
+# and having a +1/+1 counter tell the copy from the first, so Bot2, who mills, is asked which applies first (CR 616.1);
+# two sources alike in everything would not be asked about (docs/rules-exceptions.md, RX-12).
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Mox Sapphire
+Mox Sapphire
+Bruvac the Grandiloquent
+Spark Double
+Thought Scour
+Island x20
+
+[Bot2 Deck]
+Island x30
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Bruvac the Grandiloquent.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Spark Double.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+? Bot1.Battlefield = Bruvac the Grandiloquent; Bruvac the Grandiloquent; Mox Sapphire; Mox Sapphire
+Bot1.Battlefield.Mox Sapphire#2.Activate
+Bot1.Hand.Thought Scour.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot2.Replace(2)
+
+[Expect]
+Bot2.Graveyard.Count = 8

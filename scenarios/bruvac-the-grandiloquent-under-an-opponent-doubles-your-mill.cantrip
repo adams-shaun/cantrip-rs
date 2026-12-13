@@ -1,0 +1,41 @@
+# Bruvac the Grandiloquent (CR 614.1a): the opponent of its controller is the one who mills twice that many. Bot2 casts
+# Bruvac on turn 2. On turn 3 Bot1's Thought Scour makes Bot2 mill two (Bot2 is Bruvac's controller, so two), and a second
+# Thought Scour makes Bot1 mill two, which is four for Bot1, Bruvac's controller's opponent. Bot2's Bruvac mills nothing of its own.
+
+[Bot1 Deck]
+Island
+Mox Sapphire
+Mox Sapphire
+Thought Scour
+Thought Scour
+Island x25
+
+[Bot2 Deck]
+Black Lotus
+Bruvac the Grandiloquent
+Island x25
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Hand.Bruvac the Grandiloquent.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Thought Scour.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Graveyard.Count = 3
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Thought Scour.Cast(Bot1)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot2.Graveyard.Count = 3
+Bot1.Graveyard.Count = 6

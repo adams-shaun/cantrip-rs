@@ -1,0 +1,60 @@
+# Bruvac the Grandiloquent (CR 701.17a, 614.1a): "If an opponent would mill one or more cards, they mill twice that many cards
+# instead." Three players. Bot1 casts Bruvac (a 1/4 legendary Human Advisor creature) off Black Lotus, then Thought Scour
+# at Bot2: a mill of two is four. Then Dread Summons for X=1 (one card is "one or more": an object exactly at the limit):
+# Bot2 and Bot3 each mill two, each opponent on its own, and Bot1, Bruvac's controller, mills one, unchanged. Libraries are
+# lands, so no Zombie is made.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Mox Sapphire
+Mox Jet
+Mox Jet
+Bruvac the Grandiloquent
+Thought Scour
+Dread Summons
+Island x20
+
+[Bot2 Deck]
+Island x30
+
+[Bot3 Deck]
+Island x30
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Bruvac the Grandiloquent.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Bot1.Battlefield.Bruvac the Grandiloquent.Types = Creature
+? Bot1.Battlefield.Bruvac the Grandiloquent.Supertypes = Legendary
+? Bot1.Battlefield.Bruvac the Grandiloquent.Subtypes = Advisor; Human
+? Bot1.Battlefield.Bruvac the Grandiloquent.Power = 1
+? Bot1.Battlefield.Bruvac the Grandiloquent.Toughness = 4
+? Bot1.Mana =
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Thought Scour.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Bot2.Graveyard.Count = 4
+? Bot3.Graveyard.Count = 0
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Dread Summons.Cast(X: 1)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+
+[Expect]
+Bot2.Graveyard.Count = 6
+Bot3.Graveyard.Count = 2
+Bot1.Graveyard.Count = 4
+Bot1.Mana =

@@ -1,0 +1,8 @@
+{
+  "name": "Bruvac the Grandiloquent",
+  "manaCost": "{2}{U}",
+  "type": "Legendary Creature — Human Advisor",
+  "power": 1,
+  "toughness": 4,
+  "oracleText": "If an opponent would mill one or more cards, they mill twice that many cards instead. (To mill a card, a player puts the top card of their library into their graveyard.)"
+}

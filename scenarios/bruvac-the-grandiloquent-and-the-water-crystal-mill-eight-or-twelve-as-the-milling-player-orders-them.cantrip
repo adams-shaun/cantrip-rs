@@ -1,0 +1,49 @@
+# Bruvac the Grandiloquent beside The Water Crystal ("... they mill that many cards plus four instead"), both Bot1's. Two
+# effects would change Bot2's mill, and Bot2, the player who would mill, chooses which applies first (CR 616.1); the other then
+# applies to what the first made of it (CR 616.1f), each once (CR 614.5). Bot1's first Thought Scour: Bot2 takes Bruvac first,
+# 2 x 2 + 4 = 8. The second: The Water Crystal first, (2 + 4) x 2 = 12, so twenty in all.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Mox Sapphire
+The Water Crystal
+Bruvac the Grandiloquent
+Thought Scour
+Thought Scour
+Mox Sapphire
+Island x20
+
+[Bot2 Deck]
+Island x40
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.The Water Crystal.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Bruvac the Grandiloquent.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Thought Scour.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot2.Replace(Bruvac the Grandiloquent)
+? Bot2.Graveyard.Count = 8
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Sapphire#2.Activate
+Bot1.Hand.Thought Scour.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot2.Replace(The Water Crystal)
+
+[Expect]
+Bot2.Graveyard.Count = 20

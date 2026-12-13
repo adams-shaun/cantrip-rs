@@ -1,0 +1,61 @@
+# Bruvac the Grandiloquent under Bot2 and Bot1's Deep Spawn ("sacrifice this creature unless you mill two cards") with three
+# cards in Bot1's library. Bot1 may choose to mill two, which the library holds (CR 701.17b); the mill then becomes four
+# (CR 614.1a), and Bot1 mills as many as possible, all three (CR 701.17b). What was called for was done, as the effect changed
+# it (CR 118.11), so Deep Spawn stays. Before that, Bruvac's {2}{U} is refused from three black mana.
+
+[Bot1 Deck]
+Deep Spawn
+Black Lotus
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Emerald
+Island x3
+
+[Bot2 Deck]
+Black Lotus
+Black Lotus
+Bruvac the Grandiloquent
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Deep Spawn.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+! Bot2.Hand.Bruvac the Grandiloquent.Cast(Mana: short)
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Hand.Bruvac the Grandiloquent.Cast
+Bot2.Pass
+[T3 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+? Bot1.Library.Count = 0
+
+[Expect]
+Bot1.Battlefield = Deep Spawn; Mox Emerald; Mox Jet; Mox Pearl; Mox Ruby; Mox Sapphire
+Bot1.Graveyard = Island; Island; Island; Black Lotus
