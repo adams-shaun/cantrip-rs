@@ -337,6 +337,7 @@ static DELVED_SIX: CardDef = CardDef { name: "Later Delved Six", pay_with: DELVE
 static DELVED_EIGHT: CardDef = CardDef { name: "Later Delved Eight", cost: mana("{8}"), ..DELVED_SIX };
 static DELVED_TEN: CardDef = CardDef { name: "Later Delved Ten", cost: mana("{10}"), ..DELVED_SIX };
 static IMPROVISED_SEVEN: CardDef = CardDef { name: "Later Improvised Seven", pay_with: PayWith { assist: true, improvise: true, ..PayWith::NONE }, ..CONVOKED_SEVEN };
+static ASSISTED_SEVEN: CardDef = CardDef { name: "Later Assisted Seven", cost: mana("{9}"), ..ASSISTED };
 static ASSISTED_RED: CardDef = CardDef { name: "Later Assisted Red", cost: mana("{2}{R}"), ..ASSISTED };
 static ASSISTED_X: CardDef = CardDef { name: "Later Assisted X", cost: mana("{X}{R}"), ..ASSISTED };
 /// "Add {R}. Spend this mana only to cast spells with mana value 5 or greater", of an artifact; and a ban on those of 14 or less.
@@ -353,13 +354,312 @@ static WHITE_OUPHE: CardDef = CardDef { name: "Later White Ouphe", cost: mana("{
 static STUDYING: CardDef = creature("Later Studying", &[ability(cost("{3}, {T}"), nothing, "{3}, {T}: Do nothing.")]);
 static KNIGHT: CardDef = CardDef { cost: mana("{W}"), ..creature("Later Knight", &[]) };
 
+// What costs of permanents are judged by once the mana abilities could have been activated (`later::by_then`).
+
+/// Natural Order, of {2}; the same of two creatures, of X, and with "{1} less for each" of any number, of {4}; and emerge.
+fn is_green_creature(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
+    let chars = q.chars(id);
+    chars.is(CardType::Creature) && chars.colors.has(Color::Green)
+}
+fn has_power_two(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
+    let chars = q.chars(id);
+    chars.is(CardType::Creature) && chars.power >= Some(2)
+}
+fn has_counter(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
+    q.obj(id).counters(CounterKind::Charge) > 0
+}
+const fn costing(name: &'static str, additional_cost: Cost) -> CardDef {
+    CardDef { cost: mana("{2}"), additional_cost: Some(additional_cost), ..card(name, SORCERY, &[]) }
+}
+static ORDER: CardDef = costing("Later Order", Cost::sacrifice(1, is_green_creature));
+static X_CREATURES: [TargetSpec; 1] = [target(|q, asker, t| matches!(t, Target::Object(id) if q.obj(id).zone.is(ZoneKind::Battlefield) && is_creature(q, asker, id))).counted()];
+/// Immoral Bargain, were it to cost {5} less if it targets a creature.
+static BARGAIN: CardDef = CardDef {
+    cost: mana("{8}"),
+    own_cost_changes: &[|_, _, _, _, targets| if targets.iter().any(|t| matches!(t, Target::Object(_))) { CostDelta::less(5) } else { CostDelta::NONE }],
+    spell: spell(&X_CREATURES, nothing),
+    ..costing("Later Bargain", Cost { variable: Some(VariableCost::SacrificeX(is_creature)), ..Cost::NONE })
+};
+static ORDER_OF_ONE: CardDef = CardDef { name: "Later Order Of One", cost: mana("{1}"), ..ORDER };
+static TWO_OF_THEM: CardDef = costing("Later Two Of Them", Cost::sacrifice(2, is_creature));
+static MIGHT: CardDef = CardDef { cost: mana("{1}"), ..costing("Later Might", Cost::sacrifice(1, has_power_two)) };
+static CHARGED: CardDef = CardDef { cost: mana("{1}"), ..costing("Later Charged", Cost::sacrifice(1, has_counter)) };
+static ONE_OR_MORE: CardDef = costing("Later One Or More", Cost { variable: Some(VariableCost::SacrificeOneOrMore(is_creature)), ..Cost::NONE });
+static FOR_LESS: CardDef = CardDef { cost: mana("{4}"), ..costing("Later For Less", Cost { variable: Some(VariableCost::SacrificeAnyNumber { filter: is_creature, less_each: 1 }), ..Cost::NONE }) };
+static EMERGING: CardDef = CardDef {
+    cost: mana("{15}"),
+    ways: &[way(Cost { mana: mana("{2}"), emerge: true, ..Cost::sacrifice(1, is_creature) }, ZoneKind::Hand, "Emerge {2}")],
+    ..creature("Later Emerging", &[])
+};
+/// A spell of {2}, and what makes spells cost a creature sacrificed besides (Drought's kind).
+static PLAIN: CardDef = CardDef { cost: mana("{2}"), ..card("Later Plain", SORCERY, &[]) };
+static ASKING: CardDef = CardDef {
+    cost_additions: &[|_, _, _, costed| if matches!(costed, Costed::Spell(_)) { Cost::sacrifice(1, is_creature).permanents } else { None }],
+    ..card("Later Asking", ENCHANTMENT, &[])
+};
+/// "Sacrifice a green creature: ..." of an artifact, whose abilities Later Taxing makes cost {1}; "{2}, Sacrifice a creature, and
+/// sacrifice a creature or ...: ..."; and craft with a creature, of {2}.
+static FREE: CardDef = card("Later Free", LAND, &[ability(Cost::sacrifice(1, is_green_creature), nothing, "Sacrifice a green creature: Do nothing.")]);
+static TAXING_LANDS: CardDef = CardDef {
+    cost_changes: &[|q, _, _, costed, _| match costed {
+        Costed::Ability(source, ability, _) if q.chars(source).is(CardType::Land) && q.activated_ability(ability).is_some_and(|d| !d.is_mana_ability()) => {
+            CostDelta { more: ManaCost { generic: 1, ..ManaCost::ZERO }, ..CostDelta::NONE }
+        }
+        _ => CostDelta::NONE,
+    }],
+    ..card("Later Taxing Lands", ENCHANTMENT, &[])
+};
+const ANOTHER: ExtraCost = ExtraCost { text: "Sacrifice a creature", cost: Cost::sacrifice(1, is_creature) };
+static BOTH: CardDef = card(
+    "Later Both",
+    ENCHANTMENT,
+    &[ability(cost("{2}").and(Cost::sacrifice(1, is_creature)), nothing, "{2}, Sacrifice a creature, Sacrifice a creature: Do nothing.").pay_one_of(&[ANOTHER])],
+);
+static CRAFTING: CardDef = card(
+    "Later Crafting",
+    ARTIFACT,
+    &[ability(
+        Cost { materials: Some(&Materials { count: 1, or_more: false, filter: is_green_creature, quality: "creature", parts: &[] }), ..cost("{2}") },
+        nothing,
+        "{2}, Exile a green creature: Do nothing.",
+    )],
+);
+/// "{2}, {T}, Sacrifice a green creature: ..." of an artifact; "{2}, Tap X untapped creatures you control: ..."; and "{2}, Sacrifice
+/// creatures with total mana value X: ...".
+static ITSELF: CardDef = card("Later Itself", ARTIFACT, &[ability(cost("{2}, {T}").and(Cost::sacrifice(1, is_green_creature)), nothing, "{2}, {T}, Sacrifice a green creature: Do nothing.")]);
+fn is_untapped_creature(q: &dyn Query, asker: &Asker, id: ObjectId) -> bool {
+    !q.obj(id).tapped && is_creature(q, asker, id)
+}
+static SACRIFICING_X: CardDef = costing("Later Sacrificing X", Cost { variable: Some(VariableCost::SacrificeX(is_creature)), ..Cost::NONE });
+static TAPPING_X: CardDef = card(
+    "Later Tapping X",
+    ENCHANTMENT,
+    &[ability(Cost { variable: Some(VariableCost::TapX(is_untapped_creature)), ..cost("{2}") }, nothing, "{2}, Tap X untapped creatures you control: Do nothing.")],
+);
+static MEASURING: CardDef = card(
+    "Later Measuring",
+    ENCHANTMENT,
+    &[ability(
+        Cost { variable: Some(VariableCost::Measured(MeasuredCost { take: CostTake::Sacrifice, measure: CostMeasure::TotalManaValue, filter: is_creature })), ..cost("{2}") },
+        nothing,
+        "{2}, Sacrifice one or more creatures with total mana value X: Do nothing.",
+    )],
+);
+static GREEN: CardDef = CardDef { cost: mana("{G}"), ..creature("Later Green", &[]) };
+static STRONG: CardDef = CardDef { power: Some(2), ..creature("Later Strong", &[]) };
+/// Foraging Wickermaw; a Runecarved Obelisk that is a creature; a creature with +1/+0 while tapped that taps for mana, one with it
+/// while its controller has 21 or more life, and one while they control no other creature.
+static TURNING: CardDef = creature(
+    "Later Turning",
+    &[mana_ability(
+        cost("{1}"),
+        add_any_color(1).by(|g, asker, color| {
+            let color = color.unwrap_or(Color::White);
+            g.add_mana(asker.controller, color.mana(), 1);
+            g.add_effect(asker.source, asker.source, EffectKind::SetColors(ColorSet::of(color)), Duration::EndOfTurn);
+            Ok(())
+        }),
+        "{1}: Add one mana of any color. This creature becomes that color until end of turn. Activate only once each turn.",
+    )
+    .once_each_turn()],
+);
+static CHARGING: CardDef = card(
+    "Later Charging",
+    ARTIFACT,
+    &[mana_ability(
+        TAP,
+        add(Mana::C).by(|g, asker, _| {
+            g.add_mana(asker.controller, Mana::C, 1);
+            g.add_counters_by(asker.controller, asker.source, CounterKind::Charge, 2);
+            Ok(())
+        }),
+        "{T}: Add {C}. Put two charge counters on this artifact.",
+    )],
+);
+const fn stronger_itself(apply: StaticApply, text: &'static str) -> StaticDef {
+    StaticDef { own: true, ..static_ability(Layer::PtModify, |_, source, id, _| source == id, apply, text) }
+}
+fn stronger(chars: &mut Chars, by: bool) {
+    chars.power = chars.power.map(|p| p + i32::from(by));
+}
+static BASKING: CardDef = CardDef {
+    statics: &[stronger_itself(|q, source, chars| stronger(chars, q.state().obj(source).tapped), "As long as this creature is tapped, it gets +1/+0.")],
+    ..creature("Later Basking", &[mana_ability(TAP, add(Mana::G), "{T}: Add {G}.")])
+};
+static HEALTHY: CardDef = CardDef {
+    statics: &[stronger_itself(|q, source, chars| stronger(chars, q.state().player(q.state().obj(source).controller).life >= 21), "As long as you have 21 or more life, this creature gets +1/+0.")],
+    ..creature("Later Healthy", &[])
+};
+static SOLITARY: CardDef = CardDef {
+    statics: &[stronger_itself(
+        |q, source, chars| {
+            let s = q.state();
+            let mine = s.battlefield().iter().filter(|&&id| s.obj(id).controller == s.obj(source).controller && q.chars(id).is(CardType::Creature));
+            stronger(chars, mine.count() == 1);
+        },
+        "As long as you control no other creatures, this creature gets +1/+0.",
+    )],
+    ..creature("Later Solitary", &[])
+};
+/// Two that read the board in opposite directions: a creature with +1/+0 while its controller has two or more artifacts, and what gives
+/// creatures +1/+0 while two or more cards are in their graveyard. Two that read what is tapped so: Juniper Order Advocate, and Spur
+/// Grappler (+1/+0 each). And a spell that sacrifices a creature with power 3 or greater.
+static COUNTING: CardDef = CardDef {
+    statics: &[stronger_itself(
+        |q, source, chars| {
+            let s = q.state();
+            stronger(chars, s.battlefield().iter().filter(|&&id| s.obj(id).controller == s.obj(source).controller && q.chars(id).is(CardType::Artifact)).count() >= 2);
+        },
+        "This creature gets +1/+0 as long as you control two or more artifacts.",
+    )],
+    ..creature("Later Counting", &[])
+};
+static BURYING: CardDef = CardDef {
+    statics: &[static_ability(
+        Layer::PtModify,
+        |q, _, id, _| q.chars(id).is(CardType::Creature),
+        |q, source, chars| stronger(chars, q.state().zone(Zone::graveyard(q.state().obj(source).controller)).len() >= 2),
+        "Creatures get +1/+0 as long as two or more cards are in your graveyard.",
+    )],
+    ..card("Later Burying", ENCHANTMENT, &[])
+};
+static ADVOCATE: CardDef = CardDef {
+    statics: &[static_ability(
+        Layer::PtModify,
+        |q, _, id, _| q.chars(id).is(CardType::Creature),
+        |q, source, chars| stronger(chars, !q.state().obj(source).tapped),
+        "As long as this creature is untapped, creatures get +1/+0.",
+    )],
+    ..creature("Later Advocate", &[])
+};
+static GRAPPLER: CardDef = CardDef {
+    statics: &[stronger_itself(
+        |q, source, chars| {
+            let s = q.state();
+            stronger(chars, !s.battlefield().iter().any(|&id| !s.obj(id).tapped && s.obj(id).controller == s.obj(source).controller && q.chars(id).name == "Later Forest"));
+        },
+        "This creature gets +1/+0 as long as you control no untapped Later Forests.",
+    )],
+    ..creature("Later Grappler", &[])
+};
+fn has_power_three(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
+    let chars = q.chars(id);
+    chars.is(CardType::Creature) && chars.power >= Some(3)
+}
+static GREATER_MIGHT: CardDef = CardDef { cost: mana("{1}"), ..costing("Later Greater Might", Cost::sacrifice(1, has_power_three)) };
+/// Channeler Initiate and Morselhoarder, each with a counter or two on it as a test puts it there; Skirge Familiar; Chromatic Sphere; and
+/// Transmogrant Altar.
+static INITIATE: CardDef = CardDef {
+    power: Some(2),
+    ..creature("Later Initiate", &[mana_ability(TAP.and(remove_counters(CounterKind::MinusOne, 1)), add(Mana::G), "{T}, Remove a -1/-1 counter from this creature: Add {G}.")])
+};
+static HOARDER: CardDef = CardDef {
+    power: Some(3),
+    ..creature("Later Hoarder", &[mana_ability(remove_counters(CounterKind::MinusOne, 1), add(Mana::G), "Remove a -1/-1 counter from this creature: Add {G}.")])
+};
+static SKIRGE: CardDef = card("Later Skirge", ENCHANTMENT, &[mana_ability(Cost { discard: Discards::one(1, None), ..Cost::NONE }, add(Mana::B), "Discard a card: Add {B}.")]);
+static TRANSMOGRANT: CardDef =
+    card("Later Transmogrant", ENCHANTMENT, &[mana_ability(cost("{B}, {T}").and(Cost::sacrifice(1, is_creature)), add_n(Mana::C, 3), "{B}, {T}, Sacrifice a creature: Add {C}{C}{C}.")]);
+/// What takes only a creature with power 2 or greater, or a green one; a creature with +1/+0 while its controller has 19 or less life,
+/// and one while they have no cards in hand.
+static PICKY: CardDef = card("Later Picky", ENCHANTMENT, &[mana_ability(Cost::sacrifice(1, has_power_two), add(Mana::C), "Sacrifice a creature with power 2 or greater: Add {C}.")]);
+static GREEN_ALTAR: CardDef = card("Later Green Altar", ENCHANTMENT, &[mana_ability(Cost::sacrifice(1, is_green_creature), add(Mana::C), "Sacrifice a green creature: Add {C}.")]);
+static WOUNDED: CardDef = CardDef {
+    power: Some(2),
+    statics: &[stronger_itself(|q, source, chars| stronger(chars, q.state().player(q.state().obj(source).controller).life <= 19), "As long as you have 19 or less life, this creature gets +1/+0.")],
+    ..creature("Later Wounded", &[])
+};
+static HELLBENT: CardDef = CardDef {
+    statics: &[stronger_itself(|q, source, chars| stronger(chars, q.state().zone(Zone::hand(q.state().obj(source).controller)).is_empty()), "As long as you have no cards in hand, this creature gets +1/+0.")],
+    ..creature("Later Hellbent", &[])
+};
+/// Chromatic Sphere without the mana it costs, and Haruspex.
+static LONELY: CardDef = CardDef { name: "Later Lonely", power: Some(2), ..SOLITARY };
+/// Later Charging, only while its controller controls no creatures; "{1}: Add {G}. You gain 1 life", again and again; and a creature
+/// with two abilities of {T}, one that gains life and one that puts a counter on it, with a spell that wants both.
+static CHARGING_ALONE: CardDef = card(
+    "Later Charging Alone",
+    ENCHANTMENT,
+    &[mana_ability(
+        TAP,
+        add(Mana::C).by(|g, asker, _| {
+            g.add_mana(asker.controller, Mana::C, 1);
+            g.add_counters_by(asker.controller, asker.source, CounterKind::Charge, 2);
+            Ok(())
+        }),
+        "{T}: Add {C}. Put two charge counters on this enchantment. Activate only if you control no creatures.",
+    )
+    .condition(|q, asker| !q.state().battlefield().iter().any(|&id| q.state().obj(id).controller == asker.controller && q.chars(id).is(CardType::Creature)))],
+);
+const fn healing(cost: Cost, text: &'static str) -> AbilityDef {
+    mana_ability(
+        cost,
+        add(Mana::G).by(|g, asker, _| {
+            g.add_mana(asker.controller, Mana::G, 1);
+            g.gain_life(asker.controller, 1);
+            Ok(())
+        }),
+        text,
+    )
+}
+static HEALING: CardDef = card("Later Healing", ENCHANTMENT, &[healing(cost("{1}"), "{1}: Add {G}. You gain 1 life.")]);
+static TWO_WAYS: CardDef = CardDef {
+    statics: &[stronger_itself(|q, source, chars| stronger(chars, q.state().player(q.state().obj(source).controller).life >= 21), "As long as you have 21 or more life, this creature gets +1/+0.")],
+    ..creature(
+        "Later Two Ways",
+        &[
+            healing(TAP, "{T}: Add {G}. You gain 1 life."),
+            mana_ability(
+                TAP,
+                add(Mana::C).by(|g, asker, _| {
+                    g.add_mana(asker.controller, Mana::C, 1);
+                    g.add_counters_by(asker.controller, asker.source, CounterKind::Charge, 1);
+                    Ok(())
+                }),
+                "{T}: Add {C}. Put a charge counter on this creature.",
+            ),
+        ],
+    )
+};
+static TWO_WANTS: CardDef =
+    CardDef { cost: mana("{1}"), ..costing("Later Two Wants", Cost::sacrifice(1, |q, asker, id| has_counter(q, asker, id) && has_power_two(q, asker, id))) };
+static SPHERE: CardDef = card(
+    "Later Sphere",
+    ARTIFACT,
+    &[mana_ability(
+        TAP,
+        add(Mana::C).by(|g, asker, _| {
+            g.add_mana(asker.controller, Mana::C, 1);
+            g.draw(asker.controller, 1);
+            Ok(())
+        }),
+        "{T}: Add {C}. Draw a card.",
+    )],
+);
+static HARUSPEX: CardDef = creature(
+    "Later Haruspex",
+    &[mana_ability(Cost { variable: Some(VariableCost::RemoveAnyNumberOfCounters(CounterKind::PlusOne)), ..TAP }, add(Mana::B), "{T}, Remove any number of +1/+1 counters from this creature: Add {B}.")],
+);
+/// What makes the mana abilities of lands cost a creature sacrificed besides, and a Signet that is a land.
+static ASKING_MANA: CardDef = CardDef {
+    cost_additions: &[|q, _, _, costed| match costed {
+        Costed::Ability(source, ..) if q.chars(source).is(CardType::Land) => Cost::sacrifice(1, is_creature).permanents,
+        _ => None,
+    }],
+    ..card("Later Asking Mana", ENCHANTMENT, &[])
+};
+static STAINED: CardDef = card("Later Stained", LAND, &[mana_ability(cost("{1}, {T}"), add_n(Mana::W, 2), "{1}, {T}: Add {W}{W}.")]);
+static SWAMP: CardDef = card("Later Swamp", LAND, &[mana_ability(TAP, add(Mana::B), "{T}: Add {B}.")]);
+
 fn game() -> Game {
     let table: &'static CardTable = Box::leak(Box::new(CardTable::new([
+        &ORDER, &BARGAIN, &ORDER_OF_ONE, &TWO_OF_THEM, &MIGHT, &CHARGED, &ONE_OR_MORE, &FOR_LESS, &EMERGING, &PLAIN, &ASKING, &FREE, &TAXING_LANDS, &BOTH, &CRAFTING, &ITSELF, &SACRIFICING_X, &TAPPING_X, &MEASURING, &GREEN, &STRONG, &TURNING,
+        &CHARGING, &BASKING, &HEALTHY, &SOLITARY, &COUNTING, &BURYING, &ADVOCATE, &GRAPPLER, &GREATER_MIGHT, &INITIATE, &HOARDER, &SKIRGE, &TRANSMOGRANT, &ASKING_MANA, &STAINED, &SWAMP, &PICKY, &GREEN_ALTAR, &WOUNDED, &HELLBENT, &SPHERE, &HARUSPEX, &LONELY, &CHARGING_ALONE, &HEALING, &TWO_WAYS, &TWO_WANTS,
         &FILLER, &FOREST, &RING, &PETAL, &ELVES, &BEAR, &ALTAR, &IRONWORKS, &TOWER, &EXILING, &TAKING, &RETURNING, &PAIR, &DRUM, &OUPHE, &TAXING, &CHEAPER, &SILENCING, &GIVING,
         &DIGNITARY, &OOZE, &STILL_OOZE, &CAGE, &GUIDE, &COSTLY_GUIDE, &SIMIAN, &ENTERING_TAPPED, &RESTING, &PRIEST, &HENGE, &CONFLUENCE, &EATING, &WORKING,
         &JOINING, &DIGGING, &CONVOKING, &ASSISTED, &KNIGHT, &WHITE_OUPHE, &STUDYING, &ENCHANTING, &HASTENING, &WEAKENING, &MIGHTY, &TENDER,
         &WEAVING, &GROWING, &COLLECTING, &FORAGING, &MINE, &NOVELIST, &FEEDING, &UNGAINING, &VOIDING, &STEALING,
-        &ASSISTED_FIVE, &ASSISTED_SIX, &ASSISTED_EIGHT, &ASSISTED_RED, &ASSISTED_X, &GRAND, &GREAT_ONLY, &DELVING, &GREAT, &ARTIFACT_ALTAR,
+        &ASSISTED_FIVE, &ASSISTED_SIX, &ASSISTED_SEVEN, &ASSISTED_EIGHT, &ASSISTED_RED, &ASSISTED_X, &GRAND, &GREAT_ONLY, &DELVING, &GREAT, &ARTIFACT_ALTAR,
         &CONVOKED_FIVE, &CONVOKED_SEVEN, &CONVOKED_NINE, &DELVED_SIX, &DELVED_EIGHT, &DELVED_TEN, &IMPROVISED_SEVEN, &ASSISTED_CREATURE, &PILLAR, &ADAPTING,
     ])));
     let deck = || vec![table.id_of(&FILLER); 10];
@@ -986,6 +1286,282 @@ fn what_another_player_could_assist_with_tells_nothing_of_their_face_down_cards(
     }
 }
 
+/// `defs` on the battlefield with an artifact that holds `held` in exile (none where there is nothing to hold).
+fn holding(defs: &[&'static CardDef], held: &[&'static CardDef]) -> Game {
+    let (mut g, _) = board(defs, &[]);
+    if !held.is_empty() {
+        let holder = put(&mut g, &CHEAPER);
+        for &def in held {
+            hold(&mut g, holder, def, YOU);
+        }
+    }
+    g
+}
+
+/// The way `spell` is offered to be cast where `holding(defs, held)`, first of them.
+fn cast(defs: &[&'static CardDef], held: &[&'static CardDef], spell: &'static CardDef) -> Option<u8> {
+    let mut g = holding(defs, held);
+    let id = put_in(&mut g, spell, Zone::hand(YOU));
+    priority_options(&mut cx(&mut g), YOU).into_iter().find(|o| o.source == Some(id) && o.kind == ActionKind::CastSpell).map(|o| o.index)
+}
+
+/// Whether the ability of `of`, put on the battlefield where `holding(defs, held)`, is offered.
+fn activated(defs: &[&'static CardDef], held: &[&'static CardDef], of: &'static CardDef) -> bool {
+    let mut g = holding(defs, held);
+    let id = put(&mut g, of);
+    priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(id) && o.kind == ActionKind::ActivateAbility)
+}
+
+/// CR 601.2g-h: what a spell's cost sacrifices is chosen once its mana abilities have been activated, so from what has come back by
+/// then (CR 610.3): Natural Order's green creature, as many as X, one "or more" at all, each "for {1} less". The holder makes
+/// spells cost {1} less while it is there, which the total was determined with (CR 601.2f).
+#[test]
+fn what_came_back_is_sacrificed_for_a_spell() {
+    assert!(cast(&[&IRONWORKS], &[&GREEN], &ORDER).is_some());
+    assert!(cast(&[&IRONWORKS], &[&BEAR], &ORDER).is_none());
+    // Nothing to take the holder with, though the mana is there.
+    assert!(cast(&[&FOREST, &FOREST], &[&GREEN], &ORDER).is_none());
+    assert!(cast(&[&IRONWORKS], &[&BEAR, &BEAR], &TWO_OF_THEM).is_some());
+    assert!(cast(&[&IRONWORKS], &[&BEAR], &TWO_OF_THEM).is_none());
+    assert!(cast(&[&IRONWORKS], &[&BEAR], &ONE_OR_MORE).is_some());
+    assert!(cast(&[&IRONWORKS], &[&FOREST], &ONE_OR_MORE).is_none());
+    // {4}, {1} less for the holder, and {1} less for each: the {C}{C} pays with one that comes back, and not with none.
+    assert!(cast(&[&IRONWORKS], &[&BEAR], &FOR_LESS).is_some());
+    assert!(cast(&[&IRONWORKS], &[&FILLER], &FOR_LESS).is_none());
+}
+
+/// CR 702.119c, 601.2b: what emerge sacrifices is chosen with the decision to cast the spell for it, before the mana abilities:
+/// nothing that only comes back then.
+#[test]
+fn what_emerge_sacrifices_is_there_before_the_mana() {
+    assert!(cast(&[&IRONWORKS], &[&BEAR], &EMERGING).is_none());
+    assert!(cast(&[&IRONWORKS, &BEAR], &[&BEAR], &EMERGING).is_some());
+}
+
+/// CR 118.8, 601.2h: the same of a cost a static ability adds, of two parts of one cost that each take a creature, of an ability
+/// whose own cost has no mana but comes to some (CR 601.2f), and of craft's materials (CR 702.167a).
+#[test]
+fn what_came_back_pays_each_cost_of_permanents() {
+    assert!(cast(&[&IRONWORKS, &ASKING], &[&BEAR], &PLAIN).is_some());
+    assert!(cast(&[&IRONWORKS, &ASKING], &[&FOREST], &PLAIN).is_none());
+    assert!(activated(&[&IRONWORKS], &[&BEAR, &BEAR], &BOTH));
+    assert!(!activated(&[&IRONWORKS], &[&BEAR], &BOTH));
+    assert!(activated(&[&IRONWORKS, &TAXING_LANDS], &[&GREEN], &FREE));
+    let mut g = holding(&[&IRONWORKS], &[]);
+    let holder = put(&mut g, &CAGE);
+    hold(&mut g, holder, &GREEN, YOU);
+    let id = put(&mut g, &FREE);
+    assert!(!priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(id) && o.kind == ActionKind::ActivateAbility));
+    assert!(activated(&[&IRONWORKS], &[&GREEN], &CRAFTING));
+    assert!(!activated(&[&IRONWORKS], &[&BEAR], &CRAFTING));
+    // Not where the permanent that leaves is the one whose {T} the cost has.
+    let mut g = holding(&[&IRONWORKS, &FOREST, &FOREST], &[]);
+    let id = put(&mut g, &ITSELF);
+    hold(&mut g, id, &GREEN, YOU);
+    assert!(!priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(id)));
+    assert!(activated(&[&IRONWORKS], &[&GREEN], &ITSELF));
+}
+
+/// CR 601.2b by way of 602.2b: an X that counts what is tapped or sacrificed is announced before the mana is made, up to what could be
+/// there by then.
+#[test]
+fn what_came_back_counts_for_the_x_announced() {
+    let most = |held: &[&'static CardDef], of: &'static CardDef| {
+        let mut g = holding(&[&IRONWORKS], held);
+        let id = if of.types.has(CardType::Sorcery) { put_in(&mut g, of, Zone::hand(YOU)) } else { put(&mut g, of) };
+        g.run();
+        let option = match &g.pending().expect("priority").kind {
+            RequestKind::Priority { options } => options.iter().find(|o| o.source == Some(id)).cloned(),
+            other => panic!("unexpected {other:?}"),
+        };
+        let r = g.pending().cloned().expect("priority");
+        g.answer(r.id, r.player, Answer::Act(Action::of(&option.expect("offered")))).expect("activated");
+        let mut x = 0;
+        loop {
+            g.run();
+            let r = g.pending().cloned().expect("X");
+            let RequestKind::PayCosts { options, announcing: true, .. } = &r.kind else { panic!("unexpected {:?}", r.kind) };
+            let Some(more) = options.iter().find(|o| o.kind == ActionKind::IncreaseX) else { return x };
+            g.answer(r.id, r.player, Answer::Act(Action::of(more))).expect("one more");
+            x += 1;
+        }
+    };
+    assert_eq!(most(&[&BEAR, &BEAR], &TAPPING_X), 2);
+    assert_eq!(most(&[&FOREST], &TAPPING_X), 0);
+    // X of a spell: the creatures that came back.
+    assert_eq!(most(&[&BEAR, &BEAR, &BEAR], &SACRIFICING_X), 3);
+    assert_eq!(most(&[&FOREST], &SACRIFICING_X), 0);
+    assert_eq!(most(&[&GREEN, &KNIGHT, &BEAR], &MEASURING), 2);
+    // The targets X allows, and what they make the spell cost (CR 601.2c, 601.2f).
+    let bargained = |held: &'static CardDef| {
+        let mut g = holding(&[&IRONWORKS], &[held]);
+        put_for(&mut g, &BEAR, THEM);
+        let id = put_in(&mut g, &BARGAIN, Zone::hand(YOU));
+        priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(id) && o.kind == ActionKind::CastSpell)
+    };
+    assert!(bargained(&BEAR) && !bargained(&FOREST));
+}
+
+/// What can't be told is offered, for the payment to judge: a cost that takes two permanents at once, one of them the holder.
+#[test]
+fn a_sacrifice_that_can_not_be_told_is_offered() {
+    assert!(cast(&[&PAIR, &CAGE, &FOREST], &[], &ORDER).is_none());
+    let (mut g, _) = board(&[&PAIR, &BEAR], &[&FOREST]);
+    let id = put_in(&mut g, &ORDER, Zone::hand(YOU));
+    assert!(priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(id) && o.kind == ActionKind::CastSpell));
+}
+
+/// CR 605.1a, 105.3, 122.1, 119.3: what a mana ability does beside adding mana: a creature that has become green is sacrificed for
+/// Natural Order, one with a counter for what asks for one, and one that is larger for the life gained.
+#[test]
+fn what_a_mana_ability_makes_of_a_permanent_pays() {
+    assert!(cast(&[&FOREST, &TURNING], &[], &ORDER_OF_ONE).is_some());
+    // Nor with the {1} it would take.
+    assert!(cast(&[&TURNING], &[], &ORDER_OF_ONE).is_none());
+    assert!(cast(&[&CHARGING], &[], &CHARGED).is_some());
+    assert!(cast(&[&RING], &[], &CHARGED).is_none());
+    assert!(cast(&[&HENGE, &HEALTHY], &[], &MIGHT).is_some());
+    assert!(cast(&[&RING, &HEALTHY], &[], &MIGHT).is_none());
+    // Two in turn: the life of both.
+    let two = |of: &'static CardDef| {
+        let mut g = holding(&[&HENGE, of, &HEALTHY], &[]);
+        g.state.update_player(YOU, |p| p.life = 17);
+        let id = put_in(&mut g, &MIGHT, Zone::hand(YOU));
+        priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(id) && o.kind == ActionKind::CastSpell)
+    };
+    assert!(two(&HENGE) && !two(&RING));
+}
+
+/// CR 604.1, 613.1: what a permanent is, where that hangs on what is there: one tapped for mana, a -1/-0 that ends, cards a
+/// sacrifice puts into the graveyard, its own effect's among them, and no other creature left.
+#[test]
+fn what_a_permanent_is_by_then_pays() {
+    assert!(cast(&[&BASKING], &[], &MIGHT).is_some());
+    assert!(cast(&[&FOREST, &HEALTHY], &[], &MIGHT).is_none());
+    assert!(cast(&[&ALTAR, &WEAKENING, &MIGHTY], &[], &MIGHT).is_some());
+    assert!(cast(&[&FOREST, &WEAKENING, &MIGHTY], &[], &MIGHT).is_none());
+    assert!(cast(&[&GROWING, &IRONWORKS, &RING, &BEAR], &[], &MIGHT).is_some());
+    assert!(cast(&[&GROWING, &IRONWORKS, &FOREST, &BEAR], &[], &MIGHT).is_none());
+    assert!(cast(&[&GROWING, &MINE, &BEAR], &[], &MIGHT).is_some());
+    assert!(cast(&[&ALTAR, &SOLITARY, &BEAR, &GREEN], &[], &MIGHT).is_some());
+    assert!(cast(&[&IRONWORKS, &RING, &SOLITARY, &BEAR], &[], &MIGHT).is_none());
+    // Only the one of them gone, though every one could be; and after the life that is gained.
+    assert!(cast(&[&GROWING, &ALTAR, &WEAKENING, &STRONG], &[], &MIGHT).is_some());
+    assert!(cast(&[&HENGE, &ALTAR, &WEAKENING, &HEALTHY], &[], &MIGHT).is_some());
+    assert!(cast(&[&HENGE, &WEAKENING, &HEALTHY], &[], &MIGHT).is_none());
+}
+
+/// CR 601.2g-h: of two permanents that read the board, one may want more of the others gone, or tapped, and the other fewer: what
+/// pays is neither all of them nor any alone.
+#[test]
+fn some_of_the_permanents_gone_or_tapped_pay() {
+    // Two of the four artifacts sacrificed leave two, and two cards in the graveyard.
+    assert!(cast(&[&IRONWORKS, &COUNTING, &BURYING, &RING, &PETAL, &HENGE, &CHARGING], &[], &GREATER_MIGHT).is_some());
+    // Of three, no number does.
+    assert!(cast(&[&IRONWORKS, &COUNTING, &BURYING, &RING, &HENGE, &CHARGING], &[], &GREATER_MIGHT).is_none());
+    // What takes one permanent takes no second.
+    assert!(cast(&[&TOWER, &BURYING, &STRONG, &BEAR, &ELVES], &[], &GREATER_MIGHT).is_none());
+    assert!(cast(&[&TOWER, &TOWER, &BURYING, &STRONG, &BEAR, &ELVES], &[], &GREATER_MIGHT).is_some());
+    // The land tapped, and not the Advocate, which the Drum could tap too.
+    assert!(cast(&[&FOREST, &DRUM, &ADVOCATE, &GRAPPLER], &[], &GREATER_MIGHT).is_some());
+    assert!(cast(&[&RING, &DRUM, &FOREST, &GRAPPLER], &[], &GREATER_MIGHT).is_none());
+    // What can be taken only once another has left, or once it has become green.
+    assert!(cast(&[&TOWER, &PICKY, &LONELY, &WEAKENING, &STRONG], &[], &GREATER_MIGHT).is_some());
+    assert!(cast(&[&TOWER, &PICKY, &LONELY, &WEAKENING, &BEAR], &[], &GREATER_MIGHT).is_none());
+    assert!(cast(&[&GREEN_ALTAR, &FOREST, &SOLITARY, &TURNING], &[], &MIGHT).is_some());
+    assert!(cast(&[&GREEN_ALTAR, &FOREST, &SOLITARY, &BEAR], &[], &MIGHT).is_none());
+    // One gone, and the life paid for the mana.
+    assert!(cast(&[&CONFLUENCE, &TOWER, &WEAKENING, &WOUNDED], &[], &GREATER_MIGHT).is_some());
+    assert!(cast(&[&FOREST, &TOWER, &WEAKENING, &WOUNDED], &[], &GREATER_MIGHT).is_none());
+    // Eight that could each be gone or not are more boards than are made: left to the payment.
+    let many = [&RING, &PETAL, &HENGE, &CHARGING, &CHEAPER, &ITSELF, &CRAFTING, &ARTIFACT_ALTAR];
+    let defs: Vec<&'static CardDef> = [&IRONWORKS, &BURYING].into_iter().chain(many).collect();
+    let before = crate::advice_copies();
+    assert!(cast(&defs, &[], &GREATER_MIGHT).is_some());
+    assert!(crate::advice_copies() - before < 10);
+}
+
+/// CR 601.2g-h, 613.4c: the -1/-1 counters that a mana ability's cost removes are gone by then, and the cards that one discards.
+#[test]
+fn what_a_mana_abilitys_cost_changes_pays() {
+    let with = |def: &'static CardDef, counters: i32, more: &[&'static CardDef], spell: &'static CardDef| {
+        let mut g = holding(more, &[]);
+        let id = put(&mut g, def);
+        cantrip_api::Game::add_counters_by(&mut cx(&mut g), YOU, id, CounterKind::MinusOne, counters);
+        let spell = put_in(&mut g, spell, Zone::hand(YOU));
+        priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(spell) && o.kind == ActionKind::CastSpell)
+    };
+    assert!(with(&INITIATE, 1, &[], &MIGHT));
+    assert!(!with(&INITIATE, 2, &[], &MIGHT));
+    assert!(!with(&INITIATE, 1, &[&FOREST], &GREATER_MIGHT));
+    assert!(with(&HOARDER, 2, &[], &GREATER_MIGHT));
+    let discarding = |reads: &'static CardDef| {
+        let mut g = holding(&[&SKIRGE, reads, &BEAR], &[]);
+        let spell = put_in(&mut g, &MIGHT, Zone::hand(YOU));
+        put_in(&mut g, &FILLER, Zone::hand(YOU));
+        priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(spell) && o.kind == ActionKind::CastSpell)
+    };
+    assert!(discarding(&GROWING) && !discarding(&WEAKENING));
+    // Cards drawn, or exiled from the hand, and as many counters as their controller chooses: left to the payment.
+    assert!(cast(&[&SPHERE, &HELLBENT], &[], &MIGHT).is_some());
+    assert!(cast(&[&SPHERE, &BEAR], &[], &MIGHT).is_none());
+    let mut g = holding(&[&HELLBENT], &[]);
+    put_in(&mut g, &GUIDE, Zone::hand(YOU));
+    let spell = put_in(&mut g, &MIGHT, Zone::hand(YOU));
+    assert!(priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(spell) && o.kind == ActionKind::CastSpell));
+    assert!(cast(&[&HARUSPEX], &[], &MIGHT).is_some());
+}
+
+/// CR 605.3a, 602.2b: a mana ability whose cost has both mana and a creature to sacrifice (Transmogrant Altar) is judged as any other
+/// ability, and what is paid with its mana too: the creature may be one that only comes back for the mana of its {B}.
+#[test]
+fn what_came_back_is_sacrificed_for_a_mana_ability() {
+    assert!(activated(&[&IRONWORKS, &SWAMP], &[&BEAR], &TRANSMOGRANT));
+    assert!(!activated(&[&IRONWORKS, &SWAMP], &[&FOREST], &TRANSMOGRANT));
+    assert!(!activated(&[&IRONWORKS, &FOREST], &[&BEAR], &TRANSMOGRANT));
+    // The same of the creature a static ability adds to what it costs, where it has mana to pay (CR 118.8).
+    assert!(activated(&[&IRONWORKS, &ASKING_MANA], &[&BEAR], &STAINED) && !activated(&[&IRONWORKS, &ASKING_MANA], &[&BEAR], &SWAMP));
+    assert!(!activated(&[&IRONWORKS, &ASKING_MANA], &[&FOREST], &STAINED));
+    // {C}{C} for the holder and {C}{C}{C} for the creature.
+    let five = |held: &'static CardDef| cast(&[&IRONWORKS, &SWAMP, &TRANSMOGRANT, &CHEAPER], &[held], &ASSISTED_SEVEN).is_some();
+    assert!(five(&BEAR) && !five(&FOREST));
+}
+
+/// CR 601.2g: what a mana ability changes itself, where it could be activated only once a creature had left, where it is its source that
+/// something lasts for, as often as it could be, and one of two that tap the same permanent.
+#[test]
+fn what_a_mana_ability_could_do_by_then_pays() {
+    assert!(cast(&[&ALTAR, &BEAR, &CHARGING_ALONE], &[], &CHARGED).is_some());
+    assert!(cast(&[&FOREST, &BEAR, &CHARGING_ALONE], &[], &CHARGED).is_none());
+    let mut g = holding(&[&IRONWORKS], &[]);
+    let henge = put(&mut g, &HENGE);
+    hold(&mut g, henge, &HEALTHY, YOU);
+    let spell = put_in(&mut g, &MIGHT, Zone::hand(YOU));
+    assert!(priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(spell) && o.kind == ActionKind::CastSpell));
+    let mut g = holding(&[&HEALING, &FOREST, &HEALTHY], &[]);
+    g.state.update_player(YOU, |p| p.life = 18);
+    let spell = put_in(&mut g, &MIGHT, Zone::hand(YOU));
+    assert!(priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(spell) && o.kind == ActionKind::CastSpell));
+    assert!(cast(&[&TWO_WAYS, &FOREST], &[], &TWO_WANTS).is_none());
+    assert!(cast(&[&TWO_WAYS, &FOREST], &[], &MIGHT).is_some() && cast(&[&TWO_WAYS, &FOREST], &[], &CHARGED).is_some());
+}
+
+/// Nothing is copied for a cost refused on a board where no mana ability could change what is there.
+#[test]
+fn a_board_with_nothing_to_change_costs_no_copy() {
+    let copies = |defs: &[&'static CardDef]| {
+        let mut g = holding(defs, &[]);
+        put_in(&mut g, &ORDER, Zone::hand(YOU));
+        let before = crate::advice_copies();
+        assert!(!priority_options(&mut cx(&mut g), YOU).iter().any(|o| o.kind == ActionKind::CastSpell));
+        crate::advice_copies() - before
+    };
+    assert_eq!(copies(&[&FOREST, &RING, &PETAL, &BEAR, &ALTAR, &IRONWORKS, &HENGE]), 0);
+    // Where something is read of what is tapped, one for each set of what could be for mana: of two Forests, one or both.
+    assert_eq!(copies(&[&FOREST, &SOLITARY, &HEALTHY, &BASKING, &RING]), 1 + 7);
+    assert_eq!(copies(&[&FOREST, &SOLITARY, &HEALTHY, &BASKING, &FOREST]), 1 + 5);
+}
+
 /// The cards of a hand share what the boards reached came to, where they ask the same of them: each is offered as it is alone.
 #[test]
 fn the_cards_of_a_hand_are_offered_as_each_is_alone() {
@@ -1017,19 +1593,22 @@ fn the_cards_of_a_hand_are_offered_as_each_is_alone() {
 mod played {
     use super::*;
 
-    /// What tells one position of the search from another: the pool, and each object in the zones that matter.
-    fn key(g: &Game, player: PlayerId) -> (ManaPool, Vec<(u32, bool, u8)>) {
+    /// What tells one position of the search from another: the pool, the life, and each object in the zones that matter, with what an
+    /// effect has made of one on the battlefield.
+    type Key = (ManaPool, i32, Vec<(u32, bool, u8, (u32, i32))>);
+    fn key(g: &Game, player: PlayerId) -> Key {
         let s = &g.state;
-        let mut objects: Vec<(u32, bool, u8)> = s
+        let made = |id: ObjectId| (g.chars(id).colors.iter().map(|c| 1 << c as u32).sum(), s.obj(id).counters(CounterKind::Charge));
+        let mut objects: Vec<_> = s
             .battlefield()
             .iter()
-            .map(|&id| (s.obj(id).card.0.into(), s.obj(id).tapped, u8::from(s.obj(id).controlled_since > 0) + 2 * s.obj(id).controller.0))
+            .map(|&id| (s.obj(id).card.0.into(), s.obj(id).tapped, u8::from(s.obj(id).controlled_since > 0) + 2 * s.obj(id).controller.0, made(id)))
             .collect();
         for (n, zone) in [Zone::graveyard(YOU), Zone::exile(YOU), Zone::hand(YOU), Zone::graveyard(THEM), Zone::exile(THEM)].into_iter().enumerate() {
-            objects.extend(s.zone(zone).iter().map(|&id| (s.obj(id).card.0.into(), false, 4 + n as u8)));
+            objects.extend(s.zone(zone).iter().map(|&id| (s.obj(id).card.0.into(), false, 4 + n as u8, (0, 0))));
         }
         objects.sort_unstable();
-        (s.player(player).pool, objects)
+        (s.player(player).pool, s.player(player).life, objects)
     }
 
     /// Every answer a question asked while a mana ability is activated may be given, its nested activations apart: those are made
@@ -1152,6 +1731,107 @@ fn every_small_board_is_judged_as_it_plays() {
     }
     assert!(over.is_empty(), "{} offered that can't be paid, the first {:#?}", over.len(), &over[..over.len().min(40)]);
     assert!(boards > 500 && payable_costs > 10_000, "{boards} boards, {payable_costs} payable");
+}
+
+/// The same of what a spell's cost sacrifices beside its mana: wherever some order of the activations leaves both the mana and the
+/// creatures, the spell is offered. (Offered besides may be one whose creature is sacrificed for the mana too, KI-108.)
+#[test]
+fn every_small_board_is_judged_as_it_plays_for_a_sacrifice() {
+    let outlets: [&'static CardDef; 4] = [&ALTAR, &IRONWORKS, &TOWER, &RETURNING];
+    let others: [&'static CardDef; 14] =
+        [&RING, &FOREST, &BEAR, &GREEN, &MIGHTY, &WEAKENING, &TURNING, &CHARGING, &HENGE, &HEALTHY, &BASKING, &SOLITARY, &GROWING, &MINE];
+    let held: [&[&'static CardDef]; 4] = [&[], &[&GREEN], &[&MIGHTY], &[&TURNING]];
+    let spells: [(&'static CardDef, ObjectFilter, usize); 6] = [
+        (&ORDER, is_green_creature, 1),
+        (&ORDER_OF_ONE, is_green_creature, 1),
+        (&TWO_OF_THEM, is_creature, 2),
+        (&MIGHT, has_power_two, 1),
+        (&CHARGED, has_counter, 1),
+        (&ONE_OR_MORE, is_creature, 1),
+    ];
+    let (mut payable, mut later, mut boards, mut over) = (0, 0, 0, Vec::new());
+    for (o, &outlet) in outlets.iter().enumerate() {
+        for i in 0..others.len() {
+            for j in i..others.len() {
+                for (h, held) in held.iter().enumerate() {
+                    // A quarter of the boards.
+                    if (i + j + o + h) % 4 != 0 {
+                        continue;
+                    }
+                    let defs = [outlet, others[i], others[j]];
+                    let (g, source) = board(&defs, held);
+                    let there = |g: &Game, filter: ObjectFilter| {
+                        let mut g = g.clone();
+                        let cx = cx(&mut g);
+                        let asker = Asker { instance: None, source, controller: YOU, by: None, spell: false };
+                        cx.permanents_of(YOU).into_iter().filter(|&id| filter(&cx, &asker, id)).count()
+                    };
+                    let positions = played::positions(g.clone(), YOU);
+                    boards += 1;
+                    for (spell, filter, count) in spells {
+                        let pays = positions.iter().any(|g| played::pays(&g.state.player(YOU).pool.0, &spell.cost) && there(g, filter) >= count);
+                        let mut g = g.clone();
+                        let now = there(&g, filter) >= count;
+                        let cast = put_in(&mut g, spell, Zone::hand(YOU));
+                        let offered = priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(cast) && o.kind == ActionKind::CastSpell);
+                        let names = || defs.iter().chain(held.iter()).map(|d| d.name).collect::<Vec<_>>();
+                        assert!(offered || !pays, "{:?}: {} can be paid, and is refused", names(), spell.name);
+                        payable += usize::from(pays);
+                        later += usize::from(pays && !now);
+                        if offered && !pays && !now {
+                            over.push(format!("{:?}: {}", names(), spell.name));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(over.len() < later / 20, "{} offered that can't be paid, of {later} payable only by then: {over:#?}", over.len());
+    assert!(boards > 400 && payable > 1_000 && later > 500, "{boards} boards, {payable} payable, {later} only by then");
+}
+
+/// The same of boards on which two permanents read what is there in opposite directions, of every set of two others, or of three where
+/// one ability takes or taps them (of more, the orders to play are too many for what they show).
+#[test]
+fn every_board_read_two_ways_is_judged_as_it_plays() {
+    let readers: [(&[&'static CardDef], &[&'static CardDef]); 4] = [
+        (&[&COUNTING, &BURYING], &[&IRONWORKS]),
+        (&[&GRAPPLER, &ADVOCATE], &[&DRUM]),
+        (&[&GRAPPLER, &ADVOCATE], &[&ALTAR, &FOREST]),
+        (&[&COUNTING, &GROWING, &WEAKENING], &[&ALTAR, &IRONWORKS]),
+    ];
+    let others: [&'static CardDef; 8] = [&RING, &PETAL, &FOREST, &BEAR, &HENGE, &CHARGING, &BASKING, &MINE];
+    let (mut payable, mut later, mut over) = (0, 0, Vec::new());
+    for (both, outlets) in readers {
+        let most = if outlets.len() == 1 { 3 } else { 2 };
+        for picked in (0..1usize << others.len()).filter(|picked| (2..=most).contains(&picked.count_ones())) {
+            let defs: Vec<&'static CardDef> = both.iter().chain(outlets).copied().chain(others.iter().enumerate().filter(|(i, _)| picked >> i & 1 == 1).map(|(_, &d)| d)).collect();
+            let (g, source) = board(&defs, &[]);
+            let there = |g: &Game, filter: ObjectFilter| {
+                let mut g = g.clone();
+                let cx = cx(&mut g);
+                let asker = Asker { instance: None, source, controller: YOU, by: None, spell: false };
+                cx.permanents_of(YOU).into_iter().any(|id| filter(&cx, &asker, id))
+            };
+            let positions = played::positions(g.clone(), YOU);
+            for (spell, filter) in [(&MIGHT, has_power_two as ObjectFilter), (&GREATER_MIGHT, has_power_three)] {
+                let pays = positions.iter().any(|g| played::pays(&g.state.player(YOU).pool.0, &spell.cost) && there(g, filter));
+                let mut g = g.clone();
+                let now = there(&g, filter);
+                let cast = put_in(&mut g, spell, Zone::hand(YOU));
+                let offered = priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(cast) && o.kind == ActionKind::CastSpell);
+                let names = || defs.iter().map(|d| d.name).collect::<Vec<_>>();
+                assert!(offered || !pays, "{:?}: {} can be paid, and is refused", names(), spell.name);
+                payable += usize::from(pays);
+                later += usize::from(pays && !now);
+                if offered && !pays && !now {
+                    over.push(format!("{:?}: {}", names(), spell.name));
+                }
+            }
+        }
+    }
+    assert!(over.is_empty(), "{} offered that can't be paid: {over:#?}", over.len());
+    assert!(payable > 300 && later > 140, "{payable} payable, {later} only by then");
 }
 
 /// The same of a spell with assist (CR 702.132a): every order of the other player's mana abilities, and then every order of yours.

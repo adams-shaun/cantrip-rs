@@ -2245,19 +2245,39 @@ fingerprint per priority with something on the stack but the first two of each r
 
 ### Casting: when a cost's choices are made
 
-A spell's costs are chosen and paid in the order of CR 601.2b-h: the permanents its own cost sacrifices or returns are
-chosen before the mana is paid (emerge's, which determine the total, CR 702.119a, 601.2f), an additional cost's choices
-after it, and so are the permanents a cost taps ("tap an untapped creature you control") and the cards a cost discards
-or exiles from a hand or a graveyard, since a mana ability activated while paying may have tapped or put them there
-(CR 601.2g-h: a Lotus Petal sacrificed for an escape cost's mana is a card it may exile). An activated ability chooses
-all the permanents its cost names once its mana is paid (CR 602.2b), so a Rebel Springleaf Drum tapped for the mana is
+What a cost takes is chosen as it is paid (CR 601.2h), after the mana abilities (CR 601.2g), unless a rule says it is chosen
+earlier. With the announcement (CR 601.2b) come only the decisions: which costs are paid (CR 118.8a, 118.9a) and the value of
+every X and every other number a cost has. So:
+
+- **Chosen with the announcement:** how many permanents "sacrifice X", "any number" or "one or more" is, but not which; the
+  permanent emerge sacrifices (CR 702.119c; the rulings have it still there while the total is determined and mana abilities are
+  activated) and offering's (CR 702.48b, no card of which the engine has), and the creature harmonize taps (CR 702.180b): each
+  determines the total (CR 601.2f), and each is only sacrificed or tapped as the total is paid; and the cards exiled from a hand
+  to cost less (`Cost::exile_from_hand_for_less`), whose number does.
+- **Chosen as the cost is paid, after the mana abilities:** every other permanent, card or counter - an additional cost's
+  sacrifice (Natural Order), bargain's and casualty's (CR 702.166a, 702.153a: the rules for additional costs, 601.2b and
+  601.2f-h), what teamwork, crew and conspire tap, the creature web-slinging and sneak return ("must be tapped at the time you
+  pay costs, but doesn't necessarily need to be tapped before you start casting", Scarlet Spider, Ben Reilly's ruling),
+  blight's creature, what a cost exiles or discards, craft's materials, and all that an activated ability's cost names (CR
+  602.2b).
+
+The parts of the total are paid in the order the player chooses (CR 601.2h, `pay_scheduled_costs`), each asked for as its turn
+comes. A Lotus Petal sacrificed for an escape cost's mana is a card it may exile, a Rebel Springleaf Drum tapped for the mana is
 not offered as the Rebel Otharri's return taps, nor a Lotus Petal sacrificed for the {1} as Hungering Puppetbeast's
-artifact (CR 118.3). Permanents chosen before the mana (emerge's, a mana ability's, which come with its activation) are
+artifact (CR 118.3). A permanent chosen before the mana (emerge's, or a mana ability's, which comes with its activation) is
 judged again once it is paid (`chosen_still_pay`): one a mana ability sacrificed or tapped meanwhile can't pay the cost,
-and the cast or activation is taken back (CR 734.1), never paid with less. Those parts are offered while the mana abilities the player could
-activate as the cost is paid could make them payable (`actions::ManaFeed`: the cards their costs could sacrifice, discard
-or return, and anything at all where an ability's own effect does more than its listing says), and refused by the payment,
-with the cast taken back (CR 734.1), where they did not; delve counts those cards too. A cost with no mana in it gives the mana
+and the cast or activation is taken back (CR 734.1), never paid with less.
+
+What is chosen later is offered by what there could be by then. A cast or activation whose cost can't be paid with what is there
+is judged on each board the mana abilities of its payment could leave (`payable_by_then`, `later::by_then`): Natural Order is
+offered with no creature on the battlefield where a green one is in exile under a Pinnacle Starcage that Krark-Clan Ironworks
+could sacrifice for mana (CR 610.3), or where Foraging Wickermaw could become green. So is the most a number announced may be
+(`most_by_then`), but for one its text bounds by what is there as it is announced (Soul Immolation's X). Emerge's permanent has
+to be there already. What the mana abilities put into a hand or a graveyard is counted instead (`actions::ManaFeed`: the
+cards their costs could sacrifice, discard
+or return, and anything at all where an ability's own effect does more than its listing says); delve counts those cards too. Each
+is refused by the payment, with the cast taken back (CR 734.1), where the player did not do what would have paid it: auto-mana
+pays the mana as it always does and the sacrifice is asked after it. A cost with no mana in it gives the mana
 abilities no chance (CR 601.2g, 605.3a), and a resolution's payment (`pay_during_resolution`) offers them on what they could
 feed it but judges paying exactly, on what is there when the payer asks to pay; a payment the engine refuses there without a
 question is not offered again until a mana ability or X changes the position. One card pays one cost (CR 118.3): what one
@@ -3512,8 +3532,18 @@ permanent, and then only for those on the battlefield that may hold mana back: b
 what kind of static ability one has (`CardTable::holds_mana_back`, `changes_moves`), by asking what it changes of the mana
 abilities' costs, and by its card where a graveyard is read (`may_lend`). At most `MOST_BOARDS` are made; past that, or where a
 board turns on chance, on a card hidden from the player (CR 400.2) or on a cost that takes several permanents at once, every
-cost counts as payable. The other parts of an activated ability's cost, chosen once its mana is paid, are judged on each board too
-(`payable_after_leaving`), and so is what the payment puts into the graveyard (`mana_feed`).
+cost counts as payable. What the payment puts into the graveyard is judged on each board too (`mana_feed`).
+
+What a cost takes, chosen once the mana is made, is judged on these boards, and on those where what is there is not what it was
+(`later::by_then`, asked only of a cost refused as things stand). Where a permanent on the battlefield reads what is there, or gives
+others something (`CardTable::statics_read`, `mana_changes`, from the words of the cards; on a board with none of them nothing is
+copied), there is one board for every choice of the mana abilities that change something themselves (a color, counters, life: each
+activated or not, for each color), and from each of those one for every set of the permanents that could be taken, each in every way it
+could be, or tapped. No set is left out, because two permanents may read the board in opposite directions: one wants more of the others
+gone, the other fewer, and only some number between pays. Fewer are made only where that changes nothing: of several permanents alike
+how many is all that counts, and what an ability takes with a {T} is one permanent. Where the sets are more than `MOST_VARIED`, or something
+else is moved that is read (cards discarded, exiled from a graveyard, drawn), none are made and the cost counts as payable. Differential
+tests play small boards out to hold the offer to this.
 
 A mana ability's own effect may be what takes its source (Gemstone Mine's "If there are no mining counters on this land, sacrifice
 it"): the ability is run on a copy, its {T} and counters paid, to see whether it goes now (`later::sacrificed_by_effect`, asked only of

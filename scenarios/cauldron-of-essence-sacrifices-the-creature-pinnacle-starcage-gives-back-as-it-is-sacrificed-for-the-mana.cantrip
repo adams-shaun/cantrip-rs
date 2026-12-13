@@ -1,0 +1,72 @@
+# An activated ability's sacrifice is paid after its mana is made too (CR 602.2b, 601.2g-h). Bot1's only creature on the way,
+# Ornithopter, is in exile under their Pinnacle Starcage; Krark-Clan Ironworks sacrifices the Starcage for {C}{C} while Cauldron of
+# Essence's "{1}{B}{G}, {T}, Sacrifice a creature" is paid for, and the Ornithopter that is back at once (CR 610.3) is sacrificed.
+# The creature card returned is the one that was in the graveyard as the ability was activated, Memnite.
+
+[Bot1 Deck]
+Swamp
+Memnite
+Ornithopter
+Black Lotus x2
+Krark-Clan Ironworks
+Pinnacle Starcage
+Forest
+Black Lotus
+Cauldron of Essence
+Swamp x12
+
+[Bot2 Deck]
+Mountain
+Lightning Bolt
+Island x20
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Memnite)
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Pinnacle Starcage.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Exile = Ornithopter
+[T5 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Krark-Clan Ironworks.Cast
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Cauldron of Essence.Cast
+Bot1.Pass
+Bot2.Pass
+[T9 Bot1.Main1]
+Bot1.Battlefield.Cauldron of Essence.Activate(Memnite)
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Pinnacle Starcage)
+Bot1.Choose(Ornithopter)
+[T9 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield = Swamp; Forest; Krark-Clan Ironworks; Cauldron of Essence; Memnite
+Bot1.Graveyard = Ornithopter; Pinnacle Starcage; Black Lotus; Black Lotus; Black Lotus
+Exile =

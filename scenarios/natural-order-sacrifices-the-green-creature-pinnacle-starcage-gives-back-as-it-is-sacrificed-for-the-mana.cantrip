@@ -1,0 +1,58 @@
+# Natural Order's sacrifice is paid after its mana is made (CR 601.2g-h), so with what is there by then. Bot1's only green
+# creature, Llanowar Elves, is in exile under their Pinnacle Starcage. Krark-Clan Ironworks sacrifices the Starcage for {C}{C} while
+# Natural Order is paid for: the Elves are back at once (CR 610.3) and are the creature sacrificed. So Natural Order is offered with
+# no creature on the battlefield - and not before the Ironworks is there, when nothing could bring the Elves back.
+
+[Bot1 Deck]
+Forest
+Llanowar Elves
+Black Lotus x2
+Krark-Clan Ironworks
+Pinnacle Starcage
+Natural Order
+Forest x2
+Questing Beast
+Forest x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Pinnacle Starcage.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Exile = Llanowar Elves
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+! Bot1.Hand.Natural Order.Cast
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Krark-Clan Ironworks.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Natural Order.Cast
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Pinnacle Starcage)
+Bot1.Choose(Llanowar Elves)
+Bot1.Pass
+Bot2.Pass
+Bot1.Search(Questing Beast)
+[T5 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield = Forest; Forest; Forest; Krark-Clan Ironworks; Questing Beast
+Bot1.Graveyard = Natural Order; Llanowar Elves; Pinnacle Starcage; Black Lotus; Black Lotus
+Exile =

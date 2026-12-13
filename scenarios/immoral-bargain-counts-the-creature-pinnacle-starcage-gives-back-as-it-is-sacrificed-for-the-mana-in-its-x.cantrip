@@ -1,0 +1,61 @@
+# Immoral Bargain's X creatures are announced (CR 601.2b) before its mana is made and chosen after it (CR 601.2g-h), so X is up to
+# what could be there by then: Bot1's only creature, Ornithopter, is in exile under their Pinnacle Starcage, which Krark-Clan
+# Ironworks sacrifices for {C}{C} while the spell is paid for. It is back at once (CR 610.3), and X may be 1.
+
+[Bot1 Deck]
+Swamp
+Ornithopter
+Black Lotus x2
+Krark-Clan Ironworks
+Pinnacle Starcage
+Immoral Bargain
+Forest
+Swamp x12
+
+[Bot2 Deck]
+Island
+Ornithopter x2
+Island x20
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Pinnacle Starcage.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Exile = Ornithopter
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Krark-Clan Ironworks.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Immoral Bargain.Cast(X: 1)
+Bot1.Target(Bot2.Battlefield.Ornithopter)
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Pinnacle Starcage)
+Bot1.Choose(Ornithopter)
+[T5 Bot1.Main2]
+
+[Expect]
+Bot1.Graveyard = Immoral Bargain; Ornithopter; Pinnacle Starcage; Black Lotus; Black Lotus
+Bot2.Graveyard = Ornithopter
+Bot2.Battlefield = Ornithopter
+Exile =

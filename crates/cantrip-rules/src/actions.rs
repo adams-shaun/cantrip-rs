@@ -1008,32 +1008,67 @@ fn can_pay_other_fed(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &Cos
 fn can_pay_other_known(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &Cost, judged: Judged, paid: Option<CostFor>, by: Option<Linked>, feeds: bool, known: Option<ManaFeed>) -> bool {
     can_pay_other_judged(cx, source, controller, cost, judged, paid, by, feeds, false, known)
         || payable_after_life(cx, source, controller, cost, judged, paid, by, feeds, known)
-        || payable_after_leaving(cx, source, controller, cost, judged, paid, by, feeds)
+        || payable_by_then(cx, source, controller, &[cost], judged, paid, feeds, |board| {
+            can_pay_other_judged(board, source, controller, cost, judged, paid, by, feeds, false, None)
+                || payable_after_life(board, source, controller, cost, judged, paid, by, feeds, None)
+        })
 }
 
-/// Whether the cost could be paid once a mana ability activated to pay its mana (CR 601.2g) has taken a permanent off the
-/// battlefield: what it had exiled is back (CR 610.3), a creature to sacrifice say, or what it forbade is not any more
-/// (`later`). Asked once the cost as things stand is refused, of one whose mana is paid before its other parts are chosen: an
-/// activated ability's (`activate`); a spell's only where none of its parts takes a permanent, which are chosen before
-/// (`permanents_after_mana`).
+/// Whether a cost refused as things stand could be paid once the mana abilities activated to pay its mana have been (CR
+/// 601.2g), as `pays` says of each board there could be by then (`later::by_then`): what it takes is chosen after them (CR
+/// 601.2h, `pay_scheduled_costs`), so a creature to sacrifice may be one that only comes back as Pinnacle Starcage is sacrificed
+/// for mana (CR 610.3), or has only become green. `costs` are its parts judged together. A payment that includes no mana gives no
+/// such chance (CR 601.2g). Where the boards can't all be told, the payment is left to judge it.
+///
+/// What emerge sacrifices is chosen with the decision to cast for it (CR 702.119c), before them: it has to be there now.
 #[allow(clippy::too_many_arguments)]
-fn payable_after_leaving(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &Cost, judged: Judged, paid: Option<CostFor>, by: Option<Linked>, feeds: bool) -> bool {
-    if !feeds || cx.g.later_boards == 0 || judged == Judged::Nested || judged == Judged::Activation && cost.mana.is_zero() {
+fn payable_by_then(cx: &Cx, source: ObjectId, controller: PlayerId, costs: &[&Cost], judged: Judged, paid: Option<CostFor>, feeds: bool, mut pays: impl FnMut(&Cx) -> bool) -> bool {
+    if !feeds || cx.g.later_boards == 0 || judged == Judged::Nested {
         return false;
     }
-    let before = |p: &Cost| takes_a_permanent(p) && !permanents_after_mana(p);
-    let chooses = parts_of(cost).any(|p| p.permanents.is_some() || p.choose.is_some() || p.behold.is_some() || p.tap_creatures.is_some() || p.blight > 0 || p.remove_counters_among.is_some());
-    if !chooses || judged == Judged::Cast && parts_of(cost).any(before) || !mana_feed_here(cx, controller).0.leaves {
+    let parts = || costs.iter().flat_map(|cost| parts_of(cost));
+    let chooses = |p: &Cost| p.permanents.is_some() || p.choose.is_some() || p.behold.is_some() || p.tap_creatures.is_some() || p.blight > 0
+        || p.remove_counters_among.is_some() || p.variable.is_some() || p.materials.is_some();
+    // An ability's cost is its own here, which a static ability may yet add mana to (CR 601.2f by way of 602.2b).
+    let no_mana = judged == Judged::Activation && costs.iter().all(|c| c.mana.is_zero()) && (paid != Some(CostFor::Ability) || cost_change_sources(cx).is_empty());
+    if no_mana || !parts().any(chooses) {
+        return false;
+    }
+    if judged == Judged::Cast && costs.iter().any(|c| c.emerge && !permanents_after_mana(c) && !permanent_costs_payable(cx, source, controller, &[c], judged, paid, None)) {
         return false;
     }
     let mut payable = false;
-    let told = later::while_paying(cx, controller, &mut |board, _| {
+    let told = later::by_then(cx, controller, &mut |board| {
         // A cost its source pays itself is not paid once that is the permanent that left.
-        payable = (live(board.s(), source) || !(cost.tap || takes_a_permanent(&Cost { permanents: None, ..*cost })))
-            && can_pay_other_judged(board, source, controller, cost, judged, paid, by, feeds, false, None);
+        let there = || live(board.s(), source) || !costs.iter().any(|cost| cost.tap || takes_a_permanent(&Cost { permanents: None, ..**cost }));
+        payable = there() && pays(board);
         !payable
     });
     payable || !told
+}
+
+/// The most `of` comes to on the board as it is (`now`) or any there could be once the mana abilities a payment begins with have
+/// been activated (`later::by_then`): how many permanents a cost announced now (CR 601.2b) could take when they are chosen (CR
+/// 601.2h). `untold` where the boards can't all be told.
+fn most_by_then(cx: &Cx, player: PlayerId, now: u32, untold: u32, of: impl Fn(&Cx) -> u32) -> u32 {
+    let mut most = now;
+    let told = later::by_then(cx, player, &mut |board| {
+        most = most.max(of(board));
+        true
+    });
+    if told { most } else { most.max(untold) }
+}
+
+/// `most_by_then` of how many objects a variable part of a cost could take (`variable_candidates`).
+fn variable_most(cx: &Cx, source: ObjectId, player: PlayerId, variable: VariableCost, paid: Option<CostFor>, by: Option<Linked>) -> u32 {
+    let count = |cx: &Cx| count_u32(variable_candidates(cx, source, player, variable, paid, by).len());
+    most_by_then(cx, player, count(cx), permanents_at_most(cx), count)
+}
+
+/// More permanents than there could be as a payment goes on: those there are, and all that could come back.
+fn permanents_at_most(cx: &Cx) -> u32 {
+    let s = cx.s();
+    count_u32(s.battlefield().len() + s.zone(Zone::PHASED_OUT).len() + s.seats().map(|p| s.zone(Zone::exile(p)).len()).sum::<usize>())
 }
 
 /// Whether the cost could be paid with life or energy paid first (CR 601.2h: its parts are paid in the order the payer
@@ -2570,12 +2605,11 @@ pub(crate) fn cards_represented(cx: &Cx, player: PlayerId, id: ObjectId) -> (u32
     (cards, value)
 }
 
-/// Whether a spell's own cost chooses its permanents once its mana is paid (CR 601.2h): those that must be tapped, and
-/// those it taps ("tap an untapped creature you control"), which a mana ability activated while paying (CR 601.2g) may
-/// have tapped. The others are chosen with the rest of the cost, before: emerge's sacrifice determines the total
-/// (CR 702.119a, 601.2f). An activated ability's are all chosen once its mana is paid (`activate`).
+/// Whether even emerge's permanents would be chosen once the mana is paid (CR 601.2h), as every other cost's are
+/// (`pay_scheduled_costs`): those that must be tapped, and those it taps ("tap an untapped creature you control"), which a mana
+/// ability activated while paying (CR 601.2g) may have tapped. What emerge sacrifices is chosen before, with the decision to cast
+/// for it (CR 702.119c), and its mana value is part of what determines the total (CR 601.2f).
 fn permanents_after_mana(cost: &Cost) -> bool {
-
     cost.permanents.is_some_and(|p| p.tapped) || cost.tap_permanents || cost.components.iter().any(permanents_after_mana)
 }
 
@@ -2908,9 +2942,8 @@ fn measured_most(measure: CostMeasure, values: &[u32]) -> u32 {
 /// there (`ManaFeed::graveyard`, what the offer's allowance `graveyard_may_grow` reads), where the total may include mana -
 /// the activation cost has some (`mana`), or a cost change may add it (CR 601.2f). A count of cards, which every seat may
 /// know; an upper bound, as the allowance is: an X the cards then chosen can't pay is taken back whole (`choose_measured`,
-/// CR 734.1). The other kinds take what no mana ability adds to while a cost is paid - permanents (none creates a token,
-/// puts a permanent onto the battlefield or gives one a type) and cards in a hand (none activated then returns one:
-/// Grinning Ignus's only as a sorcery) - and are read as they stand.
+/// CR 734.1). Of permanents, `most` is already what there could be by then (`most_by_then`). Cards in a hand are read as they
+/// stand: no mana ability activated then returns one (Grinning Ignus's only as a sorcery).
 fn measured_most_fed(cx: &Cx, player: PlayerId, measured: MeasuredCost, most: u32, mana: bool) -> u32 {
     if measured.take != CostTake::ExileFromGraveyard || measured.measure != CostMeasure::Count || !mana && cost_change_sources(cx).is_empty() {
         return most;
@@ -4836,7 +4869,7 @@ fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWindow, option
                 continue;
             }
             // The additional costs static abilities apply to it (CR 118.8, 605.3a), judged where its cost changes are.
-            if !imposed_payable(cx, &changers, cx, player, costed, Some(CostFor::ManaAbility)) {
+            if !imposed_payable(cx, &changers, cx, player, costed, Some(CostFor::ManaAbility), judged != Judged::Nested && !cost.mana.is_zero()) {
                 continue;
             }
             // "Activate only if ..." (CR 602.5b), as Fanatic of Rhonas's ferocious mana.
@@ -5949,7 +5982,7 @@ fn some_cast(
     } else if matches!(variable, Some(VariableCost::BlightX)) {
         blight_x_most(cx, player)
     } else if let Some(v @ VariableCost::SacrificeX(_)) = variable {
-        cantrip_state::count_u32(variable_candidates(cx, card, player, v, Some(CostFor::Spell), None).len())
+        variable_most(cx, card, player, v, Some(CostFor::Spell), None)
     } else {
         u32::MAX
     };
@@ -6313,17 +6346,31 @@ fn cost_additions_as(cx: &Cx, sources: &[ObjectId], q: &dyn Query, player: Playe
 }
 
 /// Whether `player` controls permanents enough to pay each additional cost of permanents static abilities would apply to
-/// `costed` (advice, CR 118.8, 601.2h), paid for `paid`, as `cost_additions_as` reads them: an action that could not is not
-/// offered. Nothing between offering it and paying (CR 601.2a-g: no mana ability) gives the payer a permanent that could pay
-/// it, so this refuses only what could never be paid; one that passes is judged again as it is paid.
-fn imposed_payable(cx: &Cx, sources: &[ObjectId], q: &dyn Query, player: PlayerId, costed: Costed, paid: Option<CostFor>) -> bool {
-    cost_additions_as(cx, sources, q, player, costed).into_iter().all(|(by, p)| {
+/// `costed` (advice, CR 118.8, 601.2h), paid for `paid`, as `cost_additions_as` reads them, now or once the mana abilities the
+/// payment begins with have been activated (CR 601.2g, `later::by_then`), where it begins with any (`made`: not of a mana ability
+/// with no mana in its cost, nor of one looked at for what it could make): an action that could not is not offered. One that
+/// passes is judged again as it is paid.
+fn imposed_payable(cx: &Cx, sources: &[ObjectId], q: &dyn Query, player: PlayerId, costed: Costed, paid: Option<CostFor>, made: bool) -> bool {
+    let added = cost_additions_as(cx, sources, q, player, costed);
+    let pays = |cx: &Cx| added.iter().all(|&(by, p)| {
         // What may pay it is the static ability's filter's to say, in its own text.
         let _others = cx.others_text();
         let cost = Cost { permanents: Some(p), ..Cost::NONE };
         let asker = Asker { instance: None, source: by, controller: player, by: None, spell: false };
         cx.permanents_of(player).into_iter().filter(|&id| pays_permanents(cx, &cost, &p, &asker, id, paid)).count() >= p.count as usize
-    })
+    });
+    if added.is_empty() || pays(cx) {
+        return true;
+    }
+    if !made {
+        return false;
+    }
+    let mut payable = false;
+    let told = later::by_then(cx, player, &mut |board| {
+        payable = pays(board);
+        !payable
+    });
+    payable || !told
 }
 
 /// Whether a cost change a resolved spell or ability made still lasts (CR 611.2c, `EffectKind::SpellCostChange`): read from
@@ -7109,7 +7156,7 @@ pub fn sacrifices_for_reduction(advice: &Advice, spell: ObjectId, player: Player
     let obj = game.state.obj(spell);
     let def = game.cards.get(game.cards.current(obj));
     let Some(variable @ VariableCost::SacrificeAnyNumber { less_each, .. }) = def.additional_cost.and_then(|c| c.variable) else { return None };
-    Some((less_each, advice.with(|cx| variable_candidates(cx, spell, player, variable, Some(CostFor::Spell), None).len())))
+    Some((less_each, advice.with(|cx| variable_most(cx, spell, player, variable, Some(CostFor::Spell), None)) as usize))
 }
 
 /// For an announcement of an X paid in mana (CR 601.2b) - an {X} in a spell's mana cost or an activation cost, or a kicker
@@ -8346,7 +8393,7 @@ fn least_cost_parts(
     // "Costs {1} less for each permanent sacrificed this way": as little as sacrificing every permanent that could be.
     let off = match def.additional_cost.and_then(|c| c.variable) {
         Some(v @ VariableCost::SacrificeAnyNumber { less_each, .. }) => {
-            variable_candidates(cx, card, player, v, Some(CostFor::Spell), None).len() as u32 * less_each as u32
+            variable_most(cx, card, player, v, Some(CostFor::Spell), None) * less_each as u32
         }
         _ => 0,
     };
@@ -9623,7 +9670,7 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
                 continue;
             }
             // The additional costs static abilities apply to it (CR 118.8, 605.3a), judged where its cost changes are.
-            if !imposed_payable(cx, &changers, cx, player, costed, Some(CostFor::ManaAbility)) {
+            if !imposed_payable(cx, &changers, cx, player, costed, Some(CostFor::ManaAbility), false) {
                 continue;
             }
             // "Activate only if ..." (CR 602.5b): a Verge's second color is not there without its land type.
@@ -12342,7 +12389,7 @@ fn activated_options(cx: &Cx, player: PlayerId, available: &std::cell::OnceCell<
             }
             // The additional costs static abilities apply to it (CR 118.8, 602.2b); a special action is no ability (CR 116.1).
             let costed = if def.special_action { Costed::SpecialAction(id, ability) } else { Costed::Ability(id, ability, by) };
-            if !imposed_payable(cx, imposing.get_or_init(|| cost_addition_sources(cx)), cx, player, costed, activating(def)) {
+            if !imposed_payable(cx, imposing.get_or_init(|| cost_addition_sources(cx)), cx, player, costed, activating(def), true) {
                 continue;
             }
             // An X that can't be 0 counting targets there are none of ("X target ...", CR 107.3a, 601.2c): nothing may be
@@ -14256,9 +14303,9 @@ impl<'a> Offer<'a> {
         }
         let paid = Some(CostFor::Spell);
         if std::ptr::eq(face, cx.card(cx.s().obj(card).card)) {
-            imposed_payable(cx, sources, cx, self.player, Costed::Spell(card), paid)
+            imposed_payable(cx, sources, cx, self.player, Costed::Spell(card), paid, true)
         } else {
-            imposed_payable(cx, sources, &AsFace { cx, spell: card, face: cx.card_id(face) }, self.player, Costed::Spell(card), paid)
+            imposed_payable(cx, sources, &AsFace { cx, spell: card, face: cx.card_id(face) }, self.player, Costed::Spell(card), paid, true)
         }
     }
 
@@ -16127,8 +16174,8 @@ fn cast(
         // only that mana may pay (`ManaCost::plus_x`).
         cost.mana = cost.mana.with_x_mana(spell_x_mana(cx, spell, def));
         let base = cost.mana;
-        // X paid in life is announced up to the life there is (CR 119.4), and X creatures sacrificed up to the creatures
-        // there are (CR 601.2b).
+        // X paid in life is announced up to the life there is (CR 119.4), and X creatures sacrificed up to the creatures there
+        // could be once the mana is made (CR 601.2b, 601.2g-h).
         let cap: u32 = if extra.pay_x_life {
             payable_life_for(cx, player, Some(CostFor::Spell)).max(0) as u32
         } else if matches!(extra.variable, Some(VariableCost::SacrificeWithPowerX(_))) {
@@ -16139,8 +16186,7 @@ fn cast(
             // The greatest toughness among the creatures you control (Soul Immolation), judged as X is announced (CR 601.2b).
             blight_x_most(cx, player)
         } else if let Some(variable) = extra.variable.filter(|_| sacrifices_x) {
-            let there = u32::try_from(variable_candidates(cx, spell, player, variable, Some(CostFor::Spell), None).len()).unwrap_or(u32::MAX);
-            there
+            variable_most(cx, spell, player, variable, Some(CostFor::Spell), None)
         } else if let Some(more) = def.kicker.and_then(|k| k.extra).filter(|_| def.kicker.is_some_and(|k| k.multi)) {
             // A multikicker whose cost is more than mana (Squad--Exile four cards from your graveyard): announced as many
             // times as its whole cost could be paid (CR 601.2b, 118.3), the kicker's mana apart, which the payment judges as it
@@ -18798,10 +18844,19 @@ fn ask_optional(cx: &mut Cx, player: PlayerId, spell: ObjectId, face: CardId, la
 /// the other), and their permanents by distinct objects, each by its own filter.
 #[allow(clippy::too_many_arguments)]
 fn can_pay_both(cx: &Cx, source: ObjectId, player: PlayerId, a: &Cost, b: &Cost, judged: Judged, paid: Option<CostFor>, by: Option<Linked>) -> bool {
-    can_pay_other_as(cx, source, player, &add_extra_totals(*a, *b), judged, paid, by)
-        // The aggregate keeps one choice (`add_extra_totals`): the other's is judged on its own.
-        && (a.choose.is_none() || b.choose.is_none() || can_pay_other_as(cx, source, player, b, judged, paid, by))
+    let total = add_extra_totals(*a, *b);
+    // The aggregate keeps one choice (`add_extra_totals`): the other's is judged on its own.
+    let both_choose = a.choose.is_some() && b.choose.is_some();
+    can_pay_other_as(cx, source, player, &total, judged, paid, by)
+        && (!both_choose || can_pay_other_as(cx, source, player, b, judged, paid, by))
         && permanent_costs_payable(cx, source, player, &[a, b], judged, paid, by)
+        // Together on one board there could be once the mana is made, where not as things stand.
+        || payable_by_then(cx, source, player, &[a, b], judged, paid, true, |board| {
+            let pays = |cost: &Cost| {
+                can_pay_other_judged(board, source, player, cost, judged, paid, by, true, false, None) || payable_after_life(board, source, player, cost, judged, paid, by, true, None)
+            };
+            pays(&total) && (!both_choose || pays(b)) && permanent_costs_payable(board, source, player, &[a, b], judged, paid, by)
+        })
 }
 
 /// Whether an activation's own cost and the way of paying it chosen beside it could both be paid.
@@ -18959,7 +19014,7 @@ fn multikick_most(cx: &Cx, player: PlayerId, spell: ObjectId, more: &Cost, feed:
     if !feed.opaque {
         let s = cx.s();
         let there = [
-            count_u32(s.battlefield().len()),
+            permanents_at_most(cx),
             s.battlefield().iter().map(|&id| s.obj(id).counter_array().iter().map(|&n| n.max(0) as u32).sum::<u32>()).sum(),
             payable_life_for(cx, player, Some(CostFor::Spell)).max(0) as u32,
             s.player(player).energy(),
@@ -19317,11 +19372,19 @@ fn activate_worded(
             None => return Err(Stop::Cancel),
         }
     } else { None };
-    // A cost sized by X (`VariableCost::TapX`, `Measured`): the most X may be announced as, what its candidates could pay.
+    // Whether mana abilities may be activated before the cost is paid (CR 601.2g): its total may include mana.
+    let payment = !mana.is_zero() || mana.x > 0 || !cost_change_sources(cx).is_empty();
+    // A cost sized by X (`VariableCost::TapX`, `Measured`): the most X may be announced as, what its candidates could pay by then.
     let sized = match whole.variable {
-        Some(variable @ VariableCost::TapX(filter)) => Some((variable, tap_x_candidates(cx, source, player, filter, whole.tap, by).len() as u32)),
+        Some(variable @ VariableCost::TapX(filter)) => {
+            let there = |cx: &Cx| count_u32(tap_x_candidates(cx, source, player, filter, whole.tap, by).len());
+            Some((variable, if payment { most_by_then(cx, player, there(cx), permanents_at_most(cx), there) } else { there(cx) }))
+        }
         Some(variable @ VariableCost::Measured(measured)) => {
-            let most = measured_most(measured.measure, &mana_values(cx, &measured_candidates(cx, source, player, measured, paid, by)));
+            let there = |cx: &Cx| measured_most(measured.measure, &mana_values(cx, &measured_candidates(cx, source, player, measured, paid, by)));
+            let permanents = matches!(measured.take, CostTake::Sacrifice | CostTake::ExilePermanents);
+            let untold = if measured.measure == CostMeasure::Count { permanents_at_most(cx) } else { i32::MAX as u32 };
+            let most = if payment && permanents { most_by_then(cx, player, there(cx), untold, there) } else { there(cx) };
             Some((variable, measured_most_fed(cx, player, measured, most, !mana.is_zero() || mana.x > 0)))
         }
         _ => None,
@@ -19371,7 +19434,7 @@ fn activate_worded(
         && mana.x == 0
     {
         let least = if matches!(variable, VariableCost::SacrificeOneOrMore(_)) { 1 } else { u32::from(least_x(def.x_cant_be_zero)) };
-        let cap = count_u32(variable_candidates(cx, source, player, variable, paid, by).len());
+        let cap = if payment { variable_most(cx, source, player, variable, paid, by) } else { count_u32(variable_candidates(cx, source, player, variable, paid, by).len()) };
         item.x = announce_x(cx, player, source, mana, None, None, least, cap, false, 0, variable.governs())?;
     }
     // CR 107.3a, 601.2b by way of 602.2b: "Tap X untapped [permanents] you control" announces X with the rest, once for every X

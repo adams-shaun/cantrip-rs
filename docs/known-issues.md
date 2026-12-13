@@ -789,6 +789,14 @@ sacrifices or returns (each judged apart from the mana, as before), a tap of X p
 taps to reduce it, and an optional cost's taps (conspire's question is asked when its creatures are there, not whether they
 and the mana could both be paid). Each of those may still offer a payment that then fails.
 
+What a cost takes of what is only there, or only is what it asks for, once the mana abilities have been activated
+(`later::by_then`: Natural Order's green creature under Pinnacle Starcage) is judged apart from the mana in the same way: a
+creature that is sacrificed for the mana may count for the cost too, and a cast that comes to no mana at all, and so has no mana
+abilities before it, is offered as one that does. More than 40 boards on which something comes back, or 120 of those varied by
+what else could change (seven different permanents that could each be sacrificed, beside one that counts them), count as payable, and
+so does a board where cards a mana ability discards, exiles or draws are read by a permanent (Tarmogoyf beside an Elvish Spirit Guide
+in hand).
+
 What a permanent taken for mana lets be made by leaving (`actions::later`: Collector Ouphe's ban, Pinnacle Starcage's Sol Ring) is
 judged exactly but for what is said above of a permanent two abilities could take, and: where more than 40 boards would have to be
 looked at, one turns on chance, a hidden card or a cost that takes several permanents at once, every cost counts as payable; more

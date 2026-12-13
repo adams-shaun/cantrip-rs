@@ -5740,6 +5740,10 @@ pub struct CardTable {
     /// this land, sacrifice it"): one with an effect of its own whose text, after its cost, says "sacrifice". Whether it does now is
     /// asked of the position (`cantrip_rules`' `later::sacrificed_by_effect`).
     pub mana_effect_sacrifices: Vec<bool>,
+    /// What the characteristics a card's static abilities give, as a permanent's, could hang on (`StaticReads`).
+    pub statics_read: Vec<StaticReads>,
+    /// What the mana abilities of a card do beside adding mana that a cost paid after them could hang on (`ManaChanges`).
+    pub mana_changes: Vec<ManaChanges>,
     /// Which cards have a mana ability that is activated from the hand (Elvish Spirit Guide's, CR 113.6, 605.1a).
     pub hand_mana: Vec<bool>,
     /// Whether any card limits the spells cast each turn.
@@ -6218,6 +6222,71 @@ pub fn mutating_face(whole: &'static CardDef) -> Option<&'static CardDef> {
     Some(face)
 }
 
+/// What the characteristics a card's static abilities give could hang on that activating mana abilities changes (CR 601.2g): read
+/// from their rules text. What a cost paid after them may take is judged on the boards there could be by then only where one of
+/// these is on the battlefield (`cantrip_rules`' `later::by_then`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct StaticReads {
+    /// What is on the battlefield, in a graveyard, or has happened: it says what its own permanent is (which nothing printed
+    /// would where nothing could change it), or counts or asks something of others.
+    pub board: bool,
+    /// Whether a permanent is tapped ("as long as you control no untapped lands").
+    pub taps: bool,
+    /// A life total ("as long as you have 30 or more life").
+    pub life: bool,
+    /// The cards in a hand, a graveyard, a library or exile ("for each card in your graveyard").
+    pub cards: bool,
+    /// The counters on a permanent.
+    pub counters: bool,
+}
+
+impl StaticReads {
+    fn of(card: &CardDef) -> StaticReads {
+        let mut reads = StaticReads::default();
+        for s in card.statics.iter().filter(|s| s.from == ZoneKind::Battlefield) {
+            let text = if s.text.is_empty() { card.text } else { s.text }.to_lowercase();
+            let says = |words: &[&str]| words.iter().any(|w| text.contains(w));
+            reads.board |= s.own || says(&["as long as", "for each", "number of", "equal to", "unless", "if "]);
+            reads.taps |= says(&["tapped"]);
+            reads.life |= says(&["life"]);
+            reads.cards |= says(&["card", "graveyard", "hand", "library"]);
+            reads.counters |= says(&["counter"]);
+        }
+        reads
+    }
+}
+
+/// What the effects of a card's mana abilities do beside adding mana, read from the text after each one's cost: an ability with no
+/// effect of its own (`ActivatedDef::mana`) does nothing else.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ManaChanges {
+    /// Something a cost could take may be other than it was, or there at all: a permanent becomes a color (Foraging Wickermaw),
+    /// gets counters (Runecarved Obelisk), or is created.
+    pub permanents: bool,
+    /// Its controller's life total is another (The Great Henge, a painland).
+    pub life: bool,
+    /// Cards are in other zones (Chromatic Sphere's draw, Charmed Pendant's mill); what costs move is not among them.
+    pub cards: bool,
+}
+
+impl ManaChanges {
+    fn of(card: &CardDef) -> ManaChanges {
+        let mut changes = ManaChanges::default();
+        for ability in card.abilities.iter().chain(card.delayed) {
+            let AbilityDef::Activated(d) = ability else { continue };
+            if !d.is_mana_ability() || d.mana.is_none() {
+                continue;
+            }
+            let text = d.text.split_once(": ").map_or(d.text, |(_, effect)| effect).to_lowercase();
+            let says = |words: &[&str]| words.iter().any(|w| text.contains(w));
+            changes.permanents |= says(&["becomes", "put ", "create", " get ", " gets "]);
+            changes.life |= says(&["gain", "lose", "damage"]);
+            changes.cards |= says(&["draw", "mill", "discard", "card"]);
+        }
+        changes
+    }
+}
+
 /// Whether a static ability of `card` could keep mana from being made while its permanent is on the battlefield, by what kind
 /// of rule it is: one that forbids activating abilities (Collector Ouphe, CR 602.5), paying a cost or sacrificing (CR
 /// 101.2), gaining life, which could pay for a mana ability (Rampaging Ferocidon beside The Great Henge and Mana Confluence, CR
@@ -6513,6 +6582,8 @@ impl CardTable {
                 c.abilities.iter().chain(c.delayed).any(|a| matches!(a, AbilityDef::Activated(d) if d.is_mana_ability() && d.mana.is_some() && says(d.text)))
             })
             .collect();
+        let statics_read: Vec<StaticReads> = cards.iter().map(|c| StaticReads::of(c)).collect();
+        let mana_changes: Vec<ManaChanges> = cards.iter().map(|c| ManaChanges::of(c)).collect();
         let hand_mana: Vec<bool> =
             cards.iter().map(|c| c.abilities.iter().any(|a| matches!(a, AbilityDef::Activated(d) if d.from == ZoneKind::Hand && d.is_mana_ability()))).collect();
         let any_cast_limit = cards.iter().any(|c| c.cast_limit > 0);
@@ -6651,6 +6722,8 @@ impl CardTable {
             graveyard_sources,
             reads_graveyard,
             mana_effect_sacrifices,
+            statics_read,
+            mana_changes,
             hand_mana,
             any_cast_limit,
             block_rules,
