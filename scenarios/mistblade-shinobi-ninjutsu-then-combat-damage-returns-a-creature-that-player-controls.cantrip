@@ -1,0 +1,74 @@
+# Mistblade Shinobi ({2}{U}, 1/1, Ninjutsu {U}): "Whenever this creature deals combat damage to a player, you may return target
+# creature that player controls to its owner's hand." Three players. Bot1 attacks Bot2 with Memnite; in the declare blockers
+# step Mox Sapphire and Mox Jet are tapped and Ninjutsu {U} is paid: the pool keeps the {B} (the cost is {U} alone), the Memnite
+# returns to Bot1's hand and the Shinobi enters tapped and attacking (CR 702.49a). It deals 1 to Bot2 and its trigger targets a
+# creature Bot2 controls: Bot3's Memnite, Bot1's own Phyrexian Walker and Bot2's Mox Pearl (not a creature) are refused
+# (CR 115.1), and Bot2's Memnite, chosen over its Ornithopter, is returned to Bot2's hand (its owner's, CR 400.3).
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Memnite
+Phyrexian Walker
+Mistblade Shinobi
+Island x20
+
+[Bot2 Deck]
+Memnite
+Ornithopter
+Mox Pearl
+Island x20
+
+[Bot3 Deck]
+Memnite
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Hand.Phyrexian Walker.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Pass
+[T3 Bot3.Main1]
+Bot3.Hand.Memnite.Cast
+Bot3.Pass
+[T4 Bot1.Main1]
+Bot1.Attack(Memnite > Bot2)
+[T4 Bot1.Blockers]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Mistblade Shinobi.Activate(Ability: Ninjutsu)
+Bot1.Choose(Memnite)
+? Bot1.Mana = {B}
+Bot1.Pass
+Bot2.Pass
+[T4 Bot1.CombatDamage]
+? Bot2.Life = 19
+! Bot1.Target(Bot3.Battlefield.Memnite)
+! Bot1.Target(Bot1.Battlefield.Phyrexian Walker)
+! Bot1.Target(Bot2.Battlefield.Mox Pearl)
+Bot1.Target(Bot2.Battlefield.Memnite)
+Bot1.Accept
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T4 Bot1.Main2]
+
+[Expect]
+Bot2.Life = 19
+Bot2.Battlefield = Mox Pearl; Ornithopter
+Bot2.Hand = Island; Island; Island; Island; Island; Memnite
+Bot3.Battlefield = Memnite
+Bot1.Battlefield = Mistblade Shinobi; Mox Jet; Mox Sapphire; Phyrexian Walker
+Bot1.Hand = Island; Island; Island; Island; Memnite
+Bot1.Battlefield.Mistblade Shinobi.Tapped = true

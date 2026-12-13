@@ -1,0 +1,29 @@
+# Mistblade Shinobi's Ninjutsu {U} needs blue: with only Mox Jet ({B}) and every other source tapped, ninjutsu is refused for
+# mana in the declare blockers step (the unblocked Memnite is there to be returned), the Memnite keeps attacking and the
+# Shinobi stays in hand (CR 702.49a). The paid case is mistblade-shinobi-ninjutsu-then-combat-damage-returns-a-creature-that-player-controls.
+
+[Bot1 Deck]
+Mox Jet
+Memnite
+Mistblade Shinobi
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Attack(Memnite > Bot2)
+[T3 Bot1.Blockers]
+Bot1.Battlefield.Mox Jet.Activate
+! Bot1.Hand.Mistblade Shinobi.Activate(Ability: Ninjutsu; Mana: short)
+[T3 Bot1.Main2]
+
+[Expect]
+Bot2.Life = 19
+Bot1.Hand.Count = 6
+Bot1.Battlefield = Memnite; Mox Jet

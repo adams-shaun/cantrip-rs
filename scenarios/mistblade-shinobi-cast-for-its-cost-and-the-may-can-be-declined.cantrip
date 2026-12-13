@@ -1,0 +1,71 @@
+# Mistblade Shinobi ({2}{U}): cast turn 1 from Mox Jet and Mox Ruby it is refused (no blue), then
+# Mox Sapphire is cast and the Shinobi is paid with the three exactly: the pool is empty right after. Turn 3 it attacks
+# Bot2's Liliana of the Veil, unblocked: combat damage to a planeswalker does not trigger it (Bot2's Memnite stays, nothing
+# is on the stack). Turn 5 it attacks Bot2 and the trigger targets Bot2's Memnite (the only creature: no question); Bot1
+# declines the "may" and the Memnite stays (CR 603.2, 608.2d), Bot2 at 19.
+
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mistblade Shinobi
+Island x20
+
+[Bot2 Deck]
+Swamp
+Mox Jet
+Mox Ruby
+Liliana of the Veil
+Memnite
+Swamp x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+! Bot1.Hand.Mistblade Shinobi.Cast(Mana: short)
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Mistblade Shinobi.Cast
+? Bot1.Mana =
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Swamp.Play
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot2.Battlefield.Swamp.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Liliana of the Veil.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Attack(Mistblade Shinobi > Bot2.Battlefield.Liliana of the Veil)
+[T3 Bot1.CombatDamage]
+Bot1.Pass
+? Stack.Count = 0
+? Bot2.Battlefield.Liliana of the Veil.Counters.Loyalty = 2
+[T5 Bot1.Main1]
+Bot1.Attack(Mistblade Shinobi > Bot2)
+[T5 Bot1.CombatDamage]
+Bot1.Decline
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main2]
+
+[Expect]
+Bot2.Life = 19
+Bot2.Battlefield.Memnite.Power = 1
+Bot2.Battlefield.Liliana of the Veil.Counters.Loyalty = 2
+Bot1.Battlefield.Mistblade Shinobi.Types = Creature
+Bot1.Battlefield.Mistblade Shinobi.Subtypes = Human; Ninja
+Bot1.Battlefield.Mistblade Shinobi.Colors = Blue
+Bot1.Battlefield.Mistblade Shinobi.Power = 1
+Bot1.Battlefield.Mistblade Shinobi.Toughness = 1

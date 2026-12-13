@@ -1,0 +1,55 @@
+# Mistblade Shinobi: "Whenever this creature deals combat damage to a player, you may return target creature that player
+# controls". Turn 3: it deals combat damage to Bot2, who controls no creature: the trigger has no legal target and is
+# removed from the stack (CR 603.3d), though Bot1's own Shinobi is a creature. Turn 5: Bot2 now controls a Memnite, and the
+# Shinobi, enchanted with Quicksilver Dagger, deals 1 damage to Bot2 with the Aura's ability: that is not combat damage
+# (CR 510.2, 603.2), so nothing triggers and the Memnite stays.
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Ruby
+Mox Jet
+Mistblade Shinobi
+Quicksilver Dagger
+Island x20
+
+[Bot2 Deck]
+Memnite
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Mistblade Shinobi.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Attack(Mistblade Shinobi > Bot2)
+[T3 Bot1.CombatDamage]
+? Bot2.Life = 19
+? Stack.Count = 0
+[T4 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Quicksilver Dagger.Cast(Mistblade Shinobi)
+Bot1.Pass
+Bot1.Battlefield.Mistblade Shinobi.Activate(Bot2)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Life = 18
+? Stack.Count = 0
+[T5 Bot1.Main2]
+
+[Expect]
+Bot2.Life = 18
+Bot2.Battlefield = Memnite
+Bot1.Battlefield.Mistblade Shinobi.Tapped = true
