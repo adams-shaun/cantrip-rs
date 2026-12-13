@@ -1,0 +1,73 @@
+# Blowfly Infestation, {2}{B} enchantment: "Whenever a creature dies, if it had a -1/-1 counter on it, put a -1/-1 counter on
+# target creature." (CR 603.4, 603.10a, 700.4). Bot1's Blight Rot puts four -1/-1 counters on Bot2's Walking Corpse, which dies
+# with them: an opponent's creature counts, and one counter is put, not four (the ruling: the number does not matter). Bot1 may
+# not target Blowfly Infestation itself, which is no creature, and targets Bot1's own Isamaru (2/2, not the Walking Corpse beside
+# it), which gets one counter. Then Bot2's Unsummon returns that Isamaru to its owner's hand: it leaves the battlefield with a
+# counter but does not die, so nothing triggers and Bot1's Walking Corpse gets no counter.
+
+[Bot1 Deck]
+Mox Jet
+Mox Pearl
+Mox Ruby
+Black Lotus
+Blowfly Infestation
+Walking Corpse
+Isamaru, Hound of Konda
+Blight Rot
+Swamp x12
+
+[Bot2 Deck]
+Mox Jet
+Mox Pearl
+Walking Corpse
+Mox Sapphire
+Unsummon
+Island x2
+Island x13
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: B)
+Bot1.Hand.Blowfly Infestation.Cast
+? Bot1.Mana =
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Walking Corpse.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Isamaru, Hound of Konda.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Walking Corpse.Cast
+[T3 Bot1.Main1]
+? Bot1.Battlefield.Blowfly Infestation.Types = Enchantment
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Blight Rot.Cast(Bot2.Battlefield.Walking Corpse)
+Bot1.Pass
+Bot2.Pass
+! Bot1.Target(Blowfly Infestation)
+Bot1.Target(Isamaru, Hound of Konda)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Isamaru, Hound of Konda.Counters.MinusOneMinusOne = 1
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Unsummon.Cast(Bot1.Battlefield.Isamaru, Hound of Konda)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Hand.Isamaru, Hound of Konda.Colors = White
+? Stack.Count = 0
+
+[Expect]
+Bot1.Battlefield.Walking Corpse.Counters.MinusOneMinusOne = (absent)
+Bot2.Graveyard.Count = 2
+Bot2.Battlefield.Count = 3

@@ -1,0 +1,69 @@
+# Blowfly Infestation: "Whenever a creature dies, if it had a -1/-1 counter on it, ..." (CR 603.4, 603.10a). Bot2's Lightning Bolt
+# kills Bot1's Bile-Vial Boggart, which had no counter: only its own ability goes on the stack (Blowfly Infestation does not
+# trigger), putting a -1/-1 counter on Bot2's Walking Corpse. A second Bolt kills that 1/1 Corpse, which dies with exactly one
+# counter, and Blowfly Infestation triggers. Bot1's Isamaru is now the only creature, so Bot1, with no choice to decline, must
+# target it (the ruling: the ability is mandatory), and it gets the counter. Bot2's two Mox Rubies pay for the Bolts.
+
+[Bot1 Deck]
+Mox Jet
+Mox Pearl
+Mox Ruby
+Black Lotus
+Blowfly Infestation
+Bile-Vial Boggart
+Isamaru, Hound of Konda
+Swamp x13
+
+[Bot2 Deck]
+Mox Jet
+Mox Pearl
+Mox Ruby
+Mox Ruby
+Lightning Bolt
+Lightning Bolt
+Walking Corpse
+Island x12
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: B)
+Bot1.Hand.Blowfly Infestation.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Bile-Vial Boggart.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Isamaru, Hound of Konda.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Walking Corpse.Cast
+[T3 Bot1.Main1]
+Bot2.Battlefield.Mox Ruby#1.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Bile-Vial Boggart)
+Bot2.Pass
+Bot1.Pass
+Bot1.Target(Bot2.Battlefield.Walking Corpse)
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield.Walking Corpse.Counters.MinusOneMinusOne = 1
+Bot2.Battlefield.Mox Ruby#2.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Walking Corpse)
+Bot2.Pass
+Bot1.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Isamaru, Hound of Konda.Counters.MinusOneMinusOne = 1
+Bot2.Graveyard.Count = 3
+Bot1.Graveyard.Count = 2

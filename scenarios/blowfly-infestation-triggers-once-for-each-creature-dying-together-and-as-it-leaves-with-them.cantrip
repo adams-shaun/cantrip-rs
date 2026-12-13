@@ -1,0 +1,89 @@
+# Blowfly Infestation: "Whenever a creature dies, if it had a -1/-1 counter on it, ..." (CR 603.2c, 603.4, 603.10a). Bot1's
+# Darkness Descends puts two -1/-1 counters on each creature: Bot2's two Ornithopters (0/2) die together, so Blowfly Infestation
+# triggers twice, and both triggers must target the only creature that survived, Guardians of Meletis (0/6), which then has four
+# counters. On turn 5 Engineered Explosives with three charge counters destroys Blowfly Infestation, the Guardians and a
+# Suntouched Myr (mana value 3 each) at once: Blowfly Infestation, leaving with them, triggers for the Guardians and not for the
+# Myr, whose three counters are +1/+1 ones, so Bot2's third Ornithopter, cast on turn 4, gets one counter.
+
+[Bot1 Deck]
+Mox Jet
+Mox Pearl
+Mox Ruby
+Black Lotus
+Blowfly Infestation
+Engineered Explosives
+Darkness Descends
+Swamp x13
+
+[Bot2 Deck]
+Mox Jet
+Mox Pearl
+Mox Ruby
+Guardians of Meletis
+Ornithopter
+Ornithopter
+Suntouched Myr
+Island
+Ornithopter
+Island x11
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: B)
+Bot1.Hand.Blowfly Infestation.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Engineered Explosives.Cast(X: 3)
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Guardians of Meletis.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Darkness Descends.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Triggers(Blowfly Infestation; Blowfly Infestation)
+Bot1.Pass
+? Stack.Count = 2
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield.Guardians of Meletis.Counters.MinusOneMinusOne = 4
+[T4 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Suntouched Myr.Cast
+[T5 Bot1.Main1]
+? Bot2.Battlefield.Suntouched Myr.Counters.PlusOnePlusOne = 3
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Engineered Explosives.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 1
+Bot2.Pass
+
+[Expect]
+Bot2.Battlefield = Mox Jet; Mox Pearl; Mox Ruby; Ornithopter
+Bot2.Battlefield.Ornithopter.Counters.MinusOneMinusOne = 1
+Bot1.Graveyard = Blowfly Infestation; Engineered Explosives; Darkness Descends; Black Lotus

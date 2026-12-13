@@ -1,0 +1,80 @@
+# Blowfly Infestation: "Whenever a creature dies, if it had a -1/-1 counter on it, ..." looks back (CR 603.10a). Shock has dealt 2
+# damage to Bot2's Suntouched Myr, a 3/3 with three +1/+1 counters, when Contagion Clasp puts a -1/-1 counter on it: one check of
+# state-based actions destroys it (2 damage, toughness 2) and would take the -1/-1 counter off with a +1/+1 counter, so it died
+# with the counter (CR 704.5q, 704.8) and Blowfly Infestation puts one on Bot2's Ornithopter. On turn 4 Swift Reconfiguration makes
+# that Ornithopter a Vehicle that is no creature and Shatter destroys it, counter and all: no creature died, and Memnite gets nothing.
+
+[Bot1 Deck]
+Mox Jet
+Mox Pearl
+Mox Ruby
+Black Lotus
+Blowfly Infestation
+Contagion Clasp
+Shock
+Swamp x13
+
+[Bot2 Deck]
+Mox Jet
+Mox Pearl
+Mox Ruby
+Suntouched Myr
+Ornithopter
+Memnite
+Swift Reconfiguration
+Shatter
+Island x12
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: B)
+Bot1.Hand.Blowfly Infestation.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Suntouched Myr.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Shock.Cast(Suntouched Myr)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield.Suntouched Myr.Counters.PlusOnePlusOne = 3
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Contagion Clasp.Cast
+Bot1.Target(Suntouched Myr)
+Bot1.Target(Ornithopter)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Graveyard = Suntouched Myr
+? Bot2.Battlefield.Ornithopter.Counters.MinusOneMinusOne = 1
+[T4 Bot2.Main1]
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Swift Reconfiguration.Cast(Ornithopter)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Ornithopter.Types = Artifact
+? Bot2.Battlefield.Ornithopter.Counters.MinusOneMinusOne = 1
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Shatter.Cast(Ornithopter)
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Bot2.Graveyard.Count = 4
+Bot2.Battlefield = Mox Jet; Mox Pearl; Mox Ruby; Memnite
+Bot2.Battlefield.Memnite.Counters.MinusOneMinusOne = (absent)

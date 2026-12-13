@@ -1,0 +1,69 @@
+# Blowfly Infestation, {2}{B}: "Whenever a creature dies, if it had a -1/-1 counter on it, ..." (CR 603.4, 603.10a, 700.4). Under
+# Opalescence it is a 3/3 creature itself, and "a creature" includes it: Blight Rot puts four -1/-1 counters on it, it dies with
+# them, and its own ability (a leaves-the-battlefield ability, looking back) triggers and puts a counter on Bot2's Walking Corpse,
+# the only creature left. The cost: with a Mountain, Mox Pearl and Mox Ruby, three mana and none of it black, it can't be cast;
+# once Black Lotus (WWW) and the Pearl have paid for Opalescence, the Mountain, the Ruby and Mox Jet (one black) pay it exactly.
+
+[Bot1 Deck]
+Mox Jet
+Mox Pearl
+Mox Ruby
+Black Lotus
+Opalescence
+Blowfly Infestation
+Mountain
+Blight Rot
+Swamp x12
+
+[Bot2 Deck]
+Mox Jet
+Mox Pearl
+Walking Corpse
+Island x5
+Island x12
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Hand.Blowfly Infestation.Cast(Mana: short)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: W)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Opalescence.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mountain.Activate
+Bot1.Hand.Blowfly Infestation.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana =
+? Bot1.Battlefield.Blowfly Infestation.Colors = Black
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Walking Corpse.Cast
+[T3 Bot1.Main1]
+? Bot1.Battlefield.Blowfly Infestation.Power = 3
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Blight Rot.Cast(Bot1.Battlefield.Blowfly Infestation)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot2.Battlefield.Walking Corpse.Counters.MinusOneMinusOne = 1
+Bot1.Graveyard.Blowfly Infestation.Counters.MinusOneMinusOne = (absent)
+Bot1.Battlefield.Opalescence.Types = Enchantment
