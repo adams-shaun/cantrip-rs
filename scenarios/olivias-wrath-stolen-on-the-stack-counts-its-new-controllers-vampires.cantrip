@@ -1,0 +1,100 @@
+# "The number of Vampires you control": "you" is the player who controls Olivia's Wrath as it resolves (CR 109.5), and what counts is who
+# controls the Vampire then, not who owns it. Bot1 casts it; Bot2 answers with Sudden Substitution, trading its own Child of Night for the
+# spell. Bot2 then controls one Vampire, Firdoch Core, so X is 1 and Bot1's Grizzly Bears (2/2) is 1/1. Bot1, the spell's owner, controls
+# two Vampires (both Children of Night) and Bot2 owns two (Firdoch Core and the traded Child): either count would kill the Bears.
+
+[Bot1 Deck]
+Mox Jet
+Mox Emerald
+Child of Night
+Grizzly Bears
+Olivia's Wrath
+Swamp
+Swamp
+Swamp x13
+
+[Bot2 Deck]
+Mox Jet
+Mox Sapphire
+Mox Ruby
+Island
+Firdoch Core
+Child of Night
+Sudden Substitution
+Island x13
+
+[Actions]
+[T1 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Child of Night.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Firdoch Core.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp#1.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Grizzly Bears.Cast
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Child of Night.Cast
+Bot2.Pass
+Bot1.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp#1.Activate
+Bot1.Battlefield.Swamp#2.Activate
+Bot1.Battlefield.Swamp#3.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Olivia's Wrath.Cast
+Bot1.Pass
+Bot2.Battlefield.Island#1.Activate
+Bot2.Battlefield.Island#2.Activate
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Battlefield.Firdoch Core.Activate(Ability: #1; Color: Blue)
+Bot2.Hand.Sudden Substitution.Cast
+Bot2.Target(Stack.Olivia's Wrath)
+Bot2.Target(Bot2.Battlefield.Child of Night)
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 1
+? Bot1.Battlefield.Child of Night#2.Toughness = 1
+? Bot1.Battlefield.Grizzly Bears.Toughness = 2
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Battlefield.Grizzly Bears.Power = 1
+? Bot1.Battlefield.Grizzly Bears.Toughness = 1
+
+[Expect]
+Bot1.Graveyard = Olivia's Wrath
+Bot2.Graveyard = Sudden Substitution

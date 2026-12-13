@@ -1,0 +1,6 @@
+{
+  "name": "Olivia's Wrath",
+  "manaCost": "{4}{B}",
+  "type": "Sorcery",
+  "oracleText": "Each non-Vampire creature gets -X/-X until end of turn, where X is the number of Vampires you control."
+}

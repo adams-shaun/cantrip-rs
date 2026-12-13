@@ -1,0 +1,94 @@
+# Olivia's Wrath with Artificial Evolution replacing Vampire by Elf while it is a spell (CR 612.1, 612.2): the word is read through the
+# spell's own text both times. X is the Elves Bot1 controls: 1, for Llanowar Elves, where Bot1 controls no Vampire and X would be 0. The
+# creature spared is an Elf, not a Vampire: Bot2's Child of Night (2/1, a Vampire) is no longer spared and dies, Llanowar Elves (1/1) is
+# spared, and Bot2's Grizzly Bears (2/2) shrinks to 1/1 and lives.
+
+[Bot1 Deck]
+Swamp
+Mox Jet
+Mox Sapphire
+Mox Emerald
+Swamp
+Llanowar Elves
+Artificial Evolution
+Swamp
+Swamp
+Olivia's Wrath
+Swamp x15
+
+[Bot2 Deck]
+Mox Emerald
+Mox Jet
+Grizzly Bears
+Child of Night
+Forest x16
+
+[Actions]
+[T1 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Forest.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Grizzly Bears.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+[T4 Bot2.Main1]
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Forest#1.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Child of Night.Cast
+Bot2.Pass
+Bot1.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+[T7 Bot1.Draw]
+! Bot1.Hand.Olivia's Wrath.Cast
+? Step = Draw
+[T7 Bot1.Main1]
+Bot1.Battlefield.Swamp#1.Activate
+Bot1.Battlefield.Swamp#2.Activate
+Bot1.Battlefield.Swamp#3.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Olivia's Wrath.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Artificial Evolution.Cast(Stack.Olivia's Wrath)
+Bot1.Modes(Vampire)
+Bot1.Modes(Elf)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield.Child of Night = (absent)
+? Bot1.Battlefield.Llanowar Elves.Power = 1
+? Bot1.Battlefield.Llanowar Elves.Toughness = 1
+? Bot2.Battlefield.Grizzly Bears.Power = 1
+? Bot2.Battlefield.Grizzly Bears.Toughness = 1
+
+[Expect]
+Bot1.Battlefield.Llanowar Elves.Toughness = 1
+Bot1.Graveyard.Count = 2
+Bot2.Graveyard = Child of Night
+Bot2.Battlefield.Grizzly Bears.Toughness = 1

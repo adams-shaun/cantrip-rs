@@ -1,0 +1,111 @@
+# Olivia's Wrath ({4}{B}): "Each non-Vampire creature gets -X/-X until end of turn, where X is the number of Vampires you control."
+# Bot1 controls a Vampire creature (Child of Night, 2/1) and Firdoch Core, a Kindred artifact that is every creature type (CR
+# 308.2, 702.73a) but not a creature: both count, so X is 2. Bot2's Child of Night is a Vampire Bot1 does not control and does not
+# count (X would be 3 and kill the 3/3 Hill Giant). Bot1's own Ornithopter (0/2) dies, so X is not 1 either; Hill Giant becomes 1/1.
+# Neither Vampire creature is pumped, and Firdoch Core is no creature. A Memnite cast after it resolves is not affected (CR 611.2c),
+# and at Bot1's next turn the Hill Giant is 3/3 again (CR 514.2).
+
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Pearl
+Child of Night
+Ornithopter
+Memnite
+Firdoch Core
+Olivia's Wrath
+Swamp
+Swamp x16
+
+[Bot2 Deck]
+Mox Jet
+Mox Ruby
+Black Lotus
+Mox Emerald
+Hill Giant
+Child of Night
+Island x14
+
+[Actions]
+[T1 Bot1.Main1]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Firdoch Core.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Hill Giant.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Child of Night.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Firdoch Core.Activate(Ability: #1; Color: Red)
+! Bot1.Hand.Olivia's Wrath.Cast(Mana: short)
+Bot1.Hand.Child of Night.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Firdoch Core.Activate(Ability: #1; Color: Red)
+Bot1.Hand.Olivia's Wrath.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield.Hill Giant.Power = 1
+? Bot2.Battlefield.Hill Giant.Toughness = 1
+? Bot1.Battlefield.Ornithopter = (absent)
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Memnite.Power = 1
+? Bot1.Battlefield.Memnite.Toughness = 1
+[T7 Bot1.Main1]
+? Bot2.Battlefield.Hill Giant.Power = 3
+
+[Expect]
+Bot1.Battlefield.Child of Night.Power = 2
+Bot1.Battlefield.Child of Night.Toughness = 1
+Bot2.Battlefield.Child of Night.Power = 2
+Bot2.Battlefield.Child of Night.Toughness = 1
+Bot1.Battlefield.Firdoch Core.Types = Kindred; Artifact
+Bot1.Battlefield.Ornithopter = (absent)
+Bot1.Graveyard.Count = 2
+Bot2.Battlefield.Hill Giant.Toughness = 3
