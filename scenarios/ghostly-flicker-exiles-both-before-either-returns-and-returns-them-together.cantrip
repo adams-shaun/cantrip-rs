@@ -1,0 +1,41 @@
+# Ghostly Flicker exiles both targets, "then" returns them (CR 608.2c), and they enter at once, so how each enters is worked out
+# without the other on the battlefield (CR 614.12): Drowned Catacomb ("enters tapped unless you control an Island or a Swamp"),
+# played untapped beside Bot1's only Island, comes back tapped when it is returned with that Island. Returned one after the other,
+# or exiled and returned one at a time, it would find the Island and enter untapped.
+
+[Bot1 Deck]
+Island
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Drowned Catacomb
+Ghostly Flicker
+Mox Pearl x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Drowned Catacomb.Play
+? Bot1.Battlefield.Drowned Catacomb.Tapped = false
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Ghostly Flicker.Cast
+Bot1.Target(Bot1.Battlefield.Island; Bot1.Battlefield.Drowned Catacomb)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Stack.Count = 0
+Bot1.Battlefield.Drowned Catacomb.Tapped = true
+Bot1.Battlefield.Island.Tapped = false

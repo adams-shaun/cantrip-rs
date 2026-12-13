@@ -1,0 +1,43 @@
+# Ghostly Flicker has exactly two targets (CR 601.2c, 115.1). Once Black Lotus, sacrificed for the mana, is gone, an Island is the
+# only artifact, creature or land Bot1 controls, so with {U}{U}{U} in the pool the spell is not offered: Bot2's Memnite is not
+# Bot1's and does not make a second target. With Mox Jet beside the Island there are exactly two, and the same mana casts it.
+
+[Bot1 Deck]
+Island
+Black Lotus
+Mox Jet
+Ghostly Flicker
+Island x20
+
+[Bot2 Deck]
+Memnite
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+? Bot1.Mana = {U}{U}{U}
+? Bot1.Hand.Ghostly Flicker.Colors = Blue
+! Bot1.Hand.Ghostly Flicker.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Island.Activate
+? Bot1.Battlefield = Island; Mox Jet
+Bot1.Hand.Ghostly Flicker.Cast
+Bot1.Target(Bot1.Battlefield.Island; Bot1.Battlefield.Mox Jet)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Stack.Count = 0
+Bot1.Battlefield.Island.Tapped = false
+Bot1.Battlefield.Mox Jet.Tapped = false
+Bot2.Battlefield = Memnite

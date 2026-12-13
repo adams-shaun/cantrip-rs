@@ -1,0 +1,55 @@
+# Ghostly Flicker is an instant costing {2}{U}. In Bot1's first main phase, with Mox Jet, Mox Ruby and Mox Pearl tapped
+# ({W}{B}{R}) and every blue source still in hand, it is refused: three mana, none of it blue. In the second, with Island and Mox
+# Sapphire tapped ({U}{U}), it is refused one mana short. In Bot2's upkeep Black Lotus makes {U}{U}{U}: it is cast at instant
+# speed and spends exactly that.
+
+[Bot1 Deck]
+Island
+Mox Jet
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Black Lotus
+Ghostly Flicker
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+? Bot1.Mana = {W}{B}{R}
+! Bot1.Hand.Ghostly Flicker.Cast(Mana: short)
+[Bot1.Main2]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+? Bot1.Mana = {U}{U}
+! Bot1.Hand.Ghostly Flicker.Cast(Mana: short)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+[T2 Bot2.Upkeep]
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Ghostly Flicker.Cast
+Bot1.Target(Bot1.Battlefield.Mox Ruby; Bot1.Battlefield.Mox Pearl)
+? Bot1.Mana =
+? Turn = 2
+? Step = Upkeep
+
+[Expect]
+Turn = 2
+Stack.Count = 0
+Bot1.Graveyard = Ghostly Flicker; Black Lotus
+Bot1.Battlefield.Mox Ruby.Tapped = false
+Bot1.Battlefield.Mox Pearl.Tapped = false
+Bot1.Battlefield.Mox Jet.Tapped = true

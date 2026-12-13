@@ -1,0 +1,49 @@
+# With one of its two targets illegal as it resolves, Ghostly Flicker still acts on the other (CR 608.2b): Bot2 destroys the
+# targeted Mox Jet with Disenchant in response; it stays in the graveyard, and the tapped Island is exiled and comes back untapped.
+
+[Bot1 Deck]
+Island
+Mox Sapphire
+Mox Jet
+Ghostly Flicker
+Island x20
+
+[Bot2 Deck]
+Plains
+Mox Pearl
+Disenchant
+Plains x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Plains.Play
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Ghostly Flicker.Cast
+Bot1.Target(Bot1.Battlefield.Mox Jet; Bot1.Battlefield.Island)
+Bot1.Pass
+Bot2.Battlefield.Plains.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Disenchant.Cast(Bot1.Battlefield.Mox Jet)
+? Stack = Disenchant; Ghostly Flicker
+Bot2.Pass
+Bot1.Pass
+? Stack = Ghostly Flicker
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Stack.Count = 0
+Bot1.Graveyard = Ghostly Flicker; Mox Jet
+Bot1.Battlefield.Island.Tapped = false
+Bot1.Battlefield.Mox Sapphire.Tapped = true
