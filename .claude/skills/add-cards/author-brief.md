@@ -60,7 +60,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   any permanent, Sudden Substitution for a spell) the card works for the new controller.
 - A trigger's "you" is fixed when it triggers (CR 603.3a): control of the source changing in response does not move it.
 - "That player", "each opponent", "each player" are told apart only with three players. "Any target" is narrowed both ways
-  (creatures only, players only); it, "each creature" and the like owe a line on your own side.
+  (creatures only, players only); it, "each creature" and the like owe a line on your own side. "Can't block" owes an
+  attacker that is neither the source nor its controller's.
 
 **When, and what triggers**
 - Break the trigger's event to its nearest wider one (dies / leaves, cast / enters, tapped for mana / tapped) and add the
@@ -105,7 +106,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 
 **Rulings and "can't be shown"**
 - Every ruling is paired with a line of yours or a landed scenario you opened and whose line you found
-  (`card-check.py note`).
+  (`card-check.py note`). A neighbour's scenario counts only if it gives your card's answer, not because the same core
+  path runs.
 - "No landed card reaches it" is written only after `git grep -l -i "<the words>" -- content/mtg/cards` and
   `find-cards.py` came back empty; name the searches. A ruling about a kind of object (multicolored, attacking) is
   searched by characteristics and by what landed scenarios do, not by its words. Anything landed cards make cheap is
