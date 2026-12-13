@@ -1,0 +1,36 @@
+# Elven Chorus ({3}{G}): its green symbol is not paid by other colors. Black Lotus's {R}{R}{R} and Mox Ruby's {R} are four
+# mana but none green, so it is refused (CR 202.1, 601.2f); then Mox Emerald's {G} joins them and pays the {G}, with three of
+# the four red for the generic part, leaving {R}.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Mox Emerald
+Elven Chorus
+Island x16
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Ruby.Activate
+! Bot1.Hand.Elven Chorus.Cast(Mana: short)
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Elven Chorus.Cast
+? Bot1.Mana = {R}
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 1
+Bot1.Battlefield.Elven Chorus.Types = Enchantment

@@ -1,0 +1,88 @@
+# Elven Chorus ({3}{G}): "You may look at the top card of your library any time. You may cast creature spells from the top of
+# your library. Creatures you control have "{T}: Add one mana of any color."" (CR 401.5, 601.3; CR 613.1f, layer 6; CR 605.1a).
+# Turn 1: Black Lotus's {G}{G}{G} alone cannot cast it, Mox Emerald's {G} joins it and pays it exactly. Before it, the Elvish
+# Mystic on top cannot be cast and the library cannot be looked at; after it, Bot1 alone looks and casts the Mystic from the top
+# with a Forest's {G}; the Mystic is summoning sick (CR 302.6) so it cannot tap yet. The Mox Pearl now on top, free to cast, is no
+# creature spell. Turn 3: the Coral Merfolk on top ({1}{U}) is cast with nothing in the pool and no blue source but the Mystic,
+# whose given ability pays the {U} while it is cast; until it is paid for, Bot1 cannot look at the next card (CR 401.5, the
+# ruling). That is Wild Growth, refused with its {G} in the pool: an enchantment is no creature spell. Turn 4: Bot2's Ornithopter,
+# no longer summoning sick, has no such ability. Turn 5: the Island on top cannot be played, though Bot1 has its land play:
+# "creature spells" are no lands; and the Chorus, no creature, has not given itself the ability.
+
+[Bot1 Deck]
+Black Lotus
+Mox Emerald
+Elven Chorus
+Forest
+Forest
+Island
+Island
+Elvish Mystic
+Mox Pearl
+Coral Merfolk
+Wild Growth
+Island x10
+
+[Bot2 Deck]
+Ornithopter
+Island x20
+
+[Actions]
+! Bot1.Library.Elvish Mystic.Cast
+? Bot1.Sees.Bot1.LibraryTop = (hidden)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+! Bot1.Hand.Elven Chorus.Cast(Mana: short)
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Elven Chorus.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Sees.Bot1.LibraryTop = Elvish Mystic
+? Bot2.Sees.Bot1.LibraryTop = (hidden)
+? Bot2.Sees.Bot2.LibraryTop = (hidden)
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Library.Elvish Mystic.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+! Bot1.Battlefield.Elvish Mystic.Activate
+! Bot1.Library.Mox Pearl.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+? Bot1.Mana =
+Bot1.Library.Coral Merfolk.Cast
+? Bot1.Sees.Bot1.LibraryTop = (hidden)
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Elvish Mystic.Activate(Ability: any color; Color: Blue)
+? Bot1.Mana =
+? Bot1.Sees.Bot1.LibraryTop = Wild Growth
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+! Bot1.Library.Wild Growth.Cast(Forest)
+[T4 Bot2.Main1]
+! Bot2.Battlefield.Ornithopter.Activate
+[T5 Bot1.Main1]
+? Bot1.Sees.Bot1.LibraryTop = Island
+! Bot1.Library.Island.Play
+! Bot1.Battlefield.Elven Chorus.Activate
+
+[Expect]
+Turn = 5
+Bot1.LandsPlayed = 0
+Bot1.Battlefield.Elven Chorus.Types = Enchantment
+Bot1.Battlefield.Elvish Mystic.Power = 1
+Bot1.Battlefield.Coral Merfolk.Power = 2
+Bot1.Library.Top = Island
+Bot2.Battlefield.Ornithopter.Tapped = false
