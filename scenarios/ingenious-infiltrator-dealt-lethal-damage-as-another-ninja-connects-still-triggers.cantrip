@@ -1,0 +1,62 @@
+# Official ruling: if Ingenious Infiltrator is dealt lethal combat damage at the same time a Ninja you control deals combat damage to
+# a player, its ability triggers (CR 603.10: it is still on the battlefield immediately after the damage; it dies only as state-based
+# actions are checked, CR 704.3, before the trigger is put on the stack). Turn 3 Bot1 attacks with the Infiltrator
+# and Fang of Shigeki (a Ninja); Bot2's Fang of Shigeki (deathtouch) blocks the Infiltrator. At once the Infiltrator and Bot2's
+# Fang destroy each other and Bot1's Fang deals 1 to Bot2: one trigger, for Bot1's Fang - not for the Infiltrator's damage to a
+# creature, and not for Bot2's Ninja - so one card is drawn, Counterspell, with the Infiltrator already in the graveyard.
+# Its cost: Black Lotus's three blue and Mox Emerald's green, four mana with no black, cannot pay {2}{U}{B} (refused with Mox
+# Jet still in hand); Mox Jet's black in place of the green pays it exactly, the pool empty after.
+
+[Bot1 Deck]
+Mox Jet
+Mox Emerald
+Black Lotus
+Ingenious Infiltrator
+Fang of Shigeki
+Island
+Island
+Island
+Counterspell
+Island x30
+
+[Bot2 Deck]
+Mox Emerald
+Fang of Shigeki
+Island x30
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+! Bot1.Hand.Ingenious Infiltrator.Cast(Mana: short)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Ingenious Infiltrator.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Fang of Shigeki.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Fang of Shigeki.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Attack(Ingenious Infiltrator; Fang of Shigeki > Bot2)
+Bot2.Block(Fang of Shigeki > Ingenious Infiltrator)
+[T3 Bot1.CombatDamage]
+? Stack.Count = 1
+? Bot1.Graveyard = Ingenious Infiltrator; Black Lotus
+[T3 Bot1.Main2]
+? Stack.Count = 0
+
+[Expect]
+Bot2.Life = 19
+Bot1.Hand = Counterspell; Island; Island; Island
+Bot1.Graveyard = Ingenious Infiltrator; Black Lotus
+Bot2.Graveyard = Fang of Shigeki

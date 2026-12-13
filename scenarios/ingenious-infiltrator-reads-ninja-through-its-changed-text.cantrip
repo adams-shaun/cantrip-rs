@@ -1,0 +1,62 @@
+# "Ninja" is a word of Ingenious Infiltrator's own text (CR 612.1, 612.2): Artificial Evolution changes it to Construct before
+# combat damage on turn 3, so the trigger is "Whenever a Construct you control deals combat damage to a player", read through its
+# words, and its type line follows (a Construct Vedalken). Bot1 attacks with two Memnites (Constructs) and an Ornithopter; the
+# Infiltrator comes in by ninjutsu in place of the Ornithopter, then Bot1 changes its text. Each Memnite and the Infiltrator, now
+# a Construct, trigger it: three draws (Counterspell, Fireball, Island). A trigger that still read "Ninja"
+# would draw nothing: the Infiltrator's type line changed too, so none of the three is a Ninja.
+# Bot2: 20 - 1 - 1 - 2 = 16.
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Sapphire
+Mox Jet
+Memnite
+Memnite
+Ornithopter
+Ingenious Infiltrator
+Artificial Evolution
+Counterspell
+Fireball
+Island
+Island x30
+
+[Bot2 Deck]
+Island x40
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Attack(Memnite#1; Memnite#2; Ornithopter > Bot2)
+[T3 Bot1.Blockers]
+Bot1.Battlefield.Mox Sapphire#1.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Ingenious Infiltrator.Activate(Ability: Ninjutsu)
+Bot1.Choose(Ornithopter)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire#2.Activate
+Bot1.Hand.Artificial Evolution.Cast(Bot1.Battlefield.Ingenious Infiltrator)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Ninja)
+Bot1.Modes(Construct)
+[T3 Bot1.CombatDamage]
+Bot1.Triggers(Ingenious Infiltrator; Ingenious Infiltrator; Ingenious Infiltrator)
+? Stack.Count = 3
+[T3 Bot1.Main2]
+
+[Expect]
+Bot2.Life = 16
+Bot1.Hand = Counterspell; Fireball; Island; Ornithopter
+Bot1.Battlefield.Ingenious Infiltrator.Subtypes = Construct; Vedalken

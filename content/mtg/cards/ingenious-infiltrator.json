@@ -1,0 +1,8 @@
+{
+  "name": "Ingenious Infiltrator",
+  "manaCost": "{2}{U}{B}",
+  "type": "Creature — Vedalken Ninja",
+  "power": 2,
+  "toughness": 3,
+  "oracleText": "Ninjutsu {U}{B} ({U}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)\nWhenever a Ninja you control deals combat damage to a player, draw a card."
+}

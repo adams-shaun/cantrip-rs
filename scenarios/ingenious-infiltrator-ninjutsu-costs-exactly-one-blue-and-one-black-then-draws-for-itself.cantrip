@@ -1,0 +1,79 @@
+# Ingenious Infiltrator's Ninjutsu {U}{B} (CR 702.49a) and its trigger for itself (a Ninja it is, CR 510.2, 603.2). Turn 3 its two
+# sources, Island and Mox Sapphire, make no black, and turn 5 the two left untapped, Swamp and Mox Jet, make no blue: refused both
+# times for the cost. Turn 7 Mox Sapphire and Mox Jet pay it exactly, the pool empty after; the attacking Ornithopter goes back to
+# hand and the Infiltrator comes in tapped and attacking, deals 2 to Bot2 and draws the card on top of the library, Counterspell.
+# It is revealed as the ability is activated and still in hand until that resolves (CR 702.49a-b). At end of combat a second
+# Infiltrator's ninjutsu returns the first, still an unblocked attacker (official ruling: it may be activated then too, and the
+# Ninja normally deals no combat damage): it enters tapped and attacking, Bot2 stays at 18 and nothing more is drawn.
+# Ingenious Infiltrator {2}{U}{B}: Creature - Vedalken Ninja 2/3 (read by the Power, Toughness and Subtypes lines).
+
+[Bot1 Deck]
+Island
+Mox Sapphire
+Ornithopter
+Ingenious Infiltrator
+Mox Jet
+Swamp
+Ingenious Infiltrator
+Island
+Island
+Island
+Counterspell
+Island x15
+
+[Bot2 Deck]
+Island x24
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Attack(Ornithopter > Bot2)
+[T3 Bot1.Blockers]
+! Bot1.Hand.Ingenious Infiltrator.Activate(Ability: Ninjutsu; Mana: short)
+[T5 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Attack(Ornithopter > Bot2)
+[T5 Bot1.Blockers]
+! Bot1.Hand.Ingenious Infiltrator.Activate(Ability: Ninjutsu; Mana: short)
+[T7 Bot1.Main1]
+Bot1.Attack(Ornithopter > Bot2)
+[T7 Bot1.Blockers]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Ingenious Infiltrator.Activate(Ability: Ninjutsu)
+Bot1.Choose(Ornithopter)
+? Bot1.Mana =
+? Bot1.Revealed = Ingenious Infiltrator
+? Bot1.Battlefield.Ingenious Infiltrator = (absent)
+Bot1.Pass
+Bot1.Pass
+? Bot1.Battlefield.Ingenious Infiltrator.Tapped = true
+[T7 Bot1.CombatDamage]
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.EndCombat]
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Ingenious Infiltrator.Activate(Ability: Ninjutsu)
+Bot1.Choose(Ingenious Infiltrator)
+Bot1.Pass
+Bot2.Pass
+? Combat.Attackers = Ingenious Infiltrator > Bot2
+? Bot1.Battlefield.Ingenious Infiltrator.Tapped = true
+[T7 Bot1.Main2]
+
+[Expect]
+Bot2.Life = 18
+Bot1.Hand = Counterspell; Ingenious Infiltrator; Island; Island; Island; Ornithopter
+Bot1.Battlefield.Ingenious Infiltrator.Power = 2
+Bot1.Battlefield.Ingenious Infiltrator.Toughness = 3
+Bot1.Battlefield.Ingenious Infiltrator.Subtypes = Ninja; Vedalken

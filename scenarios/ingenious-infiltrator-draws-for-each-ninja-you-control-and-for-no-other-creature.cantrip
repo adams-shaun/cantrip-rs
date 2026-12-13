@@ -1,0 +1,100 @@
+# Ingenious Infiltrator's "Whenever a Ninja you control deals combat damage to a player, draw a card." is one trigger for each
+# Ninja (CR 510.2, 603.2: "a Ninja", not "one or more"), not for every creature. Turn 3 Bot1 attacks with Fang of Shigeki (a
+# Snake Ninja), Memnite (a Construct) and Ornithopter; the Infiltrator comes in by ninjutsu in place of the Ornithopter and all
+# three creatures deal combat damage to Bot2 at once: two triggers (the Fang and the Infiltrator, itself included), two draws,
+# Counterspell and Fireball; Memnite triggers nothing. Bot2: 20 - 1 - 1 - 2 = 16. On turn 4 Bot2's own Fang of Shigeki, a Ninja
+# Bot1 does not control, hits Bot1 and Bot1 draws nothing (Bot1 life 19, hand unchanged). On turn 6 Bot2's Act of Treason takes
+# the Infiltrator: "you" is now Bot2, so as it and Bot2's Fang hit Bot1 (19 - 2 - 1 = 16) Bot2 draws two, its own Counterspell
+# and Fireball, and the Infiltrator's owner none (Bot1's one more Island is its turn 5 draw).
+
+[Bot1 Deck]
+Mox Emerald
+Mox Sapphire
+Mox Jet
+Fang of Shigeki
+Memnite
+Ornithopter
+Ingenious Infiltrator
+Island
+Counterspell
+Fireball
+Island x30
+
+[Bot2 Deck]
+Mox Emerald
+Fang of Shigeki
+Mox Ruby
+Act of Treason
+Island
+Island
+Island
+Island
+Island
+Island
+Counterspell
+Fireball
+Island x30
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Fang of Shigeki.Cast
+Bot1.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Fang of Shigeki.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Attack(Fang of Shigeki; Memnite; Ornithopter > Bot2)
+[T3 Bot1.Blockers]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Ingenious Infiltrator.Activate(Ability: Ninjutsu)
+Bot1.Choose(Ornithopter)
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.CombatDamage]
+Bot1.Triggers(Ingenious Infiltrator; Ingenious Infiltrator)
+? Stack.Count = 2
+[T3 Bot1.Main2]
+? Bot2.Life = 16
+? Bot1.Hand = Counterspell; Fireball; Island; Ornithopter
+[T4 Bot2.Main1]
+Bot2.Attack(Fang of Shigeki > Bot1)
+[T4 Bot2.CombatDamage]
+? Stack.Count = 0
+[T4 Bot2.Main2]
+? Bot1.Life = 19
+? Bot1.Hand = Counterspell; Fireball; Island; Ornithopter
+Bot2.Hand.Island.Play
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+[T6 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Island#1.Activate
+Bot2.Battlefield.Island#2.Activate
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Ingenious Infiltrator)
+Bot2.Pass
+Bot1.Pass
+Bot2.Attack(Ingenious Infiltrator; Fang of Shigeki > Bot1)
+[T6 Bot2.CombatDamage]
+Bot2.Triggers(Ingenious Infiltrator; Ingenious Infiltrator)
+? Stack.Count = 2
+[T6 Bot2.Main2]
+
+[Expect]
+Bot1.Life = 16
+Bot1.Hand = Counterspell; Fireball; Island; Island; Ornithopter
+Bot2.Hand = Counterspell; Fireball; Island; Island; Island; Island

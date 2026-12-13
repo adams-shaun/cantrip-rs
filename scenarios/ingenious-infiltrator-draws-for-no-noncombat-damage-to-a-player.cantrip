@@ -1,0 +1,63 @@
+# Ingenious Infiltrator's trigger is for combat damage only (CR 510.2, 603.2). Artificial Evolution changes "Ninja" to "Wizard"
+# in the Infiltrator's text on turn 1 (CR 612.1): its trigger is now for a Wizard Bot1 controls. On turn 7 Prodigal
+# Sorcerer (a Human Wizard, cast on turn 5) deals 1 noncombat damage to Bot2 - a Wizard Bot1 controls dealing damage to a
+# player - and nothing triggers: Bot1 draws nothing (Counterspell stays on top of its library).
+# Its cost on turn 1: Black Lotus's three black and Mox Jet's, four mana with no blue, cannot pay {2}{U}{B} (refused with Mox
+# Sapphire still in hand); Mox Sapphire's blue in place of Mox Jet's black pays it exactly, the pool empty after.
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Sapphire
+Ingenious Infiltrator
+Artificial Evolution
+Prodigal Sorcerer
+Island
+Island
+Island
+Island
+Counterspell
+Island x30
+
+[Bot2 Deck]
+Island x40
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+! Bot1.Hand.Ingenious Infiltrator.Cast(Mana: short)
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Ingenious Infiltrator.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Artificial Evolution.Cast(Bot1.Battlefield.Ingenious Infiltrator)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Ninja)
+Bot1.Modes(Wizard)
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+[T5 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Island#1.Activate
+Bot1.Battlefield.Island#2.Activate
+Bot1.Battlefield.Island#3.Activate
+Bot1.Hand.Prodigal Sorcerer.Cast
+Bot1.Pass
+[T7 Bot1.Main1]
+Bot1.Battlefield.Prodigal Sorcerer.Activate(Bot2)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Life = 19
+? Stack.Count = 0
+
+[Expect]
+Bot1.Hand = Island
+Bot1.Battlefield.Ingenious Infiltrator.Subtypes = Vedalken; Wizard
