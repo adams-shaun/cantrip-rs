@@ -41,7 +41,8 @@ pub(super) struct Taking {
     pub(super) outlet: bool,
     /// The sources of those that take only themselves (Lotus Petal).
     pub(super) themselves: Vec<ObjectId>,
-    /// Some mana ability could not be activated for a condition not met (CR 602.5b), or for want of a card in a graveyard.
+    /// Some mana ability could not be activated for a condition not met (CR 602.5b) or for want of cards in a graveyard, or
+    /// makes as much as its source's power, which may be greater by then.
     pub(super) unmet: bool,
 }
 
@@ -66,6 +67,15 @@ impl Taking {
     pub(super) fn any(&self) -> bool {
         self.outlet || !self.themselves.is_empty()
     }
+}
+
+/// Whether the mana ability `def`, its cost `cost` as changed, is paid for with cards of a graveyard, in one of the ways its
+/// cost may be paid where it has several (Molt Tender's exile, Cryptex's evidence, Thornvault Forager's forage).
+pub(super) fn pays_from_graveyard(def: &ActivatedDef, cost: &Cost) -> bool {
+    std::iter::once(cost)
+        .chain(def.cost_choice.iter().map(|way| &way.cost))
+        .flat_map(parts_of)
+        .any(|p| p.exile_from_graveyard > 0 || p.collect_evidence > 0 || p.collect_evidence_x || p.exile_symbols.is_some())
 }
 
 /// What a permanent, or a card in the player's hand, could be used for on one board: one tap and one sacrifice of it, as

@@ -1,0 +1,42 @@
+# Centaur Courser sacrificed to Ashnod's Altar is evidence 3 in the graveyard (CR 701.59a): Cryptex collects it, and its {U} pays
+# for the same Preordain, which is offered (CR 601.2g).
+
+[Bot1 Deck]
+Black Lotus x3
+Cryptex
+Centaur Courser
+Ashnod's Altar
+Swamp
+Preordain
+Swamp x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Centaur Courser.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Ashnod's Altar.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Cryptex.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Preordain.Cast
+Bot1.Battlefield.Ashnod's Altar.Activate(Sacrifice: Centaur Courser)
+Bot1.Battlefield.Cryptex.Activate(Color: Blue)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Cryptex.Counters.Unlock = 1
+Exile.Count = 4

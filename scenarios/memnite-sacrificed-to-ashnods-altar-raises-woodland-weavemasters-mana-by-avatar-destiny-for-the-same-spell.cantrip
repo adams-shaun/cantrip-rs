@@ -1,0 +1,44 @@
+# Memnite sacrificed to Ashnod's Altar is a creature card in the graveyard: Avatar Destiny gives Woodland Weavemaster power 2
+# (CR 611.3a), and its {G}{G} pays for the same Elvish Archdruid, which is offered (CR 601.2g).
+
+[Bot1 Deck]
+Black Lotus x3
+Woodland Weavemaster
+Avatar Destiny
+Ashnod's Altar
+Memnite
+Elvish Archdruid
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Woodland Weavemaster.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Avatar Destiny.Cast(Bot1.Woodland Weavemaster)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Ashnod's Altar.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Elvish Archdruid.Cast
+Bot1.Battlefield.Ashnod's Altar.Activate(Sacrifice: Memnite)
+Bot1.Battlefield.Woodland Weavemaster.Activate(Color: Green)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Elvish Archdruid.Power = 2

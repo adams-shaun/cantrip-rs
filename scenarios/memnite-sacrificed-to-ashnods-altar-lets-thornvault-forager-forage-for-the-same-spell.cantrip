@@ -1,0 +1,40 @@
+# Memnite sacrificed to Ashnod's Altar is the third card of the graveyard: Thornvault Forager forages with the three (CR 701.61a),
+# and its {U} pays for the same Preordain, which is offered (CR 601.2g).
+
+[Bot1 Deck]
+Black Lotus x2
+Thornvault Forager
+Memnite
+Ashnod's Altar
+Swamp
+Swamp
+Preordain
+Swamp x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Thornvault Forager.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Ashnod's Altar.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Preordain.Cast
+Bot1.Battlefield.Ashnod's Altar.Activate(Sacrifice: Memnite)
+Bot1.Battlefield.Thornvault Forager.Activate(Ability: #2; Colors: Blue, Blue)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Exile.Count = 3

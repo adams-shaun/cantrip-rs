@@ -9414,7 +9414,7 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
             let payable = |cost: &Cost| mana_ability_payable(cx, id, player, def, cost, Judged::Activation, by);
             // One whose life falls short now may be activated once another has gained it (CR 601.2g: The Great Henge's).
             if !payable(&cost) && !(cost.life > 0 && life_first() >= i64::from(cost.life) && payable(&Cost { life: 0, ..cost })) {
-                takes.unmet |= cost.exile_from_graveyard > 0;
+                takes.unmet |= later::pays_from_graveyard(def, &cost);
                 continue;
             }
             // The additional costs static abilities apply to it (CR 118.8, 605.3a), judged where its cost changes are.
@@ -9429,6 +9429,8 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
                 continue;
             }
             let taken = takes.note(cx, &changers, player, costed, id, def);
+            // It makes more where its source's power is greater.
+            takes.unmet |= matches!(def.mana_capability, Some(ManaCapability::CurrentPowerOneColor));
             // A yield not stated, a cost in mana paid in a way announced (Phyrexian, {2/W}), or a cost of tapped permanents
             // (chosen once its mana is paid, and paid again for each, CR 601.2g-h), is not judged.
             // Its mana of one color named: so many (`Adds::any`), or the power of its source (`ManaCapability::CurrentPowerOneColor`).

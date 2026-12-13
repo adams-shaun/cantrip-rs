@@ -216,6 +216,51 @@ static MIGHTY: CardDef = CardDef {
     )
 };
 static TENDER: CardDef = card("Later Tender", ENCHANTMENT, &[mana_ability(Cost { exile_from_graveyard: 1, ..TAP }, add(Mana::G), "{T}, Exile a card from your graveyard: Add {G}.")]);
+/// Woodland Weavemaster, of power 2; Avatar Destiny's first effect, for every creature; Cryptex; and Thornvault
+/// Forager's second ability, of {W}{W}.
+static WEAVING: CardDef = CardDef {
+    power: Some(2),
+    ..creature(
+        "Later Weaving",
+        &[mana_ability(
+            TAP,
+            Adds {
+                capability: Some(ManaCapability::CurrentPowerOneColor),
+                ..add_by(|g, asker, color| {
+                    let n = g.chars(asker.source).power.unwrap_or(0).max(0) as u32;
+                    g.add_mana(asker.controller, color.unwrap_or(Color::White).mana(), n);
+                    Ok(())
+                })
+                .choose_color()
+            },
+            "{T}: Add X mana of any one color, where X is this creature's power.",
+        )],
+    )
+};
+static GROWING: CardDef = CardDef {
+    statics: &[static_ability(
+        Layer::PtModify,
+        |q, _, id, _| q.chars(id).is(CardType::Creature),
+        |view, source, chars| {
+            let cards = view.state().zone(Zone::graveyard(view.state().obj(source).controller)).len() as i32;
+            chars.power = chars.power.map(|p| p + cards);
+        },
+        "Creatures get +1/+0 for each card in your graveyard.",
+    )],
+    ..card("Later Growing", ENCHANTMENT, &[])
+};
+static COLLECTING: CardDef = card(
+    "Later Collecting",
+    ENCHANTMENT,
+    &[mana_ability(Cost { collect_evidence: 1, ..TAP }, add(Mana::U), "{T}, Collect evidence 1: Add {U}. (Exile cards with total mana value 1 or greater from your graveyard.)")],
+);
+static FORAGING: CardDef = card(
+    "Later Foraging",
+    ENCHANTMENT,
+    &[mana_ability(TAP, add_n(Mana::W, 2), "{T}, Exile two cards from your graveyard or sacrifice an artifact: Add {W}{W}.").pay_one_of(&[EXILE_TWO, EAT])],
+);
+const EXILE_TWO: ExtraCost = ExtraCost { text: "Exile two cards from your graveyard", cost: exile_from_graveyard(2) };
+const EAT: ExtraCost = ExtraCost { text: "Sacrifice an artifact", cost: Cost::sacrifice(1, is_artifact) };
 const SORCERY: TypeSet = TypeSet::of(&[CardType::Sorcery]);
 static CONVOKING: CardDef = CardDef { cost: mana("{2}{W}"), pay_with: PayWith { convoke: true, ..PayWith::NONE }, ..card("Later Convoking", SORCERY, &[]) };
 static ASSISTED: CardDef = CardDef { cost: mana("{3}"), pay_with: PayWith { assist: true, ..PayWith::NONE }, ..card("Later Assisted", SORCERY, &[]) };
@@ -228,6 +273,7 @@ fn game() -> Game {
         &FILLER, &FOREST, &RING, &PETAL, &ELVES, &BEAR, &ALTAR, &IRONWORKS, &TOWER, &EXILING, &TAKING, &RETURNING, &PAIR, &DRUM, &OUPHE, &TAXING, &CHEAPER, &SILENCING, &GIVING,
         &DIGNITARY, &OOZE, &CAGE, &GUIDE, &COSTLY_GUIDE, &SIMIAN, &ENTERING_TAPPED, &RESTING, &PRIEST, &HENGE, &CONFLUENCE, &EATING, &WORKING,
         &JOINING, &DIGGING, &CONVOKING, &ASSISTED, &KNIGHT, &WHITE_OUPHE, &STUDYING, &ENCHANTING, &HASTENING, &WEAKENING, &MIGHTY, &TENDER,
+        &WEAVING, &GROWING, &COLLECTING, &FORAGING,
     ])));
     let deck = || vec![table.id_of(&FILLER); 10];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
@@ -456,6 +502,32 @@ fn its_card_in_the_graveyard_lets_more_mana_be_made() {
     judged(&[&DIGNITARY, &BEAR, &EXILING], &[], &["{U}"], &["{G}"]);
     judged(&[&DIGNITARY, &BEAR, &ELVES, &EXILING], &[], &["{U}{G}"], &["{G}{G}"]);
     judged(&[&DIGNITARY, &BEAR, &ALTAR, &RESTING], &[], &["{2}"], &["{G}", "{3}"]);
+}
+
+/// CR 208.2, 613.4c, 605.3b: mana equal to a power is more where what lowered the power has left, or where the card in the graveyard
+/// raises it.
+#[test]
+fn mana_equal_to_a_power_is_more_as_the_power_is() {
+    // The Weaving itself is sacrificed too, its mana made.
+    judged(&[&WEAVING, &WEAKENING, &ALTAR], &[], &["{W}{W}{4}"], &["{W}{W}{W}", "{W}{W}{5}"]);
+    judged(&[&WEAVING, &WEAKENING, &TOWER], &[], &["{W}{W}{B}{B}"], &["{W}{W}{B}{B}{1}"]);
+    judged(&[&WEAVING, &GROWING, &BEAR, &ALTAR], &[], &["{W}{W}{W}{4}"], &["{W}{W}{W}{W}", "{W}{W}{W}{5}"]);
+    judged(&[&WEAVING, &BEAR, &ALTAR], &[], &["{W}{W}{4}"], &["{W}{W}{W}", "{W}{W}{5}"]);
+}
+
+/// CR 118.3, 605.3a: a mana ability paid for with cards of the graveyard is paid with the one just sacrificed, whatever words the cost
+/// has (CR 701.59a, 701.61a).
+#[test]
+fn a_card_sacrificed_pays_for_a_mana_ability_from_the_graveyard() {
+    judged(&[&COLLECTING, &KNIGHT, &ALTAR], &[], &["{U}{2}"], &["{U}{3}"]);
+    judged(&[&COLLECTING, &BEAR, &ALTAR], &[], &["{2}"], &["{U}", "{3}"]);
+    for (in_graveyard, yes, no) in [(0, "{2}", "{W}"), (1, "{W}{W}{2}", "{W}{W}{3}")] {
+        let (mut g, source) = board(&[&FORAGING, &BEAR, &ALTAR], &[]);
+        for _ in 0..in_graveyard {
+            put_in(&mut g, &FILLER, Zone::graveyard(YOU));
+        }
+        judge(&mut g, source, &[yes], &[no]);
+    }
 }
 
 /// More boards than are worth making, a cost that takes several at once, and a card its controller can't see (CR 400.2) leave it

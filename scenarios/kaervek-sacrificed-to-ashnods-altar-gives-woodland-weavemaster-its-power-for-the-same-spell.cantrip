@@ -1,0 +1,41 @@
+# Kaervek, the Spiteful has Woodland Weavemaster's power be 0 until Ashnod's Altar's cost sacrifices him: the Weavemaster then taps
+# for {G} (CR 613.4c, 208.2), and that pays for the same Elvish Mystic, which is offered (CR 601.2g).
+
+[Bot1 Deck]
+Black Lotus x3
+Woodland Weavemaster
+Kaervek, the Spiteful
+Ashnod's Altar
+Island
+Elvish Mystic
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Woodland Weavemaster.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Kaervek, the Spiteful.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Ashnod's Altar.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Elvish Mystic.Cast
+Bot1.Battlefield.Ashnod's Altar.Activate(Sacrifice: Kaervek, the Spiteful)
+Bot1.Battlefield.Woodland Weavemaster.Activate(Color: Green)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Elvish Mystic.Power = 1
