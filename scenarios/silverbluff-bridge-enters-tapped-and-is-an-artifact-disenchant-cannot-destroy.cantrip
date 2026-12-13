@@ -1,0 +1,36 @@
+# Silverbluff Bridge, an indestructible Artifact Land. Played as a land (CR 305.1), it enters tapped (CR 614.1d), so its
+# own {T} cost can't be paid that turn and Bot1 gets no mana from it. Being an artifact, Disenchant may target it; being
+# indestructible, "destroy" does nothing to it (CR 702.12b), so it stays and only the Disenchant, having resolved, goes to
+# the graveyard.
+
+[Bot1 Deck]
+Silverbluff Bridge
+Island x19
+
+[Bot2 Deck]
+Disenchant
+Plains
+Plains
+Plains x17
+
+[Actions]
+Bot1.Hand.Silverbluff Bridge.Play
+! Bot1.Battlefield.Silverbluff Bridge.Activate(Color: Blue)
+! Bot1.Battlefield.Silverbluff Bridge.Activate(Color: Red)
+? Bot1.Battlefield.Silverbluff Bridge.Tapped = true
+? Bot1.Mana =
+[T2 Bot2.Main1]
+Bot2.Hand.Plains.Play
+[T4 Bot2.Main1]
+Bot2.Hand.Plains.Play
+Bot2.Hand.Disenchant.Cast(Silverbluff Bridge)
+Bot2.Battlefield.Plains#1.Activate
+Bot2.Battlefield.Plains#2.Activate
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Bot1.Battlefield = Silverbluff Bridge
+Bot1.Battlefield.Silverbluff Bridge.Types = Artifact; Land
+Bot1.Battlefield.Silverbluff Bridge.Keywords = Indestructible
+Bot2.Graveyard = Disenchant

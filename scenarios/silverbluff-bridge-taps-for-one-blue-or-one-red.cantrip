@@ -1,0 +1,33 @@
+# Silverbluff Bridge: once it has untapped, its {T} adds one {U} or one {R}, the color chosen as the ability is activated
+# (CR 605.1a, 106.1) - never white or colorless, never both. The {R} alone pays a Lightning Bolt (Bot1's other cards are
+# Plains), leaving the pool empty; tapped, the Bridge can't be activated again that turn. Two turns later it adds {U}.
+
+[Bot1 Deck]
+Silverbluff Bridge
+Lightning Bolt
+Plains x18
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Silverbluff Bridge.Play
+[T3 Bot1.Main1]
+! Bot1.Battlefield.Silverbluff Bridge.Activate(Color: White)
+! Bot1.Battlefield.Silverbluff Bridge.Activate(Color: Colorless)
+! Bot1.Battlefield.Silverbluff Bridge.Activate(Color: Black)
+! Bot1.Battlefield.Silverbluff Bridge.Activate(Color: Green)
+Bot1.Battlefield.Silverbluff Bridge.Activate(Color: Red)
+? Bot1.Mana = {R}
+! Bot1.Battlefield.Silverbluff Bridge.Activate(Color: Blue)
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot2.Life = 17
+[T5 Bot1.Main1]
+Bot1.Battlefield.Silverbluff Bridge.Activate(Color: Blue)
+? Bot1.Mana = {U}
+
+[Expect]
+Bot1.Battlefield.Silverbluff Bridge.Tapped = true
