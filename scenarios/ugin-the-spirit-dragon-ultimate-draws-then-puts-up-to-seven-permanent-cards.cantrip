@@ -1,0 +1,91 @@
+# Ugin, the Spirit Dragon: "+2: Ugin deals 3 damage to any target" (turn 1 at Bot1 itself, life 17, then turn 3 at Bot2's Devoted
+# Hero, 1/2, which dies) and "-10: You gain 7 life, draw seven cards, then put up to seven permanent cards from your hand onto the
+# battlefield." Loyalty 7, 9, 11 by turn 5, so the -10 is refused at 9 (turn 3) and taken at 11 (loyalty 1). Bot1's hand is then Island
+# and Badlands; the seven cards drawn are Lightning Bolt and six lands. Bolt is not a permanent card, so it can't be chosen, and eight
+# permanent cards are one more than "up to seven"; the seven chosen include the six just drawn, so the draw came first (CR 608.2c).
+# Bot2's hand, full of lands, stays where it is. Life 17 + 7 = 24.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Emerald
+Ugin, the Spirit Dragon
+Island
+Badlands
+Lightning Bolt
+Plains
+Forest
+Mountain
+Swamp
+Tundra
+Taiga
+Island x6
+
+[Bot2 Deck]
+Mox Pearl
+Devoted Hero
+Plains x13
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: U)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+? Bot1.Mana = {W}{U}{U}{U}{U}{B}{R}
+! Bot1.Hand.Ugin, the Spirit Dragon.Cast(Mana: short)
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Ugin, the Spirit Dragon.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Ugin, the Spirit Dragon.Types = Planeswalker
+? Bot1.Battlefield.Ugin, the Spirit Dragon.Supertypes = Legendary
+? Bot1.Battlefield.Ugin, the Spirit Dragon.Subtypes = Ugin
+Bot1.Battlefield.Ugin, the Spirit Dragon.Activate(Ability: 3 damage; Bot1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Life = 17
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Devoted Hero.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+! Bot1.Battlefield.Ugin, the Spirit Dragon.Activate(Ability: seven cards)
+Bot1.Battlefield.Ugin, the Spirit Dragon.Activate(Ability: 3 damage; Bot2.Battlefield.Devoted Hero)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Graveyard = Devoted Hero
+[T5 Bot1.Main1]
+? Bot1.Battlefield.Ugin, the Spirit Dragon.Counters.Loyalty = 11
+Bot1.Battlefield.Ugin, the Spirit Dragon.Activate(Ability: seven cards)
+Bot1.Pass
+Bot2.Pass
+! Bot1.Choose(Lightning Bolt)
+! Bot1.Choose(Badlands; Island; Plains; Forest; Mountain; Swamp; Tundra; Taiga)
+Bot1.Choose(Island; Plains; Forest; Mountain; Swamp; Tundra; Taiga)
+
+[Expect]
+Bot1.Life = 24
+Bot1.Hand = Badlands; Lightning Bolt
+Bot1.Battlefield.Ugin, the Spirit Dragon.Counters.Loyalty = 1
+Bot1.Battlefield.Taiga.Tapped = false
+Bot1.Battlefield.Count = 13
+Bot2.Hand.Count = 7

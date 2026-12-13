@@ -1,0 +1,91 @@
+# Ugin, the Spirit Dragon: "any target" is a planeswalker too (CR 115.4): the second +2 takes Wrenn and Six's 3 loyalty, and can't
+# target a Mox. "Put up to seven permanent cards from your hand onto the battlefield": of eight permanent cards in hand Bot1 puts
+# five, one of each type that isn't a land (CR 110.4a) - an artifact, a battle, a creature, an enchantment and a planeswalker - and
+# keeps three lands and Lightning Bolt. Canyon Lurkers, a card with morph, is put face up (the 2014-11-24 ruling), a red 5/2; the
+# planeswalker and the battle enter with their counters (CR 306.5b, 310.4b). Invasion of Ixalan's trigger then puts all five cards
+# on the bottom.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Emerald
+Ugin, the Spirit Dragon
+Island
+Plains
+Lightning Bolt
+Canyon Lurkers
+Sol Ring
+Flood
+Tezzeret the Seeker
+Invasion of Ixalan
+Swamp
+Island x12
+
+[Bot2 Deck]
+Mox Ruby
+Mox Emerald
+Wrenn and Six
+Island x14
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: U)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Ugin, the Spirit Dragon.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Ugin, the Spirit Dragon.Activate(Ability: 3 damage; Bot2)
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Wrenn and Six.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Wrenn and Six.Counters.Loyalty = 3
+[T3 Bot1.Main1]
+! Bot1.Battlefield.Ugin, the Spirit Dragon.Activate(Ability: 3 damage; Bot2.Battlefield.Mox Ruby)
+Bot1.Battlefield.Ugin, the Spirit Dragon.Activate(Ability: 3 damage; Bot2.Battlefield.Wrenn and Six)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Graveyard = Wrenn and Six
+[T5 Bot1.Main1]
+Bot1.Battlefield.Ugin, the Spirit Dragon.Activate(Ability: seven cards)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Canyon Lurkers; Sol Ring; Flood; Tezzeret the Seeker; Invasion of Ixalan)
+? Bot1.Hand = Island; Lightning Bolt; Plains; Swamp
+Bot1.Pass
+Bot2.Pass
+Bot1.Arrange( | Island; Island; Island; Island; Island)
+
+[Expect]
+Turn = 5
+Bot1.Hand = Island; Lightning Bolt; Plains; Swamp
+Bot1.Battlefield.Canyon Lurkers.Colors = Red
+Bot1.Battlefield.Canyon Lurkers.Power = 5
+Bot1.Battlefield.Canyon Lurkers.Toughness = 2
+Bot1.Battlefield.Sol Ring.Types = Artifact
+Bot1.Battlefield.Flood.Types = Enchantment
+Bot1.Battlefield.Tezzeret the Seeker.Counters.Loyalty = 4
+Bot1.Battlefield.Invasion of Ixalan.Counters.Defense = 4
+Bot1.Battlefield.Count = 11

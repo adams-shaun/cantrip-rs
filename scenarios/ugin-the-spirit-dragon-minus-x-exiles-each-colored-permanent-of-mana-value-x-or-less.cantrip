@@ -1,0 +1,88 @@
+# Ugin, the Spirit Dragon: "-X: Exile each permanent with mana value X or less that's one or more colors." Bot1 casts Ugin on turn
+# 1 (Black Lotus and five Moxen, 8 mana) and +2s it at Bot2 (3 damage, life 17; loyalty 9). Turn 2 Bot2 casts Goldvein Hydra with X = 2
+# (colored; on the battlefield its X counts as 0, so mana value 1, CR 202.3e) and Centaur Courser (green, mana value 3, one past the
+# limit), keeping its own Moxen. Turn 3 Bot1 casts Balduvian Bears (green, mana value 2, exactly the limit, its own permanent: "each
+# permanent", not "each opponent's") and uses -X with X = 2 (loyalty 7): the Hydra and the Bears are exiled; the Courser stays
+# (mana value 3), and so do every Mox (colorless, mana value 0, CR 105.2) and Ugin himself (colorless).
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Emerald
+Ugin, the Spirit Dragon
+Balduvian Bears
+Island x10
+
+[Bot2 Deck]
+Mox Ruby
+Mox Emerald
+Mox Jet
+Black Lotus
+Goldvein Hydra
+Centaur Courser
+Island x12
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: U)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Ugin, the Spirit Dragon.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Ugin, the Spirit Dragon.Counters.Loyalty = 7
+Bot1.Battlefield.Ugin, the Spirit Dragon.Activate(Ability: 3 damage; Bot2)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Life = 17
+? Bot1.Battlefield.Ugin, the Spirit Dragon.Counters.Loyalty = 9
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Black Lotus.Activate(Color: G)
+? Bot2.Mana = {B}{R}{G}{G}{G}{G}
+Bot2.Hand.Goldvein Hydra.Cast(X: 2)
+Bot2.Choose(Confirm X)
+Bot2.Hand.Centaur Courser.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot2.Mana =
+? Bot2.Battlefield.Goldvein Hydra.Counters.PlusOnePlusOne = 2
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Balduvian Bears.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Balduvian Bears.Colors = Green
+Bot1.Battlefield.Ugin, the Spirit Dragon.Activate(Ability: Exile; X: 2)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Exile = Balduvian Bears; Goldvein Hydra
+Bot1.Battlefield.Ugin, the Spirit Dragon.Counters.Loyalty = 7
+Bot1.Battlefield.Count = 6
+Bot2.Battlefield.Count = 4
+Bot2.Battlefield.Centaur Courser.Colors = Green

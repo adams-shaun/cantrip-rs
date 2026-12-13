@@ -1,0 +1,90 @@
+# Ugin, the Spirit Dragon: "-X: Exile each permanent with mana value X or less that's one or more colors." Bot2 has two red Goblin
+# tokens (Krenko's Command; a token that isn't a copy has mana value 0, CR 202.3a), Flood (a blue enchantment, mana value 1) and
+# Canyon Lurkers cast face down (colorless and mana value 0, CR 708.2a, though the card is red). Turn 3, loyalty 9: X can't be 10
+# (CR 606.6, judged at the activation's own announcement), and X of 0 removes no counter and exiles the Goblins alone (tokens, so
+# they cease to exist, CR 111.7). Turn 5: X of 1 exiles Flood, which is no creature; the face-down creature and the Moxen stay.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Emerald
+Ugin, the Spirit Dragon
+Island x12
+
+[Bot2 Deck]
+Black Lotus
+Mox Ruby
+Mox Sapphire
+Mox Pearl
+Krenko's Command
+Flood
+Canyon Lurkers
+Island x12
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: U)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Ugin, the Spirit Dragon.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Ugin, the Spirit Dragon.Activate(Ability: 3 damage; Bot2)
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Krenko's Command.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Flood.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: G)
+Bot2.Hand.Canyon Lurkers.Cast(Ability: Morph)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield..FaceDownName = Canyon Lurkers
+[T3 Bot1.Main1]
+? Bot2.Battlefield.Count = 7
+? Bot1.Battlefield.Ugin, the Spirit Dragon.Counters.Loyalty = 9
+Bot1.Battlefield.Ugin, the Spirit Dragon.Activate(Ability: Exile; X: 0)
+! Bot1.Battlefield.Ugin, the Spirit Dragon.Activate(Ability: Exile; X: 10)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Ugin, the Spirit Dragon.Counters.Loyalty = 9
+? Bot2.Battlefield.Count = 5
+? Bot2.Battlefield.Flood.Colors = Blue
+? Exile.Count = 0
+[T5 Bot1.Main1]
+Bot1.Battlefield.Ugin, the Spirit Dragon.Activate(Ability: Exile; X: 1)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 5
+Exile = Flood
+Bot1.Battlefield.Ugin, the Spirit Dragon.Counters.Loyalty = 8
+Bot2.Battlefield.Count = 4
+Bot2.Battlefield..FaceDownName = Canyon Lurkers
