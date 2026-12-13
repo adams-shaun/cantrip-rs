@@ -1,0 +1,54 @@
+# Eldritch Evolution may find nothing (CR 701.23b): sacrificing an Ornithopter (mana value 0) it may take a creature card of mana
+# value 2 or less, and the library's only creature card is a Gray Ogre (3). No creature enters, the library is shuffled all the
+# same (CR 701.24) and the spell is exiled. Before that it is refused twice with a creature there to sacrifice: with {R}{B}{G},
+# three mana but only one of them green, and, as a sorcery (CR 307.1), with {G}{G}{G} while a second Ornithopter is on the stack.
+[Bot1 Deck]
+Mox Ruby
+Mox Jet
+Mox Emerald
+Black Lotus
+Ornithopter x2
+Eldritch Evolution
+Gray Ogre
+Island x12
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+? Bot1.Mana = {B}{R}{G}
+! Bot1.Hand.Eldritch Evolution.Cast(Mana: short)
+[T1 Bot1.Main2]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Ornithopter.Cast
+? Stack = Ornithopter
+? Bot1.Mana = {G}{G}{G}
+! Bot1.Hand.Eldritch Evolution.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Eldritch Evolution.Cast
+Bot1.Choose(Bot1.Battlefield.Ornithopter#1)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+! Bot1.Search(Gray Ogre)
+Bot1.Search()
+? Stack.Count = 0
+
+[Expect]
+Bot1.Battlefield = Mox Ruby; Mox Jet; Mox Emerald; Ornithopter
+Bot1.Graveyard = Ornithopter; Black Lotus
+Bot1.Shuffles = 1
+Exile = Eldritch Evolution

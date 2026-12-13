@@ -1,0 +1,35 @@
+# The mana value of a double-faced permanent with its back face up is that of its front face (CR 202.3b, 712.8e), and it keeps it as it
+# is sacrificed (CR 608.2h): Insectile Aberration, the back face of Delver of Secrets ({U}), has no mana cost, yet X is 2 plus 1. A
+# Gray Ogre (3) is found, which 2 plus 0 would not reach, and an Axebane Beast (4) is not.
+[Bot1 Deck]
+Mox Sapphire
+Delver of Secrets
+Black Lotus
+Island x4
+Eldritch Evolution
+Gray Ogre
+Axebane Beast
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Delver of Secrets.Cast
+[T3 Bot1.Upkeep]
+Bot1.Accept
+[T3 Bot1.Main1]
+? Bot1.Battlefield = Mox Sapphire; Black Lotus; Insectile Aberration
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Eldritch Evolution.Cast
+Bot1.Choose(Insectile Aberration)
+! Bot1.Search(Axebane Beast)
+Bot1.Search(Gray Ogre)
+[T3 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield = Mox Sapphire; Gray Ogre
+Bot1.Graveyard = Delver of Secrets; Black Lotus

@@ -1,0 +1,61 @@
+# A copy of Eldritch Evolution sacrificed nothing, so its X comes from the creature sacrificed for the original (CR 707.10): Bot1
+# sacrifices a Llanowar Elves (mana value 1, so X is 3) and Bot2 Forks the spell. "Your library" is that of the copy's controller:
+# Bot2 finds a Gray Ogre (3) in its own, not an Axebane Beast (4). The copy exiles itself and ceases to exist (CR 707.10a), so the
+# original is still on the stack; it then resolves for Bot1 with the same X and is the one card exiled.
+[Bot1 Deck]
+Black Lotus
+Mox Emerald
+Llanowar Elves
+Eldritch Evolution
+Island x4
+Alpine Grizzly
+Axebane Beast
+Island x10
+
+[Bot2 Deck]
+Mountain
+Mox Ruby
+Fork
+Island x5
+Gray Ogre
+Axebane Beast
+Island x10
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Llanowar Elves.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Mox Ruby.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Eldritch Evolution.Cast
+Bot1.Choose(Llanowar Elves)
+Bot1.Pass
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Fork.Cast(Stack.Eldritch Evolution)
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+! Bot2.Search(Axebane Beast)
+Bot2.Search(Gray Ogre)
+? Stack = Eldritch Evolution
+? Exile.Count = 0
+? Bot2.Battlefield = Mountain; Mox Ruby; Gray Ogre
+Bot1.Pass
+Bot2.Pass
+! Bot1.Search(Axebane Beast)
+Bot1.Search(Alpine Grizzly)
+? Stack.Count = 0
+
+[Expect]
+Bot1.Battlefield = Mox Emerald; Alpine Grizzly
+Bot2.Battlefield = Mountain; Mox Ruby; Gray Ogre
+Bot1.Shuffles = 1
+Bot2.Shuffles = 1
+Exile = Eldritch Evolution

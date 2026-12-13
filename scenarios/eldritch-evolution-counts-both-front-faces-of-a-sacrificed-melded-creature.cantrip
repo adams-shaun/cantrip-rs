@@ -1,0 +1,74 @@
+# The mana value of a melded permanent is the sum of its front faces' (CR 202.3c, 712.8g), and it keeps it as it is sacrificed and becomes
+# two cards in the graveyard (CR 608.2h): Ragnarok, Divine Deliverance is Fang, Fearless l'Cie (3) and Vanille, Cheerful l'Cie (4), so
+# X is 2 plus 7. Krosan Colossus (9) is found, Rust Goliath (10) is not. Ragnarok's own trigger resolves first, above the spell.
+[Bot1 Deck]
+Mox Jet
+Mox Emerald
+Mox Pearl
+Mox Sapphire
+Black Lotus
+Fang, Fearless l'Cie
+Vanille, Cheerful l'Cie
+Black Lotus
+Lightning Bolt
+Forest
+Eldritch Evolution
+Krosan Colossus
+Rust Goliath
+Forest x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Fang, Fearless l'Cie.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Vanille, Cheerful l'Cie.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Black Lotus)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Forest.Play
+[T3 Bot1.Main1]
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.PayCost
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Eldritch Evolution.Cast
+Bot1.Choose(Ragnarok, Divine Deliverance)
+Bot1.Target(Bot1.Battlefield.Mox Pearl)
+Bot1.Target(Bot1.Graveyard.Black Lotus)
+Bot1.Pass
+Bot2.Pass
+? Stack = Eldritch Evolution
+Bot1.Pass
+Bot2.Pass
+! Bot1.Search(Rust Goliath)
+Bot1.Search(Krosan Colossus)
+? Stack.Count = 0
+
+[Expect]
+Bot1.Battlefield = Mox Jet; Mox Emerald; Mox Sapphire; Forest; Black Lotus; Krosan Colossus
+Exile = Eldritch Evolution

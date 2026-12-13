@@ -1,0 +1,37 @@
+# A Phantasmal Image copying Ornithopter has mana value 0 as it is sacrificed, although Phantasmal Image in the graveyard has
+# mana value 2 (CR 608.2h, 707.2). Eldritch Evolution therefore searches for mana value 2 or less: a Llanowar Elves (1, below
+# the limit) is found, a Gray Ogre (3, one past it, but within the graveyard value of 2 plus 2) is not.
+[Bot1 Deck]
+Ornithopter
+Black Lotus
+Mox Sapphire
+Phantasmal Image
+Mox Emerald
+Eldritch Evolution
+Island x2
+Gray Ogre
+Llanowar Elves
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Phantasmal Image.Cast
+Bot1.Accept
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Eldritch Evolution.Cast
+Bot1.Choose(Bot1.Battlefield.Ornithopter#2)
+! Bot1.Search(Gray Ogre)
+Bot1.Search(Llanowar Elves)
+[T1 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield = Llanowar Elves; Mox Emerald; Mox Sapphire; Ornithopter
+Bot1.Graveyard = Phantasmal Image; Black Lotus

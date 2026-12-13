@@ -1,0 +1,42 @@
+# Eldritch Evolution: sacrificing a Llanowar Elves (mana value 1) searches for a creature card with mana value 3 or less (X = 2 plus 1):
+# a Gray Ogre (3, exactly at the limit) is found, an Axebane Beast (4, one past it) and a Mox Jet (0, no creature) are not. The library
+# is shuffled, and the spell is exiled, not put into the graveyard (CR 608.2h, 701.23, 701.24, 202.3). Before the Elves arrives the
+# cast is refused with the mana there: Bot1 has an artifact but no creature to sacrifice (CR 118.8, 601.2h).
+[Bot1 Deck]
+Black Lotus
+Mox Emerald
+Llanowar Elves
+Eldritch Evolution
+Island x3
+Gray Ogre
+Axebane Beast
+Mox Jet
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+! Bot1.Hand.Eldritch Evolution.Cast
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Eldritch Evolution.Cast
+? Bot1.Mana =
+Bot1.Choose(Llanowar Elves)
+! Bot1.Search(Axebane Beast)
+! Bot1.Search(Mox Jet)
+Bot1.Search(Gray Ogre)
+Bot1.Pass
+Bot2.Pass
+[T1 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield = Gray Ogre; Mox Emerald
+Bot1.Graveyard = Llanowar Elves; Black Lotus
+Bot1.Shuffles = 1
+Exile = Eldritch Evolution

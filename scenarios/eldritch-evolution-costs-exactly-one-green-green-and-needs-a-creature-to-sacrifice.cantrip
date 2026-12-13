@@ -1,0 +1,41 @@
+# Eldritch Evolution costs {1}{G}{G}: with Bot1's pool at {G}{R} (two mana, a creature already there to sacrifice) the cast is
+# refused for want of mana; a third mana, a green one, pays it exactly and leaves the pool empty. The sacrifice is a cost (CR 118.8,
+# 601.2h): the Llanowar Elves is in the graveyard while the spell is still on the stack. The Gray Ogre found enters untapped.
+[Bot1 Deck]
+Mox Emerald x3
+Mox Ruby
+Llanowar Elves
+Eldritch Evolution
+Island
+Gray Ogre
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Emerald#1.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald#2.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+! Bot1.Hand.Eldritch Evolution.Cast(Mana: short)
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald#3.Activate
+Bot1.Hand.Eldritch Evolution.Cast
+Bot1.Choose(Llanowar Elves)
+? Bot1.Mana =
+? Stack = Eldritch Evolution
+? Bot1.Graveyard = Llanowar Elves
+Bot1.Search(Gray Ogre)
+[T1 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield.Gray Ogre.Tapped = false
+Exile = Eldritch Evolution
