@@ -1,0 +1,6 @@
+{
+  "name": "Pact of the Serpent",
+  "manaCost": "{1}{B}{B}",
+  "type": "Sorcery",
+  "oracleText": "Choose a creature type. Target player draws X cards and loses X life, where X is the number of creatures they control of the chosen type."
+}

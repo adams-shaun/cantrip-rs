@@ -1,0 +1,75 @@
+# Pact of the Serpent: "Target player draws X cards and loses X life, where X is the number of creatures they control
+# of the chosen type." Bot1 (Llanowar Elves of its own, an Elf that must not count) targets Bot2, who controls
+# Llanowar Elves and Fyndhorn Elves (two), Firdoch Core (a Kindred artifact with changeling: every creature type but
+# not a creature, so not counted - "creatures", unlike Distant Melody's "permanent") and Ornithopter (a Thopter). Bot1
+# chooses Elf as the spell resolves (CR 608.2d): Bot2 draws 2 and loses 2 (X is 2, not 1, 3 or 4). The cost {1}{B}{B}
+# is paid exactly by Black Lotus's three black mana; on turn 1, with Mox Jet, Mox Ruby and Mox Pearl untapped (three
+# mana but one black) it is refused, and on Bot2's turn, with the Lotus untapped, it is a sorcery (CR 307.1).
+
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Emerald
+Mox Pearl
+Llanowar Elves
+Black Lotus
+Pact of the Serpent
+Island x10
+
+[Bot2 Deck]
+Forest
+Mox Emerald
+Black Lotus
+Llanowar Elves
+Fyndhorn Elves
+Firdoch Core
+Ornithopter
+Forest x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Hand.Pact of the Serpent.Cast(Bot2; Mana: short)
+Bot1.Hand.Black Lotus.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: B)
+Bot2.Hand.Firdoch Core.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Llanowar Elves.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Fyndhorn Elves.Cast
+Bot2.Pass
+Bot1.Pass
+! Bot1.Hand.Pact of the Serpent.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Black Lotus.Activate(Color: B)
+Bot1.Hand.Pact of the Serpent.Cast(Bot2)
+? Bot1.Mana =
+Bot1.Modes(Elf)
+[T3 Bot1.Main2]
+? Stack.Count = 0
+
+[Expect]
+Bot2.Life = 18
+Bot2.Hand.Count = 3
+Bot1.Life = 20
+Bot1.Graveyard = Pact of the Serpent; Black Lotus
+Bot1.Battlefield.Llanowar Elves.Subtypes = Druid; Elf

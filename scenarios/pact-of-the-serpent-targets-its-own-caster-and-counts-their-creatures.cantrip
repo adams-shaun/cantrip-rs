@@ -1,0 +1,43 @@
+# Pact of the Serpent targeting its caster: Bot1 controls Llanowar Elves, Bot2 a Llanowar Elves of its own (not
+# counted: "creatures they control"). Bot1 targets itself and chooses Elf as the spell resolves: it draws 1 (the Island
+# on top of its library, beside the Island of its turn-3 draw) and loses 1 life (X is 1, not 0 or 2).
+
+[Bot1 Deck]
+Mox Emerald
+Llanowar Elves
+Black Lotus
+Pact of the Serpent
+Plains
+Swamp
+Mountain
+Island x10
+
+[Bot2 Deck]
+Forest
+Llanowar Elves
+Forest x20
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Llanowar Elves.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Llanowar Elves.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: B)
+Bot1.Hand.Pact of the Serpent.Cast(Bot1)
+Bot1.Modes(Elf)
+[T3 Bot1.Main2]
+? Stack.Count = 0
+
+[Expect]
+Bot1.Life = 19
+Bot2.Life = 20
+Bot1.Hand = Island; Island; Mountain; Plains; Swamp

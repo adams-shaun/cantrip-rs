@@ -1,0 +1,67 @@
+# Pact of the Serpent: X is counted as the spell resolves (the card's ruling), once for the draw and the life loss (CR
+# 608.2h). Bot1 targets itself while it controls no Frog. In response it flashes in Mischievous Sneakling (changeling)
+# and Bot2 turns Memnite into a Frog: X is 2. Bot1 activated Words of Wind first, so the first of the two draws is
+# replaced: each player returns a permanent, Bot1 the Sneakling. Bot1 has drawn one card (the Plains) and controls one
+# Frog when it loses life, and still loses 2.
+
+[Bot1 Deck]
+Island
+Black Lotus
+Words of Wind
+Sol Ring
+Memnite
+Mischievous Sneakling
+Pact of the Serpent
+Black Lotus
+Plains
+Mountain x10
+
+[Bot2 Deck]
+Island
+Mox Sapphire
+Turn to Frog
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: U)
+Bot1.Hand.Words of Wind.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Hand.Mox Sapphire.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Words of Wind.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: B)
+Bot1.Hand.Pact of the Serpent.Cast(Bot1)
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Mischievous Sneakling.Cast
+Bot2.Battlefield.Island.Activate
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Turn to Frog.Cast(Bot1.Battlefield.Memnite)
+Bot1.Modes(Frog)
+Bot1.Choose(Mischievous Sneakling)
+Bot2.Choose(Mox Sapphire)
+[T3 Bot1.Main2]
+? Stack.Count = 0
+
+[Expect]
+Bot1.Life = 18
+Bot2.Life = 20
+Bot1.Hand = Mischievous Sneakling; Plains
+Bot1.Battlefield.Memnite.Subtypes = Frog
