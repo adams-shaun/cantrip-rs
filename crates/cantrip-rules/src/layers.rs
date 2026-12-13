@@ -3222,6 +3222,9 @@ pub(crate) fn play_rules_given_possible(cards: &CardTable, state: &GameState) ->
 /// Whether an object could now have a rule it was given that makes abilities trigger again (`AbilityDef::TriggersAgain`, CR
 /// 603.2d, 613.1f). The guard of `settle::TriggerStatics::additional`'s look at what each permanent has: with none, only
 /// printed rules are read.
+///
+/// Of the game as it is now: for a look back (CR 603.10a) it is asked just before the events (`settle::Then`), as what gave one
+/// may leave with them.
 pub(crate) fn trigger_rules_given_possible(cards: &CardTable, state: &GameState) -> bool {
     cards.any_granted_additional_triggers && given_possible(cards, state, &cards.grants_additional_triggers, |a| matches!(a, AbilityDef::TriggersAgain(_)))
 }

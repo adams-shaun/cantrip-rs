@@ -955,3 +955,44 @@ fn a_listener_a_static_ability_lists_to_give_is_found() {
         assert_eq!(life(&g, YOU), 21, "printed: {printed}");
     }
 }
+
+/// The Masamune leaving at once with the creature it equips: the creature had the rule as it died (CR 603.10a), so its dies
+/// ability triggers an additional time (CR 603.2d). The table holds no card whose static abilities function in a graveyard, where
+/// the Equipment would be found again: it may as well have gone to a library.
+#[test]
+fn a_given_additional_trigger_counts_as_its_giver_leaves_with_the_creature() {
+    for both in [false, true] {
+        let named = |name: &str| cantrip_cards::all().into_iter().find(|c| c.name == name).expect("the card");
+        let (gnome, masamune) = (named("Market Gnome"), named("The Masamune"));
+        let mut g = game_of(Box::leak(Box::new(CardTable::new(CARDS.into_iter().chain([gnome, masamune])))));
+        let gnome = put(&mut g, gnome);
+        let masamune = put(&mut g, masamune);
+        let mut cx = cx(&mut g);
+        assert!(cantrip_api::Game::attach(&mut cx, masamune, gnome));
+        cantrip_api::Game::destroy_all(&mut cx, &[gnome, masamune][..if both { 2 } else { 1 }]);
+        to_priority(&mut g);
+        assert_eq!(g.state.obj(masamune).became.is_some(), both);
+        assert_eq!(sources_on_stack(&g), [gnome, gnome], "both: {both}");
+    }
+}
+
+/// The permanents are looked at for a given rule only where one could have been given as the creatures died, whatever the
+/// card table holds: with no Equipment that gives one, creatures dying at once with creatures whose dies abilities look back
+/// look at none, and The Masamune on the battlefield brings the look back.
+#[test]
+fn a_look_for_given_rules_is_made_only_where_one_could_have_been_given() {
+    let named = |name: &str| cantrip_cards::all().into_iter().find(|c| c.name == name).expect("the card");
+    for equipment in [false, true] {
+        let mut g = game_of(Box::leak(Box::new(CardTable::new(CARDS.into_iter().chain([named("Market Gnome"), named("The Masamune")])))));
+        assert!(g.cards.any_granted_additional_triggers);
+        let dying = [named("Market Gnome"), &BEAR, named("Market Gnome"), &BEAR].map(|c| put(&mut g, c));
+        if equipment {
+            put(&mut g, named("The Masamune"));
+        }
+        let before = crate::settle::GIVEN_RULE_LOOKS.get();
+        cantrip_api::Game::destroy_all(&mut cx(&mut g), &dying);
+        to_priority(&mut g);
+        assert_eq!(g.state.stack.len(), 2, "each Gnome's own, once");
+        assert_eq!(crate::settle::GIVEN_RULE_LOOKS.get() - before > 0, equipment, "equipment: {equipment}");
+    }
+}

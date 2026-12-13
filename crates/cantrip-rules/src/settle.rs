@@ -1345,6 +1345,13 @@ pub(crate) struct TriggerStatics<'a> {
     acquisition: Option<bool>,
 }
 
+#[cfg(test)]
+thread_local! {
+    /// How many permanents have been looked at for a rule they were given that makes abilities trigger again
+    /// (`TriggerStatics::additional`), for a test to count the work a death does.
+    pub(crate) static GIVEN_RULE_LOOKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 impl<'a> TriggerStatics<'a> {
     pub(crate) fn new(before: Option<&'a [ObjectId]>) -> Self {
         TriggerStatics { before, now: None, then: None, before_effects: None, before_then: None, acquisition: None }
@@ -1392,14 +1399,17 @@ impl<'a> TriggerStatics<'a> {
             }
         }
         // A rule an object was given (CR 613.1f) is asked of the objects that have it: those on the battlefield, as they were
-        // before the event for an ability that looks back (CR 603.10a), each as its own source and its controller then.
-        if layers::trigger_rules_given_possible(cx.cards(), cx.s()) {
-            let then = if triggering.looks_back { self.before_then } else { None };
+        // before the event for an ability that looks back (CR 603.10a), each as its own source and its controller then. What gave
+        // one then may have left with the event (The Masamune, with the creature it equips), so the guard is asked then too.
+        let then = if triggering.looks_back { self.before_then } else { None };
+        if cx.cards().any_granted_additional_triggers && then.map_or_else(|| layers::trigger_rules_given_possible(cx.cards(), cx.s()), |t| t.rules_given) {
             let holders: &[ObjectId] = match (then, self.before) {
                 (Some(_), Some(before)) if triggering.looks_back => before,
                 _ => cx.s().battlefield(),
             };
             for &id in holders {
+                #[cfg(test)]
+                GIVEN_RULE_LOOKS.with(|n| n.set(n.get() + 1));
                 let (chars, controller) = match then.and_then(|t| t.on_board(id)) {
                     Some(&(_, chars, controller, _)) => (chars, controller),
                     None => (cx.chars(id), cx.s().obj(id).controller),
@@ -1471,6 +1481,9 @@ pub struct Before<'a> {
 /// history records the events, not every permanent's characteristics between them.
 pub struct Then {
     taken: bool,
+    /// Whether a permanent could have had a rule it was given that makes abilities trigger again then
+    /// (`layers::trigger_rules_given_possible`): the guard of the look for one on the board then.
+    rules_given: bool,
     /// Resolved trigger multipliers before the event, including ones whose source leaves with it (CR 603.10a).
     trigger_effects: Vec<ContinuousEffect>,
     /// By object, for `of`.
@@ -1521,7 +1534,7 @@ impl Then {
 
     /// Nothing taken: the look-back pass judges the permanents as they are now.
     pub(crate) fn none() -> Then {
-        Then { taken: false, trigger_effects: Vec::new(), objects: Vec::new(), acquired: Vec::new(), board: Vec::new(), battlefield: Vec::new() }
+        Then { taken: false, rules_given: false, trigger_effects: Vec::new(), objects: Vec::new(), acquired: Vec::new(), board: Vec::new(), battlefield: Vec::new() }
     }
 
     /// The whole battlefield as it is now, and which of its permanents could look back: called just before the events.
@@ -1551,7 +1564,8 @@ impl Then {
             Vec::new()
         };
         let trigger_effects = s.effects.iter().filter(|e| e.kind == EffectKind::TriggersAgainWhileSourceTapped).copied().collect();
-        Then { taken: true, trigger_effects, objects, acquired, board, battlefield }
+        let rules_given = layers::trigger_rules_given_possible(cards, s);
+        Then { taken: true, rules_given, trigger_effects, objects, acquired, board, battlefield }
     }
 }
 
