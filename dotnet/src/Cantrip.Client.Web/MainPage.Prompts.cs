@@ -1238,8 +1238,9 @@ public sealed partial class MainPage
         string capitalVerb = moving ? "Move" : "Remove";
         string onto = moving ? $" onto {client.Object(prompt.Onto)?.Name ?? "a permanent"}" : string.Empty;
 
-        // One counter on each of different permanents (Dyadrine): a counter from each of that many permanents, not any kinds.
-        bool oneEach = prompt.Pools.All(pool => pool.Count == 1) && prompt.Pools.Select(pool => pool.Object).Distinct().Count() == prompt.Pools.Count;
+        // One counter on each of different permanents (Dyadrine): a counter from each of that many permanents, not any kinds. A
+        // single counter (O'aka, Traveling Merchant) comes from one of them, however many are shown.
+        bool oneEach = prompt.Total > 1 && prompt.Pools.All(pool => pool.Count == 1) && prompt.Pools.Select(pool => pool.Object).Distinct().Count() == prompt.Pools.Count;
         // A cost of one kind ("two +1/+1 counters", Hopeful Initiate) offers only that kind's pools, and is captioned with it.
         List<string> kinds = [.. prompt.Pools.Select(pool => pool.Counter).Distinct()];
         string among = kinds.Count == 1 ? $"{kinds[0]} counters, from among the permanents shown" : "Any kinds, from among the permanents shown";
