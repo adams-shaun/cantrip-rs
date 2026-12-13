@@ -197,6 +197,8 @@ sweeping seeds (CLAUDE.md).
   - A nameless object (a face-down permanent) is `#1`: `Bot1.Battlefield.#1.Activate`.
   - A token is named by its rules name (CR 111.4): the name its text gives it (`Boo`), or its subtypes then `Token` (`Spirit Token`, `Phyrexian Hydra Token`, `Blood Token`); `scenarios/README.md` has it.
   - A permanent with several abilities needs `Ability: <part of its text>`, such as `Ability: {U}` for Tundra.
+  - A card castable face down (morph, disguise) is still offered for {3} when its own cost is short: refuse the printed way
+    by name, `! ...Cast(Ability: #1; Mana: short)`.
   - A modal double-faced card with two land faces is played by face: `Play(Ability: #1)` the front, `Play(Ability: back
     face)` the back (its option reads "as its back face").
   - A cast for an alternative cost names it the same way (`Cast(Duress; Ability: Return)` for Daze).
