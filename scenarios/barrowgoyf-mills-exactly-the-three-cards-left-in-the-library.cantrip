@@ -1,7 +1,7 @@
-# Same game as barrowgoyf-mills-that-many-and-keeps-a-creature: Bot2's Lightning Bolt (instant), Bot1's Duress (sorcery)
-# and Bot2's Mountain discarded to hand size (land) make Barrowgoyf a 3/4 when it attacks on turn 7, unblocked.
-# Bot1's library holds one card when the trigger resolves (three were to be milled): the Gorilla is milled and taken,
-# the library is empty, and Bot1 has not lost yet (it only loses by drawing from it, CR 704.5b).
+# The limit of CR 701.17b from the side that qualifies: the game of barrowgoyf-cannot-choose-to-mill-three-with-two-cards-in-the-library
+# with one more card, so Barrowgoyf (3/4) deals 3 to Bot2 with exactly three cards left in Bot1's library. Bot1 may choose to
+# mill three, all that is left, and takes the Gorilla from among them. The library is empty and Bot1 has not lost: it would
+# only by drawing from it (CR 704.5b).
 
 [Bot1 Deck]
 Swamp
@@ -15,6 +15,8 @@ Swamp
 Swamp
 Swamp
 Guerrilla Gorilla
+Island
+Swamp
 
 [Bot2 Deck]
 Mountain
@@ -37,6 +39,7 @@ Bot1.Battlefield.Swamp#2.Activate
 Bot1.Battlefield.Swamp#3.Activate
 Bot1.Hand.Barrowgoyf.Cast
 [T7 Bot1.Main1]
+? Bot1.Library.Count = 3
 Bot1.Attack(Barrowgoyf)
 Bot1.Accept
 Bot1.Choose(Guerrilla Gorilla)
@@ -44,6 +47,6 @@ Bot1.Choose(Guerrilla Gorilla)
 [Expect]
 Result = InProgress
 Bot2.Life = 17
-Bot1.Hand.Count = 6
-Bot1.Hand = Swamp; Swamp; Swamp; Swamp; Swamp; Guerrilla Gorilla
 Bot1.Library.Count = 0
+Bot1.Graveyard = Swamp; Island; Duress
+Bot1.Hand = Swamp; Swamp; Swamp; Swamp; Swamp; Guerrilla Gorilla

@@ -1,0 +1,55 @@
+# "You may mill that many cards. If you do, you may put a creature card from among them into your hand": a player can't choose
+# to mill more cards than their library holds (CR 701.17b). Same game as barrowgoyf-mills-that-many-and-keeps-a-creature: Bot2's
+# Lightning Bolt (instant), Bot1's Duress (sorcery) and Bot2's Mountain discarded to hand size (land) make Barrowgoyf a 3/4 when
+# it attacks on turn 7, unblocked, and deals 3. Bot1's library holds two cards, the Gorilla on top, so it is not asked: nothing
+# is milled, not even the two there are, and no creature card is taken. Three cards left are enough:
+# barrowgoyf-mills-exactly-the-three-cards-left-in-the-library.
+
+[Bot1 Deck]
+Swamp
+Swamp
+Swamp
+Duress
+Barrowgoyf
+Swamp
+Swamp
+Swamp
+Swamp
+Swamp
+Guerrilla Gorilla
+Island
+
+[Bot2 Deck]
+Mountain
+Lightning Bolt
+Mountain x12
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1)
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Duress.Cast(Bot2)
+[T5 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Swamp#2.Activate
+Bot1.Battlefield.Swamp#3.Activate
+Bot1.Hand.Barrowgoyf.Cast
+[T7 Bot1.Main1]
+Bot1.Attack(Barrowgoyf)
+[T7 Bot1.CombatDamage]
+? Bot2.Life = 17
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+! Bot1.Accept
+[T7 Bot1.Main2]
+
+[Expect]
+Bot1.Library.Count = 2
+Bot1.Graveyard = Duress
+Bot1.Hand = Swamp; Swamp; Swamp; Swamp; Swamp

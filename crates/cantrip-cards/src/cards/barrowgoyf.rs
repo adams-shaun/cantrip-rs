@@ -4,13 +4,13 @@ use cantrip_oracle as oracle;
 
 const ASK: Question = Question::new("Mill", "mill that many cards?", "If you do, you may put a creature card from among them into your hand", "Mill", "Don't mill");
 
-/// You may mill that many cards; if you do, you may put a creature card from among them into your hand (CR 701.17c).
+/// "You may mill that many cards. If you do, you may put a creature card from among them into your hand" (CR 701.17c): as many as
+/// the damage dealt. With fewer cards than that in the library they can't choose to (CR 701.17b), and none is milled.
 fn mill_and_take(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if !effects::ask_may(g, item.controller, item.object, Purpose::Ask(&ASK))? {
+    let count = item.matched_damage_amount();
+    if !effects::ask_may_mill(g, item, count as usize, &ASK)? {
         return Ok(());
     }
-    let available = g.state().zone(Zone::library(item.controller)).len();
-    let count = item.matched_damage_amount().min(available.min(u32::MAX as usize) as u32);
     library::mill_then_may_take_into_hand(g, item.controller, item.object, count, "creature", |c| c.is(CardType::Creature))?;
     Ok(())
 }
