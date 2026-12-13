@@ -42,6 +42,15 @@ pub fn from_your_hand(q: &dyn Query, cast: &Cast, player: PlayerId) -> bool {
     cast.from == ZoneKind::Hand && q.state().obj(cast.spell).owner == player
 }
 
+/// "If you cast this spell during your main phase", "if you controlled a Faerie as you cast this spell" (CR 601.2i, 109.5):
+/// whether the cast record's fact (`CardDef::cast_fact`) holds and `player`, the spell's controller as it resolves, is the
+/// player who cast it. A spell taken over on the stack (Sudden Substitution) was not cast by its new controller, and a copy
+/// was not cast at all (CR 707.10). Return to Dust, Tail Swipe and Unbreakable Formation (the main phase), Faerie Fencing (a
+/// Faerie) and Steer Clear (a Mount) print it.
+pub fn you_cast_it_and_the_fact_held(q: &dyn Query, spell: ObjectId, player: PlayerId) -> bool {
+    q.history().cast_of(spell).is_some_and(|cast| cast.player == player && cast.fact != 0)
+}
+
 /// "If you cast it from your hand" (CR 601.2a, 109.5, 400.3), asked of a permanent as it enters or of the spell it is: `player`
 /// cast it (`cast_of`; a permanent put onto the battlefield was never cast, and a copy of a spell was not, CR 707.10), and from
 /// their own hand (`from_your_hand`). A spell cast by another player and then taken over (Sudden Substitution) was not cast by its new
@@ -795,8 +804,8 @@ pub fn players_dealt_damage_by(history: History, source: ObjectId, since: usize)
 
 /// "If you cast this spell during your main phase" (CR 505.1, 601.2i): a `CardDef::cast_fact`, 1 if the spell's caster was
 /// the active player in a precombat or postcombat main phase as it became cast, else 0. Read with
-/// `history().fact_as_cast`, so a copy (not cast, CR 707.10) never has it. Tail Swipe, Might of Old Krosa, Haunting Hymn and
-/// the other "Addendum" spells print it.
+/// `you_cast_it_and_the_fact_held`, which also asks that "you" cast it. Tail Swipe, Return to Dust and Unbreakable Formation
+/// print it.
 pub fn cast_during_your_main_phase(q: &dyn Query, me: &Asker) -> u32 {
     let turn = q.state().turn;
     (turn.active == me.controller && turn.step().is_main()) as u32
@@ -804,10 +813,10 @@ pub fn cast_during_your_main_phase(q: &dyn Query, me: &Asker) -> u32 {
 
 /// "If you controlled a [subtype] as you cast this spell" (CR 601.2i) as a `CardDef::cast_fact`, `SUBTYPE` a `Subtype` as `u16`
 /// (`lands::sub`): 1 if its caster controlled a permanent with that subtype as it became cast, else 0, asked once and kept in
-/// the cast record (`history().fact_as_cast`): one lost since still counts and one gained since does not, and a copy, which was
-/// not cast (CR 707.10), never has it. The subtype is read through the words of the spell's text (CR 612.2) and as the layers
-/// have it (a changeling is every creature type, CR 702.73a); an opponent's does not count. Faerie Fencing (Faerie) and Steer
-/// Clear (Mount) print it.
+/// the cast record, read with `you_cast_it_and_the_fact_held`: one lost since still counts and one gained since does not, and
+/// a copy, which was not cast (CR 707.10), never has it. The subtype is read through the words of the spell's text (CR
+/// 612.2) and as the layers have it (a changeling is every creature type, CR 702.73a); an opponent's does not count.
+/// Faerie Fencing (Faerie) and Steer Clear (Mount) print it.
 pub fn controlled_a_as_cast<const SUBTYPE: u16>(q: &dyn Query, me: &Asker) -> u32 {
     let word = crate::lands::word(q, me.source, SUBTYPE);
     q.permanents_of(me.controller).into_iter().any(|id| q.chars(id).has_subtype(word)) as u32

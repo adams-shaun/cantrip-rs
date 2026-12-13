@@ -1,0 +1,68 @@
+# Bot1 controls Faerie Mastermind as it casts Faerie Fencing with X = 1 at Bot2's Concealing Curtains (0/4); Bot2 takes the spell
+# over with Sudden Substitution (giving Bot1 its Ornithopter). "If you controlled a Faerie as you cast this spell" (CR 109.5):
+# Bot2 did not cast it, so only the -1/-1 applies - the Curtains survive as -1/3 - and not the additional -3/-3.
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Pearl
+Mox Jet
+Mox Ruby
+Faerie Mastermind
+Faerie Fencing
+Island x15
+
+[Bot2 Deck]
+Island
+Mox Sapphire
+Mox Pearl
+Mox Ruby
+Mox Jet
+Ornithopter
+Concealing Curtains
+Sudden Substitution
+Island x12
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Faerie Mastermind.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Ornithopter.Cast
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Concealing Curtains.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faerie Fencing.Cast(Concealing Curtains; X: 1)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Battlefield.Island.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Sudden Substitution.Cast
+Bot2.Target(Stack.Faerie Fencing)
+Bot2.Target(Bot2.Battlefield.Ornithopter)
+Bot2.Pass
+Bot1.Pass
+Bot2.Target()
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Turn = 3
+Bot2.Battlefield.Concealing Curtains.Power = -1
+Bot2.Battlefield.Concealing Curtains.Toughness = 3
+Bot1.Battlefield.Ornithopter.Keywords = Flying

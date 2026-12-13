@@ -1,0 +1,54 @@
+# Bot1 casts Return to Dust in its own main phase (T3); Bot2 takes the spell over with Sudden Substitution (exchanging it for
+# its Ornithopter) and retargets Mox Jet and Mox Ruby. "If you cast this spell during your main phase" (CR 109.5): Bot2
+# did not cast it, so only the first target is exiled (Mox Jet); Mox Ruby stays.
+
+[Bot1 Deck]
+Black Lotus
+Plains
+Return to Dust
+Plains x17
+
+[Bot2 Deck]
+Black Lotus
+Island
+Ornithopter
+Mox Jet
+Mox Ruby
+Sudden Substitution
+Island x14
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Plains.Play
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Island.Play
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Ruby.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Return to Dust.Cast
+Bot1.Target(Bot2.Battlefield.Mox Jet)
+Bot1.Target(Bot2.Battlefield.Mox Ruby)
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.Sudden Substitution.Cast
+Bot2.Target(Stack.Return to Dust)
+Bot2.Target(Bot2.Battlefield.Ornithopter)
+Bot2.Pass
+Bot1.Pass
+Bot2.Target(Mox Jet)
+Bot2.Target(Mox Ruby)
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Turn = 3
+Exile = Mox Jet
+Bot2.Battlefield = Island; Mox Ruby
