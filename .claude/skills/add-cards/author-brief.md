@@ -31,6 +31,7 @@ report the rule, what `cantrip-api` lacks and what you learned. A bug that does 
 **Commands.** Every one starts `cd /d/cantrip/.claude/worktrees/pool-<n> && ...` (forward slashes, `&&`), in the
 foreground, timeout 1800000. One moved to the background at 180 s is waited for with `card-check.py wait ...` or
 `python tools/maintenance/wait-for.py <file> --max 120`, again and again: never end your turn to wait, never Monitor.
+While `breaks`, `rebreak` or `mutate` runs, start no other build or run: it would compile the broken card.
 "Classifier gave no verdict" is an outage: wait a minute and retry.
 
 **Files** are changed only with the Edit and Write tools, with the full path inside your worktree - no `sed`, heredoc,
@@ -74,7 +75,7 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - Characteristics are read through the layers: one object that is the kind only by an effect. A colour word, land type
   or creature type follows a text change.
 - A set owes an object on each side of every word the text says, and of the obvious word it does not say (nontoken,
-  noncreature, "other"). A number owes the exact limit and one past it; "for each" owes two of them, or "if any" passes; a
+  noncreature, "other"); "anywhere other than" is also narrowed to the one zone you used. A number owes the exact limit and one past it; "for each" owes two of them, or "if any" passes; a
   difference or a power owes a negative value.
 - "That many" counts what arrived: a replacement (Rest in Peace) sends one elsewhere. "All" is one simultaneous event.
 - "You may X. If you do, Y" asks whether the player chose to, not what happened (CR 118.12; read it).
