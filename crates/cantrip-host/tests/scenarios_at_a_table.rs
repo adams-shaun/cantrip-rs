@@ -15,10 +15,12 @@ fn scripts() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scenarios")
 }
 
-/// The first two objects a view of `step` - a seat's - shows under one handle, if any: a handle is one object's to the seat that
-/// holds it, so that the card it clicks is the card it answers with.
+/// The first two objects a view of `step` - a seat's or the public's - shows under one handle, if any: a handle is one object's to
+/// the seat that holds it, so that the card it clicks is the card it answers with.
 fn two_under_one_handle(step: &Value) -> Option<String> {
-    step["Views"].as_object()?.iter().find_map(|(seat, view)| {
+    let public = "the public".to_string();
+    let views = step["Views"].as_object()?.iter().chain([(&public, &step["Public"]["View"])]);
+    views.into_iter().find_map(|(seat, view)| {
         let mut named: HashMap<i64, &Value> = HashMap::new();
         view["Objects"].as_array()?.iter().find_map(|object| {
             let handle = object["Handle"].as_i64()?;
@@ -28,9 +30,11 @@ fn two_under_one_handle(step: &Value) -> Option<String> {
     })
 }
 
-/// Plays one scenario at a table with Bot1 driven, no view ever showing two objects under one handle. Ok, or the verdict's report.
+/// Plays one scenario at a table with a public view and Bot1 driven, no view ever showing two objects under one handle. Ok, or the
+/// verdict's report.
 fn at_a_table(name: &str, text: &str) -> Result<(), String> {
     let mut session = Session::scenario(text, name, Vec::new(), &[1]).map_err(|r| r.detail)?;
+    session.show_public();
     let mut step = session.step();
     for _ in 0..20_000 {
         if let Some(shared) = two_under_one_handle(&step) {
@@ -799,8 +803,9 @@ fn every_scenario_passes_at_a_table_with_bot1_driven() {
         Some(at_a_table(&name, &text).map_err(|report| format!("{name}: {}", report.lines().take(3).collect::<Vec<_>>().join(" | "))))
     });
     let played = outcomes.iter().flatten().count();
-    println!("{played} of {} scenarios played at a table", entries.len());
-    assert!(named.is_err() || played == entries.len(), "{} of the scenarios named do not pass alone", entries.len() - played);
+    let alone: Vec<_> = entries.iter().zip(&outcomes).filter(|(_, o)| o.is_none()).filter_map(|(path, _)| path.file_stem()).collect();
+    println!("{played} of {} scenarios played at a table; not passing alone: {alone:?}", entries.len());
+    assert!(named.is_err() || alone.is_empty(), "named, and not passing alone: {alone:?}");
     let failed: Vec<String> = outcomes.into_iter().flatten().filter_map(Result::err).collect();
     assert!(failed.is_empty(), "{} of {played} scenarios fail at a table:\n{}", failed.len(), failed.join("\n"));
 }

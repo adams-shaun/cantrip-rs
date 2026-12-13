@@ -1346,6 +1346,132 @@ Bot1.Library = Ornithopter; Cubwarden; Island
         }
     }
 
+    /// A face-down merged permanent put into its owner's library is revealed as it moves (CR 708.9), and the order its cards are put
+    /// there in is not (CR 730.3a): every other seat and the public are told of both cards, each by a handle of its own that names
+    /// it while it is shown, and the same whichever order was chosen.
+    #[test]
+    fn a_face_down_merged_permanent_put_into_a_library_is_told_by_its_cards_but_not_their_order() {
+        let text = "[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Mox Ruby
+Vengeful Creeper
+Black Lotus
+Cubwarden
+Unexpectedly Absent
+Plains
+Island x2
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Vengeful Creeper.Cast(Ability: Disguise)
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Cubwarden.Cast(Bot1.Battlefield.#1; Ability: Mutate)
+Bot1.Pass
+Bot1.Modes(2)
+Bot1.Pass
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Unexpectedly Absent.Cast(Bot1.Battlefield.#1; X: 0)
+Bot1.Arrange(Vengeful Creeper; Cubwarden)
+
+[Expect]
+Bot1.Library = Vengeful Creeper; Cubwarden; Island; Island
+";
+        let steps = steps_at_a_table(text);
+        assert_eq!(steps.last().unwrap()["Scenario"]["Verdict"]["Passed"], true, "{}", steps.last().unwrap()["Scenario"]["Verdict"]);
+        let swapped = text.replace("Vengeful Creeper; Cubwarden", "Cubwarden; Vengeful Creeper");
+        let (told_other, verdict) = told_at_a_table(&swapped);
+        assert_eq!(verdict["Passed"], true, "{verdict}");
+        let told = heard_in(&steps);
+        for seat in ["2", "0"] {
+            assert_eq!(told[seat], told_other[seat], "seat {seat} is told the same whichever order Bot1 chose");
+            let side = |step: &Value, what: &str| if seat == "0" { step["Public"][what].clone() } else { step[if what == "View" { "Views" } else { what }][seat].clone() };
+            let (view, gone) = steps
+                .iter()
+                .find_map(|step| {
+                    let events = side(step, "Events");
+                    let gone: Vec<Value> = events.as_array().unwrap().iter().filter(|e| e["$type"] == "ObjectMovedEvent" && e["To"] == "Library").map(|e| e["Object"].clone()).collect();
+                    (!gone.is_empty()).then(|| (side(step, "View"), gone))
+                })
+                .unwrap_or_else(|| panic!("seat {seat} is told of the move"));
+            let mut names: Vec<Option<String>> = gone.iter().map(|handle| name_of(&view, handle)).collect();
+            names.sort();
+            assert_eq!(names, [Some("Cubwarden".to_string()), Some("Vengeful Creeper".to_string())], "seat {seat}");
+        }
+    }
+
+    /// A card of a merged permanent returned to its owner's hand and cast again is one no other seat can tell was the permanent, or
+    /// under it (CR 400.2, 400.7): to them and the public it arrives under a handle they were never shown, whether it was the
+    /// permanent's topmost card, with which its handle went, or not.
+    #[test]
+    fn a_merged_permanents_card_cast_again_from_the_hand_is_under_a_handle_never_shown_before() {
+        for (name, mode) in [("under Cubwarden", "Bot1.Modes(1)"), ("over Cubwarden", "Bot1.Modes(2)")] {
+            let text = "[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Ornithopter
+Cubwarden
+Mox Sapphire
+Unsummon
+Plains
+Island x5
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Cubwarden.Cast(Ornithopter; Ability: Mutate)
+Bot1.Pass
+MODE
+Bot1.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Unsummon.Cast(Bot1.Battlefield.MERGED)
+Bot1.Hand.Ornithopter.Cast
+
+[Expect]
+Bot1.Battlefield.Ornithopter.Power = 0
+"
+            .replace("MODE", mode)
+            .replace("MERGED", if mode.ends_with("(1)") { "Cubwarden" } else { "Ornithopter" });
+            let steps = steps_at_a_table(&text);
+            assert_eq!(steps.last().unwrap()["Scenario"]["Verdict"]["Passed"], true, "{name}: {}", steps.last().unwrap()["Scenario"]["Verdict"]);
+            for seat in ["2", "0"] {
+                let side = |step: &Value, what: &str| if seat == "0" { step["Public"][what].clone() } else { step[if what == "View" { "Views" } else { what }][seat].clone() };
+                let back = steps
+                    .iter()
+                    .position(|step| side(step, "Events").as_array().unwrap().iter().any(|e| e["From"] == "Battlefield" && e["To"] == "Hand"))
+                    .unwrap_or_else(|| panic!("{name}: seat {seat} is told of the return"));
+                let mut before: HashSet<i64> = HashSet::new();
+                for step in &steps[..=back] {
+                    before.extend(side(step, "View")["Objects"].as_array().unwrap().iter().map(|o| o["Handle"].as_i64().unwrap()));
+                    before.extend(side(step, "Events").as_array().unwrap().iter().filter_map(|e| e["Object"].as_i64()));
+                }
+                let last = side(steps.last().unwrap(), "View");
+                let again = last["Objects"].as_array().unwrap().iter().find(|o| o["Name"] == "Ornithopter" && o["Zone"] == "Battlefield").unwrap();
+                assert!(!before.contains(&again["Handle"].as_i64().unwrap()), "{name}: seat {seat} was shown the handle of the card cast again");
+            }
+        }
+    }
+
     /// A merged permanent returned to its owner's hand, its commander card going to the command zone instead (CR 903.9b-c): the
     /// other seat and the public are told each card's move under a handle that names that card. The permanent's handle goes with
     /// its topmost card, wherever that is, and the card put into the hand is none they can name, never the commander.

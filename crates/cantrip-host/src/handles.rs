@@ -148,4 +148,19 @@ mod tests {
         assert_eq!(handles.object(former), None);
         assert_eq!(handles.object(seen), Some(new));
     }
+
+    /// A handle names one object: passed on along a chain of moves it names the latest, and passed on a second time from an
+    /// object that has already passed it on it would name two, which a build with the debug assertions on refuses.
+    #[test]
+    #[cfg(debug_assertions)]
+    #[should_panic(expected = "already passed on")]
+    fn a_handle_is_passed_on_by_an_object_once() {
+        let (first, second, third) = (ObjectId(3), ObjectId(9), ObjectId(10));
+        let mut handles = HandleSpace::new();
+        let seen = handles.handle(first);
+        handles.rebind(first, second);
+        handles.rebind(second, third);
+        assert_eq!(handles.object(seen), Some(third));
+        handles.rebind(first, ObjectId(11));
+    }
 }
