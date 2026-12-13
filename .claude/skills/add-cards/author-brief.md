@@ -100,6 +100,10 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   `crates/cantrip-mechanics/src` for the phrase ("the number of [subtype]s": `permanents_with_subtype_you_control`).
 - A word the text reads twice (a count and a filter) is shown under a text change on a board where the old and the new word give
   different answers for each. "X is 0 and nothing changes" needs a creature on the battlefield that 1 would change.
+- "Except it's a [subtype]" replaces the creature types alone; "except it's a [subtype] creature" replaces the card types too (CR
+  205.1a). A landed card with the same wording may be wrong: read the official rulings of the other cards that print it.
+- A question about a card or a permanent names it (`{subject}`): two of one ability may wait at once.
+- "As it last existed" is shown only if the object had really left before the ability resolved: check where it is first.
 - "No cheap scenario exists" is written after a `git grep` of the effect's words over `content/mtg/cards` ("-1/-1 counter on each
   creature"), and names it. A condition on one kind of counter is also broken to any counter, with a creature that has another kind.
 - "Target creature card" with no "another" is broken to its `ANOTHER_` sibling: the card itself may be the target.
