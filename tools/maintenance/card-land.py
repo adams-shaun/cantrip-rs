@@ -96,7 +96,7 @@ def warm(args):
         return None  # the turn's own sync reports what is wrong
     slot = os.path.join(ROOT, ".claude", "worktrees", m.group(1))
     try:
-        room(slot, 80)
+        room(slot, WORKSPACE_ROOM)
     except SystemExit:
         return None
     return subprocess.Popen(["cargo", "check", "--profile", "checked", "--workspace", "--tests"], cwd=slot,
@@ -145,7 +145,7 @@ def gate_and_land(args):
         raise SystemExit(conflict(synced) or f"could not sync the lease's slot:\n{synced.stdout}{synced.stderr}")
     slot = os.path.join(ROOT, ".claude", "worktrees", m.group(1))
     base = git("rev-parse", "origin/main")
-    room(slot, 80 if args.workspace else 20)
+    room(slot, WORKSPACE_ROOM if args.workspace else 20)
     for lease in args.train:
         couple(args, slot, lease)
     if len(args.joined) < len(args.train):
@@ -210,10 +210,15 @@ def couple(args, slot, lease):
         print(f"with {m.group(1)}: {len(picked)} commit(s)", flush=True)
 
 
+# What a gate with the workspace's type-check needs free: the check is some 8 GB in a slot (measured 2026-12-12; the
+# sixty it once needed were the workspace's tests built and run, which no landing does now), the scenario runner's build
+# the rest, with room for the agents' own builds beside it.
+WORKSPACE_ROOM = 35
+
+
 def room(slot, gigabytes):
-    """Refuses to start a gate the disk cannot hold. A workspace's test build is some sixty gigabytes a slot, and a
-    full disk fails a build half way - as a write error, or as the compiler itself crashing - and leaves the slot's
-    build output broken."""
+    """Refuses to start a gate the disk cannot hold. A full disk fails a build half way - as a write error, or as the
+    compiler itself crashing - and leaves the slot's build output broken."""
     target = os.path.realpath(os.path.join(slot, "target"))
     free = shutil.disk_usage(target if os.path.exists(target) else slot).free / 2 ** 30
     if free < gigabytes:
