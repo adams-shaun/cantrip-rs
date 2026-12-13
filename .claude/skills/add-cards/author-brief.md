@@ -144,6 +144,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   one to catch a break, unless it shows a ruling. Four to six is usual; fifteen came back as five (Goreclaw).
 - A cost change that reads the spell's own power owes a power that counts cards in hand (Psychosis Crawler): the card in the hand and
   the spell on the stack differ by one.
+- A `Mana: short` refusal has as much mana in the pool as the whole cost, all of the wrong colour: one short of the total is refused
+  whatever the colours are.
 - "No cheap scenario exists" is written after a `git grep` of the effect's words over `content/mtg/cards` ("-1/-1 counter on each
   creature"), and names it. A condition on one kind of counter is also broken to any counter, with a creature that has another kind.
 - "Target creature card" with no "another" is broken to its `ANOTHER_` sibling: the card itself may be the target.
