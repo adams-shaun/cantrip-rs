@@ -2597,7 +2597,8 @@ opponent"). Whether that player could cast it is asked for them (`could_cast_dur
 they announce the spell, choose its face, modes, targets and costs, pay them and control it (CR 601.2, 405.4).
 Every cast an effect offers or makes - the card as any of its faces, face down by its morph or disguise or by Illusionary Mask,
 transformed as a defeated Siege is - first asks one question about the player and the card where it is,
-`actions::castable_from_where_it_is`: it is there and is no token that left the battlefield (CR 111.8), nothing bars casting from
+`actions::castable_from_where_it_is`: the player is still in the game (CR 800.4b, 800.4g: another makes the choice, but
+the spell would be put onto the stack under the departed one's control), the card is there and is no token that left the battlefield (CR 111.8), nothing bars casting from
 that zone or playing that card (CR 101.2), and no spell with split second waits under what resolves (CR 702.61a). What is asked
 of the spell it would be - restrictions, bans, targets - follows, for each way apart.
 

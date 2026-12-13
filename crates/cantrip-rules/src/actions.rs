@@ -15490,9 +15490,10 @@ fn face_down_ways_during_resolution(cx: &mut Cx, card: ObjectId, player: PlayerI
     ways
 }
 
-/// Whether `player` may cast a spell from where `card` is as an effect resolves, whatever the spell would be (CR 608.2g): the
-/// card is there to be cast and is no token that left the battlefield, which moves no more, to the stack either (CR 111.8: a
-/// token Siege, defeated), nothing bars them from casting from there (`cast_barred`), no resolved rule says they can't play
+/// Whether `player` may cast a spell from where `card` is as an effect resolves, whatever the spell would be (CR 608.2g): they
+/// are still in the game, for nothing is put onto the stack under the control of a player who has left (CR 800.4b: it stays
+/// in the zone it is in), whoever answers in their place (CR 800.4g); the card is there to be cast and is no token that left
+/// the battlefield, which moves no more, to the stack either (CR 111.8: a token Siege, defeated), nothing bars them from casting from there (`cast_barred`), no resolved rule says they can't play
 /// that card, face down or not (`static_rules::play_forbidden`: Firestorm Phoenix's, CR 101.2, 701.18b), and there is no split
 /// second on the stack under what resolves (CR 702.61a; Krosan Grip's ruling: "If the resolution of a triggered ability
 /// involves casting a spell, that spell can't be cast if a spell with split second is on the stack"). Asked of every cast an
@@ -15500,7 +15501,8 @@ fn face_down_ways_during_resolution(cx: &mut Cx, card: ObjectId, player: PlayerI
 fn castable_from_where_it_is(cx: &Cx, card: ObjectId, player: PlayerId) -> bool {
     let Some(serial) = cx.resolving().map(|i| i.serial) else { return false };
     let zone = cx.s().obj(card).zone;
-    live(cx.s(), card)
+    cx.s().in_game(player)
+        && live(cx.s(), card)
         && !cx.s().obj(card).left_battlefield_token()
         && !matches!(zone.kind(), ZoneKind::Battlefield | ZoneKind::Stack)
         && !cx.s().stack.iter().any(|i| i.serial != serial && i.kind == StackKind::Spell && has_split_second(cx, i.object))

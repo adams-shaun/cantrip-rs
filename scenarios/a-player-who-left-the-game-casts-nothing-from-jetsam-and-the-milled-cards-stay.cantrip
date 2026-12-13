@@ -1,0 +1,54 @@
+# CR 800.4a-b: Jetsam's controller concedes a game of three as they are asked which card to cast first. A player who left the game casts
+# nothing, so nothing goes onto the stack under their control: what Jetsam milled stays in its owners' graveyards.
+
+[Bot1 Deck]
+Flotsam // Jetsam
+Mox Pearl
+Mox Ruby
+Mox Emerald
+Mox Sapphire
+Mox Jet
+Island
+Island x14
+
+[Bot2 Deck]
+Island x7
+Lightning Bolt
+Shock
+Island x11
+
+[Bot3 Deck]
+Island x7
+Grizzly Bears
+Island x11
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Flotsam // Jetsam.Cast(Ability: Jetsam)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Concede
+
+[Expect]
+Bot2.Graveyard = Island; Shock; Lightning Bolt
+Bot3.Graveyard = Island; Island; Grizzly Bears
+Bot1.Battlefield.Count = 0
+Stack.Count = 0
+Bot1.LostTo = Conceded
