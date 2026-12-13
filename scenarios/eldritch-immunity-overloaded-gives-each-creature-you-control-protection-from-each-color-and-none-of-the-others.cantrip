@@ -1,0 +1,107 @@
+# Eldritch Immunity overloaded for {4}{C} (CR 702.96a-b): "Each creature you control gains protection from each color until
+# end of turn", no target. A three-player game: Bot1's Memnite and Phyrexian Walker are protected, and Bot1's Mox Jet (no
+# creature), Bot2's Crimson Kobolds and Bot3's Crookshank Kobolds are not. On turn 4 Bot1 holds five Moxen and no {C}, enough
+# mana but not the right kind, and the overload is refused (Mana: short); in turn 7's upkeep (overload does not change when
+# the instant can be cast, the ruling) it taps Sol Ring ({C}{C}) and three Moxen - exactly {4}{C}, the pool empty after the
+# cast. On the stack the spell is an Eldrazi (CR 308.2) and its mana value is still 1 (CR 202.3). Bot2's red Lightning Bolt is
+# refused at both of Bot1's creatures (CR 702.16b) but kills Bot3's Kobolds, and Bot3's kills Bot2's. On turn 8, the next
+# turn, Bot2's second Bolt kills Bot1's Walker: the effect ended at cleanup (CR 514.2).
+
+[Bot1 Deck]
+Mox Jet
+Mox Pearl
+Mox Ruby
+Mox Emerald
+Memnite
+Phyrexian Walker
+Eldritch Immunity
+Mox Sapphire
+Sol Ring
+Island x10
+
+[Bot2 Deck]
+Mox Ruby
+Crimson Kobolds
+Lightning Bolt
+Lightning Bolt
+Mountain x4
+Mountain x10
+
+[Bot3 Deck]
+Mox Ruby
+Crookshank Kobolds
+Lightning Bolt
+Mountain x5
+Mountain x10
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Memnite.Cast
+Bot1.Hand.Phyrexian Walker.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Crimson Kobolds.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+[T3 Bot3.Main1]
+Bot3.Hand.Mox Ruby.Cast
+Bot3.Hand.Crookshank Kobolds.Cast
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+[T4 Bot1.Main1]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+! Bot1.Hand.Eldritch Immunity.Cast(Ability: Overload; Mana: short)
+Bot1.Hand.Sol Ring.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T7 Bot1.Upkeep]
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Eldritch Immunity.Cast(Ability: Overload)
+? Bot1.Mana =
+? Stack.Eldritch Immunity.ManaValue = 1
+? Stack.Eldritch Immunity.Subtypes = Eldrazi
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Step = Upkeep
+? Bot1.Battlefield.Memnite.ProtectionFrom = Black; Blue; Green; Red; White
+? Bot1.Battlefield.Mox Jet.ProtectionFrom = (absent)
+! Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Memnite)
+! Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Phyrexian Walker)
+Bot2.Hand.Lightning Bolt.Cast(Bot3.Battlefield.Crookshank Kobolds)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Pass
+Bot3.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Crimson Kobolds)
+Bot3.Battlefield.Mox Ruby.Activate
+? Turn = 7
+Bot3.Pass
+Bot1.Pass
+[T8 Bot2.Main1]
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Phyrexian Walker)
+Bot2.Battlefield.Mox Ruby.Activate
+? Turn = 8
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+
+[Expect]
+Bot1.Battlefield = Memnite; Mox Emerald; Mox Jet; Mox Pearl; Mox Ruby; Mox Sapphire; Sol Ring
+Bot1.Graveyard = Phyrexian Walker; Eldritch Immunity
+Bot2.Battlefield = Mox Ruby
+Bot3.Battlefield = Mox Ruby

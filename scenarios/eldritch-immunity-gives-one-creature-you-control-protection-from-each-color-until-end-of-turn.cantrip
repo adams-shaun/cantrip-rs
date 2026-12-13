@@ -1,0 +1,89 @@
+# Eldritch Immunity, not overloaded: "Target creature you control gains protection from each color until end of turn." On
+# turn 1 Bot1 has only a Mox Jet untapped, which pays {1} but not the {C} of its cost, and the spell is refused (Mana:
+# short). In turn 3's upkeep (an instant, CR 304.1) Bot1 has Sol Ring ({C}{C}) and casts it: its own Mox Jet (no creature) and
+# the opponent's Tarmogoyf are refused as its target, and Phyrexian Walker (colorless itself) is taken; the pool is {C} right
+# after, so the cost is exactly one {C}. The spell is colorless (CR 105.2c), and in the graveyard, the only card there, it is
+# two card types, kindred and instant: Tarmogoyf is 2/3. The Walker alone has protection from the five colors (CR 702.16h).
+# Colorless is no color: a second Eldritch Immunity, itself colorless, takes the protected Walker as its target with the {C} left.
+# Bot2's red Lightning Bolt and blue Unsummon (Mox Sapphire) are refused at it (CR 702.16b) while the effect lasts, but the
+# Bolt may target Bot1's other creature, Memnite (the control), and kills it. On turn 4, the next turn, the second Bolt is
+# cast at the Walker and kills it (the effect ended at cleanup, CR 514.2).
+
+[Bot1 Deck]
+Mox Jet
+Memnite
+Phyrexian Walker
+Sol Ring
+Eldritch Immunity
+Eldritch Immunity
+Island
+Island x10
+
+[Bot2 Deck]
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Mox Jet
+Tarmogoyf
+Lightning Bolt
+Lightning Bolt
+Unsummon
+Mountain x10
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Memnite.Cast
+Bot1.Hand.Phyrexian Walker.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Hand.Eldritch Immunity.Cast(Bot1.Battlefield.Phyrexian Walker; Mana: short)
+Bot1.Hand.Sol Ring.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Tarmogoyf.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Upkeep]
+Bot1.Battlefield.Sol Ring.Activate
+! Bot1.Hand.Eldritch Immunity.Cast(Bot1.Battlefield.Mox Jet)
+! Bot1.Hand.Eldritch Immunity.Cast(Bot2.Battlefield.Tarmogoyf)
+Bot1.Hand.Eldritch Immunity.Cast(Bot1.Battlefield.Phyrexian Walker)
+? Bot1.Mana = {C}
+Bot1.Pass
+Bot2.Pass
+? Step = Upkeep
+? Bot1.Graveyard.Eldritch Immunity.Colors =
+? Bot2.Battlefield.Tarmogoyf.Power = 2
+? Bot1.Battlefield.Phyrexian Walker.ProtectionFrom = Black; Blue; Green; Red; White
+? Bot1.Battlefield.Memnite.ProtectionFrom = (absent)
+Bot1.Hand.Eldritch Immunity.Cast(Bot1.Battlefield.Phyrexian Walker)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+! Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Phyrexian Walker)
+! Bot2.Hand.Unsummon.Cast(Bot1.Battlefield.Phyrexian Walker)
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Memnite)
+Bot2.Battlefield.Mox Ruby.Activate
+? Turn = 3
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Phyrexian Walker)
+Bot2.Battlefield.Mox Ruby.Activate
+? Turn = 4
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Bot1.Battlefield = Mox Jet; Sol Ring
+Bot1.Graveyard = Phyrexian Walker; Memnite; Eldritch Immunity; Eldritch Immunity
+Bot2.Battlefield = Mox Emerald; Mox Jet; Mox Ruby; Mox Sapphire; Tarmogoyf

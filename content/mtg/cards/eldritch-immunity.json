@@ -1,0 +1,6 @@
+{
+  "name": "Eldritch Immunity",
+  "manaCost": "{C}",
+  "type": "Kindred Instant — Eldrazi",
+  "oracleText": "Target creature you control gains protection from each color until end of turn.\nOverload {4}{C} (You may cast this spell for its overload cost. If you do, change \"target\" in its text to \"each.\")"
+}
