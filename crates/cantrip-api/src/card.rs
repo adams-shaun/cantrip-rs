@@ -5468,6 +5468,40 @@ impl CardDef {
     }
 }
 
+/// The cards of a table that could listen for one kind of event: only what the guard on the game state reads
+/// (`cantrip_rules::layers::listened`), which has the event looked at for triggers while an object in the game could have an
+/// ability that triggers on it.
+pub struct Listeners {
+    /// The kind of event.
+    pub kind: EventMask,
+    /// Per card, the zones its printed triggered abilities that listen for it function in (`TriggeredDef::functions`).
+    pub prints: Vec<ZoneKinds>,
+    /// Per card, whether it lists such an ability to give (in `CardDef::delayed`).
+    pub grants: Vec<bool>,
+    /// The zones other than the battlefield that any card's printed one functions in.
+    pub elsewhere: ZoneKinds,
+    /// Whether any card prints or gives one: it only spares the look at the game in a table with none.
+    pub any: bool,
+}
+
+impl Listeners {
+    fn among(cards: &[&'static CardDef], kind: EventMask) -> Listeners {
+        let functions = |a: &AbilityDef| match a {
+            AbilityDef::Triggered(t) if t.listens.intersects(kind) => t.functions,
+            _ => ZoneKinds::NONE,
+        };
+        let prints: Vec<ZoneKinds> = cards.iter().map(|c| c.abilities.iter().fold(ZoneKinds::NONE, |z, a| z.union(functions(a)))).collect();
+        let grants: Vec<bool> = cards.iter().map(|c| c.delayed.iter().any(|a| functions(a).0 != 0)).collect();
+        let elsewhere = ZoneKinds(prints.iter().fold(0, |z, k| z | k.0) & !crate::ability::ON_THE_BATTLEFIELD.0);
+        let any = prints.iter().any(|z| z.0 != 0) || grants.iter().any(|&g| g);
+        Listeners { kind, prints, grants, elsewhere, any }
+    }
+
+    /// Whether `ability` listens for this kind of event.
+    pub fn listens(&self, ability: &AbilityDef) -> bool {
+        matches!(ability, AbilityDef::Triggered(t) if t.listens.intersects(self.kind))
+    }
+}
 
 /// Every card the game knows, built once per process and shared, never copied.
 pub struct CardTable {
@@ -5518,15 +5552,10 @@ pub struct CardTable {
     /// objects were given is looked for only when one might have been.
     pub grants_ways: Vec<bool>,
     pub any_granted_ways: bool,
-    /// Per card, the zones one of its printed triggered abilities that listens for a triggered ability being put on the stack
-    /// (`Event::TriggerOnStack`) functions in (`TriggeredDef::functions`); which cards list one to give (in `delayed`); the zones
-    /// other than the battlefield any card's functions in; and whether any card prints or gives one. Only what the guard on the
-    /// game state reads (`layers::trigger_on_stack_listened`): the event is emitted while an object in the game could have such
-    /// an ability, and `any_listens_trigger_on_stack` only spares that look in a table with none.
-    pub listens_trigger_on_stack: Vec<ZoneKinds>,
-    pub grants_trigger_on_stack: Vec<bool>,
-    pub trigger_on_stack_elsewhere: ZoneKinds,
-    pub any_listens_trigger_on_stack: bool,
+    /// The cards that could listen for a triggered ability being put on the stack (`Event::TriggerOnStack`, CR 603.3b).
+    pub trigger_on_stack: Listeners,
+    /// The cards that could listen for a spell or ability resolving (`Event::Resolved`, CR 608.2n, 608.3).
+    pub resolved: Listeners,
     /// Which cards have replacement or prevention effects of static abilities (CR 614, 615), and whether any does: events
     /// look for sources only when one might be.
     pub replaces: Vec<bool>,
@@ -6195,15 +6224,8 @@ impl CardTable {
         let any_granted_additional_triggers = grants_additional_triggers.iter().any(|&g| g);
         let grants_ways: Vec<bool> = cards.iter().map(|c| c.delayed.iter().any(|a| matches!(a, AbilityDef::GrantedWay(_)))).collect();
         let any_granted_ways = grants_ways.iter().any(|&g| g);
-        let on_stack =|a: &AbilityDef| match a {
-            AbilityDef::Triggered(t) if t.listens.intersects(EventMask::TRIGGER_ON_STACK) => t.functions,
-            _ => ZoneKinds::NONE,
-        };
-        let listens_trigger_on_stack: Vec<ZoneKinds> = cards.iter().map(|c| c.abilities.iter().fold(ZoneKinds::NONE, |z, a| z.union(on_stack(a)))).collect();
-        let grants_trigger_on_stack: Vec<bool> = cards.iter().map(|c| c.delayed.iter().any(|a| on_stack(a).0 != 0)).collect();
-        let trigger_on_stack_elsewhere =
-            ZoneKinds(listens_trigger_on_stack.iter().fold(0, |z, k| z | k.0) & !crate::ability::ON_THE_BATTLEFIELD.0);
-        let any_listens_trigger_on_stack = listens_trigger_on_stack.iter().any(|z| z.0 != 0) || grants_trigger_on_stack.iter().any(|&g| g);
+        let trigger_on_stack = Listeners::among(&cards, EventMask::TRIGGER_ON_STACK);
+        let resolved = Listeners::among(&cards, EventMask::RESOLVED);
         let replaces: Vec<bool> = cards.iter().map(|c| !c.replacements.is_empty() || !c.preventions.is_empty()).collect();
         let any_replaces = replaces.iter().any(|&r| r);
         let mana_replaces: Vec<bool> =
@@ -6329,10 +6351,8 @@ impl CardTable {
             any_granted_additional_triggers,
             grants_ways,
             any_granted_ways,
-            listens_trigger_on_stack,
-            grants_trigger_on_stack,
-            trigger_on_stack_elsewhere,
-            any_listens_trigger_on_stack,
+            trigger_on_stack,
+            resolved,
             replaces,
             any_replaces,
             mana_replaces,

@@ -533,6 +533,17 @@ pub const fn chapter(n: u8, effect: Effect, text: &'static str) -> AbilityDef {
     AbilityDef::Triggered(TriggeredDef { text, chapter: n, effect, ..TriggeredDef::BLANK })
 }
 
+/// A Saga's final chapter number (CR 714.2d): the greatest among the chapter abilities in `abilities`, 0 with none.
+pub fn final_chapter<'a>(abilities: impl Iterator<Item = &'a AbilityDef>) -> u8 {
+    abilities
+        .filter_map(|a| match a {
+            AbilityDef::Triggered(t) if t.chapter > 0 => Some(t.chapter),
+            _ => None,
+        })
+        .max()
+        .unwrap_or(0)
+}
+
 /// What a mana ability adds (CR 106.4): mana of kinds it lists, mana of one color chosen as it is activated, or what an
 /// effect of the card's own adds.
 #[derive(Clone, Copy)]

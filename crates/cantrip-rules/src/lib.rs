@@ -102,6 +102,8 @@ mod merge;
 mod merge_tests;
 #[cfg(test)]
 mod read_ahead_tests;
+#[cfg(test)]
+mod resolved_trigger_tests;
 mod ops;
 mod combat_changes;
 #[cfg(test)]

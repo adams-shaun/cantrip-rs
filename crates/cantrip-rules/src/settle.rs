@@ -354,7 +354,7 @@ fn check_once(cx: &mut Cx) -> R<bool> {
     // counter that reached it go on the stack, so the last chapter always gets to resolve.
     let mut sacrificed = Vec::new();
     for (id, chars) in sagas {
-        let last = ops::final_chapter(chars.abilities().map(|a| cx.cards().ability(a)));
+        let last = final_chapter(chars.abilities().map(|a| cx.cards().ability(a)));
         if last == 0 || cx.s().obj(id).counters(CounterKind::Lore) < last as i32 {
             continue;
         }
@@ -763,8 +763,8 @@ fn put_trigger_as(cx: &mut Cx, trigger: PendingTrigger, by: Option<Linked>) -> R
     }
     // It is on the stack now (CR 603.3b), the top object there, for an ability that triggers on its being there to copy; or it
     // was removed as it was put there (CR 603.3c-d), having triggered all the same. Its controller gone, it never was (CR 800.4a).
-    // Emitted, and recorded, only while an ability in the game could trigger on it (`layers::trigger_on_stack_listened`).
-    if layers::trigger_on_stack_listened(cx.cards(), cx.s()) && !left_the_game(cx, trigger.controller) {
+    // Emitted, and recorded, only while an ability in the game could trigger on it (`listened`).
+    if listened(cx, &cx.cards().trigger_on_stack) && !left_the_game(cx, trigger.controller) {
         let serial = placed.and_then(|_| cx.s().stack.last().map(|i| i.serial));
         cx.emit(Event::TriggerOnStack { source: trigger.source, ability: trigger.ability, serial, cause: trigger.cause });
     }
@@ -1767,17 +1767,34 @@ fn event_watched(cx: &Cx, here: &[bool], elsewhere: &[bool], listens: fn(&Trigge
             let could = could_have(cx, here, listens);
             s.battlefield().iter().chain(s.zone(Zone::COMMAND)).any(|&id| could(id))
         };
-    // With `CANTRIP_VERIFY`: nothing the guard left out has such an ability now - a way of giving one that the guard misses is
-    // found here, not as a trigger that silently never comes. A permanent or emblem, and a card in the zones `collect_batch`
-    // reads for abilities that function there (the stack's spells granted one are only for casting: not an activation).
-    if !watched && layers::verifying() {
+    if !watched {
+        verify_unwatched(cx, listens);
+    }
+    watched
+}
+
+/// Whether anything in the game could trigger on an event of the kind `of` is about (`layers::listened`).
+pub(crate) fn listened(cx: &Cx, of: &Listeners) -> bool {
+    let listened = layers::listened(cx.cards(), cx.s(), of);
+    if !listened {
+        verify_unwatched(cx, |t| t.listens.intersects(of.kind));
+    }
+    listened
+}
+
+/// With `CANTRIP_VERIFY`: nothing in the game has a triggered ability that `listens`, where a guard on the game state left such an
+/// event unlooked at - a way of giving one that the guard misses is found here, not as a trigger that silently never comes. A
+/// permanent or emblem, and a card in the zones `collect_batch` reads for abilities that function there (the stack's spells
+/// granted one are only for casting).
+fn verify_unwatched(cx: &Cx, listens: impl Fn(&TriggeredDef) -> bool) {
+    if layers::verifying() {
+        let (cards, s) = (cx.cards(), cx.s());
         let has = |id: ObjectId| cx.chars(id).abilities().any(|a| matches!(cards.ability(a), AbilityDef::Triggered(t) if listens(t) && t.functions.contains(s.obj(id).zone.kind())));
         let elsewhere = s.seats().flat_map(|p| [Zone::hand(p), Zone::graveyard(p), Zone::exile(p), Zone::library(p)]).chain(std::iter::once(Zone::STACK));
         for id in s.battlefield().iter().chain(s.zone(Zone::COMMAND)).chain(elsewhere.flat_map(|z| s.zone(z).iter())) {
             assert!(!has(*id), "{id:?} has an event observer that nothing counted as able to give it (CR 603.2)");
         }
     }
-    watched
 }
 
 /// Which permanents could have a triggered ability of a kind now (`kind`), `table` saying which cards could of their own

@@ -117,13 +117,13 @@ fn recorded(game: &Game) -> usize {
     game.log.iter().filter(|r| matches!(r.event, Event::TriggerOnStack { .. })).count()
 }
 
-/// The event is emitted and recorded only while an ability in the game could trigger on it (`layers::trigger_on_stack_listened`),
+/// The event is emitted and recorded only while an ability in the game could trigger on it (`layers::listened`),
 /// whatever the card table holds: with the watcher in the table and nothing that listens in the game, the bear's ability goes on
 /// the stack and nothing is recorded; with the watcher on the battlefield, each of its abilities' going on the stack is.
 #[test]
 fn it_is_recorded_only_while_an_object_in_the_game_listens() {
     let mut quiet = game(&[&WATCHER, &BEAR]);
-    assert!(quiet.cards.any_listens_trigger_on_stack, "the table holds a listener");
+    assert!(quiet.cards.trigger_on_stack.any, "the table holds a listener");
     enter(&mut quiet, &BEAR);
     cx(&mut quiet).emit(Event::LifeChange { player: YOU, delta: -1 });
     quiet.run();

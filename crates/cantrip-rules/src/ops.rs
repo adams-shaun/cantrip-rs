@@ -1737,17 +1737,6 @@ pub fn prepare_entry(cx: &mut Cx, entering: &mut Entering) -> R<()> {
     choose_read_ahead(cx, entering, may_lose)
 }
 
-/// A Saga's final chapter number (CR 714.2d): the greatest among the chapter abilities in `abilities`, 0 with none.
-pub(crate) fn final_chapter<'a>(abilities: impl Iterator<Item = &'a AbilityDef>) -> u8 {
-    abilities
-        .filter_map(|a| match a {
-            AbilityDef::Triggered(t) if t.chapter > 0 => Some(t.chapter),
-            _ => None,
-        })
-        .max()
-        .unwrap_or(0)
-}
-
 /// Read ahead (CR 702.155b, 714.3b): "As this Saga enters, choose a number between one and this Saga's final chapter
 /// number" and "This Saga enters with the chosen number of lore counters on it" - replacement effects (CR 614.1c) whose
 /// choice is made before it enters (CR 614.12a), by the player it enters under. Only a Saga that would have read ahead on

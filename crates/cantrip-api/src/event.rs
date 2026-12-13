@@ -532,6 +532,10 @@ pub enum Event {
     /// ability ceases to exist, CR 701.6a). Information noted as an activated ability resolves, about that activation (CR
     /// 607.2e: Ice Cauldron's "note the type and amount of mana spent to pay this activation cost"), is the activation of
     /// this serial (`History::ability_cost_objects`).
+    ///
+    /// Abilities trigger on it (`EventMask::RESOLVED`: "whenever the final chapter ability of a Saga you control resolves"),
+    /// looked for once the spell or ability has left the stack (CR 608.2n, 608.3). A mana ability that resolves has no such
+    /// record: it never was on the stack (CR 605.3b, 605.4a).
     Resolved { source: ObjectId, ability: AbilityRef, serial: u32 },
     /// A triggered ability of this object triggered and was put on the stack: what "triggers only N times each turn" counts.
     /// Which instance of the ability it was (CR 113.2c), where it is not of the object's own printed text, is the record after
@@ -1099,7 +1103,6 @@ impl EventMask {
             // The alternative cost a cast was paid with, and the Phyrexian symbols paid with life, are part of the cast's record.
             Event::Cast(_) | Event::PaidAlternative { .. } | Event::PaidRepeatedly { .. } | Event::PaidPhyrexianLife { .. } => EventMask::CAST,
             Event::LandPlayed { .. } => EventMask::LAND_PLAYED,
-            Event::Resolved { .. } => EventMask::RESOLVED,
             Event::Triggered { .. } => EventMask::TRIGGERED,
             Event::TriggerOnStack { .. } => EventMask::TRIGGER_ON_STACK,
             Event::ModesChosen { .. } => EventMask::MODES_CHOSEN,
@@ -1150,6 +1153,9 @@ impl EventMask {
             Event::Cycled { .. } => EventMask::CYCLED,
             Event::Attacks { .. } => EventMask::ATTACKS,
             Event::TriggerOnStack { .. } => EventMask::TRIGGER_ON_STACK,
+            // "Whenever the final chapter ability of a Saga you control resolves": looked for once the spell or ability has
+            // left the stack (CR 608.2n; Tom Bombadil's ruling).
+            Event::Resolved { .. } => EventMask::RESOLVED,
             Event::PaidToAttack { .. } => EventMask::PAID_TO_ATTACK,
             Event::Exerted { .. } => EventMask::EXERTED,
             Event::ClassLevel { .. } => EventMask::CLASS_LEVEL,

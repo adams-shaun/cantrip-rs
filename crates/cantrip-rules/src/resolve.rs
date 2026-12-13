@@ -915,7 +915,8 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
                 if cant_enchant || ops::instant_or_sorcery_entering(cx, item.object, entering.transformed) {
                     leave_stack(cx, std::slice::from_ref(&item), ZoneReason::Resolve);
                     let card = cx.s().obj(item.object).card;
-                    cx.record(Event::Resolved { source: item.object, ability: AbilityRef::spell(card), serial: item.serial });
+                    let resolved = record_resolved(cx, &item, AbilityRef::spell(card));
+                    resolution_triggers(cx, resolved);
                     return Ok(Flow::Done);
                 }
                 ops::move_together(
@@ -966,13 +967,15 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
             // It has resolved (CR 608.2, 608.3), for the history: paradigm's "the first time a spell you control with this
             // spell's name has resolved this game" (CR 702.192a).
             let card = cx.s().obj(item.object).card;
-            cx.record(Event::Resolved { source: item.object, ability: AbilityRef::spell(card), serial: item.serial });
+            let resolved = record_resolved(cx, &item, AbilityRef::spell(card));
+            resolution_triggers(cx, resolved);
         }
         StackKind::Activated | StackKind::Triggered => {
             // The ability's condition and instructions are its own text, as it was put on the stack (CR 113.7a,
             // `StackItem::words`), whatever has changed its source's since.
             // An intervening "if" no longer true: the ability does nothing (CR 603.4).
             let holds = item.kind != StackKind::Triggered || cx.own_text(true, |cx| crate::settle::still_holds(cx, &item));
+            let mut resolved = None;
             if !fizzles && holds {
                 cx.own_text(true, |cx| match cx.cards().ability(item.ability) {
                     AbilityDef::Activated(ActivatedDef { modal: Some(modal), .. }) => run_modes(cx, &item, modal),
@@ -982,13 +985,16 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
                     AbilityDef::Static(_) | AbilityDef::PlayRule(_) | AbilityDef::RegenerationBan(_) | AbilityDef::BlockAllowance(_) | AbilityDef::BandsWithOthers(_) | AbilityDef::TriggersAgain(_) | AbilityDef::GrantedWay(_) => unreachable!("a static ability is never on the stack"),
                 })?;
                 // It has resolved (CR 608.2m: "the first time this ability has resolved this turn").
-                cx.record(Event::Resolved { source: item.object, ability: item.ability, serial: item.serial });
+                resolved = Some(record_resolved(cx, &item, item.ability));
             }
             // It leaves the stack as it finishes resolving (CR 608.2n), found by its serial: what it did may have taken an
             // item below it off the stack (Ertai Resurrected countering an ability), moving it down. An ability that ended
             // the turn has left the stack already, with everything else on it (CR 724.1b).
             if let Some(now) = on_stack(cx) {
                 cx.st().stack_remove(now);
+            }
+            if let Some(resolved) = resolved {
+                resolution_triggers(cx, resolved);
             }
         }
     }
@@ -1011,6 +1017,28 @@ fn gained_as_cast(cx: &mut Cx, spell: ObjectId) {
         && cx.s().obj(new).zone.is(ZoneKind::Battlefield)
     {
         Game::add_effect(cx, new, new, EffectKind::AddAbility(ability), Duration::Indefinite);
+    }
+}
+
+/// Records that `item` has resolved (CR 608.2n, 608.3), as the last thing it did, with it as the record's cause; where in the
+/// history, for `resolution_triggers`.
+fn record_resolved(cx: &mut Cx, item: &StackItem, ability: AbilityRef) -> usize {
+    let at = cx.g.log.len();
+    cx.record(Event::Resolved { source: item.object, ability, serial: item.serial });
+    at
+}
+
+/// What the resolution recorded at `resolved` triggers (CR 603.2), looked for once the spell or ability has left the stack,
+/// which is the end of its resolution (CR 608.2n): "an ability that triggers when another ability resolves ... triggers when all
+/// of its instructions ... have been followed and it has been removed from the stack" (Tom Bombadil's ruling). So a permanent the
+/// resolution itself put onto the battlefield is there to see it, and no state-based action has been checked since (CR 704.3).
+/// Nothing is looked for while no ability in the game could trigger on it (`settle::listened`).
+fn resolution_triggers(cx: &mut Cx, resolved: usize) {
+    if crate::settle::listened(cx, &cx.cards().resolved) {
+        ops::settle_at_once(cx);
+        crate::library_visibility::sync(cx);
+        let event = cx.g.log[resolved].event;
+        crate::settle::collect_triggers(cx, &event, None, resolved);
     }
 }
 

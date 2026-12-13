@@ -1039,6 +1039,14 @@ Triggers are indexed by the kinds of event they listen for (`EventMask`), so an 
 could match it. The mask uses 128 bits, with distinct bits for exerting, tapping, mutating and transforming
 (CR 701.43a-b, 701.26, 702.140). Both the trigger index (`EventMask::of`) and the history's filing
 (`EventMask::of_history`) therefore keep those different rules events separate; the recorded `Event` stays unchanged.
+Two kinds few cards listen for are looked at for triggers only while something in the game could trigger on them
+(`settle::listened`, over the card table's `Listeners` for the kind and the objects there are now): a triggered ability
+being put on the stack (`Event::TriggerOnStack`, not recorded either while nothing listens) and a spell or ability
+resolving (`Event::Resolved`, always recorded, as the history is asked of it). What a resolution triggers is looked for
+once the spell or ability has left the stack (`resolve::resolution_triggers`; CR 608.2n, Tom Bombadil's ruling): a
+permanent the resolution put onto the battlefield sees it, and the state-based actions are checked between it and the
+trigger going on the stack. One that is countered or has no legal target does not resolve (CR 608.2b) and has no such
+event, and neither has a mana ability, which is never on the stack (CR 605.3b, 605.4a).
 Where a triggered ability functions (CR 113.6) is `TriggeredDef::functions`, and the engine asks it in
 those zones only, so no matcher checks its own zone: the battlefield, unless its trigger condition can't trigger from
 there (CR 113.6k) - "when you cast this spell" is made by `when_this_spell_is_cast` and functions from the stack, "when
