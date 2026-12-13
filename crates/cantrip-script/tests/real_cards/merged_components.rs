@@ -115,8 +115,8 @@ static MUTANT: CardDef = CardDef {
 };
 
 /// "Target creature becomes a copy of the Aura card in your hand. Attach it to another creature you control." A merged Aura on a
-/// creature, as a Licid mutated onto another creature becomes one by its own ability ("... becomes an Aura enchantment with
-/// enchant creature. Attach it to target creature": no Licid is in the engine).
+/// creature, as an animated Shifting Woodland that Cubwarden mutated with becomes one by its delirium ability
+/// (takklemaggot-copied-by-a-mutated-shifting-woodland-returns-both-cards plays that game out).
 fn graft(g: &mut dyn Rules, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(permanent) = item.target(0) else { return Ok(()) };
     let aura = g.state().zone(Zone::hand(item.controller)).iter().copied().find(|&c| g.chars(c).has_subtype(Subtype::Aura)).expect("an Aura card to copy");
@@ -142,10 +142,11 @@ static BEAR: CardDef = CardDef {
 /// A planeswalker with 3 loyalty that costs nothing, for an opponent to control.
 static WALKER: CardDef = CardDef { name: "Probe Walker", types: TypeSet::of(&[CardType::Planeswalker]), loyalty: Some(3), ..CardDef::BLANK };
 
-/// "Put each Probe Walker in your hand onto the battlefield under an opponent's control."
+/// "Put each Probe Walker and Dauthi Voidwalker in your hand onto the battlefield under an opponent's control."
 fn gift(g: &mut dyn Rules, item: &StackItem) -> Result<(), Suspend> {
-    let walkers: Vec<(ObjectId, PlayerId)> = g.state().zone(Zone::hand(item.controller)).iter().copied().filter(|&c| g.chars(c).name == "Probe Walker").map(|c| (c, THEM)).collect();
-    g.put_all_onto_battlefield(&walkers)?;
+    let given: Vec<(ObjectId, PlayerId)> =
+        g.state().zone(Zone::hand(item.controller)).iter().copied().filter(|&c| ["Probe Walker", "Dauthi Voidwalker"].contains(&g.chars(c).name)).map(|c| (c, THEM)).collect();
+    g.put_all_onto_battlefield(&given)?;
     Ok(())
 }
 
@@ -800,6 +801,37 @@ fn an_aura_returning_itself_returns_every_card_of_a_merged_permanent() {
         assert_eq!(in_graveyard(&game, &["Probe Bear", "Probe Mutant"]), 0, "{aura}: neither card is left behind");
         let hand = names(&game, Zone::hand(YOU));
         assert!(hand.contains(&"Probe Bear") && hand.contains(&"Probe Mutant"), "{aura}: both cards are in the hand: {hand:?}");
+    }
+}
+
+/// A merged Aura that is a token goes to the graveyard, but a card under it is exiled instead while an opponent controls Dauthi
+/// Voidwalker (CR 730.3e). The effect that finds the permanent's new object finds that card where it went (CR 730.3c), and returns
+/// it - to its owner's hand or, for Takklemaggot, the battlefield - for an Aura that finds itself once its creature has died
+/// (Angelic Destiny, CR 400.7f) as for the one that triggers on its own move (Rancor, CR 400.7e).
+#[test]
+fn an_aura_returning_itself_returns_the_card_of_a_merged_token_exiled_instead() {
+    for (aura, zone) in [("Angelic Destiny", Zone::hand(YOU)), ("Rancor", Zone::hand(YOU)), ("Takklemaggot", Zone::BATTLEFIELD)] {
+        let hand = ["Probe Gift", "Probe Maker", "Probe Maker", "Dauthi Voidwalker", "Probe Mutant", "Probe Graft", "Probe Smite", aura];
+        let mut game = start(&hand, &[]);
+        // Graft copies the Aura card drawn on turn 3, so nothing is cast before. The permanent is named for the token on top of it, and
+        // once it is an Aura the other Spirit, which it enchants, is the one creature of that name.
+        let steps = [
+            cast("Probe Gift"),
+            cast("Probe Maker"),
+            cast("Probe Maker"),
+            cast("Probe Mutant").mutating("Spirit Token"),
+            cast("Probe Graft").at("Spirit Token"),
+            cast("Probe Smite").at("Spirit Token"),
+        ];
+        let mut exiled = false;
+        let mut hook = |g: &Game, r: &Request| {
+            exiled |= count(g, Zone::exile(YOU), "Probe Mutant") == 1;
+            matches!(r.kind, RequestKind::Priority { .. } if g.state.turn.number < 3).then_some(Answer::Pass)
+        };
+        run(&mut game, &steps, UNDER, &mut hook, &|g| count(g, Zone::exile(YOU), "Probe Smite") == 1 && g.state.stack.is_empty() && g.state.triggers.is_empty());
+        assert!(exiled, "{aura}: Dauthi Voidwalker exiled the card under the token");
+        assert_eq!(count(&game, Zone::exile(YOU), "Probe Mutant"), 0, "{aura}: the card is not left in exile");
+        assert_eq!(count(&game, zone, "Probe Mutant"), 1, "{aura}: the card returned: {:?}", names(&game, zone));
     }
 }
 
