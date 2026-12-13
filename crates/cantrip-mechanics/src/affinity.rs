@@ -18,7 +18,7 @@ pub fn for_artifacts(q: &dyn Query, _: ObjectId, player: PlayerId, _: Costed, _:
 
 /// "Spells you cast have affinity for artifacts" (CR 702.41a, 702.41b, 604.1): a static ability of the source, asked as each
 /// spell is cast; only its controller's spells, every kind, one reduction for each source (two of them reduce twice, CR
-/// 702.41b), the generic part only (CR 118.7c). Sami, Wildcat Captain prints it, as a cost change in `CardDef::cost_changes`.
+/// 702.41b), the generic part only (CR 118.7a). Sami, Wildcat Captain prints it, as a cost change in `CardDef::cost_changes`.
 pub fn spells_you_cast_have_affinity_for_artifacts(q: &dyn Query, source: ObjectId, player: PlayerId, costed: Costed, _: &[Target]) -> CostDelta {
     if !matches!(costed, Costed::Spell(_)) || player != q.controller(source) {
         return CostDelta::NONE;
@@ -63,7 +63,7 @@ pub fn for_creatures(q: &dyn Query, _: ObjectId, player: PlayerId, _: Costed, _:
 
 /// "Instant and sorcery spells you cast have affinity for creatures" (CR 702.41a, 702.41b, 604.1): a static ability of the
 /// source, asked as each spell is cast; only its controller's instants and sorceries, one reduction for each source (two of them
-/// reduce twice, CR 702.41b), the generic part only (CR 118.7c). Witherbloom, the Balancer prints it, as a cost change in
+/// reduce twice, CR 702.41b), the generic part only (CR 118.7a). Witherbloom, the Balancer prints it, as a cost change in
 /// `CardDef::cost_changes`.
 pub fn instants_and_sorceries_you_cast_have_affinity_for_creatures(q: &dyn Query, source: ObjectId, player: PlayerId, costed: Costed, _: &[Target]) -> CostDelta {
     let Costed::Spell(spell) = costed else { return CostDelta::NONE };
@@ -75,7 +75,7 @@ pub fn instants_and_sorceries_you_cast_have_affinity_for_creatures(q: &dyn Query
 }
 
 /// "Affinity for outlaws" (CR 702.41a, 700.12): this spell costs {1} less to cast for each outlaw its caster controls, as it is
-/// cast (the generic part only, CR 118.7c). Outlaws are permanents of the five types the term names, as the layers made them.
+/// cast (the generic part only, CR 118.7a). Outlaws are permanents of the five types the term names, as the layers made them.
 /// Hellspur Brute prints it.
 pub fn for_outlaws(q: &dyn Query, _: ObjectId, player: PlayerId, _: Costed, _: &[Target]) -> CostDelta {
     CostDelta::less(crate::outlaw::outlaws_controlled_by(q, player) as u32)

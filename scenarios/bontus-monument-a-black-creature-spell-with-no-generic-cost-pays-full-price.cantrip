@@ -1,4 +1,4 @@
-# "Cost {1} less" reduces only the generic part of a cost (CR 118.7c): Dauthi Voidwalker ({B}{B}) is black but has nothing generic to
+# "Cost {1} less" reduces only the generic part of a cost (CR 118.7a): Dauthi Voidwalker ({B}{B}) is black but has nothing generic to
 # reduce, so both black mana are spent (Swamp and Mox Jet, nothing left floating) and the drain still happens.
 
 [Bot1 Deck]

@@ -63,7 +63,7 @@ pub fn spells_you_cast(q: &dyn Query, source: ObjectId, player: PlayerId, costed
 }
 
 /// "Noncreature spells you cast cost {`amount`} less to cast" (CR 601.2f, 118.7a): only its controller's spells, judged on the
-/// spell's own characteristics as it is cast; a generic reduction takes only the generic part (CR 118.7c). Lands are never cast
+/// spell's own characteristics as it is cast; a generic reduction takes only the generic part (CR 118.7a). Lands are never cast
 /// and abilities are not spells, so neither is asked. Geist of Saint Thalia, Artist's Talent, Gran-Gran and
 /// Samut, the Driving Force (`amount` is its controller's speed) print it.
 pub fn noncreature_spells_you_cast(q: &dyn Query, source: ObjectId, player: PlayerId, costed: Costed, amount: u32) -> CostDelta {
@@ -80,7 +80,7 @@ pub fn spells_you_cast_cost_less<const N: u8>(q: &dyn Query, source: ObjectId, p
 
 /// "Instant and sorcery spells you cast cost {N} less to cast" (CR 601.2f, 118.7a): the controller's spells that are instants or
 /// sorceries, as the spell has those types on the stack (an Adventure's instant or sorcery half included, CR 715.3b); a generic
-/// reduction takes only the generic part (CR 118.7c). Glamdring, Foe-hammer reduces by a count of its own.
+/// reduction takes only the generic part (CR 118.7a). Glamdring, Foe-hammer reduces by a count of its own.
 pub fn instants_and_sorceries_you_cast_cost_less_by(q: &dyn Query, source: ObjectId, player: PlayerId, costed: Costed, amount: u32) -> CostDelta {
     let Costed::Spell(spell) = costed else { return CostDelta::NONE };
     if player == q.controller(source) && crate::library::instant_or_sorcery_card(q, spell) { CostDelta::less(amount) } else { CostDelta::NONE }
@@ -187,7 +187,7 @@ pub fn less_if_you_cast_another_spell_this_turn<const N: u8>(q: &dyn Query, _: O
 
 /// "The second spell you cast each turn costs {N} less to cast" (CR 601.2f, 118.7a, 601.2i): the controller's own spells only,
 /// the one being cast being their second when exactly one spell of theirs was cast earlier this turn, whoever's it was and
-/// however it was cast. A generic reduction takes only the generic part (CR 118.7c). Uthros Psionicist ({2}), Highspire
+/// however it was cast. A generic reduction takes only the generic part (CR 118.7a). Uthros Psionicist ({2}), Highspire
 /// Bell-Ringer, Monk Class and Raging Battle Mouse ({1}) print it.
 pub fn second_spell_you_cast_each_turn_costs_less<const N: u8>(q: &dyn Query, source: ObjectId, player: PlayerId, costed: Costed, _: &[Target]) -> CostDelta {
     if !matches!(costed, Costed::Spell(_)) || player != q.controller(source) {

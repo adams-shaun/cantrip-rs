@@ -1,6 +1,6 @@
 # Highspire Bell-Ringer: "The second spell you cast each turn costs {1} less to cast." With it on the battlefield (Bot1 pays its {2}{U} with
 # Black Lotus on turn 1), Bot1 casts Mox Sapphire on turn 3 (the first spell of the turn), then Dauntless Scrapbot ({3}) as the second,
-# paying only {2} (the Island and the Mox, CR 601.2f, 118.7c): the pool is empty after it and the Scrapbot resolves.
+# paying only {2} (the Island and the Mox, CR 601.2f, 118.7a): the pool is empty after it and the Scrapbot resolves.
 
 [Bot1 Deck]
 Island

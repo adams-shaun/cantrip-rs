@@ -1,7 +1,7 @@
 # Sami, Wildcat Captain {4}{R}{W} 4/4, double strike, vigilance: "Spells you cast have affinity for artifacts" (CR 702.41a, 604.1). Bot1 pays its {4}{R}{W} on turn one with Black Lotus and three Moxen. On turn two
 # Bot2, with two artifacts of its own, cannot cast Cost of Brilliance ({2}{B}) from two mana: Sami reduces only Bot1's spells. On turn three the Mox Emerald makes Bot1's fourth artifact (the Lotus is gone),
 # Sami attacks and, with double strike and vigilance, deals 8 and stays untapped; Cost of Brilliance then costs {B} from the Mox Jet alone (the reduction is of the generic {2} and no more). On turn
-# five the creature spell Pest Mascot ({1}{B}{G}) costs {B}{G}: four artifacts take only its one generic mana (CR 118.7c), and the Jet and Emerald pay exactly.
+# five the creature spell Pest Mascot ({1}{B}{G}) costs {B}{G}: four artifacts take only its one generic mana (CR 118.7a), and the Jet and Emerald pay exactly.
 
 [Bot1 Deck]
 Mox Ruby

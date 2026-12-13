@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::pump;
 use cantrip_oracle as oracle;
 
-/// "Each creature spell you cast with toughness greater than its power costs {1} less to cast" (CR 601.2f, 118.7c): asked of
+/// "Each creature spell you cast with toughness greater than its power costs {1} less to cast" (CR 601.2f, 118.7a): asked of
 /// the spell's own characteristics as it is cast, so only your own spells, and a generic reduction takes only the
 /// generic part of the total cost.
 fn tough_creature_spells_cost_less(q: &dyn Query, source: ObjectId, player: PlayerId, costed: Costed, _: &[Target]) -> CostDelta {

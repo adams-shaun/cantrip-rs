@@ -1,4 +1,4 @@
-# The Fire Crystal's "cost {1} less" reduces generic mana only (CR 118.7c): Lightning Bolt ({R}) has none, so it still costs a red mana.
+# The Fire Crystal's "cost {1} less" reduces generic mana only (CR 118.7a): Lightning Bolt ({R}) has none, so it still costs a red mana.
 # In turn 3 Bot1 taps a Mountain and casts the Bolt: the Mountain's {R} is spent and the mana pool is empty afterwards (a Bolt reduced
 # to nothing would leave the red in the pool).
 
