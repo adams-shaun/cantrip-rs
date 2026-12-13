@@ -1,0 +1,48 @@
+# Convoke is no alternative cost, so it helps pay one (CR 702.51b, 118.9; the ruling): Leyline of Mutation lets Bot1 pay
+# {W}{U}{B}{R}{G} rather than Hour of Reckoning's mana cost. Four Moxen make {U}{B}{R}{G}, and the Elite Vanguard the fifth,
+# Mox Pearl, has just paid for is tapped for the {W}.
+
+[Bot1 Deck]
+Leyline of Mutation
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Emerald
+Hour of Reckoning
+Elite Vanguard
+Plains x12
+
+[Bot2 Deck]
+Memnite
+Island x20
+
+[Actions]
+Bot1.Accept
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Elite Vanguard.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Hour of Reckoning.Cast(Ability: Pay {W}{U}{B}{R}{G}; Convoke: Elite Vanguard)
+Bot1.Pass
+? Bot1.Mana =
+? Bot1.Battlefield.Elite Vanguard.Tapped = true
+Bot2.Pass
+[T3 Bot1.Main2]
+
+[Expect]
+Turn = 3
+Bot1.Graveyard = Hour of Reckoning; Elite Vanguard
+Bot2.Graveyard = Memnite

@@ -1,0 +1,38 @@
+# A blocking creature tapped to convoke a spell keeps blocking and deals its combat damage (CR 702.51a, 506.4b; the ruling).
+# Bot2's Grizzly Bears (2/2) attack and Bot1's Norwood Ranger (1/2) blocks, then is tapped to convoke Gather Courage on itself:
+# 3/4, it kills the Bears and survives, and Bot1 is dealt nothing.
+
+[Bot1 Deck]
+Mox Emerald
+Norwood Ranger
+Gather Courage
+Plains x13
+
+[Bot2 Deck]
+Black Lotus
+Grizzly Bears
+Plains x13
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Norwood Ranger.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Grizzly Bears.Cast
+[T4 Bot2.DeclareAttackers]
+Bot2.Attack(Grizzly Bears > Bot1)
+Bot1.Block(Norwood Ranger > Grizzly Bears)
+Bot2.Pass
+Bot1.Hand.Gather Courage.Cast(Norwood Ranger; Convoke: Norwood Ranger)
+Bot1.Pass
+? Bot1.Battlefield.Norwood Ranger.Tapped = true
+Bot2.Pass
+[T4 Bot2.Main2]
+
+[Expect]
+Turn = 4
+Bot1.Life = 20
+Bot1.Battlefield = Mox Emerald; Norwood Ranger
+Bot2.Graveyard = Grizzly Bears; Black Lotus

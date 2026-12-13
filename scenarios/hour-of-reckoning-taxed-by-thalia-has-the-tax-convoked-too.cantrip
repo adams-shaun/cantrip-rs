@@ -1,0 +1,39 @@
+# Convoke applies once the total cost is calculated, increases included (CR 702.51b, 601.2f; the ruling): under Bot2's Thalia,
+# Guardian of Thraben, Hour of Reckoning costs Bot1 {5}{W}{W}{W}. Black Lotus pays the {W}{W}{W} and five colorless Ornithopters,
+# one more than the printed {4} has room for, the {5}.
+
+[Bot1 Deck]
+Black Lotus
+Ornithopter x5
+Hour of Reckoning
+Plains x12
+
+[Bot2 Deck]
+Black Lotus
+Thalia, Guardian of Thraben
+Plains x16
+
+[Actions]
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Black Lotus.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Hand.Thalia, Guardian of Thraben.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Hour of Reckoning.Cast(Convoke: Ornithopter, Ornithopter, Ornithopter, Ornithopter, Ornithopter)
+Bot1.Pass
+? Bot1.Mana =
+? Bot1.Battlefield.Ornithopter#5.Tapped = true
+Bot2.Pass
+[T3 Bot1.Main2]
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Count = 0
+Bot2.Battlefield.Count = 0

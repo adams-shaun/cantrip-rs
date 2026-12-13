@@ -1,0 +1,70 @@
+# Hour of Reckoning is a sorcery: payable in the beginning of combat step, it is refused there and cast in the main phase
+# after it (CR 307.1). The white and black Cruel Celebrant pays a {W} by convoke, one of its colors (CR 702.51a; the ruling),
+# and Memnite {1}. The text does not say the creatures can't be regenerated, so the Drudge Skeletons Bot2 regenerates in
+# response are tapped and stay (CR 701.19a). The rest are destroyed at once: the Celebrant, the first of them on the
+# battlefield, sees Memnite die with it and triggers for both (CR 603.10a) - destroyed one at a time, it would be gone first.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Cruel Celebrant
+Memnite
+Hour of Reckoning
+Plains x12
+
+[Bot2 Deck]
+Black Lotus
+Mox Jet
+Drudge Skeletons
+Swamp x16
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Cruel Celebrant.Cast
+Bot1.Hand.Memnite.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Drudge Skeletons.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+[T3 Bot1.BeginCombat]
+! Bot1.Hand.Hour of Reckoning.Cast
+[T3 Bot1.Main2]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Hour of Reckoning.Cast(Convoke: Cruel Celebrant, Memnite)
+Bot1.Pass
+? Bot1.Mana =
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Drudge Skeletons.Activate
+Bot2.Pass
+Bot1.Pass
+? Stack = Hour of Reckoning
+Bot1.Pass
+Bot2.Pass
+Bot1.Triggers(Cruel Celebrant; Cruel Celebrant)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Bot1.Life = 22
+Bot2.Life = 18
+Bot1.Battlefield = Mox Jet; Mox Pearl; Mox Ruby; Mox Sapphire; Plains
+Bot2.Battlefield = Drudge Skeletons; Mox Jet
+Bot2.Battlefield.Drudge Skeletons.Tapped = true

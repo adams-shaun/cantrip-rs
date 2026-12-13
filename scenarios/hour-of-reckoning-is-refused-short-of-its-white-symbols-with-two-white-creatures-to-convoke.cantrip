@@ -1,0 +1,45 @@
+# Hour of Reckoning costs {4}{W}{W}{W}. Four Moxen that are not white pay the {4}, but only two white creatures (the Elite
+# Vanguards) can pay {W} by convoke, so the third {W} is short and the cast is refused; the Moxen's colours cannot pay it.
+
+[Bot1 Deck]
+Black Lotus
+Elite Vanguard
+Elite Vanguard
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Hour of Reckoning
+Plains x12
+
+[Bot2 Deck]
+Plains x16
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Elite Vanguard.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Elite Vanguard.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+! Bot1.Hand.Hour of Reckoning.Cast(Mana: short)
+? Turn = 3
+? Bot1.Battlefield.Elite Vanguard#1.Tapped = false
+
+[Expect]
+Turn = 3
+Bot1.Hand = Hour of Reckoning
+Bot1.Battlefield = Elite Vanguard; Elite Vanguard; Mox Emerald; Mox Jet; Mox Ruby; Mox Sapphire

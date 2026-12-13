@@ -1,0 +1,70 @@
+# Hour of Reckoning ({4}{W}{W}{W}, convoke) destroys every nontoken creature of both players and leaves the tokens. Each
+# player has an Elite Vanguard (a card) and two Warrior tokens. Bot1 pays the {4} with four Moxen and the {W}{W}{W} by
+# tapping the Vanguard and both tokens for convoke, so the tapped creatures are destroyed or left by what they are, not by
+# being tapped. Bot1's Moxen untap in its turn 3 after paying for its Vanguard on turn 1; the Lotuses are sacrificed.
+
+[Bot1 Deck]
+Black Lotus
+Elite Vanguard
+Secure the Wastes
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Hour of Reckoning
+Plains x12
+
+[Bot2 Deck]
+Black Lotus
+Elite Vanguard
+Secure the Wastes
+Mox Pearl
+Plains x16
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Elite Vanguard.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Secure the Wastes.Cast(X: 2)
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Elite Vanguard.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Hand.Secure the Wastes.Cast(X: 2)
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+? Bot1.Battlefield.Warrior Token#1.Tapped = false
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Hour of Reckoning.Cast(Convoke: Elite Vanguard, Warrior Token, Warrior Token)
+Bot1.Pass
+? Bot1.Mana =
+Bot2.Pass
+[Bot1.Main2]
+
+[Expect]
+Turn = 3
+Bot1.Battlefield = Mox Jet; Mox Pearl; Mox Ruby; Mox Sapphire; Warrior Token; Warrior Token
+Bot1.Graveyard = Hour of Reckoning; Elite Vanguard; Secure the Wastes; Black Lotus
+Bot2.Battlefield = Mox Pearl; Warrior Token; Warrior Token
+Bot2.Graveyard = Elite Vanguard; Secure the Wastes; Black Lotus
