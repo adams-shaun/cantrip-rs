@@ -1,0 +1,66 @@
+# Songcrafter Mage gives Spoils of War harmonize (CR 702.180a). Its X is defined as 3 by the artifacts in the opponent's
+# graveyard (CR 107.3c), so its mana value is 4 (CR 202.3e) and Ashling, Rimebound's {B}{B} may pay for it (CR 106.6): {3}{B}
+# less the 3 power tapped is {B}.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Island
+Ashling, Rekindled
+Spoils of War
+Songcrafter Mage
+Ornithopter x20
+
+[Bot2 Deck]
+Black Lotus
+Lotus Petal x2
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Ashling, Rekindled.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Spoils of War)
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Lotus Petal.Cast
+Bot2.Hand.Lotus Petal.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Lotus Petal.Activate(Color: Blue)
+Bot2.Battlefield.Lotus Petal.Activate(Color: Blue)
+[T3 Bot1.Main1]
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.PayCost
+Bot1.Pass
+Bot2.Pass
+Bot1.Colors(Black)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Songcrafter Mage.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot2.Graveyard.Count = 3
+? Bot1.Mana = {B}{B} (ManaValue4OrGreaterSpells)
+Bot1.Graveyard.Spoils of War.Cast(Ability: Harmonize)
+Bot1.Choose(Songcrafter Mage)
+Bot1.Divide(Songcrafter Mage: 3)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Songcrafter Mage.Counters.PlusOnePlusOne = 3
+Exile = Spoils of War

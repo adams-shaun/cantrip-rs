@@ -13017,7 +13017,7 @@ impl<'a> Offer<'a> {
                 // Harmonize (CR 702.180a): covered too once some untapped creature is tapped for its power, as a harmonize way of
                 // the card's own is.
                 let harmonize = Cost { tap_to_reduce: true, ..Cost::NONE };
-                way_covered(cx, a, player, card, face, &Cost { mana: base, exile_from_graveyard: route.additional.exile_from_graveyard, ..harmonize }, &harmonize, route.any_mana(), &taking)
+                way_covered(cx, a, player, card, face, &Cost { mana: base, exile_from_graveyard: route.additional.exile_from_graveyard, ..harmonize }, &harmonize, route.any_mana(), targets, earlier, &taking)
             } else {
                 least_cost(cx, a, player, card, face, base, share, targets, earlier, &taking, &mut |least| {
                     covers_total(cx, a, player, card, face, least, route.additional.exile_from_graveyard, route.any_mana(), share, route.terms.x_is_mana_value && !route.life(), earlier.x, &taking)
@@ -13127,11 +13127,12 @@ impl<'a> Offer<'a> {
             // The way's cost and what the permission adds may take a permanent (emerge's sacrifice, `spell_takes`): each read
             // on its own, since their total keeps no permanents (`add_extra_totals`).
             let taking = || takes_a_permanent(&way.cost) || takes_a_permanent(&route.additional);
-            if !way_covered(cx, claimed.as_ref().unwrap_or_else(|| self.available()), player, card, face, &cost, &way.cost, route.any_mana(), &taking) {
-                continue;
-            }
+            let a = claimed.as_ref().unwrap_or_else(|| self.available());
+            let covered = |targets: &[Target], earlier: &Earlier| {
+                way_covered(cx, a, player, card, face, &cost, &way.cost, route.any_mana(), targets, earlier, &taking) && added_life_payable(cx, a, player, card, face, targets, earlier, &taking)
+            };
             let mut option = ActionOption { granted_by: route.by, ..ActionOption::on(ActionKind::CastSpell, card, (n + 1) as u8) };
-            if offer_spell(cx, &asker, face, &mut option) {
+            if offer_costed(cx, a, &asker, face, cost.mana.x, false, &mut option, covered) {
                 options.push(option);
             }
         }
@@ -13622,19 +13623,32 @@ fn reduction_of(cx: &Cx, creature: ObjectId) -> u32 {
 
 /// Whether a way of casting `card` is worth offering (advice, CR 601.2g): the least its mana can come to, with emerge's
 /// richest sacrifice, is covered; or, for harmonize (CR 702.180a), is covered once some untapped creature is tapped for
-/// its power, that creature then not tapping for mana.
+/// its power, that creature then not tapping for mana. `targets` and `earlier`: what is announced before the total is
+/// determined (CR 601.2b-c, 601.2f), as `least_cost` judges it.
 #[allow(clippy::too_many_arguments)]
-fn way_covered(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId, def: &CardDef, total: &Cost, way: &Cost, any: AnyMana, taking: &dyn Fn() -> bool) -> bool {
+fn way_covered(
+    cx: &Cx,
+    a: &Available,
+    player: PlayerId,
+    card: ObjectId,
+    def: &CardDef,
+    total: &Cost,
+    way: &Cost,
+    any: AnyMana,
+    targets: &[Target],
+    earlier: &Earlier,
+    taking: &dyn Fn() -> bool,
+) -> bool {
     // The way's own reductions (emerge, harmonize) come before the least the total may come to (Trinisphere), as the cast
     // applies them (CR 601.2f).
     // The totals retain mana but deliberately omit independent permanent costs. Emerge's reduction still reads the
     // original way's sacrifice, not those totals or an unrelated permanent cost added by the casting permission.
     // A way of its own is an alternative cost (CR 118.9): no mana cost is paid, so no share of it is kept apart.
     // `taking`: the way's cost and what the permission adds may take a permanent (emerge's sacrifice, `covers_taking`).
-    least_cost_parts(cx, a, player, card, def, total.mana, NO_SHARE, &[], &Earlier::NONE, taking, &mut |mut cost, least| {
+    least_cost_parts(cx, a, player, card, def, total.mana, NO_SHARE, targets, earlier, taking, &mut |mut cost, least| {
         cost.generic = cost.generic.saturating_sub(emerge_reduction(cx, player, card, way));
         // The mana the permission lets pay it pays it (CR 609.4b), as `cast` pays it.
-        if covers_total(cx, a, player, card, def, at_least(cost, least), total.exile_from_graveyard, any, NO_SHARE, false, 0, taking) {
+        if covers_total(cx, a, player, card, def, at_least(cost, least), total.exile_from_graveyard, any, NO_SHARE, false, earlier.x, taking) {
             return true;
         }
         way.tap_to_reduce
@@ -13642,7 +13656,7 @@ fn way_covered(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId, def: &C
                 let without = available_without(cx, player, Some(creature), ManaWindow::Payment);
                 let mut reduced = cost;
                 reduced.generic = reduced.generic.saturating_sub(reduction_of(cx, creature));
-                covers_total(cx, &without, player, card, def, at_least(reduced, least), total.exile_from_graveyard, any, NO_SHARE, false, 0, taking)
+                covers_total(cx, &without, player, card, def, at_least(reduced, least), total.exile_from_graveyard, any, NO_SHARE, false, earlier.x, taking)
             })
     })
 }

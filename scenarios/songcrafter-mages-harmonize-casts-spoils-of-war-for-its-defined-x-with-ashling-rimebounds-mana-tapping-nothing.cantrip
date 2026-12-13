@@ -1,0 +1,71 @@
+# Spoils of War with harmonize from Songcrafter Mage and its X defined as 3 (CR 107.3c, 702.180a): no creature is tapped, and
+# the whole {3}{B} is paid by Ashling, Rimebound's {B}{B}, for spells of mana value 4 or greater (CR 106.6, 202.3e), and two
+# Mox Pearls.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Island
+Ashling, Rekindled
+Spoils of War
+Songcrafter Mage
+Mox Pearl
+Mox Pearl
+Ornithopter x20
+
+[Bot2 Deck]
+Black Lotus
+Lotus Petal x2
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Ashling, Rekindled.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Spoils of War)
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Lotus Petal.Cast
+Bot2.Hand.Lotus Petal.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Lotus Petal.Activate(Color: Blue)
+Bot2.Battlefield.Lotus Petal.Activate(Color: Blue)
+[T3 Bot1.Main1]
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.PayCost
+Bot1.Pass
+Bot2.Pass
+Bot1.Colors(Black)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Songcrafter Mage.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot2.Graveyard.Count = 3
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Graveyard.Spoils of War.Cast(Ability: Harmonize)
+Bot1.Choose()
+Bot1.Divide(Songcrafter Mage: 3)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Songcrafter Mage.Counters.PlusOnePlusOne = 3
+Exile = Spoils of War

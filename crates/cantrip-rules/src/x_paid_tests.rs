@@ -38,7 +38,7 @@ static SPOILS: CardDef = CardDef { name: "X Paid Test Spoils", x_rule: Some(XRul
 
 /// Your precombat main phase with priority, nothing anywhere but the libraries.
 fn game() -> Game {
-    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BLAST, &VOID_BLAST, &KICKED_BLAST, &SPOILS, &CONVOKED, &BEAR, &DELVED, &ASSISTED, &BENT, &ASSISTED_SPOILS, &BREACH, &STAR])));
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BLAST, &VOID_BLAST, &KICKED_BLAST, &SPOILS, &CONVOKED, &BEAR, &DELVED, &ASSISTED, &BENT, &ASSISTED_SPOILS, &BREACH, &STAR, &CHEAPER])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     while !g.state.agenda.is_empty() {
@@ -309,4 +309,92 @@ fn a_defined_x_is_paid_as_a_rule_for_the_mana_cost_alone_lets_it_be() {
     let card = defined(&mut g, &SPOILS, Zone::hand(YOU), 2);
     add(&mut g, YOU, Mana::W, 3, None);
     assert_eq!(cast_with_defined_x(&mut g, card), Some(2));
+}
+
+fn offered_as(g: &mut Game, card: ObjectId, index: u8) -> bool {
+    let r = next(g);
+    let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
+    options.iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.index == index)
+}
+
+/// `def` in your graveyard with harmonize, its cost its mana cost: Songcrafter Mage's.
+fn harmonizing(g: &mut Game, def: &'static CardDef) -> ObjectId {
+    let card = put(g, def, YOU, Zone::graveyard(YOU));
+    let grant = PlayGrant { harmonize: true, ..PlayGrant::CAST };
+    g.state.permission_push(PlayPermission { what: Playable::Card(card), player: YOU, grant, by: Grant { object: card, ability: AbilityRef::default() }, turn: 0 });
+    card
+}
+
+/// CR 107.3c, 601.2f, 702.180a: an X the text defines is in the total a granted harmonize cost comes to: {3}{R} at X 3, so
+/// {R} alone is not enough, and two more come off it for a Bear tapped.
+#[test]
+fn a_defined_x_cast_for_a_granted_harmonize_is_in_its_total() {
+    let harmonizing_at_three = |red: u32, bear: bool| {
+        let mut g = game();
+        let card = harmonizing(&mut g, &SPOILS);
+        for _ in 0..3 {
+            put(&mut g, &FILLER, THEM, Zone::graveyard(THEM));
+        }
+        if bear {
+            put(&mut g, &BEAR, YOU, Zone::BATTLEFIELD);
+        }
+        add(&mut g, YOU, Mana::R, red, None);
+        offered(&mut g, card)
+    };
+    assert!(!harmonizing_at_three(3, false), "{{3}}{{R}} with three mana");
+    assert!(harmonizing_at_three(4, false));
+    assert!(!harmonizing_at_three(1, true), "{{1}}{{R}} with one mana");
+    assert!(harmonizing_at_three(2, true));
+}
+
+/// CR 106.6, 107.3c, 202.3e: and that X's mana value is what limited mana is judged by, with a creature tapped and without.
+#[test]
+fn a_defined_x_cast_for_a_granted_harmonize_is_paid_with_mana_for_the_mana_value_it_gives_the_spell() {
+    for (red, bear) in [(4, false), (2, true)] {
+        let mut g = game();
+        let card = harmonizing(&mut g, &SPOILS);
+        for _ in 0..3 {
+            put(&mut g, &FILLER, THEM, Zone::graveyard(THEM));
+        }
+        if bear {
+            put(&mut g, &BEAR, YOU, Zone::BATTLEFIELD);
+        }
+        add(&mut g, YOU, Mana::R, red, FOUR_OR_MORE);
+        assert!(offered(&mut g, card), "{red} limited mana, a Bear to tap: {bear}");
+    }
+}
+
+/// "This spell costs {2} less to cast if it targets a creature", with flashback {3}{R}.
+static CHEAPER: CardDef = CardDef {
+    name: "X Paid Test Cheaper",
+    cost: mana("{2}{R}"),
+    spell: spell(&[target(a_creature)], nothing),
+    own_cost_changes: &[less_for_a_creature],
+    ways: &[way(Cost::mana(mana("{3}{R}")), ZoneKind::Graveyard, "Flashback")],
+    ..BLAST
+};
+
+fn a_creature(q: &dyn Query, _: &Asker, t: Target) -> bool {
+    matches!(t, Target::Object(id) if q.state().obj(id).zone.is(ZoneKind::Battlefield) && q.chars(id).is(CardType::Creature))
+}
+
+fn less_for_a_creature(q: &dyn Query, _: ObjectId, _: PlayerId, _: Costed, targets: &[Target]) -> CostDelta {
+    if targets.iter().any(|&t| matches!(t, Target::Object(id) if q.chars(id).is(CardType::Creature))) { CostDelta::less(2) } else { CostDelta::NONE }
+}
+
+/// CR 601.2c, 601.2f: a reduction the target brings is in the total of a granted harmonize cost, and of a way of the card's own.
+#[test]
+fn a_way_is_judged_with_what_its_target_takes_off() {
+    let mut g = game();
+    let card = harmonizing(&mut g, &CHEAPER);
+    put(&mut g, &BEAR, THEM, Zone::BATTLEFIELD);
+    add(&mut g, YOU, Mana::R, 1, None);
+    assert!(offered_as(&mut g, card, 0), "harmonize {{2}}{{R}} less two");
+    assert!(!offered_as(&mut g, card, 1), "flashback {{3}}{{R}} less two");
+
+    let mut g = game();
+    let card = put(&mut g, &CHEAPER, YOU, Zone::graveyard(YOU));
+    put(&mut g, &BEAR, THEM, Zone::BATTLEFIELD);
+    add(&mut g, YOU, Mana::R, 2, None);
+    assert!(offered_as(&mut g, card, 1), "flashback {{3}}{{R}} less two");
 }
