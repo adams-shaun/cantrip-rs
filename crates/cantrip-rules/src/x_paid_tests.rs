@@ -5,7 +5,7 @@
 //! where it could not be paid.
 
 use crate::actions::{most_affordable_x, Advice};
-use crate::{Game, Setup};
+use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
 
@@ -38,7 +38,7 @@ static SPOILS: CardDef = CardDef { name: "X Paid Test Spoils", x_rule: Some(XRul
 
 /// Your precombat main phase with priority, nothing anywhere but the libraries.
 fn game() -> Game {
-    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BLAST, &VOID_BLAST, &KICKED_BLAST, &SPOILS, &CONVOKED, &BEAR, &DELVED, &ASSISTED, &BENT, &ASSISTED_SPOILS, &BREACH, &STAR, &CHEAPER, &HELM, &AIMED, &OVERLOADED, &CAPPED, &MODAL, &SNOW_LAND, &EITHER])));
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BLAST, &VOID_BLAST, &KICKED_BLAST, &SPOILS, &CONVOKED, &BEAR, &DELVED, &ASSISTED, &BENT, &ASSISTED_SPOILS, &BREACH, &STAR, &CHEAPER, &HELM, &AIMED, &OVERLOADED, &CAPPED, &RED_LIFE, &LIFE_BAN, &SACRIFICED, &MODAL, &SNOW_LAND, &EITHER])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     while !g.state.agenda.is_empty() {
@@ -567,3 +567,65 @@ static EITHER: CardDef = CardDef {
     ],
     ..CardDef::BLANK
 };
+
+/// CR 701.67a-b, 118.9: the most X of a spell cast by waterbending its mana value rather than paying its mana cost (Hama's),
+/// with a waterbend {X} of its own (Crashing Wave's), counts the creatures that may be tapped for both.
+#[test]
+fn the_most_x_counts_the_taps_of_a_waterbend_cost_paid_instead_of_the_mana_cost() {
+    let mut g = game();
+    let grant = PlayGrant { instead: Some(mana("{X}")), x_is_mana_value: true, waterbend: true, ..PlayGrant::CAST };
+    let card = exiled(&mut g, &BENT, grant);
+    for _ in 0..3 {
+        put(&mut g, &BEAR, YOU, Zone::BATTLEFIELD);
+    }
+    assert_eq!(most_x(&mut g, card, 0), Some(2), "{{1}} and X 2 of three Bears");
+}
+
+/// "You may pay 2 life rather than pay {R}", and "players can't pay life to cast spells".
+static RED_LIFE: CardDef = CardDef { name: "X Paid Test Red Life", life_for_symbols: &[LifeForSymbol { color: Color::Red, life: 2, payer: you_pay }], ..CardDef::BLANK };
+static LIFE_BAN: CardDef = CardDef { name: "X Paid Test Life Ban", types: TypeSet::of(&[CardType::Land]), cost_bans: &[no_life], ..CardDef::BLANK };
+
+fn you_pay(_: &dyn Query, asker: &Asker, payer: PlayerId) -> bool {
+    asker.controller == payer
+}
+
+fn no_life(_: &dyn Query, _: &Asker, _: PlayerId, _: CostFor, payment: CostPayment) -> bool {
+    matches!(payment, CostPayment::Life)
+}
+
+fn any_permanent(_: &dyn Query, _: &Asker, _: ObjectId) -> bool {
+    true
+}
+
+/// {X}{R}, cast from the graveyard for {X}{R} and a permanent sacrificed.
+static SACRIFICED: CardDef = CardDef {
+    name: "X Paid Test Sacrificed",
+    ways: &[way(Cost { mana: mana("{X}{R}"), ..Cost::sacrifice(1, any_permanent) }, ZoneKind::Graveyard, "Flashback")],
+    ..BLAST
+};
+
+/// CR 601.2h: the way a spell is cast by is known as X is announced: one that sacrifices a permanent may take away a ban on
+/// paying life before the life is paid, so its {R} is counted as paid with life, as the offer counted it.
+#[test]
+fn the_most_x_counts_life_that_the_ways_own_sacrifice_may_free() {
+    let mut g = game();
+    put(&mut g, &RED_LIFE, YOU, Zone::BATTLEFIELD);
+    put(&mut g, &LIFE_BAN, YOU, Zone::BATTLEFIELD);
+    let card = put(&mut g, &SACRIFICED, YOU, Zone::graveyard(YOU));
+    add(&mut g, YOU, Mana::C, 2, None);
+    assert_eq!(most_x(&mut g, card, 1), Some(2), "{{R}} with life, the mana for X");
+}
+
+/// CR 106.6, 107.3c, 202.3e: a cast an effect asks for if able (Word of Command's) is judged at the X its text defines too.
+#[test]
+fn a_cast_required_if_able_is_judged_at_its_defined_x() {
+    for (x, payable) in [(3, true), (2, false)] {
+        let mut g = game();
+        let card = defined(&mut g, &SPOILS, Zone::hand(YOU), x);
+        add(&mut g, YOU, Mana::R, 4, FOUR_OR_MORE);
+        let terms = CastTerms { if_able: true, ..CastTerms::default() };
+        let cx = Cx { g: &mut g, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
+        let judged = crate::actions::could_pay_cast(&cx, card, YOU, &SPOILS, 0, SPOILS.cost, true, terms, false);
+        assert_eq!(judged, payable, "mana value {}", x + 1);
+    }
+}

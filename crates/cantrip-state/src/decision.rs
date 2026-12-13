@@ -479,6 +479,13 @@ pub struct XCost {
     /// How many cards the cost's other parts exile from the graveyard (an escape cost's): delve can't exile those too (CR
     /// 702.66a, 601.2h). 0 for an ability and a special action, which delve pays nothing of.
     pub exiled: u32,
+    /// The generic mana of a waterbend cost a spell is cast for instead of its mana cost (CR 701.67a-b, 118.9: Hama's), which
+    /// artifacts and creatures may be tapped for; 0 for any other cast, and for an ability or a special action.
+    pub bent: u32,
+    /// Whether a part of a spell's cost chosen before X - that of the way it is cast by, what the permission adds, an
+    /// additional cost - may take a permanent off the battlefield (CR 601.2b, 601.2h), and with it what stops life being
+    /// paid; false for an ability and a special action, whose own costs say so.
+    pub takes: bool,
 }
 
 /// What an X paid in mana is announced for (`XCost`), the request's source being the spell or the source of the ability.

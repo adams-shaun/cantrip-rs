@@ -6919,11 +6919,15 @@ fn most_affordable_x_in(cx: &Cx, player: PlayerId, source: ObjectId, paid: &XCos
 }
 
 /// What `player` has to pay for the announcement `paid` with, X announced as `n`, as the cast or activation pays it: never
-/// the creature harmonize taps (CR 702.180b, 601.2h), tapped for the cost before any mana is; for an activation, what the
+/// the creature harmonize taps (CR 702.180b, 601.2h), tapped for the cost before any mana is; with the artifacts and creatures
+/// that may be tapped for a waterbend cost paid instead of the mana cost (CR 701.67a-b), as its offer has them; for an activation, what the
 /// priority menu offers it by (`activation_available`: the source of a {T} cost, CR 602.2b, 605.3b; a waterbend cost).
 fn x_available(cx: &Cx, player: PlayerId, source: ObjectId, paid: &XCost, n: u32) -> Available {
     let def = match paid.costed {
-        XCosted::Spell => return available_without(cx, player, paid.reducer, ManaWindow::Payment),
+        XCosted::Spell => {
+            let a = available_without(cx, player, paid.reducer, ManaWindow::Payment);
+            return if paid.bent > 0 { a.tapping(cx, player, TapFor::bending(paid.bent)) } else { a };
+        }
         XCosted::Ability(AbilityInstance { ability, .. }, _) | XCosted::SpecialAction(ability) => activated(cx, ability),
     };
     let plain = std::cell::OnceCell::new();
@@ -6980,13 +6984,6 @@ fn x_payable(cx: &Cx, a: &Available, player: PlayerId, source: ObjectId, paid: &
         || spell && lasting_changes(cx)
         || card.is_some_and(|d| !d.own_cost_changes.is_empty())
         || ability.is_some_and(|d| d.cost_change.is_some());
-    // What may take a permanent as a spell's cost is paid, beside its own costs (`spell_takes`): those of the way it is being
-    // cast by (CR 601.2b: chosen before X is announced, `StackItem::way`), and what another object or a permission gives, which
-    // the spell does not record (`granted_takes`, an upper bound).
-    let given_takes = |def: &CardDef| {
-        let way = cx.s().stack.iter().rev().find(|i| i.object == source).map_or(0, |i| i.way);
-        def.ways.get(usize::from(way).wrapping_sub(1)).is_some_and(|w| takes_a_permanent(&w.cost)) || granted_takes(cx, source, player)
-    };
     let share = match card {
         Some(_) if any_type_part(&paid.mana_cost) => mana_cost_share_judged(cx, player, source, cx.card(obj.card), &paid.mana_cost),
         _ => NO_SHARE,
@@ -7006,7 +7003,7 @@ fn x_payable(cx: &Cx, a: &Available, player: PlayerId, source: ObjectId, paid: &
             // What may take a permanent first: the spell's own costs and those it is given; the ability's own; an additional
             // cost a static ability applies.
             let takes = || match (card, ability) {
-                (Some(def), _) => spell_takes(cx, player, source, def) || given_takes(def),
+                (Some(def), _) => spell_takes(cx, player, source, def) || paid.takes,
                 (None, Some(def)) => activation_takes(cx, &a.changers, player, costed, def),
                 (None, None) => imposed_takes(cx, &a.changers, cx, player, costed),
             };
@@ -7026,7 +7023,7 @@ fn x_payable(cx: &Cx, a: &Available, player: PlayerId, source: ObjectId, paid: &
             match card {
                 // A spell by what the offer of it is judged by: what may pay instead of mana (convoke, delve, improvise, assist, a
                 // waterbend cost's taps) pays here too, and mana as the permission it is cast by lets it be spent (CR 609.4b).
-                Some(def) => covers_spell(cx, a, player, source, def, total, paid.exiled, any, share, x_cost, n, &|| given_takes(def)),
+                Some(def) => covers_spell(cx, a, player, source, def, total, paid.exiled, any, share, x_cost, n, &|| paid.takes),
                 None => affordable_with(cx, a, player, source, &total, x_cost, any),
             }
         })
@@ -14903,6 +14900,8 @@ fn cast(
             mana_cost: mana_cost_share,
             any,
             exiled: cost.exile_from_graveyard + extra.exile_from_graveyard,
+            bent: bent_generic,
+            takes: takes_a_permanent(&cost) || takes_a_permanent(&extra) || extra_parts.iter().any(|(_, c)| takes_a_permanent(c)),
         });
         let announced = match crate::x_rules::choose(cx, &x_asker, def.x_rule, least, cap, paid.as_ref())? {
             Some(n) => n,
@@ -15971,7 +15970,7 @@ fn cost_choices(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u8, terms: C
 /// the same share the priority offers judge (`Offer::offer`). `taking`: the cost cast for takes a permanent beside the card's
 /// own costs (`spell_takes`).
 #[allow(clippy::too_many_arguments)]
-fn could_pay_cast(cx: &Cx, card: ObjectId, player: PlayerId, face: &'static CardDef, way: u8, mana: ManaCost, mana_cost: bool, terms: CastTerms, taking: bool) -> bool {
+pub(crate) fn could_pay_cast(cx: &Cx, card: ObjectId, player: PlayerId, face: &'static CardDef, way: u8, mana: ManaCost, mana_cost: bool, terms: CastTerms, taking: bool) -> bool {
     if !extra_payable(cx, card, player, face) {
         return false;
     }
@@ -17479,7 +17478,7 @@ fn announce(cx: &mut Cx, player: PlayerId, spell: ObjectId, paid: &XCost, least:
 /// What an X paid in mana of an ability or a special action with no targets announced costs at each X (`XCost`): `base`
 /// and `base.x` generic mana for each X.
 fn untargeted_x(base: ManaCost, costed: XCosted) -> XCost {
-    XCost { base, per: u32::from(base.x), kicker: None, less: 0, reduced: 0, reducer: None, costed, modes: Some(0), targets: Vec::new(), targets_later: false, mana_cost: ManaCost::ZERO, any: AnyMana::No, exiled: 0 }
+    XCost { base, per: u32::from(base.x), kicker: None, less: 0, reduced: 0, reducer: None, costed, modes: Some(0), targets: Vec::new(), targets_later: false, mana_cost: ManaCost::ZERO, any: AnyMana::No, exiled: 0, bent: 0, takes: false }
 }
 
 /// The most an X paid in mana may be announced as where nothing else bounds it (CR 107.3, 601.2b): no bound play can reach,
