@@ -446,8 +446,12 @@ fn move_together_entering_moves(
     let mut regenerating: Vec<(ObjectId, bool)> = Vec::new();
     let mut shielded: Vec<ObjectId> = Vec::new();
     let mut replaced: Vec<ObjectId> = Vec::new();
-    let together = moves.len() > 1 && moves.iter().any(|m| m.entering.is_some());
-    let moving: Vec<ObjectId> = if together { moves.iter().map(|m| m.id).collect() } else { Vec::new() };
+    // Also one entering alone: what modifies how it enters can't choose it (CR 614.13a), nor the card melded with it.
+    let moving: Vec<ObjectId> = if moves.iter().any(|m| m.entering.is_some()) {
+        moves.iter().map(|m| m.id).chain(moves.iter().filter_map(|m| m.entering?.melded)).collect()
+    } else {
+        Vec::new()
+    };
     // Saved and put back as this move is done, so a move made while it is worked out (a replacement's) leaves it as it was.
     let outer_moving = std::mem::replace(&mut *cx.s().moving_together.borrow_mut(), moving);
     // Only life-plus-move instructions need a mixed replacement scheduler; ordinary moves keep their direct path.
@@ -1636,7 +1640,23 @@ pub fn move_to_for(cx: &mut Cx, id: ObjectId, to: Zone, reason: ZoneReason) -> O
 /// have lost all its abilities there (Humility, Dress Down) or the abilities of its rules text (CR 305.7: a nonbasic land
 /// under Blood Moon, Blood Moon's ruling) has none of its own "enters tapped", "enters with" and "as this enters"
 /// replacements, nor daybound's "enters transformed" - a Walking Ballista enters with no counters, a Clone copies nothing.
+///
+/// The object that will become the permanent is one nothing here may choose to move (CR 614.13a, `GameState::moving_together`),
+/// with any others of its move its caller has listed.
 pub fn prepare_entry(cx: &mut Cx, entering: &mut Entering) -> R<()> {
+    let listed = cx.s().moving_together.borrow().len();
+    for id in [Some(entering.object), entering.melded].into_iter().flatten() {
+        if !moves_already(cx, id) {
+            cx.s().moving_together.borrow_mut().push(id);
+        }
+    }
+    let prepared = prepare_own_entry(cx, entering);
+    cx.s().moving_together.borrow_mut().truncate(listed);
+    prepared
+}
+
+/// `prepare_entry`, what moves with it listed.
+fn prepare_own_entry(cx: &mut Cx, entering: &mut Entering) -> R<()> {
     // CR 111.8: a token that has left the battlefield can't come back onto it, so nothing of an entering is asked or applied
     // (the move that would follow keeps it where it is, `move_together`).
     // CR 708.3: a face-down permanent has no abilities, so none of its card's "enters" replacements apply.

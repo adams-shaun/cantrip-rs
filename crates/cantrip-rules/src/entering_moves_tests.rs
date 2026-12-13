@@ -1,6 +1,6 @@
 //! An effect that modifies how a permanent enters can't choose to move an object that enters or leaves any zone at the same
-//! time (CR 614.13a), over test cards: a land card put onto the battlefield beside the permanent that asks for a discard, and
-//! a card leaving a graveyard beside the one that exiles from it.
+//! time (CR 614.13a), over test cards: a land card put onto the battlefield beside the permanent that asks for a discard, a
+//! card or permanent leaving beside the one that exiles or returns one, and a permanent that enters alone from where it chooses.
 
 use crate::ops::{self, Moving};
 use crate::{Cx, Game, Setup};
@@ -29,6 +29,26 @@ fn exile_a_card(g: &mut dyn cantrip_api::Game, entering: &mut Entering) -> Resul
     g.ask(entering.controller, ask).map(|_| ())
 }
 
+/// "As this enters, you may return a permanent you control to its owner's hand." (Rescuer Sphinx)
+fn return_a_permanent(g: &mut dyn cantrip_api::Game, entering: &mut Entering) -> Result<(), Suspend> {
+    let cards = g.permanents_of(entering.controller);
+    let ask = RequestKind::choose_cards(entering.object, Purpose::ReturnToHand, cards.clone(), cards, 1, true, "");
+    g.ask(entering.controller, ask).map(|_| ())
+}
+
+static RETURNER: CardDef =
+    CardDef { name: "Entering Moves Test Returner", types: TypeSet::of(&[CardType::Artifact]), enters: Some(return_a_permanent), ..CardDef::BLANK };
+/// What exiles the cards as it becomes a copy (The Mimeoplasm): a copy replacement, applied before the others (CR 616.1c).
+static COPIER: CardDef =
+    CardDef { name: "Entering Moves Test Copier", types: TypeSet::of(&[CardType::Artifact]), enters_as_copy: Some(exile_a_card), ..CardDef::BLANK };
+/// "As this enters, choose a card in your graveyard." - to copy, to name: it stays where it is.
+fn choose_a_card(g: &mut dyn cantrip_api::Game, entering: &mut Entering) -> Result<(), Suspend> {
+    let cards = g.state().zone(Zone::graveyard(entering.controller)).to_vec();
+    let ask = RequestKind::choose_cards(entering.object, Purpose::CopyAsEnters, cards.clone(), cards, 1, false, "");
+    g.ask(entering.controller, ask).map(|_| ())
+}
+static CHOOSER: CardDef =
+    CardDef { name: "Entering Moves Test Chooser", types: TypeSet::of(&[CardType::Artifact]), enters: Some(choose_a_card), ..CardDef::BLANK };
 static DIAMOND: CardDef =
     CardDef { name: "Entering Moves Test Diamond", types: TypeSet::of(&[CardType::Artifact]), enters: Some(discard_a_land), ..CardDef::BLANK };
 static EXILER: CardDef =
@@ -36,7 +56,7 @@ static EXILER: CardDef =
 static LAND: CardDef = CardDef { name: "Entering Moves Test Land", types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
 
 fn game() -> Game {
-    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&DIAMOND, &EXILER, &LAND])));
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&DIAMOND, &EXILER, &RETURNER, &COPIER, &CHOOSER, &LAND])));
     let mut game = Game::new(table, &Setup { decks: vec![Vec::new(), Vec::new()], ..Default::default() });
     while !game.state.agenda.is_empty() {
         game.state.frame_remove(0);
@@ -107,4 +127,65 @@ fn a_card_leaving_at_the_same_time_cant_be_exiled_by_what_enters() {
         None,
     );
     assert_eq!(offered(&game), vec![staying]);
+}
+
+/// Only a choice of what will change zones is restricted: a card leaving at the same time is still one to copy.
+#[test]
+fn a_card_leaving_at_the_same_time_can_be_chosen_by_what_moves_nothing() {
+    let mut game = game();
+    let chooser = put(&mut game, &CHOOSER, Zone::hand(YOU));
+    let leaving = put(&mut game, &LAND, Zone::graveyard(YOU));
+    let staying = put(&mut game, &LAND, Zone::graveyard(YOU));
+    let away = vec![Moving::to(leaving, Zone::hand(YOU))];
+    let _ = ops::put_onto_battlefield_along(&mut cx(&mut game), away, &[(chooser, YOU, false)], ZoneReason::Other, &[], None);
+    assert_eq!(offered(&game), vec![leaving, staying]);
+}
+
+/// A permanent that leaves the battlefield in the same move can't be the one returned to its owner's hand.
+#[test]
+fn a_permanent_leaving_at_the_same_time_cant_be_returned_by_what_enters() {
+    let mut game = game();
+    let returner = put(&mut game, &RETURNER, Zone::graveyard(YOU));
+    let leaving = put(&mut game, &LAND, Zone::BATTLEFIELD);
+    let staying = put(&mut game, &LAND, Zone::BATTLEFIELD);
+    let _ = ops::put_onto_battlefield_along(
+        &mut cx(&mut game),
+        vec![Moving::to(leaving, Zone::graveyard(YOU))],
+        &[(returner, YOU, false)],
+        ZoneReason::Other,
+        &[],
+        None,
+    );
+    assert_eq!(offered(&game), vec![staying]);
+}
+
+/// "You can't choose the object that will become that permanent": what enters alone from the graveyard it exiles from is not
+/// offered itself (Sutured Ghoul), by a copy replacement either (The Mimeoplasm), however it is put onto the battlefield.
+#[test]
+fn what_enters_alone_from_a_graveyard_cant_exile_itself() {
+    for def in [&EXILER, &COPIER] {
+        for transformed_or_counters in [false, true] {
+            let mut game = game();
+            let entering = put(&mut game, def, Zone::graveyard(YOU));
+            let staying = put(&mut game, &LAND, Zone::graveyard(YOU));
+            let mut cx = cx(&mut game);
+            if transformed_or_counters {
+                let _ = ops::put_onto_battlefield_as(&mut cx, entering, YOU, false, false, ZoneReason::Other, &[(CounterKind::PlusOne, 1)]);
+            } else {
+                let _ = ops::put_onto_battlefield(&mut cx, &[(entering, YOU, false)], ZoneReason::Other);
+            }
+            assert!(game.state.moving_together.borrow().is_empty());
+            assert_eq!(offered(&game), vec![staying], "{}", def.name);
+        }
+    }
+}
+
+/// With no other card there, there is nothing to choose: it enters, and nothing is asked.
+#[test]
+fn what_enters_alone_with_nothing_else_to_exile_is_asked_nothing() {
+    let mut game = game();
+    let entering = put(&mut game, &EXILER, Zone::graveyard(YOU));
+    ops::put_onto_battlefield(&mut cx(&mut game), &[(entering, YOU, false)], ZoneReason::Other).expect("nothing is asked");
+    assert!(game.pending().is_none());
+    assert!(game.state.obj(game.state.obj(entering).became.expect("it moved")).zone.is(ZoneKind::Battlefield));
 }

@@ -2986,8 +2986,10 @@ impl Cx<'_> {
     /// sacrificed, nor any when `player` can't be made to sacrifice) - the rulings' "you can't try to sacrifice [it], fail,
     /// and therefore ignore the effect" - answered with
     /// nothing, unasked, when the rule then lets nothing be chosen. A choice of exactly N with fewer that can be then takes
-    /// as many as it can (CR 701.21a). What to exile or discard as a permanent enters is never an object that moves with it
-    /// (CR 614.13a, `ops::moves_already`).
+    /// as many as it can (CR 701.21a). What is chosen to change zones as a permanent enters - to exile, discard, return or put
+    /// anywhere - is never that object or one that moves with it (CR 614.13a, `ops::moves_already`); a choice that moves
+    /// nothing (what to copy, what to reveal) is not narrowed. Asked with nothing left to choose among public objects, it is
+    /// answered with nothing, unasked.
     fn as_allowed(&self, player: PlayerId, mut kind: RequestKind) -> Result<RequestKind, Answer> {
         // `cards` as `rule` lists them, but for those `allowed` refuses.
         let narrow = |rule: &mut Selection, cards: &[ObjectId], allowed: &dyn Fn(ObjectId) -> bool| {
@@ -3016,12 +3018,39 @@ impl Cx<'_> {
                 }
                 Ok(kind)
             }
-            RequestKind::ChooseCards { purpose: Purpose::Discard | Purpose::Exile, cards, rule, .. } if !self.s().moving_together.borrow().is_empty() => {
+            RequestKind::ChooseCards { purpose, source, cards, rule } if !self.s().moving_together.borrow().is_empty() && changes_zones(*purpose) => {
+                if !cards.iter().any(|&c| ops::moves_already(self, c)) {
+                    return Ok(kind);
+                }
                 narrow(rule, cards, &|c| !ops::moves_already(self, c));
+                let none = cantrip_api::select::Choice { chooser: player, source: *source, candidates: cards, selected: &[] };
+                let hidden = cards.iter().any(|&c| matches!(self.s().obj(c).zone.kind(), ZoneKind::Hand | ZoneKind::Library));
+                if !hidden && !cantrip_api::select::judge(self, rule, &none).addable.any() {
+                    return Err(Answer::Cards(Vec::new()));
+                }
                 Ok(kind)
             }
             _ => Ok(kind),
         }
+    }
+}
+
+/// Whether what is chosen for `purpose` changes zones.
+fn changes_zones(purpose: Purpose) -> bool {
+    use cantrip_api::ChosenTo;
+    match ChosenTo::of(purpose) {
+        ChosenTo::Sacrifice
+        | ChosenTo::Discard
+        | ChosenTo::Exile
+        | ChosenTo::Destroy
+        | ChosenTo::ReturnToHand
+        | ChosenTo::PutIntoHand
+        | ChosenTo::PutOntoBattlefield
+        | ChosenTo::PutOnTop
+        | ChosenTo::PutOnBottom
+        | ChosenTo::PutIntoGraveyard => true,
+        // What is kept is what does not move.
+        ChosenTo::Choose | ChosenTo::Keep | ChosenTo::Tap | ChosenTo::Untap | ChosenTo::Reveal | ChosenTo::Vote => false,
     }
 }
 

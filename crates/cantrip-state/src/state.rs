@@ -142,8 +142,8 @@ pub struct GameState {
     /// battlefield, the mana symbols in its mana cost won't be counted"). Set only for the length of that judgment, `None`
     /// at any other time; no part of the position.
     pub judged_entering: std::cell::Cell<Option<ObjectId>>,
-    /// The objects of the move whose entering permanents are being worked out, where it moves more than one (CR 101.4: Goblin
-    /// Welder's sacrifice and return). A permanent judged as it would exist there does not see those leaving the battlefield
+    /// The objects of the move whose entering permanents are being worked out: the one entering, and any that move with it
+    /// (CR 101.4: Goblin Welder's sacrifice and return). A permanent judged as it would exist there does not see those leaving the battlefield
     /// (CR 614.12), and an effect that modifies how one of them enters can't move any of them (CR 614.13a). Set only for the
     /// length of that work, empty at any other time; no part of the position.
     pub moving_together: std::cell::RefCell<Vec<ObjectId>>,
