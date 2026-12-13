@@ -1,0 +1,60 @@
+# Ghostly Pilferer: "Whenever this creature becomes untapped, you may pay {2}. If you do, draw a card." It attacks on turn 3 (tapping),
+# and Bot1 taps Mox Sapphire for nothing too. On turn 5 both untap in the untap step: only the Pilferer's trigger waits (Stack.Count 1,
+# the Mox's untapping is no trigger). Bot1 pays exactly {2} (two Moxen) and draws exactly one card, the pool empty after. It attacks again
+# on turn 5; on turn 7 the trigger is declined: no payment, no card (CR 118.12, 608.2d). (The draw step follows the upkeep, so the
+# hand counts in the upkeep lack that turn's draw.)
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Pearl
+Ghostly Pilferer
+Plains
+Plains
+Plains x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Ghostly Pilferer.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Attack(Ghostly Pilferer > Bot2)
+Bot1.Battlefield.Mox Sapphire.Activate
+[T5 Bot1.Upkeep]
+? Stack.Count = 1
+? Bot1.Hand.Count = 3
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.PayCost
+? Bot1.Mana =
+? Bot1.Hand.Count = 4
+? Stack.Count = 0
+[T5 Bot1.Main1]
+Bot1.Attack(Ghostly Pilferer > Bot2)
+[T7 Bot1.Upkeep]
+? Stack.Count = 1
+? Bot1.Hand.Count = 5
+Bot1.Pass
+Bot2.Pass
+Bot1.Decline
+? Stack.Count = 0
+[T7 Bot1.Main1]
+
+[Expect]
+Turn = 7
+Bot1.Hand.Count = 6
+Bot2.Life = 16

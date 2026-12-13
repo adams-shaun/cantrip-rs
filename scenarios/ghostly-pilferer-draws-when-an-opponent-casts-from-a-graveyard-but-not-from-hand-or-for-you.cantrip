@@ -1,0 +1,79 @@
+# Ghostly Pilferer: "Whenever an opponent casts a spell from anywhere other than their hand, draw a card." Bot1's Pilferer sees, on
+# turn 3, Bot1 cast Strike It Rich from hand and then from its own graveyard (flashback): neither is an opponent's cast, so Bot1
+# draws nothing (hand is only the turn's Plains). On turn 4 Bot2 casts Strike It Rich from its hand (outside-hand is false: no
+# trigger) and then flashes it back from its graveyard (CR 601.2, 109.5): exactly one trigger, Bot1 draws exactly one card.
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Pearl
+Mox Emerald
+Ghostly Pilferer
+Strike It Rich
+Plains
+Plains
+Plains x13
+
+[Bot2 Deck]
+Mox Ruby
+Mox Pearl
+Mox Jet
+Strike It Rich
+Island x3
+Island
+Island x14
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Ghostly Pilferer.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Strike It Rich.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Graveyard.Strike It Rich.Cast(Ability: Flashback)
+Bot1.Battlefield.Treasure Token.Activate(Color: R)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Hand = Plains
+[T4 Bot2.Main1]
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Strike It Rich.Cast
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 1
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Graveyard.Strike It Rich.Cast(Ability: Flashback)
+Bot2.Battlefield.Treasure Token.Activate(Color: R)
+? Stack.Count = 2
+Bot2.Pass
+Bot1.Pass
+? Bot1.Hand.Count = 2
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Turn = 4
+Bot1.Hand = Plains; Plains

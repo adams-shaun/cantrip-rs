@@ -1,0 +1,56 @@
+# Ghostly Pilferer's untap trigger waits from the untap step (CR 502.4) and goes on the stack with the abilities that trigger as the
+# upkeep begins, in the order its controller chooses (CR 603.3b; the 2020-06-23 ruling). It attacks on turn 3 and untaps on turn 5:
+# Bot1 puts Bitterblossom's upkeep trigger on the stack first, so the Pilferer's, which triggered earlier, is above it and resolves
+# first: Bot1 pays {2} and draws while its life is still 19 (Bitterblossom took 1 on turn 3), and then loses 1 more.
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Ruby
+Mox Jet
+Mox Pearl
+Ghostly Pilferer
+Bitterblossom
+Plains x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Ghostly Pilferer.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Bitterblossom.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Attack(Ghostly Pilferer > Bot2)
+[T5 Bot1.Upkeep]
+Bot1.Triggers(Bitterblossom; Ghostly Pilferer)
+? Stack.Count = 2
+? Bot1.Hand.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.PayCost
+? Stack.Count = 1
+? Bot1.Hand.Count = 3
+? Bot1.Life = 19
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 5
+Step = Upkeep
+Bot1.Life = 18
+Bot1.Hand.Count = 3

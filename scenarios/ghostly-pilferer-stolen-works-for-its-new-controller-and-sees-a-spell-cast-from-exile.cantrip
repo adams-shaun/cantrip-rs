@@ -1,0 +1,105 @@
+# Ghostly Pilferer: "you" and "an opponent" follow its controller (CR 109.5), and "anywhere other than their hand" is not only a
+# graveyard. On turn 2 Bot2 casts Mox Sapphire from exile (Reckless Impulse): Bot1, the Pilferer's controller, draws. The Pilferer
+# attacks on turn 3, so it is tapped on turn 4 when Bot2's Act of Treason takes it and untaps it: it becomes untapped outside an untap
+# step and under Bot2's control, so Bot2 is asked for {2} and draws. Then its owner Bot1 flashes back Think Twice: Bot1 is now the
+# opponent, so Bot2 draws, and Bot1 draws only Think Twice's card.
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Pearl
+Ghostly Pilferer
+Think Twice
+Island
+Plains x14
+
+[Bot2 Deck]
+Mox Ruby
+Mox Jet
+Mox Pearl
+Mountain
+Mountain
+Reckless Impulse
+Act of Treason
+Swamp
+Mox Sapphire
+Swamp x12
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Ghostly Pilferer.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Ghostly Pilferer.Colors = Blue
+? Bot1.Battlefield.Ghostly Pilferer.Subtypes = Rogue; Spirit
+? Bot1.Battlefield.Ghostly Pilferer.Toughness = 1
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Think Twice.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Count = 1
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Reckless Impulse.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot1.Hand.Count = 1
+Bot2.Exile.Mox Sapphire.Cast
+? Stack.Count = 2
+Bot2.Pass
+Bot1.Pass
+? Bot1.Hand.Count = 2
+[T3 Bot1.Main1]
+Bot1.Attack(Ghostly Pilferer > Bot2)
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mountain#1.Activate
+Bot2.Battlefield.Mountain#2.Activate
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Ghostly Pilferer)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Ghostly Pilferer.Tapped = false
+? Stack.Count = 1
+? Bot2.Hand.Count = 2
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.PayCost
+? Bot2.Hand.Count = 3
+? Bot1.Hand.Count = 3
+Bot2.Pass
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Graveyard.Think Twice.Cast(Ability: Flashback)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+? Bot2.Hand.Count = 4
+? Bot1.Hand.Count = 3
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Turn = 4
+Bot2.Hand.Count = 4
+Bot1.Hand.Count = 4

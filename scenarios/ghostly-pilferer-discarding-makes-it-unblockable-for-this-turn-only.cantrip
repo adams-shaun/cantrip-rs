@@ -1,0 +1,52 @@
+# Ghostly Pilferer: "Discard a card: This creature can't be blocked this turn." On turn 3 Bot1 discards a Plains in its first
+# main phase and attacks: Bot2's Ornithopter may not block (CR 509.1b) and Bot2 takes 2. On turn 5 with no activation Ornithopter
+# does block (the effect lasted this turn only, CR 514.2) and dies to the 2 damage (Bot2's other card is a hand-size discard).
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Ghostly Pilferer
+Plains
+Plains
+Plains
+Plains
+Plains x14
+
+[Bot2 Deck]
+Ornithopter
+Island x19
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Ghostly Pilferer.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Ghostly Pilferer.Activate
+Bot1.Choose(Plains)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Graveyard = Plains
+Bot1.Attack(Ghostly Pilferer > Bot2)
+! Bot2.Block(Ornithopter > Ghostly Pilferer)
+[T4 Bot2.Main1]
+? Bot2.Life = 18
+[T5 Bot1.Main1]
+Bot1.Attack(Ghostly Pilferer > Bot2)
+Bot2.Block(Ornithopter > Ghostly Pilferer)
+[T5 Bot1.Main2]
+
+[Expect]
+Turn = 5
+Bot2.Life = 18
+Bot2.Graveyard = Ornithopter; Island
+Bot1.Battlefield.Ghostly Pilferer.Power = 2
