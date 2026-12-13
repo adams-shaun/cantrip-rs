@@ -1,0 +1,70 @@
+# Tibalt's Trickery {1}{R} counters Bot2's Grizzly Bears (CR 701.6). The random number is 2 (the [Dice] face 2: one of three
+# choices), so Bot2, the spell's controller, mills 2 cards (two Islands), then exiles from the top: an Island (a
+# land), a second Grizzly Bears (a nonland card but the spell's own name, so not the stop) and Lightning Bolt (a different name).
+# Bot2 casts the Bolt for free, at Bot1 (20 - 3 = 17), and the Island and the other Bears go to the bottom of Bot2's library.
+# Library: 23 cards, 8 drawn, 2 milled, 3 exiled (one cast) and 2 put back = 12.
+
+[Dice]
+2
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Tibalt's Trickery
+Island x10
+
+[Bot2 Deck]
+Mox Emerald
+Mox Jet
+Grizzly Bears
+Island x5
+Island
+Island
+Island
+Grizzly Bears
+Lightning Bolt
+Island x10
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+! Bot1.Hand.Tibalt's Trickery.Cast(Stack.Mox Jet; Mana: short)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+! Bot1.Hand.Tibalt's Trickery.Cast(Stack.Mox Ruby; Mana: short)
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Grizzly Bears.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Tibalt's Trickery.Cast(Stack.Grizzly Bears)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot2.Accept
+Bot2.Target(Bot1)
+? Bot1.Life = 20
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Bot1.Life = 17
+Bot2.Battlefield = Mox Emerald; Mox Jet
+Bot2.Graveyard = Lightning Bolt; Island; Island; Grizzly Bears
+Bot1.Graveyard = Tibalt's Trickery
+Bot2.Library.Count = 12
+Exile.Count = 0

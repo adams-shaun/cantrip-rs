@@ -1,0 +1,58 @@
+# Wear, one half of Wear // Tear, is countered. On the stack the spell has that half's name alone (CR 709.3b), but the second
+# Wear // Tear in Bot2's library has both names (CR 709.4a): it has a name in common with Wear, so it does not have a
+# different name (CR 201.2c) and is exiled without being the hit. Bot2 casts the Ornithopter below it, and the second
+# Wear // Tear goes to the bottom. Library: 21 cards, 8 drawn, 1 milled, 2 exiled and 1 put back = 11.
+
+[Dice]
+1
+
+[Bot1 Deck]
+Mox Ruby
+Mox Sapphire
+Tibalt's Trickery
+Island x10
+
+[Bot2 Deck]
+Mox Ruby
+Mox Jet
+Wear // Tear
+Island x5
+Island
+Wear // Tear
+Ornithopter
+Island x10
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Wear // Tear.Cast(Bot1.Battlefield.Mox Sapphire; Ability: Wear)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Tibalt's Trickery.Cast(Stack.Wear)
+Bot1.Pass
+Bot2.Pass
+Bot2.Accept
+? Stack = Ornithopter
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Stack.Count = 0
+Bot1.Battlefield = Mox Ruby; Mox Sapphire
+Bot2.Battlefield = Mox Ruby; Mox Jet; Ornithopter
+Bot2.Graveyard = Island; Wear // Tear
+Bot2.Library.Count = 11
+Exile.Count = 0

@@ -1,0 +1,61 @@
+# "Its controller" is the player who controls the spell, not its owner (CR 108.4, 112.2). Bot2 casts Lightning Bolt at Bot1; Bot1
+# wins Invert Polarity's flip (the first face), gains control of the Bolt and leaves its target, then counters it with
+# Tibalt's Trickery. The random number is 1 (the second face): Bot1, who controls the Bolt, mills the Island, exiles
+# Ornithopter from their own library and casts it. The Bolt goes to its owner Bot2's graveyard, and Bot2's library loses
+# nothing but the draws: 17 - 8 = 9.
+
+[Dice]
+1; 1
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Mountain
+Invert Polarity
+Tibalt's Trickery
+Island x2
+Island
+Ornithopter
+Island x10
+
+[Bot2 Deck]
+Mox Ruby
+Lightning Bolt
+Island x15
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mountain.Play
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1)
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Invert Polarity.Cast(Stack.Lightning Bolt)
+Bot1.Pass
+Bot2.Pass
+Bot1.Target(Bot1)
+Bot2.Pass
+Bot1.Hand.Tibalt's Trickery.Cast(Stack.Lightning Bolt)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+? Stack = Ornithopter
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Bot1.Life = 20
+Bot1.Battlefield = Mox Ruby; Mountain; Ornithopter
+Bot1.Graveyard = Tibalt's Trickery; Island; Invert Polarity; Black Lotus
+Bot1.Library.Count = 10
+Bot2.Graveyard = Lightning Bolt
+Bot2.Library.Count = 9
+Exile.Count = 0

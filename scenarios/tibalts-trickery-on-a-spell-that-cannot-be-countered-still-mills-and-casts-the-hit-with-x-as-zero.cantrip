@@ -1,0 +1,55 @@
+# Tibalt's Trickery targets Bot2's Hexing Squelcher, a spell that can't be countered (ruling 2021-02-05): it resolves and stays on
+# the battlefield, and the rest still happens. The random choice is 1: Bot2 mills one Island, then exiles Walking Ballista
+# (a nonland card with another name than the Squelcher), a spell with {X}{X} that Bot2 casts without paying: X must be 0
+# (CR 107.3b, 601.2f), so it enters with no counters and dies (CR 704.5f). The Ballista ends in Bot2's graveyard.
+
+[Dice]
+1
+
+[Bot1 Deck]
+Mox Ruby
+Mox Sapphire
+Tibalt's Trickery
+Island x10
+
+[Bot2 Deck]
+Mox Ruby
+Mox Jet
+Hexing Squelcher
+Island x5
+Island
+Walking Ballista
+Island x10
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Hexing Squelcher.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Tibalt's Trickery.Cast(Stack.Hexing Squelcher)
+Bot1.Pass
+Bot2.Pass
+Bot2.Accept
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Bot2.Battlefield = Hexing Squelcher; Mox Jet; Mox Ruby
+Bot2.Graveyard = Walking Ballista; Island
+Bot2.Library.Count = 10
+Exile.Count = 0

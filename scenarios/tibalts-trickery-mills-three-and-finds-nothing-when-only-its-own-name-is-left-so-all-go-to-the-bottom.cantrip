@@ -1,0 +1,55 @@
+# The random choice is 3, the most there is: the [Dice] face is 4, and a face past the number of choices shows the last one, so a
+# choice that went to four would mill four. Bot2 mills three Islands. What is left of Bot2's library is a second Grizzly Bears
+# (a nonland card, but the countered spell's name) and an Island: no nonland card with a different name exists, so Bot2 exiles
+# the whole library, finds nothing, casts nothing, and puts both cards back on the bottom (ruling 2021-02-05). Bot2's graveyard
+# holds three Islands and the countered Bears; the library is 2 cards.
+
+[Dice]
+4
+
+[Bot1 Deck]
+Mox Ruby
+Mox Sapphire
+Tibalt's Trickery
+Island x10
+
+[Bot2 Deck]
+Mox Emerald
+Mox Jet
+Grizzly Bears
+Island x5
+Island
+Island
+Island
+Grizzly Bears
+Island
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Grizzly Bears.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Tibalt's Trickery.Cast(Stack.Grizzly Bears)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Bot2.Graveyard = Island; Island; Island; Grizzly Bears
+Bot2.Library.Count = 2
+Bot2.Battlefield = Mox Emerald; Mox Jet
+Exile.Count = 0

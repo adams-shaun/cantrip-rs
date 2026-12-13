@@ -1,0 +1,52 @@
+# Tibalt's Trickery counters Bot2's Lightning Bolt (a noncreature spell: "target spell" is not only creature spells). The random
+# choice is 1 ([Dice] face 1): Bot2 mills one Island, then exiles from the top: an Island (a land), a second Lightning Bolt
+# (nonland, but the spell's own name, so not the stop) and Grizzly Bears, the first nonland card with another name. Bot2 declines
+# to cast it (the "may"), so it is not cast, and the three exiled cards (Bears included) go to the bottom of the library
+# (CR 401.4): Exile is empty and the library is 22 - 8 drawn - 1 milled - 3 exiled + 3 = 13. Bot1 stays at 20.
+
+[Dice]
+1
+
+[Bot1 Deck]
+Mox Ruby
+Mox Sapphire
+Tibalt's Trickery
+Island x10
+
+[Bot2 Deck]
+Mox Ruby
+Lightning Bolt
+Island x8
+Lightning Bolt
+Grizzly Bears
+Island x10
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Tibalt's Trickery.Cast(Stack.Lightning Bolt)
+Bot1.Pass
+Bot2.Pass
+Bot2.Decline
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Bot1.Life = 20
+Bot2.Graveyard = Island; Lightning Bolt
+Bot2.Battlefield = Mox Ruby
+Bot2.Library.Count = 13
+Exile.Count = 0
