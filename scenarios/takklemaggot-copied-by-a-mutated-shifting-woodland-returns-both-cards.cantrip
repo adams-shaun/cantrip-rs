@@ -1,0 +1,108 @@
+# Takklemaggot copied by a merged permanent: Disturbed Slumber animates Shifting Woodland, so Cubwarden mutates under it. Two turns
+# later the Woodland becomes a copy of Takklemaggot by its delirium ability, with a second activation that makes it a copy of
+# Basilisk Collar resolving first, and Stolen Uniform attaches the Collar to a Cat Token. Once it is Takklemaggot, the Cat dies, and
+# "return this card" returns both cards (CR 730.3c): neither is an Aura that could enchant a creature, so each is a non-Aura
+# enchantment, and no land or creature (CR 205.1a), with the gained ability. At Bot1's next upkeep each deals 1 damage to Bot1, the
+# dead Cat's controller; Cubwarden's has lifelink (CR 702.15b), so 20 becomes 19.
+[Bot1 Deck]
+Shifting Woodland
+Mox Emerald
+Mox Pearl
+Mox Sapphire
+Thought Scour
+Disturbed Slumber
+Cubwarden
+Takklemaggot
+Basilisk Collar
+Forest
+Strip Mine
+Stolen Uniform
+Plains
+Black Lotus
+Plains x14
+
+[Bot2 Deck]
+Island
+Mountain
+Lightning Bolt
+Island x20
+
+[Actions]
+Bot1.Hand.Shifting Woodland.Play
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Thought Scour.Cast(Bot1)
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Strip Mine.Play
+Bot1.Battlefield.Strip Mine.Activate(Ability: Destroy; Bot2.Battlefield.Island)
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+[T5 Bot1.Main1]
+Bot1.Hand.Forest.Play
+[T7 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Disturbed Slumber.Cast(Shifting Woodland)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Shifting Woodland.Activate(Ability: Add)
+Bot1.Hand.Cubwarden.Cast(Shifting Woodland; Ability: Mutate)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(2)
+Bot1.Pass
+Bot2.Pass
+[T9 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Shifting Woodland.Activate(Ability: Add)
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Shifting Woodland.Activate(Ability: becomes a copy; Takklemaggot)
+Bot1.Battlefield.Shifting Woodland.Activate(Ability: becomes a copy; Basilisk Collar)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Stolen Uniform.Cast
+Bot1.Target(Cat Token)
+Bot1.Target(Basilisk Collar)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Cat Token)
+Bot2.Pass
+Bot1.Pass
+? Stack = Takklemaggot
+Bot1.Pass
+Bot2.Pass
+
+? Bot1.Battlefield.Cubwarden.Types = Enchantment
+? Bot1.Battlefield.Shifting Woodland.Types = Enchantment
+? Bot1.Battlefield = Cat Token; Cubwarden; Forest; Mox Emerald; Mox Pearl; Mox Sapphire; Plains; Plains; Shifting Woodland
+[T13 Bot1.Upkeep]
+Bot1.Triggers(Cubwarden; Shifting Woodland)
+? Stack.Count = 2
+[T13 Bot1.Main1]
+Bot1.Pass
+
+[Expect]
+Bot1.Graveyard = Stolen Uniform; Black Lotus; Disturbed Slumber; Strip Mine; Thought Scour; Basilisk Collar; Takklemaggot
+Bot1.Life = 19
