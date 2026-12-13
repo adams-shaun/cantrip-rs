@@ -1,0 +1,44 @@
+# Many Partings (CR 701.23b, 111.10b, 307.1): a sorcery costing {G}. It is refused during Bot2's upkeep with the Forest
+# untapped, and short of mana with only a Mox Ruby's {R} to pay. On Bot1's turn 3 the search finds nothing (the Island stays in
+# the library, the hand gains no land), the library is shuffled and the Food is made all the same.
+
+[Bot1 Deck]
+Forest
+Many Partings
+Mox Ruby
+Forest
+Forest
+Forest
+Forest
+Forest
+Tolarian Academy
+Island
+Elvish Mystic
+Forest x12
+
+[Bot2 Deck]
+Forest x7
+Island x14
+
+[Actions]
+[T1 Bot1.Main1]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Hand.Many Partings.Cast(Mana: short)
+Bot1.Hand.Forest.Play
+[T2 Bot2.Upkeep]
+! Bot1.Hand.Many Partings.Cast
+? Turn = 2
+? Step = Upkeep
+[T3 Bot1.Main1]
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Many Partings.Cast
+Bot1.Search()
+? Bot1.Shuffles = 1
+
+[Expect]
+Bot1.Hand = Forest; Forest; Forest; Forest; Forest
+Bot1.Graveyard = Many Partings
+Bot1.Battlefield = Food Token; Forest; Mox Ruby
+Bot1.Library.Count = 15

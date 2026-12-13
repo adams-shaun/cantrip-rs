@@ -1,0 +1,39 @@
+# Many Partings (CR 701.23, 111.10b): "Search your library for a basic land card, reveal it, put it into your hand, then
+# shuffle. Create a Food token." Bot1 casts it on turn 1 off a Forest. A nonbasic land (Tolarian Academy) is refused, the
+# Island is taken and revealed, and the Food comes after it (CR 608.2c: none is there while the library is searched). Costs
+# {G}: the pool is empty right after the cast.
+
+[Bot1 Deck]
+Forest
+Many Partings
+Forest
+Forest
+Forest
+Forest
+Forest
+Tolarian Academy
+Island
+Elvish Mystic
+Forest x12
+
+[Bot2 Deck]
+Forest x7
+Island x14
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Many Partings.Cast
+? Bot1.Mana =
+! Bot1.Search(Tolarian Academy)
+! Bot1.Search(Elvish Mystic)
+? Bot1.Battlefield = Forest
+Bot1.Search(Island)
+? Bot1.Revealed = Island
+? Bot1.Shuffles = 1
+
+[Expect]
+Bot1.Hand = Forest; Forest; Forest; Forest; Forest; Island
+Bot1.Graveyard = Many Partings
+Bot1.Battlefield = Food Token; Forest
+Bot1.Library.Count = 14

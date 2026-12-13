@@ -1,0 +1,48 @@
+# Many Partings (CR 109.5, 701.23, 111.2): "your library", "your hand" and the Food are those of the spell's controller, not
+# its owner. Bot2 casts it off a Forest; Bot1 answers with Sudden Substitution (split second), trading its Llanowar Elves for
+# the spell. Bot1 searches its own library, where the Plains is, shuffles it and gets the Food; Bot2, who owns the card, keeps
+# its Swamp in an unshuffled library, gets no Food, and the card goes to its graveyard.
+
+[Bot1 Deck]
+Black Lotus
+Mox Emerald
+Llanowar Elves
+Sudden Substitution
+Island x3
+Plains
+Island x10
+
+[Bot2 Deck]
+Forest
+Many Partings
+Mountain x6
+Swamp
+Mountain x10
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Hand.Island.Play
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Many Partings.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Sudden Substitution.Cast
+Bot1.Target(Stack.Many Partings)
+Bot1.Target(Bot1.Battlefield.Llanowar Elves)
+Bot1.Search(Plains)
+? Bot1.Revealed = Plains
+[T2 Bot2.Main2]
+
+[Expect]
+Bot1.Hand = Island; Island; Plains
+Bot1.Battlefield = Food Token; Island; Mox Emerald
+Bot1.Shuffles = 1
+Bot2.Battlefield = Forest; Llanowar Elves
+Bot2.Graveyard = Many Partings
+Bot2.Shuffles = 0
+Bot2.Library.Count = 11
