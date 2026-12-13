@@ -83,6 +83,22 @@ class PoolTest(unittest.TestCase):
 
     # --- acquiring -----------------------------------------------------------------------------------------------
 
+    def test_a_token_sweeps_the_bitcode_rustc_left_behind_and_keeps_what_a_unit_still_has(self):
+        self.pool.create()
+        lease = self.lease_id(self.pool.acquire("a card"))
+        with self.pool.locked() as state:
+            slot = state["leases"][lease]["slot"]
+        target = os.path.join(self.pool.path(slot), "target", "cards", "incremental", "crate-1")
+        session, unfinished = os.path.join(target, "s-a-b-c"), os.path.join(target, "s-d-e-working")
+        for folder in (session, unfinished):
+            os.makedirs(folder)
+        for name in ("live.o", "live.pre-lto.bc", "old.pre-lto.bc", "older.pre-lto.bc", "dep-graph.bin", "metadata.rmeta"):
+            self.write(session, name, "x")
+        self.write(unfinished, "unit.pre-lto.bc", "x")  # no unit finished yet: nothing can be told
+        self.pool.token(lease)
+        self.assertEqual(sorted(os.listdir(session)), ["dep-graph.bin", "live.o", "live.pre-lto.bc", "metadata.rmeta"])
+        self.assertEqual(os.listdir(unfinished), ["unit.pre-lto.bc"])
+
     def test_acquire_grants_a_slot_then_says_none_is_free(self):
         self.pool.create()
         text = self.pool.acquire("card: Test")

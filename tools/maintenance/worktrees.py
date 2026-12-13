@@ -50,6 +50,7 @@ changed under a lock file beside it.
 import argparse
 import contextlib
 import datetime
+import glob
 import hashlib
 import json
 import os
@@ -288,6 +289,31 @@ class Pool:
         else:
             os.symlink(real, link, target_is_directory=True)
 
+    def sweep(self, slot):
+        """Deletes what rustc leaves behind in the slot's incremental build folders, and says how many files. An
+        incremental build keeps a `<unit>.pre-lto.bc` beside each code unit's `<unit>.o`, names the units anew when the
+        crate's modules fall into other units, and never deletes the old names' .bc files: a slot gathered 80,000 of them,
+        12 GB a profile, and every build linked each one into its new session folder. A .bc with no .o of its name is read
+        by nothing. Only while nobody builds there: `token` calls it before anyone has the token."""
+        swept = 0
+        target = os.path.join(self.path(slot), "target")
+        for session in glob.glob(os.path.join(glob.escape(target), "*", "incremental", "*", "s-*", "")):
+            try:
+                files = [entry.name for entry in os.scandir(session)]
+            except OSError:
+                continue
+            units = {name.split(".")[0] for name in files if name.endswith(".o")}
+            if not units:
+                continue
+            for name in files:
+                if name.endswith(".pre-lto.bc") and name.split(".")[0] not in units:
+                    try:
+                        os.unlink(os.path.join(session, name))
+                        swept += 1
+                    except OSError:
+                        pass
+        return swept
+
     def retarget(self):
         """Moves the pool onto the machine's target root: each slot nobody is a member of gets a fresh target/ there
         behind a junction. The old target/ is not copied - a slot's grows past 100 GB of stale artifacts - but renamed
@@ -426,6 +452,7 @@ class Pool:
             state["tokens"][digest(token)] = {"lease": lease_id, "read_only": read_only, "name": name or "",
                                               "made": self.stamp()}
             self.log(state, "token", lease=lease_id, read_only=read_only, name=name or "")
+        self.sweep(lease["slot"])
         kind = "read-only " if read_only else ""
         return (f"TOKEN {token}\n"
                 f"A single-use {kind}token for one subagent, dead in {TOKEN_LIFE.seconds // 60} minutes if unused. "
