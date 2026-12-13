@@ -1,0 +1,114 @@
+# Takklemaggot copied by a merged permanent, Shifting Woodland over Cubwarden, as in takklemaggot-copied-by-a-mutated-shifting-
+# woodland-returns-both-cards. With its ability on the stack, Cling to Dust exiles Shifting Woodland, the card that was on top: it
+# is a new object the ability can't find (CR 400.7), and Cubwarden, still in the graveyard, returns alone (CR 730.3c). Its gained
+# ability still knows "that player", the dead Cat's controller: 1 damage, and 1 life from lifelink (CR 702.15b).
+[Bot1 Deck]
+Shifting Woodland
+Mox Emerald
+Mox Pearl
+Mox Sapphire
+Thought Scour
+Disturbed Slumber
+Cubwarden
+Takklemaggot
+Basilisk Collar
+Forest
+Strip Mine
+Stolen Uniform
+Plains
+Black Lotus
+Plains x14
+
+[Bot2 Deck]
+Island
+Mountain
+Lightning Bolt
+Mox Jet
+Cling to Dust
+Island x20
+
+[Actions]
+Bot1.Hand.Shifting Woodland.Play
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Thought Scour.Cast(Bot1)
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Strip Mine.Play
+Bot1.Battlefield.Strip Mine.Activate(Ability: Destroy; Bot2.Battlefield.Island)
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Mox Jet.Cast
+[T5 Bot1.Main1]
+Bot1.Hand.Forest.Play
+[T7 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Disturbed Slumber.Cast(Shifting Woodland)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Shifting Woodland.Activate(Ability: Add)
+Bot1.Hand.Cubwarden.Cast(Shifting Woodland; Ability: Mutate)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(2)
+Bot1.Pass
+Bot2.Pass
+[T9 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Shifting Woodland.Activate(Ability: Add)
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Shifting Woodland.Activate(Ability: becomes a copy; Takklemaggot)
+Bot1.Battlefield.Shifting Woodland.Activate(Ability: becomes a copy; Basilisk Collar)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Stolen Uniform.Cast
+Bot1.Target(Cat Token)
+Bot1.Target(Basilisk Collar)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Cat Token)
+Bot2.Pass
+Bot1.Pass
+? Stack = Takklemaggot
+Bot1.Pass
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Cling to Dust.Cast(Bot1.Graveyard.Shifting Woodland)
+Bot2.Pass
+Bot1.Pass
+? Exile = Shifting Woodland
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield = Cat Token; Cubwarden; Forest; Mox Emerald; Mox Pearl; Mox Sapphire; Plains; Plains
+? Bot1.Battlefield.Cubwarden.Types = Enchantment
+[T13 Bot1.Upkeep]
+? Stack = Cubwarden
+Bot1.Pass
+Bot2.Pass
+? Bot1.Life = 20
+
+[Expect]
+Turn = 13
+Exile = Shifting Woodland
+Bot1.Graveyard = Stolen Uniform; Black Lotus; Disturbed Slumber; Strip Mine; Thought Scour; Basilisk Collar; Takklemaggot
