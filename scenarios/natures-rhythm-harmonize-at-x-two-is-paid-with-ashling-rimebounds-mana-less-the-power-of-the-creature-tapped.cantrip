@@ -1,0 +1,52 @@
+# Nature's Rhythm harmonized for {X}{G}{G}{G}{G} at X 2: X is announced before the total is determined (CR 601.2b, 601.2f), so
+# its mana value is 4, Ashling, Rimebound's {G}{G} may pay for it (CR 106.6, 202.3e), and the 1 power tapped comes off X
+# (CR 702.180a): {1}{G}{G}{G}{G}.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Forest
+Ashling, Rekindled
+Nature's Rhythm
+Lightning Bolt
+Lightning Bolt x3
+Grizzly Bears
+Lightning Bolt x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Ashling, Rekindled.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Nature's Rhythm)
+[T3 Bot1.Main1]
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.PayCost
+Bot1.Pass
+Bot2.Pass
+Bot1.Colors(Green)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Graveyard.Nature's Rhythm.Cast(X: 2; Ability: Harmonize)
+Bot1.Choose(Ashling, Rimebound)
+Bot1.Pass
+Bot2.Pass
+Bot1.Search(Grizzly Bears)
+
+[Expect]
+Bot1.Battlefield.Grizzly Bears.Tapped = false
+Exile = Nature's Rhythm

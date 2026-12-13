@@ -38,7 +38,7 @@ static SPOILS: CardDef = CardDef { name: "X Paid Test Spoils", x_rule: Some(XRul
 
 /// Your precombat main phase with priority, nothing anywhere but the libraries.
 fn game() -> Game {
-    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BLAST, &VOID_BLAST, &KICKED_BLAST, &SPOILS, &CONVOKED, &BEAR, &DELVED, &ASSISTED, &BENT, &ASSISTED_SPOILS, &BREACH, &STAR, &CHEAPER])));
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BLAST, &VOID_BLAST, &KICKED_BLAST, &SPOILS, &CONVOKED, &BEAR, &DELVED, &ASSISTED, &BENT, &ASSISTED_SPOILS, &BREACH, &STAR, &CHEAPER, &HELM, &AIMED, &OVERLOADED, &CAPPED, &MODAL, &SNOW_LAND, &EITHER])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     while !g.state.agenda.is_empty() {
@@ -398,3 +398,172 @@ fn a_way_is_judged_with_what_its_target_takes_off() {
     add(&mut g, YOU, Mana::R, 2, None);
     assert!(offered_as(&mut g, card, 1), "flashback {{3}}{{R}} less two");
 }
+
+/// CR 601.2b, 601.2f, 202.3e: a chosen X is announced before the total is determined, so what pays instead of mana pays for
+/// the X that brings the spell to the mana value limited mana asks for: delve, convoke, assist.
+#[test]
+fn a_chosen_x_that_limited_mana_asks_for_is_paid_with_what_pays_instead_of_mana() {
+    let mut g = game();
+    let card = put(&mut g, &DELVED, YOU, Zone::hand(YOU));
+    for _ in 0..3 {
+        put(&mut g, &FILLER, YOU, Zone::graveyard(YOU));
+    }
+    add(&mut g, YOU, Mana::R, 1, FOUR_OR_MORE);
+    assert!(offered(&mut g, card), "X 3: three cards exiled");
+
+    let mut g = game();
+    let card = put(&mut g, &CONVOKED, YOU, Zone::hand(YOU));
+    for _ in 0..3 {
+        put(&mut g, &BEAR, YOU, Zone::BATTLEFIELD);
+    }
+    add(&mut g, YOU, Mana::R, 1, FOUR_OR_MORE);
+    assert!(offered(&mut g, card), "X 3: a Bear for {{G}}, two and the mana for X");
+
+    for theirs in [None, FOUR_OR_MORE] {
+        let mut g = game();
+        let card = put(&mut g, &ASSISTED, YOU, Zone::hand(YOU));
+        add(&mut g, YOU, Mana::R, 1, FOUR_OR_MORE);
+        add(&mut g, THEM, Mana::G, 3, theirs);
+        assert!(offered(&mut g, card), "X 3: three of theirs");
+    }
+
+    let mut g = game();
+    let card = put(&mut g, &ASSISTED, YOU, Zone::hand(YOU));
+    add(&mut g, YOU, Mana::R, 1, None);
+    add(&mut g, THEM, Mana::G, 3, FOUR_OR_MORE);
+    assert_eq!(most_x(&mut g, card, 0), Some(3), "only their mana is limited");
+}
+
+/// CR 601.2b, 601.2f, 702.180a: so is the X of a harmonize cost, a granted one and a way of the card's own, the power tapped
+/// for it coming off X; and the cards a way of its own exiles are not delved.
+#[test]
+fn a_chosen_x_that_limited_mana_asks_for_is_paid_by_the_way_it_is_cast() {
+    for (red, bear, castable) in [(4, false, true), (3, false, false), (2, true, true), (1, true, false)] {
+        let mut g = game();
+        let card = harmonizing(&mut g, &BLAST);
+        if bear {
+            put(&mut g, &BEAR, YOU, Zone::BATTLEFIELD);
+        }
+        add(&mut g, YOU, Mana::R, red, FOUR_OR_MORE);
+        assert_eq!(offered(&mut g, card), castable, "{{3}}{{R}} with {red}, a Bear to tap: {bear}");
+    }
+    for (others, castable) in [(5, true), (4, false)] {
+        let mut g = game();
+        let card = put(&mut g, &DELVED, YOU, Zone::graveyard(YOU));
+        for _ in 0..others {
+            put(&mut g, &FILLER, YOU, Zone::graveyard(YOU));
+        }
+        add(&mut g, YOU, Mana::R, 1, FOUR_OR_MORE);
+        assert_eq!(offered_as(&mut g, card, 1), castable, "two of {others} exiled for the way, three for X");
+    }
+}
+
+/// {X}{R}, choose one: {U}, or {2}.
+static MODES: ModalDef = modes(&[mode(nothing, "{U}").cost(mana("{U}")), mode(nothing, "{2}").cost(mana("{2}"))]);
+static MODAL: CardDef = CardDef { name: "X Paid Test Modal", spell: Some(SpellDef::MODAL), modal: Some(&MODES), ..BLAST };
+
+/// CR 601.2b, 601.2f: the mode counted on is one that could be paid for at that X.
+#[test]
+fn a_mode_is_judged_at_the_x_limited_mana_asks_for() {
+    for (red, castable) in [(6, true), (5, false)] {
+        let mut g = game();
+        let card = put(&mut g, &MODAL, YOU, Zone::hand(YOU));
+        add(&mut g, YOU, Mana::R, red, FOUR_OR_MORE);
+        assert_eq!(offered(&mut g, card), castable, "X 3 and {{2}} is {{5}}{{R}}, with {red}");
+    }
+}
+
+/// "Spells cost {1} less to cast": Helm of Awakening's.
+static HELM: CardDef = CardDef { name: "X Paid Test Helm", types: TypeSet::of(&[CardType::Artifact]), cost_changes: &[one_less], ..CardDef::BLANK };
+
+fn one_less(_: &dyn Query, _: ObjectId, _: PlayerId, costed: Costed, _: &[Target]) -> CostDelta {
+    if matches!(costed, Costed::Spell(_)) { CostDelta::less(1) } else { CostDelta::NONE }
+}
+
+/// {X}{R} aimed at a creature announced with the cast.
+static AIMED: CardDef = CardDef { name: "X Paid Test Aimed", spell: spell(&[target(a_creature)], nothing), ..BLAST };
+
+/// {X}{R}, overload {X}{X}{R}: Street Spasm's kind.
+static OVERLOADED: CardDef = CardDef { name: "X Paid Test Overloaded", overload: Some(mana("{X}{X}{R}")), ..AIMED };
+
+/// CR 118.7a, 601.2f: so does a reduction, where the target is announced with the cast and where there is none.
+#[test]
+fn a_chosen_x_that_limited_mana_asks_for_is_reduced() {
+    for def in [&BLAST, &AIMED] {
+        for (red, castable) in [(3, true), (2, false)] {
+            let mut g = game();
+            put(&mut g, &HELM, YOU, Zone::BATTLEFIELD);
+            put(&mut g, &BEAR, THEM, Zone::BATTLEFIELD);
+            let card = put(&mut g, def, YOU, Zone::hand(YOU));
+            add(&mut g, YOU, Mana::R, red, FOUR_OR_MORE);
+            assert_eq!(offered(&mut g, card), castable, "{}: X 3 is {{2}}{{R}}, with {red}", def.name);
+        }
+    }
+}
+
+/// CR 702.96a, 202.3e: an overload cost with {X} is judged at the X limited mana asks for, which its mana cost's {X} says.
+#[test]
+fn a_chosen_x_that_limited_mana_asks_for_is_paid_twice_in_an_overload_cost() {
+    for (red, castable) in [(7, true), (6, false)] {
+        let mut g = game();
+        let card = put(&mut g, &OVERLOADED, YOU, Zone::hand(YOU));
+        add(&mut g, YOU, Mana::R, red, FOUR_OR_MORE);
+        assert_eq!(offered_as(&mut g, card, crate::WAY_OVERLOAD), castable, "{{6}}{{R}} with {red}");
+    }
+}
+
+fn two(_: &dyn Query, _: &Asker, _: &[Target]) -> u32 {
+    2
+}
+
+/// "X can't be greater than two": Winter's Chill's kind.
+static CAPPED: CardDef = CardDef { name: "X Paid Test Capped", x_rule: Some(XRule::AtMost(two)), ..BLAST };
+
+/// CR 107.3a: no X past what the text lets it be is judged.
+#[test]
+fn limited_mana_asks_for_no_more_x_than_the_text_allows() {
+    let mut g = game();
+    let card = put(&mut g, &CAPPED, YOU, Zone::hand(YOU));
+    add(&mut g, YOU, Mana::R, 4, FOUR_OR_MORE);
+    assert!(!offered(&mut g, card), "mana value 3 at most");
+}
+
+/// CR 106.6, 202.3e: the most X starts from the one limited mana asks for where that is payable, though X at 0 is not, or a
+/// little more than 0 is not.
+#[test]
+fn the_most_x_counts_mana_limited_by_mana_value() {
+    for (free, limited, most) in [(0, 4, 3), (0, 6, 5), (1, 4, 4), (2, 1, 1)] {
+        let mut g = game();
+        let card = put(&mut g, &BLAST, YOU, Zone::hand(YOU));
+        add(&mut g, YOU, Mana::R, free, None);
+        add(&mut g, YOU, Mana::R, limited, FOUR_OR_MORE);
+        assert_eq!(most_x(&mut g, card, 0), Some(most), "{free} and {limited} limited");
+    }
+    // Mana from a snow source (CR 107.4h) is kept apart from the rest.
+    let mut g = game();
+    let card = put(&mut g, &BLAST, YOU, Zone::hand(YOU));
+    let source = put(&mut g, &SNOW_LAND, YOU, Zone::BATTLEFIELD);
+    g.state.add_mana(YOU, Mana::R, 4, source, FOUR_OR_MORE, ManaLasts::Step, true);
+    assert_eq!(most_x(&mut g, card, 0), Some(3), "snow mana");
+    // Mana still to be made, limited by one of its source's two abilities.
+    let mut g = game();
+    let card = put(&mut g, &BLAST, YOU, Zone::hand(YOU));
+    for _ in 0..2 {
+        put(&mut g, &EITHER, YOU, Zone::BATTLEFIELD);
+    }
+    assert!(offered(&mut g, card));
+    assert_eq!(most_x(&mut g, card, 0), Some(3), "{{R}}{{R}} of each of two");
+}
+
+static SNOW_LAND: CardDef = CardDef { name: "X Paid Test Snow Land", types: TypeSet::of(&[CardType::Land]), supertypes: Supertypes { basic: false, legendary: false, snow: true, world: false }, ..CardDef::BLANK };
+
+/// {C}, or {R}{R} for spells of mana value 4 or greater.
+static EITHER: CardDef = CardDef {
+    name: "X Paid Test Either",
+    types: TypeSet::of(&[CardType::Land]),
+    abilities: &[
+        mana_ability(TAP, add_each(&[Mana::C]), "{T}: Add {C}."),
+        mana_ability(TAP, add_each(&[Mana::R, Mana::R]).only_for(ManaRestriction::mana_value_at_least(4)), "{T}: Add {R}{R}. Spend this mana only to cast spells with mana value 4 or greater."),
+    ],
+    ..CardDef::BLANK
+};

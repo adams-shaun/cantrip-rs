@@ -5665,8 +5665,9 @@ fn each_splice_order(cards: &[ObjectId], now: &mut Vec<ObjectId>, f: &mut dyn Fn
 /// cast for {1}{U} aimed at a permanent of its caster's, and Fireball ("costs {1} more to cast for each target beyond the
 /// first", any number of targets) for its {R} with one target or none. `prefix` is the target announced with the cast, where
 /// it is (`targets_with_cast`): the kicker, optional cost and splices are judged with it, and X at its least, which is all
-/// its target needs. `x_symbols` is the {X} of the cost being paid. `owed` is whether the optional cost is owed (`offer_costed`),
-/// so that it is announced as paid. Past `ANNOUNCEMENT_BUDGET` it answers yes.
+/// its target needs. `x_symbols` is the {X} of the cost being paid; `raised`, the larger X that mana limited by mana value asks
+/// for (`raised_x`), each judged too. `owed` is whether the optional cost is owed (`offer_costed`), so that it is announced as
+/// paid. Past `ANNOUNCEMENT_BUDGET` it answers yes.
 #[allow(clippy::too_many_arguments)]
 fn some_cast(
     cx: &Cx,
@@ -5674,6 +5675,7 @@ fn some_cast(
     asker: &Asker,
     def: &'static CardDef,
     x_symbols: u8,
+    raised: &[u32],
     owed: bool,
     prefix: Option<&[Target]>,
     budget: &mut u32,
@@ -5726,13 +5728,15 @@ fn some_cast(
     let (x_least, x_most) = if def.kicker.is_some() || (x_symbols == 0 && !x_life && !x_sacrifices && !crate::x_rules::defines(def.x_rule)) {
         (0, 0)
     } else if open { (least, most) } else { (least, least) };
+    let raised_most = if raised.is_empty() { 0 } else { cap.min(crate::x_rules::upper(cx, asker, def.x_rule, prefix.unwrap_or(&[]))) };
+    let raised = || raised.iter().copied().filter(|&x| x > x_most && x <= raised_most);
     for &paid in paid {
         // CR 601.2b, 118.3: the optional cost's other parts (a sacrifice) can be paid only if there is something to pay them with.
         if paid && def.optional_cost.is_some_and(|o| !can_pay_other(cx, card, player, &o.cost)) {
             continue;
         }
         for kicks in kicks.clone() {
-            for x in crate::x_rules::values(cx, asker, def.x_rule, prefix.unwrap_or(&[]), x_least, x_most) {
+            for x in crate::x_rules::values(cx, asker, def.x_rule, prefix.unwrap_or(&[]), x_least, x_most).chain(raised()) {
                 // A kicker with {X} announces X and is kicked when it is not 0 (CR 702.33a, 107.3).
                 let (x, kicked) = match def.kicker {
                     Some(k) if k.cost.x > 0 => (kicks, u32::from(kicks > 0)),
@@ -5867,6 +5871,10 @@ fn some_activation(
 /// offered if some legal announcement could be paid for (`some_cast`). Otherwise it is judged once, with no target. `owed` is
 /// whether the optional cost of the card's own "you may cast this spell as though it had flash if you pay {2} more" is owed
 /// with this cast (`flash_cost_needed`): every announcement pays it, so the one judged with nothing announced does.
+///
+/// Each judgment is made at the least X, and at each larger one that brings the spell to the mana value some mana at hand
+/// asks for (`raised_x`): X is announced before the total is determined (CR 601.2b, 601.2f), so what reduces the total, and
+/// what pays instead of mana, has that X to take from.
 #[allow(clippy::too_many_arguments)]
 fn offer_costed(
     cx: &Cx,
@@ -5887,29 +5895,32 @@ fn offer_costed(
     if owed && def.optional_cost.is_some_and(|o| !can_pay_other(cx, asker.source, asker.controller, &o.cost)) {
         return false;
     }
-    // Overloaded, it has no targets and no modes to announce (CR 702.96b): judged once, with none, though there is nothing the
-    // card could target.
+    let raised = || raised_x(cx, a, asker.controller, asker.source, def, x_symbols);
+    // Overloaded, it has no targets and no modes to announce (CR 702.96b): judged with none, though there is nothing the card
+    // could target.
     if option.index == WAY_OVERLOAD {
-        return covered(&[], &Earlier::NONE);
+        return covered(&[], &Earlier::NONE) || raised().into_iter().any(|x| covered(&[], &Earlier { x, ..Earlier::NONE }));
     }
     if !changes {
-        return covered(&[], &Earlier::NONE) && offer_spell(cx, asker, def, option);
+        let payable = covered(&[], &Earlier::NONE) || raised().into_iter().any(|x| covered(&[], &Earlier { x, ..Earlier::NONE }));
+        return payable && offer_spell(cx, asker, def, option);
     }
+    let raised = raised();
     // A kicker, an optional cost or a splice announced after the target announced with the cast (CR 601.2b-c) may change
     // what a change reads ("if this spell was kicked") or bring targets of its own.
-    let announces = def.kicker.is_some() || def.optional_cost.is_some() || !splice_cards(cx, asker.controller, asker.source).is_empty() || def.x_rule.is_some();
+    let announces = def.kicker.is_some() || def.optional_cost.is_some() || !splice_cards(cx, asker.controller, asker.source).is_empty() || def.x_rule.is_some() || !raised.is_empty();
     let mut budget = ANNOUNCEMENT_BUDGET;
     if targets_with_cast(cx.cards(), def) {
         if !offer_spell(cx, asker, def, option) {
             return false;
         }
         let mut judge =
-            |prefix: &[Target]| covered(prefix, &Earlier::NONE) || announces && some_cast(cx, a, asker, def, x_symbols, owed, Some(prefix), &mut budget, &covered);
+            |prefix: &[Target]| covered(prefix, &Earlier::NONE) || announces && some_cast(cx, a, asker, def, x_symbols, &raised, owed, Some(prefix), &mut budget, &covered);
         let none_covered = option.targets_optional && judge(&[]);
         option.target_candidates.retain(|&t| judge(&[t]));
         !option.target_candidates.is_empty() || none_covered
     } else {
-        offer_spell(cx, asker, def, option) && some_cast(cx, a, asker, def, x_symbols, owed, None, &mut budget, &covered)
+        offer_spell(cx, asker, def, option) && some_cast(cx, a, asker, def, x_symbols, &raised, owed, None, &mut budget, &covered)
     }
 }
 
@@ -6873,12 +6884,22 @@ fn most_affordable_x_in(cx: &Cx, player: PlayerId, source: ObjectId, paid: &XCos
         Some(a) => x_payable(cx, a, player, source, paid, n),
         None => x_payable(cx, &x_available(cx, player, source, paid, n), player, source, paid, n),
     };
-    if least > most || !pays(least) {
+    if least > most {
         return None;
     }
+    // Mana limited by the spell's mana value pays only from some X on (`raised_x`): the search starts from the largest of those
+    // that is payable, or from the least.
+    let raised = match (&once, paid.costed) {
+        (Some(a), XCosted::Spell) => {
+            let obj = cx.s().obj(source);
+            raised_x(cx, a, player, source, cx.card(obj.copied_card().unwrap_or(obj.card)), paid.base.x)
+        }
+        _ => Vec::new(),
+    };
     // Paying for more X rarely makes the total cheaper: the most is found by doubling past it, then halving back, and only an
     // X judged payable is ever kept.
-    let (mut good, mut step) = (least, 1u32);
+    let start = raised.into_iter().rev().filter(|&n| n > least && n <= most).chain([least]).find(|&n| pays(n))?;
+    let (mut good, mut step) = (start, 1u32);
     let mut bad = loop {
         let next = good.saturating_add(step).min(most);
         if next == good {
@@ -8042,7 +8063,7 @@ fn least_cost_parts(
         // a second blue.
         if modal.min <= 1
             && let Some(i) = costs.iter().position(|&c| {
-                finish(cx, available, player, card, def, cost.plus(&c), targets, earlier.spell.as_ref(), taking, &mut |total, least| spell_covers(cx, available, player, card, def, &at_least(total, least), share, taking))
+                finish(cx, available, player, card, def, cost.plus(&c), targets, earlier.spell.as_ref(), taking, &mut |total, least| spell_covers(cx, available, player, card, def, &at_least(total, least), share, earlier.x, taking))
             })
         {
             costs.swap(0, i);
@@ -9966,23 +9987,20 @@ fn triggered_mana(cx: &Cx, waiting: &[WaitingManaTrigger], statics: &std::cell::
 /// CR 105.2c); otherwise no mana at hand reads them. A face's colors, which only the layers say (`layers::chars_as_face`),
 /// are worked out only when some mana at hand reads colors (`ManaRestriction::reads_colors`), and are empty otherwise.
 ///
-/// Its mana value is the face's with X as `announced`, or at the least it may be announced as (CR 202.3e), or for the back face
-/// of a nonmodal double-faced card its front face's (CR 712.8c); `x`, whether its mana cost has {X} in it, says it could be
-/// more (`Available::covers_for`). `x_cost`, whether the total cost judged contains {X} (`spell_x_cost`).
+/// Its mana value is its own with X as `announced` (`mana_value_at`); `x`, whether its mana cost has {X} in it. `x_cost`,
+/// whether the total cost judged contains {X} (`spell_x_cost`).
 ///
 /// A spell being cast, judged as its X is announced, is what it is on the stack (`spell_payment`), which doesn't say its X yet.
 fn spell_kind(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId, def: &CardDef, x_cost: bool, announced: u32) -> ManaPayment {
     if cx.s().obj(card).zone.is(ZoneKind::Stack) {
         let mut kind = spell_payment(cx, player, card, a.reads_subtypes_or_colors(), x_cost);
         if let ManaPayment::Spell { mana_value, .. } = &mut kind {
-            *mana_value += announced * u32::from(cx.mana_cost(card).x);
+            *mana_value = mana_value_at(cx, card, def, announced);
         }
         return kind;
     }
     let whole = cx.card(cx.s().obj(card).card);
-    let back = !def.has_cost && whole.back.is_some_and(|b| std::ptr::eq(b, def));
-    // At the least X may be announced as (CR 202.3e), as `least_cost` judges it.
-    let mana_value = if back { whole.cost.mana_value() } else { def.cost.mana_value() + u32::from(def.cost.x) * u32::from(least_x(def.x_cant_be_zero)).max(announced) };
+    let mana_value = mana_value_at(cx, card, def, announced);
     let (types, legendary, x, face_down) = (def.types, def.supertypes.legendary, def.cost.x > 0, def.face_down);
     // Cast from where the card is (CR 601.2a). The payer's own commander (CR 903.3, 903.3d): the card was designated a commander
     // and the payer owns it.
@@ -10025,6 +10043,51 @@ fn spell_kind(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId, def: &Ca
     ManaPayment::Spell { types, subtypes, colors, legendary, mana_value, x, from, commander, card, face_down, x_cost }
 }
 
+/// The mana value the spell `def` (the card `card`) has with X announced as `x`, or as the least it may be (CR 202.3e): the
+/// face's, or for the back face of a nonmodal double-faced card its front face's (CR 712.8c); for a spell on the stack, whose
+/// X isn't announced yet, its own.
+fn mana_value_at(cx: &Cx, card: ObjectId, def: &CardDef, x: u32) -> u32 {
+    let x = x.max(u32::from(least_x(def.x_cant_be_zero)));
+    if cx.s().obj(card).zone.is(ZoneKind::Stack) {
+        return cx.mana_value(card) + x * u32::from(cx.mana_cost(card).x);
+    }
+    let whole = cx.card(cx.s().obj(card).card);
+    if !def.has_cost && whole.back.is_some_and(|b| std::ptr::eq(b, def)) {
+        return whole.cost.mana_value();
+    }
+    def.cost.mana_value() + x * u32::from(def.cost.x)
+}
+
+/// The X beside the least that the spell `def` (the card `card`), whose cost has `x_symbols` {X}, is judged at (advice): for
+/// each mana value that mana at hand limited by it asks for (CR 106.6: Ashling, Rimebound's "spells with mana value 4 or
+/// greater"), the least X that brings the spell there (CR 202.3e), in rising order. Between two of them no more mana may pay
+/// for the spell and its cost is only greater. Empty where no mana at hand is limited so, where X doesn't change the spell's
+/// mana value, and where its text defines X (CR 107.3c). With assist (CR 702.132a), the other players' mana asks too.
+fn raised_x(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId, def: &CardDef, x_symbols: u8) -> Vec<u32> {
+    if x_symbols == 0 || crate::x_rules::defines(def.x_rule) {
+        return Vec::new();
+    }
+    let mut asked: Vec<u32> = a.mana_values_asked().collect();
+    if pay_with(cx, &a.grantors, player, card, def, face_of(cx, card, def)).assist {
+        for p in cx.s().turn_order_from(player).filter(|&p| p != player && cx.s().in_game(p)) {
+            asked.extend(available(cx, p).mana_values_asked());
+        }
+    }
+    if asked.is_empty() {
+        return asked;
+    }
+    let least = u32::from(least_x(def.x_cant_be_zero));
+    let value = mana_value_at(cx, card, def, least);
+    let per = mana_value_at(cx, card, def, least + 1) - value;
+    if per == 0 {
+        return Vec::new();
+    }
+    let mut raised: Vec<u32> = asked.into_iter().filter(|&m| m > value).map(|m| least + (m - value).div_ceil(per)).collect();
+    raised.sort_unstable();
+    raised.dedup();
+    raised
+}
+
 /// Whether the total cost of casting `def` could contain {X} (advice, CR 601.2f, 107.3), judged as `cost`: an {X} still on
 /// it (`ManaCost::x`: the mana cost's or the alternative cost's it is cast for, kept as X is added), its additional cost's
 /// waterbend {X}, a kicker {X} it may be kicked for, or an {X} the permission it is cast by defines (`routed`, Hama's).
@@ -10051,18 +10114,18 @@ fn casts_with_any_mana(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId,
 
 /// Whether `cost` could be paid to cast `card` as `def` (advice, CR 601.2g-h): by the mana at hand that may pay for that
 /// spell (`spell_kind`), spent as though it were mana of any color or type where a static ability lets `player` do so for it
-/// (`casts_with_any_mana`, CR 609.4b).
+/// (`casts_with_any_mana`, CR 609.4b). `x`: the X announced, which `cost` has in it (`Earlier::x`).
 #[allow(clippy::too_many_arguments)]
-fn spell_covers(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId, def: &CardDef, cost: &ManaCost, share: Share, taking: &dyn Fn() -> bool) -> bool {
+fn spell_covers(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId, def: &CardDef, cost: &ManaCost, share: Share, x: u32, taking: &dyn Fn() -> bool) -> bool {
     let bending;
-    let a = match waterbend_tap(def, a.tap_cap, 0) {
+    let a = match waterbend_tap(def, a.tap_cap, x) {
         Some(tap) => {
             bending = a.tapping(cx, player, tap);
             &bending
         }
         None => a,
     };
-    let payment = spell_kind(cx, a, player, card, def, spell_x_cost(def, cost, false), 0);
+    let payment = spell_kind(cx, a, player, card, def, spell_x_cost(def, cost, false), x);
     let any = casts_with_any_mana(cx, a, player, card, def);
     a.covers_taking(cost, &payment, &|cost| as_paid_on(any, share.0, &share.1, cost), &|| taking() || spell_takes(cx, player, card, def))
 }
@@ -10072,6 +10135,13 @@ impl Available {
     fn reads_subtypes_or_colors(&self) -> bool {
         self.restricted.iter().any(|(r, ..)| r.reads_subtypes_or_colors())
             || self.choosing().any(|a| a.restriction.is_some_and(|r| r.reads_subtypes_or_colors()))
+    }
+
+    /// The least mana value of a spell that each kind of its mana limited by mana value may pay for (CR 106.6). The kinds its
+    /// snow mana is limited to are among its restricted mana's.
+    fn mana_values_asked(&self) -> impl Iterator<Item = u32> {
+        let complex = self.choosing().filter_map(|a| a.restriction);
+        self.restricted.iter().map(|&(r, ..)| r).chain(complex).filter_map(|r| r.least_mana_value()).map(u32::from)
     }
 
     /// Whether some of its restricted mana is limited by the spell's colors (`ManaRestriction::reads_colors`).
@@ -10136,27 +10206,7 @@ impl Available {
         } else {
             cost
         };
-        if self.covers_as(cost, payment) {
-            return true;
-        }
-        // A spell whose X is still to be announced (CR 601.2b) has the larger mana value the larger X is (CR 202.3e):
-        // mana for spells of a mana value or greater may pay for it at an X that brings it there (Ashling, Rimebound's
-        // mana and a {X}{R} spell), each X costing its {X} symbols more.
-        let ManaPayment::Spell { types, subtypes, colors, legendary, mana_value, x, from, commander, card, face_down, x_cost } = *payment else { return false };
-        let complex = self.choosing().filter_map(|a| a.restriction);
-        let Some(most) = self.restricted.iter().map(|&(r, ..)| r).chain(complex).filter_map(|r| r.least_mana_value()).max() else { return false };
-        if cost.x == 0 || mana_value >= most as u32 {
-            return false;
-        }
-        let per = cost.x as u32;
-        (1..=(most as u32 - mana_value).div_ceil(per)).any(|n| {
-            // X's generic mana, which only what may pay X pays ("Spend only black mana on X", CR 107.3, 601.2h).
-            let more = cost.plus_x(n * per, cost.x_mana);
-            self.covers_as(
-                &more,
-                &ManaPayment::Spell { types, subtypes, colors, legendary, mana_value: mana_value + n * per, x, from, commander, card, face_down, x_cost },
-            )
-        })
+        self.covers_as(cost, payment)
     }
 
     /// `covers_for` at the cost as it is.
@@ -13816,8 +13866,6 @@ fn waterbend_tap(def: &CardDef, routed: u32, x: u32) -> Option<TapFor> {
 #[allow(clippy::too_many_arguments)]
 fn covers_total(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId, def: &CardDef, cost: ManaCost, exiled: u32, any: AnyMana, share: Share, routed_x: bool, x: u32, taking: &dyn Fn() -> bool) -> bool {
     let x_cost = spell_x_cost(def, &cost, routed_x);
-    // An X the text defines is `x` and no more (CR 107.3c): no more of it is announced to give the spell a larger mana value.
-    let cost = if crate::x_rules::defines(def.x_rule) { ManaCost { x: 0, ..cost } } else { cost };
     covers_spell(cx, a, player, card, def, cost, exiled, any, share, x_cost, x, taking)
 }
 
@@ -17574,8 +17622,7 @@ fn activated_words(cx: &Cx, source: ObjectId, index: usize) -> Words {
 }
 
 /// `cost` as the least it could be announced to come to: each {X} as the least X may be (`least_x`), in generic mana.
-/// The `x` symbols are kept, for mana that pays for spells of a mana value at an X that brings it there
-/// (`Available::covers_for`).
+/// The `x` symbols are kept, for mana that pays for costs that contain {X} (`spell_x_cost`).
 fn at_least_x(cost: ManaCost, x_cant_be_zero: bool) -> ManaCost {
     cost.plus_x(u32::from(cost.x) * least_x(x_cant_be_zero), cost.x_mana)
 }
