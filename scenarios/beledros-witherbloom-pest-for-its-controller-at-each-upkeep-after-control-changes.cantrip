@@ -1,0 +1,104 @@
+# Beledros Witherbloom: "At the beginning of each upkeep, create a 1/1 black and green Pest creature token ..." (CR 503.1a). Bot1
+# casts it turn 1 (Black Lotus BBB, Mox Jet, Mox Emerald, Mox Ruby, Mox Pearl), so Bot2's turn-2 upkeep gives Bot1 a Pest. In its
+# main phase Bot2 takes it with Control Magic (Black Lotus UUU and Mox Sapphire): the creator is the controller, not the owner, so
+# Bot1's turn-3 upkeep and Bot2's own turn-4 upkeep each give Bot2 a Pest, and Bot1 keeps only its first.
+# "Activate only once each turn": Bot1 pays 10 life with Control Magic on the stack (20 to 10), so Bot2, at 20 life, is refused that
+# turn though its controller changed (CR 602.5b); on turn 4 the same Beledros is activated again, and Bot2's Island untaps.
+# Flying: Bot1's Pest can block the attacking Pest but not Beledros (CR 702.9b), 10 - 4 - 1 = 5. The Pest is the one that gains 1
+# life when it dies: Bot1 Bolts its own, 5 to 6.
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Emerald
+Mox Ruby
+Mox Pearl
+Beledros Witherbloom
+Lightning Bolt
+Swamp x14
+
+[Bot2 Deck]
+Black Lotus
+Mox Sapphire
+Control Magic
+Island
+Island
+Island
+Island
+Island x13
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+? Bot1.Mana = {B}{B}{B}{B}{R}{G}
+! Bot1.Hand.Beledros Witherbloom.Cast(Mana: short)
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Beledros Witherbloom.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+? Bot1.Battlefield.Pest Token.Power = 1
+? Bot2.Battlefield.Count = 0
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Control Magic.Cast(Bot1.Battlefield.Beledros Witherbloom)
+Bot2.Pass
+Bot1.Battlefield.Beledros Witherbloom.Activate
+? Bot1.Life = 10
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Beledros Witherbloom.Colors = Black; Green
+? Bot2.Life = 20
+! Bot2.Battlefield.Beledros Witherbloom.Activate
+? Turn = 2
+[T3 Bot1.Main1]
+? Bot2.Battlefield.Pest Token.Power = 1
+? Bot1.Battlefield.Pest Token.Power = 1
+[T4 Bot2.Main1]
+? Bot2.Battlefield.Count = 5
+? Bot1.Battlefield.Count = 5
+Bot2.Hand.Island.Play
+Bot2.Battlefield.Island.Activate
+Bot2.Battlefield.Beledros Witherbloom.Activate
+Bot2.Pass
+Bot1.Pass
+? Bot2.Life = 10
+? Bot2.Battlefield.Island.Tapped = false
+Bot2.Attack(Beledros Witherbloom; Pest Token#1 > Bot1)
+! Bot1.Block(Pest Token > Beledros Witherbloom)
+[T4 Bot2.Main2]
+? Bot1.Life = 5
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Pest Token)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 4
+Bot2.Life = 10
+Bot1.Life = 6
+Bot1.Battlefield.Count = 4
+Bot2.Battlefield.Island.Tapped = false
+Bot2.Battlefield.Beledros Witherbloom.Colors = Black; Green
+Bot2.Battlefield.Beledros Witherbloom.Power = 4
+Bot2.Battlefield.Beledros Witherbloom.Toughness = 4
+Bot2.Battlefield.Beledros Witherbloom.Supertypes = Legendary
+Bot2.Battlefield.Beledros Witherbloom.Subtypes = Dragon; Elder

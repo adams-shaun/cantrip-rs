@@ -1,0 +1,62 @@
+# Beledros Witherbloom ({5}{B}{G}): "Pay 10 life: Untap all lands you control. Activate only once each turn." Bot1 casts it turn 1
+# for Black Lotus (BBB), Mox Jet, Mox Emerald, Mox Ruby and an Island, so the Island and the Ruby are tapped. In Bot2's turn 2 main
+# phase (instant speed) Bot2 plays and taps its own Island, and Bot1 pays exactly 10 life (20 to 10): Bot1's Island untaps, Bot1's
+# tapped Mox Ruby (an artifact, not a land) stays tapped, and Bot2's tapped Island (not Bot1's land) stays tapped. A second
+# activation the same turn is refused (CR 602.5b) though Bot1 still has the 10 life to pay it. The upkeep Pest is checked too: Bot2's
+# upkeep gives Bot1 one (CR 503.1a).
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Emerald
+Mox Ruby
+Island
+Beledros Witherbloom
+Swamp
+Swamp x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Beledros Witherbloom.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Island.Tapped = true
+? Bot1.Battlefield.Mox Ruby.Tapped = true
+? Bot1.Life = 20
+[T2 Bot2.Main1]
+? Bot1.Battlefield.Pest Token.Power = 1
+? Bot1.Battlefield.Count = 6
+Bot2.Hand.Island.Play
+Bot2.Battlefield.Island.Activate
+Bot1.Battlefield.Beledros Witherbloom.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot1.Life = 10
+? Bot1.Battlefield.Island.Tapped = false
+? Bot1.Battlefield.Mox Ruby.Tapped = true
+? Bot2.Battlefield.Island.Tapped = true
+! Bot1.Battlefield.Beledros Witherbloom.Activate
+? Turn = 2
+
+[Expect]
+Turn = 2
+Bot1.Life = 10
+Bot1.Battlefield.Island.Tapped = false
+Bot1.Battlefield.Mox Ruby.Tapped = true
+Bot2.Battlefield.Island.Tapped = true
+Bot1.Battlefield.Beledros Witherbloom.Keywords = Flying
+Bot1.Battlefield.Beledros Witherbloom.Types = Creature
+Bot1.Battlefield.Beledros Witherbloom.Colors = Black; Green

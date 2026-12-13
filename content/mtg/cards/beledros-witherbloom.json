@@ -1,0 +1,11 @@
+{
+  "name": "Beledros Witherbloom",
+  "manaCost": "{5}{B}{G}",
+  "type": "Legendary Creature — Elder Dragon",
+  "power": 4,
+  "toughness": 4,
+  "oracleText": "Flying\nAt the beginning of each upkeep, create a 1/1 black and green Pest creature token with \"When this token dies, you gain 1 life.\"\nPay 10 life: Untap all lands you control. Activate only once each turn.",
+  "keywords": [
+    "Flying"
+  ]
+}
