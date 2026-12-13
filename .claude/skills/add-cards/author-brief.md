@@ -104,7 +104,7 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - "No landed card reaches it" is written only after `git grep -l -i "<the words>" -- content/mtg/cards` and
   `find-cards.py` came back empty; name the searches. A ruling about a kind of object (multicolored, attacking) is
   searched by characteristics and by what landed scenarios do, not by its words. Anything landed cards make cheap is
-  written, not noted.
+  written, not noted; "for budget" is never a reason to leave a ruling unshown.
 
 **Sharing**
 - Before any local helper, grep `crates/cantrip-mechanics/src` for its nouns. `card-dupes` naming another card is not a
