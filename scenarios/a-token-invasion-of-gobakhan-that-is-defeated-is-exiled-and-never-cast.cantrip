@@ -1,0 +1,61 @@
+# Shiko, Paragon of the Way casts a copy of Invasion of Gobakhan, which becomes a token (CR 707.10f). Defeated by a Lightning Bolt, the
+# token is exiled; a token that has left the battlefield goes nowhere more, the stack included (CR 111.8, 601.2a, and the Siege
+# ruling: "If a token ... becomes a copy of a Siege, it can't be cast as its triggered ability resolves"), so Bot1 isn't asked.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Sapphire
+Mox Pearl
+Black Lotus
+Faithless Looting
+Shiko, Paragon of the Way
+Lightning Bolt
+Invasion of Gobakhan
+Mountain
+Mountain x12
+
+[Bot2 Deck]
+Swamp x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Invasion of Gobakhan; Mountain)
+[T3 Bot1.Main1]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Shiko, Paragon of the Way.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Target(Bot1.Graveyard.Invasion of Gobakhan)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Invasion of Gobakhan.Counters.Defense = 3
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Invasion of Gobakhan)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+! Bot1.Accept
+
+[Expect]
+Turn = 5
+Stack.Count = 0
+Exile.Count = 1
+Bot1.Battlefield = Mox Ruby; Mox Sapphire; Mox Pearl; Shiko, Paragon of the Way

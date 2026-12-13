@@ -1,0 +1,69 @@
+# As Invasion of Ixalan defeated above Krosan Grip, with Broken Wings, which has no split second, under Thor's trigger: the Siege is exiled
+# and Bot1 casts it transformed, above Broken Wings (CR 310.12b, 608.2g).
+
+[Bot1 Deck]
+Mox Ruby
+Mox Emerald
+Mox Pearl
+Mox Jet
+Black Lotus
+Thor, God of Thunder
+Invasion of Ixalan
+Mountain x5
+Lightning Bolt
+Broken Wings
+Mountain x10
+
+[Bot2 Deck]
+Island x24
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Invasion of Ixalan.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Arrange(Mountain | Mountain; Mountain; Mountain; Mountain)
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Thor, God of Thunder.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Target(Bot1.Battlefield.Invasion of Ixalan)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Invasion of Ixalan.Counters.Defense = 3
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Broken Wings.Cast(Bot1.Battlefield.Mox Ruby)
+Bot1.Target(Bot1.Battlefield.Invasion of Ixalan)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+? Stack = Broken Wings
+? Bot1.Battlefield.Belligerent Regisaur.Power = 4
+
+[Expect]
+Exile.Count = 0
+Bot1.Battlefield.Belligerent Regisaur.Power = 4

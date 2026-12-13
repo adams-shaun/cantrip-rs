@@ -2593,6 +2593,11 @@ Spell Queller's "the exiled card's owner may cast that card", Knowledge Pool's "
 opponent"). Whether that player could cast it is asked for them (`could_cast_during_resolution_by`,
 `cast_ways_during_resolution_by`: their targets, their "you", what keeps them from casting), the "may" is asked of them, and
 they announce the spell, choose its face, modes, targets and costs, pay them and control it (CR 601.2, 405.4).
+Every cast an effect offers or makes - the card as any of its faces, face down by its morph or disguise or by Illusionary Mask,
+transformed as a defeated Siege is - first asks one question about the player and the card where it is,
+`actions::castable_from_where_it_is`: it is there and is no token that left the battlefield (CR 111.8), nothing bars casting from
+that zone or playing that card (CR 101.2), and no spell with split second waits under what resolves (CR 702.61a). What is asked
+of the spell it would be - restrictions, bans, targets - follows, for each way apart.
 
 ### Hexproof from a quality
 
