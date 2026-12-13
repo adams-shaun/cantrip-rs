@@ -1,0 +1,35 @@
+# CR 800.4a, 800.4g, 609.3: Bot1 concedes a game of three as they choose between the two cards Sleight of Hand has them look
+# at. The cards have left the game with them, so there is nothing to put anywhere: no other player is asked to, and the game
+# goes on.
+
+[Bot1 Deck]
+Island
+Sleight of Hand
+Island x5
+Swamp
+Plains
+Island x11
+
+[Bot2 Deck]
+Island x20
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Sleight of Hand.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Concede
+! Bot2.ChoosePlayer
+! Bot3.Arrange
+[T2 Bot2.Main1]
+
+[Expect]
+Bot1.LostTo = Conceded
+Bot1.Library.Count = 0
+Bot1.Hand.Count = 0
+Stack.Count = 0

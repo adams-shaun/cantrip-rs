@@ -1621,7 +1621,8 @@ fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Enter
                 }
             }
             Origin::Commander => {
-                if matches!(cx.ask_core(cx.s().obj(source).owner, RequestKind::May { source, purpose: Purpose::Optional }, false), Ok(Answer::No)) {
+                // Its owner's to say; one who has left the game has taken it with them (CR 800.4a), and no one says it for them.
+                if matches!(cx.ask_rule(cx.s().obj(source).owner, RequestKind::May { source, purpose: Purpose::Optional }), Ok(None | Some(Answer::No))) {
                     commander_declined_to[index as usize] = match *proposal { Proposal::ZoneChange(z) => Some(z.to), _ => None };
                 } else if let Proposal::ZoneChange(z) = proposal {
                     if let Some((identity, top)) = commander_components(cx, source).get(index as usize).copied() {

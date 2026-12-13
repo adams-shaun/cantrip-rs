@@ -1,0 +1,39 @@
+# CR 800.4a, 601.2: Vaan's ability has Bot1 cast the Lightning Bolt it exiled from Bot2's library, and Bot2 concedes as Bot1
+# chooses its target. The Bolt left the game with its owner: Bot1 is asked no target and pays nothing for it, and as they cast
+# nothing, they create a Treasure.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Vaan, Street Thief
+Black Lotus
+Mox Jet
+Island x15
+
+[Bot2 Deck]
+Island x8
+Lightning Bolt
+Island x11
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Vaan, Street Thief.Cast
+[T4 Bot1.Main1]
+Bot1.Attack(Vaan, Street Thief > Bot2)
+Bot1.Accept
+Bot2.Concede
+! Bot1.Target
+[T4 Bot1.Main2]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Battlefield = Mox Ruby; Treasure Token; Vaan, Street Thief
+Bot1.Battlefield.Mox Ruby.Tapped = false
+Bot1.Battlefield.Vaan, Street Thief.Power = 2
+Exile =
+Bot3.Life = 20

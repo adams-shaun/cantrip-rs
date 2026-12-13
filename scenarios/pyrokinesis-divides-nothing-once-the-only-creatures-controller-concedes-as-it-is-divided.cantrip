@@ -1,0 +1,28 @@
+# CR 601.2c-d, 800.4a: Bot2, who controls the only creature, concedes as Bot1 chooses the targets of Pyrokinesis and divides
+# its damage. Any number of targets may be none: the spell is cast with none, and deals no damage.
+
+[Bot1 Deck]
+Pyrokinesis
+Lightning Bolt
+Mountain x18
+
+[Bot2 Deck]
+Ornithopter
+Island x19
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Pyrokinesis.Cast(Ability: Exile)
+Bot2.Concede
+[T4 Bot1.Main2]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Graveyard = Pyrokinesis; Mountain
+Bot1.Life = 20
+Bot3.Life = 20

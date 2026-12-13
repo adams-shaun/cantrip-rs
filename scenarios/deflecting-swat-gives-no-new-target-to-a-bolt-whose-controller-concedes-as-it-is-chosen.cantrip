@@ -1,0 +1,39 @@
+# CR 800.4a, 115.7d: in a game of three Bot1's Deflecting Swat resolves on Bot2's Lightning Bolt, and Bot2 concedes as Bot1 is
+# asked for its new target. The Bolt left the stack with its controller, so there is nothing to give a target, and the game
+# goes on.
+
+[Bot1 Deck]
+Black Lotus
+Deflecting Swat
+Island x18
+
+[Bot2 Deck]
+Mox Ruby
+Lightning Bolt
+Island x18
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1)
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Deflecting Swat.Cast(Stack.Lightning Bolt)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot2.Concede
+[T3 Bot3.Main1]
+
+[Expect]
+Bot2.LostTo = Conceded
+Stack.Count = 0
+Bot1.Life = 20
+Bot3.Life = 20
+Bot1.Graveyard = Deflecting Swat; Black Lotus

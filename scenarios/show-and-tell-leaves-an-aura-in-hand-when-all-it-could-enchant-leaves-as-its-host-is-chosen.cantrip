@@ -1,0 +1,34 @@
+# CR 303.4g, 800.4a: Bot1 puts Control Magic onto the battlefield with Show and Tell, and Bot2, who controls the only
+# creatures, concedes as Bot1 chooses what it enchants. There is nothing left for it to enchant, so it stays in Bot1's hand.
+
+[Bot1 Deck]
+Black Lotus
+Show and Tell
+Control Magic
+Island x17
+
+[Bot2 Deck]
+Memnite
+Ornithopter
+Island x18
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Ornithopter.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Show and Tell.Cast
+Bot1.Choose(Control Magic)
+Bot3.Choose(Island)
+Bot2.Concede
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Battlefield.Count = 0
+Bot1.Hand.Control Magic.Colors = Blue
+Bot1.Graveyard = Show and Tell; Black Lotus; Island

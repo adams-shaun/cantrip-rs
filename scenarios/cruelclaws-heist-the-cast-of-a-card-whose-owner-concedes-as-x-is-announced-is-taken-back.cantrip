@@ -1,0 +1,47 @@
+# CR 800.4a, 601.2, 733.1: Bot1 casts Bot2's Fireball, exiled by Cruelclaw's Heist, and Bot2 concedes as Bot1 announces X. The
+# Fireball left the game with its owner, so the cast can't be completed and is taken back: nothing is on the stack, nothing
+# more is asked, and Bot1 has priority with the mana it had.
+
+[Bot1 Deck]
+Swamp
+Mox Jet
+Cruelclaw's Heist
+Mox Pearl
+Mox Sapphire
+Mox Emerald
+Island x14
+
+[Bot2 Deck]
+Fireball
+Island x19
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Cruelclaw's Heist.Cast
+Bot1.Accept
+Bot1.Choose(Fireball)
+[T1 Bot1.Main1]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Exile.Fireball.Cast
+Bot2.Concede
+! Bot1.Target
+? Bot1.Mana = {W}{U}{G}
+? Stack.Count = 0
+Bot1.Pass
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Life = 20
+Bot3.Life = 20
+Exile =

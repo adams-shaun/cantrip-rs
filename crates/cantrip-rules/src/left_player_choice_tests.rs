@@ -240,6 +240,17 @@ fn the_controller_conceding_as_they_pick_who_chooses_leaves_the_pick_to_the_next
     }
 }
 
+/// A procedure that asks anew once a player has left (`Cx::ask_anew`) is told so where they leave at the question who makes the
+/// choice, and that question is not put.
+#[test]
+fn a_concession_at_the_question_who_chooses_is_told_to_who_asks_anew() {
+    let (mut g, trinket, at) = game(4);
+    let choice = choose_of_cs(&mut g, trinket);
+    g.state.update_frame(at, |f| f.conceded.push((0, A)));
+    assert_eq!(cx(&mut g, at).ask_anew(B, choice).ok(), Some(None));
+    assert!(g.state.agenda[at].pending.is_none());
+}
+
 /// CR 800.4a, 800.4g: nobody picks who makes a choice with nothing left to choose, in a run written in stages either: what there was
 /// to choose among left with B, and the run goes on at its next stage with nothing chosen.
 #[test]
@@ -251,4 +262,19 @@ fn nobody_is_asked_who_makes_a_staged_choice_of_nothing() {
     let f = &g.state.agenda[at];
     assert!(f.pending.is_none() && f.stage == 7, "someone was asked");
     assert_eq!(f.answers, vec![(None, Answer::Cards(Vec::new()))]);
+}
+
+/// CR 118.3, 601.2h: a cost that can no longer be paid once a player has left (D, with the one card it takes) is given up, also
+/// where its player could not have given it up themselves (`takeback::may_take_back`): what they were doing can't be done.
+#[test]
+fn a_cost_no_longer_payable_is_given_up_though_its_player_may_not_cancel() {
+    for required in [false, true] {
+        let (mut g, trinket, at) = game(4);
+        let theirs = g.state.push_obj(Obj::new(g.cards.id_of(&TRINKET), D, Zone::BATTLEFIELD));
+        g.state.zone_push(Zone::BATTLEFIELD, theirs);
+        g.state.update_frame(at, |f| f.conceded.push((0, D)));
+        crate::takeback::require(&mut g, required);
+        let cost = RequestKind::choose_cards(trinket, Purpose::Sacrifice, vec![theirs], vec![theirs], 1, false, "");
+        assert_eq!(cx(&mut g, at).ask_core(A, cost, true).ok(), Some(Answer::Cancel), "required: {required}");
+    }
 }

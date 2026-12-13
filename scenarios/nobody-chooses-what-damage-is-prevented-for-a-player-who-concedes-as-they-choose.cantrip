@@ -1,0 +1,46 @@
+# CR 615.7, 800.4a: Healing Salve prevents 3 of the 4 damage two Savannah Lions would deal Bot2, who concedes as they choose
+# which Lions' damage it prevents first. Bot2 has left the game and is dealt no damage, so nobody chooses for them.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Pearl
+Savannah Lions
+Savannah Lions
+Island x16
+
+[Bot2 Deck]
+Mox Pearl
+Healing Salve
+Island x18
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Pearl#1.Activate
+Bot1.Hand.Savannah Lions.Cast
+Bot1.Battlefield.Mox Pearl#2.Activate
+Bot1.Hand.Savannah Lions.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Pearl.Cast
+[T4 Bot1.DeclareAttackers]
+Bot1.Attack(Savannah Lions#1 > Bot2; Savannah Lions#2 > Bot2)
+Bot1.Pass
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Healing Salve.Cast
+Bot2.Modes(Prevent the next 3 damage)
+Bot2.Target(Bot2)
+[T4 Bot1.DeclareBlockers]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot2.Concede
+! Bot1.Choose
+! Bot3.Choose
+[T4 Bot1.Main2]
+
+[Expect]
+Bot2.LostTo = Conceded
+Prevented = (absent)

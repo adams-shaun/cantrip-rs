@@ -1,0 +1,58 @@
+# CR 800.4a, 601.2h: Vaan's ability has Bot1 cast the Village Rites it exiled from Bot2's library. The Memnite sacrificed for
+# it would be exiled by Rest in Peace or Leyline of the Void, and Bot1 concedes as they choose which applies: the cast ends
+# with them, the spell they controlled is exiled, and nobody draws.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Vaan, Street Thief
+Memnite
+Mox Jet
+Island x15
+
+[Bot2 Deck]
+Black Lotus
+Mox Jet
+Leyline of the Void
+Island x5
+Village Rites
+Island x11
+
+[Bot3 Deck]
+Mox Pearl
+Mox Ruby
+Rest in Peace
+Island x17
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Vaan, Street Thief.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Leyline of the Void.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Mox Pearl.Cast
+Bot3.Hand.Mox Ruby.Cast
+Bot3.Battlefield.Mox Pearl.Activate
+Bot3.Battlefield.Mox Ruby.Activate
+Bot3.Hand.Rest in Peace.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Memnite.Cast
+Bot1.Attack(Vaan, Street Thief > Bot2)
+Bot1.Accept
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Choose(Memnite)
+Bot1.Concede
+[T5 Bot2.Main1]
+
+[Expect]
+Bot1.LostTo = Conceded
+Exile = Black Lotus; Village Rites
+Bot1.Battlefield.Count = 0
+Stack.Count = 0

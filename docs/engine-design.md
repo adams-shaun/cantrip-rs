@@ -2060,10 +2060,16 @@ When the last effect that gives someone control of a permanent ends and the play
 it is exiled as control is settled (800.4c, `ops::left_without_a_player`, which also finds what is exiled as a player
 leaves, 800.4a); it never changes to that player's control.
 
+A spell on the stack is exiled as its controller leaves (800.4a), one they were still casting too, which has no stack item yet.
+A triggered ability of theirs that is resolving goes on (608.2m), and is kept among what has left the stack
+(`GameState::left_stack`) for what asks whose it was.
+
 Someone who concedes while they announce or pay for a cast a resolution has them make ends that cast there
 (`Cx::still_casting`): the spell left with them or was exiled, the resolution goes on, and what the cast did stands, as it
-does when they concede in an action of their own (`Game::concede`). A concession is never undone with the action it came in
-the middle of: `takeback::take_back` winds the position back and then has the conceded leave again.
+does when they concede in an action of their own (`Game::concede`). Where it is the card's owner who leaves while another player
+casts it (Robber of the Rich), there is nothing left to cast: the cast can't be completed and is taken back (601.2, 733.1). A
+concession is never undone with the action it came in the middle of: `takeback::take_back` winds the position back and then has
+the conceded leave again.
 
 A choice a player who has left was to make is made by whom the rules say (`cantrip_state::stand_in`, `another_chooser`,
 800.4f-h). A cost is not paid. A choice a rule asks is the next player's in turn order. A choice an object asks is made by
@@ -2072,7 +2078,30 @@ ability resolving, where one is (113.8) - or, that controller gone too, the next
 pick of the controller, so it is itself a choice a rule asks of a player who has left. With one player to pick nobody is asked,
 nor where nothing is left to choose.
 
-Loops are `loops.rs`'s (CR 104.4b, 733; `docs/rules-exceptions.md`, RX-4), watched in `GameState::loop_watch` and
+**A player may leave at any question**, and takes with them what it was worked out from. A concession is kept with the place in the
+run it came at (`Frame::conceded`) and the run is replayed, so on the replay the player leaves before that question is put, and the
+question is put again, to whoever makes it now, over what is left (`without_departed`). That is enough for a list of which each
+entry stands alone. A minimum comes down to what there is, and a choice of exactly so many is of as many as its rule still allows
+(609.3) - or, for a cost, can't be paid (118.3). Where the question follows from more than its list, the code that asks works it
+out again once someone has left as it would be asked (`Cx::concessions_here`, or `Cx::ask_anew`, which says so of the question
+who makes the choice too):
+
+- a spell or ability given new targets (115.7) is found again by what it is and not by its place, and what it may be given is read
+  anew; nothing is done where it has left;
+- the slots, modes and divided targets of a spell or ability being announced (601.2b-d, 603.3c-d): a required target nothing is
+  left for ends the announcement;
+- the declarations of attackers and blockers, with their requirements, costs and limits (508.1, 509.1), and how combat damage is
+  divided (510.1c-d); what was declared or divided before stands, less what left;
+- what untaps (502.3), which turn or step is skipped, what unspent mana becomes (106.4), the cards over the maximum hand size;
+- a check of state-based actions (704.3): it has moved nothing yet while it asks, so it begins again, with nothing it was to act on
+  counted as seen; a battle's protector already chosen stands.
+
+Nothing of this is worked out in a game nobody leaves: each is behind a look at the frame's concessions as a question is asked. A
+player's leaving is a change of its own, no part of the instruction it came in the middle of: the state triggers judge the game
+without them at once (603.8). `crates/cantrip-script/tests/concede_at_every_question.rs` plays some scenarios of three players and
+has each player concede, in a copy of the game, at each question but priority with an empty stack, and the game go on from there.
+
+Loops are `loops.rs`'s (CR 104.4b, 732; `docs/rules-exceptions.md`, RX-4), watched in `GameState::loop_watch` and
 `GameState::loop_keys`, journalled like any other write. The engine finds one kind of loop only: a run of passes that
 comes back to the same exact position. Any choice ends a run - an action at priority, or an answer to any other question
 with more than one legal answer (a "may" declined is one, RX-2, and so is every question a player who left was asked and

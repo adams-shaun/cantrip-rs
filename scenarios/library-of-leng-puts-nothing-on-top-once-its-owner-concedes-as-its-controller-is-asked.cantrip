@@ -1,0 +1,44 @@
+# CR 614.12a, 800.4a: Bot1 controls Bot2's Library of Leng by Steal Artifact, and as Faithless Looting has them discard, Bot2
+# concedes when Bot1 is asked whether the first card goes on top of their library instead. The Library left with its owner:
+# nothing more is asked, and both cards go to the graveyard.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Steal Artifact
+Mox Ruby
+Faithless Looting
+Lightning Bolt
+Unsummon
+Island x13
+
+[Bot2 Deck]
+Mox Ruby
+Library of Leng
+Island x18
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Library of Leng.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Steal Artifact.Cast(Library of Leng)
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Choose(Lightning Bolt; Unsummon)
+Bot2.Concede
+! Bot1.Accept
+[T4 Bot1.Main2]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Graveyard = Steal Artifact; Faithless Looting; Unsummon; Lightning Bolt; Black Lotus; Island

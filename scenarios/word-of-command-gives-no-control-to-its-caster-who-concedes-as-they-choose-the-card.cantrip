@@ -1,0 +1,43 @@
+# CR 800.4a, 800.4g-h, 608.2m: in a game of three Bot1 concedes as Word of Command has them choose a card from Bot2's hand.
+# Bot3, whom Bot2 as the next player in turn order picks, chooses the Lightning Bolt. No one has gained control of Bot2, who
+# left to their own decisions casts it at Bot3.
+
+[Bot1 Deck]
+Swamp
+Mox Jet
+Word of Command
+Swamp x17
+
+[Bot2 Deck]
+Mountain
+Lightning Bolt
+Island x18
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Mox Jet.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Concede
+Bot2.ChoosePlayer(Bot3)
+Bot3.Choose(Lightning Bolt)
+Bot2.Target(Bot3)
+Bot2.Battlefield.Mountain.Activate
+[T3 Bot3.Main1]
+
+[Expect]
+Bot1.LostTo = Conceded
+Bot3.Life = 17
+Bot2.Life = 20
+Bot2.Graveyard = Lightning Bolt

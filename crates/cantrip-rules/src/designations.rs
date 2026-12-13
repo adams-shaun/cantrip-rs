@@ -253,9 +253,11 @@ pub fn venture(cx: &mut Cx, player: PlayerId) -> R<()> {
                 let modes: Vec<Label> = arrows.iter().map(|&r| Label::Card(card, r)).collect();
                 let eligible: Vec<u8> = (0..arrows.len() as u8).collect();
                 let ask = RequestKind::ChooseModes { source, modes, eligible, count: 1, at_most: 0, affordable: Vec::new(), additional_cost: false, repeat: false, pawprints: Vec::new() };
-                let chosen = match cx.ask_core(player, ask, false)? {
-                    Answer::Modes(m) => m.first().copied().unwrap_or(0) as usize,
-                    _ => 0,
+                // One who leaves the game as they are asked takes the dungeon card and their marker with them (CR 800.4a, 309.4).
+                let chosen = match cx.ask_rule(player, ask)? {
+                    None => return Ok(()),
+                    Some(Answer::Modes(m)) => m.first().copied().unwrap_or(0) as usize,
+                    Some(_) => 0,
                 };
                 room = arrows[chosen.min(arrows.len() - 1)];
             }

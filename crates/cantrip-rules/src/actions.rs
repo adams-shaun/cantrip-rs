@@ -6958,7 +6958,7 @@ pub fn advice_copies() -> u64 {
 /// A copy of the position (no tree) to ask the rules of, through a frame's view, for a menu row's advice.
 fn advice_game(game: &crate::Game) -> crate::Game {
     ADVICE_COPIES.with(|n| n.set(n.get() + 1));
-    crate::Game { state: game.state.clone(), log: game.log.clone(), tree: crate::tree::Tree::new(), at: crate::tree::NodeId::ROOT, cards: game.cards, verify: false, max_events: game.max_events, history_end: None, check: crate::StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: game.producible_path.clone(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, later_board: game.later_board }
+    crate::Game { state: game.state.clone(), log: game.log.clone(), tree: crate::tree::Tree::new(), at: crate::tree::NodeId::ROOT, cards: game.cards, verify: false, max_events: game.max_events, history_end: None, check: crate::StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: game.producible_path.clone(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, later_board: game.later_board }
 }
 
 /// What `player` would be offered at this priority with a thousand mana of every type in their pool: what a script's refusal
@@ -15349,6 +15349,7 @@ fn cast(
         o.controller = player;
         o.cast_from = Some(from);
     });
+    cx.g.casting = Some(crate::Casting { player, spell });
     // Its cost is owed where that permission is all that lets it be cast now (CR 601.2b, 118.8): the other permissions are
     // judged on the spell it is on the stack.
     let flash_owed = flash_needed && other_flash_permissions(cx, player, spell, whole, way, by.flash_alternative).is_empty();
@@ -16940,7 +16941,7 @@ fn cast_as_it_resolves(cx: &mut Cx, player: PlayerId, card: ObjectId, way: u8, t
         true => ops::copy_card(cx, card, player).expect("its caster is in the game"),
         false => card,
     };
-    let outer = cx.g.casting.replace(player);
+    let outer = cx.g.casting;
     let done = cast(cx, player, card, way, &[], terms, by, true);
     cx.g.casting = outer;
     if !cx.s().in_game(player) && cx.s().agenda[cx.frame].pending.is_none() {
@@ -17088,10 +17089,10 @@ fn choose_slots_after(cx: &mut Cx, player: PlayerId, source: ObjectId, ability: 
         // 601.2c: "if the gift was promised, instead choose ...", the gift announced before the targets (CR 702.174m).
         let spec = &spec.when_paid(paid).when_promised(spell && cx.s().obj(source).gift.is_some());
         let before = targets.len();
-        // "Of an opponent's choice" (CR 601.7, 602.3): the opponent who chooses is decided first, and the slot's filter asks
-        // about them ("they control", Preacher).
-        let slot_player = if spec.opponent_chooses { Some(opponent_choosing(cx, &asker, spec, &targets, counted, x)?) } else { *slot_player };
-        'slot: {
+        'slot: loop {
+            // "Of an opponent's choice" (CR 601.7, 602.3): the opponent who chooses is decided first, and the slot's filter asks
+            // about them ("they control", Preacher).
+            let slot_player = if spec.opponent_chooses { Some(opponent_choosing(cx, &asker, spec, &targets, counted, x)?) } else { *slot_player };
             let candidates = target_candidates_given(cx, &asker, spec, &targets, Target::None, slot_player, x);
             let (candidates, together) = within_together(cx, &asker, spec, counted, candidates);
             let (least, most) = spec.bounds(counted);
@@ -17107,6 +17108,12 @@ fn choose_slots_after(cx: &mut Cx, player: PlayerId, source: ObjectId, ability: 
             }
             if most == 0 {
                 break 'slot;
+            }
+            // A player who leaves the game as the slot is asked (CR 104.3a) takes what is theirs with them (CR 800.4a): whether
+            // it can still be announced, and who chooses for it, is worked out again without them.
+            if cx.concessions_here() {
+                cx.still_casting()?;
+                continue;
             }
             // No more than there are candidates to choose (CR 601.2c: each target is a different object or player).
             let count = most.min(cantrip_state::count_u32(candidates.len()));
@@ -17132,6 +17139,7 @@ fn choose_slots_after(cx: &mut Cx, player: PlayerId, source: ObjectId, ability: 
                 Answer::Targets(chosen) => targets.extend(chosen),
                 _ => return Err(Stop::Cancel),
             }
+            break;
         }
         if slots.len() > 1 && spec.max <= 1 && targets.len() == before {
             targets.push(Target::None);
@@ -17149,10 +17157,12 @@ fn choose_slots_after(cx: &mut Cx, player: PlayerId, source: ObjectId, ability: 
 /// ability being announced (the top of the stack) (CR 601.7, 602.3): the one its controller already decided on for it, the
 /// one opponent still in the game, or the one the controller decides on where there are more (CR 601.7a, 602.3a) - among
 /// those the slot has a legal choice for, as no other makes a legal announcement (CR 601.2c). Kept with the item
-/// (`StackItem::opponent_choosing`), where the slot's filter asks about them as its targets are judged again.
+/// (`StackItem::opponent_choosing`), where the slot's filter asks about them as its targets are judged again. One who has left
+/// the game since chooses nothing, and another is decided on (CR 800.4g).
 fn opponent_choosing(cx: &mut Cx, asker: &Asker, spec: &TargetSpec, earlier: &[Target], counted: u32, x: Option<u32>) -> R<PlayerId> {
-    let top = cx.s().stack.len().checked_sub(1).ok_or(Stop::Cancel)?;
-    if let Some(chosen) = cx.s().stack[top].opponent_choosing {
+    if let Some(chosen) = cx.s().stack.last().ok_or(Stop::Cancel)?.opponent_choosing
+        && cx.s().in_game(chosen)
+    {
         return Ok(chosen);
     }
     let opponents: Vec<PlayerId> = cx.s().opponents(asker.controller).collect();
@@ -17174,6 +17184,7 @@ fn opponent_choosing(cx: &mut Cx, asker: &Asker, spec: &TargetSpec, earlier: &[T
             }
         }
     };
+    let top = cx.s().stack.len() - 1;
     let mut item = cx.s().stack[top];
     item.opponent_choosing = Some(chosen);
     cx.st().stack_set(top, item);
@@ -17396,6 +17407,11 @@ fn choose_modes(cx: &mut Cx, player: PlayerId, source: ObjectId, acquisition: Op
         while most > least.max(1) && !payable(cx, most) {
             most -= 1;
         }
+    }
+    // Which modes have a target left is read again as a player leaves the game at the question (CR 104.3a, 700.2a).
+    if cx.concessions_here() {
+        cx.still_casting()?;
+        return choose_modes(cx, player, source, acquisition, ability, modal, range, base, by, any);
     }
     let ask = RequestKind::ChooseModes {
         source,
@@ -19697,7 +19713,7 @@ pub(crate) fn producible_types_in(game: &crate::Game, permanent: ObjectId) -> (C
 
 /// A rules query over a read-only state, as target and cost checks outside a frame read it.
 pub(crate) fn producible_types_on(cards: &'static CardTable, state: &GameState, events: &[Record], permanent: ObjectId) -> (ColorSet, bool) {
-    let mut copy = crate::Game { state: state.clone(), log: events.to_vec(), tree: crate::tree::Tree::new(), at: crate::tree::NodeId::ROOT, cards, verify: false, max_events: crate::MAX_GAME_EVENTS, history_end: None, check: crate::StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, later_board: false };
+    let mut copy = crate::Game { state: state.clone(), log: events.to_vec(), tree: crate::tree::Tree::new(), at: crate::tree::NodeId::ROOT, cards, verify: false, max_events: crate::MAX_GAME_EVENTS, history_end: None, check: crate::StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, later_board: false };
     let cx = Cx { g: &mut copy, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
     producible_types(&cx, permanent)
 }

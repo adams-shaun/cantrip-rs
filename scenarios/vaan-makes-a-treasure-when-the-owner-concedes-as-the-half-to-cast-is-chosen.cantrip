@@ -1,0 +1,37 @@
+# CR 800.4a, 608.2g: Vaan's ability lets Bot1 cast the Dead // Gone it exiled from Bot2's library, and Bot2 concedes as Bot1
+# chooses which half. The card left the game with its owner before the cast began, so nothing is cast and Bot1 creates a
+# Treasure.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Vaan, Street Thief
+Mountain
+Island x16
+
+[Bot2 Deck]
+Island x8
+Dead // Gone
+Island x11
+
+[Bot3 Deck]
+Ornithopter
+Island x19
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Vaan, Street Thief.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Ornithopter.Cast
+[T4 Bot1.Main1]
+Bot1.Attack(Vaan, Street Thief > Bot2)
+Bot1.Accept
+Bot2.Concede
+[T4 Bot1.Main2]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Battlefield = Mox Ruby; Treasure Token; Vaan, Street Thief
+Exile =

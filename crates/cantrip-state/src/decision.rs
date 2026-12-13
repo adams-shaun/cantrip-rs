@@ -1084,9 +1084,12 @@ pub fn departed(state: &crate::GameState, id: ObjectId) -> bool {
 /// A question asked after a player left the game earlier in the same run (`Frame::conceded`), worked out by code that
 /// listed what it offers before they left: what it offers without the objects that left with them and the players who
 /// have left (CR 800.4a, 400.7), for none of them can be chosen, targeted or paid with. A choice of exactly N with fewer
-/// left takes as many as it can; a target slot left with fewer candidates than it needs is given up (`Answer::Cancel`)
-/// where the question may be (CR 601.2c), and otherwise takes as many as there are. A question left with nothing to
-/// choose is answered with nothing, unasked (`Err`), as is a payment for an object that left.
+/// left, and a target slot left with fewer candidates than it needs, is given up (`Answer::Cancel`) where the question is part
+/// of an announcement or a cost, which can't be completed (CR 601.2c, 601.2h, 118.3), and otherwise takes as many as there are
+/// (CR 609.3). A question left with nothing to choose is answered with nothing, unasked (`Err`), as is a payment for an object
+/// that left, and one that asks for more than there is left to give is not made. What a declaration of attackers
+/// or blockers, a division of combat damage or the discard to hand size offers follows from everything there is, so their
+/// steps work it out again themselves (`cantrip_rules::turn`).
 pub fn without_departed(state: &crate::GameState, mut kind: RequestKind, may_cancel: bool) -> Result<RequestKind, Answer> {
     let gone = |id: ObjectId| departed(state, id);
     let lost = |p: PlayerId| state.player(p).lost;
@@ -1105,6 +1108,8 @@ pub fn without_departed(state: &crate::GameState, mut kind: RequestKind, may_can
         ids.retain(|&id| !gone(id));
     }
     let options = |o: &mut Vec<ActionOption>| o.retain(|o| !o.source.is_some_and(gone));
+    // What is asked only where all of it can be done - a cost, a "you may remove two counters. If you do" - isn't done in part.
+    let short = Err(if may_cancel { Answer::Cancel } else { Answer::Pass });
     match &mut kind {
         RequestKind::ChooseCostPayment { choices, .. } => {
             choices.retain(|c| !c.objects.iter().any(|&id| gone(id)));
@@ -1131,6 +1136,9 @@ pub fn without_departed(state: &crate::GameState, mut kind: RequestKind, may_can
             if let Count::Exactly(n) = rule.count
                 && eligible < n as usize
             {
+                if may_cancel {
+                    return Err(Answer::Cancel);
+                }
                 rule.count = Count::AsManyAsCan(n);
             }
             if cards.is_empty() {
@@ -1164,10 +1172,46 @@ pub fn without_departed(state: &crate::GameState, mut kind: RequestKind, may_can
                 return Err(Answer::Pass);
             }
         }
-        RequestKind::TapForPower { cards, powers, .. } => keep(cards, powers, gone),
-        RequestKind::CollectEvidence { cards, values, .. } => keep(cards, values, gone),
-        RequestKind::Craft { cards, .. } | RequestKind::DistributeCards { cards, .. } => cards.retain(|&c| !gone(c)),
-        RequestKind::RemoveCounters { pools, .. } => pools.retain(|p| !gone(p.object)),
+        RequestKind::TapForPower { cards, powers, minimum, .. } => {
+            keep(cards, powers, gone);
+            if powers.iter().map(|&p| i64::from(p.max(0))).sum::<i64>() < i64::from(*minimum) {
+                return short;
+            }
+        }
+        RequestKind::CollectEvidence { cards, values, minimum, .. } => {
+            keep(cards, values, gone);
+            if values.iter().map(|&v| u64::from(v)).sum::<u64>() < u64::from(*minimum) {
+                return short;
+            }
+        }
+        RequestKind::Craft { cards, minimum, .. } => {
+            cards.retain(|&c| !gone(c));
+            if cards.len() < *minimum as usize {
+                return short;
+            }
+        }
+        // What each place takes at least is judged with the cards there are left, the places in their order (CR 608.2c, 609.3).
+        RequestKind::DistributeCards { cards, destinations, .. } => {
+            cards.retain(|&c| !gone(c));
+            if cards.is_empty() {
+                return Err(Answer::Placements { placements: vec![Vec::new(); destinations.len()], shuffle: false });
+            }
+            let mut left = crate::count_u32(cards.len());
+            for to in destinations.iter_mut() {
+                to.eligible.retain(|&c| !gone(c));
+                to.min = to.min.min(crate::count_u32(to.eligible.len())).min(left);
+                left -= to.min;
+            }
+        }
+        RequestKind::RemoveCounters { pools, total, up_to, .. } => {
+            pools.retain(|p| !gone(p.object));
+            if !*up_to && pools.iter().map(|p| u64::from(p.count)).sum::<u64>() < u64::from(*total) {
+                return short;
+            }
+            if pools.is_empty() {
+                return Err(Answer::Counters(Vec::new()));
+            }
+        }
         _ => {}
     }
     Ok(kind)

@@ -1,0 +1,46 @@
+# CR 800.4a, 800.4g-h: in a game of four Bot1 concedes as they choose new targets for Bot2's Lightning Bolt with Deflecting
+# Swat. Bot2, the next player in turn order, picks who makes the choice, and concedes as they do. The Bolt left the stack with
+# them, so there is nothing left to choose.
+
+[Bot1 Deck]
+Black Lotus
+Deflecting Swat
+Island x18
+
+[Bot2 Deck]
+Mox Ruby
+Lightning Bolt
+Island x18
+
+[Bot3 Deck]
+Island x20
+
+[Bot4 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot3)
+Bot2.Pass
+Bot3.Pass
+Bot4.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Deflecting Swat.Cast(Stack.Lightning Bolt)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot4.Pass
+Bot1.Concede
+Bot2.Concede
+! Bot3.ChoosePlayer
+! Bot3.Target
+
+[Expect]
+Bot1.LostTo = Conceded
+Bot2.LostTo = Conceded
+Stack.Count = 0
+Bot3.Life = 20
+Bot4.Life = 20

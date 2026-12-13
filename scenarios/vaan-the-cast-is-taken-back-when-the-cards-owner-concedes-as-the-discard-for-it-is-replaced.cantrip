@@ -1,0 +1,58 @@
+# CR 800.4a, 601.2h, 733.1: Vaan's ability has Bot1 cast the Thrill of Possibility it exiled from Bot2's library. The Memnite
+# discarded for it would be exiled by Rest in Peace or Bot2's Leyline of the Void, and Bot2 concedes as Bot1 chooses which
+# applies. The card being cast left with its owner, so the cast is taken back, the discard with it, and as Bot1 cast nothing,
+# they create a Treasure.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Vaan, Street Thief
+Memnite
+Mox Jet
+Island x15
+
+[Bot2 Deck]
+Black Lotus
+Mox Jet
+Leyline of the Void
+Island x5
+Thrill of Possibility
+Island x11
+
+[Bot3 Deck]
+Mox Pearl
+Mox Ruby
+Rest in Peace
+Island x17
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Vaan, Street Thief.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Leyline of the Void.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Mox Pearl.Cast
+Bot3.Hand.Mox Ruby.Cast
+Bot3.Battlefield.Mox Pearl.Activate
+Bot3.Battlefield.Mox Ruby.Activate
+Bot3.Hand.Rest in Peace.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Attack(Vaan, Street Thief > Bot2)
+Bot1.Accept
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Choose(Memnite)
+Bot2.Concede
+[T4 Bot1.Main2]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Battlefield = Mox Jet; Mox Ruby; Treasure Token; Vaan, Street Thief
+Bot1.Hand = Island; Island; Island; Island; Memnite

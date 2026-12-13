@@ -1,0 +1,40 @@
+# CR 602.3a, 800.4a: Bot1 has Bot2 choose the target of Preacher's ability, one of the creatures Bot2 controls, and Bot2
+# concedes as they choose. Another opponent chooses, Bot3, and the creature is one Bot3 controls: Bot1 gains control of their
+# Memnite.
+
+[Bot1 Deck]
+Black Lotus
+Preacher
+Island x18
+
+[Bot2 Deck]
+Memnite
+Ornithopter
+Island x18
+
+[Bot3 Deck]
+Memnite
+Ornithopter
+Island x18
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Preacher.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Memnite.Cast
+Bot3.Hand.Ornithopter.Cast
+[T4 Bot1.Main1]
+Bot1.Battlefield.Preacher.Activate
+Bot1.ChoosePlayer(Bot2)
+Bot2.Concede
+Bot3.Target(Memnite)
+[T4 Bot1.Main2]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Battlefield = Memnite; Preacher
+Bot3.Battlefield = Ornithopter

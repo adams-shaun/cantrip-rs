@@ -59,7 +59,7 @@ static TAPPER: CardDef = CardDef {
 
 /// A game of three with nothing in it and a frame running.
 fn game() -> Game {
-    let table = Box::leak(Box::new(CardTable::new([&BEAR, &ROCK, &CHARM, &SHIFTER, &SPELL, &TAPPER, &VOID, &TIDE, &MIND, &REVEL])));
+    let table = Box::leak(Box::new(CardTable::new([&BEAR, &ROCK, &CHARM, &SHIFTER, &SPELL, &TAPPER, &VOID, &TIDE, &MIND, &REVEL, &PAIR])));
     let mut g = Game::new(table, &Setup { decks: vec![vec![], vec![], vec![]], ..Default::default() });
     g.state.frame_push(Frame::new(FrameKind::Resolve { serial: 1 }));
     g
@@ -378,4 +378,84 @@ fn the_earlier_of_two_control_effects_ending_exiles_nothing() {
     cx.st().effects_retain(|e| e.kind != EffectKind::Control(P1));
     ops::settle_control(&mut cx);
     assert_eq!(battlefield(cx.g), vec![(BEAR.name, P2)]);
+}
+
+/// "Target creature ... Another target creature ...": two instances of "target" (CR 115.3), which may hold one creature.
+static PAIR: CardDef = CardDef { name: "Departed Test Pair", spell: spell(&[target(creature), target(creature)], nothing), ..SPELL };
+
+/// P1's Pair on the stack, its two instances of "target" holding `targets`.
+fn pair_on_the_stack(g: &mut Game, targets: [ObjectId; 2]) -> ObjectId {
+    let pair = put(g, &PAIR, P1, Zone::STACK);
+    let card = g.state.obj(pair).card;
+    let mut item = stack_item(StackKind::Spell, pair, AbilityRef { card, index: u8::MAX }, P1, &[]);
+    g.state.set_item_targets(&mut item, &targets.map(Target::Object), &[0, 1], &[]);
+    g.state.stack_push(item);
+    pair
+}
+
+fn targets_of(g: &Game, spell: ObjectId) -> Vec<Target> {
+    g.state.stack.iter().find(|i| i.object == spell).map(|i| g.state.targets(i).to_vec()).expect("the spell is on the stack")
+}
+
+/// CR 115.7b, 800.4a: P3's spell under P1's leaves with P3, who concedes as P1 says which of two instances of "target" that hold
+/// one creature becomes the new one: the one P1 says then is changed, of the spell where it is now.
+#[test]
+fn the_instance_of_a_target_changed_is_the_one_chosen_once_a_player_has_left() {
+    let mut g = game();
+    let (held, new) = (put(&mut g, &BEAR, P1, Zone::BATTLEFIELD), put(&mut g, &BEAR, P2, Zone::BATTLEFIELD));
+    let under = put(&mut g, &SPELL, P3, Zone::STACK);
+    let card = g.state.obj(under).card;
+    g.state.stack_push(stack_item(StackKind::Spell, under, AbilityRef { card, index: u8::MAX }, P3, &[Target::Object(held)]));
+    let pair = pair_on_the_stack(&mut g, [held, held]);
+    p3_concedes_at(&mut g, 0, &[Answer::Modes(vec![1])]);
+    ops::change_a_target_to(&mut cx(&mut g), Target::Object(pair), new, P1).unwrap();
+    assert!(g.state.player(P3).lost && g.state.stack.len() == 1);
+    assert_eq!(targets_of(&g, pair), [held, new].map(Target::Object));
+}
+
+/// CR 115.7d-e, 800.4a: P1 has chosen a new first target when P3 concedes, and the spell's second target goes with them. That
+/// target, illegal now, may stay as it is, and the change of the first is made.
+#[test]
+fn a_target_that_left_as_new_ones_are_chosen_may_stay() {
+    let mut g = game();
+    let [first, new] = [P1, P2].map(|p| put(&mut g, &BEAR, p, Zone::BATTLEFIELD));
+    let theirs = put(&mut g, &BEAR, P3, Zone::BATTLEFIELD);
+    let pair = pair_on_the_stack(&mut g, [first, theirs]);
+    p3_concedes_at(&mut g, 1, &[Answer::Targets(vec![Target::Object(new)]), Answer::Targets(Vec::new())]);
+    ops::choose_new_targets(&mut cx(&mut g), Target::Object(pair), P1).expect("nothing more is asked");
+    assert!(g.state.player(P3).lost);
+    assert_eq!(targets_of(&g, pair), [new, theirs].map(Target::Object));
+}
+
+/// CR 800.4a: the cards of a player who has left are in no library: none is put on its bottom at random.
+#[test]
+fn nothing_is_put_at_random_in_the_library_of_a_player_who_has_left() {
+    let mut g = game();
+    let cards = [put(&mut g, &BEAR, P3, Zone::library(P3)), put(&mut g, &BEAR, P3, Zone::library(P3))];
+    ops::concede(&mut cx(&mut g), P3);
+    let seen = g.log.len();
+    ops::bottom_in_random_order(&mut cx(&mut g), P3, &cards);
+    assert!(g.state.zone(Zone::library(P3)).is_empty());
+    assert_eq!(g.log.len(), seen, "cards that left the game were put at random");
+}
+
+/// CR 800.4a: P3, who has left, gains control of no player as a spell of theirs goes on resolving (CR 608.2m), neither until it
+/// has resolved nor while a spell that player cast does (Word of Command's).
+#[test]
+fn a_player_who_has_left_gains_control_of_no_player() {
+    for (leaves, effects) in [(false, 2), (true, 0)] {
+        let mut g = game();
+        let cast = put(&mut g, &SPELL, P2, Zone::STACK);
+        let card = g.state.obj(cast).card;
+        g.state.stack_push(stack_item(StackKind::Spell, cast, AbilityRef { card, index: u8::MAX }, P2, &[]));
+        let theirs = put(&mut g, &SPELL, P3, Zone::STACK);
+        let item = stack_item(StackKind::Spell, theirs, AbilityRef { card, index: u8::MAX }, P3, &[]);
+        if leaves {
+            ops::concede(&mut cx(&mut g), P3);
+        }
+        let mut cx = cx(&mut g);
+        cantrip_api::Game::control_until_resolved(&mut cx, &item, P2);
+        cantrip_api::Game::control_while_spell_resolves(&mut cx, &item, P2, cast);
+        assert_eq!(cx.s().effects.len(), effects, "P3 left: {leaves}");
+    }
 }

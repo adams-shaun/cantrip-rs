@@ -1,0 +1,46 @@
+# CR 800.4a, 609.3: Ensign Pavel Chekov has each opponent exile their top two cards and Bot1 choose a land card of each
+# opponent's. Bot2 concedes as Bot1 is asked for Bot2's: it left the game with its owner and nothing of it can be chosen, and
+# Bot1 still chooses Bot3's and plays it.
+
+[Bot1 Deck]
+Island
+Black Lotus
+Ensign Pavel Chekov
+Mox Sapphire
+Swamp
+Island x15
+
+[Bot2 Deck]
+Island x8
+Plains
+Island x11
+
+[Bot3 Deck]
+Island x8
+Mountain
+Island x11
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Island.Play
+[T4 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Ensign Pavel Chekov.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot2.Concede
+Bot1.Choose(Mountain)
+Bot1.Exile.Mountain.Play
+
+[Expect]
+Bot2.LostTo = Conceded
+Exile = Island
+Bot1.Battlefield = Ensign Pavel Chekov; Island; Mountain; Mox Sapphire; Swamp
+Stack.Count = 0

@@ -1,0 +1,48 @@
+# CR 800.4a, 603.8: Bot1 activated Rainbow Vale, and Bot2 gained control of it by Iroh, Tea Master. As the end step's ability
+# has Bot1 choose which opponent gains control of it, Bot2 concedes: the effect that gave them control ends, and the Vale goes
+# to Bot3, the one opponent left. The concession is a change of the game of its own, beside the ability's instruction.
+
+[Bot1 Deck]
+Rainbow Vale
+Iroh, Tea Master
+Black Lotus
+Mox Ruby
+Island x16
+
+[Bot2 Deck]
+Island x20
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Rainbow Vale.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Iroh, Tea Master.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Rainbow Vale.Activate(Color: Blue)
+[T1 Bot1.BeginCombat]
+Bot1.Target(Bot2)
+Bot1.Target(Bot1.Battlefield.Rainbow Vale)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Accept
+? Bot2.Battlefield.Rainbow Vale.Tapped = true
+[T1 Bot1.End]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot2.Concede
+Bot1.ChoosePlayer(Bot3)
+[T1 Bot1.End]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot3.Battlefield.Rainbow Vale.Tapped = true
+Bot1.Battlefield.Rainbow Vale = (absent)

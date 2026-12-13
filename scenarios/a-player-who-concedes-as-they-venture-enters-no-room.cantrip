@@ -1,0 +1,36 @@
+# CR 701.49b, 800.4a: Bot2 has the initiative and ventures from the Undercity's first room, and concedes as they choose which
+# room comes next. They left the game with their dungeon card, so nobody chooses for them and no room's ability triggers.
+
+[Bot1 Deck]
+Island x20
+
+[Bot2 Deck]
+Plains
+Black Lotus
+White Plume Adventurer
+Plains x20
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Plains.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Hand.White Plume Adventurer.Cast
+Bot2.Search(Plains)
+[T5 Bot2.Upkeep]
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Concede
+! Bot1.Modes
+! Bot3.Modes
+! Bot3.ChoosePlayer
+[T6 Bot3.Main1]
+
+[Expect]
+Bot2.LostTo = Conceded
+Stack.Count = 0
+Bot2.Dungeon = (absent)

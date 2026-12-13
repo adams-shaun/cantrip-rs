@@ -224,3 +224,20 @@ fn a_redirection_to_a_permanent_that_cannot_be_dealt_damage_does_nothing_and_is_
     assert_eq!(redirect_once_to(&NONCREATURE, Zone::BATTLEFIELD), (18, 0, true), "a noncreature permanent is no destination");
     assert_eq!(redirect_once_to(&BYSTANDER, Zone::hand(OTHER)), (18, 0, true), "a creature card in hand is no destination");
 }
+
+/// CR 800.4a: no source of damage to a permanent that left with its owner is among those ordered for what prevents it.
+#[test]
+fn damage_to_a_permanent_that_left_is_not_ordered() {
+    let (mut game, source) = game();
+    let put = |game: &mut RulesGame, owner| {
+        let id = game.state.push_obj(Obj::new(game.cards.id_of(&BYSTANDER), owner, Zone::BATTLEFIELD));
+        game.state.zone_push(Zone::BATTLEFIELD, id);
+        id
+    };
+    let (theirs, mine) = (put(&mut game, LEFT), put(&mut game, YOU));
+    game.state.update_player(LEFT, |p| p.lost = false);
+    let mut cx = cx(&mut game);
+    concede(&mut cx, LEFT);
+    let hits = [(source, Target::Object(theirs), 2), (source, Target::Object(mine), 2)];
+    assert_eq!(order_for_shields(&mut cx, &hits, false), vec![1]);
+}

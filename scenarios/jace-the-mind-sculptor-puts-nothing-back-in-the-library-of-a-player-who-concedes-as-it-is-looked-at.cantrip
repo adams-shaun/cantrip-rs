@@ -1,0 +1,36 @@
+# CR 800.4a: Jace's +2 has Bot1 look at the top card of Bot2's library, and Bot2 concedes as Bot1 is asked whether to put it on
+# the bottom. The card has left the game with the library it was in, and nothing puts it back.
+
+[Bot1 Deck]
+Mox Sapphire
+Black Lotus
+Jace, the Mind Sculptor
+Island x17
+
+[Bot2 Deck]
+Island x7
+Swamp
+Island x12
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Jace, the Mind Sculptor.Cast
+Bot1.Battlefield.Jace, the Mind Sculptor.Activate(Bot2; Ability: #1)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot2.Concede
+Bot1.Accept
+[T1 Bot1.Main2]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot2.Library.Count = 0
+Bot1.Battlefield.Jace, the Mind Sculptor.Counters.Loyalty = 5
+Stack.Count = 0

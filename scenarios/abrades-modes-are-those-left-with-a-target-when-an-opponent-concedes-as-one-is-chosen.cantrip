@@ -1,0 +1,40 @@
+# CR 700.2a, 800.4a: Bot2, who controls the only artifact, concedes as Bot1 chooses Abrade's mode. "Destroy target artifact"
+# has no target left and can't be chosen: Abrade deals 3 damage to the one creature left.
+
+[Bot1 Deck]
+Mountain x7
+Abrade
+Mountain x12
+
+[Bot2 Deck]
+Black Lotus
+Ornithopter
+Forest x18
+
+[Bot3 Deck]
+Forest
+Llanowar Elves
+Forest x18
+
+[Actions]
+Bot1.Hand.Mountain.Play
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Forest.Play
+Bot3.Battlefield.Forest.Activate
+Bot3.Hand.Llanowar Elves.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Mountain.Play
+Bot1.Battlefield.Mountain#1.Activate
+Bot1.Battlefield.Mountain#2.Activate
+Bot1.Hand.Abrade.Cast
+Bot2.Concede
+! Bot1.Modes(Destroy target artifact)
+Bot1.Modes(deals 3 damage)
+Bot1.Target(Llanowar Elves)
+[T4 Bot1.Main2]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot3.Graveyard = Llanowar Elves

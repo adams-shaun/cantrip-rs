@@ -1,0 +1,68 @@
+# CR 800.4a, 115.7b: Bot2's Lightning Bolt is at the bottom of the stack, and over it Bot3's Prismari Charm, dealing 1 damage
+# to Bot1 and to their Ornithopter, and a Bolt of theirs at Bot1. Spellskite's ability has Bot1 choose which of its targets
+# becomes the Spellskite, and Bot2 concedes as they do: the Bolt leaves the stack from under the Charm, which is still the
+# spell changed.
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Spellskite
+Ornithopter
+Island x16
+
+[Bot2 Deck]
+Mox Ruby
+Lightning Bolt
+Island x18
+
+[Bot3 Deck]
+Mox Ruby
+Mox Sapphire
+Prismari Charm
+Mox Ruby
+Lightning Bolt
+Island x15
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Spellskite.Cast
+Bot1.Hand.Ornithopter.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Mox Ruby.Cast
+Bot3.Hand.Mox Ruby.Cast
+Bot3.Hand.Mox Sapphire.Cast
+[T5 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1)
+Bot2.Pass
+Bot3.Battlefield.Mox Ruby#1.Activate
+Bot3.Battlefield.Mox Sapphire.Activate
+Bot3.Hand.Prismari Charm.Cast
+Bot3.Modes(deals 1 damage)
+Bot3.Target(Bot1; Bot1.Battlefield.Ornithopter)
+Bot3.Battlefield.Mox Ruby#2.Activate
+Bot3.Hand.Lightning Bolt.Cast(Bot1)
+Bot3.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Spellskite.Activate(Stack.Prismari Charm)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot2.Concede
+Bot1.Target(Bot1)
+? Bot1.Battlefield.Spellskite.Damage = 0
+Bot1.Pass
+Bot3.Pass
+Bot1.Pass
+Bot3.Pass
+? Bot1.Battlefield.Spellskite.Damage = 1
+? Bot1.Battlefield.Ornithopter.Damage = 1
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Life = 17
+Bot1.Battlefield.Ornithopter.Damage = 1

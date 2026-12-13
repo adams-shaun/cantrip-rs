@@ -212,6 +212,26 @@ pub fn first_answer(q: &dyn Query, rule: &Selection, chooser: PlayerId, source: 
     }
 }
 
+/// Whether `rule`, which takes exactly so many cards, has an answer at all: some set of that many `candidates` every part
+/// allows. Every part is downward-closed (`Part`), so the sets are built up a card at a time, in the candidates' order, and one
+/// that can't reach the number with the cards that may still be added is given up.
+pub fn can_answer(q: &dyn Query, rule: &Selection, chooser: PlayerId, source: ObjectId, candidates: &[ObjectId]) -> bool {
+    fn from(q: &dyn Query, rule: &Selection, choice: &Choice, at: usize, n: usize) -> bool {
+        let verdict = judge(q, rule, choice);
+        let chosen = choice.selected.len();
+        if chosen == n {
+            return verdict.complete;
+        }
+        let addable: Vec<usize> = verdict.addable.ones().filter(|&i| i >= at).collect();
+        chosen + addable.len() >= n
+            && addable.into_iter().any(|i| {
+                let selected = [choice.selected, &[choice.candidates[i]]].concat();
+                from(q, rule, &Choice { selected: &selected, ..*choice }, i + 1, n)
+            })
+    }
+    from(q, rule, &Choice { chooser, source, candidates, selected: &[] }, 0, rule.count.most().unwrap_or(0) as usize)
+}
+
 /// The object a target is, if it is one.
 fn object(t: &Target) -> Option<ObjectId> {
     match *t {

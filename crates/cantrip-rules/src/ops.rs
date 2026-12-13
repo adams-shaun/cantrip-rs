@@ -4116,16 +4116,14 @@ pub fn copy_ability(cx: &mut Cx, ability: Target, copier: PlayerId, new_targets:
 /// target that was already illegal may remain unchanged. `asked_about` names the original object in the prompt (a spell, or
 /// an ability's source); an ability on the stack is named by its serial too (`RequestKind::ChooseTarget::ability`), and a
 /// copy of a spell or ability being made is asked about as the copy (`Retargeting::copy`). Copies are not put on the stack until this returns; an existing
-/// spell or ability is updated only after it returns.
+/// spell or ability is updated only after it returns. A player may leave the game at any of its questions (CR 104.3a): what
+/// is offered from there on is read anew, and nothing more is asked of a spell or ability that left with them (CR 800.4a).
 fn retarget(cx: &mut Cx, mut item: StackItem, asked_about: ObjectId, chooser: PlayerId) -> R<StackItem> {
     let specs = crate::resolve::spell_specs(cx.cards(), cx.s(), &item);
     // The chooser decides; the spell or ability's controller supplies "you"
     // and determines whose hexproof is relevant (CR 115.7d).
     let asker = crate::resolve::item_targeting_asker(&*cx, &item);
     let original = cx.s().targets(&item).to_vec();
-    let originally_legal: Vec<bool> = (0..original.len())
-        .map(|at| crate::resolve::target_legal(cx.cards(), cx.s(), &cx.g.log, &item, at))
-        .collect();
     let (of, shares) = (cx.s().spec_of(&item).to_vec(), cx.s().shares(&item).to_vec());
     // Which ability the question is about, when it is one on the stack (CR 115.7d): its source alone does not say, since two
     // of its abilities may be there and it may have left (CR 113.7a). An ability copy whose targets are chosen as it is made
@@ -4151,7 +4149,8 @@ fn retarget(cx: &mut Cx, mut item: StackItem, asked_about: ObjectId, chooser: Pl
                 run.clone().zip(opponents).map(|(t, p)| (t..t + 1, each, Some(p))).collect()
             } else { vec![(run, *spec, None)] };
             for (run, spec, slot_player) in parts {
-                for index in run.clone() {
+                let mut indices = run.clone();
+                while let Some(index) = indices.next() {
                     let current = original[index];
                     if current == Target::None { continue; }
                     let earlier = if item.target_count > 1 { &targets[..run.start] } else { &[][..] };
@@ -4168,10 +4167,11 @@ fn retarget(cx: &mut Cx, mut item: StackItem, asked_about: ObjectId, chooser: Pl
                     let ask = RequestKind::ChooseTarget { replacing: Some(replacing), label, slot_player, source: asked_about,
                         purpose: Purpose::Targets, candidates, optional: true, least: 0, count: 1,
                         any_number: false, together: None, ability };
-                    if let Answer::Targets(chosen) = cx.ask_core(chooser, ask, false)?
-                        && let Some(&target) = chosen.first()
-                    {
-                        targets[index] = target;
+                    match cx.ask_anew(chooser, ask)? {
+                        Some(Answer::Targets(chosen)) => targets[index] = chosen.first().copied().unwrap_or(current),
+                        Some(_) => {}
+                        None if left_with_a_player(cx.s(), &item) => return Ok(item),
+                        None => indices.start = index,
                     }
                 }
             }
@@ -4179,7 +4179,11 @@ fn retarget(cx: &mut Cx, mut item: StackItem, asked_about: ObjectId, chooser: Pl
         if targets == original { break; }
         // Only the completed assignment is judged (CR 115.7e). The changed
         // targets must be legal; an unchanged target already illegal may stay,
-        // but one that was legal may not become illegal because of a change.
+        // but one that was legal may not become illegal because of a change. What was illegal is asked now: one that left
+        // the game as this was chosen (CR 800.4a) is, whatever is changed.
+        let originally_legal: Vec<bool> = (0..original.len())
+            .map(|at| crate::resolve::target_legal(cx.cards(), cx.s(), &cx.g.log, &item, at))
+            .collect();
         let mark = cx.s().mark();
         let mut trial = item;
         cx.st().set_item_targets(&mut trial, &targets, &of, &shares);
@@ -4200,6 +4204,22 @@ fn retarget(cx: &mut Cx, mut item: StackItem, asked_about: ObjectId, chooser: Pl
         retry = true;
     }
     Ok(item)
+}
+
+/// Where the spell (`Target::Object`) or the activated or triggered ability (`Target::Ability`) `of` names is on the stack, if
+/// it is there. Asked again after every question: a player who concedes at one takes what is theirs off the stack (CR 800.4a),
+/// that spell or ability or one below it.
+fn named_on_stack(s: &GameState, of: Target) -> Option<usize> {
+    match of {
+        Target::Object(o) => s.stack.iter().position(|i| i.kind == StackKind::Spell && i.object == o),
+        Target::Ability(serial) => s.stack.iter().position(|i| i.kind != StackKind::Spell && i.serial == serial),
+        _ => None,
+    }
+}
+
+/// Whether a spell or ability left the game with a player who has (CR 800.4a): its controller, or a spell's owner.
+fn left_with_a_player(s: &GameState, item: &StackItem) -> bool {
+    !s.in_game(item.controller) || item.kind == StackKind::Spell && cantrip_state::departed(s, item.object)
 }
 
 /// Whether target `slot` of `item`, its targets being `targets`, changed to `to` keeps the targets of its slot as the rule of
@@ -4223,15 +4243,11 @@ fn fits_together(cx: &Cx, item: &StackItem, targets: &[Target], slot: usize, spe
 /// spell's or ability's own (its source and controller), whoever chooses. Nothing for anything not on the stack, or with no
 /// targets (a mana ability never is there, CR 605.3b). Each new target becomes a target of it (CR 601.2c, 602.2b, 603.3d).
 pub fn choose_new_targets(cx: &mut Cx, of: Target, chooser: PlayerId) -> R<()> {
-    let at = match of {
-        Target::Object(o) => cx.s().stack.iter().position(|i| i.kind == StackKind::Spell && i.object == o),
-        Target::Ability(serial) => cx.s().stack.iter().position(|i| i.kind != StackKind::Spell && i.serial == serial),
-        _ => None,
-    };
-    let Some(at) = at else { return Ok(()) };
+    let Some(at) = named_on_stack(cx.s(), of) else { return Ok(()) };
     let item = cx.s().stack[at];
     let before = cx.s().targets(&item).to_vec();
     let after = retarget(cx, item, item.object, chooser)?;
+    let Some(at) = named_on_stack(cx.s(), of) else { return Ok(()) };
     cx.st().stack_set(at, after);
     let new: Vec<Target> = cx.s().targets(&after).iter().copied().filter(|t| !before.contains(t)).collect();
     became_targets(cx, new, &after);
@@ -4245,67 +4261,68 @@ pub fn choose_new_targets(cx: &mut Cx, of: Target, chooser: PlayerId) -> R<()> {
 /// effect that says what the new target must be ("The new target must be a player": Rebound, Reflecting Mirror) gives it as
 /// `new`: a target is then changed only to another legal one `new` allows, and none is changed if any target has none.
 pub fn change_target(cx: &mut Cx, of: Target, chooser: PlayerId, new: Option<fn(&dyn Query, Target) -> bool>) -> R<()> {
-    let at = match of {
-        Target::Object(o) => cx.s().stack.iter().position(|i| i.kind == StackKind::Spell && i.object == o),
-        Target::Ability(serial) => cx.s().stack.iter().position(|i| i.kind != StackKind::Spell && i.serial == serial),
-        _ => None,
-    };
-    let Some(at) = at else { return Ok(()) };
-    let mut item = cx.s().stack[at];
-    let count = item.target_count as usize;
-    // Its targets are judged as the spell or ability it is (CR 607.5).
-    let asker = crate::resolve::item_targeting_asker(&*cx, &item);
-    let all = cx.s().targets(&item).to_vec();
-    // Nobody is asked anything when some target has nowhere else to go, since then nothing changes at all.
-    let mut options: Vec<Vec<Target>> = Vec::with_capacity(count);
-    for slot in 0..count {
-        // A slot that chose no target has none to change.
-        if all[slot] == Target::None {
-            options.push(Vec::new());
-            continue;
-        }
-        let Some((spec, slot_player)) = crate::resolve::slot_spec(cx.cards(), cx.s(), &item, slot) else { return Ok(()) };
-        let others: Vec<Target> =
-            crate::actions::item_target_candidates(cx, &asker, &spec, &all[..slot], &item, slot_player)
-                .into_iter()
-                .filter(|&t| t != all[slot] && new.is_none_or(|new| new(&*cx, t)) && fits_together(cx, &item, &all, slot, &spec, t))
-                .collect();
-        if others.is_empty() {
-            return Ok(());
-        }
-        options.push(others);
-    }
-    let mut changed = all.clone();
-    for (slot, others) in options.into_iter().enumerate() {
-        // A slot whose targets together are judged judges each new target with the ones already changed (CR 115.7a, 601.2c).
-        let others: Vec<Target> = match crate::resolve::slot_spec(cx.cards(), cx.s(), &item, slot) {
-            Some((spec, _)) if spec.together.is_some() => others.into_iter().filter(|&t| fits_together(cx, &item, &changed, slot, &spec, t)).collect(),
-            _ => others,
-        };
-        if others.is_empty() {
-            continue;
-        }
-        let new = if others.len() == 1 {
-            others[0]
-        } else {
-            // Which ability it is, when it is one, as `retarget` names it (CR 115.7a).
-            let ask = RequestKind::ChooseTarget { replacing: None, label: "", slot_player: None, together: None,
-                source: item.object,
-                ability: (item.kind != StackKind::Spell).then_some(item.serial),
-                purpose: Purpose::Targets,
-                candidates: others.clone(),
-                optional: false,
-                least: 1,
-                count: 1,
-                any_number: false,
-            };
-            match cx.ask_core(chooser, ask, false)? {
-                Answer::Targets(chosen) if chosen.len() == 1 && others.contains(&chosen[0]) => chosen[0],
-                _ => others[0],
+    // Where a player leaves the game as it is chosen (CR 104.3a), what can be changed to what is worked out again without what
+    // left with them (CR 800.4a): a target already chosen may be gone, or have nowhere left to go.
+    let (at, mut item, changed) = 'anew: loop {
+        let Some(at) = named_on_stack(cx.s(), of) else { return Ok(()) };
+        let item = cx.s().stack[at];
+        let count = item.target_count as usize;
+        // Its targets are judged as the spell or ability it is (CR 607.5).
+        let asker = crate::resolve::item_targeting_asker(&*cx, &item);
+        let all = cx.s().targets(&item).to_vec();
+        // Nobody is asked anything when some target has nowhere else to go, since then nothing changes at all.
+        let mut options: Vec<Vec<Target>> = Vec::with_capacity(count);
+        for slot in 0..count {
+            // A slot that chose no target has none to change.
+            if all[slot] == Target::None {
+                options.push(Vec::new());
+                continue;
             }
-        };
-        changed[slot] = new;
-    }
+            let Some((spec, slot_player)) = crate::resolve::slot_spec(cx.cards(), cx.s(), &item, slot) else { return Ok(()) };
+            let others: Vec<Target> =
+                crate::actions::item_target_candidates(cx, &asker, &spec, &all[..slot], &item, slot_player)
+                    .into_iter()
+                    .filter(|&t| t != all[slot] && new.is_none_or(|new| new(&*cx, t)) && fits_together(cx, &item, &all, slot, &spec, t))
+                    .collect();
+            if others.is_empty() {
+                return Ok(());
+            }
+            options.push(others);
+        }
+        let mut changed = all.clone();
+        for (slot, others) in options.into_iter().enumerate() {
+            // A slot whose targets together are judged judges each new target with the ones already changed (CR 115.7a, 601.2c).
+            let others: Vec<Target> = match crate::resolve::slot_spec(cx.cards(), cx.s(), &item, slot) {
+                Some((spec, _)) if spec.together.is_some() => others.into_iter().filter(|&t| fits_together(cx, &item, &changed, slot, &spec, t)).collect(),
+                _ => others,
+            };
+            if others.is_empty() {
+                continue;
+            }
+            let new = if others.len() == 1 {
+                others[0]
+            } else {
+                // Which ability it is, when it is one, as `retarget` names it (CR 115.7a).
+                let ask = RequestKind::ChooseTarget { replacing: None, label: "", slot_player: None, together: None,
+                    source: item.object,
+                    ability: (item.kind != StackKind::Spell).then_some(item.serial),
+                    purpose: Purpose::Targets,
+                    candidates: others.clone(),
+                    optional: false,
+                    least: 1,
+                    count: 1,
+                    any_number: false,
+                };
+                match cx.ask_anew(chooser, ask)? {
+                    None => continue 'anew,
+                    Some(Answer::Targets(chosen)) if chosen.len() == 1 && others.contains(&chosen[0]) => chosen[0],
+                    Some(_) => others[0],
+                }
+            };
+            changed[slot] = new;
+        }
+        break (at, item, changed);
+    };
     let (of, shares) = (cx.s().spec_of(&item).to_vec(), cx.s().shares(&item).to_vec());
     cx.st().set_item_targets(&mut item, &changed, &of, &shares);
     cx.st().stack_set(at, item);
@@ -4322,12 +4339,7 @@ pub fn change_target(cx: &mut Cx, of: Target, chooser: PlayerId, new: Option<fn(
 /// happens - nor does it if `to` has left the battlefield. The division of a divided total stays as it was (CR 115.7f), and
 /// `to` becomes a target (CR 115.10).
 pub fn change_a_target_to(cx: &mut Cx, of: Target, to: ObjectId, chooser: PlayerId) -> R<()> {
-    let at = match of {
-        Target::Object(o) => cx.s().stack.iter().position(|i| i.kind == StackKind::Spell && i.object == o),
-        Target::Ability(serial) => cx.s().stack.iter().position(|i| i.kind != StackKind::Spell && i.serial == serial),
-        _ => None,
-    };
-    let Some(at) = at else { return Ok(()) };
+    let Some(at) = named_on_stack(cx.s(), of) else { return Ok(()) };
     if !live(cx.s(), to) || !cx.s().obj(to).zone.is(ZoneKind::Battlefield) {
         return Ok(());
     }
@@ -4386,9 +4398,10 @@ pub fn change_a_target_to(cx: &mut Cx, of: Target, to: ObjectId, chooser: Player
                 .collect();
             let eligible = (0..modes.len() as u8).collect();
             let ask = RequestKind::ChooseModes { source: to, modes, eligible, count: 1, at_most: 0, affordable: Vec::new(), additional_cost: false, repeat: false, pawprints: Vec::new() };
-            match cx.ask_core(chooser, ask, false)? {
-                Answer::Modes(chosen) => changeable[chosen.first().map_or(0, |&m| m as usize).min(changeable.len() - 1)],
-                _ => changeable[0],
+            match cx.ask_anew(chooser, ask)? {
+                None => return change_a_target_to(cx, of, to, chooser),
+                Some(Answer::Modes(chosen)) => changeable[chosen.first().map_or(0, |&m| m as usize).min(changeable.len() - 1)],
+                Some(_) => changeable[0],
             }
         }
         _ => {
@@ -4404,9 +4417,11 @@ pub fn change_a_target_to(cx: &mut Cx, of: Target, to: ObjectId, chooser: Player
                 count: 1,
                 any_number: false,
             };
-            match cx.ask_core(chooser, ask, false)? {
-                Answer::Targets(chosen) if chosen.len() == 1 => changeable[candidates.iter().position(|&t| t == chosen[0]).unwrap_or(0)],
-                _ => changeable[0],
+            match cx.ask_anew(chooser, ask)? {
+                // What can be changed is worked out again, as in `change_target`.
+                None => return change_a_target_to(cx, of, to, chooser),
+                Some(Answer::Targets(chosen)) if chosen.len() == 1 => changeable[candidates.iter().position(|&t| t == chosen[0]).unwrap_or(0)],
+                Some(_) => changeable[0],
             }
         }
     };
@@ -4894,7 +4909,11 @@ pub(crate) struct DamageSourceOrder {
 }
 pub(crate) fn damage_source_order(cx: &mut Cx, hits: &[DamageEvent]) -> DamageSourceOrder {
     let mut order: Vec<usize> = (0..hits.len())
-        .filter(|&i| !matches!(hits[i].target, Target::Player(p) if !cx.s().in_game(p)))
+        .filter(|&i| match hits[i].target {
+            Target::Player(p) => cx.s().in_game(p),
+            Target::Object(id) => !cantrip_state::departed(cx.s(), id),
+            _ => true,
+        })
         .collect();
     let mut established = order.clone();
     if hits.len() < 2
@@ -4969,6 +4988,11 @@ pub(crate) fn damage_source_order(cx: &mut Cx, hits: &[DamageEvent]) -> DamageSo
             }
             if sources.len() < 2 {
                 break;
+            }
+            // What leaves the game as this is asked (CR 104.3a, 800.4a) is dealt no damage, and prevents none: the order is
+            // worked out again.
+            if cx.concessions_here() {
+                return damage_source_order(cx, hits);
             }
             let ask = RequestKind::choose_cards(
                 by,
@@ -5826,6 +5850,10 @@ pub fn random_below(cx: &mut Cx, bound: u32) -> u32 {
 /// Puts cards of a player's library on its top in this order, the first on top, or on its bottom, the last lowest. The
 /// cards are already in the library; nothing changes zones.
 pub fn arrange_library(cx: &mut Cx, player: PlayerId, top: &[ObjectId], bottom: &[ObjectId]) {
+    // A player who has left the game took their library with them (CR 800.4a).
+    if !cx.s().in_game(player) {
+        return;
+    }
     let library = Zone::library(player);
     let scoped: Vec<_> = effect_reveals(cx.g).into_iter()
         .filter(|id| top.contains(id) || bottom.contains(id)).collect();
@@ -5852,6 +5880,9 @@ pub fn arrange_library(cx: &mut Cx, player: PlayerId, top: &[ObjectId], bottom: 
 /// Puts cards already in a player's library on its bottom in a random order (CR 401.4), the order drawn from the game's own
 /// generator.
 pub fn bottom_in_random_order(cx: &mut Cx, player: PlayerId, cards: &[ObjectId]) {
+    if !cx.s().in_game(player) {
+        return;
+    }
     let mut cards = cards.to_vec();
     for i in (1..cards.len()).rev() {
         let j = random_below(cx, i as u32 + 1) as usize;
@@ -7011,15 +7042,13 @@ fn settle_control_recorded(cx: &mut Cx, look_back: bool) -> (bool, Option<(Vec<O
     for _ in 0..=cx.s().battlefield().len() {
         let layers::ControlOrder { order, applied, waiting: held } = control_settled(cx);
         // The board just before the changes, which an ability that triggers on losing control looks back on (CR 603.10d).
-        // None goes to a player who has left the game (CR 800.4b): it is exiled instead (`left_without_a_player`).
-        let moving = order.iter().any(|&(id, controller, _)| {
-            cx.s().obj(id).zone.is(ZoneKind::Battlefield) && cx.s().obj(id).controller != controller && cx.s().in_game(controller)
-        });
+        let moving = order.iter().any(|&(id, controller, _)| cx.s().obj(id).zone.is(ZoneKind::Battlefield) && cx.s().obj(id).controller != controller);
         if moving && look_back && before.is_none() {
             before = Some((cx.s().battlefield().to_vec(), crate::settle::Then::now(cx)));
         }
         let mut round = false;
         for (id, controller, by_effect) in order {
+            // None goes to a player who has left the game (CR 800.4b): it is exiled instead (`left_without_a_player`).
             if cx.s().obj(id).zone.is(ZoneKind::Battlefield) && cx.s().in_game(controller) {
                 round |= write_controller(cx, id, controller, by_effect);
             }
@@ -7120,6 +7149,9 @@ fn leaves_having_lost(cx: &mut Cx, player: PlayerId, reason: LossReason) {
         1 => end_game(cx, Outcome::Won(left[0])),
         _ => {}
     }
+    // A player's leaving is a change of its own, no part of what a resolution does before or after it (`StateCheck`): the state
+    // triggers judge the game without them now (CR 603.8).
+    cx.judge_if_due();
 }
 
 /// The game ends with `outcome` (CR 104): every way it ends comes here. At its end every face-down permanent and face-down
@@ -7379,10 +7411,11 @@ pub(crate) fn leave_game(cx: &mut Cx, players: &[PlayerId], before: Option<crate
         }
         if cx.s().obj(item.object).card_copy {
             cease_to_exist(cx, Zone::STACK, item.object);
-        } else {
-            exiled.push(item.object);
         }
     }
+    // Those spells are what they still control in the stack's zone, a spell they are in the middle of casting among them, which
+    // is there from the start (CR 601.2a) and has a stack item only once its modes and the like are announced.
+    exiled.extend(cx.s().zone(Zone::STACK).iter().rev().filter(|&&id| players.contains(&cx.s().obj(id).controller)));
     // Triggers they control that have not yet been put on the stack have nothing to go on it (CR 800.4d).
     for at in (0..cx.s().triggers.len()).rev() {
         if players.contains(&cx.s().triggers[at].controller) {

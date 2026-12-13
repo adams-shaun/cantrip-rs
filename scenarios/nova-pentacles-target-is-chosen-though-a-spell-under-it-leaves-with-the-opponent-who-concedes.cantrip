@@ -1,0 +1,57 @@
+# CR 800.4a, 602.2b: over Bot2's Lightning Bolt and one Bot1 casts at itself, Bot1 activates Nova Pentacle, and Bot2 concedes
+# as Bot1 is asked which opponent chooses its target. The Bolt at the bottom leaves the stack from under the ability, and Bot3,
+# the one opponent left, chooses. The creature they choose is the ability's target: the 3 damage of Bot1's Bolt is dealt to the
+# Memnite.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Nova Pentacle
+Black Lotus
+Memnite
+Mox Ruby
+Lightning Bolt
+Ornithopter
+Island x12
+
+[Bot2 Deck]
+Mox Ruby
+Lightning Bolt
+Island x18
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Nova Pentacle.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Memnite.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Mox Ruby.Cast
+[T5 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1)
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot1)
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Nova Pentacle.Activate
+Bot2.Concede
+Bot3.Target(Memnite)
+Bot1.Pass
+Bot3.Pass
+Bot1.Choose(Bot1.Stack.Lightning Bolt)
+[T6 Bot3.Main1]
+
+[Expect]
+Bot2.LostTo = Conceded
+Stack.Count = 0
+Bot1.Life = 20
+Bot1.Battlefield = Mox Ruby; Mox Sapphire; Nova Pentacle; Ornithopter

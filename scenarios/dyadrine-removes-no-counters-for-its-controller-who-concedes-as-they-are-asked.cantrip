@@ -1,0 +1,45 @@
+# CR 800.4a, 800.4g-h, 609.3: in a game of three Bot1 concedes as Dyadrine's ability asks whether to remove a +1/+1 counter
+# from each of two creatures they control. Bot3, whom Bot2 picks to choose, accepts, but the creatures left with Bot1: no
+# counters can be removed, so nothing is asked of them and no Robot is made.
+
+[Bot1 Deck]
+Mox Emerald
+Mox Pearl
+Black Lotus
+Dyadrine, Synthesis Amalgam
+Walking Ballista
+Swamp x15
+
+[Bot2 Deck]
+Swamp x20
+
+[Bot3 Deck]
+Swamp x20
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Dyadrine, Synthesis Amalgam.Cast
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Walking Ballista.Cast(X: 2)
+[T4 Bot1.DeclareAttackers]
+Bot1.Attack(Dyadrine, Synthesis Amalgam > Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Concede
+Bot2.ChoosePlayer(Bot3)
+Bot3.Accept
+[T5 Bot2.Main1]
+
+[Expect]
+Bot1.LostTo = Conceded
+Bot1.Battlefield.Count = 0
+Bot2.Battlefield.Count = 0
+Bot3.Battlefield.Count = 0
+Bot2.Life = 20

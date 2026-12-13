@@ -1,0 +1,67 @@
+# CR 800.4a, 601.2h: Vaan's ability has Bot1 cast the Plumb the Forbidden it exiled from Bot2's library. The Ornithopter they
+# sacrifice for it, Bot3's under Control Magic, would be exiled by Rest in Peace or Leyline of the Void, and Bot1 concedes as
+# they choose which applies: the cast ends with them, and how many creatures were sacrificed is kept on no spell.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Vaan, Street Thief
+Black Lotus
+Mox Sapphire
+Control Magic
+Mox Jet
+Island x13
+
+[Bot2 Deck]
+Black Lotus
+Mox Jet
+Leyline of the Void
+Island x5
+Plumb the Forbidden
+Island x11
+
+[Bot3 Deck]
+Mox Pearl
+Mox Ruby
+Rest in Peace
+Ornithopter
+Island x16
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Vaan, Street Thief.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Leyline of the Void.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Mox Pearl.Cast
+Bot3.Hand.Mox Ruby.Cast
+Bot3.Hand.Ornithopter.Cast
+Bot3.Battlefield.Mox Pearl.Activate
+Bot3.Battlefield.Mox Ruby.Activate
+Bot3.Hand.Rest in Peace.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Control Magic.Cast(Ornithopter)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Attack(Vaan, Street Thief > Bot2)
+Bot1.Accept
+Bot1.Modes(2)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Choose(Ornithopter)
+Bot1.Choose()
+Bot1.Concede
+[T5 Bot2.Main1]
+
+[Expect]
+Bot1.LostTo = Conceded
+Stack.Count = 0

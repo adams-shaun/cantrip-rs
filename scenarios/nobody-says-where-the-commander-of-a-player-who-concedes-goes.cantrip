@@ -1,0 +1,48 @@
+# CR 903.9b, 800.4a: Bot1's Unsummon returns Bot2's commander to their hand, and Bot2 concedes as they are asked whether it
+# goes to the command zone instead. It left the game with its owner, and no other player is asked for them.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Memnite
+
+[Bot2 Commander]
+Raging Goblin
+
+[Bot3 Commander]
+Memnite
+
+[Bot1 Deck]
+Mox Sapphire
+Unsummon
+Island x40
+
+[Bot2 Deck]
+Mox Ruby
+Island x40
+
+[Bot3 Deck]
+Island x40
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Command.Raging Goblin.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Unsummon.Cast(Raging Goblin)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot2.Concede
+! Bot3.Accept
+! Bot1.Accept
+[T4 Bot1.Main2]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot2.Command.Count = 0
+Bot2.Hand.Count = 0

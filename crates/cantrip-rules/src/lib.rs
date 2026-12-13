@@ -563,12 +563,23 @@ pub struct Game {
     /// done together (CR 101.4), each told to every player as it is made (CR 101.4b, `Event::Chose`): set only inside
     /// `Game::choosing_in_turn`, which restores it as it returns, and cleared as each frame begins. Bookkeeping of a call.
     pub(crate) choices_announced: bool,
-    /// The player casting a spell as a spell or ability resolves (CR 608.2g), while they announce and pay for it
-    /// (`actions::cast_as_it_resolves`): the cast goes no further once they leave the game (`Cx::still_casting`).
-    pub(crate) casting: Option<PlayerId>,
+    /// The spell being cast (`actions::cast`), from when it is put on the stack until it has become cast (CR 601.2a-i): the cast
+    /// goes no further once its caster or the spell leaves the game (`Cx::still_casting`). Cleared as each frame
+    /// begins. Bookkeeping of a call.
+    pub(crate) casting: Option<Casting>,
+    /// While `Cx::ask_anew` asks: whether a player has left the game at the question. None while nothing is asked so.
+    /// Bookkeeping of a call.
+    pub(crate) asking_anew: Option<bool>,
     /// A copy that `actions::later` made to judge a payment by what a player could have once a permanent of theirs has left: it
     /// is judged as it stands, every such board reached from the first. Bookkeeping of a judgment, not of the game.
     pub(crate) later_board: bool,
+}
+
+/// A spell being cast (`Game::casting`).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Casting {
+    pub player: PlayerId,
+    pub spell: ObjectId,
 }
 
 /// An immediate mana ability's own declaration, final {T} cost and resolution boundaries (CR 605.3, 611.2b).
@@ -656,7 +667,7 @@ impl Clone for Game {
             spells_as_cast: Default::default(),
             own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None,
             takeback: Default::default(),
-            effect_scope: None, choices_announced: false, casting: None, later_board: false,
+            effect_scope: None, choices_announced: false, casting: None, asking_anew: None, later_board: false,
         }
     }
 }
@@ -679,7 +690,7 @@ impl Game {
             own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None,
             effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None,
             takeback: Default::default(),
-            effect_scope: None, choices_announced: false, casting: None, later_board: self.later_board,
+            effect_scope: None, choices_announced: false, casting: None, asking_anew: None, later_board: self.later_board,
         }
     }
 }
@@ -865,7 +876,7 @@ impl Game {
             t.priority = chooser;
         });
 
-        let mut game = Game { state, log: Vec::new(), tree: tree::Tree::new(), at: tree::NodeId::ROOT, cards, verify: false, max_events: MAX_GAME_EVENTS, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, later_board: false };
+        let mut game = Game { state, log: Vec::new(), tree: tree::Tree::new(), at: tree::NodeId::ROOT, cards, verify: false, max_events: MAX_GAME_EVENTS, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, later_board: false };
         // CR 103.2b: the companion chosen as the deck was built is revealed once the starting player is known, if the starting
         // deck - the library as dealt - fulfils its condition; one that doesn't is a sideboard card, and nothing is said of it.
         for (p, id) in companions {
@@ -1316,7 +1327,7 @@ impl Game {
                 None => (frame.next_stage, asked, kind, words),
             };
             let mut cx = Cx { g: self, frame: at, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
-            match cantrip_state::without_departed(&cx.g.state, kind, false) {
+            match cx.without_departed(asked, kind, false) {
                 Ok(kind) => cx.ask_staged(next, asked, kind, words),
                 Err(answer) => cx.staged_unasked(next, answer),
             }
@@ -1352,7 +1363,7 @@ impl Game {
         let state = self.state.clone_with_journal_from(floor);
         let root = self.tree.next();
         let tree = tree::Tree::rooted(root, (state.mark(), self.log.len()));
-        Game { state, log: self.log.clone(), tree, at: root, cards: self.cards, verify: self.verify, max_events: self.max_events, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, later_board: false }
+        Game { state, log: self.log.clone(), tree, at: root, cards: self.cards, verify: self.verify, max_events: self.max_events, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, later_board: false }
     }
 
     /// Gives the game's generator another seed (`GameState::reseed`): a fork for search that must not shuffle or roll
@@ -1821,11 +1832,17 @@ impl<'a> Cx<'a> {
         changed
     }
 
-    /// Stops a cast made as a spell or ability resolves (`Game::casting`) once the player casting it has left the game (CR
-    /// 104.3a): the spell left with them or was exiled (CR 800.4a), so nobody goes on announcing or paying for it. It stops
-    /// with no question waiting, which only `actions::cast_as_it_resolves` sees: the resolution goes on from there.
+    /// Stops a cast (`Game::casting`) that a player leaving the game (CR 104.3a) has ended. Where its caster left, the spell left
+    /// with them or was exiled (CR 800.4a), so nobody goes on announcing or paying for it, and what they did stands: it stops
+    /// with no question waiting, which only `actions::cast_as_it_resolves` sees, and the resolution goes on from there (one who
+    /// leaves as they cast with priority ends their action whole, `Game::concede`). Where the spell left with its owner, its
+    /// caster can't complete the cast, and it is taken back as any other that can't be (CR 601.2, 733.1).
     pub(crate) fn still_casting(&self) -> R<()> {
-        if self.g.casting.is_some_and(|p| self.g.state.player(p).lost) { Err(Stop::Suspend) } else { Ok(()) }
+        match self.g.casting {
+            Some(Casting { player, .. }) if !self.g.state.in_game(player) => Err(Stop::Suspend),
+            Some(Casting { spell, .. }) if cantrip_state::departed(&self.g.state, spell) => Err(Stop::Cancel),
+            _ => Ok(()),
+        }
     }
 
     /// A question a rule procedure asks a player about their own game action - priority, attacks, blocks, the discard to hand
@@ -1842,6 +1859,16 @@ impl<'a> Cx<'a> {
             return Ok(None);
         }
         self.ask_core(player, kind, false).map(Some)
+    }
+
+    /// `ask_core` for a procedure whose question follows from more than what it lists - what is on the stack, what each of several
+    /// answers would leave legal: none, and the question not put, where a player leaves the game as it would be, or as it is asked
+    /// who makes it for one who has left (CR 104.3a, 800.4g-h). The procedure then reads the game again and asks anew.
+    pub(crate) fn ask_anew(&mut self, player: PlayerId, kind: RequestKind) -> R<Option<Answer>> {
+        self.g.asking_anew = Some(false);
+        let answer = self.ask_core(player, kind, false);
+        let left = self.g.asking_anew.take();
+        answer.map(|answer| (left != Some(true)).then_some(answer))
     }
 
     /// How much of the history the question this run is about to put leaves beyond any answer, cancel or take-back to cut
@@ -1895,18 +1922,21 @@ impl<'a> Cx<'a> {
             return Ok(answer);
         }
         // An action whose payment has made hidden information known may not be taken back (`takeback::may_take_back`, CR
-        // 734.1): its player is offered no cancel.
+        // 733.1): its player is offered no cancel.
+        let announced = may_cancel;
         let may_cancel = may_cancel && takeback::may_take_back(self.g);
         // A real choice, asked or answered on a re-run, ends a run of passes (`loops`; RX-4).
         // A player who conceded at this point of the run leaves the game here, on every replay (`Game::concede`).
         let any_conceded = !self.g.state.agenda[self.frame].conceded.is_empty();
         // Only at a question that is put to a player still in the game: one to a player who had already left is answered for
         // them or asked of another (below), and a concession comes no earlier than the question it was made at.
-        if !self.g.state.player(player).lost {
-            self.concessions_here();
-        }
+        let left = !self.g.state.player(player).lost && self.concessions_here();
         // A cast whose player has just left goes no further, whoever is asked (CR 800.4a).
         self.still_casting()?;
+        if left && self.g.asking_anew.is_some() {
+            self.g.asking_anew = Some(true);
+            return Ok(Answer::Pass);
+        }
         // A player who has left the game makes no choice: a cost is not paid, and anything else is chosen by another player
         // (CR 800.4f-h). Any question this asks is one of the run's, replayed as the others are.
         if self.g.state.player(player).lost {
@@ -1918,10 +1948,16 @@ impl<'a> Cx<'a> {
             return match cantrip_state::stand_in(&self.g.state, &kind, player) {
                 // No one is asked: a procedure that can tell asks through `ask_rule`.
                 cantrip_state::StandIn::Unpaid | cantrip_state::StandIn::NotAsked => Ok(Answer::Pass),
+                // Nor where all there was to choose among left with them, so that nobody picks who makes a choice there isn't.
+                _ if let Err(answer) = cantrip_state::without_departed(&self.g.state, kind.clone(), may_cancel) => Ok(answer),
                 cantrip_state::StandIn::By(other) => self.ask_core_in(other, kind, may_cancel, text),
                 cantrip_state::StandIn::Chosen { chooser, source, candidates } => {
                     // A player who leaves as this is asked: who chooses, and who may be chosen, is worked out again without them.
                     if self.concessions_here() {
+                        if self.g.asking_anew.is_some() {
+                            self.g.asking_anew = Some(true);
+                            return Ok(Answer::Pass);
+                        }
                         return self.ask_core_in(player, kind, may_cancel, text);
                     }
                     let chosen = self.choose_stand_in(chooser, source, candidates, may_cancel)?;
@@ -1935,7 +1971,7 @@ impl<'a> Cx<'a> {
         // discarded or sacrificed, and ends no effect that gave the player asked control (CR 800.4a).
         let changed = any_conceded && self.g.state.agenda[self.frame].conceded.iter().any(|&(at, _)| at as usize <= self.cursor);
         let kind = if changed {
-            match cantrip_state::without_departed(&self.g.state, kind, may_cancel) {
+            match self.without_departed(player, kind, announced) {
                 Ok(kind) => kind,
                 Err(answer) => return Ok(answer),
             }
@@ -2088,6 +2124,28 @@ impl<'a> Cx<'a> {
             && !matches!(frame.kind, FrameKind::Act { .. })
             && self.g.hypothetical_chance.is_none()
             && takeback::none_under_way_since_before(self.g, asked)
+    }
+
+    /// `cantrip_state::without_departed`, with a choice of exactly so many cards judged by the rest of its rule too: where no
+    /// such choice is left among the cards there are ("a land card that player owns", that player gone), a cost is given up (CR
+    /// 118.3), and anything else takes as many as it can (CR 609.3) and is answered with none, unasked, where that is none.
+    #[cold]
+    fn without_departed(&self, player: PlayerId, kind: RequestKind, may_cancel: bool) -> Result<RequestKind, Answer> {
+        let mut kind = cantrip_state::without_departed(&self.g.state, kind, may_cancel)?;
+        if let RequestKind::ChooseCards { source, cards, rule, .. } | RequestKind::SearchLibrary { source, library: cards, rule, .. } = &mut kind
+            && let Count::Exactly(n) = rule.count
+            && !cantrip_api::select::can_answer(self, rule, player, *source, cards)
+        {
+            if may_cancel {
+                return Err(Answer::Cancel);
+            }
+            rule.count = Count::AsManyAsCan(n);
+            let none = cantrip_api::select::Choice { chooser: player, source: *source, candidates: cards, selected: &[] };
+            if !cantrip_api::select::judge(self, rule, &none).addable.any() {
+                return Err(Answer::Cards(Vec::new()));
+            }
+        }
+        Ok(kind)
     }
 
     /// Whether a question shows its player the cards it names (`shown`).
@@ -4251,6 +4309,10 @@ impl cantrip_api::Game for Cx<'_> {
     }
 
     fn control_until_resolved(&mut self, item: &StackItem, player: PlayerId) {
+        // One who has left the game controls no one: what would give them control of a player never begins (CR 800.4a).
+        if !self.g.state.in_game(item.controller) {
+            return;
+        }
         let controllers = resolve::player_controllers(self.s());
         let timestamp = self.g.state.timestamp();
         let kind = EffectKind::ControlsPlayer(player);
@@ -4262,7 +4324,7 @@ impl cantrip_api::Game for Cx<'_> {
     }
 
     fn control_while_spell_resolves(&mut self, item: &StackItem, player: PlayerId, spell: ObjectId) {
-        if !self.g.state.stack.iter().any(|i| i.kind == StackKind::Spell && i.object == spell) {
+        if !self.g.state.stack.iter().any(|i| i.kind == StackKind::Spell && i.object == spell) || !self.g.state.in_game(item.controller) {
             return;
         }
         let timestamp = self.g.state.timestamp();

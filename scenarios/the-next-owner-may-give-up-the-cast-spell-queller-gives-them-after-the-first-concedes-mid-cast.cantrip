@@ -1,0 +1,96 @@
+# CR 800.4a, 733.1, 608.2g: with Panharmonicon, Bot1's Spell Queller exiled Bot2's Fling and Bot3's Lightning Bolt, and as it
+# leaves, each owner in turn may cast theirs. Silverquill, the Disputant gives Bot2's Fling casualty 1: they sacrifice a
+# face-down creature first, which turns it up for everyone and can't be taken back, and concede as they choose the creature for
+# the casualty. Their cast ends with them, and nothing of it holds Bot3 to theirs: they give the Bolt up as they choose its target,
+# and it stays exiled.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Panharmonicon
+Mox Pearl
+Mox Jet
+Spell Queller
+Mox Sapphire
+Unsummon
+Island x12
+
+[Bot2 Deck]
+Black Lotus
+Mox Pearl
+Silverquill, the Disputant
+Memnite
+Memnite
+Fling
+Mox Ruby
+Black Lotus
+Witness of the Ages
+Island x11
+
+[Bot3 Deck]
+Mox Ruby
+Lightning Bolt
+Island x18
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Panharmonicon.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Sapphire.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Silverquill, the Disputant.Cast
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Memnite.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Mox Ruby.Cast
+[T5 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Witness of the Ages.Cast(Ability: Morph)
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Fling.Cast(Bot1)
+Bot2.Modes(Cast without casualty)
+Bot2.Choose(Memnite)
+Bot2.Pass
+Bot3.Battlefield.Mox Ruby.Activate
+Bot3.Hand.Lightning Bolt.Cast(Bot1)
+Bot3.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Sapphire#1.Activate
+Bot1.Hand.Spell Queller.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Target(Stack.Fling)
+Bot1.Target(Stack.Lightning Bolt)
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire#1.Activate
+Bot1.Hand.Unsummon.Cast(Spell Queller)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot2.Accept
+Bot2.Modes(Casualty 1)
+Bot2.Target(Bot1)
+Bot2.Choose(#1)
+! Bot2.Cancel
+Bot2.Concede
+Bot3.Accept
+Bot3.Cancel
+[T7 Bot1.Main2]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Life = 20
+Exile = Lightning Bolt

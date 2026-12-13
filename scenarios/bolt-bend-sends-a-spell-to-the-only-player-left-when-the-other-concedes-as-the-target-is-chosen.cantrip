@@ -1,0 +1,48 @@
+# CR 115.7a, 800.4a: Bolt Bend must change the target of Bot1's Lightning Bolt from Bot3 to Bot1 or Bot2, and Bot2, whose own
+# Bolt is under it on the stack, concedes as Bot1 chooses. What it can be changed to is worked out again: Bot1 is the only
+# other legal target left, so it is changed to them without a question, and it is that Bolt that is changed though the one
+# under it left the stack.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Mox Emerald
+Bolt Bend
+Lightning Bolt
+Island x15
+
+[Bot2 Deck]
+Mox Ruby
+Lightning Bolt
+Island x18
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1)
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot3)
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Bolt Bend.Cast(Bot1.Stack.Lightning Bolt)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot2.Concede
+! Bot1.Target
+[T3 Bot3.Main1]
+
+[Expect]
+Bot2.LostTo = Conceded
+Stack.Count = 0
+Bot1.Life = 17
+Bot3.Life = 20

@@ -497,6 +497,50 @@ fn an_aura_leaving_with_its_owner_is_unattached_and_a_phased_out_permanent_leave
     assert!(cx.s().battlefield().contains(&bear) && cx.s().obj(bear).controller == P1);
 }
 
+/// CR 800.4a, 702.26g, 702.26n: an Aura that phased out with the creature it gives control of holds it only for a player in the
+/// game. P1's Bear came onto the battlefield under P3's control, and so did the Mind on it; both are phased out as P3
+/// concedes, and what P3 still controls is exiled, the creature with its Aura and not later than it.
+#[test]
+fn an_aura_phased_out_with_the_creature_it_is_on_holds_it_for_no_player_who_left() {
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&MIND, &BEAR])));
+    let mut game = Game::new(table, &Setup { decks: vec![vec![table.id_of(&BEAR); 10]; 3], ..Default::default() });
+    let bear = put(&mut game, &BEAR, P1, P3);
+    let mind = put(&mut game, &MIND, P1, P3);
+    game.state.update_obj(mind, |o| o.attached_to = Some(bear));
+    let mut cx = cx(&mut game);
+    crate::ops::settle_control(&mut cx);
+    crate::phasing::phase_out(&mut cx, &[bear], None, false);
+    assert_eq!(cx.s().zone(Zone::PHASED_OUT).len(), 2, "the Mind phased out with the Bear");
+    crate::ops::concede(&mut cx, P3);
+    assert!(cx.s().player(P3).lost && !cx.s().is_over());
+    assert!(cx.s().zone(Zone::PHASED_OUT).is_empty(), "neither stays phased out under a player who has left");
+    assert_eq!(cx.s().zone(Zone::exile(P1)).len(), 2);
+}
+
+/// CR 800.4a, 800.4c, 702.26n: as P3 leaves a game of four, an effect that gave them control of P1's phased-out Bear ends, and so
+/// does one that gave P4 control of another for as long as P3's Anthem stays. Without them both are P2's, who left before: both
+/// are exiled as P3 leaves.
+#[test]
+fn what_an_effect_ending_as_a_player_leaves_gives_back_to_one_who_left_before_is_exiled() {
+    let p4 = PlayerId(3);
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&ANTHEM, &BEAR])));
+    let mut game = Game::new(table, &Setup { decks: vec![vec![table.id_of(&BEAR); 10]; 4], ..Default::default() });
+    let phased = put(&mut game, &BEAR, P1, P2);
+    let lent = put(&mut game, &BEAR, P1, P2);
+    let anthem = put(&mut game, &ANTHEM, P3, P3);
+    let mut cx = cx(&mut game);
+    cantrip_api::Game::add_effect(&mut cx, anthem, phased, EffectKind::Control(P3), Duration::Indefinite);
+    cantrip_api::Game::add_effect(&mut cx, anthem, lent, EffectKind::Control(p4), Duration::WhileSourceOnBattlefield);
+    crate::ops::settle_control(&mut cx);
+    crate::phasing::phase_out(&mut cx, &[phased], None, false);
+    crate::ops::concede(&mut cx, P2);
+    assert!(cx.s().zone(Zone::PHASED_OUT).contains(&phased), "an effect gives it to P3");
+    assert_eq!(cx.s().obj(lent).controller, p4);
+    crate::ops::concede(&mut cx, P3);
+    assert!(cx.s().zone(Zone::PHASED_OUT).is_empty() && cx.s().battlefield().is_empty());
+    assert_eq!(cx.s().zone(Zone::exile(P1)).len(), 2);
+}
+
 fn opponent_gains_control_from_you(_: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     match *event {
         Event::ControlChanged { permanent, from, controller } if from == me.controller && controller != me.controller => Fired::about(Target::Object(permanent)),
@@ -644,15 +688,34 @@ fn every_kind_of_question_listed_before_a_concession_loses_what_left() {
     let Ok(RequestKind::ChooseStartingPlayer { candidates }) = filter(RequestKind::ChooseStartingPlayer { candidates: vec![P1, P3] }) else { panic!() };
     assert_eq!(candidates, vec![P1]);
     assert_eq!(filter(RequestKind::ChoosePlayer { source, candidates: vec![P3], verb: "", amount: 0, subject: None }).err(), Some(Answer::Pass));
-    let Ok(RequestKind::TapForPower { cards, powers, .. }) = filter(RequestKind::TapForPower { source, purpose: Purpose::Choose, cards: vec![theirs, mine], powers: vec![5, 2], minimum: 2, up_to: false }) else { panic!() };
+    // What is paid or done whole or not at all isn't offered once too little is left for it (CR 118.3).
+    let cost = |kind: RequestKind| cantrip_state::without_departed(s, kind, true);
+    let power = |minimum| RequestKind::TapForPower { source, purpose: Purpose::Choose, cards: vec![theirs, mine], powers: vec![5, 2], minimum, up_to: false };
+    let Ok(RequestKind::TapForPower { cards, powers, .. }) = cost(power(2)) else { panic!() };
     assert_eq!((cards, powers), (vec![mine], vec![2]));
-    let Ok(RequestKind::CollectEvidence { cards, values, .. }) = filter(RequestKind::CollectEvidence { source, cards: vec![mine, theirs], values: vec![1, 3], minimum: 1, symbols: None }) else { panic!() };
+    assert_eq!((cost(power(3)).err(), filter(power(3)).err()), (Some(Answer::Cancel), Some(Answer::Pass)));
+    let evidence = |minimum| RequestKind::CollectEvidence { source, cards: vec![mine, theirs], values: vec![1, 3], minimum, symbols: None };
+    let Ok(RequestKind::CollectEvidence { cards, values, .. }) = cost(evidence(1)) else { panic!() };
     assert_eq!((cards, values), (vec![mine], vec![1]));
-    let Ok(RequestKind::Craft { cards, .. }) = filter(RequestKind::Craft { source, cards: both.clone(), minimum: 1, maximum: 1, quality: "" }) else { panic!() };
+    assert_eq!((cost(evidence(2)).err(), filter(evidence(2)).err()), (Some(Answer::Cancel), Some(Answer::Pass)));
+    let craft = |minimum| RequestKind::Craft { source, cards: both.clone(), minimum, maximum: 2, quality: "" };
+    let Ok(RequestKind::Craft { cards, .. }) = cost(craft(1)) else { panic!() };
     assert_eq!(cards, vec![mine]);
-    let Ok(RequestKind::DistributeCards { cards, .. }) = filter(RequestKind::DistributeCards { source, cards: both.clone(), destinations: Vec::new(), may_shuffle: false }) else { panic!() };
-    assert_eq!(cards, vec![mine]);
+    assert_eq!(cost(craft(2)).err(), Some(Answer::Cancel));
     let pool = |object| CounterPool { object, kind: CounterKind::PlusOne, count: 1 };
-    let Ok(RequestKind::RemoveCounters { pools, .. }) = filter(RequestKind::RemoveCounters { source, pools: vec![pool(mine), pool(theirs)], total: 1, up_to: false, onto: None }) else { panic!() };
+    let counters = |total, up_to| RequestKind::RemoveCounters { source, pools: vec![pool(mine), pool(theirs)], total, up_to, onto: None };
+    let Ok(RequestKind::RemoveCounters { pools, .. }) = cost(counters(1, false)) else { panic!() };
     assert_eq!(pools, vec![pool(mine)]);
+    assert_eq!((cost(counters(2, false)).err(), filter(counters(2, false)).err()), (Some(Answer::Cancel), Some(Answer::Pass)));
+    assert!(filter(counters(2, true)).is_ok());
+    let none = RequestKind::RemoveCounters { source, pools: vec![pool(theirs)], total: 1, up_to: true, onto: None };
+    assert_eq!(filter(none).err(), Some(Answer::Counters(Vec::new())));
+    let two = RequestKind::choose_cards(source, Purpose::Choose, both.clone(), both.clone(), 2, false, "");
+    assert_eq!(cost(two).err(), Some(Answer::Cancel));
+    // What each place takes at least follows from the cards left, the places in their order (CR 608.2c, 609.3).
+    let place = |min, eligible: &[ObjectId]| Destination { kind: DestinationKind::Hand, min, max: 2, eligible: eligible.to_vec() };
+    let places = |cards: &[ObjectId]| RequestKind::DistributeCards { source, cards: cards.to_vec(), destinations: vec![place(1, &both), place(1, &both)], may_shuffle: false };
+    let Ok(RequestKind::DistributeCards { cards, destinations, .. }) = filter(places(&both)) else { panic!() };
+    assert_eq!((cards, destinations), (vec![mine], vec![place(1, &[mine]), place(0, &[mine])]));
+    assert_eq!(filter(places(&[theirs])).err(), Some(Answer::Placements { placements: vec![Vec::new(); 2], shuffle: false }));
 }
