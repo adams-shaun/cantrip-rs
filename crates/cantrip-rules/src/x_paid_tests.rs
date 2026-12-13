@@ -1,6 +1,7 @@
 //! The X a spell is announced with (CR 601.2b) judged by everything that may pay for that spell, as the offer of the cast and
-//! its payment are, over test cards: the mana the permission it is cast by lets be spent (CR 609.4b, `XCost::any`), in the most
-//! X said to be payable (`most_affordable_x`) and in an X its text defines (CR 107.3c, `x_rules::choose`), which is taken back
+//! its payment are, over test cards: the mana the permission it is cast by lets be spent (CR 609.4b, `XCost::any`), what pays
+//! instead of mana (convoke, delve, assist, a waterbend cost's taps) and mana limited by the spell's mana value, in the most X
+//! said to be payable (`most_affordable_x`) and in an X its text defines (CR 107.3c, `x_rules::choose`), which is taken back
 //! where it could not be paid.
 
 use crate::actions::{most_affordable_x, Advice};
@@ -37,7 +38,7 @@ static SPOILS: CardDef = CardDef { name: "X Paid Test Spoils", x_rule: Some(XRul
 
 /// Your precombat main phase with priority, nothing anywhere but the libraries.
 fn game() -> Game {
-    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BLAST, &VOID_BLAST, &KICKED_BLAST, &SPOILS])));
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BLAST, &VOID_BLAST, &KICKED_BLAST, &SPOILS, &CONVOKED, &BEAR, &DELVED, &ASSISTED, &BENT])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     while !g.state.agenda.is_empty() {
@@ -146,4 +147,78 @@ fn a_defined_x_is_paid_with_mana_the_permission_lets_be_spent() {
         add(&mut g, YOU, Mana::W, 3, None);
         assert_eq!(cast_with_defined_x(&mut g, card), Some(2));
     }
+}
+
+/// Convoke, two creatures of no color but green (CR 702.51a).
+static CONVOKED: CardDef = CardDef { name: "X Paid Test Convoked", cost: mana("{X}{G}"), pay_with: PayWith { convoke: true, ..PayWith::NONE }, ..BLAST };
+
+static BEAR: CardDef = CardDef { name: "X Paid Test Bear", cost: mana("{1}{G}"), types: TypeSet::of(&[CardType::Creature]), power: Some(2), toughness: Some(2), ..CardDef::BLANK };
+
+/// Delve (CR 702.66a), and cast from the graveyard for {X}{R} and two other cards exiled from it, as by escape.
+static DELVED: CardDef = CardDef {
+    name: "X Paid Test Delved",
+    pay_with: PayWith { delve: true, ..PayWith::NONE },
+    ways: &[way(Cost { mana: mana("{X}{R}"), exile_from_graveyard: 2, ..Cost::NONE }, ZoneKind::Graveyard, "Escape")],
+    ..BLAST
+};
+
+static ASSISTED: CardDef = CardDef { name: "X Paid Test Assisted", pay_with: PayWith { assist: true, ..PayWith::NONE }, ..BLAST };
+
+/// "As an additional cost to cast this spell, waterbend {X}": Crashing Wave's.
+static BENT: CardDef = CardDef { name: "X Paid Test Bent", cost: mana("{R}"), additional_cost: Some(Cost::waterbend(0, 1)), ..BLAST };
+
+/// The most X counts what pays instead of mana, as the payment does: convoke's creatures (CR 702.51a), delve's graveyard (CR
+/// 702.66a) but not the cards another part of the cost exiles from it, the most another player could assist with (CR
+/// 702.132a), and a waterbend cost's taps up to that X (CR 701.67b).
+#[test]
+fn the_most_x_counts_what_pays_instead_of_mana() {
+    let mut g = game();
+    let card = put(&mut g, &CONVOKED, YOU, Zone::hand(YOU));
+    for _ in 0..2 {
+        put(&mut g, &BEAR, YOU, Zone::BATTLEFIELD);
+    }
+    add(&mut g, YOU, Mana::C, 1, None);
+    assert_eq!(most_x(&mut g, card, 0), Some(2), "one Bear pays the {{G}}, the other and the mana X");
+
+    let mut g = game();
+    let card = put(&mut g, &DELVED, YOU, Zone::hand(YOU));
+    for _ in 0..3 {
+        put(&mut g, &FILLER, YOU, Zone::graveyard(YOU));
+    }
+    add(&mut g, YOU, Mana::R, 1, None);
+    assert_eq!(most_x(&mut g, card, 0), Some(3), "three cards exiled for X");
+
+    let mut g = game();
+    let card = put(&mut g, &DELVED, YOU, Zone::graveyard(YOU));
+    for _ in 0..5 {
+        put(&mut g, &FILLER, YOU, Zone::graveyard(YOU));
+    }
+    add(&mut g, YOU, Mana::R, 1, None);
+    assert_eq!(most_x(&mut g, card, 1), Some(3), "two of the five are the cost's own");
+
+    let mut g = game();
+    let card = put(&mut g, &ASSISTED, YOU, Zone::hand(YOU));
+    add(&mut g, YOU, Mana::R, 2, None);
+    add(&mut g, THEM, Mana::G, 3, None);
+    assert_eq!(most_x(&mut g, card, 0), Some(4), "theirs pay generic mana beside yours");
+
+    let mut g = game();
+    let card = put(&mut g, &BENT, YOU, Zone::hand(YOU));
+    for _ in 0..2 {
+        put(&mut g, &BEAR, YOU, Zone::BATTLEFIELD);
+    }
+    add(&mut g, YOU, Mana::R, 2, None);
+    assert_eq!(most_x(&mut g, card, 0), Some(3), "each Bear pays {{1}} of the waterbend cost");
+}
+
+/// CR 106.6, 202.3e: mana only for spells of mana value 4 or greater pays for a spell whose defined X makes it one.
+#[test]
+fn a_defined_x_is_paid_with_mana_for_the_mana_value_it_gives_the_spell() {
+    let mut g = game();
+    let card = put(&mut g, &SPOILS, YOU, Zone::hand(YOU));
+    for _ in 0..3 {
+        put(&mut g, &FILLER, THEM, Zone::graveyard(THEM));
+    }
+    add(&mut g, YOU, Mana::R, 4, Some(ManaRestriction::mana_value_at_least(4)));
+    assert_eq!(cast_with_defined_x(&mut g, card), Some(3));
 }

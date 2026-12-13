@@ -3315,10 +3315,14 @@ applies what the cast applies before locking it in (CR 601.2f) - the cost a spel
 announcement of the targets still to be chosen (`some_announcement`, as the menu's advice finds one), so a tax (Thalia, a
 Sphere) lowers it, a reducer raises it, and a change its targets bring is counted. The mana it judges with is what the
 payment has (`x_available`): never the creature harmonize taps, chosen before X (`XCost::reducer`, CR 702.180b), whose
-power comes off the total instead; for an activation, what the priority menu offers it by, through the same function
-(`activation_available`: not the source of a {T} cost, CR 602.2b, 605.3b; what a waterbend cost may tap at that X). Only
-an X judged payable is answered,
-and a search past its budget answers no, so it never says more than can be paid. The benchmark (`cantrip-bench --games 128`, "engine answering", 2026-11-05, main
+power comes off the total instead. A spell's is judged by the function its offer is judged by (`covers_spell`, under
+`covers_total`), so an X its text defines (CR 107.3c) is never taken back as it is announced where the cast was rightly
+offered: its convoke, delve (but not the cards another part of the cost exiles, `XCost::exiled`), improvise, assist and
+waterbend taps pay, mana is spent as the permission it is cast by lets it be (`XCost::any`), and mana limited by the
+spell's mana value is judged at the X announced (CR 202.3e), in the offer too (`Earlier::x`). For an activation, it
+is what the priority menu offers it by, through the same function (`activation_available`: not the source of a {T} cost, CR
+602.2b, 605.3b; what a waterbend cost may tap at that X). Only an X judged payable is answered, and a search past its
+budget answers no, so it never says more than can be paid. The benchmark (`cantrip-bench --games 128`, "engine answering", 2026-11-05, main
 62a9b085 against the branch, alternating on a shared, loaded machine): 17.85/18.59, 17.82/18.63, 17.96/17.85, 18.12/17.63
 us - within the noise.
 

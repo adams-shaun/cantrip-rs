@@ -159,7 +159,7 @@ can't be 0 (CR 107.3a: "X can't be 0"), where the announcement starts at 1, `Dec
 Version 204. `XGoverns` is, for an X that is not paid in mana, what the cost says X governs - casualty X's "the least power of the
 creature you sacrifice" (CR 702.153a) - and empty for any other; a page captions the announcement with it in place of the mana
 wording ("not enough mana for it" would be false of a creature's power). Version 206. `MostAffordable`, for an X paid in
-mana, is the most X the mana at hand could pay for (the engine's `most_affordable_x`, advice: the announcement still takes any
+mana, is the most X the mana at hand, and what else may pay for the spell (convoke, delve, improvise, assist), could pay for (the engine's `most_affordable_x`, advice: the announcement still takes any
 X up to `MostAnnounced`), with the cost increases and reductions applied as the total is locked in (CR 601.2f) at some legal
 choice of the targets still to come - never more than could be paid - and -1 where the engine can't say. `XMana` is what mana may be spent on X ("Spend only black mana on
 X", CR 107.3, 601.2h), empty where any may; `XManaOneEach` is Emblazoned Golem's "no more than one mana of each color", and

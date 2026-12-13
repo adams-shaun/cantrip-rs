@@ -476,6 +476,9 @@ pub struct XCost {
     /// any color"), as its payment will have it; `AnyMana::No` for a cast no permission says so of, and for an ability or a
     /// special action. What a static ability lets be spent is asked of the game (`SpendAnyManaRule`).
     pub any: AnyMana,
+    /// How many cards the cost's other parts exile from the graveyard (an escape cost's): delve can't exile those too (CR
+    /// 702.66a, 601.2h). 0 for an ability and a special action, which delve pays nothing of.
+    pub exiled: u32,
 }
 
 /// What an X paid in mana is announced for (`XCost`), the request's source being the spell or the source of the ability.

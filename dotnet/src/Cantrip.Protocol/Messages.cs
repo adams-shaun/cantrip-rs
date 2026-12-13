@@ -2828,8 +2828,9 @@ public sealed class PayCostsPromptMessage : PromptPayload
     public bool AnnouncesXOrKicks { get; set; }
 
     /// <summary>
-    /// For the announcement: the largest value the pool and the player's untapped mana sources could pay for, or -1
-    /// when not even zero could be; for an X paid in life, the most the player could pay and still have life left.
+    /// For the announcement: the largest value the pool and the player's untapped mana sources, and what else may pay for
+    /// the spell (convoke, delve, improvise, assist), could pay for, or -1 when not even zero could be;
+    /// for an X paid in life, the most the player could pay and still have life left.
     /// Advice only, like <see cref="ActionOptionMessage.MaxX"/>.
     /// </summary>
     [Key(15)]

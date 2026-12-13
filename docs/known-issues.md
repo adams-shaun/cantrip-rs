@@ -104,6 +104,8 @@ own judgement is pri-3: the engine is right, and the bot only plays less well.
 | [KI-173](#ki-173-a-scenarios-casttap--key-is-ignored-for-an-additional-tap-cost) | A scenario's `Cast(Tap: ...)` key is ignored for an additional tap cost | Pri-2 | Open |
 | [KI-174](#ki-174-vizier-of-the-menageries-any-type-rule-has-no-scenario-that-tells-it-from-any-color) | Vizier of the Menagerie's any-type rule has no scenario that tells it from any-color | Pri-2 | Open |
 | [KI-175](#ki-175-the-x-announcement-never-says-when-x-is-paid-in-life) | The X announcement never says when X is paid in life | Pri-2 | Open |
+| [KI-182](#ki-182-the-most-x-shown-is-none-where-only-mana-limited-by-mana-value-pays-for-the-spell) | The most X shown is none where only mana limited by mana value pays for the spell | Pri-2 | Open |
+| [KI-183](#ki-183-the-choices-a-cast-announces-are-marked-payable-by-mana-alone-and-without-north-star) | The choices a cast announces are marked payable by mana alone, and without North Star | Pri-2 | Open |
 | [KI-178](#ki-178-a-hideaway-cards-play-question-says-it-uses-a-land-play-when-the-card-may-instead-be-cast) | A hideaway card's "Play?" question says it uses a land play when the card may instead be cast | Pri-2 | Open |
 | [KI-180](#ki-180-a-creation-makes-a-player-no-more-tokens-than-bring-them-to-512-tokens) | A creation makes a player no more tokens than bring them to 512 tokens | Pri-3 | Allowed exception (RX-11) |
 | [KI-181](#ki-181-a-costs-x-symbols-and-hybrid-phyrexian-symbols-of-one-pair-are-counted-to-255) | A cost's {X} symbols, and hybrid Phyrexian symbols of one pair, are counted to 255 | Pri-3 | Won't fix: beyond practical scale |
@@ -273,6 +275,35 @@ are not what stops. Not yet tried on a server's table, which would say whether t
 The local game's browser test plays a deal the simple player finishes.
 
 **Scenarios.** None: this is a test player's gap, not a position of the rules.
+
+### KI-183: The choices a cast announces are marked payable by mana alone, and without North Star
+
+| Priority | Status | Area | Found |
+| --- | --- | --- | --- |
+| Pri-2 | Open | engine | 2026-12-12, reading the code for #4111 |
+
+**Notes.** As a spell's modes, {2/W} symbols, Phyrexian symbols, hybrid symbols, and a reduction's split and order are
+announced, and its symbols paid with life, the prompt marks which choices could be paid. That mark counts neither what pays
+instead of mana (convoke, delve, improvise, assist) nor the mana North Star lets pay the mana cost's share of the total
+(CR 609.4b), so a choice that could be paid can be marked as one that can't. Every choice may still be made, and the offer,
+the X and the payment are right. A fix has `announcement_affordable` and `announce_symbol_life` judge a spell by
+`covers_spell`, with the share `cast` keeps (`mana_cost_share`).
+
+**Scenarios.** None yet.
+
+### KI-182: The most X shown is none where only mana limited by mana value pays for the spell
+
+| Priority | Status | Area | Found |
+| --- | --- | --- | --- |
+| Pri-2 | Open | engine | 2026-12-12, reading the code for #4111 |
+
+**Notes.** With four {R} for "spells with mana value 4 or greater" (Ashling, Rimebound) and nothing else, a {X}{R} spell is
+offered and can be cast with X at 3 (CR 106.6, 202.3e), but `most_affordable_x` judges X at 0 first, finds that unpayable and
+answers none, so the announcement says there isn't enough mana. X can still be announced as 3, and is paid. The same
+search stops early where a little unlimited mana pays a small X. A fix starts the search from the X that gives the spell
+the mana value such mana asks for, too.
+
+**Scenarios.** None yet.
 
 ### KI-176: A creature that can convoke or pay a waterbend shows two identical "tap to pay {1}" rows
 

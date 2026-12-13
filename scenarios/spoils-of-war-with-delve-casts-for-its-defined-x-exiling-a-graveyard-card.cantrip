@@ -1,0 +1,48 @@
+# Teval, Arbiter of Virtue gives Spoils of War ({X}{B}) delve (CR 702.66a). Bot2's graveyard holds one creature card, so X is 1
+# (CR 107.3c), and with only {B} in the pool Bot1 exiles Black Lotus from their graveyard for the {1}. The cast used to be
+# offered and then taken back as X was defined: only mana was counted there (#4111).
+
+[Bot1 Deck]
+Mox Jet
+Mox Emerald
+Mox Sapphire
+Black Lotus
+Teval, Arbiter of Virtue
+Spoils of War
+Ornithopter
+Plains x15
+
+[Bot2 Deck]
+Island x7
+Grizzly Bears
+Island x10
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Teval, Arbiter of Virtue.Cast
+# Bot1's other mana is spent in the upkeep, so it pays for nothing.
+[T3 Bot1.Upkeep]
+? Bot2.Graveyard = Grizzly Bears
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+[T3 Bot1.Main1]
+? Bot1.Graveyard = Black Lotus
+Bot1.Battlefield.Mox Jet.Activate
+? Bot1.Mana = {B}
+Bot1.Hand.Spoils of War.Cast(Delve: 1)
+Bot1.Divide(Ornithopter: 1)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Ornithopter.Counters.PlusOnePlusOne = 1
+Bot1.Graveyard = Spoils of War
+Exile = Black Lotus
