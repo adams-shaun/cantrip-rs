@@ -3058,6 +3058,30 @@ pub fn cease_together(cx: &mut Cx, objects: &[(Zone, ObjectId)]) {
     for effect in retained_statics { cx.st().effect_push(effect); }
 }
 
+/// Copies of cards and of spells that would go from the stack to another zone - countered, returned, resolved with no permanent
+/// to become - cease to exist there (CR 707.10a) and go nowhere. One that is face down is revealed to all players by its owner
+/// as it leaves (CR 708.9), as a card's is (`move_together`): every seat may look at it from then on, though it has ceased
+/// to exist (`visibility::knows_face`), as one whose owner left the game (`leave_game`).
+pub fn copies_leave_the_stack(cx: &mut Cx, copies: &[ObjectId]) {
+    let face_down: Vec<(PlayerId, ObjectId)> = copies.iter().filter(|&&id| cx.s().obj(id).face_down).map(|&id| (cx.s().obj(id).owner, id)).collect();
+    reveal_before_ceasing(cx, face_down);
+    let copies: Vec<(Zone, ObjectId)> = copies.iter().map(|&id| (Zone::STACK, id)).collect();
+    cease_together(cx, &copies);
+}
+
+/// Face-down objects about to cease to exist are revealed to all players, each by the player with it (CR 708.9).
+fn reveal_before_ceasing(cx: &mut Cx, revealed: Vec<(PlayerId, ObjectId)>) {
+    if revealed.is_empty() {
+        return;
+    }
+    let everyone = cx.s().seats().fold(0u8, |mask, p| mask | 1 << p.0);
+    for &(_, card) in &revealed {
+        cx.st().update_obj(card, |o| o.seen_by = everyone);
+    }
+    let events: Vec<Event> = revealed.into_iter().map(|(player, card)| Event::Revealed { player, card }).collect();
+    cx.emit_batch(&events, None);
+}
+
 /// `id` as it is now, for last-known information once it has ceased to be this object (CR 400.7, 608.2h, 113.7a): it
 /// changed zones, whatever zone it left, or ceased to exist. Its characteristics and words (CR 612) are what an ability of
 /// it, or a delayed ability it created, reads after (High Tide whose "Island" Magical Hack made "Swamp" watches Swamps;
@@ -3421,6 +3445,12 @@ fn create_tokens_entering(
     // CR 614.12, 101.4: tokens created together enter together. Each one's entering choices and replacements are worked
     // out before any of them is on the battlefield, so none sees another (Giada counts the Angels already there).
     let mut arriving: Vec<(ObjectId, PlayerId, Entering, Option<PlayerId>, usize)> = Vec::with_capacity(tokens.len());
+    // A copy of a card cast face down (CR 707.12, 702.37c, 702.168b) is a face-down spell, and the permanent it becomes a
+    // face-down one (CR 708.4, 707.10f) with the face-down values the spell has, over the copiable values it is turned face up as
+    // (CR 708.8) - a token as a card's spell is (`move_together`). A copy of a face-down spell (CR 707.10) is face up, those
+    // values its own (`copy_spell_as`), and so is its token.
+    let face_down = spell.and_then(|spell| cx.s().obj(spell.object).face_down_values());
+    let mut face_up_as: Option<Copiable> = None;
     // The token asked for that each token made is one of "those tokens" for, once a replacement has changed the creation.
     let mut places: Vec<Option<usize>> = Vec::with_capacity(tokens.len());
     // A creation makes each player no more tokens than they have room for (`token_room`, RX-11): the first of theirs that
@@ -3434,7 +3464,12 @@ fn create_tokens_entering(
         if spell.is_none() && *room_left(cx.s(), &mut rooms, made_for) == 0 {
             continue;
         }
-        let (card, copy, back_up, faces) = token_faces(cx.cards(), card, copy);
+        let (card, mut copy, back_up, faces) = token_faces(cx.cards(), card, copy);
+        // It is face down before it enters, so its entry is the face-down permanent's (CR 708.3): nothing its card says of how
+        // it enters applies (`prepare_entry`), and it is no Aura, no battle and no instant.
+        if let Some(values) = face_down {
+            face_up_as = copy.replace(Copiable::of(values));
+        }
         let turn = cx.s().turn.number;
         let timestamp = cx.st().timestamp();
         let mut token = Obj::new(card, controller, Zone::GONE);
@@ -3606,6 +3641,11 @@ fn create_tokens_entering(
             o.controller = entering.controller;
             o.tapped = entering.tapped;
             o.copy = entering.copy;
+            if face_down.is_some() {
+                o.copy = face_up_as;
+                o.face_down = true;
+                o.marks.face_down_as = face_down;
+            }
             // With the face up it entered with: a double-faced token copy of a transformed permanent (CR 707.8a), or one
             // turned over by daybound at night (CR 702.145b).
             o.transformed = entering.transformed;
@@ -3630,6 +3670,10 @@ fn create_tokens_entering(
         });
         // CR 303.4f, 301.5e: created attached to something, it became attached to it.
         events.extend(entered_attached(cx, id));
+        // CR 708.3: it entered face down, as the history keeps of a card that does (`move_together`).
+        if face_down.is_some() {
+            events.push(Event::EnteredFaceDown { permanent: id, controller: entering.controller });
+        }
         events.extend(put);
         created.push(id);
         places.push(stands_for(place));
@@ -4221,8 +4265,9 @@ pub fn set_spell_exile_instead(cx: &mut Cx, spell: ObjectId, instead: ExileInste
 }
 
 /// A copy of a permanent spell resolves (CR 707.10f): the copy is put onto the battlefield as a token that is a copy of
-/// the spell's permanent. An Aura token enters attached to what the spell targeted (CR 303.4f, 608.3b, 707.10c); the copy itself
-/// ceases to exist on the stack (CR 707.10a).
+/// the spell's permanent - face down where the spell is, a copy of a card cast by its morph or disguise (CR 707.12, 708.4).
+/// An Aura token enters attached to what the spell targeted (CR 303.4f, 608.3b, 707.10c); the copy itself ceases to exist on
+/// the stack (CR 707.10a).
 pub fn resolve_copy_as_token(cx: &mut Cx, item: &StackItem, at: usize) -> R<()> {
     let spell = *cx.s().obj(item.object);
     cx.st().stack_remove(at);
@@ -6980,14 +7025,7 @@ pub(crate) fn leave_game(cx: &mut Cx, players: &[PlayerId], before: Option<crate
     // Their face-down permanents and spells are revealed to all players as they leave (CR 708.9), each of whom may look at
     // it from then on, though it has ceased to exist (`visibility::knows_face`).
     let revealed = face_down_to_reveal(cx, |o| players.contains(&o.owner));
-    if !revealed.is_empty() {
-        let everyone = cx.s().seats().fold(0u8, |mask, p| mask | 1 << p.0);
-        for &(_, card) in &revealed {
-            cx.st().update_obj(card, |o| o.seen_by = everyone);
-        }
-        let events: Vec<Event> = revealed.into_iter().map(|(player, card)| Event::Revealed { player, card }).collect();
-        cx.emit_batch(&events, None);
-    }
+    reveal_before_ceasing(cx, revealed);
     // The permanents among what they own, phased in (a phased-out one leaves the game but not the battlefield as far as
     // its abilities go, CR 603.6c, 702.26d), the attachments their leaving ends, and the game as it was just before.
     let departing: Vec<ObjectId> = cx.s().battlefield().iter().copied().filter(|&id| players.contains(&cx.s().obj(id).owner)).collect();

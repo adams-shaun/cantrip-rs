@@ -29,6 +29,21 @@ static SKYWARDEN: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
+/// Gift of Doom's shape: an Aura with morph.
+static DOOM: CardDef = CardDef {
+    name: "Morph Test Doom",
+    cost: mana("{4}{B}"),
+    types: TypeSet::of(&[CardType::Enchantment]),
+    subtypes: SubtypeSet::of(&[Subtype::Aura]),
+    text: "Enchant creature\nMorph {B}",
+    enchant: Some(target(a_creature)),
+    ways: &[face_down_way(WayKind::Morph, Cost::mana(mana("{B}")), "Morph {B}")],
+    ..CardDef::BLANK
+};
+fn a_creature(q: &dyn Query, _: &Asker, t: Target) -> bool {
+    t.object().is_some_and(|id| q.obj(id).zone.is(ZoneKind::Battlefield) && q.chars(id).is(CardType::Creature))
+}
+
 /// "Megamorph {2}": a 3/3 for {1}{G}{G}.
 static GROWER: CardDef = CardDef {
     name: "Morph Test Grower",
@@ -270,7 +285,7 @@ fn cx(game: &mut Game) -> Cx<'_> {
 
 /// Your main phase with priority and an empty stack.
 fn game() -> Game {
-    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &SKYWARDEN, &GROWER, &MASK, &CUTTHROAT, &SWELLER, &BIRD_FLASH, &CREATURE_FLASH, &COLORLESS_FROM_TOP, &WHITE_FROM_TOP, &CREATURE_FROM_TOP, &INSTANT_FROM_TOP, &LANDS_FROM_TOP, &CAVERN, &HUSH, &PRAYERS, &NO_WHITE, &NO_COLORLESS, &CASTER, &BEAR, &HUMBLER, &SHROUDER, &WATCHER, &BUBBLER, &REDUCER])));
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &SKYWARDEN, &GROWER, &MASK, &CUTTHROAT, &SWELLER, &BIRD_FLASH, &CREATURE_FLASH, &COLORLESS_FROM_TOP, &WHITE_FROM_TOP, &CREATURE_FROM_TOP, &INSTANT_FROM_TOP, &LANDS_FROM_TOP, &CAVERN, &HUSH, &PRAYERS, &NO_WHITE, &NO_COLORLESS, &CASTER, &BEAR, &HUMBLER, &SHROUDER, &WATCHER, &BUBBLER, &REDUCER, &DOOM])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     while !g.state.agenda.is_empty() {
@@ -648,6 +663,47 @@ fn a_copy_of_a_face_down_spell_is_a_face_up_nameless_two_two() {
     // It is face up: no morph cost turns it up (CR 707.2's Clone).
     g.state.update_turn(|t| t.priority = THEM);
     assert!(!priority_options(&mut cx(&mut g), THEM).iter().any(|o| o.source == Some(token) && o.kind == ActionKind::ActivateAbility));
+}
+
+/// CR 707.12, 702.37c, 708.4, 707.10f: a copy of a card that is cast face down by its morph (Kaervek, the Punisher's) is a
+/// face-down spell, and becomes a face-down token: a nameless 2/2 that entered face down, only its controller may look at and
+/// its morph cost turns up - apart from the copy of a face-down spell, above, which is face up.
+#[test]
+fn a_copy_of_a_card_cast_face_down_becomes_a_face_down_token() {
+    let (g, token) = face_down_copy_resolved(&SKYWARDEN);
+    assert_face_down_values(&g, token);
+    assert!(g.state.obj(token).token && !g.state.obj(token).card_copy);
+    assert!(g.log.iter().any(|r| matches!(r.event, Event::EnteredFaceDown { permanent, controller: YOU } if permanent == token)));
+    assert!(!crate::hidden_from(&g.state, YOU, token) && crate::hidden_from(&g.state, THEM, token));
+    let mut g = g;
+    add(&mut g, Mana::W, 4);
+    let up = turn_up_option(&mut g, token, TurnUp::Morph).expect("its morph cost turns it up");
+    take(&mut g, &up);
+    let c = g.chars(token);
+    assert_eq!((c.name, c.power, c.toughness), ("Morph Test Skywarden", Some(4), Some(5)));
+}
+
+/// CR 708.3, 708.2a: an Aura card's copy cast face down is a creature spell that targets nothing, and enters as the face-down
+/// creature it is, attached to nothing and asked nothing.
+#[test]
+fn a_copy_of_an_aura_cast_face_down_enters_as_the_face_down_creature_it_is() {
+    let (g, token) = face_down_copy_resolved(&DOOM);
+    assert_face_down_values(&g, token);
+    assert!(g.state.obj(token).attached_to.is_none());
+}
+
+/// Casts `def` face down and resolves it as the cast copy of a card it would be had an effect made it (CR 707.12): the token.
+fn face_down_copy_resolved(def: &'static CardDef) -> (Game, ObjectId) {
+    let mut g = game();
+    let card = put(&mut g, def, Zone::hand(YOU));
+    add(&mut g, Mana::C, 3);
+    let spell = cast_face_down(&mut g, card);
+    g.state.update_obj(spell, |o| o.card_copy = true);
+    reoffer(&mut g);
+    resolve_all(&mut g);
+    let there: Vec<ObjectId> = g.state.zone(Zone::BATTLEFIELD).to_vec();
+    let [token] = there[..] else { panic!("one token: {there:?}") };
+    (g, token)
 }
 
 /// CR 702.37e-f, 107.3a: an X in a morph cost is announced as the special action is taken, paid as that much generic mana,

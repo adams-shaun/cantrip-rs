@@ -1,0 +1,94 @@
+# Kaervek, the Punisher copies Alley Assailant, and the copy is cast by its disguise (CR 707.12, 702.168b): the token it becomes is a
+# face-down 2/2 with ward {2} (CR 708.4, 707.10f), untapped, as "this creature enters tapped" is nothing a face-down permanent has
+# (CR 708.3). Bot2, not told what it is (CR 708.5), can't pay the ward for its Lightning Bolt. Turned up for {4}{B}{B} it is Alley
+# Assailant, and its "when this creature is turned face up" triggers.
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Pearl
+Kaervek, the Punisher
+Faithless Looting
+Lightning Bolt
+Alley Assailant
+Swamp
+Swamp x12
+
+[Bot2 Deck]
+Mountain
+Mountain
+Lightning Bolt
+Mountain x17
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Alley Assailant; Swamp)
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Kaervek, the Punisher.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Target(Alley Assailant)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Modes(Disguise)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Swamp.Activate
+? Stack..FaceDown = true
+? Bot2.Sees.Bot1.FaceDown =
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot2.Life = 17
+? Bot1.Life = 18
+? Bot1.Battlefield..FaceDown = true
+? Bot1.Battlefield..Power = 2
+? Bot1.Battlefield..Toughness = 2
+? Bot1.Battlefield..Tapped = false
+? Bot2.Sees.Bot1.FaceDown =
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mountain#1.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.#1)
+! Bot2.PayCost
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+? Bot2.Graveyard = Lightning Bolt
+[T5 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+[T7 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Swamp#1.Activate
+Bot1.Battlefield.Swamp#2.Activate
+Bot1.Battlefield.Swamp#3.Activate
+Bot1.Battlefield.#1.Activate(Ability: disguise cost)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 7
+Bot1.Battlefield.Alley Assailant.Power = 3
+Bot1.Life = 21
+Bot2.Life = 14
+Exile = Alley Assailant

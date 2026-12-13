@@ -1,0 +1,65 @@
+# Kaervek, the Punisher exiles and copies Grim Haruspex (black, Morph {B}): the copy may be cast face down for {3}.
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Ruby
+Kaervek, the Punisher
+Faithless Looting
+Desert's Due
+Mox Pearl
+Grim Haruspex
+Swamp
+Swamp x12
+
+[Bot2 Deck]
+Ornithopter
+Swamp x19
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Grim Haruspex; Swamp)
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Kaervek, the Punisher.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+[T5 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+[T7 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Desert's Due.Cast(Bot2.Battlefield.Ornithopter)
+Bot1.Target(Grim Haruspex)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Modes(Morph)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Swamp#2.Activate
+? Stack..FaceDown = true
+? Bot1.Life = 18
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield..FaceDown = true
+? Bot1.Battlefield..Power = 2
+Bot1.Battlefield.Swamp#3.Activate
+Bot1.Battlefield.#1.Activate(Ability: morph cost)
+
+[Expect]
+Bot1.Battlefield.Grim Haruspex.Power = 3
+Exile = Grim Haruspex

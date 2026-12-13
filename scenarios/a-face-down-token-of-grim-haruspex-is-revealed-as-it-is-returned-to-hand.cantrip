@@ -1,0 +1,64 @@
+# The face-down token a copy of Grim Haruspex cast by its morph became (Kaervek, the Punisher, CR 707.12) is returned by Unsummon: its
+# owner reveals it to all players as it leaves the battlefield (CR 708.9), and it ceases to exist in the hand (CR 111.7).
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Pearl
+Kaervek, the Punisher
+Faithless Looting
+Lightning Bolt
+Grim Haruspex
+Swamp
+Swamp x12
+
+[Bot2 Deck]
+Mox Sapphire
+Unsummon
+Island x18
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Grim Haruspex; Swamp)
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Kaervek, the Punisher.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Target(Grim Haruspex)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Modes(Morph)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Swamp.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield..FaceDown = true
+? Bot2.Sees.Bot1.FaceDown =
+[T4 Bot2.Main1]
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Unsummon.Cast(Bot1.Battlefield.#1)
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Turn = 4
+Bot1.Revealed = Grim Haruspex
+Bot1.Hand =
+Bot1.Battlefield = Mox Jet; Mox Ruby; Mox Pearl; Kaervek, the Punisher; Swamp
