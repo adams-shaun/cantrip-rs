@@ -108,8 +108,20 @@ own judgement is pri-3: the engine is right, and the bot only plays less well.
 | [KI-180](#ki-180-a-creation-makes-a-player-no-more-tokens-than-bring-them-to-512-tokens) | A creation makes a player no more tokens than bring them to 512 tokens | Pri-3 | Allowed exception (RX-11) |
 | [KI-181](#ki-181-a-costs-x-symbols-and-hybrid-phyrexian-symbols-of-one-pair-are-counted-to-255) | A cost's {X} symbols, and hybrid Phyrexian symbols of one pair, are counted to 255 | Pri-3 | Won't fix: beyond practical scale |
 | [KI-184](#ki-184-a-permanent-whose-own-text-says-protection-from-doesnt-show-protection-another-permanent-gives-it) | A permanent whose own text says "protection from" doesn't show protection another permanent gives it | Pri-2 | Open |
+| [KI-185](#ki-185-the-order-of-two-replacements-of-a-mill-is-asked-without-saying-what-is-replaced) | The order of two replacements of a mill is asked without saying what is replaced | Pri-2 | Open |
 
 ## Issues
+
+### KI-185: The order of two replacements of a mill is asked without saying what is replaced
+
+| Priority | Status | Area | Found |
+| --- | --- | --- | --- |
+| Pri-2 | Open | host prompt (`crates/cantrip-host/src/prompt.rs`) | 2026-12-13, reviewing Bruvac the Grandiloquent (#4137) |
+
+**Notes.** A player who would mill under Bruvac the Grandiloquent and The Water Crystal is asked which applies first, and
+each button names its source and what it does, but the title reads "it: which applies first?": the prompt has words for
+damage and for an entry, none for a mill. Two sources of one name (Bruvac and a Spark Double of him) have the same button
+twice, as only damage and a tapped source tell them apart. "You would mill N cards" needs the number on the core's request.
 
 ### KI-184: A permanent whose own text says "protection from" doesn't show protection another permanent gives it
 

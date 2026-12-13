@@ -111,6 +111,11 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   `! PayCost(Mana: short)`, `Cancel`. "Up to one" owes a scenario that finds nothing, and X one at zero, as the model has.
 - A cost reduction of {1} owes a spell with no generic mana in its cost (from {1}{W}, {W} off looks the same), and one that
   reads a type or subtype a card that has it only by the way it is cast (bestow), offered at exactly the mana it takes.
+- A card that changes a number (twice that many, plus four) owes a scenario beside a landed card that changes the same
+  number differently, in both orders. And search its landed readers for an exact count (`len() != 2`): a wrong one is a bug
+  to report. "It's legendary" doesn't excuse a two-copies ruling: Spark Double makes a second one.
+- An effect of one verb is looked up in `effects.rs` first (`effects::draw(g, item, 1)`): a body `card-dupes` finds in many
+  cards may be a copy of a shared function, and then it is replaced by the call.
 - A surviving break is a missing scenario until the code shows why no game can differ. Never delete correct code because
   a mutant of it survived.
 - Read each cited rule for what it is about: the citations check knows only that the number exists (702.16k is protection
