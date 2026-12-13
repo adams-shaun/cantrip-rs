@@ -79,11 +79,16 @@ def main():
 
     # Landings that change shared code gate one at a time: two gating side by side each compile the workspace, and
     # whichever lands second finds shared code moved under it and gates all over again.
+    started = time.time()
+    if args.workspace:
+        print("shared code lands one at a time: type-checking the slot while this one waits its turn", flush=True)
     warming = warm(args) if args.workspace else None
     wide = take_lock("cantrip-land-wide.lock", stale=3600, patience=7200) if args.workspace else None
     try:
         if warming:
             warming.wait()
+        if args.workspace:
+            step("its turn has come, and the slot is warm", started)
         return gate_and_land(args)
     finally:
         if wide:
