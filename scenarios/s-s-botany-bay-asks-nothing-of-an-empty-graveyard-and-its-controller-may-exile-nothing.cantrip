@@ -1,0 +1,35 @@
+# S.S. Botany Bay in a game of three: Bot3, its graveyard empty, has no card to exile and isn't asked (CR 609.3), and Bot2
+# exiles its one. Then Bot1 "may exile a card" and exiles none (CR 608.2d).
+[Bot1 Deck]
+Black Lotus
+S.S. Botany Bay
+Plains x20
+
+[Bot2 Deck]
+Lotus Petal
+Plains x20
+
+[Bot3 Deck]
+Plains x22
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.S.S. Botany Bay.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Lotus Petal.Cast
+Bot2.Battlefield.Lotus Petal.Activate(Color: Red)
+Bot2.Pass
+Bot1.Battlefield.S.S. Botany Bay.Activate(Ability: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard.)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot2.Choose(Lotus Petal)
+? Exile = Lotus Petal
+Bot1.Choose()
+
+[Expect]
+Exile = Lotus Petal
+Bot1.Graveyard = Black Lotus
+Bot2.Graveyard.Count = 0
+Bot3.Graveyard.Count = 0
