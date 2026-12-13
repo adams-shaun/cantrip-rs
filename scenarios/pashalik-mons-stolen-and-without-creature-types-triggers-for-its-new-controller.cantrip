@@ -1,0 +1,53 @@
+# Pashalik Mons: "Whenever Pashalik Mons or another Goblin you control dies" - Pashalik Mons itself counts whatever its types
+# (CR 201.5), and "you" is its controller as it died (CR 109.5, 603.10a). Bot2 takes Bot1's Pashalik with Act of Treason, then
+# kills it with Nameless Inversion, which takes every creature type and none of its abilities: it dies a 5/-1 that is no
+# Goblin, and it triggers once, for Bot2, who chooses the target: Bot1 goes to 19.
+# Pashalik Mons {2}{R}: Legendary Creature - Goblin Warrior 2/2
+#   Whenever Pashalik Mons or another Goblin you control dies, Pashalik Mons deals 1 damage to any target.
+#   {3}{R}, Sacrifice a Goblin: Create two 1/1 red Goblin creature tokens.
+
+[Bot1 Deck]
+Pashalik Mons
+Black Lotus
+Mountain x20
+
+[Bot2 Deck]
+Black Lotus
+Mox Ruby
+Mox Jet
+Act of Treason
+Nameless Inversion
+Mountain x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Pashalik Mons.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Pashalik Mons)
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Nameless Inversion.Cast(Bot2.Battlefield.Pashalik Mons)
+Bot2.Pass
+Bot1.Pass
+Bot2.Target(Bot1)
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Bot1.Life = 19
+Bot2.Life = 20
+Bot1.Graveyard = Pashalik Mons; Black Lotus

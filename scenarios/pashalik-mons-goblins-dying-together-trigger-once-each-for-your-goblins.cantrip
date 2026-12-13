@@ -1,0 +1,74 @@
+# Pashalik Mons: Bot1's Pyroclasm kills Pashalik, Bot1's Goblin Piker, Bot1's Ornithopter and Bot2's Goblin Piker at once. The
+# ability looks back (CR 603.10a), so it triggers once for Pashalik itself and once for Bot1's Piker (ruling 2022-12-08) - two
+# triggers, not for the Ornithopter (not a Goblin), not for Bot2's Piker (not Bot1's), and not twice for Pashalik ("another").
+# Pashalik, gone, is the source of each 1 damage (CR 113.7a); both go to Bot2, so Bot2 ends on 18 and Bot1 on 20.
+# Pashalik Mons {2}{R}: Legendary Creature - Goblin Warrior 2/2
+#   Whenever Pashalik Mons or another Goblin you control dies, Pashalik Mons deals 1 damage to any target.
+#   {3}{R}, Sacrifice a Goblin: Create two 1/1 red Goblin creature tokens.
+
+[Bot1 Deck]
+Pashalik Mons
+Black Lotus
+Mox Ruby
+Mox Jet
+Goblin Piker
+Ornithopter
+Pyroclasm
+Mountain
+Mountain x20
+
+[Bot2 Deck]
+Mountain
+Mox Ruby
+Goblin Piker
+Mountain x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Pashalik Mons.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Goblin Piker.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Goblin Piker.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Mountain.Play
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Pyroclasm.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Triggers(Pashalik Mons; Pashalik Mons)
+Bot1.Target(Bot2)
+Bot1.Target(Bot2)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Life = 20
+Bot2.Life = 18
+Bot1.Battlefield.Count = 3
+Bot2.Battlefield.Count = 2

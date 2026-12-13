@@ -1,0 +1,71 @@
+# Pashalik Mons: "{3}{R}, Sacrifice a Goblin: Create two 1/1 red Goblin creature tokens." On Bot2's turn five mana
+# with no red among it (Black Lotus's {G}{G}{G}, Mox Emerald, Mox Jet) cannot pay {R} (Mana: short); on Bot1's turn three sources
+# are one short of the four mana, and four sources (Mountain, Mox Ruby, Mox Emerald, Mox Jet) pay it exactly (pool empty after).
+# Only a Goblin can be sacrificed (not a Mox). Sacrificing Raging Goblin makes Pashalik's own ability trigger for it (1 damage
+# to Bot2), and the two tokens come together, each a red 1/1 Goblin.
+# Pashalik Mons {2}{R}: Legendary Creature - Goblin Warrior 2/2
+#   Whenever Pashalik Mons or another Goblin you control dies, Pashalik Mons deals 1 damage to any target.
+#   {3}{R}, Sacrifice a Goblin: Create two 1/1 red Goblin creature tokens.
+
+[Bot1 Deck]
+Pashalik Mons
+Black Lotus
+Black Lotus
+Mox Ruby
+Raging Goblin
+Mox Emerald
+Mox Jet
+Mountain
+Mountain x20
+
+[Bot2 Deck]
+Island x22
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Red)
+Bot1.Hand.Pashalik Mons.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Raging Goblin.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Upkeep]
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+! Bot1.Battlefield.Pashalik Mons.Activate(Mana: short)
+[T3 Bot1.Main1]
+! Bot1.Battlefield.Pashalik Mons.Activate(Mana: short)
+Bot1.Hand.Mountain.Play
+Bot1.Battlefield.Pashalik Mons.Activate
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+! Bot1.Choose(Mox Jet)
+Bot1.Choose(Raging Goblin)
+Bot1.Target(Bot2)
+? Bot1.Mana =
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot2.Life = 19
+Bot1.Battlefield.Goblin Token#1.Power = 1
+Bot1.Battlefield.Goblin Token#1.Toughness = 1
+Bot1.Battlefield.Goblin Token#1.Colors = Red
+Bot1.Battlefield.Goblin Token#1.Subtypes = Goblin
+Bot1.Battlefield.Raging Goblin = (absent)
+Bot1.Battlefield.Pashalik Mons.Damage = 0

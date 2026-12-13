@@ -1,0 +1,52 @@
+# Pashalik Mons: "You can sacrifice Pashalik Mons to pay the cost of its last ability" (ruling 2022-12-08). As the only Goblin
+# it is the one sacrificed; it dies, its own ability triggers for it and it is the source of the 1 damage as it last existed
+# (CR 113.7a, 603.10a), and the two Goblin tokens are made anyway (the ability is already on the stack, CR 602.2a). Bot1 has
+# no other Goblin, so the only Goblins afterwards are the two tokens. "Any target" is a creature too, and not an artifact that
+# is no creature (CR 115.4): Mox Ruby is refused and Bot1's own 0/2 Ornithopter takes the 1 damage.
+# Pashalik Mons {2}{R}: Legendary Creature - Goblin Warrior 2/2
+#   Whenever Pashalik Mons or another Goblin you control dies, Pashalik Mons deals 1 damage to any target.
+#   {3}{R}, Sacrifice a Goblin: Create two 1/1 red Goblin creature tokens.
+
+[Bot1 Deck]
+Pashalik Mons
+Black Lotus
+Black Lotus
+Mox Ruby
+Ornithopter
+Mountain x20
+
+[Bot2 Deck]
+Island x22
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Red)
+Bot1.Hand.Pashalik Mons.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Pashalik Mons.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+! Bot1.Target(Mox Ruby)
+Bot1.Target(Ornithopter)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot2.Life = 20
+Bot1.Battlefield.Pashalik Mons = (absent)
+Bot1.Graveyard = Pashalik Mons; Black Lotus; Black Lotus
+Bot1.Battlefield.Goblin Token#1.Power = 1
+Bot1.Battlefield.Goblin Token#2.Power = 1
+Bot1.Battlefield.Count = 4
+Bot1.Battlefield.Ornithopter.Damage = 1

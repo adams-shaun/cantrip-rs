@@ -1,0 +1,72 @@
+# Pashalik Mons: Artificial Evolution replaces Goblin with Elf in its text (CR 612.1), so "whenever Pashalik Mons or another
+# Goblin you control dies" now means Elves. Bot2's Pyroclasm kills Pashalik (now an Elf Warrior), Bot1's Llanowar Elves and
+# Bot1's Ornithopter at once: Pashalik's ability triggers for itself and for the Elves, not for the Ornithopter, so exactly two
+# 1-damage triggers, one at each player (19 and 19). As printed, the Elves would not count and only one would trigger.
+# Pashalik Mons {2}{R}: Legendary Creature - Goblin Warrior 2/2
+#   Whenever Pashalik Mons or another Goblin you control dies, Pashalik Mons deals 1 damage to any target.
+#   {3}{R}, Sacrifice a Goblin: Create two 1/1 red Goblin creature tokens.
+
+[Bot1 Deck]
+Pashalik Mons
+Black Lotus
+Mox Sapphire
+Mox Emerald
+Artificial Evolution
+Llanowar Elves
+Ornithopter
+Mountain x20
+
+[Bot2 Deck]
+Mountain
+Mox Ruby
+Pyroclasm
+Mountain x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Pashalik Mons.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Artificial Evolution.Cast(Pashalik Mons)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Goblin)
+Bot1.Modes(Elf)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Pashalik Mons.Subtypes = Elf; Warrior
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Pyroclasm.Cast
+Bot2.Pass
+Bot1.Pass
+Bot1.Triggers(Pashalik Mons; Pashalik Mons)
+Bot1.Target(Bot1)
+Bot1.Target(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Life = 19
+Bot2.Life = 19
+Bot1.Battlefield.Count = 2
