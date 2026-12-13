@@ -1,0 +1,37 @@
+# Three players, Bot1's Teferi's Puzzle Box (Black Lotus and Mox Ruby): in Bot3's draw step (turn 3) the trigger is on the stack and Bot3
+# concedes in response. "That player" is no longer in the game (CR 800.4a), so the ability resolves with nobody to put cards on a library or
+# to draw and the game goes on with Bot1 and Bot2: nobody is asked to arrange anything and nothing is drawn.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Teferi's Puzzle Box
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Teferi's Puzzle Box.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T3 Bot3.Draw]
+? Stack.Count = 1
+Bot3.Concede
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 5
+
+[Expect]
+Result = InProgress

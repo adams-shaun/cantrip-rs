@@ -1,0 +1,6 @@
+{
+  "name": "Teferi's Puzzle Box",
+  "manaCost": "{4}",
+  "type": "Artifact",
+  "oracleText": "At the beginning of each player's draw step, that player puts the cards in their hand on the bottom of their library in any order, then draws that many cards."
+}

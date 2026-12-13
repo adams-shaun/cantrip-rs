@@ -1,0 +1,59 @@
+# Teferi's Puzzle Box ({4}: Black Lotus and Mox Ruby, cast on turn 1): in Bot2's draw step (turn 2) the trigger comes after Bot2's normal
+# draw - hand 8, not 7 - and Bot2, not the Box's controller, puts all eight on the bottom of its library in the order it chooses and
+# then draws that many: its library held only two cards, so it draws those two and the first six it just put there, and two bottomed cards
+# stay in the library (CR 504.1, 121.2a, 401.4: only the owner is asked). In Bot1's own draw step (turn 3) the same happens to Bot1's five
+# cards, Bot1 ordering them, and the library keeps the five it put there, in that order.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Teferi's Puzzle Box
+Plains
+Island
+Swamp
+Forest
+Mountain
+Mox Jet
+Mox Pearl
+Mox Sapphire
+Mox Emerald
+Sol Ring
+
+[Bot2 Deck]
+Island
+Plains
+Swamp
+Forest
+Mountain
+Sol Ring
+Mox Jet
+Mox Pearl
+Mox Sapphire
+Mox Emerald
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+! Bot1.Hand.Teferi's Puzzle Box.Cast(Mana: short)
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Teferi's Puzzle Box.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Teferi's Puzzle Box.Types = Artifact
+[T2 Bot2.Draw]
+Bot2.Arrange(Mox Pearl; Forest; Island; Swamp; Plains; Mountain; Sol Ring; Mox Jet)
+[T2 Bot2.Main1]
+? Bot2.Hand = Forest; Island; Mountain; Mox Emerald; Mox Pearl; Mox Sapphire; Plains; Swamp
+? Bot2.Library = Sol Ring; Mox Jet
+? Bot2.Graveyard =
+[T3 Bot1.Draw]
+Bot1.Arrange(Mountain; Plains; Forest; Island; Swamp)
+[T3 Bot1.Main1]
+
+[Expect]
+Bot1.Hand = Mox Emerald; Mox Jet; Mox Pearl; Mox Sapphire; Sol Ring
+Bot1.Library = Mountain; Plains; Forest; Island; Swamp
+Bot1.Graveyard = Black Lotus

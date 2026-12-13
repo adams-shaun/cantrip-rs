@@ -1,0 +1,67 @@
+# Two Teferi's Puzzle Boxes, "If you have more than one of these, each effect triggers separately": Bot1 casts one on turn 1 (Black Lotus and
+# Mox Ruby) and one on turn 3 (its four Moxen). In Bot2's draw step on turn 4, after its normal draw (hand 8), the first trigger has
+# Bot2 put the hand on the bottom in the order it names and draw eight (Mox Jet from its library and the first seven of those cards), and the
+# second then puts the hand it holds now on the bottom in the order it names and draws eight again (Sol Ring, which the first left in the
+# library, and seven of the second order): a single trigger would leave Bot2 another hand and the library another card (CR 603.2, 121.2a, 401.4).
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Teferi's Puzzle Box
+Mox Jet
+Mox Pearl
+Mox Sapphire
+Island
+Island
+Teferi's Puzzle Box
+Island x10
+
+[Bot2 Deck]
+Island
+Plains
+Swamp
+Forest
+Mountain
+Sol Ring
+Mox Jet
+Mox Pearl
+Mox Sapphire
+Mox Emerald
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Teferi's Puzzle Box.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Draw]
+Bot2.Arrange(Mox Pearl; Forest; Island; Swamp; Plains; Mountain; Sol Ring; Mox Jet)
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Teferi's Puzzle Box.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Draw]
+Bot2.Arrange(Forest; Mountain; Plains; Swamp; Mox Emerald; Mox Pearl; Mox Sapphire; Sol Ring)
+Bot2.Arrange(Mox Jet; Mox Sapphire; Mox Pearl; Mox Emerald; Swamp; Plains; Mountain; Forest)
+[T4 Bot2.Main1]
+? Bot2.Hand = Mountain; Mox Emerald; Mox Jet; Mox Pearl; Mox Sapphire; Plains; Sol Ring; Swamp
+? Bot2.Library = Forest
+
+[Expect]
+Bot2.Library = Forest

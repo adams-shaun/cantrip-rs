@@ -1,0 +1,51 @@
+# Teferi's Puzzle Box, "draws that many": Bot1's commander, in its hand by Command Beacon, is one of the five cards Bot1 orders in its
+# draw step, and Bot1 puts it into the command zone instead (CR 903.9b). "That many" counts every card the instruction moved, wherever
+# it ended up (the rulings of Glimpse of Tomorrow, 2021-06-18, and Settle the Wreckage, 2026-06-29), so Bot1 draws five.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Isamaru, Hound of Konda
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Teferi's Puzzle Box
+Command Beacon
+Plains
+Plains
+Plains
+Plains
+Mox Jet
+Mox Pearl
+Mox Sapphire
+Mox Emerald
+Sol Ring
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Command Beacon.Play
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Teferi's Puzzle Box.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Command Beacon.Activate(Ability: Put your commander)
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Draw]
+Bot1.Arrange(Plains; Isamaru, Hound of Konda; Plains; Plains; Plains)
+Bot1.Accept
+[T3 Bot1.Main1]
+
+[Expect]
+Bot1.Command = Isamaru, Hound of Konda
+Bot1.Hand = Mox Emerald; Mox Jet; Mox Pearl; Mox Sapphire; Sol Ring
+Bot1.Library = Plains; Plains; Plains; Plains
