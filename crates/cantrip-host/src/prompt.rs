@@ -348,6 +348,15 @@ fn option_message(advice: &Advice, handles: &mut HandleSpace, o: &ActionOption) 
             let ability_ref = game.chars(src).abilities().nth(o.index as usize);
             let ability = ability_ref.map(|a| game.cards.ability(a));
             if let Some(AbilityDef::Activated(d)) = ability {
+                // The ability in the words its text has now, as the activation reads it (CR 612.1): its card's, changed, or, where
+                // an effect gave it its object, the giving text's and not the object's (CR 612.3). Its own card's names are no
+                // words of it.
+                let words = game.ability_words(src, o.index as usize);
+                if !words.is_printed()
+                    && let (Some(a), Some(rest)) = (ability_ref, m.description.strip_prefix(d.text))
+                {
+                    m.description = crate::text::changed_text(d.text, game.cards.get(a.card), game.cards, words) + rest;
+                }
                 // What it costs, as the activation reckons it (`option_costs`): the life it pays as known before it is
                 // announced - its own, none for an alternative cost paid rather than its whole cost (CR 118.9, 602.2b), a morph
                 // cost's for turning it face up, and what the cost changes add (War Room's, CR 118.8, 601.2f) - and the totals
@@ -378,11 +387,6 @@ fn option_message(advice: &Advice, handles: &mut HandleSpace, o: &ActionOption) 
                     }
                 }
                 if d.is_mana_ability() {
-                    // The action reads the ability's current words just as the card view does (CR 612.1). Protect the
-                    // ability's own card name from word replacement, including when another object granted it.
-                    if let Some(a) = ability_ref {
-                        m.description = crate::text::changed_text(&m.description, game.cards.get(a.card), game.cards, Query::words(game, src));
-                    }
                     // What it adds as the replacement effects on a tap for mana leave it (CR 106.12b), where any would change
                     // it and the row can say it; else what it lists.
                     let player = game.state.obj(src).controller;
@@ -2106,6 +2110,7 @@ fn count_shown(count: Count, verdict: &SelectionVerdictView) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::HashSet;
 
     /// The announcement of a hybrid Phyrexian symbol's life (CR 107.4f, 601.2b) is worded for the symbol and true of what is
     /// not chosen - paid with mana of either color - and one still owed is shown as both colors or 2 life.
@@ -2282,6 +2287,79 @@ mod tests {
         let seat = game.state.seats().next().expect("a seat");
         let hand = game.state.zone(Zone::hand(seat)).to_vec();
         (game, hand)
+    }
+
+    /// The row of an ability another object lends, the card view's line for it and the log's, as it goes on the stack, read in the
+    /// words of the lender's text (CR 612.3): Marvin, Murderous Mimic has Goblin Chirurgeon's "Sacrifice a Goblin:
+    /// Regenerate target creature.", which a change of Marvin's own text leaves and one of the Chirurgeon's changes.
+    #[test]
+    fn a_lent_ability_is_shown_in_the_lenders_words() {
+        for (changed, says) in [(None, "Goblin:"), (Some(false), "Goblin:"), (Some(true), "Elf:")] {
+            let (mut game, _) = game_with(&[]);
+            let (cards, me) = (game.cards, PlayerId(0));
+            let mut put = |name: &str| {
+                let id = game.state.push_obj(Obj::new(cards.find(name).expect(name), me, Zone::BATTLEFIELD));
+                game.state.zone_push(Zone::BATTLEFIELD, id);
+                id
+            };
+            let (marvin, chirurgeon) = (put("Marvin, Murderous Mimic"), put("Goblin Chirurgeon"));
+            game.state.see_statics();
+            if let Some(lender) = changed {
+                let (affected, timestamp) = (if lender { chirurgeon } else { marvin }, game.state.timestamp());
+                game.state.effect_push(ContinuousEffect {
+                    source: affected,
+                    controller: me,
+                    timestamp,
+                    affected,
+                    kind: EffectKind::ChangeText { from: Word::Subtype(Subtype::Goblin), to: Word::Subtype(Subtype::Elf) },
+                    duration: Duration::Indefinite,
+                    words: Words::NONE,
+                });
+            }
+            let index = game.chars(marvin).abilities().position(|a| cards.ability(a).text().contains("Regenerate")).expect("the Chirurgeon's ability") as u8;
+            let option = ActionOption::on(ActionKind::ActivateAbility, marvin, index);
+            let row = option_message(&Advice::new(&game), &mut HandleSpace::new(), &option).description;
+            assert!(row.contains(says), "the row, {changed:?}: {row}");
+
+            let mut handles = HandleSpace::new();
+            let view = crate::view::player_view(&game, me, &mut handles, &["A".into(), "B".into()], &[false, false], &HashSet::new(), &HashSet::new(), &HashSet::new());
+            let shown = &view.objects.iter().find(|o| o.handle == handles.handle(marvin)).expect("Marvin").granted_abilities;
+            assert!(shown.iter().any(|a| a.text.contains(says)), "the card, {changed:?}: {shown:?}");
+
+            // The log says it as it was put on the stack (CR 113.7a).
+            while !game.state.agenda.is_empty() {
+                game.state.frame_remove(0);
+            }
+            game.state.update_turn(|t| {
+                t.active = me;
+                t.priority = me;
+                t.set_step(Step::PrecombatMain);
+            });
+            game.state.frame_push(Frame::new(FrameKind::Priority));
+            let mut tracker = crate::events::Tracker::new(&game);
+            while game.state.stack.is_empty() {
+                game.run();
+                let r = game.pending().cloned().expect("a question");
+                let answer = match &r.kind {
+                    RequestKind::Priority { options } => {
+                        let offered = options.iter().find(|o| (o.kind, o.source, o.index) == (option.kind, option.source, option.index)).expect("offered");
+                        let mut action = Action::of(offered);
+                        if offered.targets_required > 0 {
+                            action.targets = vec![Target::Object(marvin)];
+                        }
+                        Answer::Act(action)
+                    }
+                    RequestKind::ChooseTarget { .. } => Answer::Targets(vec![Target::Object(marvin)]),
+                    RequestKind::ChooseCards { cards, .. } => Answer::Cards(cards[..1].to_vec()),
+                    RequestKind::PayCosts { options, .. } => Answer::Act(Action::of(options.iter().find(|o| o.kind == ActionKind::ConfirmCasting).expect("paid"))),
+                    other => panic!("unexpected {other:?}"),
+                };
+                game.answer(r.id, r.player, answer).expect("a legal answer");
+            }
+            let put = tracker.collect(&game, &[], 0);
+            let told = put.iter().find_map(|p| if let crate::events::Proto::AbilityPut { text, .. } = p { Some(text) } else { None }).expect("the ability put");
+            assert!(told.contains(says), "the log, {changed:?}: {told}");
+        }
     }
 
     /// A cast's row says the total the cost changes make wherever the card is cast from (CR 601.2f), as a hand's does: from a

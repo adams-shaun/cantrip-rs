@@ -1472,10 +1472,12 @@ impl<'a> Projector<'a> {
                 || cards.halves[c.card.0 as usize].is_some_and(|(left, right)| ability.card == left || ability.card == right)
                 || copy.is_some_and(|copy| copy.adds_ability(ability))
         };
-        for ability in c.abilities.iter().flatten().copied() {
+        for (nth, ability) in c.abilities.iter().flatten().copied().enumerate() {
             // An enchant ability (CR 702.5a) is on the card's text, or in the words of the effect that gave it.
             if ability.card != cards.intrinsic && !ability.is_enchant() && !printed(ability) {
-                view.granted_abilities.push(AbilityTextView { text: cards.ability(ability).text().to_string(), spent: false });
+                // In the words of the text that gave it (CR 612.3).
+                let text = crate::text::changed_text(cards.ability(ability).text(), cards.get(ability.card), cards, self.game.ability_words(id, nth));
+                view.granted_abilities.push(AbilityTextView { text, spent: false });
             }
         }
         for index in 0..def.abilities.len().min(c.abilities.len()) {

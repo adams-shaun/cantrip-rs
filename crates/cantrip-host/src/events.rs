@@ -322,7 +322,7 @@ impl Tracker {
         // every target gone - and did nothing.
         for item in state.stack.iter().filter(|i| i.kind != StackKind::Spell) {
             if !self.stack.contains_key(&item.serial) {
-                let text = game.cards.ability(item.ability).text().to_string();
+                let text = crate::text::changed_text(game.cards.ability(item.ability).text(), game.cards.get(item.ability.card), game.cards, item.words);
                 self.stack.insert(item.serial, Seen { source: item.object, ability: item.ability, controller: item.controller, targets: state.targets(item).to_vec() });
                 out.push(Proto::AbilityPut {
                     serial: item.serial,
