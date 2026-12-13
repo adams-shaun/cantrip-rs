@@ -66,9 +66,9 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - Break the trigger's event to its nearest wider one (dies / leaves, cast / enters, tapped for mana / tapped) and add the
   action the wider event would catch. Two events at once make two triggers. "Combat damage" owes noncombat damage.
 - A targeted trigger with no legal target is removed; an "enters" trigger works for a card that was not cast.
-- "This turn", "this combat" owe the next wider scope (an earlier turn, a second combat). "Once each turn" is broken to
-  `.once()`: it is activated again on a later turn. "The active player first" owes
-  a caster who is not the active player.
+- "This turn", "this combat" owe the next wider scope (an earlier turn, a second combat), and each "until end of turn"
+  owes its end. "Once each turn" is broken to `.once()`: it is activated again on a later turn. "The active player
+  first" owes a caster who is not the active player.
 
 **What is read, as it resolves**
 - "Equal to the damage dealt" (life lost, cards discarded) is shown by an amount that isn't 1 and differs from the printed
@@ -78,11 +78,13 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - What an effect grants is read whole from the dump (`Keywords`, `ProtectionFrom`; the keys are in `scenarios/README.md`),
   and as `(absent)` on an object just outside it: refusing one sample color proves one color.
 - Characteristics are read through the layers: one object that is the kind only by an effect. A colour word, land type
-  or creature type follows a text change.
+  or creature type follows a text change, in an emblem too. "Elf" with no "creature" beside it owes a noncreature one
+  (a Kindred permanent, Firdoch Core).
 - A set owes an object on each side of every word the text says, and of the obvious word it does not say (nontoken,
   noncreature, "other"); "anywhere other than" is also narrowed to the one zone you used. A number owes the exact limit and one past it; "for each" owes two of them, or "if any" passes; a
   difference or a power owes a negative value.
-- "That many" counts what arrived: a replacement (Rest in Peace) sends one elsewhere. "All" is one simultaneous event.
+- "That many" counts what arrived: a replacement (Rest in Peace) sends one elsewhere. "All" is one simultaneous event;
+  "exile them, then return them" is two, and a land that checks for other lands shows it.
 - "You may X. If you do, Y" asks whether the player chose to, not what happened (CR 118.12; read it).
 - A linked "the exiled card" reads every card exiled (Panharmonicon), never the first.
 

@@ -91,8 +91,9 @@ Three layers, kept apart by the compiler (`cantrip-api` is all a card can see):
   definition covers;
 - keep a counter or a flag for something that happened earlier: the past is asked of the event history,
   `q.history()` (a one-off query in the card; a question a second card asks moves to `cantrip_mechanics::history`);
-- hand-write a stale-object guard (`targets::permanent`, `cantrip_api::is_live`), or guard `sacrifice`, which already
-  skips objects that changed zones (CR 400.7);
+- hand-write a stale-object guard (`targets::permanent`, `cantrip_api::is_live`), a loop over the target slots
+  (`targets::legal_objects`), or a guard in front of a verb that has its own: `sacrifice` skips objects that changed
+  zones (CR 400.7), and the move verbs skip a token that left the battlefield (CR 111.8);
 - produce a different event than the rules name: making Clue tokens is not investigating; moving cards to the
   graveyard is not discarding (and skips madness); moving a card out of a library is not searching, and a "you may search" is asked by
   `library::ask_may_search`, never `ask_may` (a search a spell or ability can't cause is not offered, CR 101.2).
