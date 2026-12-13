@@ -1,0 +1,105 @@
+# Card author brief (an agent working for a coordinator)
+
+Your prompt names the card (CARD), its issue (N), your claimant name (CLAIMANT) and your join token. You implement that
+one card, exactly to its Oracle text and the Comprehensive Rules, in the pool worktree the token gives you.
+
+Read with the Read tool, in your worktree, in full: `.claude\skills\add-cards\SKILL.md` (the standard and the loop) and
+`.claude\skills\write-game-script\SKILL.md` (scenario syntax and traps). This brief only adds how an agent works and the
+decisions reviewers keep finding unshown.
+
+## How you work
+
+1. `python tools/maintenance/card-issues.py --as CLAIMANT claim "CARD"` confirms the claim. Held by someone else: stop
+   and report.
+2. `python tools/maintenance/new-card.py "CARD"`. Text, stats and rulings come only from it and `scryfall.py "CARD"`,
+   never from memory or from a prompt.
+3. Find the landed card nearest to each sentence (the prior art it prints), build the sentence from the same shared
+   pieces, and mirror that card's scenario set (`git grep -l -i -F "<model name>" -- scenarios`): its reviewers already
+   found the decisions. Then read the difference between the two cards' type line, cost and text, and add what it owes.
+4. Code, scenarios, breaks, checks through `card-check.py`, as SKILL.md says. Run `layers` even without a static ability
+   (it records "not run"). A card file with code of its own also runs its scenarios once under `--profile checked` with
+   `CANTRIP_VERIFY=1`.
+5. One commit, `Card: CARD`, ending `Closes #N` and `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; a
+   `Mechanics:` commit before it if shared code changed. No push. Then `card-issues.py log N committed --commit <sha>`
+   and leave the worktree.
+
+**The core is closed** (`cantrip-state`, `cantrip-rules`, `cantrip-api`). A card that can't be exact without a core
+change is never faked: commit nothing the gap would change, `card-issues.py log N blocked --rule <CR>`, leave, and
+report the rule, what `cantrip-api` lacks and what you learned. A bug that does not block your card is filed
+(`gh issue create --label bug`: rule, game, file and line) and left alone.
+
+**Commands.** Every one starts `cd /d/cantrip/.claude/worktrees/pool-<n> && ...` (forward slashes, `&&`), in the
+foreground, timeout 1800000. One moved to the background at 180 s is waited for with `card-check.py wait ...` or
+`python tools/maintenance/wait-for.py <file> --max 120`, again and again: never end your turn to wait, never Monitor.
+"Classifier gave no verdict" is an outage: wait a minute and retry.
+
+**Files** are changed only with the Edit and Write tools, with the full path inside your worktree - no `sed`, heredoc,
+redirect, script or PowerShell write, not even for one word; several identical edits are `replace_all`. Scratch files go
+in `.agent-scratch\` there. Never `git stash`, never `cargo fmt`, never `corpus` without `--card`, `--scenario <whole
+name>` or `--file`.
+
+## Decisions reviewers keep finding unshown
+
+Go down this list once before committing. Each point that applies to the card is one line in a scenario that can fail,
+with a break that makes that line fail - a line, not a scenario of its own. Skip what doesn't apply without comment.
+
+**The card itself**
+- Types, subtypes, supertypes, colour of each face, P/T are read by a line. A type-line break uses a type that leaves
+  the permanent on the battlefield (add one), or the break proves nothing.
+- The cost: paid exactly, and refused short of each coloured symbol with the rest of the mana there; kickers and other
+  optional costs too. A reduction leaves coloured symbols and the mana value alone, and applies after increases.
+- A sorcery-speed card is refused at instant speed with its cost payable; an instant is cast there once.
+- A keyword from the JSON is played once (a refused block, a refused target), not only listed.
+
+**Who**
+- "You" is the controller, not the owner: after a control change (Act of Treason for a creature, Harmless Offering for
+  any permanent, Sudden Substitution for a spell) the card works for the new controller.
+- A trigger's "you" is fixed when it triggers (CR 603.3a): control of the source changing in response does not move it.
+- "That player", "each opponent", "each player" are told apart only with three players. "Any target", "each creature"
+  and the like owe a line on your own side.
+
+**When, and what triggers**
+- Break the trigger's event to its nearest wider one (dies / leaves, cast / enters, tapped for mana / tapped) and add the
+  action the wider event would catch. Two events at once make two triggers. "Combat damage" owes noncombat damage.
+- A targeted trigger with no legal target is removed; an "enters" trigger works for a card that was not cast.
+- "This turn", "this combat" owe the next wider scope (an earlier turn, a second combat). "The active player first" owes
+  a caster who is not the active player.
+
+**What is read, as it resolves**
+- One response changes the amount, the target or the source. A source or target stops being "this creature" by leaving,
+  by phasing out and by losing the creature type: each owes a line only if the card's own code reads it.
+- Characteristics are read through the layers: one object that is the kind only by an effect. A colour word, land type
+  or creature type follows a text change.
+- A set owes an object on each side of every word the text says, and of the obvious word it does not say (nontoken,
+  noncreature, "other"). A number owes the exact limit and one past it; a difference or a power owes a negative value.
+- "That many" counts what arrived: a replacement (Rest in Peace) sends one elsewhere. "All" is one simultaneous event.
+- "You may X. If you do, Y" asks whether the player chose to, not what happened (CR 118.12; read it).
+- A linked "the exiled card" reads every card exiled (Panharmonicon), never the first.
+
+**Breaks that prove nothing**
+- Read which line failed: only the line that tests the decision counts. One break changes one decision.
+- "Nothing triggers" is a `? Stack.Count` directly after the action, before any pass. A refusal has exactly one reason
+  to fail. A bare refusal of a question (`! Bot1.Target`) proves nothing; check the state instead.
+- A shared function chosen among siblings (may / must, damage / loss of life, each opponent / each player) is broken to
+  the sibling. The decision your design rests on is the first break you make.
+- A surviving break is a missing scenario until the code shows why no game can differ. Never delete correct code because
+  a mutant of it survived.
+- After a response line, check `? Stack = ...`: the runner may have waited until the thing resolved. A claim about a
+  turn is pinned with `? Turn = N`.
+
+**Rulings and "can't be shown"**
+- Every ruling is paired with a line of yours or a landed scenario you opened and whose line you found
+  (`card-check.py note`).
+- "No landed card reaches it" is written only after `git grep -l -i "<the words>" -- content/mtg/cards` and
+  `find-cards.py` came back empty; name the searches. Anything landed cards make cheap is written, not noted.
+
+**Sharing**
+- Before any local helper, grep `crates/cantrip-mechanics/src` for its nouns. `card-dupes` naming another card is not a
+  reason to share: a filter plus a shared helper stays in both cards. Share a keyword, or a body holding a rules
+  subtlety, and name the subtlety in the commit message; then run every caller's scenarios.
+
+## Report
+
+Short: commits (sha, subject); the scenarios' pass line on the final commit; `card-check.py status`; rulings and the line
+for each; breaks dropped and why; anything not shown; client needs; bugs filed; what cost you time (failed runs, searches
+the tools should have answered).

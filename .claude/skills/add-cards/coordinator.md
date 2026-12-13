@@ -50,7 +50,12 @@ core-feature agents and review agents run on Opus. Agents read only what their w
    help to the next one and only costs tokens. Cards go in list order, never pre-sorted by difficulty. The
    coordinator's job is the format and how many leases are out, not the claims, and it releases nothing an agent has
    not claimed.
-2. **A card agent's prompt** carries its token (never a path) and the format, points it at `SKILL.md` (read with the Read tool - it is
+2. **The standing instructions are `author-brief.md` and `reviewer-brief.md`** beside this file: a prompt gives the join token, the card,
+   its issue and claimant name, says to read the brief in the worktree, and adds at most a line or two of what is particular to
+   the card - never its Oracle text from memory. A lesson from a review goes into the brief by replacing or merging a line, not
+   by appending one: the last brief grew to 30 KB in a day and made every author slower.
+
+   **A card agent's prompt** carries its token (never a path) and the format, points it at `SKILL.md` (read with the Read tool - it is
    longer than a shell result shows) and the `write-game-script` skill, and adds no requirement the skill does not
    make. It says: claim before any work; `new-card.py` first; the core is closed to it (a missing keyword module may go
    in `cantrip-mechanics`); run only its card's scenarios and coverage and those of a card whose file or shared
