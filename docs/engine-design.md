@@ -780,6 +780,8 @@ searches only the values those players have. An activated ability's defined X is
   none, a Vehicle's printed box included, so no reader checks "is it a creature" to get 0 (`.power.unwrap_or(0)`, CR 208.5).
   The layer pass itself keeps what it worked out, so an effect or a counter that modifies a noncreature permanent's power
   applies the moment it is a creature again (CR 208.3a). A noncreature object off the battlefield keeps what it prints.
+  A creature no value is given for (a land made one with no size named) is 0/0 as layer 7c begins (CR 208.5), so its
+  counters count.
   The host sends the printed box apart (`ObjectView::printed_power`), for the face to draw.
 - **No strings at runtime:** keywords, types, subtypes and colors are enums or bitsets, card behavior is reached by
   function index, and nothing about a card is read from JSON while a game runs.

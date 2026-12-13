@@ -78,8 +78,11 @@ static CART: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
+/// A land, with no power or toughness printed on it.
+static GROVE: CardDef = CardDef { name: "Base Power Grove", types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
+
 fn game() -> Game {
-    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&BEAR, &WALL, &DEFINED, &GROWN, &ANTHEM, &SHRINK, &CART])));
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&BEAR, &WALL, &DEFINED, &GROWN, &ANTHEM, &SHRINK, &CART, &GROVE])));
     Game::new(table, &Setup { decks: vec![Vec::new(), Vec::new()], ..Default::default() })
 }
 
@@ -222,6 +225,22 @@ fn a_noncreature_permanent_has_no_base_power_until_it_is_a_creature() {
     assert_eq!(read(&g, cart), (None, None));
     effect(&mut g, cart, EffectKind::AddTypes(TypeSet::of(&[CardType::Creature])));
     assert_eq!(read(&g, cart), (Some(4), Some(3)));
+}
+
+/// CR 208.5: a creature with no value for its power or toughness is 0/0, and what modifies them counts from there - the
+/// +1/+1 counter on a land made a creature with no size named (The Best of Both Worlds assimilating Mutavault). No
+/// creature, it has neither, whatever is on it.
+#[test]
+fn a_creature_with_nothing_printed_is_zero_zero_before_what_modifies_it() {
+    let mut g = game();
+    let grove = enter(&mut g, &GROVE);
+    cantrip_api::Game::add_counters(&mut Cx { doer: Some(YOU), ..cx(&mut g) }, grove, CounterKind::PlusOne, 1);
+    assert_eq!(read(&g, grove), (None, None));
+    effect(&mut g, grove, EffectKind::AddTypes(TypeSet::of(&[CardType::Creature])));
+    assert_eq!(read(&g, grove), (Some(1), Some(0)));
+    assert_eq!(cantrip_api::Query::chars(&g, grove).toughness, Some(1));
+    effect(&mut g, grove, EffectKind::Pump(2, 0));
+    assert_eq!(read(&g, grove), (Some(3), Some(0)));
 }
 
 /// CR 400.7, 608.2h: a creature that has left is as it last was, its base power as well as its power, though the

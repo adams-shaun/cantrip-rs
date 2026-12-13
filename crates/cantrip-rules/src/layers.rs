@@ -1223,8 +1223,13 @@ fn starting(cx: &Ctx, o: &ObjCtx, li: usize, snap: &mut Snap) {
     if layer == Layer::Ability && chars.is(CardType::Battle) {
         intrinsic_siege(cx.cards, chars);
     }
-    // CR 613.4a, 613.4b: layers 7a and 7b are done, and nothing of 7c has applied: this is its base power.
+    // CR 613.4a, 613.4b: layers 7a and 7b are done, and nothing of 7c has applied: this is its base power. A creature neither
+    // they nor its card gave a value is 0/0 (CR 208.5), which its counters and the rest of 7c modify.
     if layer == Layer::PtModify {
+        if chars.is(CardType::Creature) {
+            chars.power.get_or_insert(0);
+            chars.toughness.get_or_insert(0);
+        }
         chars.base_power = chars.power;
     }
     if o.has_counters && layer == Layer::PtModify {
