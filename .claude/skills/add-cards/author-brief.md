@@ -72,6 +72,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 **What is read, as it resolves**
 - One response changes the amount, the target or the source. A source or target stops being "this creature" by leaving,
   by phasing out and by losing the creature type: each owes a line only if the card's own code reads it.
+- What an effect grants is read whole from the dump (`Keywords`, `ProtectionFrom`; the keys are in `scenarios/README.md`),
+  and as `(absent)` on an object just outside it: refusing one sample color proves one color.
 - Characteristics are read through the layers: one object that is the kind only by an effect. A colour word, land type
   or creature type follows a text change.
 - A set owes an object on each side of every word the text says, and of the obvious word it does not say (nontoken,
