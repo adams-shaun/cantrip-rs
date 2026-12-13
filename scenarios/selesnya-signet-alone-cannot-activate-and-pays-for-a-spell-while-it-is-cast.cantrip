@@ -1,0 +1,43 @@
+# Selesnya Signet's "{1}, {T}" needs mana from somewhere else, and it is a mana ability though its cost has mana
+# (CR 605.1a), so it is activated while a spell's cost is paid (CR 605.3a, 601.2g), never on the stack (CR 605.3b). Turn 1 a
+# Plains and Mox Emerald pay the Signet's {2}; with both tapped and the pool empty the Signet alone is not offered
+# ({T} alone cannot pay its {1}). Turn 3 Grizzled Leotau ({G}{W}) is cast and paid during casting: the Plains' {W} pays
+# the Signet's {1} - mana of any type pays it - and the Signet's {G}{W} pays the Leotau, leaving the pool empty and
+# Mox Emerald untapped, so the green came from the Signet.
+
+[Bot1 Deck]
+Plains
+Mox Emerald
+Selesnya Signet
+Grizzled Leotau
+Plains x16
+
+[Bot2 Deck]
+Island x16
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+? Bot1.Mana = {W}{G}
+Bot1.Hand.Selesnya Signet.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana =
+! Bot1.Battlefield.Selesnya Signet.Activate(Mana: short)
+[T3 Bot1.Main1]
+Bot1.Hand.Grizzled Leotau.Cast
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Selesnya Signet.Activate
+Bot1.Pass
+? Bot1.Mana =
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Selesnya Signet.Tapped = true
+Bot1.Battlefield.Plains.Tapped = true
+Bot1.Battlefield.Mox Emerald.Tapped = false
+Bot1.Battlefield.Grizzled Leotau.Subtypes = Cat

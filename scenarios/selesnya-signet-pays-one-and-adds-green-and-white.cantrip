@@ -1,0 +1,46 @@
+# Selesnya Signet: "{1}, {T}: Add {G}{W}." (CR 605.1a, a mana ability with mana in its own cost, CR 602.2b).
+# On turn 5 three Wastes are tapped for {C}{C}{C} and the Signet is cast for its {2}, leaving {C}: a Signet costing {1}
+# would leave {C}{C}, and colorless mana pays no colored symbol, so the costs are generic only. Once it resolves it is
+# tapped at once (an artifact, no summoning sickness): the {1} is paid from the pooled {C} - colorless mana, so the {1}
+# takes mana of any type - and the pool is exactly {W}{G} (the dump writes a pool in WUBRG order), so a free ability
+# would leave {W}{G}{C} and one costing {2} could not be paid. The Signet, tapped, is not offered a second time though
+# that pool could pay its {1}. Grizzled Leotau ({G}{W}) is then cast from the pool, proving both mana are the colors
+# printed. On turn 1 one Wastes' {C} does not pay the Signet's {2}.
+
+[Bot1 Deck]
+Wastes x3
+Selesnya Signet
+Grizzled Leotau
+Wastes x12
+
+[Bot2 Deck]
+Island x16
+
+[Actions]
+Bot1.Hand.Wastes.Play
+Bot1.Battlefield.Wastes.Activate
+? Bot1.Mana = {C}
+! Bot1.Hand.Selesnya Signet.Cast(Mana: short)
+[T3 Bot1.Main1]
+Bot1.Hand.Wastes.Play
+[T5 Bot1.Main1]
+Bot1.Hand.Wastes.Play
+Bot1.Battlefield.Wastes#1.Activate
+Bot1.Battlefield.Wastes#2.Activate
+Bot1.Battlefield.Wastes#3.Activate
+? Bot1.Mana = {C}{C}{C}
+Bot1.Hand.Selesnya Signet.Cast
+Bot1.Pass
+? Bot1.Mana = {C}
+Bot1.Battlefield.Selesnya Signet.Activate
+? Bot1.Mana = {W}{G}
+! Bot1.Battlefield.Selesnya Signet.Activate
+Bot1.Hand.Grizzled Leotau.Cast
+Bot1.Pass
+? Bot1.Mana =
+
+[Expect]
+Turn = 5
+Bot1.Battlefield.Selesnya Signet.Tapped = true
+Bot1.Battlefield.Selesnya Signet.Types = Artifact
+Bot1.Battlefield.Grizzled Leotau.Subtypes = Cat
