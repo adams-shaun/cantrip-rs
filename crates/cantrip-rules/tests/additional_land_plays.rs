@@ -3,6 +3,10 @@
 //! cumulatively with every other such effect and with the static abilities that do the same (CR 305.2), compared with the
 //! lands already played this turn however that was (CR 305.2a/b). The cards here are probes, not card implementations:
 //! Explore's and Journey of Discovery's effects, cast for nothing, and Icetill Explorer's static rule.
+//!
+//! And "each player may play an additional land on each of their turns" (CR 305.2, `PlayRule::PlayersExtraLandPlays`: Rites
+//! of Flourishing, Ghirapur Orrery, Storm Cauldron): the same for every player, whoever controls the permanent, read of the
+//! game as it is when a land would be played (CR 305.2a/b).
 
 use std::sync::OnceLock;
 
@@ -53,13 +57,109 @@ static STATIC_MORE: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
+/// "Each player may play an additional land on each of their turns" (Rites of Flourishing's).
+static EACH_PLAYER: CardDef = CardDef { name: "Each Player Probe", play_rules: &[PlayRule::PlayersExtraLandPlays(1)], ..STATIC_MORE };
+
+fn you_control_a_stone(q: &dyn Query, asker: &Asker) -> bool {
+    let s = q.state();
+    s.battlefield().iter().any(|&id| s.obj(id).controller == asker.controller && s.obj(id).card == q.card_id(&STONE))
+}
+
+/// The same under a condition of its controller's: "as long as you control a stone, each player may play ...".
+static EACH_PLAYER_WHILE: CardDef = CardDef {
+    name: "Each Player While Probe",
+    play_rules: &[PlayRule::While(you_control_a_stone, &[PlayRule::PlayersExtraLandPlays(1)])],
+    ..STATIC_MORE
+};
+
+/// "You may play lands from your graveyard" (Crucible of Worlds's).
+static FROM_GRAVEYARD: CardDef = CardDef { name: "Graveyard Lands Probe", play_rules: &[PlayRule::LandsFromGraveyard], ..STATIC_MORE };
+
+/// An artifact with no abilities, to become a copy or be given one.
+static STONE: CardDef = CardDef { name: "Stone Probe", play_rules: &[], ..STATIC_MORE };
+
+/// The one permanent on the battlefield with that card.
+fn the(g: &dyn cantrip_api::Game, def: &'static CardDef) -> ObjectId {
+    let card = g.card_id(def);
+    let mut found = g.state().battlefield().iter().copied().filter(|&id| g.obj(id).card == card);
+    let one = found.next().expect("on the battlefield");
+    assert!(found.next().is_none(), "two of {}", def.name);
+    one
+}
+
+fn exile_it(g: &mut dyn cantrip_api::Game, _: &StackItem) -> Result<(), Suspend> {
+    let it = the(g, &EACH_PLAYER);
+    g.exile(it);
+    Ok(())
+}
+
+fn strip_it(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+    let it = the(g, &EACH_PLAYER);
+    g.add_effect(item.object, it, EffectKind::LoseAllAbilities, Duration::EndOfTurn);
+    Ok(())
+}
+
+fn phase_it_out(g: &mut dyn cantrip_api::Game, _: &StackItem) -> Result<(), Suspend> {
+    let it = the(g, &EACH_PLAYER);
+    g.phase_out(&[it]);
+    Ok(())
+}
+
+fn copy_it(g: &mut dyn cantrip_api::Game, _: &StackItem) -> Result<(), Suspend> {
+    let (stone, card) = (the(g, &STONE), g.card_id(&EACH_PLAYER));
+    g.set_copy(stone, Copiable::of(card));
+    Ok(())
+}
+
+fn give_it(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+    let (stone, given) = (the(g, &STONE), AbilityRef::delayed(g.obj(item.object).card, 0));
+    g.add_effect(item.object, stone, EffectKind::AddAbility(given), Duration::EndOfTurn);
+    Ok(())
+}
+
+/// Its controller plays every land of their hand the rules let them play as this resolves (CR 305.2a, 608.2g).
+fn play_lands_now(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+    for card in g.state().zone(Zone::hand(item.controller)).to_vec() {
+        if g.could_play_land_during_resolution(card) {
+            g.play_land_during_resolution(card)?;
+        }
+    }
+    Ok(())
+}
+
+/// Its controller puts a land card from their hand into their graveyard.
+fn bury_a_land(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+    let land = g.card_id(&LAND);
+    let card = g.state().zone(Zone::hand(item.controller)).iter().copied().find(|&id| g.obj(id).card == land).expect("a land in hand");
+    g.move_to(card, Zone::graveyard(item.controller));
+    Ok(())
+}
+
+static BURY: CardDef = CardDef { name: "Bury Probe", spell: Some(SpellDef { targets: &[], effect: bury_a_land }), ..ONE_MORE };
+static EXILE_IT: CardDef = CardDef { name: "Exile Probe", spell: Some(SpellDef { targets: &[], effect: exile_it }), ..ONE_MORE };
+static STRIP_IT: CardDef = CardDef { name: "Lose Abilities Probe", spell: Some(SpellDef { targets: &[], effect: strip_it }), ..ONE_MORE };
+static PHASE_IT: CardDef = CardDef { name: "Phase Out Probe", spell: Some(SpellDef { targets: &[], effect: phase_it_out }), ..ONE_MORE };
+static COPY_IT: CardDef = CardDef { name: "Copy Probe", spell: Some(SpellDef { targets: &[], effect: copy_it }), ..ONE_MORE };
+static GIVE_IT: CardDef = CardDef {
+    name: "Give Probe",
+    spell: Some(SpellDef { targets: &[], effect: give_it }),
+    delayed: &[granted_play_rule(PlayRule::PlayersExtraLandPlays(1), "Each player may play an additional land on each of their turns.")],
+    ..ONE_MORE
+};
+static PLAY_NOW: CardDef = CardDef { name: "Play Lands Now Probe", spell: Some(SpellDef { targets: &[], effect: play_lands_now }), ..ONE_MORE };
+
 static LAND: CardDef = CardDef { name: "Extra Land Probe Land", oracle: true, types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
 
 static FILLER: CardDef = CardDef { name: "Extra Land Probe Filler", has_cost: false, ..CardDef::BLANK };
 
 fn table() -> &'static CardTable {
     static TABLE: OnceLock<CardTable> = OnceLock::new();
-    TABLE.get_or_init(|| CardTable::new([&ONE_MORE, &TWO_MORE, &NONE_MORE, &STATIC_MORE, &LAND, &FILLER]))
+    TABLE.get_or_init(|| {
+        CardTable::new([
+            &ONE_MORE, &TWO_MORE, &NONE_MORE, &STATIC_MORE, &EACH_PLAYER, &EACH_PLAYER_WHILE, &FROM_GRAVEYARD, &STONE, &BURY, &EXILE_IT, &STRIP_IT,
+            &PHASE_IT, &COPY_IT, &GIVE_IT, &PLAY_NOW, &LAND, &FILLER,
+        ])
+    })
 }
 
 /// A game in the first player's precombat main phase of turn 1 with priority, their hand the named cards and then lands to
@@ -70,6 +170,12 @@ fn game_with(hand: &[&str]) -> RulesGame {
 
 /// The same, with the named permanents on the first player's battlefield.
 fn game_with_permanents(hand: &[&str], permanents: &[&str]) -> RulesGame {
+    let mine: Vec<_> = permanents.iter().map(|&name| (name, ME)).collect();
+    game_where(2, hand, &mine)
+}
+
+/// The same for `players` players, each after the first with the second's cards, and each permanent its player's.
+fn game_where(players: usize, hand: &[&str], permanents: &[(&str, PlayerId)]) -> RulesGame {
     let cards = table();
     let (land, filler) = (cards.find("Extra Land Probe Land").unwrap(), cards.find("Extra Land Probe Filler").unwrap());
     let mut mine: Vec<CardId> = hand.iter().map(|name| cards.find(name).unwrap()).collect();
@@ -77,7 +183,9 @@ fn game_with_permanents(hand: &[&str], permanents: &[&str]) -> RulesGame {
     mine.resize(20, filler);
     let mut theirs = vec![land; 5];
     theirs.resize(20, filler);
-    let mut game = RulesGame::new(cards, &Setup { decks: vec![mine, theirs], seed: 1, ..Setup::default() });
+    let mut decks = vec![theirs; players];
+    decks[0] = mine;
+    let mut game = RulesGame::new(cards, &Setup { decks, seed: 1, ..Setup::default() });
     game.verify = true;
     game.state.update_turn(|t| {
         t.number = 1;
@@ -86,8 +194,8 @@ fn game_with_permanents(hand: &[&str], permanents: &[&str]) -> RulesGame {
         t.set_step(Step::PrecombatMain);
         t.began = true;
     });
-    for name in permanents {
-        put(&mut game, name, ME);
+    for &(name, player) in permanents {
+        put(&mut game, name, player);
     }
     game.state.frame_push(Frame::new(FrameKind::Priority));
     game.run();
@@ -315,4 +423,172 @@ fn the_effect_is_undone_and_redone_through_the_tree() {
     game.goto(after);
     assert!(game.state == played && extra_land_effects(&game) == vec![(ME, 1)]);
     assert!(land_plays(&game, ME).is_empty());
+}
+
+/// `player` passes, and the next player has priority.
+fn pass(game: &mut RulesGame, player: PlayerId) {
+    let request = game.pending().unwrap().clone();
+    assert_eq!(request.player, player);
+    game.answer(request.id, request.player, Answer::Pass).unwrap();
+    game.run();
+}
+
+const EACH: &str = "Each Player Probe";
+
+/// CR 305.2: "each player", so two lands on each player's own turn, whoever controls the permanent.
+#[test]
+fn each_player_plays_an_additional_land_on_their_own_turn() {
+    for controller in [ME, THEM] {
+        let mut game = game_where(2, &[], &[(EACH, controller)]);
+        assert_eq!(play_lands_until_refused(&mut game, ME), 2, "{controller:?}'s, the first player's turn");
+        advance_to(&mut game, 2, THEM);
+        assert_eq!(play_lands_until_refused(&mut game, THEM), 2, "{controller:?}'s, the second player's turn");
+        // The second player passes: their turn gives the first no land play (CR 305.3).
+        pass(&mut game, THEM);
+        assert!(lands_in_hand(&game, ME) > 0 && land_plays(&game, ME).is_empty(), "not on another player's turn");
+        advance_to(&mut game, 3, ME);
+        assert_eq!(play_lands_until_refused(&mut game, ME), 2, "{controller:?}'s, the first player's next turn");
+    }
+}
+
+/// CR 305.2: "each player" is every player of three, the one before the permanent's controller in turn order and the one after.
+#[test]
+fn each_of_three_players_plays_an_additional_land() {
+    let third = PlayerId(2);
+    let mut game = game_where(3, &[], &[(EACH, THEM)]);
+    for (turn, player) in [(1, ME), (2, THEM), (3, third)] {
+        if turn > 1 {
+            advance_to(&mut game, turn, player);
+        }
+        assert_eq!(play_lands_until_refused(&mut game, player), 2, "{player:?}");
+    }
+}
+
+/// CR 305.2 and Storm Cauldron's ruling ("you can play an additional land for each one"): two such permanents add up for
+/// each player, whoever controls which.
+#[test]
+fn two_such_permanents_add_up_for_each_player() {
+    for controllers in [[ME, ME], [ME, THEM], [THEM, THEM]] {
+        let mut game = game_where(2, &[], &controllers.map(|p| (EACH, p)));
+        assert_eq!(play_lands_until_refused(&mut game, ME), 3, "{controllers:?}");
+        advance_to(&mut game, 2, THEM);
+        assert_eq!(play_lands_until_refused(&mut game, THEM), 3, "{controllers:?}");
+    }
+}
+
+/// CR 305.2, 109.5: beside "you may play an additional land on each of your turns", whose "you" is its controller alone, and
+/// beside a resolved spell's "this turn", each counts once.
+#[test]
+fn it_adds_to_a_players_own_additional_plays() {
+    for controller in [ME, THEM] {
+        let mut game = game_where(2, &["Extra Land Probe"], &[(EACH, controller), ("Extra Land Static Probe", ME)]);
+        cast(&mut game, ME, "Extra Land Probe");
+        assert_eq!(play_lands_until_refused(&mut game, ME), 4, "{controller:?}'s");
+        advance_to(&mut game, 2, THEM);
+        assert_eq!(play_lands_until_refused(&mut game, THEM), 2, "{controller:?}'s: the first player's own rules are not theirs");
+    }
+}
+
+/// CR 305.2a/b: the number of lands a player can play is what it is now. The permanent gone before the second land, there is
+/// none; gone after it, the two played stay played and count against whatever allows more.
+#[test]
+fn a_permanent_that_left_allows_nothing_more() {
+    for controller in [ME, THEM] {
+        let mut game = game_where(2, &["Exile Probe"], &[(EACH, controller)]);
+        play_land(&mut game, ME);
+        assert!(!land_plays(&game, ME).is_empty(), "the second is offered");
+        cast(&mut game, ME, "Exile Probe");
+        assert_eq!(play_lands_until_refused(&mut game, ME), 0, "{controller:?}'s left before the second land");
+        advance_to(&mut game, 2, THEM);
+        assert_eq!(play_lands_until_refused(&mut game, THEM), 1);
+
+        let mut game = game_where(2, &["Exile Probe", "Extra Land Probe", "Extra Land Probe"], &[(EACH, controller)]);
+        assert_eq!(play_lands_until_refused(&mut game, ME), 2);
+        cast(&mut game, ME, "Exile Probe");
+        cast(&mut game, ME, "Extra Land Probe");
+        assert_eq!(play_lands_until_refused(&mut game, ME), 0, "two may be played and two were (CR 305.2b)");
+        cast(&mut game, ME, "Extra Land Probe");
+        assert_eq!(play_lands_until_refused(&mut game, ME), 1, "three may be played (CR 305.2a)");
+    }
+}
+
+/// CR 613.1f, 702.26b: the opponent's permanent allows nothing once it has lost its abilities, or while it is phased out.
+#[test]
+fn one_without_abilities_or_phased_out_allows_nothing() {
+    for probe in ["Lose Abilities Probe", "Phase Out Probe"] {
+        let mut game = game_where(2, &[probe], &[(EACH, THEM)]);
+        cast(&mut game, ME, probe);
+        assert_eq!(play_lands_until_refused(&mut game, ME), 1, "{probe}");
+    }
+}
+
+/// CR 707.2, 613.1f: the opponent's permanent that became a copy of one allows it, and so does one that was given the ability.
+#[test]
+fn a_copy_and_a_given_rule_allow_it_to_each_player() {
+    for probe in ["Copy Probe", "Give Probe"] {
+        let mut game = game_where(2, &[probe], &[("Stone Probe", THEM)]);
+        play_land(&mut game, ME);
+        assert!(land_plays(&game, ME).is_empty(), "a stone allows nothing");
+        cast(&mut game, ME, probe);
+        assert_eq!(play_lands_until_refused(&mut game, ME), 1, "{probe}");
+    }
+}
+
+/// CR 604.1: a rule under "as long as you control ..." asks of the permanent's controller, not of the player it allows a land.
+#[test]
+fn a_conditional_rule_asks_of_its_controller() {
+    let mut game = game_where(2, &[], &[("Each Player While Probe", THEM), ("Stone Probe", ME)]);
+    assert_eq!(play_lands_until_refused(&mut game, ME), 1, "its controller has no stone");
+    let mut game = game_where(2, &[], &[("Each Player While Probe", THEM), ("Stone Probe", THEM)]);
+    assert_eq!(play_lands_until_refused(&mut game, ME), 2);
+}
+
+/// CR 305.1, 305.2: the number is of all the lands a player plays, wherever from: the additional one from the graveyard, by a
+/// permission of their own, and then no more from either.
+#[test]
+fn the_additional_land_may_come_from_the_graveyard() {
+    let mut game = game_where(2, &["Bury Probe"], &[(EACH, THEM), ("Graveyard Lands Probe", ME)]);
+    cast(&mut game, ME, "Bury Probe");
+    play_land(&mut game, ME);
+    let in_hand = game.state.zone(Zone::hand(ME)).to_vec();
+    let play = land_plays(&game, ME).into_iter().find(|o| !in_hand.contains(&o.source.unwrap())).expect("the buried land is offered as the second");
+    let request = game.pending().unwrap().clone();
+    game.answer(request.id, request.player, Answer::Act(Action::of(&play))).unwrap();
+    game.run();
+    assert_eq!(game.state.player(ME).lands_played, 2);
+    assert_eq!(play_lands_until_refused(&mut game, ME), 0);
+}
+
+/// CR 305.2a, 608.2g: a land played as an effect resolves is judged by the same number - two on its controller's own turn, and
+/// none on another player's, whose additional play is not theirs (CR 305.3).
+#[test]
+fn lands_played_as_an_effect_resolves_are_judged_by_the_same_number() {
+    for controller in [ME, THEM] {
+        let mut game = game_where(2, &["Play Lands Now Probe"], &[(EACH, controller)]);
+        cast(&mut game, ME, "Play Lands Now Probe");
+        assert_eq!(game.state.player(ME).lands_played, 2, "{controller:?}'s");
+        assert_eq!(play_lands_until_refused(&mut game, ME), 0);
+
+        let mut game = game_where(2, &["Play Lands Now Probe"], &[(EACH, controller)]);
+        advance_to(&mut game, 2, THEM);
+        pass(&mut game, THEM);
+        let held = lands_in_hand(&game, ME);
+        cast(&mut game, ME, "Play Lands Now Probe");
+        assert!(held > 0 && lands_in_hand(&game, ME) == held, "not on another player's turn");
+    }
+}
+
+/// CR 800.4a: the permanent leaves with its owner, and the players still in the game have one land play each again, at once
+/// for the one whose turn it is.
+#[test]
+fn it_leaves_the_game_with_its_owner() {
+    let third = PlayerId(2);
+    let mut game = game_where(3, &[], &[(EACH, THEM)]);
+    play_land(&mut game, ME);
+    assert!(!land_plays(&game, ME).is_empty(), "the second is offered");
+    game.concede(THEM);
+    game.run();
+    assert_eq!(play_lands_until_refused(&mut game, ME), 0, "the one land play is used");
+    advance_to(&mut game, 2, third);
+    assert_eq!(play_lands_until_refused(&mut game, third), 1);
 }

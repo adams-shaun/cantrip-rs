@@ -812,7 +812,8 @@ impl<'a> Projector<'a> {
             summary.pending_effects.push(format!("The next spell {whose} cast this turn can't be countered."));
         }
         // "You may play an additional land this turn" (CR 305.2, 611.2c): a permission about the player, one effect for each
-        // resolution that gave it, on no object; the lands they add are summed, so the page says how many more may be played.
+        // resolution that gave it, on no object; the lands they add are summed. What a permanent allows (Exploration, Rites of
+        // Flourishing) is read on the permanent, as every static ability is, and is no part of this line.
         let extra_lands: u32 = s.effects.iter().filter(|e| e.controller == p).map(|e| if let EffectKind::ExtraLandPlays(n) = e.kind { n } else { 0 }).sum();
         if extra_lands > 0 {
             let who = if p == self.viewer { "You" } else { "They" };

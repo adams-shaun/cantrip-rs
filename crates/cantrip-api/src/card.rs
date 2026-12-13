@@ -4285,6 +4285,10 @@ pub type ActivationRule = fn(&dyn Query, &Asker, PlayerId, ObjectId, &ActivatedD
 pub enum PlayRule {
     /// "You may play an additional land on each of your turns" (CR 305.2): Icetill Explorer.
     ExtraLandPlays(u8),
+    /// "Each player may play an additional land on each of their turns" (CR 305.2): Rites of Flourishing, Ghirapur Orrery,
+    /// Storm Cauldron. `ExtraLandPlays` for every player, whoever controls the permanent: counted once for each player, its
+    /// controller too, and with every other effect that increases the number, one of these or not.
+    PlayersExtraLandPlays(u8),
     /// "You may play any number of lands on each of your turns" (CR 305.2): Fastbond.
     AnyNumberOfLandPlays,
     /// "You may play lands from your graveyard" (CR 305.1): Icetill Explorer.

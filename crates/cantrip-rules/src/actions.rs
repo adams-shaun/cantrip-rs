@@ -12513,7 +12513,8 @@ fn play_rule_at(cards: &CardTable, ability: AbilityRef) -> Option<&'static PlayR
 /// library (CR 305.1, 601.3).
 #[derive(Clone, Default)]
 struct LandRules {
-    /// The land plays beyond the one: the static abilities' and the effects' together (CR 305.2).
+    /// The land plays beyond the one: the static abilities' - another player's too, where it says "each player" - and the
+    /// effects' together (CR 305.2).
     extra: u32,
     /// No limit to the land plays.
     unlimited: bool,
@@ -12528,7 +12529,7 @@ fn land_rules(cx: &Cx, player: PlayerId) -> LandRules {
     // "Until end of turn, you may play lands and cast spells from your graveyard" (CR 305.1, 601.3): Yawgmoth's Will.
     let mut rules = LandRules { graveyard: graveyard_play(cx, player, false), ..LandRules::default() };
     each_play_rule_named(cx, cx.cards(), player, false, |source, ability, rule| match rule {
-        PlayRule::ExtraLandPlays(n) => rules.extra += *n as u32,
+        PlayRule::ExtraLandPlays(n) | PlayRule::PlayersExtraLandPlays(n) => rules.extra += *n as u32,
         PlayRule::AnyNumberOfLandPlays => rules.unlimited = true,
         PlayRule::LandsFromGraveyard => {
             rules.graveyard.push(Grant { object: source, ability });
@@ -12538,6 +12539,15 @@ fn land_rules(cx: &Cx, player: PlayerId) -> LandRules {
         }
         PlayRule::HandRevealed(_) | PlayRule::LibraryTopSpells(..) | PlayRule::MaximumHandSize(_) | PlayRule::MaximumHandSizeOf(..) | PlayRule::LookAtLibraryTop | PlayRule::LibraryTopPlot | PlayRule::LookAtFaceDown(_) | PlayRule::RevealLibraryTop | PlayRule::PlayersRevealLibraryTop | PlayRule::While(..) => {}
     });
+    // "Each player may play an additional land on each of their turns" (CR 305.2): another player's permanent says so of
+    // this one too. Whose turn it is is not asked here: nobody plays a land on another player's turn (CR 305.3).
+    for controller in cx.s().apnap().filter(|&p| p != player) {
+        each_play_rule(cx, cx.cards(), controller, false, |_, rule| {
+            if let PlayRule::PlayersExtraLandPlays(n) = rule {
+                rules.extra += *n as u32;
+            }
+        });
+    }
     // "You may play an additional land this turn" (CR 305.2, 611.2c): an effect a resolved spell or ability made, added to
     // the rest - the number a player can play is the sum of everything that increases it.
     for e in &cx.s().effects {
