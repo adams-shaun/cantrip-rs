@@ -507,6 +507,11 @@ different object - and the view holds it as an `ObjectView` with `Zone` `Gone` (
 pile draws it) for as long as the question is outstanding; the client lists it in the choice window with the other
 sources. Version 224.
 
+**A merged permanent's cards.** A handle names one object to the seat that holds it, so that the card clicked is the card
+answered with. A permanent mutated with, or melded, leaves as one permanent and arrives as several cards (CR 730.3): its
+handle goes with its topmost card, and every other card's `ObjectMovedEvent`, from the battlefield as the permanent's own,
+names a handle of its own where the seat sees the card arrive, and none (`ViewHandle.None`) where it does not.
+
 
 Snow mana (protocol 230, CR 107.4h): `RestrictedManaView.Snow` marks mana whose source was snow when it was produced,
 including unrestricted units, shown separately from the ordinary `Mana` array. An `AssignMana` option and its

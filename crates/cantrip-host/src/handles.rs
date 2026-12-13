@@ -7,7 +7,9 @@
 //! The native engine gives an object that changes zones a new id (CR 400.7). Where the viewer saw it leave and can
 //! see it arrive, the handle moves to the new object (`rebind`), so a client animating a card keeps one identity;
 //! the old id stays as an alias, so a prompt that still names the old object (a trigger whose source has died) finds
-//! the handle.
+//! the handle. An object that becomes several - a merged permanent's cards (CR 730.3) - passes its handle to one of them,
+//! its topmost card, and every other has a handle of its own (`Teller::tell`): a handle names one object, the one a seat
+//! answering with it picks.
 
 use std::collections::HashMap;
 
@@ -83,9 +85,10 @@ impl HandleSpace {
         out
     }
 
-    /// The viewer's handle for `old` now names `new`, the object it became.
+    /// The viewer's handle for `old` now names `new`, the object it became: one object alone, as a handle names one.
     pub fn rebind(&mut self, old: ObjectId, new: ObjectId) {
         if let Some(&h) = self.by_object.get(&old) {
+            debug_assert_eq!(self.by_handle.get(&h), Some(&old), "the handle of {old:?} was already passed on");
             self.by_handle.insert(h, new);
             self.by_object.insert(new, h);
         }

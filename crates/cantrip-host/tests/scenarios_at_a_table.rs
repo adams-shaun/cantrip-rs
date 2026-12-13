@@ -3,6 +3,7 @@
 //! scenario that passes alone must pass so: what the host says to answer is what the script means, in the seat's own
 //! handles.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use cantrip_host::protocol::{ActionKindView, AnswerPayload, TakeActionAnswer, ViewHandle};
@@ -14,11 +15,27 @@ fn scripts() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scenarios")
 }
 
-/// Plays one scenario at a table with Bot1 driven. Ok, or the verdict's report.
+/// The first two objects a view of `step` - a seat's - shows under one handle, if any: a handle is one object's to the seat that
+/// holds it, so that the card it clicks is the card it answers with.
+fn two_under_one_handle(step: &Value) -> Option<String> {
+    step["Views"].as_object()?.iter().find_map(|(seat, view)| {
+        let mut named: HashMap<i64, &Value> = HashMap::new();
+        view["Objects"].as_array()?.iter().find_map(|object| {
+            let handle = object["Handle"].as_i64()?;
+            let other = named.insert(handle, object)?;
+            Some(format!("seat {seat} is shown {} and {} under one handle, {handle}", other["Name"], object["Name"]))
+        })
+    })
+}
+
+/// Plays one scenario at a table with Bot1 driven, no view ever showing two objects under one handle. Ok, or the verdict's report.
 fn at_a_table(name: &str, text: &str) -> Result<(), String> {
     let mut session = Session::scenario(text, name, Vec::new(), &[1]).map_err(|r| r.detail)?;
     let mut step = session.step();
     for _ in 0..20_000 {
+        if let Some(shared) = two_under_one_handle(&step) {
+            return Err(shared);
+        }
         let scenario = &step["Scenario"];
         if let Some(verdict) = scenario["Verdict"].as_object() {
             return if verdict["Passed"] == Value::Bool(true) { Ok(()) } else { Err(verdict["Report"].as_str().unwrap_or("").to_string()) };
@@ -760,14 +777,19 @@ fn a_land_under_blood_sun_is_not_shown_losing_its_land_types_mana_abilities() {
     }
 }
 
+/// Every scenario of the corpus, or those `CANTRIP_SCENARIO` names alone: their names, commas between, each of which must run
+/// alone too.
 #[test]
 fn every_scenario_passes_at_a_table_with_bot1_driven() {
-    let mut entries: Vec<PathBuf> =
-        std::fs::read_dir(scripts()).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "cantrip")).collect();
+    let named = std::env::var("CANTRIP_SCENARIO");
+    let mut entries: Vec<PathBuf> = match &named {
+        Ok(names) => names.split(',').map(|name| scripts().join(format!("{}.cantrip", name.trim()))).collect(),
+        Err(_) => std::fs::read_dir(scripts()).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "cantrip")).collect(),
+    };
     entries.sort();
     // Each scenario: None when it does not run alone, else whether it passed at the table.
     let outcomes: Vec<Option<Result<(), String>>> = on_every_core(&entries, |path| {
-        let text = std::fs::read_to_string(path).unwrap();
+        let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         let name = path.file_stem().unwrap().to_string_lossy().to_string();
         let script = GameScript::parse(&text, &name).ok()?;
         if known_bug(&text).is_some() || script.cards().into_iter().any(|c| cantrip_engine::card(&c).is_none()) {
@@ -777,6 +799,8 @@ fn every_scenario_passes_at_a_table_with_bot1_driven() {
         Some(at_a_table(&name, &text).map_err(|report| format!("{name}: {}", report.lines().take(3).collect::<Vec<_>>().join(" | "))))
     });
     let played = outcomes.iter().flatten().count();
+    println!("{played} of {} scenarios played at a table", entries.len());
+    assert!(named.is_err() || played == entries.len(), "{} of the scenarios named do not pass alone", entries.len() - played);
     let failed: Vec<String> = outcomes.into_iter().flatten().filter_map(Result::err).collect();
     assert!(failed.is_empty(), "{} of {played} scenarios fail at a table:\n{}", failed.len(), failed.join("\n"));
 }

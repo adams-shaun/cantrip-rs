@@ -1168,6 +1168,107 @@ mod tests {
         }
     }
 
+    /// Cubwarden mutates over Ornithopter, and Unexpectedly Absent puts the merged permanent on top of its owner's library: both
+    /// cards, in the order Bot1 arranges and doesn't reveal (CR 730.3a).
+    const MERGED_INTO_A_LIBRARY: &str = "[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Ornithopter
+Cubwarden
+Plains
+Plains
+Unexpectedly Absent
+Island x2
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Cubwarden.Cast(Ornithopter; Ability: Mutate)
+Bot1.Pass
+Bot1.Modes(1)
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Unexpectedly Absent.Cast(Cubwarden; X: 0)
+Bot1.Arrange(Ornithopter; Cubwarden)
+
+[Expect]
+Bot1.Library = Ornithopter; Cubwarden; Island
+";
+
+    /// Each card a merged permanent became (CR 730.3) has a handle of its own for every seat and the public, in every zone it
+    /// goes to, so that a question offering both is answered with the card picked: what the view calls the card under the
+    /// handle of each answer is the card the script names. Cards ordered from a graveyard, chosen in exile, chosen on the
+    /// battlefield for an Aura, cast from exile, arranged on a library, and a melded pair's.
+    #[test]
+    fn each_card_a_merged_permanent_became_is_offered_and_answered_as_itself() {
+        for (name, text, pair, picked) in [
+            (
+                "fell horseman",
+                include_str!("../../../scenarios/fell-horseman-puts-both-cards-of-a-mutated-creature-on-the-bottom-in-its-owners-order.cantrip"),
+                ["Fell Horseman", "Cubwarden"],
+                &["Fell Horseman", "Cubwarden"][..],
+            ),
+            (
+                "etrata",
+                include_str!("../../../scenarios/etrata-deadly-fugitive-may-cast-both-cards-of-a-mutated-face-down-instant.cantrip"),
+                ["Lightning Bolt", "Cubwarden"],
+                &["Lightning Bolt", "Cubwarden"],
+            ),
+            (
+                "tawnos's coffin",
+                include_str!("../../../scenarios/tawnoss-coffin-auras-owners-choose-their-hosts-active-player-first.cantrip"),
+                ["Ornithopter", "Cubwarden"],
+                &["Cubwarden"],
+            ),
+            (
+                "norin",
+                include_str!("../../../scenarios/norin-swift-survivalist-lets-you-play-both-cards-of-a-mutated-creature-it-exiles.cantrip"),
+                ["Ornithopter", "Cubwarden"],
+                &["Ornithopter", "Cubwarden"],
+            ),
+            ("unexpectedly absent", MERGED_INTO_A_LIBRARY, ["Ornithopter", "Cubwarden"], &["Ornithopter", "Cubwarden"]),
+            (
+                "brisela",
+                include_str!("../../../scenarios/brisela-voice-of-nightmares-destroyed-puts-both-its-cards-into-the-graveyard.cantrip"),
+                ["Gisela, the Broken Blade", "Bruna, the Fading Light"],
+                &[],
+            ),
+        ] {
+            let steps = steps_at_a_table(text);
+            assert_eq!(steps.last().unwrap()["Scenario"]["Verdict"]["Passed"], true, "{name}: {}", steps.last().unwrap()["Scenario"]["Verdict"]);
+            // What Bot1 answers once the merged permanent has left the battlefield: the cards it picks, and those it casts from exile.
+            let mut answered = Vec::new();
+            for step in &steps {
+                for view in step["Views"].as_object().unwrap().values().chain([&step["Public"]["View"]]) {
+                    let handles: Vec<i64> = view["Objects"].as_array().unwrap().iter().map(|o| o["Handle"].as_i64().unwrap()).collect();
+                    assert_eq!(handles.iter().collect::<HashSet<_>>().len(), handles.len(), "{name}: two objects under one handle: {view}");
+                }
+                let view = &step["Views"]["1"];
+                let shown = |name: &str| view["Objects"].as_array().unwrap().iter().any(|o| o["Name"] == name && o["Zone"] != "Hand");
+                let Ok(answer) = serde_json::from_value::<AnswerPayload>(step["Scenario"]["Expected"]["Answer"].clone()) else { continue };
+                let cards = match answer {
+                    AnswerPayload::CardsChosenAnswer(a) => a.cards,
+                    AnswerPayload::CardsDistributedAnswer(a) => a.placements.concat(),
+                    AnswerPayload::TakeActionAnswer(a) if a.kind == ActionKindView::CastSpell => vec![a.source],
+                    _ => continue,
+                };
+                if pair.iter().all(|card| shown(card)) || answered.len() == 1 {
+                    answered.extend(cards.iter().filter_map(|h| name_of(view, &json!(h.0))).filter(|card| pair.contains(&card.as_str())));
+                }
+            }
+            assert_eq!(answered, picked, "{name}: the cards Bot1's view shows under the handles it answers with");
+        }
+    }
+
     /// Cards a move puts on top of a library together go there in the order their owner arranges, which they don't reveal
     /// (CR 401.4). A seat that sees which cards go - from a hand Revelation shows it (CR 701.20a), from a graveyard, from a
     /// graveyard the same resolution milled them into - is told exactly the same whichever order the owner chose: the same
@@ -1201,6 +1302,13 @@ mod tests {
                 "Bot1.Arrange(Shock; Giant Growth; Lightning Bolt)",
                 "Bot1.Arrange(Lightning Bolt; Shock; Giant Growth)",
             ),
+            // The two cards of a permanent mutated with, from the graveyard they were seen to go to together.
+            (
+                "fell horseman",
+                include_str!("../../../scenarios/fell-horseman-puts-both-cards-of-a-mutated-creature-on-the-bottom-in-its-owners-order.cantrip"),
+                "Bot1.Arrange(Fell Horseman; Cubwarden)",
+                "Bot1.Arrange(Cubwarden; Fell Horseman)",
+            ),
         ] {
             let (told, verdict) = told_at_a_table(text);
             assert_eq!(verdict["Passed"], true, "{name}: {verdict}");
@@ -1217,6 +1325,55 @@ mod tests {
             assert_eq!(told["2"], told_other["2"], "{name}: Bot2 is told the same whichever order Bot1 chose");
             assert_eq!(told["0"], told_other["0"], "{name}: the public is told the same whichever order Bot1 chose");
             assert_ne!(told["1"], told_other["1"], "{name}: Bot1 is told the order it chose");
+        }
+    }
+
+    /// The cards of a merged permanent put into its owner's library, which the owner orders and doesn't reveal (CR 730.3a): every
+    /// other seat and the public are told the same whichever order was chosen - the permanent seen on the battlefield went there,
+    /// and another card, which no handle follows into the library.
+    #[test]
+    fn a_merged_permanents_cards_put_into_a_library_are_told_to_another_seat_in_no_order_of_their_owners() {
+        let (told, verdict) = told_at_a_table(MERGED_INTO_A_LIBRARY);
+        assert_eq!(verdict["Passed"], true, "{verdict}");
+        let swapped = MERGED_INTO_A_LIBRARY.replace("Ornithopter; Cubwarden", "Cubwarden; Ornithopter");
+        let (told_other, verdict) = told_at_a_table(&swapped);
+        assert_eq!(verdict["Passed"], true, "{verdict}");
+        for seat in ["2", "0"] {
+            assert_eq!(told[seat], told_other[seat], "seat {seat} is told the same whichever order Bot1 chose");
+            let gone: Vec<bool> =
+                told[seat].iter().filter(|e| e["$type"] == "ObjectMovedEvent" && e["To"] == "Library").map(|e| e["Object"] != 0).collect();
+            assert_eq!(gone, [true, false], "seat {seat} is told the permanent went, and a card with it");
+        }
+    }
+
+    /// A merged permanent returned to its owner's hand, its commander card going to the command zone instead (CR 903.9b-c): the
+    /// other seat and the public are told each card's move under a handle that names that card. The permanent's handle goes with
+    /// its topmost card, wherever that is, and the card put into the hand is none they can name, never the commander.
+    #[test]
+    fn the_cards_of_a_merged_permanent_going_to_two_zones_are_told_each_as_itself() {
+        for (name, text, commander_on_top) in [
+            ("on top", include_str!("../../../scenarios/arcane-signet-merged-commander-1-bounces-only-its-physical-card-to-command.cantrip"), true),
+            ("underneath", include_str!("../../../scenarios/arcane-signet-merged-commander-2-bounces-only-its-physical-card-to-command.cantrip"), false),
+        ] {
+            let steps = steps_at_a_table(text);
+            assert_eq!(steps.last().unwrap()["Scenario"]["Verdict"]["Passed"], true, "{name}");
+            for seat in ["2", "0"] {
+                let side = |step: &Value, what: &str, key: &str| if seat == "0" { step["Public"][what].clone() } else { step[key][seat].clone() };
+                let (at, events) = steps
+                    .iter()
+                    .enumerate()
+                    .map(|(i, step)| (i, side(step, "Events", "Events")))
+                    .find(|(_, events)| events.as_array().unwrap().iter().any(|e| e["From"] == "Battlefield" && e["To"] == "Command"))
+                    .unwrap_or_else(|| panic!("{name}: seat {seat} is told the commander goes to the command zone"));
+                let (before, after) = (side(&steps[at - 1], "View", "Views"), side(&steps[at], "View", "Views"));
+                let merged = if commander_on_top { "Snapdax, Apex of the Hunt" } else { "Ornithopter" };
+                let permanent = before["Objects"].as_array().unwrap().iter().find(|o| o["Name"] == merged && o["Zone"] == "Battlefield").unwrap()["Handle"].clone();
+                let told = |to: &str| events.as_array().unwrap().iter().find(|e| e["From"] == "Battlefield" && e["To"] == to).unwrap()["Object"].clone();
+                let (commander, other) = (told("Command"), told("Hand"));
+                assert_eq!(name_of(&after, &commander).as_deref(), Some("Snapdax, Apex of the Hunt"), "{name}: seat {seat}");
+                assert_eq!(commander == permanent, commander_on_top, "{name}: seat {seat}: the permanent's handle goes with its topmost card");
+                assert_eq!(other, if commander_on_top { json!(0) } else { permanent }, "{name}: seat {seat}: what is told of the card put into the hand");
+            }
         }
     }
 

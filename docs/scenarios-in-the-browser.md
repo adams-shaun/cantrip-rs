@@ -23,7 +23,10 @@ run proves every line of the scenario can be reached by clicking, and fails poin
 
 `every_scenario_ends_the_same_with_its_seats_driven` (cantrip-script) and
 `every_scenario_passes_at_a_table_with_bot1_driven` (cantrip-host) play the whole corpus both ways and require the same
-result: what the host says to answer is what the script means, over the wire and in the seat's own handles.
+result: what the host says to answer is what the script means, over the wire and in the seat's own handles. The second also
+fails a scenario in which some seat's view ever shows two objects under one handle. With `CANTRIP_SCENARIO=name` (or names, commas
+between) it plays those alone, in seconds:
+`cargo test --profile cards -p cantrip-host --test scenarios_at_a_table every_scenario`.
 
 ## A step's `Scenario`
 

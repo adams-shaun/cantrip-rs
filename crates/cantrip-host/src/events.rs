@@ -53,10 +53,12 @@ use crate::view::*;
 #[derive(Clone, Debug)]
 pub enum Proto {
     Step { turn: i32, step: Step, active: PlayerId },
+    /// `part`: the card is one a merged permanent was made of besides its topmost, gone with it (CR 730.3): the permanent's own
+    /// move is its topmost's, and this card an object of its own from here on.
     /// `arranged`: the card is one of those a move put on an end of `to`, a library, which their owner arranges there and
     /// doesn't reveal the order of (CR 401.4, 730.3a; `ZoneChange::arranged`), with the number of that move, the same for
     /// each of its cards (`Teller::tell_all`).
-    Moved { old: ObjectId, new: ObjectId, from: Zone, to: Zone, reason: ZoneReason, arranged: Option<u32> },
+    Moved { old: ObjectId, new: ObjectId, from: Zone, to: Zone, reason: ZoneReason, part: bool, arranged: Option<u32> },
     Created { object: ObjectId, controller: PlayerId, name: String },
     Life { player: PlayerId, delta: i32, total: i32 },
     Damage { object: ObjectId, amount: i32 },
@@ -188,12 +190,12 @@ impl Tracker {
                 let arranged = arranged.then_some(self.arranged_moves);
                 // A merged permanent's other component came from the battlefield with the permanent (CR 730.3).
                 if part {
-                    out.push(Proto::Moved { old, new, from: Zone::BATTLEFIELD, to, reason, arranged });
+                    out.push(Proto::Moved { old, new, from: Zone::BATTLEFIELD, to, reason, part, arranged });
                 } else if from.is(ZoneKind::Gone) {
                     let name = game.chars(new).name.to_string();
                     out.push(Proto::Created { object: new, controller: game.state.obj(new).controller, name });
                 } else {
-                    out.push(Proto::Moved { old, new, from, to, reason, arranged });
+                    out.push(Proto::Moved { old, new, from, to, reason, part, arranged });
                 }
             }
             Event::LifeChange { player, delta } => {
@@ -517,7 +519,7 @@ impl Teller<'_> {
     fn arranged(&self, protos: &[Proto]) -> Vec<(Vec<ArrangedCard>, Vec<Vec<usize>>)> {
         let mut groups: Vec<((u32, Zone), Vec<ArrangedCard>)> = Vec::new();
         for (i, proto) in protos.iter().enumerate() {
-            if let Proto::Moved { old, new, from, to, reason, arranged: Some(by) } = *proto
+            if let Proto::Moved { old, new, from, to, reason, arranged: Some(by), .. } = *proto
                 && !self.game.state.sees_as(self.viewer, to.player)
             {
                 match groups.iter_mut().find(|(key, _)| *key == (by, to)) {
@@ -578,12 +580,15 @@ impl Teller<'_> {
             Proto::Step { turn, step, active } => {
                 Some(GameEventView::StepBeganEvent(StepBeganEvent { turn: *turn, step: step_view(*step), active_player: seat(*active) }))
             }
-            Proto::Moved { old, new, from, to, reason, .. } => {
+            Proto::Moved { old, new, from, to, reason, part, .. } => {
                 let owner = self.game.state.obj(*new).owner;
                 // Where the seat sees the cards: a zone it may look into, and a hand revealed to every player (CR 701.20a), as a
                 // public zone is - a card drawn into a hand Revelation reveals arrives there by name.
                 let to_seen = sees_into(self.game, self.viewer, Zone { player: if matches!(to.kind(), ZoneKind::Hand) { owner } else { to.player }, ..*to });
-                let existing = self.handles.existing(*old);
+                // The permanent's handle goes with its topmost card, as its own move does. Every other card of a merged permanent is
+                // an object the seat has not seen on its own (CR 730.3, 400.7): under a handle of its own where the seat sees
+                // it, so that a question offering both is answered with the one picked, and no card's where it does not.
+                let existing = if *part { ViewHandle::NONE } else { self.handles.existing(*old) };
                 self.mentioned.insert(*old);
                 self.mentioned.insert(*new);
                 // A card turned face down as it moves (cast by morph or disguise, CR 708.4; manifested or cloaked from a hand,
@@ -813,6 +818,7 @@ mod tests {
             from: Zone::graveyard(PlayerId(1)),
             to: Zone::COMMAND,
             reason: ZoneReason::Other,
+            part: false,
             arranged: None,
         }).expect("movement event");
         let moved = match event { GameEventView::ObjectMovedEvent(moved) => moved, other => panic!("{other:?}") };
@@ -990,7 +996,7 @@ mod tests {
         };
         let (a, b, c) = (hand[0], hand[1], hand[2]);
         let (a2, b2, c2) = (arrived(&mut game, a), arrived(&mut game, b), arrived(&mut game, c));
-        let moved = |old: ObjectId, new: ObjectId, by: u32| Proto::Moved { old, new, from: Zone::hand(p1), to: library, reason: ZoneReason::Other, arranged: Some(by) };
+        let moved = |old: ObjectId, new: ObjectId, by: u32| Proto::Moved { old, new, from: Zone::hand(p1), to: library, reason: ZoneReason::Other, part: false, arranged: Some(by) };
         let protos = [
             // The first card is first seen in the step itself, revealed before the move.
             Proto::Revealed { player: p1, cards: vec![a] },
