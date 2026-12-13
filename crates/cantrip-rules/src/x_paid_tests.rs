@@ -38,7 +38,7 @@ static SPOILS: CardDef = CardDef { name: "X Paid Test Spoils", x_rule: Some(XRul
 
 /// Your precombat main phase with priority, nothing anywhere but the libraries.
 fn game() -> Game {
-    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BLAST, &VOID_BLAST, &KICKED_BLAST, &SPOILS, &CONVOKED, &BEAR, &DELVED, &ASSISTED, &BENT, &ASSISTED_SPOILS, &BREACH, &STAR, &CHEAPER, &HELM, &AIMED, &OVERLOADED, &CAPPED, &RED_LIFE, &LIFE_BAN, &SACRIFICED, &MODAL, &SNOW_LAND, &EITHER, &PEAKS])));
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BLAST, &VOID_BLAST, &KICKED_BLAST, &SPOILS, &CONVOKED, &BEAR, &DELVED, &ASSISTED, &BENT, &ASSISTED_SPOILS, &BREACH, &STAR, &CHEAPER, &HELM, &AIMED, &OVERLOADED, &CAPPED, &RED_LIFE, &LIFE_BAN, &SACRIFICED, &MODAL, &SNOW_LAND, &EITHER, &PEAKS, &WITCH, &BURN, &AIMED_BURN, &SEARING, &OWN_BURN, &HUSHED, &LEAST_ONE, &LEAST_ONE_AIMED, &LEAST_ONE_OVERLOADED, &GREAT_WITCH, &SMALL_BAN, &BESTOWER, &BESTOWED])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     while !g.state.agenda.is_empty() {
@@ -650,4 +650,200 @@ fn a_cast_required_if_able_is_judged_at_its_defined_x() {
         let judged = crate::actions::could_pay_cast(&cx, card, YOU, &SPOILS, 0, SPOILS.cost, true, terms, false);
         assert_eq!(judged, payable, "mana value {}", x + 1);
     }
+}
+
+/// "Spells with mana value 4 or greater cost {2} less to cast": The Scarlet Witch's kind.
+static WITCH: CardDef = CardDef { name: "X Paid Test Witch", types: TypeSet::of(&[CardType::Artifact]), cost_changes: &[two_less_from_four], ..CardDef::BLANK };
+
+fn two_less_from_four(q: &dyn Query, _: ObjectId, _: PlayerId, costed: Costed, _: &[Target]) -> CostDelta {
+    if matches!(costed, Costed::Spell(spell) if q.mana_value(spell) >= 4) { CostDelta::less(2) } else { CostDelta::NONE }
+}
+
+/// {X}{2}{R}: Soul Burn's kind, of mana value 4 from X 1 on.
+static BURN: CardDef = CardDef { name: "X Paid Test Burn", cost: mana("{X}{2}{R}"), ..BLAST };
+static AIMED_BURN: CardDef = CardDef { name: "X Paid Test Aimed Burn", cost: mana("{X}{2}{R}"), ..AIMED };
+
+/// CR 107.3c, 202.3e, 601.2f: the X a text defines counts in the mana value a cost change reads, for the offer and for the cast.
+#[test]
+fn a_defined_x_counts_in_the_mana_value_a_cost_change_reads() {
+    for (x, red, castable) in [(3, 2, true), (3, 1, false), (2, 3, true), (2, 2, false)] {
+        let mut g = game();
+        put(&mut g, &WITCH, YOU, Zone::BATTLEFIELD);
+        let card = defined(&mut g, &SPOILS, Zone::hand(YOU), x);
+        add(&mut g, YOU, Mana::R, red, None);
+        assert_eq!(offered(&mut g, card), castable, "X {x} with {red}");
+        if castable {
+            assert_eq!(cast_with_defined_x(&mut g, card), Some(x as u32), "X {x} with {red}");
+        }
+    }
+}
+
+/// CR 202.3e, 601.2f: so does the X limited mana asks for, in the cast's cost and in an overload cost.
+#[test]
+fn a_chosen_x_that_limited_mana_asks_for_counts_in_the_mana_value_a_cost_change_reads() {
+    for (def, way, least) in [(&BLAST, 0, 2), (&AIMED, 0, 2), (&OVERLOADED, crate::WAY_OVERLOAD, 5)] {
+        for (red, castable) in [(least, true), (least - 1, false)] {
+            let mut g = game();
+            put(&mut g, &WITCH, YOU, Zone::BATTLEFIELD);
+            put(&mut g, &BEAR, THEM, Zone::BATTLEFIELD);
+            let card = put(&mut g, def, YOU, Zone::hand(YOU));
+            add(&mut g, YOU, Mana::R, red, FOUR_OR_MORE);
+            assert_eq!(offered_as(&mut g, card, way), castable, "{}: X 3 with {red}", def.name);
+        }
+    }
+}
+
+/// {X}{R}, bestow {X}{R}.
+static BESTOWER: CardDef = CardDef { name: "X Paid Test Bestower", cost: mana("{X}{R}"), bestow: Some(&BESTOWED), bestow_cost: mana("{X}{R}"), ..BEAR };
+static BESTOWED: CardDef = CardDef { name: "X Paid Test Bestower", cost: mana("{X}{R}"), types: TypeSet::of(&[CardType::Enchantment]), subtypes: SubtypeSet::of(&[Subtype::Aura]), enchant: Some(target(a_creature)), ..CardDef::BLANK };
+
+/// CR 118.9, 202.3e, 601.2f, 608.2g, 702.96a: an overload cost is judged at each X by a permission to cast the card from exile,
+/// and an overload or bestow cost in a cast an effect asks for if able, with nothing to target or something.
+#[test]
+fn an_overload_or_bestow_cost_is_judged_at_the_x_asked_for_by_every_way_to_cast_it() {
+    for (def, way, face, cost, least) in [(&OVERLOADED, crate::WAY_OVERLOAD, &OVERLOADED, OVERLOADED.overload.unwrap(), 5), (&BESTOWER, crate::WAY_BESTOW, &BESTOWED, BESTOWER.bestow_cost, 2)] {
+        for (red, payable) in [(least, true), (least - 1, false)] {
+            let mut g = game();
+            put(&mut g, &WITCH, YOU, Zone::BATTLEFIELD);
+            if way == crate::WAY_BESTOW {
+                put(&mut g, &BEAR, THEM, Zone::BATTLEFIELD);
+            }
+            let card = exiled(&mut g, def, PlayGrant::CAST);
+            add(&mut g, YOU, Mana::R, red, FOUR_OR_MORE);
+            assert_eq!(offered_as(&mut g, card, way), payable, "{}: X 3 with {red}, from exile", def.name);
+            let terms = CastTerms { if_able: true, ..CastTerms::default() };
+            let cx = Cx { g: &mut g, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
+            assert_eq!(crate::actions::could_pay_cast(&cx, card, YOU, face, way, cost, false, terms, false), payable, "{}: X 3 with {red}, as an effect resolves", def.name);
+        }
+    }
+}
+
+/// CR 601.2b, 601.2f: where a larger X brings the spell to a mana value a cost change takes more off at, the cast is judged
+/// there too: {X}{2}{R} costs {2}{R} at X 0, and {1}{R} at X 1.
+#[test]
+fn a_chosen_x_at_which_a_cost_change_takes_more_off_is_judged() {
+    for def in [&BURN, &AIMED_BURN] {
+        for (red, castable) in [(2, true), (1, false)] {
+            let mut g = game();
+            put(&mut g, &WITCH, YOU, Zone::BATTLEFIELD);
+            put(&mut g, &BEAR, THEM, Zone::BATTLEFIELD);
+            let card = put(&mut g, def, YOU, Zone::hand(YOU));
+            add(&mut g, YOU, Mana::R, red, None);
+            assert_eq!(offered(&mut g, card), castable, "{} with {red}", def.name);
+        }
+    }
+}
+
+/// CR 202.3e, 601.2f: the most X starts from the largest X a cost change takes more off at that is payable: {X}{R} costs {2}{R}
+/// at X 2 and {1}{R} at X 3.
+#[test]
+fn the_most_x_counts_a_cost_change_that_reads_the_mana_value() {
+    for (def, way, red, most) in [(&BLAST, 0, 2, 3), (&BLAST, 0, 1, 0), (&BLAST, 0, 4, 5), (&BURN, 0, 2, 1), (&BURN, 0, 3, 2), (&OVERLOADED, crate::WAY_OVERLOAD, 5, 3), (&OVERLOADED, crate::WAY_OVERLOAD, 4, 1)] {
+        let mut g = game();
+        put(&mut g, &WITCH, YOU, Zone::BATTLEFIELD);
+        let card = put(&mut g, def, YOU, Zone::hand(YOU));
+        add(&mut g, YOU, Mana::R, red, None);
+        assert_eq!(most_x(&mut g, card, way), Some(most), "{} with {red}", def.name);
+    }
+}
+
+/// CR 202.3e: the X being judged is the one the mana value counts, whatever X the spell on the stack has already.
+#[test]
+fn the_x_judged_is_counted_in_the_mana_value_instead_of_the_spells_own() {
+    let mut g = game();
+    put(&mut g, &WITCH, YOU, Zone::BATTLEFIELD);
+    let card = put(&mut g, &BLAST, YOU, Zone::hand(YOU));
+    add(&mut g, YOU, Mana::R, 2, None);
+    let r = begin(&mut g, card, 0);
+    let RequestKind::PayCosts { source, x_cost: Some(x_cost), .. } = &r.kind else { panic!("expected the announcement of X, got {:?}", r.kind) };
+    for own in [0, 1, 5] {
+        g.state.update_obj(*source, |o| o.x = own);
+        for (x, payable) in [(1, true), (2, false), (3, true), (4, false)] {
+            assert_eq!(most_affordable_x(&Advice::new(&mut g), YOU, *source, x_cost, x, x), payable.then_some(x), "X {x}, with its own {own}");
+        }
+    }
+}
+
+/// "The next spell with mana value 4 or greater you cast this turn costs {2} less to cast."
+static HUSHED: CardDef = CardDef {
+    name: "X Paid Test Hushed",
+    lasting_cost_changes: &[LastingCostChange { text: "", change: two_less, next: Some(|q, spell| q.mana_value(spell) >= 4) }],
+    ..FILLER
+};
+
+fn two_less(_: &dyn Query, _: ObjectId, _: PlayerId, _: Costed, _: &[Target]) -> CostDelta {
+    CostDelta::less(2)
+}
+
+/// "This spell costs {2} less to cast if its mana value is 4 or greater."
+static OWN_BURN: CardDef = CardDef { name: "X Paid Test Own Burn", own_cost_changes: &[two_less_from_four], ..BURN };
+
+/// "... if X is 1 or more": read from the spell's record.
+static SEARING: CardDef = CardDef { name: "X Paid Test Searing", own_cost_changes: &[two_less_with_x], ..BURN };
+
+fn two_less_with_x(q: &dyn Query, _: ObjectId, _: PlayerId, costed: Costed, _: &[Target]) -> CostDelta {
+    if matches!(costed, Costed::Spell(spell) if q.obj(spell).x > 0) { CostDelta::less(2) } else { CostDelta::NONE }
+}
+
+/// CR 601.2f, 611.2c: the spell's own cost changes, and those an effect makes for a while, are read at each X too.
+#[test]
+fn a_spells_own_and_a_lasting_cost_change_are_judged_at_the_x_they_ask_for() {
+    for (def, lasting) in [(&OWN_BURN, false), (&SEARING, false), (&BURN, true)] {
+        for (red, castable) in [(2, true), (1, false)] {
+            let mut g = game();
+            let source = put(&mut g, &HUSHED, YOU, Zone::graveyard(YOU));
+            if lasting {
+                let kind = EffectKind::SpellCostChange { card: g.cards.id_of(&HUSHED), index: 0, player: YOU, value: 0 };
+                let mut cx = Cx { g: &mut g, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
+                cantrip_api::Game::add_player_effect(&mut cx, YOU, source, kind, Duration::EndOfTurn);
+            }
+            let card = put(&mut g, def, YOU, Zone::hand(YOU));
+            add(&mut g, YOU, Mana::R, red, None);
+            assert_eq!(offered(&mut g, card), castable, "{} with {red}", def.name);
+        }
+    }
+}
+
+/// "X can't be 0."
+static LEAST_ONE: CardDef = CardDef { name: "X Paid Test Least One", x_cant_be_zero: true, ..BURN };
+static LEAST_ONE_AIMED: CardDef = CardDef { name: "X Paid Test Least One Aimed", x_cant_be_zero: true, ..AIMED_BURN };
+static LEAST_ONE_OVERLOADED: CardDef = CardDef { name: "X Paid Test Least One Overloaded", overload: Some(mana("{X}{X}{R}")), ..LEAST_ONE_AIMED };
+
+/// CR 107.3a, 601.2f: where X can't be 0, the cost changes read the least X it can be.
+#[test]
+fn an_x_that_cant_be_zero_counts_at_its_least_in_the_mana_value_a_cost_change_reads() {
+    for (def, way, red, castable) in [(&LEAST_ONE, 0, 2, true), (&LEAST_ONE, 0, 1, false), (&LEAST_ONE_AIMED, 0, 2, true), (&LEAST_ONE_AIMED, 0, 1, false), (&LEAST_ONE_OVERLOADED, crate::WAY_OVERLOAD, 1, true)] {
+        let mut g = game();
+        put(&mut g, &WITCH, YOU, Zone::BATTLEFIELD);
+        let card = put(&mut g, def, YOU, Zone::hand(YOU));
+        put(&mut g, &BEAR, THEM, Zone::BATTLEFIELD);
+        add(&mut g, YOU, Mana::R, red, None);
+        assert_eq!(offered_as(&mut g, card, way), castable, "{} with {red}", def.name);
+    }
+}
+
+/// "Spells with mana value 12 or greater cost {11} less to cast."
+static GREAT_WITCH: CardDef = CardDef { name: "X Paid Test Great Witch", cost_changes: &[eleven_less_from_twelve], ..WITCH };
+/// "Spells with mana value 11 or less can't be cast": Brisela, Voice of Nightmares's kind.
+static SMALL_BAN: CardDef = CardDef { name: "X Paid Test Small Ban", types: TypeSet::of(&[CardType::Artifact]), spell_rules: &[twelve_or_more], ..CardDef::BLANK };
+
+fn eleven_less_from_twelve(q: &dyn Query, _: ObjectId, _: PlayerId, costed: Costed, _: &[Target]) -> CostDelta {
+    if matches!(costed, Costed::Spell(spell) if q.mana_value(spell) >= 12) { CostDelta::less(11) } else { CostDelta::NONE }
+}
+
+fn twelve_or_more(q: &dyn Query, _: &Asker, _: PlayerId, spell: ObjectId) -> bool {
+    q.mana_value(spell) >= 12
+}
+
+/// CR 601.2f, 601.3a: a ban that a larger X lifts is asked at every X a payment could reach, what the cost changes take off at
+/// that X counted: X 11 is {R}.
+#[test]
+fn a_ban_is_lifted_by_an_x_that_only_a_cost_change_at_that_x_makes_payable() {
+    let mut g = game();
+    put(&mut g, &GREAT_WITCH, YOU, Zone::BATTLEFIELD);
+    put(&mut g, &SMALL_BAN, THEM, Zone::BATTLEFIELD);
+    let card = put(&mut g, &BLAST, YOU, Zone::hand(YOU));
+    add(&mut g, YOU, Mana::R, 1, None);
+    assert!(offered(&mut g, card));
+    assert_eq!(most_x(&mut g, card, 0), Some(11));
 }

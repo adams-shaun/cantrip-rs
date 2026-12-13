@@ -1,0 +1,54 @@
+# Spoils of War ({X}{B}) with X defined as 3 has mana value 4 (CR 107.3c, 202.3e), so The Scarlet Witch (power 2) makes {3}{B} cost
+# {1}{B} (CR 601.2f): exactly {B}{B} casts it.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Swamp
+The Scarlet Witch
+Spoils of War
+Ornithopter x20
+
+[Bot2 Deck]
+Black Lotus
+Lotus Petal x2
+Island x20
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.The Scarlet Witch.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Lotus Petal.Cast
+Bot2.Hand.Lotus Petal.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Lotus Petal.Activate(Color: Blue)
+Bot2.Battlefield.Lotus Petal.Activate(Color: Blue)
+[T3 Bot1.Upkeep]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Swamp.Activate
+? Bot1.Mana = {B}{B}
+Bot1.Hand.Spoils of War.Cast
+Bot1.Divide(The Scarlet Witch: 3)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Bot1.Mana =
+Bot1.Battlefield.The Scarlet Witch.Counters.PlusOnePlusOne = 3

@@ -1,0 +1,55 @@
+# A spell cast for its overload cost keeps the mana value of its mana cost (CR 118.9c, 702.96a): Cyclonic Rift's is 2, so The Scarlet Witch
+# ("mana value 4 or greater", power 2) takes nothing off {6}{U}. Six mana does not cast it overloaded, and all seven are spent on it.
+
+[Bot1 Deck]
+Island
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+The Scarlet Witch
+Cyclonic Rift
+Island x14
+
+[Bot2 Deck]
+Swamp
+Ornithopter
+Memnite
+Swamp x14
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Hand.The Scarlet Witch.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Memnite.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+! Bot1.Hand.Cyclonic Rift.Cast(Ability: Overload; Mana: short)
+[T5 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Gleemox.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox.Activate(Color: Blue)
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Cyclonic Rift.Cast(Ability: Overload)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 5
+Bot1.Mana =
+Bot1.Graveyard = Cyclonic Rift
+Bot2.Battlefield =

@@ -5148,8 +5148,17 @@ impl Query for Announcing<'_> {
         self.q.effect_controller()
     }
 
+    /// The spell's counts the X announced for each {X} in its mana cost (CR 202.3e), where the view beneath, which doesn't know it
+    /// yet, counts 0 - or counts the X the spell on the stack already has.
     fn mana_value(&self, id: ObjectId) -> u32 {
-        self.q.mana_value(id)
+        let value = self.q.mana_value(id);
+        if id != self.spell {
+            return value;
+        }
+        let beneath = self.q.obj(id);
+        let counted = if beneath.zone.is(ZoneKind::Stack) { beneath.x } else { 0 };
+        let per = u32::from(self.q.mana_cost(id).x);
+        value + per * self.obj.x - per * counted
     }
 
     fn card(&self, id: CardId) -> &'static CardDef {
@@ -5194,10 +5203,13 @@ impl Query for Announcing<'_> {
 }
 
 /// The candidates of a slot that the search takes as alike (`AnnouncementSearch::slot`), and whether a cost change judged
-/// since told any of them apart.
+/// since told any of them apart. `reads_x`: whether a change read what the X announced is part of - the spell's mana value (CR
+/// 202.3e) or its record, all that `Announcing` answers of it that X changes.
+#[derive(Default)]
 struct Watching {
     alike: std::cell::RefCell<Vec<ObjectId>>,
     told: std::cell::Cell<bool>,
+    reads_x: std::cell::Cell<bool>,
 }
 
 /// The game as the cost changes read it while some candidates are taken as alike (`Watching`): every way a change could tell
@@ -5314,6 +5326,9 @@ impl Query for Watch<'_> {
 
     fn mana_value(&self, id: ObjectId) -> u32 {
         self.note(id);
+        if Some(id) == self.spell {
+            self.w.reads_x.set(true);
+        }
         self.q.mana_value(id)
     }
 
@@ -5364,6 +5379,9 @@ impl Query for Watch<'_> {
         // nothing.
         if Some(id) != self.spell || self.q.obj(id).links_an_object() {
             self.w.told.set(true);
+        }
+        if Some(id) == self.spell {
+            self.w.reads_x.set(true);
         }
         self.q.obj(id)
     }
@@ -5554,7 +5572,7 @@ fn some_announcement<K: PartialEq>(
         let n = expanded.len();
         slots.extend(expanded.into_iter().map(|(spec, player, _)| (spec.when_paid(paid).when_promised(gift), player, segment, n)));
     }
-    let watching = Watching { alike: std::cell::RefCell::new(Vec::new()), told: std::cell::Cell::new(false) };
+    let watching = Watching::default();
     let mut search = AnnouncementSearch { q, asker, slots, counted, gift, key, covered, seen: Vec::new(), budget, named, watching };
     let mut targets = prefix.to_vec();
     search.slot(0, &mut targets, prefix.len())
@@ -5665,8 +5683,8 @@ fn each_splice_order(cards: &[ObjectId], now: &mut Vec<ObjectId>, f: &mut dyn Fn
 /// cast for {1}{U} aimed at a permanent of its caster's, and Fireball ("costs {1} more to cast for each target beyond the
 /// first", any number of targets) for its {R} with one target or none. `prefix` is the target announced with the cast, where
 /// it is (`targets_with_cast`): the kicker, optional cost and splices are judged with it, and X at its least, which is all
-/// its target needs. `x_symbols` is the {X} of the cost being paid; `raised`, the larger X that mana limited by mana value asks
-/// for (`raised_x`), each judged too. `owed` is whether the optional cost is owed (`offer_costed`), so that it is announced as
+/// its target needs. `x_symbols` is the {X} of the cost being paid; `raised`, the larger X that limited mana or a cost change
+/// asks for (`raised_x`), each judged too. `owed` is whether the optional cost is owed (`offer_costed`), so that it is announced as
 /// paid. Past `ANNOUNCEMENT_BUDGET` it answers yes.
 #[allow(clippy::too_many_arguments)]
 fn some_cast(
@@ -5872,9 +5890,9 @@ fn some_activation(
 /// whether the optional cost of the card's own "you may cast this spell as though it had flash if you pay {2} more" is owed
 /// with this cast (`flash_cost_needed`): every announcement pays it, so the one judged with nothing announced does.
 ///
-/// Each judgment is made at the least X, and at each larger one that brings the spell to the mana value some mana at hand
-/// asks for (`raised_x`): X is announced before the total is determined (CR 601.2b, 601.2f), so what reduces the total, and
-/// what pays instead of mana, has that X to take from.
+/// Each judgment is made at the least X, and at each larger one that brings the spell to a mana value some mana at hand
+/// asks for, or at which the cost changes come to something else (`raised_x`): X is announced before the total is determined
+/// (CR 601.2b, 601.2f), so what reduces the total, and what pays instead of mana, has that X to take from.
 #[allow(clippy::too_many_arguments)]
 fn offer_costed(
     cx: &Cx,
@@ -5897,9 +5915,15 @@ fn offer_costed(
     }
     let raised = || raised_x(cx, a, asker.controller, asker.source, def, x_symbols);
     // Overloaded, it has no targets and no modes to announce (CR 702.96b): judged with none, though there is nothing the card
-    // could target.
+    // could target, with the X of the overload cost announced, which counts in the mana value its mana cost's {X} gives it (CR
+    // 118.9c, 202.3e).
     if option.index == WAY_OVERLOAD {
-        return covered(&[], &Earlier::NONE) || raised().into_iter().any(|x| covered(&[], &Earlier { x, ..Earlier::NONE }));
+        let at = |x: u32| {
+            let mut spell = *cx.s().obj(asker.source);
+            spell.x = x;
+            covered(&[], &Earlier { x, spell: Some(spell), ..Earlier::NONE })
+        };
+        return at(least_x(def.x_cant_be_zero)) || raised().into_iter().any(at);
     }
     if !changes {
         let payable = covered(&[], &Earlier::NONE) || raised().into_iter().any(|x| covered(&[], &Earlier { x, ..Earlier::NONE }));
@@ -5908,7 +5932,8 @@ fn offer_costed(
     let raised = raised();
     // A kicker, an optional cost or a splice announced after the target announced with the cast (CR 601.2b-c) may change
     // what a change reads ("if this spell was kicked") or bring targets of its own.
-    let announces = def.kicker.is_some() || def.optional_cost.is_some() || !splice_cards(cx, asker.controller, asker.source).is_empty() || def.x_rule.is_some() || !raised.is_empty();
+    // So may an X that can't be 0 (CR 107.3a): nothing announced is judged with X 0.
+    let announces = def.kicker.is_some() || def.optional_cost.is_some() || def.x_cant_be_zero || !splice_cards(cx, asker.controller, asker.source).is_empty() || def.x_rule.is_some() || !raised.is_empty();
     let mut budget = ANNOUNCEMENT_BUDGET;
     if targets_with_cast(cx.cards(), def) {
         if !offer_spell(cx, asker, def, option) {
@@ -5959,6 +5984,7 @@ fn face_of(cx: &Cx, card: ObjectId, def: &CardDef) -> Option<CardId> {
 /// reduction taking nothing below zero generic mana (CR 118.7c), and the life the changes add to the total cost as
 /// additional costs (CR 118.8, 601.2f: "cost an additional 3 life to cast"). A reduction by hybrid mana is taken at its
 /// first halves: what is paid announces and splits them first (`announce_hybrids`, `announce_reduction`).
+#[cfg(test)]
 pub fn apply_cost_changes_total(cx: &Cx, player: PlayerId, costed: Costed, cost: ManaCost, targets: &[Target]) -> (ManaCost, u32) {
     change_total(cx, &cost_change_sources(cx), player, costed, cost, None, targets)
 }
@@ -6887,8 +6913,8 @@ fn most_affordable_x_in(cx: &Cx, player: PlayerId, source: ObjectId, paid: &XCos
     if least > most {
         return None;
     }
-    // Mana limited by the spell's mana value pays only from some X on (`raised_x`): the search starts from the largest of those
-    // that is payable, or from the least.
+    // Mana limited by the spell's mana value pays only from some X on, and a cost change may take more off from some X on
+    // (`raised_x`): the search starts from the largest of those that is payable, or from the least.
     let raised = match (&once, paid.costed) {
         (Some(a), XCosted::Spell) => {
             let obj = cx.s().obj(source);
@@ -7232,11 +7258,16 @@ fn change_parts_announced(
     lost: u32,
 ) -> (ManaCost, u32, u8) {
     let d = deltas(cx, sources, player, costed, face, targets);
+    (apply_deltas(&d, cost, split, announced, lost), d.life, d.least)
+}
+
+/// `cost` with what the cost changes come to applied (`change_parts_announced`), but for the least it may come to.
+fn apply_deltas(d: &Deltas, cost: ManaCost, split: &[bool], announced: &ManaCost, lost: u32) -> ManaCost {
     let more = without_announced(d.more, announced);
     let less = split_reduction(&d.less, split);
     // An increase is not X's (Atalya's ruling): `plus` keeps its generic mana out of X's.
     let first = first_announcement(&cost.plus(&more), &less, &d.colored);
-    (reduced_in_order(first, &less, &d.colored, lost, d.discount), d.life, d.least)
+    reduced_in_order(first, &less, &d.colored, lost, d.discount)
 }
 
 /// The first of `announcements`: a cost whose symbols the cast announced already (CR 601.2b) is itself.
@@ -10055,13 +10086,21 @@ fn mana_value_at(cx: &Cx, card: ObjectId, def: &CardDef, x: u32) -> u32 {
     def.cost.mana_value() + x * u32::from(def.cost.x)
 }
 
-/// The X beside the least that the spell `def` (the card `card`), whose cost has `x_symbols` {X}, is judged at (advice): for
-/// each mana value that mana at hand limited by it asks for (CR 106.6: Ashling, Rimebound's "spells with mana value 4 or
-/// greater"), the least X that brings the spell there (CR 202.3e), in rising order. Between two of them no more mana may pay
-/// for the spell and its cost is only greater. Empty where no mana at hand is limited so, where X doesn't change the spell's
-/// mana value, and where its text defines X (CR 107.3c). With assist (CR 702.132a), the other players' mana asks too.
+/// The X beside the least that the spell `def` (the card `card`), whose cost has `x_symbols` {X}, is judged at (advice), in
+/// rising order: for each mana value that mana at hand limited by it asks for (CR 106.6: Ashling, Rimebound's "spells with mana
+/// value 4 or greater"), the least X that brings the spell there (CR 202.3e); and each X at which the cost changes come to
+/// something other than at the X before (`deltas_by_x`: The Scarlet Witch's "spells with mana value 4 or greater cost {X}
+/// less"). From one of them to the next the same mana may pay for the spell and the changes are the same, so its cost is only
+/// greater. Empty where neither asks, where X doesn't change the spell's mana value, and where its text defines X (CR
+/// 107.3c). With assist (CR 702.132a), the other players' mana asks too.
 fn raised_x(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId, def: &CardDef, x_symbols: u8) -> Vec<u32> {
     if x_symbols == 0 || crate::x_rules::defines(def.x_rule) {
+        return Vec::new();
+    }
+    let least = least_x(def.x_cant_be_zero);
+    let value = mana_value_at(cx, card, def, least);
+    let per = mana_value_at(cx, card, def, least + 1) - value;
+    if per == 0 {
         return Vec::new();
     }
     let mut asked: Vec<u32> = a.mana_values_asked().collect();
@@ -10070,19 +10109,44 @@ fn raised_x(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId, def: &Card
             asked.extend(available(cx, p).mana_values_asked());
         }
     }
-    if asked.is_empty() {
-        return asked;
-    }
-    let least = u32::from(least_x(def.x_cant_be_zero));
-    let value = mana_value_at(cx, card, def, least);
-    let per = mana_value_at(cx, card, def, least + 1) - value;
-    if per == 0 {
-        return Vec::new();
-    }
     let mut raised: Vec<u32> = asked.into_iter().filter(|&m| m > value).map(|m| least + (m - value).div_ceil(per)).collect();
+    if !a.changers.is_empty() || !def.own_cost_changes.is_empty() || lasting_changes(cx) {
+        raised.extend(deltas_by_x(cx, &a.changers, player, card, def, &[]).into_iter().skip(1).map(|(x, _)| x));
+    }
     raised.sort_unstable();
     raised.dedup();
     raised
+}
+
+/// What the cost changes of casting `def` (the card `card`) come to with the least X announced, and at each larger X where they
+/// come to something other than at the X before (CR 601.2b, 601.2f). Only the first where no change that applies reads the
+/// spell's mana value or record (`Watching::reads_x`), all that the X announced is part of. Otherwise each X is asked, up to a
+/// mana value of `MOST_MANA_VALUE_TRIED`: a change that reads the mana value compares it with a number its text prints, none
+/// of them near that, so past it every change is what it is there.
+fn deltas_by_x(cx: &Cx, sources: &[ObjectId], player: PlayerId, card: ObjectId, def: &CardDef, targets: &[Target]) -> Vec<(u32, Deltas)> {
+    let face = face_of(cx, card, def);
+    let watching = Watching::default();
+    let mut spell = *cx.s().obj(card);
+    let mut at = |x: u32| {
+        spell.x = x;
+        deltas_watched(cx, sources, player, Costed::Spell(card), face, targets, Some(&spell), Some(&watching))
+    };
+    let least = least_x(def.x_cant_be_zero);
+    let mut last = at(least);
+    let mut steps = vec![(least, last)];
+    if watching.reads_x.get() {
+        let value = mana_value_at(cx, card, def, least);
+        let per = mana_value_at(cx, card, def, least + 1) - value;
+        let more = if per == 0 { 0 } else { MOST_MANA_VALUE_TRIED.saturating_sub(value) / per };
+        for x in least + 1..=least + more {
+            let now = at(x);
+            if now != last {
+                steps.push((x, now));
+                last = now;
+            }
+        }
+    }
+    steps
 }
 
 /// Whether the total cost of casting `def` could contain {X} (advice, CR 601.2f, 107.3), judged as `cost`: an {X} still on
@@ -12686,8 +12750,8 @@ impl Allows {
     }
 }
 
-/// The most mana value a spell's X is tried up to before it is cast (`allowed_with_some_x`): no permission printed asks
-/// for a spell of a mana value past it.
+/// The most mana value a spell's X is tried up to before it is cast (`allowed_with_some_x`, `deltas_by_x`): no permission and no
+/// cost change printed asks for a spell of a mana value past it.
 const MOST_MANA_VALUE_TRIED: u32 = 64;
 
 /// Whether a permission for spells of some quality (`f`) lets `card` be begun to be cast (CR 601.3): where the X the spell
@@ -17703,10 +17767,19 @@ fn x_bound(cx: &Cx, player: PlayerId, spell: ObjectId, base: ManaCost, per: u32,
     }
     let tapped = count_u32(cx.s().battlefield().len()) + count_u32(cx.s().zone(Zone::graveyard(player)).len());
     let power: u32 = cx.permanents_of(player).into_iter().filter_map(|id| cx.chars(id).power).map(|p| p.max(0) as u32).sum();
-    // What the cost changes could take off a cost as large as all of that (CR 601.2f, 118.7).
-    let probe = ManaCost { generic: base.generic + mana + tapped + power, ..base };
-    let (changed, _) = apply_cost_changes_total(cx, player, Costed::Spell(spell), probe, targets);
-    let off = probe.mana_value().saturating_sub(changed.mana_value());
+    // What the cost changes could take off a cost as large as all of that and they together (CR 601.2f, 118.7), at whichever X
+    // they take the most.
+    let obj = cx.s().obj(spell);
+    let def = cx.card(obj.copied_card().unwrap_or(obj.card));
+    let off = deltas_by_x(cx, &cost_change_sources(cx), player, spell, def, targets)
+        .into_iter()
+        .map(|(_, d)| {
+            let reductions = d.less.mana_value() + d.colored.iter().sum::<u32>() + d.discount;
+            let probe = ManaCost { generic: base.generic + mana + tapped + power + reductions, ..base };
+            probe.mana_value().saturating_sub(at_least(apply_deltas(&d, probe, &[], &ManaCost::ZERO, 0), d.least).mana_value())
+        })
+        .max()
+        .unwrap_or(0);
     Some((mana + tapped + power + off + reduced) / per.max(1))
 }
 

@@ -3320,9 +3320,12 @@ Hama's). A spell's is judged by the function its offer is judged by (`covers_spe
 text defines (CR 107.3c) is never taken back as it is announced where the cast was rightly offered: its convoke, delve
 (but not the cards another part of the cost exiles, `XCost::exiled`), improvise, assist and waterbend taps pay, mana is
 spent as the permission it is cast by lets it be (`XCost::any`), and mana limited by the spell's mana value is judged at
-the X announced (CR 202.3e), in the offer too (`Earlier::x`). An offer, made before X is chosen, is judged at the least
-X, and at the least X that brings the spell to each mana value the mana at hand asks for (`raised_x`, "spells with mana
-value 4 or greater": no X in a game with no such mana), each through the whole judgment, so a reduction and what pays
+the X announced (CR 202.3e), in the offer too (`Earlier::x`), as is a cost change that reads the spell's mana value
+(`Announcing`: The Scarlet Witch's, It That Heralds the End's). An offer, made before X is chosen, is judged at the least
+X, at the least X that brings the spell to each mana value the mana at hand asks for ("spells with mana value 4 or
+greater"), and at each X where the cost changes come to something other than at the X before (`raised_x`, `deltas_by_x`:
+no X in a game with no such mana, and where no change that applies read the spell's mana value or record at the least X),
+each through the whole judgment, so a reduction and what pays
 instead of mana take from that X (CR 601.2b, 601.2f); a way of the card's own and a granted harmonize are judged with
 the targets and the X too (`way_covered`). The most X is searched for from the largest of those X that is payable. For
 an activation, it is what the priority menu offers it by, through the same function (`activation_available`: not the
