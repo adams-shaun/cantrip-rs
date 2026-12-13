@@ -135,6 +135,9 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - "None from each other" needs objects that could give each other something; two Memnites prove nothing.
 - A "beginning of [step]" trigger is broken to the step before it too, not only to a later one: a hand counted in the main phase
   can't tell the upkeep from the draw step. Use the `triggers::EACH_...` constant where there is one, not an older card's `when(..)`.
+- "Enters with a counter" owes something that judges the creature as it enters (Vicious Clown and a creature of printed power 3),
+  broken by putting the counter on afterwards in the shared verb: a final count, or a 0/0 that dies, can't tell the two. A spell
+  that returns a card "with a counter on it" is CR 122.6, not 614.1c ("[This permanent] enters with").
 - "No cheap scenario exists" is written after a `git grep` of the effect's words over `content/mtg/cards` ("-1/-1 counter on each
   creature"), and names it. A condition on one kind of counter is also broken to any counter, with a creature that has another kind.
 - "Target creature card" with no "another" is broken to its `ANOTHER_` sibling: the card itself may be the target.
