@@ -24,6 +24,7 @@ def main():
                     help="a regular expression a line of the output's tail matches when the command is over")
     ap.add_argument("--tail", type=int, default=12, help="lines of the output to print")
     args = ap.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # the output waited for holds what a Windows code page lacks
     done, until = re.compile(args.done, re.M), time.time() + args.max
     while True:
         text = ""

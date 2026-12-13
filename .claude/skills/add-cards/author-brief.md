@@ -114,6 +114,10 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - A card that changes a number (twice that many, plus four) owes a scenario beside a landed card that changes the same
   number differently, in both orders. And search its landed readers for an exact count (`len() != 2`): a wrong one is a bug
   to report. "It's legendary" doesn't excuse a two-copies ruling: Spark Double makes a second one.
+- A choice of cards narrowed by a quality (`.with(select::PERMANENT_CARD)`) names it for the player: `.called("permanent")`, or
+  the page offers "cards" and refuses some without a reason. "Up to N" owes a scenario that takes fewer with N there to take,
+  and a filter over several card types ("each permanent", "permanent card") a break to each single type you exile or put.
+- A refusal written right after an activation or cast is judged at its announcement, so an X above the loyalty can be refused.
 - An effect of one verb is looked up in `effects.rs` first (`effects::draw(g, item, 1)`): a body `card-dupes` finds in many
   cards may be a copy of a shared function, and then it is replaced by the call.
 - A surviving break is a missing scenario until the code shows why no game can differ. Never delete correct code because
