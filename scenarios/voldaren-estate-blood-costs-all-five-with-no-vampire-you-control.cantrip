@@ -1,0 +1,42 @@
+# "{5}, {T}: Create a Blood token. This ability costs {1} less to activate for each Vampire you control." With no Vampire the
+# ability costs the full {5}: Bot1 pays it with five Moxen and the pool is empty after it (a {4} cost would leave one mana
+# behind, a {6} could not be paid). The Blood token enters and the Estate is tapped.
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Pearl
+Mox Emerald
+Voldaren Estate
+Island x20
+
+[Bot2 Deck]
+Island x22
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Voldaren Estate.Play
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Voldaren Estate.Activate(Ability: Blood)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Bot1.Battlefield.Voldaren Estate.Tapped = true
+Bot1.Battlefield.Blood Token.Subtypes = Blood

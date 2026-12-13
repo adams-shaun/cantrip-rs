@@ -1,0 +1,57 @@
+# "Vampire" is a word of Voldaren Estate's text in two places (CR 612.2), and Artificial Evolution changes both to Elf. Turn 1
+# the mana is for Elf spells (CR 106.6): Indulgent Aristocrat ({B}, a Vampire) can't be cast with its black mana, Priest of
+# Titania is. Turn 3 the Blood ability costs {1} less for each Elf Bot1 controls: with the Priest and Llanowar Elves, and no
+# Vampire, it costs {3}, paid with the three Moxen - all the mana there is, and the pool is empty after it.
+
+[Bot1 Deck]
+Voldaren Estate
+Mox Sapphire
+Mox Emerald
+Mox Ruby
+Artificial Evolution
+Indulgent Aristocrat
+Priest of Titania
+Llanowar Elves
+Island x12
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Voldaren Estate.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Artificial Evolution.Cast(Bot1.Battlefield.Voldaren Estate)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Vampire)
+Bot1.Modes(Elf)
+Bot1.Battlefield.Voldaren Estate.Activate(Ability: any color; Color: Black)
+? Bot1.Mana = {B} (ElfSpells)
+! Bot1.Hand.Indulgent Aristocrat.Cast(Mana: short)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Priest of Titania.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Priest of Titania.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Voldaren Estate.Activate(Ability: Blood)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Stack.Count = 0
+Bot1.Battlefield = Voldaren Estate; Mox Sapphire; Mox Emerald; Mox Ruby; Priest of Titania; Llanowar Elves; Blood Token

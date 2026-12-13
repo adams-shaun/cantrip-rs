@@ -1,0 +1,30 @@
+# "{T}, Pay 1 life: Add one mana of any color. Spend this mana only to cast a Vampire spell" (CR 106.6): the Estate's one
+# black mana is the only mana in the pool, so `! Muck Rats` - a one-mana black creature spell that is no Vampire, which the
+# black mana would pay for if it could - is refused, and Bot1 has paid 1 life. The positive control is the same mana
+# paying Indulgent Aristocrat ({B}, a Vampire Noble): it enters.
+
+[Bot1 Deck]
+Voldaren Estate
+Muck Rats
+Indulgent Aristocrat
+Island x3
+Island x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Voldaren Estate.Play
+Bot1.Battlefield.Voldaren Estate.Activate(Ability: any color; Color: Black)
+? Bot1.Mana = {B} (VampireSpells)
+? Bot1.Life = 19
+! Bot1.Hand.Muck Rats.Cast(Mana: short)
+Bot1.Hand.Indulgent Aristocrat.Cast
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Bot1.Life = 19
+Bot1.Battlefield.Indulgent Aristocrat.Subtypes = Noble; Vampire
+Bot1.Battlefield.Voldaren Estate.Tapped = true

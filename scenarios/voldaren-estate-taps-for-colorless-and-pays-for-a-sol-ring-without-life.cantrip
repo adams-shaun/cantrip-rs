@@ -1,0 +1,26 @@
+# Voldaren Estate's first ability: "{T}: Add {C}." The {C} pays for a Sol Ring, leaving the Estate tapped and Bot1 at 20 life
+# (only the second ability costs life).
+
+[Bot1 Deck]
+Voldaren Estate
+Sol Ring
+Island x5
+Island x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Voldaren Estate.Play
+Bot1.Battlefield.Voldaren Estate.Activate(Ability: {T}: Add {C}.)
+? Bot1.Mana = {C}
+Bot1.Hand.Sol Ring.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Bot1.Battlefield.Sol Ring.ManaValue = 1
+Bot1.Battlefield.Voldaren Estate.Tapped = true
+Bot1.Life = 20

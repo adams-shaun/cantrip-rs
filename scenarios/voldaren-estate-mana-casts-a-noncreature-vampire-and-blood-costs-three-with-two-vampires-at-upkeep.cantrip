@@ -1,0 +1,49 @@
+# "A Vampire spell" and "each Vampire you control" do not say creature: Firdoch Core, a Kindred Artifact with changeling, is a
+# Vampire that is no creature (CR 702.73a). Turn 1 the Estate's mana (CR 106.6) and two Moxen pay its {3}. In the turn 3 upkeep
+# - the ability has no timing limit - the Core and Indulgent Aristocrat are two Vampires, so the Blood ability costs {3}: the
+# three Moxen pay it and the pool is empty after it. Exactly one Blood token is made.
+
+[Bot1 Deck]
+Voldaren Estate
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Firdoch Core
+Indulgent Aristocrat
+Island x15
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Voldaren Estate.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Voldaren Estate.Activate(Ability: any color; Color: Green)
+Bot1.Hand.Firdoch Core.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Indulgent Aristocrat.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Upkeep]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Voldaren Estate.Activate(Ability: Blood)
+? Bot1.Mana =
+? Step = Upkeep
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Stack.Count = 0
+Bot1.Battlefield = Voldaren Estate; Mox Sapphire; Mox Jet; Mox Ruby; Firdoch Core; Indulgent Aristocrat; Blood Token
