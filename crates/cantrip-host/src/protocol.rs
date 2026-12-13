@@ -80,6 +80,7 @@ pub enum CardTypeView {
     Land,
     Planeswalker,
     Sorcery,
+    Dungeon,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]

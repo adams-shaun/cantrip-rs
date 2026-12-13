@@ -326,7 +326,7 @@ pub fn colors_view(set: ColorSet) -> Vec<ColorView> {
 }
 
 /// The order a type line prints card types in.
-const TYPE_ORDER: [(CardType, CardTypeView); 9] = [
+const TYPE_ORDER: [(CardType, CardTypeView); 10] = [
     (CardType::Kindred, CardTypeView::Kindred),
     (CardType::Artifact, CardTypeView::Artifact),
     (CardType::Enchantment, CardTypeView::Enchantment),
@@ -336,6 +336,7 @@ const TYPE_ORDER: [(CardType, CardTypeView); 9] = [
     (CardType::Creature, CardTypeView::Creature),
     (CardType::Instant, CardTypeView::Instant),
     (CardType::Sorcery, CardTypeView::Sorcery),
+    (CardType::Dungeon, CardTypeView::Dungeon),
 ];
 
 pub fn types_view(types: TypeSet) -> Vec<CardTypeView> {
@@ -343,7 +344,7 @@ pub fn types_view(types: TypeSet) -> Vec<CardTypeView> {
 }
 
 /// The spells a "cast as though they had flash" permission names (`EffectKind::CastAsThoughFlash`), as Oracle text words them:
-/// "spells" for every card type a spell can have (`cantrip_mechanics::effects::cast_spells_as_though_flash_this_turn`), otherwise
+/// "spells" for every card type (`cantrip_mechanics::effects::cast_spells_as_though_flash_this_turn`), otherwise
 /// its types ("sorcery spells", "instant and sorcery spells", "artifact, creature, and sorcery spells").
 fn flash_spells_text(types: TypeSet) -> String {
     if types == TypeSet::of(&CardType::ALL) {
@@ -2886,6 +2887,19 @@ mod tests {
         }
     }
 
+    /// Every card type an object has is sent (CR 205.2a), a dungeon's with the rest (CR 309.1, 205.3p); a permission naming
+    /// every card type is still "spells".
+    #[test]
+    fn every_card_type_is_shown_a_dungeons_too() {
+        for t in CardType::ALL {
+            assert_eq!(types_view(TypeSet::of(&[t])).len(), 1, "{}", t.name());
+        }
+        let cards = cantrip_engine::cards();
+        let undercity = printed(cards.get(cards.find("Undercity").expect("the dungeon")));
+        assert_eq!((undercity.card_types, undercity.subtypes), (vec![CardTypeView::Dungeon], vec!["Undercity".to_string()]));
+        assert_eq!(flash_spells_text(TypeSet::of(&CardType::ALL)), "spells");
+    }
+
     #[test]
     fn commanders_are_card_objects_in_owner_partitioned_command_zones_with_status_metadata() {
         let cards = cantrip_engine::cards();
@@ -3143,7 +3157,7 @@ mod tests {
         let card = cards.id_of(&WARD);
         let names = vec!["A".to_string(), "B".to_string()];
         let faces = HashSet::new();
-        for (word, quality) in [("Creature", Some("creatures")), ("Sorcery", Some("sorceries")), ("Kindred", Some("kindred")), ("Plane", None)] {
+        for (word, quality) in [("Creature", Some("creatures")), ("Sorcery", Some("sorceries")), ("Kindred", Some("kindred")), ("Dungeon", Some("dungeons")), ("Plane", None)] {
             let mut game = Game::new(cards, &Setup { decks: vec![vec![], vec![]], ..Default::default() });
             game.state.update_turn(|t| t.number = 1);
             let index = CardType::WORDS.iter().position(|&w| w == word).expect("a card type") as u8;

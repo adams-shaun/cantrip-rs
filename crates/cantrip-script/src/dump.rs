@@ -38,7 +38,7 @@ pub fn step_short(step: Step) -> &'static str {
 /// The order a type line prints card types in, which is the order the C# engine lists them: "Kindred Creature",
 /// "Artifact Creature", "Enchantment Creature", "Land Creature". A card's own types come first, in this order, and
 /// the types effects added to it after them.
-const TYPE_ORDER: [CardType; 9] = [
+const TYPE_ORDER: [CardType; 10] = [
     CardType::Kindred,
     CardType::Artifact,
     CardType::Enchantment,
@@ -48,6 +48,7 @@ const TYPE_ORDER: [CardType; 9] = [
     CardType::Creature,
     CardType::Instant,
     CardType::Sorcery,
+    CardType::Dungeon,
 ];
 
 fn keyword_name(k: u8) -> &'static str {

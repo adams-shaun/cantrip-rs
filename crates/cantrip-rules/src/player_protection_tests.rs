@@ -129,13 +129,35 @@ static CURSE: CardDef = CardDef {
     enchant: Some(targets::PLAYER),
     ..CardDef::BLANK
 };
+/// "Put two +1/+1 counters on target creature."
+fn forge(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+    if let Some(creature) = targets::object(g, item, 0) {
+        g.add_counters(creature, CounterKind::PlusOne, 2);
+    }
+    Ok(())
+}
+/// "Venture into the dungeon." (CR 701.49)
+static DESCENT: CardDef = spell_card("Protection Test Descent", &[CardType::Sorcery], &[], |g, item| g.venture(item.controller));
+/// A dungeon (CR 309) of two rooms, the one a game ventures into by its name: a room that targets a player, then one that
+/// targets a creature, as the Undercity's Trap! and Forge do (`cantrip-script/tests/dungeon_protection.rs` plays the real ones).
+static DUNGEON: CardDef = CardDef {
+    name: "Undercity",
+    types: TypeSet::of(&[CardType::Dungeon]),
+    has_cost: false,
+    dungeon: &[&[1], &[]],
+    abilities: &[
+        delayed_trigger(zap, "It deals 2 damage to target player.").targets(&[targets::PLAYER]),
+        delayed_trigger(forge, "Put two +1/+1 counters on target creature.").targets(&[targets::CREATURE]),
+    ],
+    ..CardDef::BLANK
+};
 static BEAR: CardDef = CardDef { name: "Protection Test Bear", types: TypeSet::of(&[CardType::Creature]), power: Some(2), toughness: Some(2), ..CardDef::BLANK };
 static FILLER: CardDef = CardDef { name: "Protection Test Filler", has_cost: false, types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
 
 /// A game of two, each deck starting with `spells` (P0's, then P1's), which are in the opening hands.
 fn game(spells: [&[&'static CardDef]; 2]) -> Game {
     let table: &'static CardTable = Box::leak(Box::new(CardTable::new([
-        &EMISSARY, &ORACLE, &INSTANT, &RED_INSTANT, &DEAR_INSTANT, &SORCERY, &KINDRED, &QUAKE, &TWIN, &BOUNCE, &SPLIT, &ADVENTURER, &TWO_FACED, &BOMB, &ANIMATOR, &CURSE, &BEAR, &FILLER,
+        &EMISSARY, &ORACLE, &INSTANT, &RED_INSTANT, &DEAR_INSTANT, &SORCERY, &KINDRED, &QUAKE, &TWIN, &BOUNCE, &SPLIT, &ADVENTURER, &TWO_FACED, &BOMB, &ANIMATOR, &CURSE, &DUNGEON, &DESCENT, &BEAR, &FILLER,
     ])));
     let filler = table.id_of(&FILLER);
     let deck = |spells: &[&'static CardDef]| {
@@ -290,7 +312,8 @@ fn every_card_type_is_a_word_and_a_type_nothing_has_protects_from_nothing() {
         emissary(&mut g, P0, t.name());
         assert_eq!(protected(&g, P0), TypeSet::of(&[t]));
     }
-    assert_eq!(words.iter().filter(|w| CardType::named(w).is_none()).count(), 6);
+    let nothing_has: Vec<&str> = words.iter().copied().filter(|w| CardType::named(w).is_none()).collect();
+    assert_eq!(nothing_has, ["Conspiracy", "Phenomenon", "Plane", "Scheme", "Vanguard"]);
     let mut g = game([&[], &[]]);
     let scheming = emissary(&mut g, P0, "Scheme");
     assert_eq!(protected(&g, P0), TypeSet::NONE);
@@ -435,6 +458,44 @@ fn an_ability_of_a_card_off_the_battlefield_is_judged_on_that_card() {
             assert_eq!(crate::layers::can_target(g.cards, &g.state, &g.log, &ability, Target::Player(P0)), allowed, "{word}");
             assert!(crate::layers::can_target(g.cards, &g.state, &g.log, &Asker::spell(source, P1), Target::Player(P0)), "{word}");
         }
+    }
+}
+
+/// CR 309.1, 309.4c, 702.16b, e: a dungeon is the source of its room abilities, so one with protection from dungeons, a player
+/// or a creature, can't be targeted by a room and is dealt no damage by it, its own controller's included; from another type
+/// the same rooms may do both.
+#[test]
+fn a_room_ability_is_an_ability_of_a_dungeon() {
+    // What a room P1 ventures into may target, aimed at the last of it; a single legal target is taken without a question.
+    let enter = |g: &mut Game| {
+        let ask = priority(g, 2, P1);
+        assert!(act(g, &ask, ActionKind::CastSpell, &DESCENT, &[]));
+        let ask = until(g, |g, r| matches!(r.kind, RequestKind::ChooseTarget { .. }) || g.state.stack.last().is_some_and(|i| i.kind == StackKind::Triggered));
+        let RequestKind::ChooseTarget { candidates, .. } = &ask.kind else {
+            let room = *g.state.stack.last().unwrap();
+            return vec![room.target(0)];
+        };
+        g.answer(ask.id, P1, Answer::Targets(vec![*candidates.last().unwrap()])).unwrap();
+        candidates.clone()
+    };
+    for (word, protected) in [("Dungeon", true), ("Creature", false), ("Land", false), ("Plane", false)] {
+        let mut g = game([&[], &[&DESCENT, &DESCENT]]);
+        let warded = [emissary(&mut g, P0, word), put(&mut g, &BEAR, P0)];
+        let theirs = [put(&mut g, &BEAR, P1), put(&mut g, &BEAR, P1)];
+        let trap = enter(&mut g);
+        assert_eq!((trap.contains(&Target::Player(P0)), trap.contains(&Target::Player(P1))), (!protected, true), "{word}");
+        let source = g.state.stack.last().expect("the room's ability").object;
+        assert_eq!(crate::ops::protection_prevents(&cx(&mut g), source, Target::Player(P0), false).is_some(), protected, "{word}");
+        resolve_all(&mut g);
+        let Some(&Target::Player(hit)) = trap.last() else { panic!("a player") };
+        assert_eq!(life(&g)[hit.index()], 18, "{word}");
+
+        let forge = enter(&mut g);
+        assert_eq!(warded.map(|it| forge.contains(&Target::Object(it))), [!protected; 2], "{word}");
+        assert_eq!(theirs.map(|it| forge.contains(&Target::Object(it))), [true; 2], "{word}");
+        resolve_all(&mut g);
+        let Some(&Target::Object(grown)) = forge.last() else { panic!("a creature") };
+        assert_eq!(g.chars(grown).power, Some(4), "{word}");
     }
 }
 

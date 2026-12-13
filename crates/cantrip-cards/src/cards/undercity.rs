@@ -101,6 +101,9 @@ const fn room(text: &'static str, targets: &'static [TargetSpec], effect: Effect
 
 pub static CARD: CardDef = CardDef {
     name: "Undercity",
+    // "Dungeon - Undercity" (CR 309.1, 205.3p): the room abilities are a dungeon's (CR 309.4c), which protection from dungeons stops.
+    types: TypeSet::of(&[CardType::Dungeon]),
+    subtypes: SubtypeSet::of(&[Subtype::Undercity]),
     has_cost: false,
     dungeon: &[&[1, 2], &[3, 4], &[4, 5], &[6], &[6, 7], &[7], &[8], &[8], &[]],
     abilities: &[

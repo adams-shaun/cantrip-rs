@@ -1561,8 +1561,8 @@ impl Subtype {
     }
 
     /// The card types whose subtype this is (CR 205.3d, 205.3g-q): a creature type belongs to creatures and Kindreds
-    /// (CR 205.3m, 308.3), a spell type to instants and sorceries (CR 205.3k), each other kind to its one card type. A
-    /// dungeon type belongs to no card type an object can have. What a type-setting effect keeps of an object's subtypes
+    /// (CR 205.3m, 308.3), a spell type to instants and sorceries (CR 205.3k), each other kind to its one card type, a
+    /// dungeon type to dungeons (CR 205.3p). What a type-setting effect keeps of an object's subtypes
     /// (CR 205.1a): those of a card type it still has.
     pub fn card_types(self) -> TypeSet {
         match self {
@@ -1572,7 +1572,7 @@ impl Subtype {
             Subtype::Ajani | Subtype::Aminatou | Subtype::Angrath | Subtype::Arlinn | Subtype::Ashiok | Subtype::Bahamut | Subtype::Basri | Subtype::Bolas | Subtype::Calix | Subtype::Chandra | Subtype::Comet | Subtype::Dack | Subtype::Dakkon | Subtype::Daretti | Subtype::Davriel | Subtype::Dellian | Subtype::Dihada | Subtype::Domri | Subtype::Dovin | Subtype::Ellywick | Subtype::Elminster | Subtype::Elspeth | Subtype::Estrid | Subtype::Freyalise | Subtype::Garruk | Subtype::Gideon | Subtype::Grist | Subtype::Guff | Subtype::Huatli | Subtype::Jace | Subtype::Jared | Subtype::Jaya | Subtype::Jeska | Subtype::Kaito | Subtype::Karn | Subtype::Kasmina | Subtype::Kaya | Subtype::Kiora | Subtype::Koth | Subtype::Liliana | Subtype::Lolth | Subtype::Lukka | Subtype::Minsc | Subtype::Mordenkainen | Subtype::Nahiri | Subtype::Narset | Subtype::Niko | Subtype::Nissa | Subtype::Nixilis | Subtype::Oko | Subtype::Quintorius | Subtype::Ral | Subtype::Rowan | Subtype::Saheeli | Subtype::Samut | Subtype::Sarkhan | Subtype::Serra | Subtype::Sivitri | Subtype::Sorin | Subtype::Szat | Subtype::Tamiyo | Subtype::Tasha | Subtype::Teferi | Subtype::Teyo | Subtype::Tezzeret | Subtype::Tibalt | Subtype::Tyvar | Subtype::Ugin | Subtype::Urza | Subtype::Venser | Subtype::Vivien | Subtype::Vraska | Subtype::Vronos | Subtype::Will | Subtype::Windgrace | Subtype::Wrenn | Subtype::Xenagos | Subtype::Yanggu | Subtype::Yanling | Subtype::Zariel => TypeSet::of(&[CardType::Planeswalker]),
             Subtype::Adventure | Subtype::Arcane | Subtype::Lesson | Subtype::Omen | Subtype::Trap => TypeSet::of(&[CardType::Instant, CardType::Sorcery]),
             Subtype::Siege => TypeSet::of(&[CardType::Battle]),
-            Subtype::Undercity => TypeSet::NONE,
+            Subtype::Undercity => TypeSet::of(&[CardType::Dungeon]),
             _ => TypeSet::of(&[CardType::Creature, CardType::Kindred]),
         }
     }

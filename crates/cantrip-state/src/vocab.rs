@@ -1142,14 +1142,19 @@ pub enum CardType {
     Sorcery = 6,
     Battle = 7,
     Kindred = 8,
+    /// Seen only on a dungeon card (CR 309.1), which is never a permanent, a spell or in a deck (CR 309.2-309.2c): the source of
+    /// its room abilities (CR 309.4c).
+    Dungeon = 9,
 }
 
 impl CardType {
-    pub const ALL: [CardType; 9] = [
+    /// The card types objects of a game here have.
+    pub const ALL: [CardType; 10] = [
         CardType::Kindred,
         CardType::Artifact,
         CardType::Battle,
         CardType::Creature,
+        CardType::Dungeon,
         CardType::Enchantment,
         CardType::Instant,
         CardType::Land,
@@ -1157,9 +1162,10 @@ impl CardType {
         CardType::Sorcery,
     ];
 
-    /// The word of every card type there is (CR 205.2a), as "choose a card type" offers them: first those an object of a
-    /// game may have (`ALL`), then those only cards of variants and cards outside a deck have, which may be chosen all the
-    /// same (Serra's Emissary's ruling: "You may choose any card type"). A card that prints the choice has them as its
+    /// The word of every card type there is (CR 205.2a), as "choose a card type" offers them: first those a card of a
+    /// deck may have, then those only nontraditional cards have (CR 108.2a) and conspiracies, which may be chosen all the same
+    /// (Serra's Emissary's ruling: "You may choose any card type"). Of these a dungeon alone is ever an object here (`ALL`): the
+    /// other five are cards of drafts and variants this engine does not play. A card that prints the choice has them as its
     /// `labels` (`cantrip_mechanics::choose::option_as_enters`).
     pub const WORDS: &'static [&'static str] = &[
         "Artifact",
@@ -1195,6 +1201,7 @@ impl CardType {
             CardType::Sorcery => "Sorcery",
             CardType::Battle => "Battle",
             CardType::Kindred => "Kindred",
+            CardType::Dungeon => "Dungeon",
         }
     }
 }

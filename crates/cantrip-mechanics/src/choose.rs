@@ -633,7 +633,7 @@ pub fn chosen_option(q: &dyn Query, asker: &Asker, def: &'static CardDef) -> Opt
 /// "The chosen card type" (CR 607.2d): the card type chosen as `asker`'s source entered (`option_as_enters` among card
 /// types), read by the ability that asks as `chosen_option` is. The word chosen says which, so a card's `labels` may list any
 /// of the card types in any order. None if none was chosen, or if it is a type no object here has (`CardType::WORDS`: a
-/// scheme): nothing is of that type. Arachne, Psionic Weaver and Serra's Emissary print it.
+/// scheme, not a dungeon): nothing is of that type. Arachne, Psionic Weaver and Serra's Emissary print it.
 pub fn chosen_card_type(q: &dyn Query, asker: &Asker) -> Option<CardType> {
     q.state().chosen_option(q.linked_to(asker)).and_then(|c| card_type_of(q.card(c.card), c))
 }

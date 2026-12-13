@@ -70,6 +70,7 @@ public enum CardTypeView
     Land = 6,
     Planeswalker = 7,
     Sorcery = 8,
+    Dungeon = 9,
 }
 
 /// <summary>Supertypes (CR 205.4a).</summary>

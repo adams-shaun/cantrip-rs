@@ -441,7 +441,8 @@ shapes have an example:
   `start_your_engines::speed` (0 for none, CR 702.179f) or `has_max_speed`; "Max speed — [ability]" is
   `statics: &[max_speed::max_speed(text)]` with the ability as the card's `delayed[0]` (CR 702.178a). `BotN.Speed`.
 - **Venturing** (CR 701.49, 309) walks `Player.room` through a dungeon card (`CardDef.dungeon`: the arrows of each room;
-  the ability of the room is the ability of the same index, its label "Name — text"). The Undercity is
+  the ability of the room is the ability of the same index, its label "Name — text"), whose card type is
+  `CardType::Dungeon` (CR 309.1): the dungeon is the source of its room abilities (CR 309.4c). The Undercity is
   `cards/undercity.rs`; `g.venture(p)` enters or moves on, and the rules complete it (CR 704.5t, `dungeons_completed`).
 - **Cases** (CR 719): `cantrip_mechanics::solved`. A Case's file lists `solved::to_solve(condition, text)` with its own
   condition (an intervening "if" asked of the Case and its controller) and its "Solved" ability as `solved::triggered(trigger,
