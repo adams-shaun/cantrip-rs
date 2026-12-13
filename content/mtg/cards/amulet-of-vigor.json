@@ -1,0 +1,6 @@
+{
+  "name": "Amulet of Vigor",
+  "manaCost": "{1}",
+  "type": "Artifact",
+  "oracleText": "Whenever a permanent you control enters tapped, untap it."
+}

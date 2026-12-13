@@ -1,0 +1,61 @@
+# Amulet of Vigor, "Whenever a permanent you control enters tapped, untap it." Turn 1: Bot1's Azorius Guildgate (a land) enters tapped
+# and the trigger untaps it (CR 603.6a, 701.26b). Turn 2: Bot2's Guildgate enters tapped under Bot2's control and stays tapped, nothing
+# triggers. Turn 3: a Plains enters untapped and is tapped for mana afterwards, which triggers nothing (the 2010-03-01 ruling: it must
+# enter tapped); Diregraf Ghoul, a creature, enters tapped and is untapped too, so any permanent counts, not only a land.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Amulet of Vigor
+Azorius Guildgate
+Plains
+Diregraf Ghoul
+Island
+Island x14
+
+[Bot2 Deck]
+Azorius Guildgate
+Island x19
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Amulet of Vigor.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Amulet of Vigor.Types = Artifact
+Bot1.Hand.Azorius Guildgate.Play
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Battlefield.Azorius Guildgate.Tapped = false
+[T2 Bot2.Main1]
+Bot2.Hand.Azorius Guildgate.Play
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+? Bot2.Battlefield.Azorius Guildgate.Tapped = true
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains.Activate
+? Bot1.Battlefield.Plains.Tapped = true
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Diregraf Ghoul.Cast
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Diregraf Ghoul.Tapped = false
+Bot1.Battlefield.Plains.Tapped = true
+Bot2.Battlefield.Azorius Guildgate.Tapped = true
+Stack.Count = 0

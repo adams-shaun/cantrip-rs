@@ -1,0 +1,51 @@
+# Amulet of Vigor, "a permanent you control", not "another": all permanents on the battlefield, the newcomers included, are checked for
+# abilities that the arrival triggers (CR 603.6a). Branching Timeline, with two differently named lands, puts the Amulet and Diregraf
+# Ghoul onto the battlefield tapped at once: the Amulet triggers twice, once for itself and once for the Ghoul (CR 603.2c), and each is
+# untapped by its own trigger.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Forest
+Island
+Branching Timeline
+Plains x3
+Amulet of Vigor
+Diregraf Ghoul
+Plains x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Forest.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Branching Timeline.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Triggers(Amulet of Vigor; Amulet of Vigor)
+? Stack.Count = 2
+? Bot1.Battlefield.Amulet of Vigor.Tapped = true
+? Bot1.Battlefield.Diregraf Ghoul.Tapped = true
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Bot1.Battlefield.Amulet of Vigor.Tapped = false
+Bot1.Battlefield.Diregraf Ghoul.Tapped = false
+Bot1.Battlefield.Forest.Tapped = true

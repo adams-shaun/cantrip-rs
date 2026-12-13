@@ -1,0 +1,47 @@
+# Amulet of Vigor, second ruling (2010-03-01): with two Amulets each triggers when a permanent enters tapped under its controller;
+# the first to resolve untaps it, and if it becomes tapped again before the next resolves, that one untaps it as well. Bot1 plays
+# Azorius Guildgate (two triggers); after the first resolves Bot1 taps the Guildgate for mana in response to the second, which then
+# untaps it again.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Ruby
+Amulet of Vigor
+Amulet of Vigor
+Azorius Guildgate
+Island x15
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Amulet of Vigor.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Amulet of Vigor.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Azorius Guildgate.Play
+Bot1.Triggers(Amulet of Vigor; Amulet of Vigor)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+? Bot1.Battlefield.Azorius Guildgate.Tapped = false
+Bot1.Battlefield.Azorius Guildgate.Activate(Color: White)
+? Bot1.Battlefield.Azorius Guildgate.Tapped = true
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Bot1.Battlefield.Azorius Guildgate.Tapped = false
+Stack.Count = 0

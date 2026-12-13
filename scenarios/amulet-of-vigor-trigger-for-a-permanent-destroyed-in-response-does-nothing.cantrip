@@ -1,0 +1,55 @@
+# Amulet of Vigor: the trigger is about the permanent that entered tapped (CR 603.6a); if that permanent has left the battlefield when the
+# ability resolves it is a new object (CR 400.7) and nothing is untapped. Bot1 plays Azorius Guildgate (it enters tapped, the trigger is
+# put on the stack) and destroys it with Beast Within, an instant, in response. Neither the Guildgate leaving the battlefield tapped nor
+# the Beast token entering untapped is a permanent entering tapped: the first trigger alone is on the stack once Beast Within has
+# resolved, and it resolves with nothing to untap - the Moxen tapped for mana stay tapped.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Emerald
+Amulet of Vigor
+Beast Within
+Azorius Guildgate
+Island x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Amulet of Vigor.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Azorius Guildgate.Play
+? Stack.Count = 1
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Beast Within.Cast(Bot1.Battlefield.Azorius Guildgate)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Azorius Guildgate = (absent)
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Bot1.Graveyard = Beast Within; Azorius Guildgate
+Bot1.Battlefield = Mox Pearl; Mox Jet; Mox Ruby; Mox Emerald; Amulet of Vigor; Beast Token
+Bot1.Battlefield.Mox Emerald.Tapped = true

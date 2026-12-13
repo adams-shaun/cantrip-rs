@@ -1,0 +1,53 @@
+# Amulet of Vigor, "a permanent you control": the permanent's controller as it enters counts, not its owner (CR 603.6a, 110.2a). Bot1's
+# Vindictive Triumph exiles Bot2's Ornithopter and returns it to the battlefield tapped under Bot1's control: Bot1's Amulet triggers and
+# untaps it.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Jet
+Mox Ruby
+Amulet of Vigor
+Vindictive Triumph
+Island x14
+
+[Bot2 Deck]
+Ornithopter
+Island x19
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Amulet of Vigor.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet#1.Activate
+Bot1.Battlefield.Mox Jet#2.Activate
+Bot1.Hand.Vindictive Triumph.Cast(Bot2.Battlefield.Ornithopter)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+? Bot1.Battlefield.Ornithopter.Tapped = true
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Bot1.Battlefield.Ornithopter.Tapped = false
