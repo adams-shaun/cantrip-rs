@@ -104,6 +104,8 @@ def warm(args):
     if not m:
         return None  # the turn's own sync reports what is wrong
     slot = os.path.join(ROOT, ".claude", "worktrees", m.group(1))
+    if not args.train:
+        unknown_cards(slot, args.card)  # here, before the wait: one wrong name cost a landing its whole turn in line
     try:
         room(slot, WORKSPACE_ROOM)
     except SystemExit:
