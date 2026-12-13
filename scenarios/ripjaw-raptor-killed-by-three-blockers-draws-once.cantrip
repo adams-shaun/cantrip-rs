@@ -1,0 +1,64 @@
+# Ripjaw Raptor attacks and Bot2 blocks it with three Grizzly Bears: their 6 combat damage is dealt to it at once and is lethal (4/5),
+# and enrage triggers once, not once for each Bear (CR 603.2c, 510.2, 603.10 with 704.3): one trigger is on the stack with the Raptor
+# already in the graveyard, and its controller draws one card. Its cost needs two green: four mana with one green in it is refused.
+
+[Bot1 Deck]
+Black Lotus
+Mox Emerald
+Ripjaw Raptor
+Forest
+Forest
+Forest
+Forest
+Forest x10
+
+[Bot2 Deck]
+Black Lotus
+Black Lotus
+Grizzly Bears
+Grizzly Bears
+Grizzly Bears
+Forest x14
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+? Bot1.Mana = {U}{U}{U}{G}
+! Bot1.Hand.Ripjaw Raptor.Cast(Mana: short)
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Ripjaw Raptor.Cast
+? Bot1.Mana = {U}
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Ripjaw Raptor.Types = Creature
+? Bot1.Battlefield.Ripjaw Raptor.Subtypes = Dinosaur
+? Bot1.Battlefield.Ripjaw Raptor.Colors = Green
+? Bot1.Battlefield.Ripjaw Raptor.Power = 4
+? Bot1.Battlefield.Ripjaw Raptor.Toughness = 5
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus#2.Activate(Color: Green)
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Grizzly Bears.Cast
+Bot2.Hand.Grizzly Bears.Cast
+Bot2.Hand.Grizzly Bears.Cast
+[T3 Bot1.Main1]
+Bot1.Attack(Ripjaw Raptor > Bot2)
+Bot2.Block(Grizzly Bears#1 > Ripjaw Raptor; Grizzly Bears#2 > Ripjaw Raptor; Grizzly Bears#3 > Ripjaw Raptor)
+Bot1.AssignDamage(Ripjaw Raptor > Grizzly Bears#1: 2; Ripjaw Raptor > Grizzly Bears#2: 2)
+[T3 Bot1.CombatDamage]
+? Bot1.Graveyard = Ripjaw Raptor; Black Lotus
+? Stack = Ripjaw Raptor
+? Bot1.Hand.Count = 4
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 5
+
+[Expect]
+Bot1.Graveyard = Ripjaw Raptor; Black Lotus
+Bot1.Hand.Count = 5

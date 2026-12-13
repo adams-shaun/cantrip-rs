@@ -1,0 +1,59 @@
+# Bot2 takes Ripjaw Raptor with Act of Treason. Its Shock on its own Memnite triggers nothing: enrage is of "this creature" alone.
+# Its Lightning Bolt on the Raptor, noncombat damage that does not kill it, does, and "draw a card" is said to the player who controls
+# the Raptor as it triggers (CR 109.5, 603.3a): Bot2 draws, Bot1, its owner, does not.
+
+[Bot1 Deck]
+Black Lotus
+Mox Emerald
+Ripjaw Raptor
+Forest
+Forest
+Forest
+Forest
+Forest x10
+
+[Bot2 Deck]
+Black Lotus
+Mox Ruby
+Memnite
+Act of Treason
+Shock
+Lightning Bolt
+Mountain x14
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Ripjaw Raptor.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Ripjaw Raptor)
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Shock.Cast(Bot2.Battlefield.Memnite)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Graveyard = Memnite; Shock; Act of Treason; Black Lotus
+? Stack.Count = 0
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Ripjaw Raptor)
+Bot2.Pass
+Bot1.Pass
+? Stack = Ripjaw Raptor
+? Bot2.Hand.Count = 1
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Bot2.Battlefield.Ripjaw Raptor.Damage = 3
+Bot1.Hand.Count = 4
+Bot2.Hand.Count = 2
