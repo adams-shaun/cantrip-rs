@@ -1664,14 +1664,15 @@ pub fn put_first_target_on_the_bottom(g: &mut dyn Game, item: &StackItem) -> Res
     Ok(())
 }
 
-/// "When this dies, put it on the bottom of its owner's library" (CR 401.4, 400.7): the card the trigger is about (its subject,
-/// the new object in the graveyard, `triggers::this_dies_about_the_card`), only if it is still that card, into the library of its
-/// owner. Chaos, the Endless and Fell Horseman print it.
-pub fn put_subject_on_the_bottom(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if let Target::Object(card) = item.subject {
-        g.put_into_library(&[card], LibraryPlace::Bottom);
-    }
-    Ok(())
+/// "When this dies, put it on the bottom of its owner's library" (CR 400.7e): the card the ability's source became in the
+/// graveyard, if it is still there - every card of a merged permanent, all of one owner (CR 702.140a), together (CR 730.3c) in
+/// the order that owner arranges them (CR 401.4). The cards that arrived in the library; a replacement may have sent one
+/// elsewhere. Chaos, the Endless, Fell Horseman and The Spot, Living Portal print it.
+pub fn put_what_this_became_on_the_bottom(g: &mut dyn Game, item: &StackItem) -> Result<Vec<ObjectId>, Suspend> {
+    let cards = g.found_all_after_move(item.object);
+    let owner = g.obj(item.object).owner;
+    let arranged = ask_library_order(g, owner, item.object, &cards, DestinationKind::LibraryBottom)?;
+    Ok(g.put_into_library(&arranged, LibraryPlace::Bottom))
 }
 
 const TOP_OR_BOTTOM: Question = Question::new("PutOnTop", "put it on top of its owner's library?", "If you don't, it goes on the bottom", "Top", "Bottom");

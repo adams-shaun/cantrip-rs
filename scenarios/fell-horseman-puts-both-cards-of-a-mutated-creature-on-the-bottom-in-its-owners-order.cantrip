@@ -1,0 +1,54 @@
+# Fell Horseman: Cubwarden mutated under it dies with it, and "it" is both cards (CR 730.3c): both go on the bottom of their
+# owner's library together, in the order the owner arranges them (CR 401.4).
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Fell Horseman
+Mox Pearl
+Mox Ruby
+Mox Sapphire
+Plains
+Cubwarden
+Swamp x3
+
+[Bot2 Deck]
+Mountain
+Lightning Bolt
+Island x15
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Fell Horseman.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Cubwarden.Cast(Fell Horseman; Ability: Mutate)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Fell Horseman)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Graveyard = Cubwarden; Fell Horseman; Black Lotus
+Bot1.Pass
+Bot2.Pass
+Bot1.Arrange(Fell Horseman; Cubwarden)
+
+[Expect]
+Bot1.Graveyard = Black Lotus
+Bot1.Library = Swamp; Swamp; Swamp; Fell Horseman; Cubwarden

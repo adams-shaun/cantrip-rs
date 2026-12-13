@@ -81,7 +81,9 @@ fn moved(g: &mut Game, ids: &[ObjectId], to: Zone, reason: ZoneReason) {
     crate::ops::move_together(&mut cx(g), &moves, reason);
 }
 fn find(q: &dyn Query, a: ObjectId, host: ObjectId) -> Option<ObjectId> {
-    q.found_aura_after_enchanted_left(a, host)
+    let found = q.found_aura_after_enchanted_left(a, host);
+    assert!(found.len() < 2, "one card for a permanent that is no merged one");
+    found.first().copied()
 }
 #[test]
 fn simultaneous_host_and_aura_departures_are_found() {

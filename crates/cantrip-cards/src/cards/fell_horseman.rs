@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::{effects, library, targets, triggers::this_dies_about_the_card};
+use cantrip_mechanics::{effects, library, targets, triggers::THIS_DIES};
 use cantrip_oracle as oracle;
 
 /// The Adventure (CR 715): "Return target creature card from your graveyard to your hand." Nothing is returned if the card is gone as it
@@ -11,8 +11,8 @@ pub static DEATHLY_RIDE: CardDef = CardDef {
 
 pub static CARD: CardDef = CardDef {
     abilities: &[triggered(
-        when(EventMask::ZONE_CHANGE, this_dies_about_the_card),
-        library::put_subject_on_the_bottom,
+        THIS_DIES,
+        |g, item| library::put_what_this_became_on_the_bottom(g, item).map(drop),
         "When this creature dies, put it on the bottom of its owner's library.",
     )],
     adventure: Some(&DEATHLY_RIDE),

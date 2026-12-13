@@ -12,9 +12,8 @@ fn mill_and_return(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(creature) = item.subject else { return Ok(()) };
     let power = g.chars(creature).power.unwrap_or(0).max(0) as u32;
     let milled = g.mill(item.controller, power);
-    if let Some(aura) = g.found_aura_after_enchanted_left(item.object, creature) {
-        g.return_to_hand(&[aura]);
-    }
+    let this = g.found_aura_after_enchanted_left(item.object, creature);
+    g.return_to_hand(&this);
     let chosen = choose::select(g, item.controller, item.object, Purpose::PutOntoBattlefield, milled, select::CREATURE_CARD)?;
     let rows: Vec<(ObjectId, PlayerId)> = chosen.into_iter().map(|card| (card, item.controller)).collect();
     g.put_all_onto_battlefield(&rows)?;

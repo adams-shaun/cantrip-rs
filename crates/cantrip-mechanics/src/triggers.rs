@@ -2126,17 +2126,6 @@ pub fn creature_dealt_damage_by_this_dies(q: &dyn Query, me: &Asker, event: &Eve
     None
 }
 
-/// `this_dies` for an ability about the card now in the graveyard, a new object (CR 400.7), its subject: "return it to its
-/// owner's hand", "put him on the bottom of his owner's library". Rancor and The Spot, Living Portal print it.
-pub fn this_dies_about_the_card(_: &dyn Query, source: ObjectId, event: &Event) -> Option<Fired> {
-    match event {
-        Event::ZoneChange { old, new, from, to, .. } if *old == source && from.is(ZoneKind::Battlefield) && to.is(ZoneKind::Graveyard) => {
-            Fired::about(Target::Object(*new))
-        }
-        _ => None,
-    }
-}
-
 /// The creature `source` was attached to when it died: "When enchanted creature dies" / "Whenever equipped creature dies"
 /// (CR 700.4, 603.6c, 603.10a), judged on the board as it was before the event (CR 704.5n has unattached it from the
 /// corpse by the time anything downstream asks), a creature as it last was there. Returns the old object and the card it

@@ -25,7 +25,7 @@ static NON_AURA: EntersAs = EntersAs { loses_subtypes_of: &[CardType::Enchantmen
 /// ruling). Losing "enchant creature" and gaining the ability follow as one instruction once it is there (CR 613.1f).
 fn return_this_card(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(creature) = item.subject else { return Ok(()) };
-    let Some(card) = g.found_aura_after_enchanted_left(item.object, creature) else { return Ok(()) };
+    let Some(&card) = g.found_aura_after_enchanted_left(item.object, creature).first() else { return Ok(()) };
     let chooser = g.controller(creature);
     let battlefield: Vec<ObjectId> = g.state().battlefield().to_vec();
     let creatures: Vec<ObjectId> = battlefield

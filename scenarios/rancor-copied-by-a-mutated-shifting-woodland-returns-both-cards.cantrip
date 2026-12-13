@@ -1,0 +1,73 @@
+# Rancor: Cubwarden mutates under an animated Shifting Woodland, which then becomes a copy of Rancor: an Aura attached to
+# nothing, put into the graveyard (CR 704.5m). "When Rancor is put into a graveyard from the battlefield, return it to its
+# owner's hand": "it" is both cards the merged permanent became (CR 730.3c).
+[Bot1 Deck]
+Shifting Woodland
+Mox Emerald
+Mox Pearl
+Ornithopter
+Rancor
+Brave the Wilds
+Cubwarden
+Forest
+Lotus Petal
+Plains x12
+
+[Bot2 Deck]
+Mountain
+Lightning Bolt
+Island x20
+
+[Actions]
+Bot1.Hand.Shifting Woodland.Play
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Ornithopter.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Rancor.Cast(Ornithopter)
+Bot1.Pass
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Ornithopter)
+Bot2.Pass
+Bot1.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Graveyard = Rancor; Ornithopter
+[T5 Bot1.Main1]
+Bot1.Hand.Lotus Petal.Cast
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Brave the Wilds.Cast
+Bot1.Modes(Bargain:)
+Bot1.Target(Shifting Woodland)
+Bot1.Choose(Lotus Petal)
+Bot1.Pass
+Bot2.Pass
+Bot1.Search(Plains)
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Shifting Woodland.Activate(Ability: Add)
+Bot1.Hand.Cubwarden.Cast(Shifting Woodland; Ability: Mutate)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(2)
+[T7 Bot1.Main1]
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Shifting Woodland.Activate(Ability: becomes a copy; Rancor)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Graveyard = Cubwarden; Shifting Woodland; Brave the Wilds; Lotus Petal; Rancor; Ornithopter
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Graveyard = Brave the Wilds; Lotus Petal; Rancor; Ornithopter
+Bot1.Hand = Cubwarden; Plains; Shifting Woodland

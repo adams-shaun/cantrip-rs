@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::triggers::{this_dies_about_the_card, NONCREATURE_SPELL_YOU_CAST};
+use cantrip_mechanics::triggers::{NONCREATURE_SPELL_YOU_CAST, THIS_DIES};
 use cantrip_mechanics::{effects, library};
 use cantrip_oracle as oracle;
 
@@ -14,7 +14,7 @@ fn return_this_card_transformed(g: &mut dyn Game, item: &StackItem) -> Result<()
 
 /// Flying is a core keyword read from its characteristics.
 pub static BACK: CardDef = CardDef {
-    abilities: &[triggered(when(EventMask::ZONE_CHANGE, this_dies_about_the_card), library::put_subject_on_the_bottom, "When Chaos dies, put it on the bottom of its owner's library.")],
+    abilities: &[triggered(THIS_DIES, |g, item| library::put_what_this_became_on_the_bottom(g, item).map(drop), "When Chaos dies, put it on the bottom of its owner's library.")],
     ..oracle::CHAOS_THE_ENDLESS
 };
 

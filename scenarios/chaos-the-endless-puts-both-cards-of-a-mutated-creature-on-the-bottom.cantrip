@@ -1,0 +1,72 @@
+# Chaos, the Endless (Garland, Knight of Cornelia's back face): Cubwarden mutated under him dies with him, and "it" is both
+# cards (CR 730.3c): both go on the bottom of their owner's library, in the order the owner arranges them (CR 401.4). In the
+# graveyard the double-faced card has only its front face, Garland (CR 712.8a).
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Garland, Knight of Cornelia
+Black Lotus
+Mox Pearl
+Mox Emerald
+Mountain
+Cubwarden
+Plains
+Island x2
+
+[Bot2 Deck]
+Mountain
+Mox Ruby
+Lightning Bolt
+Lightning Bolt
+Lightning Bolt
+Island x14
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Garland, Knight of Cornelia.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Garland, Knight of Cornelia)
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mountain.Play
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Graveyard.Garland, Knight of Cornelia.Activate
+[T5 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Cubwarden.Cast(Chaos, the Endless; Ability: Mutate)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(2)
+[T6 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Chaos, the Endless)
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Chaos, the Endless)
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+? Bot1.Graveyard = Cubwarden; Garland, Knight of Cornelia; Black Lotus
+Bot2.Pass
+Bot1.Pass
+Bot1.Arrange(Cubwarden; Garland, Knight of Cornelia)
+
+[Expect]
+Bot1.Graveyard = Black Lotus
+Bot1.Library = Island; Island; Cubwarden; Garland, Knight of Cornelia

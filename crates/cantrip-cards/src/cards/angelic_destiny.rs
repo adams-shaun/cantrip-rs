@@ -8,9 +8,8 @@ use cantrip_oracle as oracle;
 /// resolves: one that has left it since (the 2011-09-22 ruling) stays where it went.
 fn return_this_card(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(creature) = item.subject else { return Ok(()) };
-    if let Some(aura) = g.found_aura_after_enchanted_left(item.object, creature) {
-        g.return_to_hand(&[aura]);
-    }
+    let this = g.found_aura_after_enchanted_left(item.object, creature);
+    g.return_to_hand(&this);
     Ok(())
 }
 

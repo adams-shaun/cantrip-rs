@@ -47,8 +47,6 @@ fn puppet_return(g: &mut dyn Rules, item: &StackItem, tracked: bool) -> Result<(
         g.end_sentence();
         let aura = if tracked {
             g.found_aura_after_enchanted_left(item.object, host)
-                .into_iter()
-                .collect::<Vec<_>>()
         } else {
             vec![item.object]
         };
@@ -77,12 +75,9 @@ fn plains(q: &dyn Query, _: &Asker, t: Target) -> bool {
         .is_some_and(|id| q.is_on_battlefield(id) && q.chars(id).has_subtype(Subtype::Plains))
 }
 fn genju(g: &mut dyn Rules, item: &StackItem) -> Result<(), Suspend> {
-    let Some(aura) = g.found_aura_after_enchanted_left(item.object, item.subject.object().unwrap())
-    else {
-        return Ok(());
-    };
-    if ask_may(g, item.controller, item.object, Purpose::Optional)? {
-        g.return_to_hand(&[aura]);
+    let aura = g.found_aura_after_enchanted_left(item.object, item.subject.object().unwrap());
+    if !aura.is_empty() && ask_may(g, item.controller, item.object, Purpose::Optional)? {
+        g.return_to_hand(&aura);
     }
     Ok(())
 }

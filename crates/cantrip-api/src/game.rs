@@ -903,18 +903,21 @@ pub trait Query {
         self.obj(left).became.filter(|&new| self.obj(new).became.is_none() && !self.obj(new).zone.is(ZoneKind::Gone))
     }
 
-    /// The first card `aura` became in its owner's graveyard, for an ability that triggered when the permanent `host`
-    /// it enchanted left the battlefield (CR 400.7f). Finds only a simultaneous Aura departure or its subsequent
-    /// unattached-Aura SBA, as the move records; a later unrelated first move does not qualify. Never follows the card
-    /// through another zone change, even if it has returned to that graveyard (CR 400.7).
+    /// The card `aura` became in its owner's graveyard - every card of a merged permanent (CR 730.3c) - for an ability that
+    /// triggered when the permanent `host` it enchanted left the battlefield (CR 400.7f). Finds only a simultaneous Aura
+    /// departure or its subsequent unattached-Aura SBA, as the move records; a later unrelated first move does not qualify.
+    /// Never follows a card through another zone change, even if it has returned to that graveyard (CR 400.7); a card of a
+    /// merged permanent still there is found though another has left.
     /// `aura` and `host` are the original battlefield identities, not the new objects the moves made.
-    fn found_aura_after_enchanted_left(&self, aura: ObjectId, host: ObjectId) -> Option<ObjectId> {
-        let new = self.found_after_move(aura)?;
-        (self.obj(new).zone == Zone::graveyard(self.obj(aura).owner)
-            && self.events().iter().any(|r| matches!(r.event,
-                Event::ZoneChange { old, new: arrived, enchanted_left: Some(left), .. }
-                    if old == aura && arrived == new && left == host)))
-            .then_some(new)
+    fn found_aura_after_enchanted_left(&self, aura: ObjectId, host: ObjectId) -> Vec<ObjectId> {
+        let mut cards = self.found_all_after_move(aura);
+        cards.retain(|&card| self.obj(card).zone == Zone::graveyard(self.obj(card).owner));
+        if !cards.is_empty()
+            && !self.events().iter().any(|r| matches!(r.event, Event::ZoneChange { old, enchanted_left: Some(left), .. } if old == aura && left == host))
+        {
+            cards.clear();
+        }
+        cards
     }
 
     /// Every new object `left` became as it moved (CR 400.7), wherever each went: the one its `became` names and, for a

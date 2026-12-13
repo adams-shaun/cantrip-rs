@@ -13,8 +13,9 @@ fn ability_card(_: &dyn Game, item: &StackItem) -> CardId {
 
 /// Sets up the card's delayed ability number `ability` (an index into its `delayed` list) to trigger at the beginning of
 /// the next end step (CR 603.7), about `subject`, controlled by the resolving ability's controller. Sneak Attack, Through
-/// the Breach, Flickerwisp and Daretti, Scrap Savant's emblem use it. The ability is the resolving ability's card:
-/// the card it copies, for a copy (Phantasmal Image as Flickerwisp, CR 707.2).
+/// the Breach and Flickerwisp use it. An ability about what a permanent became as it left the battlefield carries every card
+/// of a merged one (CR 730.3c), with `at_next_end_step_about`. The ability is the resolving ability's card: the card it
+/// copies, for a copy (Phantasmal Image as Flickerwisp, CR 707.2).
 pub fn at_next_end_step(g: &mut dyn Game, item: &StackItem, ability: u8, subject: Target) {
     let this = ability_card(g, item);
     g.delayed_trigger(
@@ -308,21 +309,17 @@ pub fn exile_subject(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> 
     Ok(())
 }
 
-/// "Return that card to the battlefield under its owner's control": the delayed ability's subject, if it is still the
-/// card it was when the ability was set up (a new object if it left its zone, CR 603.7c, 400.7). Flickerwisp and Daretti,
-/// Scrap Savant's emblem print it at the next end step.
+/// "Return that card to the battlefield under its owner's control": the delayed ability's subject, or the cards a merged
+/// permanent became, which it carries (CR 730.3c, `at_next_end_step_about`), each if it is still the card it was when the
+/// ability was set up (a new object if it has left the exile or graveyard it was in, CR 603.7c, 400.7), all together (CR
+/// 101.4). Flickerwisp (from exile) and The Guardian of Forever (from the graveyard) print it at the next end step.
 pub fn return_subject_to_battlefield(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    // The cards a merged permanent became, carried together (CR 730.3c, `exile_target_then_return_at_next_end_step`): each
-    // still in exile returns, together.
-    if item.subject == Target::None && !g.event_objects(item).is_empty() {
-        return return_exiled_to_battlefield(g, item);
-    }
-    let Target::Object(card) = item.subject else { return Ok(()) };
-    if !is_live(g, card) {
-        return Ok(());
-    }
-    let owner = g.obj(card).owner;
-    g.put_onto_battlefield(card, owner, false)?;
+    let cards = match item.subject {
+        Target::Object(card) => vec![card],
+        _ => g.event_objects(item).to_vec(),
+    };
+    let entering: Vec<(ObjectId, PlayerId)> = cards.into_iter().filter(|&c| is_live(g, c)).map(|c| (c, g.obj(c).owner)).collect();
+    g.put_all_onto_battlefield(&entering)?;
     Ok(())
 }
 

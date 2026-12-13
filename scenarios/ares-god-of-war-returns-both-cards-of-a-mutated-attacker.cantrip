@@ -1,0 +1,54 @@
+# Ares, God of War: Cubwarden mutated under Ornithopter attacks and is killed by Lightning Bolt: one creature dies, and
+# "that card" is every card the merged permanent became, so both go to their owner's hand (CR 730.3, 730.3c).
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Ares, God of War
+Ornithopter
+Mox Pearl
+Black Lotus
+Cubwarden
+Plains x20
+
+[Bot2 Deck]
+Mountain
+Lightning Bolt
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Ares, God of War.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Cubwarden.Cast(Ornithopter; Ability: Mutate)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(2)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Count = 0
+Bot1.Attack(Ares, God of War > Bot2; Ornithopter > Bot2)
+Bot1.Pass
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Ornithopter)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Graveyard = Cubwarden; Ornithopter; Black Lotus
+? Stack.Count = 1
+[T3 Bot1.Main2]
+
+[Expect]
+Bot1.Hand = Cubwarden; Ornithopter
+Bot1.Graveyard = Black Lotus

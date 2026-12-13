@@ -2963,16 +2963,13 @@ pub fn may_return_this_to_hand(g: &mut dyn Game, item: &StackItem) -> Result<(),
     Ok(())
 }
 
-/// "Return it [that card] to its owner's hand" (CR 400.3) for the card a dies or put-into-graveyard trigger is about
-/// (`StackItem::subject`, the new object in the graveyard, CR 400.7): returned only if it is still there. Rancor and Ares,
-/// God of War print it.
-pub fn return_subject_from_graveyard_to_hand(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if let Target::Object(card) = item.subject {
-        let o = g.obj(card);
-        if o.became.is_none() && o.zone == Zone::graveyard(o.owner) {
-            g.return_to_hand(&[card]);
-        }
-    }
+/// "Return it [that card] to its owner's hand" (CR 400.3) for a dies or put-into-graveyard ability: the card the permanent
+/// became, if it is still where it went (CR 400.7e), every card of a merged permanent together (CR 730.3c). The permanent is
+/// the one the trigger is about, as it was on the battlefield (its subject: Ares, God of War), or the ability's own source for
+/// a trigger about nothing (`triggers::THIS_DIES`: Rancor).
+pub fn return_what_it_became_to_hand(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
+    let cards = g.found_all_after_move(item.subject.object().unwrap_or(item.object));
+    g.return_to_hand(&cards);
     Ok(())
 }
 
