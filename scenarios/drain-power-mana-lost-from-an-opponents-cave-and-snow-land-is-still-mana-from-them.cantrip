@@ -1,0 +1,55 @@
+# CR 106.13: the mana Drain Power takes is put into its controller's pool as it is - "which permanents, spells, and/or abilities
+# produced that mana are unchanged". Bot2 taps Promising Vein, a Cave, for {C} and a Snow-Covered Island for {U} as Drain Power
+# resolves, and Bot1 adds that {C} from a Cave and that {U} from a snow source. Bat Colony paid with them and with Mox Pearl's {W}
+# makes a Bat for the Cave's, though the Cave is Bot2's.
+
+[Bot1 Deck]
+Island
+Island
+Mox Pearl
+Drain Power
+Bat Colony
+Island
+Island
+Island x13
+
+[Bot2 Deck]
+Promising Vein
+Snow-Covered Island
+Island
+Island
+Island
+Island
+Island
+Island x13
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Promising Vein.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+[T4 Bot2.Main1]
+Bot2.Hand.Snow-Covered Island.Play
+[T5 Bot1.Main1]
+Bot1.Battlefield.Island#1.Activate
+Bot1.Battlefield.Island#2.Activate
+Bot1.Hand.Drain Power.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot2.Battlefield.Promising Vein.Activate(Ability: Add {C})
+Bot2.Battlefield.Snow-Covered Island.Activate
+? Bot2.Mana =
+? Bot1.ManaFrom = {C} Promising Vein; {U} snow Snow-Covered Island
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Bat Colony.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Bat Token.Power = 1
+Bot1.Battlefield.Count = 5

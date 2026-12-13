@@ -9,12 +9,9 @@ fn drain_power(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     activate_a_mana_ability_of_each_land(g, player, item.object)?;
     g.end_sentence();
     // "Then that player loses all unspent mana" (CR 106.4): all of it, whatever its restriction or duration, and none that
-    // a rule makes into other mana instead (Horizon Stone, CR 614.1a). "And you add the mana lost this way": the same amount
-    // of each type, produced by Drain Power (CR 106.3), so with no restriction, rider or snow of the mana lost (CR 106.6).
-    let lost = g.empty_mana_pool(player);
-    for mana in Mana::ALL.into_iter().filter(|&mana| lost.get(mana) > 0) {
-        g.add_mana(item.controller, mana, lost.get(mana));
-    }
+    // a rule makes into other mana instead (Horizon Stone, CR 614.1a). "And you add the mana lost this way": that mana itself is
+    // put into your pool, with what produced it, its restrictions and its additional effects unchanged (CR 106.13).
+    g.give_unspent_mana(player, item.controller);
     Ok(())
 }
 
