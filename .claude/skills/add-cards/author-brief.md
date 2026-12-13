@@ -138,6 +138,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - "Enters with a counter" owes something that judges the creature as it enters (Vicious Clown and a creature of printed power 3),
   broken by putting the counter on afterwards in the shared verb: a final count, or a 0/0 that dies, can't tell the two. A spell
   that returns a card "with a counter on it" is CR 122.6, not 614.1c ("[This permanent] enters with").
+- "When you do" needs the act to have happened (CR 603.12): read what the verb returns, not how things stand afterwards (an Equipment
+  already on that creature doesn't become attached). `is_live` is true of a phased-out permanent; `is_on_battlefield` is not.
 - "No cheap scenario exists" is written after a `git grep` of the effect's words over `content/mtg/cards` ("-1/-1 counter on each
   creature"), and names it. A condition on one kind of counter is also broken to any counter, with a creature that has another kind.
 - "Target creature card" with no "another" is broken to its `ANOTHER_` sibling: the card itself may be the target.
