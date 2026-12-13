@@ -45,6 +45,10 @@ fn game() -> Game {
     while !g.state.agenda.is_empty() {
         g.state.frame_remove(0);
     }
+    // No card in their hand, any of which could be one that makes a mana to assist with (`assist_could_pay`).
+    for id in g.state.zone(Zone::hand(THEM)).to_vec() {
+        g.state.zone_remove(Zone::hand(THEM), id);
+    }
     g.state.update_turn(|t| {
         t.active = YOU;
         t.priority = YOU;

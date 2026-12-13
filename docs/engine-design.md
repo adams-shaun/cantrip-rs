@@ -3250,6 +3250,25 @@ What only such boards have (`actions::More`: the gangs, the sacrifices after a t
 behind one pointer, and an alternative's gang and sacrifice are two-byte indices (`Joined`, `Then`), so the structures
 every judgment copies are the size they were before (pinned by a test).
 
+A permanent a mana ability takes off the battlefield can let more mana be made by leaving (`actions::later`, CR 601.2g-h): a
+ban, a tax or a type change it imposed ends (Collector Ouphe, Magus of the Moon, Damping Sphere), what it had exiled or
+phased out until it leaves is back (Pinnacle Starcage, CR 610.3), an effect that lasts for it ends (CR 611.2b), or its card in the
+graveyard meets a condition or lends an ability (Lys Alana Dignitary, Necrotic Ooze, Anger). No case has code of its own: the
+permanent is taken on a copy by the verb its cost uses, with the replacement effects and questions that brings, and the board
+that leaves is read as any board is. A cost is payable where the board as it is pays it, or one of the boards so reached does,
+judged with what each source could have been used for on every board passed on the way (`Seen::merge`): one choice among them
+all, as the pool empties only with the step (CR 106.4). Boards are looked for only where a mana ability that can be activated takes a
+permanent, and then only for those on the battlefield that may hold mana back: by what something lasts for (`lasted_for`), by
+what kind of static ability one has (`CardTable::holds_mana_back`, `changes_moves`), by asking what it changes of the mana
+abilities' costs, and by its card where a graveyard is read (`may_lend`). At most `MOST_BOARDS` are made; past that, or where a
+board turns on chance, on a card hidden from the player (CR 400.2) or on a cost that takes several permanents at once, every
+cost counts as payable. The other parts of an activated ability's cost, chosen once its mana is paid, are judged on each board too
+(`payable_after_leaving`), and so is what the payment puts into the graveyard (`mana_feed`).
+
+The mana abilities of the cards in a player's hand (Elvish Spirit Guide) are sources as permanents are (`hand_sources`), each
+used once, and not for that card itself being cast, which has left the hand (CR 601.2a). Another player's are told to nobody
+(CR 400.2): where one could pay with assist, each card of their hand counts as a mana, whatever it is (`assist_could_pay`).
+
 A cost that taps more than one untapped permanent (Supportive Parents' "Tap two untapped creatures you control", Baylen's two
 tokens), or one besides the source's own {T} (Springleaf Drum's "{T}, Tap an untapped creature you control"), is an
 `actions::Gang`: no permanent's alternative alone pays for an activation, so each permanent it could tap has one alternative

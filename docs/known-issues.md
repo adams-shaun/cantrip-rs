@@ -775,6 +775,15 @@ sacrifices or returns (each judged apart from the mana, as before), a tap of X p
 taps to reduce it, and an optional cost's taps (conspire's question is asked when its creatures are there, not whether they
 and the mana could both be paid). Each of those may still offer a payment that then fails.
 
+What a permanent taken for mana lets be made by leaving (`actions::later`: Collector Ouphe's ban, Pinnacle Starcage's Sol Ring) is
+judged exactly but for what is said above of a permanent two abilities could take, and: where more than 40 boards would have to be
+looked at, one turns on chance, a hidden card or a cost that takes several permanents at once, every cost counts as payable; more
+than three cards that could lend something from the graveyard, or several of which none does alone, are judged as there and on the
+battlefield both; and two abilities with {T} that each exile a graveyard card (two Molt Tenders) may share the one card. A
+card in the player's hand that makes mana (Elvish Spirit Guide) is not kept apart from a part of the cost that discards or exiles
+a card from that hand. And a spell with assist (Charging Binox, Magma Hellion) is offered as if each card in another
+player's hand made one mana for it, since any of them may (a Spirit Guide) and the offer must not tell which (CR 400.2).
+
 The filter lands now share this unstated yield: `lands::filter_two` (Sunken Ruins, Mystic Gate, Fetid Heath, Cascade
 Bluffs, Fire-Lit Thicket, Flooded Grove, Graven Cairns, Rugged Prairie, Twilight Mire, Wooded Bastion) and Cascading
 Cataracts' {5} ability set no `yields_any`, so each counts every cost as payable while it is untapped. A plain

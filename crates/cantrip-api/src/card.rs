@@ -5538,6 +5538,20 @@ pub struct CardTable {
     /// `ReplacementKind::ManaProduction`): a tap for mana proposes its mana, and its yield is predicted through them, only
     /// while one of these is on the battlefield.
     pub mana_replaces: Vec<bool>,
+    /// Which cards have a static ability whose end, as their permanent leaves the battlefield, could let mana be made that
+    /// could not be before (`could_hold_mana_back`): the permanents a payment is judged without, where a mana ability could
+    /// take them (CR 601.2g-h). Read of the permanents on the battlefield, never to ask the table.
+    pub holds_mana_back: Vec<bool>,
+    /// Which cards, as permanents, could change where others go or whether they enter (Containment Priest, Rest in Peace; CR
+    /// 614.1, 614.17): what holds back a card that would return, or reach a graveyard, as mana is paid.
+    pub changes_moves: Vec<bool>,
+    /// Which cards have a static ability that functions from a graveyard (Anger's, CR 113.6b).
+    pub graveyard_sources: Vec<bool>,
+    /// Which cards, as permanents, could have what mana can be made hang on the cards in a graveyard (Necrotic Ooze, Lys Alana
+    /// Dignitary): a static ability, a cost change or a mana ability, and rules text that says "graveyard".
+    pub reads_graveyard: Vec<bool>,
+    /// Which cards have a mana ability that is activated from the hand (Elvish Spirit Guide's, CR 113.6, 605.1a).
+    pub hand_mana: Vec<bool>,
     /// Whether any card limits the spells cast each turn.
     pub any_cast_limit: bool,
     /// Which cards have block rules, blocker limits (CR 509.1b) or block capacities (CR 509.1a): the permanents whose static
@@ -6004,6 +6018,25 @@ pub fn mutating_face(whole: &'static CardDef) -> Option<&'static CardDef> {
     Some(face)
 }
 
+/// Whether a static ability of `card` could keep mana from being made while its permanent is on the battlefield, by what kind
+/// of rule it is: one that forbids activating abilities (Collector Ouphe, CR 602.5), paying a cost or sacrificing (CR
+/// 101.2), putting a counter on something, or triggering (CR 603.2); one that changes the mana a permanent produces (Damping
+/// Sphere, CR 106.12b); or one that changes what objects are (Magus of the Moon, CR 305.7, 613.1c-e) or takes abilities away
+/// (613.1f). Not one that only gives something - an ability, power - which its permanent's leaving takes away: that could
+/// be used before. One that changes what things cost is asked what it changes (`cost_changes`), so it is not counted here.
+fn could_hold_mana_back(card: &CardDef) -> bool {
+    !card.activation_rules.is_empty()
+        || !card.cost_bans.is_empty()
+        || !card.sacrifice_bans.is_empty()
+        || !card.counter_bans.is_empty()
+        || !card.player_counter_bans.is_empty()
+        || !card.trigger_rules.is_empty()
+        || card.replacements.iter().any(|r| r.kind == ReplacementKind::ManaProduction)
+        || card.statics.iter().any(|s| {
+            s.from == ZoneKind::Battlefield && !s.own && (matches!(s.layer, Layer::Text | Layer::Type | Layer::Color) || s.loses_all)
+        })
+}
+
 impl CardTable {
     pub fn new(cards: impl IntoIterator<Item = &'static CardDef>) -> CardTable {
         let mut cards: Vec<&'static CardDef> = cards.into_iter().collect();
@@ -6211,6 +6244,31 @@ impl CardTable {
         let any_replaces = replaces.iter().any(|&r| r);
         let mana_replaces: Vec<bool> =
             cards.iter().map(|c| c.replacements.iter().any(|r| r.kind == ReplacementKind::ManaProduction)).collect();
+        let holds_mana_back: Vec<bool> = cards.iter().map(|c| could_hold_mana_back(c)).collect();
+        let changes_moves: Vec<bool> = cards
+            .iter()
+            .map(|c| {
+                !c.enter_rules.is_empty()
+                    || !c.permanent_enter_rules.is_empty()
+                    || c.replacements.iter().any(|r| r.kind == ReplacementKind::ZoneChange && !r.own_everywhere)
+            })
+            .collect();
+        let graveyard_sources: Vec<bool> = cards.iter().map(|c| c.statics.iter().any(|s| s.from == ZoneKind::Graveyard)).collect();
+        let reads_graveyard: Vec<bool> = cards
+            .iter()
+            .map(|c| {
+                let says = |text: &str| text.contains("graveyard");
+                let of_mana = |a: &AbilityDef| match a {
+                    AbilityDef::Activated(d) => d.is_mana_ability(),
+                    AbilityDef::Triggered(t) => t.mana_ability,
+                    _ => true,
+                };
+                let could = !c.statics.is_empty() || !c.cost_changes.is_empty() || !c.cost_additions.is_empty() || c.abilities.iter().chain(c.delayed).any(of_mana);
+                could && (says(c.text) || c.abilities.iter().chain(c.delayed).any(|a| says(a.text())) || c.statics.iter().any(|s| says(s.text)))
+            })
+            .collect();
+        let hand_mana: Vec<bool> =
+            cards.iter().map(|c| c.abilities.iter().any(|a| matches!(a, AbilityDef::Activated(d) if d.from == ZoneKind::Hand && d.is_mana_ability()))).collect();
         let any_cast_limit = cards.iter().any(|c| c.cast_limit > 0);
         // Where a card's cost changes function (`CardDef::cost_changes_function_in`): the zones the engine looks for their
         // sources in, the battlefield and the command zone (CR 113.6b: eminence); one said to function anywhere else would
@@ -6337,6 +6395,11 @@ impl CardTable {
             replaces,
             any_replaces,
             mana_replaces,
+            holds_mana_back,
+            changes_moves,
+            graveyard_sources,
+            reads_graveyard,
+            hand_mana,
             any_cast_limit,
             block_rules,
             attack_rules,
