@@ -96,6 +96,10 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - A card played "in response" is an instant or has flash: the runner waits in silence until a sorcery can be cast, the trigger
   long resolved. `? Stack.Count` right after the response resolves shows it.
 - A condition that compares two objects ("you control": the source's controller and the permanent's) is broken one side at a time.
+- `card-dupes` compares whole functions: a shared helper written out as one expression is not seen. Grep
+  `crates/cantrip-mechanics/src` for the phrase ("the number of [subtype]s": `permanents_with_subtype_you_control`).
+- A word the text reads twice (a count and a filter) is shown under a text change on a board where the old and the new word give
+  different answers for each. "X is 0 and nothing changes" needs a creature on the battlefield that 1 would change.
 - "No cheap scenario exists" is written after a `git grep` of the effect's words over `content/mtg/cards` ("-1/-1 counter on each
   creature"), and names it. A condition on one kind of counter is also broken to any counter, with a creature that has another kind.
 - "Target creature card" with no "another" is broken to its `ANOTHER_` sibling: the card itself may be the target.
