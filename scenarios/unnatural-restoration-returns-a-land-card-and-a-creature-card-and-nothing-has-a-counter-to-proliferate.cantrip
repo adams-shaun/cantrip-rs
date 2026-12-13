@@ -1,0 +1,44 @@
+# Unnatural Restoration's "permanent card" is not an artifact card alone. On turn 1, with two Gleemoxes to pay and nothing
+# in a graveyard, it can't be cast: it needs its target (CR 601.2c). Then Bot1's graveyard gets an Evolving Wilds (a land,
+# sacrificed) and an Imposing Vantasaur (a creature and no artifact, cycled). One Restoration returns the land on turn 3 and
+# the other the Vantasaur on turn 5 (CR 110.4a, 400.3); each time no permanent or player has a counter, so proliferating asks
+# nothing (CR 701.34a): the spell is off the stack with the card in the hand.
+
+[Bot1 Deck]
+Gleemox x2
+Evolving Wilds
+Imposing Vantasaur
+Unnatural Restoration x2
+Island x14
+
+[Bot2 Deck]
+Island x17
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Evolving Wilds.Play
+! Bot1.Hand.Unnatural Restoration.Cast
+Bot1.Battlefield.Evolving Wilds.Activate
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Hand.Imposing Vantasaur.Activate
+[T3 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Green)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Black)
+Bot1.Hand.Unnatural Restoration.Cast(Bot1.Graveyard.Evolving Wilds)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Evolving Wilds.Colors.Count = 0
+? Stack.Count = 0
+[T5 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Green)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Black)
+Bot1.Hand.Unnatural Restoration.Cast(Bot1.Graveyard.Imposing Vantasaur)
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main2]
+
+[Expect]
+Bot1.Hand.Evolving Wilds.Colors.Count = 0
+Bot1.Hand.Imposing Vantasaur.Colors.Count = 1
+Bot1.Graveyard = Unnatural Restoration; Unnatural Restoration

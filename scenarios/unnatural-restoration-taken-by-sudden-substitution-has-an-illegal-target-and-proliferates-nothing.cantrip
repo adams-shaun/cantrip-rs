@@ -1,0 +1,62 @@
+# Unnatural Restoration's target is the whole spell: Bot1 casts it on its Black Lotus (in Bot1's graveyard), and in
+# response Bot2's Sudden Substitution exchanges control of the spell and Bot2's Llanowar Elves (CR 701.12a). Under Bot2's
+# control (Bot2 keeps the current target, CR 115.7d) the target is no longer a permanent card in "your" graveyard. Its only
+# target illegal, the spell doesn't resolve (CR 608.2b): the Lotus stays in the graveyard, and though Bot1's Everflowing
+# Chalice has a charge counter to choose, nobody is asked to proliferate: the spell is off the stack at the next decision
+# of the game (a question would hold it there). Still Bot1's card, it goes to its owner's graveyard.
+
+[Bot1 Deck]
+Gleemox x2
+Black Lotus
+Everflowing Chalice
+Unnatural Restoration
+Island x15
+
+[Bot2 Deck]
+Forest
+Mox Sapphire
+Black Lotus
+Llanowar Elves
+Sudden Substitution
+Forest x13
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Everflowing Chalice.Cast(Kicked: 1)
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Llanowar Elves.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Green)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Black)
+Bot1.Hand.Unnatural Restoration.Cast(Bot1.Graveyard.Black Lotus)
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Sudden Substitution.Cast
+Bot2.Target(Stack.Unnatural Restoration)
+Bot2.Target(Bot2.Battlefield.Llanowar Elves)
+Bot2.Pass
+Bot1.Pass
+? Stack.Unnatural Restoration.Controller = Bot2
+Bot2.Pass
+? Stack.Count = 0
+[T3 Bot1.Main2]
+
+[Expect]
+Bot1.Graveyard = Unnatural Restoration; Black Lotus
+Bot1.Battlefield = Everflowing Chalice; Gleemox; Gleemox; Llanowar Elves
+Bot1.Battlefield.Everflowing Chalice.Counters.Charge = 1

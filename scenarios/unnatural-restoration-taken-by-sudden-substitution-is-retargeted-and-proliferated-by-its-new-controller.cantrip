@@ -1,0 +1,63 @@
+# Unnatural Restoration cast by Bot1 on its Black Lotus; in response Bot2's Sudden Substitution exchanges control of the
+# spell and Bot2's Llanowar Elves (CR 701.12a) and Bot2, its new controller, chooses a new target (CR 115.7d): its own Black
+# Lotus, a permanent card in "your" graveyard now. It returns to Bot2's hand, Bot1's Lotus stays in Bot1's graveyard, and
+# the proliferating is asked of Bot2, the spell's controller (CR 701.34a), never of its owner Bot1: Bot2 chooses Bot1's
+# Everflowing Chalice (1 -> 2 charge counters). It goes to its owner's graveyard.
+
+[Bot1 Deck]
+Gleemox x2
+Black Lotus
+Everflowing Chalice
+Unnatural Restoration
+Island x15
+
+[Bot2 Deck]
+Forest
+Mox Sapphire
+Black Lotus
+Llanowar Elves
+Sudden Substitution
+Forest x13
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Everflowing Chalice.Cast(Kicked: 1)
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Llanowar Elves.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Green)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Black)
+Bot1.Hand.Unnatural Restoration.Cast(Bot1.Graveyard.Black Lotus)
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Sudden Substitution.Cast
+Bot2.Target(Stack.Unnatural Restoration)
+Bot2.Target(Bot2.Battlefield.Llanowar Elves)
+Bot2.Pass
+Bot1.Pass
+Bot2.Target(Bot2.Graveyard.Black Lotus)
+Bot2.Pass
+? Bot1.Graveyard.Black Lotus.Colors.Count = 0
+Bot2.Target(Bot1.Battlefield.Everflowing Chalice)
+[T3 Bot1.Main2]
+
+[Expect]
+Bot1.Graveyard = Unnatural Restoration; Black Lotus
+Bot2.Hand.Black Lotus.Colors.Count = 0
+Bot2.Graveyard = Sudden Substitution
+Bot1.Battlefield.Everflowing Chalice.Counters.Charge = 2

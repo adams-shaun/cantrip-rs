@@ -1,0 +1,61 @@
+# Unnatural Restoration: "Return target permanent card from your graveyard to your hand. Proliferate." Bot1's graveyard holds
+# a Black Lotus (a permanent card) and an Opt (an instant); Bot2's graveyard holds a Black Lotus too. The cast is refused on
+# Bot2's turn (a sorcery, CR 307.1), with {B}{B}{C} and no {G} (CR 601.2h), for the other player's Lotus and for the Opt (not
+# permanent cards in "your" graveyard). It targets Bot1's Lotus: the Lotus is in Bot1's hand, Bot2's stays in its graveyard
+# (CR 400.3), and only then does Bot1, the caster, proliferate (CR 608.2c, 701.34a): it chooses Bot2's Chalice (an
+# opponent's permanent: 1 -> 2 charge counters) and not its own (stays 1), once, and the spell has finished. The exact cost
+# leaves nothing in the pool.
+
+[Bot1 Deck]
+Gleemox x2
+Black Lotus
+Opt
+Everflowing Chalice
+Unnatural Restoration
+Island x14
+
+[Bot2 Deck]
+Black Lotus
+Everflowing Chalice
+Island x16
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Opt.Cast
+Bot1.Hand.Everflowing Chalice.Cast(Kicked: 1)
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Hand.Everflowing Chalice.Cast(Kicked: 1)
+Bot2.Pass
+! Bot1.Hand.Unnatural Restoration.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Black)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Black)
+Bot1.Battlefield.Everflowing Chalice.Activate
+! Bot1.Hand.Unnatural Restoration.Cast(Bot1.Graveyard.Black Lotus; Mana: short)
+[T5 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Green)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Black)
+! Bot1.Hand.Unnatural Restoration.Cast(Bot2.Graveyard.Black Lotus)
+! Bot1.Hand.Unnatural Restoration.Cast(Bot1.Graveyard.Opt)
+Bot1.Hand.Unnatural Restoration.Cast(Bot1.Graveyard.Black Lotus)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Black Lotus.Colors.Count = 0
+Bot1.Target(Bot2.Battlefield.Everflowing Chalice)
+? Stack.Count = 0
+[T5 Bot1.Main2]
+
+[Expect]
+Bot1.Hand.Black Lotus.Colors.Count = 0
+Bot1.Graveyard = Unnatural Restoration; Opt
+Bot2.Graveyard = Black Lotus
+Bot1.Battlefield.Everflowing Chalice.Counters.Charge = 1
+Bot2.Battlefield.Everflowing Chalice.Counters.Charge = 2
