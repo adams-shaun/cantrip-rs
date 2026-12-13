@@ -1,0 +1,38 @@
+# CR 502.3, 800.4a: Bot2's Winter Orb would let Bot1 untap one of two lands, and Bot2 concedes as Bot1 chooses which. The Orb
+# left with its owner before anything untapped, so both lands untap and there is nothing to choose.
+
+[Bot1 Deck]
+Island
+Swamp
+Island x18
+
+[Bot2 Deck]
+Mox Ruby
+Mox Jet
+Winter Orb
+Island x17
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Winter Orb.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Swamp.Activate
+[T7 Bot1.Untap]
+Bot2.Concede
+! Bot1.Choose
+[T7 Bot1.Main1]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Battlefield.Island.Tapped = false
+Bot1.Battlefield.Swamp.Tapped = false

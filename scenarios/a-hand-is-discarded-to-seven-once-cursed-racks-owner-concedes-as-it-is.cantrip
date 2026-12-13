@@ -1,0 +1,36 @@
+# CR 514.1, 800.4a: Bot2's Cursed Rack makes Bot1's maximum hand size four, and Bot2 concedes as Bot1 discards the cards over
+# it at their cleanup step. The Rack left with its owner, so the maximum is seven again and Bot1 discards only down to that.
+
+[Bot1 Deck]
+Island x7
+Swamp
+Plains
+Island x11
+
+[Bot2 Deck]
+Black Lotus
+Mox Ruby
+Cursed Rack
+Island x17
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Cursed Rack.Cast
+Bot2.ChoosePlayer(Bot1)
+[T4 Bot1.End]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot2.Concede
+[T5 Bot3.Main1]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Hand.Count = 7

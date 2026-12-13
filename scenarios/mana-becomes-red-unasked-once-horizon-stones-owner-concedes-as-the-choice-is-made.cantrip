@@ -1,0 +1,55 @@
+# CR 616.1, 800.4a: Bot1 controls Ozai, the Phoenix King, and Bot2's Horizon Stone by Steal Artifact, and as their step ends
+# with unspent mana they choose which makes it red or colorless. Bot2 concedes as they do: the Stone left with its owner, so
+# there is nothing to choose, and the mana becomes red.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Ozai, the Phoenix King
+Black Lotus
+Mox Sapphire
+Steal Artifact
+Black Lotus
+Island x14
+
+[Bot2 Deck]
+Black Lotus
+Mox Ruby
+Mox Jet
+Horizon Stone
+Island x16
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Ozai, the Phoenix King.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Horizon Stone.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Steal Artifact.Cast(Horizon Stone)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot2.Concede
+! Bot1.Replace
+? Bot1.Mana = {R}{R}{R}
+
+[Expect]
+Bot2.LostTo = Conceded

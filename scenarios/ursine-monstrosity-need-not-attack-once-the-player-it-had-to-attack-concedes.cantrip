@@ -1,0 +1,32 @@
+# CR 508.1d, 800.4a: Ursine Monstrosity must attack Bot3 this combat if able, and Bot3 concedes as Bot1 declares attackers. The
+# requirement is about a player who has left and can't be obeyed, so Bot1 may attack Bot2 or, as here, with nothing.
+
+[Bot1 Deck]
+Black Lotus
+Ursine Monstrosity
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Bot3 Deck]
+Island x20
+
+[Dice]
+2
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Ursine Monstrosity.Cast
+[T4 Bot1.DeclareAttackers]
+? Bot1.Battlefield.Ursine Monstrosity.MustAttack = Bot3
+! Bot1.Attack()
+Bot3.Concede
+Bot1.Attack()
+[T4 Bot1.Main2]
+
+[Expect]
+Bot3.LostTo = Conceded
+Bot2.Life = 20
+Bot1.Battlefield.Ursine Monstrosity.Tapped = false

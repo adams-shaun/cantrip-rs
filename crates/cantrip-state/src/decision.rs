@@ -1168,31 +1168,6 @@ pub fn without_departed(state: &crate::GameState, mut kind: RequestKind, may_can
         RequestKind::CollectEvidence { cards, values, .. } => keep(cards, values, gone),
         RequestKind::Craft { cards, .. } | RequestKind::DistributeCards { cards, .. } => cards.retain(|&c| !gone(c)),
         RequestKind::RemoveCounters { pools, .. } => pools.retain(|p| !gone(p.object)),
-        RequestKind::DeclareAttackers { eligible, players, planeswalkers, battles, costs, .. } => {
-            eligible.retain(|&c| !gone(c));
-            players.retain(|&p| !lost(p));
-            planeswalkers.retain(|&c| !gone(c));
-            battles.retain(|&c| !gone(c));
-            costs.retain(|c| !gone(c.attacker) && !out(&c.target));
-        }
-        RequestKind::DeclareBlockers { eligible, attackers, allowed, .. } => {
-            eligible.retain(|&c| !gone(c));
-            attackers.retain(|&c| !gone(c));
-            allowed.retain(|&(b, a)| !gone(b) && !gone(a));
-        }
-        RequestKind::AssignCombatDamage { divisions } => {
-            for d in divisions.iter_mut() {
-                keep(&mut d.creatures, &mut d.lethal, gone);
-                if out(&d.defender) {
-                    d.may_assign_to_defender = false;
-                }
-            }
-            divisions.retain(|d| !gone(d.source) && (!d.creatures.is_empty() || d.may_assign_to_defender));
-        }
-        RequestKind::DiscardToHandSize { count, hand } => {
-            hand.retain(|&c| !gone(c));
-            *count = (*count).min(crate::count_u32(hand.len()));
-        }
         _ => {}
     }
     Ok(kind)

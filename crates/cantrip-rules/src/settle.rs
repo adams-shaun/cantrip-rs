@@ -121,6 +121,7 @@ fn check_once(cx: &mut Cx) -> R<bool> {
     // check.
     // CR 704.6c: in a Commander game, one dealt 21 or more combat damage by one commander loses too.
     let commander_beaten = ops::dealt_21_by_a_commander(cx);
+    let mut forgotten: Vec<PlayerId> = Vec::new();
     for p in cx.s().seats().collect::<Vec<_>>() {
         let player = *cx.s().player(p);
         if player.lost {
@@ -130,7 +131,7 @@ fn check_once(cx: &mut Cx) -> R<bool> {
             leavers.push((p, reason));
             acted = true;
         } else if player.drew_from_empty {
-            cx.st().update_player(p, |pl| pl.drew_from_empty = false);
+            forgotten.push(p);
         }
     }
     // The game they lost is looked back on (CR 603.10f): as the board was before this check, whose actions all happen at
@@ -144,12 +145,18 @@ fn check_once(cx: &mut Cx) -> R<bool> {
             pending.extend(cx.s().zone(zone).iter().copied().filter(|&id| cx.s().obj(id).commander_return_pending));
         }
     }
+    // A player who leaves the game as one of this check's questions is asked (CR 104.3a) changes the board all of it is judged
+    // on (CR 704.3, 800.4a): the check is given up there and begins again, with nothing it was to act on counted as seen.
     let mut return_to_command = Vec::new();
-    for id in pending {
+    for &id in &pending {
         let owner = cx.s().obj(id).owner;
-        cx.st().update_obj(id, |obj| obj.commander_return_pending = false);
-        if !cx.s().player(owner).lost && !leavers.iter().any(|&(p, _)| p == owner)
-            && matches!(cx.ask_rule(owner, RequestKind::May { source: id, purpose: Purpose::Optional })?, Some(Answer::Yes))
+        if cx.s().player(owner).lost || leavers.iter().any(|&(p, _)| p == owner) {
+            continue;
+        }
+        if cx.concessions_here() {
+            return Ok(true);
+        }
+        if matches!(cx.ask_rule(owner, RequestKind::May { source: id, purpose: Purpose::Optional })?, Some(Answer::Yes))
         {
             return_to_command.push(ops::Moving::to(id, Zone::COMMAND));
         }
@@ -394,6 +401,9 @@ fn check_once(cx: &mut Cx) -> R<bool> {
             continue;
         }
         let protector = if candidates.len() > 1 {
+            if cx.concessions_here() {
+                return Ok(true);
+            }
             let ask = RequestKind::ChoosePlayer { source: id, candidates: candidates.clone(), verb: "Protect", amount: 0, subject: None };
             match cx.ask_rule(controller, ask)? {
                 Some(Answer::Player(p)) if candidates.contains(&p) => p,
@@ -437,6 +447,9 @@ fn check_once(cx: &mut Cx) -> R<bool> {
                 if group.len() < 2 {
                     continue;
                 }
+                if cx.concessions_here() {
+                    return Ok(true);
+                }
                 let ask = RequestKind::choose_cards(group[0], Purpose::KeepLegend, group.clone(), group.clone(), 1, false, "");
                 let keep = match cx.ask_rule(p, ask)? {
                     Some(Answer::Cards(cards)) => cards.first().copied().unwrap_or(group[0]),
@@ -447,6 +460,13 @@ fn check_once(cx: &mut Cx) -> R<bool> {
                 surplus.extend(group.into_iter().filter(|&id| id != keep));
             }
         }
+    }
+    // Nothing more is asked: this check is the one that has seen what it was to look back for.
+    for id in pending {
+        cx.st().update_obj(id, |obj| obj.commander_return_pending = false);
+    }
+    for p in forgotten {
+        cx.st().update_player(p, |pl| pl.drew_from_empty = false);
     }
     // CR 704.5z, 303.7a: of the Roles one player controls attached to one permanent, all but the one with the most
     // recent timestamp go to their owners' graveyards, judged on the same board as the rest (CR 704.3), so a Role leaving

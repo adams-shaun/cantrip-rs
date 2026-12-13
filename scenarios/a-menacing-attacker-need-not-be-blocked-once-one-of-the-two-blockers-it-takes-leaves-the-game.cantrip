@@ -1,0 +1,53 @@
+# CR 509.1c, 702.111b, 800.4a: Fear of Being Hunted, which must be blocked if able, has menace by Demonic Ruckus and attacks
+# Bot2, whose blockers are their Ornithopter and Bot3's, taken with Control Magic. Bot3 concedes as Bot2 declares blockers, and
+# takes that Ornithopter with them. One creature can't block the attacker, so Bot2 may declare no blocks.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Mox Ruby
+Fear of Being Hunted
+Demonic Ruckus
+Island x15
+
+[Bot2 Deck]
+Black Lotus
+Mox Sapphire
+Control Magic
+Ornithopter
+Island x16
+
+[Bot3 Deck]
+Ornithopter
+Island x19
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Ruby.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Ornithopter.Cast
+[T5 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Control Magic.Cast(Bot3.Battlefield.Ornithopter)
+[T7 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Fear of Being Hunted.Cast
+Bot1.Battlefield.Mox Ruby#1.Activate
+Bot1.Battlefield.Mox Ruby#2.Activate
+Bot1.Hand.Demonic Ruckus.Cast(Fear of Being Hunted)
+Bot1.Attack(Fear of Being Hunted > Bot2)
+[T7 Bot1.DeclareBlockers]
+! Bot2.Block(Count: 0)
+Bot3.Concede
+[T7 Bot1.Main2]
+
+[Expect]
+Bot3.LostTo = Conceded
+Bot2.Life = 15
+Bot2.Battlefield = Mox Sapphire; Ornithopter

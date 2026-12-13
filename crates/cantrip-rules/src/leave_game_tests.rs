@@ -655,21 +655,4 @@ fn every_kind_of_question_listed_before_a_concession_loses_what_left() {
     let pool = |object| CounterPool { object, kind: CounterKind::PlusOne, count: 1 };
     let Ok(RequestKind::RemoveCounters { pools, .. }) = filter(RequestKind::RemoveCounters { source, pools: vec![pool(mine), pool(theirs)], total: 1, up_to: false, onto: None }) else { panic!() };
     assert_eq!(pools, vec![pool(mine)]);
-    let cost = |attacker, target| AttackCost { attacker, target, cost: ManaCost::ZERO, source, contains_x: false };
-    let attack = RequestKind::DeclareAttackers { eligible: both.clone(), players: vec![P2, P3], planeswalkers: both.clone(), battles: both.clone(),
-        requirements: Default::default(), costs: vec![cost(mine, Target::Player(P2)), cost(theirs, Target::Player(P2)), cost(mine, Target::Player(P3))], can_pay: 0, can_pay_total: AttackMana::default() };
-    let Ok(RequestKind::DeclareAttackers { eligible, players, planeswalkers, battles, costs, .. }) = filter(attack) else { panic!() };
-    assert_eq!((eligible, players, planeswalkers, battles, costs), (vec![mine], vec![P2], vec![mine], vec![mine], vec![cost(mine, Target::Player(P2))]));
-    let block = RequestKind::DeclareBlockers { eligible: both.clone(), attackers: both.clone(), allowed: vec![(mine, mine), (mine, theirs), (theirs, mine)], requirements: Default::default() };
-    let Ok(RequestKind::DeclareBlockers { eligible, attackers, allowed, .. }) = filter(block) else { panic!() };
-    assert_eq!((eligible, attackers, allowed), (vec![mine], vec![mine], vec![(mine, mine)]));
-    let division = |source, creatures: Vec<ObjectId>, defender| DamageDivision { source, banding: false, damage: 2, lethal: creatures.iter().map(|_| 2).collect(), creatures,
-        may_assign_to_defender: true, defender, suggested: Vec::new(), suggested_to_defender: 0 };
-    let damage = RequestKind::AssignCombatDamage { divisions: vec![division(mine, vec![theirs, mine], Target::Player(P3)), division(mine, vec![theirs], Target::Player(P3)),
-        division(mine, vec![theirs], Target::Player(P2)), division(theirs, vec![mine], Target::Player(P2))] };
-    let Ok(RequestKind::AssignCombatDamage { divisions }) = filter(damage) else { panic!() };
-    let left: Vec<_> = divisions.iter().map(|d| (d.creatures.clone(), d.lethal.clone(), d.may_assign_to_defender)).collect();
-    assert_eq!(left, vec![(vec![mine], vec![2], false), (Vec::new(), Vec::new(), true)]);
-    let Ok(RequestKind::DiscardToHandSize { count, hand }) = filter(RequestKind::DiscardToHandSize { count: 2, hand: both.clone() }) else { panic!() };
-    assert_eq!((count, hand), (1, vec![mine]));
 }

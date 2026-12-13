@@ -1,0 +1,28 @@
+# CR 103.5, 800.4a: in a game of three Bot2 mulligans, and concedes as Bot3 is asked after them. Bot2 has left the game as the
+# mulligans are taken: no new hand is drawn for them, and the game goes on with the two left.
+
+[Opening]
+Chooser: Bot1
+
+[Bot1 Deck]
+Island x20
+
+[Bot2 Deck]
+Forest x20
+
+[Bot3 Deck]
+Mountain x20
+
+[Actions]
+Bot1.PlayFirst
+Bot1.Keep
+Bot2.Mulligan
+Bot2.Concede
+Bot3.Keep
+[T1 Bot1.Main1]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot2.Hand.Count = 0
+Bot2.Library.Count = 0
+Bot2.Shuffles = 0

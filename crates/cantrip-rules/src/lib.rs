@@ -308,6 +308,8 @@ mod departed_player_verbs_tests;
 #[cfg(test)]
 mod concession_tests;
 #[cfg(test)]
+mod concession_between_questions_tests;
+#[cfg(test)]
 mod count_width_tests;
 #[cfg(test)]
 mod left_player_choice_tests;

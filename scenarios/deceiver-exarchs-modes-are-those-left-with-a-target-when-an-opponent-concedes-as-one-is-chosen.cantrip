@@ -1,0 +1,39 @@
+# CR 700.2b, 800.4a: Bot2, the only opponent with a permanent, concedes as Bot1 chooses the mode of Deceiver Exarch's ability.
+# No permanent an opponent controls is left to tap, so the other mode is the only one that can be chosen, and Bot1 untaps their
+# Mox with it.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Deceiver Exarch
+Island x17
+
+[Bot2 Deck]
+Ornithopter
+Island x19
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Deceiver Exarch.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot2.Concede
+! Bot1.Modes
+Bot1.Target(Mox Sapphire)
+Bot1.Pass
+Bot3.Pass
+? Bot1.Battlefield.Mox Sapphire.Tapped = false
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Battlefield = Deceiver Exarch; Mox Sapphire

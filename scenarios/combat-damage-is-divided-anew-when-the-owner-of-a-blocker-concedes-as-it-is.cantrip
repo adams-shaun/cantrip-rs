@@ -1,0 +1,46 @@
+# CR 510.1c, 800.4a: Bot1's Ozai, the Phoenix King attacks Bot2 and is blocked by their Memnite and by Bot3's Ornithopter,
+# which they took with Control Magic. Bot3 concedes as Bot1 divides its 7 damage. The Ornithopter left with its owner, and the
+# damage is divided between the Memnite, which takes 1, and Bot2.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Ozai, the Phoenix King
+Island x17
+
+[Bot2 Deck]
+Black Lotus
+Mox Sapphire
+Control Magic
+Memnite
+Island x16
+
+[Bot3 Deck]
+Ornithopter
+Island x19
+
+[Actions]
+[T3 Bot3.Main1]
+Bot3.Hand.Ornithopter.Cast
+[T5 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Control Magic.Cast(Bot3.Battlefield.Ornithopter)
+[T7 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Ozai, the Phoenix King.Cast
+Bot1.Attack(Ozai, the Phoenix King > Bot2)
+Bot2.Block(Memnite > Ozai, the Phoenix King; Ornithopter > Ozai, the Phoenix King)
+Bot3.Concede
+[T7 Bot1.Main2]
+
+[Expect]
+Bot3.LostTo = Conceded
+Bot2.Life = 14
+Bot2.Battlefield = Mox Sapphire

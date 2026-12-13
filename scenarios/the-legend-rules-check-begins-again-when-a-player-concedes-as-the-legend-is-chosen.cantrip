@@ -1,0 +1,49 @@
+# CR 704.3, 704.5f, 704.5j, 800.4a: Show and Tell puts a second Isamaru onto the battlefield for Bot1 and a Memnite for Bot3,
+# whose toughness is 0 by Bot2's Kaervek, the Spiteful. Bot2 concedes as Bot1 chooses which Isamaru to keep. Nothing of that
+# check has been done yet, and the next one is judged without Kaervek: the Memnite lives.
+
+[Bot1 Deck]
+Mox Pearl
+Island
+Isamaru, Hound of Konda
+Black Lotus
+Black Lotus
+Show and Tell
+Isamaru, Hound of Konda
+Island x13
+
+[Bot2 Deck]
+Black Lotus
+Mox Jet
+Kaervek, the Spiteful
+Island x17
+
+[Bot3 Deck]
+Memnite
+Island x19
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Isamaru, Hound of Konda.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Kaervek, the Spiteful.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Show and Tell.Cast
+Bot1.Choose(Isamaru, Hound of Konda)
+Bot3.Choose(Memnite)
+Bot2.Concede
+Bot1.Choose(Isamaru, Hound of Konda#1)
+[T4 Bot1.Main2]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot3.Battlefield = Memnite
+Bot1.Battlefield = Isamaru, Hound of Konda; Mox Pearl
+Bot1.Graveyard = Isamaru, Hound of Konda; Show and Tell; Black Lotus

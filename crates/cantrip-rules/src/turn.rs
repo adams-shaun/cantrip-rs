@@ -150,9 +150,16 @@ pub fn next_step(game: &mut Game) {
 /// into other mana choosing which applies (CR 616.1), in APNAP order (CR 101.4); then the game moves on to the next step.
 /// Every question is asked before any pool empties, so a run replayed with its answers does the same.
 pub(crate) fn empty_mana_step(cx: &mut Cx) -> R<Flow> {
-    let (ends, kept, becomes) = mana_emptying(cx.g);
+    let (mut ends, mut kept, mut becomes) = mana_emptying(cx.g);
     let mut chosen: Vec<(PlayerId, Mana)> = Vec::new();
-    for p in mana_choosers(cx.s(), ends, &kept, &becomes) {
+    while let Some(p) = mana_choosers(cx.s(), ends, &kept, &becomes).into_iter().find(|p| !chosen.iter().any(|(q, _)| q == p)) {
+        // What a player who leaves as this is asked (CR 104.3a) had turn the mana into other mana is gone (CR 800.4a), and so is
+        // a choice of it.
+        if cx.concessions_here() {
+            (ends, kept, becomes) = mana_emptying(cx.g);
+            chosen.retain(|&(p, mana)| becomes.iter().any(|&(q, m, _)| (q, m) == (p, mana)));
+            continue;
+        }
         if let Some(mana) = crate::static_rules::choose_mana_lost_becomes(cx, p, &becomes)? {
             chosen.push((p, mana));
         }
@@ -549,6 +556,10 @@ pub fn opening(cx: &mut Cx) -> R<Flow> {
             }
         }
         for p in redraw {
+            // One who left as a later player was asked has no hand to draw again (CR 800.4a).
+            if cx.s().player(p).lost {
+                continue;
+            }
             for id in cx.s().zone(Zone::hand(p)).to_vec() {
                 ops::move_to(cx, id, Zone::library(p));
             }
@@ -836,6 +847,9 @@ fn skip_draw_step(cx: &mut Cx, player: PlayerId) -> R<bool> {
         .filter(|&(id, _, _)| !cx.lost_all_abilities(id))
         .collect();
     for (id, by, rule) in optional {
+        if !live_as_asked(cx, id) {
+            continue;
+        }
         if cx.ask_rule(player, RequestKind::May { source: id, purpose: Purpose::Ask(rule.question) })? == Some(Answer::Yes) {
             // A replacement effect's own doing, its controller's (CR 609.1, 614.10).
             cx.acting_as(player, |cx| (rule.on_skip)(cx, &Asker { instance: None, source: id, controller: player, by, spell: false }))?;
@@ -843,6 +857,12 @@ fn skip_draw_step(cx: &mut Cx, player: PlayerId) -> R<bool> {
         }
     }
     Ok(false)
+}
+
+/// Whether a permanent is still there as its controller, still in the game, is asked of it next: one that left with its owner,
+/// who left the game as this or an earlier one was asked about (CR 104.3a, 800.4a), skips nothing.
+fn live_as_asked(cx: &mut Cx, id: ObjectId) -> bool {
+    live(cx.s(), id) && (!cx.concessions_here() || live(cx.s(), id))
 }
 
 /// What the effect that makes a player skip their next turn does, for the player who orders it with another skip of the
@@ -912,6 +932,9 @@ fn turn_skip(cx: &mut Cx, player: PlayerId) -> R<Option<TurnSkip>> {
         for skip in optional {
             let TurnSkip::Rule(rule, _, asker) = skip else { continue };
             let Some(question) = rule.question else { continue };
+            if !live_as_asked(cx, asker.source) {
+                continue;
+            }
             if cx.ask_rule(asker.controller, RequestKind::May { source: asker.source, purpose: Purpose::Ask(question) })? == Some(Answer::Yes) {
                 return Ok(Some(skip));
             }
@@ -921,6 +944,10 @@ fn turn_skip(cx: &mut Cx, player: PlayerId) -> R<Option<TurnSkip>> {
     skips.extend(optional);
     let mut chosen = skips[0];
     if skips.len() > 1 {
+        // What a player who leaves as this is asked (CR 104.3a) had skip the turn is gone (CR 800.4a).
+        if cx.concessions_here() {
+            return turn_skip(cx, player);
+        }
         let source = |skip: &TurnSkip| match *skip {
             TurnSkip::Next(at) => cx.s().effects[at].source,
             TurnSkip::Rule(_, _, asker) => asker.source,
@@ -970,20 +997,18 @@ fn apply_turn_skip(cx: &mut Cx, skip: TurnSkip) -> R<()> {
     Ok(())
 }
 
-/// CR 502.3: the active player's permanents untap, all at once. Except an exerted one, for the untap step it sits out
-/// (CR 701.43a), and one that doesn't untap during its controller's untap step (CR 502.3: its own `Keyword::DoesNotUntap`,
-/// another permanent's `CardDef::untap_bans`, or a resolved effect's, `static_rules::untap_step_skips`); and an effect that
-/// replaces the untap of one that would untap does what it says instead - a stun counter's (CR 122.1d), Freyalise's Winds'
-/// (CR 614.1a) - in the untap step's own untap (`ops::untap_together_in`). With them, the other players' permanents that a static ability of
-/// a permanent another player controls untaps "during each other player's untap step" (`CardDef::untap_in_others_untap_steps`).
-pub(crate) fn untap_step(cx: &mut Cx, active: PlayerId) -> R<()> {
-    // CR 502.3: the active player determines which permanents will untap, then they untap together. A permanent whose
-    // card says "you may choose not to untap this ... during your untap step" is the active player's to keep tapped:
-    // asked of each, in battlefield order, before any untaps.
+/// A permanent whose ability untaps permanents during other players' untap steps, with its controller and that definition of it.
+type UntapsInOthers = (ObjectId, PlayerId, &'static CardDef, Option<Linked>);
+
+/// What `active` has untap in their untap step (`untap_step`), and the other players' permanents that untap something then:
+/// none where a player left the game as one of its questions was asked (CR 104.3a), for it to be worked out again without what
+/// left with them and what that kept tapped (CR 800.4a). `decided` holds what the active player has said of each "you may
+/// choose not to untap this", whether it untaps.
+fn untapping_now(cx: &mut Cx, active: PlayerId, decided: &mut Vec<(ObjectId, bool)>) -> R<Option<(Vec<ObjectId>, Vec<UntapsInOthers>)>> {
     let mut untapping = Vec::new();
     // The permanents of the other players with an ability that untaps permanents during this untap step: a table lookup
     // per permanent, and nothing more in a game without one.
-    let mut others: Vec<(ObjectId, PlayerId, &'static CardDef, Option<Linked>)> = Vec::new();
+    let mut others: Vec<UntapsInOthers> = Vec::new();
     for id in cx.s().battlefield().to_vec() {
         let obj = cx.s().obj(id);
         if obj.controller != active {
@@ -1005,14 +1030,42 @@ pub(crate) fn untap_step(cx: &mut Cx, active: PlayerId) -> R<()> {
             continue;
         }
         if cx.cards().texts(cx.s(), obj).any(|c| cx.card(c).may_not_untap) && !cx.lost_all_abilities(id) {
-            let ask = RequestKind::May { source: id, purpose: Purpose::Ask(&UNTAP_IT) };
-            if cx.ask_rule(active, ask)? != Some(Answer::Yes) {
+            let untaps = match decided.iter().find(|&&(of, _)| of == id) {
+                Some(&(_, untaps)) => untaps,
+                None => {
+                    if cx.concessions_here() {
+                        return Ok(None);
+                    }
+                    let untaps = cx.ask_rule(active, RequestKind::May { source: id, purpose: Purpose::Ask(&UNTAP_IT) })? == Some(Answer::Yes);
+                    decided.push((id, untaps));
+                    untaps
+                }
+            };
+            if !untaps {
                 continue;
             }
         }
         untapping.push(id);
     }
-    crate::untap_limits::restrict(cx, active, &mut untapping)?;
+    Ok(crate::untap_limits::restrict(cx, active, &mut untapping)?.then_some((untapping, others)))
+}
+
+/// CR 502.3: the active player's permanents untap, all at once. Except an exerted one, for the untap step it sits out
+/// (CR 701.43a), and one that doesn't untap during its controller's untap step (CR 502.3: its own `Keyword::DoesNotUntap`,
+/// another permanent's `CardDef::untap_bans`, or a resolved effect's, `static_rules::untap_step_skips`); and an effect that
+/// replaces the untap of one that would untap does what it says instead - a stun counter's (CR 122.1d), Freyalise's Winds'
+/// (CR 614.1a) - in the untap step's own untap (`ops::untap_together_in`). With them, the other players' permanents that a static ability of
+/// a permanent another player controls untaps "during each other player's untap step" (`CardDef::untap_in_others_untap_steps`).
+pub(crate) fn untap_step(cx: &mut Cx, active: PlayerId) -> R<()> {
+    // CR 502.3: the active player determines which permanents will untap, then they untap together. A permanent whose
+    // card says "you may choose not to untap this ... during your untap step" is the active player's to keep tapped:
+    // asked of each, in battlefield order, before any untaps.
+    let mut decided: Vec<(ObjectId, bool)> = Vec::new();
+    let (mut untapping, mut others) = loop {
+        if let Some(found) = untapping_now(cx, active, &mut decided)? {
+            break found;
+        }
+    };
     // "Untap [these] during each other player's untap step" (CR 611.3a): what each rule is true of now, before anything
     // untaps, untaps with the active player's permanents and is no one's choice (Bender's Waterskin ruling, 2025-10-02).
     // A permanent of a player who isn't active is outside "doesn't untap during its controller's untap step" (CR 502.3,
@@ -1199,9 +1252,9 @@ impl Game {
     }
 }
 
-fn declare_attackers(cx: &mut Cx) -> R<()> {
-    spend_next_turn_effects(cx);
-    let active = cx.s().turn.active;
+/// The declaration of attackers the active player is asked for as the game is now (CR 508.1a-d), and the creatures that could
+/// attack (`Event::CouldAttack`): none where nothing can.
+fn attackers_to_declare(cx: &mut Cx, active: PlayerId) -> Option<(RequestKind, Vec<Event>)> {
     let attack_haste = std::cell::OnceCell::new();
     // What may be attacked (CR 508.1b), worked out first for a creature with defender, else once some creature could attack.
     let attackable = std::cell::OnceCell::new();
@@ -1237,7 +1290,7 @@ fn declare_attackers(cx: &mut Cx) -> R<()> {
         })
         .collect();
     if eligible.is_empty() {
-        return Ok(());
+        return None;
     }
     let (players, planeswalkers, battles, targets) = attackable.into_inner().unwrap_or_else(|| attack_targets(&*cx, active));
     // CR 508.1c: the attacks a static ability forbids ("this creature can't attack unless ...", "creatures with flying
@@ -1281,7 +1334,7 @@ fn declare_attackers(cx: &mut Cx) -> R<()> {
         eligible.retain(|&id| targets.is_empty() || targets.iter().any(|&at| !barred.contains(&(id, at))));
         barred.retain(|x| eligible.contains(&x.0));
         if eligible.is_empty() {
-            return Ok(());
+            return None;
         }
     }
     // CR 508.1d, 508.1h: what each attack costs, where a static ability makes attacking cost something.
@@ -1290,12 +1343,8 @@ fn declare_attackers(cx: &mut Cx) -> R<()> {
     // declaration can obey without paying a cost to attack - a cost is never a requirement.
     let requirements = attack_rules(cx, &eligible, &targets, barred, &costs);
     // CR 508.1: the creatures that could attack, as the game is now - some legal declaration that pays nothing has them
-    // (`AttackRules::free_attackers`) - recorded before anything is declared, so that taking a declaration back keeps them,
-    // and kept in the history for "creatures that couldn't attack" (Season of the Witch).
+    // (`AttackRules::free_attackers`) - kept in the history for "creatures that couldn't attack" (Season of the Witch).
     let could: Vec<Event> = requirements.free_attackers(&eligible, &targets, &costs).into_iter().map(|creature| Event::CouldAttack { creature }).collect();
-    if !could.is_empty() {
-        cx.record_batch(&could);
-    }
     // Advice on the mana to pay with (CR 508.1h-j): the unrestricted, and what may pay a total without {X} and with it, as the
     // player's mana is now - a declaration's own is asked of `Game::attack_payment` by a client that proposes one.
     let (can_pay, can_pay_total) = if costs.is_empty() {
@@ -1304,18 +1353,38 @@ fn declare_attackers(cx: &mut Cx) -> R<()> {
         let a = actions::available(cx, active);
         (a.most_unrestricted(), attack_mana(&a))
     };
-    let mut kind = RequestKind::DeclareAttackers { eligible, players, planeswalkers, battles, requirements, costs, can_pay, can_pay_total };
-    // A declaration taken back is asked again saying so (`AttackRules::taken_back`).
-    let taken_back = |kind: &mut RequestKind| if let RequestKind::DeclareAttackers { requirements, .. } = kind { requirements.taken_back = true };
+    Some((RequestKind::DeclareAttackers { eligible, players, planeswalkers, battles, requirements, costs, can_pay, can_pay_total }, could))
+}
+
+/// The declare attackers step's turn-based action (CR 508.1). Every declaration asked is of the game as it is then: one taken
+/// back may have left a mana ability's doing behind (CR 733.1), and a player who leaves the game as it is asked or paid for
+/// (CR 104.3a) takes what is theirs with them (CR 800.4a), what the requirements and restrictions come to without it included
+/// (CR 508.1c-d).
+fn declare_attackers(cx: &mut Cx) -> R<()> {
+    spend_next_turn_effects(cx);
+    let active = cx.s().turn.active;
+    let mut taken_back = false;
     let attacks = loop {
-        // A declaration whose costs are not paid is taken back (CR 508.1, 734): the game returns to the moment before it,
+        // An active player who has left controls nothing to attack with, and the turn goes on without them (CR 800.4j).
+        let Some((mut kind, could)) = attackers_to_declare(cx, active) else { return Ok(()) };
+        if cx.concessions_here() {
+            continue;
+        }
+        // A declaration taken back is asked again saying so (`AttackRules::taken_back`).
+        if let RequestKind::DeclareAttackers { requirements, .. } = &mut kind {
+            requirements.taken_back = taken_back;
+        }
+        // A declaration whose costs are not paid is taken back (CR 508.1, 733): the game returns to the moment before it,
         // the mana abilities activated while paying undone but those that may not be (`takeback`), and the attackers are
         // declared again.
         let mark = cx.s().mark();
         let log_mark = cx.g.log.len();
         let since = crate::takeback::action_begins(cx.g);
-        // An active player who has left declares nothing, and the turn goes on without them (CR 800.4j).
-        let Some(Answer::Attack(attacks)) = cx.ask_rule(active, kind.clone())? else { return Ok(()) };
+        // The creatures that could attack are kept before anything is declared.
+        if !could.is_empty() {
+            cx.record_batch(&could);
+        }
+        let Some(Answer::Attack(attacks)) = cx.ask_rule(active, kind)? else { return Ok(()) };
         // CR 508.1e: the bands among them, announced before they tap.
         let bands = declare_bands(cx, active, &attacks)?;
         // CR 508.1f: the chosen creatures become tapped, which is no cost, before any cost is paid (CR 508.1g-j).
@@ -1348,7 +1417,7 @@ fn declare_attackers(cx: &mut Cx) -> R<()> {
                 Ok(_) => crate::takeback::finished(cx.g, since),
                 Err(Stop::Cancel) => {
                     crate::takeback::take_back(cx, mark, log_mark, since);
-                    taken_back(&mut kind);
+                    taken_back = true;
                     continue;
                 }
                 Err(stop) => return Err(stop),
@@ -1358,7 +1427,7 @@ fn declare_attackers(cx: &mut Cx) -> R<()> {
         // gone, can't be: the declaration is illegal and taken back (CR 508.1, 734.1).
         if !scheduled_options && !options.iter().all(|o| o.tapped == ObjectId::NONE || enlistable_now(cx, active, o.tapped)) {
             crate::takeback::take_back(cx, mark, log_mark, since);
-            taken_back(&mut kind);
+            taken_back = true;
             continue;
         }
         for o in options.iter().filter(|_| !scheduled_options) {
@@ -1891,6 +1960,32 @@ fn declare_blockers(cx: &mut Cx) -> R<()> {
 /// those alone (CR 802.4b). The blocks are made at once, so a later defending player sees them; their events are added to
 /// `events`, announced with every defending player's (`declare_blockers`).
 fn declare_blocks_of(cx: &mut Cx, defender: PlayerId, events: &mut Vec<Event>) -> R<()> {
+    let mut taken_back = false;
+    // Each declaration asked is of the game as it is then, as of attackers (`declare_attackers`).
+    let blocks = loop {
+        match ask_blocks(cx, defender, taken_back)? {
+            Asked::Declared(blocks) => break blocks,
+            Asked::TakenBack => taken_back = true,
+            Asked::Anew => {}
+        }
+    };
+    make_blocks(cx, defender, blocks, events);
+    Ok(())
+}
+
+/// What asking for a declaration of blockers came to (`ask_blocks`).
+enum Asked {
+    /// The blocks declared, none where nothing can block.
+    Declared(Vec<(ObjectId, ObjectId)>),
+    /// Its cost was not paid, and it was taken back (CR 509.1, 733): blockers are declared again.
+    TakenBack,
+    /// A player left the game as it was asked (CR 104.3a): what can block what is worked out again without what left with them
+    /// (CR 800.4a, 509.1b-c).
+    Anew,
+}
+
+/// `defender`'s blocks, as whoever declares them does, of the attackers and blockers there are now (`declare_blocks_of`).
+fn ask_blocks(cx: &mut Cx, defender: PlayerId, taken_back: bool) -> R<Asked> {
     let attackers: Vec<ObjectId> = cx.s().attackers.iter().filter(|a| a.defending == defender).map(|a| a.id).collect();
     let eligible: Vec<ObjectId> = cx
         .s()
@@ -1918,146 +2013,142 @@ fn declare_blocks_of(cx: &mut Cx, defender: PlayerId, events: &mut Vec<Event>) -
     // nothing left to apply to: the replacement's own words name who chooses ("each defending player chooses ... and
     // divides them into piles"), and the rest is at random.
     let instead = cx.s().effects.iter().find(|e| matches!(e.kind, EffectKind::BlockersInstead { .. })).copied();
-    let declared = if let Some(instead) = instead {
-        Some(blocks_instead(cx, &instead, defender, &attackers, &allowed, &rule_sources)?)
-    } else {
-        // Menace (CR 702.111b) and "except by three or more creatures" (CR 509.1b): an attacker that can't be blocked by
-        // fewer than so many creatures is offered only if that many could, and not at all if it can't be blocked by that many
-        // either ("can't be blocked by more than one creature" as well, CR 509.1b: the restrictions are cumulative).
-        let menace: Vec<ObjectId> = attackers
-            .iter()
-            .copied()
-            .filter(|&a| {
-                let fewest = cx.chars(a).minimum_blockers();
-                allowed.iter().filter(|p| p.1 == a).count() < fewest || fewest > maximum_blockers(cx, a, &rule_sources)
-            })
-            .collect();
-        allowed.retain(|p| !menace.contains(&p.1));
-        if allowed.is_empty() {
-            None
-        } else {
-            // CR 509.1b-c: each attacker's limits, and the blocks effects require if able, with the most of them a declaration can obey.
-            let requirements = block_rules(cx, &attackers, &allowed, &rule_sources, &eligible);
-            // A defending player who has left blocks with nothing (CR 800.4a): no one else declares their blocks. One an effect
-            // has another player choose the blocks for ("you choose which creatures block this combat and how those creatures
-            // block", Melee) still has them made, by that player.
-            let declarer = blocks_chosen_by(cx).filter(|_| !cx.s().player(defender).lost).unwrap_or(defender);
-            let costly = !requirements.costs.is_empty();
-            let kind = RequestKind::DeclareBlockers { eligible, attackers, allowed, requirements };
-            if costly {
-                declare_paid_blocks(cx, declarer, defender, kind)?
-            } else {
-                match cx.ask_rule(declarer, kind)? {
-                    Some(Answer::Block(blocks)) => Some(blocks),
-                    _ => None,
-                }
+    if let Some(instead) = instead {
+        return Ok(Asked::Declared(blocks_instead(cx, &instead, defender, &attackers, &allowed, &rule_sources)?));
+    }
+    // Menace (CR 702.111b) and "except by three or more creatures" (CR 509.1b): an attacker that can't be blocked by
+    // fewer than so many creatures is offered only if that many could, and not at all if it can't be blocked by that many
+    // either ("can't be blocked by more than one creature" as well, CR 509.1b: the restrictions are cumulative).
+    let menace: Vec<ObjectId> = attackers
+        .iter()
+        .copied()
+        .filter(|&a| {
+            let fewest = cx.chars(a).minimum_blockers();
+            allowed.iter().filter(|p| p.1 == a).count() < fewest || fewest > maximum_blockers(cx, a, &rule_sources)
+        })
+        .collect();
+    allowed.retain(|p| !menace.contains(&p.1));
+    if allowed.is_empty() {
+        return Ok(Asked::Declared(Vec::new()));
+    }
+    // CR 509.1b-c: each attacker's limits, and the blocks effects require if able, with the most of them a declaration can obey.
+    let mut requirements = block_rules(cx, &attackers, &allowed, &rule_sources, &eligible);
+    if cx.concessions_here() {
+        return Ok(Asked::Anew);
+    }
+    requirements.taken_back = taken_back;
+    // The defending player declares, or the player an effect has choose the blocks ("you choose which creatures block this
+    // combat and how those creatures block", Melee).
+    let declarer = blocks_chosen_by(cx).unwrap_or(defender);
+    if !requirements.costs.is_empty() {
+        return declare_paid_blocks(cx, declarer, defender, eligible, attackers, allowed, requirements);
+    }
+    match cx.ask_rule(declarer, RequestKind::DeclareBlockers { eligible, attackers, allowed, requirements })? {
+        Some(Answer::Block(blocks)) => Ok(Asked::Declared(blocks)),
+        _ => Ok(Asked::Declared(Vec::new())),
+    }
+}
+
+/// CR 509.1g: the blockers are declared together, a "blocks" event for each attacker each blocks; only its first
+/// declared block is marked as declared - not the others of a band it blocks through banding, nor the other attackers
+/// a creature that can block several was declared to block - so "whenever this creature blocks" triggers once
+/// (CR 509.3a) and "whenever it blocks a creature" once for each (CR 509.3b). The blocks of the defending players
+/// before this one stay (CR 802.4).
+fn make_blocks(cx: &mut Cx, defender: PlayerId, blocks: Vec<(ObjectId, ObjectId)>, events: &mut Vec<Event>) {
+    events.reserve(blocks.len());
+    let mut list: Vec<Block> = cx.s().blocks.clone();
+    let mut attackers = cx.s().attackers.clone();
+    for (blocker, attacker) in blocks {
+        // An attacker removed from combat (CR 506.4) while a cost to block was paid is blocked by nothing.
+        let Some(at) = attackers.iter().position(|a| a.id == attacker) else { continue };
+        // CR 509.1g: only a chosen creature still controlled by the defending player becomes a blocking creature - one
+        // a mana ability sacrificed while its cost to block was paid does not, nor one no longer a creature, which no
+        // combat holds (CR 506.4). The attacker it was declared blocking is blocked all the same (CR 509.1h: "with one or
+        // more creatures declared as blockers for it").
+        if !live(cx.s(), blocker)
+            || !cx.s().obj(blocker).zone.is(ZoneKind::Battlefield)
+            || cx.s().obj(blocker).controller != defender
+            || !cx.chars(blocker).is(CardType::Creature)
+        {
+            if !attackers[at].blocked {
+                events.push(Event::BecameBlocked { attacker });
             }
+            attackers[at].blocked = true;
+            continue;
         }
-    };
-    if let Some(blocks) = declared {
-        // CR 509.1g: the blockers are declared together, a "blocks" event for each attacker each blocks; only its first
-        // declared block is marked as declared - not the others of a band it blocks through banding, nor the other attackers
-        // a creature that can block several was declared to block - so "whenever this creature blocks" triggers once
-        // (CR 509.3a) and "whenever it blocks a creature" once for each (CR 509.3b). The blocks of the defending players
-        // before this one stay (CR 802.4).
-        events.reserve(blocks.len());
-        let mut list: Vec<Block> = cx.s().blocks.clone();
-        let mut attackers = cx.s().attackers.clone();
-        for (blocker, attacker) in blocks {
-            // An attacker removed from combat (CR 506.4) while a cost to block was paid is blocked by nothing.
-            let Some(at) = attackers.iter().position(|a| a.id == attacker) else { continue };
-            // CR 509.1g: only a chosen creature still controlled by the defending player becomes a blocking creature - one
-            // a mana ability sacrificed while its cost to block was paid does not, nor one no longer a creature, which no
-            // combat holds (CR 506.4). The attacker it was declared blocking is blocked all the same (CR 509.1h: "with one or
-            // more creatures declared as blockers for it").
-            if !live(cx.s(), blocker)
-                || !cx.s().obj(blocker).zone.is(ZoneKind::Battlefield)
-                || cx.s().obj(blocker).controller != defender
-                || !cx.chars(blocker).is(CardType::Creature)
-            {
-                if !attackers[at].blocked {
+        // CR 702.22h: a creature blocking a member of an attacking band blocks each other member of it too, a block of
+        // each (CR 509.3b, 509.3d), including any it blocks automatically through banding.
+        let band = attackers.iter().find(|a| a.id == attacker).map_or(0, |a| a.band);
+        let mut blocked = vec![attacker];
+        blocked.extend(attackers.iter().filter(|a| band != 0 && a.band == band && a.id != attacker).map(|a| a.id));
+        for attacker in blocked {
+            // A blocker declared against two members of one band still blocks each member only once. Its
+            // unqualified "blocks" trigger is once for the whole declaration, not once per attacked creature.
+            if list.iter().any(|b: &Block| b.blocker == blocker && b.attacker == attacker) { continue; }
+            let first = !list.iter().any(|b: &Block| b.blocker == blocker);
+            events.push(Event::Blocks { blocker, attacker, declared: first });
+            list.push(Block { blocker, attacker, first_strike: false });
+            if let Some(a) = attackers.iter_mut().find(|a| a.id == attacker) {
+                if !a.blocked {
                     events.push(Event::BecameBlocked { attacker });
                 }
-                attackers[at].blocked = true;
-                continue;
-            }
-            // CR 702.22h: a creature blocking a member of an attacking band blocks each other member of it too, a block of
-            // each (CR 509.3b, 509.3d), including any it blocks automatically through banding.
-            let band = attackers.iter().find(|a| a.id == attacker).map_or(0, |a| a.band);
-            let mut blocked = vec![attacker];
-            blocked.extend(attackers.iter().filter(|a| band != 0 && a.band == band && a.id != attacker).map(|a| a.id));
-            for attacker in blocked {
-                // A blocker declared against two members of one band still blocks each member only once. Its
-                // unqualified "blocks" trigger is once for the whole declaration, not once per attacked creature.
-                if list.iter().any(|b: &Block| b.blocker == blocker && b.attacker == attacker) { continue; }
-                let first = !list.iter().any(|b: &Block| b.blocker == blocker);
-                events.push(Event::Blocks { blocker, attacker, declared: first });
-                list.push(Block { blocker, attacker, first_strike: false });
-                if let Some(a) = attackers.iter_mut().find(|a| a.id == attacker) {
-                    if !a.blocked {
-                        events.push(Event::BecameBlocked { attacker });
-                    }
-                    a.blocked = true;
-                }
+                a.blocked = true;
             }
         }
-        cx.st().set_attackers(attackers);
-        cx.st().set_blocks(list);
     }
-    Ok(())
+    cx.st().set_attackers(attackers);
+    cx.st().set_blocks(list);
 }
 
 /// A declaration of blockers where some blocks cost something to declare (CR 509.1d): the declaration asked, its total cost
 /// locked in (CR 509.1d) - the costs in the question, which nothing has changed since it was asked - and paid, with the
 /// chance to activate mana abilities first (CR 509.1e-f). A declaration whose cost is not paid is taken back (CR 509.1, 734):
 /// the game returns to the moment before it, the mana abilities activated while paying undone but those that may not be
-/// (`takeback`), and blockers are declared again, the question saying so (`BlockRequirements::taken_back`). None when the
-/// defending player has left (CR 800.4a).
+/// (`takeback`), and blockers are declared again, the question saying so (`BlockRequirements::taken_back`).
 ///
 /// The declaration is `declarer`'s - the defending player's, or the player an effect has choose the blocks
 /// (`EffectKind::ChoosesBlocks`) - and the payment always the defending player's, whose creatures block: under such an effect
 /// the defending player decides whether to pay, and if they don't, the chooser declares again (Odric, Master Tactician's
 /// ruling; CR 509.1d-f, 101.1).
-fn declare_paid_blocks(cx: &mut Cx, declarer: PlayerId, defender: PlayerId, mut kind: RequestKind) -> R<Option<Vec<(ObjectId, ObjectId)>>> {
-    loop {
-        let mark = cx.s().mark();
-        let log_mark = cx.g.log.len();
-        let since = crate::takeback::action_begins(cx.g);
-        // A defending player who has left blocks with nothing (CR 800.4a), whoever was declaring for them.
-        if cx.s().player(defender).lost {
-            return Ok(None);
-        }
-        let Some(Answer::Block(blocks)) = cx.ask_rule(declarer, kind.clone())? else { return Ok(None) };
-        let RequestKind::DeclareBlockers { requirements, .. } = &mut kind else { return Ok(Some(blocks)) };
-        let total = requirements.total_cost(&blocks);
-        if total.is_zero() {
-            crate::takeback::action_over(cx.g, since);
-            return Ok(Some(blocks));
-        }
-        // The payment is shown as for the first permanent asking it, and for the creatures whose blocks cost something.
-        let mut source = ObjectId::NONE;
-        let mut blockers: Vec<ObjectId> = Vec::new();
-        for &(b, a) in &blocks {
-            if let Some(c) = requirements.costs.iter().find(|c| c.blocker == b && c.attacker == a) {
-                if source == ObjectId::NONE {
-                    source = c.source;
-                }
-                if !blockers.contains(&b) {
-                    blockers.push(b);
-                }
+fn declare_paid_blocks(
+    cx: &mut Cx, declarer: PlayerId, defender: PlayerId, eligible: Vec<ObjectId>, attackers: Vec<ObjectId>,
+    allowed: Vec<(ObjectId, ObjectId)>, requirements: BlockRequirements,
+) -> R<Asked> {
+    let mark = cx.s().mark();
+    let log_mark = cx.g.log.len();
+    let since = crate::takeback::action_begins(cx.g);
+    let costs = requirements.clone();
+    let Some(Answer::Block(blocks)) = cx.ask_rule(declarer, RequestKind::DeclareBlockers { eligible, attackers, allowed, requirements })? else {
+        return Ok(Asked::Declared(Vec::new()));
+    };
+    let total = costs.total_cost(&blocks);
+    if total.is_zero() {
+        crate::takeback::action_over(cx.g, since);
+        return Ok(Asked::Declared(blocks));
+    }
+    // The payment is shown as for the first permanent asking it, and for the creatures whose blocks cost something.
+    let mut source = ObjectId::NONE;
+    let mut blockers: Vec<ObjectId> = Vec::new();
+    for &(b, a) in &blocks {
+        if let Some(c) = costs.costs.iter().find(|c| c.blocker == b && c.attacker == a) {
+            if source == ObjectId::NONE {
+                source = c.source;
+            }
+            if !blockers.contains(&b) {
+                blockers.push(b);
             }
         }
-        match actions::pay_block_costs(cx, defender, source, total, &blockers) {
-            Ok(()) => {
-                crate::takeback::finished(cx.g, since);
-                return Ok(Some(blocks));
-            }
-            Err(Stop::Cancel) => {
-                crate::takeback::take_back(cx, mark, log_mark, since);
-                requirements.taken_back = true;
-            }
-            Err(stop) => return Err(stop),
+    }
+    match actions::pay_block_costs(cx, defender, source, total, &blockers) {
+        Ok(()) => {
+            crate::takeback::finished(cx.g, since);
+            Ok(Asked::Declared(blocks))
         }
+        Err(Stop::Cancel) => {
+            crate::takeback::take_back(cx, mark, log_mark, since);
+            Ok(Asked::TakenBack)
+        }
+        Err(stop) => Err(stop),
     }
 }
 
@@ -2193,9 +2284,22 @@ fn blocks_instead(
         .collect();
     let over = DefendingCreatures { defender, attackers: defended, creatures };
     let named = (instead.blocks)(cx, &Asker::new(effect.source, effect.controller), &over)?;
+    blocks_named(cx, defender, attackers, allowed, rule_sources, &named)
+}
+
+/// The blocks `named` by what a defending player did instead of declaring blockers, those that are made (`blocks_instead`).
+fn blocks_named(
+    cx: &mut Cx,
+    defender: PlayerId,
+    attackers: &[ObjectId],
+    allowed: &[(ObjectId, ObjectId)],
+    rule_sources: &[ObjectId],
+    named: &[(ObjectId, ObjectId)],
+) -> R<Vec<(ObjectId, ObjectId)>> {
     let mut able: Vec<(ObjectId, ObjectId)> = Vec::new();
-    for pair in named {
-        if allowed.contains(&pair) && !able.contains(&pair) {
+    for &pair in named {
+        // What left the game with a player who left as the procedure was carried out (CR 800.4a) blocks nothing, nor is blocked.
+        if allowed.contains(&pair) && !able.contains(&pair) && live(cx.s(), pair.0) && live(cx.s(), pair.1) {
             able.push(pair);
         }
     }
@@ -2223,6 +2327,9 @@ fn blocks_instead(
     }
     if rules.most == 0 {
         return Ok(Vec::new());
+    }
+    if cx.concessions_here() {
+        return blocks_named(cx, defender, attackers, allowed, rule_sources, named);
     }
     let ask = RequestKind::DeclareBlockers { eligible, attackers: attackers.to_vec(), allowed: able, requirements: rules };
     Ok(match cx.ask_rule(defender, ask)? {
@@ -2285,9 +2392,11 @@ fn combat_damage(cx: &mut Cx) -> R<()> {
     let blockers = blockers_dealing_now(cx, first_strike_step);
 
     // The divisions, each with the player who makes it.
-    let mut divisions = attacker_divisions(cx, &attackers);
-    divisions.extend(blocker_divisions(cx, &blockers));
-    let chosen = divide(cx, &divisions)?;
+    let chosen = divide(cx, &|cx| {
+        let mut divisions = attacker_divisions(cx, &attackers);
+        divisions.extend(blocker_divisions(cx, &blockers));
+        divisions
+    })?;
 
     let assignments = combat_assignments(cx, &attackers, &blockers, &chosen);
     deal_combat_damage(cx, &assignments);
@@ -2349,18 +2458,24 @@ fn blocker_divisions(cx: &Cx, blockers: &[ObjectId]) -> Vec<(PlayerId, DamageDiv
     divisions
 }
 
-/// Each player's divisions asked of them, in APNAP order (CR 510.1): the shares they chose.
-fn divide(cx: &mut Cx, divisions: &[(PlayerId, DamageDivision)]) -> R<Vec<(ObjectId, Option<ObjectId>, u32)>> {
+/// Each player's divisions asked of them, in APNAP order (CR 510.1): the shares they chose. The divisions are worked out again
+/// where a player leaves the game as one is asked (CR 104.3a), without what left with them (CR 800.4a, 800.4e); what those
+/// before them announced stands.
+fn divide(cx: &mut Cx, divisions_now: &dyn Fn(&Cx) -> Vec<(PlayerId, DamageDivision)>) -> R<Vec<(ObjectId, Option<ObjectId>, u32)>> {
     let mut chosen: Vec<(ObjectId, Option<ObjectId>, u32)> = Vec::new();
+    let mut divisions = divisions_now(cx);
     if divisions.is_empty() {
         return Ok(chosen);
     }
-    let players: Vec<PlayerId> = cx.s().apnap().collect();
-    for player in players {
+    let mut asked: Vec<PlayerId> = Vec::new();
+    while let Some(player) = cx.s().apnap().find(|p| !asked.contains(p) && divisions.iter().any(|(by, _)| by == p)) {
+        if cx.concessions_here() {
+            divisions = divisions_now(cx);
+            continue;
+        }
+        asked.push(player);
         let mine: Vec<DamageDivision> = divisions.iter().filter(|(by, _)| *by == player).map(|(_, d)| d.clone()).collect();
-        if !mine.is_empty()
-            && let Some(Answer::Shares(shares)) = cx.ask_rule(player, RequestKind::AssignCombatDamage { divisions: mine })?
-        {
+        if let Some(Answer::Shares(shares)) = cx.ask_rule(player, RequestKind::AssignCombatDamage { divisions: mine })? {
             chosen.extend(shares);
         }
     }
@@ -2399,8 +2514,7 @@ fn combat_damage_announced_in_turn(cx: &mut Cx, first_strike_step: bool) -> R<()
         crate::replace::combat_damage_assignment(cx, creature);
     }
     let attackers = attackers_dealing_now(cx, first_strike_step);
-    let divisions = attacker_divisions(cx, &attackers);
-    let chosen = divide(cx, &divisions)?;
+    let chosen = divide(cx, &|cx| attacker_divisions(cx, &attackers))?;
     let mut assignments = combat_assignments(cx, &attackers, &[], &chosen);
 
     let would: Vec<ObjectId> =
@@ -2409,17 +2523,17 @@ fn combat_damage_announced_in_turn(cx: &mut Cx, first_strike_step: bool) -> R<()
         crate::replace::combat_damage_assignment(cx, creature);
     }
     let blockers = blockers_dealing_now(cx, first_strike_step);
-    let divisions = blocker_divisions(cx, &blockers);
-    let chosen = divide(cx, &divisions)?;
+    let chosen = divide(cx, &|cx| blocker_divisions(cx, &blockers))?;
     assignments.extend(combat_assignments(cx, &[], &blockers, &chosen));
     deal_combat_damage(cx, &assignments);
     Ok(())
 }
 
-/// CR 510.1/800.4e: assignments are legal before damage or its replacements are attempted.
+/// CR 510.1/800.4e: assignments are legal before damage or its replacements are attempted. What left the game with a player who
+/// left as it was divided (CR 800.4a) assigns none, and what was assigned to it is not dealt (`ops::damage_source_order`).
 fn combat_assignments(cx: &Cx, attackers: &[Attacker], blockers: &[ObjectId], chosen: &[(ObjectId, Option<ObjectId>, u32)]) -> Vec<(ObjectId, Target, u32)> {
     let mut assignments = Vec::new();
-    for attacker in attackers {
+    for attacker in attackers.iter().filter(|a| live(cx.s(), a.id)) {
         if chosen.iter().any(|s| s.0 == attacker.id) {
             for &(source, to, amount) in chosen.iter().filter(|s| s.0 == attacker.id) {
                 let target = match to {
@@ -2452,7 +2566,7 @@ fn combat_assignments(cx: &Cx, attackers: &[Attacker], blockers: &[ObjectId], ch
             _ => {}
         }
     }
-    for &blocker in blockers {
+    for &blocker in blockers.iter().filter(|&&b| live(cx.s(), b)) {
         if chosen.iter().any(|s| s.0 == blocker) {
             for &(source, to, amount) in chosen.iter().filter(|s| s.0 == blocker) {
                 if let Some(creature) = to {
@@ -2595,19 +2709,28 @@ mod departed_combat_tests;
 #[path = "removed_from_combat_tests.rs"]
 mod removed_from_combat_tests;
 
+/// How many cards `player` has in hand beyond their maximum hand size (CR 402.2, 514.1), and the hand: none where it is not over.
+fn over_maximum_hand_size(cx: &Cx, player: PlayerId) -> Option<(u32, Vec<ObjectId>)> {
+    let hand = cx.s().zone(Zone::hand(player));
+    let maximum = crate::actions::maximum_hand_size(cx, player).filter(|&m| hand.len() > m as usize)?;
+    Some((count_u32(hand.len() - maximum as usize), hand.to_vec()))
+}
+
 /// Cleanup (CR 514): discard to hand size, then damage wears off and "until end of turn" effects end.
 pub(crate) fn cleanup(cx: &mut Cx) -> R<()> {
     let active = cx.s().turn.active;
     // CR 514.1: the active player discards down to their maximum hand size. What triggers "at the beginning of the next
     // cleanup step" (CR 603.7) triggered as the step began (`settle::step_began`) and waits until after these actions (CR
     // 514.3a, `begin_step`).
-    let hand = cx.s().zone(Zone::hand(active)).to_vec();
-    let maximum = crate::actions::maximum_hand_size(cx, active);
-    if let Some(maximum) = maximum.filter(|&m| hand.len() > m as usize) {
-        let count = count_u32(hand.len() - maximum as usize);
+    while let Some((count, hand)) = over_maximum_hand_size(cx, active) {
+        // Who leaves the game as this is asked (CR 104.3a) takes what they said of hand sizes with them (CR 800.4a).
+        if cx.concessions_here() {
+            continue;
+        }
         if let Some(Answer::Cards(cards)) = cx.ask_rule(active, RequestKind::DiscardToHandSize { count, hand })? {
             ops::discard_together(cx, &cards);
         }
+        break;
     }
     // CR 514.2: all damage marked on permanents, phased-out ones included, is removed, except where a static ability says it
     // isn't ("damage isn't removed from this creature during cleanup steps"). Having been dealt deathtouch damage matters

@@ -1,0 +1,42 @@
+# CR 603.3d, 800.4a: Monoist Circuit-Feeder's ability targets a creature Bot1 controls and a creature an opponent controls.
+# Bot1 chose the first, and Bot2, who controls the only creatures the second can be, concedes as Bot1 chooses it. The ability
+# has no legal choice for that target left, so it is removed from the stack: it doesn't wait there with one target.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Monoist Circuit-Feeder
+Memnite
+Island x16
+
+[Bot2 Deck]
+Memnite
+Ornithopter
+Island x18
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Ornithopter.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Memnite.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Monoist Circuit-Feeder.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Target(Bot1.Battlefield.Memnite)
+Bot2.Concede
+? Stack.Count = 0
+! Bot1.Target
+
+[Expect]
+Bot2.LostTo = Conceded
+Stack.Count = 0
+Bot1.Battlefield.Memnite.Power = 1

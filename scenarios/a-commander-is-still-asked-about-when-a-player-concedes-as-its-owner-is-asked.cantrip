@@ -1,0 +1,43 @@
+# CR 903.9a, 704.3, 800.4a: Bot1's commander died, and as they are asked whether to put it into the command zone, Bot3
+# concedes. The check of state-based actions begins again without Bot3, and the commander put into the graveyard since the last
+# one is still asked about: Bot1 puts it into the command zone.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Memnite
+
+[Bot2 Commander]
+Memnite
+
+[Bot3 Commander]
+Memnite
+
+[Bot1 Deck]
+Mox Ruby
+Lightning Bolt
+Island x40
+
+[Bot2 Deck]
+Island x40
+
+[Bot3 Deck]
+Island x40
+
+[Actions]
+Bot1.Command.Memnite.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Memnite)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot3.Concede
+Bot1.Accept
+[T1 Bot1.Main2]
+
+[Expect]
+Bot3.LostTo = Conceded
+Bot1.Command = Memnite
+Bot1.Graveyard = Lightning Bolt

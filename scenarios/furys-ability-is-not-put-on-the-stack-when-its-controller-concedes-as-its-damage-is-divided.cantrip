@@ -1,0 +1,42 @@
+# CR 800.4a, 800.4d: Bot1 concedes as they divide the damage of Fury's ability among its targets. The ability is not put on the
+# stack, and nobody else divides it.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Mox Pearl
+Fury
+Mountain x16
+
+[Bot2 Deck]
+Ornithopter
+Island x19
+
+[Bot3 Deck]
+Ornithopter
+Island x19
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Ornithopter.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Fury.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Concede
+! Bot2.ChoosePlayer
+? Stack.Count = 0
+
+[Expect]
+Bot1.LostTo = Conceded
+Bot2.Battlefield = Ornithopter
+Bot3.Battlefield = Ornithopter
