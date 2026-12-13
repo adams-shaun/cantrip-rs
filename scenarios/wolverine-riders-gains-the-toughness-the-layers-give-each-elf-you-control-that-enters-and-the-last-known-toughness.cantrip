@@ -1,0 +1,106 @@
+# Wolverine Riders {4}{G}{G}, a 4/4 Elf Warrior: "At the beginning of each upkeep, create a 1/1 green Elf Warrior creature token." and
+# "Whenever another Elf you control enters, you gain life equal to its toughness." Turn 1 Bot1 pays exactly {4}{G}{G} (Black Lotus
+# GGG and three Moxen); Riders entering itself and an Ornithopter (not an Elf) gain nothing. Each player's upkeep gives Bot1 a token
+# (turn 2 is Bot2's), a 1/1 Elf that gains 1 life: 21; Bot2's Llanowar Elves (an Elf another player controls) gains Bot1 nothing.
+# Turn 3 the token makes 22, and Imperious Perfect (a 2/2, "Other Elves you control get +1/+1") entering gains 2: 24. From then the
+# tokens are 2/2: the toughness is the one the layers give, read as the ability resolves, not the printed 1. Turn 4 (Bot2's upkeep)
+# 26, turn 5 28. On turn 5 Bot1 casts Llanowar Elves, a 2/2 with Perfect; with the trigger on the stack Bot1 Lightning Bolts it, and
+# the ability gains the toughness it last had on the battlefield, 2 (CR 608.2h, the 2021-02-05 ruling): 30.
+
+[Bot1 Deck]
+Black Lotus
+Wolverine Riders
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Ornithopter
+Lightning Bolt
+Imperious Perfect
+Llanowar Elves
+Forest x10
+
+[Bot2 Deck]
+Mox Emerald
+Llanowar Elves
+Island x18
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Wolverine Riders.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Life = 20
+[T2 Bot2.Main1]
+? Bot1.Life = 21
+? Bot1.Battlefield.Elf Warrior Token.Toughness = 1
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Llanowar Elves.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Llanowar Elves.Subtypes = Druid; Elf
+? Stack.Count = 0
+? Bot1.Life = 21
+[T3 Bot1.Main1]
+? Bot1.Life = 22
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Imperious Perfect.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Life = 24
+[T4 Bot2.Main1]
+? Bot1.Life = 26
+? Bot1.Battlefield.Elf Warrior Token#1.Toughness = 2
+[T5 Bot1.Main1]
+? Bot1.Life = 28
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+? Bot1.Battlefield.Llanowar Elves.Toughness = 2
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Llanowar Elves)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main2]
+
+[Expect]
+Bot1.Life = 30
+Bot1.Battlefield.Llanowar Elves = (absent)
+Bot1.Battlefield.Wolverine Riders.Toughness = 5
+Bot1.Battlefield.Wolverine Riders.Types = Creature
+Bot1.Battlefield.Wolverine Riders.Subtypes = Elf; Warrior
+Bot1.Battlefield.Wolverine Riders.Colors = Green
+Bot1.Battlefield.Wolverine Riders.Power = 5
+Bot1.Battlefield.Elf Warrior Token#1.Subtypes = Elf; Warrior
+Bot1.Battlefield.Elf Warrior Token#1.Colors = Green
+Bot1.Battlefield.Elf Warrior Token#1.Power = 2
+Bot2.Life = 20
+Bot2.Battlefield.Llanowar Elves.Toughness = 1

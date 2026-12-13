@@ -1,0 +1,98 @@
+# "Another Elf" names no card type: Firdoch Core, a Kindred artifact with changeling, is an Elf that is no creature, and entering it
+# triggers Wolverine Riders. On turn 3 it is no creature as the ability resolves, so it has no toughness (CR 208.3) and Bot1 gains
+# nothing (still 22 after two upkeeps' tokens). On turn 5 a second Core enters (24 by then) and, with the trigger on the stack, Bot1
+# pays {4} to make it a 4/4: the toughness is read as the ability resolves (CR 608.2h), so Bot1 gains 4. Bot2 takes Wolverine Riders
+# with Ray of Command while the trigger waits: it is still Bot1's (CR 603.3a), and Bot2 gains nothing.
+
+[Bot1 Deck]
+Black Lotus
+Wolverine Riders
+Mox Ruby
+Mox Emerald
+Sol Ring
+Forest
+Firdoch Core
+Forest
+Firdoch Core
+Forest x10
+
+[Bot2 Deck]
+Mox Sapphire
+Mox Pearl
+Mox Jet
+Mox Ruby
+Ray of Command
+Island x14
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.Wolverine Riders.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Ruby.Cast
+[T3 Bot1.Main1]
+? Bot1.Life = 22
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Firdoch Core.Cast
+Bot1.Pass
+Bot2.Pass
+? Stack = Wolverine Riders
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Life = 22
+[T5 Bot1.Main1]
+? Bot1.Life = 24
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Firdoch Core.Cast
+Bot1.Pass
+Bot2.Pass
+? Stack = Wolverine Riders
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Forest#1.Activate
+Bot1.Battlefield.Forest#2.Activate
+Bot1.Battlefield.Firdoch Core#1.Activate(Ability: {T}; Color: Green)
+Bot1.Battlefield.Firdoch Core#2.Activate(Ability: {4})
+Bot1.Pass
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Ray of Command.Cast(Bot1.Battlefield.Wolverine Riders)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Wolverine Riders.Power = 4
+? Stack = Firdoch Core; Wolverine Riders
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Firdoch Core#2.Toughness = 4
+? Stack = Wolverine Riders
+? Bot1.Life = 24
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 5
+Stack.Count = 0
+Bot1.Life = 28
+Bot2.Life = 20

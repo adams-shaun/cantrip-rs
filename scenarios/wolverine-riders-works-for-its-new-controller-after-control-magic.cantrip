@@ -1,0 +1,92 @@
+# Wolverine Riders reads "you" as its controller, not its owner. Turn 1 Bot1's pool has six mana with one {G} (Black Lotus BBB,
+# Mox Ruby, Mox Sapphire, Mox Emerald): {4}{G}{G} is refused; with a Forest's {G} it is cast and the seventh mana, {R}, is left. Bot2's turn-2 upkeep gives Bot1 an Elf
+# Warrior token that gains 1 life: 21. In its main phase Bot2 takes it with Control Magic (Black Lotus UUU and Mox Sapphire) and casts
+# Llanowar Elves with Mox Emerald: Bot2, the controller, gains 1 (21), and Bot1 gains nothing for it. Bot1's turn-3 upkeep and
+# Bot2's turn-4 upkeep each give Bot2 a token that gains it 1 (22, 23): Bot1 gets none and stays at 21, and its own Llanowar Elves
+# entering on turn 3 gains it nothing.
+
+[Bot1 Deck]
+Black Lotus
+Wolverine Riders
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Llanowar Elves
+Forest x12
+
+[Bot2 Deck]
+Black Lotus
+Mox Sapphire
+Mox Emerald
+Control Magic
+Llanowar Elves
+Island x14
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+? Bot1.Mana = {U}{B}{B}{B}{R}{G}
+! Bot1.Hand.Wolverine Riders.Cast(Mana: short)
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Wolverine Riders.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Wolverine Riders.Power = 4
+? Bot1.Mana = {R}
+[T2 Bot2.Main1]
+? Bot1.Life = 21
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Control Magic.Cast(Bot1.Battlefield.Wolverine Riders)
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Llanowar Elves.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Wolverine Riders.Toughness = 4
+? Stack.Count = 0
+? Bot2.Life = 21
+? Bot1.Life = 21
+[T3 Bot1.Main1]
+? Bot2.Life = 22
+? Bot1.Life = 21
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Life = 21
+[T4 Bot2.Main1]
+
+[Expect]
+Bot2.Life = 23
+Bot1.Life = 21
+Bot2.Battlefield = Control Magic; Elf Warrior Token; Elf Warrior Token; Llanowar Elves; Mox Emerald; Mox Sapphire; Wolverine Riders
+Bot2.Battlefield.Wolverine Riders.Toughness = 4
+Bot1.Battlefield.Elf Warrior Token.Power = 1
+Bot1.Battlefield.Llanowar Elves.Power = 1

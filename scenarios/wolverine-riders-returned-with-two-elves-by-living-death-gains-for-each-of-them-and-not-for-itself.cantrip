@@ -1,0 +1,61 @@
+# Wolverine Riders entering at the same time as two other Elves sees both (CR 603.6a: the newcomers are checked too), one trigger for
+# each (CR 603.2c) and none for itself. Leyline of Transformation begins on Bot1's battlefield naming Elf, so Ornithopter, a 0/2
+# Thopter, is an Elf only by its effect. Turn 1 Buried Alive puts Wolverine Riders, Ornithopter and Llanowar Elves into Bot1's
+# graveyard; turn 3 Living Death returns the three in one event: two triggers, 2 life for Ornithopter (its toughness, not its power)
+# and 1 for Llanowar Elves, 20 to 23.
+
+[Bot1 Deck]
+Leyline of Transformation
+Swamp
+Mox Jet
+Mox Ruby
+Buried Alive
+Black Lotus
+Living Death
+Wolverine Riders
+Ornithopter
+Llanowar Elves
+Swamp x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Accept
+Bot1.Modes(Elf)
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Buried Alive.Cast
+Bot1.Search(Wolverine Riders; Ornithopter; Llanowar Elves)
+? Bot1.Graveyard.Count = 4
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Living Death.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Triggers(Wolverine Riders; Wolverine Riders)
+? Stack = Wolverine Riders; Wolverine Riders
+? Bot1.Battlefield.Ornithopter.Subtypes = Elf; Thopter
+? Bot1.Life = 20
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Stack.Count = 0
+Bot1.Life = 23
+Bot2.Life = 20

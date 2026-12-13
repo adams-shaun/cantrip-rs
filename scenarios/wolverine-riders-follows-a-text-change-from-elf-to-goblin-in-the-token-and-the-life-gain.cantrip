@@ -1,0 +1,74 @@
+# Wolverine Riders under Artificial Evolution (Elf to Goblin, for good, CR 612.1): its type line is Goblin Warrior, the token its
+# first ability creates is a 1/1 green Goblin Warrior, and the second ability's "Elf" is read through its own words as Goblin. Turn 1
+# Bot1 casts it (Black Lotus GGG, Mox Ruby, Mox Emerald, Mox Jet) and changes it with Mox Sapphire's {U}. Each upkeep's Goblin
+# Warrior token gains 1 life: 21 on turn 2, 22 on turn 3. On turn 3 Raging Goblin entering gains 1 more (23); on turn 5 Llanowar
+# Elves, now not the type the ability names, gains nothing (24 after turn 4's token, 25 after turn 5's, still 25).
+
+[Bot1 Deck]
+Black Lotus
+Wolverine Riders
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Mox Jet
+Artificial Evolution
+Raging Goblin
+Llanowar Elves
+Forest x10
+
+[Bot2 Deck]
+Island x18
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Wolverine Riders.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Artificial Evolution.Cast(Wolverine Riders)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Elf)
+Bot1.Modes(Goblin)
+? Bot1.Battlefield.Wolverine Riders.Subtypes = Goblin; Warrior
+[T2 Bot2.Main1]
+? Bot1.Battlefield.Goblin Warrior Token.Subtypes = Goblin; Warrior
+? Bot1.Battlefield.Goblin Warrior Token.Colors = Green
+? Bot1.Life = 21
+[T3 Bot1.Main1]
+? Bot1.Life = 22
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Raging Goblin.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Life = 23
+[T5 Bot1.Main1]
+? Bot1.Life = 25
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main2]
+
+[Expect]
+Stack.Count = 0
+Bot1.Life = 25
+Bot1.Battlefield.Llanowar Elves.Subtypes = Druid; Elf

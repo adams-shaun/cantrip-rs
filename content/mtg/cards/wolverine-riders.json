@@ -1,0 +1,8 @@
+{
+  "name": "Wolverine Riders",
+  "manaCost": "{4}{G}{G}",
+  "type": "Creature — Elf Warrior",
+  "power": 4,
+  "toughness": 4,
+  "oracleText": "At the beginning of each upkeep, create a 1/1 green Elf Warrior creature token.\nWhenever another Elf you control enters, you gain life equal to its toughness."
+}
