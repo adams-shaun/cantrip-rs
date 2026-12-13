@@ -55,6 +55,7 @@ own judgement is pri-3: the engine is right, and the bot only plays less well.
 | [KI-114](#ki-114-the-web-client-cannot-name-colorless-mana-for-a-sacrificed-land-that-could-also-produce-a-color) | The web client cannot name colorless mana for a sacrificed land that could also produce a color | Pri-2 | Open |
 | [KI-116](#ki-116-a-resolutions-unless-pays-question-shows-only-the-mana-and-life-parts-of-its-cost) | A resolution's "unless pays" question shows only the mana and life parts of its cost | Pri-2 | Open |
 | [KI-148](#ki-148-a-waiting-when-event-delayed-trigger-is-shown-beside-its-controllers-life-not-on-the-object-it-watches) | A waiting "when [event]" delayed trigger is shown beside its controller's life, not on the object it watches | Pri-2 | Open |
+| [KI-186](#ki-186-a-triggered-ability-on-the-stack-does-not-say-which-object-it-is-about) | A triggered ability on the stack does not say which object it is about | Pri-2 | Open |
 | [KI-149](#ki-149-no-test-reads-a-noncreature-permanents-printed-power-and-toughness-off-the-wire) | No test reads a noncreature permanent's printed power and toughness off the wire | Pri-2 | Open |
 | [KI-158](#ki-158-the-client-shows-no-melded-faces-text-for-a-meld-card-outside-the-battlefield) | The client shows no melded face's text for a meld card outside the battlefield | Pri-2 | Open |
 | [KI-177](#ki-177-the-simple-auto-player-stops-mid-payment-with-gaeas-cradle-and-mox-emerald) | The simple auto player stops mid-payment with Gaea's Cradle and Mox Emerald | Pri-3 | Open |
@@ -526,6 +527,21 @@ turn is recorded in (`WordsKey`: the words of the text offering an option, `Choi
 the changes on one object. Past the bound a key keeps the changes interned before it.
 
 **Scenarios.** None: `vocab::tests::every_text_change_is_kept` keeps six changes on one object.
+
+### KI-186: A triggered ability on the stack does not say which object it is about
+
+| Priority | Status | Area | Found |
+| --- | --- | --- | --- |
+| Pri-2 | Open | client | 2026-12-13, review of Amulet of Vigor |
+
+**Notes.** An ability that triggers on another object ("whenever a permanent you control enters tapped, untap it": Amulet of
+Vigor, Charismatic Conqueror) is sent to the client with its source, its text and its targets (`describe_ability`,
+`crates/cantrip-host/src/view.rs`), never with the object it triggered for. Two such triggers of one source look alike on the
+stack and in the question that orders them (`OrderTriggers`, `prompt.rs`). Rules are unaffected; a fix sends the subject where
+it is an object the player may see, and the client names it and points at it.
+
+**Scenarios.**
+- none needed (display only); `amulet-of-vigor-entering-tapped-itself-untaps-itself-and-what-enters-beside-it` shows two.
 
 ### KI-149: No test reads a noncreature permanent's printed power and toughness off the wire
 
