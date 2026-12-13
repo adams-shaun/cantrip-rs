@@ -1,0 +1,48 @@
+# Bot1 casts Unbreakable Formation in Bot2's precombat main phase (T4). The addendum asks for a main phase of the player who
+# cast it ("your main phase", CR 109.5, 505.1), and this one is Bot2's: Bot1's two Ornithopters gain indestructible, and get no
+# +1/+1 counter and no vigilance. Bot2's Ornithopter is not a creature Bot1 controls and gains nothing. Cast on another player's
+# turn, it is an instant. On turn 1, with three Moxen that make no white, it can't be cast: {2}{W} needs {W} (CR 601.2h).
+
+[Bot1 Deck]
+Mox Pearl
+Mox Ruby
+Mox Jet
+Mox Sapphire
+Ornithopter
+Ornithopter
+Unbreakable Formation
+Plains x13
+
+[Bot2 Deck]
+Ornithopter
+Plains x6
+Island x10
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+! Bot1.Hand.Unbreakable Formation.Cast(Mana: short)
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Ornithopter.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+[T4 Bot2.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Unbreakable Formation.Cast
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Bot1.Battlefield.Ornithopter#1.Keywords = Flying; Indestructible
+Bot1.Battlefield.Ornithopter#2.Keywords = Flying; Indestructible
+Bot1.Battlefield.Ornithopter#1.Counters.PlusOnePlusOne = (absent)
+Bot1.Battlefield.Ornithopter#1.Power = 0
+Bot2.Battlefield.Ornithopter.Keywords = Flying

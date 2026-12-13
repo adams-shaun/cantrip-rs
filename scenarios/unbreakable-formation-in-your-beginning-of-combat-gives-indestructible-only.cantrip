@@ -1,0 +1,41 @@
+# Bot1 casts Unbreakable Formation in its own beginning of combat step (T3): Bot1's turn, but not a main phase (CR 505.1), so
+# the addendum does nothing. Both of Bot1's Ornithopters gain indestructible, with no +1/+1 counter and no vigilance, and
+# Bot2's Ornithopter gains nothing.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Ruby
+Mox Jet
+Ornithopter
+Ornithopter
+Unbreakable Formation
+Plains x14
+
+[Bot2 Deck]
+Ornithopter
+Plains x6
+Island x10
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Ornithopter.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot1.BeginCombat]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Unbreakable Formation.Cast
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Bot1.Battlefield.Ornithopter#1.Keywords = Flying; Indestructible
+Bot1.Battlefield.Ornithopter#2.Keywords = Flying; Indestructible
+Bot1.Battlefield.Ornithopter#1.Counters.PlusOnePlusOne = (absent)
+Bot1.Battlefield.Ornithopter#1.Power = 0
+Bot2.Battlefield.Ornithopter.Keywords = Flying

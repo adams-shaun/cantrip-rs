@@ -1,0 +1,43 @@
+# "The copy wasn't cast at all, so you won't get the addendum bonus" (ruling 2024-01-12; CR 707.10). In its own main phase Bot1
+# casts Unbreakable Formation and copies it with Fork. The copy resolves first, in that same main phase: Memnite gains
+# indestructible and nothing else. The spell itself, which was cast, then puts the one +1/+1 counter on it and gives it
+# vigilance. Were the phase asked about as each resolves, the copy would have put a counter on it too.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Unbreakable Formation
+Fork
+Memnite
+Plains x15
+
+[Bot2 Deck]
+Memnite
+Island x19
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus#1.Activate(Color: White)
+Bot1.Hand.Unbreakable Formation.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Fork.Cast(Stack.Unbreakable Formation)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+? Bot1.Battlefield.Memnite.Keywords = Indestructible
+? Bot1.Battlefield.Memnite.Counters.PlusOnePlusOne = (absent)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Turn = 1
+Bot1.Battlefield.Memnite.Keywords = Indestructible; Vigilance
+Bot1.Battlefield.Memnite.Counters.PlusOnePlusOne = 1

@@ -1,0 +1,6 @@
+{
+  "name": "Unbreakable Formation",
+  "manaCost": "{2}{W}",
+  "type": "Instant",
+  "oracleText": "Creatures you control gain indestructible until end of turn.\nAddendum — If you cast this spell during your main phase, put a +1/+1 counter on each of those creatures and they gain vigilance until end of turn."
+}

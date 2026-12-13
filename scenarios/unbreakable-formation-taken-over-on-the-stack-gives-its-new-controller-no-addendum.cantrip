@@ -1,0 +1,49 @@
+# Bot1 casts Unbreakable Formation in its own main phase (T3); Bot2 takes it over with Sudden Substitution, giving Bot1 an
+# Ornithopter. It resolves for Bot2: Bot2's other Ornithopter gains indestructible only - Bot2 did not cast it, so no addendum
+# (CR 109.5) - and Bot1's creatures get nothing, being no longer "creatures you control" of its controller.
+
+[Bot1 Deck]
+Black Lotus
+Unbreakable Formation
+Memnite
+Plains x17
+
+[Bot2 Deck]
+Black Lotus
+Island
+Ornithopter
+Ornithopter
+Sudden Substitution
+Island x15
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Memnite.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Island.Play
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Unbreakable Formation.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.Sudden Substitution.Cast
+Bot2.Target(Stack.Unbreakable Formation)
+Bot2.Target(Bot2.Battlefield.Ornithopter#1)
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Memnite.Keywords = (absent)
+Bot1.Battlefield.Ornithopter.Keywords = Flying
+Bot2.Battlefield.Ornithopter.Keywords = Flying; Indestructible
+Bot2.Battlefield.Ornithopter.Counters.PlusOnePlusOne = (absent)

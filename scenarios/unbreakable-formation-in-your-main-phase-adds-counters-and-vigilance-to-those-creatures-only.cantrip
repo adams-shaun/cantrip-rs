@@ -1,0 +1,55 @@
+# Cast in Bot1's own precombat main phase (T3) with two Ornithopters (0/2 flyers) out: both get indestructible, a +1/+1
+# counter and vigilance (the addendum, CR 608.2c), Bot2's Ornithopter gets nothing (it is not "you control"), and a third
+# Ornithopter cast afterwards is not one of "those creatures" (ruling 2019-01-25). The cost is exactly {2}{W}: only
+# three Moxen are in play, so the pool is empty after paying. On T4 the keywords have ended, the counters stay.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Ruby
+Mox Jet
+Ornithopter
+Ornithopter
+Ornithopter
+Unbreakable Formation
+Plains x13
+
+[Bot2 Deck]
+Ornithopter
+Plains x6
+Island x10
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Ornithopter.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Unbreakable Formation.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Ornithopter#1.Counters.PlusOnePlusOne = 1
+? Bot1.Battlefield.Ornithopter#2.Counters.PlusOnePlusOne = 1
+? Bot1.Battlefield.Ornithopter#1.Power = 1
+? Bot1.Battlefield.Ornithopter#1.Keywords = Flying; Indestructible; Vigilance
+? Bot1.Battlefield.Ornithopter#2.Keywords = Flying; Indestructible; Vigilance
+? Bot1.Battlefield.Ornithopter#3.Keywords = Flying
+? Bot1.Battlefield.Ornithopter#3.Counters.PlusOnePlusOne = (absent)
+? Bot2.Battlefield.Ornithopter.Keywords = Flying
+? Bot2.Battlefield.Ornithopter.Counters.PlusOnePlusOne = (absent)
+[T4 Bot2.Main1]
+
+[Expect]
+Bot1.Battlefield.Ornithopter#1.Power = 1
+Bot1.Battlefield.Ornithopter#1.Keywords = Flying
+Bot1.Battlefield.Ornithopter#2.Keywords = Flying
+Bot1.Graveyard = Unbreakable Formation
