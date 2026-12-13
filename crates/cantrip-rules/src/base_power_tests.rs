@@ -243,6 +243,29 @@ fn a_creature_with_nothing_printed_is_zero_zero_before_what_modifies_it() {
     assert_eq!(read(&g, grove), (Some(3), Some(0)));
 }
 
+/// CR 208.5 through layer 7 (613.4a-d): what layer 7b sets stands, the one it leaves unset is 0, a static ability's +1/+1
+/// and a switch count from there, and the land has no power or toughness again once it is no creature (CR 208.3).
+#[test]
+fn a_creature_with_nothing_printed_goes_through_every_sublayer_from_zero() {
+    let mut g = game();
+    let grove = enter(&mut g, &GROVE);
+    let pt = |g: &Game| {
+        let c = cantrip_api::Query::chars(g, grove);
+        (c.power, c.toughness)
+    };
+    effect(&mut g, grove, EffectKind::AddTypes(TypeSet::of(&[CardType::Creature])));
+    assert_eq!(pt(&g), (Some(0), Some(0)));
+    effect(&mut g, grove, EffectKind::SetPower(5));
+    assert_eq!(pt(&g), (Some(5), Some(0)));
+    assert_eq!(read(&g, grove).1, Some(5));
+    enter(&mut g, &ANTHEM);
+    assert_eq!(pt(&g), (Some(6), Some(1)));
+    effect(&mut g, grove, EffectKind::SwitchPt);
+    assert_eq!(pt(&g), (Some(1), Some(6)));
+    g.state.effects_retain(|e| !matches!(e.kind, EffectKind::AddTypes(_)));
+    assert_eq!(pt(&g), (None, None));
+}
+
 /// CR 400.7, 608.2h: a creature that has left is as it last was, its base power as well as its power, though the
 /// effects on it have gone. The new object in the zone it went to is its card again.
 #[test]
