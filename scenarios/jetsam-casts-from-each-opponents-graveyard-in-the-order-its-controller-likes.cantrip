@@ -1,0 +1,68 @@
+# The spells Jetsam lets Bot1 cast, one from each opponent's graveyard, are cast in the order Bot1 likes (CR 608.2g), not the turn's:
+# it takes Grizzly Bears from Bot3's graveyard first, though Bot2 is next in turn. Of Bot2's two spells it begins Lightning Bolt and
+# gives it up at its target, which casts nothing (CR 733.1), so Bot2's graveyard still has a spell to give: Bot1 casts Shock from it.
+# Shock, cast last, resolves first; it is exiled, the Bolt stays.
+
+[Bot1 Deck]
+Flotsam // Jetsam
+Mox Pearl
+Mox Ruby
+Mox Emerald
+Mox Sapphire
+Mox Jet
+Island
+Island x14
+
+[Bot2 Deck]
+Island x7
+Lightning Bolt
+Shock
+Island x11
+
+[Bot3 Deck]
+Island x7
+Grizzly Bears
+Island x11
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Flotsam // Jetsam.Cast(Ability: Jetsam)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Choose(Grizzly Bears)
+Bot1.Choose(Lightning Bolt)
+Bot1.Cancel
+Bot1.Choose(Shock)
+Bot1.Target(Bot3)
+? Stack = Shock; Grizzly Bears
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+
+[Expect]
+Bot3.Life = 18
+Exile = Shock
+Bot2.Graveyard = Island; Lightning Bolt
+Bot3.Graveyard.Count = 2
+Bot1.Battlefield = Grizzly Bears; Island; Mox Emerald; Mox Jet; Mox Pearl; Mox Ruby; Mox Sapphire
+Stack.Count = 0

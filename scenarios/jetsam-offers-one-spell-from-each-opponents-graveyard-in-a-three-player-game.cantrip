@@ -1,8 +1,8 @@
 # Jetsam in a game of three: "each opponent mills three cards, then you may cast a spell from each opponent's graveyard" is one cast
-# for each opponent's graveyard (CR 608.2g), asked graveyard by graveyard in turn order, and no more than one from each. Bot2 mills
-# Lightning Bolt, Shock and an Island: Bot1 casts the Bolt free at Bot3 and is not asked about the Shock (it stays in Bot2's graveyard
-# with the Island). Then Bot3 mills Grizzly Bears and two Islands: Bot1 casts the Bears, which resolve under Bot1's control. The Bolt
-# is exiled as it resolves.
+# for each opponent's graveyard, and no more than one from each. Bot2 mills Lightning Bolt, Shock and an Island, Bot3 Grizzly Bears
+# and two Islands, and Bot1 is offered the spells of both graveyards, to cast in the order it likes (CR 608.2g). It casts the Bolt
+# free at Bot3 and is not offered the Shock again (it stays in Bot2's graveyard with the Island), then the Bears, which resolve under
+# Bot1's control. The Bolt is exiled as it resolves.
 
 [Bot1 Deck]
 Flotsam // Jetsam
@@ -49,6 +49,7 @@ Bot2.Pass
 Bot3.Pass
 Bot1.Choose(Lightning Bolt)
 Bot1.Target(Bot3)
+! Bot1.Choose(Shock)
 Bot1.Choose(Grizzly Bears)
 Bot1.Pass
 Bot2.Pass

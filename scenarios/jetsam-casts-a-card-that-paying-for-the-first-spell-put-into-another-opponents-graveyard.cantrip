@@ -1,0 +1,45 @@
+# Jetsam's "a spell from each opponent's graveyard" is of each graveyard as it is when the spell is cast from it (CR 608.2g). Bot1
+# holds Bot3's Ornithopter (Act of Treason) and Bot3 mills only lands, so at first Village Rites in Bot2's graveyard is the one spell
+# there is. Cast free, it still costs a creature (CR 118.9d): the Ornithopter goes to Bot3's graveyard, and Bot1 may cast it from there.
+
+[Bot1 Deck]
+Flotsam // Jetsam
+Act of Treason
+Black Lotus
+Black Lotus
+Black Lotus
+Island x15
+
+[Bot2 Deck]
+Island x8
+Village Rites
+Island x11
+
+[Bot3 Deck]
+Ornithopter
+Island x19
+
+[Actions]
+[T3 Bot3.Main1]
+Bot3.Hand.Ornithopter.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Act of Treason.Cast(Ornithopter)
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Flotsam // Jetsam.Cast(Ability: Jetsam)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Choose(Village Rites)
+Bot1.Choose(Ornithopter)
+Bot1.Choose(Ornithopter)
+? Stack = Ornithopter; Village Rites
+
+[Expect]
+Bot1.Battlefield = Ornithopter
+Bot3.Graveyard.Count = 3
+Exile = Village Rites
