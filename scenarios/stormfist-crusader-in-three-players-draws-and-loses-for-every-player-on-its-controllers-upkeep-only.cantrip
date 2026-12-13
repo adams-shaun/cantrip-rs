@@ -1,0 +1,46 @@
+# Stormfist Crusader in a three-player game: Bot1 casts it on turn 1. Neither opponent's own upkeep (turns 2 and 3) triggers it:
+# every life total stays 20. In Bot1's upkeep on turn 4 all three players draw a card and lose exactly 1 life (19 each): Bot2 and Bot3,
+# having discarded down to seven in their own cleanup steps, hold 8 cards after the trigger; Bot1 has 5 after
+# turn 1's draw and 7 after its upkeep draw and draw step.
+
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Stormfist Crusader
+Swamp x20
+
+[Bot2 Deck]
+Island x20
+
+[Bot3 Deck]
+Plains x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Stormfist Crusader.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T4 Bot1.Upkeep]
+? Bot1.Life = 20
+? Bot2.Life = 20
+? Bot3.Life = 20
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T4 Bot1.Main1]
+? Bot1.Life = 19
+? Bot2.Life = 19
+? Bot3.Life = 19
+? Bot1.Hand.Count = 7
+? Bot2.Hand.Count = 8
+? Bot3.Hand.Count = 8
+
+[Expect]
+Bot1.Battlefield.Stormfist Crusader.Power = 2

@@ -1,0 +1,59 @@
+# Stormfist Crusader {B}{R} (2/2 Human Knight, menace): "At the beginning of your upkeep, each player draws a card and loses 1
+# life." Bot1 casts it on turn 1 off two Moxen. Bot2's upkeep on turn 2 does nothing (the trigger is its controller's: both stay at
+# 20). In Bot1's turn-3 upkeep each player draws a card and loses exactly 1 life (19 each; Bot2 has 7 cards after its draw,
+# Bot1 6 after its upkeep draw and draw step). The Crusader then attacks and Bot2's lone Devoted Hero may not block it
+# alone: menace (CR 702.111b).
+
+[Bot1 Deck]
+Mox Ruby
+Mox Jet
+Stormfist Crusader
+Swamp x20
+
+[Bot2 Deck]
+Devoted Hero
+Plains x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+! Bot1.Hand.Stormfist Crusader.Cast(Mana: short)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Stormfist Crusader.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Stormfist Crusader.Power = 2
+? Bot1.Battlefield.Stormfist Crusader.Toughness = 2
+? Bot1.Battlefield.Stormfist Crusader.Colors = Black; Red
+? Bot1.Battlefield.Stormfist Crusader.Subtypes = Human; Knight
+[T2 Bot2.Upkeep]
+? Bot1.Life = 20
+? Bot2.Life = 20
+[T2 Bot2.Main1]
+? Bot2.Hand.Count = 8
+Bot2.Hand.Plains.Play
+Bot2.Hand.Devoted Hero.Cast
+Bot2.Battlefield.Plains.Activate
+[T3 Bot1.Upkeep]
+? Bot1.Life = 20
+Bot1.Pass
+Bot2.Pass
+? Bot1.Life = 19
+? Bot2.Life = 19
+? Bot2.Hand.Count = 7
+[T3 Bot1.DeclareAttackers]
+Bot1.Attack(Stormfist Crusader > Bot2)
+[T3 Bot1.DeclareBlockers]
+! Bot2.Block(Devoted Hero > Stormfist Crusader)
+[T4 Bot2.Upkeep]
+? Bot1.Life = 19
+
+[Expect]
+Bot1.Hand.Count = 6
+Bot1.Battlefield.Stormfist Crusader.Keywords = Menace

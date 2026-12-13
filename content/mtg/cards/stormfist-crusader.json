@@ -1,0 +1,11 @@
+{
+  "name": "Stormfist Crusader",
+  "manaCost": "{B}{R}",
+  "type": "Creature — Human Knight",
+  "power": 2,
+  "toughness": 2,
+  "oracleText": "Menace\nAt the beginning of your upkeep, each player draws a card and loses 1 life.",
+  "keywords": [
+    "Menace"
+  ]
+}

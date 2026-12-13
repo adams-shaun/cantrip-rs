@@ -1,0 +1,80 @@
+# Stormfist Crusader: the life is lost after every player has drawn (CR 608.2c, 121.2c). Bot1 controls the Crusader and Platinum
+# Emperion ("Your life total can't change"). With the upkeep trigger on the stack on turn 3, Bot2 activates Words of Wind: the next
+# time Bot2 would draw, each player returns a permanent they control to its owner's hand instead. The trigger resolves: Bot1 draws,
+# then Bot2's draw is replaced, Bot1 returning the Emperion and Bot2 its Island. Only then does each player lose 1 life, so Bot1
+# loses it too (19 each). Were the life lost before the draws, or each player's right after their own draw, the Emperion would still
+# hold Bot1 at 20.
+
+[Bot1 Deck]
+Mishra's Workshop
+Black Lotus
+Black Lotus
+Platinum Emperion
+Mox Jet
+Mox Ruby
+Stormfist Crusader
+Swamp x20
+
+[Bot2 Deck]
+Island
+Black Lotus
+Words of Wind
+Plains x20
+
+[Actions]
+Bot1.Hand.Mishra's Workshop.Play
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Stormfist Crusader.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mishra's Workshop.Activate
+Bot1.Hand.Platinum Emperion.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Hand.Words of Wind.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Island.Play
+[T3 Bot1.Upkeep]
+? Stack.Count = 1
+? Bot1.Hand.Count = 0
+? Bot2.Hand.Count = 5
+Bot1.Pass
+Bot2.Battlefield.Island.Activate
+Bot2.Battlefield.Words of Wind.Activate
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 1
+? Bot1.Life = 20
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Platinum Emperion)
+Bot2.Choose(Island)
+? Stack.Count = 0
+? Bot1.Hand = Swamp; Platinum Emperion
+? Bot2.Hand.Count = 6
+? Bot2.Battlefield = Words of Wind
+
+[Expect]
+Bot1.Life = 19
+Bot2.Life = 19

@@ -1,0 +1,60 @@
+# Stormfist Crusader's "your upkeep" is its controller's, not its owner's. Bot1 casts it on turn 1; Bot2 takes it with Control
+# Magic on turn 2. In Bot1's own upkeep on turn 3 (its owner, no longer its controller) nothing triggers: both players are at 20.
+# In Bot2's upkeep on turn 4 it triggers for Bot2: each player draws a card and loses 1 life (19 each; Bot1 has 5 cards after
+# turn 3's draw and 6 after this draw, Bot2 has 5 after turn 2 and 7 after its upkeep draw and draw step).
+
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Stormfist Crusader
+Swamp x20
+
+[Bot2 Deck]
+Island
+Black Lotus
+Control Magic
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+! Bot1.Hand.Stormfist Crusader.Cast(Mana: short)
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Stormfist Crusader.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Island.Activate
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Hand.Control Magic.Cast(Bot1.Battlefield.Stormfist Crusader)
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+? Bot1.Life = 20
+? Bot2.Life = 20
+? Bot1.Hand.Count = 5
+[T4 Bot2.Upkeep]
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Main1]
+? Bot1.Life = 19
+? Bot2.Life = 19
+? Bot1.Hand.Count = 6
+? Bot2.Hand.Count = 7
+
+[Expect]
+Bot2.Battlefield.Stormfist Crusader.Power = 2
+Bot1.Battlefield.Stormfist Crusader = (absent)
