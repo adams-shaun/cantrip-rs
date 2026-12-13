@@ -1,0 +1,8 @@
+{
+  "name": "Oblivion Sower",
+  "manaCost": "{6}",
+  "type": "Creature — Eldrazi",
+  "power": 5,
+  "toughness": 8,
+  "oracleText": "When you cast this spell, target opponent exiles the top four cards of their library, then you may put any number of land cards that player owns from exile onto the battlefield under your control."
+}

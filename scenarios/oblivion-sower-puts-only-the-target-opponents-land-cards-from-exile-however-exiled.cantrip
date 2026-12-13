@@ -1,0 +1,78 @@
+# Oblivion Sower's cast trigger, three players: target opponent exiles the top four cards of their library, then Bot1 may put any
+# number of land cards that player owns from exile onto the battlefield under Bot1's control, however they were exiled. Turn 1:
+# Memory Vessel exiles the top seven cards of each library: Bot2's are Island, Swamp, Dryad Arbor, Forest and Wastes (lands), Hill
+# Giant, and Malakir Rebirth, whose land is only its back face (CR 712.6a: in exile it is an instant card); Bot3's have a Savannah, Bot1's
+# are Mountains. Turn 4: the Sower's trigger targets Bot2 (never Bot1) and exiles Bot2's next four: Tundra, Lightning Bolt, Glacial
+# Fortress, Bayou. No Mountain or Savannah may be chosen (not Bot2's), nor a nonland card. Bot1 chooses Island (exiled earlier), Dryad
+# Arbor (a land and a creature), Glacial Fortress and Bayou (exiled by this trigger, so the four are exiled before the choice). They
+# enter together, untapped but for the Fortress: the Island entering beside it is not yet one Bot1 controls (CR 614.12). The unchosen lands
+# and the nonlands stay in exile.
+
+[Bot1 Deck]
+Black Lotus x4
+Memory Vessel
+Oblivion Sower
+Mountain
+Mountain x25
+
+[Bot2 Deck]
+Plains x7
+Island
+Malakir Rebirth
+Swamp
+Hill Giant
+Dryad Arbor
+Forest
+Wastes
+Plains
+Tundra
+Lightning Bolt
+Glacial Fortress
+Bayou
+Plains x20
+
+[Bot3 Deck]
+Plains x7
+Savannah
+Plains x25
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Memory Vessel.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Memory Vessel.Activate
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T4 Bot1.Main1]
+Bot1.Hand.Oblivion Sower.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+! Bot1.Target(Bot1)
+Bot1.Target(Bot2)
+! Bot1.Choose(Mountain)
+! Bot1.Choose(Savannah)
+! Bot1.Choose(Malakir Rebirth)
+! Bot1.Choose(Lightning Bolt)
+Bot1.Choose(Island; Dryad Arbor; Glacial Fortress; Bayou)
+? Bot1.Battlefield = Bayou; Dryad Arbor; Glacial Fortress; Island
+? Bot1.Battlefield.Island.Tapped = false
+? Bot1.Battlefield.Dryad Arbor.Tapped = false
+? Bot1.Battlefield.Glacial Fortress.Tapped = true
+
+[Expect]
+Turn = 4
+Bot1.Battlefield = Bayou; Dryad Arbor; Glacial Fortress; Island; Oblivion Sower
+Bot2.Battlefield.Count = 0
+Bot1.Battlefield.Oblivion Sower.Types = Creature
+Bot1.Battlefield.Oblivion Sower.Subtypes = Eldrazi
+Bot1.Battlefield.Oblivion Sower.Power = 5
+Bot1.Battlefield.Oblivion Sower.Toughness = 8
+Exile = Forest; Hill Giant; Lightning Bolt; Malakir Rebirth; Memory Vessel; Mountain; Mountain; Mountain; Mountain; Mountain; Mountain; Mountain; Plains; Plains; Plains; Plains; Plains; Plains; Savannah; Swamp; Tundra; Wastes

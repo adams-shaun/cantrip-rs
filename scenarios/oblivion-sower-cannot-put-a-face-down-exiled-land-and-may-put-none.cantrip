@@ -1,0 +1,51 @@
+# Oblivion Sower's ruling: cards face down in exile have no characteristics, so they can't be put onto the battlefield with its
+# ability. Turn 3: Bot1's Outrageous Robbery exiles Bot2's top two cards (Island, Forest) face down; then the Sower's trigger
+# exiles the next four (Bayou, Grizzly Bears, Swamp, Plateau). Bot1 is offered only the three face-up lands, refuses the
+# face-down Island and the Bears, and puts none of them onto the battlefield ("any number" includes none).
+
+[Bot1 Deck]
+Black Lotus x3
+Mox Jet
+Outrageous Robbery
+Oblivion Sower
+Mountain x26
+
+[Bot2 Deck]
+Plains x8
+Island
+Forest
+Bayou
+Grizzly Bears
+Swamp
+Plateau
+Plains x20
+
+[Actions]
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Outrageous Robbery.Cast(Bot2; X: 2)
+Bot1.Choose(Confirm X)
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+? Bot1.Mana = {B}{B}{R}{R}{R}
+! Bot1.Hand.Oblivion Sower.Cast(Mana: short)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Oblivion Sower.Cast
+? Bot1.Mana =
+! Bot1.Choose(Island)
+! Bot1.Choose(Grizzly Bears)
+Bot1.Choose()
+? Bot1.Battlefield = Mox Jet
+
+[Expect]
+Bot1.Battlefield = Mox Jet; Oblivion Sower
+Bot2.Battlefield.Count = 0
+Exile = Bayou; Grizzly Bears; Plateau; Swamp; (face down); (face down)
