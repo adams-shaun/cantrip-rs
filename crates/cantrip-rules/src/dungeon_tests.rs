@@ -47,6 +47,26 @@ static WARDED: CardDef = CardDef {
     protection: ColorSet::of(Color::Red),
     ..CardDef::BLANK
 };
+/// "Other creatures you control get +1/+1 as long as you've completed a dungeon."
+fn others_once_completed(q: &dyn LayerQuery, source: ObjectId, affected: ObjectId, _: &Chars) -> bool {
+    let (me, it) = (q.state().obj(source), q.state().obj(affected));
+    source != affected
+        && it.zone.is(ZoneKind::Battlefield)
+        && it.controller == me.controller
+        && q.history().any(EventQuery::kind(EventMask::DUNGEON_COMPLETED).player(me.controller))
+}
+fn plus_one(_: &dyn LayerQuery, _: ObjectId, chars: &mut Chars) {
+    chars.power = chars.power.map(|p| p + 1);
+    chars.toughness = chars.toughness.map(|t| t + 1);
+}
+static PALADIN: CardDef = CardDef {
+    name: "Dungeon Test Paladin",
+    types: TypeSet::of(&[CardType::Creature]),
+    power: Some(3),
+    toughness: Some(3),
+    statics: &[static_ability(Layer::PtModify, others_once_completed, plus_one, "Other creatures you control get +1/+1 as long as you've completed a dungeon.")],
+    ..CardDef::BLANK
+};
 static FILLER: CardDef = CardDef { name: "Dungeon Test Filler", has_cost: false, types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
 static EMBLEM: CardDef = CardDef { name: "Dungeon Test Emblem", has_cost: false, ..CardDef::BLANK };
 
@@ -55,7 +75,7 @@ fn cx(game: &mut Game) -> Cx<'_> {
 }
 
 fn game(players: usize) -> Game {
-    let table = Box::leak(Box::new(CardTable::new([&DUNGEON, &PAINTER, &WARDED, &FILLER, &EMBLEM])));
+    let table = Box::leak(Box::new(CardTable::new([&DUNGEON, &PAINTER, &WARDED, &PALADIN, &FILLER, &EMBLEM])));
     Game::new(table, &Setup { decks: vec![vec![table.id_of(&FILLER); 20]; players], ..Default::default() })
 }
 
@@ -223,6 +243,33 @@ fn a_dungeon_completed_as_the_servant_dies_is_last_known_red() {
     assert!(check(&mut g));
     assert!(!g.state.battlefield().contains(&servant) && g.state.obj(mine).zone.is(ZoneKind::Gone));
     assert!(is_red(&g, mine));
+}
+
+/// The other way round of the same event (CR 704.3): a creature that dies in the check that completes the dungeon was never on the
+/// battlefield with the dungeon completed, so it is last known without what "as long as you've completed a dungeon" gives
+/// (CR 608.2h; Nadaar, Selfless Paladin), and the completion is in the history after the state the check was judged on.
+#[test]
+fn a_creature_dying_as_the_dungeon_is_completed_is_last_known_as_it_was_before() {
+    let mut g = game(2);
+    let paladin = g.state.push_obj(Obj::new(g.cards.id_of(&PALADIN), A, Zone::BATTLEFIELD));
+    g.state.zone_push(Zone::BATTLEFIELD, paladin);
+    let [dying, staying] = [(); 2].map(|_| {
+        let id = g.state.push_obj(Obj::new(g.cards.id_of(&WARDED), A, Zone::BATTLEFIELD));
+        g.state.zone_push(Zone::BATTLEFIELD, id);
+        id
+    });
+    g.state.see_statics();
+    for _ in 0..3 {
+        venture(&mut g, A);
+    }
+    while !g.state.triggers.is_empty() {
+        g.state.trigger_remove(0);
+    }
+    g.state.update_obj(dying, |o| o.damage = 2);
+    assert!(check(&mut g));
+    assert_eq!((completed(&g, A), Query::chars(&g, staying).power), (1, Some(3)), "the one that stays gets +1/+1 from now on");
+    assert!(!g.state.battlefield().contains(&dying));
+    assert_eq!(Query::chars(&g, dying).power, Some(2), "as it last existed");
 }
 
 /// Two players complete theirs in one check, at once (CR 704.3): each card is last known as it was before either left, with the
