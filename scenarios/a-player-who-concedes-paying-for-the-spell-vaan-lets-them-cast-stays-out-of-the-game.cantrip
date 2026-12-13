@@ -1,0 +1,44 @@
+# CR 104.3a, 800.4a: Vaan's controller concedes a game of three as they pay for the opponent's Lightning Bolt they are casting. They have
+# left the game, whatever becomes of the cast: the Bolt on the stack is exiled, no Treasure is created, and the next player has priority.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Vaan, Street Thief
+Mountain
+Island x14
+
+[Bot2 Deck]
+Island x8
+Lightning Bolt
+Island x11
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Vaan, Street Thief.Cast
+[T4 Bot1.Main1]
+Bot1.Attack(Vaan, Street Thief > Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Accept
+Bot1.Target(Bot3)
+Bot1.Concede
+
+[Expect]
+Exile = Lightning Bolt
+Bot1.Battlefield.Count = 0
+Bot3.Life = 20
+Stack.Count = 0
+Bot1.LostTo = Conceded

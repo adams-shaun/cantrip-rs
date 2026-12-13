@@ -1,0 +1,45 @@
+# CR 104.3a, 800.4b: Vaan's controller concedes a game of three as they choose which half of the opponent's Dead // Gone to cast. The cast
+# hasn't begun, and no spell is put onto the stack under the control of a player who has left: the card stays exiled.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Vaan, Street Thief
+Mountain
+Island x14
+
+[Bot2 Deck]
+Island x8
+Dead // Gone
+Island x11
+
+[Bot3 Deck]
+Ornithopter
+Island x19
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Vaan, Street Thief.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Ornithopter.Cast
+[T4 Bot1.Main1]
+Bot1.Attack(Vaan, Street Thief > Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Accept
+Bot1.Concede
+
+[Expect]
+Exile = Dead // Gone
+Bot1.Battlefield.Count = 0
+Stack.Count = 0
+Bot1.LostTo = Conceded

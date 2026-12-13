@@ -12,7 +12,7 @@ fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     if let Some(card) = targets::object(g, item, 0) {
         let exiled = g.exile(card);
         let x = creature_types_among_non_borg(g, item.object, item.controller);
-        let copies: Vec<ObjectId> = (0..x).map(|_| g.create_copy_in_exile(exiled, item.controller)).collect();
+        let copies: Vec<ObjectId> = (0..x).filter_map(|_| g.create_copy_in_exile(exiled, item.controller)).collect();
         choose::cast_any_number_free(g, item.controller, item.object, &copies)?;
     }
     g.end_sentence();

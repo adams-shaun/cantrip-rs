@@ -500,7 +500,7 @@ fn a_dungeon_is_told_from_an_emblem() {
     venture(&mut g, A);
     let mine = dungeon(&mut g, A).unwrap();
     let def = g.cards.id_of(&EMBLEM);
-    let emblem = crate::ops::begin_with_emblem(&mut cx(&mut g), def, A);
+    let emblem = crate::ops::begin_with_emblem(&mut cx(&mut g), def, A).unwrap();
     assert_eq!(g.state.zone(Zone::COMMAND), [mine, emblem]);
     assert!(g.cards.is_emblem(g.state.obj(emblem)) && !g.cards.is_emblem(g.state.obj(mine)));
     assert_eq!(dungeon(&mut g, A), Some(mine));

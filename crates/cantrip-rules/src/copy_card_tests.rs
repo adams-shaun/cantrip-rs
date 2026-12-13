@@ -40,7 +40,7 @@ fn a_copy_in_exile_of_a_copy_has_its_copiable_values_and_exceptions() {
     let values = Copiable::of(table.id_of(&BEAST)).named("Renamed Beast").with_keyword(Keyword::Haste);
     game.state.update_obj(shifter, |o| o.copy = Some(values));
     let mut cx = cx(&mut game);
-    let copy = ops::copy_card_into(&mut cx, shifter, YOU, Zone::exile(YOU));
+    let copy = ops::copy_card_into(&mut cx, shifter, YOU, Zone::exile(YOU)).unwrap();
     assert!(cx.s().obj(copy).card_copy);
     assert_eq!(cx.s().obj(copy).zone, Zone::exile(YOU));
     let chars = cx.chars(copy);
@@ -60,7 +60,7 @@ fn a_copy_in_exile_of_a_face_down_permanent_has_its_face_down_values() {
         o.marks.face_down_as = Some(table.id_of(&SHAPESHIFTER));
     });
     let mut cx = cx(&mut game);
-    let copy = ops::copy_card_into(&mut cx, hidden, YOU, Zone::exile(YOU));
+    let copy = ops::copy_card_into(&mut cx, hidden, YOU, Zone::exile(YOU)).unwrap();
     assert_eq!(cx.s().obj(copy).card, table.id_of(&SHAPESHIFTER));
     assert_eq!(cx.chars(copy).name, "Copied Card Shapeshifter");
 }

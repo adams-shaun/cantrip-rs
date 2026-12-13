@@ -292,6 +292,8 @@ mod land_text_tests;
 #[cfg(test)]
 mod leave_game_tests;
 #[cfg(test)]
+mod departed_player_verbs_tests;
+#[cfg(test)]
 mod concession_tests;
 #[cfg(test)]
 mod count_width_tests;
@@ -3570,15 +3572,15 @@ impl cantrip_api::Game for Cx<'_> {
         ops::transform(self, permanent, Some(item)).map_err(|_| Suspend)
     }
 
-    fn create_emblem(&mut self, def: CardId, player: PlayerId) -> ObjectId {
+    fn create_emblem(&mut self, def: CardId, player: PlayerId) -> Option<ObjectId> {
         ops::create_emblem(self, def, player, None, None)
     }
 
-    fn create_emblem_choosing_subtype(&mut self, def: CardId, player: PlayerId, subtype: Subtype) -> ObjectId {
+    fn create_emblem_choosing_subtype(&mut self, def: CardId, player: PlayerId, subtype: Subtype) -> Option<ObjectId> {
         ops::create_emblem(self, def, player, Some(subtype), None)
     }
 
-    fn create_emblem_made_by(&mut self, def: CardId, player: PlayerId, by: Linked) -> ObjectId {
+    fn create_emblem_made_by(&mut self, def: CardId, player: PlayerId, by: Linked) -> Option<ObjectId> {
         ops::create_emblem(self, def, player, None, Some(by))
     }
 
@@ -4320,7 +4322,7 @@ impl cantrip_api::Game for Cx<'_> {
         actions::cast_during_resolution(self, card, terms).map_err(|_| Suspend)
     }
 
-    fn create_copy_in_exile(&mut self, of: ObjectId, player: PlayerId) -> ObjectId {
+    fn create_copy_in_exile(&mut self, of: ObjectId, player: PlayerId) -> Option<ObjectId> {
         ops::copy_card_into(self, of, player, Zone::exile(player))
     }
 

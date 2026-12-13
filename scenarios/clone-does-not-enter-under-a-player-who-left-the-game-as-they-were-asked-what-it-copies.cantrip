@@ -1,0 +1,36 @@
+# CR 800.4b: a player reanimates an opponent's Clone and concedes a game of three as they are asked whether it enters as a copy. It would
+# enter under the control of a player who has left the game, so it remains in its owner's graveyard.
+
+[Bot1 Deck]
+Mox Jet
+Reanimate
+Island x18
+
+[Bot2 Deck]
+Clone
+Island x19
+
+[Bot3 Deck]
+Ornithopter
+Island x19
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot2.Discard(Clone)
+Bot3.Hand.Ornithopter.Cast
+[T4 Bot1.Main1]
+? Bot2.Graveyard = Clone
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Reanimate.Cast(Target: Clone)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Concede
+
+[Expect]
+Bot2.Graveyard = Clone
+Bot1.Battlefield.Count = 0
+Bot2.Battlefield.Count = 0
+Bot3.Battlefield = Ornithopter
+Stack.Count = 0
+Bot1.LostTo = Conceded

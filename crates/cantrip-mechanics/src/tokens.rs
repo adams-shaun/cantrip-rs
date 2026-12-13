@@ -942,22 +942,22 @@ pub fn create_blood(g: &mut dyn Game, controller: PlayerId) -> Result<(), Suspen
 }
 
 /// Gives `player` the emblem `def` (CR 114.2): an object in the command zone that nothing moves. The planeswalker lists
-/// `def` in its `EXTRA`. Wrenn and Six and Teferi, Hero of Dominaria make theirs so.
-pub fn create_emblem(g: &mut dyn Game, player: PlayerId, def: &'static CardDef) -> ObjectId {
+/// `def` in its `EXTRA`. None for a player who has left the game (CR 800.4d). Wrenn and Six and Teferi, Hero of Dominaria make theirs so.
+pub fn create_emblem(g: &mut dyn Game, player: PlayerId, def: &'static CardDef) -> Option<ObjectId> {
     let def = g.card_id(def);
     g.create_emblem(def, player)
 }
 
 /// `create_emblem` for an emblem whose text says "the chosen type" (CR 607.2d): `subtype`, chosen as the creating ability resolved,
 /// is kept on it for its abilities to read (`chosen_type::creatures_you_control_of_chosen_type`). Oko, Shadowmoor Scion makes it.
-pub fn create_emblem_choosing_subtype(g: &mut dyn Game, player: PlayerId, def: &'static CardDef, subtype: Subtype) -> ObjectId {
+pub fn create_emblem_choosing_subtype(g: &mut dyn Game, player: PlayerId, def: &'static CardDef, subtype: Subtype) -> Option<ObjectId> {
     let def = g.card_id(def);
     g.create_emblem_choosing_subtype(def, player, subtype)
 }
 
 /// `create_emblem` for an emblem whose text names the object that made it (CR 114.2, 400.7): `by`, the ability making it as it
 /// resolves (`Query::linked` of the item), is kept on it for its abilities to read (`Query::made_by`).
-pub fn create_emblem_made_by(g: &mut dyn Game, player: PlayerId, def: &'static CardDef, by: Linked) -> ObjectId {
+pub fn create_emblem_made_by(g: &mut dyn Game, player: PlayerId, def: &'static CardDef, by: Linked) -> Option<ObjectId> {
     let def = g.card_id(def);
     g.create_emblem_made_by(def, player, by)
 }

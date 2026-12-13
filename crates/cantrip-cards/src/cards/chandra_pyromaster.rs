@@ -38,7 +38,7 @@ fn ultimate(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let chosen = choose::select(g, you, item.object, Purpose::Choose, exiled, rule)?;
     if let Some(&card) = chosen.first() {
         g.end_sentence();
-        let copies: Vec<ObjectId> = (0..3).map(|_| g.create_copy_in_exile(card, you)).collect();
+        let copies: Vec<ObjectId> = (0..3).filter_map(|_| g.create_copy_in_exile(card, you)).collect();
         choose::cast_any_number_free(g, you, item.object, &copies)?;
     }
     Ok(())

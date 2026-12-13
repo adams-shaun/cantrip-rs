@@ -202,6 +202,11 @@ pub fn choose_aura_hosts(cx: &mut Cx, moves: &mut Vec<ops::Moving>) -> R<()> {
         if !prospective.chars.has_subtype(Subtype::Aura) {
             continue;
         }
+        // One that can't enter stays where it is (`ops::entry_forbidden`: under a player who has left the game, CR 800.4b; kept
+        // out by a static ability, CR 614.17d), and nothing is chosen for it.
+        if ops::entry_forbidden(cx, &e) {
+            continue;
+        }
         let hosts = aura_hosts(cx, moves[i].id, &prospective.chars, e.controller, prospective.mana_value, &entering);
         let chosen = match choose_among_hosts(cx, moves[i].id, e.controller, hosts)? {
             HostChoice::None => {

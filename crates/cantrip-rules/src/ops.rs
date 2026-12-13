@@ -691,12 +691,16 @@ fn move_together_entering_moves(
         plans.push(Plan { m: *m, reason, old, from, to, requested_to, change, madness, entering, new, counts, counts_by, last_known, seen_by_all, components });
     }
     *cx.s().leaving_together.borrow_mut() = outer_leaving;
+    // A player who conceded at a question one of the moves asked (CR 104.3a) left the game before any of them is made: what
+    // was theirs has gone already (CR 800.4a), and nothing enters under their control (CR 800.4b).
+    let planned = plans.len();
+    plans.retain(|p| live(cx.s(), p.m.id) && (!p.entering || cx.s().in_game(p.new.controller)));
     // The changes of life of the same action are replaced, and judged allowed, against the same game the moves were, before
     // any of them is made (CR 101.4, 616.1): a permanent leaving in this action still stops or replaces them.
     retain_life_changes(cx, &mut prepared_life);
     // The permanents regenerated, shielded or otherwise replaced instead of moving stay (CR 701.19a, 614.6): no attachment
     // of theirs ends for their sake.
-    if !regenerating.is_empty() || !shielded.is_empty() || !replaced.is_empty() {
+    if !regenerating.is_empty() || !shielded.is_empty() || !replaced.is_empty() || plans.len() < planned {
         let moving = |id: &ObjectId| plans.iter().any(|p| p.m.id == *id);
         events.retain(|e| !matches!(e, Event::Unattached { attachment, from } if !moving(attachment) && !moving(from)));
         regenerate_instead(cx, &regenerating);
@@ -2218,10 +2222,15 @@ fn judged_entering<T>(cx: &mut Cx, entering: &Entering, counters: bool, f: impl 
     done
 }
 
-/// Whether a static ability keeps the permanent `entering` describes from entering the battlefield (CR 101.2, 614.17d,
-/// `CardDef::permanent_enter_rules`): judged on it as it would exist there (`as_it_would_exist`), with what the replacements
-/// applied to its entry so far made of it. Worked out only where such an ability is on the battlefield.
+/// Whether the permanent `entering` describes can't enter the battlefield: it would enter under the control of a player who
+/// has left the game, so a card stays in the zone it is in and a token is not created (CR 800.4b), or a static ability keeps
+/// it from entering (CR 101.2, 614.17d, `CardDef::permanent_enter_rules`): judged on it as it would exist there
+/// (`as_it_would_exist`), with what the replacements applied to its entry so far made of it, worked out only where such an
+/// ability is on the battlefield.
 pub(crate) fn entry_forbidden(cx: &mut Cx, entering: &Entering) -> bool {
+    if !cx.s().in_game(entering.controller) {
+        return true;
+    }
     let bans = crate::static_rules::permanent_enter_bans(cx);
     if bans.is_empty() {
         return false;
@@ -2792,7 +2801,7 @@ pub(crate) fn attached_entry(cx: &mut Cx, entering: &Entering, entering_ids: &[O
 pub fn could_enter_attached(cx: &mut Cx, object: ObjectId, controller: PlayerId, host: ObjectId) -> bool {
     let bans = crate::static_rules::enter_bans(cx);
     entering_attached(cx, &bans, object, controller, host)
-        .is_some_and(|entering| attached_entry(cx, &entering, &[object]) == AttachedEntry::Attached)
+        .is_some_and(|entering| !entry_forbidden(cx, &entering) && attached_entry(cx, &entering, &[object]) == AttachedEntry::Attached)
 }
 
 /// Transforms a permanent (CR 701.27a): its other face is up. The same object, so nothing about it is new (CR 712.18)
@@ -2890,8 +2899,9 @@ pub fn turn_over(cx: &mut Cx, id: ObjectId) -> R<bool> {
 
 /// Creates an emblem (CR 114.2): an object in the command zone, owned by the player, that nothing moves. `subtype` is the
 /// creature type its text says "chosen" (CR 607.2d), kept as a permanent keeps what it chose as it entered (`Choices`). `maker`
-/// is the ability that makes it, where its text names that object (`Kept::Maker`).
-pub fn create_emblem(cx: &mut Cx, def: CardId, player: PlayerId, subtype: Option<Subtype>, maker: Option<Linked>) -> ObjectId {
+/// is the ability that makes it, where its text names that object (`Kept::Maker`). None for a player who has left the game,
+/// who would own it (CR 800.4d).
+pub fn create_emblem(cx: &mut Cx, def: CardId, player: PlayerId, subtype: Option<Subtype>, maker: Option<Linked>) -> Option<ObjectId> {
     // The emblem's abilities are the creating text's (CR 114.2, 612.4): words that text changed are changed in them. An
     // ability's text is as it was put on the stack (`Cx::own_text`, CR 113.7a).
     let words = match cx.cause() {
@@ -2903,7 +2913,7 @@ pub fn create_emblem(cx: &mut Cx, def: CardId, player: PlayerId, subtype: Option
 
 /// Puts an emblem a variant gives a player into the command zone before the game begins, as a Vanguard player's vanguard
 /// card begins there (CR 902.3): no effect makes it, so its text is its own, as printed (`Setup::variant`).
-pub(crate) fn begin_with_emblem(cx: &mut Cx, def: CardId, player: PlayerId) -> ObjectId {
+pub(crate) fn begin_with_emblem(cx: &mut Cx, def: CardId, player: PlayerId) -> Option<ObjectId> {
     emblem_with_words(cx, def, player, Words::NONE, None, None)
 }
 
@@ -2918,7 +2928,11 @@ fn emblem_as_it_arrives(cx: &mut Cx, entering: &Entering, permanent: ObjectId) {
     emblem_with_words(cx, def, player, words, None, Some(maker));
 }
 
-fn emblem_with_words(cx: &mut Cx, def: CardId, player: PlayerId, words: Words, subtype: Option<Subtype>, maker: Option<Linked>) -> ObjectId {
+fn emblem_with_words(cx: &mut Cx, def: CardId, player: PlayerId, words: Words, subtype: Option<Subtype>, maker: Option<Linked>) -> Option<ObjectId> {
+    // An object a player who has left the game would own isn't created (CR 800.4d).
+    if !cx.s().in_game(player) {
+        return None;
+    }
     let copy = (!words.is_printed()).then(|| Copiable { words, ..Copiable::of(def) });
     let turn = cx.s().turn.number;
     let timestamp = cx.st().timestamp();
@@ -2936,7 +2950,7 @@ fn emblem_with_words(cx: &mut Cx, def: CardId, player: PlayerId, words: Words, s
     let id = cx.st().push_obj(obj);
     cx.st().zone_push(Zone::COMMAND, id);
     note_statics(cx, id);
-    id
+    Some(id)
 }
 
 /// The copiable values of the tokens a creation makes (CR 707.2): one set for every token, or each token's own.
@@ -3423,18 +3437,21 @@ fn create_tokens_entering(
     hosts: &[ObjectId],
     defender: Option<AttackEntry<'_>>,
 ) -> R<Vec<ObjectId>> {
+    // No token is created under the control of a player who has left the game (CR 800.4b), who would own it too (CR 111.2,
+    // 800.4d): there is no creation of theirs for anything to replace. `asked` is the place of each token that is left.
+    let asked: Vec<usize> = (0..tokens.len()).filter(|&i| cx.s().in_game(tokens[i].1)).collect();
+    if asked.is_empty() {
+        return Ok(Vec::new());
+    }
     // Replacements inspect copy exceptions and changed text too (CR 614.12).
-    let proposed: Vec<(CardId, Option<Copiable>, PlayerId)> = tokens
-        .iter()
-        .enumerate()
-        .map(|(i, &(card, controller))| (card, token_copy(cx.cards(), card, copies.of(i), words), controller))
-        .collect();
+    let proposed: Vec<(CardId, Option<Copiable>, PlayerId)> =
+        asked.iter().map(|&i| (tokens[i].0, token_copy(cx.cards(), tokens[i].0, copies.of(i), words), tokens[i].1)).collect();
     // CR 614.1a: how many of each there are is decided by what would replace the creation, before any of them is made. The
     // token a copy of a permanent spell becomes as it resolves is not created (CR 111.13, 707.10f), so nothing replaces it.
     let replaced = if spell.is_some() { None } else { replace::token_batch(cx, &proposed) };
     let tokens = replaced.as_ref().map_or(&proposed[..], |(tokens, _)| &tokens[..]);
     // Which token asked for each one made is one of "those tokens" for, if any (`replace::token_batch`).
-    let stands_for = |place: usize| replaced.as_ref().map_or(Some(place), |(_, stands)| stands[place]);
+    let stands_for = |place: usize| replaced.as_ref().map_or(Some(place), |(_, stands)| stands[place]).map(|place| asked[place]);
     let before: Vec<ObjectId> = cx.s().battlefield().to_vec();
     // Tokens entering trigger no look-back ability (CR 603.10a).
     let then = crate::settle::Then::none();
@@ -3625,6 +3642,8 @@ fn create_tokens_entering(
             *room_left(cx.s(), &mut rooms, made_for) -= 1;
         }
     }
+    // A player who conceded at a question a later token's entry asked (CR 104.3a) has left the game before any of them enters.
+    arriving.retain(|&(_, controller, _, _, _)| cx.s().in_game(controller));
     // The copy of a permanent spell becomes one token (CR 707.10f, 608.3f), linked as it was made (above), so that its entry,
     // and what triggers on it, finds the spell it was and the spell's cast ("if you cast it", CR 707.12, 603.4). A token that
     // did not arrive - not a permanent after all, kept out, an Aura with nothing to enchant, sent elsewhere instead - never
@@ -3709,8 +3728,9 @@ fn create_tokens_entering(
 }
 
 /// A copy of a card (CR 707.12) in the zone the card is in, owned and controlled by `controller`, who is to cast it: a
-/// card_copy object, not a card, which ceases to exist anywhere but the stack it was cast onto and where it began.
-pub fn copy_card(cx: &mut Cx, card: ObjectId, controller: PlayerId) -> ObjectId {
+/// card_copy object, not a card, which ceases to exist anywhere but the stack it was cast onto and where it began. None for
+/// a player who has left the game (CR 800.4d).
+pub fn copy_card(cx: &mut Cx, card: ObjectId, controller: PlayerId) -> Option<ObjectId> {
     let zone = cx.s().obj(card).zone;
     copy_card_into(cx, card, controller, zone)
 }
@@ -3719,8 +3739,12 @@ pub fn copy_card(cx: &mut Cx, card: ObjectId, controller: PlayerId) -> ObjectId 
 /// somewhere other than where the object is, or of one that has left its zone (paradigm's "create a copy of this object in
 /// exile", CR 702.192a). It copies the object's copiable values as it last existed (CR 707.2, 608.2h): the exceptions of
 /// the copy effects on it, its face-down values while it is a face-down permanent, and the face that is up (CR 707.8),
-/// as a token copy does (`create_token_copies`).
-pub fn copy_card_into(cx: &mut Cx, card: ObjectId, controller: PlayerId, zone: Zone) -> ObjectId {
+/// as a token copy does (`create_token_copies`). None for a player who has left the game, who would own it: an object of
+/// theirs isn't created in any zone (CR 800.4d).
+pub fn copy_card_into(cx: &mut Cx, card: ObjectId, controller: PlayerId, zone: Zone) -> Option<ObjectId> {
+    if !cx.s().in_game(controller) {
+        return None;
+    }
     let values = cantrip_api::Query::copiable_values(&*cx, card);
     let turn = cx.s().turn.number;
     let timestamp = cx.st().timestamp();
@@ -3729,7 +3753,7 @@ pub fn copy_card_into(cx: &mut Cx, card: ObjectId, controller: PlayerId, zone: Z
     (obj.card_copy, obj.controlled_since, obj.timestamp) = (true, turn, timestamp);
     let copy = cx.st().push_obj(obj);
     cx.st().zone_push(zone, copy);
-    copy
+    Some(copy)
 }
 
 /// Becomes prepared (CR 722.3a/c): the permanent gains the designation and its controller creates its prepare copy.
@@ -3864,6 +3888,12 @@ pub fn copy_spell_as(cx: &mut Cx, spell: ObjectId, copier: PlayerId, new_targets
     item.cast_known = u32::MAX;
     if new_targets {
         item = retarget(cx, item, spell, copier)?;
+        // A copier who conceded as they were asked has left the game: the copy is not put onto the stack under their control
+        // (CR 800.4b), and one they would own isn't created (CR 800.4d).
+        if !cx.s().in_game(copier) {
+            cx.st().update_obj(copy, |o| o.zone = Zone::GONE);
+            return Ok(None);
+        }
     }
     // The copy is put onto the stack only after its targets are chosen (CR 707.10c).
     item.since = cx.g.log.len() as u32;
@@ -3917,6 +3947,10 @@ pub fn copy_ability(cx: &mut Cx, ability: Target, copier: PlayerId, new_targets:
 
     if new_targets {
         item = retarget(cx, item, item.object, copier)?;
+        // As for a spell's copy (CR 800.4b, 800.4d): its copier left as they were asked.
+        if !cx.s().in_game(copier) {
+            return Ok(None);
+        }
     }
     item.since = cx.g.log.len() as u32;
     item.tapped_since = item.since;

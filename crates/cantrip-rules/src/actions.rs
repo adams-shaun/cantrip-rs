@@ -16027,7 +16027,10 @@ fn cast_as_it_resolves(cx: &mut Cx, player: PlayerId, card: ObjectId, way: u8, t
     let log_mark = cx.g.log.len();
     let since = crate::takeback::action_begins(cx.g);
     // CR 707.12: it is a copy of the card that is cast, and the card stays where it is. A cast given up reverts the copy too.
-    let card = if terms.copy { ops::copy_card(cx, card, player) } else { card };
+    let card = match terms.copy {
+        true => ops::copy_card(cx, card, player).expect("its caster is in the game"),
+        false => card,
+    };
     let outer = cx.g.casting.replace(player);
     let done = cast(cx, player, card, way, &[], terms, by, true);
     cx.g.casting = outer;

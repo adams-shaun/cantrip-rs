@@ -1612,18 +1612,18 @@ pub trait Game: Query {
     /// attack is `EntersAttacking`'s.
     fn create_token_copies_attacking_each(&mut self, copies: &[(Copiable, EntersAttacking)], controller: PlayerId, tapped: bool) -> Result<Vec<ObjectId>, Suspend>;
     /// The player gets an emblem (CR 114.2): a new object in the command zone, owned by them, with the abilities
-    /// of this definition. It never leaves.
-    fn create_emblem(&mut self, def: CardId, player: PlayerId) -> ObjectId;
+    /// of this definition. It never leaves. None, and no emblem, for a player who has left the game (CR 800.4d).
+    fn create_emblem(&mut self, def: CardId, player: PlayerId) -> Option<ObjectId>;
     /// `create_emblem` for an emblem whose text says "the chosen type" (CR 114.2, 607.2d): the creature type chosen as the
     /// ability that makes it resolves is kept on the emblem as a permanent keeps what it chose as it entered, so its
     /// abilities read it with `GameState::chosen_subtype` (`Query::linked_to` of the emblem). Oko, Shadowmoor
     /// Scion's -6 makes one.
-    fn create_emblem_choosing_subtype(&mut self, def: CardId, player: PlayerId, subtype: Subtype) -> ObjectId;
+    fn create_emblem_choosing_subtype(&mut self, def: CardId, player: PlayerId, subtype: Subtype) -> Option<ObjectId>;
     /// `create_emblem` for an emblem whose text names the object that made it (CR 114.2, 400.7): `by`, the ability making it
     /// as it resolves (`Query::linked` of the resolving ability), is kept on the emblem for its abilities to read
     /// (`Query::made_by`), whatever becomes of that object. One made as a permanent enters is `Entering::emblem`, since the
     /// permanent is not yet the object it will be.
-    fn create_emblem_made_by(&mut self, def: CardId, player: PlayerId, by: Linked) -> ObjectId;
+    fn create_emblem_made_by(&mut self, def: CardId, player: PlayerId, by: Linked) -> Option<ObjectId>;
     /// Creates `count` tokens of a definition (CR 111.2), under `controller`.
     /// Creates tokens of several definitions as one instruction (CR 111.1, 101.4): they enter together, so a "one or
     /// more" ability sees one event. Each is a definition and who controls it.
@@ -2536,8 +2536,8 @@ pub trait Game: Query {
     /// Creates a copy of an object in exile, owned and controlled by `player` (CR 707.12, 702.192a: "create a copy of this
     /// object in exile"), and returns it. `of` may have left the zone it was in, a spell that has resolved: the copy is of it
     /// as it last existed (CR 608.2h). The copy is a copy of a card, which ceases to exist as a state-based action unless it
-    /// is cast (CR 707.10a, 704.5e).
-    fn create_copy_in_exile(&mut self, of: ObjectId, player: PlayerId) -> ObjectId;
+    /// is cast (CR 707.10a, 704.5e). None for a player who has left the game, who would own it (CR 800.4d).
+    fn create_copy_in_exile(&mut self, of: ObjectId, player: PlayerId) -> Option<ObjectId>;
     /// Each way the resolving effect's controller could cast `card` now (CR 608.2g), the faces it offers judged one at a time
     /// (CR 709.3a, 715.3a): a split card's halves, an aftermath half only from a graveyard (CR 702.127a); an Adventurer or omen card as itself
     /// and as its Adventure or Omen; a modal double-faced card's two faces. A fused cast of a fuse card in a hand (CR 702.102a,

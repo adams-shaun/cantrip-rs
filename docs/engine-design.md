@@ -2003,6 +2003,18 @@ that board only when it has a loser, and marks all its losers after judging and 
 neither its legend-rule choices nor its commander-return choices are asked of a player leaving in that check. All
 simultaneous losers are marked before the monarch or initiative is passed, so neither passes to another loser.
 
+A player can leave in the middle of a resolution, which goes on (608.2m), and its "you" is then a player who has left. No card
+asks about that; each verb does, once, of the player it is given (800.4b, 800.4d):
+
+- an entry under their control is one that can't be made (`ops::entry_forbidden`, where "can't enter the battlefield" is
+  asked), so the card stays where it is and nothing is chosen for it; tokens are left out of `ops::create_tokens_entering`
+  before anything replaces their creation. Both ask again once every question of the batch is answered, as a player can
+  concede at any of them;
+- an emblem (`emblem_with_words`), a copy of a card (`copy_card_into`) and a copy of a spell or ability (`copy_spell_as`,
+  `copy_ability`, asked again after its new targets are chosen) is not made: the verb returns None;
+- no effect gives them control (`Cx::begin_effect`), no spell is cast (`castable_from_where_it_is`), no turn is added
+  (`add_extra_turn`) and no triggered ability of theirs is put on the stack.
+
 Someone who concedes while they announce or pay for a cast a resolution has them make ends that cast there
 (`Cx::still_casting`): the spell left with them or was exiled, the resolution goes on, and what the cast did stands, as it
 does when they concede in an action of their own (`Game::concede`). A concession is never undone with the action it came in

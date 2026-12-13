@@ -255,7 +255,7 @@ pub fn exile_first_target_creature_card_and_create_token_copy_stated(
 /// wanted, stays in exile, where it ceases to exist (CR 707.10a, 704.5e). Paradigm's recurring copy and Shiko, Paragon of the Way
 /// print it.
 pub fn may_cast_a_copy_without_paying(g: &mut dyn Game, player: PlayerId, of: ObjectId) -> Result<(), Suspend> {
-    let copy = g.create_copy_in_exile(of, player);
+    let Some(copy) = g.create_copy_in_exile(of, player) else { return Ok(()) };
     if g.could_cast_during_resolution_by(copy, player) && g.ask(player, RequestKind::May { source: copy, purpose: Purpose::CastCopyFree })? == Answer::Yes {
         g.cast_during_resolution_as(copy, CastTerms { instead: Some(ManaCost::ZERO), caster: Some(player), ..CastTerms::default() })?;
     }
@@ -278,7 +278,7 @@ pub fn exile_first_target_and_may_cast_a_copy_without_paying(g: &mut dyn Game, i
 /// when it could not be cast, was declined or the player gave the cast up (CR 733.1). Founding the Third Path's chapter III, Q,
 /// Stacking the Deck and Kaervek, the Punisher print it.
 pub fn may_cast_a_copy_paying_costs(g: &mut dyn Game, player: PlayerId, of: ObjectId) -> Result<bool, Suspend> {
-    let copy = g.create_copy_in_exile(of, player);
+    let Some(copy) = g.create_copy_in_exile(of, player) else { return Ok(false) };
     // Its costs paid, X announced: a ban some X lifts lets it be begun (CR 601.3a).
     let terms = CastTerms { instead: None, caster: Some(player), ..CastTerms::default() };
     if !g.cast_ways_during_resolution_as(copy, terms).is_empty() && g.ask(player, RequestKind::May { source: copy, purpose: Purpose::Cast })? == Answer::Yes {

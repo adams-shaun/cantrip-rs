@@ -34,7 +34,7 @@ fn copy_the_exiled_card(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspen
     if exiled.is_empty() || !effects::ask_may(g, item.controller, item.object, Purpose::Ask(&COPY_IT))? {
         return Ok(());
     }
-    let copies: Vec<ObjectId> = exiled.into_iter().map(|card| g.create_copy_in_exile(card, item.controller)).collect();
+    let copies: Vec<ObjectId> = exiled.into_iter().filter_map(|card| g.create_copy_in_exile(card, item.controller)).collect();
     choose::cast_any_number_free(g, item.controller, item.object, &copies)
 }
 

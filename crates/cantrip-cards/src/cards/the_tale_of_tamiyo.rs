@@ -36,7 +36,7 @@ fn exile_copy_and_cast(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend
     let cards: Vec<ObjectId> = (0..item.target_count as usize).filter_map(|slot| targets::object(g, item, slot)).collect();
     let exiled: Vec<ObjectId> = g.exile_all(&cards).into_iter().filter(|&c| g.obj(c).zone.is(ZoneKind::Exile)).collect();
     g.end_sentence();
-    let copies: Vec<ObjectId> = exiled.into_iter().map(|c| g.create_copy_in_exile(c, item.controller)).collect();
+    let copies: Vec<ObjectId> = exiled.into_iter().filter_map(|c| g.create_copy_in_exile(c, item.controller)).collect();
     g.end_sentence();
     choose::cast_up_to_among(g, item.controller, item.object, Purpose::Cast, &copies, usize::MAX, CastTerms::default(), |_, _, _| true)
 }

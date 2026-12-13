@@ -1,0 +1,44 @@
+# CR 800.4b: Vaan's controller concedes a game of three as they are asked whether to cast the exiled card. Another player is asked in their
+# place, but a player who left the game casts nothing and creates no token: the card stays exiled, and there is no Treasure.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Vaan, Street Thief
+Island x15
+
+[Bot2 Deck]
+Island x8
+Memnite
+Island x11
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Vaan, Street Thief.Cast
+[T4 Bot1.Main1]
+Bot1.Attack(Vaan, Street Thief > Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Exile = Memnite
+Bot1.Concede
+Bot3.Accept
+
+[Expect]
+Exile = Memnite
+Bot1.Battlefield.Count = 0
+Bot2.Battlefield.Count = 0
+Bot3.Battlefield.Count = 0
+Stack.Count = 0
+Bot1.LostTo = Conceded
