@@ -1,0 +1,67 @@
+# Two Drana and Linvala on opposing sides: each bars the activated abilities of every creature the other player controls
+# (CR 602.5), so neither player can activate anything of a creature - Goblin Balloon Brigade's {R} with a Mox Ruby untapped, nor
+# the lent ability of their own Drana and Linvala (which has the other's Brigade's ability, its source Drana itself, a
+# creature its controller's opponent controls) - while a Mox's mana ability is no creature's. The game goes on to turn 6.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Mox Ruby
+Drana and Linvala
+Goblin Balloon Brigade
+Island x14
+
+[Bot2 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Mox Ruby
+Drana and Linvala
+Goblin Balloon Brigade
+Island x14
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Drana and Linvala.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Drana and Linvala.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Goblin Balloon Brigade.Cast
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Main1]
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Goblin Balloon Brigade.Cast
+Bot2.Pass
+Bot1.Pass
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+? Bot1.Mana = {R}
+! Bot1.Battlefield.Goblin Balloon Brigade.Activate
+! Bot1.Battlefield.Drana and Linvala.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+? Bot1.Mana = {W}{R}
+? Bot1.Battlefield.Goblin Balloon Brigade.Keywords = (absent)
+[T6 Bot2.Main1]
+Bot2.Battlefield.Mox Ruby.Activate
+? Bot2.Mana = {R}
+! Bot2.Battlefield.Goblin Balloon Brigade.Activate
+! Bot2.Battlefield.Drana and Linvala.Activate
+
+[Expect]
+Bot1.Battlefield.Goblin Balloon Brigade.Keywords = (absent)
+Bot2.Battlefield.Goblin Balloon Brigade.Keywords = (absent)
+Turn = 6

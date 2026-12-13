@@ -1,0 +1,47 @@
+# Drana and Linvala has the abilities an opposing creature has, not those it prints (CR 613.1f, 613.8a): Bot2's Memnite prints none,
+# and wears a Paradise Mantle ("Equipped creature has '{T}: Add one mana of any color.'") that came after Drana. On turn 3 Drana
+# taps for green. On turn 4 the Memnite, there since turn 2, can't: the ability it was given is as barred as a printed one
+# (CR 602.5), while the Mantle, no creature, can still be moved to an Ornithopter.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Drana and Linvala
+Island x16
+
+[Bot2 Deck]
+Mox Ruby
+Memnite
+Ornithopter
+Paradise Mantle
+Island x16
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Drana and Linvala.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Paradise Mantle.Cast
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Paradise Mantle.Activate(Memnite)
+[T3 Bot1.Main1]
+Bot1.Battlefield.Drana and Linvala.Activate(Ability: any color; Color: Green)
+? Turn = 3
+? Bot1.Mana = {G}
+[T4 Bot2.Main1]
+! Bot2.Battlefield.Memnite.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Paradise Mantle.Activate(Ornithopter)
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Turn = 4
+Bot2.Battlefield.Paradise Mantle.AttachedTo = Ornithopter

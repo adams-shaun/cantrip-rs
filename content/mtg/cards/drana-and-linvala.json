@@ -1,0 +1,12 @@
+{
+  "name": "Drana and Linvala",
+  "manaCost": "{1}{W}{W}{B}",
+  "type": "Legendary Creature — Vampire Angel",
+  "power": 3,
+  "toughness": 4,
+  "oracleText": "Flying, vigilance\nActivated abilities of creatures your opponents control can't be activated.\nDrana and Linvala has all activated abilities of all creatures your opponents control. You may spend mana as though it were mana of any color to activate those abilities.",
+  "keywords": [
+    "Flying",
+    "Vigilance"
+  ]
+}

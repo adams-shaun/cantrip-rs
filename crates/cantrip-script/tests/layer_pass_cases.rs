@@ -472,6 +472,10 @@ const INERT: &[(&str, &str)] = &[
         "its effect copies the activated abilities of the other creatures its controller controls, and the synthetic boards hold no creature with an activated ability; its scenarios show the abilities of its controller's creatures (a granted one too), none of an opponent's, and none from a creature with its own name",
     ),
     (
+        "Drana and Linvala",
+        "its effect copies the activated abilities of the creatures its controller's opponents control, and the synthetic boards hold no creature with an activated ability; its scenarios show the lent ability of an opposing creature, none of its controller's own creatures and none of an opposing noncreature artifact",
+    ),
+    (
         "Coat of Arms",
         "its effect counts the other creatures that share a creature type with the affected one, and the synthetic boards hold no two creatures that share one (a Grizzly Bears beside a Bloodghast and a White Knight); its scenarios show three Bears of both players at +2/+2, a lone Ape at nothing, two Human Soldiers counted once, a changeling, a creature with no creature types, a Kindred noncreature, and the count following a creature that leaves or becomes a Frog",
     ),

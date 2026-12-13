@@ -1,0 +1,57 @@
+# Drana and Linvala: loyalty abilities are activated abilities (CR 606.1). March of the Machines makes Bot2's The Aetherspark an
+# artifact planeswalker creature, whose +1 Bot2 then can't activate. On turn 3 Drana has its +1: the loyalty counter goes on
+# Drana (CR 606.4), the +1/+1 counter on the target, herself, and nothing is attached (she is no Equipment, CR 301.5, 701.3b).
+# No second one that turn (CR 606.3).
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Drana and Linvala
+Island x16
+
+[Bot2 Deck]
+Black Lotus
+Black Lotus
+Mox Sapphire
+Island
+The Aetherspark
+March of the Machines
+Island x14
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Drana and Linvala.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Battlefield.Black Lotus#1.Activate(Color: Blue)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.The Aetherspark.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Island.Play
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.March of the Machines.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.The Aetherspark.Types = Artifact; Planeswalker; Creature
+! Bot2.Battlefield.The Aetherspark.Activate
+[T3 Bot1.Main1]
+Bot1.Battlefield.Drana and Linvala.Activate(Ability: Attach; Bot1.Battlefield.Drana and Linvala)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Drana and Linvala.Counters.Loyalty = 1
+? Bot1.Battlefield.Drana and Linvala.Counters.PlusOnePlusOne = 1
+! Bot1.Battlefield.Drana and Linvala.Activate
+
+[Expect]
+Turn = 3
+Bot2.Battlefield.The Aetherspark.Counters.Loyalty = 4
+Bot1.Battlefield.Drana and Linvala.Types = Creature

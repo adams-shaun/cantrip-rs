@@ -1,0 +1,81 @@
+# Drana and Linvala: turning a face-down creature face up is a special action, not an ability (CR 116.2b), and a face-down creature
+# has none to lend (CR 708.2a). Bot2 manifests dread eleven times (Valgavoth's Onslaught, X paid with Channel), then casts Wall of
+# Lava: Drana's one ability is the Wall's - special actions lent too would be three for each, and fill all the 32 abilities
+# an object can have before the Wall's. Paid for with {W}, it still resolves after Swords to Plowshares exiles the Wall in
+# response (the ruling; CR 113.7a): Drana is 4/5.
+
+[Life]
+Bot2: 40
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Drana and Linvala
+Mox Pearl
+Swords to Plowshares
+Island x14
+
+[Bot2 Deck]
+Black Lotus
+Black Lotus
+Channel
+Valgavoth's Onslaught
+Wall of Lava
+Island x45
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Drana and Linvala.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus#1.Activate(Color: Green)
+Bot2.Hand.Channel.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Valgavoth's Onslaught.Cast(X: 11)
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Channel.Activate
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Wall of Lava.Cast
+[T3 Bot1.Main1]
+? Bot2.Battlefield.Count = 12
+Bot1.Battlefield.Mox Pearl#1.Activate
+! Bot1.Battlefield.Drana and Linvala.Activate(Ability: #2)
+Bot1.Battlefield.Drana and Linvala.Activate(Ability: +1/+1)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Swords to Plowshares.Cast(Wall of Lava)
+? Stack.Count = 2
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Drana and Linvala.Power = 4
+Exile = Wall of Lava

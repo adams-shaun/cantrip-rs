@@ -1,0 +1,104 @@
+# Drana and Linvala, three players: she has the abilities of each opponent's creatures, a keyword that is an activated ability among
+# them (CR 702.107a), and "you" and "your opponents" are her controller's (CR 109.5). On turn 4 Bot1's has Outlast {1}{B} from Bot3's
+# Disowned Ancestor, paid with {W}{W}, and Wall of Lava's {R} from Bot2, paid with {B}, and no third ability: Blazing Rootwalla
+# is Bot1's own. Neither opponent can activate their creature's, the mana there (turns 5 and 6). Bot3 takes her with Act
+# of Treason: she has the Rootwalla's {R} now, paid by Bot3 with {B}, not the Ancestor's; Bot1's Rootwalla is barred, a Mox Ruby
+# untapped, and Bot3's Ancestor no longer is.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Mox Ruby
+Drana and Linvala
+Blazing Rootwalla
+Plains
+Island x14
+
+[Bot2 Deck]
+Black Lotus
+Mox Ruby
+Wall of Lava
+Island x17
+
+[Bot3 Deck]
+Mox Jet x4
+Mox Ruby
+Swamp x2
+Disowned Ancestor
+Act of Treason
+Island x11
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Drana and Linvala.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Blazing Rootwalla.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Wall of Lava.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Mox Jet.Cast
+Bot3.Hand.Mox Jet.Cast
+Bot3.Hand.Mox Jet.Cast
+Bot3.Hand.Mox Jet.Cast
+Bot3.Hand.Mox Ruby.Cast
+Bot3.Hand.Swamp.Play
+Bot3.Battlefield.Swamp.Activate
+Bot3.Hand.Disowned Ancestor.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+! Bot1.Battlefield.Drana and Linvala.Activate(Ability: #3)
+Bot1.Battlefield.Drana and Linvala.Activate(Ability: Outlast)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Bot1.Battlefield.Drana and Linvala.Counters.PlusOnePlusOne = 1
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Drana and Linvala.Activate(Ability: +1/+1 until)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Turn = 4
+? Bot1.Battlefield.Drana and Linvala.Power = 5
+[T5 Bot2.Main1]
+Bot2.Battlefield.Mox Ruby.Activate
+! Bot2.Battlefield.Wall of Lava.Activate
+[T6 Bot3.Main1]
+Bot3.Battlefield.Mox Jet#1.Activate
+Bot3.Battlefield.Mox Jet#2.Activate
+! Bot3.Battlefield.Disowned Ancestor.Activate
+Bot3.Battlefield.Mox Ruby.Activate
+Bot3.Hand.Act of Treason.Cast(Drana and Linvala)
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot3.Battlefield.Mox Jet#3.Activate
+Bot3.Battlefield.Drana and Linvala.Activate(Ability: +2/+0)
+Bot3.Pass
+! Bot1.Battlefield.Blazing Rootwalla.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot3.Battlefield.Drana and Linvala.Power = 6
+! Bot3.Battlefield.Drana and Linvala.Activate(Ability: Outlast)
+Bot3.Battlefield.Mox Jet#4.Activate
+Bot3.Hand.Swamp.Play
+Bot3.Battlefield.Swamp#2.Activate
+Bot3.Battlefield.Disowned Ancestor.Activate
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 6
+Bot3.Battlefield.Disowned Ancestor.Counters.PlusOnePlusOne = 1

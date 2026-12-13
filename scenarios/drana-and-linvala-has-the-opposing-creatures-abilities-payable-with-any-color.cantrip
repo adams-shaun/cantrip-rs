@@ -1,0 +1,77 @@
+# Drana and Linvala: "Activated abilities of creatures your opponents control can't be activated. [It] has all activated abilities of
+# all creatures your opponents control. You may spend mana as though it were mana of any color to activate those abilities."
+# (CR 602.5, 613.1f, 609.4b). Bot2's Wall of Lava ({R}: +1/+1) cannot be activated by Bot2 even with {R} from a Mox Ruby (a
+# noncreature artifact of Bot2's, whose own {T} ability still works and is not lent to Drana). On turn 3 Bot1 pays that
+# ability, as Drana's own, with white mana from Mox Pearl: Drana is 4/5 until end of turn. Bot1's own Goblin Balloon Brigade
+# ({R}: gains flying) is not lent, and white mana does not pay it (no red source is left on turn 3); with a Ruby on turn 5 it is
+# activated, Drana's rule barring only creatures Bot1's opponents control. Bot2's Imposing Vantasaur, a creature card in its
+# hand, still cycles (the rule is about creatures on the battlefield).
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Mox Ruby
+Drana and Linvala
+Goblin Balloon Brigade
+Island x14
+
+[Bot2 Deck]
+Black Lotus
+Mox Ruby
+Wall of Lava
+Imposing Vantasaur
+Island x15
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Drana and Linvala.Cast
+? Bot1.Mana =
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Wall of Lava.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Goblin Balloon Brigade.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+? Bot1.Mana = {W}
+! Bot1.Battlefield.Goblin Balloon Brigade.Activate(Mana: short)
+! Bot1.Battlefield.Drana and Linvala.Activate(Ability: #2)
+Bot1.Battlefield.Drana and Linvala.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Drana and Linvala.Power = 4
+? Bot1.Mana =
+[T4 Bot2.Main1]
+Bot2.Battlefield.Mox Ruby.Activate
+? Bot2.Mana = {R}
+! Bot2.Battlefield.Wall of Lava.Activate
+Bot2.Hand.Imposing Vantasaur.Activate(Ability: Cycling; Spend: R)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Graveyard = Imposing Vantasaur; Black Lotus
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Goblin Balloon Brigade.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Goblin Balloon Brigade.Keywords = Flying
+? Bot1.Battlefield.Drana and Linvala.Power = 3
+
+[Expect]
+Bot1.Battlefield.Drana and Linvala.Keywords = Flying; Vigilance
+Bot1.Battlefield.Drana and Linvala.Types = Creature
+Bot1.Battlefield.Drana and Linvala.Supertypes = Legendary
+Bot1.Battlefield.Drana and Linvala.Subtypes = Angel; Vampire
+Bot1.Battlefield.Drana and Linvala.Colors = Black; White
+Bot1.Battlefield.Drana and Linvala.Power = 3
+Bot1.Battlefield.Drana and Linvala.Toughness = 4

@@ -1,0 +1,76 @@
+# Drana and Linvala beside Ifh-Biff Efreet ("{G}: ... Any player may activate this ability", CR 602.2). The Efreet is an opponent's
+# creature, so no player can activate its ability, Bot1 no more than Bot2, {G} in the pool. Drana is not one of her controller's
+# opponents' creatures, so either player may activate hers: Bot1 with {W}, Bot2 with {G} but not {W} - "you may spend mana as though
+# it were mana of any color" is her controller's alone (CR 109.5, 609.4b). On turn 5 Bot1 takes the Efreet with Act of Treason:
+# owned by an opponent but controlled by none, it lends Drana nothing, and Bot1 activates its own ability.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Mox Emerald
+Drana and Linvala
+Mox Ruby
+Act of Treason
+Island x13
+
+[Bot2 Deck]
+Black Lotus
+Mox Emerald
+Mox Pearl
+Ifh-Bíff Efreet
+Island x16
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Drana and Linvala.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Ifh-Bíff Efreet.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Emerald.Activate
+? Bot1.Mana = {G}
+! Bot1.Battlefield.Ifh-Bíff Efreet.Activate
+Bot1.Battlefield.Drana and Linvala.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot1.Life = 19
+? Bot2.Life = 19
+[T4 Bot2.Main1]
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+! Bot2.Battlefield.Ifh-Bíff Efreet.Activate
+Bot2.Battlefield.Drana and Linvala.Activate
+? Bot2.Mana = {W}
+! Bot2.Battlefield.Drana and Linvala.Activate(Mana: short)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Life = 18
+? Bot2.Life = 18
+[T5 Bot1.Main1]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Act of Treason.Cast(Ifh-Bíff Efreet)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+! Bot1.Battlefield.Drana and Linvala.Activate
+Bot1.Battlefield.Ifh-Bíff Efreet.Activate
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 5
+Bot1.Life = 17
+Bot2.Life = 17

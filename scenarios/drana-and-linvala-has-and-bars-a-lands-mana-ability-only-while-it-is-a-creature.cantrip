@@ -1,0 +1,65 @@
+# Drana and Linvala: a mana ability is an activated ability (CR 605.1a), so it is barred and lent as any other, and "creatures" is
+# what they are now. Bot2's Mutavault is a land on turn 5: Drana has nothing to activate, and Bot2 activates its {1}. While it is
+# a creature Drana has its "{T}: Add {C}" and Bot2 can activate neither of its abilities, a Mox Ruby untapped; on turn 6, a land
+# again, it taps for mana. Drana is not cast with {U}{U}{U}{W}{B} (one white short), and is with a Plains. She attacks past a
+# Memnite (flying) and stays untapped (vigilance).
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Pearl
+Plains
+Drana and Linvala
+Island x15
+
+[Bot2 Deck]
+Mutavault
+Mox Ruby
+Mox Ruby
+Memnite
+Island x16
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+! Bot1.Hand.Drana and Linvala.Cast(Mana: short)
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Drana and Linvala.Cast
+? Bot1.Mana = {U}{U}
+[T2 Bot2.Main1]
+Bot2.Hand.Mutavault.Play
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Memnite.Cast
+[T3 Bot1.DeclareAttackers]
+Bot1.Attack(Drana and Linvala > Bot2)
+! Bot2.Block(Memnite > Drana and Linvala)
+[T3 Bot1.Main2]
+? Bot2.Life = 17
+? Bot1.Battlefield.Drana and Linvala.Tapped = false
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+! Bot1.Battlefield.Drana and Linvala.Activate
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby#1.Activate
+Bot2.Battlefield.Mutavault.Activate(Ability: becomes)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Mutavault.Types = Land; Creature
+Bot1.Battlefield.Drana and Linvala.Activate(Ability: Add {C})
+? Turn = 5
+? Bot1.Mana = {W}{C}
+Bot1.Pass
+! Bot2.Battlefield.Mutavault.Activate
+[T6 Bot2.Main1]
+Bot2.Battlefield.Mutavault.Activate(Ability: Add {C})
+? Bot2.Mana = {C}
+
+[Expect]
+Turn = 6

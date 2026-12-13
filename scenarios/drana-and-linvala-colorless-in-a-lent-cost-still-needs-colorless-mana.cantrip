@@ -1,0 +1,67 @@
+# Drana and Linvala: mana "of any color" pays any colored symbol, not {C}, which is no color (CR 105.1, 107.4c, 609.4b). Bot2's Thanos has
+# "Power-up - {C}{W}{U}{B}{R}{G}: Put two +1/+1 counters on Thanos. ...". Six colored mana don't pay Drana's on turn 3; {C} from
+# Wasteland with {W}{W}{W}{W}{B} does on turn 5. The ability names Thanos, and Drana's means Drana (the ruling; CR 201.5b):
+# she gets the counters, and Thanos (mana value 3) is another creature of odd mana value, destroyed. Drana is not cast with white
+# mana alone (no black).
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl x4
+Drana and Linvala
+Mox Jet
+Mox Pearl
+Wasteland
+Island x12
+
+[Bot2 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Thanos, the Mad Titan
+Island x16
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+! Bot1.Hand.Drana and Linvala.Cast(Mana: short)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Drana and Linvala.Cast
+? Bot1.Mana =
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Thanos, the Mad Titan.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+! Bot1.Battlefield.Drana and Linvala.Activate(Mana: short)
+[T5 Bot1.Main1]
+Bot1.Hand.Wasteland.Play
+Bot1.Battlefield.Wasteland.Activate(Ability: Add {C})
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl#1.Activate
+Bot1.Battlefield.Mox Pearl#2.Activate
+Bot1.Battlefield.Mox Pearl#3.Activate
+Bot1.Battlefield.Mox Pearl#4.Activate
+? Bot1.Mana = {W}{W}{W}{W}{B}{C}
+Bot1.Battlefield.Drana and Linvala.Activate
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Odd)
+
+[Expect]
+Turn = 5
+Bot1.Battlefield.Drana and Linvala.Counters.PlusOnePlusOne = 2
+Bot1.Battlefield.Drana and Linvala.Power = 5
+Bot2.Graveyard = Thanos, the Mad Titan; Black Lotus
