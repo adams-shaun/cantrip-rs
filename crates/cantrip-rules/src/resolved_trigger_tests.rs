@@ -196,7 +196,7 @@ fn a_chapter_ability(_: &dyn Query, _: &Asker, _: &Event, t: &Triggering) -> boo
 /// "Chapter abilities trigger an additional time."
 static DOUBLER: CardDef = CardDef { name: "Resolved Test Doubler", additional_triggers: &[a_chapter_ability], ..BEAR };
 
-const CARDS: [&CardDef; 17] = [&SPELL_WITNESS, &TYPE_TAKER, &STIFLE, &RESONATE, &EXILE_BEAR, &FILLER, &NARCI, &TOM, &SAGA, &LONG_SAGA, &OTHER_SAGA, &SHORT_SAGA, &TARGETING_SAGA, &BEAR, &TRICK, &WITNESS, &DOUBLER];
+const CARDS: [&CardDef; 20] = [&BLINK_TOM, &WHOLE_NARCI, &ASKING_SAGA, &SPELL_WITNESS, &TYPE_TAKER, &STIFLE, &RESONATE, &EXILE_BEAR, &FILLER, &NARCI, &TOM, &SAGA, &LONG_SAGA, &OTHER_SAGA, &SHORT_SAGA, &TARGETING_SAGA, &BEAR, &TRICK, &WITNESS, &DOUBLER];
 
 fn game() -> Game {
     game_of(Box::leak(Box::new(CardTable::new(CARDS))))
@@ -669,4 +669,176 @@ fn a_listener_is_found_however_it_has_the_ability() {
     reach(&mut g, saga, 1);
     resolve_all(&mut g);
     assert_eq!(life(&g, YOU), 21, "given by an effect");
+}
+
+/// "Whenever you sacrifice an enchantment, draw a card" (CR 603.10a): Narci, Fable Singer's other ability.
+fn you_sacrifice_an_enchantment(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
+    let sacrificed = cantrip_mechanics::triggers::sacrificed_by(q, me.controller, event)?;
+    if q.chars(sacrificed).is(CardType::Enchantment) { Fired::PLAIN } else { None }
+}
+
+fn draw_a_card(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+    g.draw(item.controller, 1);
+    Ok(())
+}
+
+/// "Each opponent loses X life and you gain X life, where X is that Saga's mana value."
+fn drain_its_mana_value(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+    let x = g.mana_value(item.subject.object().expect("the Saga is the subject")) as i32;
+    g.each_opponent_loses_life(item.controller, x);
+    g.gain_life(item.controller, x);
+    Ok(())
+}
+
+/// Both triggered abilities of Narci, Fable Singer.
+static WHOLE_NARCI: CardDef = CardDef {
+    name: "Resolved Test Whole Narci",
+    abilities: &[
+        triggered(when_asked(EventMask::ZONE_CHANGE, you_sacrifice_an_enchantment), draw_a_card, "Whenever you sacrifice an enchantment, draw a card."),
+        triggered(FINAL_CHAPTER_ABILITY_OF_YOUR_SAGA_RESOLVES, drain_its_mana_value, "Whenever the final chapter ability of a Saga you control resolves, each opponent loses X life and you gain X life, where X is that Saga's mana value."),
+    ],
+    ..NARCI
+};
+
+/// CR 704.3, 603.3b, 714.4: the state-based action that sacrifices the Saga is performed before the ability its final chapter
+/// triggered is put on the stack, so "whenever you sacrifice an enchantment" has triggered too by then, and the player orders the
+/// two together.
+#[test]
+fn the_sacrifice_of_the_saga_triggers_before_either_ability_is_put_on_the_stack() {
+    for order in [vec![0, 1], vec![1, 0]] {
+        let mut g = game();
+        let narci = put(&mut g, &WHOLE_NARCI);
+        let hand = g.state.zone(Zone::hand(YOU)).len();
+        let saga = saga_at(&mut g, &SAGA, 2);
+        reach(&mut g, saga, 1);
+        for _ in 0..2 {
+            let r = g.pending().cloned().expect("a question");
+            g.answer(r.id, r.player, Answer::Pass).expect("a legal answer");
+            g.run();
+        }
+        let r = g.pending().cloned().expect("a question");
+        let RequestKind::OrderTriggers { sources, .. } = &r.kind else { panic!("the two abilities are ordered together, not {:?}", r.kind) };
+        assert_eq!(*sources, [narci, narci]);
+        assert!(g.state.stack.is_empty() && g.state.obj(saga).became.is_some(), "sacrificed, and nothing on the stack yet");
+        g.answer(r.id, r.player, Answer::Order(order.clone())).expect("a legal answer");
+        to_priority(&mut g);
+        let on_stack: Vec<u8> = g.state.stack.iter().map(|i| i.ability.index).collect();
+        resolve_all(&mut g);
+        assert_eq!(on_stack.len(), 2, "{order:?}");
+        assert_eq!((life(&g, YOU), life(&g, THEM), g.state.zone(Zone::hand(YOU)).len()), (23, 17, hand + 1));
+    }
+}
+
+/// "I, II - Nothing. / III - You may gain 1 life."
+fn may_gain_one(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+    if cantrip_mechanics::effects::ask_may(g, item.controller, item.object, Purpose::Optional)? {
+        g.gain_life(item.controller, 1);
+    }
+    Ok(())
+}
+static ASKING_SAGA: CardDef = CardDef { name: "Resolved Test Asking Saga", abilities: &[SAGA.abilities[0], SAGA.abilities[1], chapter(3, may_gain_one, "III \u{2014} You may gain 1 life.")], ..SAGA };
+
+/// CR 608.2n: a chapter ability that waits for an answer has not resolved; it has, once, when the answer has been followed.
+#[test]
+fn a_chapter_that_asks_a_question_resolves_once_when_it_is_answered() {
+    for (answer, total) in [(Answer::Yes, 24), (Answer::No, 23)] {
+        let mut g = game();
+        let narci = put(&mut g, &NARCI);
+        let saga = saga_at(&mut g, &ASKING_SAGA, 2);
+        reach(&mut g, saga, 1);
+        for _ in 0..2 {
+            let r = g.pending().cloned().expect("a question");
+            g.answer(r.id, r.player, Answer::Pass).expect("a legal answer");
+            g.run();
+        }
+        let r = g.pending().cloned().expect("a question");
+        assert!(matches!(r.kind, RequestKind::May { .. }), "{:?}", r.kind);
+        assert_eq!((sources_on_stack(&g), g.state.triggers.len(), resolutions(&g)), (vec![saga], 0, 0), "still resolving");
+        g.answer(r.id, r.player, answer).expect("a legal answer");
+        to_priority(&mut g);
+        assert_eq!((sources_on_stack(&g), resolutions(&g)), (vec![narci], 1));
+        resolve_all(&mut g);
+        assert_eq!(life(&g, YOU), total);
+    }
+}
+
+/// "Exile Tom, then return him to the battlefield."
+fn blink_tom(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+    let tom = g.state().battlefield().iter().copied().find(|&id| g.chars(id).name == TOM.name);
+    if let Some(tom) = tom {
+        let exiled = g.exile(tom);
+        g.put_onto_battlefield(exiled, item.controller, false)?;
+    }
+    Ok(())
+}
+static BLINK_TOM: CardDef = CardDef { name: "Resolved Test Blink Tom", spell: spell(&[], blink_tom), ..TRICK };
+
+/// "This ability triggers only once each turn" is of one object (CR 400.7): two Sagas' final chapters in a turn are one Saga for
+/// Tom, the first that resolves; a Tom that left and returned between them is another, whose ability has not triggered.
+#[test]
+fn two_final_chapters_in_a_turn_are_one_trigger_of_one_tom_and_one_each_of_two() {
+    for returns in [false, true] {
+        let mut g = game();
+        let tom = put(&mut g, &TOM);
+        let sagas = [saga_at(&mut g, &SAGA, 2), saga_at(&mut g, &SAGA, 2)];
+        let blink = put_for(&mut g, &BLINK_TOM, Zone::hand(YOU), YOU);
+        let hand = [(); 3].map(|_| put_for(&mut g, &SAGA, Zone::hand(YOU), YOU));
+        let entered = |g: &Game| hand.iter().filter(|&&id| g.state.obj(id).became.is_some()).count();
+        // Both final chapters are on the stack; the first to resolve triggers Tom, and the Saga he gets has a first chapter.
+        reach_then(&mut g, sagas[0], 1, |cx| cantrip_api::Game::add_counters(cx, sagas[1], CounterKind::Lore, 1));
+        assert_eq!(g.state.stack.len(), 2);
+        resolve_top(&mut g);
+        assert_eq!(sources_on_stack(&g)[1..], [tom]);
+        while g.state.stack.len() > 1 {
+            resolve_top(&mut g);
+        }
+        assert_eq!(entered(&g), 1);
+        if returns {
+            cast(&mut g, blink);
+            resolve_top(&mut g);
+            assert!(g.state.obj(tom).became.is_some());
+        }
+        resolve_all(&mut g);
+        assert_eq!(entered(&g), if returns { 2 } else { 1 });
+    }
+}
+
+/// CR 400.7, 603.10: a Saga exiled and returned in response is a new object, with a lore counter of its own (CR 714.3a); the
+/// ability on the stack is the final one of the Saga that was, and the new one's first chapter is no final one.
+#[test]
+fn a_saga_that_left_and_returned_is_another_saga() {
+    let mut g = game();
+    let narci = put(&mut g, &NARCI);
+    let saga = saga_at(&mut g, &SAGA, 2);
+    reach_then(&mut g, saga, 1, |cx| {
+        let exiled = cantrip_api::Game::exile(cx, saga);
+        cantrip_api::Game::put_onto_battlefield(cx, exiled, YOU, false).expect("nothing to ask");
+    });
+    let new = g.state.battlefield().iter().copied().find(|&id| g.name(id) == SAGA.name).expect("returned");
+    assert_eq!((sources_on_stack(&g).len(), g.state.obj(new).counters(CounterKind::Lore)), (2, 1));
+    while g.state.stack.iter().any(|i| i.object != narci) {
+        resolve_top(&mut g);
+    }
+    assert_eq!(g.state.stack.iter().map(|i| (i.object, i.subject)).collect::<Vec<_>>(), [(narci, Target::Object(saga))]);
+    resolve_all(&mut g);
+    assert_eq!(life(&g, YOU), 23);
+}
+
+/// CR 714.2d-e: a Saga with no chapter ability has no final one, so nothing else that resolves is one: an ability with no chapter
+/// symbol, which the Saga was given once it had lost its own, has no chapter number at all, not the 0 of such a Saga's final one.
+#[test]
+fn an_ability_that_is_no_chapter_is_not_the_final_one_of_a_saga_with_none() {
+    let mut g = game();
+    put(&mut g, &NARCI);
+    let saga = saga_at(&mut g, &SAGA, 0);
+    let given = AbilityRef { card: g.cards.id_of(&SPELL_WITNESS), index: 0 };
+    let trick = put_for(&mut g, &TRICK, Zone::hand(YOU), YOU);
+    cantrip_api::Game::add_effect(&mut cx(&mut g), saga, saga, EffectKind::LoseAllAbilities, Duration::Indefinite);
+    cantrip_api::Game::add_effect(&mut cx(&mut g), saga, saga, EffectKind::AddAbility(given), Duration::Indefinite);
+    to_priority(&mut g);
+    cast(&mut g, trick);
+    resolve_top(&mut g);
+    assert_eq!((g.chars(saga).ability_count(), sources_on_stack(&g)), (1, vec![saga]));
+    resolve_all(&mut g);
+    assert_eq!((resolutions(&g), life(&g, YOU)), (2, 21), "the instant and the ability it was given");
 }
