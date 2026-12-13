@@ -1005,3 +1005,20 @@ fn the_mana_worked_out_for_its_controller_tells_nothing_of_a_hidden_card() {
     }
     assert_eq!(crate::actions::worked_out_mana_yields(&g, YOU, unstated[1], 0), Some(vec![ManaPool([0, 0, 0, 0, 1, 0])]));
 }
+
+/// The same of what is offered where such an ability's mana is worked out (`available_worked_out`): whatever the card is, not
+/// known, and worked out where nothing is hidden.
+#[test]
+fn a_worked_out_offer_tells_nothing_of_a_hidden_card() {
+    let judged = |def: &'static CardDef, top: &'static CardDef| {
+        let (mut g, _) = board(&[def]);
+        let id = g.state.push_obj(Obj::new(g.cards.id_of(top), YOU, Zone::library(YOU)));
+        g.state.zone_insert(Zone::library(YOU), 0, id);
+        let a = crate::actions::available_worked_out(&cx(&mut g), YOU);
+        ["{G}", "{G}{G}"].map(|cost| attack_total_payable(&cx(&mut g), &a, YOU, &mana(cost), false))
+    };
+    for top in [&FILLER, &PRIEST] {
+        assert_eq!(judged(&PARLEY, top), [None, None], "{}", top.name);
+        assert_eq!(judged(&UNSTATED, top), [Some(true), Some(false)], "{}", top.name);
+    }
+}
