@@ -1,0 +1,64 @@
+# Karmic Guide {3}{W}{W}, 2/2 flying Angel Spirit, protection from black, "Echo {3}{W}{W}" (CR 702.30a). On turn 1 Black Lotus
+# (BBB), Mox Jet (B) and one Mox Pearl (W) are five mana but one W short, so it cannot be cast; with the second Mox Pearl it is
+# cast and exactly one B is left, which casts Sol Ring. Its enters trigger has no creature card in a graveyard to target and is
+# removed (CR 603.3d). At the turn 3 upkeep the echo ability asks for {3}{W}{W}: Sol Ring (CC), Mox Jet (B), Mox Ruby (R) and one
+# Mox Pearl (W) are one W short again, so paying is refused; with the second Mox Pearl it is paid (CC and B for the generic, WW),
+# leaving the R, and Karmic Guide stays. At the turn 5 upkeep echo does not trigger again.
+[Bot1 Deck]
+Karmic Guide
+Black Lotus
+Mox Pearl
+Mox Pearl
+Mox Jet
+Sol Ring
+Mox Ruby
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Pearl.Activate
+! Bot1.Hand.Karmic Guide.Cast(Mana: short)
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Pearl#2.Activate
+Bot1.Hand.Karmic Guide.Cast
+? Bot1.Mana = {B}
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Battlefield.Karmic Guide.Power = 2
+? Bot1.Battlefield.Karmic Guide.Toughness = 2
+? Bot1.Battlefield.Karmic Guide.Keywords = Flying
+? Bot1.Battlefield.Karmic Guide.Colors = White
+? Bot1.Battlefield.Karmic Guide.Types = Creature
+? Bot1.Battlefield.Karmic Guide.Subtypes = Angel; Spirit
+? Bot1.Battlefield.Karmic Guide.Supertypes = (absent)
+? Bot1.Battlefield.Karmic Guide.ProtectionFrom = Black
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Upkeep]
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+! Bot1.PayCost
+Bot1.Battlefield.Mox Pearl#2.Activate
+Bot1.PayCost(Spend: C, C, B, W, W)
+Bot1.Pass
+? Bot1.Mana = {R}
+[T5 Bot1.Upkeep]
+? Stack.Count = 0
+
+[Expect]
+Bot1.Battlefield = Karmic Guide; Mox Jet; Mox Pearl; Mox Pearl; Mox Ruby; Sol Ring

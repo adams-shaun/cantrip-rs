@@ -1,0 +1,80 @@
+# Karmic Guide: "return target creature card from your graveyard to the battlefield" (CR 115.1d), and echo, which is optional
+# (CR 702.30a). Each player Entombs a Memnite. On turn 3 Bot1 Entombs an Ornithopter too and casts Karmic Guide: its trigger
+# refuses Bot1's Entomb (not a creature card) and Bot2's Memnite (not in Bot1's graveyard), and returns the Ornithopter, one of
+# Bot1's two creature cards, untapped. At the turn 5 upkeep Bot1 declines the echo cost and sacrifices Karmic Guide. On turn 6
+# Bot2 Reanimates it from Bot1's graveyard: "your graveyard" is now that of Bot2, its controller and not its owner (CR 109.5),
+# so its only target is Bot2's Memnite, which returns under Bot2's control, and Bot1's stays in the graveyard.
+[Bot1 Deck]
+Karmic Guide
+Black Lotus
+Mox Pearl
+Mox Pearl
+Mox Jet
+Entomb
+Entomb
+Memnite
+Ornithopter
+Island x20
+
+[Bot2 Deck]
+Mox Jet
+Entomb
+Reanimate
+Island x5
+Memnite
+Island x20
+
+[Shuffles]
+Reverse
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Entomb.Cast
+Bot1.Search(Memnite)
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Entomb.Cast
+Bot2.Search(Memnite)
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Entomb.Cast
+Bot1.Search(Ornithopter)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Pearl#2.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Karmic Guide.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Target(Bot1.Graveyard.Entomb)
+! Bot1.Target(Bot2.Graveyard.Memnite)
+Bot1.Target(Bot1.Graveyard.Ornithopter)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield = Mox Jet; Mox Pearl; Mox Pearl; Karmic Guide; Ornithopter
+? Bot1.Battlefield.Ornithopter.Tapped = false
+[T5 Bot1.Upkeep]
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+Bot1.Decline
+? Bot1.Graveyard = Karmic Guide; Black Lotus; Entomb; Entomb; Memnite
+[T6 Bot2.Main1]
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Reanimate.Cast(Bot1.Graveyard.Karmic Guide)
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Bot1.Battlefield = Mox Jet; Mox Pearl; Mox Pearl; Ornithopter
+Bot1.Graveyard = Black Lotus; Entomb; Entomb; Memnite
+Bot2.Battlefield = Mox Jet; Karmic Guide; Memnite
+Bot2.Graveyard = Reanimate; Entomb

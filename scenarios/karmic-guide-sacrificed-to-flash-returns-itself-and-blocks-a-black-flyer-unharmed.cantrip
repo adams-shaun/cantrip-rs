@@ -1,0 +1,44 @@
+# Karmic Guide: "target creature card", not "another", and the target is chosen as the trigger is put on the stack (CR 603.3d).
+# Bot1 puts Karmic Guide onto the battlefield with Flash on turn 3 and does not pay, so it is sacrificed before its enters
+# trigger goes on the stack: the only creature card in Bot1's graveyard is Karmic Guide itself, and it returns. On turn 4 it
+# blocks Bot2's Vampire Nighthawk, as only a creature with flying or reach can (CR 702.9b), and protection from black prevents
+# the Nighthawk's damage (CR 702.16e): deathtouch does not destroy it and lifelink gains Bot2 nothing.
+[Bot1 Deck]
+Black Lotus
+Flash
+Karmic Guide
+Island x20
+
+[Bot2 Deck]
+Black Lotus
+Vampire Nighthawk
+Island x20
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Vampire Nighthawk.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Flash.Cast
+Bot1.Choose(Karmic Guide)
+Bot1.Decline
+? Bot1.Graveyard = Flash; Karmic Guide; Black Lotus
+? Stack = Karmic Guide
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield = Karmic Guide
+? Stack.Count = 0
+[T4 Bot2.Main1]
+Bot2.Attack(Vampire Nighthawk > Bot1)
+Bot1.Block(Karmic Guide > Vampire Nighthawk)
+[T4 Bot2.Main2]
+
+[Expect]
+Prevented = 2 Vampire Nighthawk > Karmic Guide by Karmic Guide
+Bot1.Battlefield = Karmic Guide
+Bot1.Life = 20
+Bot2.Life = 20
+Bot2.Battlefield.Vampire Nighthawk.Damage = 2
