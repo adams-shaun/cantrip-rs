@@ -18,7 +18,8 @@ decisions reviewers keep finding unshown.
    found the decisions. Then read the difference between the two cards' type line, cost and text, and add what it owes.
 4. Code, scenarios, breaks, checks through `card-check.py`, as SKILL.md says. Run `layers` even without a static ability
    (it records "not run"). A card file with code of its own also runs its scenarios once under `--profile checked` with
-   `CANTRIP_VERIFY=1`.
+   `CANTRIP_VERIFY=1`. One that creates a token and then does something to "that token" has a token doubler in one scenario:
+   with a single token that run can't see a missing instruction boundary.
 5. One commit, `Card: CARD`, ending `Closes #N` and `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; a
    `Mechanics:` commit before it if shared code changed. No push. Then `card-issues.py log N committed --commit <sha>`
    and leave the worktree.
