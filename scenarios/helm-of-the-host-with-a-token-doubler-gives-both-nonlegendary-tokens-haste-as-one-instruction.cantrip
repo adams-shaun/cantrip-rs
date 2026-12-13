@@ -1,0 +1,59 @@
+# Helm of the Host under a token doubler (CR 614.1a, 608.2c, 611.2a): "That token gains haste" is one instruction about every token
+# the creation made. Turn 5: with Anointed Procession, the one trigger makes two tokens of the equipped Isamaru, Hound of Konda.
+# Neither is legendary and both have haste, so all three stay (CR 704.5j) and both tokens attack the turn they are made.
+
+[Bot1 Deck]
+Gleemox x5
+Helm of the Host
+Isamaru, Hound of Konda
+Anointed Procession
+Plains x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Battlefield.Gleemox#3.Activate(Color: White)
+Bot1.Battlefield.Gleemox#4.Activate(Color: White)
+Bot1.Hand.Helm of the Host.Cast
+Bot1.Battlefield.Gleemox#5.Activate(Color: White)
+Bot1.Hand.Isamaru, Hound of Konda.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Battlefield.Gleemox#3.Activate(Color: White)
+Bot1.Battlefield.Gleemox#4.Activate(Color: White)
+Bot1.Hand.Anointed Procession.Cast
+[T5 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Battlefield.Gleemox#3.Activate(Color: White)
+Bot1.Battlefield.Gleemox#4.Activate(Color: White)
+Bot1.Battlefield.Gleemox#5.Activate(Color: White)
+Bot1.Battlefield.Helm of the Host.Activate(Isamaru, Hound of Konda)
+[T5 Bot1.BeginCombat]
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+[T5 Bot1.Attackers]
+Bot1.Attack(Isamaru, Hound of Konda#2 > Bot2; Isamaru, Hound of Konda#3 > Bot2)
+? Combat.Attackers.Count = 2
+
+[Expect]
+Turn = 5
+Bot1.Battlefield.Isamaru, Hound of Konda#1.Supertypes = Legendary
+Bot1.Battlefield.Isamaru, Hound of Konda#1.Keywords = (absent)
+Bot1.Battlefield.Isamaru, Hound of Konda#2.Token = true
+Bot1.Battlefield.Isamaru, Hound of Konda#2.Supertypes = (absent)
+Bot1.Battlefield.Isamaru, Hound of Konda#2.Keywords = Haste
+Bot1.Battlefield.Isamaru, Hound of Konda#3.Token = true
+Bot1.Battlefield.Isamaru, Hound of Konda#3.Supertypes = (absent)
+Bot1.Battlefield.Isamaru, Hound of Konda#3.Keywords = Haste

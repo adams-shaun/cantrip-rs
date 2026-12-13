@@ -1,0 +1,99 @@
+# Helm of the Host: "you" and "on your turn" are the Helm's controller, whoever controls the equipped creature (CR 603.2, 109.5,
+# 111.2). Turn 3: Bot1 equips Grendel, Spawn of Knull. Turn 4: Bot2 takes Grendel with Control Magic; the Helm stays attached to it
+# (CR 301.5d). Bot2's own combat on turn 4 triggers nothing: it is not Bot1's turn and not Bot2's Helm. Turn 5: at the beginning of
+# Bot1's combat the trigger copies the equipped creature - an opponent's Grendel - and the token is Bot1's, with haste, not legendary.
+
+[Bot1 Deck]
+Mox Emerald
+Mox Sapphire
+Mox Ruby
+Mox Jet
+Black Lotus
+Helm of the Host
+Grendel, Spawn of Knull
+Black Lotus
+Island x20
+
+[Bot2 Deck]
+Mox Sapphire
+Mox Emerald
+Island
+Island
+Control Magic
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Helm of the Host.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Island.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Grendel, Spawn of Knull.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Helm of the Host.Activate(Grendel, Spawn of Knull)
+Bot1.Pass
+Bot2.Pass
+? Attached = Helm of the Host > Grendel, Spawn of Knull
+[T3 Bot1.BeginCombat]
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Battlefield.Island#1.Activate
+Bot2.Battlefield.Island#2.Activate
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Control Magic.Cast(Bot1.Battlefield.Grendel, Spawn of Knull#1)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Helm of the Host.AttachedTo = Grendel, Spawn of Knull
+? Bot2.Battlefield.Grendel, Spawn of Knull.Supertypes = Legendary
+[T4 Bot2.BeginCombat]
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+? Bot2.Battlefield.Count = 6
+[T5 Bot1.BeginCombat]
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Turn = 5
+Bot1.Battlefield.Grendel, Spawn of Knull#1.Token = true
+Bot1.Battlefield.Grendel, Spawn of Knull#1.Supertypes = (absent)
+Bot1.Battlefield.Grendel, Spawn of Knull#1.Keywords = Deathtouch; Flying; Haste
+Bot2.Battlefield.Grendel, Spawn of Knull.Token = (absent)
+Bot2.Battlefield.Grendel, Spawn of Knull.Supertypes = Legendary

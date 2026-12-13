@@ -1,0 +1,75 @@
+# Helm of the Host ruling (2018-04-27): "If the equipped creature leaves the battlefield before the triggered ability of Helm of the
+# Host resolves, or if there is no equipped creature, no token is created" (CR 301.5f, 704.5n; the Helm stays, attached to nothing).
+# Turn 3: Grendel, Spawn of Knull is equipped; with the combat trigger on the stack Bot2 kills Grendel with Lightning Bolt. The Helm
+# remains on the battlefield and the trigger resolves with nothing equipped: no token, and nothing on the battlefield is named Grendel.
+
+[Bot1 Deck]
+Mox Emerald
+Mox Sapphire
+Mox Ruby
+Mox Jet
+Black Lotus
+Helm of the Host
+Grendel, Spawn of Knull
+Black Lotus
+Island x20
+
+[Bot2 Deck]
+Mountain
+Lightning Bolt
+Mountain x20
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Helm of the Host.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Grendel, Spawn of Knull.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Helm of the Host.Activate(Grendel, Spawn of Knull)
+Bot1.Pass
+Bot2.Pass
+? Attached = Helm of the Host > Grendel, Spawn of Knull
+[T3 Bot1.BeginCombat]
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Grendel, Spawn of Knull)
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 1
+? Bot1.Battlefield.Grendel, Spawn of Knull = (absent)
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+
+[Expect]
+Turn = 3
+Bot1.Battlefield = Helm of the Host; Mox Emerald; Mox Jet; Mox Ruby; Mox Sapphire
+Bot1.Graveyard.Count = 3

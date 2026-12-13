@@ -1,0 +1,80 @@
+# Helm of the Host rulings (2018-04-27): "this exception is copiable. If something else copies the token later, that copy also won't be
+# legendary"; "that copy won't have haste"; "if the copied creature is a Clone, then the token enters the battlefield as whatever that
+# creature copied"; "if the copied creature is a token, the token that's created copies the original characteristics of that token"
+# (CR 707.2, 707.9b, 611.2a). Turn 3: the token of the legendary Isamaru, Hound of Konda. Turn 5: Clone enters as a copy of that
+# token: not legendary, no haste. Turn 7: the Helm equips the Clone and makes another Isamaru, not a Clone. Turn 9: it equips the
+# first token and copies it. Only the original is legendary, so the legend rule takes none of them (CR 704.5j).
+
+[Bot1 Deck]
+Gleemox x5
+Helm of the Host
+Isamaru, Hound of Konda
+Island
+Clone
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Battlefield.Gleemox#3.Activate(Color: White)
+Bot1.Battlefield.Gleemox#4.Activate(Color: White)
+Bot1.Hand.Helm of the Host.Cast
+Bot1.Battlefield.Gleemox#5.Activate(Color: White)
+Bot1.Hand.Isamaru, Hound of Konda.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Battlefield.Gleemox#3.Activate(Color: White)
+Bot1.Battlefield.Gleemox#4.Activate(Color: White)
+Bot1.Battlefield.Gleemox#5.Activate(Color: White)
+Bot1.Battlefield.Helm of the Host.Activate(Isamaru, Hound of Konda)
+[T5 Bot1.Main1]
+? Bot1.Battlefield.Isamaru, Hound of Konda#2.Keywords = Haste
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Blue)
+Bot1.Hand.Clone.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Target(Isamaru, Hound of Konda#2)
+? Bot1.Battlefield.Isamaru, Hound of Konda#3.Token = (absent)
+? Bot1.Battlefield.Isamaru, Hound of Konda#3.Supertypes = (absent)
+? Bot1.Battlefield.Isamaru, Hound of Konda#3.Keywords = (absent)
+[T7 Bot1.Main1]
+? Bot1.Battlefield.Isamaru, Hound of Konda#4.Token = true
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Battlefield.Gleemox#3.Activate(Color: White)
+Bot1.Battlefield.Gleemox#4.Activate(Color: White)
+Bot1.Battlefield.Gleemox#5.Activate(Color: White)
+Bot1.Battlefield.Helm of the Host.Activate(Isamaru, Hound of Konda#3)
+[T7 Bot1.Main2]
+? Bot1.Battlefield.Isamaru, Hound of Konda#5.Token = true
+? Bot1.Battlefield.Isamaru, Hound of Konda#5.Supertypes = (absent)
+? Bot1.Battlefield.Isamaru, Hound of Konda#5.Keywords = Haste
+[T9 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Battlefield.Gleemox#3.Activate(Color: White)
+Bot1.Battlefield.Gleemox#4.Activate(Color: White)
+Bot1.Battlefield.Gleemox#5.Activate(Color: White)
+Bot1.Battlefield.Helm of the Host.Activate(Isamaru, Hound of Konda#2)
+[T9 Bot1.Main2]
+
+[Expect]
+Turn = 9
+Bot1.Battlefield.Isamaru, Hound of Konda#1.Supertypes = Legendary
+Bot1.Battlefield.Isamaru, Hound of Konda#6.Token = true
+Bot1.Battlefield.Isamaru, Hound of Konda#6.Supertypes = (absent)
+Bot1.Battlefield.Isamaru, Hound of Konda#6.Power = 2
+Bot1.Battlefield.Isamaru, Hound of Konda#6.Keywords = Haste

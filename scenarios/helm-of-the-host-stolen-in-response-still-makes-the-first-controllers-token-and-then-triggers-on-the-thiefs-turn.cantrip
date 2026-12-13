@@ -1,0 +1,78 @@
+# Helm of the Host stolen: the trigger is controlled by the player who controlled the Helm as it triggered (CR 603.3a), and "your turn"
+# follows the Helm's controller (CR 109.5). Turn 5: with Bot1's combat trigger on the stack Bot2 takes the Helm with Aladdin; the
+# trigger is still Bot1's, and so is the token. Turn 6: the Helm, Bot2's now and still attached to Bot1's Isamaru, Hound of Konda
+# (CR 301.5d), triggers at Bot2's combat, and that token is Bot2's. Turn 7: at Bot1's combat nothing triggers.
+
+[Bot1 Deck]
+Gleemox x5
+Helm of the Host
+Isamaru, Hound of Konda
+Plains x20
+
+[Bot2 Deck]
+Gleemox x4
+Aladdin
+Island x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Battlefield.Gleemox#3.Activate(Color: White)
+Bot1.Battlefield.Gleemox#4.Activate(Color: White)
+Bot1.Hand.Helm of the Host.Cast
+Bot1.Battlefield.Gleemox#5.Activate(Color: White)
+Bot1.Hand.Isamaru, Hound of Konda.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Battlefield.Gleemox#1.Activate(Color: Red)
+Bot2.Battlefield.Gleemox#2.Activate(Color: Red)
+Bot2.Battlefield.Gleemox#3.Activate(Color: Red)
+Bot2.Battlefield.Gleemox#4.Activate(Color: Red)
+Bot2.Hand.Aladdin.Cast
+[T5 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Battlefield.Gleemox#3.Activate(Color: White)
+Bot1.Battlefield.Gleemox#4.Activate(Color: White)
+Bot1.Battlefield.Gleemox#5.Activate(Color: White)
+Bot1.Battlefield.Helm of the Host.Activate(Isamaru, Hound of Konda)
+[T5 Bot1.BeginCombat]
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Battlefield.Gleemox#1.Activate(Color: Red)
+Bot2.Battlefield.Gleemox#2.Activate(Color: Red)
+Bot2.Battlefield.Gleemox#3.Activate(Color: Red)
+Bot2.Battlefield.Aladdin.Activate(Bot1.Battlefield.Helm of the Host)
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 1
+? Bot2.Battlefield.Helm of the Host.AttachedTo = Isamaru, Hound of Konda
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Battlefield.Isamaru, Hound of Konda#2.Token = true
+? Bot2.Battlefield.Isamaru, Hound of Konda = (absent)
+[T6 Bot2.BeginCombat]
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Isamaru, Hound of Konda.Token = true
+[T7 Bot1.BeginCombat]
+? Stack.Count = 0
+
+[Expect]
+Turn = 7
+Bot1.Battlefield = Gleemox; Gleemox; Gleemox; Gleemox; Gleemox; Isamaru, Hound of Konda; Isamaru, Hound of Konda
+Bot1.Battlefield.Isamaru, Hound of Konda#1.Supertypes = Legendary
+Bot1.Battlefield.Isamaru, Hound of Konda#2.Supertypes = (absent)
+Bot2.Battlefield = Aladdin; Gleemox; Gleemox; Gleemox; Gleemox; Helm of the Host; Isamaru, Hound of Konda
+Bot2.Battlefield.Isamaru, Hound of Konda.Supertypes = (absent)
+Bot2.Battlefield.Isamaru, Hound of Konda.Keywords = Haste

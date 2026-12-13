@@ -1,0 +1,98 @@
+# Helm of the Host ruling (2018-04-27): "if Helm of the Host leaves the battlefield while its triggered ability is on the stack, a token
+# will be created of the creature it last equipped. If that creature has also left the battlefield, its last known information is used
+# to determine what the token looks like" (CR 608.2h, 113.7a). Turn 3: Grendel, Spawn of Knull is equipped; with the combat trigger on
+# the stack Bot2 responds with Lightning Bolt on Grendel and, on top of it, Shatter on the Helm. Shatter resolves first (the Helm
+# leaves still having equipped Grendel), then Bolt kills Grendel, then the trigger makes a token copy of Grendel as it last existed -
+# not legendary, with haste. The token is the only permanent of its name: Grendel is in the graveyard.
+
+[Bot1 Deck]
+Mox Emerald
+Mox Sapphire
+Mox Ruby
+Mox Jet
+Black Lotus
+Helm of the Host
+Grendel, Spawn of Knull
+Black Lotus
+Island x20
+
+[Bot2 Deck]
+Mox Ruby
+Mox Jet
+Mountain
+Shatter
+Lightning Bolt
+Mountain x20
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Helm of the Host.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mountain.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Grendel, Spawn of Knull.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Helm of the Host.Activate(Grendel, Spawn of Knull)
+Bot1.Pass
+Bot2.Pass
+? Attached = Helm of the Host > Grendel, Spawn of Knull
+[T3 Bot1.BeginCombat]
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Grendel, Spawn of Knull)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Shatter.Cast(Bot1.Battlefield.Helm of the Host)
+? Stack.Count = 3
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 2
+? Bot1.Battlefield.Helm of the Host = (absent)
+? Bot1.Battlefield.Grendel, Spawn of Knull.Power = 3
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 1
+? Bot1.Battlefield.Grendel, Spawn of Knull = (absent)
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Grendel, Spawn of Knull.Token = true
+Bot1.Battlefield.Grendel, Spawn of Knull.Supertypes = (absent)
+Bot1.Battlefield.Grendel, Spawn of Knull.Power = 3
+Bot1.Battlefield.Grendel, Spawn of Knull.Keywords = Deathtouch; Flying; Haste
+Bot1.Graveyard.Count = 4
