@@ -120,6 +120,7 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - A refusal written right after an activation or cast is judged at its announcement, so an X above the loyalty can be refused.
 - A `Keywords` check comes after the play that shows the keyword, or in `[Expect]`: the runner stops at the first failed line, so
   placed earlier it hides whether the play itself (a refused lone block) would catch the keyword's loss.
+- A card found and put onto the battlefield, "the rest" elsewhere, owes a line where the found card can't enter (Grafdigger's Cage).
 - "Each player does A and B" owes two breaks of order: B before A, and A then B player by player. A replaced draw that takes away
   what governs B shows both (`stormfist-crusader-takes-the-life-after-a-replaced-draw-has-returned-platinum-emperion`).
 - An effect of one verb is looked up in `effects.rs` first (`effects::draw(g, item, 1)`): a body `card-dupes` finds in many
@@ -139,7 +140,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - Other cards with your card's wording (`scryfall.py --text "..."`) may have the ruling yours lacks: read theirs too.
 - "No landed card reaches it" is written only after `git grep -l -i "<the words>" -- content/mtg/cards` and
   `find-cards.py` came back empty; name the searches. A ruling about a kind of object (multicolored, attacking) is
-  searched by characteristics and by what landed scenarios do, not by its words. Anything landed cards make cheap is
+  searched by characteristics and by what landed scenarios do, not by its words. A claim about a subtype is searched by
+  what takes its card type away too (Kenrith's Transformation on a Saga creature). Anything landed cards make cheap is
   written, not noted; "for budget" is never a reason to leave a ruling unshown.
 
 **Sharing**
