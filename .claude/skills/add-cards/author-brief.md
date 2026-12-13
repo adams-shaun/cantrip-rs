@@ -83,6 +83,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - A set owes an object on each side of every word the text says, and of the obvious word it does not say (nontoken,
   noncreature, "other"); "anywhere other than" is also narrowed to the one zone you used. A number owes the exact limit and one past it; "for each" owes two of them, or "if any" passes; a
   difference or a power owes a negative value.
+- One value used twice ("draws X and loses X") is broken at its second use two ways: counted again, and what the first
+  use really did. A replaced draw (Words of Wind) shows both.
 - "That many" counts what arrived: a replacement (Rest in Peace) sends one elsewhere. "All" is one simultaneous event;
   "exile them, then return them" is two, and a land that checks for other lands shows it.
 - "You may X. If you do, Y" asks whether the player chose to, not what happened (CR 118.12; read it).
