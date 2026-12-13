@@ -1,8 +1,7 @@
 # Nick Fury, Agent of S.H.I.E.L.D.: "You may put a Hero, Equipment, or Vehicle card from among them onto the battlefield. If it's
-# a double-faced card, you may transform it." Artificial Evolution replaces Hero with Human in Nick Fury's text (CR 612.1), so
-# Fang, Fearless l'Cie (a Human Warrior) is one he may put onto the battlefield. Fang is a meld card, and a meld card is a
-# double-faced card (CR 712.1), so Bot1 is asked whether to transform it; a meld card can't be transformed, and the instruction
-# is ignored (CR 712.4c, 712.9): Fang stays on the battlefield front face up, a 2/3, not transformed.
+# a double-faced card, you may transform it." Artificial Evolution replaces Hero with Angel in Nick Fury's text (CR 612.1), so
+# Bruna, the Fading Light (an Angel Horror) is one he may put onto the battlefield. Bruna melds with Gisela, the Broken Blade:
+# a meld card, which is no double-faced card (CR 712.4), so Bot1 is not asked whether to transform it. Bruna is a 5/7.
 
 [Bot1 Deck]
 Nick Fury, Agent of S.H.I.E.L.D.
@@ -13,7 +12,7 @@ Mox Ruby
 Mox Emerald
 Artificial Evolution
 Island
-Fang, Fearless l'Cie
+Bruna, the Fading Light
 Plains x20
 
 [Bot2 Deck]
@@ -41,7 +40,7 @@ Bot1.Hand.Artificial Evolution.Cast(Nick Fury, Agent of S.H.I.E.L.D.)
 Bot1.Pass
 Bot2.Pass
 Bot1.Modes(Hero)
-Bot1.Modes(Human)
+Bot1.Modes(Angel)
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Battlefield.Mox Jet.Activate
@@ -50,12 +49,12 @@ Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Battlefield.Nick Fury, Agent of S.H.I.E.L.D..Activate
 Bot1.Pass
 Bot2.Pass
-Bot1.Choose(Fang, Fearless l'Cie)
-Bot1.Accept
+Bot1.Choose(Bruna, the Fading Light)
+! Bot1.Accept
 ? Stack.Count = 0
 [T3 Bot1.Main2]
 
 [Expect]
-Bot1.Battlefield.Fang, Fearless l'Cie.Transformed = (absent)
-Bot1.Battlefield.Fang, Fearless l'Cie.Power = 2
-Bot1.Battlefield.Fang, Fearless l'Cie.Toughness = 3
+Bot1.Battlefield.Bruna, the Fading Light.Transformed = (absent)
+Bot1.Battlefield.Bruna, the Fading Light.Power = 5
+Bot1.Battlefield.Bruna, the Fading Light.Toughness = 7

@@ -113,7 +113,7 @@ static PHYREXIAN: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
-/// A meld pair (CR 712.4a): double-faced cards with no back face of their own (CR 712.1), melding into one combined face.
+/// A meld pair (CR 712.4a), no double-faced cards (CR 712.4), melding into one combined face.
 static ANGEL: CardDef = CardDef {
     name: "Token Faces Test Angel",
     types: TypeSet::of(&[CardType::Artifact, CardType::Creature]),
@@ -177,54 +177,46 @@ fn a_token_copy_of_a_transformed_double_faced_permanent_has_both_faces_under_its
     assert_eq!(cx.chars(token).power, Some(1));
 }
 
-/// The copiable values of the Villager's front face alone (a Clone's that copied it): the token has that one face, and
-/// does not transform (CR 701.27c).
+/// The copiable values of the Villager's front face alone (a Clone's that copied it): a token made as a copy of them is a
+/// copy of a single-faced permanent with copied values, so it is no double-faced token (CR 707.8a's example, 712.9's),
+/// though its card is the Villager, and does not transform (CR 701.27c).
 #[test]
 fn a_token_copy_of_one_face_is_single_faced() {
     let (mut game, table) = game();
     let values = Copiable::of(table.id_of(&VILLAGER));
     let mut cx = cx(&mut game);
     let token = ops::create_token_copies(&mut cx, values, YOU, 1).expect("nothing is asked")[0];
+    assert!(!cx.double_faced(token));
     assert!(!ops::turn_over(&mut cx, token).expect("nothing is asked"));
     assert!(!cx.s().obj(token).transformed);
     assert_eq!(cx.chars(token).power, Some(1));
+    // Nor is a copy of that token.
+    let again = cx.copiable_values(token);
+    let copy = ops::create_token_copies(&mut cx, again, YOU, 1).expect("nothing is asked")[0];
+    assert!(!cx.double_faced(copy));
 }
 
-/// A meld card on the battlefield is a double-faced permanent (CR 712.1): its copiable values name it as their front face,
-/// and a token made as a copy of it is a double-faced token (CR 707.8a), which can't transform (CR 712.4c, 712.9).
+/// A meld card is no double-faced card (CR 712.4), on the battlefield or anywhere else: its copiable values name no front
+/// face, and a token made as a copy of it is no double-faced token (CR 707.8a) and can't transform (CR 712.4c).
 #[test]
-fn a_token_copy_of_a_meld_card_is_double_faced_and_does_not_transform() {
+fn a_meld_card_and_a_token_copy_of_it_are_not_double_faced() {
     let (mut game, table) = game();
     let mut cx = cx(&mut game);
     let angel = ops::create_tokens_batch(&mut cx, &[(table.id_of(&ANGEL), YOU)], false, None, &[]).expect("nothing is asked")[0];
+    assert!(!cx.double_faced(angel));
     let values = cx.copiable_values(angel);
-    assert_eq!(values.faces(), Some(table.id_of(&ANGEL)));
-    let token = ops::create_token_copies(&mut cx, values, YOU, 1).expect("nothing is asked")[0];
-    assert!(cx.double_faced(token));
-    assert_eq!(cx.chars(token).power, Some(4));
-    assert!(!ops::turn_over(&mut cx, token).expect("nothing is asked"));
-    assert!(!cx.s().obj(token).transformed);
-}
-
-/// The copiable values of a meld card's face alone - a Clone's, a Spark Double's that copied it: a token made as a copy
-/// of them is a copy of a single-faced permanent with copied values, so it is no double-faced token (CR 707.8a's example,
-/// 712.9's), though it has the meld card's characteristics.
-#[test]
-fn a_token_copy_of_a_clone_copying_a_meld_card_is_single_faced() {
-    let (mut game, table) = game();
-    let values = Copiable::of(table.id_of(&ANGEL));
-    let mut cx = cx(&mut game);
+    assert_eq!(values.faces(), None);
     let token = ops::create_token_copies(&mut cx, values, YOU, 1).expect("nothing is asked")[0];
     assert!(!cx.double_faced(token));
     assert_eq!(cx.chars(token).power, Some(4));
     assert!(!ops::turn_over(&mut cx, token).expect("nothing is asked"));
+    assert!(!cx.s().obj(token).transformed);
 }
 
-/// A melded permanent is a double-faced permanent (CR 707.8): a token made as a copy of it is a double-faced token (CR
-/// 707.8a) whose card is the combined face that was up, with that face's characteristics alone, and no back face to turn
-/// to.
+/// Nor is a melded permanent a double-faced permanent (CR 707.8, 712.4): a token made as a copy of it is of the combined
+/// face that is up, with that face's characteristics alone, and no double-faced token.
 #[test]
-fn a_token_copy_of_a_melded_permanent_is_a_double_faced_token_of_the_face_up() {
+fn a_melded_permanent_and_a_token_copy_of_it_are_not_double_faced() {
     let (mut game, table) = game();
     let exile = Zone::exile(YOU);
     let mut put = |def: &'static CardDef| {
@@ -235,19 +227,15 @@ fn a_token_copy_of_a_melded_permanent_is_a_double_faced_token_of_the_face_up() {
     let (angel, other) = (put(&ANGEL), put(&OTHER_ANGEL));
     let mut cx = cx(&mut game);
     let melded = ops::meld(&mut cx, angel, other, YOU).expect("nothing is asked").expect("the pair melds");
+    assert!(!cx.double_faced(melded));
     let values = cx.copiable_values(melded);
-    assert_eq!(values.faces(), Some(table.id_of(&COMBINED)));
+    assert_eq!(values.faces(), None);
     let token = ops::create_token_copies(&mut cx, values, YOU, 1).expect("nothing is asked")[0];
-    assert!(cx.double_faced(token));
+    assert!(!cx.double_faced(token));
     assert_eq!(cx.s().obj(token).card, table.id_of(&COMBINED));
     assert_eq!(cx.chars(token).name, COMBINED.name);
     assert_eq!(cx.chars(token).power, Some(9));
     assert!(!ops::turn_over(&mut cx, token).expect("nothing is asked"));
-    // A copy of that token is double-faced too.
-    let again = cx.copiable_values(token);
-    let copy = ops::create_token_copies(&mut cx, again, YOU, 1).expect("nothing is asked")[0];
-    assert!(cx.double_faced(copy));
-    assert_eq!(cx.chars(copy).power, Some(9));
 }
 
 /// Made at night, a token copy of a transformed double-faced permanent whose front face has no daybound (Kiki-Jiki on

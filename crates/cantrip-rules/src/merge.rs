@@ -271,7 +271,7 @@ pub(crate) fn turn_components(cx: &mut Cx, id: ObjectId) -> bool {
     let cards = cx.cards();
     let can_turn = |card: CardId, transformed: bool| cards.backs[card.0 as usize].is_some() && !ops::instant_or_sorcery(cards.get(cards.face(card, !transformed)));
     let obj = *cx.s().obj(id);
-    let own = obj.has_back_face(cards.backs[obj.card.0 as usize].is_some()) && can_turn(obj.card, obj.transformed);
+    let own = obj.represented_double_faced(cards.backs[obj.card.0 as usize].is_some()) && can_turn(obj.card, obj.transformed);
     let mut any = own;
     for p in &mut merge.parts {
         let transformed = p.face != p.card;

@@ -5,9 +5,9 @@ use cantrip_mechanics::{craft, library};
 use cantrip_oracle as oracle;
 
 /// Whether a permanent is a double-faced artifact: an artifact that is double-faced (`Query::double_faced`, CR 712.1) -
-/// represented by a double-faced card of any kind, a meld card included, or a double-faced token copy of one (CR 707.8a),
-/// or a melded permanent. A permanent that is only a copy of a double-faced permanent is not double-faced itself (the
-/// Golden-Gear Colossus ruling).
+/// represented by a double-faced card or a double-faced token (CR 707.8a), never a meld card or a melded permanent (CR
+/// 712.4). A permanent that is only a copy of a double-faced permanent is not double-faced itself (the Golden-Gear Colossus
+/// ruling).
 fn double_faced_artifact(q: &dyn Query, id: ObjectId) -> bool {
     q.chars(id).is(CardType::Artifact) && q.double_faced(id)
 }

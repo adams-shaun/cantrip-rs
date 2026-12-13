@@ -1,11 +1,9 @@
 # Tetzin, Gnome Champion: "Whenever Tetzin or another double-faced artifact you control enters, mill three cards." A meld card
-# is a double-faced card (CR 712.1: nonmodal, modal and meld cards), though it has no back face to transform to (CR 712.4,
-# 712.4c). With Mycosynth Lattice making every permanent an artifact (CR 205.1b), Fang, Fearless l'Cie entering under Bot1's
-# control is another double-faced artifact Bot1 controls: Tetzin triggers and mills three more cards. Tetzin's own entering
-# milled three Islands on turn 1; Black Lotus went to the graveyard paying for the Lattice; Fang's entering mills three
-# Islands more. Then Tetzin is crafted with six artifacts into The Golden-Gear Colossus, whose "transform up to one other
-# target double-faced artifact you control" may target Fang, but not the Lattice (an artifact, single-faced); Fang can't
-# transform, and the instruction is ignored (CR 712.4c, 712.9): it stays front face up, a 2/3, and two Gnomes are made.
+# is not a double-faced card (CR 712.4). With Mycosynth Lattice making every permanent an artifact (CR 205.1b), Fang, Fearless
+# l'Cie entering under Bot1's control is an artifact, but no double-faced one: Tetzin does not trigger, and the graveyard holds
+# the three Islands Tetzin's own entering milled and the Black Lotus. Delver of Secrets, a transforming double-faced card,
+# makes it trigger. Then Tetzin is crafted with six artifacts into The Golden-Gear Colossus, whose "transform up to one other
+# target double-faced artifact you control" may target the Delver, but neither Fang nor the Lattice.
 
 [Bot1 Deck]
 Mox Sapphire
@@ -20,6 +18,7 @@ Island
 Island
 Fang, Fearless l'Cie
 Mox Emerald
+Delver of Secrets
 Island x20
 
 [Bot2 Deck]
@@ -57,27 +56,30 @@ Bot1.Hand.Fang, Fearless l'Cie.Cast
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Fang, Fearless l'Cie.Types = Creature; Artifact
+? Stack.Count = 0
+? Bot1.Graveyard = Black Lotus; Island; Island; Island
+Bot1.Hand.Mox Emerald.Cast
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Delver of Secrets.Cast
+Bot1.Pass
+Bot2.Pass
 ? Stack.Count = 1
 Bot1.Pass
 Bot2.Pass
-? Stack.Count = 0
-? Bot1.Graveyard = Island; Island; Island; Black Lotus; Island; Island; Island
-Bot1.Hand.Mox Emerald.Cast
-[T7 Bot1.Main1]
+? Bot1.Graveyard.Count = 7
 Bot1.Battlefield.Tetzin, Gnome Champion.Activate(Ability: Craft)
-Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Choose(Mox Sapphire; Mox Ruby; Mox Pearl; Mox Jet; Mox Emerald; Graveyard.Black Lotus)
 ! Bot1.Target(Mycosynth Lattice)
-Bot1.Target(Fang, Fearless l'Cie)
+! Bot1.Target(Fang, Fearless l'Cie)
+Bot1.Target(Delver of Secrets)
 Bot1.Pass
 Bot2.Pass
 ? Stack.Count = 0
 
 [Expect]
-Bot1.Battlefield = Fang, Fearless l'Cie; Gnome Token; Gnome Token; Mycosynth Lattice; The Golden-Gear Colossus
-Bot1.Battlefield.Fang, Fearless l'Cie.Transformed = (absent)
-Bot1.Battlefield.Fang, Fearless l'Cie.Power = 2
-Bot1.Battlefield.Fang, Fearless l'Cie.Toughness = 3
+Bot1.Battlefield = Fang, Fearless l'Cie; Gnome Token; Gnome Token; Insectile Aberration; Mycosynth Lattice; The Golden-Gear Colossus

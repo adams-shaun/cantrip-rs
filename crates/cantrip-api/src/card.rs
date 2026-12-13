@@ -5217,11 +5217,10 @@ impl CardDef {
         !self.is(CardType::Land) || self.inset_faces().next().is_some() || self.ways.iter().any(|way| way.kind.face_down())
     }
 
-    /// Whether it is a double-faced card (CR 712.1): a nonmodal or a modal double-faced card, which has a back face
-    /// (`back`, CR 712.2-712.3), or a meld card, whose other side is half of its pair's combined back face (`meld`, CR
-    /// 712.4). Only the first kind can transform or convert (CR 712.4c, 712.9): that is a question of its back face.
+    /// Whether it is a double-faced card (CR 712.1): a transforming or a modal double-faced card, which has a back face
+    /// (`back`, CR 712.2-712.3). A meld card is none (`meld`, CR 712.4), whatever is printed on its other side.
     pub fn double_faced(&self) -> bool {
-        self.back.is_some() || self.meld.is_some()
+        self.back.is_some()
     }
 
     /// A Room (CR 709.5): a split card whose halves share a type line, each half a door.
