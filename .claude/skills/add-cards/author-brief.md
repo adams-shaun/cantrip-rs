@@ -121,7 +121,7 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - "Its cost kills the permanent and the ability resolves all the same" is read between the payment and the first pass, with
   `? Stack.Count = 1`: after the resolution the line can't tell a cost from an effect.
 - A commander is the usual way to replace a move to a hand or a library (CR 903.9b): Command Beacon puts it into the hand, and its
-  owner accepts the command zone. "That many", "this way" and "if you do" after such a move owe that line.
+  owner accepts the command zone. "That many" and "this way" after such a move owe that line (what each counts: below).
 - "Nothing is asked" is `? Stack.Count = 0` at the very next decision, before any further pass: an unanswered "any number" or
   "you may" question is answered "none" by the next pass, and a line after that passes either way.
 - A type filter is shown with an object of that type alone: an artifact creature doesn't tell "creature" from "artifact".
@@ -148,8 +148,10 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   difference or a power owes a negative value.
 - One value used twice ("draws X and loses X") is broken at its second use two ways: counted again, and what the first
   use really did. A replaced draw (Words of Wind) shows both.
-- "That many" counts what arrived: a replacement (Rest in Peace) sends one elsewhere. "All" is one simultaneous event;
-  "exile them, then return them" is two, and a land that checks for other lands shows it.
+- "That many" after a move counts every object moved, one a replacement sent elsewhere too (Rest in Peace, a commander to the
+  command zone: the rulings of Settle the Wreckage, Glimpse of Tomorrow); so does "returned this way" with no zone named (Flood of
+  Tears). A condition that names the zone ("put into your hand this way") asks what arrived there (Puppet Master, Dread Summons).
+- "All" is one simultaneous event; "exile them, then return them" is two, and a land that checks for other lands shows it.
 - "You may X. If you do, Y" asks whether the player chose to, not what happened (CR 118.12; read it).
 - A linked "the exiled card" reads every card exiled (Panharmonicon), never the first.
 
