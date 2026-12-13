@@ -3052,6 +3052,36 @@ mod tests {
         assert_eq!(ask(vec![Label::Card(card, 0), Label::Card(card, 1)]).0, "");
     }
 
+    /// A choice among every card type (CR 205.2a, 607.2d) is captioned as the card's text has it, not with fifteen words; the
+    /// answers are the types. Some of them offered alone are named.
+    #[test]
+    fn a_choice_of_any_card_type_is_captioned_as_one() {
+        static CHOOSER: CardDef = CardDef { name: "Type Chooser", types: TypeSet::of(&[CardType::Creature]), labels: CardType::WORDS, ..CardDef::BLANK };
+        let cards = Box::leak(Box::new(CardTable::new([&CHOOSER])));
+        let mut game = Game::new(cards, &Setup { decks: vec![vec![], vec![]], ..Default::default() });
+        let card = cards.id_of(&CHOOSER);
+        let source = game.state.push_obj(Obj::new(card, PlayerId(0), Zone::BATTLEFIELD));
+        let ask = |count: u8| {
+            let request = Request {
+                id: 1,
+                player: PlayerId(0),
+                kind: RequestKind::ChooseModes {
+                    source, modes: (0..count).map(|i| Label::Option(card, i)).collect(), eligible: (0..count).collect(), count: 1, at_most: 0,
+                    affordable: Vec::new(), additional_cost: false, repeat: false, pawprints: Vec::new(),
+                },
+                may_cancel: false, words: None,
+            };
+            match prompt(&game, &request, &mut HandleSpace::new()).expect("a prompt").0 {
+                PromptPayload::ChooseModesPromptMessage(p) => (p.heading, p.modes),
+                other => panic!("{other:?}"),
+            }
+        };
+        let (heading, modes) = ask(CardType::WORDS.len() as u8);
+        assert_eq!(heading, "Type Chooser: choose a card type");
+        assert_eq!(modes, CardType::WORDS);
+        assert_eq!(ask(3).0, "Type Chooser: choose Artifact, Battle or Creature");
+    }
+
     #[test]
     fn choice_captions_do_not_promise_targets_for_counter_kinds() {
         let (game, hand) = game_with(&["Llanowar Elves"]);
@@ -3775,7 +3805,8 @@ fn phyrexian_heading(game: &Game, source: ObjectId, modes: &[Label]) -> Option<S
 /// The caption of a choice between the words a card's text offers (CR 607.2f), in its words with the card's name: "Frostcliff
 /// Siege: choose Jeskai or Temur", "Mirrodin Besieged: choose Mirran or Phyrexian". The name is the card whose text it is,
 /// which a permanent entering as a copy of it is not yet (CR 707.5); riot's choice (CR 702.136a), the rules' own, is "Riot:
-/// choose +1/+1 counter or Haste". None when the options are anything else.
+/// choose +1/+1 counter or Haste". A choice among every card type (CR 205.2a, 607.2d) is "Serra's Emissary: choose a card
+/// type", as its card says it. None when the options are anything else.
 fn options_heading(game: &Game, modes: &[Label]) -> Option<String> {
     let card = match modes.first()? {
         Label::Option(card, _) | Label::WordedOption(card, _, _) => *card,
@@ -3786,6 +3817,7 @@ fn options_heading(game: &Game, modes: &[Label]) -> Option<String> {
     }
     let words: Vec<_> = modes.iter().map(|label| label_text_in(game.cards, label)).collect();
     let listed = match words.split_last() {
+        _ if words.iter().eq(CardType::WORDS) => "a card type".to_string(),
         Some((last, [])) => last.to_string(),
         Some((last, rest)) => format!("{} or {last}", rest.join(", ")),
         None => return None,

@@ -1696,10 +1696,13 @@ impl<'a> Projector<'a> {
         if let Some(card) = s.chosen_card(text) {
             choices.push(ChoiceView { key: "name".into(), value: game.cards.get(card).name.to_string(), ..Default::default() });
         }
-        // One of the words its text offered to choose between as it entered (CR 607.2f), by the word: "Jeskai", "Odd".
+        // One of the words its text offered to choose between as it entered (CR 607.2f), by the word: "Jeskai", "Odd" - or a card
+        // type (CR 607.2d), said to be one.
         if let Some(chosen) = s.chosen_option(text) {
             let label = Label::Option(chosen.card, chosen.index).with_words(Query::words(game, id));
-            choices.push(ChoiceView { key: "option".into(), value: label_text_in(game.cards, &label).into_owned(), ..Default::default() });
+            let value = label_text_in(game.cards, &label).into_owned();
+            let key = if CardType::WORDS.contains(&value.as_str()) { "card type" } else { "option" };
+            choices.push(ChoiceView { key: key.into(), value, ..Default::default() });
         }
         if let Some(chosen) = s.chosen_number(text) {
             choices.push(ChoiceView { key: "number".into(), value: chosen.to_string(), ..Default::default() });
@@ -2248,10 +2251,11 @@ fn protection_words(c: &Chars, names: &[String]) -> Option<String> {
     if c.protection_colored_spells {
         words.push("colored spells".to_string());
     }
-    // Plural, as cards print it: "from instants", "from sorceries".
+    // Plural, as cards print it: "from instants", "from sorceries". Kindred, no noun in a card's text, stays as it is.
     words.extend(c.protection_card_types().iter().map(|t| {
         let name = t.name().to_lowercase();
         match name.strip_suffix('y') {
+            _ if t == CardType::Kindred => name,
             Some(stem) => format!("{stem}ies"),
             None => format!("{name}s"),
         }
@@ -3121,6 +3125,43 @@ mod tests {
             let shown = projector.describe(ring, handle, None, &mut handles);
             assert_eq!(shown.oracle_text.split('\n').count(), 4);
             assert_eq!(shown.spent_lines, vec![2, 3], "two temptations, two abilities");
+        }
+    }
+
+    /// A chosen card type (CR 607.2d) is shown on the permanent as one, and the protection it gives a player (CR 702.16a) beside
+    /// that player, to every viewer (CR 400.2, public); a type that nothing has protects from nothing, and says nothing.
+    #[test]
+    fn a_chosen_card_type_and_the_protection_from_it_are_shown_to_everyone() {
+        static WARD: CardDef = CardDef {
+            name: "Type view ward",
+            types: TypeSet::of(&[CardType::Enchantment]),
+            labels: CardType::WORDS,
+            player_protection: &[cantrip_mechanics::protection::YOU_HAVE_PROTECTION_FROM_THE_CHOSEN_CARD_TYPE],
+            ..CardDef::BLANK
+        };
+        let cards = Box::leak(Box::new(CardTable::new([&WARD])));
+        let card = cards.id_of(&WARD);
+        let names = vec!["A".to_string(), "B".to_string()];
+        let faces = HashSet::new();
+        for (word, quality) in [("Creature", Some("creatures")), ("Sorcery", Some("sorceries")), ("Kindred", Some("kindred")), ("Plane", None)] {
+            let mut game = Game::new(cards, &Setup { decks: vec![vec![], vec![]], ..Default::default() });
+            game.state.update_turn(|t| t.number = 1);
+            let index = CardType::WORDS.iter().position(|&w| w == word).expect("a card type") as u8;
+            let entered = cantrip_state::Entered { option: Some(cantrip_state::ChosenOption { card, index }), ..Default::default() };
+            let choices = <cantrip_state::Choices as cantrip_state::ChoiceRecord>::entered(card, entered);
+            let ward = game.state.push_obj(Obj::new(card, PlayerId(0), Zone::BATTLEFIELD));
+            game.state.update_obj(ward, |o| o.marks.choices = choices);
+            game.state.zone_push(Zone::BATTLEFIELD, ward);
+            for (viewer, who) in [(PlayerId(0), "You"), (PlayerId(1), "They"), (PUBLIC, "They")] {
+                let projector = Projector { game: &game, viewer, names: &names, conceded: &[false, false], faces: &faces };
+                let mut handles = HandleSpace::new();
+                let handle = handles.handle(ward);
+                let shown = projector.describe(ward, handle, None, &mut handles);
+                assert_eq!(shown.choices.iter().map(|c| (c.key.as_str(), c.value.as_str())).collect::<Vec<_>>(), [("card type", word)]);
+                let expected: Vec<String> = quality.iter().map(|q| format!("{who} have protection from {q}.")).collect();
+                assert_eq!(projector.summarise(PlayerId(0), &mut handles).pending_effects, expected);
+                assert!(projector.summarise(PlayerId(1), &mut handles).pending_effects.is_empty());
+            }
         }
     }
 
