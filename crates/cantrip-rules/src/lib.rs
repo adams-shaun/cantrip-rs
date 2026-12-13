@@ -570,9 +570,33 @@ pub struct Game {
     /// While `Cx::ask_anew` asks: whether a player has left the game at the question. None while nothing is asked so.
     /// Bookkeeping of a call.
     pub(crate) asking_anew: Option<bool>,
+    /// The event being worked out whole before any of it happens (`Cx::one_event`). Bookkeeping of a run, cleared as each
+    /// frame begins.
+    pub(crate) one_event: OneEvent,
     /// A copy that `actions::later` made to judge a payment by what a player could have once a permanent of theirs has left: it
     /// is judged as it stands, every such board reached from the first. Bookkeeping of a judgment, not of the game.
     pub(crate) later_board: bool,
+}
+
+/// What a run knows of the events it judges whole (`Cx::one_event`): what happens at one time - a move of several objects, a
+/// check of state-based actions - is worked out, replacement effects and what they ask included, against the game as it is
+/// before any of it happens (CR 603.10a, 614.12, 616.1, 704.3).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct OneEvent {
+    /// How many times the run has begun one or ended one: with the answers given, which point of the run this is.
+    pub count: u32,
+    /// Where the one being worked out began, if any: the point of the run a player who concedes at one of its questions leaves
+    /// the game at (`Frame::leave_at`).
+    pub began: Option<(u32, u32)>,
+    /// Where the history stood there.
+    pub log: usize,
+    /// How many moves are being planned, one within another (`ops::move_together`): an event within the planning of another is
+    /// no end of it.
+    pub planning: u32,
+}
+
+impl OneEvent {
+    pub const NONE: OneEvent = OneEvent { count: 0, began: None, log: 0, planning: 0 };
 }
 
 /// A spell being cast (`Game::casting`).
@@ -667,7 +691,7 @@ impl Clone for Game {
             spells_as_cast: Default::default(),
             own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None,
             takeback: Default::default(),
-            effect_scope: None, choices_announced: false, casting: None, asking_anew: None, later_board: false,
+            effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE, later_board: false,
         }
     }
 }
@@ -690,7 +714,7 @@ impl Game {
             own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None,
             effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None,
             takeback: Default::default(),
-            effect_scope: None, choices_announced: false, casting: None, asking_anew: None, later_board: self.later_board,
+            effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE, later_board: self.later_board,
         }
     }
 }
@@ -876,7 +900,7 @@ impl Game {
             t.priority = chooser;
         });
 
-        let mut game = Game { state, log: Vec::new(), tree: tree::Tree::new(), at: tree::NodeId::ROOT, cards, verify: false, max_events: MAX_GAME_EVENTS, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, later_board: false };
+        let mut game = Game { state, log: Vec::new(), tree: tree::Tree::new(), at: tree::NodeId::ROOT, cards, verify: false, max_events: MAX_GAME_EVENTS, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE, later_board: false };
         // CR 103.2b: the companion chosen as the deck was built is revealed once the starting player is known, if the starting
         // deck - the library as dealt - fulfils its condition; one that doesn't is a sideboard card, and nothing is said of it.
         for (p, id) in companions {
@@ -992,6 +1016,7 @@ impl Game {
             self.effect_scope = None;
             self.choices_announced = false;
             self.casting = None;
+            self.one_event = OneEvent::NONE;
             let (flow, asked_at) = {
                 let mut cx = Cx { g: self, frame: at, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
                 let flow = match kind {
@@ -1040,13 +1065,14 @@ impl Game {
                     // did after the question is undone now, and the question is asked of the position it was asked in,
                     // as a run that stops at its question leaves it - the cards a replacement effect drew before it
                     // asked which to discard are still there to be chosen.
-                    let (pending, kept) = (self.state.agenda[at].pending.clone(), self.state.agenda[at].log_kept);
+                    let Frame { pending, log_kept: kept, leave_at, .. } = self.state.agenda[at].clone();
                     let (back_to, log_to) = asked_at.unwrap_or((mark, log_mark as usize));
                     self.state.revert(back_to);
                     self.log.truncate(log_to);
                     self.state.update_frame(at, |f| {
                         f.pending = pending;
                         f.log_kept = kept.min(log_to as u32);
+                        f.leave_at = leave_at;
                     });
                     Err(Stop::Suspend)
                 }
@@ -1058,12 +1084,13 @@ impl Game {
                         && (back_to != self.state.mark() || log_to != self.log.len())
                         && self.state.agenda.get(at).is_some_and(|f| f.pending.is_some() && !f.staged) =>
                 {
-                    let (pending, kept) = (self.state.agenda[at].pending.clone(), self.state.agenda[at].log_kept);
+                    let Frame { pending, log_kept: kept, leave_at, .. } = self.state.agenda[at].clone();
                     self.state.revert(back_to);
                     self.log.truncate(log_to);
                     self.state.update_frame(at, |f| {
                         f.pending = pending;
                         f.log_kept = kept.min(log_to as u32);
+                        f.leave_at = leave_at;
                     });
                     Err(Stop::Suspend)
                 }
@@ -1281,7 +1308,8 @@ impl Game {
     /// `player` concedes (CR 104.3a), whatever is being asked of whom: they leave the game at once (`ops::concede`), after
     /// everything that has already happened. A run waiting on a question keeps the concession at the point it came
     /// (`Frame::conceded`): its replays redo the work done before it exactly and leave the game for the player there, and the
-    /// question is asked again if it still is. The conceding player's own announcement is not wound back: what it has done
+    /// question is asked again if it still is. While what happens at one time is being worked out, that point is before it
+    /// (`Cx::one_event`). The conceding player's own announcement is not wound back: what it has done
     /// stands (mana abilities activated, their triggers) and leaving the game takes their objects (CR 800.4a). A run written
     /// in stages is not replayed: the player leaves at once, and a question it was asking them is made by another player,
     /// or not at all for a cost (CR 800.4f-h, `cantrip_state::stand_in`).
@@ -1303,10 +1331,13 @@ impl Game {
                 // Wound back as an answer winds it, the concession kept where it came: the replay does the rest.
                 self.state.revert(Mark(frame.mark));
                 self.log.truncate(frame.log_mark as usize);
-                let cursor = frame.answers.len() as u32;
+                // One that came as an event was worked out comes before it (`Cx::one_event`): what was answered for it until then
+                // was about a game that is no more, and is asked again.
+                let (answers, events) = frame.leave_at;
                 self.state.update_frame(at, |f| {
                     f.pending = None;
-                    f.conceded.push((cursor, player));
+                    f.answers.truncate(answers as usize);
+                    f.conceded.push((answers, events, player));
                 });
                 now = false;
             }
@@ -1363,7 +1394,7 @@ impl Game {
         let state = self.state.clone_with_journal_from(floor);
         let root = self.tree.next();
         let tree = tree::Tree::rooted(root, (state.mark(), self.log.len()));
-        Game { state, log: self.log.clone(), tree, at: root, cards: self.cards, verify: self.verify, max_events: self.max_events, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, later_board: false }
+        Game { state, log: self.log.clone(), tree, at: root, cards: self.cards, verify: self.verify, max_events: self.max_events, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE, later_board: false }
     }
 
     /// Gives the game's generator another seed (`GameState::reseed`): a fork for search that must not shuffle or roll
@@ -1819,17 +1850,52 @@ impl<'a> Cx<'a> {
     /// same point does nothing more: a player who has left does not leave again - but one whose leaving was undone with the
     /// action it came in the middle of (`takeback::take_back`) does.
     pub(crate) fn concessions_here(&mut self) -> bool {
-        if self.g.state.agenda[self.frame].conceded.is_empty() {
+        if self.g.state.agenda.get(self.frame).is_none_or(|f| f.conceded.is_empty()) {
             return false;
         }
-        let here: Vec<PlayerId> = self.g.state.agenda[self.frame].conceded.iter()
-            .filter(|&&(at, p)| at as usize <= self.cursor && !self.g.state.player(p).lost)
-            .map(|&(_, p)| p).collect();
+        let here: Vec<PlayerId> = self.conceding_here().collect();
         let changed = !here.is_empty();
         for p in here {
             ops::concede(self, p);
         }
         changed
+    }
+
+    /// The players who conceded by this point of the run and are still in the game: whom `concessions_here` has leave it.
+    pub(crate) fn conceding_here(&self) -> impl Iterator<Item = PlayerId> + '_ {
+        self.g.state.agenda.get(self.frame).map_or(&[][..], |f| &*f.conceded).iter()
+            .filter(|&&(at, events, p)| at as usize <= self.cursor && events <= self.g.one_event.count && !self.g.state.player(p).lost)
+            .map(|&(_, _, p)| p)
+    }
+
+    /// Carries out `f`, which works out what is to happen at one time and then makes it happen (`event_happens`), every question
+    /// it asks before that included - which of several replacement effects applies first, what is paid as a permanent enters.
+    /// All of it is judged on one game: the one before the event (CR 603.10a, 614.12, 616.1, 704.3). So a player who
+    /// concedes at one of those questions (CR 104.3a) leaves before the event, of which nothing has happened yet, and it is worked
+    /// out again without them and what left with them (CR 800.4a): what moves, what applies to it and who chooses that, what
+    /// looks back on it. What was answered for it is asked again. One within the working out of another is a part of that one.
+    pub(crate) fn one_event<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+        if self.g.one_event.began.is_some() {
+            return f(self);
+        }
+        self.g.one_event.count += 1;
+        // What a leaving does is an event of its own, at whose questions another player may concede.
+        while self.concessions_here() {
+            self.g.one_event.count += 1;
+        }
+        self.g.one_event.began = Some((self.cursor as u32, self.g.one_event.count));
+        self.g.one_event.log = self.g.log.len();
+        let result = f(self);
+        self.event_happens();
+        result
+    }
+
+    /// What `one_event` worked out is worked out, and happens now: who concedes at a question from here on leaves after it.
+    pub(crate) fn event_happens(&mut self) {
+        let event = &mut self.g.one_event;
+        if event.planning == 0 && event.began.take().is_some() {
+            event.count += 1;
+        }
     }
 
     /// Stops a cast (`Game::casting`) that a player leaving the game (CR 104.3a) has ended. Where its caster left, the spell left
@@ -1873,13 +1939,16 @@ impl<'a> Cx<'a> {
 
     /// How much of the history the question this run is about to put leaves beyond any answer, cancel or take-back to cut
     /// back (`Frame::log_kept`): an action being taken may be given up whole (CR 734.1, `Game::run`), from its frame's start;
-    /// any other run only from the start of an action still under way within it (`takeback::kept_to`).
+    /// any other run only from the start of an action still under way within it (`takeback::kept_to`), or of an event being
+    /// worked out, which a concession has worked out again (`one_event`).
     fn log_kept(&self) -> u32 {
         let frame = &self.g.state.agenda[self.frame];
-        match frame.kind {
+        let kept = match frame.kind {
             FrameKind::Act { .. } => frame.log_mark,
             _ => takeback::kept_to(self.g) as u32,
-        }
+        };
+        let event = &self.g.one_event;
+        if event.began.is_some() { kept.min(event.log as u32) } else { kept }
     }
 
     pub fn ask_core(&mut self, player: PlayerId, kind: RequestKind, may_cancel: bool) -> R<Answer> {
@@ -1969,7 +2038,7 @@ impl<'a> Cx<'a> {
         // (CR 800.4a): the code asking it listed what it offers before they left. A question left with nothing to ask is answered
         // unasked. What `as_allowed` let be asked stays allowed: a player leaving only takes away what kept a card from being
         // discarded or sacrificed, and ends no effect that gave the player asked control (CR 800.4a).
-        let changed = any_conceded && self.g.state.agenda[self.frame].conceded.iter().any(|&(at, _)| at as usize <= self.cursor);
+        let changed = any_conceded && self.g.state.agenda[self.frame].conceded.iter().any(|&(at, _, _)| at as usize <= self.cursor);
         let kind = if changed {
             match self.without_departed(player, kind, announced) {
                 Ok(kind) => kind,
@@ -2017,9 +2086,12 @@ impl<'a> Cx<'a> {
         let id = self.g.state.request_id();
         let at = self.frame;
         let kept = self.log_kept();
+        let event = self.g.one_event;
+        let leave_at = event.began.unwrap_or((self.cursor as u32, event.count));
         self.g.state.update_frame(at, |f| {
             f.pending = Some(Request { id, player, kind, may_cancel, words });
             f.log_kept = kept;
+            f.leave_at = leave_at;
         });
         // The position the question is asked in: a run that goes on past it is wound back to here (`Game::run`).
         self.asked_at = Some((self.g.state.mark(), self.g.log.len()));
@@ -2128,10 +2200,12 @@ impl<'a> Cx<'a> {
 
     /// `cantrip_state::without_departed`, with a choice of exactly so many cards judged by the rest of its rule too: where no
     /// such choice is left among the cards there are ("a land card that player owns", that player gone), a cost is given up (CR
-    /// 118.3), and anything else takes as many as it can (CR 609.3) and is answered with none, unasked, where that is none.
+    /// 118.3), what is done as far as it can be takes as many as it can (`Selection::or_fewer`, CR 609.3), and where that is
+    /// none, or it is done whole or not at all, it is answered with none, unasked.
     #[cold]
     fn without_departed(&self, player: PlayerId, kind: RequestKind, may_cancel: bool) -> Result<RequestKind, Answer> {
         let mut kind = cantrip_state::without_departed(&self.g.state, kind, may_cancel)?;
+        let search = matches!(kind, RequestKind::SearchLibrary { .. });
         if let RequestKind::ChooseCards { source, cards, rule, .. } | RequestKind::SearchLibrary { source, library: cards, rule, .. } = &mut kind
             && let Count::Exactly(n) = rule.count
             && !cantrip_api::select::can_answer(self, rule, player, *source, cards)
@@ -2141,7 +2215,7 @@ impl<'a> Cx<'a> {
             }
             rule.count = Count::AsManyAsCan(n);
             let none = cantrip_api::select::Choice { chooser: player, source: *source, candidates: cards, selected: &[] };
-            if !cantrip_api::select::judge(self, rule, &none).addable.any() {
+            if !search && !rule.or_fewer || !cantrip_api::select::judge(self, rule, &none).addable.any() {
                 return Err(Answer::Cards(Vec::new()));
             }
         }
@@ -4126,6 +4200,10 @@ impl cantrip_api::Game for Cx<'_> {
 
     fn lose_life_together(&mut self, losses: &[(PlayerId, i32)]) -> i32 {
         ops::lose_life_together(self, losses)
+    }
+
+    fn one_event(&mut self, event: &mut dyn FnMut(&mut dyn cantrip_api::Game)) {
+        Cx::one_event(self, |cx| event(cx));
     }
 
     fn together(&mut self, parts: cantrip_api::Together) -> i32 {

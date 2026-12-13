@@ -387,7 +387,7 @@ fn move_together_entering_event(
     // The replacement effects that apply to these moves with more of their modified events to do once the moves have
     // happened (CR 614.6), done at the end.
     let outer = replace::afterward_scope(cx);
-    let moved = move_together_entering_moves(cx, moves, reason, life, paid, with);
+    let moved = cx.one_event(|cx| move_together_entering_moves(cx, moves, reason, life, paid, with));
     let rest = replace::afterward_done(cx, outer);
     replace::rest_of_replacements(cx, rest);
     moved
@@ -401,6 +401,7 @@ fn move_together_entering_moves(
     paid: bool,
     with: &[Event],
 ) -> (Vec<ObjectId>, Vec<ObjectId>, i32) {
+    cx.g.one_event.planning += 1;
     // An object moves once however many times the batch names it: a permanent a spell targets twice ("destroy target
     // artifact and target creature" at an artifact creature, CR 115.3) is destroyed once (CR 400.7). The first move kept.
     // And an object that has changed zones or ceased to exist since it was named is not moved at all: it became a new
@@ -695,8 +696,10 @@ fn move_together_entering_moves(
         plans.push(Plan { m: *m, reason, old, from, to, requested_to, change, madness, entering, new, counts, counts_by, last_known, seen_by_all, components });
     }
     *cx.s().moving_together.borrow_mut() = outer_moving;
-    // A player who conceded at a question one of the moves asked (CR 104.3a) left the game before any of them is made: what
-    // was theirs has gone already (CR 800.4a), and nothing enters under their control (CR 800.4b).
+    // Every question of it is answered (CR 616.1, 614.12), and it happens now.
+    cx.g.one_event.planning -= 1;
+    cx.event_happens();
+    // Nothing enters under the control of a player who has left the game (CR 800.4b).
     let planned = plans.len();
     plans.retain(|p| live(cx.s(), p.m.id) && (!p.entering || cx.s().in_game(p.new.controller)));
     // The changes of life of the same action are replaced, and judged allowed, against the same game the moves were, before
@@ -4818,7 +4821,8 @@ pub(crate) fn damage_batch(cx: &mut Cx, hits: &[(ObjectId, Target, u32)], combat
 }
 
 fn damage_batch_nonzero(cx: &mut Cx, hits: &[(ObjectId, Target, u32)], combat: bool) -> (Vec<DamageOutcome>, Vec<Event>, DamageBatch) {
-    let (slots, mut events, mut batch) = damage_formed(cx, hits, combat);
+    // Once it is formed the damage is dealt (CR 120.4b): who concedes as its results are worked out leaves after that.
+    let (slots, mut events, mut batch) = cx.one_event(|cx| damage_formed(cx, hits, combat));
     batch.finish(cx, &mut events);
     let results = slots.into_iter().map(|slots| {
         let mut outcome = DamageOutcome { amount: 0, result: None };
@@ -4988,11 +4992,6 @@ pub(crate) fn damage_source_order(cx: &mut Cx, hits: &[DamageEvent]) -> DamageSo
             }
             if sources.len() < 2 {
                 break;
-            }
-            // What leaves the game as this is asked (CR 104.3a, 800.4a) is dealt no damage, and prevents none: the order is
-            // worked out again.
-            if cx.concessions_here() {
-                return damage_source_order(cx, hits);
             }
             let ask = RequestKind::choose_cards(
                 by,
@@ -5490,6 +5489,10 @@ fn life_together(cx: &mut Cx, life: &[(PlayerId, i64)], paid: bool) -> i32 {
 /// land unless any player pays 1 life". A payment is made only by a payer still in the game (CR 800.4a) who can pay it
 /// together with their earlier payments here (CR 118.3, 119.4); one that can't be made leaves its permanent unpaid for.
 pub fn pay_life_with_permanents(cx: &mut Cx, source: ObjectId, permanents: &[ObjectId], payments: &[(PlayerId, u32, ObjectId)]) {
+    cx.one_event(|cx| pay_life_with_permanents_at_once(cx, source, permanents, payments));
+}
+
+fn pay_life_with_permanents_at_once(cx: &mut Cx, source: ObjectId, permanents: &[ObjectId], payments: &[(PlayerId, u32, ObjectId)]) {
     let mut left: Vec<(PlayerId, u32)> = Vec::new();
     let mut made = Vec::with_capacity(payments.len());
     for &(payer, amount, permanent) in payments {
@@ -5532,6 +5535,10 @@ pub fn pay_life_with_permanents(cx: &mut Cx, source: ObjectId, permanents: &[Obj
 /// discards' own events after them, as every discard's are (`discard_events`). The life lost by the changes of life (the
 /// damage's is its own result, CR 120.3a).
 pub fn together(cx: &mut Cx, parts: cantrip_api::Together) -> i32 {
+    cx.one_event(|cx| together_at_once(cx, parts))
+}
+
+fn together_at_once(cx: &mut Cx, parts: cantrip_api::Together) -> i32 {
     let life: Vec<(PlayerId, i64)> = parts.life.iter().filter(|&&(_, n)| n != 0).map(|&(player, n)| (player, i64::from(n))).collect();
     let mut moves = discard_moves(cx, parts.discards, &[], false);
     let discarding = moves.len();
@@ -5766,13 +5773,15 @@ pub fn regenerate_instead(cx: &mut Cx, ids: &[(ObjectId, bool)]) -> Vec<ObjectId
 /// (CR 702.12b) goes to its owner's graveyard, all at once (CR 603.10a). With `Destroy` a regeneration shield replaces the
 /// destruction (CR 701.19a); with `DestroyNoRegen` it does not (CR 701.19c). The new objects.
 pub fn destroy_together(cx: &mut Cx, ids: &[ObjectId], reason: ZoneReason) -> Vec<ObjectId> {
-    let moves: Vec<Moving> = ids
-        .iter()
-        .copied()
-        .filter(|&id| cx.can_destroy(id))
-        .map(|id| Moving::to(id, Zone::graveyard(cx.s().obj(id).owner)))
-        .collect();
-    move_together(cx, &moves, reason)
+    cx.one_event(|cx| {
+        let moves: Vec<Moving> = ids
+            .iter()
+            .copied()
+            .filter(|&id| cx.can_destroy(id))
+            .map(|id| Moving::to(id, Zone::graveyard(cx.s().obj(id).owner)))
+            .collect();
+        move_together(cx, &moves, reason)
+    })
 }
 
 /// Whether `id` enters or leaves a zone in the very move whose entering permanents are being worked out
@@ -5808,8 +5817,10 @@ pub fn sacrifice(cx: &mut Cx, player: PlayerId, ids: &[ObjectId]) -> Vec<ObjectI
 /// Several players sacrifice permanents at once (CR 701.21a, 101.4): each pair is who sacrifices and what, and each that
 /// player can't sacrifice (`sacrificeable`) stays. The new objects, in order.
 pub fn sacrifice_each(cx: &mut Cx, each: &[(PlayerId, ObjectId)]) -> Vec<ObjectId> {
-    let moves = sacrifice_moves(cx, each);
-    move_together(cx, &moves, ZoneReason::Sacrifice)
+    cx.one_event(|cx| {
+        let moves = sacrifice_moves(cx, each);
+        move_together(cx, &moves, ZoneReason::Sacrifice)
+    })
 }
 
 /// The moves of `sacrifice_each`: each permanent its player can sacrifice (`sacrificeable`) to its owner's graveyard.
@@ -7130,7 +7141,10 @@ pub fn concede(cx: &mut Cx, player: PlayerId) {
         return;
     }
     cx.st().update_turn(|t| t.passes = 0);
+    // What leaving does is no part of a spell being cast, or of paying for it (`Cx::still_casting`).
+    let casting = cx.g.casting.take();
     leaves_having_lost(cx, player, LossReason::Conceded);
+    cx.g.casting = casting;
 }
 
 /// `player` has lost for `reason` and leaves the game; the game ends if one or no player is left (CR 104.2a, 104.4a).

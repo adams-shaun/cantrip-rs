@@ -74,8 +74,14 @@ pub struct Placement {
 
 /// A cost paid on already chosen recipients (CR 118.3, 118.11, 118.12a): validate the whole before paying any part.
 /// Keep separate components separate even on the same object (Sheltering Ancient's cost paid for each age counter);
-/// a replacement that changes one component to zero still pays that component, rather than invalidating the cost.
+/// a replacement that changes one component to zero still pays that component, rather than invalidating the cost. A recipient that
+/// leaves with a player who leaves the game as one is paid (CR 800.4a) makes it a cost that can't be paid, of which nothing is
+/// (`Cx::one_event`).
 pub fn pay_cost(cx: &mut Cx, payer: PlayerId, puts: &[(ObjectId, CounterKind, i32)]) -> bool {
+    cx.one_event(|cx| pay_whole(cx, payer, puts))
+}
+
+fn pay_whole(cx: &mut Cx, payer: PlayerId, puts: &[(ObjectId, CounterKind, i32)]) -> bool {
     if cx.s().player(payer).lost || puts.iter().any(|&(object, kind, amount)| {
         amount < 0 || amount > 0 && (!live(cx.s(), object)
             || cx.s().obj(object).zone.is(ZoneKind::PhasedOut)

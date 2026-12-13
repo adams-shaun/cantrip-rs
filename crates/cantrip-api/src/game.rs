@@ -2228,6 +2228,12 @@ pub trait Game: Query {
     /// then the changes are announced together (CR 603.2c). Returns the actual life lost: only final negative changes,
     /// not blocked losses or losses replaced with gains. Gul Dukat, Colonial Prefect; Archfiend of Despair.
     fn lose_life_together(&mut self, losses: &[(PlayerId, i32)]) -> i32;
+    /// Carries out `event`, which judges what can be done and does it as one event, such as a cost paid whole or not at all (CR
+    /// 118.3): both see the same game. A player may leave the game at a question of what it does, which of two replacement
+    /// effects applies first (CR 104.3a, 616.1), and take an object of it along (CR 800.4a) before any of it has happened; `event` is
+    /// then carried out from its start, without them. Scavenger's Talent's three permanents; cumulative upkeep's two cards for
+    /// each age counter.
+    fn one_event(&mut self, event: &mut dyn FnMut(&mut dyn Game));
     /// One instruction whose sacrifices, discards, changes of life and damage happen at once (CR 101.4): each sacrifice judged
     /// as `sacrifice_each` judges it, each discard as `discard_together`, each change of life its own occurrence, never added
     /// to another (unlike `lose_life_together`'s) - replaced on its own, in APNAP order, and announced as its own `LifeChange`

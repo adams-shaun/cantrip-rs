@@ -1,0 +1,60 @@
+# CR 903.9b, 118.3, 800.4a: Vaan's ability has Bot1 cast the Fear of Isolation it exiled from Bot2's library, and Bot1 returns Bot3's
+# commander, which they control by Control Magic, for it. Bot1 concedes as Bot3 is asked whether it goes to the command zone
+# instead: nobody pays the cost any more, and the commander goes back to Bot3 and stays on the battlefield.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Memnite
+
+[Bot2 Commander]
+Memnite
+
+[Bot3 Commander]
+Memnite
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Vaan, Street Thief
+Black Lotus
+Mox Sapphire
+Control Magic
+Mox Sapphire
+Island x33
+
+[Bot2 Deck]
+Island x8
+Fear of Isolation
+Island x31
+
+[Bot3 Deck]
+Island x40
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Vaan, Street Thief.Cast
+[T3 Bot3.Main1]
+Bot3.Command.Memnite.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Control Magic.Cast(Memnite)
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Attack(Vaan, Street Thief > Bot2)
+Bot1.Accept
+Bot1.Battlefield.Mox Sapphire#2.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Choose(Memnite)
+Bot1.Concede
+[T5 Bot2.Main1]
+
+[Expect]
+Bot1.LostTo = Conceded
+Bot3.Battlefield = Memnite
+Stack.Count = 0

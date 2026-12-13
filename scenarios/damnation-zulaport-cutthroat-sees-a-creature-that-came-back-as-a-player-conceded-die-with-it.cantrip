@@ -1,0 +1,70 @@
+# CR 603.10a, 603.6c, 800.4a: Bot2's Damnation destroys Bot2's Progenitus and Bot3's Dauthi Voidwalker, Zulaport Cutthroat and
+# Ornithopter, the last Bot1's under Control Magic. Progenitus has two replacement effects to choose between, its own and the
+# Voidwalker's, and Bot1 concedes as Bot2 chooses. The Ornithopter is Bot3's again before anything has died, so the Cutthroat sees three
+# creatures of Bot3's die: itself, the Voidwalker and the Ornithopter.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Control Magic
+Island x17
+
+[Bot2 Deck]
+Black Lotus
+Show and Tell
+Progenitus
+Black Lotus
+Mox Jet
+Damnation
+Island x14
+
+[Bot3 Deck]
+Dauthi Voidwalker
+Ornithopter
+Mox Jet
+Mox Ruby
+Zulaport Cutthroat
+Island x15
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Hand.Show and Tell.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Choose(Progenitus)
+Bot3.Choose(Dauthi Voidwalker)
+Bot1.Choose()
+[T3 Bot3.Main1]
+Bot3.Hand.Ornithopter.Cast
+Bot3.Hand.Mox Jet.Cast
+Bot3.Hand.Mox Ruby.Cast
+Bot3.Battlefield.Mox Jet.Activate
+Bot3.Battlefield.Mox Ruby.Activate
+Bot3.Hand.Zulaport Cutthroat.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Control Magic.Cast(Ornithopter)
+[T5 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Damnation.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot1.Concede
+Bot2.Replace(Progenitus)
+[T5 Bot2.Main2]
+
+[Expect]
+Bot1.LostTo = Conceded
+Bot2.Life = 17
+Bot3.Life = 23
+Bot3.Graveyard = Zulaport Cutthroat; Ornithopter; Dauthi Voidwalker

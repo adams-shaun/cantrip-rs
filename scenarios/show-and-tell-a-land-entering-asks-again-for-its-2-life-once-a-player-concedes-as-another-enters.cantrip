@@ -1,0 +1,32 @@
+# CR 614.12, 800.4a: Bot1's Show and Tell puts Steam Vents onto the battlefield with Bot2's, at one time. Bot1 pays 2 life for theirs, and
+# Bot2 concedes as they are asked of their own. Nothing has entered yet, and nothing is paid: Bot1 is asked again, pays nothing this
+# time, and Steam Vents enters tapped.
+
+[Bot1 Deck]
+Black Lotus
+Show and Tell
+Steam Vents
+Island x17
+
+[Bot2 Deck]
+Steam Vents
+Island x19
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Show and Tell.Cast
+Bot1.Choose(Steam Vents)
+Bot2.Choose(Steam Vents)
+Bot3.Choose()
+Bot1.Accept
+Bot2.Concede
+Bot1.Decline
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Life = 20
+Bot1.Battlefield.Steam Vents.Tapped = true

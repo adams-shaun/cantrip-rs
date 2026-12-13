@@ -1,0 +1,58 @@
+# CR 609.3, 701.21a, 800.4a: Bot1 controls Memnite and two creatures of Bot2's, by Control Magic. Bot3's Rankle's Prank has each player
+# sacrifice two creatures, and Bot2 concedes as Bot1 chooses theirs: Bot1 has one creature left, and sacrifices it.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Control Magic
+Black Lotus
+Mox Sapphire
+Control Magic
+Memnite
+Island x13
+
+[Bot2 Deck]
+Ornithopter
+Phyrexian Walker
+Island x18
+
+[Bot3 Deck]
+Black Lotus
+Mox Jet
+Rankle's Prank
+Island x17
+
+[Actions]
+Bot1.Hand.Memnite.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Phyrexian Walker.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Control Magic.Cast(Ornithopter)
+[T5 Bot2.Main1]
+[T6 Bot3.Main1]
+[T7 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire#2.Activate
+Bot1.Hand.Control Magic.Cast(Phyrexian Walker)
+[T9 Bot3.Main1]
+Bot3.Hand.Black Lotus.Cast
+Bot3.Hand.Mox Jet.Cast
+Bot3.Battlefield.Black Lotus.Activate(Color: Black)
+Bot3.Battlefield.Mox Jet.Activate
+Bot3.Hand.Rankle's Prank.Cast
+Bot3.Modes(3)
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot2.Concede
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Battlefield = Mox Sapphire; Mox Sapphire

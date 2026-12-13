@@ -219,7 +219,7 @@ fn the_controller_conceding_as_they_pick_who_chooses_leaves_the_pick_to_the_next
         } else {
             g.state.update_frame(at, |f| {
                 f.pending = None;
-                f.conceded.push((0, A));
+                f.conceded.push((0, 0, A));
             });
             ask(&mut g);
         }
@@ -246,7 +246,7 @@ fn the_controller_conceding_as_they_pick_who_chooses_leaves_the_pick_to_the_next
 fn a_concession_at_the_question_who_chooses_is_told_to_who_asks_anew() {
     let (mut g, trinket, at) = game(4);
     let choice = choose_of_cs(&mut g, trinket);
-    g.state.update_frame(at, |f| f.conceded.push((0, A)));
+    g.state.update_frame(at, |f| f.conceded.push((0, 0, A)));
     assert_eq!(cx(&mut g, at).ask_anew(B, choice).ok(), Some(None));
     assert!(g.state.agenda[at].pending.is_none());
 }
@@ -272,7 +272,7 @@ fn a_cost_no_longer_payable_is_given_up_though_its_player_may_not_cancel() {
         let (mut g, trinket, at) = game(4);
         let theirs = g.state.push_obj(Obj::new(g.cards.id_of(&TRINKET), D, Zone::BATTLEFIELD));
         g.state.zone_push(Zone::BATTLEFIELD, theirs);
-        g.state.update_frame(at, |f| f.conceded.push((0, D)));
+        g.state.update_frame(at, |f| f.conceded.push((0, 0, D)));
         crate::takeback::require(&mut g, required);
         let cost = RequestKind::choose_cards(trinket, Purpose::Sacrifice, vec![theirs], vec![theirs], 1, false, "");
         assert_eq!(cx(&mut g, at).ask_core(A, cost, true).ok(), Some(Answer::Cancel), "required: {required}");

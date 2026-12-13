@@ -18,9 +18,9 @@ pub struct Frame {
     /// engine knows it (a test may give answers with none): a replayed answer is only ever the answer of the player it is
     /// asked of.
     pub answers: Vec<(Option<PlayerId>, Answer)>,
-    /// Players who conceded while this run was waiting (CR 104.3a), each with the number of answers it had been given then:
-    /// every replay of the run leaves the game for them at that point, after the work done before it (`Game::concede`).
-    pub conceded: Vec<(u32, PlayerId)>,
+    /// Players who conceded while this run was waiting (CR 104.3a), each with the point of the run it came at (`leave_at` as it
+    /// was then): every replay of the run leaves the game for them there, after the work done before it (`Game::concede`).
+    pub conceded: Concessions,
     /// For a staged frame whose question was asked of a player who has left the game, while the controller of the object it
     /// is for chooses who makes it instead (CR 800.4g): the stage the question continues at, the question, and the words of
     /// the text asking it (`Request::words`).
@@ -40,6 +40,10 @@ pub struct Frame {
     /// same journalled write, so the game-log tree brings it back with the question. Bookkeeping of the run, as `log_mark` is:
     /// no part of the position.
     pub log_kept: u32,
+    /// While it waits on a question: the point of the run a player who concedes there leaves the game at - how many answers it
+    /// had been given, and how many events it had begun and ended to judge whole (`cantrip_rules::OneEvent`): the question's
+    /// own, or, for one asked as such an event is worked out, where the event began. Bookkeeping of the run, as `log_kept` is.
+    pub leave_at: (u32, u32),
     /// For a frame written as explicit stages: the stage to continue from, and values kept between stages. A staged
     /// frame is not rolled back when answered.
     pub stage: u16,
@@ -68,17 +72,40 @@ pub struct Frame {
     pub mana_abilities: Vec<(PlayerId, ObjectId, AbilityInstance)>,
 }
 
+/// `Frame::conceded`: the answers given and the events begun and ended by then (`Frame::leave_at`), and who conceded there. Nearly
+/// every frame has none, so they are allocated apart from it.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Concessions(Option<Box<[(u32, u32, PlayerId)]>>);
+
+impl Concessions {
+    pub fn push(&mut self, concession: (u32, u32, PlayerId)) {
+        self.0 = Some(self.iter().copied().chain([concession]).collect());
+    }
+
+    pub fn clear(&mut self) {
+        self.0 = None;
+    }
+}
+
+impl std::ops::Deref for Concessions {
+    type Target = [(u32, u32, PlayerId)];
+    fn deref(&self) -> &Self::Target {
+        self.0.as_deref().unwrap_or(&[])
+    }
+}
+
 impl Frame {
     pub fn new(kind: FrameKind) -> Frame {
         Frame {
             kind,
             answers: Vec::new(),
-            conceded: Vec::new(),
+            conceded: Concessions::default(),
             stand_in: None,
             pending: None,
             mark: 0,
             log_mark: 0,
             log_kept: 0,
+            leave_at: (0, 0),
             stage: 0,
             next_stage: 0,
             staged: false,
@@ -93,7 +120,7 @@ impl Frame {
     #[allow(clippy::type_complexity)]
     fn position(
         &self,
-    ) -> (&FrameKind, (&Vec<(Option<PlayerId>, Answer)>, &Vec<(u32, PlayerId)>, &Option<Box<(u16, RequestKind, Option<Box<Words>>)>>),Option<(&PlayerId, &RequestKind)>, u16, u16, (bool, bool), &[u32; 4]) {
+    ) -> (&FrameKind, (&Vec<(Option<PlayerId>, Answer)>, &Concessions, &Option<Box<(u16, RequestKind, Option<Box<Words>>)>>),Option<(&PlayerId, &RequestKind)>, u16, u16, (bool, bool), &[u32; 4]) {
         (
             &self.kind,
             (&self.answers, &self.conceded, &self.stand_in),
@@ -819,7 +846,7 @@ impl RequestKind {
     /// core's costs and turn-based choices ask, as a `ChooseCards` with that rule (`Selection::listed`).
     pub fn choose_cards(source: ObjectId, purpose: Purpose, cards: Vec<ObjectId>, eligible: Vec<ObjectId>, count: u32, up_to: bool, kind: &'static str) -> RequestKind {
         let count = if up_to { Count::UpTo(count) } else { Count::Exactly(count) };
-        let rule = Selection::listed(count, &cards, eligible).called(kind);
+        let rule = Selection::listed(count, &cards, eligible).called(kind).or_fewer();
         RequestKind::ChooseCards { source, purpose, cards, rule: Box::new(rule) }
     }
 
@@ -1110,6 +1137,8 @@ pub fn without_departed(state: &crate::GameState, mut kind: RequestKind, may_can
     let options = |o: &mut Vec<ActionOption>| o.retain(|o| !o.source.is_some_and(gone));
     // What is asked only where all of it can be done - a cost, a "you may remove two counters. If you do" - isn't done in part.
     let short = Err(if may_cancel { Answer::Cancel } else { Answer::Pass });
+    // A search finds what it can (CR 701.23b).
+    let search = matches!(kind, RequestKind::SearchLibrary { .. });
     match &mut kind {
         RequestKind::ChooseCostPayment { choices, .. } => {
             choices.retain(|c| !c.objects.iter().any(|&id| gone(id)));
@@ -1138,6 +1167,9 @@ pub fn without_departed(state: &crate::GameState, mut kind: RequestKind, may_can
             {
                 if may_cancel {
                     return Err(Answer::Cancel);
+                }
+                if !search && !rule.or_fewer {
+                    return Err(Answer::Cards(Vec::new()));
                 }
                 rule.count = Count::AsManyAsCan(n);
             }
@@ -1714,12 +1746,17 @@ pub struct Selection {
     /// of the card that asks it: a text-changing effect on that card changes none of them (CR 612.1), so it is never read
     /// through the card's words (`RequestKind::worded_by`), as `Question::by_rule`.
     pub by_rule: bool,
+    /// Whether its exact count was already no more than could be chosen when it was asked, for an instruction that does as much as
+    /// it can (CR 609.3: "sacrifice two creatures"): where a player who leaves the game at the question (CR 800.4a) leaves fewer to
+    /// choose, all of them are. Any other exact count is done whole or not at all (CR 118.3, 608.2d: "you may tap two untapped
+    /// creatures you control. If you do"), and then none is chosen (`without_departed`).
+    pub or_fewer: bool,
 }
 
 impl Selection {
     /// `count` cards, any of the question's.
     pub const fn new(count: Count) -> Selection {
-        Selection { count, kind: "", parts: Parts::Static(&[]), among: None, by_rule: false }
+        Selection { count, kind: "", parts: Parts::Static(&[]), among: None, by_rule: false, or_fewer: false }
     }
 
     /// `count` of `eligible`, from among `cards`: a question asked with its eligible cards listed. An `eligible` that is
@@ -1740,12 +1777,18 @@ impl Selection {
     /// `count` cards with exactly `parts`: how a rule is built in a constant (`&[BASIC_LAND]` is kept for the whole
     /// program).
     pub const fn of(count: Count, parts: &'static [Part]) -> Selection {
-        Selection { count, kind: "", parts: Parts::Static(parts), among: None, by_rule: false }
+        Selection { count, kind: "", parts: Parts::Static(parts), among: None, by_rule: false, or_fewer: false }
     }
 
     /// The same rule, its cards called `kind` ("basic land").
     pub const fn called(mut self, kind: &'static str) -> Selection {
         self.kind = kind;
+        self
+    }
+
+    /// The same rule, of as many as there still are should fewer be left than its exact count (`or_fewer`).
+    pub const fn or_fewer(mut self) -> Selection {
+        self.or_fewer = true;
         self
     }
 

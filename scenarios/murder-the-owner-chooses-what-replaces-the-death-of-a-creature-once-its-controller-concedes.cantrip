@@ -1,0 +1,58 @@
+# CR 616.1, 800.4a: Bot2's Murder would destroy Bot3's Ornithopter, Bot1's under Control Magic. Leyline of the Void and Rest in Peace
+# would each exile it, and Bot1 concedes as they choose which applies. The Ornithopter is Bot3's by then: Bot3 chooses, not Bot2.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Control Magic
+Island x17
+
+[Bot2 Deck]
+Black Lotus
+Mox Jet
+Leyline of the Void
+Murder
+Black Lotus
+Island x15
+
+[Bot3 Deck]
+Mox Pearl
+Mox Ruby
+Rest in Peace
+Ornithopter
+Island x16
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Leyline of the Void.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Mox Pearl.Cast
+Bot3.Hand.Mox Ruby.Cast
+Bot3.Hand.Ornithopter.Cast
+Bot3.Battlefield.Mox Pearl.Activate
+Bot3.Battlefield.Mox Ruby.Activate
+Bot3.Hand.Rest in Peace.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Control Magic.Cast(Ornithopter)
+[T5 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Murder.Cast(Ornithopter)
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot1.Concede
+Bot3.Replace(Leyline of the Void)
+[T5 Bot2.Main2]
+
+[Expect]
+Bot1.LostTo = Conceded
+Bot3.Battlefield = Mox Pearl; Mox Ruby; Rest in Peace

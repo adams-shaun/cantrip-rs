@@ -1,7 +1,7 @@
 //! A player conceding at a question that a run of the game's own procedures asks after another (CR 104.3a): what the questions
 //! asked so far were worked out from has changed with what left the game (CR 800.4a), so what the procedure does next is worked
-//! out again - the rest of a check of state-based actions, a trigger's targets and modes, a step's untaps, skips and mana, and
-//! how combat damage is divided. Over test cards, in games of three and four.
+//! out again - a check of state-based actions and any other event that asks before it happens (`Cx::one_event`), a trigger's targets
+//! and modes, a step's untaps, skips and mana, and how combat damage is divided. Over test cards, in games of three and four.
 
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
@@ -91,6 +91,81 @@ static VAULT: CardDef = CardDef {
 static SHACKLE: CardDef = CardDef { name: "Between Test Shackle", may_not_untap: true, ..STONE };
 /// "Creatures don't untap during their controllers' untap steps."
 static FROST: CardDef = CardDef { name: "Between Test Frost", untap_bans: &[|q, _, id| q.chars(id).is(CardType::Creature)], ..STONE };
+fn becomes_tapped(_: &dyn Query, _: &Asker, creature: ObjectId, proposal: &Proposal) -> bool {
+    matches!(proposal, Proposal::Tap(t) if t.permanent == creature)
+}
+fn assigns_damage(_: &dyn Query, _: &Asker, creature: ObjectId, proposal: &Proposal) -> bool {
+    matches!(proposal, Proposal::CombatDamageAssignment(a) if a.creature == creature)
+}
+/// Lasting effects that watch for a creature becoming tapped, two of them, and for it assigning combat damage, two more.
+static TWICE: CardDef = CardDef {
+    name: "Between Test Twice",
+    granted_replacements: &[
+        granted_replacement(ReplacementKind::Tap, becomes_tapped, |_, _, _, _| {}, "first"),
+        granted_replacement(ReplacementKind::Tap, becomes_tapped, |_, _, _, _| {}, "second"),
+        granted_replacement(ReplacementKind::CombatDamageAssignment, assigns_damage, |_, _, _, _| {}, "first"),
+        granted_replacement(ReplacementKind::CombatDamageAssignment, assigns_damage, |_, _, _, _| {}, "second"),
+    ],
+    ..STONE
+};
+/// "Between Test Bears have indestructible."
+static SHIELD: CardDef = CardDef {
+    name: "Between Test Shield",
+    statics: &[static_ability(Layer::Ability, |_, _, _, c| c.name == BEAR.name, |_, _, c| c.keywords = c.keywords.with(Keyword::Indestructible), "")],
+    ..STONE
+};
+static SHOCK: CardDef = CardDef {
+    name: "Between Test Shock",
+    types: TypeSet::of(&[CardType::Land]),
+    has_cost: false,
+    enters: Some(cantrip_mechanics::mana::enters_tapped_unless_pay_two_life),
+    ..CardDef::BLANK
+};
+fn loses_life(_: &dyn Query, _: &Asker, proposal: &Proposal) -> bool {
+    matches!(proposal, Proposal::LifeChange(l) if l.amount < 0)
+}
+/// Two effects that would replace a loss of life, and leave it as it is.
+static LOSSES: CardDef = CardDef {
+    name: "Between Test Losses",
+    replacements: &[
+        replacement(ReplacementKind::LifeChange, loses_life, |_, _, _| {}, "first"),
+        replacement(ReplacementKind::LifeChange, loses_life, |_, _, _| {}, "second"),
+    ],
+    ..STONE
+};
+fn lands_enter(g: &mut dyn cantrip_api::Game, _: &StackItem) -> Result<(), Suspend> {
+    let lands: Vec<(ObjectId, PlayerId)> =
+        [P1, P2].into_iter().flat_map(|p| g.state().zone(Zone::graveyard(p)).iter().map(move |&land| (land, p)).collect::<Vec<_>>()).collect();
+    g.put_all_onto_battlefield(&lands)?;
+    Ok(())
+}
+fn gains_unless_paid(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+    if !g.may_pay(P1, item.object, item.object, cantrip_api::life(2), &BLOCK)? {
+        g.gain_life(item.controller, 1);
+    }
+    Ok(())
+}
+/// The state of "When your opponent controls a creature with power 2, ...".
+fn their_power_of_two(q: &dyn Query, _: &Asker) -> bool {
+    q.state().battlefield().iter().any(|&id| q.controller(id) == P2 && q.chars(id).power == Some(2))
+}
+static WATCH: CardDef = CardDef { name: "Between Test Watch", abilities: &[state_triggered(their_power_of_two, nothing, "When ..., ...")], ..STONE };
+fn asks_then_pumps(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+    g.ask(P2, RequestKind::May { source: item.object, purpose: Purpose::Ask(&BLOCK) })?;
+    if let Some(&creature) = g.state().battlefield().iter().find(|&&id| g.chars(id).is(CardType::Creature)) {
+        g.add_effect(item.object, creature, EffectKind::Pump(1, 0), Duration::EndOfTurn);
+    }
+    Ok(())
+}
+static EFFECTS: CardDef = CardDef {
+    name: "Between Test Effects",
+    abilities: &[
+        triggered(when(EventMask::LIFE_CHANGE, never), lands_enter, "Whenever ..., return all lands to the battlefield."),
+        triggered(when(EventMask::LIFE_CHANGE, never), gains_unless_paid, "Whenever ..., you gain 1 life unless that player pays 2 life."),
+        triggered(when(EventMask::LIFE_CHANGE, never), asks_then_pumps, "Whenever ..., an opponent may .... A creature gets +1/+0 until end of turn."),
+    ],
+    ..STONE
+};
 /// "No more than one creature can block each combat."
 static CAVERNS: CardDef = CardDef {
     name: "Between Test Caverns",
@@ -117,7 +192,8 @@ static PROCEDURE: CardDef = CardDef {
 /// A game of `players` on P1's turn 5, nothing under way.
 fn game(players: usize) -> Game {
     let table: &'static CardTable = Box::leak(Box::new(CardTable::new([
-        &BEAR, &LINKED, &LEGEND, &SIEGE, &STONE, &ANGEL, &ECHO, &RED, &GREEN, &FAST, &VAULT, &WITHER, &SHACKLE, &FROST, &CAVERNS, &PROCEDURE,
+        &BEAR, &LINKED, &LEGEND, &SIEGE, &STONE, &ANGEL, &ECHO, &RED, &GREEN, &FAST, &VAULT, &WITHER, &SHACKLE, &FROST, &CAVERNS, &PROCEDURE, &TWICE, &SHIELD,
+        &SHOCK, &LOSSES, &EFFECTS, &WATCH,
     ])));
     let mut g = Game::new(table, &Setup { decks: vec![vec![table.id_of(&STONE); 20]; players], ..Default::default() });
     while !g.state.agenda.is_empty() {
@@ -135,6 +211,14 @@ fn game(players: usize) -> Game {
 
 fn cx(g: &mut Game) -> Cx<'_> {
     Cx { g, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None }
+}
+
+/// A run in which P1 has conceded at its first question, or as the first event it works out whole was (`Frame::leave_at`).
+fn leaving(g: &mut Game) -> Cx<'_> {
+    settle(g);
+    let frame = g.state.agenda.len() - 1;
+    g.state.update_frame(frame, |f| f.conceded.push((0, 0, P1)));
+    Cx { frame, ..cx(g) }
 }
 
 fn put(g: &mut Game, def: &'static CardDef, owner: PlayerId, controller: PlayerId) -> ObjectId {
@@ -191,7 +275,8 @@ fn why_lost(g: &Game, player: PlayerId) -> Option<LossReason> {
 }
 
 /// CR 704.3, 800.4a: P1 and P2 are asked who protects a Siege of theirs (CR 704.5x) in a check that would put every creature into a
-/// graveyard, by a permanent of P4's. P4 concedes as P2 is asked: the check, judged again without it, puts none there.
+/// graveyard, by a permanent of P4's. P4 concedes as P2 is asked: the check, judged again without it and asked again from its start,
+/// puts none there.
 #[test]
 fn a_check_is_judged_again_without_what_left_as_a_protector_was_chosen() {
     let mut g = game(4);
@@ -207,7 +292,9 @@ fn a_check_is_judged_again_without_what_left_as_a_protector_was_chosen() {
     answer(&mut g, Answer::Player(P3));
     asks(&mut g, P2);
     let (asked, _) = after_concession(&mut g, P4);
-    assert_eq!(asked, P2);
+    assert_eq!(asked, P1);
+    answer(&mut g, Answer::Player(P3));
+    asks(&mut g, P2);
     answer(&mut g, Answer::Player(P3));
     g.run();
     assert!(g.state.battlefield().contains(&bear), "a creature died of what had left");
@@ -403,7 +490,7 @@ fn a_turn_is_skipped_by_the_one_effect_left() {
 }
 
 /// CR 502.3: P2 concedes as P1 is asked the second of what they may leave tapped, and what kept P1's creature from untapping
-/// goes with them: it untaps, and what P1 said of the first stands.
+/// goes with them: it untaps. Nothing has untapped yet, so P1 is asked of each again (CR 502.3).
 #[test]
 fn what_untaps_is_worked_out_without_what_left() {
     let mut g = game(3);
@@ -418,11 +505,155 @@ fn what_untaps_is_worked_out_without_what_left() {
     answer(&mut g, Answer::No);
     assert!(matches!(asks(&mut g, P1), RequestKind::May { source, .. } if source == shackles[1]));
     let (asked, kind) = after_concession(&mut g, P2);
-    assert!(matches!(kind, RequestKind::May { source, .. } if source == shackles[1]), "{kind:?}");
+    assert!(matches!(kind, RequestKind::May { source, .. } if source == shackles[0]), "{kind:?}");
     assert!(asked == P1 && !g.state.battlefield().contains(&frost));
+    answer(&mut g, Answer::No);
+    assert!(matches!(asks(&mut g, P1), RequestKind::May { source, .. } if source == shackles[1]));
     answer(&mut g, Answer::Yes);
     g.run();
     assert_eq!([bear, shackles[0], shackles[1]].map(|id| g.state.obj(id).tapped), [false, true, false]);
+}
+
+/// CR 616.1, 800.4a: two effects would replace P3's creature becoming tapped, and P1, who controls it, concedes as they are to choose
+/// which applies: it is P3's by then, and P3 chooses. For a creature assigning combat damage the same.
+#[test]
+fn the_player_who_controls_a_creature_now_picks_what_replaces_its_tapping() {
+    for kind in [ReplacementKind::Tap, ReplacementKind::CombatDamageAssignment] {
+        let mut g = game(3);
+        let bear = put(&mut g, &BEAR, P3, P3);
+        let source = put(&mut g, &TWICE, P2, P2);
+        cantrip_api::Game::add_effect(&mut cx(&mut g), source, bear, EffectKind::Control(P1), Duration::Indefinite);
+        for index in (0..4).filter(|&i| TWICE.granted_replacements[i as usize].kind == kind) {
+            let timestamp = g.state.timestamp();
+            let kind = EffectKind::Replacement { card: g.cards.id_of(&TWICE), index, to: Target::None, into: Target::None, value: 0 };
+            g.state.effect_push(ContinuousEffect { source, controller: P2, timestamp, affected: bear, kind, duration: Duration::Indefinite, words: Words::NONE });
+        }
+        let mut cx = leaving(&mut g);
+        if kind == ReplacementKind::Tap {
+            crate::replace::tap(&mut cx, bear);
+        } else {
+            crate::replace::combat_damage_assignment(&mut cx, bear);
+        }
+        let asked = g.pending().expect("a question");
+        assert!(matches!(asked.kind, RequestKind::ChooseReplacement { .. }), "{:?}", asked.kind);
+        assert_eq!(asked.player, P3, "{kind:?}");
+    }
+}
+
+/// CR 800.4a: P1 concedes as they are to choose which effect replaces a loss of life of theirs: they lose none, and nobody chooses.
+#[test]
+fn nobody_picks_what_replaces_the_life_a_departed_player_would_lose() {
+    let mut g = game(3);
+    put(&mut g, &LOSSES, P2, P2);
+    cantrip_api::Game::lose_life(&mut leaving(&mut g), P1, 2);
+    assert!(g.state.player(P1).lost && g.pending().is_none(), "{:?}", g.pending());
+    assert!(!g.log.iter().any(|r| matches!(r.event, Event::LifeChange { .. })));
+}
+
+/// Paying a cost, or declining it.
+fn pays(kind: ActionKind) -> Answer {
+    Answer::Act(Action::of(&ActionOption::simple(kind)))
+}
+
+/// Ability `index` of an Effects of P3's, resolving.
+fn resolve(g: &mut Game, index: u8) {
+    let source = put(g, &EFFECTS, P3, P3);
+    let item = crate::actions::stack_item(StackKind::Triggered, source, AbilityRef { card: g.cards.id_of(&EFFECTS), index }, P3, &[]);
+    g.state.stack_push(item);
+    let serial = g.state.stack.last().unwrap().serial;
+    g.state.frame_push(Frame::new(FrameKind::Resolve { serial }));
+}
+
+/// CR 614.12, 800.4a: P1 has paid 2 life for a land when P3's, entering with it, is asked about and P2 concedes: nothing has entered
+/// or been paid, and P1 is asked again. The history told by then says nothing of the life: what it says stands.
+#[test]
+fn what_was_paid_for_a_permanent_to_enter_is_not_told_before_it_does() {
+    let mut g = game(4);
+    for p in [P1, P2] {
+        let id = g.state.push_obj(Obj::new(g.cards.id_of(&SHOCK), p, Zone::graveyard(p)));
+        g.state.zone_push(Zone::graveyard(p), id);
+    }
+    resolve(&mut g, 0);
+    asks(&mut g, P1);
+    answer(&mut g, pays(ActionKind::PayCost));
+    asks(&mut g, P2);
+    assert_eq!(g.state.player(P1).life, 18);
+    let kept = g.state.agenda.last().unwrap().log_kept as usize;
+    let told = |g: &Game| g.log[..kept].iter().map(|r| format!("{:?}", r.event)).collect::<Vec<_>>();
+    let before = told(&g);
+    assert_eq!(after_concession(&mut g, P4).0, P1);
+    answer(&mut g, pays(ActionKind::DeclineCost));
+    asks(&mut g, P2);
+    answer(&mut g, pays(ActionKind::DeclineCost));
+    g.run();
+    assert_eq!((g.state.player(P1).life, told(&g)), (20, before));
+}
+
+/// CR 118.12, 800.4f: P1 concedes as they choose which effect replaces the 2 life they pay: they have paid nothing, and what P3's
+/// ability does unless they pay happens.
+#[test]
+fn a_player_who_concedes_as_the_life_they_pay_is_replaced_has_not_paid() {
+    let mut g = game(3);
+    put(&mut g, &LOSSES, P2, P2);
+    resolve(&mut g, 1);
+    asks(&mut g, P1);
+    answer(&mut g, pays(ActionKind::PayCost));
+    assert!(matches!(asks(&mut g, P1), RequestKind::ChooseReplacement { .. }));
+    g.concede(P1);
+    g.run();
+    assert_eq!(g.state.player(P3).life, 21);
+}
+
+/// CR 603.8, 800.4a: P1 concedes as an ability resolves, and P2's creature, which P1 controlled, is P2's again before the ability gives
+/// it +1/+0: P3's state trigger has seen P2 control a creature with power 2, and the verified game takes the two changes for two.
+#[test]
+fn a_state_trigger_sees_the_game_a_player_left_before_the_next_instruction() {
+    let mut g = game(3);
+    g.verify = true;
+    let bear = put(&mut g, &BEAR, P2, P2);
+    let watch = put(&mut g, &WATCH, P3, P3);
+    cantrip_api::Game::add_effect(&mut cx(&mut g), watch, bear, EffectKind::Control(P1), Duration::Indefinite);
+    resolve(&mut g, 2);
+    asks(&mut g, P2);
+    g.concede(P1);
+    asks(&mut g, P2);
+    answer(&mut g, Answer::No);
+    g.run();
+    assert_eq!(cx(&mut g).chars(bear).power, Some(3));
+    assert!(g.state.stack.iter().any(|i| i.object == watch), "the state was not seen");
+}
+
+/// What an event of several things names is judged without P1, who concedes as it is worked out (CR 800.4a): a creature P1's permanent
+/// kept from being destroyed is (CR 701.8b), one P1 controlled is not sacrificed by them (CR 701.21a), and a permanent they paid life
+/// for is not paid for (CR 118.12).
+#[test]
+fn what_an_event_does_is_judged_without_the_player_who_concedes() {
+    let there = |g: &Game, id: ObjectId| g.state.battlefield().contains(&id);
+
+    let mut g = game(3);
+    put(&mut g, &SHIELD, P1, P1);
+    let bear = put(&mut g, &BEAR, P2, P2);
+    crate::ops::destroy_together(&mut leaving(&mut g), &[bear], ZoneReason::Destroy);
+    assert!(!there(&g, bear), "not destroyed, by what had left");
+
+    for verb in 0..2 {
+        let mut g = game(3);
+        let bear = put(&mut g, &BEAR, P3, P3);
+        let source = put(&mut g, &STONE, P2, P2);
+        cantrip_api::Game::add_effect(&mut cx(&mut g), source, bear, EffectKind::Control(P1), Duration::Indefinite);
+        let mut cx = leaving(&mut g);
+        if verb == 0 {
+            crate::ops::sacrifice(&mut cx, P1, &[bear]);
+        } else {
+            crate::ops::together(&mut cx, Together { sacrifices: &[(P1, bear)], ..Together::default() });
+        }
+        assert!(there(&g, bear), "sacrificed by a player who had left");
+    }
+
+    let mut g = game(3);
+    let (land, source) = (put(&mut g, &SHOCK, P2, P2), put(&mut g, &STONE, P2, P2));
+    crate::ops::pay_life_with_permanents(&mut leaving(&mut g), source, &[land], &[(P1, 1, land)]);
+    assert!(!there(&g, land), "kept by a payment nobody made");
 }
 
 /// P1's `attackers` attack the players named, with the `blocks` made, as the combat damage step begins.
@@ -452,8 +683,9 @@ fn combat_damage(g: &Game) -> Vec<(ObjectId, Target, u32)> {
 
 /// CR 510.1, 800.4a: P1 has divided the damage of their first attacker between P3's blocker and P2's, which P3 controls, when P2
 /// concedes as P3 divides what their blocker deals between P1's two attackers, the second P2's too. With one attacker left to
-/// damage, P3 is asked no more; what left - a third, unblocked attacker with it - deals nothing and is dealt nothing, and lifelink
-/// counts none of it.
+/// damage, P3 is asked no more. P1 had announced all of their attackers' damage, so what the two of P2's were assigned to deal - the
+/// second's to P3's blocker, a third, unblocked one's to P3 - is dealt as assigned (CR 510.2), with their lifelink (CR 608.2h, 120.7); P3
+/// had announced none, so the blocker that left deals none; and what left is dealt none.
 #[test]
 fn combat_damage_is_divided_and_dealt_without_what_left() {
     let mut g = game(3);
@@ -467,8 +699,9 @@ fn combat_damage_is_divided_and_dealt_without_what_left() {
     assert!(matches!(asks(&mut g, P3), RequestKind::AssignCombatDamage { .. }));
     let (_, kind) = after_concession(&mut g, P2);
     assert!(!matches!(kind, RequestKind::AssignCombatDamage { .. }), "{kind:?}");
-    assert_eq!(combat_damage(&g), [(first, Target::Object(blocker), 1), (blocker, Target::Object(first), 2)]);
-    assert_eq!((g.state.player(P1).life, g.state.player(P3).life), (21, 22));
+    let of = |source, to, amount| (source, Target::Object(to), amount);
+    assert_eq!(combat_damage(&g), [of(first, blocker, 1), of(second, blocker, 2), (unblocked, Target::Player(P3), 2), of(blocker, first, 2)]);
+    assert_eq!((g.state.player(P1).life, g.state.player(P3).life), (25, 20));
 }
 
 /// A combat of four players: P1's four attackers, the second P2's, two attacking P3 and two P4. P3's blocker and one of P2's that
@@ -482,10 +715,10 @@ fn many_divisions() -> (Game, [ObjectId; 4], [ObjectId; 3]) {
     (g, a, b)
 }
 
-/// CR 510.1, 800.4a: P2 concedes as P4, the last, divides their damage: what P1 and P3 have already divided stands, but nothing is
-/// dealt by or to the attacker and the blocker that left.
+/// CR 510.1-2, 800.4a: P2 concedes as P4, the last, divides their damage: what P1 and P3 have already divided is dealt, by the attacker
+/// and the blocker that left too, and nothing is dealt to those two.
 #[test]
-fn damage_already_divided_is_not_dealt_by_or_to_what_left() {
+fn damage_already_divided_is_dealt_by_what_left_and_not_to_it() {
     let (mut g, a, b) = many_divisions();
     asks(&mut g, P1);
     answer(&mut g, Answer::Shares(vec![(a[0], Some(b[0]), 1), (a[0], Some(b[1]), 1), (a[1], Some(b[0]), 1), (a[1], Some(b[1]), 1)]));
@@ -499,7 +732,10 @@ fn damage_already_divided_is_not_dealt_by_or_to_what_left() {
     let mut dealt = combat_damage(&g);
     dealt.sort_by_key(|d| d.0);
     let of = |source, to, amount| (source, Target::Object(to), amount);
-    assert_eq!(dealt, [of(a[0], b[0], 1), of(a[2], b[2], 2), of(a[3], b[2], 2), of(b[0], a[0], 1), of(b[2], a[2], 2)]);
+    assert_eq!(
+        dealt,
+        [of(a[0], b[0], 1), of(a[1], b[0], 1), of(a[2], b[2], 2), of(a[3], b[2], 2), of(b[0], a[0], 1), of(b[1], a[0], 2), of(b[2], a[2], 2)]
+    );
 }
 
 /// P2 concedes as P1, the first, divides theirs: with one attacker and one blocker left, P1 and P3 have nothing to divide, and P4

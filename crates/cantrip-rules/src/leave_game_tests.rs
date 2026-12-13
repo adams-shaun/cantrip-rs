@@ -601,10 +601,21 @@ fn a_question_listed_before_a_concession_offers_nothing_that_left() {
     assert!(cantrip_state::departed(s, theirs) && !cantrip_state::departed(s, mine));
     assert!(!s.battlefield().contains(&stolen) && cantrip_state::departed(s, stolen), "what the leaver controlled is exiled as they leave");
     let cards = |cards: Vec<ObjectId>, rule: Selection| RequestKind::ChooseCards { source, purpose: Purpose::Choose, cards, rule: Box::new(rule) };
-    // Exactly two of a list one of which left: as many as can be, from what is left, the rule's own list too.
+    // Exactly two of a list one of which left, for "you may tap two ... If you do": none, unasked (CR 118.3). For an instruction that
+    // does what it can (CR 609.3): as many as can be, from what is left, the rule's own list too.
     let rule = Selection { among: Some(vec![mine, theirs]), ..Selection::new(Count::Exactly(2)) };
+    assert_eq!(cantrip_state::without_departed(s, cards(vec![mine, theirs], rule.clone()), false).err(), Some(Answer::Cards(Vec::new())));
+    let rule = rule.or_fewer();
     let Ok(RequestKind::ChooseCards { cards: left, rule, .. }) = cantrip_state::without_departed(s, cards(vec![mine, theirs], rule), false) else { panic!() };
     assert_eq!((left, rule.among, rule.count), (vec![mine], Some(vec![mine]), Count::AsManyAsCan(2)));
+    // Where the rest of the rule leaves fewer though the cards are there ("with different names"), the same.
+    let both = put(&mut game, &BEAR, P1, P1);
+    let asking = cx(&mut game);
+    let rule = Selection { parts: Parts::Static(&[cantrip_mechanics::select::DIFFERENT_NAMES]), ..Selection::new(Count::Exactly(2)) };
+    assert_eq!(asking.without_departed(P1, cards(vec![mine, both], rule.clone()), false).err(), Some(Answer::Cards(Vec::new())));
+    let Ok(RequestKind::ChooseCards { rule, .. }) = asking.without_departed(P1, cards(vec![mine, both], rule.or_fewer()), false) else { panic!() };
+    assert_eq!(rule.count, Count::AsManyAsCan(2));
+    let s = &game.state;
     // Exactly one with one left is still exactly one.
     let Ok(RequestKind::ChooseCards { rule, .. }) = cantrip_state::without_departed(s, cards(vec![mine, theirs], Selection::new(Count::Exactly(1))), false) else { panic!() };
     assert_eq!(rule.count, Count::Exactly(1));
@@ -642,7 +653,7 @@ fn a_concession_waits_for_a_question_put_to_a_player_still_in_the_game() {
     crate::ops::concede(&mut cx(&mut game), p4);
     game.state.frame_push(cantrip_state::Frame::new(cantrip_state::FrameKind::Settle));
     let frame = game.state.agenda.len() - 1;
-    game.state.update_frame(frame, |f| f.conceded.push((0, P2)));
+    game.state.update_frame(frame, |f| f.conceded.push((0, 0, P2)));
     let mut cx = Cx { g: &mut game, frame, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
     let pay = RequestKind::UnlessPays { source, subject: source, total: ManaCost::ZERO, remaining: ManaCost::ZERO, life: 0, life_payable: false,
         question: &ASKED, payment: &ASKED, options: Vec::new(), x: None, x_most: None, times: None, removes: None, evidence: false };

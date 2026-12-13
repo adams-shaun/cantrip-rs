@@ -2081,8 +2081,9 @@ nor where nothing is left to choose.
 **A player may leave at any question**, and takes with them what it was worked out from. A concession is kept with the place in the
 run it came at (`Frame::conceded`) and the run is replayed, so on the replay the player leaves before that question is put, and the
 question is put again, to whoever makes it now, over what is left (`without_departed`). That is enough for a list of which each
-entry stands alone. A minimum comes down to what there is, and a choice of exactly so many is of as many as its rule still allows
-(609.3) - or, for a cost, can't be paid (118.3). Where the question follows from more than its list, the code that asks works it
+entry stands alone. A minimum comes down to what there is. A choice of exactly so many, with fewer left, is of nothing, as what it
+pays for can't be paid (118.3), and is not asked - unless it says `or_fewer`: an instruction does as much as it can (609.3), which
+is what `choose::cards` and its like ask for. Where the question follows from more than its list, the code that asks works it
 out again once someone has left as it would be asked (`Cx::concessions_here`, or `Cx::ask_anew`, which says so of the question
 who makes the choice too):
 
@@ -2090,11 +2091,22 @@ who makes the choice too):
   anew; nothing is done where it has left;
 - the slots, modes and divided targets of a spell or ability being announced (601.2b-d, 603.3c-d): a required target nothing is
   left for ends the announcement;
-- the declarations of attackers and blockers, with their requirements, costs and limits (508.1, 509.1), and how combat damage is
-  divided (510.1c-d); what was declared or divided before stands, less what left;
-- what untaps (502.3), which turn or step is skipped, what unspent mana becomes (106.4), the cards over the maximum hand size;
-- a check of state-based actions (704.3): it has moved nothing yet while it asks, so it begins again, with nothing it was to act on
-  counted as seen; a battle's protector already chosen stands.
+- the declarations of attackers and blockers, with their requirements, costs and limits (508.1, 509.1); what was declared before
+  stands, less what left;
+- how combat damage is divided (510.1c-d): what nobody has assigned yet is assigned without what left. What has been assigned is
+  dealt (510.2), by a creature that then left too, as it last existed (608.2h, 120.7), to what is still there to be dealt it;
+- which turn or step is skipped, what unspent mana becomes (106.4), the cards over the maximum hand size.
+
+**What happens at one time is worked out on one game** (`Cx::one_event`): a batch of moves, sacrifices, damage, life or tapping, a
+check of state-based actions (704.3), the untap step's untapping (502.3), each with what its questions settle - which replacement
+effect applies first (616.1), what is paid as a permanent enters (614.12). Who sacrifices what, the controllers who choose, the
+last-known information and what looks back on it (603.10a) are all facts of the game before the event, none of which has happened
+while it asks. So a player who concedes at one of those questions leaves before the event, and not before that question: the answers
+given for the event are dropped with the run's end (`Frame::leave_at`), the replay has the player leave as the event begins, and all
+of it is worked out again and asked again. Nothing has to be filtered afterwards, and nothing of it has been published
+(`Cx::log_kept`). An event inside the working out of another is a part of that one. `Game::one_event` is the same for a card or a
+shared mechanic that judges whether a cost can be paid whole and pays it (118.3): Scavenger's Talent's three permanents, the
+cumulative upkeep of several age counters.
 
 Nothing of this is worked out in a game nobody leaves: each is behind a look at the frame's concessions as a question is asked. A
 player's leaving is a change of its own, no part of the instruction it came in the middle of: the state triggers judge the game

@@ -3119,7 +3119,8 @@ fn choose_variable_permanents(cx: &mut Cx, player: PlayerId, source: ObjectId, v
 /// Pays the permanents part of a cost, once the rest is paid. `ability` is the activated ability whose cost it is: the
 /// permanents its cost exiles are "exiled with" its source, linked to the other abilities of its text (CR 406.6, 607.2a). A
 /// permanent spell's are linked by the caller to the spell, and so to the permanent it becomes (CR 607.2q); an instant's or a
-/// sorcery's are not, that rule being of abilities (CR 607.2a).
+/// sorcery's are not, that rule being of abilities (CR 607.2a). Where a player leaves the game at a question of the payment, it is
+/// made whole by what `player` still controls, or not at all (CR 118.3, 800.4a, 800.4f, `Cx::one_event`).
 fn pay_permanents(cx: &mut Cx, player: PlayerId, cost: &Cost, chosen: &[ObjectId], ability: Option<Linked>, pending: &mut Vec<ObjectId>) -> Vec<(usize, ObjectId)> {
     if !cost.components.is_empty() {
         let mut parts = Vec::new();
@@ -3142,6 +3143,13 @@ fn pay_permanents(cx: &mut Cx, player: PlayerId, cost: &Cost, chosen: &[ObjectId
         }
         return paid;
     }
+    cx.one_event(|cx| {
+        let theirs = |&id: &ObjectId| live(cx.s(), id) && cx.s().obj(id).controller == player;
+        if chosen.iter().all(theirs) { pay_permanents_at_once(cx, player, cost, chosen, ability, pending) } else { Vec::new() }
+    })
+}
+
+fn pay_permanents_at_once(cx: &mut Cx, player: PlayerId, cost: &Cost, chosen: &[ObjectId], ability: Option<Linked>, pending: &mut Vec<ObjectId>) -> Vec<(usize, ObjectId)> {
     if cost.tap_permanents {
         return ops::tap_together_with(cx, pending, chosen, player).into_iter().map(|id| (0, id)).collect();
     }
@@ -6958,7 +6966,7 @@ pub fn advice_copies() -> u64 {
 /// A copy of the position (no tree) to ask the rules of, through a frame's view, for a menu row's advice.
 fn advice_game(game: &crate::Game) -> crate::Game {
     ADVICE_COPIES.with(|n| n.set(n.get() + 1));
-    crate::Game { state: game.state.clone(), log: game.log.clone(), tree: crate::tree::Tree::new(), at: crate::tree::NodeId::ROOT, cards: game.cards, verify: false, max_events: game.max_events, history_end: None, check: crate::StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: game.producible_path.clone(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, later_board: game.later_board }
+    crate::Game { state: game.state.clone(), log: game.log.clone(), tree: crate::tree::Tree::new(), at: crate::tree::NodeId::ROOT, cards: game.cards, verify: false, max_events: game.max_events, history_end: None, check: crate::StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: game.producible_path.clone(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: crate::OneEvent::NONE, later_board: game.later_board }
 }
 
 /// What `player` would be offered at this priority with a thousand mana of every type in their pool: what a script's refusal
@@ -19715,7 +19723,7 @@ pub(crate) fn producible_types_in(game: &crate::Game, permanent: ObjectId) -> (C
 
 /// A rules query over a read-only state, as target and cost checks outside a frame read it.
 pub(crate) fn producible_types_on(cards: &'static CardTable, state: &GameState, events: &[Record], permanent: ObjectId) -> (ColorSet, bool) {
-    let mut copy = crate::Game { state: state.clone(), log: events.to_vec(), tree: crate::tree::Tree::new(), at: crate::tree::NodeId::ROOT, cards, verify: false, max_events: crate::MAX_GAME_EVENTS, history_end: None, check: crate::StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, later_board: false };
+    let mut copy = crate::Game { state: state.clone(), log: events.to_vec(), tree: crate::tree::Tree::new(), at: crate::tree::NodeId::ROOT, cards, verify: false, max_events: crate::MAX_GAME_EVENTS, history_end: None, check: crate::StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: crate::OneEvent::NONE, later_board: false };
     let cx = Cx { g: &mut copy, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
     producible_types(&cx, permanent)
 }
@@ -23214,6 +23222,10 @@ fn pay_resolution_cost(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[O
     )?;
     // The payment is committed: what it chose from a hidden zone is carried out now.
     commit(cx, &mut later)?;
+    // A payer who left the game at a question of it (CR 104.3a) has not paid it (CR 800.4f).
+    if !cx.s().in_game(payer) {
+        return Err(Stop::Cancel);
+    }
     Ok(u32::try_from(variable_paid.unwrap_or(0)).unwrap_or(u32::MAX))
 }
 

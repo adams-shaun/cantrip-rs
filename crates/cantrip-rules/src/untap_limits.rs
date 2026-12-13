@@ -46,20 +46,18 @@ fn allowed(q: &dyn Query, choice: &Choice, _: u32) -> Verdict {
 }
 const LIMITS: &[Part] = &[cantrip_api::select::part(&(allowed as SelectFn), 0, "within each active untap limit")];
 
-/// `untapping` cut to what the limits allow, as `player` chooses: false where a player left the game as that was asked (CR
-/// 104.3a), and what untaps, and which limits there are, is to be worked out again (CR 800.4a).
-pub(crate) fn restrict(cx: &mut Cx, player: PlayerId, untapping: &mut Vec<ObjectId>) -> R<bool> {
+/// `untapping` cut to what the limits allow, as `player` chooses.
+pub(crate) fn restrict(cx: &mut Cx, player: PlayerId, untapping: &mut Vec<ObjectId>) -> R<()> {
     let limits: Vec<_> = rules(cx, Some(cx.cards()), player).collect();
-    if limits.is_empty() { return Ok(true) }
+    if limits.is_empty() { return Ok(()) }
     // Impossible untaps cannot consume a quota; a stun replacement, by contrast,
     // still replaces one of the chosen untaps and therefore consumes its slot.
     untapping.retain(|&id| !crate::static_rules::cant_become_untapped(cx, cx.cards(), id)
         && !limits.iter().any(|(asker, rule)| rule.amount == 0 && (rule.permanents)(cx, asker, id)));
     let Some((source, _)) = limits.iter().find(|(asker, rule)| {
         untapping.iter().filter(|&&id| (rule.permanents)(cx, asker, id)).count() as u64 > u64::from(rule.amount)
-    }) else { return Ok(true) };
+    }) else { return Ok(()) };
     let source = source.source;
-    if cx.concessions_here() { return Ok(false) }
     // Permanents no limit concerns still untap without a question.
     let candidates: Vec<_> = untapping.iter().copied().filter(|&id| limits.iter().any(|(asker, rule)| (rule.permanents)(cx, asker, id))).collect();
     let count = u32::try_from(candidates.len()).unwrap_or(u32::MAX);
@@ -67,5 +65,5 @@ pub(crate) fn restrict(cx: &mut Cx, player: PlayerId, untapping: &mut Vec<Object
     let request = RequestKind::ChooseCards { source, purpose: Purpose::Untap, cards: candidates.clone(), rule: Box::new(rule) };
     let chosen = match cx.ask_rule(player, request)? { Some(Answer::Cards(ids)) => ids, _ => Vec::new() };
     untapping.retain(|id| !candidates.contains(id) || chosen.contains(id));
-    Ok(true)
+    Ok(())
 }

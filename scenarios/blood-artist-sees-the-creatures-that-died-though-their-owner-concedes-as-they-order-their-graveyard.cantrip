@@ -1,0 +1,53 @@
+# CR 404.3, 603.10a, 800.4a: Bot2's two creatures die with Blood Artist by Damnation, and Bot2, who has Corpse Dance, concedes as they
+# choose the order the two are in their graveyard. They have died by then: Blood Artist triggers three times.
+
+[Bot1 Deck]
+Island x20
+
+[Bot2 Deck]
+Ornithopter
+Memnite
+Corpse Dance
+Island x17
+
+[Bot3 Deck]
+Black Lotus
+Mox Jet
+Blood Artist
+Mox Jet
+Black Lotus
+Damnation
+Island x14
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Memnite.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Black Lotus.Cast
+Bot3.Battlefield.Black Lotus.Activate(Color: Black)
+Bot3.Hand.Blood Artist.Cast
+[T6 Bot3.Main1]
+Bot3.Hand.Black Lotus.Cast
+Bot3.Hand.Mox Jet.Cast
+Bot3.Battlefield.Black Lotus.Activate(Color: Black)
+Bot3.Battlefield.Mox Jet.Activate
+Bot3.Hand.Damnation.Cast
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot2.Concede
+Bot3.Target(Bot1)
+Bot3.Target(Bot1)
+Bot3.Target(Bot1)
+Bot1.Pass
+Bot3.Pass
+Bot1.Pass
+Bot3.Pass
+Bot1.Pass
+Bot3.Pass
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot3.Life = 23
+Bot1.Life = 17

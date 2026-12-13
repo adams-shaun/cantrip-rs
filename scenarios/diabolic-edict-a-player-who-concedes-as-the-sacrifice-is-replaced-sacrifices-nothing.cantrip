@@ -1,0 +1,59 @@
+# CR 701.21a, 800.4a (its Mind Control example): Bot2's Diabolic Edict has Bot1 sacrifice Bot3's Ornithopter, theirs under Control
+# Magic. Leyline of the Void and Rest in Peace would each exile it, and Bot1 concedes as they choose which applies. Nothing has been
+# sacrificed yet: the Ornithopter goes back to Bot3 and stays on the battlefield.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Control Magic
+Island x17
+
+[Bot2 Deck]
+Black Lotus
+Mox Jet
+Leyline of the Void
+Diabolic Edict
+Swamp
+Island x15
+
+[Bot3 Deck]
+Mox Pearl
+Mox Ruby
+Rest in Peace
+Ornithopter
+Island x16
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Leyline of the Void.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Mox Pearl.Cast
+Bot3.Hand.Mox Ruby.Cast
+Bot3.Hand.Ornithopter.Cast
+Bot3.Battlefield.Mox Pearl.Activate
+Bot3.Battlefield.Mox Ruby.Activate
+Bot3.Hand.Rest in Peace.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Control Magic.Cast(Ornithopter)
+[T5 Bot2.Main1]
+Bot2.Hand.Swamp.Play
+Bot2.Battlefield.Swamp.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Diabolic Edict.Cast(Bot1)
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot1.Concede
+[T5 Bot2.Main2]
+
+[Expect]
+Bot1.LostTo = Conceded
+Bot3.Battlefield.Ornithopter.Tapped = false

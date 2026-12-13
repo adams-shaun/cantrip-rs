@@ -1000,11 +1000,8 @@ fn apply_turn_skip(cx: &mut Cx, skip: TurnSkip) -> R<()> {
 /// A permanent whose ability untaps permanents during other players' untap steps, with its controller and that definition of it.
 type UntapsInOthers = (ObjectId, PlayerId, &'static CardDef, Option<Linked>);
 
-/// What `active` has untap in their untap step (`untap_step`), and the other players' permanents that untap something then:
-/// none where a player left the game as one of its questions was asked (CR 104.3a), for it to be worked out again without what
-/// left with them and what that kept tapped (CR 800.4a). `decided` holds what the active player has said of each "you may
-/// choose not to untap this", whether it untaps.
-fn untapping_now(cx: &mut Cx, active: PlayerId, decided: &mut Vec<(ObjectId, bool)>) -> R<Option<(Vec<ObjectId>, Vec<UntapsInOthers>)>> {
+/// What `active` has untap in their untap step (`untap_step`), and the other players' permanents that untap something then.
+fn untapping_now(cx: &mut Cx, active: PlayerId) -> R<(Vec<ObjectId>, Vec<UntapsInOthers>)> {
     let mut untapping = Vec::new();
     // The permanents of the other players with an ability that untaps permanents during this untap step: a table lookup
     // per permanent, and nothing more in a game without one.
@@ -1029,25 +1026,16 @@ fn untapping_now(cx: &mut Cx, active: PlayerId, decided: &mut Vec<(ObjectId, boo
         {
             continue;
         }
-        if cx.cards().texts(cx.s(), obj).any(|c| cx.card(c).may_not_untap) && !cx.lost_all_abilities(id) {
-            let untaps = match decided.iter().find(|&&(of, _)| of == id) {
-                Some(&(_, untaps)) => untaps,
-                None => {
-                    if cx.concessions_here() {
-                        return Ok(None);
-                    }
-                    let untaps = cx.ask_rule(active, RequestKind::May { source: id, purpose: Purpose::Ask(&UNTAP_IT) })? == Some(Answer::Yes);
-                    decided.push((id, untaps));
-                    untaps
-                }
-            };
-            if !untaps {
-                continue;
-            }
+        if cx.cards().texts(cx.s(), obj).any(|c| cx.card(c).may_not_untap)
+            && !cx.lost_all_abilities(id)
+            && cx.ask_rule(active, RequestKind::May { source: id, purpose: Purpose::Ask(&UNTAP_IT) })? != Some(Answer::Yes)
+        {
+            continue;
         }
         untapping.push(id);
     }
-    Ok(crate::untap_limits::restrict(cx, active, &mut untapping)?.then_some((untapping, others)))
+    crate::untap_limits::restrict(cx, active, &mut untapping)?;
+    Ok((untapping, others))
 }
 
 /// CR 502.3: the active player's permanents untap, all at once. Except an exerted one, for the untap step it sits out
@@ -1056,16 +1044,11 @@ fn untapping_now(cx: &mut Cx, active: PlayerId, decided: &mut Vec<(ObjectId, boo
 /// replaces the untap of one that would untap does what it says instead - a stun counter's (CR 122.1d), Freyalise's Winds'
 /// (CR 614.1a) - in the untap step's own untap (`ops::untap_together_in`). With them, the other players' permanents that a static ability of
 /// a permanent another player controls untaps "during each other player's untap step" (`CardDef::untap_in_others_untap_steps`).
-pub(crate) fn untap_step(cx: &mut Cx, active: PlayerId) -> R<()> {
+fn untap_all(cx: &mut Cx, active: PlayerId) -> R<()> {
     // CR 502.3: the active player determines which permanents will untap, then they untap together. A permanent whose
     // card says "you may choose not to untap this ... during your untap step" is the active player's to keep tapped:
     // asked of each, in battlefield order, before any untaps.
-    let mut decided: Vec<(ObjectId, bool)> = Vec::new();
-    let (mut untapping, mut others) = loop {
-        if let Some(found) = untapping_now(cx, active, &mut decided)? {
-            break found;
-        }
-    };
+    let (mut untapping, mut others) = untapping_now(cx, active)?;
     // "Untap [these] during each other player's untap step" (CR 611.3a): what each rule is true of now, before anything
     // untaps, untaps with the active player's permanents and is no one's choice (Bender's Waterskin ruling, 2025-10-02).
     // A permanent of a player who isn't active is outside "doesn't untap during its controller's untap step" (CR 502.3,
@@ -1087,6 +1070,12 @@ pub(crate) fn untap_step(cx: &mut Cx, active: PlayerId) -> R<()> {
         }
     }
     ops::untap_together_in(cx, &untapping, Some(active));
+    Ok(())
+}
+
+/// The untap step's untap (`untap_all`), worked out as one event (`Cx::one_event`), then what ends with the step.
+pub(crate) fn untap_step(cx: &mut Cx, active: PlayerId) -> R<()> {
+    cx.one_event(|cx| untap_all(cx, active))?;
     // "During its controller's next untap step" and "during [this player's] next untap step" end with this untap step,
     // whatever it untapped (CR 611.2a; the Frost Titan ruling): the first is over for each permanent the active player
     // controls now, whoever controlled it as the effect began (the Tamiyo, the Moon Sage ruling).
@@ -2391,14 +2380,7 @@ fn combat_damage(cx: &mut Cx) -> R<()> {
     let attackers = attackers_dealing_now(cx, first_strike_step);
     let blockers = blockers_dealing_now(cx, first_strike_step);
 
-    // The divisions, each with the player who makes it.
-    let chosen = divide(cx, &|cx| {
-        let mut divisions = attacker_divisions(cx, &attackers);
-        divisions.extend(blocker_divisions(cx, &blockers));
-        divisions
-    })?;
-
-    let assignments = combat_assignments(cx, &attackers, &blockers, &chosen);
+    let assignments = assign_combat_damage(cx, &attackers, &blockers)?;
     deal_combat_damage(cx, &assignments);
     Ok(())
 }
@@ -2458,28 +2440,56 @@ fn blocker_divisions(cx: &Cx, blockers: &[ObjectId]) -> Vec<(PlayerId, DamageDiv
     divisions
 }
 
-/// Each player's divisions asked of them, in APNAP order (CR 510.1): the shares they chose. The divisions are worked out again
-/// where a player leaves the game as one is asked (CR 104.3a), without what left with them (CR 800.4a, 800.4e); what those
-/// before them announced stands.
-fn divide(cx: &mut Cx, divisions_now: &dyn Fn(&Cx) -> Vec<(PlayerId, DamageDivision)>) -> R<Vec<(ObjectId, Option<ObjectId>, u32)>> {
+/// The combat damage `attackers` and `blockers` assign (CR 510.1), each player announcing that of their creatures in APNAP order,
+/// its divisions asked of them. A player who leaves the game as one is asked (CR 104.3a) takes what is theirs with them (CR
+/// 800.4a), and what is still to be announced is worked out again without it (CR 800.4e). What was assigned by then is, and
+/// is dealt with the rest (CR 510.2), though its source has left - to whatever is still there to be dealt it
+/// (`ops::damage_source_order`).
+fn assign_combat_damage(cx: &mut Cx, attackers: &[Attacker], blockers: &[ObjectId]) -> R<Vec<(ObjectId, Target, u32)>> {
+    let divisions_now = |cx: &Cx| {
+        let mut divisions = attacker_divisions(cx, attackers);
+        divisions.extend(blocker_divisions(cx, blockers));
+        divisions
+    };
     let mut chosen: Vec<(ObjectId, Option<ObjectId>, u32)> = Vec::new();
     let mut divisions = divisions_now(cx);
-    if divisions.is_empty() {
-        return Ok(chosen);
-    }
-    let mut asked: Vec<PlayerId> = Vec::new();
-    while let Some(player) = cx.s().apnap().find(|p| !asked.contains(p) && divisions.iter().any(|(by, _)| by == p)) {
-        if cx.concessions_here() {
+    // The creatures whose division has been announced.
+    let mut divided: Vec<ObjectId> = Vec::new();
+    // Once somebody has left: the creatures whose damage was assigned before, and that damage.
+    let mut announced: Vec<ObjectId> = Vec::new();
+    let mut assigned: Vec<(ObjectId, Target, u32)> = Vec::new();
+    while !divisions.is_empty()
+        && let Some(player) = cx.s().apnap().find(|p| divisions.iter().any(|(by, d)| by == p && !divided.contains(&d.source)))
+    {
+        if cx.conceding_here().next().is_some() {
+            // Those before them in that order have announced theirs, with a division or without.
+            let before: Vec<PlayerId> = cx.s().apnap().take_while(|&p| p != player).collect();
+            let now = |id: ObjectId| {
+                let by = divisions.iter().find(|(_, d)| d.source == id).map_or(cx.s().obj(id).controller, |&(by, _)| by);
+                live(cx.s(), id) && before.contains(&by) && !announced.contains(&id)
+            };
+            let attacking: Vec<Attacker> = attackers.iter().copied().filter(|a| now(a.id)).collect();
+            let blocking: Vec<ObjectId> = blockers.iter().copied().filter(|&b| now(b)).collect();
+            assigned.extend(combat_assignments(cx, &attacking, &blocking, &chosen));
+            announced.extend(attacking.iter().map(|a| a.id).chain(blocking));
+            cx.concessions_here();
             divisions = divisions_now(cx);
             continue;
         }
-        asked.push(player);
-        let mine: Vec<DamageDivision> = divisions.iter().filter(|(by, _)| *by == player).map(|(_, d)| d.clone()).collect();
+        let mine: Vec<DamageDivision> =
+            divisions.iter().filter(|(by, d)| *by == player && !divided.contains(&d.source)).map(|(_, d)| d.clone()).collect();
+        divided.extend(mine.iter().map(|d| d.source));
         if let Some(Answer::Shares(shares)) = cx.ask_rule(player, RequestKind::AssignCombatDamage { divisions: mine })? {
             chosen.extend(shares);
         }
     }
-    Ok(chosen)
+    if announced.is_empty() {
+        return Ok(combat_assignments(cx, attackers, blockers, &chosen));
+    }
+    let attacking: Vec<Attacker> = attackers.iter().copied().filter(|a| live(cx.s(), a.id) && !announced.contains(&a.id)).collect();
+    let blocking: Vec<ObjectId> = blockers.iter().copied().filter(|&b| live(cx.s(), b) && !announced.contains(&b)).collect();
+    assigned.extend(combat_assignments(cx, &attacking, &blocking, &chosen));
+    Ok(assigned)
 }
 
 /// Whether `attacker` would assign combat damage now (CR 510.1a-c): more than 0, to what it attacks if it is unblocked, to
@@ -2514,8 +2524,7 @@ fn combat_damage_announced_in_turn(cx: &mut Cx, first_strike_step: bool) -> R<()
         crate::replace::combat_damage_assignment(cx, creature);
     }
     let attackers = attackers_dealing_now(cx, first_strike_step);
-    let chosen = divide(cx, &|cx| attacker_divisions(cx, &attackers))?;
-    let mut assignments = combat_assignments(cx, &attackers, &[], &chosen);
+    let mut assignments = assign_combat_damage(cx, &attackers, &[])?;
 
     let would: Vec<ObjectId> =
         blockers_dealing_now(cx, first_strike_step).into_iter().filter(|&b| blocker_would_assign(cx, b)).collect();
@@ -2523,17 +2532,15 @@ fn combat_damage_announced_in_turn(cx: &mut Cx, first_strike_step: bool) -> R<()
         crate::replace::combat_damage_assignment(cx, creature);
     }
     let blockers = blockers_dealing_now(cx, first_strike_step);
-    let chosen = divide(cx, &|cx| blocker_divisions(cx, &blockers))?;
-    assignments.extend(combat_assignments(cx, &[], &blockers, &chosen));
+    assignments.extend(assign_combat_damage(cx, &[], &blockers)?);
     deal_combat_damage(cx, &assignments);
     Ok(())
 }
 
-/// CR 510.1/800.4e: assignments are legal before damage or its replacements are attempted. What left the game with a player who
-/// left as it was divided (CR 800.4a) assigns none, and what was assigned to it is not dealt (`ops::damage_source_order`).
+/// CR 510.1/800.4e: assignments are legal before damage or its replacements are attempted.
 fn combat_assignments(cx: &Cx, attackers: &[Attacker], blockers: &[ObjectId], chosen: &[(ObjectId, Option<ObjectId>, u32)]) -> Vec<(ObjectId, Target, u32)> {
     let mut assignments = Vec::new();
-    for attacker in attackers.iter().filter(|a| live(cx.s(), a.id)) {
+    for attacker in attackers {
         if chosen.iter().any(|s| s.0 == attacker.id) {
             for &(source, to, amount) in chosen.iter().filter(|s| s.0 == attacker.id) {
                 let target = match to {
@@ -2566,7 +2573,7 @@ fn combat_assignments(cx: &Cx, attackers: &[Attacker], blockers: &[ObjectId], ch
             _ => {}
         }
     }
-    for &blocker in blockers.iter().filter(|&&b| live(cx.s(), b)) {
+    for &blocker in blockers {
         if chosen.iter().any(|s| s.0 == blocker) {
             for &(source, to, amount) in chosen.iter().filter(|s| s.0 == blocker) {
                 if let Some(creature) = to {

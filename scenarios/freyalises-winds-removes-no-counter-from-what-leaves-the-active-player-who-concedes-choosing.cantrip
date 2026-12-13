@@ -1,0 +1,54 @@
+# CR 502.3, 616.1, 800.4a: Bot1 controls Bot2's Ornithopter with Control Magic, tapped, with a stun counter and a wind counter. In Bot1's
+# untap step each would replace its untap, and Bot1 concedes as they choose which applies. The Ornithopter is Bot2's by then, so it would
+# not untap in this step: it keeps both counters until Bot2's own, where Bot2 chooses.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Control Magic
+Island x17
+
+[Bot2 Deck]
+Ornithopter
+Island x19
+
+[Bot3 Deck]
+Black Lotus
+Mox Emerald
+Freyalise's Winds
+Mox Pearl
+Mox Pearl
+Rapier Wit
+Island x14
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Black Lotus.Cast
+Bot3.Hand.Mox Emerald.Cast
+Bot3.Hand.Mox Pearl.Cast
+Bot3.Hand.Mox Pearl.Cast
+Bot3.Battlefield.Black Lotus.Activate(Color: Green)
+Bot3.Battlefield.Mox Emerald.Activate
+Bot3.Hand.Freyalise's Winds.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Control Magic.Cast(Ornithopter)
+[T6 Bot3.Main1]
+Bot3.Battlefield.Mox Pearl#1.Activate
+Bot3.Battlefield.Mox Pearl#2.Activate
+Bot3.Hand.Rapier Wit.Cast(Ornithopter)
+[T7 Bot1.Untap]
+Bot1.Concede
+[T8 Bot2.Untap]
+Bot2.Replace(stun counter)
+[T8 Bot2.Main1]
+
+[Expect]
+Bot1.LostTo = Conceded
+Bot2.Battlefield.Ornithopter.Tapped = true
+Bot2.Battlefield.Ornithopter.Counters.Wind = 1

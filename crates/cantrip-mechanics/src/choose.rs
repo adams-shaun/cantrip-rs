@@ -24,7 +24,8 @@ pub fn one_target(g: &mut dyn Game, player: PlayerId, source: ObjectId, candidat
 /// `cards`, every one of which the player sees - a revealed hand, the cards looked at, a graveyard. Asked whenever there are
 /// cards to show, even when none of them may be chosen (seeing them is part of the effect: Duress); a caller with nothing
 /// to show asks nothing. The cards chosen come back in the order chosen; none when the choice is a discard or sacrifice the
-/// player can't be made to make (CR 101.2).
+/// player can't be made to make (CR 101.2), or of an exact count (`select::exactly`) there is no longer enough for, a player having
+/// left the game as it was asked (CR 800.4a): "you may tap two ... If you do" is then not done (CR 118.3).
 pub fn select(g: &mut dyn Game, player: PlayerId, source: ObjectId, purpose: Purpose, cards: Vec<ObjectId>, rule: Selection) -> Result<Vec<ObjectId>, Suspend> {
     if cards.is_empty() {
         return Ok(Vec::new());
@@ -84,7 +85,7 @@ pub fn cards_from_kind(
     if eligible.is_empty() {
         return none_eligible(g, player, source, purpose, kind, shown, Count::UpTo(count), up_to);
     }
-    let rule = Selection::listed(listed_count(&eligible, count, up_to), &shown, eligible).called(kind);
+    let rule = Selection::listed(listed_count(&eligible, count, up_to), &shown, eligible).called(kind).or_fewer();
     select(g, player, source, purpose, shown, rule)
 }
 

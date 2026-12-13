@@ -1,0 +1,34 @@
+# CR 614.12a, 800.4a: Bot1's Show and Tell puts Mox Diamond onto the battlefield with Bot2's Steam Vents, at one time. Bot1 discards a
+# land for the Mox, and Bot3 concedes as Bot2 is asked whether to pay 2 life. Nothing has entered yet, and nothing has been discarded:
+# Bot1 is asked again, and keeps the land this time.
+
+[Bot1 Deck]
+Black Lotus
+Show and Tell
+Mox Diamond
+Island x17
+
+[Bot2 Deck]
+Steam Vents
+Island x19
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Show and Tell.Cast
+Bot1.Choose(Mox Diamond)
+Bot2.Choose(Steam Vents)
+Bot3.Choose()
+Bot1.Accept
+Bot1.Choose(Island)
+Bot3.Concede
+Bot1.Decline
+Bot2.Decline
+
+[Expect]
+Bot3.LostTo = Conceded
+Bot1.Graveyard = Show and Tell; Mox Diamond; Black Lotus
+Bot2.Battlefield = Steam Vents

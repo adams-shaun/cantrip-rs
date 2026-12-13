@@ -86,7 +86,7 @@ fn p3_concedes_at(g: &mut Game, at: u32, answers: &[Answer]) {
     let frame = g.state.agenda.len() - 1;
     g.state.update_frame(frame, |f| {
         f.answers.extend(answers.iter().map(|a| (None, a.clone())));
-        f.conceded.push((at, P3));
+        f.conceded.push((at, 0, P3));
     });
 }
 

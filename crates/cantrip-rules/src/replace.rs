@@ -1511,6 +1511,21 @@ enum DamageProgress {
     Expanded { added: Vec<DamageComponent>, applied: Vec<Applied> },
 }
 
+/// Whether the event can still happen once a player has left the game as it was being replaced (CR 104.3a): not one that would
+/// happen to them (CR 800.4a). A permanent about to become tapped or to assign combat damage is now who controls it's, who
+/// chooses what applies (CR 616.1); what else is of an object is judged as its event is (`Cx::one_event`).
+fn still_happens(cx: &Cx, proposal: &mut Proposal) -> bool {
+    match proposal {
+        Proposal::Tap(Tap { permanent, controller }) | Proposal::CombatDamageAssignment(CombatDamageAssignment { creature: permanent, controller }) => {
+            *controller = cx.s().obj(*permanent).controller;
+            true
+        }
+        Proposal::LifeChange(_) | Proposal::DrawInstruction(_) | Proposal::Draw(_) | Proposal::Mill(_) | Proposal::Proliferate(_)
+        | Proposal::PlayerCounters(_) | Proposal::TokenCreation(_) | Proposal::ManaProduction(_) => cx.s().in_game(affected(cx, proposal)),
+        _ => true,
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Entering>, mut uses: Option<&mut Vec<PreventionUse>>, group_once: bool, mut selected: Option<Candidate>, commander_declined_to: &mut [Option<Zone>; 8], mut observed: Option<&mut bool>) -> Option<DamageProgress> {
     let mut applied: Vec<Applied> = cx.lineage.clone();
@@ -1580,7 +1595,9 @@ fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Enter
             return None;
         }
         let pick = if found.len() > 1 && !found.iter().all(|c| prevents_all(cx, c)) {
-            let Some(pick) = choose(cx, proposal, &found) else { continue };
+            let Some(pick) = choose(cx, proposal, &found) else {
+                if still_happens(cx, proposal) { continue } else { return None }
+            };
             pick
         } else { 0 };
         let chosen = found[pick];
@@ -1589,7 +1606,7 @@ fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Enter
         {
             // Re-enter the loop to refresh both the proposal and its candidates, even if the old candidate would
             // still match the stale proposal (for example, counters on a creature that just changed controller).
-            continue;
+            if still_happens(cx, proposal) { continue } else { return None }
         }
         let Candidate { source, index, origin } = chosen;
         applied.push((source, index, origin));
@@ -1621,8 +1638,9 @@ fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Enter
                 }
             }
             Origin::Commander => {
-                // Its owner's to say; one who has left the game has taken it with them (CR 800.4a), and no one says it for them.
-                if matches!(cx.ask_rule(cx.s().obj(source).owner, RequestKind::May { source, purpose: Purpose::Optional }), Ok(None | Some(Answer::No))) {
+                // Its owner's to say, who is in the game: one who leaves at this very question leaves before the event and takes it
+                // with them (`Cx::one_event`, CR 800.4a).
+                if matches!(cx.ask_rule(cx.s().obj(source).owner, RequestKind::May { source, purpose: Purpose::Optional }), Ok(Some(Answer::No))) {
                     commander_declined_to[index as usize] = match *proposal { Proposal::ZoneChange(z) => Some(z.to), _ => None };
                 } else if let Proposal::ZoneChange(z) = proposal {
                     if let Some((identity, top)) = commander_components(cx, source).get(index as usize).copied() {
@@ -4224,7 +4242,7 @@ mod tests {
         game.state.zone_push(Zone::BATTLEFIELD, source);
         game.state.frame_push(Frame::new(FrameKind::Settle));
         let frame = game.state.agenda.len() - 1;
-        game.state.update_frame(frame, |f| f.conceded.push((0, owner)));
+        game.state.update_frame(frame, |f| f.conceded.push((0, 0, owner)));
         assert_eq!(draw(&mut game, 1), (8, 9, 20));
         assert!(game.state.player(owner).lost);
     }
@@ -4337,7 +4355,7 @@ mod tests {
         let frame = g.state.agenda.len() - 1;
         let mut cx = Cx { g: &mut g, frame, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
         cantrip_api::Game::add_player_effect(&mut cx, them, source, EffectKind::ReplacementRule { card, index: 0, value: 0, player: None }, Duration::EndOfTurn);
-        cx.g.state.update_frame(frame, |f| { f.conceded.push((0, them)); f.answers = vec![(Some(PlayerId(2)), Answer::Yes)]; });
+        cx.g.state.update_frame(frame, |f| { f.conceded.push((0, 0, them)); f.answers = vec![(Some(PlayerId(2)), Answer::Yes)]; });
         assert_eq!(draw(&mut g, 1), (7, 10, 20));
         assert!(g.state.player(them).lost);
     }
@@ -4394,7 +4412,7 @@ mod tests {
         let frame = g.state.agenda.len() - 1;
         let mut cx = Cx { g: &mut g, frame, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
         cantrip_api::Game::add_player_effect(&mut cx, them, source, EffectKind::ReplacementRule { card, index: 0, value: 0, player: None }, Duration::EndOfTurn);
-        cx.g.state.update_frame(frame, |f| f.conceded.push((0, them)));
+        cx.g.state.update_frame(frame, |f| f.conceded.push((0, 0, them)));
         let event = DamageEvent { source, target: Target::Player(ME), amount: 2, combat: false, heal_marked: false, shielded: None };
         let parts = damage_event(&mut cx, &[event], &mut Vec::new(), &mut Vec::new());
         assert!(cx.s().player(them).lost);
@@ -4450,7 +4468,7 @@ mod tests {
         let frame = g.state.agenda.len() - 1;
         let mut cx = Cx { g: &mut g, frame, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
         cantrip_api::Game::add_player_effect(&mut cx, ME, source, EffectKind::ReplacementRule { card, index, value: 0, player: None }, Duration::EndOfTurn);
-        g.state.update_frame(frame, |f| f.conceded.push((0, owner)));
+        g.state.update_frame(frame, |f| f.conceded.push((0, 0, owner)));
         (g, owner)
     }
 
@@ -4493,7 +4511,7 @@ mod tests {
         let them = PlayerId(1);
         let frame = g.state.agenda.len() - 1;
         // The damaged player puts the once-only redirection first; its controller concedes as they would be asked about it.
-        g.state.update_frame(frame, |f| { f.answers = vec![(Some(ME), Answer::Index(1))]; f.conceded.push((1, them)); });
+        g.state.update_frame(frame, |f| { f.answers = vec![(Some(ME), Answer::Index(1))]; f.conceded.push((1, 0, them)); });
         let mut cx = Cx { g: &mut g, frame, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
         cantrip_api::Game::add_player_effect(&mut cx, them, source, EffectKind::ReplacementRule { card, index: 0, value: 0, player: None }, Duration::EndOfTurn);
         let event = DamageEvent { source, target: Target::Player(ME), amount: 2, combat: false, heal_marked: false, shielded: None };

@@ -1,6 +1,7 @@
 # CR 800.4a, 601.2h: Vaan's ability has Bot1 cast the Plumb the Forbidden it exiled from Bot2's library. The Ornithopter they
 # sacrifice for it, Bot3's under Control Magic, would be exiled by Rest in Peace or Leyline of the Void, and Bot1 concedes as
-# they choose which applies: the cast ends with them, and how many creatures were sacrificed is kept on no spell.
+# they choose which applies: the cast ends with them, and how many creatures were sacrificed is kept on no spell. None was: the
+# Ornithopter goes back to Bot3 (CR 701.21a, 800.4a) and stays on the battlefield.
 
 [Bot1 Deck]
 Black Lotus
@@ -65,3 +66,4 @@ Bot1.Concede
 [Expect]
 Bot1.LostTo = Conceded
 Stack.Count = 0
+Bot3.Battlefield.Ornithopter.Tapped = false
