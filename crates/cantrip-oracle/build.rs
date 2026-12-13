@@ -62,6 +62,8 @@ fn main() {
         if !folder.is_dir() {
             continue;
         }
+        // The folder alone: Cargo looks at every file in it. One line a file would do no more, and Cargo writes every line out again
+        // for each test program of the workspace - minutes of `cargo check --tests`, after the last of them has compiled.
         println!("cargo:rerun-if-changed={}", folder.display());
         let mut files: Vec<PathBuf> = std::fs::read_dir(&folder).unwrap().map(|e| e.unwrap().path()).collect();
         files.sort();
@@ -69,7 +71,6 @@ fn main() {
             if file.extension().and_then(|e| e.to_str()) != Some("json") {
                 continue;
             }
-            println!("cargo:rerun-if-changed={}", file.display());
             let source = file.file_name().unwrap().to_string_lossy().into_owned();
             let text = std::fs::read_to_string(&file).unwrap();
             let text = text.strip_prefix('\u{feff}').unwrap_or(&text);

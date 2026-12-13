@@ -12,6 +12,7 @@ fn module(name: &str) -> String {
 
 fn main() {
     let dir = std::path::Path::new("src/cards");
+    // The folder alone, as in the oracle's build script: Cargo looks at every file in it.
     println!("cargo:rerun-if-changed={}", dir.display());
     let mut names: Vec<String> = std::fs::read_dir(dir)
         .expect("src/cards")
@@ -34,7 +35,6 @@ fn main() {
     let mut out = String::new();
     for name in &names {
         let path = dir.join(format!("{name}.rs"));
-        println!("cargo:rerun-if-changed={}", path.display());
         let m = module(name);
         let module_path = manifest_dir.join(&path).to_string_lossy().replace('\\', "/");
         writeln!(out, "#[path = {module_path:?}]\nmod {m};").unwrap();
