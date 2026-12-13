@@ -25,9 +25,12 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 def _rules():
     """(the rule lines, {number: index of its line}) of the body of the newest CR file (after its contents)."""
     files = sorted(glob.glob(os.path.join(ROOT, "docs", "rules", "MagicCompRules*.txt")))
-    if not files:
-        return [], {}
-    lines = open(files[-1], encoding="utf-8-sig").read().splitlines()
+    return read(files[-1]) if files else ([], {})
+
+
+def read(path):
+    """(the lines, {rule number: index of its line}) of one Comprehensive Rules file."""
+    lines = open(path, encoding="utf-8-sig").read().splitlines()
     where = {}
     for i, line in enumerate(lines):
         m = re.match(r"^(\d{3}(?:\.\d+[a-z]{0,2})?)\.? ", line)
