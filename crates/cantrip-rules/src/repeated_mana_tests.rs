@@ -32,6 +32,15 @@ static PRISMITE: CardDef = CardDef { name: "Repeated Mana Prismite", types: CREA
 static REFRACTOR: CardDef = CardDef { name: "Repeated Mana Refractor", types: ARTIFACT, ..PRISMITE };
 /// Llanowar Envoy.
 static ENVOY: CardDef = CardDef { name: "Repeated Mana Envoy", types: CREATURE, abilities: &[mana_ability(cost("{1}{G}"), add_any_color(1), "{1}{G}: Add one mana of any color.")], ..CardDef::BLANK };
+/// Orochi Leafcaller.
+static LEAFCALLER: CardDef = CardDef { name: "Repeated Mana Leafcaller", types: CREATURE, abilities: &[mana_ability(cost("{G}"), add_any_color(1), "{G}: Add one mana of any color.")], ..CardDef::BLANK };
+/// Supportive Parents.
+static PARENTS: CardDef = CardDef {
+    name: "Repeated Mana Parents",
+    types: CREATURE,
+    abilities: &[mana_ability(Cost::tap_untapped(2, |q, _, id| q.chars(id).is(CardType::Creature)), add_any_color(1), "Tap two untapped creatures you control: Add one mana of any color.")],
+    ..CardDef::BLANK
+};
 /// Manaforge Cinder.
 static CINDER: CardDef = CardDef {
     name: "Repeated Mana Cinder",
@@ -69,6 +78,8 @@ static SIGNET: CardDef = mox("Repeated Mana Signet", &[mana_ability(cost("{1}, {
 static CAIRNS: CardDef = mox("Repeated Mana Cairns", &[mana_ability(cost("{B}, {T}"), add_n(Mana::R, 2), "{B}, {T}: Add {R}{R}.")]);
 /// Mana to activate abilities with only, as Cryptic Trilobite's is.
 static WORKSHOP: CardDef = mox("Repeated Mana Workshop", &[mana_ability(TAP, add_n(Mana::C, 2).only_for(ManaRestriction::ABILITIES), "{T}: Add {C}{C}. Spend this mana only to activate abilities.")]);
+/// Mana to activate abilities of artifacts with only (Soldevi Machinist), which pays for Energy Refractor's and not for Prismite's.
+static MACHINIST: CardDef = mox("Repeated Mana Machinist", &[mana_ability(TAP, add_n(Mana::C, 2).only_for(ManaRestriction::ABILITIES_OF_ARTIFACTS), "{T}: Add {C}{C}. Spend this mana only to activate abilities of artifacts.")]);
 /// Mana to cast creature spells with only, which no ability may be paid with.
 static FOR_CREATURES: CardDef = mox("Repeated Mana For Creatures", &[mana_ability(TAP, add(Mana::G).only_for(ManaRestriction::CREATURE_SPELLS), "{T}: Add {G}. Spend this mana only to cast creature spells.")]);
 /// The same of {B}.
@@ -99,12 +110,38 @@ static TAPPING_PRIEST: CardDef = CardDef {
     abilities: &[mana_ability(cost("{1}"), add(Mana::W), "{1}: Add {W}."), mana_ability(TAP, add(Mana::G), "{T}: Add {G}."), ability(cost("{W}{W}, {T}"), nothing, "{W}{W}, {T}: Do nothing.")],
     ..CardDef::BLANK
 };
+static KEPT: CardDef = CardDef {
+    name: "Repeated Mana Kept",
+    types: CREATURE,
+    abilities: &[
+        mana_ability(SACRIFICE_THIS, add(Mana::C), "Sacrifice this creature: Add {C}."),
+        ability(cost("{1}, {T}"), nothing, "{1}, {T}: Do nothing."),
+        ability(cost("{1}, {T}"), nothing, "{1}, {T}: Do nothing. You may tap an untapped creature you control rather than pay {1}.").tap_creatures_for_mana(),
+    ],
+    ..CardDef::BLANK
+};
+fn give_first(view: &dyn LayerQuery, source: ObjectId, chars: &mut Chars) {
+    let card = view.state().obj(source).card;
+    if let Some(slot) = chars.abilities.iter_mut().find(|a| a.is_none()) {
+        *slot = Some(AbilityRef::delayed(card, 0));
+    }
+}
+/// Locus of Enlightenment, with the ability of one card.
+static LOCUS: CardDef = CardDef {
+    name: "Repeated Mana Locus",
+    types: ARTIFACT,
+    statics: &[static_ability(Layer::Ability, |_, source, id, _| source == id, give_first, "This artifact has \"{1}: Add {B} or {R}.\" You may activate it only once each turn.")],
+    delayed: &[mana_ability(cost("{1}"), add_one_of(&[Color::Black, Color::Red]), "{1}: Add {B} or {R}.")],
+    granted_once_each_turn: Some(|_, _, _| 1),
+    ..CardDef::BLANK
+};
 static X_ABILITY: CardDef = mox("Repeated Mana X", &[ability(cost("{X}{W}{W}"), nothing, "{X}{W}{W}: Do nothing.")]);
 
 fn game() -> Game {
     let table: &'static CardTable = Box::leak(Box::new(CardTable::new([
         &FILLER, &PRIEST, &SNOW_PRIEST, &SKYSHROUD, &AGENT, &PRISMITE, &REFRACTOR, &ENVOY, &CINDER, &ONCE, &CELEBRANT, &OGRE, &TRANSLATOR, &GREEN, &RED,
         &BLACK, &WHITE, &SNOW_GREEN, &LOTUS, &SIGNET, &WORKSHOP, &SUNGLASSES, &CAULDRON, &TAPPING_PRIEST, &X_ABILITY, &FOR_BLACK, &FOR_CREATURES, &CAIRNS,
+        &LEAFCALLER, &PARENTS, &MACHINIST, &KEPT, &LOCUS,
     ])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
@@ -171,6 +208,8 @@ fn an_ability_that_costs_one_mana_turns_every_mana_there_is() {
     judged(&[&PRIEST, &PRIEST, &RED, &GREEN], &["{W}{W}"], &["{W}{W}{W}"]);
     judged(&[&PRIEST, &LOTUS], &["{W}{W}{W}", "{U}{W}{U}", "{W}{W}{B}"], &["{W}{U}{B}", "{W}{W}{W}{1}"]);
     judged(&[&PRIEST, &RED, &SIGNET], &["{W}{W}", "{W}{U}"], &["{W}{W}{W}", "{U}{U}", "{3}"]);
+    // The three {G} of one color, which the cost doesn't name, each into another.
+    judged(&[&LEAFCALLER, &LOTUS], &["{W}{U}{B}"], &["{W}{U}{B}{1}"]);
     // It makes no {W} of a permanent that would be tapped to pay rather than for mana.
     let (mut g, source) = board(&[&PRIEST, &GREEN]);
     assert!(crate::actions::claimed_covers(&cx(&mut g), YOU, source, &Cost::NONE, &mana("{1}{W}"), true), "the Priest convoking for {{1}} or {{W}}, the Mox's {{G}} turned");
@@ -201,6 +240,10 @@ fn what_it_makes_has_its_own_restriction_and_snow() {
     assert!(!a.covers_for(&mana("{C}"), &ManaPayment::OTHER), "{{C}} for activating abilities only");
     assert!(!a.covers_for(&mana("{3}"), &ManaPayment::OTHER));
     assert_eq!(a.most_for(&ManaPayment::OTHER), 2);
+    // The same beside a source whose choice is tried.
+    let (mut g, _) = board(&[&PRIEST, &LOTUS, &WORKSHOP]);
+    let a = available(&cx(&mut g), YOU);
+    assert!(a.covers_for(&mana("{W}{W}{W}{W}{W}"), &ManaPayment::OTHER) && !a.covers_for(&mana("{W}{W}{W}{W}{W}{1}"), &ManaPayment::OTHER));
     // That mana pays a colored symbol of an ability's cost that mana for anything is then left for.
     let (mut g, _) = board(&[&CELEBRANT, &BLACK, &FOR_BLACK]);
     let a = available(&cx(&mut g), YOU);
@@ -357,6 +400,33 @@ fn a_permanent_kept_for_its_own_tap_still_makes_mana_that_does_not_tap_it() {
     }
 }
 
+/// What would take it away makes no mana for that cost, nor does its own tap pay for it (CR 601.2h, 602.2b): a creature whose
+/// "{1}, {T}" lets creatures be tapped for its mana (Heirloom Epic), and that could be sacrificed for {C}, needs another creature.
+#[test]
+fn a_permanent_kept_for_its_own_tap_is_neither_sacrificed_nor_tapped_to_pay_for_it() {
+    for (bodies, payable) in [(0, false), (1, true)] {
+        let (mut g, _) = board(&vec![&PRIEST; bodies]);
+        let kept = put(&mut g, &KEPT);
+        let offered = |index: u8| crate::actions::priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(kept) && o.index == index);
+        assert_eq!([1, 2].map(offered), [false, payable], "{bodies} other creatures");
+    }
+}
+
+/// CR 602.5b: an ability its own static ability gave it to be activated only once each turn (Locus of Enlightenment's) is
+/// activated once, however much mana there is, and not again that turn.
+#[test]
+fn an_ability_given_to_be_activated_once_each_turn_turns_one_mana() {
+    let (mut g, source) = board(&[&GREEN, &GREEN, &GREEN]);
+    let locus = put(&mut g, &LOCUS);
+    for payable in [true, false] {
+        assert_eq!(can_afford(&cx(&mut g), YOU, source, &mana("{B}{G}")), payable);
+        assert!(!can_afford(&cx(&mut g), YOU, source, &mana("{B}{B}")));
+        if payable {
+            activate(&mut g, locus);
+        }
+    }
+}
+
 /// The search ends within its steps, none of it a guess, with a dozen Moxen and one or several of every kind of these.
 #[test]
 fn a_board_of_every_kind_is_judged_without_a_guess() {
@@ -398,4 +468,193 @@ fn a_board_of_every_kind_is_judged_without_a_guess() {
     for (cost, payable) in [("{W}{U}{20}", true), ("{W}{U}{21}", false), ("{W}{G}{21}", true), ("{W}{W}{W}{W}{W}{W}{W}{W}{W}{W}{W}{W}", true), ("{W}{W}{W}{W}{W}{W}{W}{W}{W}{W}{W}{W}{1}", false), ("{24}", true), ("{25}", false)] {
         assert_eq!(attack_total_payable(&cx(&mut g), &a, YOU, &mana(cost), false), Some(payable), "{cost}");
     }
+}
+
+/// An exhaustive search of what a board's mana abilities can make, written apart from `Available` to compare it with: every
+/// order of every activation, each symbol paid with every mana that may pay it.
+mod exhaustive {
+    use super::*;
+    use std::collections::{BTreeSet, HashSet};
+
+    const W: usize = 0;
+    const U: usize = 1;
+    const B: usize = 2;
+    const R: usize = 3;
+    const G: usize = 4;
+    const C: usize = 5;
+
+    /// One mana ability, as its card reads.
+    #[derive(Clone)]
+    struct Ability {
+        source: usize,
+        creature: bool,
+        artifact: bool,
+        snow: bool,
+        /// Its mana, a letter for each symbol ("1G"), whether it has {T}, how many untapped creatures it taps, its life, and how
+        /// many times it may be activated (`FREELY`: as often as it is paid for).
+        mana: &'static str,
+        tap: bool,
+        taps_creatures: usize,
+        life: u8,
+        limit: u8,
+        /// Each way to make its mana, and what that mana may be spent on.
+        ways: Vec<Vec<usize>>,
+        only: usize,
+    }
+
+    const FREELY: u8 = u8::MAX;
+    /// What mana may be spent on (`Ability::only`).
+    const ANYTHING: usize = 0;
+    const ABILITIES: usize = 1;
+    const ABILITIES_OF_ARTIFACTS: usize = 2;
+
+    fn abilities(def: &'static CardDef, source: usize) -> Option<Ability> {
+        let of = |mana, tap, limit, ways| Ability {
+            source,
+            creature: def.types.has(CardType::Creature),
+            artifact: def.types.has(CardType::Artifact),
+            snow: def.supertypes.snow,
+            mana,
+            tap,
+            taps_creatures: 0,
+            life: 0,
+            limit,
+            ways,
+            only: ANYTHING,
+        };
+        let any = |n: usize| (W..=G).map(|m| vec![m; n]).collect::<Vec<_>>();
+        Some(match def.name.strip_prefix("Repeated Mana ").expect("a test card") {
+            "Priest" | "Snow Priest" => of("1", false, FREELY, vec![vec![W]]),
+            "Skyshroud" => of("1", false, FREELY, vec![vec![R], vec![W]]),
+            "Agent" => of("R", false, FREELY, vec![vec![B]]),
+            "Leafcaller" => of("G", false, FREELY, any(1)),
+            "Prismite" | "Refractor" => of("11", false, FREELY, any(1)),
+            "Envoy" => of("1G", false, FREELY, any(1)),
+            "Cinder" => of("1", false, 3, vec![vec![B], vec![R]]),
+            "Once" => of("1", false, 1, any(1)),
+            "Celebrant" => Ability { life: 1, ..of("B", false, FREELY, any(1)) },
+            "Parents" => Ability { taps_creatures: 2, ..of("", false, FREELY, any(1)) },
+            "Emerald" => of("", true, FREELY, vec![vec![G]]),
+            "Jet" => of("", true, FREELY, vec![vec![B]]),
+            "Signet" => of("1", true, FREELY, vec![vec![W, U]]),
+            "Cairns" => of("B", true, FREELY, vec![vec![R, R]]),
+            "Workshop" => Ability { only: ABILITIES, ..of("", true, FREELY, vec![vec![C, C]]) },
+            "Machinist" => Ability { only: ABILITIES_OF_ARTIFACTS, ..of("", true, FREELY, vec![vec![C, C]]) },
+            "Sunglasses" | "Cauldron" => return None,
+            other => panic!("{other} is not read"),
+        })
+    }
+
+    /// How many of each unit of mana: by type, snow or not, and what it may be spent on.
+    type Pool = [u8; 36];
+
+    /// Every pool left once `cost` is paid from `pool` with mana that may be spent on `uses`.
+    fn paid(pool: &Pool, cost: &str, uses: &[usize], any_color: bool, white_as_red: bool) -> BTreeSet<Pool> {
+        let mut left = BTreeSet::from([*pool]);
+        for symbol in cost.chars() {
+            let mut next = BTreeSet::new();
+            for pool in &left {
+                for i in (0..36).filter(|&i| pool[i] > 0 && uses.contains(&(i / 12))) {
+                    let (m, snow) = (i % 6, i % 12 >= 6);
+                    let pays = match symbol {
+                        '1' => true,
+                        'S' => snow,
+                        'C' => m == C,
+                        s => any_color || "WUBRG".find(s) == Some(m) || white_as_red && m == W && s == 'R',
+                    };
+                    if pays {
+                        let mut rest = *pool;
+                        rest[i] -= 1;
+                        next.insert(rest);
+                    }
+                }
+            }
+            left = next;
+        }
+        left
+    }
+
+    /// What can be paid with what `defs` make at `life` life, of `costs`, for anything but a spell or an ability.
+    pub(super) fn payable(defs: &[&'static CardDef], life: u8, costs: &[String]) -> Vec<bool> {
+        let all: Vec<Ability> = defs.iter().enumerate().filter_map(|(i, d)| abilities(d, i)).collect();
+        let creatures: Vec<usize> = (0..defs.len()).filter(|&i| defs[i].types.has(CardType::Creature)).collect();
+        let has = |name: &str| defs.iter().any(|d| d.name.ends_with(name));
+        let (white_as_red, cauldron) = (has("Sunglasses"), has("Cauldron"));
+        // The pool, the permanents tapped, the times each limited ability was activated, and the life left.
+        let start = ([0u8; 36], 0u32, vec![0u8; all.len()], life);
+        let mut seen = HashSet::from([start.clone()]);
+        let mut todo = vec![start];
+        while let Some((pool, tapped, times, life)) = todo.pop() {
+            for (i, a) in all.iter().enumerate() {
+                if a.tap && tapped & 1 << a.source != 0 || a.limit != FREELY && times[i] >= a.limit || life < a.life {
+                    continue;
+                }
+                let tapped = tapped | if a.tap { 1 << a.source } else { 0 };
+                let untapped: Vec<u32> = creatures.iter().map(|&c| 1 << c).filter(|c| tapped & c == 0).collect();
+                let taps: Vec<u32> = match a.taps_creatures {
+                    0 => vec![tapped],
+                    _ => untapped.iter().enumerate().flat_map(|(i, c)| untapped[i + 1..].iter().map(move |d| tapped | c | d)).collect(),
+                };
+                let mut times = times.clone();
+                times[i] += u8::from(a.limit != FREELY);
+                let uses = [ANYTHING, ABILITIES, if a.artifact { ABILITIES_OF_ARTIFACTS } else { ABILITIES }];
+                for rest in paid(&pool, a.mana, &uses, cauldron && a.creature, white_as_red) {
+                    for (way, &tapped) in a.ways.iter().flat_map(|way| taps.iter().map(move |t| (way, t))) {
+                        let mut pool = rest;
+                        for m in way {
+                            pool[m + 6 * usize::from(a.snow) + 12 * a.only] += 1;
+                        }
+                        let next = (pool, tapped, times.clone(), life - a.life);
+                        if seen.insert(next.clone()) {
+                            todo.push(next);
+                        }
+                    }
+                }
+            }
+        }
+        let pools: BTreeSet<Pool> = seen.into_iter().map(|(pool, ..)| pool).collect();
+        costs.iter().map(|cost| pools.iter().any(|pool| !paid(pool, cost, &[ANYTHING], false, white_as_red).is_empty())).collect()
+    }
+
+    /// Every cost of one to `n` of `symbols`.
+    pub(super) fn costs(symbols: &[char], n: usize) -> Vec<String> {
+        let mut all = vec![String::new()];
+        let mut from = 0;
+        for _ in 0..n {
+            let to = all.len();
+            for i in from..to {
+                let last = all[i].chars().last().and_then(|c| symbols.iter().position(|&s| s == c)).unwrap_or(0);
+                all.extend(symbols[last..].iter().map(|s| format!("{}{s}", all[i])).collect::<Vec<_>>());
+            }
+            from = to;
+        }
+        all.split_off(1)
+    }
+}
+
+/// The boards of any two of these and any two sources of mana, each with every cost of up to three symbols: judged as a search of
+/// every order of every activation finds it (CR 605.3a), payable or not. A guess (`attack_total_payable`'s None) is no judgment.
+#[test]
+fn every_small_board_is_judged_as_every_order_of_its_activations_is() {
+    let heads: [&'static CardDef; 14] =
+        [&PRIEST, &SNOW_PRIEST, &SKYSHROUD, &AGENT, &LEAFCALLER, &PRISMITE, &REFRACTOR, &ENVOY, &CINDER, &ONCE, &CELEBRANT, &PARENTS, &SUNGLASSES, &CAULDRON];
+    let sources: [&'static CardDef; 6] = [&GREEN, &BLACK, &SIGNET, &CAIRNS, &WORKSHOP, &MACHINIST];
+    let costs = exhaustive::costs(&['W', 'B', 'R', 'S', '1'], 3);
+    let written: Vec<ManaCost> = costs.iter().map(|cost| mana(&cost.chars().map(|c| format!("{{{c}}}")).collect::<String>())).collect();
+    let pairs = |of: &[&'static CardDef]| -> Vec<[&'static CardDef; 2]> { (0..of.len()).flat_map(|i| (i..of.len()).map(move |j| (i, j))).map(|(i, j)| [of[i], of[j]]).collect() };
+    let mut judged = 0;
+    for head in pairs(&heads) {
+        for rest in pairs(&sources) {
+            let defs = [head, rest].concat();
+            let (mut g, _) = board(&defs);
+            let a = available(&cx(&mut g), YOU);
+            for ((cost, written), payable) in costs.iter().zip(&written).zip(exhaustive::payable(&defs, 20, &costs)) {
+                if let Some(found) = attack_total_payable(&cx(&mut g), &a, YOU, written, false) {
+                    assert_eq!(found, payable, "{cost} with {:?}", defs.iter().map(|d| d.name).collect::<Vec<_>>());
+                    judged += 1;
+                }
+            }
+        }
+    }
+    assert!(judged > 100_000, "{judged} judged");
 }
