@@ -1,0 +1,66 @@
+# Szarel, Genesis Shepherd: "Whenever you sacrifice another nontoken permanent during your turn, put a number of +1/+1 counters equal to
+# Szarel's power on up to one other target creature." Turn 3 Bot1 makes a Treasure token with Strike It Rich. On turn 5 Pitiless Carnage
+# sacrifices the Treasure token, Mox Emerald and Mox Pearl at once (CR 701.21a): the token is no nontoken permanent and the two Moxen,
+# artifacts and no creatures, each trigger (CR 603.2c) - two triggers, not three. The first targets Bot1's own Memnite (an own creature
+# is a legal target) and puts two counters on it (1/1 -> 3/3); the second has no target ("up to one") and does nothing. Szarel's own
+# power stays 2.
+
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Emerald
+Mox Pearl
+Mox Sapphire
+Szarel, Genesis Shepherd
+Memnite
+Strike It Rich
+Pitiless Carnage
+Island x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Memnite.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Szarel, Genesis Shepherd.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Strike It Rich.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Count = 8
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Pitiless Carnage.Cast
+Bot1.Choose(Treasure Token; Mox Emerald; Mox Pearl)
+Bot1.Target(Bot1.Battlefield.Memnite)
+Bot1.Target()
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+? Bot1.Battlefield.Memnite.Power = 1
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Bot1.Battlefield.Memnite.Power = 3
+Bot1.Battlefield.Memnite.Toughness = 3
+Bot1.Battlefield.Szarel, Genesis Shepherd.Power = 2
+Bot1.Battlefield.Count = 5

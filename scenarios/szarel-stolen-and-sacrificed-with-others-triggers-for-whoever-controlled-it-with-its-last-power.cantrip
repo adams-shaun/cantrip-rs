@@ -1,0 +1,75 @@
+# Szarel, Genesis Shepherd: "Whenever you sacrifice another nontoken permanent during your turn" - "you" is its controller, not its owner,
+# and if it leaves the battlefield as other nontoken permanents are sacrificed it triggers for each of those others, with its power as it
+# last existed on the battlefield (rulings 2025-07-25; CR 603.10a). Turn 1 Bot1 casts Szarel. Turn 2 Bot2 sacrifices its Black Lotus
+# for mana while Bot1 still controls Szarel (nothing triggers), takes Szarel with Act of Treason, then sacrifices Szarel, Mox Pearl and
+# Mox Ruby together to Pitiless Carnage: Szarel itself is not "another", so there are two triggers, both Bot2's, as the last player to
+# control it, and each puts two counters (its power of 2, not 0 and not its toughness of 5) on Bot2's Memnite (1/1 -> 5/5).
+
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Emerald
+Mox Pearl
+Mox Sapphire
+Szarel, Genesis Shepherd
+Island x15
+
+[Bot2 Deck]
+Black Lotus
+Mox Ruby
+Mox Jet
+Mox Pearl
+Act of Treason
+Pitiless Carnage
+Memnite
+Island x13
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Szarel, Genesis Shepherd.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+? Stack.Count = 0
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Szarel, Genesis Shepherd)
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.Pitiless Carnage.Cast
+Bot2.Choose(Szarel, Genesis Shepherd; Mox Pearl; Mox Ruby)
+Bot2.Target(Bot2.Battlefield.Memnite)
+Bot2.Target(Bot2.Battlefield.Memnite)
+? Stack.Count = 2
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Memnite.Power = 3
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Stack.Count = 0
+Bot2.Battlefield.Memnite.Power = 5
+Bot2.Battlefield.Memnite.Toughness = 5
+Bot1.Graveyard = Szarel, Genesis Shepherd
+Bot2.Graveyard = Pitiless Carnage; Mox Pearl; Mox Ruby; Act of Treason; Black Lotus

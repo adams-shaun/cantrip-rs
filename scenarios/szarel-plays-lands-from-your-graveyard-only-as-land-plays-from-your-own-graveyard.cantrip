@@ -1,0 +1,61 @@
+# Szarel, Genesis Shepherd: "You may play lands from your graveyard." Turn 1 Bot1 casts Szarel with five Moxen. Turn 2 Bot2 plays and cracks
+# its own Marsh Flats, and Szarel gives Bot2 nothing. Turn 3 Bot1 cycles an Ash Barrens from its hand into its graveyard with a Mox Ruby left
+# to pay {1}: the Barrens' cycling is not an ability it may activate from the graveyard (ruling 2025-07-25), nor may Bot2's Marsh Flats be
+# played. Bot1 then plays an Island from its hand as its land for the turn, so the Barrens in the graveyard is a land play too (CR 305.2):
+# refused that turn, and on Bot2's turn 4 (the play is only at a main phase with an empty stack). Turn 5 Bot1 plays it from the graveyard.
+
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Emerald
+Mox Pearl
+Mox Sapphire
+Szarel, Genesis Shepherd
+Ash Barrens
+Island x14
+
+[Bot2 Deck]
+Marsh Flats
+Island x7
+Swamp
+Island x11
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Szarel, Genesis Shepherd.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Marsh Flats.Play
+Bot2.Battlefield.Marsh Flats.Activate
+Bot2.Search(Swamp)
+? Bot2.Graveyard = Marsh Flats
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Ash Barrens.Activate(Ability: Basic landcycling)
+Bot1.Pass
+Bot1.Search(Island)
+? Bot1.Graveyard = Ash Barrens
+! Bot1.Graveyard.Ash Barrens.Activate(Ability: Basic landcycling)
+! Bot2.Graveyard.Marsh Flats.Play
+Bot1.Hand.Island.Play
+? Bot1.LandsPlayed = 1
+! Bot1.Graveyard.Ash Barrens.Play
+[T4 Bot2.Main1]
+Bot2.Pass
+! Bot1.Graveyard.Ash Barrens.Play
+[T5 Bot1.Main1]
+Bot1.Graveyard.Ash Barrens.Play
+? Bot1.LandsPlayed = 1
+
+[Expect]
+Bot1.Graveyard =
+Bot2.Graveyard = Island; Marsh Flats
+Bot1.Battlefield.Count = 8

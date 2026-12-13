@@ -1,0 +1,68 @@
+# Szarel, Genesis Shepherd: "Whenever you sacrifice another nontoken permanent during your turn" - not during an opponent's, and not
+# when an opponent sacrifices. Turn 1 Bot1 casts a Memnite and Szarel (five Moxen); turn 2 Bot2 casts two Memnites and a Mox Jet.
+# On turn 3, Bot1's own turn, Bot2 sacrifices a Memnite to Village Rites: only the Rites is on the stack (Bot2 is no controller of
+# Szarel). Bot1 keeps its Moxen untapped and on turn 4, Bot2's turn, sacrifices its own Memnite to Village Rites: only the Rites is
+# on the stack, and Bot2's other Memnite stays a 1/1.
+
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Emerald
+Mox Pearl
+Mox Sapphire
+Szarel, Genesis Shepherd
+Memnite
+Village Rites
+Island x13
+
+[Bot2 Deck]
+Mox Jet
+Village Rites
+Memnite
+Memnite
+Island x16
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Memnite.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Szarel, Genesis Shepherd.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Memnite.Cast
+[T3 Bot1.Main1]
+Bot1.Pass
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Village Rites.Cast
+Bot2.Choose(Memnite#1)
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+[T4 Bot2.Main1]
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Village Rites.Cast
+Bot1.Choose(Memnite)
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Turn = 4
+Bot2.Battlefield.Memnite.Power = 1
+Bot1.Battlefield.Szarel, Genesis Shepherd.Power = 2
+Bot1.Graveyard = Village Rites; Memnite
+Bot2.Graveyard = Village Rites; Memnite

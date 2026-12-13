@@ -1,0 +1,73 @@
+# Szarel, Genesis Shepherd (2/5, Legendary Creature - Insect Druid, {2}{B}{R}{G}, flying): "Whenever you sacrifice another nontoken
+# permanent during your turn, put a number of +1/+1 counters equal to Szarel's power on up to one other target creature." Turn 1 Bot1
+# casts a Memnite and Szarel with five Moxen, the pool left empty: five mana, and Szarel is black, red and green, the colors of its cost
+# (CR 202.2). Turn 2 Bot2 casts its own Memnite. Turn 3 Bot1 sacrifices its Memnite to Village Rites: one trigger, and Szarel itself is
+# no target ("other") while Bot2's Memnite is - it gets exactly two counters, Szarel's power and not its toughness of five or the one
+# counter of a Memnite (1/1 -> 3/3). Szarel then attacks, and Bot2's Memnite can't block it, a creature with flying (CR 702.9b).
+
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Emerald
+Mox Pearl
+Mox Sapphire
+Szarel, Genesis Shepherd
+Memnite
+Village Rites
+Island x13
+
+[Bot2 Deck]
+Island
+Memnite
+Island x18
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Memnite.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Szarel, Genesis Shepherd.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Szarel, Genesis Shepherd.Power = 2
+? Bot1.Battlefield.Szarel, Genesis Shepherd.Toughness = 5
+? Bot1.Battlefield.Szarel, Genesis Shepherd.Supertypes = Legendary
+? Bot1.Battlefield.Szarel, Genesis Shepherd.Types = Creature
+? Bot1.Battlefield.Szarel, Genesis Shepherd.Subtypes = Druid; Insect
+? Bot1.Battlefield.Szarel, Genesis Shepherd.Colors = Black; Green; Red
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Village Rites.Cast
+Bot1.Choose(Memnite)
+! Bot1.Target(Bot1.Battlefield.Szarel, Genesis Shepherd)
+Bot1.Target(Bot2.Battlefield.Memnite)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+? Bot2.Battlefield.Memnite.Power = 3
+? Bot2.Battlefield.Memnite.Toughness = 3
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.DeclareAttackers]
+Bot1.Attack(Szarel, Genesis Shepherd > Bot2)
+! Bot2.Block(Memnite > Bot1.Battlefield.Szarel, Genesis Shepherd)
+[T3 Bot1.Main2]
+
+[Expect]
+Stack.Count = 0
+Bot2.Life = 18
+Bot2.Battlefield.Memnite.Counters.PlusOnePlusOne = 2
+Bot1.Battlefield.Szarel, Genesis Shepherd.Power = 2
+Bot1.Battlefield.Szarel, Genesis Shepherd.Keywords = Flying
+Bot1.Graveyard = Village Rites; Memnite

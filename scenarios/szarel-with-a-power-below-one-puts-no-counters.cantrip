@@ -1,0 +1,66 @@
+# Szarel, Genesis Shepherd (2/5): "put a number of +1/+1 counters equal to Szarel's power on up to one other target creature" puts none
+# for a power below zero (CR 107.1b), read as the ability resolves and not as it triggered (CR 608.2h). Turn 3 Bot1 sacrifices its
+# Memnite to Village Rites, targeting Bot2's Memnite; in response Bot2 casts Last Gasp on Szarel, making it -1/2: the trigger resolves
+# and Bot2's Memnite stays 1/1, with no counter.
+
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Emerald
+Mox Pearl
+Mox Sapphire
+Szarel, Genesis Shepherd
+Memnite
+Village Rites
+Island x13
+
+[Bot2 Deck]
+Mox Jet
+Mox Pearl
+Last Gasp
+Memnite
+Island x16
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Memnite.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Szarel, Genesis Shepherd.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Memnite.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Village Rites.Cast
+Bot1.Choose(Memnite)
+Bot1.Target(Bot2.Battlefield.Memnite)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Last Gasp.Cast(Bot1.Battlefield.Szarel, Genesis Shepherd)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Szarel, Genesis Shepherd.Power = -1
+? Stack.Count = 2
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Stack.Count = 0
+Bot2.Battlefield.Memnite.Power = 1
+Bot2.Battlefield.Memnite.Toughness = 1
