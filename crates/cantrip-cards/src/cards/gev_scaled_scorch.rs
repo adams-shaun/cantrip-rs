@@ -4,7 +4,7 @@ use cantrip_mechanics::{effects, lands, targets, triggers};
 use cantrip_oracle as oracle;
 
 /// "Other creatures you control enter with an additional +1/+1 counter on them for each opponent who lost life this turn"
-/// (CR 614.1c, 122.6): a replacement of a creature entering under Gev's controller, counted when it enters from the history
+/// (CR 614.1d, 122.6): a replacement of a creature entering under Gev's controller, counted when it enters from the history
 /// (CR 119.3: an opponent who gained and lost life lost life). "Other" needs no test: Gev's own replacement works only while
 /// he is on the battlefield, and he cannot be entering then; so a creature entering at the same time as Gev is not affected
 /// (CR 614.12; the ruling). The creature is judged by the characteristics it would have on the battlefield, a token's by its

@@ -3,7 +3,7 @@ use cantrip_mechanics::crew::crew;
 use cantrip_mechanics::targets;
 use cantrip_oracle as oracle;
 
-/// "Each other Vehicle and creature you control enters ..." (CR 614.1c, 614.12): another permanent about to enter the battlefield
+/// "Each other Vehicle and creature you control enters ..." (CR 614.1d, 614.12): another permanent about to enter the battlefield
 /// under this permanent's controller that is a Vehicle or a creature as it would exist there, card or token alike. The
 /// Velocipede itself is not "other"; nor is it on the battlefield as it enters, so this ability does not apply to it, nor to
 /// a Vehicle or creature entering at the same time as it.

@@ -130,6 +130,9 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   for the owner (decided on Ardyn, the Usurper, 2026-12-13).
 - **A phased-out permanent doesn't exist** (CR 702.26b): no count, condition or trigger ("creatures attacking you", "a Saga you
   control") sees one, and not by its last-known information either (decided on Mangara, the Diplomat, 2026-12-13).
+- Another card's ruling may name this one: `scryfall.py` prints the card's own, so look at the rulings of the cards whose
+  effects meet it in the odd cases (Arcane Adaptation's speaks of Metallic Mimic).
+- "None from each other" needs objects that could give each other something; two Memnites prove nothing.
 - "No cheap scenario exists" is written after a `git grep` of the effect's words over `content/mtg/cards` ("-1/-1 counter on each
   creature"), and names it. A condition on one kind of counter is also broken to any counter, with a creature that has another kind.
 - "Target creature card" with no "another" is broken to its `ANOTHER_` sibling: the card itself may be the target.

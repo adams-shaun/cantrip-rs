@@ -1,7 +1,7 @@
 use cantrip_api::*;
 use cantrip_oracle as oracle;
 
-/// "Other creatures you control enter with an additional +1/+1 counter on them." (CR 614.1c, 614.12, 122.6): only a
+/// "Other creatures you control enter with an additional +1/+1 counter on them." (CR 614.1d, 614.12, 122.6): only a
 /// creature entering under this ability's controller, and never Deanna herself, gets the extra counter.
 fn other_creatures_enter_with_a_counter(q: &dyn Query, asker: &Asker, proposal: &Proposal) -> bool {
     matches!(proposal, Proposal::ZoneChange(z)

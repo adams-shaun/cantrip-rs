@@ -10,7 +10,7 @@ fn lands_entered_under_control_this_turn(q: &dyn Query, player: PlayerId) -> i32
 }
 
 /// "Each creature you control enters with an additional +1/+1 counter on it for each land that entered the battlefield under
-/// your control this turn" (CR 614.1c, 122.6): a creature about to enter the battlefield under this permanent's controller, card
+/// your control this turn" (CR 614.1d, 122.6): a creature about to enter the battlefield under this permanent's controller, card
 /// or token alike, while at least one land has entered under their control this turn - a creature entering at the same time as a
 /// land has not seen it enter yet (CR 614.12).
 fn a_creature_enters_under_you_after_a_land(q: &dyn Query, asker: &Asker, proposal: &Proposal) -> bool {

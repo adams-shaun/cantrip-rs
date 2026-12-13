@@ -1,7 +1,7 @@
 use cantrip_api::*;
 use cantrip_oracle as oracle;
 
-/// "Each Dragon you control enters with an additional +1/+1 counter on it" (CR 614.1c, 614.12, 122.6): a Dragon, card or token,
+/// "Each Dragon you control enters with an additional +1/+1 counter on it" (CR 614.1d, 614.12, 122.6): a Dragon, card or token,
 /// about to enter the battlefield under this permanent's controller. "Dragon" is a word of this card's text (CR 612). The Globe
 /// is not a Dragon itself, and a Dragon entering at the same time as the Globe sees no Globe on the battlefield yet.
 fn a_dragon_enters_under_you(q: &dyn Query, asker: &Asker, proposal: &Proposal) -> bool {
