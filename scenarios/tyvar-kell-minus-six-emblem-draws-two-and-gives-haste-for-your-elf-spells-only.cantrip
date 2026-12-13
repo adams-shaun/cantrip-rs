@@ -1,0 +1,111 @@
+# Tyvar Kell -6: "You get an emblem with 'Whenever you cast an Elf spell, it gains haste until end of turn and you draw two cards.'"
+# His +1 with no target (up to one) on turns 1, 3 and 5 takes him from 3 to 6 loyalty: the -6 is refused at 5 (turn 5, before the +1)
+# and taken at exactly 6 on turn 7, which kills him. Then Bot1 casts, with the emblem alone: Mox Sapphire (no Elf, draws nothing),
+# Dwynen's Elite (an Elf creature spell: two cards, and the permanent it becomes has haste) and Elvish Promenade (a Kindred Elf sorcery: two
+# cards; there is no permanent to haste). On turn 8 that haste is gone (until end of turn), and
+# Bot2's own Elf spell draws Bot1 nothing and gets no haste: the emblem is Bot1's.
+[Bot1 Deck]
+Forest
+Mox Emerald
+Mox Jet
+Mox Ruby
+Tyvar Kell
+Forest
+Forest
+Mox Sapphire
+Dwynen's Elite
+Elvish Promenade
+Forest x20
+
+[Bot2 Deck]
+Forest
+Mox Emerald
+Dwynen's Elite
+Island x4
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Tyvar Kell.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Tyvar Kell.Activate(Ability: +1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Tyvar Kell.Counters.Loyalty = 4
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Tyvar Kell.Activate(Ability: +1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Tyvar Kell.Counters.Loyalty = 5
+[T5 Bot1.Main1]
+Bot1.Hand.Forest.Play
+! Bot1.Battlefield.Tyvar Kell.Activate(Ability: emblem)
+Bot1.Battlefield.Tyvar Kell.Activate(Ability: +1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Tyvar Kell.Counters.Loyalty = 6
+[T7 Bot1.Main1]
+Bot1.Battlefield.Tyvar Kell.Activate(Ability: emblem)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Tyvar Kell = (absent)
+? Bot1.Hand.Count = 3
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Hand.Count = 2
+Bot1.Battlefield.Forest#1.Activate
+Bot1.Battlefield.Forest#2.Activate
+Bot1.Hand.Dwynen's Elite.Cast
+? Stack.Count = 2
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+? Bot1.Hand.Count = 3
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Dwynen's Elite.Keywords = Haste
+? Bot1.Battlefield.Dwynen's Elite.Subtypes = Elf; Warrior
+Bot1.Battlefield.Forest#3.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Elvish Promenade.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+? Bot1.Hand.Count = 4
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Count = 4
+? Bot1.Battlefield.Elf Warrior Token.Power = 1
+[T8 Bot2.Main1]
+? Bot1.Battlefield.Dwynen's Elite.Keywords = (absent)
+Bot2.Hand.Forest.Play
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Forest.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Dwynen's Elite.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot1.Hand.Count = 4
+? Bot2.Battlefield.Dwynen's Elite.Keywords = (absent)
+
+[Expect]
+Bot1.Hand.Count = 4

@@ -1,0 +1,7 @@
+{
+  "name": "Tyvar Kell",
+  "manaCost": "{2}{G}{G}",
+  "type": "Legendary Planeswalker — Tyvar",
+  "loyalty": 3,
+  "oracleText": "Elves you control have \"{T}: Add {B}.\"\n+1: Put a +1/+1 counter on up to one target Elf. Untap it. It gains deathtouch until end of turn.\n0: Create a 1/1 green Elf Warrior creature token.\n−6: You get an emblem with \"Whenever you cast an Elf spell, it gains haste until end of turn and you draw two cards.\""
+}

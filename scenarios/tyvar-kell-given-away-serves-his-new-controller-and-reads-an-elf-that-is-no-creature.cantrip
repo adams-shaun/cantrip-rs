@@ -1,0 +1,115 @@
+# Tyvar Kell says "Elf" and "Elves", never "creature" (CR 109.2, 205.3m), and "you" is his controller, not his owner (CR 109.5).
+# Morcant's Eyes is a Kindred Enchantment - Elf. Turn 5: Bot1's +1 targets Bot2's Eyes, a permanent that is no creature: a +1/+1 counter and
+# deathtouch. Then Bot1 gives Tyvar (loyalty 6) to Bot2 with Harmless Offering: the untapped Cylian Elf Bot1 controls has no mana ability. Turn 6: Bot2's Eyes tap for {B}; Act of Treason takes the Cylian Elf, which Bot1 owns and Bot2 controls now, and it
+# taps for {B} too. Bot2's -6 gives the emblem to Bot2: its Willow Elf spell draws Bot2 two cards and has haste, and Bot1, who owns Tyvar,
+# draws nothing.
+[Bot1 Deck]
+Forest
+Mox Emerald
+Mox Jet
+Mox Ruby
+Tyvar Kell
+Cylian Elf
+Harmless Offering
+Forest x20
+
+[Bot2 Deck]
+Mountain
+Mountain
+Mountain
+Mox Emerald
+Morcant's Eyes
+Act of Treason
+Willow Elf
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Tyvar Kell.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Tyvar Kell.Activate(Ability: +1)
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Morcant's Eyes.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Cylian Elf.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Tyvar Kell.Activate(Ability: +1)
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+[T5 Bot1.Main1]
+Bot1.Battlefield.Tyvar Kell.Activate(Bot2.Battlefield.Morcant's Eyes; Ability: +1)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield.Morcant's Eyes.Types = Kindred; Enchantment
+? Bot2.Battlefield.Morcant's Eyes.Counters.PlusOnePlusOne = 1
+? Bot2.Battlefield.Morcant's Eyes.Keywords = Deathtouch
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Harmless Offering.Cast
+Bot1.Target(Bot2)
+Bot1.Target(Tyvar Kell)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield.Tyvar Kell.Counters.Loyalty = 6
+? Bot1.Battlefield.Cylian Elf.Tapped = false
+! Bot1.Battlefield.Cylian Elf.Activate
+[T6 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mountain#1.Activate
+Bot2.Battlefield.Mountain#2.Activate
+Bot2.Battlefield.Mountain#3.Activate
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Cylian Elf)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Mana =
+Bot2.Battlefield.Morcant's Eyes.Activate
+? Bot2.Mana = {B}
+Bot2.Battlefield.Cylian Elf.Activate
+? Bot2.Mana = {B}{B}
+Bot2.Battlefield.Tyvar Kell.Activate(Ability: emblem)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Emblems.Count = 0
+? Bot2.Emblems = Tyvar Kell emblem
+? Bot1.Hand.Count = 2
+? Bot2.Hand.Count = 4
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Willow Elf.Cast
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 1
+? Bot2.Hand.Count = 5
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Turn = 6
+Bot1.Hand.Count = 2
+Bot2.Hand.Count = 5
+Bot2.Battlefield.Willow Elf.Keywords = Haste

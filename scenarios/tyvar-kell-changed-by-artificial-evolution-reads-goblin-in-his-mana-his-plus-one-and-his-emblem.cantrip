@@ -1,0 +1,94 @@
+# The creature type Tyvar Kell's text names follows a text change (CR 612.2) in each of its three places. Bot1 makes an Elf Warrior token with
+# his 0, then replaces Elf with Goblin in his text. Turn 3: the Elf Warrior Token (no longer summoning sick) has no mana ability, and his +1
+# refuses it and takes Goblin Bully. Turn 5: the Bully taps for {B}. Turn 9: the emblem his -6 makes has the changed text too (the ability that
+# makes it defines it, CR 114.3), though the emblem itself can't be targeted: the Willow Elf spell draws nothing and gets no haste, the Goblin
+# Assailant spell draws two cards and has haste.
+[Bot1 Deck]
+Forest
+Mox Emerald
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Tyvar Kell
+Artificial Evolution
+Goblin Bully
+Goblin Assailant
+Willow Elf
+Forest x20
+
+[Bot2 Deck]
+Island x30
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Tyvar Kell.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Tyvar Kell.Activate(Ability: Elf Warrior)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Artificial Evolution.Cast(Tyvar Kell)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Elf)
+Bot1.Modes(Goblin)
+[T3 Bot1.Main1]
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Goblin Bully.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Battlefield.Elf Warrior Token.Activate
+! Bot1.Battlefield.Tyvar Kell.Activate(Bot1.Battlefield.Elf Warrior Token; Ability: +1)
+Bot1.Battlefield.Tyvar Kell.Activate(Bot1.Battlefield.Goblin Bully; Ability: +1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Goblin Bully.Counters.PlusOnePlusOne = 1
+? Bot1.Battlefield.Goblin Bully.Keywords = Deathtouch
+[T5 Bot1.Main1]
+Bot1.Battlefield.Goblin Bully.Activate
+? Bot1.Mana = {B}
+Bot1.Battlefield.Tyvar Kell.Activate(Ability: +1)
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main1]
+Bot1.Battlefield.Tyvar Kell.Activate(Ability: +1)
+Bot1.Pass
+Bot2.Pass
+[T9 Bot1.Main1]
+Bot1.Battlefield.Tyvar Kell.Activate(Ability: emblem)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Tyvar Kell = (absent)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Willow Elf.Cast
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Willow Elf.Keywords = (absent)
+? Bot1.Hand.Count = 2
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Goblin Assailant.Cast
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Count = 3
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 9
+Bot1.Hand.Count = 3
+Bot1.Battlefield.Goblin Assailant.Keywords = Haste

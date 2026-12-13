@@ -1,0 +1,96 @@
+# Tyvar Kell. Turn 1 Bot1 casts him for exactly {2}{G}{G} (refused with three Moxen: three mana), reads the card, and his 0 makes a 1/1
+# green Elf Warrior token. Bot2 casts Dwynen's Elite (an opponent's Elf) and Ornithopter (no Elf) on turn 2. Turn 3 the token (an Elf Bot1
+# controls) taps for {B}; +1 refused on Tyvar (a Tyvar, no Elf, so no mana ability and no target either) and on the Ornithopter, taken on the
+# tapped token (Bot1's own Ornithopter, no Elf, has no mana ability): a +1/+1 counter, untapped, deathtouch. Turn 4 the opponent's Elf has no mana ability ("Elves you control"). Turn 5 the
+# deathtouch is gone (until end of turn), the counter stays, and +1 on the opponent's Elf (any Elf is a target) gives it a counter and
+# deathtouch. Tyvar's loyalty is 3, 3, 4, 5 (CR 606.4: a 0 costs nothing, a +1 adds one).
+[Bot1 Deck]
+Forest
+Mox Emerald
+Mox Jet
+Mox Ruby
+Tyvar Kell
+Forest
+Ornithopter
+Forest x20
+
+[Bot2 Deck]
+Forest
+Mox Emerald
+Dwynen's Elite
+Ornithopter
+Island x3
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Hand.Tyvar Kell.Cast(Mana: short)
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Tyvar Kell.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Tyvar Kell.Types = Planeswalker
+? Bot1.Battlefield.Tyvar Kell.Supertypes = Legendary
+? Bot1.Battlefield.Tyvar Kell.Subtypes = Tyvar
+? Bot1.Battlefield.Tyvar Kell.Colors = Green
+? Bot1.Battlefield.Tyvar Kell.Counters.Loyalty = 3
+Bot1.Battlefield.Tyvar Kell.Activate(Ability: Elf Warrior)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Tyvar Kell.Counters.Loyalty = 3
+? Bot1.Battlefield.Elf Warrior Token.Types = Creature
+? Bot1.Battlefield.Elf Warrior Token.Subtypes = Elf; Warrior
+? Bot1.Battlefield.Elf Warrior Token.Colors = Green
+? Bot1.Battlefield.Elf Warrior Token.Power = 1
+? Bot1.Battlefield.Elf Warrior Token.Toughness = 1
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Forest.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Dwynen's Elite.Cast
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+! Bot1.Battlefield.Ornithopter.Activate
+Bot1.Battlefield.Elf Warrior Token.Activate
+? Bot1.Mana = {B}
+! Bot1.Battlefield.Tyvar Kell.Activate(Bot1.Battlefield.Tyvar Kell; Ability: +1)
+! Bot1.Battlefield.Tyvar Kell.Activate(Bot2.Battlefield.Ornithopter; Ability: +1)
+Bot1.Battlefield.Tyvar Kell.Activate(Bot1.Battlefield.Elf Warrior Token; Ability: +1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Tyvar Kell.Counters.Loyalty = 4
+? Bot1.Battlefield.Elf Warrior Token.Counters.PlusOnePlusOne = 1
+? Bot1.Battlefield.Elf Warrior Token.Power = 2
+? Bot1.Battlefield.Elf Warrior Token.Tapped = false
+? Bot1.Battlefield.Elf Warrior Token.Keywords = Deathtouch
+[T4 Bot2.Main1]
+! Bot2.Battlefield.Dwynen's Elite.Activate
+[T5 Bot1.Main1]
+? Bot1.Battlefield.Elf Warrior Token.Keywords = (absent)
+? Bot1.Battlefield.Elf Warrior Token.Power = 2
+Bot1.Battlefield.Tyvar Kell.Activate(Bot2.Battlefield.Dwynen's Elite; Ability: +1)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Tyvar Kell.Counters.Loyalty = 5
+Bot2.Battlefield.Dwynen's Elite.Counters.PlusOnePlusOne = 1
+Bot2.Battlefield.Dwynen's Elite.Power = 3
+Bot2.Battlefield.Dwynen's Elite.Keywords = Deathtouch
+Bot2.Battlefield.Ornithopter.Counters.PlusOnePlusOne = (absent)
