@@ -458,6 +458,7 @@ def write_scenario(card, what):
         actions += ["# TODO: its targets and choices, then: ? Bot1.Mana =" if x else "? Bot1.Mana =", "Bot1.Pass"]
     cast = None
     text = [f"# TODO: what this scenario shows, why it is arranged so, and the rule it tests (CR ...).",
+            "# TODO: delete the card's text and these notes once the lines above say it.",
             f"# {name} {card.get('manaCost', '')}: {card.get('type', '')}"]
     text += ["#   " + l for l in card.get("oracleText", "").split("\n")]
     text += [f"# Written by new-card.py --scenario: {name} {how}. Grow it a line at a time with",
