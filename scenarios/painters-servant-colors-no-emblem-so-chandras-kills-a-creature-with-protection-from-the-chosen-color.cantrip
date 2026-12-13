@@ -1,0 +1,63 @@
+# Painter's Servant: "All cards that aren't on the battlefield, spells, and permanents are the chosen color in addition to their
+# other colors." An emblem is neither a card nor a permanent (CR 114.5) and is no spell, so the emblem of Chandra, Torch of
+# Defiance stays colorless with black named, and its "this emblem deals 5 damage to any target" may target White Knight
+# (protection from black, CR 702.16b) and kill it (CR 702.16e). Lightning Bolt, a card and a black spell, can't target it.
+
+[Bot1 Deck]
+Mountain
+Black Lotus
+Mox Ruby
+Chandra, Torch of Defiance
+Painter's Servant
+Mox Jet
+Lightning Bolt
+Island x15
+
+[Bot2 Deck]
+White Knight
+Plains
+Mox Pearl
+Plains x4
+Plains x13
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mountain.Activate
+Bot1.Hand.Chandra, Torch of Defiance.Cast
+Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: Add)
+[T2 Bot2.Main1]
+Bot2.Hand.Plains.Play
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Battlefield.Plains.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.White Knight.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Painter's Servant.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Colors(Black)
+Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: Add)
+[T5 Bot1.Main1]
+Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: Add)
+[T7 Bot1.Main1]
+Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: emblem)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+! Bot1.Hand.Lightning Bolt.Cast(Bot2.Battlefield.White Knight)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Target(Bot2.Battlefield.White Knight)
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield.Painter's Servant.Colors = Black
+Bot1.Hand.Lightning Bolt.Colors = Black; Red
+Bot2.Graveyard = White Knight
+Bot1.Emblems.Count = 1
