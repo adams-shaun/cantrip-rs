@@ -1,0 +1,81 @@
+# Supper for Spiders puts Grist, the Hunger Tide (a creature card in the graveyard) and Summon: G.F. Cerberus onto the battlefield as
+# Food artifacts that "lose all other types and subtypes". A permanent is judged as it would exist on the battlefield
+# (CR 614.12): that Grist is no planeswalker, so it has no "enters with a number of loyalty counters" ability (CR 306.5b), and that
+# Cerberus is no Saga, so it has no "enters with a lore counter" (CR 715.3a) and its first chapter doesn't trigger. With no loyalty
+# counters and no planeswalker, Grist stays (CR 704.5i asks it of a planeswalker); no lore counter is put on Cerberus on turn 5
+# (CR 715.3c).
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Mox Jet
+Lightning Bolt
+Lightning Bolt
+Supper for Spiders
+Swamp
+Swamp
+Swamp x12
+
+[Bot2 Deck]
+Black Lotus
+Mox Ruby
+Mox Emerald
+Mox Jet
+Swamp
+Summon: G.F. Cerberus
+Grist, the Hunger Tide
+Forest x13
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Swamp.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Swamp.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Grist, the Hunger Tide.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Grist, the Hunger Tide.Counters.Loyalty = 3
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Summon: G.F. Cerberus.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Summon: G.F. Cerberus.Counters.Lore = 1
+Bot2.Pass
+Bot1.Pass
+Bot2.Arrange(Forest | )
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Grist, the Hunger Tide)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Summon: G.F. Cerberus)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Swamp#1.Activate
+Bot1.Battlefield.Swamp#2.Activate
+Bot1.Hand.Supper for Spiders.Cast
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Battlefield.Grist, the Hunger Tide.Types = Artifact
+? Bot1.Battlefield.Grist, the Hunger Tide.Subtypes = Food
+? Bot1.Battlefield.Grist, the Hunger Tide.Counters.Loyalty = (absent)
+? Bot1.Battlefield.Summon: G.F. Cerberus.Subtypes = Food
+? Bot1.Battlefield.Summon: G.F. Cerberus.Counters.Lore = (absent)
+[T5 Bot1.Main1]
+
+[Expect]
+Stack.Count = 0
+Bot1.Battlefield.Summon: G.F. Cerberus.Counters.Lore = (absent)
+Bot1.Battlefield.Grist, the Hunger Tide.Counters.Loyalty = (absent)

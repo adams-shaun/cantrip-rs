@@ -653,7 +653,11 @@ fn move_together_entering_moves(
             new.marks.face_down_as = Some(c.card);
         }
         if entering {
-            counters::intrinsic(cx.cards(), &new, m.entering.and_then(|e| e.read_ahead), &mut counts);
+            if counters::intrinsic_possible(cx.cards(), &new) {
+                let entry = m.entering.map(|e| Entering { controller: change.controller, tapped: change.tapped, ..e });
+                let would = entry.and_then(|e| judged_for_intrinsic(cx, &e));
+                counters::intrinsic(cx.cards(), &new, would.as_ref(), m.entering.and_then(|e| e.read_ahead), &mut counts);
+            }
             // Counters it enters with are counters put on it (CR 122.6, 614.1a), by its controller (CR 122.6a):
             // replacements that change how many apply to them, the permanent judged as it would exist on the battlefield
             // (CR 614.12).
@@ -2204,20 +2208,7 @@ fn judged_entering<T>(cx: &mut Cx, entering: &Entering, counters: bool, f: impl 
     {
         return f(cx);
     }
-    let id = entering.object;
-    let obj = cx.s().obj(id);
-    // The X a spell has where it is counts in its mana value there (`mana_value_of`), and is 0 on the battlefield (CR 202.3e).
-    let x = if obj.zone.is(ZoneKind::Stack) { obj.x } else { cx.s().left_stack(id).map_or(0, |item| item.x) };
-    let differs = layers::static_sources_present(cx.cards(), cx.s())
-        || x != 0
-        || cx.cards().statics[cx.cards().face(obj.card, entering.transformed).0 as usize]
-        || entering.copy.is_some()
-        || entering.becomes.is_some()
-        || obj.copy.is_some()
-        || entering.transformed != obj.transformed
-        || cx.s().effects.iter().any(|e| e.affected == id)
-        || cx.cards().get(obj.card).is_room();
-    if !differs {
+    if !may_differ_there(cx, entering) {
         return f(cx);
     }
     let would = as_it_would_exist(cx, entering);
@@ -2225,6 +2216,33 @@ fn judged_entering<T>(cx: &mut Cx, entering: &Entering, counters: bool, f: impl 
     let done = f(cx);
     cx.entering = outer;
     done
+}
+
+/// Whether the permanent `entering` would be on the battlefield (CR 614.12) could be other than the object it is now where it
+/// is: the guard of judging it as it would exist there. A static ability that could apply to it there (its own or another's), a
+/// copy effect or a face it enters with, "it's a ...", an effect on it, a Room or an X it has as a spell.
+fn may_differ_there(cx: &Cx, entering: &Entering) -> bool {
+    let id = entering.object;
+    let obj = cx.s().obj(id);
+    // The X a spell has where it is counts in its mana value there (`mana_value_of`), and is 0 on the battlefield (CR 202.3e).
+    let x = if obj.zone.is(ZoneKind::Stack) { obj.x } else { cx.s().left_stack(id).map_or(0, |item| item.x) };
+    layers::static_sources_present(cx.cards(), cx.s())
+        || x != 0
+        || cx.cards().statics[cx.cards().face(obj.card, entering.transformed).0 as usize]
+        || entering.copy.is_some()
+        || entering.becomes.is_some()
+        || obj.copy.is_some()
+        || entering.transformed != obj.transformed
+        || cx.s().effects.iter().any(|e| e.affected == id)
+        || cx.cards().get(obj.card).is_room()
+}
+
+/// The permanent `entering` would be, for the counters it enters with because of what it is (`counters::intrinsic`, CR
+/// 614.12), where it could be other than what its definition prints. Judged before any counter is on it: its controller chooses
+/// the order of the replacements that modify how it enters (CR 616.1e), and one that is a creature only while it has loyalty
+/// counters (Kaito, Bane of Nightmares) has its printed loyalty under Dress Down when that is applied first.
+fn judged_for_intrinsic(cx: &mut Cx, entering: &Entering) -> Option<Chars> {
+    may_differ_there(cx, entering).then(|| as_it_would_exist(cx, &Entering { counters: [0; CounterKind::COUNT], ..*entering }).chars)
 }
 
 /// Whether the permanent `entering` describes can't enter the battlefield: it would enter under the control of a player who
@@ -2288,13 +2306,23 @@ pub fn protector_candidates(cx: &Cx, siege: bool, controller: PlayerId) -> Vec<P
 
 /// CR 310.9a, 310.12a: a battle's controller chooses its protector as it enters, out of the players its battle type
 /// allows, asked only when there is more than one. A choice, not a target. A battle nobody can protect enters with
-/// none, and CR 704.5x puts it into its owner's graveyard.
+/// none, and CR 704.5x puts it into its owner's graveyard. Whether it is a battle, and a Siege, is judged on it as it would
+/// exist there (CR 614.12), not on its card; only a card that is a battle could make one.
 fn choose_protector(cx: &mut Cx, entering: &mut Entering) -> R<()> {
     let def = cx.cards().get(entering_card(cx, entering));
     if !def.is(CardType::Battle) {
         return Ok(());
     }
-    let candidates = protector_candidates(cx, def.subtypes.has(Subtype::Siege), entering.controller);
+    let (battle, siege) = if may_differ_there(cx, entering) {
+        let there = as_it_would_exist(cx, entering).chars;
+        (there.is(CardType::Battle), there.has_subtype(Subtype::Siege))
+    } else {
+        (true, def.subtypes.has(Subtype::Siege))
+    };
+    if !battle {
+        return Ok(());
+    }
+    let candidates = protector_candidates(cx, siege, entering.controller);
     entering.protector = match candidates.len() {
         0 => None,
         1 => Some(candidates[0]),
@@ -3659,7 +3687,10 @@ fn create_tokens_entering(
         // A token copy of a planeswalker, a battle or a Saga enters with its loyalty, defense or lore counters too
         // (CR 306.5b, 310.4b, 715.3a), put on by its controller like the rest (CR 122.6a).
         let mut counts = entering.counters;
-        counters::intrinsic(cx.cards(), cx.s().obj(id), entering.read_ahead, &mut counts);
+        if counters::intrinsic_possible(cx.cards(), cx.s().obj(id)) {
+            let would = judged_for_intrinsic(cx, &entering);
+            counters::intrinsic(cx.cards(), cx.s().obj(id), would.as_ref(), entering.read_ahead, &mut counts);
+        }
         entering.counters = counts;
         entering.counters =
             judged_entering(cx, &entering, counts.iter().any(|&n| n > 0), |cx| counters::entering(cx, id, controller, controller, counts));
@@ -3699,6 +3730,8 @@ fn create_tokens_entering(
             o.transformed = entering.transformed;
             // What the token chose as it entered (CR 614.12): a copy of Painter's Servant picks its own color.
             chosen(o);
+            // And the player it chose to protect it, a copy of a battle (CR 310.9a).
+            o.marks.protector = entering.protector;
             // An Aura enters attached to what it targeted (CR 303.4f, 608.3b).
             o.attached_to = entering.attach;
             o.attached_player = entering.attach_player;

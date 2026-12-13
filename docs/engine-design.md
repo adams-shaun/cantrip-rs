@@ -2819,7 +2819,9 @@ keeps its prospective battlefield controller (CR 614.12), never overwritten by t
 Counters that would be put on a permanent are one `Proposal::Counters` (CR 122.6, 614.1a), whose `CounterPlacement` says who puts
 them (`putter`, CR 122.6a: "if you would put", Innkeeper's Talent) and whether an effect does (`effect`: "if an effect would put",
 Doubling Season); counters on a player are one `Proposal::PlayerCounters`, poison, energy and experience, with its `putter`. An effect is a resolving spell's or ability's, or the replacement effect a permanent enters with counters by
-(CR 614.1c: a planeswalker's loyalty, CR 306.5b; a battle's defense, CR 310.4b; a Saga's first lore counter, CR 715.3a). A cost's
+(CR 614.1c: a planeswalker's loyalty, CR 306.5b; a battle's defense, CR 310.4b; a Saga's first lore counter, CR 715.3a -
+abilities of what the permanent would be on the battlefield, CR 614.12, not of its card: `counters::intrinsic` gives none to one
+that enters as no planeswalker, battle or Saga, or having lost its abilities, Urza's Saga under Blood Moon among them). A cost's
 counters are none (CR 118.3): a loyalty ability's (CR 606.4), "put a page counter on this artifact" (Mazemind Tome) and blight's
 (CR 701.68a) go through the replacements with `effect` false (`counters::How::Cost`), as does the lore counter a player puts on each
 Saga as their precombat main phase begins (CR 715.3c, a turn-based action). So Doubling Season doubles a planeswalker's entering

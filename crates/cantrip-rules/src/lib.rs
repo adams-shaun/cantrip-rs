@@ -50,6 +50,8 @@ mod token_faces_tests;
 #[cfg(test)]
 mod copied_subtypes_tests;
 #[cfg(test)]
+mod intrinsic_counters_tests;
+#[cfg(test)]
 mod attack_effect_tests;
 #[cfg(test)]
 mod attack_tap_rule_tests;

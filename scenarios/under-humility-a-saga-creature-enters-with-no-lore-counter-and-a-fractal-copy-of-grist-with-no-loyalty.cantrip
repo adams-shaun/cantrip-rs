@@ -1,0 +1,69 @@
+# "This permanent enters with a number of loyalty counters" and "This Saga enters with a lore counter" are abilities the permanent
+# itself has (CR 306.5b, 715.3a), judged on it as it would exist on the battlefield (CR 614.12). Under Humility ("All creatures lose
+# all abilities and have base power and toughness 1/1") Summon: G.F. Cerberus, a Saga creature, has none: it enters with no lore
+# counter and stays, a 1/1. Grist, a planeswalker and no creature, keeps its own and enters with 3 loyalty. Applied Geometry's token
+# copy of Grist is a planeswalker and a creature, so it enters with no loyalty counters: kept by the legend rule, it is put into
+# the graveyard by having loyalty 0 at the same time (CR 704.5i-j, 704.3), and no Grist is left.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Humility
+Mox Jet
+Mox Emerald
+Grist, the Hunger Tide
+Applied Geometry
+Swamp
+Mox Sapphire
+Swamp x11
+
+[Bot2 Deck]
+Black Lotus
+Mox Ruby
+Summon: G.F. Cerberus
+Mountain x17
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Humility.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Summon: G.F. Cerberus.Cast
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+? Bot2.Battlefield.Summon: G.F. Cerberus.Counters.Lore = (absent)
+? Bot2.Battlefield.Summon: G.F. Cerberus.Power = 1
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Grist, the Hunger Tide.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Grist, the Hunger Tide.Counters.Loyalty = 3
+[T5 Bot1.Main1]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Applied Geometry.Cast(Grist, the Hunger Tide)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Bot1.Battlefield.Grist, the Hunger Tide#2)
+
+[Expect]
+Bot1.Battlefield = Humility; Mox Emerald; Mox Jet; Mox Pearl; Mox Sapphire; Swamp
+Bot1.Graveyard = Grist, the Hunger Tide; Applied Geometry; Black Lotus
+Bot2.Battlefield = Mox Ruby; Summon: G.F. Cerberus
+Bot2.Battlefield.Summon: G.F. Cerberus.Counters.Lore = (absent)

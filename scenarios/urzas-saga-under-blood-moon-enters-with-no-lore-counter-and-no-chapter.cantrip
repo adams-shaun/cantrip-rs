@@ -1,0 +1,36 @@
+# Blood Moon sets the land types of Urza's Saga, which loses its abilities (CR 305.7) and is still a Saga, an enchantment type. "This
+# Saga enters with a lore counter on it" is an ability of the Saga (CR 715.3a), judged on it as it would exist on the battlefield
+# (CR 614.12), and is lost with the rest: "Urza's Saga will now enter with zero lore counters instead of one while Blood Moon is on
+# the battlefield" (Wizards' Secrets of Strixhaven Update Bulletin). No chapter triggers, a Saga with no chapter abilities is not
+# sacrificed (CR 704.5s), and it gets no lore counter on turn 3 (CR 715.3c).
+
+[Bot1 Deck]
+Mox Ruby
+Mox Jet
+Mox Emerald
+Blood Moon
+Urza's Saga
+Island x15
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Blood Moon.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Urza's Saga.Play
+? Stack.Count = 0
+? Bot1.Battlefield.Urza's Saga.Counters.Lore = (absent)
+[T3 Bot1.Main1]
+
+[Expect]
+Stack.Count = 0
+Bot1.Battlefield.Urza's Saga.Subtypes = Mountain; Saga
+Bot1.Battlefield.Urza's Saga.Counters.Lore = (absent)
