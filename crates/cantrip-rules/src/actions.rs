@@ -19624,16 +19624,20 @@ fn activation_triggers(cx: &mut Cx, since: u32) -> R<()> {
                 let acquired = acquired_nth(cx, id, nth);
                 let by = layers::given_link(cx.cards(), cx.s(), id, ability, acquired);
                 let asker = Asker { instance: Some(AbilityInstance::triggered(ability)), source: id, controller, by, spell: false };
+                // One an effect gave it is asked in the words of the giving text (CR 612.3).
+                let slot = chars.abilities.iter().enumerate().filter(|(_, a)| a.is_some()).nth(nth).map_or(0, |(slot, _)| slot);
+                let words = layers::granted_words_at(cx.cards(), cx.s(), &cx.g.log, id, &chars, slot);
+                let given_text = crate::resolve::Given::worded(&*cx, words.map(|w| (id, w)));
+                let own: &dyn Query = if words.is_some() { &given_text } else { &*cx };
                 // An intervening "if" is asked as the event happens, and triggers it only if true (CR 603.4); it is asked
                 // again as it resolves, at once (`resolve_mana_trigger`).
-                if let Some(fired) = t.fires(&*cx, &asker, &event)
-                    && t.condition.is_none_or(|c| c(&*cx, &asker))
+                if let Some(fired) = t.fires(own, &asker, &event)
+                    && t.condition.is_none_or(|c| c(own, &asker))
                 {
                     // Static abilities that stop it triggering or make it trigger again apply to it as to any triggered ability
                     // (CR 603.2, 603.2d): each triggering resolves at once. Its condition is asked again as it was here
                     // (`Triggering::on_sacrifice`).
-                    let q: &Cx = cx;
-                    let condition = |e: &Event| t.fires(q, &asker, e).is_some();
+                    let condition = |e: &Event| t.fires(own, &asker, e).is_some();
                     let triggering = Triggering { source: id, controller, def: t, permanent: true, looks_back: false, condition: Some(&condition) };
                     if statics.stop(cx, &event, &triggering) {
                         continue;
@@ -19644,6 +19648,9 @@ fn activation_triggers(cx: &mut Cx, since: u32) -> R<()> {
                     item.subject = fired.subject;
                     item.data = fired.data;
                     item.acquired = acquired;
+                    if let Some(words) = words {
+                        item.words = words;
+                    }
                     // Once for each occurrence the event contains (CR 603.2c, `TriggeredDef::occurrences`), each again for
                     // what makes it trigger an additional time.
                     for _ in 0..t.occurrences(&event) {

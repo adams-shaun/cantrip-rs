@@ -54,15 +54,18 @@ pub struct Giver {
     /// The lending of another object's ability it is (`Chars::grant_ability_lent`), which `acquired` and `activation` name
     /// too: `Lent::NONE` for one no donor lent.
     pub lent: Lent,
+    /// The words of the text an ability a donor lent is printed in, as the donor had the ability when the layers lent it
+    /// (`lent_words`): printed for one no donor lent.
+    pub lent_words: WordsKey,
     pub static_grant: bool,
 }
 
 impl Giver {
-    pub const NONE: Giver = Giver { object: ObjectId::NONE, acquired: Acquired::OWN, from: ObjectId::NONE, by: Acquired::OWN, activation: Acquired::OWN, lent: Lent::NONE, static_grant: false };
+    pub const NONE: Giver = Giver { object: ObjectId::NONE, acquired: Acquired::OWN, from: ObjectId::NONE, by: Acquired::OWN, activation: Acquired::OWN, lent: Lent::NONE, lent_words: WordsKey::PRINTED, static_grant: false };
 
     /// The giver `object`'s effect `acquired` is, which put the ability there.
     const fn entry(object: ObjectId, acquired: Acquired) -> Giver {
-        Giver { object, acquired, from: object, by: acquired, activation: acquired, lent: Lent::NONE, static_grant: false }
+        Giver { object, acquired, from: object, by: acquired, activation: acquired, lent: Lent::NONE, lent_words: WordsKey::PRINTED, static_grant: false }
     }
 
     /// The giver of a resolved effect that gave an object an ability (`EffectKind::AddAbility`): its source, as the effect's
@@ -216,8 +219,11 @@ pub fn instance(cards: &CardTable, state: &GameState, log: &[Record], id: Object
 /// The words of the text `ability`, an ability `id` has that `giver` put there (`ability_givers`), is printed in, where that
 /// is not `id`'s own text (CR 612.1, 612.3): for one a resolved effect granted (`EffectKind::AddAbility`), the words the
 /// granting text had as it did (`ContinuousEffect::words`, CR 611.2c), whatever has changed `id`'s text or the effect's
-/// source's since; for one another object's static ability grants, that object's words now (or as it last had them), as its
-/// static ability is (Antagonist Incorporator's quoted ability: a text change on the holder changes none of it, one on the
+/// source's since; for one a donor lends, whichever object's effect lends it, the words the donor has it in (`Giver::lent_words`:
+/// Koh, the Face Stealer's, of the card exiled with Koh, and Marvin, Murderous Mimic's, of the creatures you control: a text
+/// change on Koh or Marvin changes none of it, one on the creature does, as layer 3 applies before the layer 6 that lends it, CR
+/// 613.1c, 613.1f); for another one another object's static ability grants, that object's words now (or as it last had them), as
+/// its static ability is (Antagonist Incorporator's quoted ability: a text change on the holder changes none of it, one on the
 /// Incorporator does). None for an ability of `id`'s own text.
 pub fn granted_words(cards: &CardTable, state: &GameState, id: ObjectId, ability: AbilityRef, giver: Giver) -> Option<Words> {
     if giver.by.by != AcquiredBy::Grant {
@@ -225,6 +231,9 @@ pub fn granted_words(cards: &CardTable, state: &GameState, id: ObjectId, ability
     }
     if let Some(e) = state.effects.iter().find(|e| e.timestamp == giver.by.stamp && e.affected == id && e.kind == EffectKind::AddAbility(ability)) {
         return Some(e.words);
+    }
+    if giver.lent.is_some() {
+        return Some(giver.lent_words.words());
     }
     (giver.from != ObjectId::NONE && giver.from != id).then(|| cantrip_api::words(cards, state, giver.from))
 }
@@ -246,19 +255,69 @@ pub fn given_link(cards: &CardTable, state: &GameState, id: ObjectId, ability: A
     (by != cards.linked_to(state, id)).then_some(by)
 }
 
-/// `acquired_instance` for each of `chars`'s slots, of an object as it is now: none worked out (`None`) where every one is
+/// How an object has one of its abilities, as `acquisitions` keeps it for a look back (CR 603.10a).
+#[derive(Clone, Copy, Debug)]
+pub struct Acquisition {
+    /// `acquired_instance`.
+    pub acquired: Acquired,
+    pub instance: Acquired,
+    /// The words of the text it is printed in, where that is not the object's own (`granted_words`).
+    pub words: Option<Words>,
+}
+
+/// How an object has each of `chars`'s abilities, slot for slot, as it is now: none worked out (`None`) where every one is
 /// surely of its text, which is nearly always.
-pub fn acquisitions(cards: &CardTable, state: &GameState, log: &[Record], id: ObjectId, chars: &Chars) -> Option<Box<[(Acquired, Acquired); cantrip_state::MAX_ABILITIES]>> {
+pub fn acquisitions(cards: &CardTable, state: &GameState, log: &[Record], id: ObjectId, chars: &Chars) -> Option<Box<[Acquisition; cantrip_state::MAX_ABILITIES]>> {
     if (0..cantrip_state::MAX_ABILITIES).all(|slot| surely_its_text(cards, chars, slot)) {
         return None;
     }
     let text = state.copy_acquired(id);
     let givers = ability_givers(cards, state, log, id);
-    Some(Box::new(givers.map(|g| (if g.object == ObjectId::NONE { text } else { g.acquired }, trigger_instance(text, g)))))
+    Some(Box::new(std::array::from_fn(|slot| {
+        let giver = givers[slot];
+        Acquisition {
+            acquired: if giver.object == ObjectId::NONE { text } else { giver.acquired },
+            instance: trigger_instance(text, giver),
+            words: chars.abilities[slot].and_then(|ability| granted_words(cards, state, id, ability, giver)),
+        }
+    })))
 }
 
 /// `ability_givers` within a pass (`chars_in`).
 fn givers_in(cx: &Ctx, id: ObjectId) -> [Giver; cantrip_state::MAX_ABILITIES] {
+    watched_within(id, || {
+        let _ = chars_in(cx, id, Layer::PtDefine);
+    })
+}
+
+/// The words of the text each ability `lent` to an object is printed in, as its donor has it at `stage`, where `view` reads the
+/// donor as the entry that lends it does. An ability the donor has twice is lent twice, in the order the donor has them, so the
+/// `n`th lent is its `n`th. It is the donor's own text, or, for one the donor was itself given, the giving text
+/// (`granted_words`: Marvin, Murderous Mimic with the ability an Equipment gives another creature). One the donor has no more
+/// (a creature card's, in a graveyard where cards lose all abilities) is lent as the card prints it, in the card's own words.
+fn lent_words(view: &View, abilities: &[Option<AbilityRef>; cantrip_state::MAX_ABILITIES], lent: &[(usize, Lent)]) -> Vec<(usize, WordsKey)> {
+    // Nothing is looked up until a text has been changed.
+    if !view.state.text_changed {
+        return Vec::new();
+    }
+    let (cards, state) = (view.cards, view.state);
+    let mut out = Vec::new();
+    for (at, &(slot, lending)) in lent.iter().enumerate() {
+        let Some(ability) = abilities[slot] else { continue };
+        let same = |&&(earlier, other): &&(usize, Lent)| other == lending && abilities[earlier] == Some(ability);
+        let nth = lent[..at].iter().filter(same).count();
+        let donor = lending.donor;
+        let chars = view.chars(donor);
+        let its = (0..chars.abilities.len()).filter(|&s| chars.abilities[s] == Some(ability)).nth(nth);
+        let given = its.filter(|&s| !surely_its_text(cards, &chars, s)).and_then(|s| granted_words(cards, state, donor, ability, view.givers(donor)[s]));
+        out.push((slot, given.unwrap_or_else(|| cantrip_api::words(cards, state, donor)).key()));
+    }
+    out
+}
+
+/// The givers noted of `id`'s abilities while `f` works its characteristics out within a pass, whatever object is being
+/// watched meanwhile.
+fn watched_within(id: ObjectId, f: impl FnOnce()) -> [Giver; cantrip_state::MAX_ABILITIES] {
     struct Watch(ObjectId);
     impl Drop for Watch {
         fn drop(&mut self) {
@@ -269,7 +328,7 @@ fn givers_in(cx: &Ctx, id: ObjectId) -> [Giver; cantrip_state::MAX_ABILITIES] {
     let outer = GIVERS.with(|g| g.replace([Giver::NONE; cantrip_state::MAX_ABILITIES]));
     let watch = Watch(WATCHED.with(|w| w.replace(id)));
     WATCHING.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let _ = chars_in(cx, id, Layer::PtDefine);
+    f();
     drop(watch);
     GIVERS.with(|g| g.replace(outer))
 }
@@ -287,7 +346,8 @@ fn watched_givers(id: ObjectId) -> Option<[Giver; cantrip_state::MAX_ABILITIES]>
 /// giver). One `id`'s own effect gave it is of its own text only if it is printed within that text (CR 607.1a: "{1}: This
 /// creature gains '...'"); one of another card's text its own effect gave it is acquired by that effect (CR 607.5:
 /// Quicksilver Elemental gaining Sisters of Stone Death's abilities).
-fn watching_givers(cards: &CardTable, id: ObjectId, giver: Giver, chars: &mut Chars, f: impl FnOnce(&mut Chars)) {
+fn watching_givers(view: &View, id: ObjectId, giver: Giver, chars: &mut Chars, f: impl FnOnce(&mut Chars)) {
+    let cards = view.cards;
     let Some(givers) = watched_givers(id) else { return f(chars) };
     let before = chars.abilities;
     // The lending of each ability there so far, as the earlier entries noted it; then what this entry lent.
@@ -298,8 +358,12 @@ fn watching_givers(cards: &CardTable, id: ObjectId, giver: Giver, chars: &mut Ch
     for (slot, ability) in chars.abilities.iter().enumerate() {
         if ability.is_none() || *ability != before[slot] { now[slot] = Lent::NONE; }
     }
-    for (slot, lending) in lent {
+    for &(slot, lending) in &lent {
         now[slot] = lending;
+    }
+    let mut words = [WordsKey::PRINTED; cantrip_state::MAX_ABILITIES];
+    for (slot, key) in lent_words(view, &chars.abilities, &lent) {
+        words[slot] = key;
     }
     let mut after = givers;
     // An ability that left a slot and is now in another was moved (the abilities kept by "loses all abilities except mana
@@ -319,7 +383,7 @@ fn watching_givers(cards: &CardTable, id: ObjectId, giver: Giver, chars: &mut Ch
             None if giver.object == id && !now[slot].is_some() && ability.is_some_and(|a| own_text(cards, chars, a)) => Giver { from: giver.from, by: giver.by, activation: giver.activation, static_grant: giver.static_grant, ..Giver::NONE },
             // One another object lent is that lending's acquisition (CR 607.5): linked only to the abilities the same
             // lending gave, not to another donor's of the same name, nor to the same donor's lent before and lent again.
-            None => Giver { acquired: Acquired { lent: now[slot], ..giver.acquired }, activation: Acquired { lent: now[slot], ..giver.activation }, ..giver },
+            None => Giver { acquired: Acquired { lent: now[slot], ..giver.acquired }, activation: Acquired { lent: now[slot], ..giver.activation }, lent_words: words[slot], ..giver },
         };
         after[slot].lent = now[slot];
     }
@@ -448,6 +512,29 @@ impl<'a> View<'a> {
         let mut chars = chars_at(&Ctx { cards: self.cards, state: self.state, log: self.log, pass }, id, stage, false).chars;
         noncreature_permanent_pt(self.state, id, LAYERS[stage.li], &mut chars);
         chars
+    }
+}
+
+impl View<'_> {
+    /// The givers of `id`'s abilities (`ability_givers`) as the view reads the object (`LayerQuery::chars`).
+    fn givers(&self, id: ObjectId) -> [Giver; cantrip_state::MAX_ABILITIES] {
+        let owned;
+        let pass = match self.pass {
+            Some(pass) => pass,
+            None => {
+                owned = pass(self.cards, self.state, self.log);
+                &owned
+            }
+        };
+        let cx = Ctx { cards: self.cards, state: self.state, log: self.log, pass };
+        watched_within(id, || match &self.stage {
+            Some(stage) => {
+                let _ = chars_at(&cx, id, stage, true);
+            }
+            None => {
+                let _ = chars_in(&cx, id, self.stop);
+            }
+        })
     }
 }
 
@@ -2340,7 +2427,7 @@ fn apply_entry(cx: &Ctx, o: &ObjCtx, entry: &GEntry, stage: &Stage, snap: &mut S
     let layer = LAYERS[stage.li];
     let text_lost = snap.chars.text_lost;
     if watch {
-        watching_givers(cx.cards, o.id, entry.giver(cx.cards, cx.state), &mut snap.chars, |chars| apply_raw(&view, layer, o, entry, chars));
+        watching_givers(&view, o.id, entry.giver(cx.cards, cx.state), &mut snap.chars, |chars| apply_raw(&view, layer, o, entry, chars));
     } else {
         apply_raw(&view, layer, o, entry, &mut snap.chars);
     }

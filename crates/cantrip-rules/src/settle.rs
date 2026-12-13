@@ -964,7 +964,10 @@ fn consider(
     // triggers.
     let taken = then.and_then(|t| t.acquired(source));
     let acquisition_at = |nth: usize| match &taken {
-        Some((text, slots)) => slots.as_ref().map_or((*text, *text), |a| a[slot_of(&chars, nth)]),
+        Some((text, slots)) => slots.as_ref().map_or((*text, *text), |a| {
+            let a = a[slot_of(&chars, nth)];
+            (a.acquired, a.instance)
+        }),
         None => layers::acquired_instance(cx.cards(), cx.s(), &cx.g.log, source, &chars, slot_of(&chars, nth)),
     };
     let acquired_at = |nth: usize| acquisition_at(nth).0;
@@ -972,7 +975,8 @@ fn consider(
     // any could have been given is found out once, and only for an ability that is asked.
     let given = std::cell::OnceCell::new();
     // An ability an effect gave the object is the giving text's, and reads its words (`layers::granted_words`, CR 611.2c,
-    // 612.1, 612.3): its givers are worked out once, only where one may have been given.
+    // 612.1, 612.3): its givers are worked out once, only where one may have been given. One that looks back reads the words it
+    // had then (`Then`): the object may have gone, and what gave it the ability too.
     // Nothing in the game could have given an ability, nearly always: then none is looked for.
     let possible = statics.acquisition_possible(cx);
     let givers = std::cell::OnceCell::new();
@@ -993,23 +997,15 @@ fn consider(
             let given = *given.get_or_init(|| taken.is_some() || possible);
             if given { layers::given_link(cx.cards(), cx.s(), source, ability, acquired_at(nth)) } else { None }
         };
-        let words = if possible && !layers::surely_its_text(cx.cards(), &chars, slot_of(&chars, nth)) {
-            let slot = slot_of(&chars, nth);
-            layers::granted_words(cx.cards(), cx.s(), source, ability, givers.get_or_init(|| layers::ability_givers(cx.cards(), cx.s(), &cx.g.log, source))[slot])
-        } else {
-            None
+        let words = match &taken {
+            Some((_, slots)) => slots.as_ref().and_then(|a| a[slot_of(&chars, nth)].words),
+            None if possible && !layers::surely_its_text(cx.cards(), &chars, slot_of(&chars, nth)) => {
+                let slot = slot_of(&chars, nth);
+                layers::granted_words(cx.cards(), cx.s(), source, ability, givers.get_or_init(|| layers::ability_givers(cx.cards(), cx.s(), &cx.g.log, source))[slot])
+            }
+            None => None,
         };
-        let given_text = crate::resolve::Given {
-            q: cx,
-            earlier: &[],
-            subject: Target::None,
-            slot_player: None,
-            gift: false,
-            x: None,
-            data: [u32::MAX; 2],
-            text: words.map(|w| (source, w)),
-            chosen: None,
-        };
+        let given_text = crate::resolve::Given::worded(cx, words.map(|w| (source, w)));
         // Asked through the game itself where its text is its object's own, which is nearly always.
         let own: &dyn Query = if words.is_some() { &given_text } else { cx };
         // A look-back ability is asked of the game as it was just before the events (CR 603.10a, `BoardThen`): the
@@ -1031,7 +1027,7 @@ fn consider(
                 && state(own, &Asker { instance: Some(AbilityInstance::triggered(ability)), source, controller, by: by(), spell: false })
                 && !state_trigger_waiting(cx, source, ability, found, later.as_deref())
             {
-                found.push((state_trigger(source, ability, controller, acquisition_at(nth)), t, Again::new()));
+                found.push((state_trigger(source, ability, controller, acquisition_at(nth), words), t, Again::new()));
             }
             continue;
         }
@@ -1158,9 +1154,10 @@ fn delayed_link(cx: &Cx, d: &cantrip_state::Delayed) -> Option<Linked> {
     layers::given_link(cx.cards(), cx.s(), d.source, d.ability, d.acquired)
 }
 
-/// The triggering of a state trigger (CR 603.8): about no event, so nothing is its subject.
-fn state_trigger(source: ObjectId, ability: AbilityRef, controller: PlayerId, (acquired, instance): (Acquired, Acquired)) -> PendingTrigger {
-    PendingTrigger { chosen: None, cause: None, event_amount: None, source, ability, controller, subject: Target::None, data: [0; 2], members: Span::default(), count: None, since: None, acquired, instance, words: None }
+/// The triggering of a state trigger (CR 603.8): about no event, so nothing is its subject. `words`: those of the text that
+/// gave its source the ability, where one did (`PendingTrigger::words`).
+fn state_trigger(source: ObjectId, ability: AbilityRef, controller: PlayerId, (acquired, instance): (Acquired, Acquired), words: Option<Words>) -> PendingTrigger {
+    PendingTrigger { chosen: None, cause: None, event_amount: None, source, ability, controller, subject: Target::None, data: [0; 2], members: Span::default(), count: None, since: None, acquired, instance, words }
 }
 
 /// Whether a state trigger of `source` has triggered and not yet left the stack (CR 603.8): found for this batch, waiting
@@ -1190,22 +1187,34 @@ fn state_triggers(cx: &mut Cx) {
     let mut found: Found = Vec::new();
     let sources: Vec<ObjectId> = cx.s().battlefield().iter().chain(cx.s().zone(Zone::COMMAND)).copied().collect();
     for source in sources {
-        let chars = layers::chars(cx.cards(), cx.s(), &cx.g.log, source);
-        let command_card = command_card(cx, source);
-        let controller = if command_card { cx.s().obj(source).owner } else { cx.s().obj(source).controller };
-        let acquired_at = |nth: usize| layers::acquired_instance(cx.cards(), cx.s(), &cx.g.log, source, &chars, slot_of(&chars, nth));
-        for (nth, ability) in chars.abilities().enumerate() {
-            if let AbilityDef::Triggered(t) = cx.cards().ability(ability)
-                && (!command_card || t.functions.contains(ZoneKind::Command))
-                && let Some(state) = t.state
-                && state(cx, &Asker { instance: Some(AbilityInstance::triggered(ability)), source, controller, by: cx.link_nth(source, &chars, nth), spell: false })
-                && !state_trigger_waiting(cx, source, ability, &found, None)
-            {
-                found.push((state_trigger(source, ability, controller, acquired_at(nth)), t, Again::new()));
+        state_triggers_of(cx, source, &mut found);
+    }
+    push_state_triggers(cx, found);
+}
+
+/// The state triggers of `source` whose states are true, added to `found`: each asked, and put on the stack, in the words of its
+/// own text, the giving text's for one an effect gave `source` (`layers::granted_words_at`, CR 612.3: Koh, the Face Stealer
+/// with the chosen Dandân's "when you control no Islands").
+fn state_triggers_of(cx: &Cx, source: ObjectId, found: &mut Found) {
+    let chars = layers::chars(cx.cards(), cx.s(), &cx.g.log, source);
+    let command_card = command_card(cx, source);
+    let controller = if command_card { cx.s().obj(source).owner } else { cx.s().obj(source).controller };
+    for (nth, ability) in chars.abilities().enumerate() {
+        if let AbilityDef::Triggered(t) = cx.cards().ability(ability)
+            && (!command_card || t.functions.contains(ZoneKind::Command))
+            && let Some(state) = t.state
+        {
+            let slot = slot_of(&chars, nth);
+            let words = layers::granted_words_at(cx.cards(), cx.s(), &cx.g.log, source, &chars, slot);
+            let asker = Asker { instance: Some(AbilityInstance::triggered(ability)), source, controller, by: cx.link_nth(source, &chars, nth), spell: false };
+            let given_text = crate::resolve::Given::worded(cx, words.map(|w| (source, w)));
+            let own: &dyn Query = if words.is_some() { &given_text } else { cx };
+            if state(own, &asker) && !state_trigger_waiting(cx, source, ability, found, None) {
+                let acquired = layers::acquired_instance(cx.cards(), cx.s(), &cx.g.log, source, &chars, slot);
+                found.push((state_trigger(source, ability, controller, acquired, words), t, Again::new()));
             }
         }
     }
-    push_state_triggers(cx, found);
 }
 
 /// Puts the state triggers found by `state_triggers` or `state_triggers_now` among the pending triggers, each with the
@@ -1247,20 +1256,7 @@ pub(crate) fn state_triggers_now(cx: &mut Cx) {
     // Each state trigger's own text, its source's now, though a resolving ability's instructions are under way (`Cx::own_text`).
     let others = cx.others_text();
     for source in sources {
-        let chars = layers::chars(cx.cards(), cx.s(), &cx.g.log, source);
-        let command_card = command_card(cx, source);
-        let controller = if command_card { cx.s().obj(source).owner } else { cx.s().obj(source).controller };
-        let acquired_at = |nth: usize| layers::acquired_instance(cx.cards(), cx.s(), &cx.g.log, source, &chars, slot_of(&chars, nth));
-        for (nth, ability) in chars.abilities().enumerate() {
-            if let AbilityDef::Triggered(t) = cx.cards().ability(ability)
-                && (!command_card || t.functions.contains(ZoneKind::Command))
-                && let Some(state) = t.state
-                && state(cx, &Asker { instance: Some(AbilityInstance::triggered(ability)), source, controller, by: cx.link_nth(source, &chars, nth), spell: false })
-                && !state_trigger_waiting(cx, source, ability, &found, None)
-            {
-                found.push((state_trigger(source, ability, controller, acquired_at(nth)), t, Again::new()));
-            }
-        }
+        state_triggers_of(cx, source, &mut found);
     }
     drop(others);
     push_state_triggers(cx, found);
@@ -1500,7 +1496,7 @@ pub struct Then {
 
 /// How an object had acquired its abilities as a `Then` was taken: by the text it had, and each slot's where an effect could
 /// have given one (`layers::acquisitions`).
-type Taken = (Acquired, Option<Box<[(Acquired, Acquired); cantrip_state::MAX_ABILITIES]>>);
+type Taken = (Acquired, Option<Box<[layers::Acquisition; cantrip_state::MAX_ABILITIES]>>);
 
 impl Then {
     /// Whether anything was taken (`now`), rather than `none`.

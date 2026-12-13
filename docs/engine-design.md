@@ -472,7 +472,9 @@ searches only the values those players have. An activated ability's defined X is
   (`ContinuousEffect::words`, for `EffectKind::AddAbility`; `Delayed::words`), and the ability is asked whether it triggers,
   and goes on the stack, with them (`PendingTrigger::words`, `layers::granted_words`, by the effect the layers say put each
   instance there, `Giver::by`). One another object's static ability grants is that static ability's text, its source's
-  words now (612.3). Layer 3
+  words now (612.3), and one a donor lends (Koh, the Face Stealer; Marvin, Murderous Mimic) is in the words the donor has it
+  in as the layers lend it (`Giver::lent_words`, 613.1c before 613.1f). A look back reads the words each slot had just before
+  the event (`layers::acquisitions`, `settle::Then`, 603.10a). Layer 3
   also changes the words of printed keyword abilities that name a color or a land type: "hexproof from [color]",
   "protection from [color]" (`CardDef::protection`, White Knight) and a basic landwalk (`Keyword::Islandwalk` ...,
   702.14: Bog Wraith's swampwalk to Magical Hack's plainswalk); an ability another permanent grants reads the word through

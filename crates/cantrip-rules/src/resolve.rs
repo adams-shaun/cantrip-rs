@@ -355,6 +355,13 @@ pub struct Given<'a> {
     pub chosen: Option<ChosenValue>,
 }
 
+impl<'a> Given<'a> {
+    /// `q`, reading `text`'s words of its source (`Given::text`), and saying nothing else.
+    pub(crate) fn worded(q: &'a dyn Query, text: Option<(ObjectId, Words)>) -> Given<'a> {
+        Given { q, earlier: &[], subject: Target::None, slot_player: None, gift: false, x: None, data: [u32::MAX; 2], text, chosen: None }
+    }
+}
+
 impl Query for Given<'_> {
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
         crate::attach::host_allows(self, attachment, host, true)
