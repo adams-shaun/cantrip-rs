@@ -14,7 +14,7 @@
 //! `may_pay_cumulative_upkeep` so the mana restriction can recognize the keyword cost (CR 106.6). The others are
 //! asked and made here in the order the cost says.
 
-use crate::{choose, library};
+use crate::{choose, library, select};
 use cantrip_api::*;
 
 #[doc(hidden)]
@@ -107,9 +107,9 @@ fn opposing_creatures(g: &dyn Game, payer: PlayerId) -> Vec<ObjectId> {
         .collect()
 }
 
-/// The graveyards with two cards in them or more, who owns each.
-fn graveyards_with_two(g: &dyn Game) -> Vec<PlayerId> {
-    g.state().seats().filter(|&p| g.state().zone(Zone::graveyard(p)).len() >= 2).collect()
+/// The cards of `owner`'s graveyard but for those of `chosen`.
+fn graveyard_but(g: &dyn Game, owner: PlayerId, chosen: &[ObjectId]) -> Vec<ObjectId> {
+    g.state().zone(Zone::graveyard(owner)).iter().copied().filter(|card| !chosen.contains(card)).collect()
 }
 
 /// Whether `age` payments of two cards from a single graveyard can all be made: each takes two cards of one graveyard, so a
@@ -143,17 +143,23 @@ fn pay(g: &mut dyn Game, item: &StackItem, payment: Payment, age: u32) -> Result
             if (age > 0 && opposing_creatures(g, payer).is_empty()) || !may(g, &COUNTER_ON_OPPOSING)? {
                 return Ok(false);
             }
-            let mut placements = Vec::new();
-            for _ in 0..age {
+            // Every choice is made, then all of it is paid, or none of it (CR 702.24a). What leaves before then with a player who
+            // leaves the game (CR 800.4a) gets no counter, and another creature is chosen.
+            let mut placements: Vec<(ObjectId, CounterKind, i32)> = Vec::new();
+            while g.state().in_game(payer) {
                 let candidates = opposing_creatures(g, payer);
-                let purpose = Purpose::PutCounters(CounterKind::PlusOne, 1);
-                if let Some(&creature) = choose::cards_from_kind(g, payer, this, purpose, "creature", candidates.clone(), candidates, 1, false)?.first() {
-                    placements.push((creature, CounterKind::PlusOne, 1));
-                } else {
-                    return Ok(false);
+                placements.retain(|(creature, ..)| candidates.contains(creature));
+                if placements.len() == age as usize {
+                    if g.pay_counter_cost(payer, &placements) {
+                        return Ok(true);
+                    }
+                    continue;
                 }
+                let purpose = Purpose::PutCounters(CounterKind::PlusOne, 1);
+                let Some(creature) = choose::card_from(g, payer, this, purpose, candidates.clone(), candidates)? else { return Ok(false) };
+                placements.push((creature, CounterKind::PlusOne, 1));
             }
-            Ok(g.pay_counter_cost(payer, &placements))
+            Ok(false)
         }
         Payment::OpponentGainsLife(life) => {
             let can = |g: &dyn Game| g.state().opponents(payer).filter(|&p| g.can_gain_life(p)).collect::<Vec<_>>();
@@ -161,35 +167,66 @@ fn pay(g: &mut dyn Game, item: &StackItem, payment: Payment, age: u32) -> Result
             if (age > 0 && can(g).is_empty()) || !may(g, &LIFE_FOR_OPPONENTS)? {
                 return Ok(false);
             }
-            for _ in 0..age {
+            // As above: an opponent who leaves the game gains none, and another is chosen.
+            let mut gains: Vec<(PlayerId, i32)> = Vec::new();
+            while g.state().in_game(payer) {
                 let candidates = can(g);
-                let chosen = match candidates.as_slice() {
-                    [only] => Some(*only),
-                    _ => choose::player(g, payer, this, candidates, "GainLife", u32::from(life))?,
-                };
-                if let Some(opponent) = chosen {
-                    g.gain_life(opponent, i32::from(life));
+                gains.retain(|(opponent, _)| candidates.contains(opponent));
+                if gains.len() < age as usize {
+                    let chosen = match candidates.as_slice() {
+                        [only] => Some(*only),
+                        _ => choose::player(g, payer, this, candidates, "GainLife", u32::from(life))?,
+                    };
+                    let Some(opponent) = chosen else { return Ok(false) };
+                    gains.push((opponent, i32::from(life)));
+                    continue;
+                }
+                let mut paid = false;
+                g.one_event(&mut |g| {
+                    paid = gains.iter().all(|(opponent, _)| can(g).contains(opponent));
+                    if paid {
+                        g.together(Together { life: &gains, ..Together::default() });
+                    }
+                });
+                if paid {
+                    return Ok(true);
                 }
             }
-            Ok(true)
+            Ok(false)
         }
         Payment::TwoCardsFromAGraveyardOnTheBottom => {
             if !graveyards_cover(g, age) || !may(g, &BOTTOM_OF_LIBRARY)? {
                 return Ok(false);
             }
-            for _ in 0..age {
-                let owners = graveyards_with_two(g);
-                let owner = match owners.as_slice() {
-                    [only] => Some(*only),
-                    _ => choose::player(g, payer, this, owners, "PutOnBottom", 2)?,
-                };
-                let Some(owner) = owner else { continue };
-                let shown = g.state().zone(Zone::graveyard(owner)).to_vec();
-                let chosen = choose::cards_from_kind(g, payer, this, Purpose::PutOnBottom, "", shown.clone(), shown, 2, false)?;
-                let order = library::ask_library_order(g, owner, this, &chosen, DestinationKind::LibraryBottom)?;
-                g.put_into_library(&order, LibraryPlace::Bottom);
+            // As above: the cards chosen of a player who leaves the game leave with them, and others are chosen.
+            let mut cards: Vec<ObjectId> = Vec::new();
+            let there = |g: &dyn Game, card: ObjectId| g.state().zone(Zone::graveyard(g.obj(card).owner)).contains(&card);
+            while g.state().in_game(payer) {
+                cards.retain(|&card| there(g, card));
+                if cards.len() < 2 * age as usize {
+                    let owners: Vec<PlayerId> = g.state().seats().filter(|&p| graveyard_but(g, p, &cards).len() >= 2).collect();
+                    let owner = match owners.as_slice() {
+                        [only] => Some(*only),
+                        _ => choose::player(g, payer, this, owners, "PutOnBottom", 2)?,
+                    };
+                    let Some(owner) = owner else { return Ok(false) };
+                    let shown = graveyard_but(g, owner, &cards);
+                    let chosen = choose::select(g, payer, this, Purpose::PutOnBottom, shown, select::cards(select::exactly(2)))?;
+                    cards.extend(library::ask_library_order(g, owner, this, &chosen, DestinationKind::LibraryBottom)?);
+                    continue;
+                }
+                let mut paid = false;
+                g.one_event(&mut |g| {
+                    paid = cards.iter().all(|&card| there(g, card));
+                    if paid {
+                        g.put_into_library(&cards, LibraryPlace::Bottom);
+                    }
+                });
+                if paid {
+                    return Ok(true);
+                }
             }
-            Ok(true)
+            Ok(false)
         }
     }
 }

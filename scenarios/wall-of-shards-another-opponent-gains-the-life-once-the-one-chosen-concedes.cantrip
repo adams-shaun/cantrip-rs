@@ -1,0 +1,41 @@
+# CR 702.24a, 800.4a: at its second upkeep Wall of Shards has two age counters. Bot1 chooses Bot2 for the first life, and Bot2 concedes
+# as the second is chosen. Nothing has been paid yet, and the whole cost still can be: Bot3 gains both, and the Wall stays.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Ruby
+Wall of Shards
+Island x17
+
+[Bot2 Deck]
+Island x20
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Wall of Shards.Cast
+[T4 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Accept
+Bot1.ChoosePlayer(Bot3)
+[T7 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Accept
+Bot1.ChoosePlayer(Bot2)
+Bot2.Concede
+[T7 Bot1.Main1]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot2.Life = 20
+Bot3.Life = 23
+Bot1.Battlefield.Wall of Shards.Counters.Age = 2

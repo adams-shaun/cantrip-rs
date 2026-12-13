@@ -1,0 +1,68 @@
+# CR 118.3, 702.24a, 903.9b, 800.4a: for Jotun Grunt's age counter Bot1 puts the two cards of Bot3's graveyard on the bottom of their
+# library, one of them Bot3's commander. Bot3 concedes as they are asked whether it goes to the command zone instead: nothing has been
+# paid, and the two cards of Bot2's graveyard pay.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Memnite
+
+[Bot2 Commander]
+Memnite
+
+[Bot3 Commander]
+Memnite
+
+[Bot1 Deck]
+Mox Pearl
+Mox Ruby
+Jötun Grunt
+Island x37
+
+[Bot2 Deck]
+Black Lotus
+Black Lotus
+Island x38
+
+[Bot3 Deck]
+Mox Ruby
+Lightning Bolt
+Island x38
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Jötun Grunt.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus#1.Activate(Color: Blue)
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+[T3 Bot3.Main1]
+Bot3.Command.Memnite.Cast
+Bot3.Hand.Mox Ruby.Cast
+Bot3.Battlefield.Mox Ruby.Activate
+Bot3.Hand.Lightning Bolt.Cast(Memnite)
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot3.Decline
+[T4 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Accept
+Bot1.ChoosePlayer(Bot3)
+Bot1.Choose(Memnite; Lightning Bolt)
+Bot3.Arrange(Memnite; Lightning Bolt)
+Bot3.Concede
+Bot1.Choose(Black Lotus; Black Lotus)
+[T4 Bot1.Main1]
+
+[Expect]
+Bot3.LostTo = Conceded
+Bot2.Graveyard.Count = 0
+Bot1.Battlefield.Jötun Grunt.Counters.Age = 1

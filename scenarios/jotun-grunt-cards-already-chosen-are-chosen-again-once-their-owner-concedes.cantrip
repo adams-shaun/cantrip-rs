@@ -1,0 +1,71 @@
+# CR 702.24a, 800.4a: at its second upkeep Jotun Grunt has two age counters. Bot1 chooses the two cards of Bot2's graveyard and then
+# Bot3's graveyard, and Bot2 concedes as two cards of it are chosen. Nothing has been paid yet, and the whole cost still can be: all four
+# cards of Bot3's graveyard go to the bottom of Bot3's library, and the Grunt stays.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Ruby
+Jötun Grunt
+Black Lotus
+Black Lotus
+Island x15
+
+[Bot2 Deck]
+Black Lotus
+Black Lotus
+Island x18
+
+[Bot3 Deck]
+Black Lotus
+Black Lotus
+Black Lotus
+Black Lotus
+Island x16
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Jötun Grunt.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Blue)
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus#1.Activate(Color: Blue)
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+[T3 Bot3.Main1]
+Bot3.Hand.Black Lotus.Cast
+Bot3.Hand.Black Lotus.Cast
+Bot3.Battlefield.Black Lotus#1.Activate(Color: Blue)
+Bot3.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot3.Hand.Black Lotus.Cast
+Bot3.Hand.Black Lotus.Cast
+Bot3.Battlefield.Black Lotus#1.Activate(Color: Blue)
+Bot3.Battlefield.Black Lotus.Activate(Color: Blue)
+[T4 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Accept
+Bot1.ChoosePlayer(Bot1)
+Bot1.Choose(Black Lotus; Black Lotus)
+[T7 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Accept
+Bot1.ChoosePlayer(Bot2)
+Bot1.Choose(Black Lotus; Black Lotus)
+Bot2.Concede
+Bot1.Choose(Black Lotus#1; Black Lotus#2)
+Bot1.Choose(Black Lotus; Black Lotus)
+[T7 Bot1.Main1]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot3.Graveyard.Count = 0
+Bot1.Battlefield.Jötun Grunt.Counters.Age = 2

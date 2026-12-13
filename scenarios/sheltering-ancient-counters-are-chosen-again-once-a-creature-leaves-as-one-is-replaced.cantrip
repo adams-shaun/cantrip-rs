@@ -1,0 +1,60 @@
+# CR 118.3, 702.24a, 800.4a: at its second upkeep Sheltering Ancient has two age counters. Bot1 pays with a +1/+1 counter on Bot3's
+# Memnite and one on Bot2's Ornithopter, which Hardened Scales and Branching Evolution would both replace, and Bot2 concedes as they
+# choose which applies first. Nothing of the cost was paid: Bot1 chooses another creature, and Memnite gets both counters, with the one
+# from the first upkeep three.
+
+[Bot1 Deck]
+Mox Emerald
+Mox Ruby
+Sheltering Ancient
+Island x17
+
+[Bot2 Deck]
+Black Lotus
+Mox Emerald
+Hardened Scales
+Branching Evolution
+Ornithopter
+Island x15
+
+[Bot3 Deck]
+Memnite
+Island x19
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Sheltering Ancient.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Hardened Scales.Cast
+Bot2.Hand.Branching Evolution.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Memnite.Cast
+[T4 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Accept
+Bot1.Choose(Memnite)
+[T7 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Accept
+Bot1.Choose(Memnite)
+Bot1.Choose(Ornithopter)
+Bot2.Concede
+Bot1.Choose(Memnite)
+[T7 Bot1.Main1]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot3.Battlefield.Memnite.Counters.PlusOnePlusOne = 3
+Bot1.Battlefield.Sheltering Ancient.Counters.Age = 2

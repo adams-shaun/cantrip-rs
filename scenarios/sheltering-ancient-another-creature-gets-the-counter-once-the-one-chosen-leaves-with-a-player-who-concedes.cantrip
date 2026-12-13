@@ -1,0 +1,49 @@
+# CR 702.24a, 800.4a: at its second upkeep Sheltering Ancient has two age counters. Bot1 chooses Bot2's Ornithopter for the first +1/+1
+# counter, and Bot2 concedes as the second is chosen. Nothing has been paid yet, and the whole cost still can be: Bot3's Memnite gets both,
+# with the one from the first upkeep three.
+
+[Bot1 Deck]
+Mox Emerald
+Mox Ruby
+Sheltering Ancient
+Island x17
+
+[Bot2 Deck]
+Ornithopter
+Island x19
+
+[Bot3 Deck]
+Memnite
+Island x19
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Sheltering Ancient.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Memnite.Cast
+[T4 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Accept
+Bot1.Choose(Memnite)
+[T7 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Accept
+Bot1.Choose(Ornithopter)
+Bot2.Concede
+Bot1.Choose(Memnite)
+Bot1.Choose(Memnite)
+[T7 Bot1.Main1]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot3.Battlefield.Memnite.Counters.PlusOnePlusOne = 3
+Bot1.Battlefield.Sheltering Ancient.Counters.Age = 2

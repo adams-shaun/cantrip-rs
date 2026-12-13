@@ -1,0 +1,58 @@
+# CR 118.3, 702.24a, 800.4a: at its second upkeep Wall of Shards has two age counters, and Bot1 has Bot2 gain both life, which Bot2's
+# Leyline of Hope and Rhox Faithmender would each replace. Bot2 concedes as they choose which applies first: nothing has been paid, and
+# Bot3 gains the life instead.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Ruby
+Wall of Shards
+Island x17
+
+[Bot2 Deck]
+Black Lotus
+Mox Pearl
+Leyline of Hope
+Black Lotus
+Rhox Faithmender
+Island x15
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Wall of Shards.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Leyline of Hope.Cast
+[T4 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Accept
+Bot1.ChoosePlayer(Bot3)
+[T5 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Rhox Faithmender.Cast
+[T7 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Accept
+Bot1.ChoosePlayer(Bot2)
+Bot1.ChoosePlayer(Bot2)
+Bot2.Concede
+[T7 Bot1.Main1]
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot3.Life = 23
+Bot1.Battlefield.Wall of Shards.Counters.Age = 2
