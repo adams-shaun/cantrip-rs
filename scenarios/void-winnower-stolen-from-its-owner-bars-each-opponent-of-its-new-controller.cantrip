@@ -1,0 +1,94 @@
+# Void Winnower: "your opponents" are those of its controller, not its owner, and each of them with three players (CR
+# 109.5). On turn 4 Bot1's Show and Tell puts it onto the battlefield. On turn 5 Bot2 may not cast Mox Emerald (mana value 0);
+# it takes Void Winnower with Act of Treason (3), and then may. With the Mox on the stack neither Bot1, the owner, may cast
+# Daze (2) by returning its Island, nor Bot3 Counterspell (2). Void Winnower attacks Bot1, whose Crimson Kobolds (0) may not
+# block. On turn 6 it is Bot1's again and Bot3 attacks Bot2: "can't block" is not only of Void Winnower or of its
+# controller's attackers, so Alpha Myr (2) may not block Crimson Kobolds, and Dwarven Trader (1) may.
+
+[Bot1 Deck]
+Island
+Black Lotus
+Show and Tell
+Void Winnower
+Crimson Kobolds
+Daze
+Island x20
+
+[Bot2 Deck]
+Mountain
+Mox Ruby
+Mox Jet
+Dwarven Trader
+Alpha Myr
+Act of Treason
+Mox Emerald
+Mountain
+Mountain x20
+
+[Bot3 Deck]
+Island
+Mox Sapphire
+Crimson Kobolds
+Counterspell
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Crimson Kobolds.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Dwarven Trader.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Island.Play
+Bot3.Hand.Mox Sapphire.Cast
+Bot3.Hand.Crimson Kobolds.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Show and Tell.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Choose(Void Winnower)
+Bot2.Choose(Alpha Myr)
+Bot3.Choose()
+[T5 Bot2.Main1]
+! Bot2.Hand.Mox Emerald.Cast
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Act of Treason.Cast(Void Winnower)
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+! Bot3.Hand.Counterspell.Cast
+Bot3.Pass
+! Bot1.Hand.Daze.Cast
+Bot1.Pass
+? Bot2.Battlefield.Mox Emerald.Tapped = false
+Bot2.Attack(Void Winnower > Bot1)
+! Bot1.Block(Crimson Kobolds > Void Winnower)
+[T6 Bot3.Main1]
+? Bot1.Life = 9
+? Bot1.Battlefield.Void Winnower.Power = 11
+Bot3.Attack(Crimson Kobolds > Bot2)
+! Bot2.Block(Alpha Myr > Crimson Kobolds)
+Bot2.Block(Dwarven Trader > Crimson Kobolds)
+[T6 Bot3.Main2]
+
+[Expect]
+Turn = 6
+Bot2.Life = 20
+Bot3.Battlefield.Crimson Kobolds = (absent)
+Bot1.Battlefield.Crimson Kobolds.Power = 0

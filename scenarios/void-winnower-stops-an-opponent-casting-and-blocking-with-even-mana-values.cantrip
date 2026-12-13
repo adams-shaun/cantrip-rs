@@ -1,0 +1,103 @@
+# Void Winnower: "Your opponents can't cast spells with even mana values" and "can't block with creatures with even mana
+# values" (CR 101.2, 601.3, 509.1b), zero being even. Bot2 puts Crimson Kobolds (mana value 0) and Dwarven Trader (1) onto the
+# battlefield on turn 2, before the Winnower. Bot1 casts the Winnower on turn 3 (Black Lotus, five Moxen and an Island pay {9};
+# with Mox Emerald still in hand the pool is a mana short). On turn 4 Bot2 may not cast Mox Ruby (0) nor Alpha Myr (2) with the
+# mana for it, but may cast Stonework Puma (3, odd). On turn 5 Bot1 casts Alpha Myr (2) - its controller is not barred - and
+# attacks: Crimson Kobolds may not block, Dwarven Trader and Stonework Puma may. On turn 6 Bot2 attacks with Crimson Kobolds
+# and Bot1's own Alpha Myr (2) may block it.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Emerald
+Void Winnower
+Island
+Alpha Myr
+Island x20
+
+[Bot2 Deck]
+Mountain
+Crimson Kobolds
+Dwarven Trader
+Mox Jet
+Mox Ruby
+Alpha Myr
+Stonework Puma
+Mountain
+Mountain x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Crimson Kobolds.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Dwarven Trader.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+! Bot1.Hand.Void Winnower.Cast(Mana: short)
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Void Winnower.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Void Winnower.Types = Creature
+? Bot1.Battlefield.Void Winnower.Subtypes = Eldrazi
+? Bot1.Battlefield.Void Winnower.Power = 11
+? Bot1.Battlefield.Void Winnower.Toughness = 9
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+! Bot2.Hand.Mox Ruby.Cast
+! Bot2.Hand.Alpha Myr.Cast
+Bot2.Battlefield.Mountain#1.Activate
+Bot2.Battlefield.Mountain#2.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Stonework Puma.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Stonework Puma.Power = 2
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Alpha Myr.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Alpha Myr.Power = 2
+Bot1.Attack(Void Winnower > Bot2)
+! Bot2.Block(Crimson Kobolds > Void Winnower)
+Bot2.Block(Dwarven Trader > Void Winnower; Stonework Puma > Void Winnower)
+[T6 Bot2.Main1]
+Bot2.Attack(Crimson Kobolds > Bot1)
+Bot1.Block(Alpha Myr > Crimson Kobolds)
+[T6 Bot2.Main2]
+
+[Expect]
+Turn = 6
+Bot2.Battlefield.Crimson Kobolds = (absent)
+Bot2.Battlefield.Dwarven Trader = (absent)
+Bot2.Battlefield.Stonework Puma = (absent)
+Bot2.Graveyard.Count = 3
+Bot1.Battlefield.Alpha Myr.Power = 2

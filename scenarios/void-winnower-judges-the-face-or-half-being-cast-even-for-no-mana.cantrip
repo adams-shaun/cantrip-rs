@@ -1,0 +1,55 @@
+# Void Winnower reads the mana value of the spell as it would be cast, whatever is paid for it (CR 601.3e, 118.9c). Bot1's
+# Show and Tell puts it onto the battlefield and Bot2's Omniscience beside it. On turn 2 Bot2, paying nothing, may not cast
+# Stomp (2) but may Bonecrusher Giant (3) (CR 715.3a); nor Valki, God of Lies (2) but may Tibalt, Cosmic Impostor (7), the
+# other face (CR 712.11c); nor Burn (2) alone but may Turn // Burn fused (3 and 2, so 5: CR 202.3d, 709.3a); nor Rock Hydra
+# ({X}{R}{R}), as its X can only be 0 (CR 107.3b).
+
+[Bot1 Deck]
+Island
+Black Lotus
+Show and Tell
+Void Winnower
+Island x20
+
+[Bot2 Deck]
+Omniscience
+Bonecrusher Giant
+Valki, God of Lies
+Turn // Burn
+Rock Hydra
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Show and Tell.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Void Winnower)
+Bot2.Choose(Omniscience)
+[T2 Bot2.Main1]
+! Bot2.Hand.Rock Hydra.Cast(Ability: Without paying)
+! Bot2.Hand.Bonecrusher Giant.Cast(Ability: Stomp)
+Bot2.Hand.Bonecrusher Giant.Cast(Ability: Without paying)
+Bot2.Pass
+Bot1.Pass
+! Bot2.Hand.Valki, God of Lies.Cast(Ability: Valki)
+Bot2.Hand.Valki, God of Lies.Cast(Ability: Tibalt)
+Bot2.Pass
+Bot1.Pass
+! Bot2.Hand.Turn // Burn.Cast(Ability: Burn)
+Bot2.Hand.Turn // Burn.Cast(Ability: Fuse)
+Bot2.Target(Void Winnower)
+Bot2.Target(Bot1)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Void Winnower.Power = 0
+
+[Expect]
+Turn = 2
+Bot1.Life = 18
+Bot2.Battlefield = Bonecrusher Giant; Omniscience; Tibalt, Cosmic Impostor
+Bot2.Graveyard = Turn // Burn

@@ -1,0 +1,8 @@
+{
+  "name": "Void Winnower",
+  "manaCost": "{9}",
+  "type": "Creature — Eldrazi",
+  "power": 11,
+  "toughness": 9,
+  "oracleText": "Your opponents can't cast spells with even mana values. (Zero is even.)\nYour opponents can't block with creatures with even mana values."
+}

@@ -1,0 +1,84 @@
+# Void Winnower and {X}: a spell has the X announced for it (CR 202.3e), and may be begun where some X makes its mana value
+# odd (CR 601.3a); a creature on the battlefield has X 0. A face-down spell or creature has no mana cost, so mana value 0 (CR
+# 202.3a, 708.2a, 708.4). On turn 2 Bot2 casts Goldvein Hydra ({X}{G}) with X 2 and Spined Basher ({2}{B}) face down; on turn
+# 3 Bot1's Show and Tell puts Void Winnower onto the battlefield. On turn 4, with {B}{R}{R} floating, Bot2 may not cast
+# Walking Ballista ({X}{X}, even whatever X is) nor a second Spined Basher face down; Rock Hydra ({X}{R}{R}) with X 0 is taken
+# back (CR 601.6, 733.1), the mana still in the pool, and with X 1 it is cast. On turn 5 Void Winnower attacks: Rock Hydra,
+# mana value 3 as a spell, has 2 and may not block, nor may the face-down Spined Basher; Goldvein Hydra, mana value 1, may.
+
+[Bot1 Deck]
+Island
+Black Lotus
+Show and Tell
+Void Winnower
+Island x20
+
+[Bot2 Deck]
+Mountain
+Black Lotus
+Mox Ruby
+Mox Jet
+Goldvein Hydra
+Spined Basher
+Spined Basher
+Rock Hydra
+Walking Ballista
+Mountain x20
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Goldvein Hydra.Cast(X: 2)
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Spined Basher.Cast(Ability: Morph)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield..FaceDownName = Spined Basher
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Show and Tell.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Void Winnower)
+Bot2.Choose()
+[T4 Bot2.Main1]
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Jet.Activate
+! Bot2.Hand.Walking Ballista.Cast
+! Bot2.Hand.Spined Basher.Cast(Ability: Morph)
+Bot2.Hand.Rock Hydra.Cast(X: 0)
+Bot2.Choose(Confirm X)
+? Stack.Count = 0
+? Bot2.Mana = {B}{R}{R}
+Bot2.Hand.Rock Hydra.Cast(X: 1)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Rock Hydra.Counters.PlusOnePlusOne = 1
+[T5 Bot1.Main1]
+Bot1.Attack(Void Winnower > Bot2)
+! Bot2.Block(Rock Hydra > Void Winnower)
+! Bot2.Block(#1 > Void Winnower)
+Bot2.Block(Goldvein Hydra > Void Winnower)
+[T5 Bot1.Main2]
+
+[Expect]
+Turn = 5
+Bot2.Life = 20
+Bot2.Graveyard = Goldvein Hydra; Black Lotus
+Bot2.Battlefield.Rock Hydra.ManaValue = 2
+Bot2.Battlefield.Goldvein Hydra = (absent)
