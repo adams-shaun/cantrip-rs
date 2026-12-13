@@ -9,6 +9,9 @@ runs there - where the change was built, so the build is warm - and several leas
 slot, while main stays free:
 
 - always: the scenario runner is built and each `--card`'s scenarios are run (`CANTRIP_VERIFY=1`), every one passing;
+- always: the scenarios the change adds or edits are played at a hosted table too, every answer given in the seat's own
+  handles (`scenarios_at_a_table`): the runner above never goes through the host, so a question a player could not
+  answer - or that gave another card than the one clicked - passed every landing (#4132);
 - `--workspace` (shared mechanics, the harness, the core, the host): `cargo check --profile checked --workspace
   --tests` first, so everything that compiles against the change still type-checks. Building and running every test
   is the once-per-chunk run's (`tools/test.cmd`), not a landing's: the full test build took four to thirteen minutes
@@ -279,6 +282,7 @@ def gate(args, slot, wide):
         if p.returncode or not tallies or any(int(b) for _, b in tallies):
             raise SystemExit(f"GATE FAILED: the cards crate's checks\n{(p.stdout + p.stderr)[-4000:]}")
         step(f"the cards crate's checks: {sum(int(a) for a, _ in tallies)} passed in {len(tallies)} test binaries", t)
+        at_a_table(slot, env)
     for command in args.also:
         t = time.time()
         p = subprocess.run(command, cwd=slot, env=env, shell=True, capture_output=True, text=True, encoding="utf-8",
@@ -291,6 +295,35 @@ def gate(args, slot, wide):
                  f"{len(tallies)} test binaries" if tallies else (p.stdout.strip().splitlines() or ["ok"])[-1][:120])
         step(f"{command}: {shown}", t)
 
+
+
+# Windows holds an environment variable to about 32,000 characters.
+TABLE_NAMES = 24000
+
+
+def at_a_table(slot, env):
+    """The scenarios the slot's commits add or edit, played at a hosted table with Bot1's seat driven from its prompts."""
+    changed = git("diff", "--name-only", "--diff-filter=AMR", "origin/main...HEAD", "--", "scenarios", cwd=slot).splitlines()
+    names = []
+    for path in changed:
+        if path.endswith(".cantrip"):
+            with open(os.path.join(slot, path), encoding="utf-8") as f:
+                if "# Known bug:" not in f.read():  # expected to fail, and passed over at a table
+                    names.append(os.path.basename(path)[:-len(".cantrip")])
+    t = time.time()
+    batches = [[]]
+    for name in names:
+        if sum(len(n) + 1 for n in batches[-1]) + len(name) > TABLE_NAMES:
+            batches.append([])
+        batches[-1].append(name)
+    for batch in filter(None, batches):
+        p = run(["cargo", "test", "--profile", "cards", "-p", "cantrip-host", "--test", "scenarios_at_a_table",
+                 "every_scenario_passes_at_a_table_with_bot1_driven", "--", "--nocapture"], slot,
+                dict(env, CANTRIP_SCENARIO=",".join(batch)))
+        if p.returncode or f"{len(batch)} of {len(batch)} scenarios played at a table" not in p.stdout:
+            raise SystemExit(f"GATE FAILED: the changed scenarios at a hosted table\n{(p.stdout + p.stderr)[-4000:]}")
+    if names:
+        step(f"{len(names)} changed scenarios pass at a hosted table", t)
 
 
 def land(args, slot, base, commits):
