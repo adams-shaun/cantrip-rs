@@ -1,0 +1,47 @@
+# Haunted Mire given to an opponent with Harmless Offering: its mana ability is the new controller's, so Bot2 (not Bot1) taps it
+# for {G} on turn 4 (its {U} is refused: the Mire is a Swamp Forest whoever controls it). The Mire had untapped on Bot1's
+# turn 3, so it is the control change, not a turn-4 untap, that lets Bot2 use it.
+
+[Bot1 Deck]
+Haunted Mire
+Mox Jet
+Mox Ruby
+Mox Pearl
+Harmless Offering
+Swamp
+Swamp
+10 Swamp
+
+[Bot2 Deck]
+Ornithopter
+Island
+Island
+Island
+Island
+Island
+Island
+10 Island
+
+[Actions]
+Bot1.Hand.Haunted Mire.Play
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+[T3 Bot1.Main1]
+? Bot1.Battlefield.Haunted Mire.Tapped = false
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Harmless Offering.Cast
+Bot1.Target(Bot2)
+Bot1.Target(Haunted Mire)
+[T4 Bot2.Main1]
+! Bot2.Battlefield.Haunted Mire.Activate(Ability: {U})
+Bot2.Battlefield.Haunted Mire.Activate(Ability: {G})
+? Bot2.Mana = {G}
+
+[Expect]
+Turn = 4
+Bot2.Battlefield.Haunted Mire.Tapped = true
+Bot1.Battlefield.Count = 3
+Bot2.Battlefield.Count = 1

@@ -1,0 +1,34 @@
+# Haunted Mire, a Swamp Forest: it enters tapped (CR 614.1d) and its mana abilities come from its land types (CR 305.6), so on
+# turn 3 it taps for {B} and on turn 5 for {G}, never {U} or {R}, each the single mana its {T} buys. Playing it uses the land
+# drop (CR 305.2): the Island in hand is refused the same turn. It is a colorless Land with no power or toughness.
+
+[Bot1 Deck]
+Haunted Mire
+Island x19
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Haunted Mire.Play
+? Bot1.Battlefield.Haunted Mire.Tapped = true
+! Bot1.Hand.Island.Play
+[T3 Bot1.Main1]
+! Bot1.Battlefield.Haunted Mire.Activate(Ability: {U})
+! Bot1.Battlefield.Haunted Mire.Activate(Ability: {R})
+Bot1.Battlefield.Haunted Mire.Activate(Ability: {B})
+? Bot1.Mana = {B}
+? Bot1.Battlefield.Haunted Mire.Tapped = true
+[T5 Bot1.Main1]
+Bot1.Battlefield.Haunted Mire.Activate(Ability: {G})
+? Bot1.Mana = {G}
+
+[Expect]
+Turn = 5
+Bot1.Battlefield.Haunted Mire.Tapped = true
+Bot1.Battlefield.Haunted Mire.Types = Land
+Bot1.Battlefield.Haunted Mire.Subtypes = Forest; Swamp
+Bot1.Battlefield.Haunted Mire.Supertypes = (absent)
+Bot1.Battlefield.Haunted Mire.Colors = (absent)
+Bot1.Battlefield.Haunted Mire.Power = (absent)
+Bot1.Battlefield.Haunted Mire.Toughness = (absent)
