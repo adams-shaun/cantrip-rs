@@ -600,7 +600,7 @@ searches only the values those players have. An activated ability's defined X is
 - **A permanent about to enter is judged as it would exist on the battlefield (614.12)**: `ops::as_it_would_exist` puts it
   there for the moment of the question - under the player it enters under, tapped or not, with the face, copy effect,
   choices, counters, cast door and protector the replacements applied so far gave it, at a new (the latest) timestamp, and
-  with the permanents leaving the battlefield in the same move gone (`GameState::leaving_together`, Goblin Welder), and named
+  with the permanents leaving the battlefield in the same move gone (`GameState::moving_together`, Goblin Welder), and named
   on `GameState::judged_entering` for the length of the question - it is there only for the question, so devotion leaves its
   own mana cost out (700.5; the Theros Gods' ruling: "replacement effects are considered before the God is on the
   battlefield"), and the layers keep the passes made for it apart (`PassKey`) - reads

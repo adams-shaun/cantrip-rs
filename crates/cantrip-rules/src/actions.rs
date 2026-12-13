@@ -1823,7 +1823,8 @@ fn note_activation(cx: &mut Cx, id: ObjectId, index: usize, def: &ActivatedDef) 
 
 /// Whether `hand` holds the cards `discards` asks, each card paying one instruction (CR 601.2h): a matching of the
 /// instructions' cards to cards that pass their filters (Kuhn's augmenting paths), so a Dryad Arbor pays either a "land
-/// card" or a "creature card" but not both.
+/// card" or a "creature card" but not both. A card entering at the same time as the permanent whose entering asks for the
+/// discard (Mox Diamond) pays none (CR 614.13a, `ops::moves_already`).
 fn discards_payable(cx: &Cx, asker: &Asker, hand: &[ObjectId], discards: &Discards) -> bool {
     let instructions: Vec<_> = discards.parts().collect();
     discard_instructions_payable(cx, asker, hand, &instructions)
@@ -1838,7 +1839,7 @@ fn discard_instructions_payable(cx: &Cx, asker: &Asker, hand: &[ObjectId], instr
     let slots: Vec<Vec<usize>> = instructions
         .iter().copied()
         .flat_map(|(n, filter)| {
-            let fits: Vec<usize> = (0..hand.len()).filter(|&i| filter.is_none_or(|f| f(cx, asker, hand[i]))).collect();
+            let fits: Vec<usize> = (0..hand.len()).filter(|&i| !crate::ops::moves_already(cx, hand[i]) && filter.is_none_or(|f| f(cx, asker, hand[i]))).collect();
             std::iter::repeat_n(fits, n as usize)
         })
         .collect();
@@ -1862,7 +1863,7 @@ fn discard_instructions_payable(cx: &Cx, asker: &Asker, hand: &[ObjectId], instr
 /// The cards a cost discards: all of them, and those among them that pay an instruction naming a characteristic of the card
 /// ("discard a land card", CR 701.9c).
 #[derive(Default)]
-struct Discarding {
+pub(crate) struct Discarding {
     cards: Vec<ObjectId>,
     paying: Vec<ObjectId>,
 }
@@ -1871,7 +1872,7 @@ struct Discarding {
 /// its instructions (`Discards::parts`), those that name a characteristic first, each from the cards the ones before left
 /// (retrace's land card, then escalate's card). A choice that leaves a later instruction too few cards can't pay the cost,
 /// and is taken back (CR 601.2h, 733.1).
-fn choose_discards(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, by: Option<Linked>) -> R<Discarding> {
+pub(crate) fn choose_discards(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, by: Option<Linked>) -> R<Discarding> {
     choose_discards_mode(cx, player, source, cost, by, &[], true, false)
 }
 
@@ -1900,7 +1901,8 @@ fn choose_discards_mode(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &
         return Ok(Discarding { cards: cx.s().zone(Zone::hand(player)).iter().copied().filter(|&c| c != source).collect(), paying: Vec::new() });
     }
     let asker = Asker { instance: None, source, controller: player, by, spell: false };
-    let hand: Vec<ObjectId> = cx.s().zone(Zone::hand(player)).to_vec();
+    // None that moves with the permanent whose entering asks this (CR 614.13a).
+    let hand: Vec<ObjectId> = cx.s().zone(Zone::hand(player)).iter().copied().filter(|&c| !crate::ops::moves_already(cx, c)).collect();
     let mut out = Discarding::default();
     for (n, filter) in cost.discard.parts().filter(|_| ordinary) {
         let eligible: Vec<ObjectId> =

@@ -181,7 +181,7 @@ fn a_permanent_leaving_in_the_same_move_is_gone_as_the_entering_one_is_judged() 
             .expect("nothing is asked");
         let new = *new.last().expect("the Relic entered");
         assert_eq!(cx.s().obj(new).counters(CounterKind::MinusOne), if leaves { 1 } else { 0 });
-        assert!(cx.s().leaving_together.borrow().is_empty());
+        assert!(cx.s().moving_together.borrow().is_empty());
     }
 }
 

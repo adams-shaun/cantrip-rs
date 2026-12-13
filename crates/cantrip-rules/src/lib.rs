@@ -250,6 +250,8 @@ mod suspend_last_counter_tests;
 #[cfg(test)]
 mod entering_judged_tests;
 #[cfg(test)]
+mod entering_moves_tests;
+#[cfg(test)]
 mod entered_known_tests;
 #[cfg(test)]
 mod enters_attacking_tests;
@@ -2984,8 +2986,21 @@ impl Cx<'_> {
     /// sacrificed, nor any when `player` can't be made to sacrifice) - the rulings' "you can't try to sacrifice [it], fail,
     /// and therefore ignore the effect" - answered with
     /// nothing, unasked, when the rule then lets nothing be chosen. A choice of exactly N with fewer that can be then takes
-    /// as many as it can (CR 701.21a).
+    /// as many as it can (CR 701.21a). What to exile or discard as a permanent enters is never an object that moves with it
+    /// (CR 614.13a, `ops::moves_already`).
     fn as_allowed(&self, player: PlayerId, mut kind: RequestKind) -> Result<RequestKind, Answer> {
+        // `cards` as `rule` lists them, but for those `allowed` refuses.
+        let narrow = |rule: &mut Selection, cards: &[ObjectId], allowed: &dyn Fn(ObjectId) -> bool| {
+            if cards.iter().any(|&c| rule.listed_card(c) && !allowed(c)) {
+                let among: Vec<ObjectId> = cards.iter().copied().filter(|&c| rule.listed_card(c) && allowed(c)).collect();
+                if let Count::Exactly(n) = rule.count
+                    && among.len() < n as usize
+                {
+                    rule.count = Count::AsManyAsCan(n);
+                }
+                rule.among = Some(among);
+            }
+        };
         match &mut kind {
             RequestKind::ChooseCards { purpose: Purpose::Discard, .. }
                 if self.effect_controller().is_some_and(|causer| !cantrip_api::may_cause(self, causer, player, CauseKind::Discard)) =>
@@ -2993,20 +3008,16 @@ impl Cx<'_> {
                 Err(Answer::Cards(Vec::new()))
             }
             RequestKind::ChooseCards { purpose: Purpose::Sacrifice, source, cards, rule } => {
-                if cards.iter().any(|&c| rule.listed_card(c) && !ops::sacrificeable(self, player, c)) {
-                    let among: Vec<ObjectId> = cards.iter().copied().filter(|&c| rule.listed_card(c) && ops::sacrificeable(self, player, c)).collect();
-                    if let Count::Exactly(n) = rule.count
-                        && among.len() < n as usize
-                    {
-                        rule.count = Count::AsManyAsCan(n);
-                    }
-                    rule.among = Some(among);
-                }
+                narrow(rule, cards, &|c| ops::sacrificeable(self, player, c));
                 // The player's own permanents are nothing to be shown: with none the rule lets be chosen, nothing is asked.
                 let none = cantrip_api::select::Choice { chooser: player, source: *source, candidates: cards, selected: &[] };
                 if !cantrip_api::select::judge(self, rule, &none).addable.any() {
                     return Err(Answer::Cards(Vec::new()));
                 }
+                Ok(kind)
+            }
+            RequestKind::ChooseCards { purpose: Purpose::Discard | Purpose::Exile, cards, rule, .. } if !self.s().moving_together.borrow().is_empty() => {
+                narrow(rule, cards, &|c| !ops::moves_already(self, c));
                 Ok(kind)
             }
             _ => Ok(kind),

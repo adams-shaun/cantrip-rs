@@ -450,11 +450,10 @@ fn move_together_entering_moves(
     let mut regenerating: Vec<(ObjectId, bool)> = Vec::new();
     let mut shielded: Vec<ObjectId> = Vec::new();
     let mut replaced: Vec<ObjectId> = Vec::new();
-    let together = moves.iter().any(|m| m.entering.is_some()) && moves.iter().any(|m| cx.s().obj(m.id).zone.is(ZoneKind::Battlefield));
-    let leaving: Vec<ObjectId> =
-        if together { moves.iter().map(|m| m.id).filter(|&id| cx.s().obj(id).zone.is(ZoneKind::Battlefield)).collect() } else { Vec::new() };
+    let together = moves.len() > 1 && moves.iter().any(|m| m.entering.is_some());
+    let moving: Vec<ObjectId> = if together { moves.iter().map(|m| m.id).collect() } else { Vec::new() };
     // Saved and put back as this move is done, so a move made while it is worked out (a replacement's) leaves it as it was.
-    let outer_leaving = std::mem::replace(&mut *cx.s().leaving_together.borrow_mut(), leaving);
+    let outer_moving = std::mem::replace(&mut *cx.s().moving_together.borrow_mut(), moving);
     // Only life-plus-move instructions need a mixed replacement scheduler; ordinary moves keep their direct path.
     let mut mixed = if life.is_empty() { None } else {
         let mut proposals: Vec<Proposal> = moves.iter().map(|m| {
@@ -690,7 +689,7 @@ fn move_together_entering_moves(
         }
         plans.push(Plan { m: *m, reason, old, from, to, requested_to, change, madness, entering, new, counts, counts_by, last_known, seen_by_all, components });
     }
-    *cx.s().leaving_together.borrow_mut() = outer_leaving;
+    *cx.s().moving_together.borrow_mut() = outer_moving;
     // A player who conceded at a question one of the moves asked (CR 104.3a) left the game before any of them is made: what
     // was theirs has gone already (CR 800.4a), and nothing enters under their control (CR 800.4b).
     let planned = plans.len();
@@ -2074,7 +2073,7 @@ pub(crate) fn as_it_would_exist(cx: &mut Cx, entering: &Entering) -> WouldExist 
     let from = cx.s().obj(id).zone;
     let spell = cx.s().effects.iter().any(|e| e.affected == id) && cantrip_api::enters_as_spell(cx.s(), id);
     // The permanents leaving the battlefield in the same move (CR 101.4: Goblin Welder's sacrifice) are gone as it arrives.
-    let leaving = cx.s().leaving_together.borrow().clone();
+    let leaving: Vec<ObjectId> = cx.s().moving_together.borrow().iter().copied().filter(|&gone| cx.s().obj(gone).zone.is(ZoneKind::Battlefield)).collect();
     let retained_statics = layers::departing_statics(cx.cards(), cx.s(), &cx.g.log, &leaving);
     for gone in leaving {
         if gone != id && cx.s().obj(gone).zone.is(ZoneKind::Battlefield) && cx.s().battlefield().contains(&gone) {
@@ -2373,11 +2372,13 @@ fn put_onto_battlefield_into(
     putters: &[(ObjectId, PutBy)],
 ) -> R<Vec<ObjectId>> {
 
-    // What leaves the battlefield in this move is gone as each entering permanent is judged (CR 101.4, 614.12).
-    let leaving: Vec<ObjectId> = moves.iter().map(|m| m.id).filter(|&id| cx.s().obj(id).zone.is(ZoneKind::Battlefield)).collect();
-    let outer_leaving = std::mem::replace(&mut *cx.s().leaving_together.borrow_mut(), leaving);
+    // What leaves the battlefield in this move is gone as each entering permanent is judged (CR 101.4, 614.12), and nothing
+    // that moves in it can be chosen to change zones by what modifies how one enters (CR 614.13a).
+    let moving: Vec<ObjectId> =
+        if moves.len() + objects.len() > 1 { moves.iter().map(|m| m.id).chain(objects.iter().map(|o| o.0)).collect() } else { Vec::new() };
+    let outer_moving = std::mem::replace(&mut *cx.s().moving_together.borrow_mut(), moving);
     let prepared = prepare_entries(cx, &mut moves, objects, with, becomes, counters_if);
-    *cx.s().leaving_together.borrow_mut() = outer_leaving;
+    *cx.s().moving_together.borrow_mut() = outer_moving;
     prepared?;
     if !putters.is_empty() {
         for moving in &mut moves {
@@ -5583,15 +5584,24 @@ pub fn destroy_together(cx: &mut Cx, ids: &[ObjectId], reason: ZoneReason) -> Ve
     move_together(cx, &moves, reason)
 }
 
+/// Whether `id` enters or leaves a zone in the very move whose entering permanents are being worked out
+/// (`GameState::moving_together`): "You can't choose the object that will become that permanent or any other object entering
+/// or leaving any zone at the same time that object is entering" (CR 614.13a) for an effect that modifies how it enters.
+pub fn moves_already(cx: &Cx, id: ObjectId) -> bool {
+    cx.s().moving_together.borrow().contains(&id)
+}
+
 /// Whether `player` can sacrifice `id` now, as what is happening would have them (CR 701.21a, 101.2): still the object it
 /// was, on the battlefield and controlled by `player` ("a player can't sacrifice ... a permanent they don't control"),
 /// nothing says it can't be sacrificed (`static_rules::cant_be_sacrificed`), and, while a spell or ability resolves,
-/// nothing forbids that spell or ability to cause `player` to sacrifice (Sigarda, Host of Herons). What `sacrifice`
-/// sacrifices, and what a choice of what to sacrifice may take.
+/// nothing forbids that spell or ability to cause `player` to sacrifice (Sigarda, Host of Herons). Nor can it be already on
+/// its way in the move whose entering permanents are being worked out (`moves_already`). What `sacrifice` sacrifices, and
+/// what a choice of what to sacrifice may take.
 pub fn sacrificeable(cx: &Cx, player: PlayerId, id: ObjectId) -> bool {
     live(cx.s(), id)
         && cx.s().obj(id).zone.is(ZoneKind::Battlefield)
         && cx.s().obj(id).controller == player
+        && !moves_already(cx, id)
         && !crate::static_rules::cant_be_sacrificed(cx, cx.cards(), id)
         && cx.effect_controller().is_none_or(|by| cantrip_api::may_cause(cx, by, player, cantrip_api::CauseKind::Sacrifice))
 }

@@ -1,0 +1,52 @@
+# An effect that modifies how a permanent enters can't move an object that is leaving any zone at the moment it enters
+# (CR 614.13a). Goblin Welder sacrifices Darksteel Citadel and returns Phyrexian Metamorph at once (CR 101.4). The Metamorph
+# enters as a copy of Famished Worldsire, whose devour land 3 can't take the Citadel, already on its way to the graveyard;
+# the Forest can be devoured, for three +1/+1 counters.
+
+[Bot1 Deck]
+Mountain
+Goblin Welder
+Black Lotus
+Phyrexian Metamorph
+Black Lotus
+Show and Tell
+Famished Worldsire
+Darksteel Citadel
+Forest
+Island x12
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Battlefield.Mountain.Activate
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Phyrexian Metamorph.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mountain.Activate
+Bot1.Hand.Goblin Welder.Cast
+Bot1.Hand.Darksteel Citadel.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Show and Tell.Cast
+Bot1.Choose(Famished Worldsire)
+Bot2.Choose()
+Bot1.Choose(Mountain)
+Bot1.Choose()
+[T5 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Goblin Welder.Activate
+Bot1.Target(Darksteel Citadel)
+Bot1.Target(Phyrexian Metamorph)
+Bot1.Accept
+Bot1.Target(Famished Worldsire)
+! Bot1.Choose(Darksteel Citadel)
+Bot1.Choose(Forest)
+Bot1.Choose()
+
+[Expect]
+Bot1.Battlefield = Goblin Welder; Famished Worldsire; Famished Worldsire
+Bot1.Battlefield.Famished Worldsire#2.Counters.PlusOnePlusOne = 3
+Bot1.Graveyard = Darksteel Citadel; Forest; Show and Tell; Mountain; Black Lotus; Black Lotus
