@@ -1,0 +1,73 @@
+# Flux Channeler: "Whenever you cast a noncreature spell, proliferate." Bot1 casts the Channeler ({2}{U}, a 2/2 Human Wizard,
+# blue) off three Moxen. Mox Pearl, a noncreature spell, triggers it with no counter anywhere (nothing to choose). Icatian
+# Javelineers, a creature spell, triggers nothing: the stack is the Javelineers alone, and it enters with one javelin counter.
+# Mox Emerald triggers it again and Bot1 chooses the Javelineers: two javelin counters (CR 701.34a). Bot2's own Mox, cast on
+# its turn, triggers nothing (CR 603.2: "you"): the Javelineers keeps two.
+
+[Bot1 Deck]
+Flux Channeler
+Mox Ruby
+Mox Jet
+Mox Sapphire
+Mox Pearl
+Icatian Javelineers
+Mox Emerald
+Island x10
+
+[Bot2 Deck]
+Mox Ruby
+Island x15
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+! Bot1.Hand.Flux Channeler.Cast(Mana: short)
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Flux Channeler.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Flux Channeler.Types = Creature
+? Bot1.Battlefield.Flux Channeler.Subtypes = Human; Wizard
+? Bot1.Battlefield.Flux Channeler.Colors = Blue
+? Bot1.Battlefield.Flux Channeler.Power = 2
+? Bot1.Battlefield.Flux Channeler.Toughness = 2
+Bot1.Hand.Mox Pearl.Cast
+? Stack = Flux Channeler; Mox Pearl
+Bot1.Pass
+Bot2.Pass
+? Stack = Mox Pearl
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Icatian Javelineers.Cast
+? Stack = Icatian Javelineers
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Icatian Javelineers.Counters.Javelin = 1
+Bot1.Hand.Mox Emerald.Cast
+? Stack = Flux Channeler; Mox Emerald
+Bot1.Pass
+Bot2.Pass
+Bot1.Target(Icatian Javelineers)
+? Stack = Mox Emerald
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Icatian Javelineers.Counters.Javelin = 2
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+? Stack = Mox Ruby
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Stack.Count = 0
+Bot1.Battlefield.Icatian Javelineers.Counters.Javelin = 2

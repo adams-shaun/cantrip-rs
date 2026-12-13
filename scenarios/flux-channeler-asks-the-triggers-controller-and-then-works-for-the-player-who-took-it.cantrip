@@ -1,0 +1,90 @@
+# Flux Channeler: "you" is its controller. On turn 3 Bot1's Ornithopter, an artifact creature spell, is a creature spell
+# and triggers nothing. Its Mox Pearl triggers the Channeler; Bot2 counters the Mox with the trigger still on the stack,
+# and the trigger is there to resolve all the same (the 2019-05-03 ruling). Bot2 then takes the Channeler with Ray of
+# Command, but the trigger stays Bot1's (CR 603.3a): Bot1 chooses, and may not choose Lotus Bloom, suspended in exile
+# with two time counters (CR 701.34a: permanents and players). Bot1's Mox Jet now triggers nothing, and Bot2's Lightning
+# Bolt, a spell of no permanent type, triggers it for Bot2, who chooses Bot1's Javelineers.
+
+[Bot1 Deck]
+Black Lotus
+Gleemox
+Flux Channeler
+Icatian Javelineers
+Lotus Bloom
+Ornithopter
+Mox Pearl
+Mox Jet
+Island x15
+
+[Bot2 Deck]
+Black Lotus
+Black Lotus
+Gleemox
+Counterspell
+Ray of Command
+Lightning Bolt
+Island x15
+
+[Actions]
+Bot1.Hand.Lotus Bloom.Suspend
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Gleemox.Cast
+Bot1.Pass
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Hand.Icatian Javelineers.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Flux Channeler.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot2.Hand.Gleemox.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Ornithopter.Cast
+? Stack = Ornithopter
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Pearl.Cast
+? Stack = Flux Channeler; Mox Pearl
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Hand.Counterspell.Cast(Mox Pearl)
+Bot2.Pass
+Bot1.Pass
+? Stack = Flux Channeler
+Bot1.Pass
+Bot2.Hand.Ray of Command.Cast(Bot1.Battlefield.Flux Channeler)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Flux Channeler.Types = Creature
+? Stack = Flux Channeler
+Bot1.Pass
+Bot2.Pass
+! Bot1.Target(Lotus Bloom)
+Bot1.Target(Icatian Javelineers)
+? Stack.Count = 0
+? Bot1.Battlefield.Icatian Javelineers.Counters.Javelin = 2
+Bot1.Hand.Mox Jet.Cast
+? Stack = Mox Jet
+Bot1.Pass
+Bot2.Battlefield.Gleemox.Activate(Color: Red)
+Bot2.Hand.Lightning Bolt.Cast(Bot1)
+? Stack = Flux Channeler; Lightning Bolt; Mox Jet
+Bot2.Pass
+Bot1.Pass
+Bot2.Target(Bot1.Battlefield.Icatian Javelineers)
+? Stack = Lightning Bolt; Mox Jet
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Icatian Javelineers.Counters.Javelin = 3
+Bot1.Exile.Lotus Bloom.Counters.Time = 2
+Bot1.Life = 17
