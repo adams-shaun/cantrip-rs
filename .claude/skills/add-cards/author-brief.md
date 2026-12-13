@@ -74,6 +74,7 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 **What is read, as it resolves**
 - "Equal to the damage dealt" (life lost, cards discarded) is shown by an amount that isn't 1 and differs from the printed
   number, the count of players and the life they lost: a doubler and a redirection do it in one scenario.
+- A power or toughness read as an amount owes an object whose two differ, and the break that swaps them.
 - One response changes the amount, the target or the source. A source or target stops being "this creature" by leaving,
   by phasing out and by losing the creature type: each owes a line only if the card's own code reads it.
 - What an effect grants is read whole from the dump (`Keywords`, `ProtectionFrom`; the keys are in `scenarios/README.md`),
