@@ -2,7 +2,7 @@
 //! any color to activate those abilities." (Drana and Linvala, CR 609.4b, 113.2c), over test cards: no card in the engine
 //! prints it, so a scenario cannot show it. "Those abilities" are the ones this static ability gives, each ability judged as
 //! the one it is - whether it is offered, its payment, the mana abilities activated to pay for something else, and the
-//! advice of how much X could be paid - and as it was when its activation began (CR 602.2a, 113.7a).
+//! advice of X and of the other choices it announces - and as it was when its activation began (CR 602.2a, 113.7a).
 
 use crate::{Game, Setup};
 use cantrip_api::*;
@@ -86,6 +86,52 @@ static ORACLE: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
+/// Every choice an activation announces whose advice reads what its mana could pay (CR 601.2b by way of 602.2b): how a Phyrexian
+/// and a monocolored hybrid symbol are paid, the modes with a cost of their own, the ways of paying a cost that names some.
+static SCHOLAR: CardDef = CardDef {
+    name: "Lent Ability Test Scholar",
+    types: TypeSet::of(&[CardType::Creature]),
+    power: Some(1),
+    toughness: Some(1),
+    abilities: &[
+        ability(cost("{R/P}"), gain_three, "{R/P}: You gain 3 life."),
+        ability(cost("{2/R}"), gain_three, "{2/R}: You gain 3 life."),
+        modal_ability(Cost::NONE, &modes(&[mode(gain_three, "+ {R} - You gain 3 life.").cost(cost("{R}").mana), mode(gain_three, "+ {R}{R}{R} - You gain 3 life.").cost(cost("{R}{R}{R}").mana)]), "Choose one -"),
+        ability(Cost::NONE, gain_three, "Pay {R} or {R}{R}{R}: You gain 3 life.")
+            .pay_one_of(&[ExtraCost { text: "Pay {R}", cost: cost("{R}") }, ExtraCost { text: "Pay {R}{R}{R}", cost: cost("{R}{R}{R}") }]),
+    ],
+    ..CardDef::BLANK
+};
+
+/// The same of a mana ability (CR 605.3a), one that no other mana ability of its source leaves unjudged.
+static DRUID: CardDef = CardDef {
+    name: "Lent Ability Test Druid",
+    types: TypeSet::of(&[CardType::Creature]),
+    power: Some(1),
+    toughness: Some(1),
+    abilities: &[mana_ability(cost("{R/P}"), add_n(Mana::G, 1), "{R/P}: Add {G}.")],
+    ..CardDef::BLANK
+};
+
+static MONK: CardDef = CardDef {
+    name: "Lent Ability Test Monk",
+    types: TypeSet::of(&[CardType::Creature]),
+    power: Some(1),
+    toughness: Some(1),
+    abilities: &[mana_ability(Cost::NONE, add_n(Mana::G, 1), "Pay {R} or {R}{R}{R}: Add {G}.")
+        .pay_one_of(&[ExtraCost { text: "Pay {R}", cost: cost("{R}") }, ExtraCost { text: "Pay {R}{R}{R}", cost: cost("{R}{R}{R}") }])],
+    ..CardDef::BLANK
+};
+
+static MARTYR: CardDef = CardDef {
+    name: "Lent Ability Test Martyr",
+    types: TypeSet::of(&[CardType::Creature]),
+    power: Some(1),
+    toughness: Some(1),
+    abilities: &[ability(cost("{R}").and(SACRIFICE_THIS), gain_three, "{R}, Sacrifice this creature: You gain 3 life.")],
+    ..CardDef::BLANK
+};
+
 /// A creature spell that costs {G}.
 static CUB: CardDef = CardDef {
     name: "Lent Ability Test Cub",
@@ -140,7 +186,7 @@ static LURE_ROCK: CardDef = CardDef {
 /// Your main phase with priority and an empty battlefield.
 fn game() -> Game {
     let table: &'static CardTable =
-        Box::leak(Box::new(CardTable::new([&FILLER, &HUNTER, &BRUTE, &SAGE, &ORACLE, &CUB, &BANNER, &VOID_ROCK, &LURE_ROCK])));
+        Box::leak(Box::new(CardTable::new([&FILLER, &HUNTER, &BRUTE, &SAGE, &ORACLE, &CUB, &SCHOLAR, &DRUID, &MONK, &MARTYR, &BANNER, &VOID_ROCK, &LURE_ROCK])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     while !g.state.agenda.is_empty() {
@@ -369,4 +415,39 @@ fn many_that_lend_from_each_other_are_one_loop_applied_once_each() {
     for (id, has) in expected {
         assert_eq!(g.chars(id).abilities().collect::<Vec<_>>(), has);
     }
+}
+
+/// CR 609.4b, 601.2b by way of 602.2b: the advice of each choice an activation announces reads what may pay for the ability as
+/// its payment does. With {W}{W}, "{R/P}" needs no life and "{2/R}" no {2}, and the mode and the way that cost {R} could be
+/// paid, those that cost {R}{R}{R} could not.
+#[test]
+fn the_advice_of_each_choice_reads_what_may_pay_for_the_ability() {
+    for (lender, index, expected) in [(&SCHOLAR, 0, vec![]), (&SCHOLAR, 1, vec![]), (&SCHOLAR, 2, vec![0]), (&SCHOLAR, 3, vec![0]), (&DRUID, 0, vec![]), (&MONK, 0, vec![0])] {
+        let mut g = game();
+        put(&mut g, lender, THEY, Zone::BATTLEFIELD);
+        let hunter = put(&mut g, &HUNTER, YOU, Zone::BATTLEFIELD);
+        mana(&mut g, Mana::W, 2);
+        let r = next(&mut g);
+        let act = Answer::Act(Action::of(activations(&r, hunter).into_iter().find(|o| o.index == index).expect("{W}{W} pays for it")));
+        let r = answer(&mut g, &r, act);
+        let RequestKind::ChooseModes { affordable, .. } = &r.kind else { panic!("the choice is announced: {:?}", r.kind) };
+        assert_eq!(*affordable, expected, "{}, ability {index}", lender.name);
+    }
+}
+
+/// CR 601.2h, 609.4b, 611.3a: the Hunter's own lent "{R}, Sacrifice this creature" is offered with {W} and paid with it: the mana
+/// is spent while the Hunter, whose ability lets it be spent so, is still there.
+#[test]
+fn a_lent_ability_that_sacrifices_the_permanent_with_the_rule_is_paid_before_it_leaves() {
+    let mut g = game();
+    put(&mut g, &MARTYR, THEY, Zone::BATTLEFIELD);
+    let hunter = put(&mut g, &HUNTER, YOU, Zone::BATTLEFIELD);
+    mana(&mut g, Mana::W, 1);
+    let r = next(&mut g);
+    let act = Answer::Act(Action::of(activations(&r, hunter).first().expect("{W} pays the {R}")));
+    let r = answer(&mut g, &r, act);
+    let r = pay(&mut g, r);
+    assert!(matches!(r.kind, RequestKind::Priority { .. }), "the activation is made: {:?}", r.kind);
+    assert_eq!(g.state.stack.len(), 1, "the ability is on the stack");
+    assert!(!g.state.battlefield().contains(&hunter), "the Hunter was sacrificed");
 }
