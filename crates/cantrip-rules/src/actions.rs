@@ -15924,12 +15924,52 @@ fn cast_during_resolution_required(cx: &mut Cx, card: ObjectId, terms: CastTerms
     }
 }
 
+/// What gives the cost a cast during a resolution is made for (`cost_choices`).
+#[derive(Clone, Copy)]
+enum CostFrom {
+    /// The card: its mana cost, or an alternative cost it has.
+    Card,
+    /// Another object, an alternative cost for the spells a player casts (CR 118.9: Jodah's, Primal Prayers').
+    Alternative(Given<SpellAlternative>),
+    /// A permanent, a way it gives the cards in a hand to be cast (CR 400.7g: the warp Tannuk, Steadfast Second gives).
+    Way(Given<GrantedWay>),
+}
+
+/// Whether the card's own way `w` is a cost open to an effect that has `player` cast the card from `zone` as it resolves (CR
+/// 608.2g, 118.9). The effect is the one permission the card is cast by (CR 601.3; Underworld Breach's ruling: "you choose which
+/// one to apply. The others have no effect"), so a way that is itself a permission to cast it from its owner's graveyard is
+/// none: flashback (CR 702.34a), escape (702.138a), harmonize (702.180a), mayhem (702.187b). A cost paid as the spell is cast is
+/// (CR 113.6d: evoke, Force of Will's), warp's from its owner's hand alone (702.185a). Sneak's is paid "any time you could cast
+/// an instant" (702.190a), which is while its caster has priority (CR 304.5), and no player has as an effect resolves.
+fn way_open_during_resolution(w: &WayDef, zone: Zone, player: PlayerId) -> bool {
+    w.from == ZoneKind::Hand && (!w.only_from || zone == Zone::hand(player)) && !w.instant_speed
+}
+
+/// The ways permanents give `card`, in `player`'s hand, whose cost is open to an effect that has `player` cast it as `face`, its
+/// way `way`, as it resolves, with that cost: those given to cards in a hand that are no permission (`GrantedWay::permission`),
+/// as `way_open_during_resolution` has the card's own. Warp given to a card works as one it has (CR 702.185a, 400.7g). A way
+/// given to cards in a graveyard (Underworld Breach's escape, Lier's flashback) is a permission to cast them from there.
+fn given_ways_during_resolution(cx: &Cx, card: ObjectId, player: PlayerId, way: u8) -> Vec<(Given<GrantedWay>, Cost)> {
+    if cx.s().obj(card).zone != Zone::hand(player) {
+        return Vec::new();
+    }
+    let whole = cx.card(cx.s().obj(card).card);
+    let Some((_, face)) = faces_to_cast(whole).find(|&(w, _)| w == way) else { return Vec::new() };
+    granted_ways_of(cx.cards(), cx.s(), &cx.g.log)
+        .into_iter()
+        .filter(|w| w.what.from == ZoneKind::Hand && !w.what.permission && !w.what.instant_speed)
+        .filter_map(|w| granted_way_cost(cx, &w, card, cx.card_id(face), way, player).map(|cost| (w, cost)))
+        .filter(|(_, cost)| can_pay_other(cx, card, player, cost) && !x_only_zero(face.x_cant_be_zero, face.cost.x, cost.mana.x))
+        .collect()
+}
+
 /// The costs `card` may be cast for as `player` casts it as an effect resolves its way `way` paying its costs (CR 601.2b,
-/// 118.9): its mana cost, where the face has one and it may be cast as itself; a way of the card's own that is open from
-/// where it is (evoke, Force of Will's); an alternative cost another object gives (Jodah's). Each with its label, the way it
-/// casts the card by and the alternative cost given, if any. Where the effect requires the cast (`CastTerms::if_able`), only
-/// those `player` could pay for (advice, as a cast is offered, CR 601.2f-h): the caster must pick one the cast can be made for.
-fn cost_choices(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u8, terms: CastTerms) -> Vec<(Label, u8, Option<Given<SpellAlternative>>)> {
+/// 118.9): its mana cost, where the face has one and it may be cast as itself; a way of the card's own that is open then
+/// (`way_open_during_resolution`); a way a permanent gives it (`given_ways_during_resolution`); an alternative cost another
+/// object gives (Jodah's). Each with its label, the way it casts the card by and what gives the cost. Where the effect
+/// requires the cast (`CastTerms::if_able`), only those `player` could pay for (advice, as a cast is offered, CR 601.2f-h):
+/// the caster must pick one the cast can be made for.
+fn cost_choices(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u8, terms: CastTerms) -> Vec<(Label, u8, CostFrom)> {
     let whole = cx.card(cx.s().obj(card).card);
     let face = cast_face(whole, way);
     // Cast face down by a way of its own, that way's is the one alternative cost of the cast (CR 118.9a, 702.37c, 702.168b).
@@ -15937,7 +15977,7 @@ fn cost_choices(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u8, terms: C
     // So is the bestow cost of one cast bestowed (CR 702.103a).
     if way == WAY_BESTOW {
         let open = !terms.if_able || could_pay_cast(cx, card, player, face, way, whole.bestow_cost, false, terms, false);
-        return if open { vec![(Label::Bestow(cx.cards().current(cx.s().obj(card))), way, None)] } else { Vec::new() };
+        return if open { vec![(Label::Bestow(cx.cards().current(cx.s().obj(card))), way, CostFrom::Card)] } else { Vec::new() };
     }
     // Only its overload cost casts the card where it has no legal target (CR 702.96b, 601.2c).
     let targeted = way != 0 || whole.overload.is_none() || {
@@ -15964,9 +16004,8 @@ fn cost_choices(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u8, terms: C
                 .iter()
                 .enumerate()
                 .filter(|&(n, w)| {
-                    let open = (w.from == ZoneKind::Hand && (!w.only_from || obj.zone == Zone::hand(player)))
-                        || (w.from == obj.zone.kind() && obj.zone.player == player);
-                    open && face_down_values_of(whole, (n + 1) as u8).is_none()
+                    way_open_during_resolution(w, obj.zone, player)
+                        && face_down_values_of(whole, (n + 1) as u8).is_none()
                         && w.condition.is_none_or(|c| c(&*cx, &asker))
                         && can_pay_other(cx, card, player, &w.cost)
                         && !x_only_zero(face.x_cant_be_zero, face.cost.x, w.cost.mana.x)
@@ -15984,17 +16023,22 @@ fn cost_choices(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u8, terms: C
             .collect();
         (ways, alternatives)
     };
-    // The choices: the mana cost's own, where the face has one, then the card's ways, then each alternative cost.
-    let mut choices: Vec<(Label, u8, Option<Given<SpellAlternative>>)> = Vec::new();
+    let given_ways = if face_down || !targeted { Vec::new() } else { given_ways_during_resolution(cx, card, player, way) };
+    // The choices: the mana cost's own, where the face has one, then the card's ways, those it is given, then each
+    // alternative cost.
+    let mut choices: Vec<(Label, u8, CostFrom)> = Vec::new();
     if face.has_cost && targeted {
-        choices.push((Label::ManaCost, way, None));
+        choices.push((Label::ManaCost, way, CostFrom::Card));
     }
     let printed = cx.cards().current(cx.s().obj(card));
     for &n in &ways {
-        choices.push((Label::Way(printed, n - 1), n, None));
+        choices.push((Label::Way(printed, n - 1), n, CostFrom::Card));
     }
     if way == 0 && whole.overload.is_some() {
-        choices.push((Label::Overload(printed), WAY_OVERLOAD, None));
+        choices.push((Label::Overload(printed), WAY_OVERLOAD, CostFrom::Card));
+    }
+    for (given, cost) in given_ways {
+        choices.push((Label::GivenWay(given.grant.ability, cost.mana), way, CostFrom::Way(given)));
     }
     for &a in &alternatives {
         // A permanent's alternative cost and one a resolved spell or ability gave (CR 611.2c) are in two lists of the card.
@@ -16002,7 +16046,7 @@ fn cost_choices(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u8, terms: C
             Some(k) => Label::LastingAlternativeCost(a.grant.ability.card, k as u8),
             None => Label::AlternativeCost(a.grant.ability.card, a.grant.ability.as_spell_alternative().unwrap_or(0) as u8),
         };
-        choices.push((label, way, Some(a)));
+        choices.push((label, way, CostFrom::Alternative(a)));
     }
     if terms.if_able {
         choices.retain(|(label, way, given)| {
@@ -16010,9 +16054,13 @@ fn cost_choices(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u8, terms: C
             // 118.9): an alternative cost, of the card's own or another object's, is none.
             // And whether that cost takes a permanent beside the card's own costs (`spell_takes`): emerge's, web-slinging's.
             let (mana, mana_cost, taking) = match (given, label) {
-                (Some(a), _) => (a.what.cost.cost().mana, false, takes_a_permanent(&a.what.cost.cost())),
-                (None, &Label::Way(_, n)) => (whole.ways.get(n as usize).map_or(face.cost, |w| w.cost.mana), false, whole.ways.get(n as usize).is_some_and(|w| takes_a_permanent(&w.cost))),
-                (None, Label::Overload(_)) => (whole.overload.unwrap_or(face.cost), false, false),
+                (CostFrom::Alternative(a), _) => (a.what.cost.cost().mana, false, takes_a_permanent(&a.what.cost.cost())),
+                (CostFrom::Way(w), _) => match granted_way_cost(cx, w, card, cx.card_id(face), *way, player) {
+                    Some(cost) => (cost.mana, false, takes_a_permanent(&cost)),
+                    None => return false,
+                },
+                (CostFrom::Card, &Label::Way(_, n)) => (whole.ways.get(n as usize).map_or(face.cost, |w| w.cost.mana), false, whole.ways.get(n as usize).is_some_and(|w| takes_a_permanent(&w.cost))),
+                (CostFrom::Card, Label::Overload(_)) => (whole.overload.unwrap_or(face.cost), false, false),
                 _ => (face.cost, true, false),
             };
             could_pay_cast(cx, card, player, face, *way, mana, mana_cost, terms, taking)
@@ -16137,20 +16185,22 @@ fn cast_during_resolution_inner(cx: &mut Cx, card: ObjectId, terms: CastTerms) -
     };
     // CR 601.2b, 118.9: the cost it is cast for is announced as it is cast, where the effect has it cast paying its costs -
     // neither "without paying its mana cost" nor for another cost, nor with flashback (CR 118.9a): its mana cost, an
-    // alternative way of the card's own that is open from where it is (evoke, Force of Will's; flashback only from its
-    // owner's graveyard, CR 702.34a), or an alternative cost another object gives (Jodah's, Primal Prayers'). A face with no
+    // alternative cost the card has (evoke, Force of Will's) or a permanent gives it (Tannuk's warp) - no flashback or escape,
+    // each a permission of its own where this effect is the one it is cast by (CR 702.34a, 702.138a) - or one another object
+    // gives the spells its caster casts (Jodah's, Primal Prayers'). A face with no
     // mana cost is cast only for an alternative cost (CR 118.6a), so its mana cost is no choice then, and without one it is
     // not cast at all.
     let whole = cx.card(cx.s().obj(card).card);
     let face = cast_face(whole, way);
     let mut alternative: Option<Cost> = None;
     let mut paid_by: Option<Grant> = None;
+    let mut given_way: Option<Given<GrantedWay>> = None;
     if pays_its_own_costs(&terms) {
         let choices = cost_choices(cx, card, player, way, terms);
         // Its mana cost alone is no choice to ask about; an alternative cost is announced, even the only one (CR 601.2b).
         let chosen = match choices.len() {
             0 => return Ok(false),
-            1 if choices[0].2.is_none() && choices[0].1 == way => 0,
+            1 if matches!(choices[0].2, CostFrom::Card) && choices[0].1 == way => 0,
             _ => {
                 let ask = RequestKind::ChooseModes {
                     source: card,
@@ -16171,8 +16221,11 @@ fn cast_during_resolution_inner(cx: &mut Cx, card: ObjectId, terms: CastTerms) -
         };
         let (_, index, given) = choices[chosen];
         way = index;
-        alternative = given.map(|a| a.what.cost.cost());
-        paid_by = given.map(|a| a.grant);
+        match given {
+            CostFrom::Card => {}
+            CostFrom::Alternative(a) => (alternative, paid_by) = (Some(a.what.cost.cost()), Some(a.grant)),
+            CostFrom::Way(w) => given_way = Some(w),
+        }
     } else if pays_mana_cost && !face.has_cost {
         return Ok(false);
     } else if terms.discard > 0 {
@@ -16184,7 +16237,10 @@ fn cast_during_resolution_inner(cx: &mut Cx, card: ObjectId, terms: CastTerms) -
         }
         alternative = Some(cost);
     }
-    cast_as_it_resolves(cx, player, card, way, terms, CastBy { alternative, paid_by, ..CastBy::default() })
+    // Cast for a cost a permanent gives it, it is cast that way as it is with priority (`cast_made_by`): what the way makes of
+    // the spell and leaves behind is read by its grant (warp's exile at the next end step, CR 702.185a).
+    let by = CastBy { alternative, paid_by, by: given_way.map(|w| w.grant), way: given_way, ..CastBy::default() };
+    cast_as_it_resolves(cx, player, card, way, terms, by)
 }
 
 /// Casts `card` as a spell or ability resolves (CR 608.2g), its way and cost chosen: whether it was cast. One given up is

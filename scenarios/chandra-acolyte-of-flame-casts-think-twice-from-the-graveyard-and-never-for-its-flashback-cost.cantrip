@@ -1,0 +1,46 @@
+# Flashback is a permission of its own, "You may cast this card from your graveyard ... by paying [cost]" (CR 702.34a), not a cost that
+# another permission to cast the card is open to. Chandra, Acolyte of Flame has Think Twice cast from the graveyard as her ability
+# resolves: {2}{U} is there for its flashback, and no cost is asked about. It is cast for {1}{U}.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Think Twice
+Chandra, Acolyte of Flame
+Island
+Island x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox.Activate(Color: Blue)
+Bot1.Hand.Think Twice.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Hand.Chandra, Acolyte of Flame.Cast
+[T5 Bot1.Main1]
+Bot1.Battlefield.Gleemox.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox.Activate(Color: Blue)
+Bot1.Battlefield.Chandra, Acolyte of Flame.Activate(Bot1.Graveyard.Think Twice; Ability: instant or sorcery)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+! Bot1.Modes
+? Bot1.Mana = {U}
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Mana = {U}
+Exile = Think Twice

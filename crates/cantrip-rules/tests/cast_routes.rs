@@ -536,6 +536,55 @@ fn judge_ways(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Sus
 
 static WAYS_PROBE: CardDef = CardDef { name: "Route Ways Probe", cost: ManaCost::ZERO, spell: Some(SpellDef { targets: &[], effect: judge_ways }), ..PROBE_SPELL };
 
+/// Ways that are costs paid as the spell is cast, from wherever it is cast (evoke's) and from the hand alone (warp's); one for
+/// "any time you could cast an instant" (sneak's); and one that is a permission to cast the card from its owner's graveyard.
+static ANYWHERE_COST: WayDef = WayDef { text: "evoke", cost: Cost::mana(ManaCost { generic: 1, ..ManaCost::ZERO }), instant_speed: false, ..HAND_WAY };
+static HAND_COST: WayDef = WayDef { text: "warp", only_from: true, ..ANYWHERE_COST };
+static TIMED_COST: WayDef = WayDef { text: "sneak", instant_speed: true, ..ANYWHERE_COST };
+static ESCAPE_WAY: WayDef = WayDef { text: "escape", kind: WayKind::Escape, only_from: false, instant_speed: false, ..GRAVEYARD_WAY };
+static COSTS_SPELL: CardDef = CardDef { name: "Route Costs Probe", ways: &[ANYWHERE_COST, HAND_COST, TIMED_COST, FLASHBACK_WAY, ESCAPE_WAY], ..PROBE_SPELL };
+static X_SPELL: CardDef = CardDef { name: "Route X Not Zero Probe", cost: ManaCost { x: 1, ..ManaCost::ZERO }, x_cant_be_zero: true, ..PROBE_SPELL };
+static NO_COST_SPELL: CardDef = CardDef { name: "Route No Cost Probe", cost: ManaCost::ZERO, has_cost: false, ..PROBE_SPELL };
+
+/// A cost for the cards of its controller's that they cast: generic mana equal to the mana value of the face cast.
+fn its_mana_value(q: &dyn Query, asker: &Asker, card: ObjectId, caster: PlayerId) -> Option<Cost> {
+    (caster == asker.controller).then(|| Cost::mana(ManaCost { generic: q.mana_value(card), ..ManaCost::ZERO }))
+}
+fn fifty_life(_: &dyn Query, _: &Asker, _: ObjectId, _: PlayerId) -> Option<Cost> {
+    Some(Cost { life: 50, ..Cost::NONE })
+}
+static GIVEN_COST: GrantedWay = GrantedWay { text: "Warp", cost: its_mana_value, from: ZoneKind::Hand, ..GrantedWay::CAST };
+static GIVEN_PERMISSION: GrantedWay = GrantedWay { text: "permission", permission: true, ..GIVEN_COST };
+static GIVEN_TIMED_COST: GrantedWay = GrantedWay { text: "Sneak", instant_speed: true, ..GIVEN_COST };
+static GIVEN_DEAR_COST: GrantedWay = GrantedWay { text: "Dear", cost: fifty_life, ..GIVEN_COST };
+static GIVEN_ESCAPE: GrantedWay = GrantedWay { text: "Escape", from: ZoneKind::Graveyard, kind: WayKind::Escape, ..GIVEN_COST };
+static HAND_GRANTOR: CardDef = CardDef {
+    name: "Route Hand Grantor",
+    types: TypeSet::of(&[CardType::Artifact]),
+    granted_ways: &[GIVEN_PERMISSION, GIVEN_TIMED_COST, GIVEN_ESCAPE, GIVEN_COST, GIVEN_DEAR_COST],
+    ..CardDef::BLANK
+};
+
+/// Has its controller cast the first card of their graveyard, or else of their hand, for its own costs; required, if able.
+fn cast_first_card(g: &mut dyn cantrip_api::Game, item: &StackItem, if_able: bool) -> Result<(), Suspend> {
+    let you = item.controller;
+    if let Some(&card) = g.state().zone(Zone::graveyard(you)).first().or(g.state().zone(Zone::hand(you)).first()) {
+        g.cast_during_resolution_as(card, CastTerms { if_able, ..CastTerms::default() })?;
+    }
+    Ok(())
+}
+static CAST_FIRST: CardDef = CardDef {
+    name: "Route Cast First Probe",
+    cost: ManaCost::ZERO,
+    spell: Some(SpellDef { targets: &[], effect: |g, item| cast_first_card(g, item, false) }),
+    ..PROBE_SPELL
+};
+static CAST_FIRST_IF_ABLE: CardDef = CardDef {
+    name: "Route Cast First If Able Probe",
+    spell: Some(SpellDef { targets: &[], effect: |g, item| cast_first_card(g, item, true) }),
+    ..CAST_FIRST
+};
+
 static FILLER: CardDef = CardDef { name: "Route Filler", has_cost: false, ..CardDef::BLANK };
 
 static LAND: CardDef = CardDef { name: "Route Land", oracle: true, types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
@@ -606,6 +655,12 @@ fn table() -> &'static CardTable {
             &BESTOWER,
             &BESTOWED,
             &WAYS_PROBE,
+            &COSTS_SPELL,
+            &NO_COST_SPELL,
+            &X_SPELL,
+            &HAND_GRANTOR,
+            &CAST_FIRST,
+            &CAST_FIRST_IF_ABLE,
         ])
     })
 }
@@ -707,16 +762,17 @@ fn in_zone(game: &RulesGame, zone: Zone, card: CardId) -> bool {
     game.state.zone(zone).iter().any(|&id| game.state.obj(id).card == card)
 }
 
-/// CR 608.2g, 702.34a: a card an effect has cast from its owner's graveyard as it resolves may be cast for its flashback
-/// cost, and is exiled as it leaves the stack.
+/// CR 608.2g, 601.3, 702.34a: a card an effect has cast from its owner's graveyard as it resolves is cast by that effect's
+/// permission, not by the card's own: for its mana cost, unasked, and it is not exiled as it leaves the stack.
 #[test]
-fn a_cast_as_an_effect_resolves_may_use_the_cards_own_flashback_from_its_graveyard() {
+fn a_cast_as_an_effect_resolves_is_never_for_the_cards_own_flashback() {
     let cards = table();
     let (instruction, flashback, filler) = (cards.find("Route Flashback Instruction Probe").unwrap(), cards.find("Route Resolution Flashback Probe").unwrap(), cards.find("Route Filler").unwrap());
     let mut game = RulesGame::new(cards, &Setup { decks: vec![vec![instruction, flashback, filler, filler, filler, filler, filler], vec![filler; 7]], seed: 1, ..Setup::default() });
     let (instruction_id, flashback_id) = (game.state.zone(Zone::hand(ME))[0], game.state.zone(Zone::hand(ME))[1]);
     move_to(&mut game, flashback_id, Zone::graveyard(ME));
     begin(&mut game, 0);
+    game.state.add_mana(ME, Mana::C, 2, ObjectId::NONE, None, ManaLasts::Step, false);
     game.run();
     let option = casts_of(&game, instruction_id).into_iter().next().expect("the instruction is castable");
     take(&mut game, &option);
@@ -725,8 +781,86 @@ fn a_cast_as_an_effect_resolves_may_use_the_cards_own_flashback_from_its_graveya
         Event::Cast(c) if c.from == ZoneKind::Graveyard => Some(c),
         _ => None,
     });
-    assert_eq!(cast.expect("the graveyard card was cast").way, 1, "by its printed flashback");
-    assert!(in_zone(&game, Zone::exile(ME), flashback) && !in_zone(&game, Zone::graveyard(ME), flashback));
+    assert_eq!(cast.expect("the graveyard card was cast").way, 0, "for its mana cost");
+    assert!(in_zone(&game, Zone::graveyard(ME), flashback) && !in_zone(&game, Zone::exile(ME), flashback));
+}
+
+/// The costs asked about as `instruction` has the first card of yours, `name` in `zone`, cast with `mana` in the pool: none where
+/// nothing is asked. `grantor` controls a permanent that gives cards ways to be cast. Of two faces, the second is cast.
+fn costs_asked(instruction: &str, name: &str, zone: fn(PlayerId) -> Zone, mana: u32, grantor: Option<PlayerId>) -> Vec<Label> {
+    let cards = table();
+    let (probe, card, filler) = (cards.find(instruction).unwrap(), cards.find(name).unwrap(), cards.find("Route Filler").unwrap());
+    let mut game = RulesGame::new(cards, &Setup { decks: vec![vec![probe, card, filler, filler, filler, filler, filler], vec![filler; 7]], seed: 1, ..Setup::default() });
+    let (probe, card) = (game.state.zone(Zone::hand(ME))[0], game.state.zone(Zone::hand(ME))[1]);
+    if zone(ME) != Zone::hand(ME) {
+        move_to(&mut game, card, zone(ME));
+    }
+    if let Some(player) = grantor {
+        put(&mut game, "Route Hand Grantor", player);
+    }
+    begin(&mut game, 0);
+    if mana > 0 {
+        game.state.add_mana(ME, Mana::C, mana, ObjectId::NONE, None, ManaLasts::Step, false);
+    }
+    game.run();
+    let option = casts_of(&game, probe).into_iter().find(|o| o.granted_by.is_none()).expect("the instruction is castable");
+    take(&mut game, &option);
+    for _ in 0..6 {
+        game.run();
+        let request = game.pending().cloned().expect("asked");
+        let answer = match request.kind {
+            RequestKind::ChooseModes { modes, .. } if matches!(modes[0], Label::Face(_)) => Answer::Modes(vec![1]),
+            RequestKind::ChooseModes { modes, .. } => return modes,
+            RequestKind::PayCosts { options, .. } if game.state.stack.len() == 1 => {
+                Answer::Act(Action::of(options.iter().find(|o| o.kind == ActionKind::ConfirmCasting).expect("a free spell")))
+            }
+            RequestKind::Priority { .. } if !game.state.stack.is_empty() => Answer::Pass,
+            _ => return Vec::new(),
+        };
+        game.answer(request.id, request.player, answer).unwrap();
+    }
+    Vec::new()
+}
+
+/// CR 608.2g, 601.3, 118.9, 113.6d: of a card's own ways, an effect that has it cast as it resolves is open to those that are
+/// costs paid as the spell is cast: from the hand or from elsewhere where the way names no zone, from the hand alone where it
+/// names that (warp, CR 702.185a). It is open to no permission of the card's own (flashback, CR 702.34a; escape, 702.138a), and to no
+/// cost for "any time you could cast an instant" (sneak, CR 702.190a), as no player has priority then (CR 304.5).
+#[test]
+fn a_cast_as_an_effect_resolves_is_open_to_the_cards_costs_and_to_no_permission_of_its_own() {
+    let card = table().find("Route Costs Probe").unwrap();
+    for if_able in ["Route Cast First Probe", "Route Cast First If Able Probe"] {
+        let asked = |zone| costs_asked(if_able, "Route Costs Probe", zone, 2, None);
+        assert_eq!(asked(Zone::hand), [Label::ManaCost, Label::Way(card, 0), Label::Way(card, 1)], "{if_able}");
+        assert_eq!(asked(Zone::graveyard), [Label::ManaCost, Label::Way(card, 0)], "{if_able}");
+    }
+}
+
+/// CR 608.2g, 400.7g, 702.185a, 113.6d: the same of the ways a permanent gives the cards in its controller's hand: a cost is open to
+/// an effect that has the card cast from there, the cost of the face cast (CR 709.3a), and to a card with no mana cost (CR 118.6a);
+/// a permission is not, nor a cost that can't be paid (50 life), nor one for any time an instant could be cast, nor a way from the graveyard (Underworld Breach's
+/// escape); and nothing is given to a card that is not in that hand.
+#[test]
+fn a_cast_as_an_effect_resolves_is_open_to_a_cost_given_to_the_cards_in_hand() {
+    let given = |generic| Label::GivenWay(AbilityRef::granted_way(table().find("Route Hand Grantor").unwrap(), 3), ManaCost { generic, ..ManaCost::ZERO });
+    let (may, must) = ("Route Cast First Probe", "Route Cast First If Able Probe");
+    let them = PlayerId(1);
+    for (instruction, name, zone, mana, grantor, expected) in [
+        (may, "Route Probe", Zone::hand as fn(PlayerId) -> Zone, 2, ME, vec![Label::ManaCost, given(2)]),
+        (must, "Route Probe", Zone::hand, 2, ME, vec![Label::ManaCost, given(2)]),
+        (may, "Route Probe", Zone::hand, 2, them, vec![]),
+        (may, "Route Probe", Zone::graveyard, 2, ME, vec![]),
+        (may, "Route Split Probe", Zone::hand, 4, ME, vec![Label::ManaCost, given(4)]),
+        (must, "Route No Cost Probe", Zone::hand, 0, ME, vec![given(0)]),
+        (must, "Route No Cost Probe", Zone::hand, 0, them, vec![]),
+        // A cost with no X in it leaves X 0 (CR 107.3b), which this card's can't be.
+        (may, "Route X Not Zero Probe", Zone::hand, 2, ME, vec![]),
+        // Required, it is open only where it can be paid (CR 601.2f-h).
+        (must, "Route Probe", Zone::hand, 1, ME, vec![]),
+        (may, "Route Probe", Zone::hand, 1, ME, vec![Label::ManaCost, given(2)]),
+    ] {
+        assert_eq!(costs_asked(instruction, name, zone, mana, Some(grantor)), expected, "{instruction}: {name} from {:?}, {mana} mana, {grantor:?}'s", zone(ME));
+    }
 }
 
 /// CR 601.3, 118.9, 709.3a: a split card on top of the library is offered by each permission for each half - for life

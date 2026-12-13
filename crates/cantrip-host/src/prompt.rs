@@ -1560,7 +1560,7 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
                     "Choose which miracle to reveal it with".into()
                 } else if matches!(modes.first(), Some(Label::ManaType(..))) {
                     "Choose which type of mana to add".into()
-                } else if matches!(modes.first(), Some(Label::ManaCost | Label::Overload(_))) {
+                } else if matches!(modes.first(), Some(Label::ManaCost | Label::GivenWay(..) | Label::Overload(_))) {
                     "Choose how to pay for it".into()
                 } else if matches!(modes.first(), Some(Label::AbilityExtra(..))) {
                     // The ways of paying an activated ability's own cost (CR 602.2b, 601.2b): not an additional cost, and no cast.
@@ -3549,6 +3549,10 @@ mod tests {
         assert_eq!(vandalblast.modes, ["Pay its mana cost", "Overload {4}{R}"]);
         assert_eq!((vandalblast.heading.as_str(), vandalblast.texts.len()), ("Choose how to pay for it", 0));
         assert_eq!(asked(1, vec![Label::Overload(card(1))]).heading, "Choose how to pay for it");
+        // A way a permanent gives is a cost too, named by what it is called and its mana: Tannuk, Steadfast Second's warp.
+        let tannuk = game.cards.find("Tannuk, Steadfast Second").expect("Tannuk");
+        let warp = asked(1, vec![Label::GivenWay(cantrip_api::AbilityRef::granted_way(tannuk, 0), cantrip_api::mana("{2}{R}"))]);
+        assert_eq!((warp.modes[0].as_str(), warp.heading.as_str()), ("Warp {2}{R}", "Choose how to pay for it"));
     }
 
     #[test]

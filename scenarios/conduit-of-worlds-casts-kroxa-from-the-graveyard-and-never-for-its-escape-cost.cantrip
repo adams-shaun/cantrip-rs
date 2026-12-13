@@ -1,0 +1,64 @@
+# Escape is a permission of its own, "You may cast this card from your graveyard by paying [cost]" (CR 702.138a), and a spell is cast by
+# one permission: "you choose which one to apply. The others have no effect" (Underworld Breach's ruling). Conduit of Worlds has Kroxa
+# cast from the graveyard as its ability resolves, by its own permission. Five other cards are there and {B}{B}{R}{R} could be paid, and no
+# cost is asked about: Kroxa is cast for {B}{R}, did not escape ("cast using any permission other than an escape ability"), and is sacrificed.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Faithless Looting
+Black Lotus
+Conduit of Worlds
+Kroxa, Titan of Death's Hunger
+Island
+Black Lotus
+Black Lotus
+Forest x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Kroxa, Titan of Death's Hunger; Island)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Hand.Conduit of Worlds.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+[T5 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+[T7 Bot1.Main1]
+? Bot1.Graveyard.Count = 6
+Bot1.Battlefield.Gleemox.Activate(Color: Black)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Black)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Conduit of Worlds.Activate(Bot1.Graveyard.Kroxa, Titan of Death's Hunger)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+! Bot1.Modes
+? Bot1.Mana = {B}{R}
+Bot1.Pass
+Bot2.Pass
+Bot1.Triggers(sacrifice it unless; each opponent discards)
+Bot2.Choose(Island)
+[T7 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield = Conduit of Worlds; Gleemox; Gleemox; Gleemox; Gleemox
+Bot1.Graveyard.Count = 6
+Exile =

@@ -1,0 +1,55 @@
+# Tannuk, Steadfast Second: "Artifact cards and red creature cards in your hand have warp {2}{R}" - the hand of Tannuk's controller. Bot1 has
+# one and Bot2 has none, so Platinum Angel in Bot2's hand has no warp: Word of Command finds no way to play it for three Mountains, and it
+# stays in hand.
+
+[Bot1 Deck]
+Swamp
+Swamp
+Word of Command
+Tannuk, Steadfast Second
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Swamp x14
+
+[Bot2 Deck]
+Mountain
+Mountain
+Platinum Angel
+Mountain
+Mountain x12
+
+[Actions]
+Bot1.Hand.Swamp.Play
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Hand.Tannuk, Steadfast Second.Cast
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+[T6 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+[T7 Bot1.Main1]
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Swamp.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Platinum Angel)
+! Bot2.Modes
+[T7 Bot1.Main2]
+
+[Expect]
+Bot1.Graveyard = Word of Command
+Bot2.Battlefield = Mountain; Mountain; Mountain
+Bot2.Battlefield.Mountain#1.Tapped = false

@@ -2092,6 +2092,9 @@ pub enum Label {
     LastingAlternativeCost(CardId, u8),
     /// The `u8`th of a card's own alternative ways to be cast (`CardDef::ways`, CR 118.9): evoke, Force of Will's.
     Way(CardId, u8),
+    /// A way a permanent gives a card to be cast (CR 118.9, 400.7g: `CardDef::granted_ways`), as a cost to pay rather than its mana
+    /// cost, with the mana it costs: the warp Tannuk, Steadfast Second gives.
+    GivenWay(AbilityRef, ManaCost),
     /// A card cast for its overload cost (CR 702.96a, 118.9: `CardDef::overload`), to pay rather than its mana cost.
     Overload(CardId),
     /// A card cast bestowed, for its bestow cost (CR 702.103a, 118.9: `CardDef::bestow_cost`), as the Aura it becomes.

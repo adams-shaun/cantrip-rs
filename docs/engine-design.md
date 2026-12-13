@@ -2463,7 +2463,10 @@ overloaded, and Snapcaster Mage's flashback never does. A cast an effect makes a
 `payable_ways`) is open to the same costs where it pays the card's own (`pays_its_own_costs`): those that leave the spell what
 the card is are a choice of cost (`cost_choices`: the mana cost, evoke, overload, another object's alternative), and those that
 cast another spell - bestowed, or face down by morph or disguise - are each a `CastWay` with that spell's face, so a card's
-"cast an artifact spell" judges them by what they would be.
+"cast an artifact spell" judges them by what they would be. The effect is the one permission such a cast is made by, so a way
+that is a permission of its own is no cost of it (`way_open_during_resolution`): flashback, escape, harmonize and mayhem, printed
+or given (CR 702.34a, 702.138a); nor is sneak's, for a time its caster has priority (CR 702.190a, 304.5). A cost a permanent gives
+the cards in a hand is (`given_ways_during_resolution`: Tannuk's warp, CR 702.185a).
 A way a permanent gives that is its cost too (escape, mayhem, Iroh's flashback) is offered beside them. Nothing is
 first-found: Citadel and Mystic Forge both out offer both casts of the top card, two Yawgmoth's Wills two casts of a card in
 the graveyard, and the player chooses (CR 601.2b). Land plays are offered the same way (`land_plays`): by the rules from a

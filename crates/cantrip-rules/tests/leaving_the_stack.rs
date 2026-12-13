@@ -60,11 +60,9 @@ fn bottom_any(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Sus
     cast_then(g, item, ExileInstead::Spell, Some(CounterTo::LibraryBottom), false)
 }
 
-/// The first card of its controller's graveyard cast for nothing as it is, then countered: a flashback card by its flashback.
-fn counter_by_way(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    let Some(&card) = g.state().zone(Zone::graveyard(item.controller)).first() else { return Ok(()) };
-    g.cast_during_resolution_as(card, CastTerms::default())?;
-    if let Some(spell) = g.state().stack.last().map(|i| i.object).filter(|&s| s != item.object) {
+/// The spell it was cast in response to, countered.
+fn counter_first(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+    if let Some(spell) = g.state().stack.first().map(|i| i.object).filter(|&s| s != item.object) {
         g.counter(spell);
     }
     Ok(())
@@ -87,7 +85,7 @@ static CAST_AND_PLOT: CardDef = stager!("Leave Cast And Plot", cast_and_plot);
 static COUNTER_INSTANT_OR_SORCERY: CardDef = stager!("Leave Counter Instant Or Sorcery", counter_instant_or_sorcery);
 static BOUNCE_ANY: CardDef = stager!("Leave Bounce Any", bounce_any);
 static BOTTOM_ANY: CardDef = stager!("Leave Bottom Any", bottom_any);
-static COUNTER_BY_WAY: CardDef = stager!("Leave Counter By Way", counter_by_way);
+static COUNTER_FIRST: CardDef = stager!("Leave Counter First", counter_first);
 
 /// "If a card would be put into a graveyard from anywhere, put it on the bottom of its owner's library instead" (Wheel of
 /// Sun and Moon's kind).
@@ -110,18 +108,16 @@ static RECYCLER: CardDef = CardDef {
 
 static FILLER: CardDef = CardDef { name: "Leave Filler", has_cost: false, ..CardDef::BLANK };
 
-/// The first card of its controller's graveyard cast by its flashback, then returned to its owner's hand by an instruction
-/// that is no counterspell's (a move of the spell like any other's).
-fn return_by_way(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    let Some(&card) = g.state().zone(Zone::graveyard(item.controller)).first() else { return Ok(()) };
-    g.cast_during_resolution_as(card, CastTerms::default())?;
-    if let Some(spell) = g.state().stack.last().map(|i| i.object).filter(|&s| s != item.object) {
+/// The spell it was cast in response to, returned to its owner's hand by an instruction that is no counterspell's (a move of
+/// the spell like any other's).
+fn return_first(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+    if let Some(spell) = g.state().stack.first().map(|i| i.object).filter(|&s| s != item.object) {
         g.return_to_hand(&[spell]);
     }
     Ok(())
 }
 
-static RETURN_BY_WAY: CardDef = stager!("Leave Return By Way", return_by_way);
+static RETURN_FIRST: CardDef = stager!("Leave Return First", return_first);
 
 /// A modal double-faced card (CR 712.2) whose front is an instant and whose back a creature with a cost of its own.
 static CREATURE_BACK: CardDef = CardDef {
@@ -157,10 +153,10 @@ fn table() -> &'static CardTable {
             &COUNTER_INSTANT_OR_SORCERY,
             &BOUNCE_ANY,
             &BOTTOM_ANY,
-            &COUNTER_BY_WAY,
+            &COUNTER_FIRST,
             &RECYCLER,
             &FILLER,
-            &RETURN_BY_WAY,
+            &RETURN_FIRST,
             &CREATURE_BACK,
             &MODAL,
             &FLASHBACK_GIVER,
@@ -195,6 +191,19 @@ fn setup(stager: &str, card: &str, recycler: bool) -> (RulesGame, ObjectId, Opti
     (game, stager_id, recycler)
 }
 
+/// Casts the one card of the graveyard for its flashback cost, which is nothing, with priority (CR 702.34a): it is left on the
+/// stack, and its caster has priority.
+fn flash_back(game: &mut RulesGame) {
+    let card = game.state.zone(Zone::graveyard(ME))[0];
+    game.run();
+    let request = game.pending().cloned().expect("priority");
+    let RequestKind::Priority { options } = &request.kind else { panic!("expected priority, got {:?}", request.kind) };
+    let cast = options.iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.index == 1).expect("its flashback");
+    game.answer(request.id, request.player, Answer::Act(Action::of(cast))).unwrap();
+    game.run();
+    assert_eq!(game.state.stack.len(), 1, "cast, with nothing to pay");
+}
+
 /// Casts the stager and plays on until the stack is empty, confirming payments and passing. Each order of replacement effects
 /// asked is answered by `order`, given the sources offered; what was asked is returned.
 fn play(game: &mut RulesGame, stager: ObjectId, order: impl Fn(&[ObjectId]) -> usize) -> Vec<Vec<ObjectId>> {
@@ -222,11 +231,6 @@ fn play(game: &mut RulesGame, stager: ObjectId, order: impl Fn(&[ObjectId]) -> u
                     .or_else(|| options.iter().find(|o| o.kind == ActionKind::ConfirmCasting))
                     .unwrap_or_else(|| panic!("unexpected payment options: {options:?}"));
                 Answer::Act(Action::of(confirm))
-            }
-            // The cost: flashback's, where it is offered.
-            RequestKind::ChooseModes { modes, eligible, .. } => {
-                let way = eligible.iter().copied().find(|&i| matches!(modes[i as usize], Label::Way(..)));
-                Answer::Modes(vec![way.unwrap_or(eligible[0])])
             }
             RequestKind::ChooseReplacement { sources, .. } => {
                 assert_eq!(request.player, ME, "the spell's controller orders them (CR 616.1)");
@@ -301,7 +305,8 @@ fn exile_instead_is_ordered_with_the_other_replacements_by_the_spells_controller
 #[test]
 fn flashback_is_ordered_with_the_other_replacements_and_applies_after_them() {
     for own_first in [true, false] {
-        let (mut game, stager, recycler) = setup("Leave Counter By Way", "Leave Flashback Instant", true);
+        let (mut game, stager, recycler) = setup("Leave Counter First", "Leave Flashback Instant", true);
+        flash_back(&mut game);
         let asked = play(&mut game, stager, |sources| sources.iter().position(|&s| (Some(s) != recycler) == own_first).unwrap());
         assert_eq!(asked.len(), 1, "asked once: {asked:?}");
         assert_eq!(where_is(&game, "Leave Flashback Instant"), ZoneKind::Exile, "own first: {own_first}");
@@ -313,7 +318,8 @@ fn flashback_is_ordered_with_the_other_replacements_and_applies_after_them() {
 /// spell, whatever made it.
 #[test]
 fn a_flashback_spell_returned_to_hand_by_any_instruction_is_exiled() {
-    let (mut game, stager, _) = setup("Leave Return By Way", "Leave Flashback Instant", false);
+    let (mut game, stager, _) = setup("Leave Return First", "Leave Flashback Instant", false);
+    flash_back(&mut game);
     play(&mut game, stager, |_| 0);
     assert_eq!(where_is(&game, "Leave Flashback Instant"), ZoneKind::Exile);
 }
