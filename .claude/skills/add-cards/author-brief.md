@@ -87,6 +87,12 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   (a Kindred permanent, Firdoch Core).
 - "The same name" and "a different name" go through `cantrip_mechanics::same_name`, never `chars(..).name`: a split card has two
   names in a library and one on the stack. It owes a split card in a scenario.
+- "Sacrifice a creature", and any choice among a player's own things, owes two different candidates, the one taken named and a
+  wrong one refused: two identical Memnites show no choice.
+- "Gets +1/+1 and has [keyword]" is one effect in two layers (CR 613.6): the `Layer::Ability` part first, then the `PtModify` part
+  with `.continues()`.
+- A permanent whose ability reads last-known information is best taken by the other player and then sacrificed with the rest:
+  one scenario shows "you", the last controller and the last power.
 - "Its controller" of a spell or permanent owes one whose controller isn't its owner (Invert Polarity, Act of Treason).
 - A set owes an object on each side of every word the text says, and of the obvious word it does not say (nontoken,
   noncreature, "other"); "anywhere other than" is also narrowed to the one zone you used. A number owes the exact limit and one past it; "for each" owes two of them, or "if any" passes; a
