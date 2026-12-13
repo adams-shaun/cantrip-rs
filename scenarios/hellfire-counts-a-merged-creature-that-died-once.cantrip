@@ -1,5 +1,5 @@
 # Hellfire destroys a merged creature (Cubwarden mutated onto Ornithopter) and the two Cat tokens its mutation made: three
-# creatures died (a merged permanent dies once, CR 730.2, though both its cards go to the graveyard, CR 730.3c), so
+# creatures died (a merged permanent dies once, CR 731.2, though both its cards go to the graveyard, CR 731.3c), so
 # Hellfire deals 3 plus 3 damage to Bot1, not 7.
 [Bot1 Deck]
 Swamp

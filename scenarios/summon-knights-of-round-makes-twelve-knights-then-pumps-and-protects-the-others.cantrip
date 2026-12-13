@@ -1,7 +1,7 @@
 # Summon: Knights of Round's chapters I to IV each create exactly three 2/2 white Knight tokens: Bot1 has 7 permanents
 # after chapter I, then 10, 13 and 16 after chapters II, III and IV, twelve of them Knights. Chapter V gives the other
 # creatures Bot1 controls +2/+2 until end of turn and then an indestructible counter each (CR 608.2c, 122.1b): the Knights
-# and Ornithopter, not Bot2's Memnite. The Saga is indestructible but still sacrificed after chapter V (CR 714.4,
+# and Ornithopter, not Bot2's Memnite. The Saga is indestructible but still sacrificed after chapter V (CR 715.4,
 # 701.21a). The counters outlast the turn's +2/+2.
 
 [Bot1 Deck]

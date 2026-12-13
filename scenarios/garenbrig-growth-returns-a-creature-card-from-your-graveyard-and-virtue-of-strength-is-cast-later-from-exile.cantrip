@@ -1,4 +1,4 @@
-# Virtue of Strength // Garenbrig Growth (CR 715): "Return target creature or land card from your graveyard to your hand." Turn 1 Bot1
+# Virtue of Strength // Garenbrig Growth (CR 716): "Return target creature or land card from your graveyard to your hand." Turn 1 Bot1
 # casts Faithless Looting (draws a Mox Jet and a Mox Sapphire, discards Grizzly Bears and Forest). Turn 2 Bot2 bolts its own
 # Ornithopter. Turn 3 Bot1 casts Garenbrig Growth for {G}: Faithless Looting (a sorcery) in its own graveyard, and the Ornithopter
 # and Lightning Bolt in Bot2's, are refused; the Grizzly Bears are chosen and return to hand. Virtue of Strength is exiled on an

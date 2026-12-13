@@ -1,5 +1,5 @@
 # Take It Back ({2}{U} Adventure instant): "Return target spell to its owner's hand". Bot2 Bolts Bot1 on turn 2; Bot1 responds, so the Bolt
-# goes back to Bot2's hand (not the graveyard) and Bot1 stays at 20; the Coven goes to exile "on an adventure" (CR 715.3d). On turn 3 Bot1
+# goes back to Bot2's hand (not the graveyard) and Bot1 stays at 20; the Coven goes to exile "on an adventure" (CR 716.3d). On turn 3 Bot1
 # casts Spellscorn Coven (2/3 flier) from exile for {3}{B}; its enters trigger makes Bot2 discard a card of Bot2's choice (the Bolt).
 
 [Bot1 Deck]

@@ -8,7 +8,7 @@ fn attacking_creature_you_dont_control(q: &dyn Query, asker: &Asker, t: Target) 
     (targets::ATTACKING_CREATURE.filter)(q, asker, t) && matches!(t, Target::Object(id) if q.controller(id) != asker.controller)
 }
 
-/// The Adventure (CR 715).
+/// The Adventure (CR 716).
 pub static LAGOON_BREACH: CardDef = CardDef {
     spell: spell(&[target(attacking_creature_you_dont_control)], library::owner_puts_first_target_on_top_or_bottom),
     ..oracle::LAGOON_BREACH

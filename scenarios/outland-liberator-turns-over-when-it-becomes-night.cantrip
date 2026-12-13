@@ -1,7 +1,7 @@
 # Outland Liberator cast on turn 3 makes it day at once (CR 702.145d: a game that is neither day nor night and a
 # permanent with daybound on the battlefield). Bot2's turn 4 then goes by with nothing cast, so the untap step of
 # turn 5 finds it day and the previous turn's active player having cast no spells, and it becomes night (CR 502.2,
-# 731.2) — which turns the Liberator over into Frenzied Trapbreaker on the spot (CR 702.145c).
+# 732.2) — which turns the Liberator over into Frenzied Trapbreaker on the spot (CR 702.145c).
 #
 # Handed over at the attack, for picturing a board the client had never drawn: the designation is on the wire and
 # the phase bar says Night, with a 3/3 back face under it.

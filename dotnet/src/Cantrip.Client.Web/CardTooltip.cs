@@ -239,13 +239,13 @@ public sealed class CardTooltip : Canvas
             lines.Add("Can't be countered (CR 101.2).");
         }
 
-        // Prototyped (CR 718.3b-c): the cost, color and size shown are the prototype's, everything else the card's.
+        // Prototyped (CR 719.3b-c): the cost, color and size shown are the prototype's, everything else the card's.
         if (card.Prototyped)
         {
             lines.Add("Prototyped: its mana cost, color, power and toughness are its prototype's.");
         }
 
-        // Merged (CR 730.2, 702.140e): one permanent of several cards, the topmost's characteristics, every card's abilities.
+        // Merged (CR 731.2, 702.140e): one permanent of several cards, the topmost's characteristics, every card's abilities.
         if (card.MergedWith.Count > 0)
         {
             lines.Add($"Merged with {string.Join(", ", card.MergedWith.Select(part => part.Known ? part.Name : "a face-down card"))}: it has the topmost card's characteristics and every card's abilities.");
@@ -268,7 +268,7 @@ public sealed class CardTooltip : Canvas
 
         if (card.Solved)
         {
-            lines.Add("Solved (CR 719.3b): its \"Solved\" ability works.");
+            lines.Add("Solved (CR 720.3b): its \"Solved\" ability works.");
         }
 
         if (card.Suspected)
@@ -288,7 +288,7 @@ public sealed class CardTooltip : Canvas
 
         if (card.ClassLevel > 0)
         {
-            lines.Add($"Level {card.ClassLevel} (CR 716).");
+            lines.Add($"Level {card.ClassLevel} (CR 717).");
         }
 
         if (card.Harnessed)

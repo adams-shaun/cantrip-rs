@@ -30,7 +30,7 @@ Bot1.Graveyard = Counterspell
 
 Bot1 goes first and libraries are not shuffled, unless the script has an `[Opening]` section (below).
 
-A line answers for the player it names, as the rules ask that player: while another player controls them (CR 723:
+A line answers for the player it names, as the rules ask that player: while another player controls them (CR 724:
 Mindslaver), `Bot2.Hand.Shock.Cast(Bot2)` is still Bot2's line, though Bot1 makes the choice; a table drives it from
 the seat answering (Bot1's, when Bot1 is a page).
 
@@ -46,7 +46,7 @@ cards - `[BotN Deck]`, `[BotN Sideboard]`, `[BotN Companion]`, `[BotN Commander]
 by its whole name (any count, `4 Name` or `Name x4`, ASCII case aside) or, for a double-faced card, either face's name,
 or for a split card either half's (CR 709.4a). A deck holds cards, so a name that is no card's is refused as the game is
 dealt, saying what it is and what to list: an Adventure's, an Omen's or a prepare spell's (list its card), a meld pair's
-back face (list the two cards; CR 712.4b), a dungeon (CR 309.2), a token's.
+back face (list the two cards; CR 713.1b), a dungeon (CR 309.2), a token's.
 Every card in a game comes from those sections, so a line that plays the card always has one of them behind it. A
 comment, a line of the actions or the expectations, or another card whose name holds this one's (`Grapeshot Catapult`
 for Grapeshot, `Altar of the Wretched` for The Wretched) is no use of it. Neither is another card that is built from
@@ -54,7 +54,7 @@ this one's definition - a prepare spell, a token or a spell made of it (Emeritus
 Explorer makes a Mutavault token, Diabolic Tutor casts Demonic Tutor's spell): those scenarios run this card's code but
 are the other card's, so a change to a definition another card reuses runs that card's scenarios too. A card no line
 deals, because it only ever comes of other cards, is used by the scenarios that deal **every** card it is made of: a
-meld card's combined back face (CR 712.4), which exists only as the two cards of its pair melded, so `--card "Ragnarok,
+meld card's combined back face (CR 713.1), which exists only as the two cards of its pair melded, so `--card "Ragnarok,
 Divine Deliverance"` runs the scenarios that deal both Vanille, Cheerful l'Cie and Fang, Fearless l'Cie. A file whose
 text names the card but does not parse is run too, and reported failing. The total the run prints is exactly what it
 ran - `N scenarios: N pass` when all is well. A run that finds none says why on the line after it and fails: exit 2
@@ -388,7 +388,7 @@ default declines, so a scenario that does not care about such a card need say no
 | `! Bot1.PayCost(Delve: 1)` | written after a cast that names `Delve:` (`Cast(X: 1; Delve: 2)`): once those cards are exiled, the payment offers no further graveyard card to exile - the spell's generic mana is paid, or the graveyard is empty (CR 702.66a, 601.2f-h). Judged at the player's next payment or priority; fails if a card is offered. After a cast with no `Delve:` it says the payment offers no graveyard card at all (an opponent's spell, which Teval's "spells you cast have delve" does not reach), judged at the first payment question after the window for mana abilities: give the player mana to choose among, so that the payment is asked; one that reaches priority unasked proves nothing, and so does one whose payment owes no generic mana or whose player's graveyard holds no card but the spell, where delve would offer nothing either way |
 | `! Bot1.PayCost(Mana: short)` | written after a cast or activation (and its `Choose(Confirm X)`): its payment can't be finished from what the player has (CR 601.2g-h). Judged at the player's next payment question past the announcement and the targets, by trying on a fork of the game every way of answering it short of taking it back - each unit of pool mana it offers to spend, each artifact or creature it offers to tap (convoke, improvise, waterbend), a graveyard card to exile (delve), the pool's one way of paying - it fails if one finishes the payment; if the player's priority comes first (a payment the pool makes one way is made without a question: it was finished); and if the window for mana abilities still offers one, which it does not try: activate before the cast every source the payment is to have, so that the pool holds it. It can't be judged, and fails,
 where the payment offers any other kind of answer, which it does not try, or where more than 20,000 answers would have to
-be tried. Follow it with `Bot1.Cancel`, which takes the cast back (CR 733.1). At an "unless pays" question it is the bare `! Bot1.PayCost` |
+be tried. Follow it with `Bot1.Cancel`, which takes the cast back (CR 734.1). At an "unless pays" question it is the bare `! Bot1.PayCost` |
 | `Bot1.PayCost(Convoke: Memnite, Ornithopter)` | the artifacts and creatures tapped to pay a waterbend cost (CR 701.67a-b) that is paid as a spell or ability resolves ("unless you waterbend {2}", ward--waterbend), one per question in the order given, as for a cast; what the cost still owes is paid from the pool |
 | `Bot1.Accept` · `Bot1.Decline` | a "you may" choice, such as Path to Exile's search (default: decline); `Accept` also pays a payment of life alone (a shockland's 2 life, ward's), which has no mana to make first |
 | `Bot1.Choose(Lightning Bolt; Island)` | Duress, Brainstorm (last chosen ends on top) |
@@ -420,7 +420,7 @@ be tried. Follow it with `Bot1.Cancel`, which takes the cast back (CR 733.1). At
 | `Bot1.Triggers(Soul Warden; battle cry)` | the order the player's triggered abilities that triggered together go on the stack (CR 603.3b), the first named put on the stack first and so resolving last: each named by its source's name or part of its text, every one of them once, so two of one source's are named twice, `Bot1.Triggers(Soul Warden; Soul Warden)`; the line fails where a name is not among them or one is left out (default: the order offered) |
 | `Bot1.ChoosePlayer(Bot2)` | a player chosen without targeting (CR 608.2d, 614.12a), as True-Name Nemesis asks as it enters (default: the first in turn order) |
 
-A preparation card's spell (CR 722.3c) is named in a line by its own name, `Bot1.Exile.All Aboard.Cast(...)`, though no deck can hold it; it exists only as the copy in exile.
+A preparation card's spell (CR 723.3c) is named in a line by its own name, `Bot1.Exile.All Aboard.Cast(...)`, though no deck can hold it; it exists only as the copy in exile.
 
 Arguments are separated by `;`, because card names contain commas. Names can be qualified when they are ambiguous:
 `Stack.Duress`, `Bot2.Battlefield.Grizzly Bears`, `Island#2`. Copies are numbered in battlefield order, and top first
@@ -468,7 +468,7 @@ here, or float it before casting); then `Bot2.PayCost(X: 2)` is how much of the 
 mana and what their pool holds; `Spend:` as on any cast), unsaid 0; then Bot1 pays the rest from the pool. A window with no
 line for it is closed.
 
-Prototype (CR 702.160, 718): `Bot1.Hand.Blitz Automaton.Cast(Ability: Prototype)` casts it prototyped (the option reads its
+Prototype (CR 702.160, 719): `Bot1.Hand.Blitz Automaton.Cast(Ability: Prototype)` casts it prototyped (the option reads its
 keyword line, "Prototype {2}{R} — 3/2"), paid like any cast; with an alternative cost another permanent gives, the option
 reads "Prototype {2}{R} — 3/2: Without paying its mana cost". `Stack.Blitz Automaton.Prototyped` and
 `Bot1.Battlefield.Blitz Automaton.Prototyped` are `true` for a prototyped spell or permanent, or a copy of one (absent
@@ -487,7 +487,7 @@ only fails after four turns, without saying why:
 ```
 
 `! Bot1.Cancel` is checked at that player's next question: the spell or ability under way must not be offered to be
-taken back there (CR 733.1: a payment that made hidden information known may not be reversed).
+taken back there (CR 734.1: a payment that made hidden information known may not be reversed).
 
 A play, cast or activation is checked the next time that player has priority (a refused mana ability sooner, at a
 payment that asks for mana, below), without answering it, and fails
@@ -726,8 +726,8 @@ kind, place it where the action could otherwise be taken, with a wait or `BotN.P
 - `DrawReason` (`MandatoryLoop`, `AllLost`, `EventLimit`, `Effect`), why a drawn game is drawn (a loop every player only
   passed in, come round three times, `docs/rules-exceptions.md` RX-4; CR 104.4a: every player left lost at once; the event
   limit, RX-1; CR 104.4c: an effect said so, Divine Intervention's), from the history; absent for a game not drawn
-- `Monarch` (`Bot1`), once a player has become the monarch (CR 725) and absent until then; `Initiative` likewise (CR 726)
-- `DayNight` (`Day`, `Night`), once the game has a designation (CR 731.1) and absent while it is neither. The game's
+- `Monarch` (`Bot1`), once a player has become the monarch (CR 726) and absent until then; `Initiative` likewise (CR 727)
+- `DayNight` (`Day`, `Night`), once the game has a designation (CR 732.1) and absent while it is neither. The game's
   own, so it names no player.
 - `Stack`, `Exile`, `Combat.Attackers`, `Combat.Blocks`, each with `.Count`: an attacker as `Grizzly Bears > Bot2`, one in an
   attacking band (CR 702.22c) as `Benalish Hero > Bot2 (band 1)`, bands numbered in the order announced; a block as
@@ -782,13 +782,13 @@ kind, place it where the action could otherwise be taken, with a wait or `BotN.P
 - `BotN.ManaFrom` (with `.Count`), the pool's mana by the source that produced it (CR 106.3), restricted mana too and without
   its restriction: `{W} Barracks of the Thousand; {W}{W} Plains` (`none` for a player's own mana ability; Channel's {C}, made by its special action, is Channel's); absent while the pool is empty
 - `BotN.Experience`, `BotN.Rad` — counters on the player by name (CR 122.1): experience counters, and rad counters (CR
-  122.1i, 728), one key per kind and only for a kind they have any of. Poison and energy keep their own keys above.
+  122.1i, 729), one key per kind and only for a kind they have any of. Poison and energy keep their own keys above.
 - `BotN.CitysBlessing` and `BotN.EnduringStory` (`true`), once the player has the designation (CR 702.131c, 702.195b) and
   absent until then
 - `BotN.TurnsToSkip` (`3`), the turns an effect still makes the player skip (CR 500.11, 614.10), absent when none
-- `BotN.ControlledBy` (`Bot1`), the player controlling them now (CR 723), through a whole turn or only through one combat phase (it is absent again once that combat phase ends), absent while they make their own decisions; and
+- `BotN.ControlledBy` (`Bot1`), the player controlling them now (CR 724), through a whole turn or only through one combat phase (it is absent again once that combat phase ends), absent while they make their own decisions; and
   `BotN.NextTurnControlledBy` (`Bot1, Bot3+extra, Bot1+combat, Bot1+resolving`), the effects waiting to control them during their next turn or combat phase, or while a spell on the stack resolves (Word of Command), oldest
-  first, the last made the one that works wherever their windows overlap (CR 723.1a), `+extra` on one that gives an extra turn after it, `+combat` on one for only their next combat phase; absent when none
+  first, the last made the one that works wherever their windows overlap (CR 724.1a), `+extra` on one that gives an extra turn after it, `+combat` on one for only their next combat phase; absent when none
 - `BotN.Speed` (`1` to `4`), once the player has a speed (CR 702.179) and absent while they have none (CR 702.179b)
 - `BotN.Dungeon` (`Undercity: Forge`) while in a dungeon, and `BotN.DungeonsCompleted` once one is completed (CR 309.7)
 - `BotN.RingTempted` (`2`), how many times the Ring has tempted the player (CR 701.54d) - how many abilities their Ring
@@ -845,7 +845,7 @@ kind, place it where the action could otherwise be taken, with a wait or `BotN.P
 - `BotN.Battlefield.<Name>.Tapped` and `.Types` (computed card types, `Land; Creature` for an animated land); for
   creatures also `.Power`, `.Toughness`, `.Damage` and `.SummoningSick`
 - `BotN.Battlefield.<Name>.Token` (`true`) for a token, absent for a card
-- `BotN.Battlefield.<Name>.Transformed` (`true`) for a double-faced permanent with its back face up (CR 701.27g), absent
+- `BotN.Battlefield.<Name>.Transformed` (`true`) for a double-faced permanent with its back face up (CR 701.27h), absent
   front face up - shown even where a copy effect makes it look like something else (CR 707.2)
 - `BotN.Battlefield.<Name>.Supertypes` (computed: `Legendary`, `Basic; Snow`, `World`), absent when it has none
 - `BotN.Battlefield.<Name>.Subtypes` (computed, sorted: `Hero; Wizard`), absent when it has none; every creature type (Changeling) is the one entry `(every creature type)`
@@ -864,7 +864,7 @@ kind, place it where the action could otherwise be taken, with a wait or `BotN.P
   3 or greater" is `3`), absent when it has none; `ProtectionFromColoredSpells`, `true` for protection from spells that are
   one or more colors (Emrakul, the Aeons Torn), absent otherwise
 - `BotN.Battlefield.<Name>.Monstrous`, `true` for a monstrous permanent (CR 701.37b) and absent otherwise
-- `BotN.Battlefield.<Name>.Solved`, `true` for a solved permanent (a Case, CR 719.3b) and absent otherwise
+- `BotN.Battlefield.<Name>.Solved`, `true` for a solved permanent (a Case, CR 720.3b) and absent otherwise
 - `BotN.Battlefield.<Name>.Suspected`, `true` for a suspected permanent (CR 701.60b) and absent otherwise
 - `BotN.Battlefield.<Name>.RingBearer`, `true` for its controller's Ring-bearer (CR 701.54b) and absent otherwise
 - `BotN.Battlefield.<Name>.PairedWith` (`Grizzly Bears`), the creature a creature is paired with by soulbond (CR 702.95b),
@@ -872,7 +872,7 @@ kind, place it where the action could otherwise be taken, with a wait or `BotN.P
   the battlefield (CR 702.95e). A soulbond pairing is a choice of up to one creature, `Bot1.Choose(Grizzly Bears)`, or
   none, `Bot1.Choose()` (default: no pair)
 - `BotN.Battlefield.<Name>.Saddled`, `true` for a permanent saddled this turn (CR 702.171b) and absent otherwise
-- `BotN.Battlefield.<Name>.Prepared`, `true` for a prepared permanent (CR 722.3a) and absent otherwise; while it is
+- `BotN.Battlefield.<Name>.Prepared`, `true` for a prepared permanent (CR 723.3a) and absent otherwise; while it is
   set, that permanent's preparation card is the copy in `Exile`
 - `BotN.Battlefield.<Name>.Chosen<Key>`, one per quality chosen about a permanent and kept on it (CR 614.12a, 607.2d), as an
   ability of the text it has now reads it: a choice made by a text it no longer has as its own (it has since become a copy
@@ -956,8 +956,8 @@ Snow source mana (CR 107.4h) retains its production-time quality. `Spend:` items
 `BotN.Library.Top` is the name of the card on top of that player's library (CR 401.1), whoever can see it; absent for an empty library.
 `BotN.Sees.BotM.LibraryTop` is the current top card name visible to that viewer, or `(hidden)`; it uses the engine visibility projection, including CR 401.5's announcement barrier.
 `BotN.Sees.BotM.LibraryTopObject` is that visible card's object ID, or `(hidden)`. Assert its initial ID beside a later inequality to prove identity renewal (CR 401.6, 701.20d) without exposing a hidden card.
-`BotN.Sees.BotM.Hand` (with `.Count`, unordered) lists the cards of another player's hand that viewer sees now, by name, through the same visibility projection: a card a reveal in effect shows everyone (CR 701.20a; Firestorm Phoenix's "plays with that card revealed in their hand"), the hand of a player they control (CR 723.4). Empty while they see none of it; written only for another player's hand.
-`BotN.Sees.BotM.FaceDown` (with `.Count`, unordered) lists the face-down permanents another player controls whose faces that viewer knows now, by name, through `visibility::knows_face`: those a rule lets them look at (CR 708.5; Found Footage, Lumbering Laundry's ability), those of a player they control (CR 723.4), every one once the game is over. Empty while they know none; written only for another player's permanents.
+`BotN.Sees.BotM.Hand` (with `.Count`, unordered) lists the cards of another player's hand that viewer sees now, by name, through the same visibility projection: a card a reveal in effect shows everyone (CR 701.20a; Firestorm Phoenix's "plays with that card revealed in their hand"), the hand of a player they control (CR 724.4). Empty while they see none of it; written only for another player's hand.
+`BotN.Sees.BotM.FaceDown` (with `.Count`, unordered) lists the face-down permanents another player controls whose faces that viewer knows now, by name, through `visibility::knows_face`: those a rule lets them look at (CR 708.5; Found Footage, Lumbering Laundry's ability), those of a player they control (CR 724.4), every one once the game is over. Empty while they know none; written only for another player's permanents.
 
 `BotN.Exertions` (with `.Count`) lists that player's exertions this turn in event order, one name per
 exertion (CR 701.43b). It differs from a permanent's `.Exerted`, which marks a pending missed untap.

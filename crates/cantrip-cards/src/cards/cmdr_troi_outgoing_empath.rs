@@ -8,7 +8,7 @@ use cantrip_oracle as oracle;
 ///
 /// The cast is the targeted opponent's, made while the ability resolves and for nothing (CR 608.2g, 118.9), so it is their
 /// card's face and targets that are chosen, and a card they cannot cast is never offered. "If they do" is whether a spell was
-/// cast, not whether they were asked: a cast they give up (CR 733.1) leaves the card in hand and draws the controller a card.
+/// cast, not whether they were asked: a cast they give up (CR 734.1) leaves the card in hand and draws the controller a card.
 /// The copy is not cast (CR 707.10) and is the controller's to retarget (CR 707.10c).
 fn troi(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(opponent) = targets::player(g, item, 0) else { return Ok(()) };

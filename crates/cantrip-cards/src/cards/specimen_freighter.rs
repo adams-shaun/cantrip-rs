@@ -28,7 +28,7 @@ fn defending_player_mills(g: &mut dyn Game, item: &StackItem) -> Result<(), Susp
 }
 
 /// The 9+ striation's layer 6 part: flying and the attack trigger, together, so that both continue the one effect that
-/// began in layer 4 (CR 613.6, 721.2b) and keep applying under an earlier "loses all abilities".
+/// began in layer 4 (CR 613.6, 722.2b) and keep applying under an earlier "loses all abilities".
 fn flying_and_the_attack_trigger(q: &dyn LayerQuery, source: ObjectId, chars: &mut Chars) {
     statics::have_flying(q, source, chars);
     station::has::<0>(q, source, chars);
@@ -49,7 +49,7 @@ pub static CARD: CardDef = CardDef {
         static_ability(Layer::Ability, station::charged::<9>, flying_and_the_attack_trigger, NINE_PLUS).continues(),
         static_ability(Layer::PtSet, station::charged::<9>, statics::base_pt::<4, 7>, NINE_PLUS).continues(),
     ],
-    // The 9+ striation's attack trigger (CR 721.2a).
+    // The 9+ striation's attack trigger (CR 722.2a).
     delayed: &[triggered(
         triggers::THIS_ATTACKS,
         defending_player_mills,

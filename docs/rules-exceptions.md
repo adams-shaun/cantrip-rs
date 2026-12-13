@@ -35,11 +35,11 @@ A decision recorded here may be applied to a later case of the same kind; the la
 
 | Rule | Category | Decided by | Date |
 | --- | --- | --- | --- |
-| CR 104.4b, 732.4-5 | niche and complex / beyond practical scale | jschibel | 2026-10-21 |
+| CR 104.4b, 733.4-5 | niche and complex / beyond practical scale | jschibel | 2026-10-21 |
 
 **What the rules say.** A loop of mandatory actions is a draw (CR 104.4b); a loop the players keep going by their own
 choices goes on as long as they choose, and no player can be made to break it with an action outside the loop
-(CR 732.5). A run of play that never repeats exactly - a token, an effect or a card more each time round, while the
+(CR 733.5). A run of play that never repeats exactly - a token, an effect or a card more each time round, while the
 other players only pass - is neither recognised as a loop nor ever ended by the rules.
 
 **What the engine does instead, and why.** The engine keeps recognising every loop it can tell exactly, as the rules
@@ -54,10 +54,10 @@ bound.
 
 | Rule | Category | Decided by | Date |
 | --- | --- | --- | --- |
-| CR 732.5 | - | jschibel | 2026-10-21 |
+| CR 733.5 | - | jschibel | 2026-10-21 |
 
 **What the rules say.** No player can be forced to perform an action that would end a loop other than those called for
-by objects in the loop (CR 732.5); a player who declines a "may" each time round keeps the loop going by choice.
+by objects in the loop (CR 733.5); a player who declines a "may" each time round keeps the loop going by choice.
 
 **What the engine does.** It does not end such a loop as a draw after a number of rounds. Every iteration is played by
 hand, and the match clock runs down until the player times out, as for any other loop kept going by choice.
@@ -82,17 +82,17 @@ Llanowar Elves: Arcane Adaptation, then Life and Limb, then Blood Moon.
 
 | Rule | Category | Decided by | Date |
 | --- | --- | --- | --- |
-| CR 104.4b, 732.3-5 | niche and complex | jschibel | 2026-10-21 |
+| CR 104.4b, 733.3-5 | niche and complex | jschibel | 2026-10-21 |
 
-**What the rules say.** A loop of mandatory actions is a draw (CR 104.4b, 732.4). In a loop of optional actions taken by
-several players, the active player (or the first player in turn order involved) must make a different choice (CR 732.3).
-No player can be made to take an action outside the loop to end it (CR 732.5).
+**What the rules say.** A loop of mandatory actions is a draw (CR 104.4b, 733.4). In a loop of optional actions taken by
+several players, the active player (or the first player in turn order involved) must make a different choice (CR 733.3).
+No player can be made to take an action outside the loop to end it (CR 733.5).
 
 **What the engine does instead, and why.** The engine detects one kind of loop only: the same exact position comes round
 again with every player having only passed priority and nothing having read the game's history in between. It lets
 such a loop go round a few times - a player holding an answer outside the loop (a Disenchant in hand) may still choose to
 end it - and then ends the game in a draw. Every other loop is played by hand: no player is made to choose otherwise
-(CR 732.3 is not applied), and the loop goes on while each player's clock runs, until someone runs out of time or the
+(CR 733.3 is not applied), and the loop goes on while each player's clock runs, until someone runs out of time or the
 players agree to a draw. Any player may offer a draw while they have priority (the game menu's "Offer Draw"): the offer
 passes priority, and while it stands each of the offering player's later priorities runs no clock for its first three
 seconds (a courtesy, so an offer can't be used to run an opponent's clock down); anything other than passing withdraws
@@ -101,7 +101,7 @@ menu entry, then "Accept Draw"); the game is a draw when every other player stil
 reaches the event cap is a draw (RX-1). A loop detector for the rest would have to catch far too many cases to be
 tractable; this is the closest to the spirit of the paper rules.
 
-**Cards and cases it covers.** Fragmented loops (CR 732.3); loops whose players keep choosing to go on; a loop of
+**Cards and cases it covers.** Fragmented loops (CR 733.3); loops whose players keep choosing to go on; a loop of
 mandatory actions while a player holds an unused response outside it (drawn after a few rounds of passes).
 
 
@@ -207,11 +207,11 @@ within a game may cite this decision.
 
 | Rule | Category | Decided by | Date |
 | --- | --- | --- | --- |
-| CR 601.2h, 602.2b, 733.1 | paper-only | jschibel | 2026-11-21, 2026-12-05 |
+| CR 601.2h, 602.2b, 734.1 | paper-only | jschibel | 2026-11-21, 2026-12-05 |
 
 **What the rules say.** A spell's or ability's costs are paid in any order the player chooses, each carried out as it is
 paid (CR 601.2h, by way of 602.2b for an ability), and the spell or ability becomes cast or activated once they are all
-paid (CR 601.2i). A player who started an action they cannot or will not complete may have it reversed (CR 733.1), but not
+paid (CR 601.2i). A player who started an action they cannot or will not complete may have it reversed (CR 734.1), but not
 a move from a library to another zone, and in paper a card discarded or exiled from a hand has been seen by everyone.
 
 **What the engine does instead, and why.** As Magic Online does, no part of a payment that would make hidden information
@@ -240,7 +240,7 @@ cost that discards, Putrid Raptor).
 
 Extended 2026-12-05 by jschibel (#3583, closed on it): a mana ability whose result was random - a die rolled, a coin
 flipped, a choice made at random, as with a shuffle or a random order in a library - is always kept through a take-back
-or a cancel, never reversed, although CR 733.1 says its player "may" reverse it (`takeback::reveals`); and a step of an
+or a cancel, never reversed, although CR 734.1 says its player "may" reverse it (`takeback::reveals`); and a step of an
 action's own payment that drew such a result is past cancelling, as a revealing one is (`takeback::paid`). Illegal
 actions are generally refused before they happen, so the forced take-back barely arises; the cancel is among the things
 the engine can reliably undo, but a player cannot roll a die, see the result and then undo it - a judge would rule the

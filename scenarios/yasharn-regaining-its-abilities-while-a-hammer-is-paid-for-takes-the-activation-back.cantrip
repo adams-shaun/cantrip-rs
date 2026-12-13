@@ -3,7 +3,7 @@
 # on the battlefield"), so Bot1's Ornithopter, equipped with Deconstruction Hammer, may begin "{3}, {T}, Sacrifice
 # Deconstruction Hammer" at Bot2's Sol Ring. Bot1 pays the {3} with Ashnod's Altar, sacrificing the Wasp, and a Mox Pearl:
 # with the Wasp gone Yasharn has its ability again, the Hammer can't be sacrificed, and the activation is taken back
-# (CR 601.2h: unpayable costs can't be paid; CR 733.1). The Hammer stays, the Ornithopter untapped, and the Sol Ring
+# (CR 601.2h: unpayable costs can't be paid; CR 734.1). The Hammer stays, the Ornithopter untapped, and the Sol Ring
 # survives: the Wasp's effect ends as the Wasp leaves (CR 611.2b), not at the next state-based check.
 
 [Bot1 Deck]

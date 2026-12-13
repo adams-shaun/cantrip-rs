@@ -1,7 +1,7 @@
 # Ride the Rails ({1}{R} instant Adventure): "Target creature gets +2/+1 until end of turn." On turn 1 Bot1 casts it on its own
 # Memnite (1/1): a 3/2 for the turn, and a Mox Ruby and a Black Lotus are refused (CR 115.1). The Adventure card goes to exile
-# (CR 715.4) and at the next turn the Memnite is a 1/1 again (CR 514.2). On turn 3 Bot1 casts Minecart Daredevil from exile
-# (CR 715.3d): a 4/2 Dwarf Knight (it is not the Adventure's characteristics) that enters with no pump.
+# (CR 716.4) and at the next turn the Memnite is a 1/1 again (CR 514.2). On turn 3 Bot1 casts Minecart Daredevil from exile
+# (CR 716.3d): a 4/2 Dwarf Knight (it is not the Adventure's characteristics) that enters with no pump.
 
 [Bot1 Deck]
 Black Lotus x2

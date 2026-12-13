@@ -1,7 +1,7 @@
 # Browser
-# What the page shows of a Case (CR 719.3): unsolved, its "Solved" line is greyed, since the ability may affect the game only
-# once the Case is solved (CR 719.3c), and nothing is written at its foot; once its "To solve" ability has made it solved, the
-# card says SOLVED and the "To solve" line, which can do nothing more (CR 719.3a), is the greyed one. Bot1 casts the Case on
+# What the page shows of a Case (CR 720.3): unsolved, its "Solved" line is greyed, since the ability may affect the game only
+# once the Case is solved (CR 720.3c), and nothing is written at its foot; once its "To solve" ability has made it solved, the
+# card says SOLVED and the "To solve" line, which can do nothing more (CR 720.3a), is the greyed one. Bot1 casts the Case on
 # turn 1 with four cards in hand at the end step (unsolved), and on turn 3 casts every Ornithopter it holds: solved.
 
 [Bot1 Deck]

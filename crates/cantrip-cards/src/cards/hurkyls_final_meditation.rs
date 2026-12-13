@@ -7,8 +7,8 @@ fn three_more_on_other_turns(q: &dyn Query, _: ObjectId, player: PlayerId, _: Co
 }
 
 /// "Return all nonland permanents to their owners' hands. End the turn." Every nonland permanent goes together (a token
-/// ceases to exist in a hand, CR 704.5d), then the turn ends (CR 724.1): the leaves-the-battlefield abilities that
-/// triggered cease to exist (724.1a), and the spell is exiled from the stack with every other spell and ability (724.1b).
+/// ceases to exist in a hand, CR 704.5d), then the turn ends (CR 725.1): the leaves-the-battlefield abilities that
+/// triggered cease to exist (725.1a), and the spell is exiled from the stack with every other spell and ability (725.1b).
 fn effect(g: &mut dyn Game, _: &StackItem) -> Result<(), Suspend> {
     let nonland: Vec<ObjectId> =
         g.state().battlefield().iter().copied().filter(|&id| !g.chars(id).is(CardType::Land)).collect();

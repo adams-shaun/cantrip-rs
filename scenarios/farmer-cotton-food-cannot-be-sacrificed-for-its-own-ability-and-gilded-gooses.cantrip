@@ -2,7 +2,7 @@
 # Goose's own Food pays for "{2}, {T}, Sacrifice this token: You gain 3 life" with Forest and Plains. Cotton (X = 1)
 # makes a Halfling and a Food; with Mox Sapphire the only other untapped source, that Food's {2} is paid with Sapphire
 # and with Gilded Goose sacrificing the Food itself ("{T}, Sacrifice a Food: Add one mana of any color", a mana ability
-# activated while paying, CR 601.2g-h): its own sacrifice can then not be paid, so the activation is undone (CR 733.1) -
+# activated while paying, CR 601.2g-h): its own sacrifice can then not be paid, so the activation is undone (CR 734.1) -
 # nothing on the stack, no life, the Goose and the Food untapped. The Goose can still sacrifice that Food for mana.
 
 [Bot1 Deck]

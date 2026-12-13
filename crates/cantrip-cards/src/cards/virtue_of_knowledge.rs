@@ -10,7 +10,7 @@ fn copy_it(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715).
+/// The Adventure (CR 716).
 pub static VANTRESS_VISIONS: CardDef = CardDef {
     spell: spell(&[targets::YOUR_ACTIVATED_OR_TRIGGERED_ABILITY], copy_it),
     ..oracle::VANTRESS_VISIONS

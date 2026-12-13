@@ -1,7 +1,7 @@
-# An adventurer card may be cast as its Adventure wherever the card may be cast (CR 715.3, 601.3). Bot1's Petty Theft is
+# An adventurer card may be cast as its Adventure wherever the card may be cast (CR 716.3, 601.3). Bot1's Petty Theft is
 # countered on turn 3, so Brazen Borrower is in Bot1's graveyard. On turn 5, with mana open, nothing lets Bot1 cast it from
 # there; then Yawgmoth's Will does, and Bot1 casts Petty Theft from the graveyard at Bot2's Mox Sapphire. It resolves: the
-# Mox goes back to Bot2's hand and the Borrower is exiled on its adventure (CR 715.3d), from where Bot1 casts the creature
+# Mox goes back to Bot2's hand and the Borrower is exiled on its adventure (CR 716.3d), from where Bot1 casts the creature
 # (Black Lotus for blue). Yawgmoth's Will and the sacrificed Lotus, bound for the graveyard, are exiled instead.
 
 [Bot1 Deck]

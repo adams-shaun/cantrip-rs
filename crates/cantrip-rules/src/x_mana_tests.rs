@@ -929,7 +929,7 @@ fn mana_spent_on_x_that_the_text_no_longer_allows_is_refused_at_the_commit() {
     // As above, but the cost also taps creatures, which the sacrifice may take from, so the payer orders the parts (CR
     // 601.2h) - and pays the mana first, the green on X as the changed text allows. Then the Changer is sacrificed and the
     // text says "black" again: as the cast is committed the green on X is no longer allowed, so the payment is refused and
-    // taken back to where the paying began, the Changer's mana ability with it (CR 733.1; the owner's ruling of
+    // taken back to where the paying began, the Changer's mana ability with it (CR 734.1; the owner's ruling of
     // 2026-12-05, #3450). The payer is asked again from the mana abilities' window, and may give the cast up.
     let mut g = game();
     let changer = put(&mut g, &CHANGER, Zone::BATTLEFIELD);

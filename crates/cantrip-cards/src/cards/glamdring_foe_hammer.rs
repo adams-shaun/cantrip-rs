@@ -6,7 +6,7 @@ use cantrip_oracle as oracle;
 
 /// "Instant and sorcery spells you cast cost {X} less to cast, where X is equipped creature's power." (CR 601.2f, 118.7a): a
 /// generic reduction of the spells its controller casts that are instants or sorceries (an Adventure's instant or sorcery half
-/// included, CR 715.3b), X the power the equipped creature has as the cost is determined, none being 0 (and a negative power
+/// included, CR 716.3b), X the power the equipped creature has as the cost is determined, none being 0 (and a negative power
 /// reducing nothing, CR 107.1b). The cost is locked in once determined, so the creature's power changing later alters nothing.
 fn instants_and_sorceries_cost_the_equipped_creatures_power_less(q: &dyn Query, source: ObjectId, player: PlayerId, costed: Costed, _: &[Target]) -> CostDelta {
     let power = q.obj(source).attached_to.and_then(|creature| q.chars(creature).power).unwrap_or(0);

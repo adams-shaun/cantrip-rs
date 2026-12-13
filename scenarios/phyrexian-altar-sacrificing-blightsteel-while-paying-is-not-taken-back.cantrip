@@ -1,6 +1,6 @@
 # A mana ability activated while a spell is paid for is followed through the color it asks (cantrip_engine::undo, #3386),
 # and still judged by what it did: Phyrexian Altar, activated while Grizzly Bears is paid for, sacrifices Blightsteel
-# Colossus, which is revealed and shuffled into the library (CR 733.1: never reversed) - so it is not offered to take
+# Colossus, which is revealed and shuffled into the library (CR 734.1: never reversed) - so it is not offered to take
 # back, neither while the payment goes on nor once the cast is cancelled, and the Colossus stays in the library.
 
 [Bot1 Deck]

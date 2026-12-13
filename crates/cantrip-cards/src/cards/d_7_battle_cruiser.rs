@@ -3,10 +3,10 @@ use cantrip_mechanics::{delayed, station, statics, tokens, triggers};
 use cantrip_mechanics::tokens::KLINGON;
 use cantrip_oracle as oracle;
 
-/// The 3+ striation (CR 721.2a): while it has three or more charge counters it has the beginning-of-combat trigger.
+/// The 3+ striation (CR 722.2a): while it has three or more charge counters it has the beginning-of-combat trigger.
 const THREE_PLUS: &str = "3+ | At the beginning of combat on your turn, create a 2/1 red Klingon Warrior creature token with haste. Sacrifice it at the beginning of the next end step.";
 
-/// The 8+ striation makes this a 3/3 artifact creature with flying while it has eight charge counters (CR 721.2a-b).
+/// The 8+ striation makes this a 3/3 artifact creature with flying while it has eight charge counters (CR 722.2a-b).
 const EIGHT_PLUS: &str = "8+ | Flying";
 
 /// "At the beginning of combat on your turn, create a 2/1 red Klingon Warrior creature token with haste. Sacrifice it at
@@ -27,7 +27,7 @@ pub static CARD: CardDef = CardDef {
         static_ability(Layer::Ability, station::charged::<8>, statics::have_flying, EIGHT_PLUS).continues(),
         static_ability(Layer::PtSet, station::charged::<8>, statics::base_pt::<3, 3>, EIGHT_PLUS).continues(),
     ],
-    // The 3+ striation (CR 721.2a): a triggered ability D-7 has while it has three or more charge counters.
+    // The 3+ striation (CR 722.2a): a triggered ability D-7 has while it has three or more charge counters.
     delayed: &[
         delayed_trigger(delayed::sacrifice_created, "Sacrifice it at the beginning of the next end step."),
         triggered(triggers::BEGINNING_OF_YOUR_COMBAT, create_klingon, "At the beginning of combat on your turn, create a 2/1 red Klingon Warrior creature token with haste. Sacrifice it at the beginning of the next end step."),

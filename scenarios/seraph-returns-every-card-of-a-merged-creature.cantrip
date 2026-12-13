@@ -1,4 +1,4 @@
-# Seraph damages a mutated creature that dies: "that card" is every card of the merged permanent (CR 730.3c, 400.7e), so both
+# Seraph damages a mutated creature that dies: "that card" is every card of the merged permanent (CR 731.3c, 400.7e), so both
 # Cubwarden and the Ornithopter it mutated onto come back under Bot1's control at the end step, and both are sacrificed when
 # Bot1 loses control of Seraph (Swords to Plowshares exiles it).
 [Bot1 Deck]

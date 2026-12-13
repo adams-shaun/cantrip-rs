@@ -3,7 +3,7 @@ use cantrip_mechanics::triggers::YOUR_UPKEEP;
 use cantrip_mechanics::{effects, targets};
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): Locthwain Scorn.
+/// The Adventure (CR 716): Locthwain Scorn.
 pub static LOCTHWAIN_SCORN: CardDef = CardDef {
     spell: spell(&[targets::CREATURE], effects::target_creature_gets_and_you_gain_life::<-3, -3, 2>),
     ..oracle::LOCTHWAIN_SCORN

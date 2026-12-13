@@ -1,7 +1,7 @@
 //! The dungeon card as an object (CR 309): one card in the command zone from the venture that puts it there until it leaves the
 //! game, the source of every room ability its venture marker triggers meanwhile (CR 309.2b, 309.4c); when it is completed (CR
 //! 309.5b, 309.6, 704.5t); what a room ability that outlasts it reads of it (CR 113.7a, 608.2h); and that the abilities the rules
-//! give with no source (CR 725.2, 726.2, 728.1) have no card an effect could color or a player could choose. Over test cards: a
+//! give with no source (CR 726.2, 727.2, 729.1) have no card an effect could color or a player could choose. Over test cards: a
 //! dungeon of three rooms in a row, and Painter's Servant's effect naming red.
 
 use crate::settle::state_based_actions_alone;
@@ -460,7 +460,7 @@ fn undoing_ventures_gives_back_the_dungeon_and_the_marker() {
     assert_eq!((dungeon(&mut g, A), g.state.player(A).room), (Some(mine), 3));
 }
 
-/// The monarch's, the initiative's and rad counters' abilities have no source (CR 725.2, 726.2, 728.1): no effect on cards colors
+/// The monarch's, the initiative's and rad counters' abilities have no source (CR 726.2, 727.2, 729.1): no effect on cards colors
 /// what stands in for it, and no player may choose it as "a source of your choice" (CR 609.7a) - though they may choose a
 /// dungeon, a face-up card in the command zone, with no ability of it on the stack, and one that has left whose ability is there.
 #[test]

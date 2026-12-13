@@ -1,10 +1,10 @@
-//! Day and night (CR 731), and the daybound and nightbound keyword abilities over them (CR 702.145).
+//! Day and night (CR 732), and the daybound and nightbound keyword abilities over them (CR 702.145).
 //!
 //! The designation belongs to the game, so everything about it is the rules' and nothing is a card's: the keywords
 //! only say which of the two abilities a face is. It changes in exactly three places, each calling in here: the untap
-//! step's own turn-based action (`check_untap_step`, CR 502.2, 731.2), a board of permanents with daybound or
+//! step's own turn-based action (`check_untap_step`, CR 502.2, 732.2), a board of permanents with daybound or
 //! nightbound finding a game that is neither (`apply`, CR 702.145d and 702.145g), and an effect saying so outright
-//! (`become`, CR 731.1). A change always turns over whatever it has to before it returns, which is what makes
+//! (`become`, CR 732.1). A change always turns over whatever it has to before it returns, which is what makes
 //! CR 702.145c's "this happens immediately" exact.
 
 use cantrip_api::*;
@@ -44,7 +44,7 @@ pub fn apply(cx: &mut Cx, bound: &[Bound]) -> R<bool> {
     Ok(turn_disagreeing(cx, bound)? || acted)
 }
 
-/// CR 731.1: makes it day or night because something said so. Everything whose face now disagrees is turned over
+/// CR 732.1: makes it day or night because something said so. Everything whose face now disagrees is turned over
 /// before this returns. Nothing happens when the game already has that designation; nothing here ever takes one away.
 pub fn become_designation(cx: &mut Cx, designation: DayNight) -> R<()> {
     if designation == DayNight::Neither || cx.s().turn.day_night == designation {
@@ -56,7 +56,7 @@ pub fn become_designation(cx: &mut Cx, designation: DayNight) -> R<()> {
     Ok(())
 }
 
-/// The untap step's second turn-based action (CR 502.2, 731.2): if it is day and the previous turn's active player
+/// The untap step's second turn-based action (CR 502.2, 732.2): if it is day and the previous turn's active player
 /// cast no spells during that turn, it becomes night; if it is night and they cast two or more, it becomes day. A game
 /// that is neither is not checked at all.
 pub fn check_untap_step(cx: &mut Cx) -> R<()> {
@@ -64,7 +64,7 @@ pub fn check_untap_step(cx: &mut Cx) -> R<()> {
     if turn.day_night == DayNight::Neither || turn.number < 2 {
         return Ok(());
     }
-    // CR 726.2: what the previous turn's active player cast during that turn.
+    // CR 727.2: what the previous turn's active player cast during that turn.
     let previous = turn.number - 1;
     let cast = cx.history().all().iter().filter(|r| r.turn == previous && matches!(r.event, Event::Cast(c) if c.player == turn.previous)).count();
     let next = match turn.day_night {

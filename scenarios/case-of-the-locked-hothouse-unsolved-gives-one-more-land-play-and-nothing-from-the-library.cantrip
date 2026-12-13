@@ -1,5 +1,5 @@
 # Case of the Locked Hothouse, unsolved. "You may play an additional land on each of your turns" (CR 305.2): Bot1 plays two
-# Forests on turn 1 and a third is refused. Its "Solved" ability is off (CR 702.169b, 719.3c): with a land play left, the
+# Forests on turn 1 and a third is refused. Its "Solved" ability is off (CR 702.169b, 720.3c): with a land play left, the
 # Forest on top of the library may not be played; on turn 3 the Llanowar Elves on top may not be cast though a Forest is there
 # to pay for them, and the Forest drawn is played as the turn's first land from the hand. Two and then four lands at its
 # end steps: not seven, so it is never solved.

@@ -22,7 +22,7 @@ fn he_and_two_others_attacked(q: &dyn Query, asker: &Asker) -> bool {
     him && others.len() >= 2
 }
 
-/// "Exile Kytheon, then return him to the battlefield transformed under his owner's control" (CR 712.14a): nothing if he
+/// "Exile Kytheon, then return him to the battlefield transformed under his owner's control" (CR 712.11a): nothing if he
 /// has left the battlefield already (CR 400.7).
 fn transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let owner = g.obj(item.object).owner;

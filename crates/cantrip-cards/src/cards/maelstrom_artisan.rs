@@ -8,7 +8,7 @@ fn rocket_volley(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// Maelstrom Artisan's prepare spell (CR 722): not a card, only ever a copy cast from exile (CR 722.3c).
+/// Maelstrom Artisan's prepare spell (CR 723): not a card, only ever a copy cast from exile (CR 723.3c).
 pub static ROCKET_VOLLEY: CardDef = CardDef {
     name: "Rocket Volley",
     cost: mana("{1}{R}"),

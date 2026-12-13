@@ -3,7 +3,7 @@ use cantrip_mechanics::lands::sub;
 use cantrip_mechanics::{effects, history, solved, statics, targets, triggers};
 use cantrip_oracle as oracle;
 
-/// "To solve \u{2014} Three or more creature cards were put into graveyards from anywhere this turn" (CR 719.3a): every
+/// "To solve \u{2014} Three or more creature cards were put into graveyards from anywhere this turn" (CR 720.3a): every
 /// creature card, counted once each, that any move into any player's graveyard made this turn, a destroyed, sacrificed, discarded or
 /// milled one alike and a token never (CR 111.7). An intervening "if" (CR 603.4), asked as the end step begins and as the ability
 /// resolves.

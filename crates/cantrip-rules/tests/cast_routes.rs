@@ -873,7 +873,7 @@ fn a_given_cost_is_no_choice_as_an_effect_resolves_where_nothing_can_be_targeted
     }
 }
 
-/// CR 608.2g, 601.2, 733.1: a cast begun for a cost a permanent gives, {2}, that its caster's one mana can't pay is undone whole: the
+/// CR 608.2g, 601.2, 734.1: a cast begun for a cost a permanent gives, {2}, that its caster's one mana can't pay is undone whole: the
 /// card is in the hand it was cast from, nothing was cast, and the mana is still theirs.
 #[test]
 fn a_cast_for_a_given_cost_given_up_as_an_effect_resolves_is_undone() {

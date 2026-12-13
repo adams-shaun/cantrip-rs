@@ -1,7 +1,7 @@
 //! A spell or ability whose cost reads its targets, or what is announced before them, over test cards: the total cost is
 //! determined once the targets are announced (CR 601.2c, 601.2f, 602.2b), after its modes, X, kicker, gift and splices
 //! (CR 601.2b), so it may be begun if some legal announcement of all of them could be paid for, and one that leaves the
-//! cost unpayable takes it back (CR 601.2h, 733.1).
+//! cost unpayable takes it back (CR 601.2h, 734.1).
 use crate::actions::priority_options;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
@@ -581,7 +581,7 @@ fn targets_that_leave_the_cost_unpayable_take_the_cast_back() {
     let option = offered(&mut g, town).expect("offered");
     let life = g.state.player(YOU).life;
     let r = begin(&mut g, &option, &[vec![Target::Object(theirs)]]);
-    // {4} with one mana: nothing pays it, and the cast is given up (CR 601.2h, 733.1).
+    // {4} with one mana: nothing pays it, and the cast is given up (CR 601.2h, 734.1).
     let RequestKind::PayCosts { options, .. } = &r.kind else { panic!("expected the payment, got {:?}", r.kind) };
     assert!(!options.iter().any(|o| o.kind == ActionKind::ConfirmCasting));
     let cancel = options.iter().find(|o| o.kind == ActionKind::CancelCasting).expect("the cast may be taken back");
@@ -830,7 +830,7 @@ fn past_the_budget_an_action_whose_targets_change_its_cost_is_offered() {
     their_bears(&mut g, 2);
     assert!(offered(&mut g, bulk).is_none(), "every choice of the opponent's creatures costs {{9}}");
     // Fifteen: more choices than the budget allows, each told apart by the change, so it is offered rather than withheld
-    // (KI-108), and choosing them takes the cast back at the payment (CR 601.2h, 733.1).
+    // (KI-108), and choosing them takes the cast back at the payment (CR 601.2h, 734.1).
     let (mut g, bulk, _, _) = board(&BULK, false);
     their_bears(&mut g, 14);
     assert!(offered(&mut g, bulk).is_some(), "past ANNOUNCEMENT_BUDGET the search answers that it might be paid for");

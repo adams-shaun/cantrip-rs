@@ -2,7 +2,7 @@
 # 601.2g-h by way of 602.2b, 119.4), which may take away what stops the life being paid: Bot1 controls its own Platinum
 # Emperion ("Your life total can't change", so no life may be paid while it stays, CR 119.8) and Phyrexian Altar. The
 # ability is offered all the same. With Mox Jet paying the {B} and the Emperion kept, the life is refused as it is paid and
-# the activation taken back (CR 733.1): Bot1 at 20, no mana, Mox Jet untapped again, no card drawn. Activated again, the
+# the activation taken back (CR 734.1): Bot1 at 20, no mana, Mox Jet untapped again, no card drawn. Activated again, the
 # Altar sacrificing the Emperion for the {B} in the window, the 2 life is then paid (18) and the ability is on the stack, on
 # turn 9 (`? Turn = 9`, so no later turn's mana can stand in).
 

@@ -11,7 +11,7 @@ fn exile_it(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 
 /// "You may cast an Ally spell from among cards you own exiled with this creature" (CR 608.2g): only the cards its controller
 /// owns count, and a card owned by an opponent is left in exile. The spell is cast for its mana cost, and whether it is an Ally
-/// spell is judged of the spell it would be (CR 601.3e): the face cast (CR 709.3a, 715.3a), with its characteristic-defining
+/// spell is judged of the spell it would be (CR 601.3e): the face cast (CR 709.3a, 716.3a), with its characteristic-defining
 /// abilities (changeling, CR 702.73a) and the effects that would apply to it on the stack. Nothing is asked when no card there
 /// can be cast.
 fn cast_an_ally(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {

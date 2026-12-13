@@ -5,7 +5,7 @@ use cantrip_oracle as oracle;
 const TWO_PLUS: &str = "2+ | Other creatures you control get +1/+1.";
 const TWELVE_PLUS: &str = "12+ | Flying, lifelink";
 
-/// "2+ | Other creatures you control get +1/+1." (CR 721.2a, 613.4c): the striation applies while this Spacecraft has two or
+/// "2+ | Other creatures you control get +1/+1." (CR 722.2a, 613.4c): the striation applies while this Spacecraft has two or
 /// more charge counters, to every other creature its controller controls.
 fn other_creatures_while_two_charged(q: &dyn LayerQuery, source: ObjectId, affected: ObjectId, so_far: &Chars) -> bool {
     station::charge(q, source) >= 2 && statics::other_creatures_you_control(q, source, affected, so_far)
@@ -17,7 +17,7 @@ fn have_flying_and_lifelink(q: &dyn LayerQuery, source: ObjectId, chars: &mut Ch
     statics::have_lifelink(q, source, chars);
 }
 
-/// Lifelink is granted by the 12+ striation, not printed on the card, so it is not a core keyword here (CR 721.2a).
+/// Lifelink is granted by the 12+ striation, not printed on the card, so it is not a core keyword here (CR 722.2a).
 pub static CARD: CardDef = CardDef {
     abilities: &[station::ability(
         "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 12+.)",

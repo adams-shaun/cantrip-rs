@@ -13,7 +13,7 @@ pub static CARD: CardDef = CardDef {
         )
         .targets(&[targets::CREATURE_YOU_CONTROL.between(1, 2)])
         .divide(Divide { total: 2, reads: None }),
-        // "To solve — Creatures you control have total power 8 or greater" (CR 719.3a): an intervening "if" (CR 603.4).
+        // "To solve — Creatures you control have total power 8 or greater" (CR 720.3a): an intervening "if" (CR 603.4).
         solved::to_solve(
             your_creatures_have_total_power_at_least::<8>,
             "To solve \u{2014} Creatures you control have total power 8 or greater. (If unsolved, solve at the beginning of your end step.)",

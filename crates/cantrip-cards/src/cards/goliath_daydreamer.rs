@@ -14,7 +14,7 @@ fn dream(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 
 /// "Whenever this creature attacks, you may cast a spell from among cards you own in exile with dream counters on them without
 /// paying its mana cost." The cast is part of the resolution, ignoring timing (CR 608.2g); an {X} in the cost is 0 (CR 107.3b).
-/// Nothing is asked when no such card can be cast; one that cannot be completed is given up (CR 733.1).
+/// Nothing is asked when no such card can be cast; one that cannot be completed is given up (CR 734.1).
 fn cast_a_dreamed_spell(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
     let dreamed: Vec<ObjectId> = g.state().zone(Zone::exile(you)).iter().copied().filter(|&card| g.obj(card).counters(CounterKind::Dream) > 0).collect();

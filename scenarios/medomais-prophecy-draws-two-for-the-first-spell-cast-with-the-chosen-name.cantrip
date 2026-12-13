@@ -1,7 +1,7 @@
 # Medomai's Prophecy: I scries 2 as it enters; II asks for a card name as it resolves and the Saga remembers it
 # (CR 607.2d); III sets up "when you cast a spell with the chosen name for the first time this turn, draw two cards"
 # (CR 603.7). Bot1's first Lightning Bolt that turn draws two cards and the second draws nothing. IV looks at the top
-# card of each library, and the Saga is sacrificed after it (CR 714.4).
+# card of each library, and the Saga is sacrificed after it (CR 715.4).
 
 [Bot1 Deck]
 Island

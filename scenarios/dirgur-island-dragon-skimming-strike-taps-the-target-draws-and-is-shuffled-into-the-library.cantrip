@@ -1,6 +1,6 @@
-# Dirgur Island Dragon cast as its Omen, Skimming Strike (CR 720.3): "Tap up to one target creature. Draw a card. (Then shuffle
+# Dirgur Island Dragon cast as its Omen, Skimming Strike (CR 721.3): "Tap up to one target creature. Draw a card. (Then shuffle
 # this card into its owner's library.)" Bot1 pays {1}{U} with two moxen on turn 3 and taps Bot2's Ornithopter; the card is not
-# put into the graveyard but shuffled into the library (CR 720.3d), so the library ends one larger than after the draw for the
+# put into the graveyard but shuffled into the library (CR 721.3d), so the library ends one larger than after the draw for the
 # turn and the dragon is in no other zone. Hand: seven, less two moxen, plus the turn draw, less the dragon, plus Strike's draw.
 
 [Bot1 Deck]

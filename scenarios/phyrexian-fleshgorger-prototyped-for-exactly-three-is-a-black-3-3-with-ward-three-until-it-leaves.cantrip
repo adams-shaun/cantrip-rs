@@ -1,8 +1,8 @@
-# Phyrexian Fleshgorger prototyped (CR 702.160a, 718.3b): Prototype {1}{B}{B} costs exactly three mana - with Swamp and Mox
+# Phyrexian Fleshgorger prototyped (CR 702.160a, 719.3b): Prototype {1}{B}{B} costs exactly three mana - with Swamp and Mox
 # Jet (both black) the prototyped cast is not offered, with a third source it is, and paying it taps all three and leaves the
 # pool empty. The spell has mana value 3 and is prototyped; the permanent is a black 3/3 with mana value 3, menace and
-# lifelink. Its ward reads its prototyped power (CR 702.21a, 718.3b): Bot2 pays 3 life, not 7, to let Unsummon resolve, and the
-# card in Bot1's hand is its normal self again, a colorless 7/5 (CR 718.4).
+# lifelink. Its ward reads its prototyped power (CR 702.21a, 719.3b): Bot2 pays 3 life, not 7, to let Unsummon resolve, and the
+# card in Bot1's hand is its normal self again, a colorless 7/5 (CR 719.4).
 
 [Bot1 Deck]
 Swamp

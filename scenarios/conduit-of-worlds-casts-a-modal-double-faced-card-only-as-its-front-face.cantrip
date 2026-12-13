@@ -1,6 +1,6 @@
 # Conduit of Worlds says "cast that card", not "play" it: Witch Enchanter, a modal double-faced card whose back face is a
 # land, is cast as its front face from the graveyard (CR 608.2g), and its land face is never offered, though Bot1 has
-# played no land this turn (CR 305.1, 712.12). Bot1 loots Witch Enchanter away on turn 1 and casts it with the ability on
+# played no land this turn (CR 305.1, 712.9). Bot1 loots Witch Enchanter away on turn 1 and casts it with the ability on
 # turn 3, paying {3}{W} from four Moxen.
 
 [Bot1 Deck]

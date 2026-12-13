@@ -174,7 +174,7 @@ public static partial class CardReading
     [GeneratedRegex(@"^\s*crew (\d+)")]
     private static partial Regex CrewClause();
 
-    // A station symbol opening a striation of a station card's text (CR 721.2): "12+ | ...".
+    // A station symbol opening a striation of a station card's text (CR 722.2): "12+ | ...".
     [GeneratedRegex(@"^\s*(\d+)\+\s*\|", RegexOptions.Multiline)]
     private static partial Regex StationSymbol();
 
@@ -721,14 +721,14 @@ public static partial class CardReading
         ManaSymbol().Matches(manaCost ?? string.Empty).Count(symbol => symbol.Value.EndsWith("/P}", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// The number of a station card's last station symbol (CR 721.2: "{N+}" opens each striation, "12+ | ..."), past which
+    /// The number of a station card's last station symbol (CR 722.2: "{N+}" opens each striation, "12+ | ..."), past which
     /// more charge counters give it nothing more; zero for a card with none.
     /// </summary>
     public static int LastStationThreshold(string text) =>
         StationSymbol().Matches(text ?? string.Empty).Select(symbol => Number(symbol.Groups[1].Value)).DefaultIfEmpty(0).Max();
 
     /// <summary>
-    /// Whether a line of a permanent's printed text is a striation (CR 721.2a: "12+ | ...") whose station symbol its charge
+    /// Whether a line of a permanent's printed text is a striation (CR 722.2a: "12+ | ...") whose station symbol its charge
     /// counters have not reached: on the battlefield, that striation's abilities are not had yet.
     /// </summary>
     public static bool StationUnreached(ObjectView card, string line)

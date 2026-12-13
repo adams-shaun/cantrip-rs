@@ -1,8 +1,8 @@
 # Day's Undoing on Bot1's own turn: each player shuffles their hand and graveyard into their library and draws seven, then
-# the turn ends (CR 724.1). Bot1's seven draws trigger Bot2's Orcish Bowmasters seven times, but those abilities
-# triggered before the turn began to end, so they cease to exist and are never put on the stack (CR 724.1a; the card's
+# the turn ends (CR 725.1). Bot1's seven draws trigger Bot2's Orcish Bowmasters seven times, but those abilities
+# triggered before the turn began to end, so they cease to exist and are never put on the stack (CR 725.1a; the card's
 # ruling): Bot1 stays at 19 and the Orc Army keeps the one counter its enters trigger gave it. Day's Undoing is exiled,
-# not shuffled in (it was on the stack) nor put into the graveyard (724.1b). Turn 4 is Bot2's.
+# not shuffled in (it was on the stack) nor put into the graveyard (725.1b). Turn 4 is Bot2's.
 
 [Bot1 Deck]
 Island

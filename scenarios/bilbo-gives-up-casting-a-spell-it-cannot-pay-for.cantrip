@@ -1,5 +1,5 @@
 # Bilbo, Thief in the Night: "you may cast ... from your graveyard". The trigger does not ask for mana first, so a player
-# who cannot pay finds out while casting and gives the cast up (CR 733.1, 601.2): the spell goes back where it was. On
+# who cannot pay finds out while casting and gives the cast up (CR 734.1, 601.2): the spell goes back where it was. On
 # turn 5 Bot1 taps its Mountain and Island for mana in the first main phase, and the mana is gone by the time Bilbo
 # attacks. Bot1 chooses the Lightning Bolt, names its target, finds {R} unpayable and cancels: the Bolt is still in the
 # graveyard (not exiled, not on the stack) and Bot2 has taken only Bilbo's combat damage. The control is

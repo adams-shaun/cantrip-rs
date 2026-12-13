@@ -275,7 +275,7 @@ pub fn exile_first_target_and_may_cast_a_copy_without_paying(g: &mut dyn Game, i
 /// "Copy it. You may cast the copy" (CR 707.12, 608.2g): `may_cast_a_copy_without_paying` with every cost paid (CR 601.2f-h), its mana
 /// cost or an alternative cost it has, and an {X} chosen as it is cast. It is cast as the effect resolves or not at all; a copy not
 /// cast ceases to exist in exile (CR 707.10a, 704.5e). Whether the copy was cast comes back, for an "if you do" (CR 608.2c): false
-/// when it could not be cast, was declined or the player gave the cast up (CR 733.1). Founding the Third Path's chapter III, Q,
+/// when it could not be cast, was declined or the player gave the cast up (CR 734.1). Founding the Third Path's chapter III, Q,
 /// Stacking the Deck and Kaervek, the Punisher print it.
 pub fn may_cast_a_copy_paying_costs(g: &mut dyn Game, player: PlayerId, of: ObjectId) -> Result<bool, Suspend> {
     let Some(copy) = g.create_copy_in_exile(of, player) else { return Ok(false) };

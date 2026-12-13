@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{class, effects, targets, triggers};
 use cantrip_oracle as oracle;
 
-/// "Creature tokens you control", at level 3 (CR 716.2a): a creature as the earlier layers made it, a token, under the
+/// "Creature tokens you control", at level 3 (CR 717.2a): a creature as the earlier layers made it, a token, under the
 /// Class's controller's control.
 fn your_creature_tokens(view: &dyn LayerQuery, source: ObjectId, affected: ObjectId, so_far: &Chars) -> bool {
     view.state().obj(source).class_level >= 3 && cantrip_mechanics::statics::your_creature_tokens(view, source, affected, so_far)

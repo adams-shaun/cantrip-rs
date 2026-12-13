@@ -14,14 +14,14 @@ fn creature_you_control_leaves(q: &dyn Query, me: &Asker, event: &Event) -> Opti
     }
 }
 
-/// Level 2 and up (CR 716.2a): the Class's level as the layers ask for it.
+/// Level 2 and up (CR 717.2a): the Class's level as the layers ask for it.
 fn your_creatures_at_level_two(q: &dyn LayerQuery, source: ObjectId, affected: ObjectId, so_far: &Chars) -> bool {
     q.state().obj(source).class_level >= 2 && your_creatures(q, source, affected, so_far)
 }
 
-/// Level 3 (CR 716.2a): "creature cards in your graveyard" that you cast, as the creature spell they are cast as: only the
+/// Level 3 (CR 717.2a): "creature cards in your graveyard" that you cast, as the creature spell they are cast as: only the
 /// characteristics of the face cast are evaluated to see whether it may be cast (`q` reads it as that face; CR 601.3e,
-/// 715.3a), so a creature card with an Adventure is cast this way only as its creature face.
+/// 716.3a), so a creature card with an Adventure is cast this way only as its creature face.
 fn sneak_castable(q: &dyn Query, asker: &Asker, card: ObjectId, caster: PlayerId) -> bool {
     class::level(q, asker.source) >= 3 && caster == asker.controller && q.obj(card).owner == asker.controller && q.chars(card).is(CardType::Creature)
 }

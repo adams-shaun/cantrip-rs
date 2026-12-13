@@ -1,7 +1,7 @@
-# A card may be cast as its Adventure wherever the card itself may be cast (CR 715.3), the top of a library included.
+# A card may be cast as its Adventure wherever the card itself may be cast (CR 716.3), the top of a library included.
 # Under Bolas's Citadel Bonecrusher Giant on top of Bot1's library is cast as Stomp, for life equal to Stomp's mana value
-# (CR 715.3b: the spell has only the Adventure's characteristics; CR 118.9): 2 life, and Stomp deals 2 damage to Bot2.
-# The card then goes on an adventure in exile (CR 715.4).
+# (CR 716.3b: the spell has only the Adventure's characteristics; CR 118.9): 2 life, and Stomp deals 2 damage to Bot2.
+# The card then goes on an adventure in exile (CR 716.4).
 
 [Bot1 Deck]
 Swamp

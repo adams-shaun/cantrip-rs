@@ -2,8 +2,8 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, targets};
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): "Destroy target artifact or enchantment. (Then exile this card. You may cast the creature later from
-/// exile.)" The exile is the core's (CR 715.4), done only if the spell resolves; with its target illegal it does not and the card goes
+/// The Adventure (CR 716): "Destroy target artifact or enchantment. (Then exile this card. You may cast the creature later from
+/// exile.)" The exile is the core's (CR 716.4), done only if the spell resolves; with its target illegal it does not and the card goes
 /// to the graveyard.
 pub static BEAR_DOWN: CardDef = CardDef {
     spell: spell(&[targets::ARTIFACT_OR_ENCHANTMENT], effects::destroy_first_target),

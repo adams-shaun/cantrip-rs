@@ -1,8 +1,8 @@
-# Skycoach Waypoint (a land): "{T}: Add {C}." and "{3}, {T}: Target creature becomes prepared" (CR 722.3a). On turn 3 a Mox Jet (not a
+# Skycoach Waypoint (a land): "{T}: Add {C}." and "{3}, {T}: Target creature becomes prepared" (CR 723.3a). On turn 3 a Mox Jet (not a
 # creature) is refused as the target, then three Moxen pay exactly {3} (the pool is empty) and Bloodline Recollector becomes
 # prepared, a copy of Ancestral Craving waiting in exile. Turn 5 taps it for {C}. Turn 7 targets the prepared Recollector again:
-# still the one copy in exile (CR 722.3a). Turn 9 targets Bot2's Ornithopter, a creature with no prepare spell: a legal target
-# that changes nothing (CR 722.3a, the rulings).
+# still the one copy in exile (CR 723.3a). Turn 9 targets Bot2's Ornithopter, a creature with no prepare spell: a legal target
+# that changes nothing (CR 723.3a, the rulings).
 
 [Bot1 Deck]
 Skycoach Waypoint

@@ -81,14 +81,14 @@ pub struct ZoneChange {
     /// counterspell's replacement of the move to the graveyard, ordered by the spell's controller with the spell's own and the
     /// others that would change it (CR 616.1). Set by the move, never by a replacement.
     pub countered_to: Option<CounterTo>,
-    /// A spell cast as an Adventure, resolving (CR 715.3d): "instead of putting [it] into its owner's graveyard as it resolves,
+    /// A spell cast as an Adventure, resolving (CR 716.3d): "instead of putting [it] into its owner's graveyard as it resolves,
     /// its controller exiles it", and may play the card from there. The core's replacement, ordered with the others (CR
     /// 616.1); `on_adventure` says it applied. Set by the move, never by a replacement.
     pub adventure: bool,
     /// Merged commander components individually replaced into the command zone under CR 903.9c. The permanent's
     /// `to` remains the destination of its top component; these identities split into the command zone separately.
     pub commander_components: [ObjectId; 8],
-    /// An Omen spell resolving (CR 720.3d): its controller shuffles it into its owner's library instead of putting it into the
+    /// An Omen spell resolving (CR 721.3d): its controller shuffles it into its owner's library instead of putting it into the
     /// graveyard. The core's replacement, ordered with the others (CR 616.1). Set by the move.
     pub omen: bool,
     /// A spell with rebound cast from its controller's hand, resolving (CR 702.88a): exiled instead of put into the graveyard,
@@ -145,13 +145,13 @@ pub struct CounterPlacement {
     /// How many of each kind would be put.
     pub counts: [i32; CounterKind::COUNT],
     /// The player who puts them (CR 122.6a), always one: the controller of the spell or ability whose effect puts them
-    /// (CR 608.2), the player paying a cost or doing the action (CR 118.3, 714.3c), the controller of a source whose damage
+    /// (CR 608.2), the player paying a cost or doing the action (CR 118.3, 715.3c), the controller of a source whose damage
     /// puts them (CR 120.3d), or for a permanent entering, its controller unless the effect names another (CR 122.6a).
     /// "If you would put one or more counters on a permanent or player" is keyed to this.
     pub putter: PlayerId,
     /// An effect puts them (CR 609.1): a resolving spell's or ability's, or the replacement effect a permanent enters with
     /// them by (CR 614.1c, 122.6). Not a cost's (CR 118.3: a loyalty ability's, CR 606.4) nor a turn-based action's (a Saga's
-    /// lore counter, CR 714.3c). "If an effect would put one or more counters" (Doubling Season) is keyed to this.
+    /// lore counter, CR 715.3c). "If an effect would put one or more counters" (Doubling Season) is keyed to this.
     pub effect: bool,
 }
 
@@ -166,7 +166,7 @@ pub struct PlayerCounters {
     pub poison: u32,
     pub energy: u32,
     pub experience: u32,
-    /// Rad counters (CR 122.1i, 728).
+    /// Rad counters (CR 122.1i, 729).
     pub rad: u32,
 }
 

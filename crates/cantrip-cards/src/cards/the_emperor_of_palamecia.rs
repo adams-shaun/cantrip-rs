@@ -5,7 +5,7 @@ use cantrip_oracle as oracle;
 
 /// "Put a +1/+1 counter on [this creature]. Then if it has three or more +1/+1 counters on it, transform it." (CR 122.1, 701.27):
 /// the counter first, then the count read, so the third counter is what turns it over. Nothing happens to it once it has left
-/// the battlefield (CR 400.7), and it does not transform if it has transformed since the ability was put on the stack (CR 701.27f).
+/// the battlefield (CR 400.7), and it does not transform if it has transformed since the ability was put on the stack (CR 701.27g).
 fn counter_then_transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     g.add_counters(item.object, CounterKind::PlusOne, 1);
     if g.obj(item.object).counters(CounterKind::PlusOne) >= 3 {

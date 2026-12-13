@@ -2,7 +2,7 @@
 # pays the {G} on turn 3 to turn Oko over (loyalty 3 + 2 = 5), then the -1 mills Lightning Bolt, Ornithopter, Lightning
 # Bolt: only the Ornithopter is a permanent card, and it is put into the hand while both Bolts stay in the graveyard.
 # Turn 5, the back's own trigger is paid with Mox Sapphire's {U} - Mox Emerald's {G} stays unspent - and Oko turns back
-# into Oko, Lorwyn Liege, keeping its loyalty (CR 712.18).
+# into Oko, Lorwyn Liege, keeping its loyalty (CR 712.15).
 
 [Bot1 Deck]
 Mox Sapphire

@@ -5,7 +5,7 @@ use cantrip_mechanics::{effects, exile_and_return_transformed, firebending, sele
 use cantrip_oracle as oracle;
 
 /// III: "Exile this Saga, then return it to the battlefield transformed under your control": the ability's controller's,
-/// who need not own it (CR 712.14a: a Saga returned transformed is Fire Lord Sozin).
+/// who need not own it (CR 712.11a: a Saga returned transformed is Fire Lord Sozin).
 fn chapter_three(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     exile_and_return_transformed(g, item.object, item.controller)
 }

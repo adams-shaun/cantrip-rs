@@ -1,4 +1,4 @@
-# "To solve - You've gained 5 or more life this turn" (CR 719.3a) counts this turn's life gain only. On turn 1 Bot1 casts the
+# "To solve - You've gained 5 or more life this turn" (CR 720.3a) counts this turn's life gain only. On turn 1 Bot1 casts the
 # Case and four Ornithopters: 4 life gained (24), so at the beginning of its end step nothing triggers and the Case stays
 # unsolved. On turn 3 one more Ornithopter makes five gained in all, but one this turn: nothing triggers again. Its "Solved"
 # ability is never offered (CR 702.169d), with the Case untapped and nothing else to pay.

@@ -1,4 +1,4 @@
-# A turn ended by Time Stop goes through its cleanup step in full (CR 724.1d, 514.1): Bot1, whose turn Bot2 ends, holds
+# A turn ended by Time Stop goes through its cleanup step in full (CR 725.1d, 514.1): Bot1, whose turn Bot2 ends, holds
 # eight cards and discards one, which triggers Marauding Mako. A trigger waiting in the cleanup step gives players
 # priority there (CR 514.3a): Bot1 casts Shore Up on the Mako while the trigger is on the stack. Once the stack is empty
 # and both pass, another cleanup step begins, and it ends Shore Up's "until end of turn" effect (CR 514.2): on Bot2's

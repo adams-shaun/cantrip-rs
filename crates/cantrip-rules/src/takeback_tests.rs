@@ -1,6 +1,6 @@
-//! A cast taken back (CR 733.1) with the mana abilities activated while paying for it, over test cards: each is reversed
+//! A cast taken back (CR 734.1) with the mana abilities activated while paying for it, over test cards: each is reversed
 //! but one that may not be - one that moved a card out of a library or a hand, or made any other hidden card known (the
-//! owner's ruling) - and one whose mana paid for that one (CR 733.1). What stays keeps its costs paid and its mana in the
+//! owner's ruling) - and one whose mana paid for that one (CR 734.1). What stays keeps its costs paid and its mana in the
 //! pool; the spell goes back where it was.
 
 use crate::{Game, Setup};
@@ -432,7 +432,7 @@ fn a_mana_ability_that_only_returned_a_card_to_the_hand_is_taken_back() {
     assert_eq!(pool(&g, Mana::R), 0, "its mana is gone with it");
 }
 
-/// CR 733.1: a mana ability whose mana paid for one that is not reversed is not reversed either; one whose mana only
+/// CR 734.1: a mana ability whose mana paid for one that is not reversed is not reversed either; one whose mana only
 /// waited in the pool is. The Mountain's {R} paid the Sphere's {1}: it stays tapped. The Forest's {G} paid nothing: it
 /// is untapped and its mana gone. The Sphere's own {1} was asked for (two kinds in the pool) and is paid again without
 /// asking.
@@ -800,7 +800,7 @@ fn random_results(g: &Game) -> Vec<Event> {
     g.log.iter().map(|r| r.event).filter(|e| matches!(e, Event::DieRolled { .. } | Event::CoinFlipped { .. } | Event::ChosenAtRandom { .. })).collect()
 }
 
-/// CR 733.1: a player "may" reverse the mana abilities activated during an action taken back. Reversing one is the same game
+/// CR 734.1: a player "may" reverse the mana abilities activated during an action taken back. Reversing one is the same game
 /// as activating it again only where it would do the same again; a die rolled for mana would roll anew. So it stays, as one
 /// that showed hidden information does: the d20 stays rolled, its mana in the pool and its source tapped, and the Mountains
 /// tapped before and after it are reversed.

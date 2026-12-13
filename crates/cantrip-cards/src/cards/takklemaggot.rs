@@ -26,7 +26,7 @@ static NON_AURA: EntersAs =
 /// they can (the ruling). It returns under the control of the ability's controller, who controlled it as it left (the
 /// ruling). Losing "enchant creature" and gaining the ability follow as one instruction once it is there (CR 613.1f).
 ///
-/// "This card" is every card of a merged permanent (CR 730.3c) - Shifting Woodland, mutated with, as a copy of this Aura - and
+/// "This card" is every card of a merged permanent (CR 731.3c) - Shifting Woodland, mutated with, as a copy of this Aura - and
 /// they return together (CR 101.4). Here they all return as non-Aura enchantments with nobody asked for a creature, which is
 /// right where none of them is an Aura that could enchant one. Where one of them is, neither the rules nor a ruling says whether
 /// one creature is chosen for all the cards or one for each; that case is undecided, and this is not an answer to it.
@@ -60,7 +60,7 @@ fn return_this_card(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 
 /// "That player" of the gained ability: the controller, as it last existed (CR 608.2h), of the creature whose death returned
 /// this permanent, read from the history - the card this permanent entered from, the Aura that card was as it left the
-/// battlefield (the whole permanent, for a card of a merged one, CR 730.3c), and that Aura's own move, as one whose enchanted
+/// battlefield (the whole permanent, for a card of a merged one, CR 731.3c), and that Aura's own move, as one whose enchanted
 /// creature had left (CR 400.7f). Only that return gives a permanent the ability.
 fn that_player(q: &dyn Query, permanent: ObjectId) -> Option<PlayerId> {
     let log = q.events();

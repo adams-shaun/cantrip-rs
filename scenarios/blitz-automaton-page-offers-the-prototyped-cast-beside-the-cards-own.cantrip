@@ -1,7 +1,7 @@
 # Browser
-# Prototype (CR 702.160a, 718.3): with seven mana's worth of sources Bot1's page offers Blitz Automaton two ways, the card for
+# Prototype (CR 702.160a, 719.3): with seven mana's worth of sources Bot1's page offers Blitz Automaton two ways, the card for
 # {7} and the prototyped cast, "Cast Blitz Automaton prototyped as a 3/2 for {2}{R}", told apart by what each costs and is.
-# Cast prototyped with Black Lotus's red, it is a red 3/2 with haste on the stack and on the battlefield (CR 718.3b).
+# Cast prototyped with Black Lotus's red, it is a red 3/2 with haste on the stack and on the battlefield (CR 719.3b).
 
 [Bot1 Deck]
 Mountain

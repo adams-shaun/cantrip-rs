@@ -4,7 +4,7 @@ use cantrip_oracle as oracle;
 
 /// "Another target non-Bear creature card with mana value less than or equal to this creature's power from your graveyard"
 /// (CR 115.1, 205.3m, 113.7a): the Panda has died, so the card it became is in that graveyard, a new object (CR 400.7) excluded
-/// by "another" - every card of it, if it was a merged permanent (CR 730.3c), and whatever card it is (a Clone that copied it is
+/// by "another" - every card of it, if it was a merged permanent (CR 731.3c), and whatever card it is (a Clone that copied it is
 /// no Bear there); its power is the last it had on the battlefield (`power_or_last_known`, counters included).
 fn another_non_bear_creature_card_up_to_its_power(q: &dyn Query, asker: &Asker, t: Target) -> bool {
     targets::creature_card_in_your_graveyard_up_to_source_power(q, asker, t)

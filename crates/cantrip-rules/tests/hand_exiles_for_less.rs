@@ -185,8 +185,8 @@ fn a_chosen_card_a_mana_ability_took_from_the_hand_is_chosen_again_from_the_card
 }
 
 /// (b) A mana ability activated while paying discards the only card that could pay: the cost announced can't be paid, and the
-/// cast is taken back (CR 601.2h, 733.1) - the probe back in hand, nothing cast. The mana ability is not: its discard took a
-/// card out of the hand, which no undo hides again (the owner's ruling beside CR 733.1), so the card stays discarded, the
+/// cast is taken back (CR 601.2h, 734.1) - the probe back in hand, nothing cast. The mana ability is not: its discard took a
+/// card out of the hand, which no undo hides again (the owner's ruling beside CR 734.1), so the card stays discarded, the
 /// Changer tapped and its {C}{C}{C}{C}{C} in the pool.
 #[test]
 fn the_cast_is_taken_back_when_too_few_cards_could_pay_once_the_mana_is_paid() {

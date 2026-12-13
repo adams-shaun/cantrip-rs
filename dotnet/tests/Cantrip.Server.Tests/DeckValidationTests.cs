@@ -115,7 +115,7 @@ public sealed class DeckValidationTests
 
     /// <summary>
     /// A deck holds cards (CR 100.2a), each listed by its card's name, even in Freeform: never the back face a meld pair makes
-    /// (CR 712.4b), an Adventure (CR 715.2c), a split card's half or a double-faced card's back face alone, or a dungeon (CR
+    /// (CR 713.1b), an Adventure (CR 716.2c), a split card's half or a double-faced card's back face alone, or a dungeon (CR
     /// 309.2) - none is a card the catalog has. The cards themselves are dealt.
     /// </summary>
     [Fact]

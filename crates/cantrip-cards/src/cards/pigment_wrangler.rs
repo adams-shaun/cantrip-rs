@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{copy, delayed, prepare};
 use cantrip_oracle as oracle;
 
-/// Pigment Wrangler's prepare spell (CR 722): not a card, only ever a copy cast from exile (CR 722.3c).
+/// Pigment Wrangler's prepare spell (CR 723): not a card, only ever a copy cast from exile (CR 723.3c).
 pub static STRIKING_PALETTE: CardDef = CardDef {
     name: "Striking Palette",
     cost: mana("{R}"),

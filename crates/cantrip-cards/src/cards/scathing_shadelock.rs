@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, prepare, targets, triggers};
 use cantrip_oracle as oracle;
 
-/// Scathing Shadelock's prepare spell (CR 722): not a card here, only ever a copy.
+/// Scathing Shadelock's prepare spell (CR 723): not a card here, only ever a copy.
 pub static VENOMOUS_WORDS: CardDef = CardDef {
     name: "Venomous Words",
     cost: mana("{B}"),
@@ -12,7 +12,7 @@ pub static VENOMOUS_WORDS: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
-/// "It becomes prepared" (CR 722.3a): nothing if it left the battlefield, or already is prepared.
+/// "It becomes prepared" (CR 723.3a): nothing if it left the battlefield, or already is prepared.
 pub static CARD: CardDef = CardDef {
     abilities: &[triggered(
         triggers::YOUR_FIRST_MAIN_PHASE,

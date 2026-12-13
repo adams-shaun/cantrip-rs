@@ -18,7 +18,7 @@ fn speak_secrets(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715): Speak Secrets.
+/// The Adventure (CR 716): Speak Secrets.
 pub static SPEAK_SECRETS: CardDef = CardDef { spell: spell(&[], speak_secrets), ..oracle::SPEAK_SECRETS };
 
 pub static CARD: CardDef = CardDef {

@@ -6,7 +6,7 @@ use cantrip_oracle as oracle;
 /// creature token with flying for each creature returned to your hand this way." The targets still legal go back together
 /// (CR 608.2b); those that reached their owner's hand, the caster's, are remembered for the delayed trigger (CR 603.7),
 /// a token among them too, though it then ceases to exist (CR 111.8, 704.5d). A merged creature is one creature returned
-/// (CR 730.2), remembered by its own move's card, however many cards it became (CR 730.3c). Kicked with no target, nothing
+/// (CR 731.2), remembered by its own move's card, however many cards it became (CR 731.3c). Kicked with no target, nothing
 /// is returned and the delayed trigger still comes, for no token.
 fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;

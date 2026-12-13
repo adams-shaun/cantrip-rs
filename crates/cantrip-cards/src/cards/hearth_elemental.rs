@@ -9,7 +9,7 @@ fn less_per_instant_sorcery_or_adventure_in_your_graveyard(q: &dyn Query, _: Obj
     CostDelta::less(instant_sorcery_or_adventure_cards_in_graveyard(q, player) as u32)
 }
 
-/// The Adventure (CR 715): "Discard your hand, then draw two cards."
+/// The Adventure (CR 716): "Discard your hand, then draw two cards."
 fn stoke_genius(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::discard_hand_then_draw(g, item, 2)
 }

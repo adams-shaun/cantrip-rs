@@ -11,7 +11,7 @@ fn seek_the_heart(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715).
+/// The Adventure (CR 716).
 pub static SEEK_THE_HEART: CardDef = CardDef { spell: spell(&[], seek_the_heart), ..oracle::SEEK_THE_HEART };
 
 pub static CARD: CardDef = CardDef {

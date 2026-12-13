@@ -24,7 +24,7 @@ use crate::{BlockRequirements, ManaCost, ObjectId, count_u32};
 pub struct BlockVerdict {
     /// It may be declared as it is: every block allowed, each blocker blocking as many creatures as it may, each attacker
     /// blocked by as many creatures as it may be, and as many requirements obeyed as any declaration can (CR 509.1a-c). Its
-    /// cost, if any, is paid once it is declared (CR 509.1d), and declaring it is taken back if it isn't (CR 733).
+    /// cost, if any, is paid once it is declared (CR 509.1d), and declaring it is taken back if it isn't (CR 734).
     pub complete: bool,
     /// The blocks that some legal declaration extending it has, among the blocks not declared (empty unless asked for).
     pub addable: Vec<(ObjectId, ObjectId)>,

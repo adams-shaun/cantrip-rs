@@ -1,6 +1,6 @@
 # Cancelling the cast must leave the game sound under CANTRIP_VERIFY (Game::goto once panicked here).
 # Delighted Halfling's restricted mana ("spend this mana only to cast a legendary spell") is in Bot1's pool, so a Lightning Bolt
-# cannot be paid with it; Bot1 names the Bolt's target, then cancels (CR 601.2, 733.1: an illegal or abandoned cast is undone as if
+# cannot be paid with it; Bot1 names the Bolt's target, then cancels (CR 601.2, 734.1: an illegal or abandoned cast is undone as if
 # it never happened). The game goes on: the Bolt is still in hand and the pool still holds the mana until the step ends.
 
 [Bot1 Deck]

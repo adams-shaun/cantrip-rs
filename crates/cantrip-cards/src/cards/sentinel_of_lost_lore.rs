@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, library, targets, triggers::THIS_ENTERS};
 use cantrip_oracle as oracle;
 
-/// A card in exile that has an Adventure (CR 715.2): the printed card, not what it is in exile as (a card exiled on an adventure
+/// A card in exile that has an Adventure (CR 716.2): the printed card, not what it is in exile as (a card exiled on an adventure
 /// or exiled some other way both count, and an exiled token does not exist as a card). `yours` picks the cards the controller owns
 /// or the ones it does not (CR 108.3: the owner, whoever exiled it). A card that has left exile is a new object (CR 400.7) the
 /// core no longer offers or holds legal (`target_legal`).

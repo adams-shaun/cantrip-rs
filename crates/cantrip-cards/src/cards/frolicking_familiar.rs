@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, targets, triggers};
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): Blow Off Steam deals 1 damage to any target.
+/// The Adventure (CR 716): Blow Off Steam deals 1 damage to any target.
 pub static BLOW_OFF_STEAM: CardDef = CardDef { spell: spell(&[targets::ANY], effects::damage_first_target::<1>), ..oracle::BLOW_OFF_STEAM };
 
 /// Flying is a core keyword. "Whenever you cast an instant or sorcery spell, this creature gets +1/+1 until end of turn." Each such

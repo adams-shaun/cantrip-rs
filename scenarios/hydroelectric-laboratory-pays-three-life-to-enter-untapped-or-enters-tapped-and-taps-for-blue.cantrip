@@ -1,7 +1,7 @@
 # Hydroelectric Specimen played as its back face, Hydroelectric Laboratory: "As this land enters, you may pay 3 life. If you
-# don't, it enters tapped. {T}: Add {U}." (CR 614.12a, 712.12). Turn 1 the life is paid: 17 life, the land untapped, and
+# don't, it enters tapped. {T}: Add {U}." (CR 614.12a, 712.9). Turn 1 the life is paid: 17 life, the land untapped, and
 # tapping it adds exactly {U}; it was the turn's land, so the second copy can't be played as one too (CR 305.2). On the
-# battlefield it is only the back face (CR 712.8f): a land with mana value 0, not a creature. Turn 3 the second copy is
+# battlefield it is only the back face (CR 712.6e): a land with mana value 0, not a creature. Turn 3 the second copy is
 # declined: still 17 life, it enters tapped and offers no mana.
 
 [Bot1 Deck]

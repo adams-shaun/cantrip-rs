@@ -1,5 +1,5 @@
-# Embereth Blaze (CR 715): an instant Adventure, "2 damage to any target", cast at Bot2's face on turn 1 for {1}{R}. As it
-# resolves the card is exiled (CR 715.4), and on turn 3 Bot1 casts the enchantment from exile for {3}{R}{R} (CR 715.3d). The
+# Embereth Blaze (CR 716): an instant Adventure, "2 damage to any target", cast at Bot2's face on turn 1 for {1}{R}. As it
+# resolves the card is exiled (CR 716.4), and on turn 3 Bot1 casts the enchantment from exile for {3}{R}{R} (CR 716.3d). The
 # enchantment was not in play when the Blaze dealt its damage, so nothing triggers then.
 
 [Bot1 Deck]

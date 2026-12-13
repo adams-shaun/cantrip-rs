@@ -1,4 +1,4 @@
-# Ninja Teen level 2 (CR 716.2): "Creatures you control get +1/+0 and have menace." At level 1 Bot1's Ornithopter is a 0/2 without menace; after {1}{B} for Level 2 on turn 3 it is a 1/2
+# Ninja Teen level 2 (CR 717.2): "Creatures you control get +1/+0 and have menace." At level 1 Bot1's Ornithopter is a 0/2 without menace; after {1}{B} for Level 2 on turn 3 it is a 1/2
 # with menace (CR 702.110b) and Bot2's lone Ornithopter cannot block it, so it deals 1: Bot2 at 19. Bot2's own Ornithopter is still 0/2 without menace.
 
 [Bot1 Deck]

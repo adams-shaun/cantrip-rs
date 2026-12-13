@@ -266,7 +266,7 @@ pub fn cast_only_before_blockers(q: &dyn Query, _: &Asker) -> bool {
 
 /// "Cast this spell / activate only before blockers are declared" (CR 506.8b, 506.8d, 506.8e, 506.8g): the turn has not reached the
 /// declare blockers step of its first combat phase - any step before it, so a precombat main phase too, but not a later combat
-/// phase's steps, even when an effect ended the first before blockers were declared (CR 724.2d), nor the end of combat step of
+/// phase's steps, even when an effect ended the first before blockers were declared (CR 725.2d), nor the end of combat step of
 /// a combat with no attackers (CR 508.8). Rapid Fire prints it as a cast
 /// restriction (`CardDef::cast_only_if`), Acidic Dagger as an activation condition.
 pub fn before_blockers_are_declared(q: &dyn Query, _: &Asker) -> bool {
@@ -281,7 +281,7 @@ pub fn activate_only_during_combat(q: &dyn Query, _: &Asker) -> bool {
 /// "Cast this spell / activate only before the combat damage step" (CR 506.8d, 506.8e, 506.8g): any step of the turn up to the
 /// combat damage step, but only of the turn's first combat phase, so not in its end of combat step nor in a later combat phase
 /// (Aurelia, the Warleader's is too late), even when the damage step of the first was skipped or an effect ended it first
-/// (Merciful Mandate, CR 724.2d). Berserk and Angus Mackenzie print it, as a cast restriction
+/// (Merciful Mandate, CR 725.2d). Berserk and Angus Mackenzie print it, as a cast restriction
 /// (`CardDef::cast_only_if`) and an activation condition.
 pub fn only_before_combat_damage_step(q: &dyn Query, _: &Asker) -> bool {
     q.state().turn.step() < Step::CombatDamage && in_first_combat_phase_or_before(q)
@@ -307,7 +307,7 @@ fn began_this_turn(q: &dyn Query, step: Step) -> usize {
 }
 
 /// Whether the turn has not yet left its first combat phase (CR 506.8d): no beginning of combat step but the current one has
-/// begun - every combat phase has one (CR 506.1), even one an effect ends before its end of combat step (CR 724.2d-e) - and no
+/// begun - every combat phase has one (CR 506.1), even one an effect ends before its end of combat step (CR 725.2d-e) - and no
 /// postcombat main phase, which follows a skipped combat phase too (CR 505.1a, 506.8e).
 fn in_first_combat_phase_or_before(q: &dyn Query) -> bool {
     began_this_turn(q, Step::BeginCombat) <= 1 && began_this_turn(q, Step::PostcombatMain) == 0
@@ -315,7 +315,7 @@ fn in_first_combat_phase_or_before(q: &dyn Query) -> bool {
 
 /// "Activate only before attackers are declared" (CR 506.8a, 506.8d): the turn has not reached the declare attackers step of its
 /// first combat phase - so not in a later combat phase's beginning of combat step, even when an effect ended the first before
-/// attackers were declared (Merciful Mandate, CR 724.2d). Arcum's Whistle and Norritt print it (and it is the second half of
+/// attackers were declared (Merciful Mandate, CR 725.2d). Arcum's Whistle and Norritt print it (and it is the second half of
 /// `during_opponents_turn_before_attackers`).
 pub fn before_attackers_are_declared(q: &dyn Query, _: &Asker) -> bool {
     q.state().turn.step() < Step::DeclareAttackers && in_first_combat_phase_or_before(q)

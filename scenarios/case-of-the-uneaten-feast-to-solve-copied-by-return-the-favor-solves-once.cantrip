@@ -1,4 +1,4 @@
-# A Case's "To solve" is an intervening-if trigger (CR 603.4, 719.3a): "if this Case is not solved" is asked again as it
+# A Case's "To solve" is an intervening-if trigger (CR 603.4, 720.3a): "if this Case is not solved" is asked again as it
 # resolves. Bot1 gains 5 life from five Ornithopters entering under Case of the Uneaten Feast, and at its end step copies the
 # "To solve" trigger with Return the Favor. The copy resolves first and solves the Case; the trigger itself then finds the
 # Case solved and does nothing. The Case is solved, once.

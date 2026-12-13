@@ -3,7 +3,7 @@ use cantrip_mechanics::triggers::you_cast_a_spell_with_mana_value_at_least;
 use cantrip_mechanics::{effects, targets};
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715), Storm Reading: "Draw four cards, then discard two cards." (CR 121.1, 701.9).
+/// The Adventure (CR 716), Storm Reading: "Draw four cards, then discard two cards." (CR 121.1, 701.9).
 pub static STORM_READING: CardDef = CardDef { spell: spell(&[], effects::draw_then_discard::<4, 2>), ..oracle::STORM_READING };
 
 /// "Whenever you cast a spell with mana value 5 or greater, tap target creature an opponent controls and put a stun counter on it."

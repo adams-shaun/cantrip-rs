@@ -19,7 +19,7 @@ fn counter_on_that_detective(g: &mut dyn Game, item: &StackItem) -> Result<(), S
     Ok(())
 }
 
-/// "To solve — You control three or more Detectives" (CR 719.3a): an intervening "if" (CR 603.4), asked as the end step begins and as
+/// "To solve — You control three or more Detectives" (CR 720.3a): an intervening "if" (CR 603.4), asked as the end step begins and as
 /// the ability resolves. The type is read through the words of the Case's text (CR 612).
 fn three_or_more_detectives(q: &dyn Query, asker: &Asker) -> bool {
     let detective = lands::word(q, asker.source, lands::sub(Subtype::Detective));

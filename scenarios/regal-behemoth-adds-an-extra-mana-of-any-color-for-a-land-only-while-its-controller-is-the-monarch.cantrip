@@ -1,8 +1,8 @@
-# Regal Behemoth: Bot1 casts it on turn 1 (Black Lotus and three Moxen) and becomes the monarch (CR 725.1). On turn 3 its
+# Regal Behemoth: Bot1 casts it on turn 1 (Black Lotus and three Moxen) and becomes the monarch (CR 726.1). On turn 3 its
 # Forest taps for {G} and the Behemoth's triggered mana ability (CR 605.1b) adds one more mana of a color Bot1 chooses, {U}:
 # a Mox Ruby, an artifact, adds only its own {R}; Bot2's own Forest on turn 4 gives Bot1 nothing ("you tap"). The 5/5
 # trample Behemoth attacks, Bot2 chump-blocks with a 1/1 Mystic and 4 damage tramples over (CR 702.19b). Bot2's other Mystic
-# then deals combat damage to Bot1, the monarch (CR 725.2): on turn 5 Bot1 is no longer the monarch, "while you're the
+# then deals combat damage to Bot1, the monarch (CR 726.2): on turn 5 Bot1 is no longer the monarch, "while you're the
 # monarch" is false and its Forest adds only {G}.
 
 [Bot1 Deck]

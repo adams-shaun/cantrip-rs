@@ -172,7 +172,7 @@ fn an_enlisted_land_creature_is_tapped_before_it_pays_a_sacrifice_and_no_strandi
 fn an_enlisted_creature_sacrificed_for_mana_while_paying_takes_the_declaration_back_saying_so() {
     // A land creature that sacrifices itself for mana, enlisted, then sacrificed for the {1} of the cost: it is gone (CR
     // 400.7), so its enlist tap can't be paid; the other land still pays the land, and the declaration, short of the tap,
-    // is taken back (CR 508.1j, 733.1) and asked again saying so.
+    // is taken back (CR 508.1j, 734.1) and asked again saying so.
     let mut g=game();put(&mut g,&MANA_TAX,B);let a=put(&mut g,&RECRUITER,A);let l=put(&mut g,&SAC_LAND_CREATURE,A);let other=put(&mut g,&LAND,A);
     attack(&mut g,&[a]);let r=next(&mut g);assert!(matches!(r.kind,RequestKind::ChooseCards{purpose:Purpose::Enlist,..}));answer(&mut g,r,Answer::Cards(vec![l]));
     let r=next(&mut g);let RequestKind::PayCosts{ref options,mana_abilities:true,..}=r.kind else{panic!("{:?}",r.kind)};

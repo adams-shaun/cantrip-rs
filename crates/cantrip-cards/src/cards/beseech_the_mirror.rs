@@ -24,7 +24,7 @@ fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     g.shuffle(you);
     let Some(card) = exiled else { return Ok(()) };
     if bargain::bargained(item) {
-        // "If that spell's mana value is 4 or less": the face it is cast as is the spell (CR 709.3b, 715.3b).
+        // "If that spell's mana value is 4 or less": the face it is cast as is the spell (CR 709.3b, 716.3b).
         if discover::may_cast_free(g, you, card, 4)? {
             return Ok(());
         }

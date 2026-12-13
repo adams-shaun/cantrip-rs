@@ -9,7 +9,7 @@ fn create_role(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715.3b, 715.3d): Guard Change, "Create a Monster Role token attached to target creature you control."
+/// The Adventure (CR 716.3b, 716.3d): Guard Change, "Create a Monster Role token attached to target creature you control."
 pub static GUARD_CHANGE: CardDef = CardDef { spell: spell(&[targets::CREATURE_YOU_CONTROL], create_role), ..oracle::GUARD_CHANGE };
 
 pub static CARD: CardDef = CardDef { adventure: Some(&GUARD_CHANGE), ..oracle::FEROCIOUS_WEREFOX };

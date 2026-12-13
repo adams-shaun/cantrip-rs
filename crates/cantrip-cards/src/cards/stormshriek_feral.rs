@@ -11,8 +11,8 @@ fn discard_to_draw_two(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend
     Ok(())
 }
 
-/// The Omen (CR 720): cast from the hand as an Omen sorcery for {1}{R}; as it resolves it is shuffled into its owner's library
-/// (CR 720.3d, the core's).
+/// The Omen (CR 721): cast from the hand as an Omen sorcery for {1}{R}; as it resolves it is shuffled into its owner's library
+/// (CR 721.3d, the core's).
 pub static FLUSH_OUT: CardDef = CardDef { spell: spell(&[], discard_to_draw_two), ..oracle::FLUSH_OUT };
 
 pub static CARD: CardDef = CardDef {

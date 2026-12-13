@@ -1,6 +1,6 @@
 # Culling Ritual destroys Mox Pearl, a merged permanent (Cubwarden mutated under Ornithopter, so it has Ornithopter's
 # mana value 0) and the two Cat tokens the mutation made: four permanents were destroyed (a merged permanent once, CR
-# 730.2, though both its cards go to the graveyard, CR 730.3c), so it adds four mana, not five.
+# 731.2, though both its cards go to the graveyard, CR 731.3c), so it adds four mana, not five.
 [Bot1 Deck]
 Swamp
 Black Lotus

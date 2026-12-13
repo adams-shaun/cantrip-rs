@@ -4,7 +4,7 @@ use cantrip_mechanics::statics::plus_pt;
 use cantrip_mechanics::{effects, exile_and_return_transformed, prevention};
 use cantrip_oracle as oracle;
 
-/// "{5}{W}{W}: Exile this Equipment, then return it to the battlefield transformed under its owner's control" (CR 712.14a):
+/// "{5}{W}{W}: Exile this Equipment, then return it to the battlefield transformed under its owner's control" (CR 712.11a):
 /// nothing happens if it has left the battlefield already (CR 400.7).
 fn transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let owner = g.obj(item.object).owner;
@@ -34,7 +34,7 @@ fn prevent_damage_to_your_creatures(g: &mut dyn Game, item: &StackItem) -> Resul
     Ok(())
 }
 
-/// Summon: Alexander, the back face: a white 4/3 Saga Construct creature with flying (CR 714).
+/// Summon: Alexander, the back face: a white 4/3 Saga Construct creature with flying (CR 715).
 pub static BACK: CardDef = CardDef {
     abilities: &[
         chapter(1, prevent_damage_to_your_creatures, "I, II \u{2014} Prevent all damage that would be dealt to creatures you control this turn."),

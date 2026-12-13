@@ -4,7 +4,7 @@ use cantrip_oracle as oracle;
 
 /// "Mill four cards. Then put an instant, sorcery, or Faerie card from among the milled cards into your hand." The card is
 /// not optional: one is chosen whenever any milled card qualifies (CR 701.17c). An Adventurer card in a graveyard has only
-/// its normal characteristics (CR 715.4), so it is an instant or sorcery card never, a Faerie card when its creature is one.
+/// its normal characteristics (CR 716.4), so it is an instant or sorcery card never, a Faerie card when its creature is one.
 fn mill_and_take(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let player = item.controller;
     let among = g.mill(player, 4);
@@ -22,7 +22,7 @@ fn mill_and_take(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715): Free the Fae.
+/// The Adventure (CR 716): Free the Fae.
 pub static FREE_THE_FAE: CardDef = CardDef {
     spell: spell(&[], mill_and_take),
     ..oracle::FREE_THE_FAE

@@ -2,7 +2,7 @@
 # while K'rrik is there as the cost is paid (CR 601.2h, 611.3a). Bot1 (at 14 after casting K'rrik with 6 life) casts Hymn to
 # Tourach ({B}{B}) with one {B} announced to be paid with 2 life, and in the mana abilities' window (CR 601.2g) sacrifices
 # K'rrik to Phyrexian Altar for {B}: the {B} announced for life can no longer be paid so, the payment is refused and the cast
-# taken back (CR 733.1) - Hymn in the hand, K'rrik on the battlefield, Bot1 still at 14. Village Rites ({B}, "As an additional
+# taken back (CR 734.1) - Hymn in the hand, K'rrik on the battlefield, Bot1 still at 14. Village Rites ({B}, "As an additional
 # cost to cast this spell, sacrifice a creature") sacrificing K'rrik, its {B} announced for 2 life, asks the order of the two
 # payments (CR 601.2h: any order): K'rrik sacrificed first leaves the {B} unpayable with life, refused and taken back; the
 # life paid first, then K'rrik sacrificed, is legal - Bot1 at 12, K'rrik in the graveyard, and no trigger of K'rrik's, gone

@@ -16,7 +16,7 @@ fn enters(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// "{4}{W}{W}, {T}: Exile Dion, then return it to the battlefield transformed under its owner's control." (CR 712.14a):
+/// "{4}{W}{W}, {T}: Exile Dion, then return it to the battlefield transformed under its owner's control." (CR 712.11a):
 /// nothing happens if it has left the battlefield already (CR 400.7).
 fn transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let owner = g.obj(item.object).owner;
@@ -39,15 +39,15 @@ fn wings_of_light(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 }
 
 /// III \u{2014} Gigaflare: "Destroy target permanent. Exile Bahamut, then return it to the battlefield (front face up)." (CR 701.8,
-/// 712.14a): with its target gone the ability does not resolve at all (CR 608.2b), and Bahamut is sacrificed as a Saga whose last
-/// chapter has left the stack (CR 714.4); destroyed himself, he is no longer there to exile (CR 400.7).
+/// 712.11a): with its target gone the ability does not resolve at all (CR 608.2b), and Bahamut is sacrificed as a Saga whose last
+/// chapter has left the stack (CR 715.4); destroyed himself, he is no longer there to exile (CR 400.7).
 fn gigaflare(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::destroy_first_target(g, item)?;
     g.end_sentence();
     exile_and_return(g, &[item.object])
 }
 
-/// Bahamut, Warden of Light, the back face: a white 5/5 Saga Dragon creature with flying (CR 714).
+/// Bahamut, Warden of Light, the back face: a white 5/5 Saga Dragon creature with flying (CR 715).
 pub static BACK: CardDef = CardDef {
     abilities: &[
         chapter(1, wings_of_light, "I, II \u{2014} Wings of Light \u{2014} Put a +1/+1 counter on each other creature you control. Those creatures gain flying until end of turn."),

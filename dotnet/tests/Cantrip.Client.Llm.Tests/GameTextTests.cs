@@ -160,7 +160,7 @@ public sealed class GameTextTests
             "you lost 3 life (now 17).",
             GameText.Line(client, new LifeChangedEvent { Player = Me, Delta = -3, NewTotal = 17 }));
 
-        // A card no handle names - one of a merged permanent's, gone to its owner's library (CR 730.3) - went all the same.
+        // A card no handle names - one of a merged permanent's, gone to its owner's library (CR 731.3) - went all the same.
         Assert.Equal(
             "a card went from the battlefield to a library.",
             GameText.Line(client, new ObjectMovedEvent { Object = ViewHandle.None, From = ZoneKindView.Battlefield, To = ZoneKindView.Library }));
@@ -170,8 +170,8 @@ public sealed class GameTextTests
     }
 
     /// <summary>
-    /// While this seat controls the other player (CR 723), the position says so and lists their hand, which it may see then
-    /// (CR 723.4); a question of theirs is said to be theirs, answered for them.
+    /// While this seat controls the other player (CR 724), the position says so and lists their hand, which it may see then
+    /// (CR 724.4); a question of theirs is said to be theirs, answered for them.
     /// </summary>
     [Fact]
     public void A_controlled_players_turn_is_said_with_their_hand()

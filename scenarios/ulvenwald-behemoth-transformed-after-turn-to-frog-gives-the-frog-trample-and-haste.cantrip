@@ -2,7 +2,7 @@
 # (CR 613.7a). Turn 1 Bot1 casts Ulvenwald Oddity and an Ornithopter. Turn 3 Bot2's Turn to Frog makes the Ornithopter
 # lose all its abilities until end of turn (layer 6); then Bot1 transforms the Oddity. Ulvenwald Behemoth's "Other
 # creatures you control get +1/+1 and have trample and haste" is now later than Turn to Frog's effect, so the Frog has
-# trample and haste - and still not the flying Turn to Frog took (CR 712.18). With the Behemoth's grant at the Oddity's
+# trample and haste - and still not the flying Turn to Frog took (CR 712.15). With the Behemoth's grant at the Oddity's
 # first timestamp the Frog would have no keyword.
 
 [Bot1 Deck]

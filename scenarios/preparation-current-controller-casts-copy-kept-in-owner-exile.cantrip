@@ -1,4 +1,4 @@
-# "Its controller may cast the copy" (CR 722.3c) refers to the current permanent controller, not its creator/owner.
+# "Its controller may cast the copy" (CR 723.3c) refers to the current permanent controller, not its creator/owner.
 # Offering gives a prepared Pompous Battlemage to Bot2; only Bot2 may cast its linked copy, still in Bot1's exile.
 # The spell resolves for Bot2 and triggers Bot2's prowess; Bot1's hand and life stay unchanged.
 

@@ -11,7 +11,7 @@ fn cheaper_on_your_turn(q: &dyn Query, _: ObjectId, player: PlayerId, _: Costed,
     }
 }
 
-/// "End the turn." (CR 724.1): Discontinuity is exiled from the stack with every other spell and ability on it (724.1b).
+/// "End the turn." (CR 725.1): Discontinuity is exiled from the stack with every other spell and ability on it (725.1b).
 fn effect(g: &mut dyn Game, _: &StackItem) -> Result<(), Suspend> {
     g.end_the_turn()
 }

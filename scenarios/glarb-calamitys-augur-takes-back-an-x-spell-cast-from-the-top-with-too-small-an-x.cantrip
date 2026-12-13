@@ -1,7 +1,7 @@
 # Glarb, Calamity's Augur: "You may ... cast spells with mana value 4 or greater from the top of your library." Walking Ballista
 # ({X}{X}) on top may be begun to be cast, since an X of 2 or more would make its mana value 4 or greater (the ruling), but
 # announced with X 1 its mana value is 2: no longer allowed once its proposal is complete, the cast is taken back (CR 601.6,
-# 733.1) - the Ballista back on top of the library, the stack empty and the pool's four red mana still there.
+# 734.1) - the Ballista back on top of the library, the stack empty and the pool's four red mana still there.
 
 [Bot1 Deck]
 Mox Sapphire

@@ -2,7 +2,7 @@
 # Bot1 is at 4 with {W}{W}{W} already in the pool. The pool covers the {3}, but the 5 life is paid after the mana abilities
 # (CR 601.2g-h), so the window to activate them stays open, and the page says so truly: the mana is covered, the 5 life is
 # more than the 4 Bot1 has, a mana ability that gains life may be activated first, and Done takes the activation back
-# (CR 602.2, 733.1: what is undone is the activation, not War Room, which stays where it is). Bot1 clicks The Great Henge
+# (CR 602.2, 734.1: what is undone is the activation, not War Room, which stays where it is). Bot1 clicks The Great Henge
 # ("{T}: Add {G}{G}. You gain 2 life."), goes to 6, and pays the 5, leaving 1.
 # Browser: click War Room's draw, read the open window's caption and its buttons - Done and one Cancel (#3858: the
 # payment's own Cancel and the announcement's were both shown), then click The Great Henge.

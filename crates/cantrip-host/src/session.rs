@@ -13,7 +13,7 @@
 //! question, everything before it but an action still under way within it (a spell cast or a cost paid as it resolves).
 //! The views say no more than the events: while a run is in progress, every seat but the one answering keeps the view it
 //! was last sent, so an opponent sees no spell being announced, no land tapped to pay for it, and nothing when a cast that
-//! cannot be paid for is taken back - but the mana abilities activated for it that are not reversed (CR 733.1,
+//! cannot be paid for is taken back - but the mana abilities activated for it that are not reversed (CR 734.1,
 //! `cantrip_rules`' take-back: a card drawn, a Spirit Guide exiled from the hand), which are the game's from then on and
 //! told with the next step like anything else.
 
@@ -597,7 +597,7 @@ impl Session {
         let seats: Vec<PlayerId> = self.game.state.seats().collect();
         for &p in &seats {
             let mut faces = revealed.clone();
-            // Cards a player looked at are shown to that player alone, and to the player controlling them (CR 723.4).
+            // Cards a player looked at are shown to that player alone, and to the player controlling them (CR 724.4).
             for proto in &protos {
                 if let Proto::Looked { player, cards } = proto
                     && self.game.state.sees_as(p, *player)
@@ -637,7 +637,7 @@ impl Session {
 
         let mut requests = Vec::new();
         if let Some(request) = pending {
-            // Asked of its player, answered by the seat controlling them (CR 723.5), in that seat's handles.
+            // Asked of its player, answered by the seat controlling them (CR 724.5), in that seat's handles.
             let answering = answering(&self.game, &request);
             let index = answering.index();
             let undo = self.undoable.offered(request.player);
@@ -1126,7 +1126,7 @@ mod tests {
     /// A spell being cast is the caster's alone until it is cast (CR 601.2, 601.2i): while its player is asked something in
     /// the middle of it - announcing and paying a spell cast at priority, or a spell cast as a resolution goes on (Emergent
     /// Ultimatum's free spell, CR 608.2g) - every other seat and the public keep the view they were last sent, which shows no
-    /// spell on the stack, and a cast given up is never told to them at all (CR 733.1).
+    /// spell on the stack, and a cast given up is never told to them at all (CR 734.1).
     #[test]
     fn a_spell_being_cast_is_held_from_other_seats_and_one_given_up_is_never_told() {
         for (name, text, spell) in [
@@ -1169,7 +1169,7 @@ mod tests {
     }
 
     /// Cubwarden mutates over Ornithopter, and Unexpectedly Absent puts the merged permanent on top of its owner's library: both
-    /// cards, in the order Bot1 arranges and doesn't reveal (CR 730.3a).
+    /// cards, in the order Bot1 arranges and doesn't reveal (CR 731.3a).
     const MERGED_INTO_A_LIBRARY: &str = "[Bot1 Deck]
 Black Lotus
 Mox Pearl
@@ -1204,7 +1204,7 @@ Bot1.Arrange(Ornithopter; Cubwarden)
 Bot1.Library = Ornithopter; Cubwarden; Island
 ";
 
-    /// Each card a merged permanent became (CR 730.3) has a handle of its own for every seat and the public, in every zone it
+    /// Each card a merged permanent became (CR 731.3) has a handle of its own for every seat and the public, in every zone it
     /// goes to, so that a question offering both is answered with the card picked: what the view calls the card under the
     /// handle of each answer is the card the script names. Cards ordered from a graveyard, chosen in exile, chosen on the
     /// battlefield for an Aura, cast from exile, arranged on a library, and a melded pair's.
@@ -1328,7 +1328,7 @@ Bot1.Library = Ornithopter; Cubwarden; Island
         }
     }
 
-    /// The cards of a merged permanent put into its owner's library, which the owner orders and doesn't reveal (CR 730.3a): every
+    /// The cards of a merged permanent put into its owner's library, which the owner orders and doesn't reveal (CR 731.3a): every
     /// other seat and the public are told the same whichever order was chosen - the permanent seen on the battlefield went there,
     /// and another card, which no handle follows into the library.
     #[test]
@@ -1347,7 +1347,7 @@ Bot1.Library = Ornithopter; Cubwarden; Island
     }
 
     /// A face-down merged permanent put into its owner's library is revealed as it moves (CR 708.9), and the order its cards are put
-    /// there in is not (CR 730.3a): every other seat and the public are told of both cards, each by a handle of its own that names
+    /// there in is not (CR 731.3a): every other seat and the public are told of both cards, each by a handle of its own that names
     /// it while it is shown, and the same whichever order was chosen.
     #[test]
     fn a_face_down_merged_permanent_put_into_a_library_is_told_by_its_cards_but_not_their_order() {
@@ -1571,7 +1571,7 @@ Bot1.Battlefield.Ornithopter.Power = 0
     }
 
     /// A table's deal reads its decks as every deal does (`decklist_card`): a deck listing a meld pair's back face, an
-    /// Adventure or a token is refused (CR 712.4b, 715.2c, 201.4), saying what the name is; a split card's half deals the
+    /// Adventure or a token is refused (CR 713.1b, 716.2c, 201.4), saying what the name is; a split card's half deals the
     /// card (CR 709.4a), and a double-faced card's back face the card front up.
     #[test]
     fn a_deck_listing_a_part_of_a_card_or_a_token_is_refused() {
@@ -1593,7 +1593,7 @@ Bot1.Battlefield.Ornithopter.Power = 0
         assert!(names.contains(&"Bedeck // Bedazzle") && names.contains(&"Concealing Curtains"), "{names:?}");
     }
 
-    /// A game whose South is controlled by North during South's next turn (CR 723.1): the effect put in place before the
+    /// A game whose South is controlled by North during South's next turn (CR 724.1): the effect put in place before the
     /// game begins, as no card here makes it.
     fn controlled_south() -> Session {
         let (north, south) = (PlayerId(0), PlayerId(1));
@@ -1614,7 +1614,7 @@ Bot1.Battlefield.Ornithopter.Power = 0
         .unwrap()
     }
 
-    /// CR 723.5, 723.4: every question of South's in its controlled turn goes to seat 1 with `ForSeat` 2, in seat 1's handles,
+    /// CR 724.5, 724.4: every question of South's in its controlled turn goes to seat 1 with `ForSeat` 2, in seat 1's handles,
     /// and seat 2 answering it is refused; seat 1 sees South's hand then, and both views say who controls South. Before and
     /// after that turn, South answers for itself and its hand is its own.
     #[test]
@@ -1664,7 +1664,7 @@ Bot1.Battlefield.Ornithopter.Power = 0
         assert_eq!(session.game.state.player_controller(south), south);
     }
 
-    /// CR 723.6: a controlled player may concede, and the controller can't concede for them: seat 2 concedes during its
+    /// CR 724.6: a controlled player may concede, and the controller can't concede for them: seat 2 concedes during its
     /// controlled turn and loses.
     #[test]
     fn a_controlled_player_concedes_for_themselves() {
@@ -2111,7 +2111,7 @@ Bot1.Battlefield.Ornithopter.Power = 0
         assert!(!options_of(&step).iter().any(|o| o.kind == ActionKindView::UndoManaAbility), "no Undo");
     }
 
-    /// A preparation card's prepare spell is printed on it (CR 722.2a): its view carries it, as printed, for the client to
+    /// A preparation card's prepare spell is printed on it (CR 723.2a): its view carries it, as printed, for the client to
     /// hold up beside the card as it does a double-faced card's back; a card with none carries none.
     #[test]
     fn a_preparation_card_shows_its_prepare_spell() {

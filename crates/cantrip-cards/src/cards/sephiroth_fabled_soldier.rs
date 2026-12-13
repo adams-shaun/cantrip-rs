@@ -20,7 +20,7 @@ fn sacrifice_another_to_draw(g: &mut dyn Game, item: &StackItem) -> Result<(), S
 }
 
 /// "Target opponent loses 1 life and you gain 1 life. If this is the fourth time this ability has resolved this turn,
-/// transform Sephiroth." (CR 608.2m, 701.27f.) The three earlier resolutions are in this turn's history; the transformation
+/// transform Sephiroth." (CR 608.2m, 701.27g.) The three earlier resolutions are in this turn's history; the transformation
 /// does nothing if Sephiroth has left or already transformed since the ability went on the stack.
 fn drain_and_maybe_transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let earlier = g.history().resolutions(item.object, item.ability);
@@ -47,7 +47,7 @@ pub static EMBLEM: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
-/// "Super Nova — As this creature transforms into Sephiroth, One-Winged Angel, you get an emblem" (CR 712.20): applied by the
+/// "Super Nova — As this creature transforms into Sephiroth, One-Winged Angel, you get an emblem" (CR 701.27i): applied by the
 /// core as the permanent turns over, to whoever controls it then.
 fn super_nova(g: &mut dyn Game, asker: &Asker) -> Result<(), Suspend> {
     tokens::create_emblem(g, asker.controller, &EMBLEM);
@@ -55,7 +55,7 @@ fn super_nova(g: &mut dyn Game, asker: &Asker) -> Result<(), Suspend> {
 }
 
 /// "Whenever Sephiroth attacks, you may sacrifice any number of other creatures. If you do, draw that many cards." The cards
-/// drawn are the creatures actually sacrificed (CR 608.2c), a merged creature once (CR 730.2).
+/// drawn are the creatures actually sacrificed (CR 608.2c), a merged creature once (CR 731.2).
 fn sacrifice_any_number_to_draw(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
     let eligible = other_creatures(g, you, item.object);

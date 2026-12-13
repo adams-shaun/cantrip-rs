@@ -1,6 +1,6 @@
 # Mycosynth Lattice sacrificed to Krark-Clan Ironworks in the mana window of a special action (turning Ainok Tracker
 # face up for {4}{R}) is gone when the cost is paid (CR 601.2g-h, 116.2b), so colorless mana can't pay the {R} (CR 609.4b
-# no longer applies, CR 611.3a) and the action is taken back (CR 733.1): Ainok stays face down. The permission is read as
+# no longer applies, CR 611.3a) and the action is taken back (CR 734.1): Ainok stays face down. The permission is read as
 # the mana is spent, after the window (`actions::spend_any_now`), not before it.
 
 [Bot1 Deck]
@@ -47,7 +47,7 @@ Bot1.Battlefield.#1.Activate(Ability: morph cost)
 Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Island)
 Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Mycosynth Lattice)
 Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Krark-Clan Ironworks)
-# The {C} pays the {4}, and the {R} is still owed with nothing that may pay it: the action can't be completed (CR 733.1).
+# The {C} pays the {4}, and the {R} is still owed with nothing that may pay it: the action can't be completed (CR 734.1).
 Bot1.Cancel
 [T3 Bot1.Main2]
 

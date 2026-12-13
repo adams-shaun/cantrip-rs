@@ -1,4 +1,4 @@
-//! A merged permanent represents several deck cards (CR 730.2-3). Dealing hidden
+//! A merged permanent represents several deck cards (CR 731.2-3). Dealing hidden
 //! worlds must retain each card's origin both while merged and after separation.
 use cantrip_ai::{Knowledge, Prior, determinize, observe_indexed};
 use cantrip_engine::*;

@@ -214,7 +214,7 @@ public sealed class CoinFlippedEvent : GameEventView
 }
 
 /// <summary>
-/// An effect ended <see cref="Player"/>'s turn (CR 724.1): every spell and ability on the stack is exiled and the turn goes
+/// An effect ended <see cref="Player"/>'s turn (CR 725.1): every spell and ability on the stack is exiled and the turn goes
 /// straight to its cleanup step. Public.
 /// </summary>
 [MessagePackObject]
@@ -321,9 +321,9 @@ public sealed class RandomPlayerChosenEvent : GameEventView
 }
 
 /// <summary>
-/// A player became the monarch (CR 725.1). Public: who the monarch is, is a fact about the game that everyone at
+/// A player became the monarch (CR 726.1). Public: who the monarch is, is a fact about the game that everyone at
 /// the table can see, and the view already carries it. Sent whenever it moves, whatever moved it — an effect saying
-/// so, a creature getting through to the monarch (CR 725.2), or the monarch leaving the game (CR 725.4).
+/// so, a creature getting through to the monarch (CR 726.2), or the monarch leaving the game (CR 726.4).
 /// </summary>
 [MessagePackObject]
 public sealed class MonarchBecameEvent : GameEventView
@@ -334,7 +334,7 @@ public sealed class MonarchBecameEvent : GameEventView
 }
 
 /// <summary>
-/// It became day or night (CR 731.1). Public: the designation is a fact about the game, which everyone at the table
+/// It became day or night (CR 732.1). Public: the designation is a fact about the game, which everyone at the table
 /// can see. Sent whenever it changes, whatever changed it — the untap step's own turn-based action (CR 502.2), a
 /// permanent with daybound or nightbound arriving in a game that is neither (CR 702.145d, 702.145g), or an effect
 /// that says so outright.
@@ -822,8 +822,8 @@ public sealed class PromptMessage : ServerMessage
     public PromptPresentationContext? Presentation { get; set; }
 
     /// <summary>
-    /// The seat whose decision this is when it is not this client's own: a player this seat controls (CR 723.5), whose
-    /// choices it makes with that player's resources (CR 723.5a). The prompt is in this client's handles and the options are
+    /// The seat whose decision this is when it is not this client's own: a player this seat controls (CR 724.5), whose
+    /// choices it makes with that player's resources (CR 724.5a). The prompt is in this client's handles and the options are
     /// that player's - "you" in them is that player. Zero for this seat's own decision.
     /// </summary>
     [Key(4)]
@@ -2527,7 +2527,7 @@ public sealed class ActionOptionMessage
     /// and that judgment is an upper bound, never a guarantee: what some mana abilities' own effects could do while a
     /// cost is paid is not worked out ahead of the payment (a painland's or Ancient Tomb's damage, Gemstone Mine's
     /// sacrifice), so an action that no line of play can pay for may be offered, and is taken back as it is paid
-    /// (CR 601.2h, 733.1). A seat that announces actions by itself must not read it as "this can be paid": one taken back
+    /// (CR 601.2h, 734.1). A seat that announces actions by itself must not read it as "this can be paid": one taken back
     /// is asked again at the same priority with nothing told, and must not be taken again until something is
     /// (<c>Cantrip.Client.TakenBack</c>, <c>docs/host-protocol.md</c>). An action that can be paid is always offered.
     /// </summary>
@@ -2604,7 +2604,7 @@ public sealed class ActionOptionMessage
 
     /// <summary>
     /// For a cast: the name of the spell this would cast, when that is not the source card's own name — an adventurer
-    /// card cast as its Adventure (CR 715.3) casts "Battle Display", not Embereth Shieldbreaker. Empty when the spell
+    /// card cast as its Adventure (CR 716.3) casts "Battle Display", not Embereth Shieldbreaker. Empty when the spell
     /// is the card, which is the usual case. For showing on a menu; never parsed.
     /// </summary>
     [Key(19)]
@@ -2698,7 +2698,7 @@ public sealed class ActionOptionMessage
     public bool CastFaceDown { get; set; }
 
     /// <summary>
-    /// For a cast: it casts the card prototyped (CR 702.160a, 718.3), with its prototype's mana cost (<see cref="CostText"/>),
+    /// For a cast: it casts the card prototyped (CR 702.160a, 719.3), with its prototype's mana cost (<see cref="CostText"/>),
     /// power, toughness and color; <see cref="Description"/> is the keyword line ("Prototype {2}{R} — 3/2").
     /// </summary>
     [Key(34)]
@@ -2736,7 +2736,7 @@ public sealed class ActionOptionMessage
 /// When the pool could cover it in more than one way — a different mana would be left behind, counting a restriction
 /// as a difference — the options offer pool mana to put towards the cost instead, one per kind that would narrow the
 /// ways down, and the spell is cast once one way is left. Stopping is always offered, and returns the game to the
-/// moment before the spell was announced (CR 733.1). Nobody else is told about any of this until the spell is paid
+/// moment before the spell was announced (CR 734.1). Nobody else is told about any of this until the spell is paid
 /// for.
 /// </para>
 /// </summary>
@@ -2970,7 +2970,7 @@ public sealed class PayCostsPromptMessage : PromptPayload
     public int RemainingX { get; set; }
 
     /// <summary>
-    /// Giving up on the spell (CR 733.1). A question that offers no giving up - the steps of a player assisting with another's
+    /// Giving up on the spell (CR 734.1). A question that offers no giving up - the steps of a player assisting with another's
     /// spell (CR 702.132a) - closes their window or announces nothing more, or pays with the first pool mana offered: what they
     /// announced they must pay. The host's own default answer, the same way.
     /// </summary>
@@ -3264,7 +3264,7 @@ public sealed class DeclareAttackersPromptMessage : PromptPayload
     public AttackVerdictView Verdict { get; set; } = new() { Complete = true };
 
     /// <summary>
-    /// The declaration made before this one in the same step was taken back, its costs not all paid (CR 508.1j, 733.1):
+    /// The declaration made before this one in the same step was taken back, its costs not all paid (CR 508.1j, 734.1):
     /// given up, or left unpayable by what was done while paying (a land sacrificed for mana, a creature to enlist tapped
     /// for mana). A seat that answers alike each time declares only attacks that cost nothing now (<c>AttackCosts</c>).
     /// </summary>
@@ -3581,7 +3581,7 @@ public sealed class DeclareBlockersPromptMessage : PromptPayload
     public List<int> BlockCapacities { get; set; } = [];
 
     /// <summary>
-    /// The declaration made before this one in the same step was taken back, its cost to block not paid (CR 509.1f, 733.1):
+    /// The declaration made before this one in the same step was taken back, its cost to block not paid (CR 509.1f, 734.1):
     /// said so the player knows why they are asked again, and so a seat that answers alike each time declares something else.
     /// <see cref="Suggested"/>, the default, costs nothing: no requirement is obeyed by paying (CR 509.1c).
     /// </summary>

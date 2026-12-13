@@ -1,6 +1,6 @@
 # "Each opponent loses life equal to that card's mana value": in a three-player game Yuriko, put onto the battlefield by ninjutsu from
 # Bot1's hand on Bot1's turn 4 (the first player of a game of more than two draws on turn 1), deals 1 to Bot2. The revealed
-# Fell the Profane, a modal double-faced card whose mana value in a library is its front face's {2}{B}{B} (CR 712.8a, 202.3:
+# Fell the Profane, a modal double-faced card whose mana value in a library is its front face's {2}{B}{B} (CR 712.6a, 202.3:
 # 4, not its back face Fell Mire's 0), goes to Bot1's hand and both opponents lose 4: Bot2 20 - 1 - 4 = 15, Bot3 16, and Bot1
 # (her controller) loses nothing. Life is lost, not damage: Bot3 was dealt none.
 

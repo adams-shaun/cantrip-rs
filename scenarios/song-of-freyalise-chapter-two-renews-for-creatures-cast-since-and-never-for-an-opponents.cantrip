@@ -1,7 +1,7 @@
 # Chapters I and II each grant "{T}: Add one mana of any color" to the creatures "you control" as they resolve (CR 611.2c): Bot2's
 # Ornithopter, which has been there since turn 2 and is no longer summoning sick on turn 4, is never given it (refusal), while Bot1's
 # Ornithopter - cast on turn 3 after chapter I, so without the grant from chapter I - has it from chapter II on turn 5 and taps for
-# red (the positive control). After chapter III on turn 7 the Saga has been sacrificed (CR 714.4).
+# red (the positive control). After chapter III on turn 7 the Saga has been sacrificed (CR 715.4).
 
 [Bot1 Deck]
 Forest

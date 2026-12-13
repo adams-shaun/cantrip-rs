@@ -16,7 +16,7 @@ fn draw_then_each_player_loses_1(g: &mut dyn Game, item: &StackItem) -> Result<(
 pub static CARD: CardDef = CardDef {
     // Repartee: "Exile up to one target creature. Return that card to the battlefield under its owner's control at the
     // beginning of the next end step" (CR 603.7): a delayed ability about the card exiled - each card, for a merged
-    // permanent (CR 730.3c) - which comes back as a new object (CR 400.7). A token exiled this way ceases to exist, so the
+    // permanent (CR 731.3c) - which comes back as a new object (CR 400.7). A token exiled this way ceases to exist, so the
     // card the ability finds is gone (CR 111.7). The shared slot-0 body.
     abilities: &[
         triggered(THIS_ENTERS, draw_then_each_player_loses_1, "When this creature enters, draw a card. Each player loses 1 life."),

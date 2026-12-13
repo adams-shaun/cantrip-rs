@@ -1,5 +1,5 @@
 # Hide on the Ceiling: "If a double-faced card is exiled this way, it will return to the battlefield with its front face up, regardless of which face was
-# up when it was exiled" (the ruling, CR 712.14). Bot1's Concealing Curtains is transformed into Revealing Eye (3/4 menace), then exiled with X = 1; at the end
+# up when it was exiled" (the ruling, CR 712.11). Bot1's Concealing Curtains is transformed into Revealing Eye (3/4 menace), then exiled with X = 1; at the end
 # step it returns as the Concealing Curtains, a 0/4 defender, and is a new object.
 
 [Bot1 Deck]

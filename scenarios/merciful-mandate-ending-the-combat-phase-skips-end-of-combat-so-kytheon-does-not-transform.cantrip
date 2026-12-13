@@ -1,8 +1,8 @@
 # Merciful Mandate ({1}{W}) ends the combat phase: the game skips straight to the postcombat main phase, and the end of
-# combat step is skipped, so "at end of combat" abilities don't trigger (CR 724.2d-e). Kytheon, Hero of Akros and two
+# combat step is skipped, so "at end of combat" abilities don't trigger (CR 725.2d-e). Kytheon, Hero of Akros and two
 # Ornithopters attack on turn three, which would transform Kytheon at end of combat (his own scenarios show it); Bot1 casts
 # the Mandate in the declare attackers step and ends the phase. No damage is dealt, Kytheon stays Kytheon, and the
-# attackers are untapped by the spell's first sentence. The spell is exiled (724.2b).
+# attackers are untapped by the spell's first sentence. The spell is exiled (725.2b).
 
 [Bot1 Deck]
 Plains

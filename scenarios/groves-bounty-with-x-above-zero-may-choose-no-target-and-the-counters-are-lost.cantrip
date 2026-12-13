@@ -1,5 +1,5 @@
 # "Any number of target creatures" includes none (CR 601.2d, 115.1): with X = 2 and an Ornithopter to aim at, Bot1 may still
-# choose no target (an empty Divide), and then no counters are put anywhere. The Adventure resolves and is exiled (CR 715.4).
+# choose no target (an empty Divide), and then no counters are put anywhere. The Adventure resolves and is exiled (CR 716.4).
 
 [Bot1 Deck]
 Forest

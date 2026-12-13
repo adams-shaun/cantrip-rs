@@ -16,7 +16,7 @@ fn gone_fishing(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     cantrip_mechanics::exile_and_return(g, &chosen)
 }
 
-/// The Adventure (CR 715).
+/// The Adventure (CR 716).
 pub static GONE_FISHING: CardDef = CardDef {
     spell: spell(&[target(creature_or_land_you_control).between(2, 2)], gone_fishing),
     ..oracle::GONE_FISHING

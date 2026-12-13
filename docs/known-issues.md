@@ -352,7 +352,7 @@ KI-116.
 | --- | --- | --- | --- |
 | Pri-2 | Open | client | 2026-11-18, review of PR #3184 |
 
-**Notes.** Lamplight Phoenix's "you may exile it and collect evidence 4" exiles every card a merged permanent became (CR 730.3c,
+**Notes.** Lamplight Phoenix's "you may exile it and collect evidence 4" exiles every card a merged permanent became (CR 731.3c,
 `Game::may_pay_exiling`), but the cost step is still captioned "Exile <source name>", naming only the card the ability belongs
 to. The engine is right; the caption should name every card the exile takes.
 
@@ -602,7 +602,7 @@ no printed card can reach it.
 
 | Path | Covered instead by | Why no scenario |
 | --- | --- | --- |
-| A fused split spell no longer allowed once its proposal is complete (CR 601.6: `actions::cast` asks `CardDef::spell_rules` again of the spell on the stack), its mana value the sum of its halves' | the check before the cast (every Gaddock Teeg scenario); a back face cast transformed, whose spell has its front face's mana value (CR 712.8c), in a Rust test (`transformed_cast_tests.rs`) | Fuse is built (Turn // Burn): a scenario casting it fused under Gaddock Teeg-style rule now covers this, queued. |
+| A fused split spell no longer allowed once its proposal is complete (CR 601.6: `actions::cast` asks `CardDef::spell_rules` again of the spell on the stack), its mana value the sum of its halves' | the check before the cast (every Gaddock Teeg scenario); a back face cast transformed, whose spell has its front face's mana value (CR 712.6b), in a Rust test (`transformed_cast_tests.rs`) | Fuse is built (Turn // Burn): a scenario casting it fused under Gaddock Teeg-style rule now covers this, queued. |
 
 **Scenarios.** None, by definition.
 
@@ -688,7 +688,7 @@ protected from (a field on `PlayerSummaryView` rather than the text), and has th
 | --- | --- | --- | --- |
 | Pri-2 | Open | client / host | 2026-10-20, Wurmwall Sweeper's browser scenario (KI-25) |
 
-**Notes.** A wrong display of a right game state. A station card's striation abilities (CR 721.2a) are its own static
+**Notes.** A wrong display of a right game state. A station card's striation abilities (CR 722.2a) are its own static
 abilities, which give the permanent the keyword while it has the charge counters (`station::charged`,
 `statics::have_flying`). The host's `ability_changes` counts every keyword the permanent has and its card definition does
 not as granted, so Wurmwall Sweeper at four or more charge counters reads "... / 4+ | Flying | 2/2 / Flying": the
@@ -721,7 +721,7 @@ questions until the departed seat is told.
 | --- | --- | --- | --- |
 | Pri-2 | Open | engine | 2026-10-21, review of the exact payability check |
 
-**Notes.** A choice the client offers that cannot be made; the payment takes the cast back (CR 733.1), so no game state is
+**Notes.** A choice the client offers that cannot be made; the payment takes the cast back (CR 734.1), so no game state is
 wrong. A mana ability whose yield is not stated (Sunken Ruins, X costs, Phyrexian or {2/W} symbols in its cost) makes
 every cost count as payable. Life and energy that several mana abilities would share are judged for each alone: three
 Mana Confluences at 1 or 2 life count as three mana, so Raffine is offered. So is a permanent sacrificed by a mana ability
@@ -916,7 +916,7 @@ likely wrong. The engine's announcement itself is right; what is paid and put on
 
 **Notes.** While the mana costs to attack are paid (CR 508.1i), the payment offers the mana abilities of a creature
 chosen to be enlisted. Using one is legal and makes the declaration illegal, so the engine takes it back and asks for
-attackers again (CR 508.1, 733.1) - correctly, but the page starts the declaration over without saying why. The page
+attackers again (CR 508.1, 734.1) - correctly, but the page starts the declaration over without saying why. The page
 should say the enlisted creature was tapped.
 
 **Scenarios.** None: display.
@@ -1278,6 +1278,6 @@ sees, never the rules.
 | Pri-2 | Open | client (`dotnet/src/Cantrip.Cards/CardFileReader.cs`) | 2026-11-05, reviewing Vanille, Cheerful l'Cie and Fang, Fearless l'Cie (#2341) |
 
 **Notes.** A meld card's content carries the combined back face it melds into (`"meld": {"with": .., "into": {..}}`), and
-the rulings let players see that face at any time (CR 712.4b). The C# card reader ignores `meld`, so looking at Vanille or
+the rulings let players see that face at any time (CR 713.1b). The C# card reader ignores `meld`, so looking at Vanille or
 Fang in a hand, library view, graveyard or exile shows no Ragnarok, Divine Deliverance. The melded permanent itself is drawn
 from the host's view of it. The fix reads `meld.into` as a face the card view can turn to, as a back face is. Display only.

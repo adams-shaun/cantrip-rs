@@ -1,8 +1,8 @@
 # Gisela, the Broken Blade's ruling (2016-07-13): in a Commander game Gisela may be the commander and Bruna, the Fading Light
 # in the deck; melded into Brisela, Voice of Nightmares, Brisela is the commander too, but when Brisela leaves the battlefield
-# only the card chosen as the commander may be put into the command zone (CR 903.9a, 903.9c, 712.21). Bot1 casts Gisela from
+# only the card chosen as the commander may be put into the command zone (CR 903.9a, 903.9c, 713.8). Bot1 casts Gisela from
 # the command zone on turn 3 and Bruna on turn 5; at Bot1's end step they meld, and Brisela is Bot1's commander. On turn 7
-# Bot1's own Swords to Plowshares exiles Brisela: both cards are exiled (CR 712.21), Gisela, the commander, is put into the
+# Bot1's own Swords to Plowshares exiles Brisela: both cards are exiled (CR 713.8), Gisela, the commander, is put into the
 # command zone (CR 903.9a), and Bruna stays in exile; Bot1 gains 9 life.
 
 [Format]

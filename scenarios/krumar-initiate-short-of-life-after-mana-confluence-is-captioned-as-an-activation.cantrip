@@ -4,7 +4,7 @@
 # mana abilities (CR 601.2g-h), and the untapped Mox Ruby could still be activated, so the window to activate them stays
 # open, and the page says what is happening truly: an ability activated with X = 2, not a spell cast (CR 602.2b), the 2 life
 # more than the 1 Bot1 has, and Done taking the activation back. Mox Ruby's {R} gains no life, and Done has the payment
-# refuse the life (CR 119.4, 601.2h): the activation is taken back with every payment made for it (CR 733.1), Krumar
+# refuse the life (CR 119.4, 601.2h): the activation is taken back with every payment made for it (CR 734.1), Krumar
 # Initiate untapped, nothing on the stack, the life back at 2. Bot1 plays without auto-mana: with it the pool pays a
 # covered cost at once whatever the life total (owner ruling 2026-12-06, #3838), and the activation is taken back unasked.
 

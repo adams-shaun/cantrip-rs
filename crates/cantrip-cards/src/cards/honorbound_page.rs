@@ -12,7 +12,7 @@ fn forums_favor(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// Honorbound Page's prepare spell (CR 722): not a card, only ever a copy cast from exile (CR 722.3c).
+/// Honorbound Page's prepare spell (CR 723): not a card, only ever a copy cast from exile (CR 723.3c).
 pub static FORUMS_FAVOR: CardDef = CardDef {
     name: "Forum's Favor",
     cost: mana("{W}"),

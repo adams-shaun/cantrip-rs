@@ -27,7 +27,7 @@ fn change_the_target_to_this(g: &mut dyn Game, item: &StackItem) -> Result<(), S
     Ok(())
 }
 
-/// Hydroelectric Laboratory, the back face, played as a land (CR 712.12): "As this land enters, you may pay 3 life. If you
+/// Hydroelectric Laboratory, the back face, played as a land (CR 712.9): "As this land enters, you may pay 3 life. If you
 /// don't, it enters tapped. {T}: Add {U}."
 pub static BACK: CardDef = CardDef {
     abilities: &[mana_ability(TAP, add(Mana::U), "{T}: Add {U}.")],

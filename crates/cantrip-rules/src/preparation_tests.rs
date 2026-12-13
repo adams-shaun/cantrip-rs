@@ -1,4 +1,4 @@
-//! Preparation is consumed at cast completion, not announcement or payment (CR 722.3c, 601.2a-i). Test-only spells
+//! Preparation is consumed at cast completion, not announcement or payment (CR 723.3c, 601.2a-i). Test-only spells
 //! have costs and cast-time observations that inspect the designation, so an early consumption cannot pass unnoticed.
 
 use crate::{Cx, Game, Setup, ops};

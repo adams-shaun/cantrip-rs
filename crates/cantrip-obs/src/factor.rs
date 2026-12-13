@@ -446,7 +446,7 @@ fn picks(
 
 /// Cards one at a time, `Done` legal once their values reach `minimum` (or with nothing left to choose); `one` stops at
 /// one. Where no choice reaches `minimum` and the request may be cancelled, cancelling is the only answer: the cost can't
-/// be paid (CR 601.2h), and the spell or ability is taken back (CR 733.1).
+/// be paid (CR 601.2h), and the spell or ability is taken back (CR 734.1).
 fn picks_to_minimum(
     p: &mut Picker,
     cards: &[Ref],

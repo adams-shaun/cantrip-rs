@@ -1,6 +1,6 @@
-# Sagu Wildling cast from the hand as its Omen, Roost Seek ({G}, CR 720.3): "Search your library for a basic land card, reveal
+# Sagu Wildling cast from the hand as its Omen, Roost Seek ({G}, CR 721.3): "Search your library for a basic land card, reveal
 # it, put it into your hand, then shuffle." The nonbasic Tropical Island is refused; Bot1 finds the basic Mountain, which
-# goes into the hand. As Roost Seek resolves it is shuffled into Bot1's library (CR 720.3d): ten cards, one taken and one
+# goes into the hand. As Roost Seek resolves it is shuffled into Bot1's library (CR 721.3d): ten cards, one taken and one
 # added, and nothing in the graveyard. The creature was never cast, so no enters trigger gained Bot1 3 life.
 
 [Bot1 Deck]

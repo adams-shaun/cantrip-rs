@@ -3,7 +3,7 @@ use cantrip_mechanics::targets::filters;
 use cantrip_mechanics::{effects, tokens};
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): Bakery Raid.
+/// The Adventure (CR 716): Bakery Raid.
 pub static BAKERY_RAID: CardDef = CardDef { spell: spell(&[], tokens::create_a_food_token), ..oracle::BAKERY_RAID };
 
 pub static CARD: CardDef = CardDef {

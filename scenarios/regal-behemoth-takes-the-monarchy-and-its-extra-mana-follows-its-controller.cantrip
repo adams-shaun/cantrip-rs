@@ -1,10 +1,10 @@
 # Regal Behemoth ({4}{G}{G}, a green 5/5 Dinosaur creature): turn 1, seven mana with one green (three Moxen, a Forest and
 # Black Lotus's {R}{R}{R}) can't cast it; turn 3, exactly {U}{B}{R}{G}{G}{G} does, and nothing is left. Bot2, whose own
 # Behemoth made it the monarch on turn 2, loses the monarchy when Bot1's enters: "you become the monarch" takes it
-# (CR 725.1, 725.3). Turn 4: Bot2 gains control of Bot1's Behemoth with Control Magic. "You" is now Bot2 (CR 109.5), who is
+# (CR 726.1, 726.3). Turn 4: Bot2 gains control of Bot1's Behemoth with Control Magic. "You" is now Bot2 (CR 109.5), who is
 # not the monarch: on turn 5 the Plains that pays for its Ephemerate adds only {W}; and Bot1, the monarch, controls no
 # Behemoth, so its Forest adds only {G}. Bot2's Ephemerate, cast while Bot1's end step draw is on the stack, flickers Bot2's
-# own Behemoth, which makes Bot2 the monarch, and Bot1 still draws (CR 725.2: the monarch's ruling). Turn 6: Bot2, the
+# own Behemoth, which makes Bot2 the monarch, and Bot1 still draws (CR 726.2: the monarch's ruling). Turn 6: Bot2, the
 # monarch, taps an Island and both Behemoths it controls, the stolen one included, add one more mana each (CR 605.1b).
 
 [Bot1 Deck]

@@ -1,7 +1,7 @@
 # The Misty Mountains Cold, played through all four chapters (turns 1, 3, 5, 7): each chapter creates a Treasure and then
 # counts the Treasures Bot1 controls. After chapter III there are three, one short, so the Saga stays (a negative at the
 # boundary of "four or more"); chapter IV makes the fourth, the Saga is sacrificed, and "if you do" gives the 6/6 red
-# Dragon with flying (CR 714.2, 701.21a). The Treasures stay: only the Saga is sacrificed.
+# Dragon with flying (CR 715.2, 701.21a). The Treasures stay: only the Saga is sacrificed.
 
 [Bot1 Deck]
 Mountain

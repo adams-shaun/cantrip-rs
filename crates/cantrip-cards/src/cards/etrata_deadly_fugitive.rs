@@ -16,7 +16,7 @@ fn face_down_creatures_you_control(q: &dyn LayerQuery, source: ObjectId, affecte
 /// revealed, CR 701.40g, 701.58g, or a creature that can't be turned face up), or a permanent that is already face up, cannot
 /// be turned up, so it is exiled and then its controller may cast the exiled card for free, whatever type it is. Nothing happens to
 /// a creature that has left the battlefield (CR 400.7). A face-down merged permanent with an instant or sorcery card in it can't be
-/// turned face up either (CR 730.2g): every card it was is exiled, and each may be cast (CR 730.3c), in any order (CR 101.4c).
+/// turned face up either (CR 731.2g): every card it was is exiled, and each may be cast (CR 731.3c), in any order (CR 101.4c).
 fn turn_this_face_up_or_exile_and_may_cast_it(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     if !g.is_on_battlefield(item.object) {
         return Ok(());

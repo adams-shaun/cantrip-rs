@@ -3,13 +3,13 @@
 # I (as it enters, turn 3): destroy target nonland permanent an opponent controls - Bot1's own Memnite and Bot2's Island
 # are refused, Bot2's Crimson Kobolds (a creature, not an artifact) are chosen and destroyed, Bot2's Mox Sapphire and Memnite
 # stay (CR 701.8).
-# II (after Bot1's draw step on turn 5, CR 714.3c): search for a Forest card - a Plains is refused, the nonbasic Stomping
+# II (after Bot1's draw step on turn 5, CR 715.3c): search for a Forest card - a Plains is refused, the nonbasic Stomping
 # Ground (a Forest) is found and put onto the battlefield tapped though its 2 life is paid, before the shuffle (the shuffle
 # count still 0 at its question); Bot2's Forest stays in Bot2's library (CR 701.23, 205.3i).
 # III (turn 7): creatures Bot1 controls gain deathtouch until end of turn - Bot1's Memnite has it, Bot2's Memnite does not,
 # an Ornithopter cast after it resolved does not (the set fixed as it resolves, CR 611.2c), and on Bot2's turn 8 Memnite
 # has it no longer. The Saga is still on the battlefield while III is on the stack and sacrificed once it has resolved
-# (CR 714.4).
+# (CR 715.4).
 
 [Bot1 Deck]
 Mox Jet

@@ -24,7 +24,7 @@ fn scouts_pirates_or_rogues_deal_combat_damage_to_a_player(q: &dyn Query, me: &A
 
 /// "Exile the top card of that player's library. You may cast it. If you don't, create a Treasure token." (CR 608.2g, 601.2):
 /// the card is cast now, with the ability on the stack, paying its costs, and is offered only if it could be cast (it is not a
-/// land, unless it can be cast face down, CR 601.3e, and has a legal target for all it needs); not cast for any reason - declined, impossible, given up (CR 733.1) or an
+/// land, unless it can be cast face down, CR 601.3e, and has a legal target for all it needs); not cast for any reason - declined, impossible, given up (CR 734.1) or an
 /// empty library - the Treasure is made.
 fn steal_or_treasure(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Player(whose) = item.subject else { return Ok(()) };

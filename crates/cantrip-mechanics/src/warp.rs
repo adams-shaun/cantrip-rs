@@ -52,7 +52,7 @@ pub const fn granted(cost: GrantedCost) -> GrantedWay {
 /// "A warped card in exile" (CR 702.185b): one that was exiled by the delayed triggered ability a warp ability created, asked
 /// of the history - the move that put this object into exile (CR 400.7: a card that left exile and came back is a new
 /// object, not warped). That ability is the delayed one a warp way rides with (`RIDERS`), of the card that was cast for it,
-/// so a card a merged permanent became is warped with the rest (CR 730.3c), and a card exiled any other way is not. Close
+/// so a card a merged permanent became is warped with the rest (CR 731.3c), and a card exiled any other way is not. Close
 /// Encounter asks it.
 pub fn warped_card_in_exile(q: &dyn Query, id: ObjectId) -> bool {
     if !q.obj(id).zone.is(ZoneKind::Exile) {
@@ -80,7 +80,7 @@ fn exile_for_later(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     if !is_live(g, now) || !g.obj(now).zone.is(ZoneKind::Battlefield) {
         return Ok(());
     }
-    // Each card a merged permanent became may be cast (CR 730.3c: the same actions are taken upon each).
+    // Each card a merged permanent became may be cast (CR 731.3c: the same actions are taken upon each).
     for exiled in g.exile_all(&[now]) {
         if g.obj(exiled).zone.is(ZoneKind::Exile) {
             let owner = g.obj(exiled).owner;

@@ -3,7 +3,7 @@
 //! included - is never interchangeable, and which of them pays is the payer's choice (CR 601.2h). Pyromancer's Goggles
 //! tapped, its "red" rewritten to "blue" (Sleight of Mind), untapped and tapped again holds two riders of one source that
 //! do different things; here one source's two abilities stand in for them: one rider gains a life, the other loses one.
-//! The choice is offered, each answer spends the rider it names, the game-log tree undoes it, and a take-back (CR 733.1)
+//! The choice is offered, each answer spends the rider it names, the game-log tree undoes it, and a take-back (CR 734.1)
 //! replays a kept mana ability's payment with the very rider it spent.
 
 use crate::{Game, Setup};
@@ -286,7 +286,7 @@ fn mana_an_effect_adds_under_its_abilitys_restriction_keeps_the_rider() {
     assert_eq!(g.state.player(YOU).life, life + 1, "the delayed ability triggered as the mana was spent");
 }
 
-/// CR 733.1: a cast given up with a mana ability that drew kept, whose {1} the payer paid with one of two riders, is taken
+/// CR 734.1: a cast given up with a mana ability that drew kept, whose {1} the payer paid with one of two riders, is taken
 /// back, and the kept ability, activated again, pays with that same rider: the other one stays in the pool.
 #[test]
 fn a_take_back_pays_a_kept_mana_ability_with_the_rider_it_chose() {
@@ -317,7 +317,7 @@ fn a_take_back_pays_a_kept_mana_ability_with_the_rider_it_chose() {
     }
 }
 
-/// CR 733.1: a rider made during a cast that is taken back, by a mana ability that is kept, is made again under its number
+/// CR 734.1: a rider made during a cast that is taken back, by a mana ability that is kept, is made again under its number
 /// as the kept ability is activated again, though a reversed one made a rider before it: the kept payment it paid names it.
 #[test]
 fn a_rider_made_by_a_kept_mana_ability_keeps_its_number_through_a_take_back() {

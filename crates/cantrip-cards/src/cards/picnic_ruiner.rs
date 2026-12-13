@@ -3,7 +3,7 @@ use cantrip_mechanics::triggers::THIS_ATTACKS;
 use cantrip_mechanics::{effects, ferocious, targets};
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): Stolen Goodies, "Distribute three +1/+1 counters among any number of target creatures you control"
+/// The Adventure (CR 716): Stolen Goodies, "Distribute three +1/+1 counters among any number of target creatures you control"
 /// (CR 601.2d): up to three targets, as each needs at least one counter.
 pub static STOLEN_GOODIES: CardDef = CardDef {
     spell: spell(&[targets::CREATURE_YOU_CONTROL.between(0, 3)], effects::distribute_plus_one_counters),

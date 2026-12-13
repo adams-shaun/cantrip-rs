@@ -1,5 +1,5 @@
 # Both of Gone Fishing's targets illegal as it resolves: it does not resolve (CR 608.2b) and, not having resolved, the card goes to the
-# graveyard rather than to exile on an adventure (CR 715.4). Bot1 sacrifices the targeted Strip Mine to destroy the targeted Island.
+# graveyard rather than to exile on an adventure (CR 716.4). Bot1 sacrifices the targeted Strip Mine to destroy the targeted Island.
 
 [Bot1 Deck]
 Strip Mine

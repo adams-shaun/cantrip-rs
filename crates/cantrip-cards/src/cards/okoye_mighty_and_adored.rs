@@ -13,7 +13,7 @@ fn vigil(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// "Whenever that creature attacks the monarch": the defending player is the monarch (CR 725.1); a planeswalker the
+/// "Whenever that creature attacks the monarch": the defending player is the monarch (CR 726.1); a planeswalker the
 /// monarch controls is not the monarch.
 fn attacks_the_monarch(q: &dyn Query, source: ObjectId, event: &Event) -> Option<Fired> {
     match event {

@@ -93,7 +93,7 @@ struct Casting<'s> {
     began_mark: Mark,
     /// Whether an X or a kicker count has been announced from the plan.
     announced: bool,
-    /// Whether its player took the cast or activation back (CR 733.1: `Bot1.Cancel`): over, though no priority has come yet.
+    /// Whether its player took the cast or activation back (CR 734.1: `Bot1.Cancel`): over, though no priority has come yet.
     cancelled: bool,
 }
 
@@ -667,7 +667,7 @@ impl<'s> Run<'s> {
             Ok(()) => {
                 let kept = noted.is_mana().then_some(());
                 self.undo.track(&self.game, noted, kept);
-                // Taken back (CR 733.1): the cast or activation under way is over, though its player's priority is still to come.
+                // Taken back (CR 734.1): the cast or activation under way is over, though its player's priority is still to come.
                 if (answer == Answer::Cancel || matches!(&answer, Answer::Act(a) if a.kind == ActionKind::CancelCasting))
                     && let Some(casting) = self.casting.as_mut()
                     && casting.player == request.player
@@ -1151,7 +1151,7 @@ impl<'s> Run<'s> {
                 continue;
             }
 
-            // `! Bot1.Cancel`: at the player's next question, the spell or ability under way may not be taken back (CR 733.1).
+            // `! Bot1.Cancel`: at the player's next question, the spell or ability under way may not be taken back (CR 734.1).
             if let Some(ScriptStep::Refused { action, line, text }) = self.current()
                 && matches!(action.verb, ScriptVerb::Cancel)
                 && request.player == player_of(action.bot)
@@ -1237,7 +1237,7 @@ impl<'s> Run<'s> {
                 continue;
             }
 
-            // A driven seat answers for a player it controls (CR 723.5).
+            // A driven seat answers for a player it controls (CR 724.5).
             if driven.contains(&self.game.state.player_controller(request.player)) {
                 let decision = self.intend(&request)?;
                 self.asked = Some((request.clone(), decision));
@@ -4041,7 +4041,7 @@ const PAYMENT_PROBE_ANSWERS: u32 = 20_000;
 /// graveyard card it offers to exile (delve), the pool's one way of paying, the window for mana abilities closed - never
 /// taking the payment back. Creatures of the same colors tapped for the same way, and graveyard cards, pay alike, so one of
 /// each is tried. The payment is finished once its player is asked anything else with the game not rolled back to before
-/// it (the engine takes back a payment that can't go on, CR 601.2h, 733.1). `Err` where it can't say: an answer of
+/// it (the engine takes back a payment that can't go on, CR 601.2h, 734.1). `Err` where it can't say: an answer of
 /// another kind offered, or more answers tried than `PAYMENT_PROBE_ANSWERS`.
 fn payment_finishable(game: &Game, request: &Request) -> Result<bool, String> {
     let RequestKind::PayCosts { source, .. } = &request.kind else { return Err("no payment is asked".into()) };

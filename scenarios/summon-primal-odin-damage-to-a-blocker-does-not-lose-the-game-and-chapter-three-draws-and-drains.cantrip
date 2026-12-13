@@ -1,7 +1,7 @@
 # Summon: Primal Odin on turn 3 (chapter I destroys Bot2's Memnite). Turn 5, after chapter II gives it "Whenever this creature
 # deals combat damage to a player, that player loses the game", it attacks and Bot2's Ornithopter blocks: damage to a creature
 # is not damage to a player (CR 510.2), so Bot2 stays at 20 life and in the game. Turn 7, chapter III: Bot1 draws two cards and each
-# player loses 2 life (18 each), and the Saga is sacrificed once it has left the stack (CR 714.4), the granted ability going with it.
+# player loses 2 life (18 each), and the Saga is sacrificed once it has left the stack (CR 715.4), the granted ability going with it.
 
 [Bot1 Deck]
 Black Lotus

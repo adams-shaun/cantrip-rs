@@ -7,7 +7,7 @@
 //! The native engine gives an object that changes zones a new id (CR 400.7). Where the viewer saw it leave and can
 //! see it arrive, the handle moves to the new object (`rebind`), so a client animating a card keeps one identity;
 //! the old id stays as an alias, so a prompt that still names the old object (a trigger whose source has died) finds
-//! the handle. An object that becomes several - a merged permanent's cards (CR 730.3) - passes its handle to one of them,
+//! the handle. An object that becomes several - a merged permanent's cards (CR 731.3) - passes its handle to one of them,
 //! its topmost card, and every other has a handle of its own (`Teller::tell`): a handle names one object, the one a seat
 //! answering with it picks.
 

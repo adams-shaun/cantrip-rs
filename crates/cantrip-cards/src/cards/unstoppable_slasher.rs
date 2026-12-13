@@ -9,7 +9,7 @@ fn had_no_counters(q: &dyn Query, asker: &Asker) -> bool {
 }
 
 /// "Return it to the battlefield tapped under its owner's control with two stun counters on it" (CR 400.7, 122.1d): the card
-/// it became in the graveyard, if it is still there - each card of a merged permanent, together (CR 730.3c).
+/// it became in the graveyard, if it is still there - each card of a merged permanent, together (CR 731.3c).
 fn return_stunned(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::return_what_it_became(g, item.object, true, &[(CounterKind::Stun, 2)])?;
     Ok(())

@@ -3,7 +3,7 @@ use cantrip_mechanics::tokens;
 use cantrip_oracle as oracle;
 
 /// "Create a Treasure token. Then if you control four or more Treasures, sacrifice this Saga. If you do, create a 6/6 red
-/// Dragon creature token with flying." (CR 111.10a, 701.21a, 714.4) The Treasures are counted after the new one has
+/// Dragon creature token with flying." (CR 111.10a, 701.21a, 715.4) The Treasures are counted after the new one has
 /// entered, whoever made them and token or not; the Dragon comes only if the Saga was sacrificed (CR 400.7: a Saga that
 /// has already left the battlefield cannot be).
 fn treasure_and_dragon(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {

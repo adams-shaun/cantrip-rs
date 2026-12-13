@@ -11,7 +11,7 @@ fn enroot(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// Carnivorous Cultivator's prepare spell (CR 722): not a card, only ever a copy.
+/// Carnivorous Cultivator's prepare spell (CR 723): not a card, only ever a copy.
 pub static ENROOT: CardDef = CardDef {
     name: "Enroot",
     cost: mana("{G}"),

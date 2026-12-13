@@ -218,7 +218,7 @@ pub fn labels(text: &str) -> Vec<std::ops::Range<usize>> {
     out
 }
 
-/// Whether `label` is a Saga's chapter numerals (CR 714.2b): Roman numerals, or "∞", separated by commas ("I, II, III").
+/// Whether `label` is a Saga's chapter numerals (CR 715.2b): Roman numerals, or "∞", separated by commas ("I, II, III").
 fn chapter_numerals(label: &str) -> bool {
     label.split(", ").all(|n| n == "\u{221e}" || (!n.is_empty() && n.chars().all(|c| matches!(c, 'I' | 'V' | 'X'))))
 }

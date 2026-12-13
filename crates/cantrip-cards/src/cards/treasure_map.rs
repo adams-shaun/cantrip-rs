@@ -5,7 +5,7 @@ use cantrip_oracle as oracle;
 
 /// "Scry 1. Put a landmark counter on this artifact. Then if there are three or more landmark counters on it, remove those
 /// counters, transform this artifact, and create three Treasure tokens." The Treasures are created whether or not the
-/// transform did anything (CR 701.27f), together (CR 101.4), under the ability's controller.
+/// transform did anything (CR 701.27g), together (CR 101.4), under the ability's controller.
 fn scry_and_put_a_landmark_counter(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::scry(g, item, 1)?;
     g.end_sentence();

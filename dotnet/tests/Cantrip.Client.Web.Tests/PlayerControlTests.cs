@@ -3,7 +3,7 @@ using Xunit;
 namespace Cantrip.Client.Web.Tests;
 
 /// <summary>
-/// Controlling another player (CR 723: Mindslaver, Emrakul, the Promised End), from the canned positions of
+/// Controlling another player (CR 724: Mindslaver, Emrakul, the Promised End), from the canned positions of
 /// <see cref="Cantrip.Client.Presentation.PromptFixtures"/>: the page of the seat in control says whose decision it is making,
 /// shows the controlled player's hand and plays from it; the page of the seat controlled says who is making its decisions.
 /// </summary>
@@ -12,7 +12,7 @@ public sealed class PlayerControlTests(WebClient web)
 {
     /// <summary>
     /// This seat controls Bot 2 during Bot 2's turn: the dock says it is deciding for Bot 2, Bot 2's rail says so, Bot 2's hand
-    /// is shown face up (CR 723.4), and a click on its Plains in the opened hand plays it - Bot 2's land, played for Bot 2.
+    /// is shown face up (CR 724.4), and a click on its Plains in the opened hand plays it - Bot 2's land, played for Bot 2.
     /// </summary>
     [Fact]
     public async Task The_controlling_seat_decides_for_the_player_and_plays_from_their_hand()

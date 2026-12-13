@@ -1,8 +1,8 @@
-# Rust Goliath prototyped (CR 702.160a, 718.3b): Prototype {3}{G}{G} costs exactly five mana - with four sources (both green
+# Rust Goliath prototyped (CR 702.160a, 719.3b): Prototype {3}{G}{G} costs exactly five mana - with four sources (both green
 # ones among them) the prototyped cast is not offered, with a fifth it is, and paying it taps all five and leaves the pool
 # empty. The spell has mana value 5 and is prototyped; the permanent is a green 3/5 with mana value 5, reach and trample. It
 # survives a Lightning Bolt (a 3/5 does, a 3/3 would not), and a second one the same turn kills it, so in the graveyard it is its
-# normal self again, a colorless 10/10 card (CR 718.4).
+# normal self again, a colorless 10/10 card (CR 719.4).
 
 [Bot1 Deck]
 Mox Emerald

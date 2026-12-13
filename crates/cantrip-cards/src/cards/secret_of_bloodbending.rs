@@ -3,7 +3,7 @@ use cantrip_mechanics::targets;
 use cantrip_oracle as oracle;
 
 /// "You control target opponent during their next combat phase. If this spell's additional cost was paid, you control that
-/// player during their next turn instead. Exile Secret of Bloodbending." (CR 723.1) The additional cost is the card's
+/// player during their next turn instead. Exile Secret of Bloodbending." (CR 724.1) The additional cost is the card's
 /// waterbend `kicker` (CR 701.67): paid, `item.kicked` is 1. The spell with no legal target does not resolve (CR 608.2b),
 /// so neither is exiled.
 fn control(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {

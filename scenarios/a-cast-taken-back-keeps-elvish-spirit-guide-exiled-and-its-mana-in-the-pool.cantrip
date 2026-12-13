@@ -1,4 +1,4 @@
-# CR 733.1 with the owner's ruling: a cast taken back does not take back a mana ability activated for it that made hidden
+# CR 734.1 with the owner's ruling: a cast taken back does not take back a mana ability activated for it that made hidden
 # information known. Elvish Spirit Guide's "Exile this card from your hand: Add {G}" is activated while Grizzly Bears is
 # paid for, then the cast is taken back: the Guide was revealed and left the hand, so it stays exiled and its {G} stays in
 # the pool, while Grizzly Bears goes back to the hand and the Moxen, never tapped, stay untapped.

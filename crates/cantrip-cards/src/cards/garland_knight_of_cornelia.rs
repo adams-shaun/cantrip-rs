@@ -3,7 +3,7 @@ use cantrip_mechanics::triggers::{NONCREATURE_SPELL_YOU_CAST, THIS_DIES};
 use cantrip_mechanics::{effects, library};
 use cantrip_oracle as oracle;
 
-/// "Return this card from your graveyard to the battlefield transformed" (CR 712.14a, 400.7): the ability's own source, put
+/// "Return this card from your graveyard to the battlefield transformed" (CR 712.11a, 400.7): the ability's own source, put
 /// onto the battlefield under its controller with its back face up; nothing if it is no longer the object the ability came from
 /// (the core skips a card that changed zones).
 fn return_this_card_transformed(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {

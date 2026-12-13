@@ -40,7 +40,7 @@ pub static CARD: CardDef = CardDef {
         static_ability(Layer::Type, station::charged::<9>, station::is_a_creature, NINE_PLUS),
         static_ability(Layer::Ability, station::charged::<9>, have_flying_and_vigilance, NINE_PLUS).continues(),
         static_ability(Layer::PtSet, station::charged::<9>, statics::base_pt::<4, 4>, NINE_PLUS).continues(),
-        // The 2+ striation's ability (CR 721.2a), the card's first `delayed` ability.
+        // The 2+ striation's ability (CR 722.2a), the card's first `delayed` ability.
         static_ability(Layer::Ability, station::charged::<2>, station::has::<0>, TWO_PLUS),
     ],
     delayed: &[triggered(BEGINNING_OF_YOUR_COMBAT, animate_target, TWO_PLUS).targets(&[up_to(1, other_artifact_you_control)])],

@@ -1,4 +1,4 @@
-# CR 733.1: "Players may not reverse actions that moved cards to a library ... or caused a library to be shuffled." Phyrexian
+# CR 734.1: "Players may not reverse actions that moved cards to a library ... or caused a library to be shuffled." Phyrexian
 # Altar's mana ability is activated while Grizzly Bears is paid for, sacrificing Blightsteel Colossus, which is revealed and
 # shuffled into the library instead of going to the graveyard. Then the cast is taken back: the Bears go back to the hand,
 # but the Altar's activation is not reversed - the Colossus stays in the library and the Altar's {G} in the pool.

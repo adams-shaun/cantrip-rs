@@ -37,9 +37,9 @@ pub(crate) enum Origin {
     /// A counterspell's "if that spell is countered this way, put it [there] instead of into that player's graveyard" (CR
     /// 701.6a, 614.1a; `ZoneChange::countered_to`): of the countered spell leaving the stack for its graveyard.
     CounteredTo,
-    /// An Adventure spell's exile as it resolves (CR 715.3d; `ZoneChange::adventure`).
+    /// An Adventure spell's exile as it resolves (CR 716.3d; `ZoneChange::adventure`).
     Adventure,
-    /// An Omen spell's shuffle into its owner's library as it resolves (CR 720.3d; `ZoneChange::omen`).
+    /// An Omen spell's shuffle into its owner's library as it resolves (CR 721.3d; `ZoneChange::omen`).
     Omen,
     /// Rebound's exile as the spell resolves (CR 702.88a; `ZoneChange::rebound`).
     Rebound,
@@ -240,7 +240,7 @@ fn flashback_applies(z: &ZoneChange) -> bool {
 
 /// "If that spell would be put into your graveyard, exile it instead" (CR 614.1a, `ExileInstead`): of the spell leaving the
 /// stack for its owner's graveyard and nowhere else, and for `ExileInstead::InstantOrSorcery` only while it is an instant
-/// or a sorcery spell, as it now is (CR 709.3b, 715.3b: a half, an Adventure or a face cast is judged by its own types).
+/// or a sorcery spell, as it now is (CR 709.3b, 716.3b: a half, an Adventure or a face cast is judged by its own types).
 /// Each of the spell's is its own effect (`ExileInsteads`).
 fn exile_instead_applies(cx: &Cx, z: &ZoneChange, e: ExileInstead) -> bool {
     if !z.is_card || !z.from.is(ZoneKind::Stack) || !z.to.is(ZoneKind::Graveyard) || !z.exile_instead.contains(e) {
@@ -264,7 +264,7 @@ fn countered_to_applies(z: &ZoneChange) -> bool {
 }
 
 /// The rules' "instead of putting it into its owner's graveyard as it resolves" for the way a spell was cast: an Adventure's
-/// exile (CR 715.3d), an Omen's shuffle (CR 720.3d), rebound's exile (CR 702.88a) - of a card, as it would be put into its
+/// exile (CR 716.3d), an Omen's shuffle (CR 721.3d), rebound's exile (CR 702.88a) - of a card, as it would be put into its
 /// graveyard from the stack. Once another effect has sent it elsewhere, none of them applies any more (CR 616.1f).
 fn resolving_to_graveyard(z: &ZoneChange) -> bool {
     z.is_card && z.from.is(ZoneKind::Stack) && z.to.is(ZoneKind::Graveyard)
@@ -335,7 +335,7 @@ fn source_card(cx: &Cx, id: ObjectId) -> CardId {
 }
 
 /// The card whose definition a permanent's abilities come from: the card it copies, if it copies one, or the face that is up
-/// (CR 712.8d-f: a double-faced permanent with its back face up has only that face's abilities).
+/// (CR 712.6c-e: a double-faced permanent with its back face up has only that face's abilities).
 fn card_of(cx: &Cx, id: ObjectId) -> CardId {
     let obj = cx.s().obj(id);
     obj.copied_card().unwrap_or_else(|| cx.cards().face(obj.card, obj.transformed))
@@ -856,7 +856,7 @@ fn candidates_for(cx: &Cx, proposal: &Proposal, applied: &[Applied], entry: Opti
         if !applied.contains(&(z.object, 0, Origin::Flashback)) && flashback_applies(z) {
             found.insert(0, Candidate { source: z.object, index: 0, origin: Origin::Flashback });
         }
-        // The rules' own for how it was cast, as it resolves (CR 715.3d, 720.3d, 702.88a), and for a permanent leaving the
+        // The rules' own for how it was cast, as it resolves (CR 716.3d, 721.3d, 702.88a), and for a permanent leaving the
         // battlefield (CR 702.84a, 122.1h, 701.19a): of the object itself, offered first.
         let own = [
             (resolving_to_graveyard(z) && z.adventure, Origin::Adventure),
@@ -1530,14 +1530,14 @@ fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Enter
                     }
                 }
             }
-            // CR 715.3d: its controller exiles it, in its owner's exile, and may play the card from there.
+            // CR 716.3d: its controller exiles it, in its owner's exile, and may play the card from there.
             Origin::Adventure => {
                 if let Proposal::ZoneChange(z) = proposal {
                     z.to = Zone::exile(cx.s().obj(z.object).owner);
                     z.on_adventure = true;
                 }
             }
-            // CR 720.3d: shuffled into its owner's library.
+            // CR 721.3d: shuffled into its owner's library.
             Origin::Omen => {
                 if let Proposal::ZoneChange(z) = proposal {
                     z.to = Zone::library(cx.s().obj(z.object).owner);

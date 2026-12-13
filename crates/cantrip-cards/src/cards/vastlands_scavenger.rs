@@ -7,7 +7,7 @@ fn bind_to_life(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     mill_then_put_onto_battlefield(g, item.controller, item.object, 7, |chars| chars.is(CardType::Creature))
 }
 
-/// Vastlands Scavenger's prepare spell (CR 722): not a card here, only ever a copy.
+/// Vastlands Scavenger's prepare spell (CR 723): not a card here, only ever a copy.
 pub static BIND_TO_LIFE: CardDef = CardDef {
     name: "Bind to Life",
     cost: mana("{4}{G}"),

@@ -4,7 +4,7 @@ use cantrip_mechanics::library::search_aura_or_equipment_to_hand;
 use cantrip_mechanics::statics;
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): Search your library for an Aura or Equipment card, reveal it, put it into your hand, then shuffle.
+/// The Adventure (CR 716): Search your library for an Aura or Equipment card, reveal it, put it into your hand, then shuffle.
 fn birthright_boon(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     search_aura_or_equipment_to_hand(g, item.controller, item.object)?;
     Ok(())

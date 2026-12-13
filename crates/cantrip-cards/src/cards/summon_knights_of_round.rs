@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, tokens};
 use cantrip_oracle as oracle;
 
-/// I, II, III, IV: "Create three 2/2 white Knight creature tokens." (CR 111.1, 714.2b)
+/// I, II, III, IV: "Create three 2/2 white Knight creature tokens." (CR 111.1, 715.2b)
 fn knights(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     tokens::create(g, item.controller, &tokens::KNIGHT_2_2_WHITE, 3)?;
     Ok(())

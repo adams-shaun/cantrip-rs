@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, tokens, triggers};
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): Train Troops, "Create two 2/2 white Knight creature tokens with vigilance."
+/// The Adventure (CR 716): Train Troops, "Create two 2/2 white Knight creature tokens with vigilance."
 pub static TRAIN_TROOPS: CardDef = CardDef { spell: spell(&[], |g, item| tokens::create(g, item.controller, &tokens::KNIGHT, 2).map(|_| ())), ..oracle::TRAIN_TROOPS };
 
 pub static CARD: CardDef = CardDef {

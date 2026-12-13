@@ -18,7 +18,7 @@ pub static BACK: CardDef = CardDef {
 
 /// Monica Rambeau: flying is a core keyword. "{2}{R}{W}{W}: Transform Monica Rambeau. Activate only as a sorcery." (CR 701.27a,
 /// 712.9): she stays the same object, with Photon's characteristics; an ability of hers does nothing if she has transformed since
-/// it was put on the stack (CR 701.27f).
+/// it was put on the stack (CR 701.27g).
 pub static CARD: CardDef = CardDef {
     abilities: &[
         PROWESS,

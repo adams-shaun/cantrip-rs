@@ -12,7 +12,7 @@ fn rejoinder(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::draw(g, item, 1)
 }
 
-/// Elite Interceptor's prepare spell (CR 722): not a card, only ever a copy cast from exile (CR 722.3c).
+/// Elite Interceptor's prepare spell (CR 723): not a card, only ever a copy cast from exile (CR 723.3c).
 pub static REJOINDER: CardDef = CardDef {
     name: "Rejoinder",
     cost: mana("{1}{W}"),

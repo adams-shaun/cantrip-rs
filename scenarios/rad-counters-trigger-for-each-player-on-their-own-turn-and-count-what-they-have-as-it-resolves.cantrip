@@ -1,4 +1,4 @@
-# Two players with rad counters (CR 728.1): each one's ability triggers only at the beginning of their own precombat main
+# Two players with rad counters (CR 729.1): each one's ability triggers only at the beginning of their own precombat main
 # phase, controlled by them, the active player. Bot1 drinks Contaminated Drink (X = 1) for one rad counter; Bot2 drinks its
 # own in its first main phase, which has begun, so nothing triggers for Bot2 that turn. In Bot1's next precombat main phase
 # one ability triggers, Bot1's - none for Bot2's counter. In response Bot1 drinks another (X = 2), for a second counter:

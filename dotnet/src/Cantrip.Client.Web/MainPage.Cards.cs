@@ -1170,7 +1170,7 @@ public sealed partial class MainPage
     }
 
     /// <summary>
-    /// What marks a merged permanent (CR 730.2), written over its art: it is one permanent of several cards, the topmost's
+    /// What marks a merged permanent (CR 731.2), written over its art: it is one permanent of several cards, the topmost's
     /// face drawn, and the other cards named, topmost first (a face-down one the viewer may not look at is "a face-down card").
     /// Null for anything else.
     /// </summary>

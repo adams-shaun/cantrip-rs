@@ -1,5 +1,5 @@
 # Hearthhull, the Worldseed with eight charge counters: "Whenever you sacrifice a land, each opponent loses 2 life"
-# (CR 721.2a, 701.21a, 603.2c). Bot1 stations Garruk's Gorehorn (7) and a Memnite (1) on turn 3. Turn 5: Bot1 plays Lotus Field,
+# (CR 722.2a, 701.21a, 603.2c). Bot1 stations Garruk's Gorehorn (7) and a Memnite (1) on turn 3. Turn 5: Bot1 plays Lotus Field,
 # whose enters trigger sacrifices two lands, the Island and Lotus Field itself, at once: each land is its own trigger and
 # Bot2 loses 2 for each (20 to 16).
 

@@ -22,7 +22,7 @@ static AS_AN_ANGEL_WITH_FLYING: EntersAs = EntersAs { subtypes: &[Subtype::Angel
 
 /// "Return that card to the battlefield under its owner's control with a +1/+1 counter on it" (CR 400.7, 110.2a, 122.1): it enters
 /// under its owner's, not its last controller's, control with the counter (CR 614.1c). A card that has left the graveyard since the
-/// trigger went on the stack is another object and returns nothing. Every card of a merged creature returns, together (CR 730.3c).
+/// trigger went on the stack is another object and returns nothing. Every card of a merged creature returns, together (CR 731.3c).
 fn return_as_an_angel(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(creature) = item.subject else { return Ok(()) };
     let cards: Vec<(ObjectId, PlayerId)> = g.found_all_after_move(creature).into_iter().map(|card| (card, g.obj(card).owner)).collect();

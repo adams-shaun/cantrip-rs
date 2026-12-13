@@ -1,6 +1,6 @@
 //! Instant and sorcery cards can't enter the battlefield; one that would stays in its previous zone (CR 304.4, 307.4, 110.4),
 //! over test cards, by every way onto the battlefield: the card judged by the face it would enter with - its back face put
-//! there transformed (CR 712.14a), else its front face (a modal double-faced card's, CR 712.14b), or the face-down creature
+//! there transformed (CR 712.11a), else its front face (a modal double-faced card's, CR 712.11b), or the face-down creature
 //! a manifested card is (CR 701.40a). A permanent spell turned over to a sorcery face as it would enter is put into its
 //! owner's graveyard (CR 712.13a), and a token that would be a copy of an instant card is not created (CR 111.5). The
 //! scenarios show the rest with printed cards (Ephemerate on a cloaked Lightning Bolt and on Summon: Esper Maduin, Valakut
@@ -117,8 +117,8 @@ fn an_instant_card_manifested_enters_face_down() {
     assert!(cx.s().obj(manifested).face_down);
 }
 
-/// A modal double-faced card whose front face is a sorcery stays where it is put onto the battlefield (CR 712.14b), and
-/// enters as its land back face put there with that face up (CR 712.12, a land play).
+/// A modal double-faced card whose front face is a sorcery stays where it is put onto the battlefield (CR 712.11b), and
+/// enters as its land back face put there with that face up (CR 712.9, a land play).
 #[test]
 fn a_modal_card_with_a_sorcery_front_enters_only_as_its_land_back_face() {
     let (mut game, table) = game();

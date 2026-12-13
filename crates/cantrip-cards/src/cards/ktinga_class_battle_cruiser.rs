@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, station, statics, targets, triggers};
 use cantrip_oracle as oracle;
 
-/// The 4+ striation, "Flying" with the 5/5 power/toughness box (CR 721.2b): while it has four or more charge counters it has
+/// The 4+ striation, "Flying" with the 5/5 power/toughness box (CR 722.2b): while it has four or more charge counters it has
 /// flying and is a creature with base power and toughness 5/5 in addition to its other types - an artifact creature, as its
 /// reminder text says. One static ability, applied in each layer it touches (CR 613.6).
 const FOUR_PLUS: &str = "4+ | Flying (5/5)";

@@ -1,10 +1,10 @@
-//! Loops (CR 104.4b, 732; `docs/rules-exceptions.md`, RX-4). The engine finds one kind of loop only: the game comes back to
+//! Loops (CR 104.4b, 733; `docs/rules-exceptions.md`, RX-4). The engine finds one kind of loop only: the game comes back to
 //! the same exact position at priority with every player having only passed priority since, and nothing having asked the
 //! game's history in between. Such a loop is let go round - a player holding an answer outside it (a Disenchant in hand)
-//! may still choose to end it, and no player can be made to (CR 732.5) - until the same position has come round
+//! may still choose to end it, and no player can be made to (CR 733.5) - until the same position has come round
 //! `LOOP_ROUNDS` more times after the first time it was seen again, each compared in full; the game is then a draw. Every
-//! other loop is played by hand for as long as its players choose: no player is made to choose otherwise (CR 732.3 is not
-//! applied, RX-4), the engine supports no shortcut (CR 732.2), and nothing here cuts it off. A person is held to the match
+//! other loop is played by hand for as long as its players choose: no player is made to choose otherwise (CR 733.3 is not
+//! applied, RX-4), the engine supports no shortcut (CR 733.2), and nothing here cuts it off. A person is held to the match
 //! clock (the draw offers RX-4 describes come with the server's support for them), a seat nobody drives stops by itself
 //! (the C# client's `LoopGuard`), and a game that reaches `MAX_GAME_EVENTS` events is a draw (`Game::run`; RX-1). A loop of
 //! mandatory actions in which nobody is ever given priority is drawn by that cap.

@@ -5,7 +5,7 @@
 # "At the beginning of your end step, each opponent may sacrifice a nontoken creature": at Bot1's T4 end step Bot2 sacrifices
 # Memnite and loses nothing; Bot3 has Memnite and a Rat token, is not offered the token (! Bot3.Choose(Rat Token)), and declines,
 # so loses 2 for each of the two instant and sorcery cards in Bot1's graveyard - the Bolt and Sign in Blood, not the Black Lotus
-# there, nor the Brazen Borrower, whose Adventure is an instant but which in the graveyard is only a creature card (CR 715.4),
+# there, nor the Brazen Borrower, whose Adventure is an instant but which in the graveyard is only a creature card (CR 716.4),
 # and not Bot2's own Lightning Bolt in its graveyard: 4, never 2 or 6. At the first end step (T1) there were no such cards, so
 # nobody lost life.
 # Fandaniel, Telophoroi Ascian {4}{B}: Legendary Creature - Elder Wizard 4/5

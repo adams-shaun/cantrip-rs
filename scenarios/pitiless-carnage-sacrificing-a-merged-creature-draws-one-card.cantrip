@@ -1,5 +1,5 @@
 # Pitiless Carnage sacrificing one merged creature (Cubwarden mutated onto Ornithopter) draws one card, not two: "that
-# many" is the permanents sacrificed (CR 730.2), not the cards the merged one becomes (CR 730.3c). Cubwarden mutates on
+# many" is the permanents sacrificed (CR 731.2), not the cards the merged one becomes (CR 731.3c). Cubwarden mutates on
 # turn three; on turn five Bot1's hand is Pitiless Carnage and an Island when it is cast, so the one card drawn leaves two.
 [Bot1 Deck]
 Swamp

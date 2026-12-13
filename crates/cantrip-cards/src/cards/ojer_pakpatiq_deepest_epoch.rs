@@ -28,7 +28,7 @@ fn gains_rebound(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 }
 
 /// "When Ojer Pakpatiq dies, return it to the battlefield tapped and transformed under its owner's control with three time
-/// counters on it" (CR 712.14a, 122.6, 603.10a).
+/// counters on it" (CR 712.11a, 122.6, 603.10a).
 fn return_with_three_time_counters(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::return_it_tapped_and_transformed_with_counters(g, item, &[(CounterKind::Time, 3)])
 }

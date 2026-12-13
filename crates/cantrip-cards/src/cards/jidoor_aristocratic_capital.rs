@@ -12,7 +12,7 @@ fn mill_half_rounded_down(g: &mut dyn Game, item: &StackItem) -> Result<(), Susp
     Ok(())
 }
 
-/// The Adventure (CR 715): Target opponent mills half their library, rounded down.
+/// The Adventure (CR 716): Target opponent mills half their library, rounded down.
 pub static OVERTURE: CardDef = CardDef { spell: spell(&[targets::OPPONENT], mill_half_rounded_down), ..oracle::OVERTURE };
 
 pub static CARD: CardDef = CardDef {

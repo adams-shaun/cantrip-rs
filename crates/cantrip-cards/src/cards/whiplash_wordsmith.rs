@@ -9,7 +9,7 @@ fn opponent_damaged_this_turn(view: &dyn LayerQuery, source: ObjectId, affected:
         && history::opponent_dealt_noncombat_damage_this_turn(view.history(), view.state(), view.controller(source))
 }
 
-/// Enters prepared with the same Vicious Verse as Stingerquill Voxmancer (CR 722.3c).
+/// Enters prepared with the same Vicious Verse as Stingerquill Voxmancer (CR 723.3c).
 pub static CARD: CardDef = CardDef {
     enters: Some(prepare::enters_prepared),
     prepare: Some(&super::stingerquill_voxmancer::VICIOUS_VERSE),

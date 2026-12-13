@@ -12,7 +12,7 @@ fn tap_and_curse(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715): the Role is the spell's controller's, whoever controls the creature.
+/// The Adventure (CR 716): the Role is the spell's controller's, whoever controls the creature.
 pub static CROAKING_CURSE: CardDef = CardDef {
     spell: spell(&[targets::CREATURE], tap_and_curse),
     ..oracle::CROAKING_CURSE

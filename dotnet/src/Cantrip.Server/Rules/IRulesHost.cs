@@ -158,7 +158,7 @@ public sealed record PublicProjection(
 /// <param name="MayCancel">Asked while the seat is still announcing something it may give up (<see cref="PromptMessage.MayCancel"/>).</param>
 /// <param name="Presentation">Wording facts for the client, or null where there are none (<see cref="PromptMessage.Presentation"/>).</param>
 /// <param name="ForSeat">
-/// The seat whose decision it is, when another seat controls that player and answers for them (CR 723.5); zero, or
+/// The seat whose decision it is, when another seat controls that player and answers for them (CR 724.5); zero, or
 /// <paramref name="Seat"/> itself, for the seat's own (<see cref="PromptMessage.ForSeat"/>).
 /// </param>
 public sealed record RulesRequest(

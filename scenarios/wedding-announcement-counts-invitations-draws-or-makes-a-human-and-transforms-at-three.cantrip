@@ -1,5 +1,5 @@
 # Wedding Announcement: each of Bot1's end steps it gets an invitation counter, then draws if Bot1 attacked with two or more
-# creatures that turn (CR 508.1) and otherwise makes a 1/1 Human; at three counters it transforms (keeping them, CR 712.18)
+# creatures that turn (CR 508.1) and otherwise makes a 1/1 Human; at three counters it transforms (keeping them, CR 712.15)
 # into Wedding Festivity, +1/+1 to Bot1's creatures only. T1: no attack, Human (1 counter). T3: two Ornithopters attack
 # (exactly two), a card is drawn and no Human (2). T5: one attacks (its T3 attack does not count), Human, 3 counters, transform.
 

@@ -1,5 +1,5 @@
 # Beat a Path may be cast with no target at all ("up to two", CR 601.2c): Bot1 does so on turn 3 while Bot2 has a Memnite to choose, and the Memnite is untouched. The card
-# is exiled on an Adventure (CR 715.4), and from there only the creature can be cast (CR 715.3d): five Mox Rubies pay {4}{R} on turn 5,
+# is exiled on an Adventure (CR 716.4), and from there only the creature can be cast (CR 716.3d): five Mox Rubies pay {4}{R} on turn 5,
 # and the 4/4 Bruiser's haste lets it attack at once, with Bot2's Memnite blocking it (the Memnite dies).
 
 [Bot1 Deck]

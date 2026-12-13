@@ -1,8 +1,8 @@
 # The Tale of Tamiyo through all four chapters. Chapters I, II and III each mill two cards that share no type (Lightning Bolt and a planeswalker; a creature
-# and an Island; Mox Jet and Lightning Bolt), so nothing is drawn. Chapter IV (CR 714.2b), on turn 7: Bot1 targets a Lightning Bolt and Tamiyo, Collector of Tales (a
+# and an Island; Mox Jet and Lightning Bolt), so nothing is drawn. Chapter IV (CR 715.2b), on turn 7: Bot1 targets a Lightning Bolt and Tamiyo, Collector of Tales (a
 # Tamiyo planeswalker card) in the graveyard, leaving the other Bolt, Tamiyo, Inquisitive Student (a creature, not a planeswalker, in the graveyard) and the rest
 # (any number of targets, 115.1d). Both are exiled and copied; Bot1 casts the Bolt's copy with Mox Ruby's {R} (it hits Bot2 for 3) and declines to cast
-# the Tamiyo's, which ceases to exist (CR 707.10a, 704.5e), and the Saga is sacrificed once its last chapter has resolved (CR 714.4).
+# the Tamiyo's, which ceases to exist (CR 707.10a, 704.5e), and the Saga is sacrificed once its last chapter has resolved (CR 715.4).
 
 [Bot1 Deck]
 Black Lotus

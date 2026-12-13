@@ -29,7 +29,7 @@ fn is_creature_or_planeswalker(q: &dyn Query, card: ObjectId) -> bool {
 
 /// "Reveal cards from the top of your library until you reveal a creature or planeswalker card. Put that card onto the
 /// battlefield and the rest on the bottom of your library in a random order" (CR 701.20, 401.4). A card in the library has only
-/// its front face's characteristics (CR 712.8a), and a double-faced card enters front face up (CR 712.14). A library holding
+/// its front face's characteristics (CR 712.6a), and a double-faced card enters front face up (CR 712.11). A library holding
 /// no such card is revealed whole and put back in a random order (the ruling).
 fn reveal_until_creature_or_planeswalker(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;

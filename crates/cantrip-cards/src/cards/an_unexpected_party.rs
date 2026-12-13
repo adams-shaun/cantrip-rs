@@ -11,7 +11,7 @@ fn create_dwarves(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715): At the Door.
+/// The Adventure (CR 716): At the Door.
 pub static AT_THE_DOOR: CardDef = CardDef { spell: spell(&[], create_dwarves), ..oracle::AT_THE_DOOR };
 
 pub static CARD: CardDef = CardDef {

@@ -438,7 +438,7 @@ pub fn void(q: &dyn Query) -> bool {
 
 /// "The number of times you descended this turn" (CR 700.11): the permanent cards put into the player's graveyard from anywhere
 /// this turn, one descent for each, whether or not it is still there. A token is not a card (CR 111.7): the object that arrived,
-/// which for a merged permanent with a token on top is each of its card components still (CR 730.3). The Mycotyrant makes that
+/// which for a merged permanent with a token on top is each of its card components still (CR 731.3). The Mycotyrant makes that
 /// many Fungi.
 pub fn times_descended_this_turn(q: &dyn Query, player: PlayerId) -> usize {
     q.history()
@@ -472,7 +472,7 @@ pub fn put_into_graveyard_from_battlefield_this_turn(q: &dyn Query, owner: Playe
         .filter_map(|r| match r.event {
             // A token that left the battlefield is not a card in the graveyard (CR 111.7, 704.5d) - the token itself, as it
             // arrived: a merged permanent's card components are cards though its topmost is a token, and each came from the
-            // battlefield with it (CR 730.3, `Event::moved_from`).
+            // battlefield with it (CR 731.3, `Event::moved_from`).
             Event::ZoneChange { new, to, .. }
                 if r.event.moved_from() == Some(Zone::BATTLEFIELD) && to == Zone::graveyard(owner) && q.obj(new).became.is_none() && !q.obj(new).token =>
             {
@@ -952,7 +952,7 @@ pub fn last_noted_mana(q: &dyn Query, by: Linked, notes: u8) -> ManaPool {
 /// that a move into a graveyard this turn made, whether or not they are still there, destroyed, sacrificed, discarded, milled,
 /// countered or put there by any other way, from any zone. With `owner`, only that player's graveyard. A token is not a card
 /// (CR 111.7): the object that arrived, which for a merged permanent with a token on top is each of its card components still
-/// (CR 730.3). Case of the Gorgon's Kiss ("three or more ... into graveyards", any player's) and Macabre Reconstruction ("into your
+/// (CR 731.3). Case of the Gorgon's Kiss ("three or more ... into graveyards", any player's) and Macabre Reconstruction ("into your
 /// graveyard") print it.
 pub fn creature_cards_put_into_graveyards_this_turn(q: &dyn Query, owner: Option<PlayerId>) -> usize {
     q.history()

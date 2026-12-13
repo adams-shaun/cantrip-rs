@@ -4,7 +4,7 @@ use cantrip_mechanics::library::{Find, search_to_hand};
 use cantrip_mechanics::{choose, effects, scry, targets};
 
 // The Undercity dungeon (CR 309): nine rooms, the arrows between them, and each room's ability, which triggers as a
-// venture marker moves into it (CR 309.4c). The initiative ventures into it (CR 726.2); the rules (`venture`,
+// venture marker moves into it (CR 309.4c). The initiative ventures into it (CR 727.2); the rules (`venture`,
 // CR 701.49) walk the marker.
 
 /// Room 0, Secret Entrance.

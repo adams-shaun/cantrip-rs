@@ -1,4 +1,4 @@
-# "As an Omen spell resolves, its controller shuffles it into its owner's library" (CR 720.3d): owner, not controller.
+# "As an Omen spell resolves, its controller shuffles it into its owner's library" (CR 721.3d): owner, not controller.
 # Bot1 aims Charring Bite at its own Llanowar Elves; Bot2 casts Invert Polarity on it and wins the flip (the die's first
 # face), so Bot2 controls the Bite as it resolves (the Elves is the only creature without flying, so no new target is
 # asked for). The Elves dies, and the Bite goes into Bot1's library, not Bot2's: Bot1's grows from seven to eight and

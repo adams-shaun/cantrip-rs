@@ -16,7 +16,7 @@ fn faith_and_grief(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715): a sorcery, then exiled on its adventure, from where the land may be played (CR 715.3d).
+/// The Adventure (CR 716): a sorcery, then exiled on its adventure, from where the land may be played (CR 716.3d).
 pub static FAITH_GRIEF: CardDef = CardDef {
     spell: spell(&[up_to(2, artifact_or_enchantment_card_in_your_graveyard)], faith_and_grief),
     ..oracle::FAITH_GRIEF

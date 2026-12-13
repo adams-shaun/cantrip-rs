@@ -1,7 +1,7 @@
-# Runescale Stormbrood cast as its Omen, Chilling Screech (CR 720.3): an instant ({1}{U}, paid by Mox Sapphire and Mox Jet) cast on
+# Runescale Stormbrood cast as its Omen, Chilling Screech (CR 721.3): an instant ({1}{U}, paid by Mox Sapphire and Mox Jet) cast on
 # Bot2's turn. "Counter target spell with mana value 2 or less": Coalition Relic (mana value 3) is refused as a target, Grizzly Bears
 # (exactly 2) is countered. The Omen is a noncreature spell, so the first Runescale Stormbrood on Bot1's battlefield gets +2/+0
-# (CR 720.3b). Resolving, the Omen is shuffled into Bot1's library (CR 720.3d), not into the graveyard (only the used Black Lotus is there).
+# (CR 721.3b). Resolving, the Omen is shuffled into Bot1's library (CR 721.3d), not into the graveyard (only the used Black Lotus is there).
 
 [Bot1 Deck]
 Black Lotus

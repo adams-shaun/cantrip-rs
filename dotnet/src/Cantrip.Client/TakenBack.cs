@@ -4,14 +4,14 @@ using Cantrip.Protocol;
 namespace Cantrip.Client;
 
 /// <summary>
-/// An action a seat took at priority that came straight back (CR 733.1), for a seat a bot answers: remembering it, so the
+/// An action a seat took at priority that came straight back (CR 734.1), for a seat a bot answers: remembering it, so the
 /// seat does not take it again until something has happened - and for a person's page, to say it was taken back
 /// (<see cref="CameBack"/>).
 /// <para>
 /// The engine offers every action it cannot rule out paying for (CR 601.2a, 602.2), and that offer is not exhaustive: what
 /// some mana abilities' own effects could add to a graveyard, a hand or a life total is not worked out ahead of a payment
 /// (Battlefield Forge's damage, Ancient Tomb's, a Talisman's, Gemstone Mine's last-counter sacrifice), so an escape with too
-/// few other cards beside one of them is offered all the same. Announced, it is taken back as it is paid (CR 601.2h, 733.1),
+/// few other cards beside one of them is offered all the same. Announced, it is taken back as it is paid (CR 601.2h, 734.1),
 /// and the seat is asked the same priority again with the same action on it and nothing told (no event of a run given up
 /// reaches anyone, <c>docs/host-protocol.md</c>). A seat that took it again would go round until <see cref="LoopGuard"/>
 /// stepped in, thousands of answers later (issue #3320). <see cref="ActionOptionMessage.Affordable"/> is no help: it is true
@@ -44,7 +44,7 @@ public static class TakenBack
     }
 
     /// <summary>
-    /// The action this seat took with its last answer, where it came straight back (CR 601.2h, 733.1): the seat is asked
+    /// The action this seat took with its last answer, where it came straight back (CR 601.2h, 734.1): the seat is asked
     /// priority again - a new question - with nothing told and nothing else answered since, so no question of the action's
     /// own was asked and given up. Null otherwise. A person's page says so, since the same priority with nothing told looks
     /// like a click that did nothing.

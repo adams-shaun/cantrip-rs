@@ -3,7 +3,7 @@ use cantrip_mechanics::triggers::opponent_casts_spell_with_mana_value_at_most;
 use cantrip_mechanics::{effects, targets};
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): Return target nonland permanent to its owner's hand.
+/// The Adventure (CR 716): Return target nonland permanent to its owner's hand.
 pub static STEAM_CLEAN: CardDef = CardDef {
     spell: spell(&[targets::NONLAND_PERMANENT], effects::return_first_target_to_hand),
     ..oracle::STEAM_CLEAN

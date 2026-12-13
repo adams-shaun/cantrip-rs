@@ -340,7 +340,7 @@ fn taking_back_a_mana_ability_restores_the_publics_handles() {
     assert!(gone && restored, "{gone} {restored}");
 }
 
-/// Emrakul gives Bot1 control of Bot2 for a turn (CR 723.4): Bot1 sees Bot2's hand then, and the public still does not.
+/// Emrakul gives Bot1 control of Bot2 for a turn (CR 724.4): Bot1 sees Bot2's hand then, and the public still does not.
 #[test]
 fn a_controlled_players_hand_is_not_the_publics() {
     let mut controlled = false;

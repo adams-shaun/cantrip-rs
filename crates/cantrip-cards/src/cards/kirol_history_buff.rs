@@ -4,7 +4,7 @@ use cantrip_mechanics::triggers::CARDS_LEAVE_YOUR_GRAVEYARD;
 use cantrip_mechanics::{targets, trample_until_end_of_turn};
 use cantrip_oracle as oracle;
 
-/// Kirol's prepare spell (CR 722): not a card here, only ever a copy. "Mill a card. Put two +1/+1 counters on target creature. It
+/// Kirol's prepare spell (CR 723): not a card here, only ever a copy. "Mill a card. Put two +1/+1 counters on target creature. It
 /// gains trample until end of turn." The mill happens first, as the spell resolves (CR 608.2c); with the one target illegal the
 /// spell does nothing (CR 608.2b), so no card is milled.
 pub static PACK_A_PUNCH: CardDef = CardDef {

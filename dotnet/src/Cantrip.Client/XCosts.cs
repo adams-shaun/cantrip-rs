@@ -8,7 +8,7 @@ namespace Cantrip.Client;
 /// given up, so the X it announces next is less.
 /// <para>
 /// X is announced before the payment and is locked in once it is: the payment offers no lower X, and a payment given up
-/// takes the whole cast back (CR 733.1) to the same priority, where the same spell is still offered at its least X. A bot
+/// takes the whole cast back (CR 734.1) to the same priority, where the same spell is still offered at its least X. A bot
 /// that announced the same X again would give up again for ever. The server's
 /// <see cref="PayCostsPromptMessage.MostAffordable"/> is advice, and a seat must not depend on it to finish its turn: once a
 /// payment for an X it announced is given up, every X the seat announces for the rest of that turn is less than the least

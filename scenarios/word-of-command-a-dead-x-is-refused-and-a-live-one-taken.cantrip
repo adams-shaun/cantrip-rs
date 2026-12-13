@@ -1,4 +1,4 @@
-# Word of Command (CR 723.2, 107.3a, 733.1-2): Bot2 is made to cast Earthquake with one Mountain. Bot1 announces X 1, which the
+# Word of Command (CR 724.2, 107.3a, 734.1-2): Bot2 is made to cast Earthquake with one Mountain. Bot1 announces X 1, which the
 # Mountain can't pay: reversed (`Bot2.Cancel` at the dead end). Each remake with X 1 then ends one question earlier by itself,
 # the engine seeing that question's every answer dead - the red mana's assignment, then the Mountain's tap, then X 1's own
 # question. Now X 1 is dead, but the X question can't leave out one number between live ones: announced, it is

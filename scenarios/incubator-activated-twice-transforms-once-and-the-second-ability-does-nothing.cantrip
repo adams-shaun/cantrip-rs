@@ -1,4 +1,4 @@
-# CR 701.27f: "If an activated or triggered ability of a permanent that isn't a delayed triggered ability of that
+# CR 701.27g: "If an activated or triggered ability of a permanent that isn't a delayed triggered ability of that
 # permanent tries to transform it, the permanent does so only if it hasn't transformed or converted since the ability
 # was put onto the stack." Sunfall makes an Incubator with one +1/+1 counter on turn 1. On turn 3 Bot1 activates its
 # "{2}: Transform this token." twice, holding priority, so both are on the stack. The top one resolves and the token

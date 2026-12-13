@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, prepare, targets};
 use cantrip_oracle as oracle;
 
-/// Cheerful Osteomancer's prepare spell (CR 722): not a card here, only ever a copy.
+/// Cheerful Osteomancer's prepare spell (CR 723): not a card here, only ever a copy.
 pub static RAISE_DEAD: CardDef = CardDef {
     name: "Raise Dead",
     cost: mana("{B}"),

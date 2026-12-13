@@ -1,4 +1,4 @@
-//! A modal double-faced card's back face judged as that face (CR 601.3e, 712.8a), over test cards: it is cast only if its
+//! A modal double-faced card's back face judged as that face (CR 601.3e, 712.6a), over test cards: it is cast only if its
 //! targets could be announced (CR 601.2c), from a hand with priority and as an effect casts it, and a flash permission reaches
 //! it alone when it is a sorcery behind a creature front. No printed castable back face in the engine has a target or is a
 //! noncreature behind a creature (Jennifer Walters', Gwen Stacy's, King T'Challa's and Norman Osborn's are creatures).
@@ -137,7 +137,7 @@ fn offered_on_their_turn(flasher: bool) -> Vec<u8> {
     ways
 }
 
-/// CR 601.3e, 712.8a: a flash permission for noncreature spells is judged on each face as it would be cast - the sorcery back
+/// CR 601.3e, 712.6a: a flash permission for noncreature spells is judged on each face as it would be cast - the sorcery back
 /// face may be cast on the opponent's turn, the creature front face may not (`actions::Speed::face`).
 #[test]
 fn a_flash_permission_for_noncreature_spells_reaches_a_sorcery_back_face_and_not_its_creature_front() {

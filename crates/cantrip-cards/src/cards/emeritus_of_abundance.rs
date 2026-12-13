@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{targets, triggers};
 use cantrip_oracle as oracle;
 
-/// Emeritus of Abundance's prepare spell (CR 722): not a card here, only ever a copy.
+/// Emeritus of Abundance's prepare spell (CR 723): not a card here, only ever a copy.
 pub static REGROWTH: CardDef = CardDef {
     name: "Regrowth",
     cost: mana("{1}{G}"),

@@ -11,7 +11,7 @@ fn return_the_spell(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715).
+/// The Adventure (CR 716).
 pub static TAKE_IT_BACK: CardDef = CardDef { spell: spell(&[targets::SPELL], return_the_spell), ..oracle::TAKE_IT_BACK };
 
 pub static CARD: CardDef = CardDef {

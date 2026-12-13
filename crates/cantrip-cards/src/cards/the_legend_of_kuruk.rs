@@ -4,7 +4,7 @@ use cantrip_mechanics::{effects, exile_and_return_transformed, tokens};
 use cantrip_oracle as oracle;
 
 /// III: "Exile this Saga, then return it to the battlefield transformed under your control": the ability's controller's, who
-/// need not own it (CR 712.14a). A Saga that is not a double-faced card, a copy of one, stays in exile (the ruling).
+/// need not own it (CR 712.11a). A Saga that is not a double-faced card, a copy of one, stays in exile (the ruling).
 fn chapter_three(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     exile_and_return_transformed(g, item.object, item.controller)
 }

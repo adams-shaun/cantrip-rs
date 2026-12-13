@@ -1,8 +1,8 @@
-# Buster Sword's free cast reaches a prototype card's prototyped spell (CR 718.3, 718.3a, 118.9; the ruling: casting prototyped is no
+# Buster Sword's free cast reaches a prototype card's prototyped spell (CR 719.3, 719.3a, 118.9; the ruling: casting prototyped is no
 # alternative cost, so "without paying its mana cost" applies to it). The Ornithopter (0/2, +3/+2) deals 3 damage, and the only
-# spell in hand is Phyrexian Fleshgorger: the card has mana value 7 (CR 718.4), over the damage, but prototyped it is a spell of
-# mana value 3 (CR 718.3b), exactly the damage, so it is offered and cast prototyped - no face question, the {7} spell not fitting.
-# It becomes a black 3/3 with mana value 3, a prototyped permanent with its menace and lifelink (CR 718.3b, 718.5).
+# spell in hand is Phyrexian Fleshgorger: the card has mana value 7 (CR 719.4), over the damage, but prototyped it is a spell of
+# mana value 3 (CR 719.3b), exactly the damage, so it is offered and cast prototyped - no face question, the {7} spell not fitting.
+# It becomes a black 3/3 with mana value 3, a prototyped permanent with its menace and lifelink (CR 719.3b, 719.5).
 
 [Bot1 Deck]
 Mox Ruby

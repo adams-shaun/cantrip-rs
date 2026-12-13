@@ -39,7 +39,7 @@ fn create_x_map_tokens(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend
     Ok(())
 }
 
-/// The Adventure (CR 715): Journey On.
+/// The Adventure (CR 716): Journey On.
 pub static JOURNEY_ON: CardDef = CardDef {
     spell: spell(&[], create_x_map_tokens),
     ..oracle::JOURNEY_ON

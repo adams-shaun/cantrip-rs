@@ -228,7 +228,7 @@ pub fn determinize_owned(game: &mut Game, k: &Knowledge, seat: PlayerId, mode: I
     let sees = |id: ObjectId| visible.contains(&id) && knows_face(game, seat, id);
     // What each row became from, and the rows the seat was shown at some point.
     let (from, merged_parts) = physical_card_links(game);
-    // Separation creates component rows, never extra cards in the registered deck (CR 730.3).
+    // Separation creates component rows, never extra cards in the registered deck (CR 731.3).
     let parts: HashSet<ObjectId> = if s.merges.is_empty() {
         HashSet::new()
     } else {
@@ -573,7 +573,7 @@ pub fn determinize_owned(game: &mut Game, k: &Knowledge, seat: PlayerId, mode: I
     }
 }
 
-/// Physical-card ancestry (CR 730.2-3), distinct from `became`: a mutating spell
+/// Physical-card ancestry (CR 731.2-3), distinct from `became`: a mutating spell
 /// follows the existing permanent as an object, but is still a separate deck
 /// card. On separation each new row follows its own component's card, not the
 /// merged permanent's topmost card. Ordinary games retain the old fast path.
@@ -676,7 +676,7 @@ fn physical_card_links(game: &Game) -> (HashMap<ObjectId, ObjectId>, HashMap<Obj
 }
 
 /// The cards dealt into a zone: its rows that no other row became, tokens and copies left out, and the components a merged
-/// permanent left as (`parts`, CR 730.3), which are cards of it.
+/// permanent left as (`parts`, CR 731.3), which are cards of it.
 fn roots<'a>(s: &'a GameState, zone: Zone, parts: &'a HashSet<ObjectId>) -> impl Iterator<Item = ObjectId> + 'a {
     let became: HashSet<ObjectId> = s.objects.iter().filter_map(|o| o.became).collect();
     (0..s.objects.len() as u32).map(ObjectId).filter(move |&id| {

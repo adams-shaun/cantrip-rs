@@ -8,7 +8,7 @@ use cantrip_oracle as oracle;
 /// its present controller the Detective). The card comes back as a new object (CR 400.7) tapped and, since the ability tells you to
 /// put it onto the battlefield, under your control (CR 110.2a) whoever owns it; a token exiled this way is gone for good
 /// (CR 111.8) and cannot return. A merged permanent exiled is every card it was made of, and "return it" returns them all,
-/// together (CR 730.3c). Nothing happens if the target is no longer legal (CR 608.2b).
+/// together (CR 731.3c). Nothing happens if the target is no longer legal (CR 608.2b).
 fn exile_then_return_or_detective(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(permanent) = targets::object(g, item, 0) else { return Ok(()) };
     let controller = g.controller(permanent);

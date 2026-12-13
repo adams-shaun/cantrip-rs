@@ -1,4 +1,4 @@
-//! Meld (CR 701.42, 712.4a): the ability one card of each meld pair has, "if you both own and control [this] and a creature
+//! Meld (CR 701.42, 713.1a): the ability one card of each meld pair has, "if you both own and control [this] and a creature
 //! named [its counterpart], exile them, then meld them into [the pair's combined back face]" - Vanille, Cheerful l'Cie and
 //! Gisela, the Broken Blade print it (Graf Rats, Hanweir Battlements, Phyrexian Dragon Engine, Mishra, Urza and Titania
 //! too). The melding itself is the core's (`Game::meld`).
@@ -24,7 +24,7 @@ pub fn own_and_control_both(q: &dyn Query, asker: &Asker, name: &str) -> bool {
         && !counterparts(q, you, name).is_empty()
 }
 
-/// "Exile them, then meld them into [the combined back face]" (CR 701.42a, 712.4a, 608.2c), for the ability `item` of the
+/// "Exile them, then meld them into [the combined back face]" (CR 701.42a, 713.1a, 608.2c), for the ability `item` of the
 /// meld card that names its counterpart `name`: with more than one creature named `name` that its controller owns and
 /// controls the one exiled is chosen, with one it is that one (Vanille's rulings). The two are exiled together, by one
 /// instruction, and "them" are those of the two now in exile; only the two cards of one meld pair are melded, so a token or

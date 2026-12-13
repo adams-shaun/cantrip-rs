@@ -1,6 +1,6 @@
 # The three-Oblivion-Ring loop with Bot2 holding Disenchant and two untapped Plains, as in
 # oblivion-ring-loop-a-player-can-break-with-an-instant-is-not-a-draw - but Bot2 never casts it. Disenchant is no part of the
-# loop, and no player can be made to take an action that would end a loop but those its objects call for (CR 732.5). The
+# loop, and no player can be made to take an action that would end a loop but those its objects call for (CR 733.5). The
 # game comes back to the same position each time a Ring leaves, with every player only passing since: a loop of passes,
 # which is let go round and is then a draw (docs/rules-exceptions.md, RX-4): the engine keeps the position in full the
 # first time it comes round, and draws the game once it has come round three times more, each the same in full. After

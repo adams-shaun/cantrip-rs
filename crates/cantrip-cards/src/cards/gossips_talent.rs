@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{class, effects, targets, triggers};
 use cantrip_oracle as oracle;
 
-/// "Whenever you attack" (CR 508.1m), once the Class is level 2 (CR 716.2a).
+/// "Whenever you attack" (CR 508.1m), once the Class is level 2 (CR 717.2a).
 fn you_attack_at_level_two(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     if class::level(q, me.source) >= 2 { triggers::you_attack(q, me, event) } else { None }
 }

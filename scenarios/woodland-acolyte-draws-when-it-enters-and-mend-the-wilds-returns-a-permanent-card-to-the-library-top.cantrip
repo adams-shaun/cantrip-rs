@@ -1,6 +1,6 @@
 # Woodland Acolyte // Mend the Wilds. Turn 1: Flood is cast and destroyed by Disenchant; Mend the Wilds ({G}, the Adventure)
 # puts Flood on top of Bot1's library (a permanent card; Disenchant, an instant card, is not a legal target) and the
-# Acolyte is exiled on an adventure (CR 715.3d). Turn 3: Bot1 draws Flood, then casts Woodland Acolyte from exile: its
+# Acolyte is exiled on an adventure (CR 716.3d). Turn 3: Bot1 draws Flood, then casts Woodland Acolyte from exile: its
 # enters trigger draws a card, so Bot1 holds Flood and one more card.
 
 [Bot1 Deck]

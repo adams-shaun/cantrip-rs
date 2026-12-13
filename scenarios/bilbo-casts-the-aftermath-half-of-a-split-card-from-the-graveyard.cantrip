@@ -1,4 +1,4 @@
-# CR 702.127a, 709.3, 709.3b, 715.3: Bilbo, Thief in the Night casts "an artifact, instant, or sorcery spell from your graveyard", and
+# CR 702.127a, 709.3, 709.3b, 716.3: Bilbo, Thief in the Night casts "an artifact, instant, or sorcery spell from your graveyard", and
 # the spell is the half chosen. Leave // Chance in the graveyard offers both halves (Chance is aftermath: castable from a graveyard),
 # so Bot1 is asked which, and casts Chance (a sorcery, {3}{R}, {1} less for Bilbo) on turn 3, paid with three Moxen tapped while
 # the trigger was on the stack. It is exiled as it resolves (aftermath, and Bilbo's own exile). Leave // Chance was Entombed.

@@ -15,8 +15,8 @@ fn claim_territory(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     library::search_two_one_onto_battlefield_tapped_other_into_hand(g, item, BASIC_FOREST_CARDS)
 }
 
-/// The Omen (CR 720): cast from the hand as an Omen sorcery for {2}{G}; as it resolves it is shuffled into its owner's library
-/// (CR 720.3d, the core's).
+/// The Omen (CR 721): cast from the hand as an Omen sorcery for {2}{G}; as it resolves it is shuffled into its owner's library
+/// (CR 721.3d, the core's).
 pub static CLAIM_TERRITORY: CardDef = CardDef { spell: spell(&[], claim_territory), ..oracle::CLAIM_TERRITORY };
 
 pub static CARD: CardDef = CardDef {

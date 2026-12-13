@@ -54,10 +54,10 @@ pub struct GameState {
     pub spill_targets: Vec<Target>,
     /// Parallel to `spill_targets`: the spec each was chosen for.
     pub spill_specs: Vec<u8>,
-    /// What represents each merged permanent besides its own card (CR 730.2), every version of it (`merged_objects` names the
+    /// What represents each merged permanent besides its own card (CR 731.2), every version of it (`merged_objects` names the
     /// one an object has now). Append-only, journaled; empty in a game where nothing has merged.
     pub merges: Vec<Merge>,
-    /// Each merged permanent (CR 730.2), and one more than the index in `merges` of what represents it now besides its own
+    /// Each merged permanent (CR 731.2), and one more than the index in `merges` of what represents it now besides its own
     /// card: kept apart from the object rows, which pay nothing for it, and empty in a game where nothing has merged. An
     /// object that has left keeps its entry, as its row keeps what it last was.
     pub merged_objects: Vec<(ObjectId, u32)>,
@@ -131,8 +131,8 @@ pub struct GameState {
     /// characteristics, though the card in exile has none. Set only for the length of that judgment
     /// (`cantrip_rules::layers::judged_face_up`), `None` at any other time; no part of the position.
     pub judged_face_up: std::cell::Cell<Option<ObjectId>>,
-    /// The card outside the stack that is being judged as the face it would be cast as, where it is (CR 709.3, 715.3, 712.8,
-    /// 720.3): the face's characteristics with the effects that apply to the card there, as a spell. Set only for the length
+    /// The card outside the stack that is being judged as the face it would be cast as, where it is (CR 709.3, 716.3, 712.8,
+    /// 721.3): the face's characteristics with the effects that apply to the card there, as a spell. Set only for the length
     /// of that judgment (`cantrip_rules::layers::chars_as_face`), `None` at any other time; no part of the position.
     pub judged_as: std::cell::Cell<Option<(ObjectId, CardId)>>,
     /// The permanent being judged as it would exist on the battlefield as it enters (CR 614.12;
@@ -670,10 +670,10 @@ impl GameState {
         !self.players[p.index()].lost
     }
 
-    /// The player who makes `player`'s choices and decisions now (CR 723.5): the one controlling them, by the last effect
-    /// created that gives control of them (CR 723.1a), or `player` themselves (723.8, 723.9). Only the routing of
+    /// The player who makes `player`'s choices and decisions now (CR 724.5): the one controlling them, by the last effect
+    /// created that gives control of them (CR 724.1a), or `player` themselves (724.8, 724.9). Only the routing of
     /// questions and what a seat sees follow it: every request is still asked of `player`, who keeps their objects and
-    /// stays the active player (723.3).
+    /// stays the active player (724.3).
     pub fn player_controller(&self, player: PlayerId) -> PlayerId {
         self.player_controller_counting(player, &[])
     }
@@ -699,7 +699,7 @@ impl GameState {
         by
     }
 
-    /// Whether `viewer` sees what `player` sees of the game now (CR 723.4): `player` themselves, or the player controlling
+    /// Whether `viewer` sees what `player` sees of the game now (CR 724.4): `player` themselves, or the player controlling
     /// them.
     pub fn sees_as(&self, viewer: PlayerId, player: PlayerId) -> bool {
         viewer == player || self.player_controller(player) == viewer
@@ -1192,7 +1192,7 @@ impl GameState {
         self.log(Undo::EffectRemoved(at as u32, Box::new(effect)));
         self.set_unsettled();
         let EffectKind::RestoreCopy(prior) = effect.kind else { return };
-        // A merge just above it in timestamp order (CR 730.2a: a copiable effect) is handed the values it applied over, and
+        // A merge just above it in timestamp order (CR 731.2a: a copiable effect) is handed the values it applied over, and
         // the merged permanent's values are worked out again from there (`rechain_merged`).
         if let Some(merge) = self.merge_of(effect.affected) {
             let above_copy = self
@@ -1240,7 +1240,7 @@ impl GameState {
     /// effect latest in timestamp order before `level` was applied over, with that effect's timestamp, or `None` where no
     /// copy effect is before it - the values are the ones it entered with, over its own. `level` is a copy effect's
     /// timestamp for the values it was applied over, and `u32::MAX` for the object's own (`Obj::copy`). A merge between
-    /// keeps the values under it as its own (CR 730.2a), so the copy effect below it is the one that made them. What a copy
+    /// keeps the values under it as its own (CR 731.2a), so the copy effect below it is the one that made them. What a copy
     /// effect that doesn't copy a characteristic leaves it as (CR 707.9c, 613.2a: `Copiable::uncopied_color`).
     pub fn copy_beneath(&self, id: ObjectId, level: u32) -> Option<(Option<Copiable>, u32)> {
         self.effects
@@ -1463,9 +1463,9 @@ impl GameState {
         &self.members[span.start as usize..span.start as usize + span.len as usize]
     }
 
-    // --- Merged permanents (CR 730) -------------------------------------------------------------------------------
+    // --- Merged permanents (CR 731) -------------------------------------------------------------------------------
 
-    /// What represents `id` besides its own card, if it is a merged permanent (CR 730.2; `merged_objects`).
+    /// What represents `id` besides its own card, if it is a merged permanent (CR 731.2; `merged_objects`).
     pub fn merge_of(&self, id: ObjectId) -> Option<&Merge> {
         self.merged_objects.iter().find(|&&(o, _)| o == id).map(|&(_, n)| &self.merges[n as usize - 1])
     }
@@ -1502,7 +1502,7 @@ impl GameState {
         self.set_unsettled();
     }
 
-    /// Makes `merge` what represents `id` besides its own card (CR 730.2), a new version of it, and works out the copiable
+    /// Makes `merge` what represents `id` besides its own card (CR 731.2), a new version of it, and works out the copiable
     /// values it leaves the permanent (`rechain_merged`).
     pub fn set_merge(&mut self, id: ObjectId, merge: Merge) {
         let at = self.merges.len();
@@ -1512,7 +1512,7 @@ impl GameState {
         self.rechain_merged(id);
     }
 
-    /// Works out a merged permanent's copiable values again (CR 613.2a, 613.7, 730.2a): its copy effects and merges, each a
+    /// Works out a merged permanent's copiable values again (CR 613.2a, 613.7, 731.2a): its copy effects and merges, each a
     /// copiable effect, in timestamp order. Each merge applies over the values the one just below it in that order leaves -
     /// the permanent's own face's at the bottom - and a copy effect replaces them all: a merge that put a card on top has that
     /// card's values and every ability of what it merged with (CR 702.140e), one under the permanent the values it merged
@@ -1533,7 +1533,7 @@ impl GameState {
         let mut parts = merge.parts.clone();
         let mut below: Option<Option<Copiable>> = None;
         // Whether the values below are the permanent's own component's, unmerged and unchanged by a copy effect: a face-down
-        // one gives no abilities (CR 730.2e, 708.2).
+        // one gives no abilities (CR 731.2e, 708.2).
         let mut own_below = true;
         let mut previous = 0u32;
         let mut result = None;
@@ -1555,7 +1555,7 @@ impl GameState {
             let part = parts[i];
             let values = part.copy.unwrap_or(Copiable::of(part.face));
             let mut sources: Vec<Copiable> = self.merged_sources(&base).iter().map(|s| s.exclude_cdas(base.merged_excluded_cdas())).collect();
-            // A melded permanent is its combined face alone (CR 712.8g): its counterpart gives it nothing.
+            // A melded permanent is its combined face alone (CR 713.5c): its counterpart gives it nothing.
             let top = if part.melded {
                 base.unmerged()
             } else if part.on_top {

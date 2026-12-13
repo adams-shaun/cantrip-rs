@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{station, statics, targets, triggers};
 use cantrip_oracle as oracle;
 
-/// The 8+ striation, "Flying" with the 5/5 box (CR 721.2b): while it has eight or more charge counters it has flying and is an
+/// The 8+ striation, "Flying" with the 5/5 box (CR 722.2b): while it has eight or more charge counters it has flying and is an
 /// artifact creature with base power and toughness 5/5 in addition to its other types.
 const EIGHT_PLUS: &str = "8+ | Flying (5/5)";
 

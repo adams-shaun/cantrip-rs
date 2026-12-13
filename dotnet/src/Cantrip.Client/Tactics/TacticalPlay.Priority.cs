@@ -176,7 +176,7 @@ public sealed partial class TacticalPlay
     /// <summary>
     /// Stations a permanent (CR 702.184a: "Tap another untapped creature you control: Put a number of charge counters on this
     /// permanent equal to the tapped creature's power. Activate only as a sorcery.") after combat, with the untapped creature
-    /// of most power, while the permanent is short of its last station symbol (CR 721.2: "N+") and tapping that creature
+    /// of most power, while the permanent is short of its last station symbol (CR 722.2: "N+") and tapping that creature
     /// leaves no more of the opponent's attack back through than without it. A creature with no power adds nothing.
     /// </summary>
     private TakeActionAnswer? Station(GameClient client, PlayerView view, PriorityPromptMessage prompt)
@@ -2027,7 +2027,7 @@ public sealed partial class TacticalPlay
     /// chosen, and that is what is announced.
     /// <para>
     /// Never with the last of its life: a land that costs a life to tap, or a Talisman that deals a damage, is not
-    /// tapped by a seat that would be dead of it, and the spell is given up instead (CR 733.1).
+    /// tapped by a seat that would be dead of it, and the spell is given up instead (CR 734.1).
     /// </para>
     /// </summary>
     private TakeActionAnswer Pay(GameClient client, PayCostsPromptMessage prompt)

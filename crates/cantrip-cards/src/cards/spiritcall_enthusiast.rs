@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, prepare, targets, triggers};
 use cantrip_oracle as oracle;
 
-/// Spiritcall Enthusiast's prepare spell (CR 722): not a card, only ever a copy cast from exile (CR 722.3c).
+/// Spiritcall Enthusiast's prepare spell (CR 723): not a card, only ever a copy cast from exile (CR 723.3c).
 pub static SCROLLBOOST: CardDef = CardDef {
     name: "Scrollboost",
     cost: mana("{1}{W}"),

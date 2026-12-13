@@ -1,5 +1,5 @@
-# Preparation survives proposing its linked copy and mana payment, consumed only when casting finishes (CR 722.3c,
-# 601.2i). Cancel during payment: the same prepared source/copy remain, with no completed cast event (733.1).
+# Preparation survives proposing its linked copy and mana payment, consumed only when casting finishes (CR 723.3c,
+# 601.2i). Cancel during payment: the same prepared source/copy remain, with no completed cast event (734.1).
 # The next cast pays successfully and prowess sees a cast, not the cancelled proposal.
 
 [Bot1 Deck]

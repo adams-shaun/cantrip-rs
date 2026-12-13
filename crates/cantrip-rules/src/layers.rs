@@ -390,7 +390,7 @@ fn watching_givers(view: &View, id: ObjectId, giver: Giver, chars: &mut Chars, f
     GIVERS.with(|g| g.set(after));
 }
 
-/// An object's characteristics as if it were the face `face` of its card (CR 715.4, 709.3, 712.8a, 720.3): a card in hand
+/// An object's characteristics as if it were the face `face` of its card (CR 716.4, 709.3, 712.6a, 721.3): a card in hand
 /// judged as the Adventure, Omen, half or back face it would be cast as - a spell with that face's values, worked out through
 /// the layers with every effect that applies to the card where it is (Painter's Servant's color among them) and none that
 /// applies only to the card (CR 400.7). Where the stack itself must be read, `ops::as_cast` puts it there.
@@ -782,7 +782,7 @@ impl ObjCtx<'_> {
     }
 }
 
-/// A merged permanent's copiable values (CR 730.2a, 702.140e): its topmost component's characteristics, which `chars` holds,
+/// A merged permanent's copiable values (CR 731.2a, 702.140e): its topmost component's characteristics, which `chars` holds,
 /// and every ability of each of its other components, `sources` - each instance its own (CR 113.2c), as many as an object
 /// holds (`MAX_ABILITIES`): the abilities its text lists, its keywords (toxic adding up, CR 702.164c), its protections and
 /// hexproofs from qualities. A characteristic-defining ability among them defines what it defines (CR 604.3, 613.3: the
@@ -4009,7 +4009,7 @@ pub fn can_target(cards: &CardTable, state: &GameState, log: &[Record], asker: &
             }
             // A spell not yet cast - a card in a hand, a graveyard, exile or a library - is put on the stack before its targets
             // are chosen (CR 601.2a-c), and has there the characteristics of the face it is cast as and the effects that apply
-            // to it there (CR 709.3, 715.3, 712.8), which the card where it is need not have. What reads them is judged with it
+            // to it there (CR 709.3, 716.3, 712.8), which the card where it is need not have. What reads them is judged with it
             // there (`ops::as_cast`); here it is judged on everything else.
             let source = state.obj(asker.source);
             if asker.spell && !source.zone.is(ZoneKind::Battlefield) && !source.zone.is(ZoneKind::Stack) {
@@ -5151,7 +5151,7 @@ mod tests {
         ..CardDef::BLANK
     };
 
-    /// CR 715.3, 601.2a: a card judged as the Adventure it would be cast as is that instant alone, with what applies to it
+    /// CR 716.3, 601.2a: a card judged as the Adventure it would be cast as is that instant alone, with what applies to it
     /// where it is through the layers - the Painter makes it blue - and the card itself is unchanged after.
     #[test]
     fn a_card_judged_as_its_adventure_has_the_face_and_what_applies_to_it() {

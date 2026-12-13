@@ -1,7 +1,7 @@
 # Glamdring, Foe-hammer: "Instant and sorcery spells you cast cost {X} less to cast". Equipped to a 2/2 Dwarven Provisioner (X = 2), it
 # reduces Brazen Borrower's Adventure, Petty Theft ({1}{U}, an instant spell), to {U}: Bot1 pays it with the single Mox Sapphire and the
 # pool is empty. The Borrower later cast from exile is a creature spell and costs its full {1}{U}{U} (Sapphire, Island and Ruby, exactly).
-# The Adventure is judged by the characteristics it has on the stack (CR 715.3b, 601.2f, 118.7a).
+# The Adventure is judged by the characteristics it has on the stack (CR 716.3b, 601.2f, 118.7a).
 
 [Bot1 Deck]
 Island

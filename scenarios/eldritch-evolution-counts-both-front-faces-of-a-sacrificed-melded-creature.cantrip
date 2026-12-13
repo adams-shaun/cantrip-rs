@@ -1,4 +1,4 @@
-# The mana value of a melded permanent is the sum of its front faces' (CR 202.3c, 712.8g), and it keeps it as it is sacrificed and becomes
+# The mana value of a melded permanent is the sum of its front faces' (CR 202.3c, 713.5c), and it keeps it as it is sacrificed and becomes
 # two cards in the graveyard (CR 608.2h): Ragnarok, Divine Deliverance is Fang, Fearless l'Cie (3) and Vanille, Cheerful l'Cie (4), so
 # X is 2 plus 7. Krosan Colossus (9) is found, Rust Goliath (10) is not. Ragnarok's own trigger resolves first, above the spell.
 [Bot1 Deck]

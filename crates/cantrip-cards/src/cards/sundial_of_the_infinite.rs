@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::your_turn;
 use cantrip_oracle as oracle;
 
-/// "End the turn." (CR 724.1): the ability is exiled from the stack with every other spell and ability on it (724.1b).
+/// "End the turn." (CR 725.1): the ability is exiled from the stack with every other spell and ability on it (725.1b).
 fn end_the_turn(g: &mut dyn Game, _: &StackItem) -> Result<(), Suspend> {
     g.end_the_turn()
 }

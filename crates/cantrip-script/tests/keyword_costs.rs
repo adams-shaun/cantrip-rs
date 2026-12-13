@@ -61,7 +61,7 @@ fn play(name: &str, text: &str) {
     }
 }
 
-/// CR 718.3b: cast prototyped for {2}{R} of Black Lotus's {R}{R}{R}, it is a red 3/2 with mana value 3 on the battlefield.
+/// CR 719.3b: cast prototyped for {2}{R} of Black Lotus's {R}{R}{R}, it is a red 3/2 with mana value 3 on the battlefield.
 #[test]
 fn a_card_is_cast_prototyped() {
     play(

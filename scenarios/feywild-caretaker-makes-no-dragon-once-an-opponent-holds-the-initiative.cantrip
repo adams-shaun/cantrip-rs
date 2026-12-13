@@ -1,5 +1,5 @@
-# "At the beginning of your end step, if you have the initiative" (CR 603.4, 725): Bot1 takes the initiative on turn 1 and makes
-# a Faerie Dragon at its end step. On turn 2 Bot2 casts its own Feywild Caretaker and takes the initiative from Bot1 (CR 725.2),
+# "At the beginning of your end step, if you have the initiative" (CR 603.4, 726): Bot1 takes the initiative on turn 1 and makes
+# a Faerie Dragon at its end step. On turn 2 Bot2 casts its own Feywild Caretaker and takes the initiative from Bot1 (CR 726.2),
 # making its own Dragon at its end step; on turn 3 Bot1 no longer has the initiative, so its end step makes nothing, and
 # Bot1's Dragon count stays at one while Bot2 holds it. (The turn 1 and turn 2 sequences are the existing scenario's: an Island, three
 # Moxen and a Sol Ring, with the venture into Undercity fetching a Forest.)

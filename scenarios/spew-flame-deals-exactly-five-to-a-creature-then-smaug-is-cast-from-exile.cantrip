@@ -1,6 +1,6 @@
 # Spew Flame, the Adventure of Smaug, the Great Calamity: "deals 5 damage to target creature" - exactly 5: Bot2's Fortress
 # Crab (1/6) survives with 5 damage marked, so neither 4 nor 6 would do. Paid with exactly {4}{R} (five Moxen, pool checked
-# empty). The card is exiled as the Adventure resolves (CR 715.4) and Smaug is then cast from exile on turn 5 for {5}{R}{R}
+# empty). The card is exiled as the Adventure resolves (CR 716.4) and Smaug is then cast from exile on turn 5 for {5}{R}{R}
 # (three Mountains and the five Moxen), a 5/5 with flying.
 
 [Bot1 Deck]

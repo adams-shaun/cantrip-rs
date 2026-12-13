@@ -16,7 +16,7 @@ fn may_sacrifice_another_creature_to_gain_life_and_draw(g: &mut dyn Game, item: 
     Ok(())
 }
 
-/// Garden of Freyalise, the back face, played as a land (CR 712.12): "As this land enters, you may pay 3 life. If you don't, it
+/// Garden of Freyalise, the back face, played as a land (CR 712.9): "As this land enters, you may pay 3 life. If you don't, it
 /// enters tapped. {T}: Add {G}."
 pub static BACK: CardDef = CardDef {
     abilities: &[mana_ability(TAP, add(Mana::G), "{T}: Add {G}.")],

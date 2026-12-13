@@ -28,7 +28,7 @@ fn draw_per_multicolored_permanent(g: &mut dyn Game, item: &StackItem) -> Result
     Ok(())
 }
 
-/// Flying is granted by the 12+ striation, not printed on the card (CR 721.2a).
+/// Flying is granted by the 12+ striation, not printed on the card (CR 722.2a).
 pub static CARD: CardDef = CardDef {
     abilities: &[
         triggered(

@@ -18,7 +18,7 @@ pub static CARD: CardDef = CardDef {
     ],
     // "This land enters tapped" (CR 614.1d).
     enters: Some(mana::enters_tapped),
-    // The 12+ striation (CR 721.2a): an activated ability the land has while it has twelve or more charge counters. Its
+    // The 12+ striation (CR 722.2a): an activated ability the land has while it has twelve or more charge counters. Its
     // controller may sacrifice a creature only as a cost, the land itself is not one.
     delayed: &[ability(
         cost("{1}{B}").and(TAP).and(life(2)).and(sacrifice(1, targets::filters::creature)),

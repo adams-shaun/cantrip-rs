@@ -1,6 +1,6 @@
 # Tinybones' "you may cast" is a choice made as the ability resolves (CR 608.2g). Bot2's Llanowar Elves are in its graveyard
 # (it bolted them). On turn 3 Bot1 attacks and declines: the Elves stay in Bot2's graveyard. On turn 5 Bot1 has tapped its
-# Mox Jet for Dark Ritual first, so it has nothing to pay with: it accepts, cannot pay and gives the cast up (CR 733.1),
+# Mox Jet for Dark Ritual first, so it has nothing to pay with: it accepts, cannot pay and gives the cast up (CR 734.1),
 # and the Elves stay again. (The sibling scenario, tinybones-casts-a-creature-card-..., is the positive control.)
 
 [Bot1 Deck]

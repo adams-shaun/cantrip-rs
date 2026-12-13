@@ -54,7 +54,7 @@ fn ii_discard_card_when_do(g: &mut dyn Game, item: &StackItem) -> Result<(), Sus
     Ok(())
 }
 
-/// "III — Exile this Saga, then return it to the battlefield transformed under your control." (CR 712.14a).
+/// "III — Exile this Saga, then return it to the battlefield transformed under your control." (CR 712.11a).
 fn iii_exile_saga_return_battlefield(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     exile_and_return_transformed(g, item.object, item.controller)
 }

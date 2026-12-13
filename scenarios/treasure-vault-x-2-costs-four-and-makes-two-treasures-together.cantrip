@@ -2,7 +2,7 @@
 # {4}: three Moxen are tapped first, the rest is asked at the payment, and the fourth Mox pays it - the pool is empty
 # after, so a cost of {3} would leave the Emerald's mana and one of {5} could not be paid. The Vault cannot pay for itself:
 # its own "{T}: Add {C}." may be activated while the cost is paid (CR 601.2g), but then the {T} in the cost cannot be paid
-# (CR 601.2h), so the activation is illegal and the game goes back to before it (CR 602.2, 733.1): the Vault is untapped
+# (CR 601.2h), so the activation is illegal and the game goes back to before it (CR 602.2, 734.1): the Vault is untapped
 # again, the {C} gone, the three Moxen's mana back in the pool and nothing on the stack. Then it is activated again.
 # It is sacrificed (CR 701.21a) and exactly two Treasures enter together (CR 701.7a): Kambal, Profiteering Mayor's "Whenever
 # one or more tokens you control enter" triggers once (CR 603.2c), so Bot2 loses 1 life, not 2. Each is a real Treasure (CR 111.10a):

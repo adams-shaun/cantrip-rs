@@ -5,7 +5,7 @@ use cantrip_mechanics::triggers;
 use cantrip_oracle as oracle;
 
 /// Exile it, then schedule the return at the next end step (CR 603.7), carrying the exiled cards - each card of a merged
-/// permanent (CR 730.3c) - as the delayed ability's objects. The delayed ability exists whether or not anything was exiled
+/// permanent (CR 731.3c) - as the delayed ability's objects. The delayed ability exists whether or not anything was exiled
 /// (CR 603.7d); a token that was exiled ceased to exist and is carried by nothing (CR 111.7).
 fn exile(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let mut cards = Vec::new();
@@ -18,7 +18,7 @@ fn exile(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 
 /// Return that card under its owner's control, together with the rest of the cards it carries; if it entered under the ability's
 /// controller, Phelia - still the permanent she was (CR 400.7) - gets one +1/+1 counter: the counter goes on Phelia, not on what
-/// returned, so it is not repeated for each card, and "if it entered under your control" is one check of the cards found (CR 730.3c).
+/// returned, so it is not repeated for each card, and "if it entered under your control" is one check of the cards found (CR 731.3c).
 fn give_back(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let cards = cantrip_mechanics::library::still_exiled(g, g.event_objects(item));
     let entering: Vec<(ObjectId, PlayerId)> = cards.into_iter().map(|c| (c, g.obj(c).owner)).collect();

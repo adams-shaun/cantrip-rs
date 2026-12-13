@@ -1,7 +1,7 @@
 # Peter Parker is a modal double-faced card (CR 712.3): its back face, Amazing Spider-Man, has a mana cost of its own, {1}{G}{W}{U},
 # and so is a second way to cast the card from hand. Cast that way it enters back face up (CR 712.8b) - a 4/4 with vigilance and
 # reach, with no Spider token, since the enters trigger is on the front face - and its mana value is that of the up face, four
-# (CR 712.8f), not the front face's two.
+# (CR 712.6e), not the front face's two.
 
 [Bot1 Deck]
 Mox Emerald

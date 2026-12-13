@@ -1827,7 +1827,7 @@ fn merged_token_land(g: &mut Game, controller: PlayerId) -> ObjectId {
     land
 }
 
-/// CR 730.3e: a token's card-only component replacements join the same APNAP scheduling, after its parent move survives.
+/// CR 731.3e: a token's card-only component replacements join the same APNAP scheduling, after its parent move survives.
 #[test]
 fn mixed_merged_token_card_component_replacements_follow_apnap() {
     let mut g = game();

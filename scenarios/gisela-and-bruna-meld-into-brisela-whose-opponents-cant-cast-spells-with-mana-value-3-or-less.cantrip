@@ -1,11 +1,11 @@
 # Gisela, the Broken Blade: "At the beginning of your end step, if you both own and control Gisela and a creature named Bruna,
 # the Fading Light, exile them, then meld them into Brisela, Voice of Nightmares." On turn 1 Gisela is alone and nothing
 # triggers at Bot1's end step (CR 603.4); on turn 3 Bruna is cast, and at Bot1's end step the two are exiled and melded
-# into Brisela (CR 701.42a, 712.4a): one permanent, a 9/10 legendary Eldrazi Angel with flying, first strike, vigilance and
-# lifelink, colorless (no mana cost, no color indicator), with mana value 11, its cards' 7 and 4 (CR 712.8g, 202.3c), and
+# into Brisela (CR 701.42a, 713.1a): one permanent, a 9/10 legendary Eldrazi Angel with flying, first strike, vigilance and
+# lifelink, colorless (no mana cost, no color indicator), with mana value 11, its cards' 7 and 4 (CR 713.5c, 202.3c), and
 # nothing left in exile. "Your opponents can't cast spells with mana value 3 or less" (CR 101.2, 601.3): on turn 4 Bot2
 # may not cast Centaur Courser (exactly 3), and casts Hill Giant (4). Bot1, its controller, still casts Swords to Plowshares
-# (1) on turn 5, exiling its own Brisela: one permanent leaves and both its cards are exiled (CR 712.21), and Bot1 gains 9.
+# (1) on turn 5, exiling its own Brisela: one permanent leaves and both its cards are exiled (CR 713.8), and Bot1 gains 9.
 
 [Bot1 Deck]
 Gisela, the Broken Blade

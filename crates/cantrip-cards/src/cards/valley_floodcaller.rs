@@ -4,7 +4,7 @@ use cantrip_oracle as oracle;
 
 /// "You may cast noncreature spells as though they had flash" (CR 307.5, 702.8): its controller's, from whatever zone
 /// something lets them cast the card from (the ruling: flashback), the spell judged as the face that would be cast - an
-/// Adventure, a Room's door (CR 715.3a, 709.3a).
+/// Adventure, a Room's door (CR 716.3a, 709.3a).
 fn noncreature_you_cast(q: &dyn Query, asker: &Asker, spell: ObjectId, caster: PlayerId) -> bool {
     caster == asker.controller && !q.chars(spell).is(CardType::Creature)
 }

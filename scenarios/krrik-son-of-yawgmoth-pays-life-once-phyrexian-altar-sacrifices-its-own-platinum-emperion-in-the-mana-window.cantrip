@@ -3,7 +3,7 @@
 # K'rrik with 6 life) controls its own Platinum Emperion ("Your life total can't change", so no life may be paid, CR 119.8)
 # and Phyrexian Altar. Hero's Downfall ({1}{B}{B}) targeting the Emperion is offered and both {B} may be announced for life
 # though none could be paid now. Both chosen, the window paying only the {1} (Mox Sapphire) with the Emperion still there,
-# the life is refused as it is paid and the cast taken back (CR 733.1): Downfall in the hand, Bot1 at 14, no mana, Mox
+# the life is refused as it is paid and the cast taken back (CR 734.1): Downfall in the hand, Bot1 at 14, no mana, Mox
 # Sapphire untapped again. Cast again with one {B} announced for life and the {1} paid ahead, the Altar sacrifices the
 # Emperion for the other {B} in the window, and the {B} is then paid with 2 life (12): the Downfall on the stack with
 # K'rrik's trigger, on turn 13 (`? Turn = 13`, so no later turn's mana can stand in).

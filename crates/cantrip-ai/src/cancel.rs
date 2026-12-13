@@ -1,5 +1,5 @@
 //! The AI's cancel guard (docs/ai-player-plan.md, "Answers"): an action a seat gives up is not offered again while the
-//! board it was given up on stands. A cast or an activation cancelled part way is undone (CR 733.1), so without the
+//! board it was given up on stands. A cast or an activation cancelled part way is undone (CR 734.1), so without the
 //! guard the same position is offered the same action, and a policy that liked it chooses it, cancels it and chooses it
 //! again.
 //!

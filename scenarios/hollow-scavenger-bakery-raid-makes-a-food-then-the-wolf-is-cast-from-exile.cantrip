@@ -1,6 +1,6 @@
 # Bakery Raid {G} (the Adventure half of Hollow Scavenger): "Create a Food token." Bot1 casts it from hand on turn one with
 # Mox Emerald, the Food token coming under Bot1's control (CR 111.10b), and on resolving the card goes on an Adventure in exile
-# rather than to the graveyard (CR 715.3d). On turn three the Wolf is cast from exile for {2}{G} as a plain 3/2 Wolf with no
+# rather than to the graveyard (CR 716.3d). On turn three the Wolf is cast from exile for {2}{G} as a plain 3/2 Wolf with no
 # Food of its own.
 
 [Bot1 Deck]

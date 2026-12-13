@@ -11,7 +11,7 @@ fn this_creature(_: &dyn Query, asker: &Asker, object: ObjectId) -> bool {
 }
 
 /// "When this creature dies, exile it and create ten tapped Treasure tokens." The card it became in the graveyard (each card, for a
-/// merged permanent, CR 730.3c) is exiled if it is still there (CR 400.7); the Treasures are made either way, under the
+/// merged permanent, CR 731.3c) is exiled if it is still there (CR 400.7); the Treasures are made either way, under the
 /// ability's controller (CR 111.2).
 fn exile_it_and_make_treasures(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::exile_what_it_became(g, item.object);

@@ -295,7 +295,7 @@ public sealed class RandomPlay : IAutoPlayer
     /// empties when the step ends (CR 500.4) and the land stays tapped until the next untap step, so a seat that
     /// tapped for mana it had not been asked for would spend the turn on nothing — mana is made while paying a
     /// cost, which is where every prompt that needs it offers the same abilities. And an action the server says
-    /// cannot be paid for is not taken, because announcing it, being unable to finish and giving it up (CR 733.1)
+    /// cannot be paid for is not taken, because announcing it, being unable to finish and giving it up (CR 734.1)
     /// leaves the seat exactly where it was, with the same action offered again. The server offers only what it cannot
     /// rule out paying for, which is no guarantee that it can be paid: one taken back all the same is left out until
     /// something is told (<see cref="TakenBack"/>).
@@ -433,7 +433,7 @@ public sealed class RandomPlay : IAutoPlayer
             // Out of reach at this X, so down one — and the value aimed at comes down with it. Leaving the aim where
             // it was would raise X again on the next ask, fail to pay for it again, and lower it again for ever: the
             // value has to be given up on, not just the attempt at it. With X already nothing there is nothing to
-            // lower, so the spell itself is given up on (CR 733.1).
+            // lower, so the spell itself is given up on (CR 734.1).
             if (Answer(prompt, ActionKindView.DecreaseX) is { } lower)
             {
                 _targetX = prompt.X - 1;
@@ -535,7 +535,7 @@ public sealed class RandomPlay : IAutoPlayer
     /// </summary>
     private AnswerPayload Block(DeclareBlockersPromptMessage prompt)
     {
-        // The declaration before was taken back, its cost to block not paid (CR 509.1f, 733.1): the engine's own, which costs
+        // The declaration before was taken back, its cost to block not paid (CR 509.1f, 734.1): the engine's own, which costs
         // nothing, rather than another draw that might cost the same again.
         if (prompt.TakenBack)
         {

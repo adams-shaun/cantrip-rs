@@ -8,7 +8,7 @@ namespace Cantrip.Client.Llm.Tests;
 /// What stops a seat that thinks about its answer from thinking the same thing for ever.
 /// <para>
 /// <see cref="RandomPlay"/> cannot loop: a fresh draw from the same menu eventually passes. A seat asked what it
-/// wants answers the same way every time it is shown the same board, so giving up on a spell (CR 733.1) — which
+/// wants answers the same way every time it is shown the same board, so giving up on a spell (CR 734.1) — which
 /// puts the game back exactly where it was, same menu and all — is a loop unless something remembers. Here that
 /// costs money by the lap, so it is guarded twice: the spell comes off the menu, and a step that has asked far more
 /// than any real step needs stops asking at all.

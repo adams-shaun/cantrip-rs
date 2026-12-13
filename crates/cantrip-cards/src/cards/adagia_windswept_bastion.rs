@@ -27,7 +27,7 @@ pub static CARD: CardDef = CardDef {
     ],
     // "This land enters tapped" (CR 614.1d).
     enters: Some(mana::enters_tapped),
-    // The 12+ striation (CR 721.2a): Adagia has this ability while it has twelve or more charge counters on it.
+    // The 12+ striation (CR 722.2a): Adagia has this ability while it has twelve or more charge counters on it.
     delayed: &[ability(cost("{3}{W}, {T}"), copy_except_legendary, "{3}{W}, {T}: Create a token that's a copy of target artifact or enchantment you control, except it's legendary. Activate only as a sorcery.")
         .targets(&[target(artifact_or_enchantment_you_control)])
         .sorcery_speed()],

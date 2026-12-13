@@ -554,13 +554,13 @@ pub fn printed(def: &CardDef) -> ObjectView {
     }
 }
 
-/// The Adventure or Omen printed in a card's inset frame (CR 715.2, 720.2), as printed, for a player to read beside the
-/// card: it is part of the card in every zone, though the card has only its normal characteristics there (CR 715.4, 720.4).
+/// The Adventure or Omen printed in a card's inset frame (CR 716.2, 721.2), as printed, for a player to read beside the
+/// card: it is part of the card in every zone, though the card has only its normal characteristics there (CR 716.4, 721.4).
 fn inset_spell(def: &CardDef) -> Option<Box<ObjectView>> {
     def.inset_faces().next().map(|(_, face)| Box::new(printed(face)))
 }
 
-/// A preparation card's prepare spell (CR 722.2a), as printed, for a player to read beside the card as a double-faced card's
+/// A preparation card's prepare spell (CR 723.2a), as printed, for a player to read beside the card as a double-faced card's
 /// back is: printed on the card, it is part of it whether or not the permanent is prepared.
 fn prepare_spell(def: &CardDef) -> Option<Box<ObjectView>> {
     def.prepare.map(|spell| Box::new(printed(spell)))
@@ -728,7 +728,7 @@ impl<'a> Projector<'a> {
             energy: crate::prompt::wire(player.energy()),
             // The player's other counters, by name (CR 122.1): experience counters, which cards like Meren of Clan Nel Toth
             // count, and rad counters (CR 122.1i), which mill the player at the beginning of their precombat main phase (CR
-            // 728.1). Poison and energy are sent apart above.
+            // 729.1). Poison and energy are sent apart above.
             counters: [("experience", player.experience()), ("rad", player.rad())]
                 .into_iter()
                 .filter(|&(_, n)| n > 0)
@@ -827,9 +827,9 @@ impl<'a> Projector<'a> {
             let turns = if skips == 1 { "turn".to_string() } else { format!("{skips} turns") };
             summary.pending_effects.push(format!("{who} skip {whose} next {turns}."));
         }
-        // "You control target player during that player's next turn" (CR 723.1): the control now, and each effect still
+        // "You control target player during that player's next turn" (CR 724.1): the control now, and each effect still
         // waiting for the player's next turn, about the player and on no object. The last created is the one that will work
-        // (723.1a); each that gives an extra turn after it gives it whichever works.
+        // (724.1a); each that gives an extra turn after it gives it whichever works.
         if let Some(companion) = revealed_companion(s, p) {
             summary.companion = handles.handle(companion);
         }
@@ -838,7 +838,7 @@ impl<'a> Projector<'a> {
             summary.controlled_by = seat(controller);
             let (who, whose) = if p == self.viewer { ("you", "your") } else { ("them", "their") };
             let verb = if controller == self.viewer { "control" } else { "controls" };
-            // The control that works is the newest (723.1a): of a combat phase, of the turn, or of a resolution (CR 723.2).
+            // The control that works is the newest (724.1a): of a combat phase, of the turn, or of a resolution (CR 724.2).
             let working = s.effects.iter()
                 .filter(|e| e.kind == EffectKind::ControlsPlayer(p) && s.in_game(e.controller))
                 .max_by_key(|e| e.timestamp);
@@ -864,7 +864,7 @@ impl<'a> Projector<'a> {
                         if then_extra_turn { format!(" After that turn, {they} an extra turn.") } else { String::new() },
                     ),
                     ControlWindow::CombatPhase => ("combat phase", String::new()),
-                    // "While that spell is resolving" (CR 723.2): about the spell it waits on.
+                    // "While that spell is resolving" (CR 724.2): about the spell it waits on.
                     ControlWindow::Resolution => {
                         summary.pending_effects.push(format!("{} {verb} {who} while {} is resolving.", self.player_name(e.controller), self.game.name(e.affected)));
                         continue;
@@ -1555,7 +1555,7 @@ impl<'a> Projector<'a> {
             Expiry::UntilYourNextEndStep => format!("until {whose} next end step"),
             Expiry::UntilYourNextStep(step) => format!("until {whose} next {} begins", step.name()),
             Expiry::UntilNextTurnOf(player) => format!("until {} next turn", if player == self.viewer { "your".to_string() } else { format!("{}'s", self.names.get(player.index()).cloned().unwrap_or_default()) }),
-            // Named as the permanent is now: a transformed one by its other face (CR 712.18).
+            // Named as the permanent is now: a transformed one by its other face (CR 712.15).
             Expiry::WhileControls(source) => {
                 let name = self.game.cards.get(self.game.chars(source).card).name;
                 format!("for as long as {} control {name}", if mine { "you" } else { "they" })
@@ -1605,7 +1605,7 @@ impl<'a> Projector<'a> {
             _ => text.push_str(", exiled instead of put into the graveyard"),
         }
         // What the permission adds to playing it, for what the card can be played as: a spell's extra cost (CR 601.2f), a land's
-        // entering tapped (CR 614.1c). A modal double-faced card may be either (CR 712.3, 712.12), and so may a land
+        // entering tapped (CR 614.1c). A modal double-faced card may be either (CR 712.3, 712.9), and so may a land
         // with an Adventure or a way to cast it face down (`CardDef::can_be_cast`).
         let chars = self.game.chars(card);
         let def = self.game.cards.get(chars.card);
@@ -1791,9 +1791,9 @@ impl<'a> Projector<'a> {
             class_level: if on_battlefield { i32::from(obj.class_level) } else { 0 },
             // A token whose text was changed as it was made has copiable values of its own, and the name the changed text
             // gives it, and is no copy (CR 612.4, 111.4).
-            // A prototyped spell or permanent has its own card's prototyped face as its copiable values (CR 718.2a, 718.3b),
+            // A prototyped spell or permanent has its own card's prototyped face as its copiable values (CR 719.2a, 719.3b),
             // and is no copy of anything.
-            // A merged permanent is no copy for its merge (CR 730.2a): only a copy effect later than its latest merge makes it one.
+            // A merged permanent is no copy for its merge (CR 731.2a): only a copy effect later than its latest merge makes it one.
             is_copy: if let Some(merge) = s.merge_of(id) {
                 let latest = merge.parts.iter().map(|p| p.timestamp).max().unwrap_or(0);
                 s.effects.iter().any(|e| e.affected == id && e.timestamp > latest && matches!(e.kind, EffectKind::RestoreCopy(_)))
@@ -1811,21 +1811,21 @@ impl<'a> Projector<'a> {
             // A split card as it is printed, its halves side by side (CR 709.1). On the stack a half cast alone is that half
             // only, whose definition has no halves (CR 709.3b), and a fused split spell is both (CR 702.102b).
             halves: def.split.map_or_else(Vec::new, |(left, right)| vec![printed(left), printed(right)]),
-            // Cast as its Adventure or Omen, it is that face alone (CR 715.3b, 720.3b), whose definition has no inset.
+            // Cast as its Adventure or Omen, it is that face alone (CR 716.3b, 721.3b), whose definition has no inset.
             inset_spell: inset_spell(def),
-            // A preparation card's prepare spell is printed beside the creature (CR 722.2a): read with it, prepared or not.
+            // A preparation card's prepare spell is printed beside the creature (CR 723.2a): read with it, prepared or not.
             prepare_spell: prepare_spell(def),
-            // The prototype line is part of the card, and of its prototyped face (CR 718.2a).
+            // The prototype line is part of the card, and of its prototyped face (CR 719.2a).
             prototype: def.prototype.map_or_else(String::new, |p| p.text.to_string()),
             prototyped: def.prototyped,
             ..Default::default()
         };
 
-        // A merged permanent's other components (CR 730.2), topmost first: its own card, unless it is the topmost, and each
-        // card that merged or melded with it, the last placed over first. A face-down one shows nothing of itself (CR 708.5, 730.2e).
+        // A merged permanent's other components (CR 731.2), topmost first: its own card, unless it is the topmost, and each
+        // card that merged or melded with it, the last placed over first. A face-down one shows nothing of itself (CR 708.5, 731.2e).
         if let Some(merge) = s.merge_of(id) {
             let cards = self.game.cards;
-            // A melded permanent's own component is its own card, not the meld card it is (CR 712.8g, 712.14c), and while
+            // A melded permanent's own component is its own card, not the meld card it is (CR 713.5c, 713.6), and while
             // nothing is placed over it the permanent shown is the meld card, none of its components.
             let melded = merge.parts.iter().any(|p| p.melded);
             let own = if melded { obj.card } else { merge.own_face };
@@ -1881,8 +1881,8 @@ impl<'a> Projector<'a> {
                 c.subtypes.iter().filter(|t| !t.is_creature_type() || def.subtypes.has(*t)).map(|t| t.name().to_string()).collect();
         }
         view.cant_be_countered = obj.marks.cant_be_countered;
-        // A Case's two keyword lines (CR 719.3): once it is solved its "To solve" ability can do nothing more (CR 719.3a), and
-        // its "Solved" ability may affect the game only while it is (CR 719.3c), so the line that can't is greyed.
+        // A Case's two keyword lines (CR 720.3): once it is solved its "To solve" ability can do nothing more (CR 720.3a), and
+        // its "Solved" ability may affect the game only while it is (CR 720.3c), so the line that can't is greyed.
         if on_battlefield && c.subtypes.has(Subtype::Case) {
             for (i, line) in view.oracle_text.split('\n').enumerate() {
                 let idle = if line.starts_with("To solve") {
@@ -3007,7 +3007,7 @@ mod tests {
     }
 
     /// What a permission has a spell cost more (CR 601.2f: Lightstall Inquisitor's) is said of every card something of which can
-    /// be cast, a land cast face down (CR 702.168b) or as its Adventure (CR 715.3) among them, and of no other land.
+    /// be cast, a land cast face down (CR 702.168b) or as its Adventure (CR 716.3) among them, and of no other land.
     #[test]
     fn a_permissions_added_cost_is_said_of_a_land_that_can_be_cast() {
         let cards = cantrip_engine::cards();

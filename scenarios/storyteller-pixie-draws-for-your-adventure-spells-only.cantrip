@@ -1,5 +1,5 @@
-# Storyteller Pixie: "Whenever you cast an Adventure spell, draw a card" (CR 603.2, 715.3). Only the Adventure half is an Adventure spell
-# (CR 715.3a), so Bot1's Stomp (cast from the hand) draws a card, while casting the Giant later from exile as a creature (no Adventure
+# Storyteller Pixie: "Whenever you cast an Adventure spell, draw a card" (CR 603.2, 716.3). Only the Adventure half is an Adventure spell
+# (CR 716.3a), so Bot1's Stomp (cast from the hand) draws a card, while casting the Giant later from exile as a creature (no Adventure
 # spell), the Mox Emerald cast after the Pixie is out, and Bot2's own Stomp (not Bot1's spell) draw nothing. Hand sizes are checked
 # after each.
 

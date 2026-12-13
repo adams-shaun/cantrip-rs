@@ -1,6 +1,6 @@
 # Adarkar Unicorn's choice of {U} or {C}{U} is asked by its own ability as it resolves (CR 605.3a), a question of its
 # source rather than of mana types, and is followed like one (cantrip_engine::undo, #3386): chosen, the tap is taken back
-# with it. Cancelled instead, the activation is given up and reverted (CR 733.1) - nothing of it is offered to take back.
+# with it. Cancelled instead, the activation is given up and reverted (CR 734.1) - nothing of it is offered to take back.
 [Bot1 Deck]
 Adarkar Unicorn
 Black Lotus

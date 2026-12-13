@@ -13,7 +13,7 @@ public sealed class PlayerLogTests
     /// <summary>
     /// A line's number is its reader's own: a seat's lines are numbered the same whether another seat read the same words
     /// for the same events or other words. Cards their owner put on a library together reach a seat seeing as that owner
-    /// (CR 723.4) in the order arranged, and another seat in an order of its own (CR 401.4): numbers shared across the
+    /// (CR 724.4) in the order arranged, and another seat in an order of its own (CR 401.4): numbers shared across the
     /// table would tell that seat whether the two orders were the same.
     /// </summary>
     [Fact]

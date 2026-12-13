@@ -1,8 +1,8 @@
 # Scavenger's Talent level 2: "Whenever you sacrifice a permanent, target player mills two cards." Turn 1 (level 1): Bot1
 # sacrifices Masked Meower to its own ability (a cost) - no mill (Bot2's graveyard stays empty); the Meower dies, so the
-# level-1 ability makes a Food. Turn 3: Bot1 pays {1}{B} for Level 2 (sorcery speed, CR 716.2b), sacrifices the second
+# level-1 ability makes a Food. Turn 3: Bot1 pays {1}{B} for Level 2 (sorcery speed, CR 717.2b), sacrifices the second
 # Meower, targets Bot2, and Bot2 mills two cards (2 in its graveyard, 4 left in a library of 7 less its turn-2 draw). The Meower's death in turn 3 makes a second Food (a
-# new turn). The level is a designation, not a counter (CR 716.3).
+# new turn). The level is a designation, not a counter (CR 717.3).
 
 [Bot1 Deck]
 Mox Jet

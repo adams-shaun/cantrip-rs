@@ -1,6 +1,6 @@
 # Stingerquill Voxmancer's upkeep ability has an intervening "if this creature isn't prepared" (CR 603.4): it becomes prepared at
 # turn 3's upkeep, Bot1 does not cast the copy, and at turn 5's upkeep it is prepared already, so nothing triggers and there
-# is still exactly one copy of Vicious Verse in exile (a creature cannot become prepared twice, CR 722.3a).
+# is still exactly one copy of Vicious Verse in exile (a creature cannot become prepared twice, CR 723.3a).
 
 [Bot1 Deck]
 Mountain

@@ -459,7 +459,7 @@ pub fn search_to_battlefield(
 /// it into your hand. Then shuffle." (CR 701.23, 701.20, 305.4): `how` is one card (`Find::ONE`, which may go unfound,
 /// CR 701.23b; `.revealed()` for "and reveal it"), and the search tells the searcher where each kind of card goes
 /// (`SearchDestination::LandTappedElseHand`). Whether it is a land card is read as it is in the library, where a
-/// double-faced card has only its front face's characteristics (CR 712.8a). A land is put onto the battlefield tapped
+/// double-faced card has only its front face's characteristics (CR 712.6a). A land is put onto the battlefield tapped
 /// under the searcher's control, which is not playing it (CR 305.4); any other card goes to the hand. The library is
 /// shuffled whether or not a card was found. The card found, where it went. Archdruid's Charm's first mode prints it: it
 /// is the library-search form of the split Nadu, Winged Wisdom and Nissa, Sage Animist make with the top card of the
@@ -1245,7 +1245,7 @@ pub fn each_opponent_exiles_top(g: &mut dyn Game, controller: PlayerId, count: u
 /// only if it really reached exile and could be cast now (a land only face down, where it has morph or disguise, CR 601.3e;
 /// any other card with a legal target for all it needs); it is
 /// cast as the effect resolves, paying its costs. Whether it was cast, so the caller can do "if you don't"; a cast given up
-/// (CR 733.1) is not a cast. The question is about the exiled card, and names it. An empty library exiles nothing, and nothing was cast. Chandra, Torch of Defiance (her own library)
+/// (CR 734.1) is not a cast. The question is about the exiled card, and names it. An empty library exiles nothing, and nothing was cast. Chandra, Torch of Defiance (her own library)
 /// and Vaan, Street Thief (the damaged player's) print it.
 pub fn exile_top_may_cast(g: &mut dyn Game, from: PlayerId, caster: PlayerId) -> Result<bool, Suspend> {
     let Some(&top) = g.state().zone(Zone::library(from)).first() else { return Ok(false) };
@@ -1628,7 +1628,7 @@ pub fn instant_or_sorcery_card(q: &dyn Query, card: ObjectId) -> bool {
     chars.is(CardType::Instant) || chars.is(CardType::Sorcery)
 }
 
-/// "A card that has an Adventure" (CR 715.2, and the 2023-09-01 ruling) for a card in a hand, library, graveyard or exile: the card is an
+/// "A card that has an Adventure" (CR 716.2, and the 2023-09-01 ruling) for a card in a hand, library, graveyard or exile: the card is an
 /// adventurer card in every such zone, whether or not it was ever cast as an Adventure, and the card's own printing answers it, not the
 /// characteristics it has where it is. A card exiled face down has no characteristics (CR 406.3a, 708.2), so it is not one, and a spell
 /// on the stack is not found by it. Hearth Elemental counts them in a graveyard, Sentinel of Lost Lore takes them from exile and Howling
@@ -1665,7 +1665,7 @@ pub fn put_first_target_on_the_bottom(g: &mut dyn Game, item: &StackItem) -> Res
 }
 
 /// "When this dies, put it on the bottom of its owner's library" (CR 400.7e): the card the ability's source became in the
-/// graveyard, if it is still there - every card of a merged permanent, all of one owner (CR 702.140a), together (CR 730.3c) in
+/// graveyard, if it is still there - every card of a merged permanent, all of one owner (CR 702.140a), together (CR 731.3c) in
 /// the order that owner arranges them (CR 401.4). The cards that arrived in the library; a replacement may have sent one
 /// elsewhere. Chaos, the Endless, Fell Horseman and The Spot, Living Portal print it.
 pub fn put_what_this_became_on_the_bottom(g: &mut dyn Game, item: &StackItem) -> Result<Vec<ObjectId>, Suspend> {

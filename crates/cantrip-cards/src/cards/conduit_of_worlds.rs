@@ -8,8 +8,8 @@ use cantrip_oracle as oracle;
 /// Whether you have cast a spell this turn is asked of the event history as the ability resolves: any spell you cast this
 /// turn, from anywhere, countered or not, Conduit of Worlds itself on the turn it was cast included; an opponent's spell is not
 /// yours (the rulings). The card is cast then or not at all, its costs paid and the timing of its type ignored (CR 608.2g,
-/// the rulings); it is cast, never played, so a modal double-faced card's land face is not offered (CR 712.12). A cast given
-/// up is reversed (CR 733.1). Once it is cast, "you can't cast additional spells this turn" is a rule about you (CR 611.2c),
+/// the rulings); it is cast, never played, so a modal double-faced card's land face is not offered (CR 712.9). A cast given
+/// up is reversed (CR 734.1). Once it is cast, "you can't cast additional spells this turn" is a rule about you (CR 611.2c),
 /// from every zone, and wins over any effect that would let you (CR 101.2, the rulings); it ends at cleanup (CR 514.2).
 fn cast_from_graveyard(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(card) = targets::object(g, item, 0) else { return Ok(()) };

@@ -399,7 +399,7 @@ pub fn look_at_top_cards_separate_into_face_down_and_face_up_piles_opponent_choo
     Ok(())
 }
 
-/// The face a card is cast as (CR 709.3, 715.3, 712.8a), chosen from `ways` (`Game::cast_ways_during_resolution`, narrowed to
+/// The face a card is cast as (CR 709.3, 716.3, 712.6a), chosen from `ways` (`Game::cast_ways_during_resolution`, narrowed to
 /// the ones the effect allows: a mana value, a type), as the player puts it on the stack. Nothing is asked when there is one;
 /// `None` when there is none. Uldaros Theorix, Beseech the Mirror and Bilbo, Thief in the Night print a restriction on the spell.
 pub fn cast_way(g: &mut dyn Game, player: PlayerId, card: ObjectId, ways: Vec<CastWay>) -> Result<Option<CastWay>, Suspend> {
@@ -416,7 +416,7 @@ pub fn cast_way(g: &mut dyn Game, player: PlayerId, card: ObjectId, ways: Vec<Ca
 
 /// "You may cast a spell from your hand [that `fits`] without paying its mana cost" as an effect resolves (CR 608.2g, 118.9):
 /// the controller chooses a card in their hand with a way to cast it that `fits` the words (a mana value, a type of the spell the card would be cast as,
-/// that would be cast, CR 709.3a, 715.3a), then the way if the card has several, and casts it for nothing. Asked whenever the
+/// that would be cast, CR 709.3a, 716.3a), then the way if the card has several, and casts it for nothing. Asked whenever the
 /// hand has a card, even one with no card that qualifies (CR 400.2, `cards_from_kind`); `kind` is how the question words the
 /// card ("artifact", or "" for any). The spell cast, for an
 /// effect that does something with "that spell" (Cmdr. Troi, Outgoing Empath copies it, CR 707.10), or nothing.
@@ -480,7 +480,7 @@ pub fn hidden_from_others(q: &dyn Query, player: PlayerId, card: ObjectId) -> bo
 /// by and `purpose` how it words the answer. A card every player sees is asked about only when a face of it can be cast at that
 /// mana value - a card in a library a reveal in effect shows every player too; one hidden from another player
 /// (`hidden_from_others`: exiled face down, in a library unrevealed) is asked about whatever it
-/// is, and a yes to one with no such face casts nothing, as a no does. Whether it was cast; a cast given up (CR 733.1) leaves the
+/// is, and a yes to one with no such face casts nothing, as a no does. Whether it was cast; a cast given up (CR 734.1) leaves the
 /// card where it was. `player` casts it, who need not be the effect's controller ("that player discovers", Zoyowa's Justice):
 /// they announce it, choose its targets and control it, and its ways are judged for them (CR 608.2g, 601.2, `CastTerms::caster`).
 /// Discover ("cast or put into hand", `CastFoundOrHand`), Beseech the Mirror (face down) and Commander Spock ("cast ... if that
@@ -530,10 +530,10 @@ pub fn cast_up_to_free(g: &mut dyn Game, player: PlayerId, source: ObjectId, car
 
 /// "You may cast up to `most` spells that `fits` from among [these cards]" as an effect resolves (CR 608.2g): the controller is
 /// offered, one at a time, the cards among `cards` with a way to cast them that `fits` - judged by the face that would be the
-/// spell (CR 709.3a, 715.3a), so an Adventure's instant half counts as an instant - then the way when the card has several, and
+/// spell (CR 709.3a, 716.3a), so an Adventure's instant half counts as an instant - then the way when the card has several, and
 /// casts it on `terms` (the cost paid, what happens to it afterward) with that way and `player` as its caster. Nothing is asked
-/// when nothing qualifies; a cast given up (CR 733.1) leaves the card where it was, does not count, and the player may redo it, cast another card or
-/// decline (CR 733.2). `purpose` words the question. `fits` is told the card and the way, so a quality of the spell is asked of
+/// when nothing qualifies; a cast given up (CR 734.1) leaves the card where it was, does not count, and the player may redo it, cast another card or
+/// decline (CR 734.2). `purpose` words the question. `fits` is told the card and the way, so a quality of the spell is asked of
 /// the spell the card would be (`Game::chars_as_cast`, CR 601.3e: Boiling Rock Rioter's Ally spell). Lieutenant Nyota Uhura
 /// (free, from among exiled cards) and Bilbo, Thief in the Night (paid, from a graveyard) print it.
 pub fn cast_up_to_among(

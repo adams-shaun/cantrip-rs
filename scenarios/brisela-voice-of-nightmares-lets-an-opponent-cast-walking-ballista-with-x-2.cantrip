@@ -2,7 +2,7 @@
 # beginning to cast Walking Ballista ({X}{X}, mana value 0 in the hand): announcing X may raise its mana value past 3 (CR
 # 601.3a, 202.3e). Bot1 melds Gisela, the Broken Blade and Bruna, the Fading Light into Brisela on turn 3; on turn 4 Bot2
 # casts Walking Ballista for X = 1, mana value 2 on the stack, which Brisela forbids once the proposal is complete, so the cast
-# is taken back (CR 601.6, 733.1) - the Ballista back in the hand, the stack empty, the moxes' mana still in the pool; then
+# is taken back (CR 601.6, 734.1) - the Ballista back in the hand, the stack empty, the moxes' mana still in the pool; then
 # for X = 2, mana value 4, and it enters with two +1/+1 counters.
 
 [Bot1 Deck]

@@ -9,7 +9,7 @@ fn create_role(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715): "Create a Royal Role token attached to target creature you control." The Role is attached by the
+/// The Adventure (CR 716): "Create a Royal Role token attached to target creature you control." The Role is attached by the
 /// effect, not targeted (the Role rulings); a Role the caster already controls on it goes to its owner's graveyard (CR 704.5z).
 pub static BETROTH_THE_BEAST: CardDef = CardDef {
     spell: spell(&[targets::CREATURE_YOU_CONTROL], create_role),

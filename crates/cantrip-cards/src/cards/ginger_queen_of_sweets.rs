@@ -4,7 +4,7 @@ use cantrip_mechanics::tokens;
 use cantrip_mechanics::triggers::{EACH_UPKEEP, THIS_ENTERS};
 use cantrip_oracle as oracle;
 
-/// "if you're the monarch" (CR 725.1): an intervening "if" (CR 603.4), checked as the ability triggers and again as it
+/// "if you're the monarch" (CR 726.1): an intervening "if" (CR 603.4), checked as the ability triggers and again as it
 /// resolves.
 fn you_are_the_monarch(q: &dyn Query, asker: &Asker) -> bool {
     q.state().player(asker.controller).monarch

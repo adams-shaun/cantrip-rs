@@ -1,6 +1,6 @@
 # Velvetwing Butterflies // Gaze in Wonder: the Adventure "Tap one or two target creatures" (CR 701.26a, 115.1a) taps exactly the
 # two Ornithopters Bot1 chooses, not a third (a third target is refused), costs {1}{W} (two Moxen, pool empty right after), and
-# exiles the card as it resolves (CR 715.3d); the 2/2 flier is then cast from exile for {2}{W} (CR 715.3d).
+# exiles the card as it resolves (CR 716.3d); the 2/2 flier is then cast from exile for {2}{W} (CR 716.3d).
 
 [Bot1 Deck]
 Mox Pearl

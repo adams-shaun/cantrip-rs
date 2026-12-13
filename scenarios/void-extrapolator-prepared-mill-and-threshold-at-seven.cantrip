@@ -1,4 +1,4 @@
-# Omit Variables mills exactly three cards and unprepares its creature (CR 701.17a, 722.3c).
+# Omit Variables mills exactly three cards and unprepares its creature (CR 701.17a, 723.3c).
 # Six graveyard cards leave it 2/2; Opt gives exactly seven and +1/+1, then Ghost Vacuum
 # removes one and the bonus immediately ends (CR 604.1, 613.4c). The other creature never gets it.
 [Bot1 Deck]

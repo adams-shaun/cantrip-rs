@@ -50,7 +50,7 @@ public sealed class Decisions
     /// <summary>
     /// Spells announced this step and then given up on, which are not offered again until the step moves on.
     /// <para>
-    /// Giving up on a spell (CR 733.1) puts the game back exactly where it was, with the same option on the same
+    /// Giving up on a spell (CR 734.1) puts the game back exactly where it was, with the same option on the same
     /// menu — so a chooser that liked it a moment ago likes it again, and a deterministic one likes it for ever.
     /// <see cref="RandomPlay"/> never notices this, because a fresh draw eventually passes; a seat that thinks about
     /// its answer has to be told.
@@ -269,7 +269,7 @@ public sealed class Decisions
     /// when the step ends (CR 500.4) and the land stays tapped until the untap step, so a seat that tapped for mana it
     /// had not been asked for would spend the turn on nothing — mana is made while paying a cost, where every prompt
     /// that needs it offers the same abilities. And an action the server says cannot be paid for is not offered,
-    /// because announcing it, failing to pay and giving it up (CR 733.1) puts the seat back exactly where it was with
+    /// because announcing it, failing to pay and giving it up (CR 734.1) puts the seat back exactly where it was with
     /// the same action on the menu — a loop a model would pay for once per lap. The server offers only what it cannot
     /// rule out paying for, which is no guarantee that it can be paid: one taken back all the same is left off the menu
     /// until something is told (<see cref="TakenBack"/>).
@@ -310,7 +310,7 @@ public sealed class Decisions
                 + (card?.OracleText is { Length: > 0 } faceUp ? $" Face up it reads: \"{faceUp.ReplaceLineEndings(" / ")}\"" : string.Empty)
                 + Costs(option),
 
-            // Cast prototyped (CR 702.160a, 718.3): the prototype's mana cost, color, power and toughness; the card's abilities.
+            // Cast prototyped (CR 702.160a, 719.3): the prototype's mana cost, color, power and toughness; the card's abilities.
             ActionKindView.CastSpell when option.CastPrototyped =>
                 $"Cast {name}{CastFrom(client, card)} prototyped ({option.Description})"
                 + (option.WithoutPayingManaCost ? string.Empty : $" for {option.CostText}")
@@ -421,7 +421,7 @@ public sealed class Decisions
         return parts.Count == 0 ? string.Empty : $" (this {string.Join(" and ", parts)})";
     }
 
-    /// <summary>What an action would put on the stack, which is not always the card's own name (CR 715.3).</summary>
+    /// <summary>What an action would put on the stack, which is not always the card's own name (CR 716.3).</summary>
     private static string Spell(GameClient client, ActionOptionMessage option) =>
         option.SpellName.Length > 0
             ? $"{option.SpellName} (from {GameText.Named(client, option.Source)})"
@@ -897,7 +897,7 @@ public sealed class Decisions
     /// </summary>
     private AnswerPayload Block(GameClient client, DeclareBlockersPromptMessage prompt)
     {
-        // The blocks declared before were taken back, their cost to block given up (CR 509.1f, 733.1): the engine's own
+        // The blocks declared before were taken back, their cost to block given up (CR 509.1f, 734.1): the engine's own
         // declaration, which costs nothing, rather than asking for the same blocks again.
         if (prompt.TakenBack)
         {
@@ -2124,7 +2124,7 @@ public sealed class Decisions
             };
         }
 
-        // CR 724.1: asked of the player whose turn it is, whoever controls the source.
+        // CR 725.1: asked of the player whose turn it is, whoever controls the source.
         if (prompt.Verb == "EndTurn")
         {
             return new MayChosenAnswer

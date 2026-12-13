@@ -3,7 +3,7 @@ use cantrip_mechanics::{effects, tokens, triggers::{THIS_ENTERS, YOUR_UPKEEP}};
 use cantrip_oracle as oracle;
 
 /// "Create a 1/1 white Spirit creature token with flying. If you're the monarch, create a 4/4 white Angel creature token
-/// with flying instead." (CR 725.1): "if you're the monarch" is not an intervening "if" (CR 603.4), so it is asked
+/// with flying instead." (CR 726.1): "if you're the monarch" is not an intervening "if" (CR 603.4), so it is asked
 /// as the ability resolves, and exactly one of the two tokens is made.
 fn create_a_spirit_or_when_monarch_an_angel(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     if g.state().player(item.controller).monarch {

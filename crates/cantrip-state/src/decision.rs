@@ -33,7 +33,7 @@ pub struct Frame {
     /// Where the game log stood then, for the same reason.
     pub log_mark: u32,
     /// While it waits on a question: how much of the game log no answer to it, cancel or take-back can cut back - the start
-    /// of its run for an action being taken (`FrameKind::Act`, which may be given up whole, CR 733.1), else the start of the
+    /// of its run for an action being taken (`FrameKind::Act`, which may be given up whole, CR 734.1), else the start of the
     /// outermost action still under way within the run (a cast or a payment an effect makes, a mana ability activated for
     /// one: `cantrip_rules::takeback`), else all of it. What came before is the game's whatever is answered: an answer runs
     /// the frame again from its start, and the run makes those records again, the same. Set as the question is put, in the
@@ -155,7 +155,7 @@ pub struct Request {
     pub id: u32,
     pub player: PlayerId,
     pub kind: RequestKind,
-    /// Asked while a spell or ability is still being announced, so the player may give it up (CR 733.1).
+    /// Asked while a spell or ability is still being announced, so the player may give it up (CR 734.1).
     pub may_cancel: bool,
     /// The words of the text asking it (CR 612), for a question its card words (`RequestKind::worded_by`): what that text
     /// reads now, as the engine read it where it asked - a resolving ability's text as it was put on the stack (CR 113.7a).
@@ -1316,7 +1316,7 @@ pub struct BlockRequirements {
     /// is free. A requirement is never obeyed
     /// by paying (CR 509.1c): `most` counts free blocks only. Empty where no static ability makes blocking cost something.
     pub costs: Vec<BlockCost>,
-    /// The declaration made before this one in the same step was taken back, its cost not paid (CR 509.1f, 733.1). Said
+    /// The declaration made before this one in the same step was taken back, its cost not paid (CR 509.1f, 734.1). Said
     /// so the player knows why they are asked again, and so a seat that answers alike each time may declare differently -
     /// only blocks that cost nothing, say - rather than make the same one forever.
     pub taken_back: bool,
@@ -1934,7 +1934,7 @@ pub enum Purpose {
     /// would move: Library of Leng asked once for each card one effect discards (the rulings: "decide whether or not to use
     /// it on each of the cards"), Pulmonic Sliver's slivers once for each one a wrath destroys, say which card this is.
     AskMove(&'static Question, ObjectId),
-    /// "The player whose turn it is may end the turn" (CR 724.1): Obeka, Brute Chronologist.
+    /// "The player whose turn it is may end the turn" (CR 725.1): Obeka, Brute Chronologist.
     EndTurn,
     /// The rest of the C# engine's purposes (CardChoicePurpose), one for one.
     PutOnTop,
@@ -2073,7 +2073,7 @@ pub enum Label {
     ReduceGeneric(Color),
     /// A kind of counter, to remove one of as a cost (CR 118.3).
     Counter(CounterKind),
-    /// One of the faces a card may be cast as (CR 709.3, 715.3, 712.8a), named by the face's name.
+    /// One of the faces a card may be cast as (CR 709.3, 716.3, 712.6a), named by the face's name.
     Face(CardId),
     /// A split card with fuse cast as both halves at once (CR 702.102a), beside its halves.
     Fused(CardId),
@@ -2192,7 +2192,7 @@ pub enum Answer {
     Placements { placements: Vec<Vec<ObjectId>>, shuffle: bool },
     /// A divided slot's targets, each with its share (CR 601.2d).
     Divided(Vec<(Target, u32)>),
-    /// Give up the spell or ability being announced (CR 733.1).
+    /// Give up the spell or ability being announced (CR 734.1).
     Cancel,
     /// The value of X, or how many times the spell is kicked, announced at once (CR 601.2b): an answer to a `PayCosts` that
     /// is `announcing`, up to its `most`, in place of raising and lowering it a step at a time.

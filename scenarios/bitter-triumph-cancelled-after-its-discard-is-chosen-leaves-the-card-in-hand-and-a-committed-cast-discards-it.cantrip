@@ -3,7 +3,7 @@
 # hand. Bitter Triumph's additional cost is a discard here (CR 601.2b, 118.8), and Bot2's Drought adds "Sacrifice a Swamp"
 # for its {B} (CR 601.2f), chosen after the discard (CR 601.2h). Bot1 floats {B}{B}, casts Bitter Triumph at Bot2's
 # Memnite and chooses an Island to discard; at the Swamp to sacrifice nothing is in the graveyard and all three Islands are
-# in the hand, and the cast is given up (CR 733.1): Bitter Triumph is back in hand, the {B}{B} in the pool. Cast again, the Swamp
+# in the hand, and the cast is given up (CR 734.1): Bitter Triumph is back in hand, the {B}{B} in the pool. Cast again, the Swamp
 # is sacrificed and, as the cast is committed, the Island discarded - after the Swamp, the order the engine chose for
 # steps whose order cannot matter. Memnite is destroyed.
 

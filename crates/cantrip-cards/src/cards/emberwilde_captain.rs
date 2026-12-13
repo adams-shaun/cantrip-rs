@@ -17,7 +17,7 @@ fn opponent_attacks_you(q: &dyn Query, source: ObjectId, event: &Event) -> Optio
     }
 }
 
-/// "While you're the monarch" (CR 725.1): an intervening "if" (CR 603.4), checked as it triggers and as it resolves.
+/// "While you're the monarch" (CR 726.1): an intervening "if" (CR 603.4), checked as it triggers and as it resolves.
 fn you_are_the_monarch(q: &dyn Query, asker: &Asker) -> bool {
     q.state().player(asker.controller).monarch
 }

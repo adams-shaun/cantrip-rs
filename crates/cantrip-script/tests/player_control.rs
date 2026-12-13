@@ -1,16 +1,16 @@
-//! Controlling another player (CR 723), on a table of test-only cards: Mindslaver's, Sorin Markov's and Worst Fears's "you
+//! Controlling another player (CR 724), on a table of test-only cards: Mindslaver's, Sorin Markov's and Worst Fears's "you
 //! control target player during that player's next turn", and Emrakul, the Promised End's "..., After that turn, that player
 //! takes an extra turn". These are:
 //!
-//! - the control applies to the next turn the player actually takes (CR 723.1), so a skipped turn leaves it waiting
-//!   (723.1b), and it lasts through that turn's cleanup, ending as the next turn begins (723.1);
-//! - every question asked of the controlled player in that turn is answered by the controller (723.5), who goes on making
-//!   their own (723.8); the controlled player is still asked, is still the active player and keeps their objects (723.3);
-//! - the costs are paid with the controlled player's resources (723.5a);
-//! - the last such effect created is the one that works (723.1a), one on a player themselves gives no one control (723.9),
+//! - the control applies to the next turn the player actually takes (CR 724.1), so a skipped turn leaves it waiting
+//!   (724.1b), and it lasts through that turn's cleanup, ending as the next turn begins (724.1);
+//! - every question asked of the controlled player in that turn is answered by the controller (724.5), who goes on making
+//!   their own (724.8); the controlled player is still asked, is still the active player and keeps their objects (724.3);
+//! - the costs are paid with the controlled player's resources (724.5a);
+//! - the last such effect created is the one that works (724.1a), one on a player themselves gives no one control (724.9),
 //!   and each of Emrakul's gives its extra turn after that turn, an overwritten one too (its ruling);
 //! - the controller sees what the controlled player sees of the game - their hand, a face-down permanent they control
-//!   (723.4) - and nothing of what they own outside the game, which they therefore can't have them choose (its ruling);
+//!   (724.4) - and nothing of what they own outside the game, which they therefore can't have them choose (its ruling);
 //! - a controller who leaves the game gives control back at once (CR 800.4a);
 //! - the control may be of a combat phase only (Secret of Bloodbending): the next one the player takes, from the first of its
 //!   steps that begins to its end, with the older control of the turn working again after it.
@@ -433,7 +433,7 @@ fn answerers(asked: &[Asked], turn: u32, player: PlayerId) -> HashSet<PlayerId> 
         .collect()
 }
 
-/// CR 723.1, 723.5, 723.8, 723.3: Bot1 controls Bot2 during Bot2's next turn, turn 2. Every question asked of Bot2 then -
+/// CR 724.1, 724.5, 724.8, 724.3: Bot1 controls Bot2 during Bot2's next turn, turn 2. Every question asked of Bot2 then -
 /// priority, the discard to hand size in its cleanup - Bot1 answers, while Bot1 still answers its
 /// own; Bot2 is still the active player. Before that turn (after the effect is made) and from turn 3 on, Bot2 answers for itself.
 #[test]
@@ -478,7 +478,7 @@ fn the_controller_answers_the_controlled_players_every_question_through_its_clea
     assert_eq!(game.state.player_controller(P2), P2, "only the next turn");
 }
 
-/// CR 723.1b: a skipped turn is not the turn the control is for. Bot2 skips its next turn and is controlled during its next
+/// CR 724.1b: a skipped turn is not the turn the control is for. Bot2 skips its next turn and is controlled during its next
 /// turn: turn 2 is Bot1's again (Bot2's was skipped), and Bot1 controls Bot2 in turn 3, the next turn Bot2 actually takes.
 #[test]
 fn a_skipped_turn_leaves_the_control_waiting_for_the_next_turn_taken() {
@@ -498,7 +498,7 @@ fn a_skipped_turn_leaves_the_control_waiting_for_the_next_turn_taken() {
     assert_eq!(answerers(&asked, 4, P2), HashSet::from([P2]));
 }
 
-/// CR 723.1a, 723.9: the last effect created is the one that works. Bot1 makes Bot2 controlled during its next turn, and then
+/// CR 724.1a, 724.9: the last effect created is the one that works. Bot1 makes Bot2 controlled during its next turn, and then
 /// Bot2 makes itself controlled by itself: Bot2 makes its own decisions in turn 2. In the other order Bot1 controls it.
 #[test]
 fn the_last_control_created_is_the_one_that_works() {
@@ -541,7 +541,7 @@ fn each_extra_turn_follows_the_controlled_turn_however_long_it_waits() {
     assert_eq!(answerers(&asked, 5, P2), HashSet::from([P2]));
 }
 
-/// CR 723.5a: the controller pays the controlled player's costs with that player's resources. In Bot2's controlled turn Bot1
+/// CR 724.5a: the controller pays the controlled player's costs with that player's resources. In Bot2's controlled turn Bot1
 /// has Bot2 play Bot2's Mountain and cast Bot2's Probe Drain at Bot2: Bot2's Mountain pays, and Bot1's stays untapped.
 #[test]
 fn the_controlled_players_resources_pay_their_costs() {
@@ -596,7 +596,7 @@ fn the_controlled_players_resources_pay_their_costs() {
     );
 }
 
-/// CR 723.4: while Bot1 controls Bot2, Bot1 sees Bot2's hand and the face of a card Bot2 exiled face down and may look at, but not the
+/// CR 724.4: while Bot1 controls Bot2, Bot1 sees Bot2's hand and the face of a card Bot2 exiled face down and may look at, but not the
 /// cards Bot2 owns outside the game; before and after, none of it.
 #[test]
 fn the_controller_sees_what_the_controlled_player_sees_of_the_game() {
@@ -705,7 +705,7 @@ fn a_controller_leaving_the_game_gives_the_player_back() {
     assert!(game.state.in_game(P3));
 }
 
-/// CR 723.1, 614.10, 500.11: a turn that is skipped never begins, so the control of the turn before still holds while the
+/// CR 724.1, 614.10, 500.11: a turn that is skipped never begins, so the control of the turn before still holds while the
 /// skip is decided. Bot1 controls Bot2 in turn 2 and has Bot2 cast Probe Vault and take an extra turn; as that extra turn
 /// would begin, Bot2's "you may skip that turn" is answered by Bot1 (it skips it), and turn 3 is Bot1's.
 #[test]
@@ -736,7 +736,7 @@ fn the_order_of_skips_as_the_next_turn_would_begin_is_the_controllers() {
     assert_eq!(order.by, P1);
 }
 
-/// CR 723.1a, 800.4a: the last effect created whose controller is still in the game works. In a game of three Bot1 and then
+/// CR 724.1a, 800.4a: the last effect created whose controller is still in the game works. In a game of three Bot1 and then
 /// Bot2 make Bot3 controlled during its next turn, and Bot2 concedes before it: Bot1 controls Bot3 in it.
 #[test]
 fn a_leavers_control_gives_way_to_the_one_before_it() {
@@ -752,7 +752,7 @@ fn a_leavers_control_gives_way_to_the_one_before_it() {
     assert_eq!(answerers(&asked, turn, P3), HashSet::from([P1]));
 }
 
-/// CR 723.1a, 800.4a: Bot2's control of Bot3, the later, works until Bot2 concedes during Bot3's turn; Bot1's, which it
+/// CR 724.1a, 800.4a: Bot2's control of Bot3, the later, works until Bot2 concedes during Bot3's turn; Bot1's, which it
 /// overwrote, works for the rest of that turn.
 #[test]
 fn a_controller_leaving_during_the_turn_leaves_it_to_the_one_before() {
@@ -789,7 +789,7 @@ fn a_leavers_effect_gives_no_control_but_its_extra_turn() {
     }
 }
 
-/// CR 723.5, 508.1g, 702.154a: the optional costs to attack of a controlled player's creatures are that player's decisions,
+/// CR 724.5, 508.1g, 702.154a: the optional costs to attack of a controlled player's creatures are that player's decisions,
 /// so the controller's. Bot2 casts Probe Enlister and Probe Bear in turn 2; Bot1 controls Bot2 in turn 4, has the Enlister
 /// attack and enlist the Bear - asked of Bot2, answered by Bot1 - and the Bear is tapped for it.
 #[test]
@@ -814,7 +814,7 @@ fn answerers_by_phase(asked: &[Asked], turn: u32, player: PlayerId) -> (HashSet<
     (of(true), of(false))
 }
 
-/// CR 723.1, 722, 507.1, 511.1: Bot1 controls Bot2 during Bot2's next combat phase, turn 2. Every question asked of Bot2 from
+/// CR 724.1, 723, 507.1, 511.1: Bot1 controls Bot2 during Bot2's next combat phase, turn 2. Every question asked of Bot2 from
 /// the beginning of combat to the end of combat step Bot1 answers; Bot2 answers its own in its main phases, end step and
 /// cleanup, and from turn 3 on. The history says the control began and ended.
 #[test]
@@ -842,7 +842,7 @@ fn a_combat_phase_control_covers_only_that_combat_phase() {
     assert_eq!(answerers(&asked, 4, P2), HashSet::from([P2]));
 }
 
-/// CR 723.1b: a skipped turn has no combat phase, so the control waits: turn 2 is Bot1's again, and Bot1 controls Bot2 in the
+/// CR 724.1b: a skipped turn has no combat phase, so the control waits: turn 2 is Bot1's again, and Bot1 controls Bot2 in the
 /// combat phase of turn 3, the next one it takes.
 #[test]
 fn a_skipped_turn_leaves_the_combat_phase_control_waiting() {
@@ -857,7 +857,7 @@ fn a_skipped_turn_leaves_the_combat_phase_control_waiting() {
     assert_eq!(answerers(&asked, 4, P2), HashSet::from([P2]));
 }
 
-/// CR 723.1a: the last effect created is the one that works, and the one it overwrote works again when it ends. In a game of
+/// CR 724.1a: the last effect created is the one that works, and the one it overwrote works again when it ends. In a game of
 /// three Bot1 controls Bot3 during its next turn and then Bot2 during its next combat phase: in Bot3's turn Bot1 answers
 /// for it before and after combat, and Bot2 during it.
 #[test]
@@ -907,7 +907,7 @@ fn a_leaving_controller_gives_no_combat_phase_control() {
     assert_eq!(control_changes(&game), [(P2, P1), (P2, P2)]);
 }
 
-/// CR 723.1, 723.1b: "their next combat phase" is one that has not begun. Bot1 casts the control in the beginning of combat
+/// CR 724.1, 724.1b: "their next combat phase" is one that has not begun. Bot1 casts the control in the beginning of combat
 /// step of Bot2's turn 2, so the combat phase under way is not it: Bot2 answers its own declarations that turn, and Bot1
 /// answers Bot2's in its combat phase of turn 4.
 #[test]
@@ -949,7 +949,7 @@ fn answerers_by_run(asked: &[Asked], turn: u32, player: PlayerId) -> Vec<(bool, 
     runs
 }
 
-/// CR 723.1, 500.8: the control is of the next combat phase only. Bot2 gives itself an additional combat phase in turn 2: Bot1
+/// CR 724.1, 500.8: the control is of the next combat phase only. Bot2 gives itself an additional combat phase in turn 2: Bot1
 /// answers Bot2's questions in the first combat phase, and Bot2 its own in the additional one.
 #[test]
 fn a_combat_phase_control_is_of_the_first_combat_phase_of_several() {
@@ -961,7 +961,7 @@ fn a_combat_phase_control_is_of_the_first_combat_phase_of_several() {
     assert_eq!(control_changes(&game), [(P2, P1), (P2, P2)]);
 }
 
-/// CR 723.1: made during the first of two combat phases, the control is of the second, the next one that begins.
+/// CR 724.1: made during the first of two combat phases, the control is of the second, the next one that begins.
 #[test]
 fn a_combat_phase_control_made_in_the_first_combat_is_of_the_additional_one() {
     let mut game = deal(&[&["Probe Combat Slaver"], &["Probe Assault"]], &[]);

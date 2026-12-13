@@ -3,7 +3,7 @@ use cantrip_mechanics::effects;
 use cantrip_mechanics::triggers::THIS_ENTERS;
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): "Scry 2." (CR 701.22).
+/// The Adventure (CR 716): "Scry 2." (CR 701.22).
 pub static TAKE_A_GLANCE: CardDef = CardDef { spell: spell(&[], effects::scry_two), ..oracle::TAKE_A_GLANCE };
 
 pub static CARD: CardDef = CardDef {

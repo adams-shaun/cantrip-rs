@@ -1,6 +1,6 @@
 # Caretaker's Talent: "{W}: Level 2 / When this Class becomes level 2, create a token that's a copy of target token you
 # control." Bot1 has Ornithopter (a creature, not a token) and, from Lingering Souls in turn 3, two Spirit tokens; Bot2
-# has two Spirits of its own. In turn 5 Level 3 is refused at level 1 (it needs level 2, CR 716.2b); Level 2 is activated;
+# has two Spirits of its own. In turn 5 Level 3 is refused at level 1 (it needs level 2, CR 717.2b); Level 2 is activated;
 # its trigger's target question refuses Bot2's Spirit and the Ornithopter and takes Bot1's Spirit. The copy is a third
 # Spirit, and entering it draws a card - a new turn, the once-each-turn limit reset. Level 2 again is refused with a W
 # in the pool (it is level 2 now). Hand: 0 after Souls, 1 with Talent's card, 2 with the turn-5 draw, 3 with the copy's.

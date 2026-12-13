@@ -166,7 +166,7 @@ fn an_action_says_whether_the_seat_has_auto_mana() {
 
 /// The declaration goes with the action that made it: it is part of the position (two states that differ only in it are not
 /// the same position, which the next covered payment tells apart), the game-log tree undoes and redoes it with the action,
-/// and an action given up takes it back with everything else the action did (CR 733.1).
+/// and an action given up takes it back with everything else the action did (CR 734.1).
 #[test]
 fn the_declaration_goes_with_its_action_through_the_tree_and_a_take_back() {
     let (mut game, plain, spell) = game(4, &[], false);

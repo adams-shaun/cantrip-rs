@@ -57,7 +57,7 @@ pub struct AttackRules {
     /// The permanents attacks cost (CR 508.1h), one entry for each attack, rule and permanent cost that asks them: what a
     /// declaration must be able to pay, besides mana, for it to be made at all (CR 508.1j). Empty on nearly every board.
     pub sacrifices: Vec<AttackSacrifice>,
-    /// The declaration made before this one in the same step was taken back, its costs not all paid (CR 508.1j, 733.1):
+    /// The declaration made before this one in the same step was taken back, its costs not all paid (CR 508.1j, 734.1):
     /// given up, or left unpayable by what the player did while paying (a land sacrificed for mana, a creature to enlist
     /// tapped for mana). Said so the player knows why they are asked again, and so a seat that answers alike each time
     /// may declare differently - only attacks that cost nothing, say - rather than make the same one forever.

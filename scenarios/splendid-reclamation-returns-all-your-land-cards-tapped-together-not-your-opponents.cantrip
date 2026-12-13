@@ -2,7 +2,7 @@
 # mills itself ten with Space-Time Anomaly on turn 1: eight land cards with eight names - Field of the Dead, the five basics,
 # Seat of the Synod (an artifact land) and Dryad Arbor (a creature land) - Grizzly Bears, and Witch Enchanter, a modal
 # double-faced card whose back face is a land: in the graveyard it has only its front face's characteristics, a creature
-# card, not a land card (CR 712.8a), so it stays. Bot2 cracks Fabled Passage and
+# card, not a land card (CR 712.6a), so it stays. Bot2 cracks Fabled Passage and
 # discards a Mountain to hand size, so land cards are in the opponent's graveyard too. Turn 3 the sorcery is refused in the
 # upkeep with five Moxen untapped (CR 307.1), then in the main phase with four mana but no green (the Emerald tapped in the
 # upkeep). Turn 5 it is paid with exactly {3}{G} out of five mana ({U} floats). All eight lands return tapped (CR 110.5b) and

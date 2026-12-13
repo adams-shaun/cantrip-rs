@@ -23,7 +23,7 @@ fn another_creature_dies_or_a_creature_card_enters_or_leaves_a_graveyard(q: &dyn
 /// the graveyard it reached, any player's. A token or a copy of a card is no card; neither should ever get there this way (a
 /// token off the battlefield can't change zones, CR 111.8, and a copy of a spell ceases to exist, CR 707.10a), and if one did
 /// it would not count. Where each card was put from is `Event::moved_from`: a merged creature's other cards come from the
-/// battlefield with it (CR 730.3), so a merged creature dying is the one creature that died and nothing more.
+/// battlefield with it (CR 731.3), so a merged creature dying is the one creature that died and nothing more.
 fn creature_card_put_into_a_graveyard_not_from_the_battlefield(q: &dyn Query, event: &Event) -> Option<Fired> {
     match event {
         Event::ZoneChange { new, to, .. }

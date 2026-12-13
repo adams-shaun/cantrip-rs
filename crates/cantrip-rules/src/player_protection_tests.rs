@@ -97,7 +97,7 @@ static SPLIT: CardDef = CardDef {
     split: Some((&INSTANT, &SORCERY)),
     ..CardDef::BLANK
 };
-/// Creature cards with an instant that targets a player as their Adventure (CR 715.3) and as their back face (CR 712.8).
+/// Creature cards with an instant that targets a player as their Adventure (CR 716.3) and as their back face (CR 712.8).
 static ADVENTURER: CardDef = CardDef { name: "Protection Test Adventurer", adventure: Some(&INSTANT), ..BEAR };
 static TWO_FACED: CardDef = CardDef { name: "Protection Test Two-Faced Bear", back: Some(&INSTANT), ..BEAR };
 /// An artifact with "Sacrifice this: It deals 2 damage to target player."
@@ -364,7 +364,7 @@ fn a_split_card_is_judged_as_the_half_it_is_cast_as() {
     assert_eq!(half(cantrip_state::WAY_SPLIT_RIGHT), [P0, P1], "the sorcery half");
 }
 
-/// CR 601.2a-c, 715.3, 712.8: an instant that is the Adventure or the back face of a creature card is an instant as it is cast,
+/// CR 601.2a-c, 716.3, 712.8: an instant that is the Adventure or the back face of a creature card is an instant as it is cast,
 /// whatever the card in the hand is: a protection from instants keeps it from the player, one from creatures does not.
 #[test]
 fn an_adventure_and_a_back_face_are_judged_as_the_spell_they_are() {

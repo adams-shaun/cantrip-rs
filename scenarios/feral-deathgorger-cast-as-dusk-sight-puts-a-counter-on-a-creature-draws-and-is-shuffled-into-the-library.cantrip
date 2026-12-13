@@ -1,7 +1,7 @@
-# Feral Deathgorger cast from the hand as its Omen, Dusk Sight (CR 720.3): "Put a +1/+1 counter on up to one target creature. Draw a
+# Feral Deathgorger cast from the hand as its Omen, Dusk Sight (CR 721.3): "Put a +1/+1 counter on up to one target creature. Draw a
 # card." for {1}{B}, paid by a Mox Jet and a Mox Pearl. A Mox Jet is no creature, so it is refused as the target (the refusal beside the
 # allowed Memnite), which becomes a 2/2. The card is drawn and, as it resolves, the Omen is shuffled into its owner's library instead
-# of the graveyard (CR 720.3d): the library is 13 after the opening hand, 12 after the draw, 13 again, and no creature entered.
+# of the graveyard (CR 721.3d): the library is 13 after the opening hand, 12 after the draw, 13 again, and no creature entered.
 
 [Bot1 Deck]
 Mox Jet

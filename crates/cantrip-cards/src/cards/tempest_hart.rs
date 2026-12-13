@@ -3,7 +3,7 @@ use cantrip_mechanics::effects;
 use cantrip_mechanics::triggers::you_cast_a_spell_with_mana_value_at_least;
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): Scan the Clouds.
+/// The Adventure (CR 716): Scan the Clouds.
 pub static SCAN_THE_CLOUDS: CardDef = CardDef { spell: spell(&[], effects::draw_then_discard::<2, 2>), ..oracle::SCAN_THE_CLOUDS };
 
 /// Trample is a core keyword.

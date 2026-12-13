@@ -1,6 +1,6 @@
 # Tam: "a land you control" - Bot2's Island does not prepare it (no copy of Deep Sight is in exile). Bot1's Forest does, and a second
-# landfall on turn 5 while Tam is already prepared (CR 722.2) leaves it with one copy: casting it once unprepares Tam, and no
-# copy is left in exile to cast a second time (CR 722.3c).
+# landfall on turn 5 while Tam is already prepared (CR 723.2) leaves it with one copy: casting it once unprepares Tam, and no
+# copy is left in exile to cast a second time (CR 723.3c).
 
 [Bot1 Deck]
 Tam, Observant Sequencer

@@ -462,7 +462,7 @@ impl<'a> History<'a> {
 
     /// What the board was as the spell on the stack as `spell` was cast, by its card's `CardDef::cast_fact` (CR 601.2i): 0 for
     /// a copy, which was not cast (CR 707.10). A spell is cast and resolves in the same turn (the stack is empty before a turn
-    /// can end, and an effect that ends it exiles the stack, CR 724.1b), so this turn's casts are where it is.
+    /// can end, and an effect that ends it exiles the stack, CR 725.1b), so this turn's casts are where it is.
     pub fn fact_as_cast(&self, spell: ObjectId) -> u32 {
         self.this_turn()
             .iter()
@@ -754,7 +754,7 @@ impl<'a> History<'a> {
     /// Each record of combat damage dealt to a player by a commander (CR 903.10a), as (the player, the commander's identity,
     /// the amount): the source is judged as it was when it dealt the damage, by its last-known row, so a commander that has
     /// changed zones and been cast again is the same commander (CR 903.3), a merged permanent with a commander among its
-    /// components is that commander (CR 730.2), and a copy of a commander is none (CR 707.2). The one reading the Commander
+    /// components is that commander (CR 731.2), and a copy of a commander is none (CR 707.2). The one reading the Commander
     /// loss rule, the client and the scenarios' dump share.
     pub fn commander_combat_damage(&self, state: &'a GameState) -> impl Iterator<Item = (PlayerId, ObjectId, u32)> + 'a {
         self.records.iter().flat_map(move |r| {

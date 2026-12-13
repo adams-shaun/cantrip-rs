@@ -1,6 +1,6 @@
 # "At the beginning of the end step on your next turn" is that one turn's end step (CR 603.7). Bot1 makes a Lander with Kav
 # Landseeker on turn 1, then on turn 3, its next turn, ends the turn with Sundial of the Infinite before the end step (CR
-# 724.1e): the ability never triggers, is gone once turn 3 is over, and the Lander survives the end step of turn 5.
+# 725.1e): the ability never triggers, is gone once turn 3 is over, and the Lander survives the end step of turn 5.
 
 [Bot1 Deck]
 Mountain

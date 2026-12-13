@@ -30,7 +30,7 @@ pub fn is_ability_key(id: ObjectId) -> bool {
     id.0 & 0x8000_0000 != 0
 }
 
-/// Whether `viewer` may look into a zone: a hand is its player's, and the player controlling them (CR 723.4).
+/// Whether `viewer` may look into a zone: a hand is its player's, and the player controlling them (CR 724.4).
 pub fn looks_into(state: &GameState, viewer: PlayerId, zone: Zone) -> bool {
     looks_into_as(viewer, zone, |p| state.sees_as(viewer, p))
 }
@@ -41,7 +41,7 @@ pub fn looks_into_as(viewer: PlayerId, zone: Zone, sees_as: impl Fn(PlayerId) ->
     match zone.kind() {
         ZoneKind::Hand => sees_as(zone.player),
         // A player may look at their own sideboard at any time (CR 400.11a; North Wind Avatar's ruling); nobody else may,
-        // not even the player controlling them: it is outside the game (CR 723.4).
+        // not even the player controlling them: it is outside the game (CR 724.4).
         ZoneKind::Sideboard => zone.player == viewer,
         ZoneKind::Library | ZoneKind::Gone => false,
         _ => true,
@@ -111,7 +111,7 @@ pub fn observable(game: &Game, viewer: PlayerId, extra: &HashSet<ObjectId>) -> H
         if s.sees_as(viewer, p) {
             visible.extend(s.zone(Zone::hand(p)).iter().copied());
             // "You may look at the top card of your library any time" (CR 401.2): its player sees it while a permanent says
-            // so, and so does the player controlling them (CR 723.4).
+            // so, and so does the player controlling them (CR 724.4).
             if game.may_look_at_library_top(p)
                 && let Some(top) = game.visible_library_top(p)
             {
@@ -141,7 +141,7 @@ pub fn observable(game: &Game, viewer: PlayerId, extra: &HashSet<ObjectId>) -> H
 
 /// Whether `viewer` may see what a face-down object really is (CR 708.5, 406.3): its controller on the battlefield or on
 /// the stack (a face-down spell, CR 708.4), those who saw it go there anywhere else, a player a rule lets look at it on the
-/// battlefield (`Game::may_look_at_face_down`) - and the player controlling any of them (CR 723.4). True of an object that is
+/// battlefield (`Game::may_look_at_face_down`) - and the player controlling any of them (CR 724.4). True of an object that is
 /// face up. Every seat once the game is over, which reveals every face-down permanent and spell (CR 708.9, `ops::end_game`);
 /// one revealed as its owner left the game was seen by every seat as it ceased to exist (`ops::leave_game`).
 ///
@@ -160,7 +160,7 @@ pub fn knows_face(game: &Game, viewer: PlayerId, id: ObjectId) -> bool {
         return state.apnap().all(|p| obj.seen_by & (1 << p.0) != 0);
     }
     // Beside what the rules let every player see of their own, a rule may let a player look at others' face-down permanents
-    // (CR 708.5: Found Footage, Lumbering Laundry), and the player controlling them sees it too (CR 723.4). Only while the
+    // (CR 708.5: Found Footage, Lumbering Laundry), and the player controlling them sees it too (CR 724.4). Only while the
     // rule applies: it shows the face now, it doesn't reveal it, so nothing of it is remembered once the rule is gone.
     knows_face_as(state, id, |p| state.sees_as(viewer, p)) || state.seats().any(|p| state.sees_as(viewer, p) && game.may_look_at_face_down(p, id))
 }
@@ -190,7 +190,7 @@ pub fn request_objects(request: &Request) -> HashSet<ObjectId> {
 
 /// The log up to where it is told while a frame waits on an answer. A resolution's (CR 608.2) up to where it can no longer be
 /// cut back (`Frame::log_kept`): what it did before its question is the game's whatever is answered, but for an action still
-/// under way within it that may yet be given up or taken back (a cast or a payment the effect makes, CR 733.1), so the cards
+/// under way within it that may yet be given up or taken back (a cast or a payment the effect makes, CR 734.1), so the cards
 /// a player draws while it waits on them reach every seat that may see them - a hand Revelation reveals (CR 701.20a, 400.2).
 /// Any other frame's up to its start, told once it is done: an action being announced and paid for (CR 601.2), which may
 /// be given up whole, and the turn's own procedures (the opening's mulligans, a step's turn-based actions, putting triggers
@@ -212,12 +212,12 @@ pub fn publishable(game: &Game) -> usize {
 
 /// Whether what `seat` sees must wait: another player is part way through a run (announcing, paying) whose log can
 /// still be cut back, so that seat keeps what it was last shown. The run is seen by the player asked and by the player
-/// answering for them (CR 723.5).
+/// answering for them (CR 724.5).
 pub fn deferred(game: &Game, seat: PlayerId) -> bool {
     publishable(game) < game.log.len() && !game.is_over() && game.pending().is_some_and(|r| !game.state.sees_as(seat, r.player))
 }
 
-/// The seat that answers `request`: the player it is asked of, or the player controlling them (CR 723.5).
+/// The seat that answers `request`: the player it is asked of, or the player controlling them (CR 724.5).
 pub fn answering(game: &Game, request: &Request) -> PlayerId {
     game.state.player_controller(request.player)
 }

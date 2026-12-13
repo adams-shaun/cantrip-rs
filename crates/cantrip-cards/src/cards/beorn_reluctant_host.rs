@@ -8,7 +8,7 @@ fn play_an_additional_land(g: &mut dyn Game, item: &StackItem) -> Result<(), Sus
     Ok(())
 }
 
-/// The Adventure (CR 715): Till and Tend.
+/// The Adventure (CR 716): Till and Tend.
 pub static TILL_AND_TEND: CardDef = CardDef { spell: spell(&[], play_an_additional_land), ..oracle::TILL_AND_TEND };
 
 pub static CARD: CardDef = CardDef { adventure: Some(&TILL_AND_TEND), ..oracle::BEORN_RELUCTANT_HOST };

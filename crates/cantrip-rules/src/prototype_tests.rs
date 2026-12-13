@@ -1,8 +1,8 @@
-//! Prototype as the core does it (CR 702.160, 718), over test cards: a prototype card may be cast prototyped, for its
+//! Prototype as the core does it (CR 702.160, 719), over test cards: a prototype card may be cast prototyped, for its
 //! prototype's mana cost, as a spell with only the prototype's mana cost, power and toughness and the color that mana cost
-//! gives (CR 718.3a-b), which resolves into a permanent with the same (CR 718.3b); everything else is the card's (CR 718.5).
-//! In every other zone, and once it leaves the stack or the battlefield, it has its normal characteristics (CR 718.4). A
-//! copy of a prototyped spell or permanent is prototyped too (CR 718.2a, 718.3c-d). Casting it prototyped is no alternative
+//! gives (CR 719.3a-b), which resolves into a permanent with the same (CR 719.3b); everything else is the card's (CR 719.5).
+//! In every other zone, and once it leaves the stack or the battlefield, it has its normal characteristics (CR 719.4). A
+//! copy of a prototyped spell or permanent is prototyped too (CR 719.2a, 719.3c-d). Casting it prototyped is no alternative
 //! cost, so an alternative cost may be applied to it (the ruling).
 
 use crate::{Cx, Game, Setup};
@@ -39,7 +39,7 @@ static OMNISCIENT: CardDef = CardDef {
 };
 
 /// "You may cast permanent spells with mana value 3 or less from your graveyard": a permission (CR 601.3), the spell judged
-/// as the face being cast (CR 718.3a).
+/// as the face being cast (CR 719.3a).
 fn cheap_permanent(q: &dyn Query, asker: &Asker, card: ObjectId, player: PlayerId) -> Option<Cost> {
     let c = q.chars(card);
     (player == asker.controller && !c.is(CardType::Instant) && !c.is(CardType::Sorcery) && q.mana_value(card) <= 3).then(|| Cost::mana(q.card(c.card).cost))
@@ -51,7 +51,7 @@ static RECURSION: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
-/// "Red spells can't be cast" (CR 101.2, 601.3): judged on the spell the card would be (CR 601.3e, 718.3a).
+/// "Red spells can't be cast" (CR 101.2, 601.3): judged on the spell the card would be (CR 601.3e, 719.3a).
 fn no_red_spells(q: &dyn Query, _: &Asker, _: PlayerId, spell: ObjectId) -> bool {
     !q.chars(spell).colors.has(Color::Red)
 }
@@ -141,7 +141,7 @@ fn resolve_all(g: &mut Game) {
     g.run();
 }
 
-/// The card's normal characteristics (CR 718.4): colorless, mana value 7, 6/4.
+/// The card's normal characteristics (CR 719.4): colorless, mana value 7, 6/4.
 fn assert_normal(g: &Game, id: ObjectId) {
     let c = g.chars(id);
     assert_eq!((c.power, c.toughness), (Some(6), Some(4)));
@@ -150,7 +150,7 @@ fn assert_normal(g: &Game, id: ObjectId) {
     assert_eq!(Query::mana_cost(g, id), generic(7));
 }
 
-/// The prototype's (CR 718.3b): red, mana value 3, 3/2 - and everything else the card's (CR 718.5).
+/// The prototype's (CR 719.3b): red, mana value 3, 3/2 - and everything else the card's (CR 719.5).
 fn assert_prototyped(g: &Game, id: ObjectId) {
     let c = g.chars(id);
     assert_eq!((c.power, c.toughness), (Some(3), Some(2)));
@@ -164,7 +164,7 @@ fn assert_prototyped(g: &Game, id: ObjectId) {
     assert!(g.cards.get(c.card).prototyped, "its values are the prototyped face");
 }
 
-/// CR 718.3a, 718.4: in a hand it is its normal self; cast prototyped it costs exactly {2}{R} - not {1}{R}, not {2}{G}.
+/// CR 719.3a, 719.4: in a hand it is its normal self; cast prototyped it costs exactly {2}{R} - not {1}{R}, not {2}{G}.
 #[test]
 fn a_prototyped_cast_costs_exactly_the_prototype_mana_cost() {
     let mut g = game();
@@ -190,8 +190,8 @@ fn a_prototyped_cast_costs_exactly_the_prototype_mana_cost() {
     assert_prototyped(&g, spell);
 }
 
-/// CR 718.3b: the prototyped spell becomes a permanent with the prototype's characteristics; once it leaves the battlefield
-/// it is its normal self again (CR 718.4, 400.7).
+/// CR 719.3b: the prototyped spell becomes a permanent with the prototype's characteristics; once it leaves the battlefield
+/// it is its normal self again (CR 719.4, 400.7).
 #[test]
 fn a_prototyped_spell_resolves_into_a_prototyped_permanent_that_leaves_as_its_normal_self() {
     let mut g = game();
@@ -209,7 +209,7 @@ fn a_prototyped_spell_resolves_into_a_prototyped_permanent_that_leaves_as_its_no
     assert_normal(&g, card);
 }
 
-/// CR 718.4: a prototyped spell that leaves the stack other than by resolving is its normal self where it goes.
+/// CR 719.4: a prototyped spell that leaves the stack other than by resolving is its normal self where it goes.
 #[test]
 fn a_prototyped_spell_returned_to_hand_is_its_normal_self() {
     let mut g = game();
@@ -222,7 +222,7 @@ fn a_prototyped_spell_returned_to_hand_is_its_normal_self() {
     assert_normal(&g, back[0]);
 }
 
-/// CR 718.4: cast normally, it is its normal self on the stack and on the battlefield.
+/// CR 719.4: cast normally, it is its normal self on the stack and on the battlefield.
 #[test]
 fn a_card_cast_normally_has_its_normal_characteristics() {
     let mut g = game();
@@ -236,7 +236,7 @@ fn a_card_cast_normally_has_its_normal_characteristics() {
     assert_normal(&g, permanent);
 }
 
-/// CR 718.2a, 718.3d: a token copy of a prototyped permanent has the prototype's characteristics; one of a permanent cast
+/// CR 719.2a, 719.3d: a token copy of a prototyped permanent has the prototype's characteristics; one of a permanent cast
 /// normally has the normal ones.
 #[test]
 fn a_copy_of_a_prototyped_permanent_is_prototyped() {
@@ -252,7 +252,7 @@ fn a_copy_of_a_prototyped_permanent_is_prototyped() {
     assert_prototyped(&g, tokens[0]);
 }
 
-/// CR 718.3c: a copy of a prototyped spell is a prototyped spell.
+/// CR 719.3c: a copy of a prototyped spell is a prototyped spell.
 #[test]
 fn a_copy_of_a_prototyped_spell_is_prototyped() {
     let mut g = game();
@@ -277,7 +277,7 @@ fn an_alternative_cost_applies_to_a_prototyped_cast() {
 }
 
 /// The ruling: cast prototyped by an alternative cost, it is still a prototyped spell, and the permanent it becomes is
-/// prototyped too (CR 718.3b).
+/// prototyped too (CR 719.3b).
 #[test]
 fn a_prototyped_spell_cast_for_an_alternative_cost_becomes_a_prototyped_permanent() {
     let mut g = game();
@@ -293,7 +293,7 @@ fn a_prototyped_spell_cast_for_an_alternative_cost_becomes_a_prototyped_permanen
 }
 
 /// The ruling: prototype works from any zone the card could be cast from, and the cast is judged as the prototyped face
-/// (CR 718.3a): a permission for permanent spells with mana value 3 or less casts it prototyped from the graveyard, for
+/// (CR 719.3a): a permission for permanent spells with mana value 3 or less casts it prototyped from the graveyard, for
 /// {2}{R}, and not as its normal mana value 7 self.
 #[test]
 fn a_permission_judged_on_the_prototyped_face_casts_it_from_the_graveyard() {
@@ -322,7 +322,7 @@ fn ways_during_resolution(g: &mut Game, card: ObjectId) -> Vec<(u8, u32)> {
     crate::actions::cast_ways_during_resolution(&mut resolving, card, YOU, false).iter().map(|w| (w.way, w.mana_value)).collect()
 }
 
-/// CR 718.3, 718.3b, 608.2g: an effect that casts the card as it resolves may cast it as itself (mana value 7) or prototyped
+/// CR 719.3, 719.3b, 608.2g: an effect that casts the card as it resolves may cast it as itself (mana value 7) or prototyped
 /// (mana value 3), the way a cast with priority may - so "without paying its mana cost" reaches either (the ruling).
 #[test]
 fn an_effect_may_cast_a_prototype_card_either_way() {
@@ -331,7 +331,7 @@ fn an_effect_may_cast_a_prototype_card_either_way() {
     assert_eq!(ways_during_resolution(&mut g, card), vec![(0, 7), (WAY_PROTOTYPE, 3)]);
 }
 
-/// CR 718.3a, 601.3e, 101.2: each way is judged as the spell it would be, so "red spells can't be cast" leaves an effect only
+/// CR 719.3a, 601.3e, 101.2: each way is judged as the spell it would be, so "red spells can't be cast" leaves an effect only
 /// the card itself, colorless, to cast - not the red prototyped spell.
 #[test]
 fn a_ban_on_the_prototyped_spell_leaves_an_effect_the_card_itself() {

@@ -1,5 +1,5 @@
 # Etherium Sculptor: "Artifact spells you cast cost {1} less to cast." A spell is judged by the characteristics it has on the
-# stack (CR 601.2f, 715.3b): Glamdring, Foe-hammer's Adventure, Gleam of Death ({3}{U}), is a sorcery spell, not an artifact
+# stack (CR 601.2f, 716.3b): Glamdring, Foe-hammer's Adventure, Gleam of Death ({3}{U}), is a sorcery spell, not an artifact
 # spell. On turn 1 the Sculptor is cast off Mox Sapphire and Mox Pearl; then the Adventure takes Black Lotus's {U}{U}{U} and the
 # Island's {U} and leaves nothing in the pool (taken down to {2}{U}, it would leave {U}). On turn 3 Glamdring, cast from exile, is
 # an artifact spell: its {2} costs {1}, the Sapphire's {U} alone, and the pool is empty.

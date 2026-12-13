@@ -17,7 +17,7 @@ fn creature_you_control_becomes_blocked(q: &dyn Query, asker: &Asker, event: &Ev
 /// "You may exile it. You may play that card from exile this turn" (CR 611.2a): asked only while it is still the creature
 /// that became blocked (CR 400.7). Exiling it removes it from combat (CR 506.4), so it deals and takes no combat damage. A token
 /// that is exiled ceases to exist (CR 111.7) before anyone could play it; a land card may be played as the turn's land drop (CR
-/// 305.1). Every card of a merged creature may be played (CR 730.3c).
+/// 305.1). Every card of a merged creature may be played (CR 731.3c).
 fn exile_it_and_play_it_this_turn(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(it) = item.subject else { return Ok(()) };
     if !g.is_on_battlefield(it) || !effects::ask_may(g, item.controller, item.object, Purpose::Ask(&ASK))? {

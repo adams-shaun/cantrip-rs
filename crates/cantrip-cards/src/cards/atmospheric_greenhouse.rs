@@ -5,7 +5,7 @@ use cantrip_oracle as oracle;
 
 const EIGHT_PLUS: &str = "8+ | Flying, trample";
 
-/// The 8+ striation (CR 721.2a): flying and trample, in the one layer-6 effect that continues the type change.
+/// The 8+ striation (CR 722.2a): flying and trample, in the one layer-6 effect that continues the type change.
 fn have_flying_and_trample(_: &dyn LayerQuery, _: ObjectId, chars: &mut Chars) {
     chars.keywords = chars.keywords.with(Keyword::Flying).with(Keyword::Trample);
 }

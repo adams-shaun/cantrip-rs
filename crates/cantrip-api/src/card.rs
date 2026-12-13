@@ -58,14 +58,14 @@ pub type TriggerCondition = fn(&dyn Query, &Asker) -> bool;
 /// is not on the battlefield yet.
 pub type Enters = fn(&mut dyn Game, &mut Entering) -> Result<(), Suspend>;
 
-/// "As this [permanent] transforms (into [this face]), ..." (CR 712.20): "If a double-faced card would have an 'As [this
+/// "As this [permanent] transforms (into [this face]), ..." (CR 701.27i): "If a double-faced card would have an 'As [this
 /// permanent] transforms . . .' ability after it transforms or converts, that ability is applied while that permanent is
 /// transforming or converting, not afterward." A static ability of the face the permanent turns over to, read as it
 /// would be once turned over - so it is that face's (`CardDef::as_transforms` of the back face for "transforms into" the
 /// back), and a permanent that would have lost all its abilities there has none (CR 613.1f) - and applied by the core as
 /// part of the transformation itself, whatever spell, ability or rule made it transform (`Game::transform`,
 /// `transform_by`, day and night). Before the `Event::Transformed` it is part of, so "whenever this transforms" sees what
-/// it did. A permanent put onto the battlefield transformed did not transform (CR 712.14a; Sephiroth's ruling): it is
+/// it did. A permanent put onto the battlefield transformed did not transform (CR 712.11a; Sephiroth's ruling): it is
 /// not applied then.
 ///
 /// `asker` is the permanent and its controller, the ability's "you". The ability may ask (`Game::ask`): the effect that
@@ -92,7 +92,7 @@ pub struct Entering {
     pub tapped: bool,
     pub counters: [i32; CounterKind::COUNT],
     pub copy: Option<Copiable>,
-    /// It enters prepared (CR 722.2).
+    /// It enters prepared (CR 723.2).
     pub prepared: bool,
     /// The color or type chosen as it enters (CR 614.12), kept on the permanent.
     pub chosen_color: Option<Color>,
@@ -124,12 +124,12 @@ pub struct Entering {
     pub attach_player: Option<PlayerId>,
     /// The X the spell it was cast as announced (CR 107.3m), which "enters with X counters" reads.
     pub x: u32,
-    /// It enters with its back face up (CR 712.14a): its entering replacements and loyalty are the back face's.
+    /// It enters with its back face up (CR 712.11a): its entering replacements and loyalty are the back face's.
     pub transformed: bool,
     /// The player chosen to protect a battle as it enters (CR 310.9a, 310.12a), by `prepare_entry`.
     pub protector: Option<PlayerId>,
-    /// The number a Saga with read ahead chose as it enters (CR 702.155b, 714.3b), by `prepare_entry`: it enters with that
-    /// many lore counters, in place of the one a Saga without read ahead enters with (CR 714.3a).
+    /// The number a Saga with read ahead chose as it enters (CR 702.155b, 715.3b), by `prepare_entry`: it enters with that
+    /// many lore counters, in place of the one a Saga without read ahead enters with (CR 715.3a).
     pub read_ahead: Option<u8>,
     /// It gains haste as it enters, by an instance of riot whose controller chose haste or whose +1/+1 counter can't be put
     /// on it (CR 702.136a), as that instance applied among its entry replacements (`apply_riot`): an effect from then on for as long as it is that object, which the riot
@@ -145,8 +145,8 @@ pub struct Entering {
     /// as it prepares the entry and applied by it among the other replacement effects that modify how it enters, in the
     /// order its controller chooses (CR 614.12, 616.1). Emptied as it applies; a card never reads or sets it.
     pub own: Option<CardId>,
-    /// It is melding with this card, its counterpart (CR 701.42a, 712.14c): the two enter as one permanent, with only the
-    /// characteristics of their combined back face (CR 712.8g), which it enters as (`copy`). Set by the meld verb alone.
+    /// It is melding with this card, its counterpart (CR 701.42a, 713.6): the two enter as one permanent, with only the
+    /// characteristics of their combined back face (CR 713.5c), which it enters as (`copy`). Set by the meld verb alone.
     pub melded: Option<ObjectId>,
     /// The "it enters with ... counters on it if it's a ..." of the effect putting it onto the battlefield
     /// (`Game::put_onto_battlefield_with_counters_if`), a replacement effect (CR 614.1c) the engine applies among the others
@@ -812,7 +812,7 @@ impl Asker {
 
     /// Which spell or ability this is, as it targets (`TargetingForbid`, `Targeter`): a spell, the face of its card it is
     /// on the stack as (`CardTable::current`: the half or Adventure cast, the card a copy of a spell copies, CR 707.10,
-    /// 709.3, 715.3) as `AbilityRef::spell`; an ability, the ability itself (`instance`), whatever object has it or had it.
+    /// 709.3, 716.3) as `AbilityRef::spell`; an ability, the ability itself (`instance`), whatever object has it or had it.
     /// The engine names it on every asker it judges targets with; `None` for an ability asked without it (a card's own
     /// question of what its source could target).
     pub fn targeting(&self, cards: &CardTable, state: &GameState) -> Option<AbilityRef> {
@@ -1229,7 +1229,7 @@ pub enum VariableCost {
     /// the ability's X (`StackItem::x`, one value for every X of it, CR 107.3i), which its effect and targets read. Which
     /// objects pay is chosen as the
     /// cost is paid (CR 601.2h), the measure read then; X is announced up to what the candidates could measure, and a value
-    /// they can't make (no creature of that mana value) is an announcement that can't be paid, taken back (CR 733.1).
+    /// they can't make (no creature of that mana value) is an announcement that can't be paid, taken back (CR 734.1).
     Measured(MeasuredCost),
 }
 
@@ -2311,7 +2311,7 @@ pub struct TriggeredDef {
     /// among permanents its controller controls (the ruling: it is fixed when the ability triggers, then read again as it
     /// resolves): a `TargetSpec::COUNTED` bound reads it (CR 603.3d, 601.2c). Asked of the ability's source and controller.
     pub counted_by: Option<fn(&dyn Query, &Asker) -> u32>,
-    /// A Saga's chapter ability (CR 714.2): it triggers when lore counters are put on its source and their number
+    /// A Saga's chapter ability (CR 715.2): it triggers when lore counters are put on its source and their number
     /// becomes at least this, having been less. `listens` and `matches` are not used; the core owns the trigger.
     pub chapter: u8,
     /// A state trigger (CR 603.8): it triggers when this game state is true, asked of its source and controller, rather
@@ -2387,7 +2387,7 @@ pub enum AbilityDef {
     /// A way of casting cards an object is given (CR 613.1f, 601.3, 604.1): a static ability of the kind a card prints in its
     /// `granted_ways`, one of a card's `delayed` list (`granted_way`) - Exploration Broodship's 8+ striation's "Once during each
     /// of your turns, you may cast a permanent spell from your graveyard by sacrificing a land in addition to paying its other
-    /// costs" (CR 721.2b). An effect gives it with `EffectKind::AddAbility`, or a static ability gives it as it gives any
+    /// costs" (CR 722.2b). An effect gives it with `EffectKind::AddAbility`, or a static ability gives it as it gives any
     /// ability; the object has it among its abilities from layer 6 on, so a later "loses all abilities" takes it and one
     /// older leaves it (CR 613.7, 613.6), and it ends with the effect. While a permanent has it, it gives the way as a printed
     /// one does (`actions::granted_ways_of`), named by this `AbilityRef::delayed` (`Grant`); the indices it holds
@@ -2490,7 +2490,7 @@ pub enum WayKind {
     /// Sneak (CR 702.190a): "if his sneak cost was paid" asks it of the permanent the spell became.
     Sneak,
     /// Mutate (CR 702.140a): cast for it, the card is a mutating creature spell (`mutating_face`) that targets a non-Human
-    /// creature with the same owner (`intrinsic::MUTATE_TARGET`), and merges with it as it resolves (CR 702.140c, 730).
+    /// creature with the same owner (`intrinsic::MUTATE_TARGET`), and merges with it as it resolves (CR 702.140c, 731).
     Mutate,
     /// Flashback (CR 702.34a): "a card with flashback" asks it of the card's own ways.
     Flashback,
@@ -2946,7 +2946,7 @@ pub struct SpellAlternative {
     pub text: &'static str,
     /// Whether `player` may cast `spell` for it (CR 118.9): asked of the permanent (`Asker`, its controller "you"), with the
     /// spell as the face that would be cast (a Room's door, an Adventure, a back face through a view of that face alone,
-    /// CR 709.3a, 715.3a, 712.8a), in the zone it is cast from, before it moves (CR 601.2a). "Spells you cast" asks
+    /// CR 709.3a, 716.3a, 712.6a), in the zone it is cast from, before it moves (CR 601.2a). "Spells you cast" asks
     /// `player == asker.controller`; "Dragon spells", the face's subtypes.
     pub applies: fn(&dyn Query, &Asker, ObjectId, PlayerId) -> bool,
     /// What is paid rather than the mana cost.
@@ -2984,7 +2984,7 @@ pub struct ExileCast {
     pub from: ZoneKind,
     /// Whether `player` may cast `card`, a card in exile, by it now: asked of what the permission belongs to (`Asker`, its
     /// controller "you" - the permanent's, or for a card's own permission the card itself, in exile), with the card as the
-    /// spell it would be (its Adventure or Omen through a view of that face, CR 715.3a, 720.3a), so "creature spells" refuses
+    /// spell it would be (its Adventure or Omen through a view of that face, CR 716.3a, 721.3a), so "creature spells" refuses
     /// a creature card's instant Adventure.
     pub allows: fn(&dyn Query, &Asker, ObjectId, PlayerId) -> bool,
     /// The additional cost owed on each cast by it (CR 118.8); `Cost::NONE` for none.
@@ -3030,7 +3030,7 @@ pub struct GrantedMiracle {
     /// "you").
     pub has: fn(&dyn Query, &Asker, ObjectId) -> bool,
     /// Its miracle cost before `less`, for a card or the face of it being cast: the whole card as it is revealed, and the
-    /// half, Adventure or face being cast as the linked ability resolves (CR 709.3a, 715.3a, 712.8a: only that face is
+    /// half, Adventure or face being cast as the linked ability resolves (CR 709.3a, 716.3a, 712.6a: only that face is
     /// evaluated). None is a cost based on the mana cost of a card that has none, which can't be paid (CR 118.6). An {X} in
     /// it is announced as the card is cast (CR 107.3a).
     pub cost: fn(&dyn Query, CardId) -> Option<ManaCost>,
@@ -3066,7 +3066,7 @@ impl Miracle {
         Some(Miracle { granter: Some((granter, data[1] as u8)), cost: (grant.cost)(q, q.obj(card).card).map(|c| reduced_by(c, u32::from(grant.less)).0) })
     }
 
-    /// Its cost for casting `face` of the card (CR 709.3a, 715.3a, 712.8a): the card's own miracle cost whatever face is
+    /// Its cost for casting `face` of the card (CR 709.3a, 716.3a, 712.6a): the card's own miracle cost whatever face is
     /// cast, a granted one as the grant reads that face.
     pub fn cost_as(&self, q: &dyn Query, face: CardId) -> Option<ManaCost> {
         match self.granter {
@@ -3123,9 +3123,9 @@ pub type CastRule = fn(&dyn Query, &Asker, PlayerId, Zone) -> bool;
 /// A static ability that forbids casting spells with certain qualities (CR 101.2, 601.3): whether `player` may cast `spell`,
 /// false forbidding it. "Noncreature spells with mana value 4 or greater can't be cast" (Gaddock Teeg), "noncreature
 /// spells with {X} in their mana costs can't be cast" (Gaddock Teeg). It reads the spell's characteristics through the
-/// query: a card that is to be cast is seen as the face it would be cast as (CR 601.3e, 709.3a, 715.3a, 712.8a), with X
+/// query: a card that is to be cast is seen as the face it would be cast as (CR 601.3e, 709.3a, 716.3a, 712.6a), with X
 /// as 0 (CR 202.3e), and asked again of the spell on the stack once its proposal is complete (CR 601.6), with X as
-/// announced; a cast no longer allowed then is illegal and taken back (CR 733). Where the cast announces an X and the rule
+/// announced; a cast no longer allowed then is illegal and taken back (CR 734). Where the cast announces an X and the rule
 /// reads the spell's mana value (`Query::mana_value`), the card may be begun to be cast if some X it could be announced
 /// with gives it a mana value the rule allows (CR 601.3a: "Your opponents can't cast spells with mana value 3 or less",
 /// Brisela, Voice of Nightmares, lets Walking Ballista be cast with an X of 2): the core asks the rule again of each such
@@ -3425,7 +3425,7 @@ pub type AttackCostRule = fn(&dyn Query, &Asker, ObjectId, Target) -> Option<Man
 /// however many of them it taxes: Hipparion blocking two creatures with power 3 or more asks {1}, and Archangel of Tithes'
 /// "{1} for each of those creatures" counts blocking creatures. Every such ability's cost is added up and locked in once the
 /// blockers are declared (CR 509.1d); the defending player may activate mana abilities and pays it all (CR 509.1e-f), or
-/// declares again (CR 509.1, 733). A cost is never a requirement: a creature that must block if able need not make a block
+/// declares again (CR 509.1, 734). A cost is never a requirement: a creature that must block if able need not make a block
 /// that costs something (CR 509.1c).
 pub type BlockCostRule = fn(&dyn Query, &Asker, ObjectId, ObjectId) -> Option<ManaCost>;
 
@@ -3527,7 +3527,7 @@ pub enum TargetingRuleKind {
 pub type TargetingForbid = fn(&dyn LayerQuery, ObjectId, &Asker, &Chars) -> bool;
 
 /// One spell or one ability of a card, as another card's targeting rule names it (`TargetingForbid`, `Asker::targeting`):
-/// the spell a card - or the face, split half or Adventure it is cast as (CR 709.3, 715.3, 712.8) - is, or one ability its
+/// the spell a card - or the face, split half or Adventure it is cast as (CR 709.3, 716.3, 712.8) - is, or one ability its
 /// card prints, named by that card's definition and the ability's own text. Named through the definition (`&super::tunnel::CARD`)
 /// and the text, never a bare index: the ability is found in the card's `abilities` (or `delayed`) as the static that holds
 /// the name is compiled, and a text that names no ability of that card, or more than one, fails the build - so an ability
@@ -3937,7 +3937,7 @@ pub type EnterRule = fn(&dyn Query, &Asker, ObjectId) -> bool;
 pub type PermanentEnterRule = fn(&dyn Query, &Asker, ObjectId) -> bool;
 
 /// A static ability that says some lands can't be played (CR 101.2, 305.1, 116.2a): whether `player` may play `land`, a card
-/// where it is now, as `face` - the card itself, or the land back face of a modal double-faced card (CR 712.12) - false
+/// where it is now, as `face` - the card itself, or the land back face of a modal double-faced card (CR 712.9) - false
 /// forbidding it. It is asked of every land play whatever allows it: from a hand by the rules, from a graveyard, a
 /// library's top or exile by a permission or a way a permanent gives, and a land an effect has its controller play as it
 /// resolves (CR 305.1, 608.2g). A restriction takes precedence over any permission to play (CR 101.2). It says nothing of a
@@ -3953,7 +3953,7 @@ pub enum PlayerCounter {
     Poison,
     Energy,
     Experience,
-    /// Rad counters (CR 122.1i, 728).
+    /// Rad counters (CR 122.1i, 729).
     Rad,
 }
 
@@ -4153,8 +4153,8 @@ pub struct Spending {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SpendingFor {
     /// The total cost of casting `source`, a spell (CR 601.2h). Before it is cast, whether the card could be cast is
-    /// judged with `source` the card read as the spell it would be, the face it would be cast as (CR 712.11c, 709.3a,
-    /// 715.4).
+    /// judged with `source` the card read as the spell it would be, the face it would be cast as (CR 712.8c, 709.3a,
+    /// 716.4).
     Casting,
     /// An activation cost of an ability of `source` (CR 602.2b), with its source as it was when the activation began (CR
     /// 602.2a, 113.7a), as restricted mana judges it (`ManaPayment::Ability`, or `ManaPayment::PlayerAbility`): an ability
@@ -4504,14 +4504,14 @@ pub struct CardDef {
     /// Glasspool Mimic; built with `cantrip_mechanics::copy::enter_as_copy*`). Applied before every other replacement of how
     /// it enters, a back face up included, which is then judged on the copy (CR 616.1c, 616.1d, 702.145b).
     pub enters_as_copy: Option<Enters>,
-    /// Its "as this transforms into [this face]" ability (CR 712.20), on the face it is printed on: applied as the permanent
+    /// Its "as this transforms into [this face]" ability (CR 701.27i), on the face it is printed on: applied as the permanent
     /// turns over to this face. See `AsTransforms`.
     pub as_transforms: Option<AsTransforms>,
     /// Its "as this permanent is turned face up" ability (CR 708.11), applied as it is turned face up. See `AsTurnedFaceUp`.
     pub as_turned_face_up: Option<AsTurnedFaceUp>,
     /// Abilities its effects create to trigger later (CR 603.7), as `AbilityRef::delayed(card, n)`.
     pub delayed: &'static [AbilityDef],
-    /// Its prepare spell (CR 722): what a copy cast while it is prepared is a copy of.
+    /// Its prepare spell (CR 723): what a copy cast while it is prepared is a copy of.
     pub prepare: Option<&'static CardDef>,
     /// Madness (CR 702.35): the cost it may be cast for when discarded. A discard puts it into exile instead of the
     /// graveyard, and a triggered ability then lets its owner cast it for this or puts it into the graveyard.
@@ -4545,12 +4545,12 @@ pub struct CardDef {
     /// it has suspend is a keyword of its characteristics (`Keyword::Suspend`, from `printed_keywords`), which an effect can
     /// give or take.
     pub suspend: Option<SuspendDef>,
-    /// Its Adventure (CR 715): a second set of characteristics it can be cast with from hand. The definition must be
+    /// Its Adventure (CR 716): a second set of characteristics it can be cast with from hand. The definition must be
     /// in the card table (listed in the card's `EXTRA`).
     pub adventure: Option<&'static CardDef>,
-    /// Its Omen (CR 720): the alternative characteristics it may be cast with as an Omen instant or sorcery (CR 720.2,
-    /// 720.3), the only ones it has on the stack (CR 720.3b), and shuffled into its owner's library as it resolves (CR
-    /// 720.3d). The definition must be in the card table (listed in the card's `EXTRA`).
+    /// Its Omen (CR 721): the alternative characteristics it may be cast with as an Omen instant or sorcery (CR 721.2,
+    /// 721.3), the only ones it has on the stack (CR 721.3b), and shuffled into its owner's library as it resolves (CR
+    /// 721.3d). The definition must be in the card table (listed in the card's `EXTRA`).
     pub omen: Option<&'static CardDef>,
     /// Bestow (CR 702.103): the Aura it is while it is bestowed, an Aura enchantment with "enchant creature" and the card's
     /// own mana cost (CR 702.103b: it keeps its other characteristics), which it is on the stack and on the battlefield until
@@ -4561,18 +4561,18 @@ pub struct CardDef {
     /// The bestow cost (CR 702.103a), with `bestow`: an alternative cost (CR 118.9), paid rather than the mana cost, so the
     /// bestowed spell's mana value is still its mana cost's (CR 202.3).
     pub bestow_cost: ManaCost,
-    /// Prototype (CR 702.160a, 718): the second set of mana cost, power and toughness its inset frame prints, which it has
-    /// on the stack and on the battlefield when cast prototyped (CR 718.2-718.3), and in no other case (CR 718.4). From the
+    /// Prototype (CR 702.160a, 719): the second set of mana cost, power and toughness its inset frame prints, which it has
+    /// on the stack and on the battlefield when cast prototyped (CR 719.2-719.3), and in no other case (CR 719.4). From the
     /// content key `prototype`; the core makes the prototyped face (`prototyped_face`) and casts it by `WAY_PROTOTYPE`.
     pub prototype: Option<Prototype>,
-    /// Meld (CR 701.42, 712.4): a meld card's pair - the card it melds with, and the combined back face the two make, half
-    /// printed on each (CR 712.4a). From the content key `meld`. Not a back face (`back`): a meld card can't transform or
-    /// convert (CR 712.4c), and its back face has no characteristics outside the melded permanent (CR 712.4b). The combined
+    /// Meld (CR 701.42, 713.1): a meld card's pair - the card it melds with, and the combined back face the two make, half
+    /// printed on each (CR 713.1a). From the content key `meld`. Not a back face (`back`): a meld card can't transform or
+    /// convert (CR 713.1c), and its back face has no characteristics outside the melded permanent (CR 713.1b). The combined
     /// face is registered in the card table by itself, so it can be named (CR 201.4e).
     pub meld: Option<Meld>,
-    /// It is a prototype card's prototyped face (`prototyped_face`, CR 718.3b): what a prototyped spell and the permanent it
-    /// becomes are, and a copy of either (CR 718.3c-d). Its `prototype` is its card's: the existence of the alternative
-    /// characteristics is part of the copiable values (CR 718.2a).
+    /// It is a prototype card's prototyped face (`prototyped_face`, CR 719.3b): what a prototyped spell and the permanent it
+    /// becomes are, and a copy of either (CR 719.3c-d). Its `prototype` is its card's: the existence of the alternative
+    /// characteristics is part of the copiable values (CR 719.2a).
     pub prototyped: bool,
     /// It is a mutate card's mutating face (`mutating_face`, CR 702.140a): the card itself as the mutating creature spell its
     /// mutate way casts, which targets a non-Human creature with the same owner (`intrinsic::MUTATE_TARGET`). Only a spell
@@ -4680,8 +4680,8 @@ pub struct CardDef {
     /// Its back face (CR 711): the characteristics of the object when it is transformed. A double-faced card's
     /// back face is not a card of its own: nothing can be drawn or cast as it.
     pub back: Option<&'static CardDef>,
-    /// Its back face is a land that may be played from where the card could be played as a land (CR 712.12, 305.1): a
-    /// modal double-faced card. The land enters as the back face (CR 712.14a).
+    /// Its back face is a land that may be played from where the card could be played as a land (CR 712.9, 305.1): a
+    /// modal double-faced card. The land enters as the back face (CR 712.11a).
     pub back_land: bool,
     /// Its printed basic land types' mana, in printed order: the order its intrinsic mana abilities have (CR 305.6).
     pub basic_land_types: &'static [Mana],
@@ -5198,7 +5198,7 @@ impl CardDef {
         self.colors.unwrap_or_else(|| self.cost.colors())
     }
 
-    /// The spells printed in an inset frame that it may be cast as instead of itself (CR 715.2, 720.2): its Adventure, cast
+    /// The spells printed in an inset frame that it may be cast as instead of itself (CR 716.2, 721.2): its Adventure, cast
     /// with `WAY_ADVENTURE`, and its Omen, cast with `WAY_OMEN`.
     pub fn inset_faces(&self) -> impl Iterator<Item = (u8, &'static CardDef)> {
         [self.adventure.map(|a| (crate::WAY_ADVENTURE, a)), self.omen.map(|o| (crate::WAY_OMEN, o))].into_iter().flatten()
@@ -5210,7 +5210,7 @@ impl CardDef {
     }
 
     /// Whether anything of this card can be cast as a spell, whatever lets it be cast and from wherever. A land card is played,
-    /// never cast (CR 305.1, 305.9), but one printed with an inset face is cast as that (CR 715.3: Lindblum, Industrial Regency's
+    /// never cast (CR 305.1, 305.9), but one printed with an inset face is cast as that (CR 716.3: Lindblum, Industrial Regency's
     /// Mage Siege), and one with a way that casts it face down as the face-down creature spell, which is no land (CR 601.3e,
     /// 702.37c, 702.168b, 708.4: Branch of Vitu-Ghazi). What casts it judges that spell, never the land.
     pub fn can_be_cast(&self) -> bool {
@@ -5218,7 +5218,7 @@ impl CardDef {
     }
 
     /// Whether it is a double-faced card (CR 712.1): a transforming or a modal double-faced card, which has a back face
-    /// (`back`, CR 712.2-712.3). A meld card is none (`meld`, CR 712.4), whatever is printed on its other side.
+    /// (`back`, CR 712.2-712.3). A meld card is none (`meld`, CR 713.1), whatever is printed on its other side.
     pub fn double_faced(&self) -> bool {
         self.back.is_some()
     }
@@ -5614,12 +5614,12 @@ pub struct CardTable {
     /// double-faced card's back face is that card, and so is a Room's door. None for a card that is its own.
     pub wholes: Vec<Option<CardId>>,
     /// The card a definition is printed on as a part of it, by the part's id, for a part that is no card by itself: a split
-    /// card's half or a Room's door (CR 709.1, 709.5), an adventurer card's Adventure (CR 715.2c), an omen card's Omen (CR
-    /// 720.2c), a preparation card's prepare spell (CR 722.2c), a bestowed Aura face (CR 702.103), and a meld pair's combined
-    /// back face (CR 712.4b: the first card of the pair in the table). None for a card, a double-faced card's back face
+    /// card's half or a Room's door (CR 709.1, 709.5), an adventurer card's Adventure (CR 716.2c), an omen card's Omen (CR
+    /// 721.2c), a preparation card's prepare spell (CR 723.2c), a bestowed Aura face (CR 702.103), and a meld pair's combined
+    /// back face (CR 713.1b: the first card of the pair in the table). None for a card, a double-faced card's back face
     /// (`fronts`), a token and an emblem. What a decklist's name deals reads it (`cantrip_engine::decklist_card`).
     pub part_of: Vec<Option<CardId>>,
-    /// The Undercity dungeon card, which the initiative ventures into (CR 726.2), if the game has it.
+    /// The Undercity dungeon card, which the initiative ventures into (CR 727.2), if the game has it.
     pub undercity: Option<CardId>,
     /// A card's characteristics when nothing acts on it (the layers' fast path), made on first use: `[0]` before the
     /// ability layer, `[1]` with the abilities the rules give lands and Sieges. A pure function of the card alone.
@@ -5922,17 +5922,17 @@ impl TurnUp {
     }
 }
 
-/// A meld card's pair (CR 701.42b, 712.4): the card it melds with, by name, and the melded permanent's combined back face.
+/// A meld card's pair (CR 701.42b, 713.1): the card it melds with, by name, and the melded permanent's combined back face.
 /// Both cards of a pair name the same combined face, and each other.
 #[derive(Clone, Copy)]
 pub struct Meld {
-    /// The name of its counterpart (CR 712.4a).
+    /// The name of its counterpart (CR 713.1a).
     pub with: &'static str,
-    /// The combined back face (CR 712.8g): the only characteristics the melded permanent has.
+    /// The combined back face (CR 713.5c): the only characteristics the melded permanent has.
     pub into: &'static CardDef,
 }
 
-/// A prototype card's alternative characteristics (CR 718.1-718.2): the mana cost, power and toughness in its inset frame,
+/// A prototype card's alternative characteristics (CR 719.1-719.2): the mana cost, power and toughness in its inset frame,
 /// and the keyword line as printed ("Prototype {2}{R} \u{2014} 3/2"), which names the cast.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Prototype {
@@ -5942,14 +5942,14 @@ pub struct Prototype {
     pub text: &'static str,
 }
 
-/// The prototyped face of `whole`, a prototype card (CR 718.3b, 718.5): the card itself - its name, types, abilities, every
+/// The prototyped face of `whole`, a prototype card (CR 719.3b, 719.5): the card itself - its name, types, abilities, every
 /// rule it prints - with only its alternative mana cost, power and toughness, and the colors that mana cost gives (CR
-/// 105.2; with a color indicator's as well, as "also" in CR 718.3b reads). None for a card without prototype.
+/// 105.2; with a color indicator's as well, as "also" in CR 719.3b reads). None for a card without prototype.
 ///
-/// Made from the card, never written beside it, so it can't differ from it in anything else (CR 718.5): one definition for
+/// Made from the card, never written beside it, so it can't differ from it in anything else (CR 719.5): one definition for
 /// each prototype card for the life of the process, which every card table registers with its card. A prototyped spell and
-/// the permanent it becomes have it as their copiable values (`Obj::copy`, CR 718.2a), so a copy of either copies it (CR
-/// 718.3c-d), and an object that leaves the stack or the battlefield is a new object without it (CR 718.4, 400.7).
+/// the permanent it becomes have it as their copiable values (`Obj::copy`, CR 719.2a), so a copy of either copies it (CR
+/// 719.3c-d), and an object that leaves the stack or the battlefield is a new object without it (CR 719.4, 400.7).
 pub fn prototyped_face(whole: &'static CardDef) -> Option<&'static CardDef> {
     use std::sync::{Mutex, OnceLock};
     static FACES: OnceLock<Mutex<Vec<(usize, &'static CardDef)>>> = OnceLock::new();
@@ -6011,10 +6011,10 @@ impl CardTable {
         // A back face is registered with its front (the first of a name wins, as for every card).
         let backs: Vec<&'static CardDef> = cards.iter().filter_map(|c| c.back).collect();
         cards.extend(backs);
-        // A meld pair's combined back face (CR 712.4a), which each card of the pair names: once, as the same definition.
+        // A meld pair's combined back face (CR 713.1a), which each card of the pair names: once, as the same definition.
         let melded: Vec<&'static CardDef> = cards.iter().filter_map(|c| c.meld.map(|m| m.into)).collect();
         cards.extend(melded);
-        // A prototype card's prototyped face (CR 718.3b), after its card so that a lookup by name finds the card.
+        // A prototype card's prototyped face (CR 719.3b), after its card so that a lookup by name finds the card.
         let prototyped: Vec<&'static CardDef> = cards.iter().filter_map(|&c| prototyped_face(c)).collect();
         cards.extend(prototyped);
         // A mutate card's mutating face (CR 702.140a), after its card so that a lookup by name finds the card.
@@ -6089,14 +6089,14 @@ impl CardTable {
             for s in card.statics.iter().filter(|s| s.layer == Layer::Control) {
                 assert!(!s.everywhere && !s.own && !s.continues, "{}: a control-changing static ability affects other permanents", card.name);
             }
-            // A meld pair (CR 712.4a): each card names the other, and both the one combined face, so the melded permanent is
+            // A meld pair (CR 713.1a): each card names the other, and both the one combined face, so the melded permanent is
             // the same whichever card's ability melds them.
             if let Some(m) = card.meld
                 && let Some(partner) = cards.iter().find(|c| c.name == m.with)
             {
                 assert!(
                     partner.meld.is_some_and(|p| p.with == card.name && std::ptr::eq(p.into, m.into)),
-                    "{}: a meld card and its counterpart name each other and one combined back face (CR 712.4a)",
+                    "{}: a meld card and its counterpart name each other and one combined back face (CR 713.1a)",
                     card.name
                 );
             }
@@ -6896,7 +6896,7 @@ fn miracle_resolves(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     if ways.is_empty() || !matches!(g.ask(item.controller, RequestKind::May { source: card, purpose: Purpose::CastForMiracleCost(named) })?, Answer::Yes) {
         return Ok(());
     }
-    // Which face is cast is chosen as it is cast (CR 709.3, 715.3, 712.8a), asked as the core asks it.
+    // Which face is cast is chosen as it is cast (CR 709.3, 716.3, 712.6a), asked as the core asks it.
     let (way, (cost, less)) = if ways.len() == 1 {
         ways[0]
     } else {

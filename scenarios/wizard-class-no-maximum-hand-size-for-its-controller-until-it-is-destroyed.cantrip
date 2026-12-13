@@ -1,4 +1,4 @@
-# Wizard Class, level 1: "You have no maximum hand size" (CR 402.2, 514.1; 716.3: the top-section ability applies at all times,
+# Wizard Class, level 1: "You have no maximum hand size" (CR 402.2, 514.1; 717.3: the top-section ability applies at all times,
 # at level 1). Bot1 casts the Class on turn 1 and plays nothing after, so its hand grows by one each turn: it holds 8 cards after
 # the turn-7 cleanup and 9 after the turn-9 one (no limit, not eight), while Bot2 (not the Class's controller) discards down to
 # seven at every one of its cleanups. Bot2 then destroys the Class on turn 10, and Bot1's next cleanup (turn 11, ten cards in

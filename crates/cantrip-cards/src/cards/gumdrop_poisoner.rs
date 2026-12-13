@@ -12,7 +12,7 @@ fn shrink_by_life_gained(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspe
     Ok(())
 }
 
-/// The Adventure (CR 715): Create a Food token.
+/// The Adventure (CR 716): Create a Food token.
 pub static TEMPT_WITH_TREATS: CardDef = CardDef { spell: spell(&[], tokens::create_a_food_token), ..oracle::TEMPT_WITH_TREATS };
 
 pub static CARD: CardDef = CardDef {

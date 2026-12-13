@@ -19,7 +19,7 @@ fn each_creature_you_control_deals_one_damage(g: &mut dyn Game, item: &StackItem
     Ok(())
 }
 
-/// "To solve - Three or more creatures attacked this turn" (CR 719.3a): three or more different creatures were declared as
+/// "To solve - Three or more creatures attacked this turn" (CR 720.3a): three or more different creatures were declared as
 /// attackers this turn. Only the active player declares attackers (CR 506.2, 508.1a), so it is how many creatures they attacked
 /// with (`history::creatures_attacked_with`): a creature put onto the battlefield attacking was never declared, and a creature
 /// that attacked and has left still did.

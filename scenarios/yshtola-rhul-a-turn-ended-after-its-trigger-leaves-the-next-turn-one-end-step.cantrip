@@ -1,4 +1,4 @@
-# A turn can end in the first end step after Y'shtola's ability has added a second one (CR 724.1, Sundial of the
+# A turn can end in the first end step after Y'shtola's ability has added a second one (CR 725.1, Sundial of the
 # Infinite); the step added is then never reached, and the next turn has its own single end step. On turn 5 Y'shtola's
 # trigger resolves in Bot1's first end step, then Bot1 ends the turn with Sundial. On turn 6, in Bot2's end step, Bot2
 # casts Hide on the Ceiling on its own Memnite: "the next end step" is Bot1's on turn 7, so Memnite is still in exile as

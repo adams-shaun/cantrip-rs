@@ -21,7 +21,7 @@ use cantrip_api::*;
 /// How many of the Phyrexian mana symbols in the total cost of `spell` its caster chose to pay life for (CR 107.4f, 601.2b),
 /// as the history records with its cast: 0 for a spell paid for with mana alone, for a copy of a spell (not cast, CR
 /// 707.10), and for anything that is not a spell that was cast. A spell is cast and resolves in the same turn (the stack
-/// is empty before a turn can end, and an effect that ends it exiles the stack, CR 724.1b), so this turn's records hold it.
+/// is empty before a turn can end, and an effect that ends it exiles the stack, CR 725.1b), so this turn's records hold it.
 pub fn phyrexian_symbols_paid_with_life(q: &dyn Query, spell: ObjectId) -> u32 {
     q.history()
         .this_turn()

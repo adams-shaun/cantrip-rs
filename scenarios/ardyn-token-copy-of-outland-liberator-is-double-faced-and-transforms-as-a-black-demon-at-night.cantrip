@@ -1,7 +1,7 @@
 # CR 707.8a: a token created as a copy of a double-faced card not on the battlefield is a double-faced token, each face's
 # characteristics those of the same face of the card as modified by the other copy effects - here Ardyn, the Usurper's
 # "except it's a 5/5 black Demon". Ardyn copies Outland Liberator from Bot2's graveyard on turn 3; the token has daybound,
-# so it becomes day (CR 702.145d). Bot2 casts nothing on turn 4, so turn 5 is night (CR 731.2) and the token transforms
+# so it becomes day (CR 702.145d). Bot2 casts nothing on turn 4, so turn 5 is night (CR 732.2) and the token transforms
 # (CR 702.145c): Frenzied Trapbreaker, with nightbound, still a 5/5 black Demon - the exception applies to that face too.
 # (Ardyn gives Demons menace, lifelink and haste.)
 #

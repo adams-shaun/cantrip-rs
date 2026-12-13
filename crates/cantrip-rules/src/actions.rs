@@ -47,7 +47,7 @@ pub fn priority_options(cx: &mut Cx, player: PlayerId) -> Vec<ActionOption> {
 }
 
 /// The face of `card` a cast by the way `way` casts, as `ops::as_cast` names it: `None` for the card itself (CR 709.3,
-/// 715.3, 720.3, 712.8a, 702.103b).
+/// 716.3, 721.3, 712.6a, 702.103b).
 fn cast_face_id(cx: &Cx, card: ObjectId, way: u8) -> Option<CardId> {
     let whole = cx.card(cx.s().obj(card).card);
     let face = cast_face(whole, way);
@@ -529,8 +529,8 @@ impl Query for WithWords<'_> {
 /// The casts among `options`, and the suspends among them (CR 702.62a: "any time you could begin to cast this card"), that a
 /// static ability forbids for the qualities of the spell each would cast (CR 101.2, 601.3: Gaddock Teeg, Deafening Silence), or
 /// the rule of the game does (CR 205.4e: a legendary instant or sorcery, while its caster controls no legendary creature or
-/// planeswalker), judged on that spell on the stack under its caster, the face it is cast as alone (CR 601.2a, 601.3e, 709.3a, 715.3a,
-/// 712.8a, `ops::as_cast`): what an effect makes it there as their spell (Arcane Adaptation's "creature spells you control")
+/// planeswalker), judged on that spell on the stack under its caster, the face it is cast as alone (CR 601.2a, 601.3e, 709.3a, 716.3a,
+/// 712.6a, `ops::as_cast`): what an effect makes it there as their spell (Arcane Adaptation's "creature spells you control")
 /// is what the ban reads. A cast whose way announces an X (`cast_announces_x`) is begun where some X lifts the ban (CR
 /// 601.3a); suspend casts the card without paying its mana cost, X 0 (CR 702.62a, 107.3b). Judged only where such a ban
 /// exists, each face once for each.
@@ -668,7 +668,7 @@ pub(crate) fn terms_announce_x(terms: &CastTerms) -> bool {
 }
 
 /// The casts among `options` judged as the spells they would be (CR 601.2a-c): a spell is put on the stack before its modes
-/// and targets are announced, as the face it is cast as (CR 709.3, 715.3, 712.8, 720.3) with the effects that apply to it
+/// and targets are announced, as the face it is cast as (CR 709.3, 716.3, 712.8, 721.3) with the effects that apply to it
 /// there, and what may be targeted is judged on that spell (`ops::as_cast`). The offer judged the card where it is on
 /// everything that does not read it (`layers::can_target`); where something on the board reads the spell that would target
 /// it (`layers::targeting_readers`), each cast with targets is judged again there: its targets announced with it
@@ -836,7 +836,7 @@ enum Judged {
 /// The parts the mana abilities activated before the costs are paid could make payable (CR 601.2g-h: a Lotus Petal sacrificed
 /// for mana is in the graveyard by the time an escape cost exiles from it) are refused only when those abilities could not
 /// change them (`ManaFeed`); otherwise they are left to the payment, which judges them once the mana is paid and takes the
-/// cast or activation back if they still can't be (CR 601.2h, 733.1). A mana ability's own cost is judged so too where it
+/// cast or activation back if they still can't be (CR 601.2h, 734.1). A mana ability's own cost is judged so too where it
 /// includes mana, which the mana abilities pay first (CR 605.3a); one with none, and one judged for what mana abilities
 /// could tap (`Judged::Nested`), are judged as they stand.
 fn can_pay_other_as(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &Cost, judged: Judged, paid: Option<CostFor>, by: Option<Linked>) -> bool {
@@ -1676,7 +1676,7 @@ fn tap_candidates(cx: &Cx, source: ObjectId, controller: PlayerId, t: &TapCreatu
 /// Chooses the creatures a crew, saddle or teamwork cost taps (CR 601.2h), always asked, even when the choice is forced.
 /// Chosen once the mana abilities have been activated (CR 601.2g), which may have tapped a creature the cost was to tap
 /// (one that taps for mana): with too little power left untapped the cost can't be paid (CR 601.2h), and the spell or
-/// ability is taken back (CR 733.1) - not asked, since no answer would do.
+/// ability is taken back (CR 734.1) - not asked, since no answer would do.
 fn choose_tappers(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost) -> R<Vec<ObjectId>> {
     let Some(t) = cost.tap_creatures else { return Ok(Vec::new()) };
     let (cards, powers) = tap_candidates(cx, source, player, &t);
@@ -1871,7 +1871,7 @@ pub(crate) struct Discarding {
 /// Chooses the cards a cost discards (CR 601.2h), always asked, even when the choice is forced: one question for each of
 /// its instructions (`Discards::parts`), those that name a characteristic first, each from the cards the ones before left
 /// (retrace's land card, then escalate's card). A choice that leaves a later instruction too few cards can't pay the cost,
-/// and is taken back (CR 601.2h, 733.1).
+/// and is taken back (CR 601.2h, 734.1).
 pub(crate) fn choose_discards(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, by: Option<Linked>) -> R<Discarding> {
     choose_discards_mode(cx, player, source, cost, by, &[], true, false)
 }
@@ -2045,7 +2045,7 @@ fn choose_exiles_by(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost
             .map(Zone::graveyard)
             .filter(|&zone| eligible.iter().filter(|&&c| cx.s().obj(c).zone == zone).count() >= n)
             .collect();
-        // Too few to exile is a cost that can't be paid (CR 601.2h): the cast or activation is taken back (CR 733.1).
+        // Too few to exile is a cost that can't be paid (CR 601.2h): the cast or activation is taken back (CR 734.1).
         if graveyards.is_empty() {
             return Err(Stop::Cancel);
         }
@@ -2383,7 +2383,7 @@ fn life_by_payment(cx: &Cx, player: PlayerId, paid: Option<CostFor>, takes: &dyn
 /// How many cards an object of `player`'s would put into their graveyard or hand as it leaves, and the most mana value they
 /// could have there between them: none for a token (a token is no card, CR 108.2b, 111.1), or for a card another player owns,
 /// which goes to its owner's zone (CR 400.3), or for what stays in the command zone - an emblem, which is no card (CR 114.5), a
-/// dungeon (CR 309.2c); every component of a merged permanent (CR 730.3), so a card mutated onto a token is still one. A
+/// dungeon (CR 309.2c); every component of a merged permanent (CR 731.3), so a card mutated onto a token is still one. A
 /// card's mana value in a graveyard is its card's, which a permanent's may differ from (a copy, a transformed face, CR 202.3b):
 /// both are counted, as an upper bound.
 pub(crate) fn cards_represented(cx: &Cx, player: PlayerId, id: ObjectId) -> (u32, u32) {
@@ -2618,7 +2618,7 @@ fn announce_hand_exiles(cx: &mut Cx, player: PlayerId, spell: ObjectId, could: &
 /// the ones that could as they were chosen (`could`). A mana ability activated while paying (CR 601.2g) may have taken one
 /// from the hand, put another there or changed one's color; then as many as were announced, which the total cost was locked
 /// in with (CR 601.2f), are chosen again from the cards that could pay now, since which ones pay is chosen as it is paid.
-/// With too few, the cost can't be paid, and the cast is taken back (CR 601.2h, 733.1).
+/// With too few, the cost can't be paid, and the cast is taken back (CR 601.2h, 734.1).
 fn confirm_hand_exiles(cx: &mut Cx, player: PlayerId, spell: ObjectId, cost: ExileFromHandForLess, chosen: &[ObjectId], could: &[ObjectId], taken: &[ObjectId]) -> R<Vec<ObjectId>> {
     if chosen.is_empty() {
         return Ok(Vec::new());
@@ -2727,7 +2727,7 @@ fn measured_label(measured: MeasuredCost, x: u32) -> String {
 }
 
 /// The most X a measured cost may be announced as (CR 601.2b): the most its candidates could measure, and 0 for a measure with
-/// no candidate to come to more (a mana value is none of theirs, CR 733.1: that is an announcement taken back).
+/// no candidate to come to more (a mana value is none of theirs, CR 734.1: that is an announcement taken back).
 fn measured_most(measure: CostMeasure, values: &[u32]) -> u32 {
     match measure {
         CostMeasure::Count => count_u32(values.len()),
@@ -2743,7 +2743,7 @@ fn measured_most(measure: CostMeasure, values: &[u32]) -> u32 {
 /// there (`ManaFeed::graveyard`, what the offer's allowance `graveyard_may_grow` reads), where the total may include mana -
 /// the activation cost has some (`mana`), or a cost change may add it (CR 601.2f). A count of cards, which every seat may
 /// know; an upper bound, as the allowance is: an X the cards then chosen can't pay is taken back whole (`choose_measured`,
-/// CR 733.1). The other kinds take what no mana ability adds to while a cost is paid - permanents (none creates a token,
+/// CR 734.1). The other kinds take what no mana ability adds to while a cost is paid - permanents (none creates a token,
 /// puts a permanent onto the battlefield or gives one a type) and cards in a hand (none activated then returns one:
 /// Grinning Ignus's only as a sorcery) - and are read as they stand.
 fn measured_most_fed(cx: &Cx, player: PlayerId, measured: MeasuredCost, most: u32, mana: bool) -> u32 {
@@ -2879,7 +2879,7 @@ fn choose_variable_by(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Co
 
 /// What a measured cost takes at X = `x`, chosen as the cost is paid (CR 601.2h) from `candidates`. The measure is read then,
 /// after the mana abilities of CR 601.2g that may have changed what the candidates are worth: X announced that they can no
-/// longer make is taken back (CR 733.1). A discard is chosen from the hand shown whole, the cards that may pay it eligible.
+/// longer make is taken back (CR 734.1). A discard is chosen from the hand shown whole, the cards that may pay it eligible.
 fn choose_measured(cx: &mut Cx, player: PlayerId, source: ObjectId, measured: MeasuredCost, candidates: Vec<ObjectId>, x: u32) -> R<Vec<ObjectId>> {
     if !measured_reaches(measured.measure, &mana_values(cx, &candidates), x) {
         return Err(Stop::Cancel);
@@ -4484,7 +4484,7 @@ fn pay_scheduled_costs(cx: &mut Cx, player: PlayerId, spell: ObjectId, scope: Pa
             SpellPayment::MoveSelf { origin, component, action, .. } => {
                 let with = if matches!(action, MoveSelf::Exile) { helpers.exiled_with_source.to_vec() } else { Vec::new() };
                 let part = Later::MoveSelf { player, spell, scope, action, with, origin, component };
-                // A card leaving a hand or a library, or face down, or put into a library (CR 733.1), shows what it is.
+                // A card leaving a hand or a library, or face down, or put into a library (CR 734.1), shows what it is.
                 let moved = part.moving();
                 if defers && (matches!(action, MoveSelf::Library(_)) || moved.iter().any(|&id| hidden(cx, id))) {
                     let to = match action {
@@ -4546,7 +4546,7 @@ fn pay_scheduled_costs(cx: &mut Cx, player: PlayerId, spell: ObjectId, scope: Pa
         Ok(false)
     };
     while !remaining.is_empty() {
-        // What each step did that may not be reversed puts the action past taking back (`takeback::paid`, CR 733.1).
+        // What each step did that may not be reversed puts the action past taking back (`takeback::paid`, CR 734.1).
         let from = cx.g.log.len();
         let mana = pay_next(cx, &mut remaining)?;
         crate::takeback::paid(cx.g, from);
@@ -4622,7 +4622,7 @@ fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWindow, option
     // one of them is to pay (`UnderWay`). Empty unless a mana ability with a mana cost is being paid.
     let under_way = UnderWay::of(cx);
     let given = layers::acquisition_possible(cx.cards(), cx.s());
-    // While a card is played with the mana of lands alone (Word of Command, CR 723.7), only the player's lands' mana abilities.
+    // While a card is played with the mana of lands alone (Word of Command, CR 724.7), only the player's lands' mana abilities.
     let lands_only = static_rules::land_mana_only(cx, player);
     for &id in cx.s().battlefield() {
         if !activation_source(cx, id, player, given) || lands_only && !static_rules::land_of(cx, id, player) {
@@ -4747,7 +4747,7 @@ fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWindow, option
     }
     // The special actions effects let the player take at mana-ability times (CR 116.2c, 117.1d; Channel's): offered whenever
     // they could activate a mana ability, numbered among their own special actions. None while the player plays a card with
-    // the mana of their lands alone (Word of Command, CR 723.7).
+    // the mana of their lands alone (Word of Command, CR 724.7).
     if !lands_only {
         for (n, action) in granted_special_actions(cx.s(), player).take(SPECIAL_ACTION_LIMIT).enumerate() {
             if action.timing == SpecialActionTiming::ManaAbility
@@ -5045,7 +5045,7 @@ fn offer_spell(cx: &Cx, asker: &Asker, def: &'static CardDef, option: &mut Actio
 /// How many steps - target announcements, choices toward one, and announcements made before the targets - the search for a
 /// payable announcement (`some_cast`, `some_activation`) takes before it stops and answers that one might be paid for:
 /// advice that offers an action whose cost the choices then made leave unpayable, and that is taken back (CR 601.2h,
-/// 733.1), never one that withholds an action that could be taken. Reached only by many choices among many candidates
+/// 734.1), never one that withholds an action that could be taken. Reached only by many choices among many candidates
 /// ("any number of targets" over a dozen) on a spell or ability something could change the cost of.
 const ANNOUNCEMENT_BUDGET: u32 = 4096;
 
@@ -5967,7 +5967,7 @@ fn added_life_payable(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId, 
 }
 
 /// The face `def` is of the card `card`, where it is one of its faces rather than the card itself (an Adventure, an Omen, a
-/// back face, a bestowed Aura, a half): what the cost changes judge it as (CR 715.4, 720.3a, 709.3, 712.8a); and the face-down
+/// back face, a bestowed Aura, a half): what the cost changes judge it as (CR 716.4, 721.3a, 709.3, 712.6a); and the face-down
 /// values (CR 708.2) of a card cast face down (CR 702.37c, 702.168b, 708.4), a colorless 2/2 creature spell as it is costed. A
 /// spell on the stack is already what it was cast as, and is read as it is there.
 fn face_of(cx: &Cx, card: ObjectId, def: &CardDef) -> Option<CardId> {
@@ -6121,7 +6121,7 @@ fn lasting_changes(cx: &Cx) -> bool {
 }
 
 /// The game as the cost changes of a spell read it when the spell is judged before it is cast: the card in hand has the
-/// characteristics of the face it would be cast as, the only spell it would be on the stack (CR 715.4, 709.3, 712.8a).
+/// characteristics of the face it would be cast as, the only spell it would be on the stack (CR 716.4, 709.3, 712.6a).
 struct AsFace<'a> {
     cx: &'a Cx<'a>,
     spell: ObjectId,
@@ -6202,7 +6202,7 @@ impl Query for AsFace<'_> {
     }
 
     /// A nonmodal double-faced card judged as its back face, as it would be cast transformed, has its front face's mana value
-    /// (CR 712.8c, 202.3b); any other face its own.
+    /// (CR 712.6b, 202.3b); any other face its own.
     fn mana_value(&self, id: ObjectId) -> u32 {
         let front = self.cx.card(self.cx.s().obj(id).card);
         match front.back {
@@ -6644,14 +6644,14 @@ fn cast_way_costs(
     // An alternative cost another object gives is paid rather than the mana cost (CR 118.9), its X 0 (CR 107.3b), and every
     // additional cost with it (CR 118.9d).
     let instead = instead.or(by.alternative.map(|a| a.mana));
-    // Life equal to the face's mana value rather than its mana cost (CR 118.9, 119.4), of the face cast (CR 715.3a).
+    // Life equal to the face's mana value rather than its mana cost (CR 118.9, 119.4), of the face cast (CR 716.3a).
     let (instead, life) = if by.life_for_mana_value { (Some(ManaCost::ZERO), u8::try_from(life_for_mana_value(def).life).unwrap_or(u8::MAX)) } else { (instead, life) };
     let cost = match (way, instead) {
         (_, Some(instead)) => Cost { mana: instead, ..by.alternative.unwrap_or(Cost::NONE) },
         // Judged on the face being cast, as the offer was.
         _ if let Some(given) = &by.way => granted(given)?,
         (0, _) => Cost::mana(def.cost),
-        // Casting it prototyped is no alternative cost (the ruling): its mana cost is the prototyped face's (CR 718.3b).
+        // Casting it prototyped is no alternative cost (the ruling): its mana cost is the prototyped face's (CR 719.3b).
         (WAY_ADVENTURE | WAY_OMEN | WAY_BACK_FACE | WAY_SPLIT_LEFT | WAY_SPLIT_RIGHT | WAY_PROTOTYPE, _) => Cost::mana(def.cost),
         // Both halves' mana costs (CR 702.102c), which the whole card's combined cost is (CR 709.4b).
         (WAY_FUSED, _) => Cost::mana(def.cost),
@@ -6809,7 +6809,7 @@ pub fn worked_out_mana_yields(game: &crate::Game, player: PlayerId, source: Obje
     (!made.unjudged && made.terminal_types == 0).then(|| made.pools.into_iter().map(ManaPool).collect())
 }
 
-/// The face a cast option casts (CR 709.3, 715.3, 720.3, 712.8a): the card itself, or the face its way number names.
+/// The face a cast option casts (CR 709.3, 716.3, 721.3, 712.6a): the card itself, or the face its way number names.
 pub fn cast_face_of(game: &crate::Game, card: ObjectId, index: u8) -> &'static CardDef {
     cast_face(game.cards.get(game.state.obj(card).card), index)
 }
@@ -8136,8 +8136,8 @@ fn finish(
     covered: &mut dyn FnMut(ManaCost, u8) -> bool,
 ) -> bool {
     phyrexian_with_life(cx, player, cost, 0, Some(CostFor::Spell), &|| taking() || spell_takes(cx, player, card, def), &mut |cost, _| {
-        // A face cast from the hand (an Adventure, an Omen, a half, a back face) is judged as that face (CR 715.4, 720.3a,
-        // 709.3, 712.8a).
+        // A face cast from the hand (an Adventure, an Omen, a half, a back face) is judged as that face (CR 716.4, 721.3a,
+        // 709.3, 712.6a).
         change_any(cx, &available.changers, player, Costed::Spell(card), cost, face_of(cx, card, def), targets, announced, &mut *covered)
     })
 }
@@ -8945,7 +8945,7 @@ fn available_judged(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: M
     let mut flex = [0u32; 64];
     // The special actions effects let the player take at mana-ability times (CR 116.2c, 117.1d; Channel's): paid with life, as
     // often as the life total allows (CR 119.4), and never while the player can't pay life (`payable_life`).
-    // While a card is played with the mana of lands alone (Word of Command, CR 723.7), none of these, and only the player's lands
+    // While a card is played with the mana of lands alone (Word of Command, CR 724.7), none of these, and only the player's lands
     // make mana for it (`lands_only` below).
     let lands_only = static_rules::land_mana_only(cx, player);
     if !lands_only {
@@ -10074,7 +10074,7 @@ fn spell_kind(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId, def: &Ca
 }
 
 /// The mana value the spell `def` (the card `card`) has with X announced as `x`, or as the least it may be (CR 202.3e): the
-/// face's, or for the back face of a nonmodal double-faced card its front face's (CR 712.8c); for a spell on the stack, whose
+/// face's, or for the back face of a nonmodal double-faced card its front face's (CR 712.6b); for a spell on the stack, whose
 /// X isn't announced yet, its own.
 fn mana_value_at(cx: &Cx, card: ObjectId, def: &CardDef, x: u32) -> u32 {
     let x = x.max(u32::from(least_x(def.x_cant_be_zero)));
@@ -10163,7 +10163,7 @@ fn spell_x_cost(def: &CardDef, cost: &ManaCost, routed: bool) -> bool {
 /// What a static ability lets `player` spend as though it were mana of another kind to cast `card` as `def` (CR 609.4b:
 /// Oath of Nissa's "mana of any color ... to cast planeswalker spells", Vizier of the Menagerie's "mana of any type ... to
 /// cast creature spells"), asked before it is cast: the rule reads the card as the spell it would be, the face it would be
-/// cast as (CR 712.11c, 709.3a, 715.4, `AsFace`). Mana spent so for every payment (`Available::any`) is not asked again.
+/// cast as (CR 712.8c, 709.3a, 716.4, `AsFace`). Mana spent so for every payment (`Available::any`) is not asked again.
 fn casts_with_any_mana(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId, def: &CardDef) -> AnyMana {
     if a.spenders.is_empty() || a.any == AnyMana::Type {
         return AnyMana::No;
@@ -10663,7 +10663,7 @@ impl Leaf {
 }
 
 /// How many steps `Available::exact` takes at most - choices weighed and payments tried - before it stops and answers that
-/// the cost might be covered: advice that offers a cast whose payment then fails, and is taken back (CR 733.1), never one
+/// the cost might be covered: advice that offers a cast whose payment then fails, and is taken back (CR 734.1), never one
 /// that withholds a cast that could be made. Rare heavy boards reach it (about 1 ms of search: several Caverns of Souls and
 /// Chromatic Stars under two Mana Flares with a Black Lotus), and get that over-offer.
 const SEARCH_BUDGET: u32 = 768;
@@ -11971,7 +11971,7 @@ fn land_plays(cx: &Cx, player: PlayerId, options: &mut Vec<ActionOption>) {
     let bans = crate::static_rules::land_play_bans(cx);
     let forbidden = |id: ObjectId, face: CardId| !bans.is_empty() && crate::static_rules::land_play_forbidden(cx, &bans, player, id, face);
     // A land card is played as itself; a modal double-faced card whose back face is a land may be played as that
-    // (CR 712.12), from wherever a land could be played. A card a resolved rule says this player can't play isn't, as either
+    // (CR 712.9), from wherever a land could be played. A card a resolved rule says this player can't play isn't, as either
     // (CR 101.2, 701.18b: Firestorm Phoenix).
     let offer = |id: ObjectId, by: Option<Grant>, options: &mut Vec<ActionOption>| {
         if (!bans.is_empty() && crate::static_rules::enter_banned(cx, &bans, id)) || crate::static_rules::play_forbidden(cx, cx.cards(), id, player) {
@@ -12003,7 +12003,7 @@ fn land_plays(cx: &Cx, player: PlayerId, options: &mut Vec<ActionOption>) {
             offer(id, Some(by), options);
         }
     }
-    // A land card this player exiled on an Adventure (CR 715.3d), in whichever player's exile zone it is: "for as long as
+    // A land card this player exiled on an Adventure (CR 716.3d), in whichever player's exile zone it is: "for as long as
     // that card remains exiled, that player may play it" - as a land play, at the time and within the number of land plays
     // the rules allow (CR 305.1, 305.2).
     for zone in cx.s().seats().map(Zone::exile) {
@@ -12042,8 +12042,8 @@ fn land_plays(cx: &Cx, player: PlayerId, options: &mut Vec<ActionOption>) {
     }
     // The land cards in the graveyard that a way a permanent gives lets the player play (CR 305.1, 604): once during each of
     // their turns, say. Looked for only when the graveyard holds a land card.
-    // A modal double-faced card whose back face is a land is played as that face (CR 712.12) by such a way as well, the way
-    // judging the card as that face (CR 712.8a: "play a land" asks of the face that is played).
+    // A modal double-faced card whose back face is a land is played as that face (CR 712.9) by such a way as well, the way
+    // judging the card as that face (CR 712.6a: "play a land" asks of the face that is played).
     let mut granted: Option<Vec<Given<GrantedWay>>> = None;
     let mut by_way = |id: ObjectId, from: ZoneKind, options: &mut Vec<ActionOption>| {
         if (!bans.is_empty() && crate::static_rules::enter_banned(cx, &bans, id)) || crate::static_rules::play_forbidden(cx, cx.cards(), id, player) {
@@ -12114,7 +12114,7 @@ fn cast_limit(cx: &Cx) -> Option<u8> {
     cx.s()
         .battlefield()
         .iter()
-        // Every rules text a permanent has: a merged permanent's other components' too (CR 702.140e), the face up (CR 712.8d-f).
+        // Every rules text a permanent has: a merged permanent's other components' too (CR 702.140e), the face up (CR 712.6c-e).
         .flat_map(|&id| cx.cards().texts(cx.s(), cx.s().obj(id)).map(move |card| (id, cx.card(card).cast_limit)))
         // A permanent that has lost all its abilities limits nothing (CR 613.1f).
         .filter(|&(id, n)| n > 0 && !cx.lost_all_abilities(id))
@@ -12122,10 +12122,10 @@ fn cast_limit(cx: &Cx) -> Option<u8> {
         .min()
 }
 
-/// The faces a card may be cast as (CR 709.3, 715.3, 720.3, 712.8a, 718.3), each with the way number a cast of it has: a split
+/// The faces a card may be cast as (CR 709.3, 716.3, 721.3, 712.6a, 719.3), each with the way number a cast of it has: a split
 /// card's two halves (the card itself is never cast), otherwise the card and its Adventure or Omen, its back face and its
 /// prototyped face, if it has them. Prototype functions wherever the card could be cast from (the ruling), the face it
-/// casts judged alone (CR 718.3a).
+/// casts judged alone (CR 719.3a).
 fn faces_to_cast(def: &'static CardDef) -> impl Iterator<Item = (u8, &'static CardDef)> {
     let (split, whole) = (def.split, def.split.is_none());
     [
@@ -12239,7 +12239,7 @@ pub(crate) fn has_granted_way(q: &dyn Query, cards: &CardTable, card: ObjectId) 
 /// The ways the permanents on the battlefield give cards in graveyards and hands to be cast (CR 604, 118.9): those their
 /// cards print, and those they were given (`AbilityDef::GrantedWay`, CR 613.1f) - each one a permanent has among its
 /// abilities once layer 6 is done, so one a later "loses all abilities" took is gone and one given after an older loss stays
-/// (CR 613.7; Exploration Broodship's 8+ striation under an older Dress Down, CR 613.6, 721.2b), looked for only while one
+/// (CR 613.7; Exploration Broodship's 8+ striation under an older Dress Down, CR 613.6, 722.2b), looked for only while one
 /// might have been given (`layers::ways_given_possible`). Then those a resolved spell or ability gave a player for a duration
 /// (`EffectKind::LastingWay`, CR 611.2a): the latter belong to the player, whatever has become of their source.
 fn granted_ways_of(cards: &CardTable, s: &GameState, log: &[Record]) -> Vec<Given<GrantedWay>> {
@@ -12430,7 +12430,7 @@ fn extra_payable(cx: &Cx, id: ObjectId, player: PlayerId, def: &CardDef) -> bool
 /// Whether a card, or the face of it that would be cast, may be cast whenever its caster could cast an instant (CR 307.5,
 /// 702.8): an instant, a spell with flash, or one a permission lets them cast as though it had flash - an effect's for some
 /// card types, a static ability's (Sigarda's Aid, Valley Floodcaller, Rattlechains) - judged on the spell it would be on
-/// the stack (`as_though_flash`): the face alone (CR 709.3a, 712.8a, 715.3a, 720.3a, 702.103b), so "noncreature spells" finds
+/// the stack (`as_though_flash`): the face alone (CR 709.3a, 712.6a, 716.3a, 721.3a, 702.103b), so "noncreature spells" finds
 /// a creature's sorcery Adventure and a bestowed Aura is an Aura spell, under its caster.
 struct Speed<'a> {
     cx: &'a Cx<'a>,
@@ -12510,9 +12510,9 @@ fn flash_of_its_own(cx: &Cx, def: &CardDef, card: ObjectId, player: PlayerId) ->
     def.cast_as_though_flash || own_speed(def) || flash_if_met(cx, def, card, player)
 }
 
-/// The face of the card `whole` a cast by the way `way` casts (CR 709.3, 715.3, 720.3, 712.8a, 702.103b): an inset face (an
+/// The face of the card `whole` a cast by the way `way` casts (CR 709.3, 716.3, 721.3, 712.6a, 702.103b): an inset face (an
 /// Adventure, an Omen), a back face, a bestowed Aura, one half of a split card, the face-down values a morph or disguise
-/// casts it as (CR 702.37c, 702.168b, 708.4), the prototyped face (CR 718.3b), or the card itself.
+/// casts it as (CR 702.37c, 702.168b, 708.4), the prototyped face (CR 719.3b), or the card itself.
 fn cast_face(whole: &'static CardDef, way: u8) -> &'static CardDef {
     if let Some(values) = face_down_values_of(whole, way) {
         return values;
@@ -12675,7 +12675,7 @@ impl Query for QueryAsFace<'_> {
 }
 
 /// The alternative costs among `all` (`spell_alternatives_of`) that `player` may pay rather than the mana cost of `card` cast
-/// as `face` (CR 118.9, 601.2b), `whole` when that is the card itself: judged on that face (CR 709.3a, 715.3a, 712.8a), in
+/// as `face` (CR 118.9, 601.2b), `whole` when that is the card itself: judged on that face (CR 709.3a, 716.3a, 712.6a), in
 /// the zone the card is in, the spell's characteristics those it would have on the stack under `player` where they are not
 /// the card's there (`spell`, `SpellsAsCast`: Dracogenesis's "Dragon spells" finds an opponent's creature card the caster's
 /// Arcane Adaptation makes a Dragon as their spell). One that two permanents of a player give (two copies of a card) is offered once, by the first,
@@ -12727,7 +12727,7 @@ fn asked_player(state: &GameState) -> PlayerId {
     state.agenda.iter().rev().find_map(|f| f.pending.as_ref().map(|r| r.player)).unwrap_or(state.turn.priority)
 }
 
-/// Which faces a permission lets be cast (CR 601.3e): each is judged as the spell it would be (CR 709.3a, 715.3a, 712.8a).
+/// Which faces a permission lets be cast (CR 601.3e): each is judged as the spell it would be (CR 709.3a, 716.3a, 712.6a).
 #[derive(Clone, Copy)]
 enum Allows {
     /// Every face.
@@ -12911,9 +12911,9 @@ enum RouteKind {
     /// The card and each face of it the permission allows, for its mana cost or any alternative cost (CR 601.2b, 118.9):
     /// a hand's, a play permission's, a permanent's, a rule's, the card's own say-so, retrace.
     Permission,
-    /// A card exiled on an Adventure, by the player who exiled it (CR 715.3d): the card itself, not the Adventure.
+    /// A card exiled on an Adventure, by the player who exiled it (CR 716.3d): the card itself, not the Adventure.
     Adventure,
-    /// A prepare spell's copy, by the prepared permanent's controller (CR 722.3): the copy, for its cost.
+    /// A prepare spell's copy, by the prepared permanent's controller (CR 723.3): the copy, for its cost.
     Prepared,
 }
 
@@ -13033,7 +13033,7 @@ impl<'a> Offer<'a> {
     }
 
     /// Whether the additional costs static abilities apply (CR 118.8) to `card` cast as `face` could be paid
-    /// (`imposed_payable`), read on the spell it would be: the face cast, or the face-down spell (CR 709.3, 715.4, 708.4).
+    /// (`imposed_payable`), read on the spell it would be: the face cast, or the face-down spell (CR 709.3, 716.4, 708.4).
     fn imposed_payable(&self, card: ObjectId, face: &'static CardDef) -> bool {
         let cx = self.cx;
         let sources = self.imposing.get_or_init(|| cost_addition_sources(cx));
@@ -13268,12 +13268,12 @@ impl<'a> Offer<'a> {
             if way != 0 && route.kind != RouteKind::Permission {
                 continue;
             }
-            // A permission to cast it only as its Adventure (CR 715.3) casts neither the card itself nor another face of it.
+            // A permission to cast it only as its Adventure (CR 716.3) casts neither the card itself nor another face of it.
             if route.terms.adventure_only && way != WAY_ADVENTURE {
                 continue;
             }
             // Flashback a permission gives casts the card only "if the resulting spell is an instant or sorcery spell" (CR
-            // 702.34a): judged on the face cast (CR 709.3a, 712.8a, 715.3a).
+            // 702.34a): judged on the face cast (CR 709.3a, 712.6a, 716.3a).
             if route.terms.flashback && !instant_or_sorcery(face) {
                 continue;
             }
@@ -13382,7 +13382,7 @@ impl<'a> Offer<'a> {
                 routes.extend(own_zone_casts(cx.cards(), cx.s(), &cx.g.log, card, player).iter().map(Route::exile_cast));
             }
             ZoneKind::Exile => {
-                // A prepare spell's copy, by the prepared permanent's controller (CR 722.3).
+                // A prepare spell's copy, by the prepared permanent's controller (CR 723.3).
                 if obj.card_copy
                     && obj.prepared_from.is_some_and(|from| {
                         let f = cx.s().obj(from);
@@ -13391,7 +13391,7 @@ impl<'a> Offer<'a> {
                 {
                     routes.push(Route { kind: RouteKind::Prepared, ..Route::RULES });
                 }
-                // A card exiled on an Adventure, by the player who exiled it (CR 715.3d).
+                // A card exiled on an Adventure, by the player who exiled it (CR 716.3d).
                 if obj.on_adventure == Some(player) {
                     routes.push(Route { kind: RouteKind::Adventure, ..Route::RULES });
                 }
@@ -13488,7 +13488,7 @@ impl<'a> Offer<'a> {
 
     /// The ways a permanent gives a card in its owner's graveyard or hand to be cast that are its cost as well (CR 604,
     /// 118.9: Underworld Breach's escape, mayhem, Iroh's flashback): each judged on the face that would be cast, the only
-    /// spell it would be on the stack (CR 709.3, 715.4, 712.8a), so a Room's door is chosen here and a restriction on the
+    /// spell it would be on the stack (CR 709.3, 716.4, 712.6a), so a Room's door is chosen here and a restriction on the
     /// spell ("mana value 3 or less") reads that door's characteristics. A way that is a permission is a route.
     fn granted_ways(&self, card: ObjectId, def: &'static CardDef, zone: Zone, options: &mut Vec<ActionOption>) {
         let (cx, player) = (self.cx, self.player);
@@ -13625,7 +13625,7 @@ fn cast_zones<'a>(cx: &'a Cx, player: PlayerId, barred: static_rules::CastBarred
 }
 
 /// The cards `player` owns outside the game (`Query::outside_the_game`: none in a Commander game, CR 903.11, nor while
-/// another player controls them, CR 723.4) when a way a permanent gives names them (CR 400.11b, 604.1): The Holodeck's "you
+/// another player controls them, CR 724.4) when a way a permanent gives names them (CR 400.11b, 604.1): The Holodeck's "you
 /// may play a permanent card you own from outside the game or from your graveyard". The sideboard is not a zone a card is
 /// cast or played from by any rule (CR 601.3, 305.1): only such a way reaches it. Nothing when none does.
 fn outside_reached(cx: &Cx, player: PlayerId) -> Vec<ObjectId> {
@@ -14132,7 +14132,7 @@ fn describe_cast(cards: &'static CardTable, state: &GameState, log: &[Record], o
     let whole = cards.get(state.obj(source).card);
     let face = cast_face(whole, option.index);
     // A face other than the card itself is named by its name, the prototyped face, which has the card's, by its keyword
-    // line (CR 718.3): "Prototype {2}{R} — 3/2".
+    // line (CR 719.3): "Prototype {2}{R} — 3/2".
     let face_label = if option.index == WAY_PROTOTYPE { whole.prototype.map_or(face.name, |p| p.text) } else { face.name };
     // A way a permanent gives names the face it casts wherever the card could be cast as more than one: "Unholy Annex: Once
     // during each of your turns, ...".
@@ -14291,7 +14291,7 @@ pub fn act(cx: &mut Cx, player: PlayerId) -> R<Flow> {
             }
             let way = action.granted_by.and_then(|g| named_way(cx.s(), cx.cards(), g, player));
             let land = if action.index == WAY_BACK_FACE {
-                // A modal double-faced card played as its back face enters as that face (CR 712.14a).
+                // A modal double-faced card played as its back face enters as that face (CR 712.11a).
                 Some(ops::put_onto_battlefield_as(cx, source, player, false, true, ZoneReason::PlayLand, &[])?)
             } else {
                 ops::put_onto_battlefield(cx, &[(source, player, false)], ZoneReason::PlayLand)?.first().copied()
@@ -14575,15 +14575,15 @@ fn cast(
     ops::turn_up_to_play(cx, card);
     let printed = cx.s().obj(card).card;
     let whole = cx.card(printed);
-    // Cast as its Adventure or its Omen (CR 715.3, 720.3), it is that spell and nothing else on the stack (CR 715.3b,
-    // 720.3b).
+    // Cast as its Adventure or its Omen (CR 716.3, 721.3), it is that spell and nothing else on the stack (CR 716.3b,
+    // 721.3b).
     let inset = whole.inset_face(way);
     let granted = by.way;
-    // Cast as its back face (CR 712.8a), a modal double-faced card is that face and nothing else on the stack.
+    // Cast as its back face (CR 712.6a), a modal double-faced card is that face and nothing else on the stack.
     let back = if way == WAY_BACK_FACE || way == WAY_TRANSFORMED { whole.back } else { None };
     // Cast bestowed (CR 702.103b), it is an Aura spell and nothing else on the stack.
     let bestow = if way == WAY_BESTOW { whole.bestow } else { None };
-    // Cast prototyped (CR 718.3b), it has only its alternative mana cost, power and toughness, and their color, on the stack.
+    // Cast prototyped (CR 719.3b), it has only its alternative mana cost, power and toughness, and their color, on the stack.
     let prototyped = if way == WAY_PROTOTYPE { cantrip_api::prototyped_face(whole) } else { None };
     // Cast as one half of a split card (CR 709.3), it is that half and nothing else on the stack.
     let half = match (way, whole.split) {
@@ -14637,7 +14637,7 @@ fn cast(
     cost.mana.generic += more;
 
     // CR 601.2a: the card moves to the stack first. Its permanent remains prepared until the copy becomes cast
-    // (CR 722.3c, 601.2i), including while its costs are paid.
+    // (CR 723.3c, 601.2i), including while its costs are paid.
     let prepared_from = cx.s().obj(card).prepared_from;
     let from = cx.s().obj(card).zone.kind();
     let cast_from = from;
@@ -14833,7 +14833,7 @@ fn cast(
 
     // CR 601.2b: X, and how many times it is kicked, are announced, and the total cost follows (CR 601.2f).
     // CR 107.3a, 601.2b: X is announced for a cost that includes it. A way that casts the face itself (an Adventure,
-    // CR 715.3b; an Omen, CR 720.3b; a back face, CR 712.8a; one half of a split card, CR 709.3) pays that face's own mana
+    // CR 716.3b; an Omen, CR 721.3b; a back face, CR 712.6a; one half of a split card, CR 709.3) pays that face's own mana
     // cost, X included; a way of the card's own that is an alternative cost (CR 118.9) pays that cost, its {X} announced as
     // any cost's is (CR 107.3a), and one with no {X} has X 0 (CR 107.3b).
     // A way a permanent grants (Lurrus, Underworld Breach's escape, mayhem) casts the face for its mana cost, or a cost that
@@ -15303,7 +15303,7 @@ fn cast(
     // owner's ruling of 2026-12-05, #3450): read as each unit is spent (`x_mana_as_paid`), and the mana spent on X checked
     // against it again as the cast is committed (`x_spent_as_the_text_says`), since a part of the cost paid after the mana -
     // a permanent whose effect changed the spell's color words sacrificed - may change it. A payment it no longer allows is
-    // refused and taken back to where the paying began, what may not be undone kept (CR 733.1, RX-9: `takeback::take_back`),
+    // refused and taken back to where the paying began, what may not be undone kept (CR 734.1, RX-9: `takeback::take_back`),
     // and the player pays again or gives the cast up. Only a restriction named by color words can change so.
     let mut begun = (helpers.x_mana.color_words && owed.x_part() > 0).then(|| (cx.s().mark(), cx.g.log.len(), crate::takeback::action_begins(cx.g), cx.cursor));
     let closed = helpers.abilities_closed;
@@ -15413,7 +15413,7 @@ fn cast(
     let as_cast = cx.chars(spell);
     // Its mana value on the stack (`Query::mana_value`): X counted once for each {X} in its mana cost (CR 202.3e), none for an
     // X a cost defined without one (Immoral Bargain's, a number of permanents sacrificed), and a spell cast transformed its front
-    // face's (CR 712.8c).
+    // face's (CR 712.6b).
     let value = cx.mana_value(spell);
     // "As you cast this spell": the board once the costs are paid (CR 601.2i), asked of the face being cast.
     let fact = def.cast_fact.map_or(0, |f| f(cx, &Asker { instance: None, source: spell, controller: player, by: None, spell: true }));
@@ -15441,7 +15441,7 @@ fn cast(
         by: Grant::of(by.by),
         fact,
     }));
-    // CR 722.3c, 601.2i: as-cast facts read the completed casting first; cast triggers see preparation consumed.
+    // CR 723.3c, 601.2i: as-cast facts read the completed casting first; cast triggers see preparation consumed.
     if let Some(from) = prepared_from {
         ops::become_unprepared(cx, from);
     }
@@ -15616,11 +15616,11 @@ pub fn could_cast_during_resolution(cx: &mut Cx, card: ObjectId, player: PlayerI
     !cast_ways_during_resolution(cx, card, player, x).is_empty()
 }
 
-/// Each way `player` (the resolving effect's controller, or the player it names: `CastTerms::caster`) could cast `card` now (CR 608.2g), each face judged alone (CR 709.3a, 715.3a,
-/// 712.8a): the card itself unless it is a land or a split card (whose halves are what is cast, CR 709.3), a split card's two
-/// halves (an aftermath half only from a graveyard, CR 702.127a), an Adventurer's Adventure, an omen card's Omen (CR 720.3a),
-/// a modal double-faced card's back face, and a prototype card's prototyped face (CR 718.3, `WAY_PROTOTYPE`, its mana value
-/// the prototype's, CR 718.3b). A fused cast (CR 702.102a: a fuse split card cast from its owner's hand, both halves at once, its mana value the
+/// Each way `player` (the resolving effect's controller, or the player it names: `CastTerms::caster`) could cast `card` now (CR 608.2g), each face judged alone (CR 709.3a, 716.3a,
+/// 712.6a): the card itself unless it is a land or a split card (whose halves are what is cast, CR 709.3), a split card's two
+/// halves (an aftermath half only from a graveyard, CR 702.127a), an Adventurer's Adventure, an omen card's Omen (CR 721.3a),
+/// a modal double-faced card's back face, and a prototype card's prototyped face (CR 719.3, `WAY_PROTOTYPE`, its mana value
+/// the prototype's, CR 719.3b). A fused cast (CR 702.102a: a fuse split card cast from its owner's hand, both halves at once, its mana value the
 /// sum of theirs, CR 702.102c, 709.4b) is a way too, from a hand only: the ruling has a fuse card cast from a hand without
 /// paying its mana cost cast fused.
 ///
@@ -15774,8 +15774,8 @@ fn cast_ways_where_it_is(cx: &Cx, card: ObjectId, player: PlayerId) -> Vec<CastW
         ways.push(CastWay { way: 0, face: obj.card, mana_value: cx.mana_value(card) });
     }
     // Its other faces, as a cast with priority offers them (`faces_to_cast`): an Adventure, an Omen, a modal double-faced
-    // card's back face and a prototype card's prototyped face, each judged alone (CR 715.3a, 720.3, 712.8a, 718.3a) with its
-    // own mana value - the prototyped spell's is its prototype's (CR 718.3b). Casting prototyped is no alternative cost, so
+    // card's back face and a prototype card's prototyped face, each judged alone (CR 716.3a, 721.3, 712.6a, 719.3a) with its
+    // own mana value - the prototyped spell's is its prototype's (CR 719.3b). Casting prototyped is no alternative cost, so
     // an effect that casts the card "without paying its mana cost" may cast it either way (the ruling).
     for (way, face) in faces_to_cast(def).filter(|&(way, _)| way != 0) {
         if castable(face) {
@@ -15795,7 +15795,7 @@ pub fn could_play_land_during_resolution(cx: &Cx, card: ObjectId) -> bool {
 
 /// The ways `player` could play `card` as a land now as an effect resolves (CR 305.1, 608.2g), as `ActionKind::PlayLand`'s
 /// index names them: 0 for the card as itself, a land card, and `WAY_BACK_FACE` for the back face of a modal double-faced
-/// card that is a land (CR 712.12). It is not on the battlefield or the stack, it is `player`'s own turn (CR 305.3) and they
+/// card that is a land (CR 712.9). It is not on the battlefield or the stack, it is `player`'s own turn (CR 305.3) and they
 /// have a land play left (CR 305.2); the phase, the stack and priority are not asked, the effect itself being the
 /// permission. A face a static ability keeps from entering or forbids to be played is none (CR 305.1, 101.2).
 pub fn land_ways_during_resolution(cx: &Cx, card: ObjectId, player: PlayerId) -> Vec<u8> {
@@ -15840,7 +15840,7 @@ pub fn play_land_during_resolution(cx: &mut Cx, card: ObjectId) -> R<Option<Obje
 }
 
 /// `player` plays `card` as a land as an effect resolves (CR 305.1, 608.2g), the way `way` names (`land_ways_during_resolution`):
-/// put onto the battlefield as a land play under their control - a modal double-faced card's back face up (CR 712.14a) - and
+/// put onto the battlefield as a land play under their control - a modal double-faced card's back face up (CR 712.11a) - and
 /// counted against the turn's land plays as the special action is (CR 305.2a). The new object, or nothing if it could not be.
 pub fn play_land_during_resolution_by(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u8) -> R<Option<ObjectId>> {
     let held = crate::library_visibility::hold(cx);
@@ -15863,7 +15863,7 @@ fn play_land_during_resolution_inner(cx: &mut Cx, card: ObjectId, player: Player
         cx.st().permissions_retain(|p| p.what != Playable::Card(card));
     }
     let land = if way == WAY_BACK_FACE {
-        // A modal double-faced card played as its back face enters as that face (CR 712.14a).
+        // A modal double-faced card played as its back face enters as that face (CR 712.11a).
         Some(ops::put_onto_battlefield_as(cx, card, player, false, true, ZoneReason::PlayLand, &[])?)
     } else {
         ops::put_onto_battlefield(cx, &[(card, player, false)], ZoneReason::PlayLand)?.first().copied()
@@ -15877,11 +15877,11 @@ fn play_land_during_resolution_inner(cx: &mut Cx, card: ObjectId, player: Player
 
 /// Casts `card` as an effect resolves (CR 608.2g), by the player the terms name (`CastTerms::caster`) or else the effect's
 /// controller: they announce it, make its choices, pay its costs (CR 601.2) and control it (CR 405.4). A cast given up
-/// (CR 733.1) is undone, and nothing happens.
+/// (CR 734.1) is undone, and nothing happens.
 pub fn cast_during_resolution(cx: &mut Cx, card: ObjectId, terms: CastTerms) -> R<bool> {
     let held = crate::library_visibility::hold(cx);
     // "While doing so, the player can activate mana abilities only if they're from lands that player controls and only if mana
-    // they produce is spent to activate other mana abilities of lands the player controls and/or to play that card" (CR 723.7):
+    // they produce is spent to activate other mana abilities of lands the player controls and/or to play that card" (CR 724.7):
     // a rule of the cast for as long as it is being made, which ends as it is made or given up.
     let limited = match (terms.land_mana_only, cx.resolving().copied()) {
         (true, Some(item)) => Some(land_mana_begins(cx, &item, terms.caster.unwrap_or(item.controller), card)),
@@ -15899,8 +15899,8 @@ pub fn cast_during_resolution(cx: &mut Cx, card: ObjectId, terms: CastTerms) -> 
 
 /// `cast_during_resolution_inner`, made again for a cast the effect requires (`CastTerms::if_able`): "the player casts it if
 /// able" leaves its caster no choice to give it up (CR 608.2g), so one that can't be completed for a choice they made - a
-/// target, an X, a land tapped for the wrong mana - is reversed (CR 733.1) and made again, as the effect still says (CR
-/// 733.2), until it is made. Only a cast whose failure no choice of theirs caused, one that asked them nothing, is not:
+/// target, an X, a land tapped for the wrong mana - is reversed (CR 734.1) and made again, as the effect still says (CR
+/// 734.2), until it is made. Only a cast whose failure no choice of theirs caused, one that asked them nothing, is not:
 /// the card can't be cast, and nothing happens. While the cast is being made, nothing asked may give it up
 /// (`takeback::require`).
 fn cast_during_resolution_required(cx: &mut Cx, card: ObjectId, terms: CastTerms) -> R<bool> {
@@ -15914,7 +15914,7 @@ fn cast_during_resolution_required(cx: &mut Cx, card: ObjectId, terms: CastTerms
         let made = cast_during_resolution_inner(cx, card, terms);
         crate::takeback::require(cx.g, false);
         match made {
-            // Reversed (CR 733.1): made again, but by no path an attempt has failed by (`required`).
+            // Reversed (CR 734.1): made again, but by no path an attempt has failed by (`required`).
             Ok(false) if crate::required::failed(cx.g) => continue,
             // A question waits: the search stays, for the answer to be judged against (`Game::answer`).
             Err(Stop::Suspend) => return Err(Stop::Suspend),
@@ -16146,7 +16146,7 @@ pub fn cast_ways_as(cx: &mut Cx, card: ObjectId, terms: CastTerms) -> Vec<CastWa
     ways
 }
 
-/// `player` begins to play `card` with the mana of their lands alone (`EffectKind::LandManaOnly`, CR 723.7), as the effect
+/// `player` begins to play `card` with the mana of their lands alone (`EffectKind::LandManaOnly`, CR 724.7), as the effect
 /// `item` has them: the effect it makes, to end as the play is made or given up.
 fn land_mana_begins(cx: &mut Cx, item: &StackItem, player: PlayerId, card: ObjectId) -> EffectKind {
     let timestamp = cx.st().timestamp();
@@ -16159,7 +16159,7 @@ fn cast_during_resolution_inner(cx: &mut Cx, card: ObjectId, terms: CastTerms) -
     let Some(player) = terms.caster.or_else(|| cx.resolving().map(|i| i.controller)) else { return Ok(false) };
     let pays_mana_cost = terms.instead.is_none() && terms.life == 0 && terms.discard == 0;
     let ways = payable_ways(cx, card, player, terms);
-    // CR 709.3, 715.3, 712.8a: which face is cast is chosen as it is cast, before it goes on the stack.
+    // CR 709.3, 716.3, 712.6a: which face is cast is chosen as it is cast, before it goes on the stack.
     let mut way = match (terms.way, ways.len()) {
         (_, 0) => return Ok(false),
         (Some(way), _) if ways.iter().any(|w| w.way == way) => way,
@@ -16246,7 +16246,7 @@ fn cast_during_resolution_inner(cx: &mut Cx, card: ObjectId, terms: CastTerms) -
 }
 
 /// Casts `card` as a spell or ability resolves (CR 608.2g), its way and cost chosen: whether it was cast. One given up is
-/// undone, and nothing happens (CR 733.1). A player who leaves the game while they cast it casts it no further
+/// undone, and nothing happens (CR 734.1). A player who leaves the game while they cast it casts it no further
 /// (`Cx::still_casting`): as with a spell cast with priority (`Game::concede`) what they did stands, and the spell left with
 /// them or was exiled as what they controlled (CR 800.4a).
 fn cast_as_it_resolves(cx: &mut Cx, player: PlayerId, card: ObjectId, way: u8, terms: CastTerms, by: CastBy) -> R<bool> {
@@ -16282,16 +16282,16 @@ fn cast_as_it_resolves(cx: &mut Cx, player: PlayerId, card: ObjectId, way: u8, t
     }
 }
 
-/// Whether the resolving effect's controller could cast `card` transformed now (CR 608.2g, 712.11a): a double-faced
-/// card that is not modal (CR 712.11c-d: its back face has no mana cost of its own), judged as that back face alone.
+/// Whether the resolving effect's controller could cast `card` transformed now (CR 608.2g, 712.8a): a double-faced
+/// card that is not modal (CR 712.8c-d: its back face has no mana cost of its own), judged as that back face alone.
 pub fn could_cast_transformed_during_resolution(cx: &mut Cx, card: ObjectId) -> bool {
     let Some(player) = cx.resolving().map(|i| i.controller) else { return false };
     if !could_cast_transformed_where_it_is(cx, card) {
         return false;
     }
-    // A ban on spells like it is judged on the back face as the spell it would be (CR 601.3e, 712.8a, `ops::as_cast`).
+    // A ban on spells like it is judged on the back face as the spell it would be (CR 601.3e, 712.6a, `ops::as_cast`).
     let forbidders = static_rules::spell_bans(cx, player);
-    // Cast transformed, it has only its back face's characteristics, no mana cost among them: no {X} to announce (CR 712.8c).
+    // Cast transformed, it has only its back face's characteristics, no mana cost among them: no {X} to announce (CR 712.6b).
     if !forbidders.is_empty() && forbidden_as_cast(cx, &forbidders, card, cast_face_id(cx, card, WAY_TRANSFORMED), None, player, false) {
         return false;
     }
@@ -16320,7 +16320,7 @@ fn could_cast_transformed_where_it_is(cx: &Cx, card: ObjectId) -> bool {
     slots_satisfiable(cx, &asker, back.spell_targets())
 }
 
-/// Casts `card` transformed as an effect resolves, for nothing (CR 608.2g, 712.11a, 118.9). A cast given up (CR 733.1)
+/// Casts `card` transformed as an effect resolves, for nothing (CR 608.2g, 712.8a, 118.9). A cast given up (CR 734.1)
 /// is undone, and nothing happens.
 pub fn cast_transformed_during_resolution(cx: &mut Cx, card: ObjectId) -> R<bool> {
     if !could_cast_transformed_during_resolution(cx, card) {
@@ -16348,7 +16348,7 @@ pub fn could_cast_face_down_during_resolution(cx: &mut Cx, card: ObjectId) -> bo
 /// Casts `card` face down as a 2/2 creature spell without paying its mana cost as an effect resolves (CR 608.2g, 708.4,
 /// 118.9): it is turned face down before it is put on the stack, the face-down values its copiable values (CR 708.2a), and
 /// resolves into a face-down permanent (CR 708.4). Turned up only as a face-down permanent may be (CR 708.7): by morph or
-/// disguise where it would have it face up (`Query::turn_up_way`), or by an effect. A cast given up (CR 733.1) is undone,
+/// disguise where it would have it face up (`Query::turn_up_way`), or by an effect. A cast given up (CR 734.1) is undone,
 /// and nothing happens. The spell, or none where it was not cast.
 pub fn cast_face_down_during_resolution(cx: &mut Cx, card: ObjectId) -> R<Option<ObjectId>> {
     if !could_cast_face_down_during_resolution(cx, card) {
@@ -16709,7 +16709,7 @@ fn choose_modes(cx: &mut Cx, player: PlayerId, source: ObjectId, acquisition: Op
     // 601.2g-h, `can_pay_other`: a card Chromatic Sphere draws may be discarded), and refused by the payment if it still can't
     // be. Its mana is not judged here: the total is only determined once the targets are announced (CR 601.2c, 601.2f), and
     // what increases or reduces it may read them, so a count it would refuse here could be paid (Helm of Awakening). The
-    // payment refuses mana the player cannot pay, and the cast is taken back (CR 601.2h, 733.1).
+    // payment refuses mana the player cannot pay, and the cast is taken back (CR 601.2h, 734.1).
     if modal.escalate.is_some() {
         let payable = |cx: &Cx, n: u8| {
             let first_n = (0..usize::from(n)).fold(0u32, |mask, i| modal.with(mask, i));
@@ -17216,7 +17216,7 @@ fn paid_for_purpose(purpose: Paying, mana_ability: bool) -> Option<CostFor> {
 /// asks only for the mana still owed, and auto-mana pays nothing for a symbol paid with life: every way of paying is still
 /// the payer's to choose, and a payment the window has since made unpayable - the life gone (a painland's damage), the
 /// ability gone with its source (sacrificed for mana) or its source no longer theirs - is refused as the life is paid, and
-/// the action taken back (CR 733.1), to be paid another way.
+/// the action taken back (CR 734.1), to be paid another way.
 ///
 /// Asked as the Phyrexian symbols are (`announce_life_for`): a choice of modes, a page at a time. Where the mana abilities'
 /// window is still to come (`window_to_come`), every symbol reached may be chosen, whatever may be paid now: an ability
@@ -17519,7 +17519,7 @@ fn can_pay_cast_parts(cx: &Cx, source: ObjectId, player: PlayerId, way: &Cost, p
 /// `choose_additional` does for a spell's additional cost: only the ways whose parts other than mana can be paid are
 /// offered, and a lone one is taken without asking. The way's mana is not judged here, as a mode's is not
 /// (`choose_modes`): it joins the total only once that is determined, after the targets, with what increases or reduces
-/// it (CR 601.2f), and the payment refuses mana the player cannot pay, taking the activation back (CR 601.2h, 733.1). The
+/// it (CR 601.2f), and the payment refuses mana the player cannot pay, taking the activation back (CR 601.2h, 734.1). The
 /// ways whose mana could be paid beside `base` - the mana owed so far - are the advice. The whole cost with it; the
 /// ability's own cost alone when it names no choice.
 #[allow(clippy::too_many_arguments)]
@@ -17636,7 +17636,7 @@ fn multikick_most(cx: &Cx, player: PlayerId, spell: ObjectId, more: &Cost, feed:
         let s = cx.s();
         let mut zones: Vec<Zone> = s.seats().flat_map(|p| [Zone::library(p), Zone::hand(p), Zone::graveyard(p), Zone::exile(p)]).collect();
         zones.extend([Zone::BATTLEFIELD, Zone::PHASED_OUT, Zone::STACK, Zone::COMMAND]);
-        // Each card of `player`'s, a merged permanent's every nontoken one among them (CR 730.3), as `cards_represented`
+        // Each card of `player`'s, a merged permanent's every nontoken one among them (CR 731.3), as `cards_represented`
         // counts them - an upper bound.
         let cards_of = |id: ObjectId| match s.merge_of(id) {
             Some(merge) => u32::from(!merge.own_token) + count_u32(merge.parts.iter().filter(|p| !p.token).count()),
@@ -17754,7 +17754,7 @@ fn at_least_x(cost: ManaCost, x_cant_be_zero: bool) -> ManaCost {
 /// each one announced takes off the total shown (`VariableCost::SacrificeAnyNumber`'s `less_each`). The value starts at
 /// `least` (1 for an X that can't be 0, CR 107.3a), or at the X the reduction pays for where that is more, and never goes
 /// below `least`; with no value from `least` to `cap` there is nothing that may be announced, and the spell or ability is
-/// taken back (CR 601.2b, 733.1).
+/// taken back (CR 601.2b, 734.1).
 #[allow(clippy::too_many_arguments)]
 fn announce_x(cx: &mut Cx, player: PlayerId, spell: ObjectId, base: ManaCost, kicker: Option<Kicker>, paid: Option<&XCost>, least: u32, cap: u32, loyalty: bool, less_each: u8, governs: &'static str) -> R<u32> {
     let most: u32 = match kicker {
@@ -18005,7 +18005,7 @@ fn activate(
     // than it (CR 118.9) or a way of paying it chosen, still on `mana` (`ManaCost::plus_x` keeps it), announced or defined by
     // its text (CR 107.3c), at any X.
     let paying = ability_payment(cx, source, &chars, def.equip, mana.x > 0);
-    // CR 602.2a, 701.27f: put on the stack now, before its costs are paid; a slot counted by X reads the X announced.
+    // CR 602.2a, 701.27g: put on the stack now, before its costs are paid; a slot counted by X reads the X announced.
     item.counted = item.x;
     item.since = cx.g.log.len() as u32;
     item.tapped_since = item.since;
@@ -18534,7 +18534,7 @@ pub fn activate_mana(
     // Asked as the ability it is (CR 607.5): one an effect gave the source reads only its own links - its colors, its
     // restriction, its costs and its effect.
     let by = if index < PLAYER_SPECIAL_ACTION { cx.link_of_nth(source, index as usize) } else { None };
-    // Recorded for a take-back of the action it is activated during, which may not reverse it (`takeback`, CR 733.1).
+    // Recorded for a take-back of the action it is activated during, which may not reverse it (`takeback`, CR 734.1).
     let act = mana_activation_record(cx, player, source, index, color, colorless, sacrifice.to_vec());
     let run = crate::takeback::begin(cx.g, act);
     // A mana ability activated while an ability resolves (paying a cost it asks for) is its own text, its source's now, as are
@@ -20933,7 +20933,7 @@ pub(crate) struct Helpers<'a> {
     /// that keeps the ability to pay it again as it was (`takeback::Step`).
     pub mana_ability: bool,
     /// The other objects a resolution's "exile it" (`Cost::exile_self`) exiles with its source: every object a merged
-    /// permanent became (CR 730.3c). They are exiled together with it, and none of them pays another part (CR 118.3).
+    /// permanent became (CR 731.3c). They are exiled together with it, and none of them pays another part (CR 118.3).
     pub exiled_with_source: &'a [ObjectId],
     /// What the text of the spell being cast says may pay its X (`CardDef::x_mana`, "Spend only black mana on X"), read
     /// through the spell's words as the mana is paid (`x_mana_as_paid`, CR 611.3a), never as X was announced. `XMana::ANY`
@@ -21229,14 +21229,14 @@ fn checkpoint_mana(cx: &mut Cx, player: PlayerId, source: ObjectId, purpose: Pay
 }
 
 /// Word of Command's "the player can activate mana abilities only if they're from lands that player controls and only if mana
-/// they produce is spent to activate other mana abilities of lands the player controls and/or to play that card" (CR 723.7),
+/// they produce is spent to activate other mana abilities of lands the player controls and/or to play that card" (CR 724.7),
 /// as the owner ruled it on 2026-11-27: a land's mana ability may be activated only if some of the mana it makes is spent on
 /// what is being paid for - some spent and the rest left over is legal, the rest being ordinary mana. So of `options`, the mana
 /// abilities offered while `due` is paid with `pool` there already, only those are kept one of whose yields covers some of
 /// what the pool does not (`uncovered`), and of a choice of colors only the colors that do. What is paid for is the card, or
 /// the mana cost of another land's mana ability being activated to pay for it: its own payment asks this again of that cost.
 /// One whose yield can't be told (`effect_productions` finds no answer) is kept: its activation is then judged as it is
-/// paid for, the cast being reversed if it pays nothing (CR 733.1).
+/// paid for, the cast being reversed if it pays nothing (CR 734.1).
 #[cold]
 #[inline(never)]
 fn spent_on_what_is_owed(cx: &Cx, player: PlayerId, pool: &ManaPool, due: &ManaCost, as_though: &[u8; 6], options: &mut Vec<ActionOption>) {
@@ -21337,7 +21337,7 @@ fn mana_activation_window(cx: &mut Cx, player: PlayerId, source: ObjectId, mut t
         // changed, a type taken away, life gained for the life the cost asks besides (The Great Henge's, CR 601.2h, 119.4).
         // Once the mana covers what is owed, a seat with auto-mana has it paid from the pool at once, nothing asked, whatever
         // its life total (owner rulings 2026-12-06, #3838: `Player::manual_mana`): where the life can't then be paid, the
-        // payment refuses it and the action is taken back (CR 119.4, 733.1). A seat without auto-mana is asked.
+        // payment refuses it and the action is taken back (CR 119.4, 734.1). A seat without auto-mana is asked.
         let covered = !helpers.no_mana && remaining.is_zero();
         if covered && !cx.s().player(player).manual_mana {
             return Ok(());
@@ -21377,7 +21377,7 @@ fn mana_activation_window(cx: &mut Cx, player: PlayerId, source: ObjectId, mut t
                 activate_mana(cx, player, from, index, color, colorless, &action.targets)?;
                 // A land's mana ability none of whose mana can go to what is owed may not have been activated while a card is
                 // played with the mana of lands alone (owner ruling 2026-11-27): one whose yield showed only now is an illegal
-                // activation, and the action is reversed (CR 733.1).
+                // activation, and the action is reversed (CR 734.1).
                 if static_rules::land_mana_only(cx, player) && land_mana_paid_nothing(cx, player, source, helpers, &due, &as_though, &remaining) {
                     return Err(Stop::Cancel);
                 }
@@ -21487,7 +21487,7 @@ fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: Ma
     // The mana of each type spent on X's part, where only some mana may pay it (CR 107.3, 601.2h: `Event::SpentOnX`).
     let mut on_x = [0u32; 6];
     let record = helpers.mana_ability;
-    // A mana ability activated again as a take-back keeps it (`takeback`, CR 733.1) pays as it paid then: the same mana
+    // A mana ability activated again as a take-back keeps it (`takeback`, CR 734.1) pays as it paid then: the same mana
     // abilities activated, the same mana spent, and nothing asked.
     let scripted = script_override.or_else(|| if record { crate::takeback::scripted_payment(cx.g).ok() } else { None });
     if let Some(steps) = &scripted {
@@ -21646,7 +21646,7 @@ fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: Ma
         }
         options.extend(candidates);
         // An action whose payment has made hidden information known is not given up (`takeback::may_take_back`) - but for
-        // a payment left with no other way on, which can't be completed and so is taken back (CR 601.2h, 733.1).
+        // a payment left with no other way on, which can't be completed and so is taken back (CR 601.2h, 734.1).
         if helpers.assist != AssistStep::HelperPays && (crate::takeback::may_take_back(cx.g) || options.is_empty()) {
             options.push(ActionOption::simple(ActionKind::CancelCasting));
         }
@@ -21952,7 +21952,7 @@ fn resolving(cost: &Cost) -> Paying {
 }
 
 /// `may_pay` whose "exile it" (`Cost::exile_self`) exiles `with` together with `source`: every object a merged permanent
-/// became (CR 730.3c). None of them pays another part of the cost (CR 118.3), and paying is offered only while each can be
+/// became (CR 731.3c). None of them pays another part of the cost (CR 118.3), and paying is offered only while each can be
 /// exiled. Whether it was paid.
 pub fn may_pay_exiling(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[ObjectId], cost: &Cost, question: &'static Question) -> R<bool> {
     let x = (cost.mana.x > 0).then_some(0);
@@ -22024,7 +22024,7 @@ const ANY_X: (u32, Option<u32>) = (0, None);
 /// (CR 605.3a), then the payer chooses what the other parts take - the permanents, cards and counters, tapped permanents
 /// judged once the mana is made (CR 601.2g-h) - with the same choices a spell's or an ability's cost asks, and the whole is
 /// paid at once. Paying is offered only while every part can be paid now. A choice the payer gives up, or a mana ability
-/// whose activation is taken back, is undone and the payer asked again (CR 733.1). Each time it is asked, its words are
+/// whose activation is taken back, is undone and the payer asked again (CR 734.1). Each time it is asked, its words are
 /// the ones the payment's `Wording` chooses then: a mana ability may have changed what declining does.
 fn pay_during_resolution(
     cx: &mut Cx,
@@ -22299,7 +22299,7 @@ fn pay_during_resolution_inner(
 /// triggers and replacement effects of tapping it for mana, CR 106.12), paying a mana cost with other mana abilities as
 /// any payment may (CR 605.3a). Nobody has priority (CR 117.2e), so an ability that may be activated only as an instant
 /// can't be (CR 602.5e); nor can one whose cost can't be paid (CR 118.3, 602.5). Activating it is what the effect says, so
-/// nothing declines it. An activation given up, or whose payment fails, is taken back (CR 733.1) and the player asked again;
+/// nothing declines it. An activation given up, or whose payment fails, is taken back (CR 734.1) and the player asked again;
 /// one refused without anything asked is not offered again, since the position would refuse it again. The permanent whose
 /// ability was activated, or none where no mana ability of any of them can be activated (CR 609.3).
 pub fn activate_mana_ability_of(cx: &mut Cx, player: PlayerId, source: ObjectId, of: &[ObjectId]) -> R<Option<ObjectId>> {
@@ -22593,7 +22593,7 @@ fn resolution_rest_payable(cx: &Cx, payer: PlayerId, source: ObjectId, with: &[O
     if with.is_empty() {
         return can_pay_other_fed(cx, source, payer, &rest, Judged::Activation, None, None, feeds) || cost.tap;
     }
-    // "Exile it" takes every object it is (CR 730.3c), and an object pays only one part of a cost (CR 118.3): each must be
+    // "Exile it" takes every object it is (CR 731.3c), and an object pays only one part of a cost (CR 118.3): each must be
     // there to exile, and the rest is judged as though they were already gone from their zones, so that no part counts them.
     if !cost.exile_self || !with.iter().all(|&o| is_live(cx, o) && !cx.s().obj(o).zone.is(ZoneKind::PhasedOut)) {
         return false;
@@ -22797,7 +22797,7 @@ mod tests {
         (game, creature, copy)
     }
 
-    /// CR 722.3b/c, 704.5e: becoming unprepared ends only this permanent's copy's permission and exemption, without
+    /// CR 723.3b/c, 704.5e: becoming unprepared ends only this permanent's copy's permission and exemption, without
     /// performing state-based actions in the middle of an effect: its link to the permanent is severed, so a new
     /// preparation cannot revive the expired copy. Both changes to the object rows undo and redo together.
     #[test]
@@ -22831,7 +22831,7 @@ mod tests {
         assert_eq!(game.state.zone(Zone::exile(THEM)), &[other_copy]);
     }
 
-    /// CR 722.3b: removing the designation does not ask whether the permanent still has a prepare spell or abilities.
+    /// CR 723.3b: removing the designation does not ask whether the permanent still has a prepare spell or abilities.
     #[test]
     fn becoming_unprepared_works_after_a_copy_effect_removes_the_prepare_spell() {
         let (mut game, creature, copy) = preparation();
@@ -22872,7 +22872,7 @@ mod tests {
     static COST_CHECKED_PREPARE: CardDef = CardDef { name: "Preparation Cost Test Spell", cost_of_targets: Some(cost_while_prepared), ..PREPARE_SPELL };
     static COST_CHECKED_CREATURE: CardDef = CardDef { name: "Preparation Cost Test Creature", prepare: Some(&COST_CHECKED_PREPARE), ..BEAR };
 
-    /// CR 722.3c, 601.2i: the designation stays through cost determination and payment, and is gone by the cast event.
+    /// CR 723.3c, 601.2i: the designation stays through cost determination and payment, and is gone by the cast event.
     /// The cast copy remains a spell on the stack when state-based actions check the now-unprepared permanent.
     #[test]
     fn casting_a_prepare_copy_unprepares_its_permanent_only_after_paying_its_costs() {

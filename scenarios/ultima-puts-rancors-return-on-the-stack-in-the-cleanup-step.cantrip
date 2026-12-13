@@ -1,7 +1,7 @@
 # An ability that triggers while the turn is being ended is put on the stack in the cleanup step, where players then get
-# priority (CR 724.1f, 514.3a). Ultima destroys the Llanowar Elves that Rancor enchants; Rancor, attached to nothing, is put
-# into the graveyard by the state-based actions checked as the turn ends (CR 724.1c, 704.5m), and its "return it to its
-# owner's hand" triggers then, during the process, so it does not cease to exist (724.1a is about abilities that
+# priority (CR 725.1f, 514.3a). Ultima destroys the Llanowar Elves that Rancor enchants; Rancor, attached to nothing, is put
+# into the graveyard by the state-based actions checked as the turn ends (CR 725.1c, 704.5m), and its "return it to its
+# owner's hand" triggers then, during the process, so it does not cease to exist (725.1a is about abilities that
 # triggered before). It waits for the cleanup step, goes on the stack there, and resolves: Rancor is back in Bot1's hand.
 
 [Bot1 Deck]

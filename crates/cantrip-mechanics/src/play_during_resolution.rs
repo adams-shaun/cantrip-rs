@@ -4,17 +4,17 @@ use cantrip_api::*;
 
 /// One way a card may be played as an effect resolves (CR 305.1, 601.2): as a land, by the way
 /// `Game::land_ways_during_resolution_by` names (the card as itself, or a modal double-faced card's land back face, CR
-/// 712.12), or cast, by the way its `CastWay` names.
+/// 712.9), or cast, by the way its `CastWay` names.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Play {
     Land(u8),
     Cast(u8),
 }
 
-/// Each way `player` could play `card` now as an effect resolves (CR 305.1, 608.2g, 712.12), each labelled with the face it
-/// plays (CR 709.3, 712.11b, 712.12): every face they could play as a land - their own turn, a land play left (CR 305.2-3) -
+/// Each way `player` could play `card` now as an effect resolves (CR 305.1, 608.2g, 712.9), each labelled with the face it
+/// plays (CR 709.3, 712.8b, 712.9): every face they could play as a land - their own turn, a land play left (CR 305.2-3) -
 /// then every way it could be cast by `terms` (`Game::cast_ways_during_resolution_as`, judged for `terms.caster`). A modal
-/// double-faced card with a land back face is both: its front cast and its back played (CR 712.11b, 712.12). Word of Command and the hideaway
+/// double-faced card with a land back face is both: its front cast and its back played (CR 712.8b, 712.9). Word of Command and the hideaway
 /// lands' "play the exiled card" ask it.
 pub fn ways(g: &mut dyn Game, card: ObjectId, player: PlayerId, terms: CastTerms) -> Vec<(Label, Play)> {
     let printed = g.state().obj(card).card;
@@ -29,7 +29,7 @@ pub fn ways(g: &mut dyn Game, card: ObjectId, player: PlayerId, terms: CastTerms
 }
 
 /// Each way `card` could be cast by `terms` now as an effect resolves (`Game::cast_ways_during_resolution_as`), labelled with
-/// what it casts (`CastWay::label`): its face (CR 709.3, 712.11b), or its morph or disguise for the card face down.
+/// what it casts (`CastWay::label`): its face (CR 709.3, 712.8b), or its morph or disguise for the card face down.
 fn cast_ways(g: &mut dyn Game, card: ObjectId, terms: CastTerms) -> Vec<(Label, Play)> {
     let printed = g.obj(card).card;
     g.cast_ways_during_resolution_as(card, terms).into_iter().map(|way| (way.label(printed, g.card(printed)), Play::Cast(way.way))).collect()
@@ -38,7 +38,7 @@ fn cast_ways(g: &mut dyn Game, card: ObjectId, terms: CastTerms) -> Vec<(Label, 
 /// "[`player`] may play [`card`]" - or, without `lands`, "may cast" it - by `terms` as an effect resolves (CR 305.1, 601.2,
 /// 608.2g): asked with `purpose` whether to, then which way where there is more than one (`choose`). A land face is played
 /// then or not at all. A cast that can't be made or that the player gives up is reversed to the moment before it was begun
-/// (CR 733.1), so they are asked again, offered the ways not yet tried: nothing has changed since, so a way reversed as
+/// (CR 734.1), so they are asked again, offered the ways not yet tried: nothing has changed since, so a way reversed as
 /// illegal would be again, and giving a cast up promises no second try of it. Each pass offers one way fewer, so the
 /// questions end with the ways, whatever the player answers. A card every player sees is not asked about when it has no
 /// way; one hidden from another player (`choose::hidden_from_others`: the hideaway lands' face-down card) is asked about
@@ -67,7 +67,7 @@ pub fn may_play(g: &mut dyn Game, player: PlayerId, card: ObjectId, terms: CastT
     }
 }
 
-/// The play `player` chooses among `plays` (`ways`), the face they play the card as (CR 712.12, 709.3): asked only when there
+/// The play `player` chooses among `plays` (`ways`), the face they play the card as (CR 712.9, 709.3): asked only when there
 /// is more than one. None when there is none.
 pub fn choose(g: &mut dyn Game, player: PlayerId, card: ObjectId, plays: &[(Label, Play)]) -> Result<Option<Play>, Suspend> {
     Ok(match plays.len() {

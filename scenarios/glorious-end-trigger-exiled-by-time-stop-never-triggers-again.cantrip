@@ -1,6 +1,6 @@
 # Glorious End cast on Bot1's own turn 1 ends it, and its "at the beginning of your next end step, you lose the game" waits
-# for Bot1's next end step: not turn 1's, which is skipped (CR 724.1e), but turn 3's. There the ability triggers and is put
-# on the stack, and Bot1 answers it with Time Stop, which exiles it with everything else on the stack (CR 724.1b). A
+# for Bot1's next end step: not turn 1's, which is skipped (CR 725.1e), but turn 3's. There the ability triggers and is put
+# on the stack, and Bot1 answers it with Time Stop, which exiles it with everything else on the stack (CR 725.1b). A
 # delayed ability triggers only once (CR 603.7c): Bot1 does not lose then, nor at its end step on turn 5.
 
 [Bot1 Deck]

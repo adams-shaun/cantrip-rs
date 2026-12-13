@@ -1,6 +1,6 @@
 # Journey On: "Create X Map tokens, where X is one plus the number of opponents who control an artifact." Bot2 controls no
 # artifact (and Bot1's own Mox Emerald does not count), so X = 1. The card is exiled and Kellan is cast from exile for {1}{W}
-# later (CR 715.4).
+# later (CR 716.4).
 
 [Bot1 Deck]
 Mox Emerald

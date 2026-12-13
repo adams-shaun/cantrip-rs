@@ -1,5 +1,5 @@
 # Tetzin, Gnome Champion: "Whenever Tetzin or another double-faced artifact you control enters, mill three cards." A meld card
-# is not a double-faced card (CR 712.4). With Mycosynth Lattice making every permanent an artifact (CR 205.1b), Fang, Fearless
+# is not a double-faced card (CR 713.1). With Mycosynth Lattice making every permanent an artifact (CR 205.1b), Fang, Fearless
 # l'Cie entering under Bot1's control is an artifact, but no double-faced one: Tetzin does not trigger, and the graveyard holds
 # the three Islands Tetzin's own entering milled and the Black Lotus. Delver of Secrets, a transforming double-faced card,
 # makes it trigger. Then Tetzin is crafted with six artifacts into The Golden-Gear Colossus, whose "transform up to one other

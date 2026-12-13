@@ -15,7 +15,7 @@ namespace Cantrip.Client;
 /// client would not have.
 /// </para>
 /// <para>
-/// A decision of a player this seat controls (CR 723.5) it makes as that player would (<see cref="GameClient.ActingSeat"/>):
+/// A decision of a player this seat controls (CR 724.5) it makes as that player would (<see cref="GameClient.ActingSeat"/>):
 /// their main phase, their creatures and lands, their opponents. Legal either way, and the turn keeps moving.
 /// </para>
 /// </summary>
@@ -163,7 +163,7 @@ public static class AutoPlay
     /// </summary>
     private static BlockersDeclaredAnswer Block(GameClient client, DeclareBlockersPromptMessage prompt)
     {
-        // The declaration before was taken back, its cost to block not paid (CR 509.1f, 733.1): the engine's own, which costs
+        // The declaration before was taken back, its cost to block not paid (CR 509.1f, 734.1): the engine's own, which costs
         // nothing, rather than the same blocks again.
         if (prompt.TakenBack)
         {
@@ -346,7 +346,7 @@ public static class AutoPlay
                     continue;
                 }
 
-                // An action may be announced without the means to pay for it and taken back (CR 733.1), and a bot that
+                // An action may be announced without the means to pay for it and taken back (CR 734.1), and a bot that
                 // announced it again would never get anywhere. The server offers only what it cannot rule out paying for,
                 // and that is not a guarantee: one taken back here, with nothing told since, is not taken again until
                 // something is (TakenBack). Affordable is the server's word that it could not rule the payment out.
@@ -837,7 +837,7 @@ public static class AutoPlay
         // That second key is not a preference, it is what makes a payable cost get paid. A dual land offers one
         // option per color it makes, so a seat that simply took the first option covering something owed would tap
         // an Elegant Parlor for the {R} a Mountain could have paid, and then owe {W} with nothing but Mountains
-        // left — a cost the server rightly called affordable, given up on (CR 733.1), and offered again for ever.
+        // left — a cost the server rightly called affordable, given up on (CR 734.1), and offered again for ever.
         // Spending the narrow sources first keeps the flexible one for the pip only it can pay.
         // A mana ability whose mana is restricted so that it can't pay this cost (CR 106.6: Sunken Citadel's two mana for a
         // spell) is no source here: its mana would only wait in the pool.

@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::targets;
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): Return target nonland permanent an opponent controls to its owner's hand.
+/// The Adventure (CR 716): Return target nonland permanent an opponent controls to its owner's hand.
 pub static PETTY_THEFT: CardDef = CardDef {
     spell: spell(&[targets::NONLAND_PERMANENT_AN_OPPONENT_CONTROLS], cantrip_mechanics::effects::return_first_target_to_hand),
     ..oracle::PETTY_THEFT

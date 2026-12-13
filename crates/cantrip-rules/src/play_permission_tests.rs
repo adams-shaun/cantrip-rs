@@ -13,7 +13,7 @@ static SPIDER: CardDef = CardDef {
     toughness: Some(2),
     ..CardDef::BLANK
 };
-/// The back face it transforms into, without the text that gave the permission (CR 712.18).
+/// The back face it transforms into, without the text that gave the permission (CR 712.15).
 static GHOST: CardDef = CardDef {
     name: "Permission Test Ghost",
     types: TypeSet::of(&[CardType::Creature]),
@@ -77,7 +77,7 @@ fn a_land_is_played_and_a_spell_cast_from_exile_while_you_control_it_and_transfo
     assert!(permissions_for(&cx, spell, YOU).next().is_some());
     // The opponent holds no permission.
     assert!(permissions_for(&cx, spell, THEM).next().is_none());
-    // CR 712.18: it transforms into a face without the text, and is the same object, so the permission goes on.
+    // CR 712.15: it transforms into a face without the text, and is the same object, so the permission goes on.
     ops::turn_over(&mut cx, spider).unwrap();
     assert!(cx.s().obj(spider).transformed && live(cx.s(), spider));
     crate::settle::state_based_actions_alone(&mut cx).unwrap();

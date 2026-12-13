@@ -1,5 +1,5 @@
 # Discover 4 finds Bonecrusher Giant (mana value 3; its Adventure Stomp is 2, both 4 or less), so Bot1 is asked which face to cast
-# (CR 715.3, 608.2g, 701.57a): the Adventure, Stomp, aimed at Bot2 - 2 damage, "can't be prevented" - and the card goes on an
+# (CR 716.3, 608.2g, 701.57a): the Adventure, Stomp, aimed at Bot2 - 2 damage, "can't be prevented" - and the card goes on an
 # adventure in exile. Casting it from exile triggers Quintorius: Bot2 loses 2 more, Bot1 gains 2.
 [Bot1 Deck]
 Mox Ruby

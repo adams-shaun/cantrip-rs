@@ -340,7 +340,7 @@ public sealed class LlmPlay : IAutoPlayer
     {
         var text = new StringBuilder(GameText.Position(client));
 
-        // A decision of a player this seat controls (CR 723.5): "you" in the question below is that player.
+        // A decision of a player this seat controls (CR 724.5): "you" in the question below is that player.
         if (client.Prompt is { ForSeat: > 0 } forOther)
         {
             text.Append("\n\nThe question below is ")

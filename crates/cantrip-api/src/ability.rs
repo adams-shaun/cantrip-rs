@@ -527,13 +527,13 @@ pub const fn modal_delayed_trigger(modes: &'static ModalDef, text: &'static str)
     AbilityDef::Triggered(TriggeredDef { text, modal: Some(modes), ..TriggeredDef::BLANK })
 }
 
-/// A Saga's chapter ability (CR 714.2): it triggers when lore counters on its Saga reach `n`, and the core owns that
+/// A Saga's chapter ability (CR 715.2): it triggers when lore counters on its Saga reach `n`, and the core owns that
 /// trigger.
 pub const fn chapter(n: u8, effect: Effect, text: &'static str) -> AbilityDef {
     AbilityDef::Triggered(TriggeredDef { text, chapter: n, effect, ..TriggeredDef::BLANK })
 }
 
-/// A Saga's final chapter number (CR 714.2d): the greatest among the chapter abilities in `abilities`, 0 with none.
+/// A Saga's final chapter number (CR 715.2d): the greatest among the chapter abilities in `abilities`, 0 with none.
 pub fn final_chapter<'a>(abilities: impl Iterator<Item = &'a AbilityDef>) -> u8 {
     abilities
         .filter_map(|a| match a {
@@ -1340,7 +1340,7 @@ pub const fn granted_additional_trigger(rule: AdditionalTrigger, text: &'static 
 /// `delayed` list (`AbilityDef::GrantedWay`) by a static ability (`statics::has_delayed_ability`) or with
 /// `EffectKind::AddAbility`: while a permanent has it, the way is given as one a card prints in `granted_ways` is, named by its
 /// `AbilityRef::delayed`. A later "loses all abilities" takes it, and one older leaves it (CR 613.7). Exploration Broodship's
-/// 8+ striation (CR 721.2b): "Once during each of your turns, you may cast a permanent spell from your graveyard by sacrificing
+/// 8+ striation (CR 722.2b): "Once during each of your turns, you may cast a permanent spell from your graveyard by sacrificing
 /// a land in addition to paying its other costs."
 pub const fn granted_way(way: GrantedWay) -> AbilityDef {
     AbilityDef::GrantedWay(way)

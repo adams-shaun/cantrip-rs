@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, targets, triggers::THIS_ENTERS};
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): Mend the Wilds puts a permanent card from your graveyard on top of your library.
+/// The Adventure (CR 716): Mend the Wilds puts a permanent card from your graveyard on top of your library.
 pub static MEND_THE_WILDS: CardDef = CardDef {
     spell: spell(&[targets::PERMANENT_CARD_IN_YOUR_GRAVEYARD], effects::put_first_target_on_top_of_library),
     ..oracle::MEND_THE_WILDS

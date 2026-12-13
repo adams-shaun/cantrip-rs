@@ -1,5 +1,5 @@
 # Betroth the Beast on Memnite on turn three. Bot2 answers with Lightning Bolt on Memnite, its only target, so the Adventure spell
-# does not resolve (CR 608.2b): no Royal Role is created, and the card goes to the graveyard instead of exile (CR 715.3d, 608.2n),
+# does not resolve (CR 608.2b): no Royal Role is created, and the card goes to the graveyard instead of exile (CR 716.3d, 608.2n),
 # so Bot1 has no Besotted Knight to cast from exile.
 
 [Bot1 Deck]

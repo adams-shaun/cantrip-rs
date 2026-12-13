@@ -1,5 +1,5 @@
 # Hearthhull, the Worldseed, three players: "Whenever you sacrifice a land, each opponent loses 2 life" is printed after the
-# "8+ |" line with no station symbol of its own, so it is part of that band (CR 721.2, 721.2a). Bot1 stations Garruk's Gorehorn
+# "8+ |" line with no station symbol of its own, so it is part of that band (CR 722.2, 722.2a). Bot1 stations Garruk's Gorehorn
 # (power 7) on turn 4: with seven charge counters Hearthhull sacrifices a land for its 2+ ability and nothing triggers (only the
 # ability is on the stack, no life lost). A Memnite on turn 7 makes eight: the same sacrifice now triggers, and both opponents
 # lose exactly 2 (20 to 18).

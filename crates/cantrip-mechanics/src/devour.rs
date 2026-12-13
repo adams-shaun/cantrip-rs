@@ -19,7 +19,7 @@ pub fn lands<const N: i32>(g: &mut dyn Game, entering: &mut Entering) -> Result<
     if chosen.is_empty() {
         return Ok(());
     }
-    // "For each permanent sacrificed this way": a merged land once (CR 730.2), however many cards it became.
+    // "For each permanent sacrificed this way": a merged land once (CR 731.2), however many cards it became.
     let sacrificed = g.sacrifice(you, &chosen).count() as i32;
     entering.counters[CounterKind::PlusOne as usize] += N * sacrificed;
     Ok(())

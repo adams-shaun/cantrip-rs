@@ -1,5 +1,5 @@
 # Valley Rally: the creature is a target only if the gift is promised (CR 601.2c, 702.174), and it must be a creature Bot1 controls. With only Bot2's Memnite out, promising the gift leaves
-# that slot without a legal target, so the cast is taken back (CR 601.2, 733.1): the Rally is still in hand, no Food made. Casting it without the gift is fine (the pump just affects nothing).
+# that slot without a legal target, so the cast is taken back (CR 601.2, 734.1): the Rally is still in hand, no Food made. Casting it without the gift is fine (the pump just affects nothing).
 
 [Bot1 Deck]
 Mox Ruby

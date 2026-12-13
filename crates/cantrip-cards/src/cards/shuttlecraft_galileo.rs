@@ -18,14 +18,14 @@ fn grant_flying(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     cantrip_mechanics::effects::targets_gain(g, item, Keyword::Flying)
 }
 
-/// The 6+ striation's layer 6 part (CR 721.2a, 613.6): flying and the attack trigger, together, so that both continue the one
+/// The 6+ striation's layer 6 part (CR 722.2a, 613.6): flying and the attack trigger, together, so that both continue the one
 /// effect that began in layer 4 (an earlier "loses all abilities" takes both, CR 613.7).
 fn flying_and_the_attack_trigger(view: &dyn LayerQuery, source: ObjectId, chars: &mut Chars) {
     statics::have_flying(view, source, chars);
     station::has::<0>(view, source, chars);
 }
 
-/// The 6+ striation holds "Flying" and the attack trigger (CR 721.2a): the card's `delayed` list, given to the Spacecraft while
+/// The 6+ striation holds "Flying" and the attack trigger (CR 722.2a): the card's `delayed` list, given to the Spacecraft while
 /// it has six or more charge counters.
 pub static CARD: CardDef = CardDef {
     abilities: &[

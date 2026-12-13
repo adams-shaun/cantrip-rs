@@ -1,5 +1,5 @@
-# Can't Wake Up (CR 715, 701.17a): "Target player mills four cards." Bot1 casts it for {1}{U} at Bot2, whose library is all creature cards,
-# so four creature cards reach Bot2's graveyard; the card goes to exile on an adventure (CR 715.3d). Bot1 then casts the creature from
+# Can't Wake Up (CR 716, 701.17a): "Target player mills four cards." Bot1 casts it for {1}{U} at Bot2, whose library is all creature cards,
+# so four creature cards reach Bot2's graveyard; the card goes to exile on an adventure (CR 716.3d). Bot1 then casts the creature from
 # exile for {1}{B} and it is 4/4 (four creature cards in graveyards). x.
 
 [Bot1 Deck]

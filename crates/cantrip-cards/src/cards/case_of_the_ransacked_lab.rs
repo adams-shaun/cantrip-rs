@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{cost_reduction, effects, history, solved, triggers::INSTANT_OR_SORCERY_YOU_CAST};
 use cantrip_oracle as oracle;
 
-/// "To solve — You've cast four or more instant and sorcery spells this turn" (CR 719.3a, 601.2i): an intervening "if" (CR 603.4), asked as
+/// "To solve — You've cast four or more instant and sorcery spells this turn" (CR 720.3a, 601.2i): an intervening "if" (CR 603.4), asked as
 /// the end step begins and as the ability resolves; the spells the Case's controller cast this turn count, those cast before the Case
 /// arrived and countered ones included, an opponent's do not.
 fn cast_four_instants_and_sorceries_this_turn(q: &dyn Query, asker: &Asker) -> bool {

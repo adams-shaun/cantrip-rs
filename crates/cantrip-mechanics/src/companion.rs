@@ -13,7 +13,7 @@ use crate::targets::is_permanent_card;
 
 /// "Each permanent card in your starting deck [has the quality]" (CR 110.4a): Lurrus of the Dream-Den ("has mana value 2 or
 /// less") and Zirda, the Dawnwaker ("has an activated ability") print it. Each card is read as the card it is in the deck - a
-/// modal double-faced card as its front face (CR 712.8a), an {X} in a mana cost as 0 (CR 202.3e).
+/// modal double-faced card as its front face (CR 712.6a), an {X} in a mana cost as 0 (CR 202.3e).
 pub fn each_permanent_card(q: &dyn Query, deck: &StartingDeck, quality: impl Fn(ObjectId) -> bool) -> bool {
     deck.cards.iter().all(|&card| !is_permanent_card(&q.chars(card)) || quality(card))
 }

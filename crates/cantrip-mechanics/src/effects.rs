@@ -334,7 +334,7 @@ pub fn targets_gain(g: &mut dyn Game, item: &StackItem, keyword: Keyword) -> Res
 
 /// The permanents of `left` that a move of their own put into a graveyard - for creatures, "died this way" (CR 700.4) - by
 /// their ids on the battlefield (their last-known information, CR 608.2h): one that regenerated, was indestructible or went
-/// elsewhere instead did not, and a merged permanent counts once however many cards it became (CR 730.2, 730.3c). Hellfire
+/// elsewhere instead did not, and a merged permanent counts once however many cards it became (CR 731.2, 731.3c). Hellfire
 /// and Glyph of Reincarnation ("creatures that died this way") and Volcanic Eruption ("Mountains put into a graveyard this
 /// way") read it.
 pub fn put_into_a_graveyard(q: &dyn Query, left: &LeftBattlefield) -> Vec<ObjectId> {
@@ -1349,7 +1349,7 @@ pub fn sacrifice_any_number_of_lands_for_lands(g: &mut dyn Game, item: &StackIte
     let you = item.controller;
     let lands: Vec<ObjectId> = g.permanents_of(you).into_iter().filter(|&p| g.chars(p).is(CardType::Land)).collect();
     let chosen = crate::choose::select(g, you, item.object, Purpose::Sacrifice, lands, crate::select::land_cards(crate::select::ANY_NUMBER))?;
-    // "That many" is the lands sacrificed, a merged permanent once (CR 730.2), not the cards they became.
+    // "That many" is the lands sacrificed, a merged permanent once (CR 731.2), not the cards they became.
     let sacrificed = g.sacrifice(you, &chosen).count();
     g.end_sentence();
     crate::library::find_to_battlefield(g, you, item.object, crate::select::land_cards(crate::select::up_to(sacrificed)), true)?;
@@ -1358,7 +1358,7 @@ pub fn sacrifice_any_number_of_lands_for_lands(g: &mut dyn Game, item: &StackIte
 
 /// "Sacrifice any number of artifacts, enchantments, and/or tokens" (CR 701.21a, 608.2d): the controller chooses, as the effect resolves
 /// and not as a cost, any number of the permanents they control that are an artifact, an enchantment or a token, none included, and they
-/// are sacrificed together. How many were actually sacrificed, a merged permanent once (CR 730.2), for "that many" (CR 608.2c); the
+/// are sacrificed together. How many were actually sacrificed, a merged permanent once (CR 731.2), for "that many" (CR 608.2c); the
 /// sentence is ended, so what follows sees them gone. Lich-Knights' Conquest and Malevolent Witchkite print it.
 pub fn sacrifice_any_number_of_artifacts_enchantments_and_tokens(g: &mut dyn Game, you: PlayerId, source: ObjectId) -> Result<u32, Suspend> {
     let permanents = g.permanents_of(you);
@@ -1998,13 +1998,13 @@ pub fn scry_two(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     scry(g, item, 2)
 }
 
-/// "You become the monarch" (CR 725.1). Aragorn, King of Gondor and Court of Garenbrig print it.
+/// "You become the monarch" (CR 726.1). Aragorn, King of Gondor and Court of Garenbrig print it.
 pub fn become_monarch(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     g.become_monarch(item.controller);
     Ok(())
 }
 
-/// "You take the initiative" (CR 726.2). Passageway Seer and Seasoned Dungeoneer print it.
+/// "You take the initiative" (CR 727.2). Passageway Seer and Seasoned Dungeoneer print it.
 pub fn take_the_initiative(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     g.take_initiative(item.controller);
     Ok(())
@@ -2350,13 +2350,13 @@ pub const fn sacrifice_to_destroy_artifact_or_enchantment(generic_mana: u8, text
 }
 
 /// "Transform this [permanent]" (CR 701.27a): the ability's source, which does nothing if it has transformed since the
-/// ability was put on the stack or, for a delayed ability, created (CR 701.27f). Aang, Swift Savior, Concealing Curtains,
+/// ability was put on the stack or, for a delayed ability, created (CR 701.27g). Aang, Swift Savior, Concealing Curtains,
 /// Norman Osborn, Temple of the Dead and Aang, at the Crossroads's delayed ability print it.
 pub fn transform_self(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     g.transform_by(item.object, item)
 }
 
-/// "When [this] dies, return it to the battlefield tapped and transformed under its owner's control" (CR 712.14a): the card
+/// "When [this] dies, return it to the battlefield tapped and transformed under its owner's control" (CR 712.11a): the card
 /// it became in the graveyard, if it is still there (CR 400.7e); a permanent that is not a double-faced card (a copy of one)
 /// has no back face and stays in the graveyard. The trigger looks back (CR 603.10a). Aclazotz, Deepest Betrayal and Ojer
 /// Axonil, Deepest Might print it.
@@ -2367,7 +2367,7 @@ pub fn return_it_tapped_and_transformed(g: &mut dyn Game, item: &StackItem) -> R
 /// `return_it_tapped_and_transformed`, each card entering with `counters` as well (CR 122.6, 614.1c): they are part of how it
 /// enters, so a replacement of counters applies to them. Ojer Pakpatiq, Deepest Epoch's "with three time counters on it".
 pub fn return_it_tapped_and_transformed_with_counters(g: &mut dyn Game, item: &StackItem, counters: &[(CounterKind, i32)]) -> Result<(), Suspend> {
-    // Each card of a merged permanent (CR 730.3c), of which only a double-faced one returns (CR 712.14a).
+    // Each card of a merged permanent (CR 731.3c), of which only a double-faced one returns (CR 712.11a).
     for card in g.found_all_after_move(item.object) {
         let owner = g.obj(card).owner;
         g.put_onto_battlefield_transformed_with_counters(card, owner, true, counters)?;
@@ -2376,7 +2376,7 @@ pub fn return_it_tapped_and_transformed_with_counters(g: &mut dyn Game, item: &S
 }
 
 /// "Exile it" for a "when this dies" ability: the card the permanent became in the graveyard, if it is still there (CR 400.7e) -
-/// each card of a merged permanent, exiled together (CR 730.3c, 101.4). The objects now in exile; a replacement may have sent one
+/// each card of a merged permanent, exiled together (CR 731.3c, 101.4). The objects now in exile; a replacement may have sent one
 /// elsewhere. Ancient Adamantoise, Cavalier of Thorns, Paramecia Coloniex and Serra Paragon print it.
 pub fn exile_what_it_became(g: &mut dyn Game, left: ObjectId) -> Vec<ObjectId> {
     let cards = g.found_all_after_move(left);
@@ -2384,7 +2384,7 @@ pub fn exile_what_it_became(g: &mut dyn Game, left: ObjectId) -> Vec<ObjectId> {
 }
 
 /// "Return it to the battlefield under its owner's control" for a "when this dies" ability: the card the permanent became in the
-/// graveyard, if it is still there (CR 400.7e) - each card of a merged permanent, together (CR 730.3c, 101.4) - tapped if
+/// graveyard, if it is still there (CR 400.7e) - each card of a merged permanent, together (CR 731.3c, 101.4) - tapped if
 /// `tapped`, each entering with `counters` (CR 122.6). The permanents that entered; a replacement may have kept one out. Hellcat,
 /// Retched Wretch, Pain 101, Unstoppable Slasher, persist and undying print it.
 pub fn return_what_it_became(g: &mut dyn Game, left: ObjectId, tapped: bool, counters: &[(CounterKind, i32)]) -> Result<Vec<ObjectId>, Suspend> {
@@ -2396,7 +2396,7 @@ pub fn return_what_it_became(g: &mut dyn Game, left: ObjectId, tapped: bool, cou
 }
 
 /// "Return it to the battlefield tapped under its owner's control" as a "when this dies" ability's effect (CR 110.2a, 400.7,
-/// 603.10a): the card the permanent became in the graveyard, each card of a merged permanent together (CR 730.3c); a token has
+/// 603.10a): the card the permanent became in the graveyard, each card of a merged permanent together (CR 731.3c); a token has
 /// ceased to exist, so there is nothing to return. Pain 101, Perigee Beckoner, Vincent's Limit Break and Fake Your Own Death
 /// print it.
 pub fn return_it_tapped(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
@@ -2407,7 +2407,7 @@ pub fn return_it_tapped(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspen
 /// "Exile target creature you control, then return that card to the battlefield under its owner's control with a +1/+1
 /// counter on it." (CR 400.7: a new object; CR 122.6: it enters with the counter; CR 111.7: a token exiled this way ceases to
 /// exist and does not return.) Nothing happens if the target is no longer legal (CR 608.2b). Each card of a merged permanent
-/// returns, together, each with its counter (CR 730.3c). Daydream and Lilysplash Mentor print it.
+/// returns, together, each with its counter (CR 731.3c). Daydream and Lilysplash Mentor print it.
 pub fn exile_target_then_return_with_a_plus_one_counter(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(creature) = crate::targets::object(g, item, 0) else { return Ok(()) };
     let returning: Vec<(ObjectId, PlayerId, bool)> = g
@@ -2487,7 +2487,7 @@ pub fn may_pay_then_when_you_do(g: &mut dyn Game, item: &StackItem, card: &'stat
 }
 
 /// "When this creature dies, you may exile it. If you do, ..." (CR 608.2d, 118.12, 400.7): the player is asked only while the
-/// card the creature became in the graveyard (CR 400.7; each card of a merged permanent, CR 730.3c) is still there - an option
+/// card the creature became in the graveyard (CR 400.7; each card of a merged permanent, CR 731.3c) is still there - an option
 /// that cannot be carried out cannot be chosen (CR 608.2d) - and then it is exiled. Returns whether the player chose to, which is
 /// what "if you do" asks (CR 118.12); false when they could not be asked or declined. Greenwarden of Murasa and Cavalier of
 /// Thorns print it; `question` is the card's own wording of the choice, and the "if you do" effect stays with the card.
@@ -2509,7 +2509,7 @@ fn ask_to_exile_it(g: &mut dyn Game, item: &StackItem, question: &'static Questi
 }
 
 /// "When this creature dies, you may exile it. When you do, ..." (CR 603.12): the card it became in the graveyard (CR 400.7; each
-/// card of a merged permanent, CR 730.3c) is exiled (`may_exile_it`), and only if one really was does the reflexive ability (the
+/// card of a merged permanent, CR 731.3c) is exiled (`may_exile_it`), and only if one really was does the reflexive ability (the
 /// card's first `delayed` one) trigger. Its targets are chosen as it goes on the stack, so the exiled card is not among the cards
 /// in the graveyard then. Paramecia Coloniex and Sandbender Scavengers print it; `question` is the card's own wording of the choice.
 pub fn may_exile_it_when_you_do(g: &mut dyn Game, item: &StackItem, card: &'static CardDef, question: &'static Question) -> Result<(), Suspend> {
@@ -2744,7 +2744,7 @@ pub fn may_pay_to_return_this_to_hand(g: &mut dyn Game, item: &StackItem, cost: 
 /// it at all (a land, no legal target for them, split second on the stack), unless the card is hidden from another player
 /// (`choose::hidden_from_others`: a hideaway land's face-down card), which is asked about whatever it is (CR 400.2, 406.3), a
 /// yes casting nothing; asked, they may decline, then choose the face where there is more than one. A cast that can't be made or that they give up is reversed to the moment before it was
-/// begun (CR 733.1), so they are asked again among the ways not yet tried, and a no leaves it where it was
+/// begun (CR 734.1), so they are asked again among the ways not yet tried, and a no leaves it where it was
 /// (`play_during_resolution::may_play`). `player` is the effect's controller or the player it names (`CastTerms::caster`:
 /// the card's owner, "that player"). Whether it was cast. Spell Queller (its owner), Ore-Rich Stalactite and the hideaway
 /// lands' "play the exiled card" print it.
@@ -2964,7 +2964,7 @@ pub fn may_return_this_to_hand(g: &mut dyn Game, item: &StackItem) -> Result<(),
 }
 
 /// "Return it [that card] to its owner's hand" (CR 400.3) for a dies or put-into-graveyard ability: the card the permanent
-/// became, if it is still where it went (CR 400.7e), every card of a merged permanent together (CR 730.3c). The permanent is
+/// became, if it is still where it went (CR 400.7e), every card of a merged permanent together (CR 731.3c). The permanent is
 /// the one the trigger is about, as it was on the battlefield (its subject: Ares, God of War), or the ability's own source for
 /// a trigger about nothing (`triggers::THIS_DIES`: Rancor).
 pub fn return_what_it_became_to_hand(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
@@ -3687,7 +3687,7 @@ pub fn exile_target_players_graveyards(g: &mut dyn Game, item: &StackItem) -> Re
 
 /// "Exile all creatures" (CR 406.2, 608.2f): every creature on the battlefield, whoever controls it, in one move, tokens too.
 /// How many were exiled (CR 608.2c: the moves made, those a replacement sent elsewhere included; a merged creature once
-/// however many cards it became, CR 730.2, 730.3c), for "X is the number of creatures exiled this way". Sunfall and
+/// however many cards it became, CR 731.2, 731.3c), for "X is the number of creatures exiled this way". Sunfall and
 /// Overwrite the Multiverse print it.
 pub fn exile_all_creatures(g: &mut dyn Game) -> usize {
     let creatures: Vec<ObjectId> = g.state().battlefield().iter().copied().filter(|&id| g.chars(id).is(CardType::Creature)).collect();
@@ -3763,7 +3763,7 @@ const TRANSFORM: Question = Question::new("Transform", "pay {cost} to transform 
 
 /// "You may pay [cost]. If you do, transform [this]." Asked as the ability resolves, wherever the permanent is: paying is
 /// the choice, and it transforms only if it is still the permanent the ability is of and it hasn't transformed since the
-/// ability was put onto the stack (CR 701.27f). The mana paid is no spell's, so mana for spells can't pay it (CR 106.6).
+/// ability was put onto the stack (CR 701.27g). The mana paid is no spell's, so mana for spells can't pay it (CR 106.6).
 /// Ashling, Rekindled and Sygg, Wanderwine Wisdom print it.
 pub fn may_pay_to_transform(g: &mut dyn Game, item: &StackItem, cost: ManaCost) -> Result<(), Suspend> {
     if g.may_pay(item.controller, item.object, item.object, of_mana(cost), &TRANSFORM)? {
@@ -3979,7 +3979,7 @@ pub fn three_counters_and_becomes(g: &mut dyn Game, item: &StackItem, kind: Subt
 
 /// "You may cast [the target card] from your graveyard without paying its mana cost. If that spell would be put into your
 /// graveyard, exile it instead." The cast is part of the resolution, ignoring timing (CR 608.2g); an {X} in the cost is 0
-/// (CR 107.3b, the rulings). A cast that cannot be completed is given up (CR 733.1). Dreadhorde Arcanist and The Dawning
+/// (CR 107.3b, the rulings). A cast that cannot be completed is given up (CR 734.1). Dreadhorde Arcanist and The Dawning
 /// Archaic print it.
 pub fn may_cast_first_target_free_exiling_it(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     may_cast_first_target(g, item, Some(ManaCost::ZERO), false, ExileInstead::Spell)
@@ -3993,8 +3993,8 @@ pub fn may_cast_first_target_exiling_it_paying_costs(g: &mut dyn Game, item: &St
 }
 
 /// "You may cast [the target card]" as the ability resolves, whatever the timing restrictions of its types (CR 608.2g): the
-/// first target is cast if its controller says yes, asked about that card by name, and it can be cast; the way is chosen for a card that has several (CR 715.3,
-/// 720.3), and a cast that cannot be paid for is given up (CR 733.1). `instead` is the cost paid in place of its own (`None`:
+/// first target is cast if its controller says yes, asked about that card by name, and it can be cast; the way is chosen for a card that has several (CR 716.3,
+/// 721.3), and a cast that cannot be paid for is given up (CR 734.1). `instead` is the cost paid in place of its own (`None`:
 /// its own costs), `any_type` is "mana of any type can be spent to cast that spell" (CR 609.4b), and `exile_instead` the card's own
 /// "If that spell would be put into a graveyard, exile it instead" (CR 614.1a) or `ExileInstead::Never`. Tinybones, the
 /// Pickpocket (`any_type`) and Quistis Trepe (`any_type`, exiling) print it, besides the two wrappers above.
@@ -4178,7 +4178,7 @@ pub fn may_pay_to_return_this_to_the_battlefield(
     Ok(())
 }
 
-/// "You control target opponent during their next turn" (CR 723.1), the player being the ability's first target: its controller
+/// "You control target opponent during their next turn" (CR 724.1), the player being the ability's first target: its controller
 /// makes every choice and decision that player would make during the next turn they actually take; nothing if the target is no
 /// longer legal as it resolves (CR 608.2b). Construct a Cosmic Cube and The Dominion Bracelet print it.
 pub fn control_target_player_next_turn(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
@@ -4288,7 +4288,7 @@ pub fn counters_on_self<const KIND: usize, const N: i32>(g: &mut dyn Game, item:
 /// "Put a [kind] counter on this permanent. Then if there are three or more [kind] counters on it, remove those counters,
 /// transform it" (CR 122.1, 701.27): the counters are counted as the first sentence leaves them (CR 608.2c), so a
 /// replacement that puts more counts too. The transform is the ability's own instruction about its source, which does
-/// nothing if the permanent has transformed since the ability was activated (CR 701.27f). Whether there were three or more
+/// nothing if the permanent has transformed since the ability was activated (CR 701.27g). Whether there were three or more
 /// is returned for what comes after (Hostile Hostel untaps it, Treasure Map creates three Treasures), which happens either way.
 pub fn counter_then_transform_at_three<const KIND: usize>(g: &mut dyn Game, item: &StackItem) -> Result<bool, Suspend> {
     let kind = CounterKind::ALL[KIND];

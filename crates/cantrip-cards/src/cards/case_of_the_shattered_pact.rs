@@ -9,7 +9,7 @@ fn search_basic_land(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> 
     Ok(())
 }
 
-/// "To solve - There are five colors among permanents you control" (CR 719.3a, 105.1): an intervening "if", true as the end step
+/// "To solve - There are five colors among permanents you control" (CR 720.3a, 105.1): an intervening "if", true as the end step
 /// begins and as the ability resolves. Colorless is no color, so all five colors of Magic have to be there.
 fn five_colors_among_your_permanents(q: &dyn Query, asker: &Asker) -> bool {
     vivid::count(q, asker.controller) == 5

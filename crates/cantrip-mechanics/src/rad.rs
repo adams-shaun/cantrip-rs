@@ -1,4 +1,4 @@
-//! Rad counters (CR 122.1i, 728): the instruction that gives them to every player. A player gets them one at a time
+//! Rad counters (CR 122.1i, 729): the instruction that gives them to every player. A player gets them one at a time
 //! through `Game::give_rad`; the rules' own triggered ability that mills a player with them is the core's
 //! (`cantrip_api::intrinsic::RADIATION`).
 

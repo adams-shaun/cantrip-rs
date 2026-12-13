@@ -18,7 +18,7 @@ const GOD_CARDS: select::Selection = select::Selection::of(ANY_NUMBER, &[select:
 
 /// "Search your library for any number of God cards, put them onto the battlefield, then shuffle." (CR 701.23, 701.24): a card
 /// with the creature type God as it is in the library (CR 205.3m; a changeling card is every creature type, CR 702.73a; a
-/// double-faced card has only its front face's characteristics there, CR 712.8a), the type read through The World Tree's words
+/// double-faced card has only its front face's characteristics there, CR 712.6a), the type read through The World Tree's words
 /// (CR 612.2). None, some or all may be found (CR 701.23b); they enter untapped under its controller's control, all at once
 /// (`library::find_to_battlefield`), and the library is shuffled either way.
 fn search_for_gods(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {

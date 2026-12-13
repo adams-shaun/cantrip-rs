@@ -12,7 +12,7 @@ fn wicked_role(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 
 /// Chapter I destroys a creature an opponent controls whose mana value is 2 or less (CR 115.1, 202.3), judged as it is chosen and
 /// again as the chapter resolves; chapter II makes a Food token; chapter III makes the Wicked Role. The lore counters, the
-/// chapter triggers and the sacrifice after III are the Saga rules (CR 714).
+/// chapter triggers and the sacrifice after III are the Saga rules (CR 715).
 pub static CARD: CardDef = CardDef {
     abilities: &[
         chapter(1, effects::destroy_first_target, "I \u{2014} Destroy target creature an opponent controls with mana value 2 or less.")

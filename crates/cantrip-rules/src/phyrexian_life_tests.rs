@@ -167,7 +167,7 @@ fn life_paid_for_another_part_of_the_cost_is_not_counted() {
 
 /// Paying 2 life for a Phyrexian symbol is only announced as the spell is (CR 601.2b), before the mana abilities' window that
 /// may change what may be paid (601.2g): at 3 life both symbols may be announced for life, and the 4 life, which can't be
-/// paid then (CR 119.4), is refused as it is paid (601.2h) and the cast taken back (CR 733.1) - the card in the hand, the
+/// paid then (CR 119.4), is refused as it is paid (601.2h) and the cast taken back (CR 734.1) - the card in the hand, the
 /// life and the pool as they were. Announcing one, the cast goes ahead (1 life left).
 #[test]
 fn life_announced_beyond_what_can_be_paid_is_refused_at_payment_and_the_cast_taken_back() {

@@ -2307,7 +2307,7 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        // The priority of a player this seat controls (CR 723.5) is passed as that player's own: it is their turn.
+        // The priority of a player this seat controls (CR 724.5) is passed as that player's own: it is their turn.
         bool myTurn = view.ActivePlayer == client.ActingSeat;
         if (AutoPass.Wanted(new PriorityBoard
         {
@@ -2380,7 +2380,7 @@ public sealed partial class MainPage : Page
             return "Resolve";
         }
 
-        // For a player this seat controls (CR 723.5), as that player: their turn, their creatures.
+        // For a player this seat controls (CR 724.5), as that player: their turn, their creatures.
         bool mine = view.ActivePlayer == client.ActingSeat;
         bool canAttack = client.Zone(ZoneKindView.Battlefield, 0).Any(card =>
             card.Controller == client.ActingSeat

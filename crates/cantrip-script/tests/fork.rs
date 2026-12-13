@@ -115,7 +115,7 @@ fn pay(game: &mut Game) {
     }
 }
 
-/// A fork pays for a spell being cast, then from its root cancels the cast instead (CR 733.1): the spell is back in hand
+/// A fork pays for a spell being cast, then from its root cancels the cast instead (CR 734.1): the spell is back in hand
 /// and the land untapped, as when the real game cancels; then pays again and comes to the same position.
 #[test]
 fn a_fork_pays_for_a_spell_being_cast_then_cancels_it_instead() {

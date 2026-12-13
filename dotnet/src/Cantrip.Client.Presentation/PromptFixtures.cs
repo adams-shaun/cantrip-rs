@@ -489,7 +489,7 @@ public static class PromptFixtures
             {
                 RequestId = request, Prompt = payload, MayCancel = Announcing.Contains(name),
                 Presentation = Presentation(payload, view, name),
-                // Asked of the player this seat controls (CR 723.5): their decision, sent to this seat.
+                // Asked of the player this seat controls (CR 724.5): their decision, sent to this seat.
                 ForSeat = name == "priority-controlling" ? Rival : 0,
             });
         }
@@ -559,8 +559,8 @@ public static class PromptFixtures
                 return null;
 
             case "priority-controlling":
-                // This seat controls Bot 2 during Bot 2's turn (CR 723: Mindslaver): Bot 2 is the active player and holds
-                // priority, its hand is this seat's to see (CR 723.4), and its priority is asked of this seat (CR 723.5), with
+                // This seat controls Bot 2 during Bot 2's turn (CR 724: Mindslaver): Bot 2 is the active player and holds
+                // priority, its hand is this seat's to see (CR 724.4), and its priority is asked of this seat (CR 724.5), with
                 // Bot 2's own land and Plains to play.
                 view.ActivePlayer = Rival;
                 view.PriorityPlayer = Rival;
@@ -582,7 +582,7 @@ public static class PromptFixtures
                 };
 
             case "controlled-waiting":
-                // This seat's own turn, controlled by Bot 2 (CR 723): nothing is asked of this seat, and Bot 2 answers for it.
+                // This seat's own turn, controlled by Bot 2 (CR 724): nothing is asked of this seat, and Bot 2 answers for it.
                 view.Players[0].ControlledBy = Rival;
                 view.Players[0].PendingEffects = ["Bot 2 controls you during your turn."];
                 return null;

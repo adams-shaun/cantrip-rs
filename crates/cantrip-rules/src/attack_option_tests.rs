@@ -405,7 +405,7 @@ fn an_attacker_without_its_abilities_is_offered_nothing() {
 
 /// The optional costs are locked in with the costs to attack and paid after the mana abilities (CR 508.1h-j): an Elf chosen
 /// to be enlisted and then tapped for the {1} the attack costs can't be tapped again, so the declaration is illegal and
-/// taken back (CR 508.1, 733.1), the Elf untapped and attackers declared again.
+/// taken back (CR 508.1, 734.1), the Elf untapped and attackers declared again.
 #[test]
 fn a_creature_to_enlist_tapped_for_mana_meanwhile_takes_the_declaration_back() {
     let mut g = game();

@@ -21,7 +21,7 @@ fn done_all_four_this_turn(q: &dyn Query, player: PlayerId) -> bool {
 
 /// "Draw a card. Then if you've done all four this turn, transform Avatar Aang." The card is drawn first, so the bend that triggered this
 /// is already in the history; the transformation does nothing if Aang is no longer that object (CR 400.7) or has transformed since the
-/// ability went on the stack (CR 701.27f).
+/// ability went on the stack (CR 701.27g).
 fn draw_then_maybe_transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::draw(g, item, 1)?;
     if done_all_four_this_turn(g, item.controller) {
@@ -39,7 +39,7 @@ fn spells_you_cast_cost_all_five_colors_less(q: &dyn Query, source: ObjectId, pl
 
 /// "At the beginning of each upkeep, you may transform Aang, Master of Elements. If you do, you gain 4 life, draw four cards, put four
 /// +1/+1 counters on him, and he deals 4 damage to each opponent." "If you do" is the transformation having happened: not if Aang has
-/// left (CR 400.7) or has transformed since the ability went on the stack (CR 701.27f). The damage to the opponents is dealt together.
+/// left (CR 400.7) or has transformed since the ability went on the stack (CR 701.27g). The damage to the opponents is dealt together.
 fn may_transform_and_wreck(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let aang = item.object;
     if !ask_may(g, item.controller, aang, Purpose::Ask(&TRANSFORM))? {

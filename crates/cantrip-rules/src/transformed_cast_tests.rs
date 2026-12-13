@@ -1,4 +1,4 @@
-//! A card cast transformed as an effect resolves (CR 608.2g, 712.11a) is judged as its back face alone, a "cast this spell
+//! A card cast transformed as an effect resolves (CR 608.2g, 712.8a) is judged as its back face alone, a "cast this spell
 //! only ..." restriction of that face among it (CR 601.3), over test cards: no printed double-faced card in the engine has
 //! a back face with such a restriction.
 
@@ -13,7 +13,7 @@ fn more_than_ten_life(q: &dyn Query, asker: &Asker) -> bool {
     q.state().player(asker.controller).life > 10
 }
 
-/// The back face: no mana cost of its own (CR 712.11c-d), and a restriction on when it may be cast.
+/// The back face: no mana cost of its own (CR 712.8c-d), and a restriction on when it may be cast.
 static BACK: CardDef = CardDef {
     name: "Transformed Cast Test Back",
     has_cost: false,
@@ -113,7 +113,7 @@ fn squire_game(warden: bool) -> (Game, ObjectId) {
     (game, card)
 }
 
-/// CR 601.3e, 712.8c, 202.3b: the card cast transformed is judged before the cast as the spell it would be - its back face,
+/// CR 601.3e, 712.6b, 202.3b: the card cast transformed is judged before the cast as the spell it would be - its back face,
 /// with its front face's mana value, 4 - which the Warden forbids, so the cast is not offered at all and the card stays in exile.
 #[test]
 fn a_back_face_cast_transformed_is_judged_by_its_front_faces_mana_value_before_the_cast() {
@@ -125,7 +125,7 @@ fn a_back_face_cast_transformed_is_judged_by_its_front_faces_mana_value_before_t
     assert_eq!(game.state.stack.len(), 1);
 }
 
-/// CR 712.8c, 601.2i: without the Warden it is cast, and its cast is recorded with its front face's mana value, 4, on the stack
+/// CR 712.6b, 601.2i: without the Warden it is cast, and its cast is recorded with its front face's mana value, 4, on the stack
 /// too (CR 601.6: the check once its proposal is complete reads the same).
 #[test]
 fn a_back_face_cast_transformed_is_recorded_with_its_front_faces_mana_value() {

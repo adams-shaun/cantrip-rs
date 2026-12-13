@@ -2,9 +2,9 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, targets, triggers, triggers::THIS_ENTERS};
 use cantrip_oracle as oracle;
 
-/// The Omen (CR 720): Absorb Essence, "Target creature gets +2/+2 and gains lifelink and hexproof until end of turn", one
+/// The Omen (CR 721): Absorb Essence, "Target creature gets +2/+2 and gains lifelink and hexproof until end of turn", one
 /// instruction on the spell's first target (CR 611.2a, 608.2b). Cast from the hand as an Omen instant for {1}{W}; as it resolves it
-/// is shuffled into its owner's library (CR 720.3d, the core's).
+/// is shuffled into its owner's library (CR 721.3d, the core's).
 fn pump_and_gain_lifelink_and_hexproof(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(creature) = targets::object(g, item, 0) else { return Ok(()) };
     instruction(g, |g| {

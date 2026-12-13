@@ -5,7 +5,7 @@ use cantrip_oracle as oracle;
 
 /// "Another target Elf card from your graveyard" (CR 115.1, 601.2c): a card of your graveyard that is an Elf, other than this
 /// card itself (the new object it became, CR 400.7, in that graveyard as the trigger is put on the stack - every card of it, if it
-/// was a merged permanent, CR 730.3c). "Elf" is a word of this card's text (CR 612).
+/// was a merged permanent, CR 731.3c). "Elf" is a word of this card's text (CR 612).
 fn another_elf_card_in_your_graveyard(q: &dyn Query, me: &Asker, t: Target) -> bool {
     targets::another_card_in_your_graveyard(q, me, t, &[])
         && matches!(t, Target::Object(id) if q.chars(id).has_subtype(q.words(me.source).subtype(Subtype::Elf)))

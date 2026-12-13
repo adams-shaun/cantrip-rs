@@ -2,7 +2,7 @@
 # Ox is made for it. Turn 1: Bruse enters and exiles Lightning Bolt; Bot1 does not cast it on turn 3, its next turn, and on
 # turn 5 it can no longer be cast. Turn 3: Bruse attacks and exiles a Forest: a 2/2 Ox is made, after attackers were declared
 # (it is not attacking), and the Forest may not be played from exile. Turn 5: the attack exiles Shatterskull Smashing, a modal
-# double-faced card: Bot1 may cast it but not play its land face, Shatterskull, the Hammer Pass (CR 712.12).
+# double-faced card: Bot1 may cast it but not play its land face, Shatterskull, the Hammer Pass (CR 712.9).
 
 [Bot1 Deck]
 Mox Ruby

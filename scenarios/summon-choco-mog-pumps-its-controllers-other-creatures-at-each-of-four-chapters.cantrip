@@ -1,7 +1,7 @@
 # Each of Summon: Choco/Mog's four chapters gives the other creatures Bot1 controls as it resolves +1/+0 until end of turn
-# (CR 611.2c, 714.2b): Ornithopter is 1/2 on each of Bot1's turns and 0/2 on Bot2's, the Saga stays 3/3, and Bot2's
+# (CR 611.2c, 715.2b): Ornithopter is 1/2 on each of Bot1's turns and 0/2 on Bot2's, the Saga stays 3/3, and Bot2's
 # Phyrexian Walker is never pumped. Memnite, cast after chapter III, gets nothing from it, but chapter IV pumps it. After
-# chapter IV the Saga is sacrificed (CR 714.4).
+# chapter IV the Saga is sacrificed (CR 715.4).
 
 [Bot1 Deck]
 Plains

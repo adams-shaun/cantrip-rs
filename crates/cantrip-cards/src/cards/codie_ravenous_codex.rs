@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{copy, prepare};
 use cantrip_oracle as oracle;
 
-/// "Whenever you cast a prepared spell" (CR 722.3): a spell its controller cast that is a copy of a permanent's prepare
+/// "Whenever you cast a prepared spell" (CR 723.3): a spell its controller cast that is a copy of a permanent's prepare
 /// spell, identified through its prepare-copy provenance in the event history.
 fn prepared_spell_you_cast(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     match event {
@@ -13,7 +13,7 @@ fn prepared_spell_you_cast(q: &dyn Query, me: &Asker, event: &Event) -> Option<F
     }
 }
 
-/// "{W}{U}{B}{R}{G}, {T}: Each creature you control becomes prepared." (CR 722.2): only creatures with a prepare spell
+/// "{W}{U}{B}{R}{G}, {T}: Each creature you control becomes prepared." (CR 723.2): only creatures with a prepare spell
 /// become prepared; the rest are unaffected.
 fn prepare_all(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     for creature in g.permanents_of(item.controller) {

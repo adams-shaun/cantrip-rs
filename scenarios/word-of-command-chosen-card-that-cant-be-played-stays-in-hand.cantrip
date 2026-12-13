@@ -1,4 +1,4 @@
-# Word of Command (CR 723.2, 723.7): "the player plays that card if able". Bot2's only mana is Mox Ruby, and while Bot2
+# Word of Command (CR 724.2, 724.7): "the player plays that card if able". Bot2's only mana is Mox Ruby, and while Bot2
 # plays the chosen card it can activate mana abilities only of lands it controls: the first Word of Command chooses
 # Lightning Bolt, which Bot2 is then not able to cast, and it stays in Bot2's hand. The second chooses Bot2's Mountain on
 # Bot1's turn, which no one can play (CR 305.3): it stays too. On its own turn Bot2 casts the Bolt with the Mox - the Mox

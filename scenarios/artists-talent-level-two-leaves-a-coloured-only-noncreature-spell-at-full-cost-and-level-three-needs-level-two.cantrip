@@ -1,7 +1,7 @@
 # Artist's Talent, level 2: "Noncreature spells you cast cost {1} less to cast" takes off generic mana only (CR 118.7a, ruling
 # 2024-07-26). With every Mox tapped for Level 2 Bot1 has no mana: Sol Ring ({1}) is cast anyway, for {0}, but Lightning Bolt
 # ({R}, nothing generic to reduce) is refused - the positive control beside the refusal. Before that, with plenty of mana untapped
-# and the Class at level 1, "{2}{R}: Level 3" is refused (CR 716.2b: only while the Class is level 2); Level 2 is the control.
+# and the Class at level 1, "{2}{R}: Level 3" is refused (CR 717.2b: only while the Class is level 2); Level 2 is the control.
 
 [Bot1 Deck]
 Mox Ruby

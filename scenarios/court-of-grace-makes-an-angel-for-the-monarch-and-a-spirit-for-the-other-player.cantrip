@@ -1,8 +1,8 @@
 # Court of Grace {2}{W}{W}, an Enchantment with no other type. Bot1 casts it on turn 1 off Black Lotus (WWW) and Mox Pearl (W), paying
-# exactly {2}{W}{W} (mana value 4, CR 202.3) and, when it enters, becomes the monarch (CR 725.1). It cannot be cast on Bot2's turn 2
+# exactly {2}{W}{W} (mana value 4, CR 202.3) and, when it enters, becomes the monarch (CR 726.1). It cannot be cast on Bot2's turn 2
 # (an enchantment has no flash) though Bot1 then has the mana. Bot2 casts its own Court on turn 2 and becomes the monarch instead.
 # Turn 3: Bot1's upkeep trigger makes a 1/1 white Spirit with flying (Bot1 is not the monarch), and nothing else. Turn 4: Bot2's
-# upkeep makes a 4/4 white Angel with flying and no vigilance instead of the Spirit (CR 725.1, 603.4: "if you're the monarch" is
+# upkeep makes a 4/4 white Angel with flying and no vigilance instead of the Spirit (CR 726.1, 603.4: "if you're the monarch" is
 # read as the ability resolves).
 
 [Bot1 Deck]

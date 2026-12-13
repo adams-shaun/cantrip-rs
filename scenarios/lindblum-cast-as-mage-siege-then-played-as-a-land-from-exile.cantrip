@@ -1,8 +1,8 @@
-# Lindblum, Industrial Regency // Mage Siege, a land card with an Adventure (CR 715). In Bot2's turn 2 Bot1 casts Mage
-# Siege, an instant, from its hand (CR 715.3a: only the Adventure is judged, so the land card is cast), and gets the 0/1
-# black Wizard; the card is exiled on its adventure (CR 715.3d). "For as long as that card remains exiled, that player may
+# Lindblum, Industrial Regency // Mage Siege, a land card with an Adventure (CR 716). In Bot2's turn 2 Bot1 casts Mage
+# Siege, an instant, from its hand (CR 716.3a: only the Adventure is judged, so the land card is cast), and gets the 0/1
+# black Wizard; the card is exiled on its adventure (CR 716.3d). "For as long as that card remains exiled, that player may
 # play it": in turn 3 Bot1 has played a Mountain, so playing Lindblum from exile is refused (one land play, CR 305.2), as
-# is casting Mage Siege again from there (CR 715.3d); in turn 5 it is played from exile and enters tapped. Then Mox Pearl,
+# is casting Mage Siege again from there (CR 716.3d); in turn 5 it is played from exile and enters tapped. Then Mox Pearl,
 # a noncreature spell, makes the Wizard deal 1 damage to Bot2.
 
 [Bot1 Deck]

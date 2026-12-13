@@ -21,7 +21,7 @@ fn copy_the_spell_nonlegendary(g: &mut dyn Game, item: &StackItem) -> Result<(),
 
 /// III: "Choose a card name" (CR 201.4), any card name; then its "this turn" ability is set up (CR 603.7b), the card's delayed
 /// ability 0, carrying the name this resolution chose (CR 607.2d, 603.7). The name is the delayed ability's, not the Saga's:
-/// the ability exists apart from the Saga (CR 113.7a), so it keeps the name once the Saga has been sacrificed (CR 714.4) or has
+/// the ability exists apart from the Saga (CR 113.7a), so it keeps the name once the Saga has been sacrificed (CR 715.4) or has
 /// left before this chapter resolved, and a copy of this chapter (Peter Parker's Camera) names a card of its own for a delayed
 /// ability of its own (CR 707.10). With no name chosen, there is no creature with the chosen name, and nothing is set up.
 fn chapter_three(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {

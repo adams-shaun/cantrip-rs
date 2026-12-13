@@ -5,7 +5,7 @@
 //! is a legendary sorcery, a modal double-faced card whose back face is, a legendary sorcery of mana cost {2}, and a
 //! planeswalker that is not legendary.
 //!
-//! The rule reads the spell as it would be cast (CR 601.3e: only the half or face cast, CR 709.3a, 712.8a) and the player's
+//! The rule reads the spell as it would be cast (CR 601.3e: only the half or face cast, CR 709.3a, 712.6a) and the player's
 //! permanents as they are now, through the layers (Mirrorweave's copies, Phantasmal Image's, Act of Treason's control, a
 //! face-down permanent, a phased-out one), and it holds for every way of casting - from a hand, from a graveyard by flashback,
 //! and from exile without paying the mana cost as cascade resolves (CR 702.85a, 608.2g) - as the cast begins and once its
@@ -34,7 +34,7 @@ static LEGEND_HALF: CardDef = CardDef { name: "Probe Legend Half", ..LEGENDARY_S
 static PLAIN_HALF: CardDef = CardDef { name: "Probe Plain Half", supertypes: Supertypes { basic: false, legendary: false, snow: false, world: false }, ..LEGENDARY_SORCERY };
 static SPLIT: CardDef = CardDef { name: "Probe Legend Half // Probe Plain Half", split: Some((&LEGEND_HALF, &PLAIN_HALF)), ..PLAIN_HALF };
 
-/// A modal double-faced card (CR 712.11b): "Probe Plain Front", a sorcery, and its back face "Probe Legend Back", a legendary
+/// A modal double-faced card (CR 712.8b): "Probe Plain Front", a sorcery, and its back face "Probe Legend Back", a legendary
 /// sorcery, each with a mana cost of its own.
 static LEGEND_BACK: CardDef = CardDef { name: "Probe Legend Back", ..LEGENDARY_SORCERY };
 static PLAIN_FRONT: CardDef = CardDef { name: "Probe Plain Front", back: Some(&LEGEND_BACK), ..PLAIN_HALF };
@@ -378,7 +378,7 @@ Bot1.Library.Count = 10
     );
 }
 
-/// Only the half or face cast is judged (CR 709.3a, 712.8a, 601.3e): with no legend, a split card's legendary half and a
+/// Only the half or face cast is judged (CR 709.3a, 712.6a, 601.3e): with no legend, a split card's legendary half and a
 /// modal double-faced card's legendary back face are refused, and the nonlegendary other half and front face are cast.
 #[test]
 fn only_the_half_or_face_cast_is_judged() {

@@ -5,8 +5,8 @@ use cantrip_api::*;
 use crate::layers::{self, live};
 use crate::{Cx, Flow, R, ops};
 
-/// The card whose characteristics a spell on the stack has: its Adventure's or Omen's while it is cast as one (CR 715.3b,
-/// 720.3b).
+/// The card whose characteristics a spell on the stack has: its Adventure's or Omen's while it is cast as one (CR 716.3b,
+/// 721.3b).
 fn face(state: &GameState, spell: ObjectId) -> CardId {
     let obj = state.obj(spell);
     obj.copied_card().unwrap_or(obj.card)
@@ -165,7 +165,7 @@ pub(crate) fn slot_spec(cards: &CardTable, state: &GameState, item: &StackItem, 
 /// Every target spec a spell on the stack chose its targets for, numbered as `StackItem::spec_of` records them (CR 601.2c):
 /// a modal spell's are those of the modes it was cast with, in printed order, a mode chosen twice twice (CR 700.2c-d), each
 /// spec that has no words of its own labelled with its mode's text, so that whoever chooses its targets again knows which
-/// mode they are for; any other spell's are those of the face it is on the stack as (CR 715.3b, 720.3b, 709.3b), an
+/// mode they are for; any other spell's are those of the face it is on the stack as (CR 716.3b, 721.3b, 709.3b), an
 /// Aura's its enchant ability (CR 303.4a), followed by those of the cards spliced onto it (CR 702.47c). A copy of a spell
 /// has the same modes and spliced text (CR 707.10, 707.10c), so its targets are read the same way.
 pub(crate) fn spell_specs(cards: &CardTable, state: &GameState, item: &StackItem) -> Vec<TargetSpec> {
@@ -619,7 +619,7 @@ impl Query for Reader<'_> {
 /// Where a spell goes as it leaves the stack other than to the battlefield: its owner's graveyard (CR 608.2n, 701.6a,
 /// 608.2b), unless a replacement effect sends it elsewhere. Among them are the spell's own (`its_own_exile`) and, as it
 /// resolves, the rules' "instead of putting it into its owner's graveyard as it resolves" for how it was cast: an Adventure's
-/// exile (CR 715.3d), an Omen's shuffle into its owner's library (CR 720.3d) and rebound's exile (CR 702.88a). Each is a
+/// exile (CR 716.3d), an Omen's shuffle into its owner's library (CR 721.3d) and rebound's exile (CR 702.88a). Each is a
 /// replacement effect (CR 614.1a), ordered by the spell's controller with the others that would change the move (CR 616.1,
 /// `replace`); what follows one - the card on an Adventure, rebound's delayed trigger - follows only if it applied.
 ///
@@ -632,8 +632,8 @@ fn leave_stack(cx: &mut Cx, items: &[StackItem], reason: ZoneReason) {
     let mut moves = Vec::new();
     for item in items.iter().filter(|i| i.kind == StackKind::Spell) {
         let obj = *cx.s().obj(item.object);
-        // A copy of a card leaves the stack for nowhere: it ceases to exist (CR 707.10a, 722.3c). A copy of an Omen is an Omen
-        // too (CR 720.3c): resolving, its owner's library is still shuffled, though the copy, in no zone it can be in, is not
+        // A copy of a card leaves the stack for nowhere: it ceases to exist (CR 707.10a, 723.3c). A copy of an Omen is an Omen
+        // too (CR 721.3c): resolving, its owner's library is still shuffled, though the copy, in no zone it can be in, is not
         // put there (CR 707.10a, 704.5e).
         if obj.card_copy {
             ceasing.push(item.object);
@@ -707,14 +707,14 @@ pub(crate) fn resolve_for_mana_capability(cx: &mut Cx) -> R<Flow> {
     resolve_inner(cx, true)
 }
 
-/// Who controls each seat now (CR 723), in seat order: what `ops::record_player_control` compares with afterwards.
+/// Who controls each seat now (CR 724), in seat order: what `ops::record_player_control` compares with afterwards.
 pub(crate) fn player_controllers(s: &GameState) -> Vec<PlayerId> {
     s.seats().map(|p| s.player_controller(p)).collect()
 }
 
 /// The spell `item` begins to resolve (CR 608.2): every effect waiting to control a player while it resolves
-/// (`ControlWindow::Resolution`, CR 723.2) becomes the control of that player until it finishes (`Duration::UntilResolved`),
-/// with the timestamp it was created with (CR 723.1a). One whose controller has left the game gives none (CR 800.4a).
+/// (`ControlWindow::Resolution`, CR 724.2) becomes the control of that player until it finishes (`Duration::UntilResolved`),
+/// with the timestamp it was created with (CR 724.1a). One whose controller has left the game gives none (CR 800.4a).
 #[inline]
 fn begin_resolution_control(cx: &mut Cx, item: &StackItem) {
     if cx.s().effects.iter().any(|e| waits_on_resolution(e, item)) {
@@ -750,7 +750,7 @@ fn begin_resolution_control_now(cx: &mut Cx, item: &StackItem) {
 }
 
 /// The stack item with `serial` has finished resolving (CR 608.2n, 608.3): the control of a player that lasted until then
-/// ends (`Duration::UntilResolved`, CR 723.2).
+/// ends (`Duration::UntilResolved`, CR 724.2).
 fn end_resolution_control(cx: &mut Cx, serial: u32) {
     let ends = |e: &ContinuousEffect| e.duration == Duration::UntilResolved(serial);
     if !cx.s().effects.iter().any(ends) {
@@ -813,7 +813,7 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
                 leave_stack(cx, std::slice::from_ref(&item), ZoneReason::Counter);
                 return Ok(Flow::Done);
             }
-            // It resolves (CR 608.2): who controls a player while it does (CR 723.2) is settled first.
+            // It resolves (CR 608.2): who controls a player while it does (CR 724.2) is settled first.
             begin_resolution_control(cx, &item);
             // Gift (CR 702.174b, 702.174j): the chosen opponent gets it before any of the spell's other effects, and
             // only as the spell resolves. A spell that was countered or fizzled gave nothing. Whoever left the game
@@ -881,8 +881,8 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
                     tapped: attacking,
                     counters: [0; CounterKind::COUNT],
                     // A bestowed spell is the Aura it was cast as, until it ceases to be bestowed (CR 702.103b); a prototyped
-                    // spell becomes a permanent with the same prototyped characteristics (CR 718.3b), which are its copiable
-                    // values (CR 718.2a) until it leaves the battlefield (CR 718.4).
+                    // spell becomes a permanent with the same prototyped characteristics (CR 719.3b), which are its copiable
+                    // values (CR 719.2a) until it leaves the battlefield (CR 719.4).
                     copy: if item.way == WAY_BESTOW || item.way == WAY_PROTOTYPE { cx.s().obj(item.object).copy } else { None },
                     prepared: false,
                     chosen_color: None,
@@ -896,7 +896,7 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
                     attach: if def.enchant.is_some() { item.target(0).object() } else { None },
                     attach_player: if def.enchant.is_some() { item.target(0).player() } else { None },
                     x: item.x,
-                    // Cast as its back face, or transformed, it enters with that face up (CR 712.8c, 712.8f, 712.13).
+                    // Cast as its back face, or transformed, it enters with that face up (CR 712.6b, 712.6e, 712.10).
                     transformed: item.way == WAY_BACK_FACE || item.way == WAY_TRANSFORMED,
                     protector: None, read_ahead: None, riot_haste: false,
                     instead: None,
@@ -997,7 +997,7 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
             }
             // It leaves the stack as it finishes resolving (CR 608.2n), found by its serial: what it did may have taken an
             // item below it off the stack (Ertai Resurrected countering an ability), moving it down. An ability that ended
-            // the turn has left the stack already, with everything else on it (CR 724.1b).
+            // the turn has left the stack already, with everything else on it (CR 725.1b).
             if let Some(now) = on_stack(cx) {
                 cx.st().stack_remove(now);
             }

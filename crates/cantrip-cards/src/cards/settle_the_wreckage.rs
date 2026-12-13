@@ -9,7 +9,7 @@ const ASK: Question = Question::new("SearchLibrary", "search your library for th
 /// cards, put those cards onto the battlefield tapped, then shuffle." The spell targets only the player (CR 115.1), so
 /// hexproof creatures are exiled too. The creatures go in one move (CR 608.2f); "that many" is the number of attacking
 /// creatures exiled by the spell, those a replacement sent elsewhere included (CR 608.2c), a merged creature once however
-/// many cards it became (CR 730.2, 730.3c). A spell whose only target is illegal is not resolved at all (CR 608.2b). The
+/// many cards it became (CR 731.2, 731.3c). A spell whose only target is illegal is not resolved at all (CR 608.2b). The
 /// "may" is asked of that player; declining skips search and shuffle.
 fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(player) = item.target(0).player() else { return Ok(()) };

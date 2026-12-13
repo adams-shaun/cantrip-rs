@@ -1,4 +1,4 @@
-# CR 707.8, 712.8e, 202.3b: a copy of a transformed double-faced permanent copies the face that is up, so Bot2's Clone
+# CR 707.8, 712.6d, 202.3b: a copy of a transformed double-faced permanent copies the face that is up, so Bot2's Clone
 # entering as a copy of Bot1's transformed Delver of Secrets is an Insectile Aberration - a 3/2 blue Human Insect with
 # flying - with no Delver ability. The transformed Delver's mana value is its front face's, 1; the copy's is 0, as it
 # copies a back face, which has no mana cost.

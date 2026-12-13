@@ -5,7 +5,7 @@ use cantrip_mechanics::{effects, targets};
 use cantrip_oracle as oracle;
 
 /// "Return that card to the battlefield tapped under its owner's control": every card the dead permanent became, a merged one's
-/// together (CR 730.3c), each put onto the battlefield tapped (CR 110.5b) under its owner's control (CR 110.2a).
+/// together (CR 731.3c), each put onto the battlefield tapped (CR 110.5b) under its owner's control (CR 110.2a).
 fn return_tapped(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(creature) = item.subject else { return Ok(()) };
     effects::return_what_it_became(g, creature, true, &[])?;

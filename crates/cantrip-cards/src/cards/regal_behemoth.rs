@@ -3,13 +3,13 @@ use cantrip_mechanics::triggers::THIS_ENTERS;
 use cantrip_mechanics::{effects, mana};
 use cantrip_oracle as oracle;
 
-/// "While you're the monarch" (CR 725.1): a condition of the trigger event, not an intervening "if" (CR 603.4): asked as the
+/// "While you're the monarch" (CR 726.1): a condition of the trigger event, not an intervening "if" (CR 603.4): asked as the
 /// land is tapped and never again, the mana ability resolving at once (CR 605.4a).
 fn you_are_the_monarch(q: &dyn Query, asker: &Asker) -> bool {
     q.state().player(asker.controller).monarch
 }
 
-/// "When this creature enters, you become the monarch." (CR 725.1)
+/// "When this creature enters, you become the monarch." (CR 726.1)
 /// "Whenever you tap a land for mana while you're the monarch, add an additional one mana of any color." A triggered mana
 /// ability (CR 605.1b, 605.4a): it resolves at once, with no stack, the color chosen by its controller (CR 106.1a).
 pub static CARD: CardDef = CardDef {

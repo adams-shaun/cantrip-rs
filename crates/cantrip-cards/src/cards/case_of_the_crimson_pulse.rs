@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, solved, triggers};
 use cantrip_oracle as oracle;
 
-/// "To solve — You have no cards in hand" (CR 719.3a): an intervening "if" (CR 603.4), true as the end step begins and as the
+/// "To solve — You have no cards in hand" (CR 720.3a): an intervening "if" (CR 603.4), true as the end step begins and as the
 /// ability resolves.
 fn no_cards_in_hand(q: &dyn Query, asker: &Asker) -> bool {
     q.state().zone(Zone::hand(asker.controller)).is_empty()

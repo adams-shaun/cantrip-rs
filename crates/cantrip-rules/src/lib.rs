@@ -535,7 +535,7 @@ pub struct Game {
     /// Chance outcomes tried by a CR 106.7 advice run, independent of the real game's random generator.
     pub(crate) hypothetical_chance: Option<actions::HypotheticalChance>,
     /// What the run under way has done with mana abilities, for taking an action back without reversing the ones that may
-    /// not be (`takeback`, CR 733.1). Bookkeeping of a run, not of the game.
+    /// not be (`takeback`, CR 734.1). Bookkeeping of a run, not of the game.
     pub(crate) takeback: takeback::Takeback,
     /// The continuous effect the instruction under way is making (`Cx::instruction`, CR 611.2a, 613.6): `Some` while an
     /// instruction is open, holding the timestamp of the effect once its first change of a layer has begun (CR 613.7b);
@@ -753,7 +753,7 @@ pub struct Rejected(pub String);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Stop {
     Suspend,
-    /// The player gave up the spell or ability being announced (CR 733.1): everything the frame did is undone.
+    /// The player gave up the spell or ability being announced (CR 734.1): everything the frame did is undone.
     Cancel,
 }
 
@@ -1069,7 +1069,7 @@ impl Game {
                     return;
                 }
                 Err(Stop::Cancel) => {
-                    // Everything the announcement did is undone (CR 733.1) but the mana abilities that may not be
+                    // Everything the announcement did is undone (CR 734.1) but the mana abilities that may not be
                     // (`takeback`), and the frame goes.
                     let cursor = self.state.agenda[at].answers.len();
                     let mut cx = Cx { g: self, frame: at, cursor, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
@@ -1833,7 +1833,7 @@ impl<'a> Cx<'a> {
     }
 
     /// How much of the history the question this run is about to put leaves beyond any answer, cancel or take-back to cut
-    /// back (`Frame::log_kept`): an action being taken may be given up whole (CR 733.1, `Game::run`), from its frame's start;
+    /// back (`Frame::log_kept`): an action being taken may be given up whole (CR 734.1, `Game::run`), from its frame's start;
     /// any other run only from the start of an action still under way within it (`takeback::kept_to`).
     fn log_kept(&self) -> u32 {
         let frame = &self.g.state.agenda[self.frame];
@@ -1872,7 +1872,7 @@ impl<'a> Cx<'a> {
     /// `ask_core` without a required cast's narrowing: its body, in `ask_core` itself on the ordinary path.
     #[inline(always)]
     fn ask_core_free(&mut self, player: PlayerId, kind: RequestKind, may_cancel: bool, text: Option<Words>) -> R<Answer> {
-        // A mana ability activated again as a take-back keeps it (`takeback`, CR 733.1): the answer it was given then.
+        // A mana ability activated again as a take-back keeps it (`takeback`, CR 734.1): the answer it was given then.
         if let Ok(scripted) = takeback::scripted_answer(self.g) {
             loops::asked(&mut self.g.state, &kind);
             let Some(answer) = scripted else { return Err(Stop::Cancel) };
@@ -1883,7 +1883,7 @@ impl<'a> Cx<'a> {
             return Ok(answer);
         }
         // An action whose payment has made hidden information known may not be taken back (`takeback::may_take_back`, CR
-        // 733.1): its player is offered no cancel.
+        // 734.1): its player is offered no cancel.
         let may_cancel = may_cancel && takeback::may_take_back(self.g);
         // A real choice, asked or answered on a re-run, ends a run of passes (`loops`; RX-4).
         // A player who conceded at this point of the run leaves the game here, on every replay (`Game::concede`).
@@ -2404,7 +2404,7 @@ impl<'a> Cx<'a> {
     /// The player doing what card code is doing now (CR 608.2, 609.1): the controller of the replacement effect or mana
     /// ability whose effect is being carried out (`Cx::doer`), else the player whose action the frame is, else the
     /// controller of the spell or ability resolving. What the rules themselves do names its player itself (the turn's lore
-    /// counters, CR 714.3c; damage's counters, CR 120.3b-d), so no frame of the rules' own runs card code that puts counters
+    /// counters, CR 715.3c; damage's counters, CR 120.3b-d), so no frame of the rules' own runs card code that puts counters
     /// without one of these; the active player stands in should one ever do, and a debug build stops there.
     pub fn doer(&self) -> PlayerId {
         self.acting_player().unwrap_or_else(|| {
@@ -2926,7 +2926,7 @@ impl Query for Cx<'_> {
 
 impl Cx<'_> {
     /// What a sacrifice or a destruction did (`LeftBattlefield`): the new objects it returned, and the permanents whose own
-    /// moves made them, a merged permanent once (CR 730.2, 730.3c; `Query::permanents_left`).
+    /// moves made them, a merged permanent once (CR 731.2, 731.3c; `Query::permanents_left`).
     fn left_battlefield(&self, objects: Vec<ObjectId>) -> LeftBattlefield {
         LeftBattlefield::new(self.permanents_left(&objects), objects)
     }

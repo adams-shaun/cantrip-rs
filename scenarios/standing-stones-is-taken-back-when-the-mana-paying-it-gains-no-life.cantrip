@@ -2,7 +2,7 @@
 # Mine's mana ability does what its listing doesn't say (it may sacrifice the land), so a mana ability activated to pay
 # Stones's {1} could have changed the life total before the 1 life is paid (CR 605.3a, 601.2g-h): Stones is offered, and
 # its window stays open past its covered {1} for the life. But Gemstone Mine gains no life, so at 0 life the 1 can't be
-# paid (CR 119.4, 118.3, 601.2h), and the action is reversed with every payment made for it (CR 733.1): Mind Stone back in
+# paid (CR 119.4, 118.3, 601.2h), and the action is reversed with every payment made for it (CR 734.1): Mind Stone back in
 # hand, Bot1 back at 1 life, Mana Confluence, Stones and Mine untapped and Mine's mining counters all there. With The Great
 # Henge paying the {1}, the sibling scenario activates Stones; with nothing that could gain life first, the other refuses
 # it. Bot1 plays without auto-mana, so that Stones's covered window is asked (#3838); with it, the {1} is paid at once

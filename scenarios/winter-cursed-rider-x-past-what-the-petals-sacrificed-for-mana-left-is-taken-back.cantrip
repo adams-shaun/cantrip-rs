@@ -2,7 +2,7 @@
 # (CR 601.2b by way of 602.2b, 601.2g), so X = 3 may be announced with one artifact card there (a Mishra's Bauble) and two
 # Lotus Petals that could be sacrificed for mana. Bot1, with {U}{B} in its pool, sacrifices one Petal and taps the Island
 # for the rest: the cards are chosen once the mana is paid (CR 601.2h), two artifact cards can't be three (CR 118.3), and
-# the activation is taken back whole (CR 733.1) - nothing exiled, the Petal back on the battlefield, the Island and Winter
+# the activation is taken back whole (CR 734.1) - nothing exiled, the Petal back on the battlefield, the Island and Winter
 # untapped, the pool {U}{B} again. Then X = 3 is announced again, both Petals are sacrificed for the mana, and the Bauble
 # and the two Petals are exiled.
 

@@ -4,7 +4,7 @@ use cantrip_mechanics::triggers::THIS_ENTERS;
 use cantrip_mechanics::targets;
 use cantrip_oracle as oracle;
 
-/// "Target creature becomes unprepared" (CR 722.3b): nothing if it is not prepared, which the verb checks.
+/// "Target creature becomes unprepared" (CR 723.3b): nothing if it is not prepared, which the verb checks.
 fn unprepare(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(id) = targets::object(g, item, 0) else { return Ok(()) };
     g.become_unprepared(id);

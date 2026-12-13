@@ -63,7 +63,7 @@ pub fn settle(cx: &mut Cx) -> R<Flow> {
 }
 
 /// State-based actions checked and performed until none applies (CR 704.3), and no triggered ability put on the stack: the
-/// check of the cleanup step (CR 514.3a) and of a turn being ended (CR 724.1c). A permanent they make leave gives back what
+/// check of the cleanup step (CR 514.3a) and of a turn being ended (CR 725.1c). A permanent they make leave gives back what
 /// was exiled or phased out until it left once the check is done, before the next (CR 610.3, 610.4; `state_based_actions`),
 /// and any such return still due is carried out first here, as in `settle`. Whether anything was done.
 pub fn state_based_actions_alone(cx: &mut Cx) -> R<bool> {
@@ -161,7 +161,7 @@ fn check_once(cx: &mut Cx) -> R<bool> {
     let stays = |cx: &Cx, id: ObjectId| !leaving.contains(&cx.s().obj(id).owner);
 
     // A prepare spell's copy ceases to exist out of exile, or once what prepared it is gone or no longer prepared
-    // (CR 722.3c); on the stack it is a spell like any other.
+    // (CR 723.3c); on the stack it is a spell like any other.
     let stale: Vec<(Zone, ObjectId)> = cx
         .s()
         .zones
@@ -349,7 +349,7 @@ fn check_once(cx: &mut Cx) -> R<bool> {
         acted = true;
     }
 
-    // CR 714.4, 704.5s: a Saga whose lore counters have reached its final chapter is sacrificed, unless it is the
+    // CR 715.4, 704.5s: a Saga whose lore counters have reached its final chapter is sacrificed, unless it is the
     // source of a chapter ability that has triggered and not yet left the stack. Judged before the triggers of the
     // counter that reached it go on the stack, so the last chapter always gets to resolve.
     let mut sacrificed = Vec::new();
@@ -460,7 +460,7 @@ fn check_once(cx: &mut Cx) -> R<bool> {
         }
     }
     // A permanent that satisfies several of these changes zones once, and what is not destruction wins over it. A Saga is
-    // sacrificed by its controller (CR 714.4, 704.5s: "that Saga's controller sacrifices it"), so "whenever you sacrifice"
+    // sacrificed by its controller (CR 715.4, 704.5s: "that Saga's controller sacrifices it"), so "whenever you sacrifice"
     // sees it; the rest are put into graveyards, which is no sacrifice.
     let sagas_sacrificed = sacrificed.clone();
     for id in sacrificed.into_iter().chain(surplus).chain(roles_surplus) {
@@ -893,7 +893,7 @@ pub(crate) fn announce_trigger(cx: &mut Cx, trigger: PendingTrigger, by: Option<
         exile_instead: ExileInsteads::NONE,
         flashback: false,
         attacking: false,
-        // Put on the stack now, or, a delayed triggered ability, created when its `Delayed` was (CR 701.27f).
+        // Put on the stack now, or, a delayed triggered ability, created when its `Delayed` was (CR 701.27g).
         since: trigger.since.unwrap_or(cx.g.log.len() as u32),
         tapped_since: cx.g.log.len() as u32,
         copied: false,
@@ -1111,7 +1111,7 @@ fn push_occurrences(into: &mut Found, times: u32, triggering: (PendingTrigger, &
 }
 
 /// One of the players' inherent triggered abilities (`designations::inherent_triggers`) that `event` triggered: from an object of
-/// the rules' own in no zone, as they have no source (CR 725.2, 726.2, 728.1), controlled by `controller` and about `subject`,
+/// the rules' own in no zone, as they have no source (CR 726.2, 727.2, 729.1), controlled by `controller` and about `subject`,
 /// unless something stops it triggering (CR 603.2), and once more for each static ability that makes it trigger again (CR 603.2d). The initiative's "one
 /// or more creatures a player controls" triggers once for that player in a batch (CR 603.2c); speed's once each turn, its
 /// triggering noted in the history - an ability stopped from triggering has not triggered.
@@ -1120,7 +1120,7 @@ fn inherent(cx: &mut Cx, index: u8, controller: PlayerId, subject: Target, event
     let ability = AbilityRef { card, index };
     let AbilityDef::Triggered(t) = cx.cards().ability(ability) else { return };
     let same = |p: &PendingTrigger| p.ability == ability && p.subject == subject;
-    // Once for each player whose creatures dealt the damage in this batch (CR 726.2, 603.2c).
+    // Once for each player whose creatures dealt the damage in this batch (CR 727.2, 603.2c).
     if index == cantrip_api::intrinsic::INITIATIVE_TAKEN && found.iter().any(|(p, _, _)| same(p)) {
         return;
     }
@@ -1160,7 +1160,7 @@ fn state_trigger(source: ObjectId, ability: AbilityRef, controller: PlayerId, (a
 }
 
 /// Whether `source` is the source of an ability `which` takes that has triggered but not yet left the stack: waiting to be put
-/// on it, or there. An activated ability did not trigger. What a Siege (CR 310.7, 704.5v), a Saga (CR 714.4) and a dungeon
+/// on it, or there. An activated ability did not trigger. What a Siege (CR 310.7, 704.5v), a Saga (CR 715.4) and a dungeon
 /// (CR 309.6) stay for, and what keeps a state trigger from triggering again (CR 603.8). `copies`: whether a copy of one that
 /// triggered, its original gone, is such an ability too. The rules don't say outright (CR 707.10, 707.10b): it keeps a Siege and a
 /// Saga, and neither a dungeon nor a state trigger.
@@ -1308,7 +1308,7 @@ fn paid_to_cast(cx: &Cx, source: ObjectId, chars: &Chars, nth: usize, option: Op
     }
 }
 
-/// A Saga's chapter ability (CR 714.2b) triggers when lore counters are put on it and their number becomes at least
+/// A Saga's chapter ability (CR 715.2b) triggers when lore counters are put on it and their number becomes at least
 /// its chapter number, having been less than it. One of a Saga with read ahead (`chars`, its characteristics as the event
 /// is judged) can't trigger the turn the Saga entered the battlefield unless it then has exactly the chapter's number of
 /// lore counters (CR 702.155a): the chapters a read-ahead Saga skips as it enters with several don't trigger, and nor do
@@ -1853,7 +1853,7 @@ pub(crate) fn lost_the_game(cx: &mut Cx, losses: &[(PlayerId, LossReason)], batt
     // event's triggers or a designation change asks the new board. The captured Then still supplies pre-loss controllers.
     ops::settle_at_once(cx);
     // All losers are marked before passing either designation, so neither is passed to another player leaving in this
-    // same check (CR 725.4, 726.4). Their loss is already in history when any consequences of leaving are recorded.
+    // same check (CR 726.4, 727.4). Their loss is already in history when any consequences of leaving are recorded.
     crate::designations::monarch_left(cx);
     crate::designations::initiative_left(cx);
     collect_batch(cx, &events, Some(Before { battlefield, then, seen_by_all: &[] }), start);
@@ -1965,7 +1965,7 @@ pub fn collect_batch(cx: &mut Cx, events: &[Event], before: Option<Before>, star
             let from = found.len();
             // Whether every player could see the object of a zone change as it moved (`looks_back`).
             let seen = matches!(event, Event::ZoneChange { old, .. } if seen_by_all.contains(old));
-            // The players' inherent triggered abilities (CR 725.2, 726.2, 702.179d), which no object has.
+            // The players' inherent triggered abilities (CR 726.2, 727.2, 702.179d), which no object has.
             for (index, controller, subject) in crate::designations::inherent_triggers(cx, event) {
                 inherent(cx, index, controller, subject, event, seen, &mut statics, &mut found);
             }
@@ -2101,7 +2101,7 @@ pub fn collect_batch(cx: &mut Cx, events: &[Event], before: Option<Before>, star
                                 data: fired.data,
                                 members: d.members,
                                 count: None,
-                                // A delayed ability goes on the stack with the moment it was created (CR 701.27f).
+                                // A delayed ability goes on the stack with the moment it was created (CR 701.27g).
                                 since: Some(d.since),
                                 acquired: d.acquired,
                                 instance: d.acquired,

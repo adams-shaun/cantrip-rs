@@ -628,7 +628,7 @@ public sealed class NativeRulesHost : IRulesHost
 
         public int Seat { get; set; }
 
-        /// <summary>The seat whose decision it is: <see cref="Seat"/>, or a player that seat controls (CR 723.5).</summary>
+        /// <summary>The seat whose decision it is: <see cref="Seat"/>, or a player that seat controls (CR 724.5).</summary>
         public int ForSeat { get; set; }
 
         public PromptPayload? Prompt { get; set; }

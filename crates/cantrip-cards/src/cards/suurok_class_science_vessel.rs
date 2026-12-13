@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, station, statics, triggers::THIS_ENTERS};
 use cantrip_oracle as oracle;
 
-/// The 5+ striation, "Flying" with the 3/2 power/toughness box (CR 721.2a-b): while it has five or more charge counters it
+/// The 5+ striation, "Flying" with the 3/2 power/toughness box (CR 722.2a-b): while it has five or more charge counters it
 /// has flying and is a creature with base power and toughness 3/2 in addition to its other types. One static ability,
 /// applied in each layer it touches (CR 613.6).
 const FIVE_PLUS: &str = "5+ | Flying (3/2)";

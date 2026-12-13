@@ -6,7 +6,7 @@ use cantrip_mechanics::{
 };
 use cantrip_oracle as oracle;
 
-/// "Target card that has an Adventure from your graveyard" (CR 115.1, 715.1): a card in your graveyard that has an Adventure,
+/// "Target card that has an Adventure from your graveyard" (CR 115.1, 716.1): a card in your graveyard that has an Adventure,
 /// whether or not it was ever cast as one (`library::card_has_an_adventure`).
 fn card_that_has_an_adventure_in_your_graveyard(q: &dyn Query, asker: &Asker, t: Target) -> bool {
     targets::card_in_your_graveyard(q, asker, t, &[]) && matches!(t, Target::Object(id) if library::card_has_an_adventure(q, id))

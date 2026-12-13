@@ -1,4 +1,4 @@
-# Word of Command (CR 608.2g, 733.1-2): the forced cast is made again after a choice that can't complete it, and a remake
+# Word of Command (CR 608.2g, 734.1-2): the forced cast is made again after a choice that can't complete it, and a remake
 # that comes back to a question every answer of which has already failed is reversed there at once, not asked. Bot1, controlling
 # Bot2, has the forced Fireball announced with X 1 and two targets, Bot1 and Bot2 ({1} more for the second target: {2}{R}),
 # which Bot2's Mountain and Wastes can't pay: the payment is stuck and Bot1 gives that attempt up. Made again the same way,

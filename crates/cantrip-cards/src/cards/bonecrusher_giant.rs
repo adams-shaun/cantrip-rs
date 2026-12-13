@@ -9,7 +9,7 @@ fn stomp(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715): Damage can't be prevented this turn. Stomp deals 2 damage to any target.
+/// The Adventure (CR 716): Damage can't be prevented this turn. Stomp deals 2 damage to any target.
 pub static STOMP: CardDef = CardDef {
     spell: spell(&[targets::ANY], stomp),
     ..oracle::STOMP

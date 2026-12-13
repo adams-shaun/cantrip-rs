@@ -4,7 +4,7 @@ use cantrip_oracle as oracle;
 
 const EIGHT_PLUS: &str = "8+ | Flying, vigilance, haste";
 
-/// "Flying, vigilance and haste" are granted by the 8+ striation, not printed (CR 721.2a): in one layer 6 part that
+/// "Flying, vigilance and haste" are granted by the 8+ striation, not printed (CR 722.2a): in one layer 6 part that
 /// continues the layer 4 type change (CR 613.6).
 fn have_flying_vigilance_and_haste(_: &dyn LayerQuery, _: ObjectId, chars: &mut Chars) {
     chars.keywords = chars
@@ -28,7 +28,7 @@ pub static CARD: CardDef = CardDef {
         ),
     ],
     statics: &[
-        // "{8+}[abilities][P/T]" (CR 721.2a-b): while it has eight or more charge counters it is an artifact creature with
+        // "{8+}[abilities][P/T]" (CR 722.2a-b): while it has eight or more charge counters it is an artifact creature with
         // base power and toughness 5/5 in addition to its other types, and has the striation's static ability.
         static_ability(Layer::Type, station::charged::<8>, station::is_a_creature, EIGHT_PLUS),
         static_ability(Layer::Ability, statics::itself, have_flying_vigilance_and_haste, EIGHT_PLUS).continues(),

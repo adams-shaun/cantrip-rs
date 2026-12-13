@@ -1,4 +1,4 @@
-# Ninja Teen gives creature cards in the graveyard sneak {3}{B} only at level 3 (CR 716.2). At level 2, in the declare blockers step of turn 5 with an unblocked Ornithopter attacking
+# Ninja Teen gives creature cards in the graveyard sneak {3}{B} only at level 3 (CR 717.2). At level 2, in the declare blockers step of turn 5 with an unblocked Ornithopter attacking
 # and every mana source untapped, the graveyard Ornithopter is refused for sneak: it stays there and the attacker stays on the battlefield.
 
 [Bot1 Deck]

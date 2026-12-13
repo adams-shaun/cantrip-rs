@@ -69,8 +69,8 @@ public sealed class PromptPresentationTests
         Assert.Equal(costs, CardActions.CostsByTarget(new ActionOptionMessage { Description = description }));
 
     /// <summary>
-    /// A priority of the player this seat controls (CR 723.5): the client says whose decision it is, offers no draw with it
-    /// (CR 723.5b), and the automatic seat plays it as that player's own main phase - their land, from their hand.
+    /// A priority of the player this seat controls (CR 724.5): the client says whose decision it is, offers no draw with it
+    /// (CR 724.5b), and the automatic seat plays it as that player's own main phase - their land, from their hand.
     /// </summary>
     [Fact]
     public void A_controlled_players_priority_is_answered_as_theirs()
@@ -535,7 +535,7 @@ public sealed class PromptPresentationTests
     }
 
     /// <summary>
-    /// CR 715.3: casting an adventurer card as its Adventure casts Battle Display, so the menu row says that and
+    /// CR 716.3: casting an adventurer card as its Adventure casts Battle Display, so the menu row says that and
     /// nothing else — not "Cast Embereth Shieldbreaker as its Adventure, Battle Display". The other reasons a cast
     /// carries a description, an alternative cost or a card cast from somewhere other than a hand, still say so.
     /// </summary>
@@ -562,7 +562,7 @@ public sealed class PromptPresentationTests
             SpellName = "Battle Display",
         }));
 
-        // CR 720.3: an omen card cast as its Omen casts Charring Bite, whose own cost the server sends, since the creature
+        // CR 721.3: an omen card cast as its Omen casts Charring Bite, whose own cost the server sends, since the creature
         // card in the hand does not show it.
         Assert.Equal("Cast Charring Bite {1}{R}...", CardActions.Describe(client, new ActionOptionMessage
         {

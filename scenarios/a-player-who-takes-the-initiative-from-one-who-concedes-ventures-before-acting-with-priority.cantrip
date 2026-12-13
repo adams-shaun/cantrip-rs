@@ -1,4 +1,4 @@
-# CR 117.5, 800.4a, 726.4: a concession is dealt with before priority is given again. In a game of three Bot1 takes the
+# CR 117.5, 800.4a, 727.4: a concession is dealt with before priority is given again. In a game of three Bot1 takes the
 # initiative with Feywild Caretaker on turn one. On turn two Bot2, the active player, holds priority in their main phase when
 # Bot1 concedes: the initiative passes to Bot2, who takes it, and "Whenever a player takes the initiative, they venture into
 # Undercity" goes on the stack at once, before Bot2 can act or pass with it waiting. It resolves as Bot2 and Bot3 pass, still

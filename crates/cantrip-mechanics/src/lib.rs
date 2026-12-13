@@ -621,7 +621,7 @@ pub fn noncreature_nonland_cards_in_graveyard(q: &dyn Query, player: PlayerId) -
     q.state().zone(Zone::graveyard(player)).iter().filter(|&&card| !q.chars(card).is(CardType::Creature) && !q.chars(card).is(CardType::Land)).count()
 }
 
-/// How many cards in `player`'s graveyard are instant cards, sorcery cards, and/or have an Adventure (CR 715.1, 404.1): each counted
+/// How many cards in `player`'s graveyard are instant cards, sorcery cards, and/or have an Adventure (CR 716.1, 404.1): each counted
 /// once however many of those it is, as it is asked. A card that has an Adventure counts whether or not it was ever cast as one, and
 /// a card the graveyard holds counts as the card it is there, so a creature card with an Adventure is not an instant or a sorcery but
 /// has one (the Hearth Elemental ruling). Hearth Elemental reduces its cost by it and Frantic Firebolt adds it to its damage.
@@ -751,7 +751,7 @@ pub fn connive_each(g: &mut dyn Game, permanents: &[ObjectId], source: ObjectId)
     Ok(())
 }
 
-/// "Exile [it], then return it to the battlefield transformed under [a player's] control" (CR 712.14a): Ajani,
+/// "Exile [it], then return it to the battlefield transformed under [a player's] control" (CR 712.11a): Ajani,
 /// Nacatl Pariah, Fable of the Mirror-Breaker and The Legend of Roku print it. Nothing if the permanent has left the
 /// battlefield already, since the new object is not the one the ability means (CR 400.7).
 pub fn exile_and_return_transformed(g: &mut dyn Game, permanent: ObjectId, under: PlayerId) -> Result<(), Suspend> {
@@ -759,7 +759,7 @@ pub fn exile_and_return_transformed(g: &mut dyn Game, permanent: ObjectId, under
         return Ok(());
     }
     // A token that is exiled is gone for good (CR 111.7): only a card comes back - each card a merged permanent became (CR
-    // 730.3c), of which only a double-faced one returns transformed (CR 712.14a).
+    // 731.3c), of which only a double-faced one returns transformed (CR 712.11a).
     for exiled in g.exile_all(&[permanent]) {
         if !g.obj(exiled).token && g.obj(exiled).zone.is(ZoneKind::Exile) {
             g.put_onto_battlefield_transformed(exiled, under, false)?;

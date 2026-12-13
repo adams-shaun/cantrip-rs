@@ -1,6 +1,6 @@
 # Death Begets Life destroys a merged creature (Cubwarden mutated onto Ornithopter) and the two Cat tokens its mutation
-# made: three permanents were destroyed (a merged permanent once, CR 730.2, though both its cards go to the graveyard, CR
-# 730.3c), so Bot1 draws three cards, not four - its library goes from 12 to 9.
+# made: three permanents were destroyed (a merged permanent once, CR 731.2, though both its cards go to the graveyard, CR
+# 731.3c), so Bot1 draws three cards, not four - its library goes from 12 to 9.
 [Bot1 Deck]
 Black Lotus
 Mox Pearl

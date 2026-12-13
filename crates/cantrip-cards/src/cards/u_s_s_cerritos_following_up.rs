@@ -16,7 +16,7 @@ pub static CARD: CardDef = CardDef {
         triggered(triggers::THIS_ENTERS, two_officers, "When U.S.S. Cerritos enters, create two 1/1 red Officer creature tokens."),
         station::ability("Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)"),
     ],
-    // The 6+ striation (CR 721.2a-b): at six or more charge counters it is an artifact creature 4/4 with flying.
+    // The 6+ striation (CR 722.2a-b): at six or more charge counters it is an artifact creature 4/4 with flying.
     statics: &[
         static_ability(Layer::Type, station::charged::<6>, station::is_a_creature, SIX_PLUS),
         static_ability(Layer::Ability, station::charged::<6>, statics::have_flying, SIX_PLUS).continues(),

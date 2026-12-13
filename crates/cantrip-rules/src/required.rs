@@ -1,8 +1,8 @@
-//! The search a required cast is made by (`CastTerms::if_able`: "the player casts it if able", CR 608.2g, 733.1-2).
+//! The search a required cast is made by (`CastTerms::if_able`: "the player casts it if able", CR 608.2g, 734.1-2).
 //!
 //! The player must cast the card if some sequence of choices completes the cast, and casts nothing if none does. While the
 //! cast is being made its caster may not give it up (`takeback::require`), but may make any choice that is legal; an attempt
-//! that can't be completed is reversed whole (CR 733.1) and made again (CR 733.2). Each attempt is a path through the tree of
+//! that can't be completed is reversed whole (CR 734.1) and made again (CR 734.2). Each attempt is a path through the tree of
 //! its answers, and an attempt that fails marks its path dead: the same answers made again would fail again, the game being
 //! the same. The remake is offered no dead choice, and a question every answer of which is dead is a dead end itself - the
 //! attempt is reversed there, marking the path that led to it. So every remake ends at a path no attempt has taken, the tree

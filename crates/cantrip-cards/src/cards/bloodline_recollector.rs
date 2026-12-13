@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{history, targets, triggers};
 use cantrip_oracle as oracle;
 
-/// Bloodline Recollector's prepare spell (CR 722): not a card, only ever a copy.
+/// Bloodline Recollector's prepare spell (CR 723): not a card, only ever a copy.
 pub static ANCESTRAL_CRAVING: CardDef = CardDef {
     name: "Ancestral Craving",
     cost: mana("{B}"),

@@ -7,7 +7,7 @@ namespace Cantrip.Client;
 /// Costs to attack (CR 508.1d, 508.1h-j: "creatures can't attack you unless their controller pays {2} for each ..."), for
 /// a seat a bot answers: keeping a declaration within the mana there is to pay for it, and remembering a payment given up.
 /// <para>
-/// A declaration whose cost is not paid is taken back and asked again (CR 733), so a bot that declared an attack it could
+/// A declaration whose cost is not paid is taken back and asked again (CR 734), so a bot that declared an attack it could
 /// not pay for, and declared it again, would never get past the step. Each bot therefore trims its attack to the mana the
 /// prompt says it could pay, and once a seat has given up paying for an attack it declares only what costs nothing for the
 /// rest of that turn.
@@ -115,7 +115,7 @@ public static class AttackCosts
     /// <para>
     /// That declaration was sent once the host had judged it payable (<see cref="Within(GameClient, DeclareAttackersPromptMessage, List{AttackMessage})"/>),
     /// but before any optional cost was chosen: a creature tapped to enlist may be one whose mana - or whose tapping for
-    /// another permanent's mana ability - the payment needs, and the declaration would then be taken back (CR 508.1j, 733.1).
+    /// another permanent's mana ability - the payment needs, and the declaration would then be taken back (CR 508.1j, 734.1).
     /// The host can't judge the declaration again with the choice in it, so the seat keeps what its payment was judged with.
     /// Exert (CR 701.43d) taps and spends nothing, and is not declined.
     /// </para>
@@ -174,7 +174,7 @@ public static class AttackCosts
 
         List<AttackMessage> kept = [.. attacks];
 
-        // The declaration before was taken back unpaid (CR 508.1j, 733.1): whatever left it so would leave the same one so
+        // The declaration before was taken back unpaid (CR 508.1j, 734.1): whatever left it so would leave the same one so
         // again, so only what costs nothing is declared now - a creature that must attack where that is free, any other
         // costly attack dropped. Nothing is then left to pay, and the step goes on.
         if (prompt.TakenBack)

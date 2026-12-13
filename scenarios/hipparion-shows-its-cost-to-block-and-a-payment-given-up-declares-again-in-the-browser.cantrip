@@ -1,7 +1,7 @@
 # Browser
 # What a player sees of a cost to block (CR 509.1d-f), Hipparion's "can't block creatures with power 3 or greater unless
 # you pay {1}": declaring Hipparion blocking Bot2's Kalonian Tusker (power 3), the payment that follows is titled for the
-# block, says Hipparion asks it and that Cancel declares blockers again; given up, the declaration is taken back (CR 733)
+# block, says Hipparion asks it and that Cancel declares blockers again; given up, the declaration is taken back (CR 734)
 # and asked again saying so. Bot1 then declares the block again and pays {1} with its Plains: the Tusker is blocked, and
 # Bot1 takes nothing.
 

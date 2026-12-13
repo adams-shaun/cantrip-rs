@@ -1,4 +1,4 @@
-# Word of Command (CR 723.2): "if the chosen card is cast as a spell, you control the player while that spell is
+# Word of Command (CR 724.2): "if the chosen card is cast as a spell, you control the player while that spell is
 # resolving". On Bot1's turn Bot2 is made to cast Faithless Looting, a sorcery, as Word of Command resolves - at a time a
 # sorcery couldn't be cast (CR 608.2g). Word of Command's own control ends as it finishes resolving: while the Looting waits
 # on the stack Bot2 is its own (ControlledBy absent, the control waiting as "Bot1+resolving"), and as the Looting resolves

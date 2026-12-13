@@ -9,16 +9,16 @@ fn fight_targets(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// "Remove a lore counter from target Saga you control." (CR 122.1, 714.2b): removing a lore counter triggers no chapter ability;
-/// the Saga is sacrificed only if it still has as many as its last chapter once state-based actions are checked (CR 714.4).
+/// "Remove a lore counter from target Saga you control." (CR 122.1, 715.2b): removing a lore counter triggers no chapter ability;
+/// the Saga is sacrificed only if it still has as many as its last chapter once state-based actions are checked (CR 715.4).
 fn remove_lore_counter(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(saga) = targets::object(g, item, 0) else { return Ok(()) };
     g.remove_counters(saga, CounterKind::Lore, 1);
     Ok(())
 }
 
-/// "Put a lore counter on target Saga you control." (CR 122.1, 714.2a): the Saga's next chapter ability triggers if it now has
-/// at least as many lore counters as that chapter's number and had fewer before (CR 714.2c).
+/// "Put a lore counter on target Saga you control." (CR 122.1, 715.2a): the Saga's next chapter ability triggers if it now has
+/// at least as many lore counters as that chapter's number and had fewer before (CR 715.2c).
 fn put_lore_counter(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(saga) = targets::object(g, item, 0) else { return Ok(()) };
     g.add_counters(saga, CounterKind::Lore, 1);

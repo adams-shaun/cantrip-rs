@@ -22,7 +22,7 @@ pub fn cast_free_if_at_most_else_hand(g: &mut dyn Game, player: PlayerId, card: 
 /// "You may cast that card without paying its mana cost if the resulting spell's mana value is `most` or less" (CR 608.2g,
 /// 118.9, 601.2b), as the effect resolves: the player is asked only when a face of `card` can be cast (at that mana value) -
 /// or whatever it is, when it is hidden from another player (exiled face down: Beseech the Mirror; `choose::may_cast_free_card`)
-/// - picks the face when it has several, and casts it for {0}. Whether it was cast; a cast given up (CR 733.1)
+/// - picks the face when it has several, and casts it for {0}. Whether it was cast; a cast given up (CR 734.1)
 /// leaves the card where it was. Asked as "cast or put into hand" (`CastFoundOrHand`): the card goes to the hand when not cast. Discover, Bre of Clan Stoutarm and Beseech the Mirror print it.
 pub fn may_cast_free(g: &mut dyn Game, player: PlayerId, card: ObjectId, most: u32) -> Result<bool, Suspend> {
     choose::may_cast_free_card(g, player, card, card, most, Purpose::CastFoundOrHand)
@@ -31,7 +31,7 @@ pub fn may_cast_free(g: &mut dyn Game, player: PlayerId, card: ObjectId, most: u
 /// Discover `n` for `player`, as an effect resolves (CR 701.57a). The card exiled is cast without paying its
 /// mana cost from exile (so it is a spell cast from exile, CR 601.2a) if the player says so and can: it needs a legal
 /// target for every target it has, and the face it is cast as (a split card's half, an Adventurer's, a modal double-faced
-/// card's) must itself have mana value `n` or less. A card not cast, whether declined, impossible or given up (CR 733.1),
+/// card's) must itself have mana value `n` or less. A card not cast, whether declined, impossible or given up (CR 734.1),
 /// goes into the player's hand; the other exiled cards go to the bottom of the library in a random order. Nothing is cast or
 /// put into hand if the library ran out first (CR 701.57b: it has still been discovered). The mana value of the "discovered card"
 /// (CR 701.57c: the last card exiled, which has mana value `n` or less, whether it was cast or put into a hand), taken as it was

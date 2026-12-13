@@ -13,7 +13,7 @@ fn sacrifice_to_draw_two(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspe
     Ok(())
 }
 
-/// The Adventure (CR 715): You may sacrifice an artifact or creature. If you do, draw two cards.
+/// The Adventure (CR 716): You may sacrifice an artifact or creature. If you do, draw two cards.
 pub static REACTOR_RAID: CardDef = CardDef { spell: spell(&[], sacrifice_to_draw_two), ..oracle::REACTOR_RAID };
 
 pub static CARD: CardDef = CardDef {

@@ -32,8 +32,8 @@ fn threshold_before(q: &dyn Query, player: PlayerId) -> bool {
 }
 
 /// "Whenever a nontoken creature is put into your graveyard from the battlefield": the permanent as it left (CR 603.10a). A merged
-/// permanent is one creature, whose own move triggers it once (its other components arrive from nowhere, CR 730.3); the ability
-/// is about the permanent, from which "that card" finds every card it became (CR 730.3c).
+/// permanent is one creature, whose own move triggers it once (its other components arrive from nowhere, CR 731.3); the ability
+/// is about the permanent, from which "that card" finds every card it became (CR 731.3c).
 fn nontoken_creature_to_your_graveyard(q: &dyn Query, source: ObjectId, event: &Event) -> Option<Fired> {
     match event {
         Event::ZoneChange { old, from, to, .. }
@@ -51,7 +51,7 @@ fn nontoken_creature_to_your_graveyard(q: &dyn Query, source: ObjectId, event: &
 
 /// "You may pay {1}. If you do, return that card to your hand." The offer is made even when the card has left the
 /// graveyard since (a new object, CR 400.7), which paying then buys nothing for. Every card of a merged permanent that is
-/// still in the graveyard is returned (CR 730.3c).
+/// still in the graveyard is returned (CR 731.3c).
 fn pay_to_return(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(creature) = item.subject else { return Ok(()) };
     let you = item.controller;

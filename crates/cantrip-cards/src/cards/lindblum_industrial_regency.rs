@@ -8,8 +8,8 @@ fn mage_siege(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715): an instant, cast from the hand whenever an instant could be, then exiled on its adventure, from
-/// where the land may be played (CR 715.3d).
+/// The Adventure (CR 716): an instant, cast from the hand whenever an instant could be, then exiled on its adventure, from
+/// where the land may be played (CR 716.3d).
 pub static MAGE_SIEGE: CardDef = CardDef { spell: spell(&[], mage_siege), ..oracle::MAGE_SIEGE };
 
 pub static CARD: CardDef = CardDef {

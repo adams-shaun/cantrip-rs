@@ -3,7 +3,7 @@ use cantrip_mechanics::targets::filters;
 use cantrip_mechanics::{prepare, tokens};
 use cantrip_oracle as oracle;
 
-/// Pest Friend, Lluwen's prepare spell (CR 722): not a card, only ever a copy.
+/// Pest Friend, Lluwen's prepare spell (CR 723): not a card, only ever a copy.
 pub static PEST_FRIEND: CardDef = CardDef {
     name: "Pest Friend",
     cost: mana("{B/G}"),
@@ -14,7 +14,7 @@ pub static PEST_FRIEND: CardDef = CardDef {
 };
 
 /// "Exile a creature card from your graveyard: Lluwen becomes prepared" is a cost-paid ability, so it can be activated while
-/// already prepared, and then does nothing (CR 722.3a).
+/// already prepared, and then does nothing (CR 723.3a).
 pub static CARD: CardDef = CardDef {
     enters: Some(prepare::enters_prepared),
     prepare: Some(&PEST_FRIEND),

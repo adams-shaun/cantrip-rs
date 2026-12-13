@@ -31,12 +31,12 @@ fn chosen_creature_leaves(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fi
     }
 }
 
-/// "... transform Zenos yae Galvus." (CR 701.27f): nothing if Zenos has left or already transformed.
+/// "... transform Zenos yae Galvus." (CR 701.27g): nothing if Zenos has left or already transformed.
 fn transform_zenos(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     g.transform_by(item.object, item)
 }
 
-/// "As this creature transforms into Shinryu, choose an opponent." (CR 712.20, 607.2d): its controller as it turns over
+/// "As this creature transforms into Shinryu, choose an opponent." (CR 701.27i, 607.2d): its controller as it turns over
 /// chooses, and Burning Chains reads the choice.
 fn choose_rival(g: &mut dyn Game, asker: &Asker) -> Result<(), Suspend> {
     let opponents = g.state().opponents(asker.controller).collect();

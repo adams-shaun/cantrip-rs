@@ -19,7 +19,7 @@ fn squeak_by(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715): Squeak By.
+/// The Adventure (CR 716): Squeak By.
 pub static SQUEAK_BY: CardDef = CardDef {
     spell: spell(&[targets::CREATURE_YOU_CONTROL], squeak_by),
     lasting_block_rules: &[NO_BIG_BLOCKERS],

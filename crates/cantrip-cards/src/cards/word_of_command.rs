@@ -7,7 +7,7 @@ use cantrip_oracle as oracle;
 /// resolving. The player plays that card if able. While doing so, the player can activate mana abilities only if they're
 /// from lands that player controls and only if mana they produce is spent to activate other mana abilities of lands the
 /// player controls and/or to play that card. If the chosen card is cast as a spell, you control the player while that spell
-/// is resolving." (CR 723.2, 723.5, 723.7, 608.2g, 305.1)
+/// is resolving." (CR 724.2, 724.5, 724.7, 608.2g, 305.1)
 fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(player) = targets::player(g, item, 0) else { return Ok(()) };
     let hand = g.state().zone(Zone::hand(player)).to_vec();
@@ -22,7 +22,7 @@ fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     // as ordinary mana, and mana already floating may pay (owner ruling 2026-11-27, `CastTerms::land_mana_only`).
     let terms = CastTerms { caster: Some(player), if_able: true, land_mana_only: true, ..CastTerms::default() };
     let plays = play_during_resolution::ways(g, card, player, terms);
-    // The player's choice, and so the controller's (CR 723.5): which face, where the card can be played more than one way.
+    // The player's choice, and so the controller's (CR 724.5): which face, where the card can be played more than one way.
     let Some(play) = play_during_resolution::choose(g, player, card, &plays)? else { return Ok(()) };
     match play {
         Play::Land(way) => {

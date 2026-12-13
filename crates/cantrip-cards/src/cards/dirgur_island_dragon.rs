@@ -10,8 +10,8 @@ fn skimming_strike(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::draw(g, item, 1)
 }
 
-/// The Omen (CR 720): "Tap up to one target creature. Draw a card. (Then shuffle this card into its owner's library.)" Cast from
-/// the hand as an Omen instant for {1}{U}; as it resolves it is shuffled into its owner's library (CR 720.3d, the core's).
+/// The Omen (CR 721): "Tap up to one target creature. Draw a card. (Then shuffle this card into its owner's library.)" Cast from
+/// the hand as an Omen instant for {1}{U}; as it resolves it is shuffled into its owner's library (CR 721.3d, the core's).
 pub static SKIMMING_STRIKE: CardDef = CardDef {
     spell: spell(&[targets::CREATURE.between(0, 1)], skimming_strike),
     ..oracle::SKIMMING_STRIKE

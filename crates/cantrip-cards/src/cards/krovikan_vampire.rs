@@ -18,7 +18,7 @@ fn a_damaged_creature_died(q: &dyn Query, asker: &Asker) -> bool {
     !deaths(q, asker.source).is_empty()
 }
 
-/// Return each first graveyard incarnation still there, including components of a merged permanent (CR 730.3c).
+/// Return each first graveyard incarnation still there, including components of a merged permanent (CR 731.3c).
 fn return_cards(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let mut cards = Vec::new();
     for old in deaths(g, item.object) {

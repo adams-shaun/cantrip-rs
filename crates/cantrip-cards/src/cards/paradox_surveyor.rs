@@ -5,7 +5,7 @@ use cantrip_oracle as oracle;
 
 /// "Look at the top five cards of your library. You may reveal a land card or a card with {X} in its mana cost from among them
 /// and put it into your hand. Put the rest on the bottom of your library in a random order." (CR 107.3, 401.4, 701.20): the
-/// cards are judged as they are in the library, where a card has only its front face's characteristics (CR 712.8a) and its
+/// cards are judged as they are in the library, where a card has only its front face's characteristics (CR 712.6a) and its
 /// printed mana cost shows an {X} whatever X would be. Up to one is taken, and shown; a library of fewer cards shows what it
 /// has (CR 609.3).
 fn look(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {

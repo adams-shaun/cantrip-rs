@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{class, cost_reduction, effects, replacements, triggers};
 use cantrip_oracle as oracle;
 
-/// Level 2: "Noncreature spells you cast cost {1} less to cast" (CR 601.2f, 716.2): only once the Class has reached level 2.
+/// Level 2: "Noncreature spells you cast cost {1} less to cast" (CR 601.2f, 717.2): only once the Class has reached level 2.
 fn noncreature_spells_cost_one_less(q: &dyn Query, source: ObjectId, player: PlayerId, costed: Costed, _: &[Target]) -> CostDelta {
     if class::level(q, source) < 2 { CostDelta::NONE } else { cost_reduction::noncreature_spells_you_cast(q, source, player, costed, 1) }
 }

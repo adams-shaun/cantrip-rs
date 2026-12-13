@@ -1,5 +1,5 @@
 # A declaration whose total cost to attack is not paid is illegal (CR 508.1, 508.1j: no partial payment) and the game
-# returns to the moment before it (CR 733): the attacking player may then declare fewer attackers. Bot2's Ghostly Prison
+# returns to the moment before it (CR 734): the attacking player may then declare fewer attackers. Bot2's Ghostly Prison
 # asks {2} for each creature attacking Bot2. On turn 3 Bot1, with only Mox Ruby and Mox Sapphire for mana, declares both
 # Llanowar Elves ({4}), taps Mox Ruby towards it and gives the declaration up: the Elves untap, the Mox untaps and its mana
 # is gone (the mana ability is undone with the rest). Bot1 then declares one Elf and pays its {2} with both Moxen. One Elf

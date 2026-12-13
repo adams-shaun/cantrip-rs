@@ -14,7 +14,7 @@ fn ability_card(_: &dyn Game, item: &StackItem) -> CardId {
 /// Sets up the card's delayed ability number `ability` (an index into its `delayed` list) to trigger at the beginning of
 /// the next end step (CR 603.7), about `subject`, controlled by the resolving ability's controller. Sneak Attack, Through
 /// the Breach and Flickerwisp use it. An ability about what a permanent became as it left the battlefield carries every card
-/// of a merged one (CR 730.3c), with `at_next_end_step_about`. The ability is the resolving ability's card: the card it
+/// of a merged one (CR 731.3c), with `at_next_end_step_about`. The ability is the resolving ability's card: the card it
 /// copies, for a copy (Phantasmal Image as Flickerwisp, CR 707.2).
 pub fn at_next_end_step(g: &mut dyn Game, item: &StackItem, ability: u8, subject: Target) {
     let this = ability_card(g, item);
@@ -73,7 +73,7 @@ pub const fn destroy_that_at_end_of_combat(text: &'static str) -> AbilityDef {
 /// one"). Flickerwisp, Ennis, Debate Moderator, S.H.I.E.L.D. Flying Car and Wiccan, Rising Magician print it.
 pub fn exile_target_then_return_at_next_end_step(g: &mut dyn Game, item: &StackItem, slot: usize, ability: u8) {
     let Some(object) = crate::targets::object(g, item, slot) else { return };
-    // Every card a merged permanent became is returned (CR 730.3c): the delayed ability carries them all
+    // Every card a merged permanent became is returned (CR 731.3c): the delayed ability carries them all
     // (`return_subject_to_battlefield`). It is created whatever was exiled (CR 603.7a), a token too, which will have ceased to
     // exist by then (CR 111.7), so the ability does nothing as it resolves (CR 603.7c).
     let exiled: Vec<ObjectId> = g.exile_all(&[object]).into_iter().filter(|&c| g.obj(c).zone.is(ZoneKind::Exile)).collect();
@@ -231,7 +231,7 @@ pub fn at_next_end_step_about(g: &mut dyn Game, item: &StackItem, ability: u8, c
 }
 
 /// "... at the beginning of the next end step" (CR 603.7) from a dies ability: sets up the card's delayed ability number `ABILITY`
-/// about the cards the dying permanent became in the graveyard, every card of it if it was a merged permanent (CR 730.3c, 603.7c). A
+/// about the cards the dying permanent became in the graveyard, every card of it if it was a merged permanent (CR 731.3c, 603.7c). A
 /// token has ceased to exist by then (CR 111.7) and finds nothing, so nothing is set up. Leaving the graveyard before then makes
 /// it a different object (CR 400.7). The dying permanent is the ability's source for a permanent's own "when this dies"
 /// (Nine-Lives Familiar), and the object a delayed "when it dies this turn" watches, its subject, for one (Dr. Leonard "Bones"
@@ -292,7 +292,7 @@ pub fn sacrifice_subject(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspe
 
 /// "Exile it": the delayed ability's subject, if it is still the object it was on the battlefield (CR 603.7c, 400.7).
 /// Shallow Grave, Goryo's Vengeance and Corpse Dance print it at the next end step. A delayed ability that carries several
-/// objects (`at_next_end_step_about`: Vindictive Triumph, whose "it" is each card of a merged permanent it returned, CR 730.3c)
+/// objects (`at_next_end_step_about`: Vindictive Triumph, whose "it" is each card of a merged permanent it returned, CR 731.3c)
 /// exiles each that is still the object it was on the battlefield, together.
 pub fn exile_subject(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     if item.subject == Target::None {
@@ -310,7 +310,7 @@ pub fn exile_subject(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> 
 }
 
 /// "Return that card to the battlefield under its owner's control": the delayed ability's subject, or the cards a merged
-/// permanent became, which it carries (CR 730.3c, `at_next_end_step_about`), each if it is still the card it was when the
+/// permanent became, which it carries (CR 731.3c, `at_next_end_step_about`), each if it is still the card it was when the
 /// ability was set up (a new object if it has left the exile or graveyard it was in, CR 603.7c, 400.7), all together (CR
 /// 101.4). Flickerwisp (from exile) and The Guardian of Forever (from the graveyard) print it at the next end step.
 pub fn return_subject_to_battlefield(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
@@ -335,7 +335,7 @@ pub fn return_exiled_to_battlefield(g: &mut dyn Game, item: &StackItem) -> Resul
 }
 
 /// "Return it to the battlefield under its owner's control with a [counter] on it": the card the delayed ability set up by
-/// `exile_target_then_return_at_next_end_step` is about, or each card a merged permanent became (CR 730.3c), if still the card
+/// `exile_target_then_return_at_next_end_step` is about, or each card a merged permanent became (CR 731.3c), if still the card
 /// it was and still in exile (CR 603.7c, 400.7; a token has ceased to exist, CR 111.7), put onto the battlefield together
 /// (CR 101.4), each under its owner's control and entering with `counters` (CR 122.6). Parting Gust (a +1/+1 counter) and
 /// Salvation Swan (a flying counter) print it.
@@ -363,7 +363,7 @@ pub fn return_subject_to_hand(g: &mut dyn Game, item: &StackItem) -> Result<(), 
 /// extra turn is the resolving spell's controller's, and the delayed ability (the card's `delayed` number `ability`,
 /// `LOSE_AT_THAT_END_STEP`) waits for that turn's end step alone. If that turn is skipped (CR 500.11; Final Fortune's ruling:
 /// "If you end up skipping the extra turn that is gained, you do not lose the game") or ends without an end step (Sundial of
-/// the Infinite, CR 603.7, 724.1e), it never triggers. Final Fortune and Last Chance print it.
+/// the Infinite, CR 603.7, 725.1e), it never triggers. Final Fortune and Last Chance print it.
 pub fn extra_turn_then_lose(g: &mut dyn Game, item: &StackItem, ability: u8) {
     let Some(turn) = g.add_extra_turn(item.controller) else { return };
     let card = ability_card(g, item);

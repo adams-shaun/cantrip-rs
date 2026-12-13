@@ -1,5 +1,5 @@
 # Ferocious Werefox // Guard Change: if its only target is an illegal target as it resolves, the Adventure spell does not resolve (CR
-# 608.2b), so no Role is created and the card is put into the graveyard, not exile (CR 715.3d: only an Adventure that resolves is exiled).
+# 608.2b), so no Role is created and the card is put into the graveyard, not exile (CR 716.3d: only an Adventure that resolves is exiled).
 # In response Bot2's Lightning Bolt kills the Bears.
 
 [Bot1 Deck]

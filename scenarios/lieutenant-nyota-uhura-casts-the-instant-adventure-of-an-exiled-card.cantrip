@@ -1,5 +1,5 @@
 # Lieutenant Nyota Uhura: "You may cast an instant or sorcery spell from among them" - the spell that would be cast is judged, so
-# Bonecrusher Giant (a creature card) can be cast as its instant Adventure Stomp (CR 715.3a, 709.3a): Bot2's top two cards are
+# Bonecrusher Giant (a creature card) can be cast as its instant Adventure Stomp (CR 716.3a, 709.3a): Bot2's top two cards are
 # Bonecrusher Giant and Lightning Bolt, Bot1 casts Stomp free (2 damage to Bot2, 20 to 18), the Giant now on an adventure in exile,
 # and the uncast Bolt goes to the bottom of Bot2's library (CR 401.4), below every Island, so the library reads Bears, Islands, Bolt.
 # (A random order of one card is not observable; the bottom placement is.)

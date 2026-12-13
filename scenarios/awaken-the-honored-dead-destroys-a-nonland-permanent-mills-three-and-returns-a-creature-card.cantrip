@@ -3,7 +3,7 @@
 # of Bot1's library go to its graveyard. III (turn 7): "You may discard a card. When you do, return target creature or land card
 # from your graveyard to your hand" - Bot1 discards a Swamp; the reflexive ability's target is chosen as it goes on the stack:
 # Sol Ring (neither creature nor land) and the Ornithopter in Bot2's graveyard are refused, Bot1's own milled Ornithopter is
-# chosen and returned. After chapter III the Saga is sacrificed (CR 714.4) and sits in the graveyard with the rest.
+# chosen and returned. After chapter III the Saga is sacrificed (CR 715.4) and sits in the graveyard with the rest.
 
 [Bot1 Deck]
 Mox Jet

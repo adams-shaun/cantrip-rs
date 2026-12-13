@@ -1,7 +1,7 @@
 # Costs to block in a combat with two defending players (CR 802.4, 509.1d-f): Bot1 attacks Bot2 with one Kalonian Tusker
 # (power 3) and Bot3 with the other, and each has a Hipparion ("can't block creatures with power 3 or greater unless you pay
 # {1}"). Bot2 declares first and pays {1} with its Plains. Bot3 declares its block, then gives the payment up: its
-# declaration is taken back (CR 509.1, 733) and asked again, while Bot2's block and Bot2's tapped Plains stay - the
+# declaration is taken back (CR 509.1, 734) and asked again, while Bot2's block and Bot2's tapped Plains stay - the
 # declaration taken back is Bot3's alone. Bot3 declares the block again and pays. Both Tuskers are blocked and kill the
 # Hipparions; no one loses life.
 

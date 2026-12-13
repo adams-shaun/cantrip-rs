@@ -2,7 +2,7 @@
 # with three cards left in Bot1's library. Bot1 mills as many as it can, all three (CR 701.17b), and they go to exile instead of
 # the graveyard (CR 614.1a). Exile is a public zone, so the cards milled this way are found there (CR 701.17c): Island is no
 # answer and neither is none, and Grizzly Bears goes from exile to Bot1's hand while Memnite and Island stay exiled. On the
-# stack the spell is the Adventure alone (CR 715.3b): mana value 3, subtype Adventure.
+# stack the spell is the Adventure alone (CR 716.3b): mana value 3, subtype Adventure.
 
 [Bot1 Deck]
 Monster Manual

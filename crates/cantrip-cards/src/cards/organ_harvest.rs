@@ -4,7 +4,7 @@ use cantrip_oracle as oracle;
 
 /// "Your team may sacrifice any number of creatures. For each creature sacrificed this way, you add {B}{B}." There are
 /// no teams here, so the team is the caster alone: they choose any number of their creatures, all are sacrificed at
-/// once (CR 701.21a), and the mana counts those that actually were - a merged creature once (CR 730.2).
+/// once (CR 701.21a), and the mana counts those that actually were - a merged creature once (CR 731.2).
 fn harvest(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
     let eligible: Vec<ObjectId> = g.permanents_of(you).into_iter().filter(|&id| g.chars(id).is(CardType::Creature)).collect();

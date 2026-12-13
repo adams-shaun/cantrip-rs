@@ -23,7 +23,7 @@ fn flameshape(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715): Flameshape.
+/// The Adventure (CR 716): Flameshape.
 pub static FLAMESHAPE: CardDef = CardDef { spell: spell(&[], flameshape), ..oracle::FLAMESHAPE };
 
 /// "Whenever you cast a noncreature spell, Gandalf gets +1/+1 until end of turn and deals 1 damage to each opponent": the

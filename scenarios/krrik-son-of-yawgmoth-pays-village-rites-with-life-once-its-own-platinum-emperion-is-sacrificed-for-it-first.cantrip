@@ -3,7 +3,7 @@
 # Bot1 (at 14 after casting K'rrik with 6 life) controls its own Platinum Emperion ("Your life total can't change", so no
 # life may be paid while it stays, CR 119.8) and no black mana. Village Rites ({B}, "As an additional cost to cast this
 # spell, sacrifice a creature") is offered all the same, its {B} announced for 2 life, and the order of the two payments
-# asked: the life first, with the Emperion still there, is refused and the cast taken back (CR 733.1) - Village Rites in the
+# asked: the life first, with the Emperion still there, is refused and the cast taken back (CR 734.1) - Village Rites in the
 # hand, Bot1 at 14, the Emperion on the battlefield; the Emperion sacrificed first, the 2 life is then paid (12) and Village
 # Rites is cast, on turn 11 (`? Turn = 11`, so no later turn's mana can stand in).
 

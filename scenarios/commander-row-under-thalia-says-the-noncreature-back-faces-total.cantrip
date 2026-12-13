@@ -1,7 +1,7 @@
 # Browser
 # Under the opponent's Thalia, Guardian of Thraben ("Noncreature spells cost {1} more to cast"), the menu row of a cast from
 # the command zone says what the cast costs (CR 601.2f): Valki, God of Lies, a creature spell, nothing beside its {1}{B};
-# its back face Tibalt, Cosmic Impostor, a planeswalker spell (CR 712.8a: only the face cast), {5}{B}{R} and Thalia's {1},
+# its back face Tibalt, Cosmic Impostor, a planeswalker spell (CR 712.6a: only the face cast), {5}{B}{R} and Thalia's {1},
 # {6}{B}{R} - the total the cast pays, with all eight mana in the pool.
 
 [Format]

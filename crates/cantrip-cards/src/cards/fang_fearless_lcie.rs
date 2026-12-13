@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, triggers};
 use cantrip_oracle as oracle;
 
-/// Melds with Vanille, Cheerful l'Cie into Ragnarok, Divine Deliverance (CR 712.4a): the content's `meld`, which Vanille's
+/// Melds with Vanille, Cheerful l'Cie into Ragnarok, Divine Deliverance (CR 713.1a): the content's `meld`, which Vanille's
 /// ability carries out.
 pub static CARD: CardDef = CardDef {
     abilities: &[

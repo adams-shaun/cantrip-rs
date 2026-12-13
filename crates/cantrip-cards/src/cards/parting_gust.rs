@@ -17,7 +17,7 @@ fn exile_and_unless_gifted_return_later(g: &mut dyn Game, item: &StackItem) -> R
 
 /// "Return that card to the battlefield under its owner's control with a +1/+1 counter on it" (CR 603.7c, 400.7, 122.6): the card
 /// the delayed ability is about, if it is still in exile and still the card it was; each card of a merged permanent, together
-/// (CR 730.3c, `exile_target_then_return_at_next_end_step`). It enters with the counter.
+/// (CR 731.3c, `exile_target_then_return_at_next_end_step`). It enters with the counter.
 fn return_with_a_plus_one_counter(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     delayed::return_exiled_with_counters(g, item, &[(CounterKind::PlusOne, 1)])
 }

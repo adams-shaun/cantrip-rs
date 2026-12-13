@@ -1,8 +1,8 @@
-# A permission to play a card from exile lets a modal double-faced card be cast as either face (CR 601.3, 712.11b): Norman
+# A permission to play a card from exile lets a modal double-faced card be cast as either face (CR 601.3, 712.8b): Norman
 # Osborn // Green Goblin is a modal double-faced card whose faces each have a mana cost (CR 712.3: it may still have an
 # ability that transforms it). Gwen Stacy exiles Norman Osborn from the top of Bot1's library ("You may play that card for
 # as long as you control this creature"), and Bot1 casts it as Green Goblin for {1}{U}{B}{R}. It enters back face up
-# (CR 712.13), a 3/3 flier with menace.
+# (CR 712.10), a 3/3 flier with menace.
 
 [Bot1 Deck]
 Mox Ruby

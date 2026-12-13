@@ -10,14 +10,14 @@ fn artifact_spells_cost_one_less(q: &dyn Query, source: ObjectId, player: Player
     cantrip_mechanics::cost_reduction::spells_you_cast(q, source, player, costed, CardType::Artifact, 1)
 }
 
-/// The 7+ striation's layer 6 part (CR 721.2a, 613.6): flying and the cast trigger, together, so that both continue the one
+/// The 7+ striation's layer 6 part (CR 722.2a, 613.6): flying and the cast trigger, together, so that both continue the one
 /// effect that began in layer 4 (an earlier "loses all abilities" takes both, CR 613.7).
 fn flying_and_the_cast_trigger(view: &dyn LayerQuery, source: ObjectId, chars: &mut Chars) {
     statics::have_flying(view, source, chars);
     station::has::<0>(view, source, chars);
 }
 
-/// The 7+ striation holds "Flying" and the triggered ability (CR 721.2a): the card's `delayed` list, given to the Spacecraft
+/// The 7+ striation holds "Flying" and the triggered ability (CR 722.2a): the card's `delayed` list, given to the Spacecraft
 /// while it has seven or more charge counters.
 pub static CARD: CardDef = CardDef {
     cost_changes: &[artifact_spells_cost_one_less],

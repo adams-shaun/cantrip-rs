@@ -3,7 +3,7 @@ use cantrip_mechanics::{delayed, effects, library, triggers};
 use cantrip_oracle as oracle;
 
 /// I: "Exile the top card of your library. During any turn you put a lore counter on this Saga, you may play that card"
-/// (CR 406, 305.1, 601.3, 714.2b): the card stays playable for as long as it stays in exile, on each turn you put a lore
+/// (CR 406, 305.1, 601.3, 715.2b): the card stays playable for as long as it stays in exile, on each turn you put a lore
 /// counter on this Saga, the one this chapter triggered on included. "This Saga" is this object: once it has left the
 /// battlefield, no turn qualifies again (CR 400.7).
 fn chain(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {

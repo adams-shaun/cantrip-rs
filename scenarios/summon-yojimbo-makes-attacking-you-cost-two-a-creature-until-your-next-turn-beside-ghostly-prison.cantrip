@@ -3,12 +3,12 @@
 # own Gleemoxen are artifacts, but not an opponent's, so nothing is exiled. Turn 3, chapter II: "until your next turn,
 # creatures can't attack you unless their controller pays {2} for each of those creatures" (CR 508.1d, 508.1h, 611.2c), and
 # Yojimbo attacks and stays untapped (vigilance). Turn 4: Bot2 declares Red Herring and Devilthorn Fox ({4}, {2} each), gives
-# the payment up and the declaration is taken back (CR 508.1, 733); Red Herring "attacks each combat if able" but may stay
+# the payment up and the declaration is taken back (CR 508.1, 734); Red Herring "attacks each combat if able" but may stay
 # home, since attacking Bot1 costs (CR 508.1d and the card's ruling), and the Fox attacks alone for {2}, paid exactly. Turn 5:
 # chapter II's effect ended as Bot1's turn began, chapter III makes a new one, and Bot1 casts Ghostly Prison: on turn 6 Red
 # Herring costs {4}, the Prison's {2} and chapter III's {2} (CR 508.1h). Turn 7, chapter IV: no opponent controls a creature
 # with power 4 or greater (the Fox has 3; Bot2's Fire Nation Warship has 4 but, uncrewed, is no creature), so no Treasure,
-# and the Saga is sacrificed after its final chapter (CR 714.4).
+# and the Saga is sacrificed after its final chapter (CR 715.4).
 # Turn 8: chapter III's effect is over, so the two attackers cost the Prison's {2} each, {4} in all.
 
 [Bot1 Deck]

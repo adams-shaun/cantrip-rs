@@ -2,10 +2,10 @@ use cantrip_api::*;
 use cantrip_mechanics::{station, statics, triggers};
 use cantrip_oracle as oracle;
 
-/// The 4+ striation, "Flying" with the 6/6 station box (CR 721.2b).
+/// The 4+ striation, "Flying" with the 6/6 station box (CR 722.2b).
 const FOUR_PLUS: &str = "4+ | Flying";
 
-/// The 8+ striation's ability, Multivector Assault Mode (CR 721.2a).
+/// The 8+ striation's ability, Multivector Assault Mode (CR 722.2a).
 const MULTIVECTOR: &str =
     "Whenever U.S.S. Prometheus deals combat damage to an opponent, it deals that much damage to each other opponent.";
 

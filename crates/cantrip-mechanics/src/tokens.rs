@@ -778,8 +778,8 @@ pub fn create_heartwood(g: &mut dyn Game, controller: PlayerId) -> Result<(), Su
     Ok(())
 }
 
-/// Soul Tether, the prepare spell (CR 722) of Heartwood Crafter, Konstrari Improviser and Woodwork Prodigy: not a card, only ever a
-/// copy cast from exile (CR 722.3c). "Create a Heartwood token."
+/// Soul Tether, the prepare spell (CR 723) of Heartwood Crafter, Konstrari Improviser and Woodwork Prodigy: not a card, only ever a
+/// copy cast from exile (CR 723.3c). "Create a Heartwood token."
 pub static SOUL_TETHER: CardDef = CardDef {
     name: "Soul Tether",
     cost: mana("{2}{R/G}"),

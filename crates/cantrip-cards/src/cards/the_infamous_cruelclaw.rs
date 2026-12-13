@@ -7,7 +7,7 @@ const CAST_BY_DISCARDING: Question = Question::new("CastByDiscarding", "cast it 
 /// "You may cast that card by discarding a card rather than paying its mana cost" as the ability resolves (CR 608.2g, 118.9, 701.9):
 /// the discard is the one alternative cost of the cast (CR 118.9a), its X 0 (CR 107.3b) and its additional costs paid as usual
 /// (CR 118.8), its timing waived. Nothing is asked when `player` has no card in hand to discard or could not cast it at all (no
-/// legal target, split second on the stack); asked, they may decline, and a cast they give up (CR 733.1) leaves it where it was and
+/// legal target, split second on the stack); asked, they may decline, and a cast they give up (CR 734.1) leaves it where it was and
 /// discards nothing.
 fn may_cast_by_discarding_a_card(g: &mut dyn Game, player: PlayerId, card: ObjectId) -> Result<(), Suspend> {
     if g.state().zone(Zone::hand(player)).is_empty()

@@ -1,7 +1,7 @@
 # Queen's Diamond: "It's an artifact creature at 8+" and "8+ | Flying, vigilance, haste", printed 5/5. Bot1 stations a
 # Mugato (power 6) on turn 3, then two Memnites (power 1 each): with six and with seven charge counters it is only an
 # artifact; with the eighth it is a 5/5 artifact creature with flying, vigilance and haste, and it attacks the turn it
-# got them: Bot2 goes from 20 to 15, and the Diamond did not tap to attack (CR 702.184a, 721.2a-b, 702.9, 702.20, 702.10).
+# got them: Bot2 goes from 20 to 15, and the Diamond did not tap to attack (CR 702.184a, 722.2a-b, 702.9, 702.20, 702.10).
 
 [Bot1 Deck]
 Black Lotus

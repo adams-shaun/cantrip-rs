@@ -1,7 +1,7 @@
 # The Clone Saga III: "Choose a card name. Whenever a creature with the chosen name deals combat damage to a player this turn,
 # draw a card." Bot1 names Memnite on turn 7 and attacks with two Memnites and Isamaru, Hound of Konda. Bot2's Ornithopter blocks
 # one Memnite (its damage goes to a creature, CR 510.2), so only the unblocked Memnite draws: Isamaru has another name. The Saga is
-# sacrificed after III (CR 714.4) before combat, and the name is still the one chosen for it (CR 607.2d). On turn 9 the ability
+# sacrificed after III (CR 715.4) before combat, and the name is still the one chosen for it (CR 607.2d). On turn 9 the ability
 # has ended (CR 603.7b): a Memnite connecting again draws nothing.
 
 [Bot1 Deck]

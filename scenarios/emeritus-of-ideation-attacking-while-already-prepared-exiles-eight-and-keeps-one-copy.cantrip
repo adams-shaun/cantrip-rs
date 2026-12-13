@@ -1,5 +1,5 @@
 # Emeritus of Ideation: "If you do, this creature becomes prepared" - one that is already prepared stays so, with no
-# second copy of its prepare spell (CR 722.3: a creature is prepared or it is not). Bot1 never casts the Ancestral Recall
+# second copy of its prepare spell (CR 723.3: a creature is prepared or it is not). Bot1 never casts the Ancestral Recall
 # copy it entered with, fills its graveyard (nine cards), attacks and accepts: eight are exiled, and the one copy in exile
 # is still the only one.
 

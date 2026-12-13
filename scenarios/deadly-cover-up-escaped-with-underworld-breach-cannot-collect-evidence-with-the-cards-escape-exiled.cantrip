@@ -1,7 +1,7 @@
 # One card pays one cost (CR 601.2h, 118.3): Deadly Cover-Up is cast by the escape Underworld Breach gives it ("exile three
 # other cards from your graveyard", CR 702.138a) with exactly three other cards in the graveyard - Griselbrand, Faithless
 # Looting and Black Lotus - and collect evidence 6 chosen too (CR 701.59a). Escape takes all three, so the evidence has
-# nothing left to exile, not the Griselbrand escape exiled: the cast is taken back (CR 733.1), nothing exiled. Cast again
+# nothing left to exile, not the Griselbrand escape exiled: the cast is taken back (CR 734.1), nothing exiled. Cast again
 # without collecting evidence, escape exiles the three and the Cover-Up resolves.
 
 [Bot1 Deck]

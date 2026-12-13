@@ -1,7 +1,7 @@
-# Goring Warplow prototyped (CR 702.160a, 718.3b): Prototype {1}{B} costs exactly two mana - with the black source alone the
+# Goring Warplow prototyped (CR 702.160a, 719.3b): Prototype {1}{B} costs exactly two mana - with the black source alone the
 # prototyped cast is not offered, with a second it is, and paying it taps both and leaves the pool empty. The spell has mana
 # value 2 and is prototyped; the permanent is a black 1/1 with mana value 2 and deathtouch. It dies to Lightning Bolt, which
-# a 5/4 would survive, and in the graveyard it is its normal self again, a colorless 5/4 card (CR 718.4).
+# a 5/4 would survive, and in the graveyard it is its normal self again, a colorless 5/4 card (CR 719.4).
 
 [Bot1 Deck]
 Mox Jet

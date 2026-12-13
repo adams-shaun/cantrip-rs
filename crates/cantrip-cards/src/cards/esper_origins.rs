@@ -8,9 +8,9 @@ use cantrip_oracle as oracle;
 /// Surveil (CR 701.25) and the life (CR 119.3) are the caster's. "Cast from a graveyard" is the zone the spell was cast from
 /// (CR 601.2a), by flashback or any other permission; a copy of the spell was never cast (CR 707.10) and does nothing more.
 /// The card leaves the stack for exile as the spell's own instruction, before flashback's "exile it instead" could apply
-/// (CR 702.34a, 608.2n), and then enters with its back face up, Summon: Esper Maduin, as a new object (CR 712.14a, 400.7)
+/// (CR 702.34a, 608.2n), and then enters with its back face up, Summon: Esper Maduin, as a new object (CR 712.11a, 400.7)
 /// under its owner's control, a Saga. It enters with the finality counter on it, put by its controller (CR 122.6, 122.6a,
-/// 614.1c), beside the lore counter every Saga enters with (CR 714.3a); a replacement that keeps it from entering leaves
+/// 614.1c), beside the lore counter every Saga enters with (CR 715.3a); a replacement that keeps it from entering leaves
 /// both off. The finality counter makes it go to exile rather than to a graveyard from the battlefield (CR 122.1h). A
 /// replacement that kept the card out of exile leaves it where it went.
 fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {

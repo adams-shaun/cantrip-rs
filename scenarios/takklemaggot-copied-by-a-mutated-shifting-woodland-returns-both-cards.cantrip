@@ -1,7 +1,7 @@
 # Takklemaggot copied by a merged permanent: Disturbed Slumber animates Shifting Woodland, so Cubwarden mutates under it. Two turns
 # later the Woodland becomes a copy of Takklemaggot by its delirium ability, with a second activation that makes it a copy of
 # Basilisk Collar resolving first, and Stolen Uniform attaches the Collar to a Cat Token. Once it is Takklemaggot, the Cat dies, and
-# "return this card" returns both cards (CR 730.3c): neither is an Aura that could enchant a creature, so each is a non-Aura
+# "return this card" returns both cards (CR 731.3c): neither is an Aura that could enchant a creature, so each is a non-Aura
 # enchantment, and no land or creature (CR 205.1a), with the gained ability. At Bot1's next upkeep each deals 1 damage to Bot1, the
 # dead Cat's controller; Cubwarden's has lifelink (CR 702.15b), so 20 becomes 19.
 [Bot1 Deck]

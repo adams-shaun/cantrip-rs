@@ -1,6 +1,6 @@
 # Eddie Brock is a modal double-faced card: its back face, Venom, Lethal Protector, has its own mana cost {3}{B}{R}{G} and may
-# be cast from the hand (CR 712.11b). Cast with six mana it resolves as the 5/5 face-up back face, colored by its mana cost
-# (black, red and green; it has no color indicator) with mana value 6 (CR 712.8f), and the card is on the battlefield only as Venom.
+# be cast from the hand (CR 712.8b). Cast with six mana it resolves as the 5/5 face-up back face, colored by its mana cost
+# (black, red and green; it has no color indicator) with mana value 6 (CR 712.6e), and the card is on the battlefield only as Venom.
 
 [Bot1 Deck]
 Mox Jet

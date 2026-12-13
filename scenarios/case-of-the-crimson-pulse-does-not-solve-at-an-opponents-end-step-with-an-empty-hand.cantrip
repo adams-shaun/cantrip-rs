@@ -1,4 +1,4 @@
-# "To solve" is "At the beginning of YOUR end step" (CR 719.3a). Bot1 has three cards in hand at its own end step (turn 1), so the Case is
+# "To solve" is "At the beginning of YOUR end step" (CR 720.3a). Bot1 has three cards in hand at its own end step (turn 1), so the Case is
 # unsolved; during Bot2's turn it empties its hand with Lion's Eye Diamond, and at the beginning of Bot2's end step, with no cards
 # in Bot1's hand, nothing triggers (the stack is empty). The Case is still unsolved: at Bot1's next upkeep it does not discard the
 # hand, and the hand at the draw step is the one card drawn on turn 3 (a solved Case would have drawn two more).

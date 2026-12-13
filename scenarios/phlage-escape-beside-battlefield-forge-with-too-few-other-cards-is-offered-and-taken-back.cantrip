@@ -2,7 +2,7 @@
 # others, the Arid Mesas cracked on turns 1 and 3. Battlefield Forge stands untapped beside {R}{R}{W}{W} floating. Its mana
 # ability's own effect deals damage, which no graveyard grows by, but the engine does not work such an effect out ahead of a
 # payment: what the mana abilities could feed a cost is an upper bound (CR 601.2g-h), so the escape is offered (issue #3320).
-# Announced, it is taken back as it is paid (CR 601.2h, 733.1): nothing is exiled, the floating mana stays, the Forge is
+# Announced, it is taken back as it is paid (CR 601.2h, 734.1): nothing is exiled, the floating mana stays, the Forge is
 # untapped and dealt no damage, and Bot1 is back at the same priority with the escape offered again - the position a bot seat
 # must not announce it from again until something has happened (Cantrip.Client.TakenBack). The twin with untapped Treasures,
 # whose abilities add only their listed mana, is not offered at all:

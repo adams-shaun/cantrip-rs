@@ -16,7 +16,7 @@ fn counter_and_life(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715): Meager Meal.
+/// The Adventure (CR 716): Meager Meal.
 pub static MEAGER_MEAL: CardDef = CardDef {
     spell: spell(&[targets::CREATURE.optional(), targets::PLAYER], counter_and_life),
     ..oracle::MEAGER_MEAL

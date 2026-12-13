@@ -521,7 +521,7 @@ pub struct PlayerSummaryView {
     pub has_enduring_story: bool,
     /// The player's speed (CR 702.179), 1 to 4; none while they have no speed (CR 702.179b). Public.
     pub speed: Option<i32>,
-    /// The seat making this player's choices and decisions now (CR 723.5), while another player controls them; 0 while
+    /// The seat making this player's choices and decisions now (CR 724.5), while another player controls them; 0 while
     /// they make their own. Public, as the effect is.
     pub controlled_by: i32,
     /// The companion this player revealed before the game (CR 103.2b), while it is still outside the game, revealed: an
@@ -598,7 +598,7 @@ pub struct ObjectView {
     pub targets: Vec<SpellTargetView>,
     /// For a card in exile linked to a permanent still on the battlefield (CR 607.2a), as Portable Hole's victim or a creature
     /// card The Darkness Crystal exiled: that permanent, so a client can show the card tucked under it. None for anything
-    /// else. A preparation card's copy (CR 722.3c) names its permanent here too.
+    /// else. A preparation card's copy (CR 723.3c) names its permanent here too.
     pub exiled_with: ViewHandle,
     /// Whether the card in exile under `exiled_with` returns once that permanent leaves the battlefield (an "until" exile,
     /// CR 610.3): Portable Hole's, not The Darkness Crystal's. False for anything else.
@@ -641,18 +641,18 @@ pub struct ObjectView {
     pub cant_be_countered: bool,
     /// The abilities it printed and has lost (CR 613.1f), as they read; `granted_abilities` holds those it was given.
     pub lost_abilities: Vec<String>,
-    /// For an adventurer or omen card, the Adventure or Omen printed in its inset frame (CR 715.2, 720.2), as printed: the
+    /// For an adventurer or omen card, the Adventure or Omen printed in its inset frame (CR 716.2, 721.2), as printed: the
     /// spell it may be cast as. None on the stack for the spell cast as that face, which is the face itself.
     pub inset_spell: Option<Box<ObjectView>>,
-    /// For a prototype card, its inset frame's keyword line as printed, "Prototype {2}{R} — 3/2" (CR 718.1): part of the
-    /// card in every zone, though it has those values only while prototyped (CR 718.4). Empty for any other card.
+    /// For a prototype card, its inset frame's keyword line as printed, "Prototype {2}{R} — 3/2" (CR 719.1): part of the
+    /// card in every zone, though it has those values only while prototyped (CR 719.4). Empty for any other card.
     #[serde(default)]
     pub prototype: String,
-    /// A prototyped spell or permanent, or a copy of one (CR 718.3b-d): its mana cost, power, toughness and colors are the
+    /// A prototyped spell or permanent, or a copy of one (CR 719.3b-d): its mana cost, power, toughness and colors are the
     /// prototype's (`mana_cost`, `power`, `toughness`, `colors` say them), everything else the card's.
     #[serde(default)]
     pub prototyped: bool,
-    /// A permanent with the solved designation (CR 719.3b): a Case whose "To solve" ability has made it solved.
+    /// A permanent with the solved designation (CR 720.3b): a Case whose "To solve" ability has made it solved.
     pub solved: bool,
     /// A suspected permanent (CR 701.60b): it has menace and "This creature can't block" while it is.
     pub suspected: bool,
@@ -667,15 +667,15 @@ pub struct ObjectView {
     /// A phased-out permanent (CR 702.26b): still a permanent, known to the players, but treated as though it does not exist
     /// until it phases in.
     pub phased_out: bool,
-    /// The power and toughness box a station card prints in its striation (CR 721.2b), "2/2": what it will be once it has
-    /// enough charge counters, drawn there in any zone. Presentation, not a characteristic (CR 721.2c); empty for any other card.
+    /// The power and toughness box a station card prints in its striation (CR 722.2b), "2/2": what it will be once it has
+    /// enough charge counters, drawn there in any zone. Presentation, not a characteristic (CR 722.2c); empty for any other card.
     pub station_pt: String,
     /// The power and toughness box the card prints, for a noncreature permanent whose card prints one (a Vehicle until it is
     /// crewed): drawn on its face as printed. Presentation, not a characteristic: a noncreature permanent has no power or
     /// toughness (CR 208.3), so `power` and `toughness` are empty. Empty for anything else.
     pub printed_power: Option<i32>,
     pub printed_toughness: Option<i32>,
-    /// A merged permanent's components other than its topmost (CR 730.2, 702.140e), topmost first, each as printed: the
+    /// A merged permanent's components other than its topmost (CR 731.2, 702.140e), topmost first, each as printed: the
     /// permanent has their abilities as well as its own text's. A face-down one the viewer may not look at is unknown. Empty
     /// for anything else.
     #[serde(default)]
@@ -845,7 +845,7 @@ pub struct ActionOptionMessage {
     /// those (`cantrip_rules` judges a cost against an upper bound of what the payer could do, `ManaFeed`). Not exhaustive
     /// and never a guarantee: an action no line of play can pay for may be offered - an escape with too few other cards
     /// beside a painland, whose mana ability's own effect is not worked out ahead of the payment - and is taken back as it
-    /// is paid (CR 601.2h, 733.1), the seat asked the same priority again with nothing told (`docs/host-protocol.md`). An
+    /// is paid (CR 601.2h, 734.1), the seat asked the same priority again with nothing told (`docs/host-protocol.md`). An
     /// action that can be paid is always offered.
     pub affordable: bool,
     pub produces_of_any_one_color: i32,
@@ -893,7 +893,7 @@ pub struct ActionOptionMessage {
     /// on the stack (CR 708.5).
     #[serde(default)]
     pub cast_face_down: bool,
-    /// For a cast: it casts the card prototyped (CR 702.160a, 718.3), as its prototype's mana cost (`cost_text`), power and
+    /// For a cast: it casts the card prototyped (CR 702.160a, 719.3), as its prototype's mana cost (`cost_text`), power and
     /// toughness; `description` is the keyword line ("Prototype {2}{R} — 3/2").
     #[serde(default)]
     pub cast_prototyped: bool,
@@ -1198,7 +1198,7 @@ pub struct DeclareAttackersPrompt {
     /// declared first. Every other declaration is asked of the host (`CheckAttacks`).
     #[serde(default)]
     pub verdict: AttackVerdictView,
-    /// The declaration made before this one in the same step was taken back, its costs not all paid (CR 508.1j, 733.1).
+    /// The declaration made before this one in the same step was taken back, its costs not all paid (CR 508.1j, 734.1).
     #[serde(default)]
     pub taken_back: bool,
 }
@@ -1265,7 +1265,7 @@ pub struct DeclareBlockersPrompt {
     /// first. Every other declaration is asked of the host (`CheckBlocks`).
     #[serde(default)]
     pub verdict: BlockVerdictView,
-    /// The declaration made before this one in the same step was taken back, its cost to block not paid (CR 509.1f, 733.1).
+    /// The declaration made before this one in the same step was taken back, its cost to block not paid (CR 509.1f, 734.1).
     #[serde(default)]
     pub taken_back: bool,
 }
@@ -2526,7 +2526,7 @@ pub struct DieRolledEvent {
     pub result: i32,
 }
 
-/// An effect ended the turn of `player` (CR 724.1): the stack is exiled and the turn goes straight to its cleanup step.
+/// An effect ended the turn of `player` (CR 725.1): the stack is exiled and the turn goes straight to its cleanup step.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct TurnEndedEvent {

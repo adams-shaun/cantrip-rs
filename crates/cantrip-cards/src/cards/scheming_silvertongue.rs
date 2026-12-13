@@ -3,7 +3,7 @@ use cantrip_mechanics::prepare::become_prepared;
 use cantrip_mechanics::{effects, targets, triggers::YOUR_SECOND_MAIN_PHASE};
 use cantrip_oracle as oracle;
 
-/// Scheming Silvertongue's prepare spell (CR 722): not a card here, only ever a copy.
+/// Scheming Silvertongue's prepare spell (CR 723): not a card here, only ever a copy.
 pub static SIGN_IN_BLOOD: CardDef = CardDef {
     name: "Sign in Blood",
     cost: mana("{B}{B}"),

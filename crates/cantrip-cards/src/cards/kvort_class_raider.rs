@@ -18,7 +18,7 @@ fn your_spacecraft_and_creatures_on_your_turn(
     affected == source || chars.is(CardType::Creature)
 }
 
-/// The 4+ striation, "Flying, menace, haste" with the 5/3 power/toughness box (CR 721.2b): while it has four or more
+/// The 4+ striation, "Flying, menace, haste" with the 5/3 power/toughness box (CR 722.2b): while it has four or more
 /// charge counters it is a creature with base power and toughness 5/3 in addition to its other types - an artifact
 /// creature, as its reminder text says - and it has flying, menace and haste. One static ability, applied in each layer
 /// it touches (CR 613.6).

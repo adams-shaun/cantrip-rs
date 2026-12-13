@@ -1,7 +1,7 @@
-# Time Stop ends the turn (CR 724.1) on the opponent's turn. Bot2 casts Lightning Bolt at Bot1 in its own precombat main
-# phase, and Bot1 answers with Time Stop: every object on the stack is exiled (724.1b), so the Bolt never resolves and
+# Time Stop ends the turn (CR 725.1) on the opponent's turn. Bot2 casts Lightning Bolt at Bot1 in its own precombat main
+# phase, and Bot1 answers with Time Stop: every object on the stack is exiled (725.1b), so the Bolt never resolves and
 # Bot1 stays at 20, and Time Stop is exiled too, though it resolved (it is not put into the graveyard). The turn skips
-# straight to the cleanup step (724.1d): Bot2 never gets its combat, second main phase or end step, and the next turn is
+# straight to the cleanup step (725.1d): Bot2 never gets its combat, second main phase or end step, and the next turn is
 # Bot1's, turn 3.
 
 [Bot1 Deck]

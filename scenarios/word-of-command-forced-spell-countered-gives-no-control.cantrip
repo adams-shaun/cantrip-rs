@@ -1,4 +1,4 @@
-# Word of Command (CR 723.2, 400.7): "you control the player while that spell is resolving" waits on the spell Bot2 was
+# Word of Command (CR 724.2, 400.7): "you control the player while that spell is resolving" waits on the spell Bot2 was
 # made to cast. Bot1 counters that Faithless Looting while it waits (NextTurnControlledBy "Bot1+resolving"): it never
 # resolves, so the control never begins and is gone with the spell. Nothing is drawn or discarded.
 

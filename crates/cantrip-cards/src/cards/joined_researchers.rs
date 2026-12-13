@@ -10,7 +10,7 @@ fn secret_rendezvous(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> 
     Ok(())
 }
 
-/// Joined Researchers' prepare spell (CR 722): not a card, only ever a copy cast from exile (CR 722.3c).
+/// Joined Researchers' prepare spell (CR 723): not a card, only ever a copy cast from exile (CR 723.3c).
 pub static SECRET_RENDEZVOUS: CardDef = CardDef {
     name: "Secret Rendezvous",
     cost: mana("{1}{W}{W}"),

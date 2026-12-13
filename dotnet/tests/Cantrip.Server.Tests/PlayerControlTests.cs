@@ -6,10 +6,10 @@ using Xunit;
 namespace Cantrip.Server.Tests;
 
 /// <summary>
-/// A question asked of a player another seat controls (CR 723.5: Mindslaver, Emrakul, the Promised End): the rules send it
+/// A question asked of a player another seat controls (CR 724.5: Mindslaver, Emrakul, the Promised End): the rules send it
 /// to the controlling seat, naming the player it is for, and the session passes it on to that seat with
 /// <see cref="PromptMessage.ForSeat"/> and takes the answer from that seat alone. The controlled player's priority is not the
-/// controlling seat's to offer a draw with (CR 723.5b: it would pass their priority).
+/// controlling seat's to offer a draw with (CR 724.5b: it would pass their priority).
 /// </summary>
 public sealed class PlayerControlTests
 {

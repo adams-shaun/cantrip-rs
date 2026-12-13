@@ -1,6 +1,6 @@
-//! "As this [permanent] transforms into [this face], ..." (CR 712.20, `CardDef::as_transforms`), over test cards: the
+//! "As this [permanent] transforms into [this face], ..." (CR 701.27i, `CardDef::as_transforms`), over test cards: the
 //! ability is the face's it turns over to, applied as it turns over by whatever turns it over - an effect, the
-//! permanent's own ability, day and night - with its controller as "you", and never as it enters transformed (CR 712.14a).
+//! permanent's own ability, day and night - with its controller as "you", and never as it enters transformed (CR 712.11a).
 //! Sephiroth, One-Winged Angel's "you get an emblem" is the model.
 
 use crate::{Cx, Game, Setup, Stop, day_night, ops};
@@ -117,7 +117,7 @@ fn transformed_events(cx: &Cx, id: ObjectId) -> usize {
 
 /// An effect transforms it (Tetzin's "transform up to one other target double-faced artifact", `Game::transform`): the
 /// back face's ability applies, giving its controller the emblem, and the front face's does not - it would not have that
-/// ability after (CR 712.20). Transformed back, the front face's applies. Each is part of the one transformation.
+/// ability after (CR 701.27i). Transformed back, the front face's applies. Each is part of the one transformation.
 #[test]
 fn an_effect_transforming_it_applies_the_ability_of_the_face_it_turns_over_to() {
     let mut game = game();
@@ -148,13 +148,13 @@ fn its_own_ability_transforming_it_gives_the_emblem_to_its_controller() {
     ops::transform(&mut cx, soldier, Some(&item)).unwrap();
     assert!(cx.s().obj(soldier).transformed);
     assert_eq!(emblems(&cx), [("Transform Test Back Emblem", THEM)]);
-    // CR 701.27f: having transformed since, the same ability's instruction is ignored - no transformation, no emblem.
+    // CR 701.27g: having transformed since, the same ability's instruction is ignored - no transformation, no emblem.
     ops::transform(&mut cx, soldier, Some(&item)).unwrap();
     assert!(cx.s().obj(soldier).transformed);
     assert_eq!(emblems(&cx).len(), 1);
 }
 
-/// Put onto the battlefield transformed, it enters with its back face up and did not transform (CR 712.14a; Sephiroth's
+/// Put onto the battlefield transformed, it enters with its back face up and did not transform (CR 712.11a; Sephiroth's
 /// ruling "If this card somehow enters the battlefield with its back face up, it didn't transform, so you won't get an
 /// emblem").
 #[test]
@@ -169,7 +169,7 @@ fn entering_transformed_is_no_transformation() {
 }
 
 /// A permanent that would have lost all its abilities once turned over has no "as this transforms" ability then
-/// (CR 712.20, 613.1f): it transforms, and nothing is applied.
+/// (CR 701.27i, 613.1f): it transforms, and nothing is applied.
 #[test]
 fn a_permanent_without_its_abilities_transforms_with_none_applied() {
     let mut game = game();

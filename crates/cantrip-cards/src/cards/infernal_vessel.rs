@@ -13,7 +13,7 @@ fn wasnt_a_demon(q: &dyn Query, asker: &Asker) -> bool {
 /// object that returned (CR 611.2a).
 static AS_A_DEMON: EntersAs = EntersAs { subtypes: &[Subtype::Demon], ..EntersAs::NONE };
 
-/// "Return it to the battlefield under its owner's control with two +1/+1 counters on it" (CR 400.7, 122.6, 730.3c): the card the
+/// "Return it to the battlefield under its owner's control with two +1/+1 counters on it" (CR 400.7, 122.6, 731.3c): the card the
 /// permanent became in the graveyard, if it is still there, each card of a merged permanent together under its owner.
 fn return_as_a_demon(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let cards: Vec<(ObjectId, PlayerId)> = g.found_all_after_move(item.object).into_iter().map(|c| (c, g.obj(c).owner)).collect();

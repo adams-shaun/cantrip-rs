@@ -167,7 +167,7 @@ pub struct CastTerms {
     /// Cast a copy of the card, which stays where it is (CR 707.12, 702.170a): the copy is a card_copy in the same zone, and
     /// ceases to exist when it leaves the stack or the cast is given up.
     pub copy: bool,
-    /// The way it is cast (CR 709.3, 715.3, 712.8a): one of `CastWay::way` from `cast_ways_during_resolution`, for a card that
+    /// The way it is cast (CR 709.3, 716.3, 712.6a): one of `CastWay::way` from `cast_ways_during_resolution`, for a card that
     /// can be cast as a half, its Adventure or Omen, or its back face. Left out, a card with one way is cast that way and one with
     /// several asks its caster which, as they choose it as they cast it.
     pub way: Option<u8>,
@@ -179,7 +179,7 @@ pub struct CastTerms {
     /// `cast_ways_during_resolution_by` with the same player.
     pub caster: Option<PlayerId>,
     /// "[The player] casts it if able" (CR 608.2g): the cast is required, not offered. Its caster can't give it up; one that
-    /// can't be completed for a choice they made is reversed (CR 733.1) and made again, as the effect still says (CR 733.2);
+    /// can't be completed for a choice they made is reversed (CR 734.1) and made again, as the effect still says (CR 734.2);
     /// and it is cast for a cost they could pay - an alternative cost where only that one could be (Word of Command's
     /// ruling: "if there is a non-mana way to cast a spell, ... you may require that way to be used"). Only a card that can't
     /// be cast at all is not. Omen Machine's and Wild Evocation's "the player casts it without paying its mana cost if able",
@@ -187,16 +187,16 @@ pub struct CastTerms {
     pub if_able: bool,
     /// "While doing so, the player can activate mana abilities only if they're from lands that player controls and only if
     /// mana they produce is spent to activate other mana abilities of lands the player controls and/or to play that card"
-    /// (Word of Command, CR 723.7; owner ruling 2026-11-27): while the cast is being made its caster may activate the mana
+    /// (Word of Command, CR 724.7; owner ruling 2026-11-27): while the cast is being made its caster may activate the mana
     /// abilities of lands they control and no others (`EffectKind::LandManaOnly`), each only if some of its mana is spent on
     /// what is paid for; what is left over is ordinary mana. Whether they are able is judged by their pool and those lands.
     pub land_mana_only: bool,
 }
 
 /// One way a card could be cast as an effect resolves (CR 608.2g): the card as itself, one half of a split card (CR 709.3),
-/// its Adventure (CR 715.3) or Omen (CR 720.3), the back face of a modal double-faced card (CR 712.8a), or the card face down by
+/// its Adventure (CR 716.3) or Omen (CR 721.3), the back face of a modal double-faced card (CR 712.6a), or the card face down by
 /// its morph or disguise (CR 702.37c, 702.168b), the index of that way of its own, or bestowed (CR 702.103b). Only that face is evaluated to see if
-/// it can be cast (CR 709.3a, 715.3a, 712.8a) and only it is on the stack (CR 709.3b), so its mana value is the spell's.
+/// it can be cast (CR 709.3a, 716.3a, 712.6a) and only it is on the stack (CR 709.3b), so its mana value is the spell's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CastWay {
     /// What `CastTerms::way` names.
@@ -209,7 +209,7 @@ pub struct CastWay {
 
 impl CastWay {
     /// What names this way in a choice among the ways of a card, `card`, whose definition is `def`: the face it casts (CR
-    /// 709.3, 715.3, 712.8a), both halves for a fused cast (CR 702.102a), and for a way of the card's own that casts it face
+    /// 709.3, 716.3, 712.6a), both halves for a fused cast (CR 702.102a), and for a way of the card's own that casts it face
     /// down the words of that way (CR 702.37c, 702.168b), since the face-down spell has no name (CR 708.2a); bestowed (CR 702.103a), its bestow cost.
     pub fn label(&self, card: CardId, def: &CardDef) -> Label {
         match self.way.checked_sub(1) {
@@ -294,7 +294,7 @@ pub fn mana_cost_of(card: &dyn Fn(CardId) -> &'static CardDef, obj: &Obj, c: &Ch
 /// An object's mana value (CR 202.3) as its characteristics `c` give it (`Query::mana_value`, `LayerQuery::mana_value`).
 pub fn mana_value_of(card: &dyn Fn(CardId) -> &'static CardDef, state: &GameState, id: ObjectId, c: &Chars) -> u32 {
     let obj = state.obj(id);
-    // CR 712.8g, 202.3c: a melded permanent with its combined back face's characteristics has the sum of its cards' front
+    // CR 713.5c, 202.3c: a melded permanent with its combined back face's characteristics has the sum of its cards' front
     // faces' mana values; a copy of it has its values' alone, 0 - another permanent, or the melded permanent itself once a
     // copy effect applied after it melded (`EffectKind::RestoreCopy`, later in timestamp order) makes its copiable values,
     // even a copy of a melded permanent (CR 707.2, 613.2a).
@@ -318,7 +318,7 @@ pub fn mana_value_as_permanent(card: &dyn Fn(CardId) -> &'static CardDef, obj: &
 
 fn mana_value_with_x(card: &dyn Fn(CardId) -> &'static CardDef, obj: &Obj, c: &Chars, x: u32) -> u32 {
     let front = card(obj.card);
-    // CR 202.3b, 712.8c, 712.8e: a nonmodal double-faced permanent with its back face up, or a spell of one cast transformed (its
+    // CR 202.3b, 712.6b, 712.6d: a nonmodal double-faced permanent with its back face up, or a spell of one cast transformed (its
     // own back face as the face it is on the stack as, not a copy of one: `card_copy`), has its front face's mana cost for its
     // mana value; a copy of a back face has 0.
     let cast_transformed = obj.zone.is(ZoneKind::Stack) && !obj.card_copy && front.back.is_some_and(|back| std::ptr::eq(card(c.card), back));
@@ -608,7 +608,7 @@ pub trait Query {
     /// 608.2h), and 0 anywhere else.
     ///
     /// The back face of a nonmodal double-faced object, up, has no mana cost but the mana value of its front face's
-    /// (CR 202.3b, 712.8c, 712.8e: a transformed permanent, a spell cast transformed); a copy of that face has 0.
+    /// (CR 202.3b, 712.6b, 712.6d: a transformed permanent, a spell cast transformed); a copy of that face has 0.
     fn mana_value(&self, id: ObjectId) -> u32 {
         mana_value_of(&|card| self.card(card), self.state(), id, &self.chars(id))
     }
@@ -655,8 +655,8 @@ pub trait Query {
     /// Whether an object is double-faced (CR 712.1): represented by a double-faced card (`CardDef::double_faced`) or by a
     /// double-faced token (CR 707.8a). A card with a copy effect on it is still its card; a Clone copying one is not (its
     /// card is the Clone's), nor a token made as a copy of one face alone (`Obj::represented_double_faced`), nor a meld card
-    /// or the melded permanent two of them make (CR 712.4), nor any other merged permanent, whatever its components are (CR
-    /// 730.2i). What "a double-faced card" and "a double-faced artifact" ask (Nick Fury, The Golden-Gear Colossus). Whether
+    /// or the melded permanent two of them make (CR 713.1), nor any other merged permanent, whatever its components are (CR
+    /// 731.2i). What "a double-faced card" and "a double-faced artifact" ask (Nick Fury, The Golden-Gear Colossus). Whether
     /// it can transform is narrower, and the transform verbs decide it (CR 701.27a).
     fn double_faced(&self, id: ObjectId) -> bool {
         let obj = self.obj(id);
@@ -698,7 +698,7 @@ pub trait Query {
     /// the order the sideboard lists them: what "a card you own from outside the game" chooses among. Nothing else in the
     /// game sees them (CR 400.11c).
     ///
-    /// While another player controls `player` (CR 723), there is nothing: the controller can't see those cards (723.4), so
+    /// While another player controls `player` (CR 724), there is nothing: the controller can't see those cards (724.4), so
     /// they can't have the player choose any of them (Emrakul, the Promised End's ruling). In a Commander game there is nothing
     /// either: no card from outside the game is brought into one (CR 903.11) but by the companion's special action, which
     /// looks at the companion itself.
@@ -895,7 +895,7 @@ pub trait Query {
     /// enchanted left the battlefield (CR 400.7f). The Aura's own move says whether it qualifies (`Event::ZoneChange`'s
     /// `enchanted_left`): it reached its owner's graveyard, simultaneously with `host`'s departure or by the unattached-Aura SBA
     /// after it; a later unrelated first move does not qualify. An effect that finds a merged permanent's new object finds all of
-    /// them (CR 730.3c), wherever each went: the cards of a token Aura may have been exiled instead (CR 730.3e). Never follows a
+    /// them (CR 731.3c), wherever each went: the cards of a token Aura may have been exiled instead (CR 731.3e). Never follows a
     /// card through another zone change, even if it has returned to that graveyard (CR 400.7, `found_all_after_move`); a card of
     /// a merged permanent is found though another has moved on.
     /// `aura` and `host` are the original battlefield identities, not the new objects the moves made.
@@ -905,7 +905,7 @@ pub trait Query {
     }
 
     /// Every new object `left` became as it moved (CR 400.7), wherever each went: the one its `became` names and, for a
-    /// merged permanent that left the battlefield, each of its other components' (CR 730.3c: "if an effect can find the new
+    /// merged permanent that left the battlefield, each of its other components' (CR 731.3c: "if an effect can find the new
     /// object that a merged permanent becomes as it leaves the battlefield, it finds all of those objects"). Read from the
     /// event history, which recorded each one's arrival just after the permanent's own move.
     fn became_all(&self, left: ObjectId) -> Vec<ObjectId> {
@@ -930,8 +930,8 @@ pub trait Query {
 
     /// The permanents, by their ids on the battlefield, whose own moves made objects among `moved` (the new objects a verb
     /// such as `exile_all` or `return_to_hand` returned), in that order: one for each permanent that left the battlefield,
-    /// a merged permanent once however many cards it became (CR 730.2; its other components' arrivals are
-    /// `ZoneChange::part`, CR 730.3), and none for a card moved from any other zone. "For each creature exiled this way",
+    /// a merged permanent once however many cards it became (CR 731.2; its other components' arrivals are
+    /// `ZoneChange::part`, CR 731.3), and none for a card moved from any other zone. "For each creature exiled this way",
     /// "that many" of the permanents such a verb moved, counts these; `sacrifice` and `destroy_all` return them already
     /// (`LeftBattlefield`). Read from the event history, which recorded each move.
     fn permanents_left(&self, moved: &[ObjectId]) -> Vec<ObjectId> {
@@ -947,9 +947,9 @@ pub trait Query {
             .collect()
     }
 
-    /// `found_after_move` of every object `left` became (`became_all`): each still where its move put it (CR 400.7e, 730.3c).
+    /// `found_after_move` of every object `left` became (`became_all`): each still where its move put it (CR 400.7e, 731.3c).
     /// "Return it to the battlefield" from a "when this dies" ability returns each card of a merged permanent that died, and
-    /// the same is done to each (CR 730.3c).
+    /// the same is done to each (CR 731.3c).
     fn found_all_after_move(&self, left: ObjectId) -> Vec<ObjectId> {
         self.became_all(left).into_iter().filter(|&new| self.obj(new).became.is_none() && !self.obj(new).zone.is(ZoneKind::Gone)).collect()
     }
@@ -1108,7 +1108,7 @@ pub trait Query {
         o.marks.saddled_turn == self.state().turn.number && (here || self.state().last_known(id).is_some())
     }
 
-    /// Whether a permanent is solved (CR 719.3b): the designation it was given when it became solved, kept until it leaves
+    /// Whether a permanent is solved (CR 720.3b): the designation it was given when it became solved, kept until it leaves
     /// the battlefield. One that has left is as it last was there (CR 608.2h); the new object it became is not solved.
     fn is_solved(&self, id: ObjectId) -> bool {
         self.obj(id).marks.solved
@@ -1314,7 +1314,7 @@ pub trait Game: Query {
     /// indestructible one stays (CR 702.12b); a regeneration shield replaces its destruction (CR 701.19a); the rest go to
     /// their owners' graveyards. Something that is no longer the object it was is not destroyed (CR 400.7). The new objects,
     /// of what was destroyed, and the permanents that were (`LeftBattlefield`: "for each permanent destroyed this way" counts
-    /// a merged permanent once, CR 730.2).
+    /// a merged permanent once, CR 731.2).
     fn destroy_all(&mut self, permanents: &[ObjectId]) -> LeftBattlefield;
     /// `destroy_all` for permanents that "can't be regenerated" (CR 701.19c): a regeneration shield does not save them.
     fn destroy_all_no_regen(&mut self, permanents: &[ObjectId]) -> LeftBattlefield;
@@ -1332,7 +1332,7 @@ pub trait Game: Query {
     /// (the spell's or ability's controller, a delayed ability's included, CR 603.7d-e), "target player", or for "its
     /// controller sacrifices it" that permanent's controller as it resolves. The permanents sacrificed and the new objects
     /// they became (`LeftBattlefield`): "if you do" asks whether it is empty, and "for each creature sacrificed this way",
-    /// "that many" count the permanents, a merged one once however many cards it became (CR 730.2, 730.3c).
+    /// "that many" count the permanents, a merged one once however many cards it became (CR 731.2, 731.3c).
     fn sacrifice(&mut self, player: PlayerId, permanents: &[ObjectId]) -> LeftBattlefield;
     /// Sacrifices as the entering object's own replacement directs (CR 614.1c, 701.21a). The actual
     /// sacrificed permanents are associated with this entry and its linked text in history; the result has the
@@ -1465,7 +1465,7 @@ pub trait Game: Query {
     fn put_onto_battlefield_attacking(&mut self, object: ObjectId, controller: PlayerId, defender: Target, counters: &[(CounterKind, i32)]) -> Result<ObjectId, Suspend>;
     /// `put_onto_battlefield_attacking` for several objects at once (CR 101.4), each tapped and attacking what it is paired
     /// with (`Target::None`: nothing to attack, it is only tapped): the cards of a merged permanent The Neutrinos return
-    /// (CR 730.3c). The permanents that entered.
+    /// (CR 731.3c). The permanents that entered.
     fn put_all_onto_battlefield_attacking(&mut self, objects: &[(ObjectId, Target)], controller: PlayerId) -> Result<Vec<ObjectId>, Suspend>;
     /// Puts an object onto the battlefield and attaches an Aura already on the battlefield to it, which now
     /// enchants "the creature put onto the battlefield with this Aura" (Animate Dead, Necromancy). It enters tapped when
@@ -1524,27 +1524,27 @@ pub trait Game: Query {
     /// `player` sacrifices permanents as cards are put onto the battlefield at the same moment (CR 101.4, 701.21a): Goblin
     /// Welder. What `player` can't sacrifice (`can_sacrifice`) stays.
     fn sacrifice_and_return(&mut self, player: PlayerId, sacrificed: &[ObjectId], returned: &[(ObjectId, PlayerId)]) -> Result<(), Suspend>;
-    /// Puts an object onto the battlefield transformed, its back face up (CR 712.14a): "exile it, then return it to
+    /// Puts an object onto the battlefield transformed, its back face up (CR 712.11a): "exile it, then return it to
     /// the battlefield transformed", or "tapped and transformed" with `tapped` (CR 110.5b). A card with no back face stays
-    /// where it is (CR 712.14a).
+    /// where it is (CR 712.11a).
     fn put_onto_battlefield_transformed(&mut self, object: ObjectId, controller: PlayerId, tapped: bool) -> Result<ObjectId, Suspend>;
     /// `put_onto_battlefield_transformed`, the object entering with these counters as well (CR 122.6, 614.1c): Esper Origins'
     /// "put it onto the battlefield transformed ... with a finality counter on it". They are part of how it enters, put by its
     /// controller (CR 122.6a), so a replacement of counters applies to them (CR 614.1). A card with no back face stays where it
-    /// is (CR 712.14a).
+    /// is (CR 712.11a).
     fn put_onto_battlefield_transformed_with_counters(&mut self, object: ObjectId, controller: PlayerId, tapped: bool, counters: &[(CounterKind, i32)]) -> Result<ObjectId, Suspend>;
     /// Meld (CR 701.42a): "meld them into [name]" - `first` and `second`, the two cards of a meld pair, put onto the battlefield
-    /// under `controller`'s control as one permanent, the pair's combined back face (CR 712.4a, 712.8g). Two objects that
+    /// under `controller`'s control as one permanent, the pair's combined back face (CR 713.1a, 713.5c). Two objects that
     /// can't be melded - a token, a copy of a card, two cards that are no pair - stay where they are (CR 701.42b-c). The
     /// melded permanent, if they melded.
     fn meld(&mut self, first: ObjectId, second: ObjectId, controller: PlayerId) -> Result<Option<ObjectId>, Suspend>;
-    /// Transforms a permanent (CR 701.27a): the other face is up. It stays the same object (CR 712.18). Nothing if it is not
-    /// a double-faced permanent on the battlefield (CR 701.27c). The face it turns over to applies its "as this transforms"
-    /// ability as it does (CR 712.20, `CardDef::as_transforms`), which may ask a question.
+    /// Transforms a permanent (CR 701.27a): the other face is up. It stays the same object (CR 712.15). Nothing if it is not
+    /// a double-faced permanent on the battlefield (CR 701.27d). The face it turns over to applies its "as this transforms"
+    /// ability as it does (CR 701.27i, `CardDef::as_transforms`), which may ask a question.
     fn transform(&mut self, permanent: ObjectId) -> Result<(), Suspend>;
     /// `transform` as the instruction of the spell or ability `item`, named explicitly: an ability of the permanent does
     /// nothing if the permanent has transformed since the ability was put on the stack, or since a delayed ability was
-    /// created (CR 701.27f, `StackItem::since`).
+    /// created (CR 701.27g, `StackItem::since`).
     fn transform_by(&mut self, permanent: ObjectId, item: &StackItem) -> Result<(), Suspend>;
     /// Creates `count` tokens that are copies of a permanent (CR 707.2, 111.1), all at once, under `controller`.
     fn create_token_copies(&mut self, of: ObjectId, controller: PlayerId, count: u32) -> Result<Vec<ObjectId>, Suspend>;
@@ -1668,9 +1668,9 @@ pub trait Game: Query {
     /// item), as `delayed_trigger_about` does (CR 603.12, 603.7c): "When you put one or more Equipment onto the battlefield
     /// this way, you may attach one of them to a Samurai you control" chooses among those Equipment.
     fn reflexive_trigger_about(&mut self, source: ObjectId, controller: PlayerId, ability: AbilityRef, objects: &[ObjectId]);
-    /// It becomes day (CR 731.1): every daybound or nightbound permanent whose face disagrees is turned over. Nothing if
+    /// It becomes day (CR 732.1): every daybound or nightbound permanent whose face disagrees is turned over. Nothing if
     /// it already is day; a game that has had a designation always has one. A permanent turned over applies its face's "as
-    /// this transforms" ability (CR 712.20), which may ask a question.
+    /// this transforms" ability (CR 701.27i), which may ask a question.
     fn become_day(&mut self) -> Result<(), Suspend>;
     fn become_night(&mut self) -> Result<(), Suspend>;
     /// Records that `player`, the ability's controller, did what this ability of this object lets them do only once each
@@ -1730,22 +1730,22 @@ pub trait Game: Query {
     /// steps (such as cleanup)". Abilities that trigger "at the beginning of the end step" trigger at its beginning too, and
     /// "until end of turn" effects last until the cleanup step that follows the last of them (CR 514.2).
     fn add_end_step(&mut self);
-    /// "End the turn" (CR 724.1), from a resolving spell or ability: triggered abilities waiting to be put on the stack
-    /// cease to exist (724.1a); every object on the stack is exiled, the resolving one included (724.1b), whose
+    /// "End the turn" (CR 725.1), from a resolving spell or ability: triggered abilities waiting to be put on the stack
+    /// cease to exist (725.1a); every object on the stack is exiled, the resolving one included (725.1b), whose
     /// remaining instructions still happen after this; state-based actions are checked with no player given priority
-    /// and no triggered ability put on the stack (724.1c); and once the resolution is over the step under way ends, every
-    /// creature and planeswalker is removed from combat, and the game skips straight to the cleanup step (724.1d) - a new
+    /// and no triggered ability put on the stack (725.1c); and once the resolution is over the step under way ends, every
+    /// creature and planeswalker is removed from combat, and the game skips straight to the cleanup step (725.1d) - a new
     /// cleanup step when it is ended during one. Abilities that trigger from here on go on the stack in that cleanup step,
-    /// and players then get priority, with another cleanup step after it (724.1f, 514.3a).
+    /// and players then get priority, with another cleanup step after it (725.1f, 514.3a).
     fn end_the_turn(&mut self) -> Result<(), Suspend>;
-    /// "End the combat phase" (CR 724.2), from a resolving spell or ability, if the game is in a combat phase (nothing
-    /// happens outside one, 724.2g): triggered abilities waiting to be put on the stack cease to exist (724.2a); every object
-    /// on the stack is exiled, the resolving one included (724.2b), so the spell or ability that ends the phase does not go
-    /// to its owner's graveyard; state-based actions are checked with no player given priority (724.2c); and once the
+    /// "End the combat phase" (CR 725.2), from a resolving spell or ability, if the game is in a combat phase (nothing
+    /// happens outside one, 725.2g): triggered abilities waiting to be put on the stack cease to exist (725.2a); every object
+    /// on the stack is exiled, the resolving one included (725.2b), so the spell or ability that ends the phase does not go
+    /// to its owner's graveyard; state-based actions are checked with no player given priority (725.2c); and once the
     /// resolution is over the step under way ends with no player given priority again, every attacker and blocker is
     /// removed from combat, "until end of combat" effects expire, and the game skips straight to the next phase, usually the
-    /// postcombat main phase (724.2d). The end of combat step is skipped, so "at end of combat" abilities don't trigger
-    /// (724.2e); abilities that triggered during the process go on the stack in that next phase (724.2f).
+    /// postcombat main phase (725.2d). The end of combat step is skipped, so "at end of combat" abilities don't trigger
+    /// (725.2e); abilities that triggered during the process go on the stack in that next phase (725.2f).
     fn end_the_combat_phase(&mut self) -> Result<(), Suspend>;
 
     /// `player` wins the game (CR 104.2b): their opponents lose and the game ends at once. Nothing if they have lost, or
@@ -1766,7 +1766,7 @@ pub trait Game: Query {
     /// `player` gets experience counters (CR 122.1).
     fn give_experience(&mut self, player: PlayerId, amount: u32);
     /// `player` gets rad counters (CR 122.1i): at the beginning of their precombat main phase the rules' own triggered
-    /// ability mills them (CR 728.1).
+    /// ability mills them (CR 729.1).
     fn give_rad(&mut self, player: PlayerId, amount: u32) {
         self.give_rad_together(&[(player, amount)]);
     }
@@ -1797,23 +1797,23 @@ pub trait Game: Query {
             Ok(())
         });
     }
-    /// "You control target player during that player's next turn" (CR 723.1), made by the resolving spell or ability `item`:
+    /// "You control target player during that player's next turn" (CR 724.1), made by the resolving spell or ability `item`:
     /// its controller makes every choice and decision `player` would make during the next turn `player` actually takes
-    /// (723.5; a skipped turn is not it, 723.1b), or during the next combat phase they take (`ControlWindow::CombatPhase`,
-    /// Secret of Bloodbending), paying with `player`'s resources (723.5a) and seeing what `player` sees of
-    /// the game (723.4). The last such effect created on a player is the one that works (723.1a); one on themselves gives
-    /// no one else control (723.9). It waits on the player, not on `item`'s source. Mindslaver, Sorin Markov, Worst Fears.
+    /// (724.5; a skipped turn is not it, 724.1b), or during the next combat phase they take (`ControlWindow::CombatPhase`,
+    /// Secret of Bloodbending), paying with `player`'s resources (724.5a) and seeing what `player` sees of
+    /// the game (724.4). The last such effect created on a player is the one that works (724.1a); one on themselves gives
+    /// no one else control (724.9). It waits on the player, not on `item`'s source. Mindslaver, Sorin Markov, Worst Fears.
     fn control_next(&mut self, item: &StackItem, player: PlayerId, window: ControlWindow) {
         let kind = EffectKind::ControlNext { player, window };
         self.add_player_effect(item.controller, item.object, kind, Duration::Indefinite);
     }
-    /// "You control that player until [this spell] finishes resolving" (CR 723.2, 723.5), made by the resolving spell or
+    /// "You control that player until [this spell] finishes resolving" (CR 724.2, 724.5), made by the resolving spell or
     /// ability `item`: from now until its resolution is over (CR 608.2n, 608.3; `Duration::UntilResolved`), its controller
     /// makes every choice and decision `player` makes - those the rest of its instructions call for, a spell `player` casts
-    /// as it resolves included - with `player`'s resources (723.5a), and sees what `player` sees (723.4). The last such
-    /// effect created on a player is the one that works (723.1a). Word of Command.
+    /// as it resolves included - with `player`'s resources (724.5a), and sees what `player` sees (724.4). The last such
+    /// effect created on a player is the one that works (724.1a). Word of Command.
     fn control_until_resolved(&mut self, item: &StackItem, player: PlayerId);
-    /// "You control [player] while that spell is resolving" (CR 723.2, 723.5), made by the resolving spell or ability `item`
+    /// "You control [player] while that spell is resolving" (CR 724.2, 724.5), made by the resolving spell or ability `item`
     /// about `spell`, a spell on the stack: its controller controls `player` from the moment `spell` begins to resolve until it
     /// finishes (`ControlWindow::Resolution`). Nothing if `spell` never resolves - it leaves the stack another way, or is
     /// removed for its every target being illegal (CR 608.2b). Word of Command's "if the chosen card is cast as a spell".
@@ -1893,13 +1893,13 @@ pub trait Game: Query {
             self.add_player_effect(item.controller, item.object, EffectKind::ExtraLandPlays(count), Duration::EndOfTurn);
         }
     }
-    /// A permanent with a prepare spell becomes prepared (CR 722.3a/c): a copy of the spell is put in exile, which its
+    /// A permanent with a prepare spell becomes prepared (CR 723.3a/c): a copy of the spell is put in exile, which its
     /// controller may cast while it stays prepared. Nothing if it already is, or is not on the battlefield.
     fn become_prepared(&mut self, permanent: ObjectId);
-    /// A permanent becomes unprepared (CR 722.3b): removes its prepared designation, ending its prepare copy's
-    /// permission and exemption from ceasing to exist (CR 722.3c, 704.5e). Nothing if it is no longer on the battlefield.
+    /// A permanent becomes unprepared (CR 723.3b): removes its prepared designation, ending its prepare copy's
+    /// permission and exemption from ceasing to exist (CR 723.3c, 704.5e). Nothing if it is no longer on the battlefield.
     fn become_unprepared(&mut self, permanent: ObjectId);
-    /// A Class becomes a level (CR 716.2a), announced to what watches it. Nothing if it is not on the battlefield.
+    /// A Class becomes a level (CR 717.2a), announced to what watches it. Nothing if it is not on the battlefield.
     fn set_class_level(&mut self, permanent: ObjectId, level: u8);
     /// Puts cards of a player's library on its top in this order, the first on top (CR 401.4), or on its bottom,
     /// the first highest and the last lowest. The cards are already in the library; nothing changes zones.
@@ -1984,7 +1984,7 @@ pub trait Game: Query {
     fn monstrosity(&mut self, permanent: ObjectId, counters: i32);
     /// A creature becomes saddled until end of turn (CR 702.171b), seen as `Event::BecameSaddled` each time it happens.
     fn become_saddled(&mut self, permanent: ObjectId);
-    /// A permanent becomes solved (CR 719.3a-b): one on the battlefield that is not solved is given the designation, and
+    /// A permanent becomes solved (CR 720.3a-b): one on the battlefield that is not solved is given the designation, and
     /// what watches for it sees `Event::Solved`. One that has left the battlefield, or is solved already, is unchanged.
     fn solve(&mut self, permanent: ObjectId);
     /// Suspect a creature (CR 701.60a): a permanent on the battlefield that is not suspected becomes suspected (CR
@@ -2104,7 +2104,7 @@ pub trait Game: Query {
     /// of the object as it was chosen, wherever it goes after (CR 400.7). Nothing if the permanent is no longer on the
     /// battlefield.
     fn remember_chosen_object(&mut self, by: Linked, object: ObjectId);
-    /// A player chosen as `by`, an ability of a permanent, resolves, or as the permanent transforms (CR 607.2d, 712.20):
+    /// A player chosen as `by`, an ability of a permanent, resolves, or as the permanent transforms (CR 607.2d, 701.27i):
     /// Shinryu, Transcendent Rival's "As this creature transforms into Shinryu, choose an opponent", read by its linked "When
     /// the chosen player loses the game". Kept as `remember_chosen_object` keeps an object; read with
     /// `GameState::chosen_player`. Nothing if the permanent is no longer on the battlefield.
@@ -2457,7 +2457,7 @@ pub trait Game: Query {
     /// kept from being countered counterable), and the question says what is true then.
     fn may_pay_worded(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: crate::card::Cost, wording: Wording) -> Result<bool, Suspend>;
     /// `may_pay` whose "exile it" (`Cost::exile_self`) is more than one object: `source` and `with`, every object a merged
-    /// permanent became as it left the battlefield (CR 730.3c: the same action is taken on each). They are exiled together
+    /// permanent became as it left the battlefield (CR 731.3c: the same action is taken on each). They are exiled together
     /// as that part is paid, and none of them pays another part of the cost (CR 118.3): collect evidence never exiles one
     /// of them. Paying is offered only while each of them can be exiled. Lamplight Phoenix's "you may exile it and collect
     /// evidence 4".
@@ -2489,7 +2489,7 @@ pub trait Game: Query {
     fn may_pay_times(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, mana: ManaCost, most: u32, question: &'static Question) -> Result<u32, Suspend>;
     /// Whether `card` could be cast now by the ability's controller as an effect resolves (CR 608.2g), from where it
     /// is: it is not a land and has a legal target for every target it needs. The mana is not asked: a player who
-    /// finds they cannot pay gives the cast up (CR 733.1). Judged for a cast without paying its mana cost, X 0 (CR
+    /// finds they cannot pay gives the cast up (CR 734.1). Judged for a cast without paying its mana cost, X 0 (CR
     /// 107.3b): a ban on spells some X would lift (CR 601.3a, Brisela's "mana value 3 or less") still forbids it. A cast
     /// that pays its costs, X announced, asks `cast_ways_during_resolution_as` with its terms.
     fn could_cast_during_resolution(&mut self, card: ObjectId) -> bool;
@@ -2504,7 +2504,7 @@ pub trait Game: Query {
     /// it could not be played.
     fn play_land_during_resolution(&mut self, card: ObjectId) -> Result<Option<ObjectId>, Suspend>;
     /// The ways `player` could play `card` as a land now as an effect resolves (CR 305.1, 608.2g): 0 for the card as itself, a
-    /// land card, and `WAY_BACK_FACE` for the land back face of a modal double-faced card (CR 712.12). None unless it is
+    /// land card, and `WAY_BACK_FACE` for the land back face of a modal double-faced card (CR 712.9). None unless it is
     /// `player`'s own turn (CR 305.3) and they have a land play left (CR 305.2); the phase and the stack do not matter.
     fn land_ways_during_resolution_by(&self, card: ObjectId, player: PlayerId) -> Vec<u8>;
     /// `player` plays `card` as a land from where it is as an effect resolves (CR 305.1, 608.2g), the way `way` names
@@ -2514,7 +2514,7 @@ pub trait Game: Query {
     fn play_land_during_resolution_by(&mut self, card: ObjectId, player: PlayerId, way: u8) -> Result<Option<ObjectId>, Suspend>;
     /// The resolving effect's controller casts `card` from where it is (CR 608.2g, 601.2): its targets are chosen and
     /// its costs paid as for any cast, for `instead` rather than its mana cost if given (CR 118.9: madness). Whether
-    /// it was cast; a cast the player gives up (CR 733.1) leaves the card where it was.
+    /// it was cast; a cast the player gives up (CR 734.1) leaves the card where it was.
     fn cast_during_resolution(&mut self, card: ObjectId, instead: Option<ManaCost>) -> Result<bool, Suspend>;
     /// The same, with terms (CR 608.2g): mana of any type may pay for it, an instant or sorcery is exiled instead of
     /// going to a graveyard.
@@ -2525,7 +2525,7 @@ pub trait Game: Query {
     /// is cast (CR 707.10a, 704.5e). None for a player who has left the game, who would own it (CR 800.4d).
     fn create_copy_in_exile(&mut self, of: ObjectId, player: PlayerId) -> Option<ObjectId>;
     /// Each way the resolving effect's controller could cast `card` now (CR 608.2g), the faces it offers judged one at a time
-    /// (CR 709.3a, 715.3a): a split card's halves, an aftermath half only from a graveyard (CR 702.127a); an Adventurer or omen card as itself
+    /// (CR 709.3a, 716.3a): a split card's halves, an aftermath half only from a graveyard (CR 702.127a); an Adventurer or omen card as itself
     /// and as its Adventure or Omen; a modal double-faced card's two faces. A fused cast of a fuse card in a hand (CR 702.102a,
     /// mana value the sum of both halves, CR 702.102c) is a way too: a limit on mana value is judged against that sum. Empty
     /// when `could_cast_during_resolution` is false: judged, as that is, for a cast without paying its mana cost.
@@ -2558,10 +2558,10 @@ pub trait Game: Query {
     /// ability exiles later, for as long as `grant.expiry` lasts, whatever becomes of `by` (CR 611.2a). With `one` ("a
     /// card") the permission is used up by the first card played by it. `Playable::ExiledWith`.
     fn allow_play_exiled_with(&mut self, by: Linked, player: PlayerId, grant: PlayGrant, one: bool);
-    /// `player` becomes the monarch (CR 725.1) and whoever was stops being it (CR 725.3).
+    /// `player` becomes the monarch (CR 726.1) and whoever was stops being it (CR 726.3).
     fn become_monarch(&mut self, player: PlayerId);
-    /// `player` takes the initiative (CR 726.1): whoever had it stops, and the taker ventures into Undercity
-    /// (CR 726.2), even one who already had it (CR 726.5).
+    /// `player` takes the initiative (CR 727.1): whoever had it stops, and the taker ventures into Undercity
+    /// (CR 727.2), even one who already had it (CR 727.5).
     fn take_initiative(&mut self, player: PlayerId);
     /// `player` ventures into Undercity (CR 701.49): enters it, or moves on to the next room, their choice when
     /// there are two. The room's ability triggers (CR 309.4c). The one who ventures out of the bottommost room
@@ -2574,10 +2574,10 @@ pub trait Game: Query {
     /// player with no speed has none to reduce, and one already at or below `minimum` is unchanged.
     fn reduce_speed(&mut self, player: PlayerId, amount: u8, minimum: u8);
     /// Whether the resolving effect's controller could cast `card` transformed now, from where it is (CR 608.2g,
-    /// 712.11a): a double-faced card that is not modal, judged as its back face alone.
+    /// 712.8a): a double-faced card that is not modal, judged as its back face alone.
     fn could_cast_transformed_during_resolution(&mut self, card: ObjectId) -> bool;
-    /// The resolving effect's controller casts `card` transformed, for nothing (CR 712.11a, 118.9): put on the stack
-    /// with its back face up, it resolves into a permanent back face up (CR 712.13). Whether it was cast.
+    /// The resolving effect's controller casts `card` transformed, for nothing (CR 712.8a, 118.9): put on the stack
+    /// with its back face up, it resolves into a permanent back face up (CR 712.10). Whether it was cast.
     fn cast_transformed_during_resolution(&mut self, card: ObjectId) -> Result<bool, Suspend>;
     /// Whether the resolving effect's controller could cast `card` face down as a 2/2 creature spell now, from where it is
     /// (CR 608.2g, 708.4): judged as that face-down spell, a 2/2 with no text, name, subtypes or mana cost (CR 708.2a).

@@ -1,6 +1,6 @@
 # Obeka's "the player whose turn it is may end the turn" on Bot1's own turn 3: Bot2 casts Lightning Bolt at Bot1, Bot1
 # taps Obeka in response, and as the ability resolves Bot1, the player whose turn it is, chooses to end the turn
-# (CR 724.1). The Bolt is exiled from the stack (724.1b) and Bot1 stays at 20; turn 4 is Bot2's.
+# (CR 725.1). The Bolt is exiled from the stack (725.1b) and Bot1 stays at 20; turn 4 is Bot2's.
 
 [Bot1 Deck]
 Island

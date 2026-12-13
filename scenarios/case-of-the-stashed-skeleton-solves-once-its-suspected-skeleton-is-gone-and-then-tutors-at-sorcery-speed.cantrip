@@ -1,7 +1,7 @@
 # Case of the Stashed Skeleton. As it enters it makes a 2/1 black Skeleton token and suspects it (CR 701.60a): the token is
 # suspected, and so has menace and "This creature can't block" (CR 701.60c). At the beginning of Bot1's turn-1 end step it
 # controls a suspected Skeleton, so "To solve - You control no suspected Skeletons" does not trigger. Bot2 bolts the Skeleton
-# on turn 2; at the turn-3 end step there is none, so the Case becomes solved (CR 719.3a). Before that, on turn 3, its
+# on turn 2; at the turn-3 end step there is none, so the Case becomes solved (CR 720.3a). Before that, on turn 3, its
 # "Solved" ability is not offered though {1}{B} is there to pay (CR 702.169d); once solved it is still not offered on Bot2's
 # turn (activate only as a sorcery), and on turn 5 Bot1 sacrifices the Case and searches its library for Black Lotus.
 

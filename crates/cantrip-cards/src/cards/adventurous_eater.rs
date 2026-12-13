@@ -12,7 +12,7 @@ fn have_a_bite(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// Adventurous Eater's prepare spell (CR 722): not a card here, only ever a copy.
+/// Adventurous Eater's prepare spell (CR 723): not a card here, only ever a copy.
 pub static HAVE_A_BITE: CardDef = CardDef {
     name: "Have a Bite",
     cost: mana("{B}"),

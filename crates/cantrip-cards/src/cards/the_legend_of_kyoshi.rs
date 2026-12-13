@@ -24,7 +24,7 @@ fn chapter_two(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 }
 
 /// III: "Exile this Saga, then return it to the battlefield transformed under your control": the ability's controller's, who need not own
-/// it (CR 712.14a).
+/// it (CR 712.11a).
 fn chapter_three(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     exile_and_return_transformed(g, item.object, item.controller)
 }

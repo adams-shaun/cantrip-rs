@@ -8,7 +8,7 @@ use cantrip_oracle as oracle;
 /// (CR 122.6). The effect is on the new object, with no duration, so it lasts as long as she stays on the battlefield
 /// (CR 611.2a); one effect (CR 613.6): in layer 6 she loses all abilities, her own haste and this trigger among them, and
 /// then gains haste, its later part (CR 613.1f), so she does not return a second time. Each card of a merged permanent returns together, each
-/// with its counter and each changed so (CR 730.3c).
+/// with its counter and each changed so (CR 731.3c).
 fn return_changed(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     // "She" is the permanent returned: a card kept from entering (Grafdigger's Cage, CR 101.2) or sent elsewhere (Containment
     // Priest, CR 614.1c) gets neither change where it is.

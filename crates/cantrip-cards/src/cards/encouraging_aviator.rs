@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, prepare, targets, triggers};
 use cantrip_oracle as oracle;
 
-/// Encouraging Aviator's prepare spell (CR 722): not a card here, only ever a copy.
+/// Encouraging Aviator's prepare spell (CR 723): not a card here, only ever a copy.
 pub static JUMP: CardDef = CardDef {
     name: "Jump",
     cost: mana("{U}"),

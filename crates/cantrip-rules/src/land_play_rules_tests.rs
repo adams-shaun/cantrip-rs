@@ -1,7 +1,7 @@
 //! A static ability that forbids some land plays (`CardDef::land_play_rules`, CR 101.2, 305.1), over test cards: it holds
 //! against every way a land may be played - a rule for the graveyard (Crucible of Worlds' kind), a way a permanent gives
 //! (Serra Paragon's kind), a permission an effect gave, and an effect that plays a land as it resolves (CR 608.2g) - and a
-//! land played as the back face of a modal double-faced card is judged as that face (CR 712.12). A permanent that has lost
+//! land played as the back face of a modal double-faced card is judged as that face (CR 712.9). A permanent that has lost
 //! its abilities forbids nothing (CR 613.1f). The scenarios show the rest with Tomik, Distinguished Advokist itself.
 
 use crate::actions::{could_play_land_during_resolution, priority_options, stack_item};
@@ -159,8 +159,8 @@ fn a_warden_without_its_abilities_forbids_nothing() {
     assert_eq!(plays(&mut game, THEM, waste), vec![0]);
 }
 
-/// A modal double-faced card played as its land face is judged as that face (CR 712.12): a ban on lands of the back face's
-/// name keeps it from being played that way, though the card in hand has the front face's name alone (CR 712.8a); a land
+/// A modal double-faced card played as its land face is judged as that face (CR 712.9): a ban on lands of the back face's
+/// name keeps it from being played that way, though the card in hand has the front face's name alone (CR 712.6a); a land
 /// card of another name is played.
 #[test]
 fn a_back_face_is_judged_as_the_face_played() {

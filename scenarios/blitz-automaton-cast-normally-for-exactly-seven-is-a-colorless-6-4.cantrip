@@ -1,4 +1,4 @@
-# Blitz Automaton cast without prototyping (CR 718.3, 718.4): its mana cost is {7} and no less - with six mana from sources that
+# Blitz Automaton cast without prototyping (CR 719.3, 719.4): its mana cost is {7} and no less - with six mana from sources that
 # have no red, neither the normal cast nor the prototype ({2}{R}) is offered; the seventh mana (a red source) offers it, and
 # paying it taps all seven mana, leaving the pool empty. On the stack and on the battlefield it is a colorless 6/4 with mana
 # value 7 and haste, and not prototyped (the ruling: it keeps the normal characteristics).

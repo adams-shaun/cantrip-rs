@@ -9,7 +9,7 @@ fn energy(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 }
 
 /// "Creature spells with mana value 3 or less" that you cast, judged on the face cast (a creature's instant Adventure is
-/// no creature spell, CR 715.3a).
+/// no creature spell, CR 716.3a).
 fn small_creature_spells_you_cast(q: &dyn Query, asker: &Asker, spell: ObjectId, player: PlayerId) -> bool {
     player == asker.controller && q.chars(spell).is(CardType::Creature) && q.mana_value(spell) <= 3
 }

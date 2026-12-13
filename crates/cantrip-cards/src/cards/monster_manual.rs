@@ -4,7 +4,7 @@ use cantrip_mechanics::select::{creature_cards, exactly};
 use cantrip_mechanics::choose;
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715), Zoological Study: "Mill five cards, then return a creature card milled this way to your hand."
+/// The Adventure (CR 716), Zoological Study: "Mill five cards, then return a creature card milled this way to your hand."
 /// (CR 701.17, 608.2c): the creature card is found where the mill moved the cards (a graveyard, or exile by a replacement
 /// effect) and is not optional - one is chosen whenever a creature card was milled, and nobody is asked when none was.
 fn zoological_study(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {

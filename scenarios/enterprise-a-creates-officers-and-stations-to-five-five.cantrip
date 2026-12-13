@@ -1,7 +1,7 @@
 # U.S.S. Enterprise-A, Free Spirit: the enters trigger creates three 1/1 red Officer tokens, and stationing its own Officers
-# puts a charge counter for each one's power (CR 721.2a). Two rounds of stationing the three Officers reach six on turn 5:
+# puts a charge counter for each one's power (CR 722.2a). Two rounds of stationing the three Officers reach six on turn 5:
 # at five it is still a noncreature artifact with no keywords, and at six a 5/5 artifact creature with flying and lifelink
-# (CR 721.2b-c).
+# (CR 722.2b-c).
 
 [Bot1 Deck]
 Black Lotus

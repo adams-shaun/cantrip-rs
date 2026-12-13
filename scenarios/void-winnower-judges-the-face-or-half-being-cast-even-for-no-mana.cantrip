@@ -1,7 +1,7 @@
 # Void Winnower reads the mana value of the spell as it would be cast, whatever is paid for it (CR 601.3e, 118.9c). Bot1's
 # Show and Tell puts it onto the battlefield and Bot2's Omniscience beside it. On turn 2 Bot2, paying nothing, may not cast
-# Stomp (2) but may Bonecrusher Giant (3) (CR 715.3a); nor Valki, God of Lies (2) but may Tibalt, Cosmic Impostor (7), the
-# other face (CR 712.11c); nor Burn (2) alone but may Turn // Burn fused (3 and 2, so 5: CR 202.3d, 709.3a); nor Rock Hydra
+# Stomp (2) but may Bonecrusher Giant (3) (CR 716.3a); nor Valki, God of Lies (2) but may Tibalt, Cosmic Impostor (7), the
+# other face (CR 712.8c); nor Burn (2) alone but may Turn // Burn fused (3 and 2, so 5: CR 202.3d, 709.3a); nor Rock Hydra
 # ({X}{R}{R}), as its X can only be 0 (CR 107.3b).
 
 [Bot1 Deck]

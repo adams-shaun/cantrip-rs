@@ -1,6 +1,6 @@
 # Kiki-Jiki's token is to be sacrificed "at the beginning of the next end step" (CR 603.7): the first end step to begin after
 # the ability resolves, whoever's turn it is. Bot1 makes a hasty copy of Ornithopter on turn 3 and then ends the turn with
-# Sundial of the Infinite, so turn 3's end step never begins (CR 724.1e). The token stays through Bot2's turn 4 until that
+# Sundial of the Infinite, so turn 3's end step never begins (CR 725.1e). The token stays through Bot2's turn 4 until that
 # turn's end step, where the delayed ability triggers and sacrifices it; it is gone by Bot1's turn 5.
 
 [Bot1 Deck]

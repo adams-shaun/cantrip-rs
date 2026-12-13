@@ -1,7 +1,7 @@
 # Dress Down is on the battlefield before Specimen Freighter enters. Nine charge counters (Colossal Dreadmaw's 6, Centaur
 # Courser's 3) turn on "9+ | Flying / Whenever this Spacecraft attacks, defending player mills four cards": one static
 # ability whose effect began in layer 4, so all of its layer 6 part (flying and the attack trigger) and its 7b part keep
-# applying although Dress Down, earlier in layer 6, took the Freighter's abilities - a 4/7 with flying (CR 613.6, 721.2b).
+# applying although Dress Down, earlier in layer 6, took the Freighter's abilities - a 4/7 with flying (CR 613.6, 722.2b).
 # The Freighter's enters trigger returns nothing: "up to two", none chosen.
 
 [Bot1 Deck]

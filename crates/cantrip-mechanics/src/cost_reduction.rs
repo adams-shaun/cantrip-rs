@@ -79,7 +79,7 @@ pub fn spells_you_cast_cost_less<const N: u8>(q: &dyn Query, source: ObjectId, p
 }
 
 /// "Instant and sorcery spells you cast cost {N} less to cast" (CR 601.2f, 118.7a): the controller's spells that are instants or
-/// sorceries, as the spell has those types on the stack (an Adventure's instant or sorcery half included, CR 715.3b); a generic
+/// sorceries, as the spell has those types on the stack (an Adventure's instant or sorcery half included, CR 716.3b); a generic
 /// reduction takes only the generic part (CR 118.7a). Glamdring, Foe-hammer reduces by a count of its own.
 pub fn instants_and_sorceries_you_cast_cost_less_by(q: &dyn Query, source: ObjectId, player: PlayerId, costed: Costed, amount: u32) -> CostDelta {
     let Costed::Spell(spell) = costed else { return CostDelta::NONE };

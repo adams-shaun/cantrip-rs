@@ -15,7 +15,7 @@ fn create_a_hero_with_a_counter_per_land(g: &mut dyn Game, item: &StackItem) -> 
     Ok(())
 }
 
-/// The Adventure (CR 715): Create a 1/1 colorless Hero creature token. Put a +1/+1 counter on it for each land you control.
+/// The Adventure (CR 716): Create a 1/1 colorless Hero creature token. Put a +1/+1 counter on it for each land you control.
 pub static LASTING_FAYTH: CardDef = CardDef { spell: spell(&[], create_a_hero_with_a_counter_per_land), ..oracle::LASTING_FAYTH };
 
 pub static CARD: CardDef = CardDef {

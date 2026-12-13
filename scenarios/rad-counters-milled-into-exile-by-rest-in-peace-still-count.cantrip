@@ -1,6 +1,6 @@
 # The cards rad counters mill are counted where the mill put them (CR 701.17c): with Bot2's Rest in Peace on the battlefield
 # the two cards Bot1 mills - Grizzly Bears and a Plains - are exiled instead of put into the graveyard, and they are still
-# milled: Grizzly Bears, a nonland card, costs Bot1 1 life and one of its two rad counters (CR 728.1).
+# milled: Grizzly Bears, a nonland card, costs Bot1 1 life and one of its two rad counters (CR 729.1).
 
 [Bot1 Deck]
 Contaminated Drink

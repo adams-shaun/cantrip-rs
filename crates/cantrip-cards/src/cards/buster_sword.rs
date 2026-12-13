@@ -7,7 +7,7 @@ use cantrip_oracle as oracle;
 /// "Draw a card, then you may cast a spell from your hand with mana value less than or equal to that damage without paying
 /// its mana cost" (CR 608.2g, 118.9). "That damage" is what the trigger carried from the event (`event_amount`), so it does not
 /// change if the creature or the Equipment changes before the ability resolves. The spell cast is the face put on the stack
-/// (CR 709.3a, 715.3a), so its mana value is the face's, an X being 0 (CR 107.3b); a land is no spell, and a card with no
+/// (CR 709.3a, 716.3a), so its mana value is the face's, an X being 0 (CR 107.3b); a land is no spell, and a card with no
 /// legal target cannot be cast.
 fn draw_then_cast(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;

@@ -2,7 +2,7 @@
 # Improvisation Capstone: "You may cast any number of spells with total mana value 4 or greater from among them without
 # paying their mana costs" (CR 118.9, 608.2g). What Bot1's page asks says the cast is free and where the cards are: the old
 # caption said they were cast "from the graveyard" and for a price. The Bonecrusher Giant is an Adventurer, so the face is
-# asked next (CR 715.3) as a question of which face to cast, naming each with its cost, not as "choose one" of modes whose
+# asked next (CR 716.3) as a question of which face to cast, naming each with its cost, not as "choose one" of modes whose
 # targets come next.
 
 [Bot1 Deck]

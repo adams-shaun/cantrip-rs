@@ -13,7 +13,7 @@ namespace Cantrip.Client.Tests;
 /// </para>
 /// <para>
 /// The stake is not elegance. A cost the server called affordable and the bot then cannot pay is given up on
-/// (CR 733.1), which puts the game back exactly where it was with the same offer on the menu — harmless for a seat
+/// (CR 734.1), which puts the game back exactly where it was with the same offer on the menu — harmless for a seat
 /// that draws at random and re-draws, and an unbounded loop for one that decides.
 /// </para>
 /// </summary>

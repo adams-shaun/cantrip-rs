@@ -403,7 +403,7 @@ public sealed class CardTemplate
     }
 
     /// <summary>
-    /// A Saga's face (CR 714) or a Class's (CR 716): its own frames, with the chapters or levels down a panel beside a
+    /// A Saga's face (CR 715) or a Class's (CR 717): its own frames, with the chapters or levels down a panel beside a
     /// tall illustration and the type line at the foot. Its boxes take the place of the card's; the title stays where
     /// every card has it.
     /// <para>

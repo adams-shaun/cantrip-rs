@@ -406,7 +406,7 @@ public sealed class CardActions
             return $"{verb} {name} face down as a 2/2{ward} for {option.CostText}{keyword}{ellipsis}";
         }
 
-        // Cast prototyped (CR 702.160a, 718.3): the prototype's mana cost, color, power and toughness, beside the card's own
+        // Cast prototyped (CR 702.160a, 719.3): the prototype's mana cost, color, power and toughness, beside the card's own
         // cast. The server's description is the keyword line, "Prototype {2}{R} — 3/2", and after it any cost the cast is for.
         if (option.Kind == ActionKindView.CastSpell && option.CastPrototyped)
         {
@@ -443,7 +443,7 @@ public sealed class CardActions
         }
 
         // A cast that puts a differently named spell on the stack reads as that spell: an adventurer card cast as its
-        // Adventure (CR 715.3) casts Battle Display, not Embereth Shieldbreaker some other way, so the Adventure's name
+        // Adventure (CR 716.3) casts Battle Display, not Embereth Shieldbreaker some other way, so the Adventure's name
         // is the whole of what there is to say. The server names it; the client never reads it out of the description.
         // An Adventure's or Omen's own mana cost, which the card in hand does not show, the server sends with it.
         if (option.Kind == ActionKindView.CastSpell && option.SpellName.Length > 0)

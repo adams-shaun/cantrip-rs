@@ -26,7 +26,7 @@ fn add_red(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 
 /// "Exile Zuko, then return him to the battlefield under an opponent's control" (CR 400.7, 110.2a): the controller chooses the
 /// opponent when there are several. It comes back a new object, with nothing chosen yet (CR 400.7), and nothing is exiled once Zuko has
-/// left the battlefield. Each card a merged Zuko became returns (CR 730.3c), together, one event (CR 608.2f, 603.6a). A token exiled
+/// left the battlefield. Each card a merged Zuko became returns (CR 731.3c), together, one event (CR 608.2f, 603.6a). A token exiled
 /// this way is gone for good (CR 111.8).
 fn give_to_an_opponent(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     lose_2_life(g, item);

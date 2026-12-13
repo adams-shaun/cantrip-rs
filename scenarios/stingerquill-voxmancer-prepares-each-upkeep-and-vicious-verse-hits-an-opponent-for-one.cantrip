@@ -1,7 +1,7 @@
 # Stingerquill Voxmancer: "At the beginning of your upkeep, if this creature isn't prepared, it becomes prepared." Bot1 casts
-# it turn 1; at turn 3's upkeep it becomes prepared and a copy of Vicious Verse waits in exile (CR 722.3a, 722.3c). Bot1 casts
+# it turn 1; at turn 3's upkeep it becomes prepared and a copy of Vicious Verse waits in exile (CR 723.3a, 723.3c). Bot1 casts
 # the copy (a sorcery, {B/R}, paid with Mountain): "deals 1 damage to target opponent" - Bot2 goes to 19, and casting the copy
-# unprepares the Voxmancer (CR 722.3c). At turn 5's upkeep, no longer prepared, it becomes prepared again.
+# unprepares the Voxmancer (CR 723.3c). At turn 5's upkeep, no longer prepared, it becomes prepared again.
 
 [Bot1 Deck]
 Mountain

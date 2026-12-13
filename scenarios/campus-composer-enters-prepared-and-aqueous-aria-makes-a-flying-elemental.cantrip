@@ -1,7 +1,7 @@
-# Campus Composer ({3}{U}, 3/4): "This creature enters prepared" (CR 722.3a), so a copy of its spell, Aqueous Aria, is in exile
-# (CR 722.3b). Turn 1: Bot1 pays with Black Lotus (three blue) and Mox Sapphire. Turn 3: Bot1 casts the copy from exile for {4}{U}
+# Campus Composer ({3}{U}, 3/4): "This creature enters prepared" (CR 723.3a), so a copy of its spell, Aqueous Aria, is in exile
+# (CR 723.3b). Turn 1: Bot1 pays with Black Lotus (three blue) and Mox Sapphire. Turn 3: Bot1 casts the copy from exile for {4}{U}
 # with five Moxen: "Create a 3/3 blue and red Elemental creature token with flying". The copy ceases to exist as it resolves,
-# and the Composer stops being prepared as the copy is cast (CR 722.3d).
+# and the Composer stops being prepared as the copy is cast (CR 723.3d).
 
 [Bot1 Deck]
 Campus Composer

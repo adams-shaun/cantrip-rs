@@ -1,4 +1,4 @@
-# Case of the Gateway Express: "To solve — Three or more creatures attacked this turn." (CR 719.3a). Bot1 has three Memnite but attacks with only two: the condition needs three, so at its end step
+# Case of the Gateway Express: "To solve — Three or more creatures attacked this turn." (CR 720.3a). Bot1 has three Memnite but attacks with only two: the condition needs three, so at its end step
 # the Case stays unsolved and the Memnite stay 1/1.
 
 [Bot1 Deck]

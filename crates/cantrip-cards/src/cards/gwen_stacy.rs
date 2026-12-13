@@ -5,7 +5,7 @@ use cantrip_oracle as oracle;
 
 /// "When Gwen Stacy enters, exile the top card of your library. You may play that card for as long as you control this
 /// creature" (CR 611.2b, 305.1, 601.3): the permission ends the first time her controller doesn't control her, and she
-/// transforming into Ghost-Spider is not that (CR 701.27f, the same object).
+/// transforming into Ghost-Spider is not that (CR 701.27g, the same object).
 fn exile_top_play_while_you_control(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     library::exile_top_play_while_you_control(g, item.controller, item.object);
     Ok(())

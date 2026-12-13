@@ -4,7 +4,7 @@ using Xunit;
 namespace Cantrip.Client.Tests;
 
 /// <summary>
-/// What a bot declares once its declaration before was taken back unpaid (CR 508.1j, 733.1): only attacks that cost
+/// What a bot declares once its declaration before was taken back unpaid (CR 508.1j, 734.1): only attacks that cost
 /// nothing, so a seat that answers alike each time does not make the same one forever.
 /// </summary>
 public sealed class AttackCostsTests

@@ -3,7 +3,7 @@
 # attacking Bot2 costs a creature and the mana there is for it; the payment that follows the declaration is titled for
 # the attack, not for Ghostly Prison as if it were a spell, and says Cancel declares attackers again; asked again, the
 # dock says the attack before was taken back. Bot1 declares both
-# Llanowar Elves ({4}), taps Mox Ruby, gives the payment up - the Mox untaps, the declaration is taken back (CR 733) - and
+# Llanowar Elves ({4}), taps Mox Ruby, gives the payment up - the Mox untaps, the declaration is taken back (CR 734) - and
 # declares one Elf, paying {2} with both Moxen. Bot2 takes 1.
 
 [Bot1 Deck]

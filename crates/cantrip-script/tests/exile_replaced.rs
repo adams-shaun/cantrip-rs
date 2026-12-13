@@ -1,6 +1,6 @@
 //! Cards that act on what "really" reached exile, when a replacement effect sends a card elsewhere instead (CR 614.6,
 //! 406.2): Hex Magic draws "that many" and lets the player play "cards exiled this way", Fireglass Mentor chooses one "of
-//! them", and Esper Origins puts itself onto the battlefield only once it is exiled (CR 608.2c, 712.14a). No printed card in
+//! them", and Esper Origins puts itself onto the battlefield only once it is exiled (CR 608.2c, 712.11a). No printed card in
 //! the engine replaces an exile from a hand, a library or the stack, so a test-only one does, and each card's scenario is
 //! played on the card table with it (`cantrip_script::run_on`).
 

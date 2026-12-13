@@ -10,7 +10,7 @@ fn enters(g: &mut dyn Game, entering: &mut Entering) -> Result<(), Suspend> {
 }
 
 /// Permanents, spells on the stack (an ability is not an object here, a spell always has card types), and cards in every other
-/// zone: not a token, not a copy of a card (CR 108.2, 722.3c), and in the command zone, where a commander and a dungeon are
+/// zone: not a token, not a copy of a card (CR 108.2, 723.3c), and in the command zone, where a commander and a dungeon are
 /// cards, not an emblem (CR 114.5), which is what has no card type there.
 fn affects(q: &dyn LayerQuery, source: ObjectId, affected: ObjectId, so_far: &Chars) -> bool {
     if q.state().chosen_color(q.linked_to(source)).is_none() {

@@ -1,9 +1,9 @@
 # Hama, the Bloodbender, on the owner's ruling of 2026-12-05 (issue #3813): "where X is its mana value" is read of the spell as it is
-# cast. In exile Virtue of Courage has only its own characteristics, mana value 5 (CR 715.4); cast as its Adventure it is Embereth
-# Blaze alone, {1}{R} = 2 (CR 715.3b), and its total cost is determined after that (CR 601.2f). Turn 1, with the Moxen tapped for
+# cast. In exile Virtue of Courage has only its own characteristics, mana value 5 (CR 716.4); cast as its Adventure it is Embereth
+# Blaze alone, {1}{R} = 2 (CR 716.3b), and its total cost is determined after that (CR 601.2f). Turn 1, with the Moxen tapped for
 # Hama, one tap of Hama cannot pay waterbend {2}: Embereth Blaze is not offered. Turn 3: Mox Jet's {B} and a tap of Hama pay it
 # exactly (CR 701.67a), Mox Sapphire still untapped, while the Virtue itself (waterbend {5}) is not offered for the three Bot1 has.
-# Embereth Blaze deals 2 damage to Bot2, and the card goes on an adventure in exile (CR 715.3d).
+# Embereth Blaze deals 2 damage to Bot2, and the card goes on an adventure in exile (CR 716.3d).
 
 [Bot1 Deck]
 Black Lotus

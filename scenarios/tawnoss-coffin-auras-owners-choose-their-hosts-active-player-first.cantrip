@@ -1,6 +1,6 @@
 # A merged creature (Cubwarden under Ornithopter) carries Bot2's Holy Strength (attached first) and Bot1's Flight, and
 # Tawnos's Coffin exiles them all. When the Coffin untaps in Bot1's untap step, both cards of the merged creature return
-# as separate permanents (CR 730.3c) and both Auras enter at once; each Aura's owner chooses which of them it is
+# as separate permanents (CR 731.3c) and both Auras enter at once; each Aura's owner chooses which of them it is
 # attached to as it enters (CR 303.4d), the active player first, then Bot2, who is not the ability's controller (CR
 # 101.4). Bot1 chooses Cubwarden, which is not the first offered; it must choose exactly one, neither none nor both.
 [Bot1 Deck]

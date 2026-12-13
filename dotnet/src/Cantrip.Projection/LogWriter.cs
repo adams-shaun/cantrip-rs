@@ -108,7 +108,7 @@ public static class LogWriter
                 ? $"{Does(flipped.Player, "flip", "flips")} a coin: {(flipped.Won ? "won" : "lost")} the flip."
                 : $"{Does(flipped.Player, "flip", "flips")} a coin: it came up {(flipped.Heads ? "heads" : "tails")}.",
 
-            // CR 724.1: the stack is exiled (the lines after this one) and the turn goes straight to its cleanup step.
+            // CR 725.1: the stack is exiled (the lines after this one) and the turn goes straight to its cleanup step.
             TurnEndedEvent ended => $"{(ended.Player == seat ? "Your" : $"{NameOf(ended.Player)}'s")} turn ends.",
 
             // CR 701.22, 701.25: told once the scry or surveil is done, so it follows the cards a surveil put away.
@@ -139,7 +139,7 @@ public static class LogWriter
 
             ExtraPhaseAddedEvent phase => $"There is an additional {PhaseCaption(phase.Phase)} phase after this one.",
 
-            // No player to name: day and night is the game's own designation (CR 731.1), so the line reads as the
+            // No player to name: day and night is the game's own designation (CR 732.1), so the line reads as the
             // rules word it.
             DayNightBecameEvent { Designation: DayNightView.Day } => "It becomes day.",
 

@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, tokens, triggers};
 use cantrip_oracle as oracle;
 
-/// Peer Review, the prepare spell (CR 722): "Create a 2/2 colorless Wizard Soldier creature token named Cadet. Surveil 1."
+/// Peer Review, the prepare spell (CR 723): "Create a 2/2 colorless Wizard Soldier creature token named Cadet. Surveil 1."
 pub static PEER_REVIEW: CardDef = CardDef {
     name: "Peer Review",
     cost: mana("{2}{W/U}"),

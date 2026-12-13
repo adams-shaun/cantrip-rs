@@ -2,7 +2,7 @@
 # cast (CR 601.2i, 707.10). Bot1 casts Lightning Bolt at Bot2 (trigger: Bot2 18), then Fork on the Bolt - Fork is an instant cast, so
 # it triggers too (Bot2 16) - and Fork's copy of the Bolt is put on the stack, not cast: no trigger (Stack.Count 2, the Bolt and the
 # copy; Bot2 still 16), then the copy and the Bolt deal 3 each (Bot2 10). On turn 3 Bonecrusher Giant, a creature card, is cast as
-# Stomp, its instant Adventure: on the stack the spell has only the Adventure's characteristics (CR 715.3, 715.3b), an instant, so it
+# Stomp, its instant Adventure: on the stack the spell has only the Adventure's characteristics (CR 716.3, 716.3b), an instant, so it
 # triggers (Bot2 8 before Stomp resolves, 6 after).
 
 [Bot1 Deck]

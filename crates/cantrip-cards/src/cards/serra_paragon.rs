@@ -33,7 +33,7 @@ fn put_into_graveyard(_: &dyn Query, source: ObjectId, event: &Event) -> Option<
     }
 }
 
-/// "Exile it and you gain 2 life": the card (each card of a merged permanent, CR 730.3c) is exiled if it is still in the graveyard
+/// "Exile it and you gain 2 life": the card (each card of a merged permanent, CR 731.3c) is exiled if it is still in the graveyard
 /// it went to; the life is gained either way.
 fn exile_and_gain(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::exile_what_it_became(g, item.object);

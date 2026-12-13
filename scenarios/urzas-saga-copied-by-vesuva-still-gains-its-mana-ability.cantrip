@@ -1,6 +1,6 @@
 # Urza's Saga's chapter I gives it "{T}: Add {C}", an ability of the card whose ability resolves (CR 613.1f), the card a
 # copy copies (CR 707.2). Bot1's Vesuva enters tapped as a copy of Bot2's Urza's Saga on turn 3, with a lore counter (CR
-# 714.3a); its chapter I gives it the ability, and in Bot1's next upkeep it taps for {C}.
+# 715.3a); its chapter I gives it the ability, and in Bot1's next upkeep it taps for {C}.
 
 [Bot1 Deck]
 Island

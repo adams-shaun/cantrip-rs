@@ -1,5 +1,5 @@
 //! "You may spend mana as though it were mana of any color to cast planeswalker spells" (CR 609.4b) judged before a card is
-//! cast, as the spell it would be (CR 712.11c, 712.8a), over test cards: a modal double-faced card's planeswalker back face
+//! cast, as the spell it would be (CR 712.8c, 712.6a), over test cards: a modal double-faced card's planeswalker back face
 //! is offered for green mana where its blue cost could not otherwise be paid, and its creature front face, of the same
 //! cost, is not. No printed modal double-faced card in the engine has a planeswalker face (Valki, God of Lies's is not
 //! in content); Oath of Nissa's scenarios hold the card cast as itself.
@@ -23,7 +23,7 @@ static BACK: CardDef = CardDef {
     loyalty: Some(3),
     ..CardDef::BLANK
 };
-/// The front face, a creature of the same cost: a modal double-faced card whose faces may each be cast (CR 712.11b).
+/// The front face, a creature of the same cost: a modal double-faced card whose faces may each be cast (CR 712.8b).
 static FRONT: CardDef = CardDef {
     name: "Any Color Test Bear",
     types: TypeSet::of(&[CardType::Creature]),
@@ -78,7 +78,7 @@ fn offered(oath: bool) -> Vec<u8> {
     ways
 }
 
-/// CR 609.4b, 712.11c: the permission is asked of each face as the spell it would be - the planeswalker back face may be cast
+/// CR 609.4b, 712.8c: the permission is asked of each face as the spell it would be - the planeswalker back face may be cast
 /// with green mana, the creature front face may not (`actions::casts_with_any_color`).
 #[test]
 fn a_permission_for_planeswalker_spells_reaches_a_planeswalker_back_face_and_not_its_creature_front() {

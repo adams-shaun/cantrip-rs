@@ -1,5 +1,5 @@
 # "You may discard a land card": the only cards in Bot1's hand besides Mox Diamond are a Legion Leadership - a modal double-faced
-# card whose front face is an instant, so in hand it is not a land card (CR 712.8a: only the front face counts),
+# card whose front face is an instant, so in hand it is not a land card (CR 712.6a: only the front face counts),
 # so there is nothing to discard, no question is asked, and Mox Diamond is put into the graveyard (CR 614.12a).
 # The land play is spent first, so the hand holds nothing else.
 

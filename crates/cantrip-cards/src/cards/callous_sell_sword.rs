@@ -24,7 +24,7 @@ fn burn_together(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715).
+/// The Adventure (CR 716).
 pub static BURN_TOGETHER: CardDef = CardDef {
     spell: spell(
         &[

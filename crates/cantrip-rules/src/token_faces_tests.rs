@@ -113,7 +113,7 @@ static PHYREXIAN: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
-/// A meld pair (CR 712.4a), no double-faced cards (CR 712.4), melding into one combined face.
+/// A meld pair (CR 713.1a), no double-faced cards (CR 713.1), melding into one combined face.
 static ANGEL: CardDef = CardDef {
     name: "Token Faces Test Angel",
     types: TypeSet::of(&[CardType::Artifact, CardType::Creature]),
@@ -179,7 +179,7 @@ fn a_token_copy_of_a_transformed_double_faced_permanent_has_both_faces_under_its
 
 /// The copiable values of the Villager's front face alone (a Clone's that copied it): a token made as a copy of them is a
 /// copy of a single-faced permanent with copied values, so it is no double-faced token (CR 707.8a's example, 712.9's),
-/// though its card is the Villager, and does not transform (CR 701.27c).
+/// though its card is the Villager, and does not transform (CR 701.27d).
 #[test]
 fn a_token_copy_of_one_face_is_single_faced() {
     let (mut game, table) = game();
@@ -196,8 +196,8 @@ fn a_token_copy_of_one_face_is_single_faced() {
     assert!(!cx.double_faced(copy));
 }
 
-/// A meld card is no double-faced card (CR 712.4), on the battlefield or anywhere else: its copiable values name no front
-/// face, and a token made as a copy of it is no double-faced token (CR 707.8a) and can't transform (CR 712.4c).
+/// A meld card is no double-faced card (CR 713.1), on the battlefield or anywhere else: its copiable values name no front
+/// face, and a token made as a copy of it is no double-faced token (CR 707.8a) and can't transform (CR 713.1c).
 #[test]
 fn a_meld_card_and_a_token_copy_of_it_are_not_double_faced() {
     let (mut game, table) = game();
@@ -213,7 +213,7 @@ fn a_meld_card_and_a_token_copy_of_it_are_not_double_faced() {
     assert!(!cx.s().obj(token).transformed);
 }
 
-/// Nor is a melded permanent a double-faced permanent (CR 707.8, 712.4): a token made as a copy of it is of the combined
+/// Nor is a melded permanent a double-faced permanent (CR 707.8, 713.1): a token made as a copy of it is of the combined
 /// face that is up, with that face's characteristics alone, and no double-faced token.
 #[test]
 fn a_melded_permanent_and_a_token_copy_of_it_are_not_double_faced() {

@@ -1,4 +1,4 @@
-# Each time Skycoach Conductor enters it enters prepared (CR 722.3a), and it is a new object each time (CR 400.7). Bot1 flashes
+# Each time Skycoach Conductor enters it enters prepared (CR 723.3a), and it is a new object each time (CR 400.7). Bot1 flashes
 # it in, casts the copy of All Aboard (U) on its Ornithopter, which unprepares it, then Ephemerates the Conductor itself: it
 # returns as a new object, prepared again, with a fresh All Aboard copy waiting in exile (the Ephemerate itself waits there
 # for rebound). All Aboard itself could not target the Conductor (a Pilot), but Ephemerate can.

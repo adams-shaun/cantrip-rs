@@ -1,8 +1,8 @@
 # Glamdring, Foe-hammer's Adventure, Gleam of Death ({3}{U}, sorcery): mill six cards, then put all instant and sorcery cards from among
 # them into your hand. The six are Lightning Bolt, an Island, Opt, Preordain, an Ornithopter and a Brazen Borrower: the Bolt, Opt and
 # Preordain go to the hand, the others stay milled, and the seventh card of the library is not touched. The Borrower, whose Adventure
-# is an instant, is a creature card in the graveyard and stays there (CR 715.4, the ruling). The card is exiled as it resolves and
-# Glamdring is cast from there later for {2} (CR 701.17a, 701.17c, 715.3d, 608.2c).
+# is an instant, is a creature card in the graveyard and stays there (CR 716.4, the ruling). The card is exiled as it resolves and
+# Glamdring is cast from there later for {2} (CR 701.17a, 701.17c, 716.3d, 608.2c).
 
 [Bot1 Deck]
 Island

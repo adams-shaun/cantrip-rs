@@ -311,7 +311,7 @@ fn a_static_ability_bans_it_while_its_source_has_its_abilities() {
     assert_eq!(graveyard(&game), vec!["Probe Bear"]);
 }
 
-/// CR 714.4, 704.5s: "that Saga's controller sacrifices it" is a sacrifice, so a Saga that can't be sacrificed stays on the
+/// CR 715.4, 704.5s: "that Saga's controller sacrifices it" is a sacrifice, so a Saga that can't be sacrificed stays on the
 /// battlefield with its last chapter done; without the ban it goes (the positive control).
 #[test]
 fn a_saga_that_cant_be_sacrificed_stays() {

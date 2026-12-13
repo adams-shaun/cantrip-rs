@@ -10,7 +10,7 @@
 //! Otherwise it can no longer tell which of its cards there is gone, and forgets them; a card it sees leave is taken to
 //! be the one of that name it knew of. So what it knows depends on what it saw, never on which of two alike cards the
 //! engine moved: two games it cannot tell apart give it the same knowledge. What it could look into when a card moved is
-//! what it could then (`Event::PlayerControlled`: a hand is seen by the player controlling its player, CR 723.4), never
+//! what it could then (`Event::PlayerControlled`: a hand is seen by the player controlling its player, CR 724.4), never
 //! what it can now, so a fold record by record and one from scratch agree.
 //!
 //! The record holds engine ids, for the observation to look objects up by. It is never part of an observation.
@@ -34,14 +34,14 @@ pub struct Knowledge {
     /// How many of each card (by its front) the seat has seen each opponent hold, and how many of those it lost track of.
     seen: BTreeMap<(PlayerId, CardId), u16>,
     floating: BTreeMap<(PlayerId, CardId), u16>,
-    /// The players another player controls, and who (CR 723.1), as of the records folded.
+    /// The players another player controls, and who (CR 724.1), as of the records folded.
     controllers: BTreeMap<PlayerId, PlayerId>,
 }
 
 impl Knowledge {
     /// Whether `self` (of `game`) and `other` (of `other_game`) are the same knowledge but for which of two alike
     /// cards is which object: the hidden cards known, and whether their place is, as cards rather than ids; the
-    /// opponents' cards traced, likewise; the counts seen; and which players the seat controls (CR 723). How far each
+    /// opponents' cards traced, likewise; the counts seen; and which players the seat controls (CR 724). How far each
     /// has folded its own game's history is left out, as two games' histories may be told in different records. For
     /// the tree-reuse check: a kept world can hold the seat's other copy of a card where the real game holds this one
     /// (`search::ReuseCheck`).
@@ -150,7 +150,7 @@ impl Knowledge {
         self.seen.iter().filter(move |((p, _), _)| *p == opponent).map(|(&(_, card), &n)| (card, n))
     }
 
-    /// Whether the seat saw what `player` saw as of the records folded (CR 723.4: `GameState::sees_as` then).
+    /// Whether the seat saw what `player` saw as of the records folded (CR 724.4: `GameState::sees_as` then).
     fn sees_as(&self, player: PlayerId) -> bool {
         player == self.seat || self.controllers.get(&player) == Some(&self.seat)
     }
@@ -169,7 +169,7 @@ impl Knowledge {
             // An ability activated from a hand or a library reveals its card too (CR 602.2a: ninjutsu, cycling), recorded
             // as its own reveal.
             Event::Revealed { card, .. } => self.learn(game, card),
-            // What a player looks at, the player controlling them sees too (CR 723.4).
+            // What a player looks at, the player controlling them sees too (CR 724.4).
             Event::Looked { player, card } | Event::Shown { player, card } if self.sees_as(player) => self.learn(game, card),
             // Another player looked at it, and may have put it anywhere among what they looked at.
             Event::Looked { card, .. } | Event::Shown { card, .. } => {

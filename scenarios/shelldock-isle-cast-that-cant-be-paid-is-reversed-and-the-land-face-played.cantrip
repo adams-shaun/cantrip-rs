@@ -1,8 +1,8 @@
 # Kazuul's Fury hidden under Shelldock Isle, Bot2's library at twenty cards, Bot1's land play unused and no creature to
 # sacrifice: Bot1 chooses to cast the Fury, whose cost can't be paid, so the cast is reversed to the moment before it was
-# begun (CR 733.1). Bot1 is still playing the exiled card and is asked again, offered only the way it has not tried: the
+# begun (CR 734.1). Bot1 is still playing the exiled card and is asked again, offered only the way it has not tried: the
 # Fury is not offered a second time, so there is no face to choose and its land back face, Kazuul's Cliffs, is played as the
-# turn's land play (CR 712.12, 305.1).
+# turn's land play (CR 712.9, 305.1).
 [Bot1 Deck]
 Shelldock Isle
 Mox Sapphire

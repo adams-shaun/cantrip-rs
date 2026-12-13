@@ -257,7 +257,7 @@ fn a_ban_on_paying_life_leaves_the_mana_to_pay() {
 }
 
 /// A symbol chosen to be paid with life under a ban the window did not take away (CR 601.2h, 119.4) is refused as it is
-/// paid, and the cast taken back (CR 733.1): the card in the hand, the life and the pool as they were.
+/// paid, and the cast taken back (CR 734.1): the card in the hand, the life and the pool as they were.
 #[test]
 fn life_chosen_under_a_ban_still_there_at_payment_is_refused_and_the_cast_taken_back() {
     let mut g = game(20);

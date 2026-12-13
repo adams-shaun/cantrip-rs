@@ -1,4 +1,4 @@
-# Bilbo Baggins, Burglar's Adventure, Take a Glance: "Scry 2." (CR 701.22, 715). Cast for {U} on turn 1 (the pool empty after), it
+# Bilbo Baggins, Burglar's Adventure, Take a Glance: "Scry 2." (CR 701.22, 716). Cast for {U} on turn 1 (the pool empty after), it
 # looks at the top two cards, Plains and Swamp, and puts Plains on the bottom and Swamp on top; the library is then Swamp first and Plains
 # last. As it resolves the card goes to exile, not the graveyard, and Bilbo is cast from exile for {2}{U} on turn 3, drawing Swamp.
 # (Bot1's turn-3 draw is the Swamp; the Bilbo trigger then draws the card after it.)

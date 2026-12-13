@@ -3,7 +3,7 @@ use cantrip_mechanics::statics::{INSTANT_OR_SORCERY, have_lifelink, your_spells_
 use cantrip_mechanics::{effects, targets};
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): Heartflame Slash.
+/// The Adventure (CR 716): Heartflame Slash.
 pub static HEARTFLAME_SLASH: CardDef = CardDef { spell: spell(&[targets::ANY], effects::damage_first_target::<3>), ..oracle::HEARTFLAME_SLASH };
 
 pub static CARD: CardDef = CardDef {

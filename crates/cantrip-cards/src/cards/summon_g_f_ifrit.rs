@@ -8,7 +8,7 @@ fn rummage(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 }
 
 /// III, IV - "Add {R}." (CR 106.4, ruling 2025-06-06): a chapter ability, so it uses the stack; it triggers as the Saga's lore
-/// counter is added in the precombat main phase (CR 714.3c), so the mana can be spent there, and empties at the end of that phase.
+/// counter is added in the precombat main phase (CR 715.3c), so the mana can be spent there, and empties at the end of that phase.
 fn add_red(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     g.add_mana(item.controller, Mana::R, 1);
     Ok(())

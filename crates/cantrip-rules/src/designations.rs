@@ -1,6 +1,6 @@
-//! Player designations and the dungeon: the monarch (CR 725), the initiative (CR 726) and venturing into the Undercity
-//! (CR 701.49, 309); and the triggered ability of rad counters (CR 728). The designations' and the rad counters' abilities have
-//! no source (CR 725.2, 726.2, 728.1): the rules put them on the stack themselves, from an object of the rules' own that is in
+//! Player designations and the dungeon: the monarch (CR 726), the initiative (CR 727) and venturing into the Undercity
+//! (CR 701.49, 309); and the triggered ability of rad counters (CR 729). The designations' and the rad counters' abilities have
+//! no source (CR 726.2, 727.2, 729.1): the rules put them on the stack themselves, from an object of the rules' own that is in
 //! no zone (`settle::inherent`). A room ability has one, the dungeon card (CR 309.4c): a card in the command zone from the
 //! venture that puts it there until it leaves the game (CR 309.2a-b), one object all that while, which every effect on cards
 //! that aren't on the battlefield reaches through the layers as it reaches any other.
@@ -71,7 +71,7 @@ fn in_game(cx: &Cx, player: PlayerId) -> bool {
     !cx.s().player(player).lost
 }
 
-/// A player becomes the monarch (CR 725.1); whoever was stops being it (CR 725.3). Nothing happens to one who is it
+/// A player becomes the monarch (CR 726.1); whoever was stops being it (CR 726.3). Nothing happens to one who is it
 /// already or who has left the game.
 pub fn become_monarch(cx: &mut Cx, player: PlayerId) {
     if !in_game(cx, player) || cx.s().player(player).monarch {
@@ -85,14 +85,14 @@ fn set_monarch(cx: &mut Cx, monarch: Option<PlayerId>) {
         let is = Some(p) == monarch;
         cx.st().update_player(p, |pl| pl.monarch = is);
     }
-    // What watches a player becoming the monarch (Palace Jailer's wait) sees it (CR 725.1).
+    // What watches a player becoming the monarch (Palace Jailer's wait) sees it (CR 726.1).
     if let Some(player) = monarch {
         cx.emit(Event::BecameMonarch { player });
     }
 }
 
 /// A monarch who has left the game hands the designation to the active player, or if that is who left, the next
-/// player in turn order still in the game (CR 725.4).
+/// player in turn order still in the game (CR 726.4).
 pub fn monarch_left(cx: &mut Cx) {
     let Some(leaver) = cx.s().seats().find(|&p| cx.s().player(p).monarch && cx.s().player(p).lost) else { return };
     let order: Vec<PlayerId> = cx.s().apnap().collect();
@@ -101,7 +101,7 @@ pub fn monarch_left(cx: &mut Cx) {
 }
 
 /// The player with the initiative who has left the game hands it to the active player, or if that is who left, the next
-/// player in turn order still in the game, who takes it (CR 726.4) - so ventures into Undercity as any taker does (CR 726.2).
+/// player in turn order still in the game, who takes it (CR 727.4) - so ventures into Undercity as any taker does (CR 727.2).
 pub fn initiative_left(cx: &mut Cx) {
     let Some(leaver) = cx.s().seats().find(|&p| cx.s().player(p).initiative && cx.s().player(p).lost) else { return };
     let order: Vec<PlayerId> = cx.s().apnap().collect();
@@ -111,8 +111,8 @@ pub fn initiative_left(cx: &mut Cx) {
     }
 }
 
-/// The inherent triggered abilities of the monarch and the initiative (CR 725.2, 726.2), of a player with speed (CR
-/// 702.179d) and of rad counters (CR 728.1) that `event` triggers: each the intrinsic ability's index, its controller and what it is about. No object has
+/// The inherent triggered abilities of the monarch and the initiative (CR 726.2, 727.2), of a player with speed (CR
+/// 702.179d) and of rad counters (CR 729.1) that `event` triggers: each the intrinsic ability's index, its controller and what it is about. No object has
 /// them, so the rules put them on their way to the stack from an object of their own (`settle::inherent`) - but they are triggered
 /// abilities like any other (CR 603.2), looked for over the events as `settle::collect_batch` looks for the others, so what
 /// stops abilities triggering or makes them trigger again applies to them (CR 603.2d) and they see the history as it was before
@@ -130,12 +130,12 @@ pub(crate) fn inherent_triggers(cx: &Cx, event: &Event) -> Vec<(u8, PlayerId, Ta
             found.push((INITIATIVE_VENTURE, active, Target::None));
         }
         // "At the beginning of each player's precombat main phase, if that player has one or more rad counters, ..." (CR
-        // 728.1): the player whose phase it is is the active player, who controls it; the intervening "if" is asked here and
+        // 729.1): the player whose phase it is is the active player, who controls it; the intervening "if" is asked here and
         // again as it resolves (CR 603.4). Only the first main phase of a turn is a precombat one (CR 505.1a).
         Event::StepBegan { step: Step::PrecombatMain } if cx.s().player(active).rad() > 0 && in_game(cx, active) => {
             found.push((RADIATION, active, Target::None));
         }
-        // Taking the initiative ventures into Undercity (CR 726.2), even for one who had it (CR 726.5).
+        // Taking the initiative ventures into Undercity (CR 727.2), even for one who had it (CR 727.5).
         Event::TookInitiative { player } if in_game(cx, player) => found.push((INITIATIVE_VENTURE, player, Target::None)),
         Event::Damage { source, target: Target::Player(victim), amount, kind, .. } if kind.is_combat() => {
             combat_damage(cx, source, victim, amount, &mut found);
@@ -150,7 +150,7 @@ pub(crate) fn inherent_triggers(cx: &Cx, event: &Event) -> Vec<(u8, PlayerId, Ta
     found
 }
 
-/// Combat damage dealt to the monarch or to the player with the initiative (CR 725.2, 726.2): "whenever a creature
+/// Combat damage dealt to the monarch or to the player with the initiative (CR 726.2, 727.2): "whenever a creature
 /// deals combat damage to the monarch, its controller becomes the monarch"; "whenever one or more creatures a player
 /// controls deal combat damage to the player who has the initiative, the controller of those creatures takes the
 /// initiative", once for each such player however many creatures that was.
@@ -179,8 +179,8 @@ fn combat_damage(cx: &Cx, source: ObjectId, victim: PlayerId, amount: u32, found
     }
 }
 
-/// A player takes the initiative (CR 726.1): whoever had it stops (CR 726.3), and the taker ventures into Undercity
-/// (CR 726.2), even one who already had it (CR 726.5).
+/// A player takes the initiative (CR 727.1): whoever had it stops (CR 727.3), and the taker ventures into Undercity
+/// (CR 727.2), even one who already had it (CR 727.5).
 pub fn take_initiative(cx: &mut Cx, player: PlayerId) {
     if !in_game(cx, player) {
         return;
@@ -189,7 +189,7 @@ pub fn take_initiative(cx: &mut Cx, player: PlayerId) {
         let is = p == player;
         cx.st().update_player(p, |pl| pl.initiative = is);
     }
-    // What watches a player taking it (their venture, CR 726.2) sees it.
+    // What watches a player taking it (their venture, CR 727.2) sees it.
     cx.emit(Event::TookInitiative { player });
 }
 

@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, library, solved, targets, triggers};
 use cantrip_oracle as oracle;
 
-/// "To solve \u{2014} Three or more sources you controlled dealt damage this turn" (CR 719.3a): the distinct sources (CR 400.7: a
+/// "To solve \u{2014} Three or more sources you controlled dealt damage this turn" (CR 720.3a): the distinct sources (CR 400.7: a
 /// permanent that left and came back is another) that dealt damage this turn, combat or not, to anything, under the Case's
 /// controller's control as they dealt it (the ruling: a source that has since died or changed control still counts), and
 /// one source counts once however often it dealt damage. Damage that was prevented to nothing was not dealt (CR 615.6). An

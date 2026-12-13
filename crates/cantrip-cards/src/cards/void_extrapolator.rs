@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{prepare, statics::{itself_with_threshold, plus_pt}};
 use cantrip_oracle as oracle;
 
-/// Enters prepared (CR 722.3a); threshold modifies power and toughness in layer 7c (CR 613.4c).
+/// Enters prepared (CR 723.3a); threshold modifies power and toughness in layer 7c (CR 613.4c).
 /// Omit Variables is the identical prepare spell printed on Paradox Shaper.
 pub static CARD: CardDef = CardDef {
     enters: Some(prepare::enters_prepared),

@@ -2,7 +2,7 @@
 # 4 with {W}{W}{W} in the pool from Black Lotus and The Great Henge untapped. Bot1 plays with auto-mana (the default): the
 # pool covers the {3}, so it is paid at once and no window for mana abilities is asked, whatever the life total (owner
 # ruling 2026-12-06, #3838). The 5 life can't be paid (CR 119.4), so the activation is taken back with every payment made
-# for it (CR 733.1): the {W}{W}{W} back in the pool, War Room untapped, Bot1 still at 4. Bot1 then activates The Great
+# for it (CR 734.1): the {W}{W}{W} back in the pool, War Room untapped, Bot1 still at 4. Bot1 then activates The Great
 # Henge's "{T}: Add {G}{G}. You gain 2 life." at priority, goes to 6, and War Room's draw is paid, leaving 1 life and the
 # {G}{G} in the pool. (`war-room-four-life-pays-five-with-the-great-henge-activated-after-its-mana-is-in-the-pool` is the
 # same position without auto-mana: the window is asked and the Henge is activated in it.)

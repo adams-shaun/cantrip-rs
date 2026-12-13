@@ -1,6 +1,6 @@
 # Kellan's Adventure, Birthright Boon ({1}{W}, Sorcery): search the library for an Aura or Equipment card, reveal it, put it
 # into the hand. Bot1 fetches Skullclamp (leaving the creature Ornithopter and the library's other cards), the card goes on
-# an adventure in exile (CR 715.4), and Kellan is then cast from exile as a creature.
+# an adventure in exile (CR 716.4), and Kellan is then cast from exile as a creature.
 
 [Bot1 Deck]
 Island

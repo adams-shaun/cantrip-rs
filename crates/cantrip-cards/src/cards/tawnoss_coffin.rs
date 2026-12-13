@@ -9,7 +9,7 @@ use cantrip_oracle as oracle;
 /// has ceased to exist by the time it resolves and leaves its Auras in exile forever (the rulings) - and watches this
 /// artifact as the object the ability came from: one that left the battlefield before this resolved never triggers it
 /// (CR 603.7a, the ruling). It carries the creature as it was, whose counters are the noted ones as it last existed (CR
-/// 113.7a) and whose cards in exile it finds then (CR 400.7, 730.3c), then the Aura cards that reached exile, every card
+/// 113.7a) and whose cards in exile it finds then (CR 400.7, 731.3c), then the Aura cards that reached exile, every card
 /// of a merged Aura among them.
 fn exile_and_note(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(creature) = targets::object(g, item, 0) else { return Ok(()) };
@@ -43,7 +43,7 @@ fn leaves_or_untaps(q: &dyn Query, coffin: ObjectId, event: &Event) -> Option<Fi
 /// "Return that exiled card to the battlefield under its owner's control tapped with the noted number and kind of counters
 /// on it. If you do, return the other exiled cards to the battlefield under their owner's control attached to that
 /// permanent." The creature's card, if it is still in exile (CR 603.7c, 400.7) - every card of a merged creature, each
-/// the same way (CR 730.3c) - enters tapped (the ruling: it is not tapped afterwards) with the counters it had as it was
+/// the same way (CR 731.3c) - enters tapped (the ruling: it is not tapped afterwards) with the counters it had as it was
 /// exiled (CR 122.6), whatever it is now (the ruling). Only if one did, the other exiled cards still in exile follow under
 /// their owners' control, all at once, each attached to it. With several returned permanents an Aura could enchant, its
 /// controller chooses which (CR 303.4d), each owner as theirs enters, the active player first (CR 101.4, 101.4b). One no

@@ -238,7 +238,7 @@ impl StateDump {
             if s.obj(item.object).x > 0 {
                 d.set(format!("Stack.{label}.X"), s.obj(item.object).x);
             }
-            // Cast prototyped, or a copy of a spell that was (CR 718.3b-c): its mana cost, power and toughness are the
+            // Cast prototyped, or a copy of a spell that was (CR 719.3b-c): its mana cost, power and toughness are the
             // prototype's.
             if game.cards.get(game.chars(item.object).card).prototyped {
                 d.set(format!("Stack.{label}.Prototyped"), true);
@@ -369,14 +369,14 @@ impl StateDump {
             d.list("Combat.BlockCost.Blockers", blockers.iter().map(|&b| game.known_name(b).to_string()).collect(), true);
         }
 
-        // Only once there is one (CR 725.1, 726.1): most games never have a monarch or the initiative.
+        // Only once there is one (CR 726.1, 727.1): most games never have a monarch or the initiative.
         if let Some(p) = s.seats().find(|&p| s.player(p).monarch) {
             d.set("Monarch", bot(p));
         }
         if let Some(p) = s.seats().find(|&p| s.player(p).initiative) {
             d.set("Initiative", bot(p));
         }
-        // Day and night (CR 731.1), the game's own designation: absent while it is neither.
+        // Day and night (CR 732.1), the game's own designation: absent while it is neither.
         match s.turn.day_night {
             DayNight::Neither => {}
             DayNight::Day => d.set("DayNight", "Day"),
@@ -485,12 +485,12 @@ impl StateDump {
                 d.set(format!("{b}.Sees.{owner_bot}.LibraryTop"), top.filter(|id| shown.contains(id)).map_or("(hidden)".to_string(), |id| game.known_name(id).to_string()));
                 d.set(format!("{b}.Sees.{owner_bot}.LibraryTopObject"), top.filter(|id| shown.contains(id)).map_or("(hidden)".to_string(), |id| id.0.to_string()));
                 // The cards of another player's hand this player sees, by name (a reveal in effect, CR 701.20a; the hand of a
-                // player they control, CR 723.4): empty while they see none of it.
+                // player they control, CR 724.4): empty while they see none of it.
                 if owner != p {
                     let seen: Vec<String> = s.zone(Zone::hand(owner)).iter().filter(|id| shown.contains(id)).map(|&id| game.known_name(id).to_string()).collect();
                     d.list(&format!("{b}.Sees.{owner_bot}.Hand"), seen, false);
                     // The face-down permanents another player controls this player knows the faces of, by name (CR 708.5: a
-                    // rule that lets them look, Found Footage; the permanents of a player they control, CR 723.4): empty
+                    // rule that lets them look, Found Footage; the permanents of a player they control, CR 724.4): empty
                     // while they know none.
                     let faces: Vec<String> = s
                         .battlefield()
@@ -512,7 +512,7 @@ impl StateDump {
             if player.experience() > 0 {
                 d.set(format!("{b}.Experience"), player.experience());
             }
-            // Rad counters (CR 122.1i, 728): absent while the player has none.
+            // Rad counters (CR 122.1i, 729): absent while the player has none.
             if player.rad() > 0 {
                 d.set(format!("{b}.Rad"), player.rad());
             }
@@ -522,7 +522,7 @@ impl StateDump {
             if skips > 0 {
                 d.set(format!("{b}.TurnsToSkip"), skips);
             }
-            // The control of a player (CR 723): who controls them now, and the effects waiting for their next turn, each
+            // The control of a player (CR 724): who controls them now, and the effects waiting for their next turn, each
             // its controller, oldest first ("Bot1+extra" for one that gives an extra turn after it, "Bot1+combat" for one that
             // controls only the next combat phase, "Bot1+resolving" for one that waits for a spell on the stack to resolve).
             let controller = s.player_controller(p);
@@ -786,11 +786,11 @@ impl StateDump {
                     if obj.token {
                         d.set(format!("{key}.Token"), true);
                     }
-                    // A prototyped permanent, or a copy of one (CR 718.3b-d).
+                    // A prototyped permanent, or a copy of one (CR 719.3b-d).
                     if game.cards.get(c.card).prototyped {
                         d.set(format!("{key}.Prototyped"), true);
                     }
-                    // Back face up (CR 701.27g), whatever a copy effect makes it look like (CR 707.2).
+                    // Back face up (CR 701.27h), whatever a copy effect makes it look like (CR 707.2).
                     if obj.transformed {
                         d.set(format!("{key}.Transformed"), true);
                     }

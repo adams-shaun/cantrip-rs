@@ -1,6 +1,6 @@
-//! Cards that find "that card" or "it" in the zone a permanent went to, played with a merged permanent (CR 730, 702.140): one
+//! Cards that find "that card" or "it" in the zone a permanent went to, played with a merged permanent (CR 731, 702.140): one
 //! permanent leaves, and an effect that can find the new object it becomes finds every card it was made of, the same done to
-//! each (CR 730.3c). No printed mutate card is in the engine yet, so a test card mutates onto a creature or token, over or
+//! each (CR 731.3c). No printed mutate card is in the engine yet, so a test card mutates onto a creature or token, over or
 //! under it, beside the printed card under test, and the permanent is destroyed, exiled or put into a library the way the
 //! card needs. Every test is played through the engine's questions, as a player would.
 
@@ -341,7 +341,7 @@ fn merged_steps(printed: &'static str) -> [Cast; 2] {
     [cast("Probe Portal"), cast("Probe Mutant").mutating(printed)]
 }
 
-/// Each card returns together, tapped, with two stun counters (CR 730.3c, 122.1d): Unstoppable Slasher.
+/// Each card returns together, tapped, with two stun counters (CR 731.3c, 122.1d): Unstoppable Slasher.
 #[test]
 fn unstoppable_slasher_returns_every_card_of_a_merged_permanent() {
     for cfg in [OVER, UNDER] {
@@ -359,7 +359,7 @@ fn unstoppable_slasher_returns_every_card_of_a_merged_permanent() {
     }
 }
 
-/// Each card returns with a +1/+1 counter, loses all abilities and has haste (CR 730.3c): Hellcat (a Human, which must stop being
+/// Each card returns with a +1/+1 counter, loses all abilities and has haste (CR 731.3c): Hellcat (a Human, which must stop being
 /// one to be mutated onto, CR 702.140a).
 #[test]
 fn hellcat_returns_every_card_of_a_merged_permanent_changed() {
@@ -376,7 +376,7 @@ fn hellcat_returns_every_card_of_a_merged_permanent_changed() {
     }
 }
 
-/// Each card returns and loses all abilities (CR 730.3c): Retched Wretch, which has a -1/-1 counter.
+/// Each card returns and loses all abilities (CR 731.3c): Retched Wretch, which has a -1/-1 counter.
 #[test]
 fn retched_wretch_returns_every_card_of_a_merged_permanent_without_abilities() {
     let mut game = start(&["Probe Portal", "Retched Wretch", "Probe Mutant", "Probe Shrink", "Probe Smite"], &[]);
@@ -390,7 +390,7 @@ fn retched_wretch_returns_every_card_of_a_merged_permanent_without_abilities() {
     }
 }
 
-/// Each card returns as an artifact that is no creature (CR 730.3c, 614.12): Tom, Bert, and William.
+/// Each card returns as an artifact that is no creature (CR 731.3c, 614.12): Tom, Bert, and William.
 #[test]
 fn tom_bert_and_william_return_every_card_of_a_merged_permanent_as_artifacts() {
     let mut game = start(&["Probe Portal", "Tom, Bert, and William", "Probe Mutant", "Probe Smite"], &[]);
@@ -401,7 +401,7 @@ fn tom_bert_and_william_return_every_card_of_a_merged_permanent_as_artifacts() {
     assert_eq!(artifacts.len(), 2, "both cards returned as artifacts: {:?}", names(&game, Zone::BATTLEFIELD));
 }
 
-/// Each card returns as an Aura enchanting a Forest (CR 730.3c, 614.12): Old-Growth Troll.
+/// Each card returns as an Aura enchanting a Forest (CR 731.3c, 614.12): Old-Growth Troll.
 #[test]
 fn old_growth_troll_returns_every_card_of_a_merged_permanent_as_auras() {
     let mut game = start(&["Probe Portal", "Old-Growth Troll", "Probe Mutant", "Probe Smite", "Forest", "Forest"], &[]);
@@ -412,7 +412,7 @@ fn old_growth_troll_returns_every_card_of_a_merged_permanent_as_auras() {
     assert!(creatures(&game).is_empty());
 }
 
-/// Every card is exiled, and the Treasures are made once (CR 730.3c): Ancient Adamantoise.
+/// Every card is exiled, and the Treasures are made once (CR 731.3c): Ancient Adamantoise.
 #[test]
 fn ancient_adamantoise_exiles_every_card_of_a_merged_permanent() {
     let mut game = start(&["Probe Portal", "Ancient Adamantoise", "Probe Mutant", "Probe Smite"], &[]);
@@ -424,7 +424,7 @@ fn ancient_adamantoise_exiles_every_card_of_a_merged_permanent() {
     assert_eq!(treasures, 10, "ten Treasures, once: {:?}", names(&game, Zone::BATTLEFIELD));
 }
 
-/// Every card may be exiled together, and the ability's target is not any of them (CR 730.3c): Cavalier of Thorns puts another
+/// Every card may be exiled together, and the ability's target is not any of them (CR 731.3c): Cavalier of Thorns puts another
 /// card from the graveyard on top of the library.
 #[test]
 fn cavalier_of_thorns_exiles_every_card_of_a_merged_permanent_and_targets_neither() {
@@ -447,7 +447,7 @@ fn cavalier_of_thorns_exiles_every_card_of_a_merged_permanent_and_targets_neithe
     assert_eq!(game.name(game.state.zone(Zone::library(YOU))[0]), candidates_seen[0], "the target is on top of the library");
 }
 
-/// Every card is exiled together, and only then does the reflexive ability trigger (CR 730.3c): Paramecia Coloniex.
+/// Every card is exiled together, and only then does the reflexive ability trigger (CR 731.3c): Paramecia Coloniex.
 #[test]
 fn paramecia_coloniex_exiles_every_card_of_a_merged_permanent() {
     let mut game = start(&["Probe Portal", "Paramecia Coloniex", "Probe Mutant", "Probe Smite"], &[]);
@@ -456,7 +456,7 @@ fn paramecia_coloniex_exiles_every_card_of_a_merged_permanent() {
     assert_eq!(names(&game, Zone::exile(YOU)), vec!["Paramecia Coloniex", "Probe Mutant"]);
 }
 
-/// Each card is returned at the next end step with a +1/+1 counter (CR 730.3c, 603.7c): Dr. McCoy.
+/// Each card is returned at the next end step with a +1/+1 counter (CR 731.3c, 603.7c): Dr. McCoy.
 #[test]
 fn dr_mccoy_returns_every_card_of_a_merged_creature_that_dies() {
     let mccoy = "Dr. Leonard \"Bones\" McCoy";
@@ -477,7 +477,7 @@ fn dr_mccoy_returns_every_card_of_a_merged_creature_that_dies() {
     }
 }
 
-/// Each card is returned at the next end step under its controller's control (CR 730.3c, 603.7c): Avacyn, Angel of Horror.
+/// Each card is returned at the next end step under its controller's control (CR 731.3c, 603.7c): Avacyn, Angel of Horror.
 #[test]
 fn avacyn_returns_every_card_of_a_merged_creature_that_dies() {
     let mut game = start(&["Probe Portal", "Avacyn, Angel of Horror", "Probe Bear", "Probe Mutant", "Probe Smite"], &[]);
@@ -490,7 +490,7 @@ fn avacyn_returns_every_card_of_a_merged_creature_that_dies() {
     assert_eq!(in_graveyard(&game, &["Probe Bear", "Probe Mutant"]), 0);
 }
 
-/// "Return that card to your hand" returns every card of the artifact, which died once (CR 730.3, 730.3c): Pia's Revolution, its
+/// "Return that card to your hand" returns every card of the artifact, which died once (CR 731.3, 731.3c): Pia's Revolution, its
 /// opponent declining the damage.
 #[test]
 fn pias_revolution_returns_every_card_of_a_merged_artifact() {
@@ -511,7 +511,7 @@ fn pias_revolution_returns_every_card_of_a_merged_artifact() {
     assert_eq!(in_graveyard(&game, &["Probe Bear", "Probe Mutant"]), 0);
 }
 
-/// Every card is returned to its owner's hand when the payment is made (CR 730.3c): Decaying Soil, with threshold.
+/// Every card is returned to its owner's hand when the payment is made (CR 731.3c): Decaying Soil, with threshold.
 #[test]
 fn decaying_soil_returns_every_card_of_a_merged_creature() {
     let mut game = start(&["Probe Portal", "Decaying Soil", "Probe Bear", "Probe Mutant", "Probe Mill", "Probe Smite", "Probe Ritual"], &[]);
@@ -528,7 +528,7 @@ fn decaying_soil_returns_every_card_of_a_merged_creature() {
     assert_eq!(count(&game, Zone::graveyard(YOU), "Probe Bear") + count(&game, Zone::graveyard(YOU), "Probe Mutant"), 0);
 }
 
-/// A merged permanent with a token on top is a token, but its cards are put into a library as cards (CR 730.2d, 730.3e): Wan
+/// A merged permanent with a token on top is a token, but its cards are put into a library as cards (CR 731.2d, 731.3e): Wan
 /// Shi Tong makes Spirits for them. Its own enters ability puts the merged Spirit into its owner's library.
 #[test]
 fn wan_shi_tong_sees_the_cards_of_a_merged_token_go_into_a_library() {
@@ -539,7 +539,7 @@ fn wan_shi_tong_sees_the_cards_of_a_merged_token_go_into_a_library() {
     assert_eq!(on_battlefield(&game, "Spirit Token").len(), 2, "two Spirits for the cards put into a library, the merged token itself gone");
 }
 
-/// "If you descended this turn": a card component of a merged token was put into the graveyard (CR 730.3e, 700.11): Corpses of
+/// "If you descended this turn": a card component of a merged token was put into the graveyard (CR 731.3e, 700.11): Corpses of
 /// the Lost returns itself at the end step.
 #[test]
 fn corpses_of_the_lost_counts_the_cards_of_a_merged_token_that_died() {
@@ -551,7 +551,7 @@ fn corpses_of_the_lost_counts_the_cards_of_a_merged_token_that_died() {
     assert_eq!(count(&game, Zone::hand(YOU), "Corpses of the Lost"), 1, "descended: it returned to hand");
 }
 
-/// Each card returns to the battlefield with a +1/+1 counter (CR 730.3c, 400.7): Daydream.
+/// Each card returns to the battlefield with a +1/+1 counter (CR 731.3c, 400.7): Daydream.
 #[test]
 fn daydream_returns_every_card_of_a_merged_creature() {
     let mut game = start(&["Probe Portal", "Probe Bear", "Probe Mutant", "Probe Ritual", "Daydream"], &[]);
@@ -565,7 +565,7 @@ fn daydream_returns_every_card_of_a_merged_creature() {
     assert!(game.state.zone(Zone::exile(YOU)).is_empty());
 }
 
-/// Each card returns tapped under your control and is exiled at the next end step (CR 730.3c): Vindictive Triumph.
+/// Each card returns tapped under your control and is exiled at the next end step (CR 731.3c): Vindictive Triumph.
 #[test]
 fn vindictive_triumph_returns_and_exiles_every_card_of_a_merged_creature() {
     let mut game = start(&["Probe Portal", "Probe Bear", "Probe Mutant", "Probe Ritual", "Vindictive Triumph"], &[]);
@@ -579,7 +579,7 @@ fn vindictive_triumph_returns_and_exiles_every_card_of_a_merged_creature() {
     assert_eq!(names(&game, Zone::exile(YOU)), vec!["Probe Bear", "Probe Mutant"]);
 }
 
-/// Each card returns tapped, and dies with the creature that Pain 101 gave "return it" (CR 730.3c): Pain 101.
+/// Each card returns tapped, and dies with the creature that Pain 101 gave "return it" (CR 731.3c): Pain 101.
 #[test]
 fn pain_101_returns_every_card_of_a_merged_creature() {
     let mut game = start(&["Probe Portal", "Probe Bear", "Probe Mutant", "Probe Ritual", "Pain 101", "Probe Smite"], &[]);
@@ -596,7 +596,7 @@ fn pain_101_returns_every_card_of_a_merged_creature() {
     assert!(back.iter().all(|&id| game.state.obj(id).tapped), "tapped");
 }
 
-/// Each card is exiled and, unless {3}{B} is paid, returned at the next end step (CR 730.3c): Koya, Death from Above.
+/// Each card is exiled and, unless {3}{B} is paid, returned at the next end step (CR 731.3c): Koya, Death from Above.
 #[test]
 fn koya_returns_every_card_of_a_merged_creature_unless_paid_for() {
     let koya = "Koya, Death from Above";
@@ -613,7 +613,7 @@ fn koya_returns_every_card_of_a_merged_creature_unless_paid_for() {
     assert_eq!(on_battlefield(&game, "Probe Mutant").len(), 1);
 }
 
-/// Each card is returned at the next end step (CR 730.3c): Conciliator's Duelist's repartee.
+/// Each card is returned at the next end step (CR 731.3c): Conciliator's Duelist's repartee.
 #[test]
 fn conciliators_duelist_returns_every_card_of_a_merged_creature() {
     let mut game = start(&["Probe Portal", "Conciliator's Duelist", "Probe Bear", "Probe Mutant", "Probe Nudge"], &[]);
@@ -625,7 +625,7 @@ fn conciliators_duelist_returns_every_card_of_a_merged_creature() {
     assert_eq!(on_battlefield(&game, "Probe Mutant").len(), 1);
 }
 
-/// A card of the merged permanent that is an Elf is not "another" Elf card in the graveyard (CR 730.3c): Morcant's Loyalist
+/// A card of the merged permanent that is an Elf is not "another" Elf card in the graveyard (CR 731.3c): Morcant's Loyalist
 /// has no other card to return.
 #[test]
 fn morcants_loyalist_returns_no_card_of_its_own_merged_permanent() {
@@ -635,7 +635,7 @@ fn morcants_loyalist_returns_no_card_of_its_own_merged_permanent() {
     assert_eq!(in_graveyard(&game, &["Morcant's Loyalist", "Probe Mutant"]), 2, "neither Elf card went to hand");
 }
 
-/// Each card of the permanent may be cast from the graveyard as an Adventure (CR 730.3c): the Mosswood Dreadknight under a
+/// Each card of the permanent may be cast from the graveyard as an Adventure (CR 731.3c): the Mosswood Dreadknight under a
 /// Mutant is offered, though the Mutant's card is the top one.
 #[test]
 fn mosswood_dreadknight_may_be_cast_from_the_graveyard_under_a_mutant() {
@@ -657,7 +657,7 @@ fn mosswood_dreadknight_may_be_cast_from_the_graveyard_under_a_mutant() {
 }
 
 /// Each card of the permanent exiled returns when the attacking Phelia's trigger returns it, Phelia growing once as they
-/// came back under your control (CR 730.3c).
+/// came back under your control (CR 731.3c).
 #[test]
 fn phelia_returns_every_card_of_a_merged_permanent() {
     let mut game = start(&["Probe Portal", "Phelia, Exuberant Shepherd", "Probe Bear", "Probe Mutant"], &[]);
@@ -677,7 +677,7 @@ fn phelia_returns_every_card_of_a_merged_permanent() {
     assert_eq!(counters(&game, phelia, CounterKind::PlusOne), 1, "one counter: they entered under your control");
 }
 
-/// Each card is returned tapped and attacking (CR 730.3c, 508.4): The Neutrinos.
+/// Each card is returned tapped and attacking (CR 731.3c, 508.4): The Neutrinos.
 #[test]
 fn the_neutrinos_return_every_card_of_a_merged_creature_attacking() {
     let mut game = start(&["Probe Portal", "The Neutrinos", "Probe Bear", "Probe Mutant"], &[]);
@@ -701,7 +701,7 @@ fn the_neutrinos_return_every_card_of_a_merged_creature_attacking() {
 }
 
 /// What each returned card attacks is chosen for that card, asked with it as the source, and it attacks what was chosen for it
-/// (CR 508.4, 730.3c): The Neutrinos, the Bear sent at the player and the Mutant at the player's planeswalker.
+/// (CR 508.4, 731.3c): The Neutrinos, the Bear sent at the player and the Mutant at the player's planeswalker.
 #[test]
 fn the_neutrinos_return_each_card_of_a_merged_creature_attacking_what_was_chosen_for_it() {
     let mut game = start(&["Probe Portal", "The Neutrinos", "Probe Bear", "Probe Mutant", "Probe Walker", "Probe Gift"], &["Probe Walker"]);
@@ -735,7 +735,7 @@ fn the_neutrinos_return_each_card_of_a_merged_creature_attacking_what_was_chosen
 }
 
 /// Every card of the permanent that was cast from the graveyard and gained "exile it and you gain 2 life" is exiled, and the life
-/// is gained once (CR 730.3c): Serra Paragon's permission, the Mutant merged onto the Bear it let be cast.
+/// is gained once (CR 731.3c): Serra Paragon's permission, the Mutant merged onto the Bear it let be cast.
 #[test]
 fn serra_paragon_exiles_every_card_of_a_merged_permanent_it_let_be_cast() {
     let hand = ["Probe Portal", "Serra Paragon", "Probe Mutant", "Probe Mill", "Probe Smite", "Island", "Island", "Probe Bear"];
@@ -755,7 +755,7 @@ fn serra_paragon_exiles_every_card_of_a_merged_permanent_it_let_be_cast() {
 }
 
 /// Craft returns the craft card transformed though another card is on top of the permanent it exiled, the materials linked to it
-/// (CR 730.3c, 702.167a, 702.167c): Tithing Blade, made a creature by March of the Machines and mutated under a Mutant, which
+/// (CR 731.3c, 702.167a, 702.167c): Tithing Blade, made a creature by March of the Machines and mutated under a Mutant, which
 /// stays in exile.
 #[test]
 fn craft_returns_the_craft_card_of_a_merged_permanent_transformed() {
@@ -783,7 +783,7 @@ fn craft_returns_the_craft_card_of_a_merged_permanent_transformed() {
 }
 
 /// An Aura that finds itself in the graveyard once the creature it enchanted has died (CR 400.7f) finds every card of a merged
-/// permanent (CR 730.3c): each is returned to its owner's hand, for Puppet Master's one payment.
+/// permanent (CR 731.3c): each is returned to its owner's hand, for Puppet Master's one payment.
 #[test]
 fn an_aura_returning_itself_returns_every_card_of_a_merged_permanent() {
     for aura in ["Angelic Destiny", "Avatar Destiny", "Puppet Master"] {
@@ -805,7 +805,7 @@ fn an_aura_returning_itself_returns_every_card_of_a_merged_permanent() {
 }
 
 /// A merged Aura that is a token goes to the graveyard, but a card under it is exiled instead while an opponent controls Dauthi
-/// Voidwalker (CR 730.3e). The effect that finds the permanent's new object finds that card where it went (CR 730.3c), and returns
+/// Voidwalker (CR 731.3e). The effect that finds the permanent's new object finds that card where it went (CR 731.3c), and returns
 /// it - to its owner's hand or, for Takklemaggot, the battlefield - for an Aura that finds itself once its creature has died
 /// (Angelic Destiny, CR 400.7f) as for the one that triggers on its own move (Rancor, CR 400.7e).
 #[test]
@@ -835,7 +835,7 @@ fn an_aura_returning_itself_returns_the_card_of_a_merged_token_exiled_instead() 
     }
 }
 
-/// Every card of a merged Aura exiled with the creature it enchanted is among "the other exiled cards" that return (CR 730.3c):
+/// Every card of a merged Aura exiled with the creature it enchanted is among "the other exiled cards" that return (CR 731.3c):
 /// Tawnos's Coffin, returning them as it untaps. Neither card is an Aura any more (CR 400.7), so each returns unattached (CR 303.4h).
 #[test]
 fn tawnoss_coffin_returns_every_card_of_a_merged_aura() {

@@ -1,10 +1,10 @@
-//! Taking back a cast or an activation (CR 733.1) without undoing what may not be undone.
+//! Taking back a cast or an activation (CR 734.1) without undoing what may not be undone.
 //!
 //! An illegal action - a cast or an activation given up part way, or one whose payment cannot be completed - is reversed
 //! whole, and so may be the mana abilities its player activated while making it, "unless mana from those abilities or from
 //! any triggered mana abilities they caused to trigger was spent on another mana ability that wasn't reversed. Players may
 //! not reverse actions that moved cards to a library, moved cards from a library to any zone other than the stack, caused a
-//! library to be shuffled, or caused cards from a library to be revealed" (CR 733.1). With the owner's ruling beside it: an
+//! library to be shuffled, or caused cards from a library to be revealed" (CR 734.1). With the owner's ruling beside it: an
 //! undo never reveals information, so a mana ability that made hidden information known - a card drawn, a card leaving a
 //! hand, a library or face-down exile (Elvish Spirit Guide's exile, Lion's Eye Diamond's discard, Chromatic Sphere's draw),
 //! a reveal, a look, a search - is not reversed either. One that only moved a card into a hidden zone may be. Nor is one
@@ -202,7 +202,7 @@ fn since(g: &Game) -> Since {
     Since { runs: t.runs.len(), asks: t.asks.len(), pays: t.pays.len(), riders: t.riders.len(), fixed: t.fixed.len(), objects: g.state.objects.len(), actions: t.actions.len() }
 }
 
-/// An action begins that a take-back may wind back to where the journal stands now (CR 733.1): where the trail stands, for
+/// An action begins that a take-back may wind back to where the journal stands now (CR 734.1): where the trail stands, for
 /// `finished` or `take_back` to end it with.
 pub(crate) fn action_begins(g: &mut Game) -> Since {
     let since = since(g);
@@ -211,7 +211,7 @@ pub(crate) fn action_begins(g: &mut Game) -> Since {
     since
 }
 
-/// How much of the history no take-back can cut back now (CR 733.1): up to the start of the outermost action still under way
+/// How much of the history no take-back can cut back now (CR 734.1): up to the start of the outermost action still under way
 /// in the run (`action_begins`), or all of it where none is. Within the run, not counting the run itself: an action taken
 /// (`FrameKind::Act`) may be given up whole (`Game::run`), which its frame's start says.
 pub(crate) fn kept_to(g: &Game) -> usize {
@@ -231,7 +231,7 @@ pub(crate) fn none_under_way_since_before(g: &Game, mark: Mark) -> bool {
 }
 
 /// A step of an action's own payment, begun at `from` in the history, is paid (CR 601.2h, 602.2b): what it did that made
-/// hidden information known (`reveals`) may not be reversed (CR 733.1 and the owner's ruling beside it), and the action may
+/// hidden information known (`reveals`) may not be reversed (CR 734.1 and the owner's ruling beside it), and the action may
 /// no longer be taken back by its player (`may_take_back`). What a mana ability activated within it did is that ability's,
 /// kept by a take-back as it is (`kept`).
 pub(crate) fn paid(g: &mut Game, from: usize) {
@@ -243,7 +243,7 @@ pub(crate) fn paid(g: &mut Game, from: usize) {
     }
 }
 
-/// Whether the action under way may still be taken back by its player (CR 733.1): no step of its own payment, or of the
+/// Whether the action under way may still be taken back by its player (CR 734.1): no step of its own payment, or of the
 /// payment of a mana ability still being activated for it, has made hidden information known (`paid`). A mana ability that
 /// did and was activated stays through a take-back (`kept`), so what it did leaves the action free to be given up.
 pub(crate) fn may_take_back(g: &Game) -> bool {
@@ -252,7 +252,7 @@ pub(crate) fn may_take_back(g: &Game) -> bool {
 }
 
 /// A cast an effect requires begins, or ends, being made (`CastTerms::if_able`, CR 608.2g): while it is, its caster may not
-/// give it up (`may_take_back`), but where it can't go on (CR 733.1).
+/// give it up (`may_take_back`), but where it can't go on (CR 734.1).
 pub(crate) fn require(g: &mut Game, on: bool) {
     let t = &mut g.takeback.trail;
     t.required = if on { t.required + 1 } else { t.required.saturating_sub(1) };
@@ -418,13 +418,13 @@ pub(crate) fn replaying(g: &Game) -> bool {
     g.takeback.script.is_some()
 }
 
-/// Whether an event made hidden information known, which no undo may hide again (the owner's ruling beside CR 733.1): a card
+/// Whether an event made hidden information known, which no undo may hide again (the owner's ruling beside CR 734.1): a card
 /// left a hidden zone - a library, a hand, outside the game - or left anywhere face down (CR 708.9), a card was moved into a
-/// library (CR 733.1), drawn, revealed, looked at, searched for, shown by a question, shuffled into or put at random into a
+/// library (CR 734.1), drawn, revealed, looked at, searched for, shown by a question, shuffled into or put at random into a
 /// library, scried or surveilled, or turned face up.
 ///
 /// Or it made known a random result, which no undo may draw again: a die rolled (CR 706), a coin flipped (CR 705), one of
-/// several things chosen at random. Reversing a mana ability is the player's option (CR 733.1's "may"), the same game as
+/// several things chosen at random. Reversing a mana ability is the player's option (CR 734.1's "may"), the same game as
 /// activating it again only where it would do the same again; one that rolled, flipped or chose at random would not, and
 /// reversing it would take from its player the result they may keep (Vexing Puzzlebox's d20, and the charge counters it
 /// puts) and let a cancel draw it anew. These, with the shuffle and the random placing in a library above, are every random
@@ -455,7 +455,7 @@ fn reveals(g: &Game, event: &Event) -> bool {
     }
 }
 
-/// What a take-back keeps (CR 733.1): the mana abilities activated since `since` that are not reversed, the outermost of them
+/// What a take-back keeps (CR 734.1): the mana abilities activated since `since` that are not reversed, the outermost of them
 /// in the order activated, and the cards the action had moved out of their zones before the last of them, to set aside while
 /// they are activated again. Read before the action is reverted.
 fn kept(g: &Game, log_mark: usize, since: Since) -> (Vec<usize>, Vec<ObjectId>) {
@@ -556,7 +556,7 @@ fn script(t: &Trail, outermost: &[usize]) -> Script {
 }
 
 /// Takes back the action begun at `mark` (the journal), `log_mark` (the history) and `since` (the trail): reverts everything
-/// it did (CR 733.1), then activates again each mana ability activated during it that may not be reversed, with what it was
+/// it did (CR 734.1), then activates again each mana ability activated during it that may not be reversed, with what it was
 /// given and paid then. Every write is journalled. A player who conceded while it was under way has left the game all the
 /// same (CR 104.3a, 800.4a): no action given up brings them back, so they leave it again once it is taken back.
 pub(crate) fn take_back(cx: &mut Cx, mark: Mark, log_mark: usize, since: Since) {
@@ -631,7 +631,7 @@ fn undo(cx: &mut Cx, mark: Mark, log_mark: usize, since: Since) {
     // nothing: what the replay did differs from what was seen, and reverting whole puts seen cards back. The action is then
     // reverted whole, as the rules have it with no mana ability kept, rather than left with a replay that did something no
     // one did; the assertion makes the tests and the corpus fail on it.
-    debug_assert!(ok, "a mana ability kept through a take-back (CR 733.1) did not activate again as it had");
+    debug_assert!(ok, "a mana ability kept through a take-back (CR 734.1) did not activate again as it had");
     if !ok {
         cx.st().revert(replay_mark);
         cx.g.log.truncate(log_mark);

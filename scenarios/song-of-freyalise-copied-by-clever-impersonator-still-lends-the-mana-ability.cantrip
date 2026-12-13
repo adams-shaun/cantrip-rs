@@ -1,6 +1,6 @@
 # Song of Freyalise's chapter I gives the creatures its controller controls "{T}: Add one mana of any color", an ability
 # of the card whose ability resolves (CR 613.1f), the card a copy copies (CR 707.2). Bot1's Clever Impersonator enters as
-# a copy of Bot2's Song on turn 3, with a lore counter (CR 714.3a), and its chapter I lets Bot1's Memnite tap for {G}.
+# a copy of Bot2's Song on turn 3, with a lore counter (CR 715.3a), and its chapter I lets Bot1's Memnite tap for {G}.
 
 [Bot1 Deck]
 Island

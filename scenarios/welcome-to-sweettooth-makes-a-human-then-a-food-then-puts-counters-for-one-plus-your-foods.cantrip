@@ -2,7 +2,7 @@
 # counters on target creature you control, where X is one plus the number of Foods you control." Bot1 casts it on turn 1 with two Moxen
 # (chapter I: a Human token), chapter II comes after the turn 3 draw (a Food token), and chapter III after the turn 5 draw: one Food
 # under Bot1's control, so X is 2 and the Human becomes a 3/3. Bot2's two Foods (Tough Cookie, an Artifact Creature - Food Golem,
-# and the Food token it made on turn 2) are not Foods Bot1 controls and add nothing. The Saga is sacrificed after III (CR 714.4).
+# and the Food token it made on turn 2) are not Foods Bot1 controls and add nothing. The Saga is sacrificed after III (CR 715.4).
 
 [Bot1 Deck]
 Mox Emerald

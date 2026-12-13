@@ -1,8 +1,8 @@
 # Breaching Dragonstorm exiles Phyrexian Fleshgorger, the first nonland card under the Mountain: "you may cast it without paying
 # its mana cost if that spell's mana value is 8 or less" - both spells the card could be are (the card itself 7, prototyped 3:
-# CR 718.3, 718.3b), so Bot1 is asked which, and the choice is theirs (the ruling: an effect that lets you cast a card without
+# CR 719.3, 719.3b), so Bot1 is asked which, and the choice is theirs (the ruling: an effect that lets you cast a card without
 # paying its mana cost lets you cast it normally or prototyped). Bot1 casts it as itself: a colorless 7/5 with mana value 7, not
-# prototyped (CR 718.4). The Mountain stays exiled.
+# prototyped (CR 719.4). The Mountain stays exiled.
 
 [Bot1 Deck]
 Mox Ruby

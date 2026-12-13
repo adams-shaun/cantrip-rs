@@ -26,7 +26,7 @@ fn own_and_control_both(q: &dyn Query, asker: &Asker) -> bool {
 
 const MELD: Question = Question::new("Meld", "pay {cost} to exile {subject} and Fang and meld them into Ragnarok, Divine Deliverance?", "", "Pay {cost}", "Don't pay");
 
-/// "You may pay {3}{B}{G}. If you do, exile them, then meld them into Ragnarok, Divine Deliverance." (CR 701.42a, 712.4a,
+/// "You may pay {3}{B}{G}. If you do, exile them, then meld them into Ragnarok, Divine Deliverance." (CR 701.42a, 713.1a,
 /// 608.2c): paying is what "if you do" asks, so with Fang gone by then (sacrificed for mana) Vanille is still exiled
 /// (CR 609.3), and only the meld fails (`meld::exile_then_meld`).
 fn may_meld(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
@@ -52,8 +52,8 @@ fn destroy_and_return(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend>
     Ok(())
 }
 
-/// The meld card of Vanille, Cheerful l'Cie and Fang, Fearless l'Cie (CR 712.4a): a combined back face, which has no
-/// characteristics outside the melded permanent (CR 712.4b). Reach, vigilance, menace, trample and haste are core keywords.
+/// The meld card of Vanille, Cheerful l'Cie and Fang, Fearless l'Cie (CR 713.1a): a combined back face, which has no
+/// characteristics outside the melded permanent (CR 713.1b). Reach, vigilance, menace, trample and haste are core keywords.
 pub static RAGNAROK: CardDef = CardDef {
     abilities: &[triggered(triggers::THIS_DIES, destroy_and_return, "When Ragnarok dies, destroy target permanent and return target nonlegendary permanent card from your graveyard to the battlefield.")
         .targets(&[targets::PERMANENT, target(nonlegendary_permanent_card_in_your_graveyard)])],

@@ -1,6 +1,6 @@
-# Word of Command (CR 723.2, 723.5): Bot1 looks at Bot2's hand, chooses Lightning Bolt, and controls Bot2 until Word of
+# Word of Command (CR 724.2, 724.5): Bot1 looks at Bot2's hand, chooses Lightning Bolt, and controls Bot2 until Word of
 # Command finishes resolving: Bot2 casts the Bolt, Bot1 deciding its target (Bot2 itself) and tapping Bot2's own Mountain
-# for it (723.5a). Bot2 is controlled while Word of Command resolves (ControlledBy is checked at the target question) and
+# for it (724.5a). Bot2 is controlled while Word of Command resolves (ControlledBy is checked at the target question) and
 # again while the Bolt resolves; neither control is left afterwards.
 
 [Bot1 Deck]

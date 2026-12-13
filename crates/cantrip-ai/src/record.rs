@@ -90,7 +90,7 @@ pub(crate) fn run_key(request: &Request) -> Option<(PlayerId, u8, ObjectId, Obje
 /// of the same `run_key` after it is a new ask, not the same payment going on: Thrull Wizard's "unless pays {3}" after
 /// its {B} is declined is asked by the same source about the same spell with no answer between them. An X announced
 /// (or confirmed) ends its announcement the same way: the announcement asked again after it is the casting remade, the
-/// engine having reversed a payment no answer could finish (CR 733) - Word of Command's X 1 announced again, a new ask.
+/// engine having reversed a payment no answer could finish (CR 734) - Word of Command's X 1 announced again, a new ask.
 pub(crate) fn ends_run(answer: &Answer) -> bool {
     match answer {
         Answer::Cancel | Answer::Announce(_) => true,
@@ -103,7 +103,7 @@ pub(crate) fn ends_run(answer: &Answer) -> bool {
 }
 
 /// Whether `request` lets its payment be given up: it may be cancelled, or offers to cancel casting. One that does not
-/// (a spell cast by another's command, CR 723.2) offers its cancel only at a dead end, where it is the only answer left.
+/// (a spell cast by another's command, CR 724.2) offers its cancel only at a dead end, where it is the only answer left.
 fn may_give_up(request: &Request) -> bool {
     request.may_cancel
         || matches!(&request.kind, RequestKind::PayCosts { options, .. } | RequestKind::UnlessPays { options, .. }

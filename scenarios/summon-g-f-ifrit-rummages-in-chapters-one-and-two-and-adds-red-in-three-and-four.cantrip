@@ -2,7 +2,7 @@
 # draw a card." - Bot1 discards Lightning Bolt and draws the Swamp under the turn's Plains (the graveyard has the Bolt, the hand
 # keeps its size). II (turn 5): Bot1 chooses no card, so nothing is discarded and nothing is drawn beyond the turn's draw
 # (the hand grows by one). III (turn 7) and IV (turn 9): each adds {R} (the pool holds exactly {R} once the chapter has
-# resolved), and after IV, with nothing on the stack, the Saga is sacrificed (CR 714.4).
+# resolved), and after IV, with nothing on the stack, the Saga is sacrificed (CR 715.4).
 
 [Bot1 Deck]
 Black Lotus

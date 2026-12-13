@@ -1,7 +1,7 @@
 # The chosen attackers become tapped (CR 508.1f) before any cost to attack is determined and paid (CR 508.1h-j), so a
 # creature cannot tap for mana to pay its own way past Ghostly Prison. On turn 3 Bot1's only mana is the Llanowar Elves
 # it declares as an attacker: while the {2} is owed its mana ability is not offered, nothing can pay, and Bot1 gives the
-# declaration up. The Elves untap with it (CR 733), and the declaration made again is no attack at all: with no mana a
+# declaration up. The Elves untap with it (CR 734), and the declaration made again is no attack at all: with no mana a
 # taxed attack cannot be made. Bot2 stays at 20 and the Elves end untapped.
 
 [Bot1 Deck]

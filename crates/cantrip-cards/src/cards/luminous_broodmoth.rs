@@ -13,7 +13,7 @@ fn creature_you_control_without_flying_dies(q: &dyn Query, me: &Asker, event: &E
     }
 }
 
-/// "Return it to the battlefield under its owner's control with a flying counter on it" (CR 110.2a, 400.7, 122.6, 730.3c): each
+/// "Return it to the battlefield under its owner's control with a flying counter on it" (CR 110.2a, 400.7, 122.6, 731.3c): each
 /// card the creature became in the graveyard (every card of a merged permanent, together), entering with the counter; a token
 /// has ceased to exist, so nothing returns.
 fn return_it_with_a_flying_counter(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {

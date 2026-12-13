@@ -33,7 +33,7 @@ pub static CARD: CardDef = CardDef {
         ),
         station::ability("Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 7+.)"),
     ],
-    // The 7+ striation (CR 721.2a-b): at seven or more charge counters it is an artifact creature 4/5 with flying and
+    // The 7+ striation (CR 722.2a-b): at seven or more charge counters it is an artifact creature 4/5 with flying and
     // vigilance.
     statics: &[
         static_ability(Layer::Type, station::charged::<7>, station::is_a_creature, SEVEN_PLUS),

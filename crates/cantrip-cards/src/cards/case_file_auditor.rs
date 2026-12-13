@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{look_for_card_type, triggers};
 use cantrip_oracle as oracle;
 
-/// "When this creature enters and whenever you solve a Case" (CR 603.6a, 719.3b): this creature entering, and a Case becoming solved
+/// "When this creature enters and whenever you solve a Case" (CR 603.6a, 720.3b): this creature entering, and a Case becoming solved
 /// under your control (`Event::Solved`, the permanent's controller as it is solved), the Auditor itself included if it is on the
 /// battlefield as the Case becomes solved.
 fn this_enters_or_you_solve_a_case(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {

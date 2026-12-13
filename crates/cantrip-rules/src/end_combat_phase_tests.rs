@@ -1,6 +1,6 @@
-//! An effect ends the combat phase (CR 724.2): the game skips straight to the next phase, the end of combat step skipped so
-//! "at end of combat" abilities don't trigger (724.2d-e), and an ability that triggers during the process goes on the stack
-//! in that next phase, the active player then getting priority (724.2f). Over test cards: the spell ends the combat phase
+//! An effect ends the combat phase (CR 725.2): the game skips straight to the next phase, the end of combat step skipped so
+//! "at end of combat" abilities don't trigger (725.2d-e), and an ability that triggers during the process goes on the stack
+//! in that next phase, the active player then getting priority (725.2f). Over test cards: the spell ends the combat phase
 //! and then makes its controller lose 1 life, which a watcher's "whenever a player loses life" sees while the process is
 //! still under way; the same watcher's "at end of combat" ability would make that player lose 5 more.
 
@@ -95,7 +95,7 @@ fn ending_the_combat_phase_skips_end_of_combat_and_puts_what_triggered_on_the_st
     g.answer(ask.id, P0, Answer::Act(Action::of(option))).unwrap();
 
     // The instant resolves; the next priority is the active player's, in the postcombat main phase, with the life-loss
-    // trigger on the stack (CR 724.2f) and the instant exiled (724.2b).
+    // trigger on the stack (CR 725.2f) and the instant exiled (725.2b).
     let next = until(&mut g, |g, _| g.state.turn.step() != Step::BeginCombat);
     assert_eq!(g.state.turn.step(), Step::PostcombatMain, "the game did not skip straight to the next phase");
     assert_eq!(next.player, P0, "the active player was not given priority");
@@ -105,7 +105,7 @@ fn ending_the_combat_phase_skips_end_of_combat_and_puts_what_triggered_on_the_st
     assert!(g.state.zone(Zone::exile(P0)).iter().any(|&id| g.state.obj(id).card == ender), "the instant was not exiled");
     assert_eq!(g.state.player(P0).life, 19);
 
-    // On to the next turn: "at end of combat" never triggered, the end of combat step having been skipped (CR 724.2e).
+    // On to the next turn: "at end of combat" never triggered, the end of combat step having been skipped (CR 725.2e).
     until(&mut g, |g, _| g.state.turn.number == 2);
     assert_eq!(g.state.player(P0).life, 19, "an \"at end of combat\" ability triggered");
     assert!(

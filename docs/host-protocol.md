@@ -38,7 +38,7 @@ A **step** is what one advance of the game produced:
 ```
 
 `Requests` are every question outstanding, not only new ones; request ids are the host's and never reused within a game.
-A run in progress that may yet be taken back - a spell or ability being announced and paid for (CR 601.2a-h, 733.1) - is
+A run in progress that may yet be taken back - a spell or ability being announced and paid for (CR 601.2a-h, 734.1) - is
 told to nobody until it completes: its events wait, and every seat but the one answering is sent the view it was last
 sent. An opponent sees no card leave the hand, no land tapped and no spell on the stack until the spell is cast (CR
 601.2i), and nothing at all of a cast that is given up. A resolution waiting on a question (CR 608.2) is told as far as
@@ -50,7 +50,7 @@ procedures (the opening's mulligans, a step's turn-based actions, triggers put o
 Each event object carries a `"Sequence"` beside its `$type`, the host's game-wide event number, the same for every seat
 told of it: it is what `EventsMessage.Sequences`, `AbilityResolvedEvent.First` and the log's line sharing run on. Events
 go out in the order they happened, but for cards a move put on an end of a library for their owner to arrange there
-unrevealed (CR 401.4; the engine's `ZoneChange::arranged`): the owner, and a seat seeing as the owner (CR 723.4), are
+unrevealed (CR 401.4; the engine's `ZoneChange::arranged`): the owner, and a seat seeing as the owner (CR 724.4), are
 told them top card first, and every other seat and the public in an order of their own that says nothing of the order
 arranged - by the handle the seat holds for each card once the events before the move are told (a card milled earlier in
 the same resolution counts, by the order it was milled in), then the card where the move shows it, then where it came from
@@ -72,7 +72,7 @@ with a handle space of its own:
 
 The public sees as no player (`GameState::sees_as` is false for it): what every player may see and nothing any one of them
 alone may. Its `View` has `Viewer` 0 and holds no hand, no sideboard and no library card - not the top a player may look at
-(CR 401.2), not a hand a player controlling another sees (CR 723.4) - and no question names anything to it. A face-down
+(CR 401.2), not a hand a player controlling another sees (CR 724.4) - and no question names anything to it. A face-down
 permanent or spell is a nameless 2/2 to it while its controller knows it, until the game is over (CR 708.5, 708.9); a face-down
 card elsewhere is known to it only once every player still in the game has seen it (CR 406.3). A card revealed (CR 701.20a) is
 shown to it the step it is revealed; a card looked at (CR 701.20e) is not: it hears that the look happened, naming nothing. While
@@ -117,7 +117,7 @@ its cost sacrifices, discards or returns, but where its own effect does more tha
 damage, Ancient Tomb's, Gemstone Mine's sacrifice of itself) that effect is not worked out ahead of the payment, and the cost
 is taken as one it might feed - working it out would mean playing the activation, costs and all, on a copy of the game for
 every answer it could be given, at every priority. So an escape with too few other cards in the graveyard, beside an untapped
-Battlefield Forge, is offered (issue #3320). Announced, it is taken back as it is paid (CR 601.2h, 733.1), and the seat is
+Battlefield Forge, is offered (issue #3320). Announced, it is taken back as it is paid (CR 601.2h, 734.1), and the seat is
 asked the same priority again, with the same action on it and no events (a run given up is told to nobody). An option's
 `Affordable` is true on every action offered and says no more than that. A seat that announces actions by itself must not
 take one again at the same position: the client's bots remember an action taken back with nothing told since and leave it
@@ -230,7 +230,7 @@ paid: enlist (CR 702.154a) as a `ChooseCardsPromptMessage` whose `Purpose` is `E
 one of the creatures it may tap, none chosen paying nothing - and "you may exert this creature as it attacks" (CR 701.43d)
 as a yes-or-no `MayPromptMessage` whose question's verb is `Exert`. A creature chosen for one enlist ability is not offered
 for another. Then the costs are locked in and paid (CR 508.1h-j); a creature to be enlisted that was tapped for mana
-meanwhile makes the declaration illegal, and the declaration of attackers is asked again (CR 733.1). Version 207.
+meanwhile makes the declaration illegal, and the declaration of attackers is asked again (CR 734.1). Version 207.
 
 **Permanents an attack costs.** An attack may cost permanents to sacrifice beside mana (CR 508.1h: Flooded Woodlands'
 "sacrifices a land of their choice for each green creature they control that's attacking"). Its `AttackCostMessage` says
@@ -243,7 +243,7 @@ them for, and `Free` is false wherever an attack costs permanents. The engine re
 words; `GameClient.Answer` settles it, so no seat sends it. A permanent another step of the same payment chose
 already (an enlist ability's creature to tap) is never offered to a sacrifice chosen as it is paid, so no order of
 payment strands that step. What a player does while paying can still leave a declaration unpayable (a land sacrificed
-for mana, a creature to enlist tapped for mana): it is taken back (CR 733.1), and the `DeclareAttackersPromptMessage`
+for mana, a creature to enlist tapped for mana): it is taken back (CR 734.1), and the `DeclareAttackersPromptMessage`
 asked again has `TakenBack` true, which the web client says and with which `AttackCosts.Within` declares only attacks
 that cost nothing. Version 237.
 
@@ -321,7 +321,7 @@ creature", 0 for "can block any number of creatures"; a creature blocking severa
 **Costs to block.** A declaration whose `Verdict` has a `Cost` (CR 509.1d: Hipparion's "can't block creatures with power 3
 or greater unless you pay {1}") is paid once it is sent, through a `PayCostsPromptMessage` whose `Blockers` are the creatures
 whose blocks it pays for and whose `Spell` is the permanent asking it (the first, when several do); `Attackers` is empty.
-Giving it up (`CancelCasting`) takes the declaration back (CR 733.1), and the `DeclareBlockersPromptMessage` asked again has
+Giving it up (`CancelCasting`) takes the declaration back (CR 734.1), and the `DeclareBlockersPromptMessage` asked again has
 `TakenBack` true, which the web client says and with which the automatic seats declare `Suggested`, which costs nothing. The
 web client titles the payment "Pay {1} to block with Hipparion". Version 239.
 
@@ -387,15 +387,15 @@ Diamond shows the hand), and one that triggered anything (Chromatic Star draws).
 included - a concession, or anything else happening clears what can be taken back. An undo is an answer like any other,
 so a resumed game replays it.
 
-**Controlling another player.** While a player controls another (CR 723: Mindslaver, Emrakul, the Promised End), every
+**Controlling another player.** While a player controls another (CR 724: Mindslaver, Emrakul, the Promised End), every
 question asked of the controlled player goes to the controlling seat: a request's `Seat` is the seat that answers it and
 `ForSeat` the seat whose decision it is (the same seat but for this), its prompt in the answering seat's handles, and an
 answer, check or undo from any other seat is `NotYourTurnToAnswer`. The server passes it on as `PromptMessage.ForSeat` (zero
 for the seat's own), and never lets the controlling seat offer a draw with the controlled player's priority. Each view says
 who controls whom (`PlayerSummaryView.ControlledBy`, and a line in `PendingEffects`, as for an effect still waiting for the
-player's next turn), and the controlling seat's view holds what the controlled player sees (CR 723.4): their hand
+player's next turn), and the controlling seat's view holds what the controlled player sees (CR 724.4): their hand
 (`ContentsVisible`), the faces they know, what their questions name - not their sideboard. Conceding is each seat's own (CR
-723.6). Nothing in a prompt is specific to the card that gave control, so a later one needs no protocol change. Version 208.
+724.6). Nothing in a prompt is specific to the card that gave control, so a later one needs no protocol change. Version 208.
 
 **Companion.** A seat's companion is chosen at deck building (`Companion` on its seat; CR 702.139a) and the server has
 checked the deck against its format before the deal, the companion's condition with the `Companions` command. Before the
@@ -433,12 +433,12 @@ handle for it. A manifested or cloaked instant or sorcery an effect would turn f
 701.40g, 701.58g): every seat's view of the step that tells its `CardsRevealedEvent` has it `Known` with its `FaceDownName`,
 and the opponents' views after that step no longer do (CR 708.5). A face-down permanent offers one `TurnFaceUp` per way to turn it up: for its morph or disguise cost
 (`Description` "Turn face up: Morph {3}{W}", `CostText`, `HasX`, `LifeCost` that cost's) or for its mana cost, a manifested or
-cloaked creature card's (`Description` the ability's own words, "Turn this permanent face up by paying its mana cost."). A cast prototyped (CR 718.3) has `CastPrototyped`, `Description` the keyword line
+cloaked creature card's (`Description` the ability's own words, "Turn this permanent face up by paying its mana cost."). A cast prototyped (CR 719.3) has `CastPrototyped`, `Description` the keyword line
 ("Prototype {2}{R} — 3/2") and `CostText` the prototype's mana cost; `ObjectView.Prototype` is that line for a prototype card in
 any zone, and `Prototyped` marks a prototyped spell or permanent, or a copy of one, whose cost, power, toughness and colors in
 the view are the prototype's. A cast for a mutate cost (CR 702.140a) is the card's way, its option targeting a non-Human creature
 with the same owner; as it resolves with that target legal its controller is asked a `ChooseModesPrompt` of "Put it on top" and
-"Put it under" (CR 702.140c). A merged permanent (CR 730.2) is one `ObjectView`, its topmost component's characteristics with
+"Put it under" (CR 702.140c). A merged permanent (CR 731.2) is one `ObjectView`, its topmost component's characteristics with
 every component's abilities, and `MergedWith` lists its other components, topmost first, each as printed (unknown while face down
 to the viewer); the web client writes "Merged with <names>" over a merged permanent's art and in its tooltip. Assist (CR 702.132a) asks the caster a `May` with the verb `Assist` (a `ChoosePlayer`, verb
 `Assist`, with more than one other player), then `PayCostsPromptMessage`s with an `AssistStep`: `HelperActivates` and
@@ -508,7 +508,7 @@ pile draws it) for as long as the question is outstanding; the client lists it i
 sources. Version 224.
 
 **A merged permanent's cards.** A handle names one object to the seat that holds it, so that the card clicked is the card
-answered with. A permanent mutated with, or melded, leaves as one permanent and arrives as several cards (CR 730.3): its
+answered with. A permanent mutated with, or melded, leaves as one permanent and arrives as several cards (CR 731.3): its
 handle goes with its topmost card, and every other card's `ObjectMovedEvent`, from the battlefield as the permanent's own,
 names a handle of its own where the seat sees the card arrive, and none (`ViewHandle.None`) where it does not.
 

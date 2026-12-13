@@ -7,7 +7,7 @@ fn craft_with_pride(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     tokens::create_treasure(g, item.controller)
 }
 
-/// Goblin Glasswright's prepare spell (CR 722): not a card, only ever a copy cast from exile (CR 722.3c).
+/// Goblin Glasswright's prepare spell (CR 723): not a card, only ever a copy cast from exile (CR 723.3c).
 pub static CRAFT_WITH_PRIDE: CardDef = CardDef {
     name: "Craft with Pride",
     cost: mana("{R}"),

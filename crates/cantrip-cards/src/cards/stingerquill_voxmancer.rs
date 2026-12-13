@@ -9,7 +9,7 @@ fn vicious_verse(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// Stingerquill Voxmancer's prepare spell (CR 722): not a card, only ever a copy cast from exile (CR 722.3c).
+/// Stingerquill Voxmancer's prepare spell (CR 723): not a card, only ever a copy cast from exile (CR 723.3c).
 pub static VICIOUS_VERSE: CardDef = CardDef {
     name: "Vicious Verse",
     cost: mana("{B/R}"),

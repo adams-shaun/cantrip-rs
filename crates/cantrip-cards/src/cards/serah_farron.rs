@@ -23,7 +23,7 @@ fn two_other_legendary_creatures(q: &dyn Query, asker: &Asker) -> bool {
 }
 
 /// "You may transform Serah Farron." The ability's source, which does nothing if it is no longer that object (CR 400.7) or has
-/// transformed since the ability went on the stack (CR 701.27f).
+/// transformed since the ability went on the stack (CR 701.27g).
 fn may_transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     if ask_may(g, item.controller, item.object, Purpose::Ask(&TRANSFORM))? {
         g.transform_by(item.object, item)?;

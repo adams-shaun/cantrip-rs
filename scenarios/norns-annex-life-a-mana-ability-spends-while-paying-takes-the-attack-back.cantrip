@@ -2,7 +2,7 @@
 # payment). Bot1 starts at 2 life. On turn 3 it attacks Bot2 with both Llanowar Elves: {W/P}{W/P}. It pays one with its
 # 2 life (the most it can) and taps Mana Confluence for the other's {W}, which costs 1 life (the mana ability
 # is activated while paying, CR 508.1i) and leaves too little to pay the 2: the payment can't be made, and the
-# declaration is taken back (CR 508.1, 733) - Mana Confluence untapped and Bot1 back at 2. Bot1 then attacks with one
+# declaration is taken back (CR 508.1, 734) - Mana Confluence untapped and Bot1 back at 2. Bot1 then attacks with one
 # Elves, paying its {W} with Mana Confluence: Bot1 ends at 1, Bot2 at 19.
 
 [Life]

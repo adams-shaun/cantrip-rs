@@ -1,5 +1,5 @@
 # Fabrication Foundry: the cost exiles "one or more" artifacts, so X = 0 still takes one, a Mox with mana value 0 (CR 202.3): an empty choice does not pay
-# and the announcement is taken back (CR 733.1, 601.2h). The same setup as the X = 1 scenario: Bot1's graveyard holds a Fellwar Stone (2) and a
+# and the announcement is taken back (CR 734.1, 601.2h). The same setup as the X = 1 scenario: Bot1's graveyard holds a Fellwar Stone (2) and a
 # Mox Pearl (0). With X = 0 only the Pearl is a target (mana value 0 or less), and the Mox Ruby alone is exiled (mana value 0).
 
 [Bot1 Deck]

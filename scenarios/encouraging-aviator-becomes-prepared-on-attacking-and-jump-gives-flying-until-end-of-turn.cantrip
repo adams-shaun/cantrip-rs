@@ -1,6 +1,6 @@
-# Encouraging Aviator (2/3 flier): "Whenever this creature attacks, it becomes prepared" (CR 722.3a), which puts a copy of its
+# Encouraging Aviator (2/3 flier): "Whenever this creature attacks, it becomes prepared" (CR 723.3a), which puts a copy of its
 # spell, Jump, in exile. Turn 3: it attacks, Bot1 casts Jump ({U}, an instant) at Memnite, which gains flying until end of turn
-# (CR 611.2a); casting it unprepares the Aviator (CR 722.3d). On turn 5 Memnite has lost the flying again (CR 514.2).
+# (CR 611.2a); casting it unprepares the Aviator (CR 723.3d). On turn 5 Memnite has lost the flying again (CR 514.2).
 
 [Bot1 Deck]
 Encouraging Aviator

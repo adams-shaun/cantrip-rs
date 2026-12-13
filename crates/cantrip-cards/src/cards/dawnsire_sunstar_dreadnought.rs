@@ -12,7 +12,7 @@ fn deal_100_damage(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The 10+ striation (CR 721.2a) holds a triggered ability, the card's `delayed` list; the 20+ striation makes the Spacecraft a
+/// The 10+ striation (CR 722.2a) holds a triggered ability, the card's `delayed` list; the 20+ striation makes the Spacecraft a
 /// 20/20 artifact creature with flying, and its one layer-6 effect continues the layer-4 type change.
 pub static CARD: CardDef = CardDef {
     abilities: &[station::ability(

@@ -26,7 +26,7 @@
 //! | monarch, extra turns                              | `MonarchBecameEvent`, `ExtraTurnAddedEvent`         |
 //! | `DieRolled` (the result, modifiers applied)        | `DieRolledEvent`                                    |
 //! | `CoinFlipped`                                     | `CoinFlippedEvent`                                  |
-//! | `TurnEnded` (an effect ended the turn, CR 724.1)   | `TurnEndedEvent`                                    |
+//! | `TurnEnded` (an effect ended the turn, CR 725.1)   | `TurnEndedEvent`                                    |
 //! | `Scried`, `Surveilled` (CR 701.22, 701.25)        | `ScriedEvent`, `SurveilledEvent` (the number)       |
 //! | `Chose` (one question's records together)          | `ChoiceMadeEvent`, a card the seat may not see as none (CR 101.4a-b) |
 //! | the answers to the opening's questions            | `StartingPlayerChosenEvent`, `MulliganTakenEvent`, `HandKeptEvent` |
@@ -53,10 +53,10 @@ use crate::view::*;
 #[derive(Clone, Debug)]
 pub enum Proto {
     Step { turn: i32, step: Step, active: PlayerId },
-    /// `part`: the card is one a merged permanent was made of besides its topmost, gone with it (CR 730.3): the permanent's own
+    /// `part`: the card is one a merged permanent was made of besides its topmost, gone with it (CR 731.3): the permanent's own
     /// move is its topmost's, and this card an object of its own from here on.
     /// `arranged`: the card is one of those a move put on an end of `to`, a library, which their owner arranges there and
-    /// doesn't reveal the order of (CR 401.4, 730.3a; `ZoneChange::arranged`), with the number of that move, the same for
+    /// doesn't reveal the order of (CR 401.4, 731.3a; `ZoneChange::arranged`), with the number of that move, the same for
     /// each of its cards (`Teller::tell_all`).
     Moved { old: ObjectId, new: ObjectId, from: Zone, to: Zone, reason: ZoneReason, part: bool, arranged: Option<u32> },
     Created { object: ObjectId, controller: PlayerId, name: String },
@@ -84,7 +84,7 @@ pub enum Proto {
     Kept { player: PlayerId, cards: i32 },
     Die { player: PlayerId, sides: i32, result: i32 },
     Coin { player: PlayerId, result: CoinFlip },
-    /// An effect ended the turn of `player` (CR 724.1).
+    /// An effect ended the turn of `player` (CR 725.1).
     TurnEnded { player: PlayerId },
     /// `player` scried `count` (CR 701.22).
     Scried { player: PlayerId, count: i32 },
@@ -169,7 +169,7 @@ impl Tracker {
             Event::StepBegan { step } => {
                 // A new turn, which begins with its untap step (no step event of its own): one whose number or player is not
                 // the last step's. A step begun again in the same turn is not one - a second combat damage step (CR 510.4),
-                // an additional combat phase (CR 500.8), another cleanup step (CR 514.3a, 724.1d).
+                // an additional combat phase (CR 500.8), another cleanup step (CR 514.3a, 725.1d).
                 let turn = (record.turn as i32, record.active);
                 let wrapped = self.last_step.is_none() || self.last_turn != turn;
                 if wrapped {
@@ -188,7 +188,7 @@ impl Tracker {
                     self.arranged_moves += 1;
                 }
                 let arranged = arranged.then_some(self.arranged_moves);
-                // A merged permanent's other component came from the battlefield with the permanent (CR 730.3).
+                // A merged permanent's other component came from the battlefield with the permanent (CR 731.3).
                 if part {
                     out.push(Proto::Moved { old, new, from: Zone::BATTLEFIELD, to, reason, part, arranged });
                 } else if from.is(ZoneKind::Gone) {
@@ -474,8 +474,8 @@ impl Teller<'_> {
     /// Tells this seat a step's `protos`: each event with the place among them it is numbered by.
     ///
     /// In the order they happened, but for the cards one move put on an end of a library their owner arranges there
-    /// without revealing the order (CR 401.4, 730.3a; `Proto::Moved::arranged`), told to a seat that doesn't see as that
-    /// owner (the player controlling them does, CR 723.4). Their records are in the order arranged, top card first, so
+    /// without revealing the order (CR 401.4, 731.3a; `Proto::Moved::arranged`), told to a seat that doesn't see as that
+    /// owner (the player controlling them does, CR 724.4). Their records are in the order arranged, top card first, so
     /// they go out in an order of their own and take the places and numbers the move's cards had: by the handle this seat
     /// holds for each as the move is reached (a card it saw in a hand, CR 701.20a; a permanent; a card milled or revealed
     /// earlier in the same step, by the order it was told that), then the card where the move shows it (CR 708.9), then
@@ -586,7 +586,7 @@ impl Teller<'_> {
                 // public zone is - a card drawn into a hand Revelation reveals arrives there by name.
                 let to_seen = sees_into(self.game, self.viewer, Zone { player: if matches!(to.kind(), ZoneKind::Hand) { owner } else { to.player }, ..*to });
                 // The permanent's handle goes with its topmost card, as its own move does. Every other card of a merged permanent is
-                // an object the seat has not seen on its own (CR 730.3, 400.7): under a handle of its own where the seat sees
+                // an object the seat has not seen on its own (CR 731.3, 400.7): under a handle of its own where the seat sees
                 // it, so that a question offering both is answered with the one picked, and no card's where it does not.
                 let existing = if *part { ViewHandle::NONE } else { self.handles.existing(*old) };
                 self.mentioned.insert(*old);
@@ -749,7 +749,7 @@ mod tests {
         Record { serial, turn, step, active, cause: Cause::Turn, event: Event::StepBegan { step } }
     }
 
-    /// A step begun again within one turn is no new turn: another cleanup step (CR 514.3a, 724.1d), a second combat
+    /// A step begun again within one turn is no new turn: another cleanup step (CR 514.3a, 725.1d), a second combat
     /// damage step (CR 510.4). Only a step of another turn starts one, with its untap step.
     #[test]
     fn a_step_begun_again_in_the_same_turn_is_not_a_new_turn() {

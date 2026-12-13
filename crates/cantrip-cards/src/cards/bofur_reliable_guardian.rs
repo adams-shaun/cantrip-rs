@@ -3,7 +3,7 @@ use cantrip_mechanics::effects::target_gains_hexproof_and_indestructible_until_e
 use cantrip_mechanics::targets;
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): Concerted Care.
+/// The Adventure (CR 716): Concerted Care.
 pub static CONCERTED_CARE: CardDef = CardDef {
     spell: spell(&[targets::ARTIFACT_OR_CREATURE_YOU_CONTROL], concerted_care),
     ..oracle::CONCERTED_CARE

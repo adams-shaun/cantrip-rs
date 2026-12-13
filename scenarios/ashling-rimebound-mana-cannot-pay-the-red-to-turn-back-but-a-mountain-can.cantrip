@@ -4,7 +4,7 @@
 # is asked for, but with only an Island untapped and no other red mana, paying is not offered, and Ashling stays as it is.
 # Turn 7: the same, and the Mountain played on turn 5 pays the {R}: Ashling transforms into Ashling, Rekindled, whose
 # "whenever this creature ... transforms into Ashling, Rekindled, you may discard a card. If you do, draw a card"
-# triggers (CR 701.27e): Mind Twist is discarded and a Mountain drawn. The restricted {R}{R} was not spent on the {R}.
+# triggers (CR 701.27f): Mind Twist is discarded and a Mountain drawn. The restricted {R}{R} was not spent on the {R}.
 
 [Bot1 Deck]
 Island

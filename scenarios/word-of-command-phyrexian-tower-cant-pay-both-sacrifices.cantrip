@@ -1,4 +1,4 @@
-# Word of Command (CR 723.2, 608.2g, 733.1): Bone Splinters forced on Bot2, whose only {B} is Phyrexian Tower's "{T},
+# Word of Command (CR 724.2, 608.2g, 734.1): Bone Splinters forced on Bot2, whose only {B} is Phyrexian Tower's "{T},
 # Sacrifice a creature: Add {B}{B}" and whose only creature, Memnite, is also what Bone Splinters must sacrifice. The
 # cast can never be completed. Bot1 tries the Tower, sacrificing Memnite to it; the attempt is reversed, Memnite back. Made
 # again, the Tower is tried again, and its sacrifice has only the dead Memnite to offer: the engine ends the attempt there itself,

@@ -1,4 +1,4 @@
-# A turn ended by Time Stop is followed by the turn that would have followed it anyway (CR 724.1, 500.7): Bot1 casts Time
+# A turn ended by Time Stop is followed by the turn that would have followed it anyway (CR 725.1, 500.7): Bot1 casts Time
 # Walk, then ends its own turn 3 with Time Stop, and turn 4 is Bot1's extra turn; turn 5 is Bot2's.
 
 [Bot1 Deck]

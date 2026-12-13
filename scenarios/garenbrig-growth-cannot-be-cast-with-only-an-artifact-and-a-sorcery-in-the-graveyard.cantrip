@@ -1,4 +1,4 @@
-# Garenbrig Growth {G} (CR 715.3, 601.2c): "Return target creature or land card from your graveyard to your hand" has no legal target
+# Garenbrig Growth {G} (CR 716.3, 601.2c): "Return target creature or land card from your graveyard to your hand" has no legal target
 # when the graveyard holds only a Mox Sapphire and a Mox Pearl (artifacts) and the Faithless Looting just cast (a sorcery): the
 # Adventure cannot be cast, at any of them, and Virtue of Strength stays in hand to be cast as the enchantment.
 

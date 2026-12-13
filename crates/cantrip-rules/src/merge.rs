@@ -1,13 +1,13 @@
-//! Merging with permanents (CR 730) and the mutating creature spell that does it (CR 702.140c-f).
+//! Merging with permanents (CR 731) and the mutating creature spell that does it (CR 702.140c-f).
 //!
-//! A merged permanent is the object it was before it merged (CR 730.2c): its row keeps its id, controller, counters, status,
+//! A merged permanent is the object it was before it merged (CR 731.2c): its row keeps its id, controller, counters, status,
 //! attachments and the effects on it, and its own card stays its card. What else represents it is its `Merge`
 //! (`GameState::merges`, named by `GameState::merged_objects`): each card, token or copy that merged with it, over or under, with the
-//! time it merged. Each merge is a copiable effect at that time (CR 730.2a, 613.2), worked out in the copy chain with the
+//! time it merged. Each merge is a copiable effect at that time (CR 731.2a, 613.2), worked out in the copy chain with the
 //! copy effects on it (`GameState::rechain_merged`): the permanent has its topmost component's characteristics and every
 //! ability of each other component (CR 702.140e), which its copiable values carry (`Copiable::merged`), so a copy of it has
 //! them too. As it leaves the battlefield, one permanent leaves and each component goes to the same zone, a new object
-//! each (CR 730.3, `components_moving`).
+//! each (CR 731.3, `components_moving`).
 
 use cantrip_api::*;
 use cantrip_state::{Merge, MergedPart};
@@ -40,9 +40,9 @@ pub(crate) fn cease_mutating(cx: &mut Cx, spell: ObjectId) {
     cx.st().update_obj(spell, |o| o.copy = values);
 }
 
-/// CR 702.140c, 608.3d, 730.2: the mutating creature spell `item` resolves with `target`, its target, legal: it doesn't enter
+/// CR 702.140c, 608.3d, 731.2: the mutating creature spell `item` resolves with `target`, its target, legal: it doesn't enter
 /// the battlefield but merges with the target, put on top of it or under it as the spell's controller chooses. The spell
-/// leaves the stack and becomes part of the permanent, which is the same object it was (CR 730.2b-c): not new to the
+/// leaves the stack and becomes part of the permanent, which is the same object it was (CR 731.2b-c): not new to the
 /// battlefield, nor to its controller. An effect that refers to or modifies the spell refers to or modifies the merged
 /// permanent from then on (CR 702.140f): the effects on the spell go on to it, and so does what the spell's paying gave it
 /// (haste from mana, a granted way's ability); and the spell, gone, is followed to it (`Obj::became`).
@@ -85,7 +85,7 @@ pub(crate) fn merge(cx: &mut Cx, item: &StackItem, target: ObjectId) -> R<()> {
         own_face_down: None,
         parts: Vec::new(),
     });
-    // The spell leaves the stack (CR 730.2b): it is no object any more, but part of the permanent, which an effect that refers
+    // The spell leaves the stack (CR 731.2b): it is no object any more, but part of the permanent, which an effect that refers
     // to it finds (CR 702.140f).
     if let Some(at) = cx.s().stack.iter().rposition(|i| i.serial == item.serial) {
         cx.st().stack_remove(at);
@@ -100,8 +100,8 @@ pub(crate) fn merge(cx: &mut Cx, item: &StackItem, target: ObjectId) -> R<()> {
     let timestamp = cx.st().timestamp();
     merge.parts.push(MergedPart { timestamp, ..part });
     if on_top {
-        // A merged permanent is a token only while its topmost component is (CR 730.2d), and face down only while its topmost
-        // component is (CR 730.2e): a face-down permanent a face-up card is put on top of is face up, though no effect counts it
+        // A merged permanent is a token only while its topmost component is (CR 731.2d), and face down only while its topmost
+        // component is (CR 731.2e): a face-down permanent a face-up card is put on top of is face up, though no effect counts it
         // as turned face up, and its own card stays face down under it.
         if permanent.marks.face_down_as.is_some() && merge.parts.iter().filter(|p| p.on_top).count() == 1 {
             merge.own_face_down = permanent.marks.face_down_as;
@@ -139,10 +139,10 @@ pub(crate) fn merge(cx: &mut Cx, item: &StackItem, target: ObjectId) -> R<()> {
     Ok(())
 }
 
-/// The meld card `card` joining `permanent`, its counterpart as it enters (CR 701.42a, 712.14c): it leaves its zone - no object
+/// The meld card `card` joining `permanent`, its counterpart as it enters (CR 701.42a, 713.6): it leaves its zone - no object
 /// any more, but part of the permanent, which an effect that refers to it finds (CR 400.7) - and the permanent has only the
-/// pair's combined back face's characteristics (CR 712.8g), its own face here, over the card it is. As it leaves, the two
-/// cards go to the new zone (CR 712.21), as any merged permanent's components do (`components`). The event that records it.
+/// pair's combined back face's characteristics (CR 713.5c), its own face here, over the card it is. As it leaves, the two
+/// cards go to the new zone (CR 713.8), as any merged permanent's components do (`components`). The event that records it.
 pub(crate) fn meld_with(cx: &mut Cx, permanent: ObjectId, card: ObjectId) -> Event {
     let own = cx.s().obj(permanent).card;
     let into = cx.cards().id_of(cx.card(own).meld.expect("a melding card is a meld card").into);
@@ -161,9 +161,9 @@ pub(crate) fn meld_with(cx: &mut Cx, permanent: ObjectId, card: ObjectId) -> Eve
     Event::Melded { permanent, card }
 }
 
-/// One component of a merged permanent (CR 730.2), as it leaves the battlefield (CR 730.3): the card, token or copy it is, and
+/// One component of a merged permanent (CR 731.2), as it leaves the battlefield (CR 731.3): the card, token or copy it is, and
 /// how it is. Which face of a double-faced card is up stays behind with the permanent: anywhere else it is its front face (CR
-/// 712.8a).
+/// 712.6a).
 #[derive(Clone, Copy)]
 pub(crate) struct Component {
     pub card: CardId,
@@ -171,7 +171,7 @@ pub(crate) struct Component {
     pub token: bool,
     /// Face down as it leaves: revealed as it moves (CR 708.9).
     pub face_down: bool,
-    /// It is the topmost component: the one whose characteristics the permanent has had (CR 730.2a), which the permanent's
+    /// It is the topmost component: the one whose characteristics the permanent has had (CR 731.2a), which the permanent's
     /// own move to its new zone is the move of.
     pub top: bool,
 }
@@ -194,7 +194,7 @@ pub(crate) fn commander_ids(s: &cantrip_state::GameState, id: ObjectId) -> [Obje
     ids
 }
 
-/// Every component of the merged permanent `id` (CR 730.2): its own card first, then each that merged with it in the order it
+/// Every component of the merged permanent `id` (CR 731.2): its own card first, then each that merged with it in the order it
 /// merged. None for a permanent that isn't merged.
 pub(crate) fn components(cx: &Cx, id: ObjectId) -> Option<Vec<Component>> {
     let merge = cx.s().merge_of(id)?;
@@ -225,7 +225,7 @@ pub(crate) fn sources<'a>(s: &'a GameState, values: Option<&Copiable>) -> &'a [C
     }
 }
 
-/// CR 730.3a: the components of a merged permanent put into their owner's library together - at its top, as they arrived,
+/// CR 731.3a: the components of a merged permanent put into their owner's library together - at its top, as they arrived,
 /// `group` its own card's object first - are in the order that player arranges, which they don't reveal (the question is
 /// theirs alone).
 pub(crate) fn arrange_in_library(cx: &mut Cx, owner: PlayerId, group: &[ObjectId]) {
@@ -263,8 +263,8 @@ pub(crate) fn arrange_in_library(cx: &mut Cx, owner: PlayerId, group: &[ObjectId
 }
 
 
-/// CR 730.2i: transforming the merged permanent `id` turns each of its double-faced components that can transform (CR
-/// 701.27a, 701.27d: not one whose other face is an instant or sorcery) so that its other face is up, its own card as any
+/// CR 731.2i: transforming the merged permanent `id` turns each of its double-faced components that can transform (CR
+/// 701.27a, 701.27e: not one whose other face is an instant or sorcery) so that its other face is up, its own card as any
 /// double-faced permanent's and each other's in its merge. Whether any turned.
 pub(crate) fn turn_components(cx: &mut Cx, id: ObjectId) -> bool {
     let Some(mut merge) = cx.s().merge_of(id).cloned() else { return false };

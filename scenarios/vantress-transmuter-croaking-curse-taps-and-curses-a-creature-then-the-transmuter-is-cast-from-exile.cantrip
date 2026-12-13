@@ -1,6 +1,6 @@
 # Vantress Transmuter // Croaking Curse: "Tap target creature. Create a Cursed Role token attached to it." (CR 303.7) Bot1 casts the
 # sorcery on turn 3 at Bot2's Grizzly Bears (2/2): it is tapped, its base power and toughness become 1/1 (CR 111.10j), and the Role is
-# Bot1's token (Bot1 controls it, not the Bears' controller). The card is exiled on an adventure (CR 715.4) and cast from exile on turn 5.
+# Bot1's token (Bot1 controls it, not the Bears' controller). The card is exiled on an adventure (CR 716.4) and cast from exile on turn 5.
 
 [Bot1 Deck]
 Vantress Transmuter

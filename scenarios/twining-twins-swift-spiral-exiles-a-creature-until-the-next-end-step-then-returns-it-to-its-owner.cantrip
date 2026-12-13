@@ -1,7 +1,7 @@
 # Twining Twins // Swift Spiral: "Exile target nontoken creature. Return it to the battlefield under its owner's control at the
 # beginning of the next end step." (CR 603.7, 400.7) Bot1 exiles Bot2's Ornithopter on turn 3: it stays in exile through the rest
 # of the turn, returns at the beginning of that turn's end step under its owner's control, and the Twins stay in exile on an adventure
-# (CR 715.4).
+# (CR 716.4).
 
 [Bot1 Deck]
 Twining Twins

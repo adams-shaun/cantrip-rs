@@ -11,7 +11,7 @@ fn make_token(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The mana value is the spell's as cast (CR 608.2g, 709.3b, 715.3), so a card is offered only for a face that has it within
+/// The mana value is the spell's as cast (CR 608.2g, 709.3b, 716.3), so a card is offered only for a face that has it within
 /// the number of Officers, and is cast as that face; the cast ones leave the exile, a cast given up leaves its card to be
 /// offered again.
 fn exile_and_cast(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {

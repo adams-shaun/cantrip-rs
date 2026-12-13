@@ -2,7 +2,7 @@
 # each (CR 601.2b, 602.2b) and pays its costs in any order (601.2h), so its own sacrifice may first take away what stops the
 # life being paid: Bot1 controls its own Platinum Emperion ("Your life total can't change", CR 119.8) and no white mana. The
 # ability is offered and both {W/P} announced for life; the sacrifice is chosen before the life is paid. Sacrificing Mox Ruby
-# and Mox Sapphire, the Emperion kept, the life is refused and the activation taken back (CR 733.1): Bot1 at 20, both Moxen
+# and Mox Sapphire, the Emperion kept, the life is refused and the activation taken back (CR 734.1): Bot1 at 20, both Moxen
 # back untapped, no counter. Sacrificing the Emperion and Mox Ruby, the 4 life is then paid (16), on turn 9 (`? Turn = 9`).
 
 [Bot1 Deck]

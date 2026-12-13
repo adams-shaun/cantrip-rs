@@ -78,7 +78,7 @@ fn phase_out_event(cx: &mut Cx, permanents: &[ObjectId], until_leaves: Option<Ob
         }
     }
     for (id, indirect, snapshot) in snapshots {
-        // CR 722.3c, 702.26f: the old prepare copy's "for as long as" exemption ends for good. The permanent keeps
+        // CR 723.3c, 702.26f: the old prepare copy's "for as long as" exemption ends for good. The permanent keeps
         // the designation while phased out; phasing back in prepared creates a fresh copy, even before the next SBA.
         if cx.s().obj(id).prepared {
             crate::ops::expire_prepared_copies(cx, id);
@@ -162,7 +162,7 @@ fn phase_in(cx: &mut Cx, permanents: &[ObjectId]) {
     // control phasing in on its own, CR 702.26).
     crate::ops::settle_control(cx);
     for &id in &all {
-        // CR 722.3c: phasing in prepared creates a fresh copy; phase_out expired the old one.
+        // CR 723.3c: phasing in prepared creates a fresh copy; phase_out expired the old one.
         if cx.s().obj(id).prepared {
             crate::ops::prepared_copy(cx, id);
         }
@@ -517,7 +517,7 @@ mod tests {
     static JUMP: CardDef = CardDef { name: "Phasing Test Jump", types: TypeSet::of(&[CardType::Instant]), has_cost: true, ..CardDef::BLANK };
     static AVIATOR: CardDef = CardDef { prepare: Some(&JUMP), name: "Phasing Test Aviator", ..BEAR };
 
-    /// CR 722.3c, 702.26f: phasing out ends the old copy's exemption permanently, and phasing in prepared creates a new
+    /// CR 723.3c, 702.26f: phasing out ends the old copy's exemption permanently, and phasing in prepared creates a new
     /// copy, whether state-based actions have ended the old one yet or not. Only the new one can be cast, and an unrelated
     /// permanent's prepare copy keeps its own exemption and permission.
     #[test]

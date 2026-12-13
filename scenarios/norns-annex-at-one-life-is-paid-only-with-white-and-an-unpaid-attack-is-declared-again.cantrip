@@ -2,7 +2,7 @@
 # life with one white mana, Mox Pearl. On turn 3 it attacks Bot2 with both Llanowar Elves: {W/P}{W/P}. Paying 2 life is
 # only announced before the mana abilities' window (CR 601.2b by way of 508.1h, 508.1i) and judged as it is paid (119.4), so
 # the choice is still asked; announced with none, each symbol is {W} (CR 107.4f). One {W} can't pay it, so Bot1 gives the payment
-# up and the declaration is taken back (CR 508.1, 733), both Elves untapped again; it attacks with one, paying {W} with Mox
+# up and the declaration is taken back (CR 508.1, 734), both Elves untapped again; it attacks with one, paying {W} with Mox
 # Pearl. Bot1 stays at 1, Bot2 takes 1, and the second Elves never attacked.
 
 [Life]

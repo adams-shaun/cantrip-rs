@@ -3,11 +3,11 @@ use cantrip_mechanics::targets::{self, filters::land};
 use cantrip_mechanics::{history, station, statics};
 use cantrip_oracle as oracle;
 
-/// The 3+ striation (CR 721.2a): while it has three or more charge counters it has the play rule.
+/// The 3+ striation (CR 722.2a): while it has three or more charge counters it has the play rule.
 const THREE_PLUS: &str = "3+ | You may play an additional land on each of your turns.";
 
 /// The 8+ striation makes this a 4/4 artifact creature with flying and the graveyard permission while it has eight charge
-/// counters (CR 721.2b).
+/// counters (CR 722.2b).
 const EIGHT_PLUS: &str = "8+ | Flying";
 
 const PERMISSION: &str =
@@ -19,7 +19,7 @@ const PERMISSION: &str =
 /// own type allows (the ruling: a creature spell only in its caster's main phase with the stack empty). Only for the
 /// Spacecraft's controller, on their own turn, from their own graveyard (`GrantedWay::from`), and used up by a cast by it this
 /// turn, which the history records as made by this permanent (`Cast::by`). The face cast is judged as the spell it would
-/// be (CR 709.3a, 715.3a): a permanent spell (CR 110.4b; a land is never a spell, CR 305.9).
+/// be (CR 709.3a, 716.3a): a permanent spell (CR 110.4b; a land is never a spell, CR 305.9).
 fn cast_a_permanent_spell(q: &dyn Query, asker: &Asker, card: ObjectId, player: PlayerId) -> Option<Cost> {
     if player != asker.controller || q.state().turn.active != player {
         return None;
@@ -31,7 +31,7 @@ fn cast_a_permanent_spell(q: &dyn Query, asker: &Asker, card: ObjectId, player: 
     Some(Cost::mana(q.card(c.card).cost))
 }
 
-/// The 8+ striation's layer 6 part (CR 721.2b, 613.6): flying and the permission, together, so that both continue the one
+/// The 8+ striation's layer 6 part (CR 722.2b, 613.6): flying and the permission, together, so that both continue the one
 /// effect that began in layer 4 (an older "loses all abilities" takes neither, a newer one both, CR 613.7).
 fn flying_and_the_permission(view: &dyn LayerQuery, source: ObjectId, chars: &mut Chars) {
     statics::have_flying(view, source, chars);
@@ -48,7 +48,7 @@ pub static CARD: CardDef = CardDef {
         static_ability(Layer::Ability, station::charged::<8>, flying_and_the_permission, EIGHT_PLUS).continues(),
         static_ability(Layer::PtSet, station::charged::<8>, statics::base_pt::<4, 4>, EIGHT_PLUS).continues(),
     ],
-    // The abilities of the striations (CR 721.2a): "You may play an additional land on each of your turns" (CR 305.2) at 3+,
+    // The abilities of the striations (CR 722.2a): "You may play an additional land on each of your turns" (CR 305.2) at 3+,
     // and the graveyard permission at 8+.
     delayed: &[
         granted_play_rule(PlayRule::ExtraLandPlays(1), "You may play an additional land on each of your turns."),

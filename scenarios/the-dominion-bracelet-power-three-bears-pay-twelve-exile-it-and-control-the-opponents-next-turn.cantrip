@@ -3,7 +3,7 @@
 # sorcery." The ruling's own example: power 3, so the ability costs {12} (CR 601.2f by way of 602.2b). On turn 7 it is refused
 # in Bot1's draw step (CR 602.5d, 307.1), and Bot1 itself is refused as its target; in the main phase twelve mana pays
 # it exactly, the Bracelet is exiled (the Bears back to 2/2), and Bot1 controls Bot2 during turn 8, Bot2's next turn, and not
-# during turn 10 (CR 723.1).
+# during turn 10 (CR 724.1).
 
 [Bot1 Deck]
 Forest

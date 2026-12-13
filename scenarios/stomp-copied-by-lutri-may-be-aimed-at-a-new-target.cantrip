@@ -1,7 +1,7 @@
-# A copy of an Adventure spell is an Adventure with the Adventure's characteristics (CR 715.3c), so its new targets are
+# A copy of an Adventure spell is an Adventure with the Adventure's characteristics (CR 716.3c), so its new targets are
 # chosen by the Adventure's own target slot: Lutri copies Stomp, cast from Bonecrusher Giant at Bot2, and the copy is
 # aimed at Bot2's Llanowar Elves instead (CR 707.10c). The copy kills the Elves, Stomp deals Bot2 2, and Bonecrusher
-# Giant goes on its adventure into exile (CR 715.3d); the copy ceases to exist.
+# Giant goes on its adventure into exile (CR 716.3d); the copy ceases to exist.
 
 [Bot1 Deck]
 Mountain

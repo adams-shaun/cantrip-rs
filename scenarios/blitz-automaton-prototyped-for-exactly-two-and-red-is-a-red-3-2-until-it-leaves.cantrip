@@ -1,7 +1,7 @@
-# Blitz Automaton prototyped (CR 702.160a, 718.3b): Prototype {2}{R} costs exactly three mana - with two sources (a red one
+# Blitz Automaton prototyped (CR 702.160a, 719.3b): Prototype {2}{R} costs exactly three mana - with two sources (a red one
 # and one that is not) the prototyped cast is not offered, with a third it is, and paying it taps all three and leaves the pool
 # empty. The spell has mana value 3 and is prototyped; the permanent is a red 3/2 with mana value 3, still with haste.
-# Returned to its owner's hand by Unsummon it is its normal self again - a colorless 6/4 card (CR 718.4).
+# Returned to its owner's hand by Unsummon it is its normal self again - a colorless 6/4 card (CR 719.4).
 
 [Bot1 Deck]
 Mox Ruby

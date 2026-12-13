@@ -11,7 +11,7 @@ pub(crate) fn had_none(q: &dyn Query, asker: &Asker, kind: CounterKind) -> bool 
 }
 
 /// The return: the card the permanent became in the graveyard, if it is still there (CR 400.7), enters with a counter of
-/// `kind` (CR 122.6) - each card of a merged permanent, together, each with its counter (CR 730.3c).
+/// `kind` (CR 122.6) - each card of a merged permanent, together, each with its counter (CR 731.3c).
 pub(crate) fn returns(g: &mut dyn Game, item: &StackItem, kind: CounterKind) -> Result<(), Suspend> {
     crate::effects::return_what_it_became(g, item.object, false, &[(kind, 1)])?;
     Ok(())

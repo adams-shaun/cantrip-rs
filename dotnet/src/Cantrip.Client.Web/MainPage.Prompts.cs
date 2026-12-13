@@ -252,7 +252,7 @@ public sealed partial class MainPage
                 FillAssignDamage(client, assign);
                 break;
 
-            // This seat's player is controlled by another (CR 723): that player makes its decisions this turn, and the page
+            // This seat's player is controlled by another (CR 724): that player makes its decisions this turn, and the page
             // says so rather than that it waits for itself.
             case null when client.Me is { ControlledBy: > 0 } me && me.ControlledBy != client.Seat:
                 Prompt(Moment(client), $"{NameOf(client, me.ControlledBy)} controls you this turn and makes your decisions");
@@ -333,7 +333,7 @@ public sealed partial class MainPage
 
     /// <summary>
     /// What the dock says of the cast or activation this page took last, where the rules took it straight back (CR 601.2h,
-    /// 733.1: War Room's 5 life at 4, its {3} paid from the pool at once with auto-mana and given back) and the same priority
+    /// 734.1: War Room's 5 life at 4, its {3} paid from the pool at once with auto-mana and given back) and the same priority
     /// is asked again with nothing told (<see cref="TakenBack.CameBack"/>); null otherwise. Taken with auto-mana while a mana
     /// ability can be activated, it says how to have the window for mana abilities asked instead (CR 601.2g), as the
     /// attack's dock says its take-back.
@@ -375,7 +375,7 @@ public sealed partial class MainPage
         string shortOf = PaymentWords.LifeShortOf(prompt, have);
         const string gain = PaymentWords.GainLifeFirst;
 
-        // What Done leads to: the payment refuses the life, and what it pays for is taken back (CR 601.2h, 733.1) - a cost to
+        // What Done leads to: the payment refuses the life, and what it pays for is taken back (CR 601.2h, 734.1) - a cost to
         // attack or block takes the declaration back, which is made again (CR 508.1j, 509.1f).
         string undone;
         if (prompt.Attackers.Count > 0 || prompt.Blockers.Count > 0)
@@ -2375,7 +2375,7 @@ public sealed partial class MainPage
                     yesIsPrimary: false);
                 return;
 
-            // Obeka (CR 724.1): asked of the player whose turn it is, whoever tapped it. Neither button is primary, so
+            // Obeka (CR 725.1): asked of the player whose turn it is, whoever tapped it. Neither button is primary, so
             // passing through prompts never ends a turn by accident.
             case "EndTurn":
                 Ask(
@@ -2700,7 +2700,7 @@ public sealed partial class MainPage
                     ? $"Choose what to attack ({_pending.Count} selected)"
                     : (_attacking.Count switch
                     {
-                        // The declaration before this one was taken back unpaid (CR 508.1j, 733.1): said, so the player knows why.
+                        // The declaration before this one was taken back unpaid (CR 508.1j, 734.1): said, so the player knows why.
                         0 when prompt.TakenBack => $"The attack was taken back: its costs weren't all paid  ·  {prompt.Eligible.Count} can attack",
                         0 => $"{prompt.Eligible.Count} can attack",
                         1 => "1 attacking",
@@ -2790,7 +2790,7 @@ public sealed partial class MainPage
                 ?? (_pending.Count > 0
                 ? $"Choose an attacker to block ({_pending.Count} selected){CapacityHint(prompt)}"
                 : issue ?? (prompt.TakenBack && declared.Count == 0
-                    // The declaration before was taken back, its cost to block not paid (CR 509.1f, 733.1).
+                    // The declaration before was taken back, its cost to block not paid (CR 509.1f, 734.1).
                     ? $"The blocks were taken back: their cost wasn't paid  ·  {prompt.Attackers.Count} attacking"
                     : $"{prompt.Attackers.Count} attacking  ·  {blockers} blocking")));
 
@@ -2980,7 +2980,7 @@ public sealed partial class MainPage
 
     private void Prompt(string title, string? detail = null)
     {
-        // A decision of a player this seat controls (CR 723.5) says whose it is: "you" in it is that player.
+        // A decision of a player this seat controls (CR 724.5) says whose it is: "you" in it is that player.
         if (_gameClient is { Prompt.ForSeat: > 0 } controlling)
         {
             title = $"Deciding for {NameOf(controlling, controlling.Prompt!.ForSeat)}  ·  {title}";

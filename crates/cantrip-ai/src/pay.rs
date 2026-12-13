@@ -802,7 +802,7 @@ pub fn with_classic<T>(classic: bool, run: impl FnOnce() -> T) -> T {
 /// A single step towards a payment the seat must make and `pay` finds no way to: the first offered mana ability, made
 /// whole (its targets - a choice in its cost, as Phyrexian Tower's creature to sacrifice - and a color owed, or any it
 /// may choose), that the engine accepts. `pay` takes only abilities whose yield it can judge paying the cost (`judge`); this
-/// is for a payment that cannot be given up (a required cast, CR 608.2g, 733.1), where an ability `pay` cannot judge (a yield
+/// is for a payment that cannot be given up (a required cast, CR 608.2g, 734.1), where an ability `pay` cannot judge (a yield
 /// the engine can't work out, a sacrifice whose land sets the mana) is still an answer, and may be the only one. `None` if
 /// no step is accepted.
 pub fn step(game: &Game, request: &Request) -> Option<Answer> {

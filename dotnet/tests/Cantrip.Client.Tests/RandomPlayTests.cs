@@ -99,7 +99,7 @@ public sealed class RandomPlayTests
     [Fact]
     public void Leaves_alone_a_spell_or_ability_the_server_says_it_cannot_pay_for()
     {
-        // Announcing it, failing to pay and giving it up (CR 733.1) puts the seat back where it was with the same
+        // Announcing it, failing to pay and giving it up (CR 734.1) puts the seat back where it was with the same
         // action offered, which is a loop and not a decision.
         PriorityPromptMessage prompt = Priority(
             new ActionOptionMessage { Kind = ActionKindView.CastSpell, Source = Handle(1), Affordable = false },

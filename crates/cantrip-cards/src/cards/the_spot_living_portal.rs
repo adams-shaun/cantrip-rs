@@ -23,7 +23,7 @@ fn exile_the_targets(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> 
 
 /// "Put him on the bottom of his owner's library. If you do, return the exiled cards to their owners' hands" (CR 401.4, 608.2c): The Spot
 /// only goes if he is still in the graveyard as the card that died (CR 400.7), and a replacement may send him elsewhere; the exiled cards
-/// return only if he arrived in the library. "Him" is every card of a merged permanent (CR 730.3c).
+/// return only if he arrived in the library. "Him" is every card of a merged permanent (CR 731.3c).
 fn bottom_of_library_then_return_exiled(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     if library::put_what_this_became_on_the_bottom(g, item)?.is_empty() { return Ok(()) }
     effects::return_exiled_to_hand(g, item)

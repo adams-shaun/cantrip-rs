@@ -258,7 +258,7 @@ fn a_way_whose_mana_cant_be_paid_may_be_announced_and_is_taken_back() {
     let r = activate(&mut g, flail, false);
     let RequestKind::ChooseModes { eligible, affordable, .. } = &r.kind else { panic!("expected the choice of way, got {:?}", r.kind) };
     assert_eq!((eligible.clone(), affordable.clone()), (vec![0, 1], vec![1]), "only the discard could be paid");
-    // Announced, {3} can't be paid (CR 601.2h): the activation is taken back (CR 733.1), the card still in the hand.
+    // Announced, {3} can't be paid (CR 601.2h): the activation is taken back (CR 734.1), the card still in the hand.
     g.answer(r.id, r.player, Answer::Modes(vec![0])).expect("a legal answer");
     let r = next(&mut g);
     let r = match r.kind {

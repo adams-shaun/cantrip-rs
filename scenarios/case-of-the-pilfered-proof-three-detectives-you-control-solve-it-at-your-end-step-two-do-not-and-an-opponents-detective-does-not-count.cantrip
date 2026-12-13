@@ -1,4 +1,4 @@
-# Case of the Pilfered Proof: "To solve — You control three or more Detectives." (CR 719.3a, 603.4). Bot1 has the Case and one Novice Inspector after turn 1; on turn 2 Bot2 casts its own Novice
+# Case of the Pilfered Proof: "To solve — You control three or more Detectives." (CR 720.3a, 603.4). Bot1 has the Case and one Novice Inspector after turn 1; on turn 2 Bot2 casts its own Novice
 # Inspector. On turn 3 Bot1 casts a second one: two Detectives of its own and a third on the table, Bot2's, which does not count, so the Case is still unsolved after Bot1's end step.
 # On turn 5 Bot1's third Inspector is exactly three: the Case becomes solved at that end step.
 

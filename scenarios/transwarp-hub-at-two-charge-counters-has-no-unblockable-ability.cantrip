@@ -1,5 +1,5 @@
 # Transwarp Hub's 3+ striation grants "{T}: Target creature can't be blocked this turn" and nothing below three
-# (CR 721.2a). One station with the 2/2 Grizzly Bears leaves exactly two charge counters, so the card says only what it
+# (CR 722.2a). One station with the 2/2 Grizzly Bears leaves exactly two charge counters, so the card says only what it
 # printed: the granted line is absent from its rules and the Hub is untapped at the end of the turn.
 
 [Bot1 Deck]

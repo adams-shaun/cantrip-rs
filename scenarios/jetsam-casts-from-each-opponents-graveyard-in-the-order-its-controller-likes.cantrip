@@ -1,6 +1,6 @@
 # The spells Jetsam lets Bot1 cast, one from each opponent's graveyard, are cast in the order Bot1 likes (CR 608.2g), not the turn's:
 # it takes Grizzly Bears from Bot3's graveyard first, though Bot2 is next in turn. Of Bot2's two spells it begins Lightning Bolt and
-# gives it up at its target, which casts nothing (CR 733.1), so Bot2's graveyard still has a spell to give: Bot1 casts Shock from it.
+# gives it up at its target, which casts nothing (CR 734.1), so Bot2's graveyard still has a spell to give: Bot1 casts Shock from it.
 # Shock, cast last, resolves first; it is exiled, the Bolt stays.
 
 [Bot1 Deck]

@@ -6,7 +6,7 @@ use cantrip_oracle as oracle;
 /// "Create a tapped 0/1 black Wizard creature token with ... Then if you control four or more Wizards, transform Kuja"
 /// (CR 111.1, 701.27a): the count is taken once the token is on the battlefield, so the token itself and Kuja count, and
 /// the type is read through the layers (a changeling is a Wizard). Transforming does nothing if Kuja has changed faces
-/// since the ability was put on the stack (CR 701.27f).
+/// since the ability was put on the stack (CR 701.27g).
 fn make_a_wizard_then_transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
     let wizard = g.card_id(&WIZARD);

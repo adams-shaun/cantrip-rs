@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, station, statics, targets, triggers};
 use cantrip_oracle as oracle;
 
-/// The 8+ striation, "Flying" with the 4/4 power/toughness box (CR 721.2b): while it has eight or more charge counters it
+/// The 8+ striation, "Flying" with the 4/4 power/toughness box (CR 722.2b): while it has eight or more charge counters it
 /// has flying and is a creature with base power and toughness 4/4 in addition to its other types.
 const EIGHT_PLUS: &str = "8+ | Flying (4/4)";
 

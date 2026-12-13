@@ -1,6 +1,6 @@
 # "During your turn, this spell costs {2}{U}{U} less to cast" (CR 601.2f, 118.7b): on Bot1's own turn 3 Discontinuity
 # costs {1}{U}, and Bot1 floats exactly that to answer Bot2's Lightning Bolt with it, nothing left over. It ends the turn
-# (CR 724.1): the Bolt and Discontinuity are exiled, Bot1 stays at 20, and turn 4 is Bot2's.
+# (CR 725.1): the Bolt and Discontinuity are exiled, Bot1 stays at 20, and turn 4 is Bot2's.
 
 [Bot1 Deck]
 Island

@@ -1,4 +1,4 @@
-# Case of the Burning Masks: "To solve - Three or more sources you controlled dealt damage this turn" (CR 719.3a, 120.2) counts sources, not damage events (the rulings): on turn 3 Bot1's Twinscroll Shaman
+# Case of the Burning Masks: "To solve - Three or more sources you controlled dealt damage this turn" (CR 720.3a, 120.2) counts sources, not damage events (the rulings): on turn 3 Bot1's Twinscroll Shaman
 # (double strike) deals combat damage twice, and after combat the Case's enters trigger deals 3 to Bot2's Memnite. That is three damage events from only two sources, so the Case is not solved at the end step
 # (scenario with three different sources: case-of-the-burning-masks-solves-with-three-sources-then-sacrifices-to-play-one-of-three-exiled-cards).
 

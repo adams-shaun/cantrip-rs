@@ -277,7 +277,7 @@ same handle spaces. A view mints handles, so `View` is mirrored too.
   (basics, Plateau, `mana: None` on the option) is read from its ability's `adds`.
 - **A payment is decided once**, at its first `PayCosts` or `UnlessPays` request, and kept to over the requests that
   follow (`net::Payment`, kept per seat in the mirror).
-- **The cancel guard.** A cast or activation cancelled part way is undone (CR 733.1), and asked again the AI may
+- **The cancel guard.** A cast or activation cancelled part way is undone (CR 734.1), and asked again the AI may
   choose the same action again, forever. That happens when `pay` cannot finish a payment (Grim Monolith's "{4}:
   Untap"), when the AI answers a cost's own choice by cancelling (a card to discard, a mode), or when a copy is cast
   during resolution and its target is cancelled (Uldaros Theorix and Bitter Triumph).

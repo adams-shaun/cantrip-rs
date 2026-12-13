@@ -18,7 +18,7 @@ fn any_permanent(_: &dyn Query, _: ObjectId) -> bool {
 }
 
 /// "Each opponent sacrifices a permanent of their choice. Transform Kefka." The transformation happens even when nothing
-/// was sacrificed, and does nothing if Kefka has transformed meanwhile (CR 701.27f).
+/// was sacrificed, and does nothing if Kefka has transformed meanwhile (CR 701.27g).
 fn sacrifice_and_transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     each_opponent_sacrifices(g, item.controller, item.object, 1, any_permanent)?;
     effects::transform_self(g, item)

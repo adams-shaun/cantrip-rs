@@ -40,13 +40,13 @@ pub struct CardId(pub u16);
 /// the card's nth printed alternative way (`CardDef::ways`), and the constants below its other faces and casts. What
 /// another object adds (a permission, an alternative cost) is the action's `Grant`.
 ///
-/// How a spell cast as its Adventure is cast (CR 715.3), as a way number: after every alternative cost.
+/// How a spell cast as its Adventure is cast (CR 716.3), as a way number: after every alternative cost.
 pub const WAY_ADVENTURE: u8 = 254;
 
-/// How a spell cast as its Omen is cast (CR 720.3), as a way number: beside the Adventure, after every alternative cost.
+/// How a spell cast as its Omen is cast (CR 721.3), as a way number: beside the Adventure, after every alternative cost.
 pub const WAY_OMEN: u8 = 249;
 
-/// How a modal double-faced card is cast as its back face (CR 712.2, 712.8a), as a way number: beside the front face's
+/// How a modal double-faced card is cast as its back face (CR 712.2, 712.6a), as a way number: beside the front face's
 /// casts, after every alternative cost.
 pub const WAY_BACK_FACE: u8 = 253;
 
@@ -70,10 +70,10 @@ pub const WAY_FUSED: u8 = 237;
 pub const DOOR_LEFT: u8 = 1;
 pub const DOOR_RIGHT: u8 = 2;
 
-/// How a card is cast transformed (CR 712.11a): a Siege's "cast it transformed", as a way number.
+/// How a card is cast transformed (CR 712.8a): a Siege's "cast it transformed", as a way number.
 pub const WAY_TRANSFORMED: u8 = 252;
 
-/// How a prototype card is cast prototyped (CR 702.160a, 718.3), as a way number: as its prototyped face, for that face's mana
+/// How a prototype card is cast prototyped (CR 702.160a, 719.3), as a way number: as its prototyped face, for that face's mana
 /// cost or an alternative cost (the ruling: casting it prototyped is no alternative cost).
 pub const WAY_PROTOTYPE: u8 = 248;
 
@@ -2036,7 +2036,7 @@ pub enum Keyword {
     /// mutate way (`WayKind::Mutate`), which holds its cost, so "if it has mutate" (Pollywog Symbiote) reads it.
     Mutate = 58,
     /// Read ahead (CR 702.155): a Saga with it chooses, as it enters, a number from one to its final chapter number and
-    /// enters with that many lore counters instead of one (CR 702.155b, 714.3b), and its chapter abilities can't trigger the
+    /// enters with that many lore counters instead of one (CR 702.155b, 715.3b), and its chapter abilities can't trigger the
     /// turn it entered unless it has exactly the number of lore counters of the chapter (CR 702.155a). Both change core
     /// procedures - how a permanent enters and when a chapter ability triggers - so the core plays it (`ops::prepare_entry`,
     /// `settle`). Printed (Founding the Third Path, The Cruelty of Gix, Urza Assembles the Titans) or granted (Barbara
@@ -2186,7 +2186,7 @@ impl Keyword {
     }
 }
 
-/// Day and night (CR 731.1): the designation the game itself has, belonging to no player. A game starts with neither
+/// Day and night (CR 732.1): the designation the game itself has, belonging to no player. A game starts with neither
 /// and, once it has become day or night, has exactly one of them from then on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 #[repr(u8)]

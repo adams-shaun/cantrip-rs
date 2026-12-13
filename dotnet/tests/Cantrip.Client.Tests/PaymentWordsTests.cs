@@ -95,7 +95,7 @@ public sealed class PaymentWordsTests
     public void An_action_taken_back_says_what_and_why_and_how_to_have_the_window_for_mana_abilities()
     {
         // War Room's draw at 4 life, with auto-mana: the {3} paid from the pool at once and the 5 life not payable (CR 119.4),
-        // so the activation is taken back (CR 733.1). The option's LifeCost is the 5 its cost change adds (#3859), the reason.
+        // so the activation is taken back (CR 734.1). The option's LifeCost is the 5 its cost change adds (#3859), the reason.
         var warRoom = new ActionOptionMessage { Kind = ActionKindView.ActivateAbility, Description = "Draw a card. (costs {3} and 5 life)", LifeCost = 5 };
         Assert.Equal(
             "The activation of War Room was taken back: its 5 life is more than your 4  ·  hold Shift as you click it, or turn auto-mana off, to activate a mana ability first",

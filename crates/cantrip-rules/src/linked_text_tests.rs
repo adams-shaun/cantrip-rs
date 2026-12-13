@@ -12,7 +12,7 @@ fn blue(game: &mut Game, source: ObjectId, text: CardId) {
     game.state.update_obj(source, |o| o.marks.choices = choices);
 }
 
-/// A transforming card's back face has no mana cost of its own (CR 202.3b, 712.8e).
+/// A transforming card's back face has no mana cost of its own (CR 202.3b, 712.6d).
 fn nothing(_: &mut dyn cantrip_api::Game, _: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
@@ -43,7 +43,7 @@ static TRANSFORMING: CardDef = CardDef {
 static MODAL_BACK: CardDef = CardDef { name: "Linked Test Modal Back", types: TypeSet::of(&[CardType::Artifact]), has_cost: true, ..CardDef::BLANK };
 static MODAL: CardDef = CardDef { name: "Linked Test Modal", types: TypeSet::of(&[CardType::Artifact]), has_cost: true, back: Some(&MODAL_BACK), ..CardDef::BLANK };
 
-/// A modal double-faced card whose back face is a land played as such (CR 712.12).
+/// A modal double-faced card whose back face is a land played as such (CR 712.9).
 static LAND_BACK: CardDef = CardDef { name: "Linked Test Land Back", types: TypeSet::of(&[CardType::Land]), has_cost: false, ..CardDef::BLANK };
 static LAND_MODAL: CardDef =
     CardDef { name: "Linked Test Land Modal", types: TypeSet::of(&[CardType::Artifact]), has_cost: true, back: Some(&LAND_BACK), back_land: true, ..CardDef::BLANK };

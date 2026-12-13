@@ -8,8 +8,8 @@ fn search(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     lands::search_basic_land_to_hand(g, item.controller, item.object)
 }
 
-/// The Omen (CR 720): cast from the hand as an Omen sorcery for {G}; as it resolves it is shuffled into its owner's library
-/// (CR 720.3d, the core's).
+/// The Omen (CR 721): cast from the hand as an Omen sorcery for {G}; as it resolves it is shuffled into its owner's library
+/// (CR 721.3d, the core's).
 pub static ROOST_SEEK: CardDef = CardDef { spell: spell(&[], search), ..oracle::ROOST_SEEK };
 
 pub static CARD: CardDef = CardDef {

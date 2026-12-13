@@ -1,7 +1,7 @@
-# Riling Dawnbreaker cast from the hand as its Omen, Signaling Roar (CR 720.3): "Create a 2/2 white Soldier creature token.
+# Riling Dawnbreaker cast from the hand as its Omen, Signaling Roar (CR 721.3): "Create a 2/2 white Soldier creature token.
 # (Then shuffle this card into its owner's library.)" {1}{W} from Mox Pearl and Mox Ruby. The Dragon is never cast, so no
 # combat trigger; the Soldier token is a 2/2 white Soldier and, as it resolves, the card is shuffled into Bot1's library
-# (CR 720.3d): the graveyard stays empty and the library holds it again: 8 cards after the opening hand, 9 now.
+# (CR 721.3d): the graveyard stays empty and the library holds it again: 8 cards after the opening hand, 9 now.
 
 [Bot1 Deck]
 Mox Pearl

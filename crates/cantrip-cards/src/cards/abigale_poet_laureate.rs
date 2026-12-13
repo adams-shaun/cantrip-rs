@@ -3,7 +3,7 @@ use cantrip_mechanics::triggers::CREATURE_SPELL_YOU_CAST;
 use cantrip_mechanics::{effects, prepare, targets};
 use cantrip_oracle as oracle;
 
-/// Abigale's prepare spell (CR 722): not a card, only ever a copy cast from exile (CR 722.3c).
+/// Abigale's prepare spell (CR 723): not a card, only ever a copy cast from exile (CR 723.3c).
 pub static HEROIC_STANZA: CardDef = CardDef {
     name: "Heroic Stanza",
     cost: mana("{1}{W/B}"),
@@ -13,7 +13,7 @@ pub static HEROIC_STANZA: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
-/// Flying is a core keyword. "Whenever you cast a creature spell, Abigale becomes prepared" (CR 722.3a): the ability resolves
+/// Flying is a core keyword. "Whenever you cast a creature spell, Abigale becomes prepared" (CR 723.3a): the ability resolves
 /// before the spell, even if it is countered. It does nothing if Abigale is gone or already prepared.
 pub static CARD: CardDef = CardDef {
     abilities: &[triggered(

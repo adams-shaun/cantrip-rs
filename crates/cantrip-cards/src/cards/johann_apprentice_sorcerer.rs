@@ -3,7 +3,7 @@ use cantrip_mechanics::history;
 use cantrip_oracle as oracle;
 
 /// "An instant or sorcery spell" (CR 601.3): the card on top of the library as the spell it would be, each face judged on its own
-/// (CR 715.3a), so the Adventure of an Adventurer on top is one and its creature face is not.
+/// (CR 716.3a), so the Adventure of an Adventurer on top is one and its creature face is not.
 fn instant_or_sorcery_spell(q: &dyn Query, _: &Asker, card: ObjectId) -> bool {
     let chars = q.chars(card);
     chars.is(CardType::Instant) || chars.is(CardType::Sorcery)

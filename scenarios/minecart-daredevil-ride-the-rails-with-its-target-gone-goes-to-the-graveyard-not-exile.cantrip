@@ -1,5 +1,5 @@
 # Ride the Rails whose only target is gone does not resolve (CR 608.2b), so the Adventure never sends the card to exile
-# (CR 715.4): Bot1 casts it on Bot2's Ornithopter on turn 3, and in response Bot2 Lightning Bolts its own Ornithopter. The
+# (CR 716.4): Bot1 casts it on Bot2's Ornithopter on turn 3, and in response Bot2 Lightning Bolts its own Ornithopter. The
 # Minecart Daredevil card ends in Bot1's graveyard and cannot be cast from exile.
 
 [Bot1 Deck]

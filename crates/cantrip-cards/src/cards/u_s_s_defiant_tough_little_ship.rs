@@ -7,7 +7,7 @@ use cantrip_oracle as oracle;
 fn destroy(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::destroy_first_target(g, item)
 }
-/// "5+ | Flying, hexproof" (CR 721.2a-b): while it has five or more charge counters it is a 7/4 artifact creature with
+/// "5+ | Flying, hexproof" (CR 722.2a-b): while it has five or more charge counters it is a 7/4 artifact creature with
 /// flying and hexproof itself (CR 702.9, 702.11); below 5+ it has neither.
 fn flying_and_hexproof(q: &dyn LayerQuery, id: ObjectId, chars: &mut Chars) {
     statics::have_flying(q, id, chars);

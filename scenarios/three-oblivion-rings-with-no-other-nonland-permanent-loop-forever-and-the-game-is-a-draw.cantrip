@@ -1,4 +1,4 @@
-# The Oblivion Ring ruling's involuntary loop, which ends the game in a draw (CR 104.4b, 732.4). Nobody but Bot1 has a
+# The Oblivion Ring ruling's involuntary loop, which ends the game in a draw (CR 104.4b, 733.4). Nobody but Bot1 has a
 # nonland permanent. Turn 5: Ring A's enters ability has no legal target ("another target nonland permanent": the
 # only nonland permanent is A itself) and is removed from the stack (CR 603.3d); A exiles nothing. Turn 7: Ring B's
 # enters ability has exactly one legal target, A, so it is chosen without asking: A is exiled with B, and A's leaves

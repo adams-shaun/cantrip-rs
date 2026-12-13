@@ -1,9 +1,9 @@
-//! Read ahead (CR 702.155, 714.3b) as the core plays it, over test cards: as a Saga with read ahead enters - cast, put onto
+//! Read ahead (CR 702.155, 715.3b) as the core plays it, over test cards: as a Saga with read ahead enters - cast, put onto
 //! the battlefield, or created as a token copy - its controller chooses a number from one to its final chapter number, and
-//! it enters with that many lore counters (CR 702.155b) in place of a Saga's one (CR 714.3a); its chapter abilities can't
+//! it enters with that many lore counters (CR 702.155b) in place of a Saga's one (CR 715.3a); its chapter abilities can't
 //! trigger the turn it entered unless it has exactly the chapter's number of lore counters (CR 702.155a), so the chapters it
 //! skips don't trigger, nor do those counters put on it later that turn pass over; on a later turn they trigger as ever
-//! (CR 714.2b). One that starts on its final chapter is sacrificed once that chapter has left the stack (CR 714.4). Read
+//! (CR 715.2b). One that starts on its final chapter is sacrificed once that chapter has left the stack (CR 715.4). Read
 //! ahead a static ability gives it (Barbara Wright's "Sagas you control have read ahead") counts as it enters (CR 614.12).
 
 use crate::{Game, Setup};
@@ -290,7 +290,7 @@ fn cast_saga(n: u32) -> (Game, Option<ObjectId>, Vec<(PlayerId, u32, u32)>) {
 }
 
 /// CR 702.155b: one to the final chapter number is offered its controller; chosen 1, it enters with one lore counter and
-/// chapter I triggers (CR 714.2b), as for any Saga.
+/// chapter I triggers (CR 715.2b), as for any Saga.
 #[test]
 fn starting_on_chapter_one_triggers_chapter_one() {
     let (g, saga, offered) = cast_saga(1);
@@ -301,7 +301,7 @@ fn starting_on_chapter_one_triggers_chapter_one() {
 }
 
 /// CR 702.155a-b: chosen 2, it enters with two lore counters; chapter I is skipped (it has not exactly one) and doesn't
-/// trigger, chapter II does - not one plus the one a Saga without read ahead has (CR 714.3a).
+/// trigger, chapter II does - not one plus the one a Saga without read ahead has (CR 715.3a).
 #[test]
 fn starting_on_chapter_two_skips_chapter_one() {
     let (g, saga, _) = cast_saga(2);
@@ -310,7 +310,7 @@ fn starting_on_chapter_two_skips_chapter_one() {
     assert_eq!(life(&g), 30, "chapter II alone");
 }
 
-/// CR 702.155a, 714.4: chosen its final chapter, only that chapter triggers, and the Saga is sacrificed once it has left
+/// CR 702.155a, 715.4: chosen its final chapter, only that chapter triggers, and the Saga is sacrificed once it has left
 /// the stack.
 #[test]
 fn starting_on_the_final_chapter_triggers_it_and_then_the_saga_is_sacrificed() {
@@ -320,7 +320,7 @@ fn starting_on_the_final_chapter_triggers_it_and_then_the_saga_is_sacrificed() {
     assert_eq!(g.state.zone(Zone::graveyard(YOU)).len(), 1);
 }
 
-/// CR 714.4: a Saga on its final chapter stays while a chapter ability of it has triggered and not left the stack, or a copy of
+/// CR 715.4: a Saga on its final chapter stays while a chapter ability of it has triggered and not left the stack, or a copy of
 /// one has not - not for an activated ability.
 #[test]
 fn a_saga_on_its_final_chapter_stays_for_a_triggered_chapter_ability_of_it_alone() {
@@ -340,8 +340,8 @@ fn a_saga_on_its_final_chapter_stays_for_a_triggered_chapter_ability_of_it_alone
     }
 }
 
-/// CR 714.3a: a Saga without read ahead is asked nothing and enters with one lore counter; counters put on it the same turn
-/// trigger every chapter they reach (CR 714.2b) - the control for read ahead's restriction below.
+/// CR 715.3a: a Saga without read ahead is asked nothing and enters with one lore counter; counters put on it the same turn
+/// trigger every chapter they reach (CR 715.2b) - the control for read ahead's restriction below.
 #[test]
 fn a_saga_without_read_ahead_chooses_nothing_and_its_chapters_trigger_as_reached() {
     let mut g = game();
@@ -373,7 +373,7 @@ fn counters_put_on_it_the_turn_it_entered_trigger_only_the_chapter_they_land_on(
     assert_eq!(on_battlefield(&g, saga), None, "sacrificed after its final chapter");
 }
 
-/// CR 702.155a, 714.2b: on a later turn - the opponent's next - its chapters trigger as any Saga's: two more counters on one
+/// CR 702.155a, 715.2b: on a later turn - the opponent's next - its chapters trigger as any Saga's: two more counters on one
 /// that started on chapter I trigger II and III.
 #[test]
 fn on_a_later_turn_its_chapters_trigger_as_reached() {
@@ -489,7 +489,7 @@ fn read_ahead_given_only_to_others_is_not_its() {
 }
 
 /// CR 614.12, 702.155b: put onto the battlefield under an opponent's control, the Saga's choice is the player it enters
-/// under, not its owner; its chapter is theirs (CR 714.2b).
+/// under, not its owner; its chapter is theirs (CR 715.2b).
 #[test]
 fn the_choice_is_the_player_it_enters_under() {
     let mut g = game();

@@ -1092,7 +1092,7 @@ public sealed partial class TacticalPlay
             .Sum(permanent => Worth(client, permanent)) ?? 0;
 
     /// <summary>
-    /// Whether the next lore counter the Saga gets would be its last chapter's (CR 714.2b, 714.4): its lore counters are one short of
+    /// Whether the next lore counter the Saga gets would be its last chapter's (CR 715.2b, 715.4): its lore counters are one short of
     /// the highest chapter number its text prints ("I, II — ...", "III — ...", "I–III — ...").
     /// </summary>
     internal static bool SagaIsOneChapterFromItsLast(ObjectView saga)
@@ -1183,7 +1183,7 @@ public sealed partial class TacticalPlay
             // least ten cards afterwards, so the mill never brings an empty library, and losing to it, close.
             "Dredge" => (Summary(view, client.Seat)?.LibraryCount ?? 0) - prompt.Amount >= 10,
 
-            // Obeka (CR 724.1): asked of the player whose turn it is, so ending it gives up the rest of this seat's own turn.
+            // Obeka (CR 725.1): asked of the player whose turn it is, so ending it gives up the rest of this seat's own turn.
             // Worth it only to stop an opponent's spell or ability waiting beneath the resolving one, when none of this
             // seat's own would be exiled with it.
             "EndTurn" => client.Zone(ZoneKindView.Stack, 0) is { Count: > 1 } stack

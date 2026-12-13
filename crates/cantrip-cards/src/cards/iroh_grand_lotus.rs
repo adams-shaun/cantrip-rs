@@ -12,7 +12,7 @@ fn yours_on_your_turn(q: &dyn Query, asker: &Asker, card: ObjectId, caster: Play
 /// equal to that card's mana cost" (CR 702.34a, 113.6, 604). A card with no mana cost has a flashback cost that can't be
 /// paid (CR 118.6), so it is not cast this way. The card is judged as the spell it would be cast as (`q` reads it as that
 /// face, a split card's half or an Adventure): only those characteristics are evaluated to see whether it may be cast, the
-/// continuous effects that would apply to them included (CR 601.3e, 715.3a, 709.3a; Lier, Disciple of the Drowned's ruling:
+/// continuous effects that would apply to them included (CR 601.3e, 716.3a, 709.3a; Lier, Disciple of the Drowned's ruling:
 /// Stomp is flashed back, Bonecrusher Giant is not). The cost is that face's.
 fn flashback_for_its_mana_cost(q: &dyn Query, asker: &Asker, card: ObjectId, caster: PlayerId) -> Option<Cost> {
     let c = q.chars(card);

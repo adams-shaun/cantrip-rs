@@ -1,7 +1,7 @@
 # Kotis, the Fangkeeper: "You may cast any number of spells with mana value X or less from among them" judges the spell, the way the
-# card would be cast (CR 601.3e, 715.3a). Kotis deals 2, exiling Bonecrusher Giant (a card of mana value 3) and an Island: the Giant
+# card would be cast (CR 601.3e, 716.3a). Kotis deals 2, exiling Bonecrusher Giant (a card of mana value 3) and an Island: the Giant
 # cannot be cast as the creature, but its Adventure Stomp ({1}{R}, mana value 2) is a spell of mana value 2, so Bot1 casts Stomp free at
-# Bot2 (2 combat damage and 2 from Stomp) and the card goes on an adventure in exile (CR 715.3d).
+# Bot2 (2 combat damage and 2 from Stomp) and the card goes on an adventure in exile (CR 716.3d).
 
 [Bot1 Deck]
 Mox Jet

@@ -2,7 +2,7 @@
 # all attackers and blockers from combat. Exile all spells and abilities from the stack, including this spell.)" Bot1's
 # Savannah Lions attacked on turn three and is still tapped on turn four, when Bot2's Lions attack. Bot1 casts the spell in
 # that declare attackers step and says yes: its own creature untaps, Bot2's attacker leaves combat, and no damage is dealt.
-# The spell exiles itself from the stack (CR 724.2b), so it is not in the graveyard.
+# The spell exiles itself from the stack (CR 725.2b), so it is not in the graveyard.
 
 [Bot1 Deck]
 Plains

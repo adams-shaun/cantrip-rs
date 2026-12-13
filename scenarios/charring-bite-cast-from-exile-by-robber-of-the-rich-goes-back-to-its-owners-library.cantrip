@@ -1,9 +1,9 @@
-# An omen card may be cast as its Omen wherever a permission lets the card be cast (CR 601.3, 720.3), on the permission's
+# An omen card may be cast as its Omen wherever a permission lets the card be cast (CR 601.3, 721.3), on the permission's
 # terms. Bot1's Robber of the Rich attacks on turn 1 (haste) while Bot2 holds more cards, and exiles the top card of Bot2's
 # library, Bot2's Twinmaw Stormbrood; Bot1 attacked with a Rogue this turn, so it may cast that card, spending mana as
 # though it were mana of any color. In the second main phase Bot1 casts it as Charring Bite for {1}{R} paid with a Mox
 # Sapphire and a Mox Jet - no red at all - at its own Robber, the only creature without flying. The Robber dies, and the
-# Bite is shuffled into its owner's library, Bot2's (CR 720.3d): back to the eight cards Bot2's library had before the
+# Bite is shuffled into its owner's library, Bot2's (CR 721.3d): back to the eight cards Bot2's library had before the
 # exile. Bot1's library is untouched and nothing is left in exile.
 
 [Bot1 Deck]

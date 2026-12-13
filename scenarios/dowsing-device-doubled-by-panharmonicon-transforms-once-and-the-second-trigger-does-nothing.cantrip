@@ -1,4 +1,4 @@
-# CR 701.27f for a triggered ability: a permanent's own ability transforms it only if it hasn't transformed since the
+# CR 701.27g for a triggered ability: a permanent's own ability transforms it only if it hasn't transformed since the
 # ability was put onto the stack. Panharmonicon makes Dowsing Device's entering trigger twice (CR 603.2d). Both resolve
 # with five artifacts on the battlefield, then four once the Device is Geode Grotto (a land): Sol Ring, Mox Ruby, Mox
 # Pearl and Panharmonicon, so "if you control four or more artifacts" holds for each. The first turns the Device into

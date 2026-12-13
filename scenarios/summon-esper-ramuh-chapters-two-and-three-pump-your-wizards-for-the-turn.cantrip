@@ -2,7 +2,7 @@
 # noncreature, nonland card in Bot1's graveyard). Chapter II after Bot1's draw on turn 5 gives the Wizards Bot1 controls +1/+0 until
 # end of turn: Ramuh (3 -> 4) and Fugitive Wizard (1 -> 2), but not Memnite (not a Wizard) or Bot2's Fugitive Wizard (not Bot1's).
 # A Ghitu Lavarunner (a Wizard) cast afterwards that turn is not pumped (CR 611.2c). On Bot2's turn 6 it has ended: Ramuh is 3/3 again.
-# Chapter III on turn 7 does it again, and the Saga is sacrificed after it (CR 714.4).
+# Chapter III on turn 7 does it again, and the Saga is sacrificed after it (CR 715.4).
 
 [Bot1 Deck]
 Black Lotus

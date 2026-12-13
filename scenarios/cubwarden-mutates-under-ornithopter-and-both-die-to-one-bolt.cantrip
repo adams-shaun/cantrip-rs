@@ -1,7 +1,7 @@
 # Mutate put under (CR 702.140c): the merged creature is Ornithopter's 0/2 with flying (the top card's characteristics, CR
 # 702.140e) and has Cubwarden's lifelink; "whenever this creature mutates" still makes two lifelink Cats (the ability came from
 # the card underneath, CR 702.140d). Bot2's Lightning Bolt then kills the 0/2: one creature dies (one permanent leaves the
-# battlefield, as the Ornithopter it last was), and both cards go to Bot1's graveyard (CR 730.3), the two Cats staying.
+# battlefield, as the Ornithopter it last was), and both cards go to Bot1's graveyard (CR 731.3), the two Cats staying.
 
 [Bot1 Deck]
 Plains

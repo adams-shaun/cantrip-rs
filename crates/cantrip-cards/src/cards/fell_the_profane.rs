@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, mana, targets};
 use cantrip_oracle as oracle;
 
-/// Fell Mire, the back face, played as a land (CR 712.12): "As this land enters, you may pay 3 life. If you don't, it
+/// Fell Mire, the back face, played as a land (CR 712.9): "As this land enters, you may pay 3 life. If you don't, it
 /// enters tapped. {T}: Add {B}."
 pub static BACK: CardDef = CardDef {
     abilities: &[mana_ability(TAP, add(Mana::B), "{T}: Add {B}.")],

@@ -8,7 +8,7 @@ fn aqueous_aria_effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend
     Ok(())
 }
 
-/// Campus Composer's prepare spell (CR 722): not a card here, only ever a copy.
+/// Campus Composer's prepare spell (CR 723): not a card here, only ever a copy.
 pub static AQUEOUS_ARIA: CardDef = CardDef {
     name: "Aqueous Aria",
     cost: mana("{4}{U}"),

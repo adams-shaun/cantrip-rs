@@ -33,7 +33,7 @@ pub static CARD: CardDef = CardDef {
         ),
     ],
     statics: &[
-        // "3+|[abilities][P/T]" (CR 721.2a-b): while it has three or more charge counters it is an artifact creature with base
+        // "3+|[abilities][P/T]" (CR 722.2a-b): while it has three or more charge counters it is an artifact creature with base
         // power and toughness 6/6 in addition to its other types, and has the striation's flying.
         static_ability(Layer::Type, station::charged::<3>, station::is_a_creature, THREE_PLUS),
         static_ability(Layer::Ability, statics::itself, statics::have_flying, THREE_PLUS).continues(),

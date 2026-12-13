@@ -1,5 +1,5 @@
 # Word of Command's player may activate only lands' mana abilities whose mana can go to the card (owner ruling
-# 2026-11-27), and plays the card if able (CR 723.5). Bot2 controls Sunglasses of Urza, so a Plains' {W} can be spent as
+# 2026-11-27), and plays the card if able (CR 724.5). Bot2 controls Sunglasses of Urza, so a Plains' {W} can be spent as
 # though it were red (CR 609.4b): Bot1 chooses Lightning Bolt, and Bot2 casts it at itself with the Plains' white, the one
 # way it can pay the {R}.
 

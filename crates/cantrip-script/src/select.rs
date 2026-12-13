@@ -9,8 +9,8 @@
 //! Grapeshot) is no use of it.
 //!
 //! A card no line deals - one that only ever comes of other cards - is used by a scenario that deals every card it is
-//! made of (`made_of`). In the content that is a meld card's combined back face (CR 712.4): Ragnarok, Divine
-//! Deliverance exists only as Vanille, Cheerful l'Cie and Fang, Fearless l'Cie melded (CR 701.42a, 712.4b-c), so the
+//! made of (`made_of`). In the content that is a meld card's combined back face (CR 713.1): Ragnarok, Divine
+//! Deliverance exists only as Vanille, Cheerful l'Cie and Fang, Fearless l'Cie melded (CR 701.42a, 713.1b-c), so the
 //! scenarios that deal both are its. A token is no card (CR 111.1), and a dungeon (CR 309) is written in code, not the
 //! content, and brought into the game by venturing, which many cards do.
 
@@ -37,7 +37,7 @@ pub fn names_reaching(card: &str) -> Vec<String> {
 }
 
 /// The cards a card only ever comes of, by name, sorted: for a meld card's combined back face, the two cards of its pair
-/// (CR 712.4a: each names it as the card it melds into). None for any other card, which a line deals by its own name.
+/// (CR 713.1a: each names it as the card it melds into). None for any other card, which a line deals by its own name.
 pub fn made_of(card: &str) -> Vec<String> {
     let table = cantrip_engine::cards();
     let Some(id) = table.find(card) else { return Vec::new() };
@@ -204,7 +204,7 @@ mod tests {
     }
 
     /// A split card has both halves' names (CR 709.4a), so a line naming either deals it; a meld pair's back face is no card
-    /// (CR 712.4b), so a line naming it deals neither card of the pair.
+    /// (CR 713.1b), so a line naming it deals neither card of the pair.
     #[test]
     fn either_half_of_a_split_card_names_it_and_a_meld_result_names_no_card() {
         let names = names_reaching("Bedeck // Bedazzle");

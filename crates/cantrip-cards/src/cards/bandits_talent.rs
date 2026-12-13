@@ -12,12 +12,12 @@ fn enters(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// "At the beginning of each opponent's upkeep", once the Class is level 2 (CR 716.2a).
+/// "At the beginning of each opponent's upkeep", once the Class is level 2 (CR 717.2a).
 fn opponents_upkeep_at_level_two(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     if class::level(q, me.source) >= 2 { triggers::each_opponents_upkeep(q, me, event) } else { None }
 }
 
-/// "At the beginning of your draw step", once the Class is level 3 (CR 716.2a).
+/// "At the beginning of your draw step", once the Class is level 3 (CR 717.2a).
 fn your_draw_step_at_level_three(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     if class::level(q, me.source) >= 3 { triggers::your_draw_step(q, me, event) } else { None }
 }

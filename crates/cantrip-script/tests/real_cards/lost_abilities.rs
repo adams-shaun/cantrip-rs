@@ -275,14 +275,14 @@ fn case_on_turn_three(silenced: bool) -> (bool, (i32, i32), bool) {
     (game.state.obj(case).marks.solved, (i32::from(c.power.unwrap()), i32::from(c.toughness.unwrap())), game.may_look_at_library_top(PlayerId(0)))
 }
 
-/// CR 702.169b, 719.3c: once the Case is solved, its "Solved" static ability of the layers gives +1/+1 (`solved_in_layers`) and
+/// CR 702.169b, 720.3c: once the Case is solved, its "Solved" static ability of the layers gives +1/+1 (`solved_in_layers`) and
 /// its "Solved" play rule lets Bot1 look at the top of its library.
 #[test]
 fn a_solved_cases_static_abilities_apply() {
     assert_eq!(case_on_turn_three(false), (true, (1, 3), true));
 }
 
-/// CR 719.3b, 613.1f: a Case that loses all its abilities stays solved - a designation, not an ability - and its "Solved" static
+/// CR 720.3b, 613.1f: a Case that loses all its abilities stays solved - a designation, not an ability - and its "Solved" static
 /// abilities are gone with the rest: no +1/+1, and no look at the top of the library (`each_play_rule`).
 #[test]
 fn a_solved_case_that_lost_its_abilities_stays_solved_and_its_solved_abilities_are_gone() {

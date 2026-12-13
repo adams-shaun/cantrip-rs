@@ -1,7 +1,7 @@
 # The equipped power-3 Bears' granted "{15}, Exile The Dominion Bracelet" costs {12}; eleven mana floats, and the last is
 # paid with Krark-Clan Ironworks sacrificing the Bracelet itself. Once the mana is paid the Bracelet is gone (CR 400.7), so
 # it can't be exiled for the cost (CR 601.2g-h by way of 602.2b, 118.3): the activation is taken back with the Ironworks'
-# activation (CR 733.1), the Bracelet back on the battlefield, nothing exiled and Bot1 controlling none of Bot2's turns.
+# activation (CR 734.1), the Bracelet back on the battlefield, nothing exiled and Bot1 controlling none of Bot2's turns.
 
 [Bot1 Deck]
 Forest

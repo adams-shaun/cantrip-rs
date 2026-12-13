@@ -7,7 +7,7 @@ const EXILE_AND_COLLECT: Question =
 
 /// "When this creature dies, you may exile it and collect evidence 4. If you do, return this card to the battlefield tapped"
 /// (CR 603.10a, 701.59a, 608.2c, 400.7): "it" is every card the creature became in the graveyard - each card of a merged
-/// permanent (CR 730.3c) - asked only while they are all still there and the graveyard holds cards worth 4 or more besides
+/// permanent (CR 731.3c) - asked only while they are all still there and the graveyard holds cards worth 4 or more besides
 /// them (CR 701.59b), since none of them can be exiled twice. They and the evidence are exiled as one payment, so the
 /// Phoenix is never exiled without the evidence; paid, each card in exile is put onto the battlefield tapped, a new object
 /// (CR 400.7), under the control of the ability's controller, the player the effect has put it there (CR 110.2a).

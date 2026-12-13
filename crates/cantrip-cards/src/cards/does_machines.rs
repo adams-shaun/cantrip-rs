@@ -19,7 +19,7 @@ fn return_artifacts(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// "At the beginning of combat on your turn", at level 3 (CR 716.2a): the ability exists only at that level, so it is
+/// "At the beginning of combat on your turn", at level 3 (CR 717.2a): the ability exists only at that level, so it is
 /// asked of the level as combat begins, and once triggered it resolves like any other.
 fn combat_at_level_three(q: &dyn Query, source: ObjectId, event: &Event) -> Option<Fired> {
     match event {

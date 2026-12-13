@@ -2,14 +2,14 @@ use cantrip_api::*;
 use cantrip_mechanics::{choose, class, effects, targets, tokens, triggers};
 use cantrip_oracle as oracle;
 
-/// Level 2: "Whenever you sacrifice a permanent" (CR 701.21a), once the Class is level 2 (CR 716.2a): one trigger for each
+/// Level 2: "Whenever you sacrifice a permanent" (CR 701.21a), once the Class is level 2 (CR 717.2a): one trigger for each
 /// permanent, Scavenger's Talent itself included (read as it last was, level and all, CR 603.10a).
 fn you_sacrifice_a_permanent_at_level_two(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     triggers::sacrificed_by(q, me.controller, event)?;
     if class::level(q, me.source) >= 2 { Fired::PLAIN } else { None }
 }
 
-/// "At the beginning of your end step", once the Class is level 3 (CR 716.2a).
+/// "At the beginning of your end step", once the Class is level 3 (CR 717.2a).
 fn your_end_step_at_level_three(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     if class::level(q, me.source) >= 3 { triggers::your_end_step(q, me, event) } else { None }
 }

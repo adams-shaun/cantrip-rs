@@ -1,7 +1,7 @@
 # Chapter IV deals damage equal to the total mana value of OTHER permanents YOU control. Bot1 controls only the Saga
 # itself (mana value 9, excluded), a Mountain and five Moxen (all mana value 0), so no damage is dealt (CR 120.8); Bot2's
 # Cathar Commando (mana value 2) is not Bot1's to count. Chapters I and II choose no target ("up to one"), so Bot2 keeps
-# the Commando; chapter III draws two. The Saga is sacrificed after IV (CR 714.4) and Bot2 is still at 20.
+# the Commando; chapter III draws two. The Saga is sacrificed after IV (CR 715.4) and Bot2 is still at 20.
 
 [Bot1 Deck]
 Black Lotus

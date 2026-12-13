@@ -20,7 +20,7 @@ fn mill_then_return(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     library::mill_then_return_a_card(g, item, 3, CREATURE_OR_SPACECRAFT_CARD)
 }
 
-/// The 8+ striation (CR 721.2a): flying and lifelink, in the one layer-6 effect that continues the type change.
+/// The 8+ striation (CR 722.2a): flying and lifelink, in the one layer-6 effect that continues the type change.
 fn have_flying_and_lifelink(_: &dyn LayerQuery, _: ObjectId, chars: &mut Chars) {
     chars.keywords = chars.keywords.with(Keyword::Flying).with(Keyword::Lifelink);
 }

@@ -1,4 +1,4 @@
-# CR 903.3c, 903.9c, 730.3: merged permanence is designated, but only its commander component goes to command on accepted bounce.
+# CR 903.3c, 903.9c, 731.3: merged permanence is designated, but only its commander component goes to command on accepted bounce.
 [Format]
 Commander
 [Bot1 Commander]

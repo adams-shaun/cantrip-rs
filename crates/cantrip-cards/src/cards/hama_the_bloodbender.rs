@@ -8,7 +8,7 @@ use cantrip_oracle as oracle;
 /// card exiled; the ability's controller chooses it, among the graveyard's cards that are neither creatures nor lands, and may
 /// choose none. The waterbend cost the permission asks instead of the mana cost is {X}, X the mana value of the spell as it is
 /// cast, not of the card in exile (CR 107.3c, `PlayGrant::x_is_mana_value`): the half of a split card cast, the Adventure, an
-/// {X} of its own cost 0 (CR 709.3a, 715.3a, 601.2f, 107.3b; the card's ruling). It lasts for as long as the ability's
+/// {X} of its own cost 0 (CR 709.3a, 716.3a, 601.2f, 107.3b; the card's ruling). It lasts for as long as the ability's
 /// controller controls Hama (CR 611.2b): not at all if they do not as it resolves (CR 113.8), and for good once they stop (CR
 /// 400.7).
 fn mill_and_exile(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {

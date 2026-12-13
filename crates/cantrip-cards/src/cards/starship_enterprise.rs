@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, station, statics, triggers};
 use cantrip_oracle as oracle;
 
-/// The 16+ striation (CR 721.2a-b): at sixteen charge counters it is a 4/6 artifact creature with flying, the "artifact
+/// The 16+ striation (CR 722.2a-b): at sixteen charge counters it is a 4/6 artifact creature with flying, the "artifact
 /// creature at 16+" of its station reminder text.
 const SIXTEEN_PLUS: &str = "16+ | Flying";
 

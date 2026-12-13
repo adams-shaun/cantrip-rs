@@ -7,7 +7,7 @@ fn battle_display(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715): destroy target artifact.
+/// The Adventure (CR 716): destroy target artifact.
 pub static BATTLE_DISPLAY: CardDef = CardDef {
     spell: spell(&[targets::ARTIFACT], battle_display),
     ..oracle::BATTLE_DISPLAY

@@ -1,5 +1,5 @@
 # Bot2's Elvish Mystic attacks on turn 4 and is not blocked: the Captain (Bot1 is the monarch) deals Bot2 damage equal
-# to the six cards in its hand, then the Mystic's combat damage makes Bot2 the monarch (CR 725.2). On turn 6 it attacks
+# to the six cards in its hand, then the Mystic's combat damage makes Bot2 the monarch (CR 726.2). On turn 6 it attacks
 # again while Bot1 is no longer the monarch: "while you're the monarch" is false, the ability does not trigger (CR 603.4),
 # and Bot2's life is unchanged by the Captain. (The first attack is the positive control.)
 

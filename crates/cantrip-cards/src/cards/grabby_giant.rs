@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, targets, tokens};
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): That's Mine, "Create a Treasure token."
+/// The Adventure (CR 716): That's Mine, "Create a Treasure token."
 pub static THATS_MINE: CardDef = CardDef { spell: spell(&[], tokens::create_a_treasure), ..oracle::THATS_MINE };
 
 // Reach is the core's, read from the card's JSON.

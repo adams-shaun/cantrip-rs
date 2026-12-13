@@ -13,7 +13,7 @@ fn create_a_wall(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 }
 
 /// Level 2: "Whenever one or more noncreature, nonland permanents you control enter" (CR 603.2c, 603.6a), once the Class
-/// is level 2 or more (CR 716.2a): the ability exists only then. An artifact, battle, enchantment or planeswalker (a token
+/// is level 2 or more (CR 717.2a): the ability exists only then. An artifact, battle, enchantment or planeswalker (a token
 /// too) under the Class's controller's control as it entered, as it is as it enters; a batch that entered together
 /// triggers it once (`once_per_batch`).
 fn noncreature_nonland_permanents_enter_at_level_two(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {

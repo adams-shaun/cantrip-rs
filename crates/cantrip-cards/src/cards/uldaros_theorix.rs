@@ -72,8 +72,8 @@ fn exile_copy_and_cast(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend
     let mut found = g.exile_all(&cards);
     let mut left = BUDGET;
     loop {
-        // A copy is a spell to cast as one face (CR 709.3, 715.3): the half or the Adventure chosen is the spell's, and only it
-        // is evaluated to be cast (CR 709.3a, 715.3a), so a copy can be cast when one of its faces fits what is left of the six.
+        // A copy is a spell to cast as one face (CR 709.3, 716.3): the half or the Adventure chosen is the spell's, and only it
+        // is evaluated to be cast (CR 709.3a, 716.3a), so a copy can be cast when one of its faces fits what is left of the six.
         let fitting = |g: &mut dyn Game, c: ObjectId| -> Vec<CastWay> {
             g.cast_ways_during_resolution(c).into_iter().filter(|w| w.mana_value <= left).collect()
         };
@@ -89,7 +89,7 @@ fn exile_copy_and_cast(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend
         let ways = fitting(&mut *g, card);
         let Some(way) = choose::cast_way(g, you, card, ways)? else { return Ok(()) };
         let terms = CastTerms { instead: Some(ManaCost::ZERO), copy: true, way: Some(way.way), ..CastTerms::default() };
-        // A cast the player gives up is undone (CR 733.1): the copy is not cast and counts for nothing, and they may choose again.
+        // A cast the player gives up is undone (CR 734.1): the copy is not cast and counts for nothing, and they may choose again.
         if g.cast_during_resolution_as(card, terms)? {
             found.retain(|&c| c != card);
             left -= way.mana_value;

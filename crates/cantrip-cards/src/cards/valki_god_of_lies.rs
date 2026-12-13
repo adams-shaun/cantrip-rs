@@ -22,7 +22,7 @@ fn reveal_and_exile(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// "{X}: Choose a creature card exiled with Valki with mana value X. Valki becomes a copy of that card." (CR 707.2, 712.8a):
+/// "{X}: Choose a creature card exiled with Valki with mana value X. Valki becomes a copy of that card." (CR 707.2, 712.6a):
 /// chosen as the ability resolves, not targeted (the rulings), among the cards exiled with this Valki; nothing happens when none
 /// has mana value X. The card's copiable values, as printed, with no exception, so Valki keeps none of its own text; it stays the
 /// same object (CR 707.4), so the cards stay exiled until it leaves the battlefield (CR 610.3).

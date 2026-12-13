@@ -12,7 +12,7 @@ fn twofold_intent(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// Quill-Blade Laureate's prepare spell (CR 722): not a card, only ever a copy cast from exile (CR 722.3c).
+/// Quill-Blade Laureate's prepare spell (CR 723): not a card, only ever a copy cast from exile (CR 723.3c).
 pub static TWOFOLD_INTENT: CardDef = CardDef {
     name: "Twofold Intent",
     cost: mana("{1}{W}"),

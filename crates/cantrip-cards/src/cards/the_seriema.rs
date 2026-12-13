@@ -18,7 +18,7 @@ fn other_tapped_legendary_creatures_you_control(q: &dyn LayerQuery, source: Obje
 }
 
 /// The 7+ striation's layer 6 part: flying and the static ability "Other tapped legendary creatures you control have
-/// indestructible", together, so that both continue the one effect that began in layer 4 (CR 613.6, 721.2a-b) and The Seriema
+/// indestructible", together, so that both continue the one effect that began in layer 4 (CR 613.6, 722.2a-b) and The Seriema
 /// has them under an earlier "loses all abilities"; a later one takes them both (CR 613.7).
 fn flying_and_the_indestructible_grant(q: &dyn LayerQuery, source: ObjectId, chars: &mut Chars) {
     statics::have_flying(q, source, chars);
@@ -39,7 +39,7 @@ pub static CARD: CardDef = CardDef {
         static_ability(Layer::Ability, station::charged::<7>, flying_and_the_indestructible_grant, SEVEN_PLUS).continues(),
         static_ability(Layer::PtSet, station::charged::<7>, statics::base_pt::<5, 5>, SEVEN_PLUS).continues(),
     ],
-    // The 7+ striation's static ability (CR 721.2a), which The Seriema has while it has seven or more charge counters.
+    // The 7+ striation's static ability (CR 722.2a), which The Seriema has while it has seven or more charge counters.
     delayed: &[granted_static_ability(
         Layer::Ability,
         other_tapped_legendary_creatures_you_control,

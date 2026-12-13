@@ -31,7 +31,7 @@ fn another_creature_you_control_leaves(q: &dyn Query, me: &Asker, event: &Event)
 
 /// "Transform Aang at the beginning of the next upkeep": a delayed triggered ability (CR 603.7), the next upkeep of
 /// whichever player, made by Aang and about Aang. It transforms him only if he hasn't transformed since it was created
-/// (CR 701.27f, the 2025-10-02 ruling), which the transform instruction itself asks.
+/// (CR 701.27g, the 2025-10-02 ruling), which the transform instruction itself asks.
 fn transform_at_the_next_upkeep(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     g.delayed_trigger(DelayedWhen::Step { step: Step::Upkeep, on_turn_of: None }, item.object, item.controller, AbilityRef::delayed(item.ability.card, 0), Target::None);
     Ok(())

@@ -37,7 +37,7 @@ fn copy_the_exiled_cards_and_cast_up_to_three(g: &mut dyn Game, item: &StackItem
         let ways = g.cast_ways_during_resolution(card);
         let Some(way) = choose::cast_way(g, you, card, ways)? else { return Ok(()) };
         let terms = CastTerms { instead: Some(ManaCost::ZERO), copy: true, way: Some(way.way), ..CastTerms::default() };
-        // A cast the player gives up is undone (CR 733.1): the copy is not cast and counts for nothing, and they may choose again.
+        // A cast the player gives up is undone (CR 734.1): the copy is not cast and counts for nothing, and they may choose again.
         if g.cast_during_resolution_as(card, terms)? {
             found.retain(|&c| c != card);
             cast += 1;

@@ -1,4 +1,4 @@
-# CR 608.2b and 715.4: Bot1 casts Entry Denied at Bot2's Grizzly Bears and then Lightning Bolts them in response. With its only
+# CR 608.2b and 716.4: Bot1 casts Entry Denied at Bot2's Grizzly Bears and then Lightning Bolts them in response. With its only
 # target gone Entry Denied does nothing and, not having resolved, goes to the graveyard instead of exile.
 
 [Bot1 Deck]

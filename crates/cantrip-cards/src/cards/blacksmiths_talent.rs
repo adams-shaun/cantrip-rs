@@ -23,12 +23,12 @@ fn create_sword(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// "At the beginning of combat on your turn", once the Class has reached level 2 (CR 716.2a, 603.2).
+/// "At the beginning of combat on your turn", once the Class has reached level 2 (CR 717.2a, 603.2).
 fn beginning_of_combat_at_level_two(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     if class::level(q, me.source) >= 2 { beginning_of_your_combat(q, me, event) } else { None }
 }
 
-/// "Equipped creatures you control", during your turn and only at level 3 (CR 716.2a, 604.1, 613.1f): read again whenever
+/// "Equipped creatures you control", during your turn and only at level 3 (CR 717.2a, 604.1, 613.1f): read again whenever
 /// characteristics are computed, so it stops at end of turn and when an Equipment is unattached.
 fn equipped_creatures_you_control_during_your_turn_at_level_three(view: &dyn LayerQuery, source: ObjectId, affected: ObjectId, so_far: &Chars) -> bool {
     view.state().obj(source).class_level >= 3

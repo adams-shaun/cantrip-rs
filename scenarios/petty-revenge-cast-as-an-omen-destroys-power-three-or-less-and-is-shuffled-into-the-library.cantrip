@@ -1,7 +1,7 @@
-# Disruptive Stormbrood cast from the hand as its Omen, Petty Revenge (CR 720.3): "Destroy target creature with power 3 or less. (Then shuffle this
+# Disruptive Stormbrood cast from the hand as its Omen, Petty Revenge (CR 721.3): "Destroy target creature with power 3 or less. (Then shuffle this
 # card into its owner's library.)" Bot2's Giant Cindermaw has power 4, so it can't be targeted (the refusal), while its Demon Wall, power 3,
 # can (the control) and is destroyed. Petty Revenge costs {1}{B}, a Mox Jet and a Mox Ruby; as it resolves it is shuffled into its owner's
-# library (CR 720.3d): Bot1's library holds one more card afterwards than after the turn-3 draw (7, then 8), and the creature was never
+# library (CR 721.3d): Bot1's library holds one more card afterwards than after the turn-3 draw (7, then 8), and the creature was never
 # cast, so nothing entered.
 
 [Bot1 Deck]

@@ -7,8 +7,8 @@ const ASK: Question = Question::new("TakeDamageInsteadOfReturn", "have it deal 3
 
 /// "Whenever a nontoken artifact is put into your graveyard from the battlefield": "your graveyard" is the owner's
 /// (CR 400.3), judged on the board as the artifact last existed (CR 603.10a). It is one artifact permanent when it was a merged
-/// permanent (its own move is the one that triggers it; its other components arrive from nowhere, CR 730.3), and the ability is
-/// about the permanent, from which "that card" finds every card it became (CR 730.3c).
+/// permanent (its own move is the one that triggers it; its other components arrive from nowhere, CR 731.3), and the ability is
+/// about the permanent, from which "that card" finds every card it became (CR 731.3c).
 fn artifact_to_your_graveyard(q: &dyn Query, source: ObjectId, event: &Event) -> Option<Fired> {
     match event {
         Event::ZoneChange { old, from, to, .. }

@@ -6,7 +6,7 @@ namespace Cantrip.Client.Tests;
 /// <summary>
 /// An action the engine offers but cannot pay for (issue #3320: Phlage's escape with too few other cards beside an untapped
 /// Battlefield Forge, whose mana ability's damage is not worked out ahead of the payment) is taken back as it is paid
-/// (CR 601.2h, 733.1), and the seat is asked the same priority again with nothing told. A bot seat does not announce it again
+/// (CR 601.2h, 734.1), and the seat is asked the same priority again with nothing told. A bot seat does not announce it again
 /// until something is told (<see cref="TakenBack"/>), where it went round thousands of times a step before.
 /// </summary>
 public sealed class TakenBackTests

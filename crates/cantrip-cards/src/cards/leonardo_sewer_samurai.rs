@@ -5,7 +5,7 @@ use cantrip_oracle as oracle;
 /// "During your turn, you may cast creature spells with power or toughness 1 or less from your graveyard": a way a permanent
 /// gives (CR 604, 601.3), a permission for the card's own mana cost (`GrantedWay::permission`), so an alternative cost may be
 /// paid instead. The power and toughness are the spell's it would be, the face being cast, as `chars` gives them here (CR
-/// 601.3e: Goring Warplow cast prototyped is a 1/1, CR 718.3a). It is not a limit of once, so the history is not asked.
+/// 601.3e: Goring Warplow cast prototyped is a 1/1, CR 719.3a). It is not a limit of once, so the history is not asked.
 fn cast_small_creature(q: &dyn Query, asker: &Asker, card: ObjectId, player: PlayerId) -> Option<Cost> {
     if player != asker.controller || q.state().turn.active != player {
         return None;

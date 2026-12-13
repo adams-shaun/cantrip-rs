@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, statics, station, triggers};
 use cantrip_oracle as oracle;
 
-/// The 8+ striation: a 4/4 artifact creature with flying (CR 721.2b).
+/// The 8+ striation: a 4/4 artifact creature with flying (CR 722.2b).
 const EIGHT_PLUS: &str = "8+ | Flying (4/4)";
 
 pub static CARD: CardDef = CardDef {

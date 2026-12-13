@@ -8,7 +8,7 @@ fn spirits(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// Strife Scholar's prepare spell (CR 722): not a card here, only ever a copy.
+/// Strife Scholar's prepare spell (CR 723): not a card here, only ever a copy.
 pub static AWAKEN_THE_AGES: CardDef = CardDef {
     name: "Awaken the Ages",
     cost: mana("{5}{R}"),

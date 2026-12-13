@@ -1,6 +1,6 @@
 # Rosheen Meanderer's mana and costs to attack (CR 508.1h-j, 107.3c, 106.6). On turn 3 Bot2 controls Propaganda, "unless
 # their controller pays {2} for each creature": Bot1's Memnite attacking costs {2}, a cost with no {X}, and Rosheen's four
-# mana, made while paying it, can't pay it - Bot1 gives the attack up (CR 508.1j, 733.1: the declaration is taken back) and
+# mana, made while paying it, can't pay it - Bot1 gives the attack up (CR 508.1j, 734.1: the declaration is taken back) and
 # attacks with nothing. On turn 5 Bot2 also controls Sphere of Safety, "unless their controller pays {X} for each of those
 # creatures, where X is the number of enchantments you control": the total cost to attack is the Sphere's {X} at 2 and
 # Propaganda's {2}, one cost that contains {X}, so Rosheen's mana pays all four of it ("any part of a cost that contains

@@ -78,7 +78,7 @@ pub fn permute<T>(state: &mut GameState, items: &mut [T]) {
 }
 
 /// Whether the step ending now ends the combat phase: its end of combat step, or whatever step of it an effect ended the turn
-/// or the combat phase in (CR 724.1d, 724.2d), or the only step of a scheduled combat phase.
+/// or the combat phase in (CR 725.1d, 725.2d), or the only step of a scheduled combat phase.
 fn combat_ends(turn: &Turn) -> bool {
     let ending = turn.step();
     ending == Step::EndOfCombat
@@ -178,12 +178,12 @@ fn advance(game: &mut Game) {
         let mut cx = Cx { g: game, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
         ops::settle_lasting_and_control(&mut cx);
     }
-    // CR 511.3, 724.1d, 724.2d: combat durations end before another combat begins.
+    // CR 511.3, 725.1d, 725.2d: combat durations end before another combat begins.
     // Settle the effects ending at this boundary while event watchers still exist, just as at cleanup.
     if turn.number > 0 && combat_ends {
         // So does "during that combat phase", with the phase it is about (`Duration::DuringCombatPhase`).
         let ended = |e: &ContinuousEffect| e.duration == Duration::EndOfCombat || e.duration == Duration::DuringCombatPhase(turn.phase_id);
-        // The control of a player for this combat phase ends with it (CR 723.1, `take_controlled`): what it ends is recorded.
+        // The control of a player for this combat phase ends with it (CR 724.1, `take_controlled`): what it ends is recorded.
         let controllers: Option<Vec<PlayerId>> = game.state.effects.iter()
             .any(|e| ended(e) && matches!(e.kind, EffectKind::ControlsPlayer(_)))
             .then(|| (0..game.state.players.len()).map(|i| game.state.player_controller(PlayerId(i as u8))).collect());
@@ -208,14 +208,14 @@ fn advance(game: &mut Game) {
         });
     }
 
-    // CR 724.2d-e: an effect ended the combat phase, so the game skips straight to the phase after it, as though its end of
+    // CR 725.2d-e: an effect ended the combat phase, so the game skips straight to the phase after it, as though its end of
     // combat step had just ended: the end of combat step itself is skipped, and nothing triggers "at end of combat". The
     // next phase is the postcombat main phase, or an additional combat phase that follows this one (CR 500.8).
     let ending = if turn.combat_ending && !turn.ending { Step::EndOfCombat } else { ending };
     let (mut number, mut active, mut step) = if turn.number == 0 {
         (1, turn.starting, Step::Untap)
     } else if turn.ending || (ending == Step::Cleanup && turn.cleanup_again) {
-        // CR 724.1d: the turn ended, so the game skips straight to the cleanup step, a new one if it was ended during
+        // CR 725.1d: the turn ended, so the game skips straight to the cleanup step, a new one if it was ended during
         // one; and a cleanup step in which players had priority is followed by another (CR 514.3a).
         (turn.number, turn.active, Step::Cleanup)
     } else {
@@ -642,7 +642,7 @@ pub fn begin_step(cx: &mut Cx) -> R<Flow> {
         {
             return Ok(Flow::Done);
         }
-        // The first step of a combat phase that is not skipped begins it (CR 507.1, 723.1b): the player is controlled during it
+        // The first step of a combat phase that is not skipped begins it (CR 507.1, 724.1b): the player is controlled during it
         // from here, its beginning-of-combat triggers included. A control made once it has begun waits for the next one.
         if turn.step().phase() == Phase::Combat && !turn.combat_began {
             cx.st().update_turn(|t| t.combat_began = true);
@@ -662,7 +662,7 @@ pub fn begin_step(cx: &mut Cx) -> R<Flow> {
                 return Ok(Flow::Done);
             }
             // CR 614.10, 500.11: a turn that would begin may be skipped instead, and then never begins. The control of a
-            // player is still in force while that is decided: it ends only as the next turn begins (CR 723.1).
+            // player is still in force while that is decided: it ends only as the next turn begins (CR 724.1).
             if let Some(skip) = turn_skip(cx, active)? {
                 // The turn never began, so it has no untap step: what the skip does instead ("If you do, untap this
                 // artifact") happens outside any step of it - Time Vault's untap is no untap "during your untap step"
@@ -674,7 +674,7 @@ pub fn begin_step(cx: &mut Cx) -> R<Flow> {
                 cx.st().update_turn(|t| t.number -= 1);
                 return Ok(Flow::Done);
             }
-            // The turn begins: the control of a player for the turn before ends (CR 723.1), lasting through its cleanup and
+            // The turn begins: the control of a player for the turn before ends (CR 724.1), lasting through its cleanup and
             // any turn skipped since, and the effects waiting to control this turn's player during it apply.
             let controllers: Vec<PlayerId> = (0..cx.s().players.len()).map(|i| cx.s().player_controller(PlayerId(i as u8))).collect();
             if cx.s().effects.iter().any(|e| matches!(e.kind, EffectKind::ControlsPlayer(_))) {
@@ -737,7 +737,7 @@ pub fn begin_step(cx: &mut Cx) -> R<Flow> {
             cleanup(cx)?;
             // CR 514.3a: the state-based actions due are performed; if any were, or a triggered ability is waiting to be
             // put on the stack (one that triggered during the cleanup step, or while an effect ended the turn, CR
-            // 724.1f), players get priority, and another cleanup step follows this one.
+            // 725.1f), players get priority, and another cleanup step follows this one.
             let acted = crate::settle::state_based_actions_alone(cx)?;
             if acted || !cx.s().triggers.is_empty() {
                 cx.st().update_turn(|t| t.cleanup_again = true);
@@ -764,9 +764,9 @@ fn untapped_lands_of(cx: &Cx, player: PlayerId) -> u32 {
     }).count() as u32
 }
 
-/// The turn `player` takes now is their "next turn" for every effect waiting to control them during it (CR 723.1, 723.1b: a
+/// The turn `player` takes now is their "next turn" for every effect waiting to control them during it (CR 724.1, 724.1b: a
 /// skipped turn was not taken, and they wait on). Each becomes the control of the player for this turn, keeping the
-/// timestamp it was created with: the last created whose controller is still in the game is the one that works (723.1a,
+/// timestamp it was created with: the last created whose controller is still in the game is the one that works (724.1a,
 /// `GameState::player_controller`), and if that controller leaves during the turn the next newest works on (CR 800.4a ends
 /// only the leaver's). One whose controller has already left gives no control (CR 800.4a). Each that says "after that turn,
 /// that player takes an extra turn" (Emrakul, the Promised End) gives that turn now, the overwritten ones and those of a
@@ -781,9 +781,9 @@ fn take_controlled_turn(cx: &mut Cx, player: PlayerId) {
 }
 
 /// The combat phase `player` takes now is their "next combat phase" for every effect waiting to control them during it
-/// (CR 723.1, 723.1b, Secret of Bloodbending's rulings: a skipped combat phase is not it, and neither is a phase after the
+/// (CR 724.1, 724.1b, Secret of Bloodbending's rulings: a skipped combat phase is not it, and neither is a phase after the
 /// first one a turn takes that is already controlled). Each becomes the control of the player until the combat phase ends
-/// (`Duration::EndOfCombat`, in `next_step`), timestamped as it was created: the newest works (723.1a), and an older one
+/// (`Duration::EndOfCombat`, in `next_step`), timestamped as it was created: the newest works (724.1a), and an older one
 /// whose window is the turn resumes after it. Called as the first step of the phase to begin does, so a skipped beginning of
 /// combat step leaves the control for the steps after it.
 fn take_controlled_combat(cx: &mut Cx, player: PlayerId) {
@@ -798,7 +798,7 @@ fn take_controlled_combat(cx: &mut Cx, player: PlayerId) {
 
 /// Uses up every effect waiting to control `player` for a window `of` accepts, each whose controller is still in the game
 /// becoming the control of `player` (`EffectKind::ControlsPlayer`) for `duration`, with the timestamp it was created with
-/// (what a later one overwrites, CR 723.1a). One whose controller has left the game gives no control (CR 800.4a). Returns
+/// (what a later one overwrites, CR 724.1a). One whose controller has left the game gives no control (CR 800.4a). Returns
 /// the effects used up.
 fn take_controlled(cx: &mut Cx, player: PlayerId, of: impl Fn(ControlWindow) -> bool, duration: Duration) -> Vec<ContinuousEffect> {
     let waiting = |e: &ContinuousEffect| matches!(e.kind, EffectKind::ControlNext { player: p, window } if p == player && of(window));
@@ -1308,7 +1308,7 @@ fn declare_attackers(cx: &mut Cx) -> R<()> {
     // A declaration taken back is asked again saying so (`AttackRules::taken_back`).
     let taken_back = |kind: &mut RequestKind| if let RequestKind::DeclareAttackers { requirements, .. } = kind { requirements.taken_back = true };
     let attacks = loop {
-        // A declaration whose costs are not paid is taken back (CR 508.1, 733): the game returns to the moment before it,
+        // A declaration whose costs are not paid is taken back (CR 508.1, 734): the game returns to the moment before it,
         // the mana abilities activated while paying undone but those that may not be (`takeback`), and the attackers are
         // declared again.
         let mark = cx.s().mark();
@@ -1355,7 +1355,7 @@ fn declare_attackers(cx: &mut Cx) -> R<()> {
             }
         }
         // CR 508.1j: the optional costs are paid with the rest. A creature to be tapped that a mana ability tapped, or that is
-        // gone, can't be: the declaration is illegal and taken back (CR 508.1, 733.1).
+        // gone, can't be: the declaration is illegal and taken back (CR 508.1, 734.1).
         if !scheduled_options && !options.iter().all(|o| o.tapped == ObjectId::NONE || enlistable_now(cx, active, o.tapped)) {
             crate::takeback::take_back(cx, mark, log_mark, since);
             taken_back(&mut kind);
@@ -2009,7 +2009,7 @@ fn declare_blocks_of(cx: &mut Cx, defender: PlayerId, events: &mut Vec<Event>) -
 
 /// A declaration of blockers where some blocks cost something to declare (CR 509.1d): the declaration asked, its total cost
 /// locked in (CR 509.1d) - the costs in the question, which nothing has changed since it was asked - and paid, with the
-/// chance to activate mana abilities first (CR 509.1e-f). A declaration whose cost is not paid is taken back (CR 509.1, 733):
+/// chance to activate mana abilities first (CR 509.1e-f). A declaration whose cost is not paid is taken back (CR 509.1, 734):
 /// the game returns to the moment before it, the mana abilities activated while paying undone but those that may not be
 /// (`takeback`), and blockers are declared again, the question saying so (`BlockRequirements::taken_back`). None when the
 /// defending player has left (CR 800.4a).
@@ -2063,7 +2063,7 @@ fn declare_paid_blocks(cx: &mut Cx, declarer: PlayerId, defender: PlayerId, mut 
 
 /// The player an effect has choose which creatures block and how those creatures block, in place of the defending player
 /// (CR 509.1, 101.1; `EffectKind::ChoosesBlocks`): the controller of such an effect who is still in the game. Of several,
-/// the one created last decides, as the last created control of a player does (CR 723.1a).
+/// the one created last decides, as the last created control of a player does (CR 724.1a).
 fn blocks_chosen_by(cx: &Cx) -> Option<PlayerId> {
     cx.s()
         .effects
@@ -2688,25 +2688,25 @@ pub(crate) fn cleanup(cx: &mut Cx) -> R<()> {
     Ok(())
 }
 
-/// An effect ends the turn (CR 724.1), as the spell or ability with that instruction resolves. What follows the
+/// An effect ends the turn (CR 725.1), as the spell or ability with that instruction resolves. What follows the
 /// resolution - no more priority in this step, the step's end with combat's, the cleanup step - is `Turn::ending`'s, read
 /// by `priority` and `next_step`.
 pub fn end_the_turn(cx: &mut Cx) -> R<()> {
     let player = cx.s().turn.active;
     cx.record(Event::TurnEnded { player });
-    // CR 724.1a-c. Abilities that trigger from here on wait for the cleanup step (724.1f).
+    // CR 725.1a-c. Abilities that trigger from here on wait for the cleanup step (725.1f).
     clear_the_stack_and_check(cx)?;
-    // CR 724.1d: the step ends once this resolution is over, and the game skips straight to the cleanup step.
+    // CR 725.1d: the step ends once this resolution is over, and the game skips straight to the cleanup step.
     cx.st().update_turn(|t| t.ending = true);
     Ok(())
 }
 
-/// An effect ends the combat phase (CR 724.2), as the spell or ability with that instruction resolves: Mandate of Peace,
-/// Merciful Mandate. The first instructions are the turn end's (724.2a-c, `clear_the_stack_and_check`), and what follows
+/// An effect ends the combat phase (CR 725.2), as the spell or ability with that instruction resolves: Mandate of Peace,
+/// Merciful Mandate. The first instructions are the turn end's (725.2a-c, `clear_the_stack_and_check`), and what follows
 /// the resolution is `Turn::combat_ending`'s, read by `priority` and `next_step`: the step ends with no player given
 /// priority again, the combat phase ends with it, and the game skips straight to the next phase - the end of combat step
-/// is skipped, so "at end of combat" abilities don't trigger (724.2d-e) - where the abilities that triggered during the
-/// process go on the stack (724.2f). Outside a combat phase nothing happens (724.2g).
+/// is skipped, so "at end of combat" abilities don't trigger (725.2d-e) - where the abilities that triggered during the
+/// process go on the stack (725.2f). Outside a combat phase nothing happens (725.2g).
 pub fn end_the_combat_phase(cx: &mut Cx) -> R<()> {
     if !matches!(
         cx.s().turn.step(),
@@ -2719,16 +2719,16 @@ pub fn end_the_combat_phase(cx: &mut Cx) -> R<()> {
     Ok(())
 }
 
-/// The instructions an effect that ends the turn or the combat phase begins with (CR 724.1a-c, 724.2a-c): triggered
+/// The instructions an effect that ends the turn or the combat phase begins with (CR 725.1a-c, 725.2a-c): triggered
 /// abilities not yet on the stack cease to exist, every object on the stack is exiled, and state-based actions are checked
 /// with no player given priority.
 fn clear_the_stack_and_check(cx: &mut Cx) -> R<()> {
-    // CR 724.1a, 724.2a: abilities that triggered before this began and are not yet on the stack cease to exist. Those
-    // that trigger from here on are kept for the step or phase the game goes on to (724.1f, 724.2f).
+    // CR 725.1a, 725.2a: abilities that triggered before this began and are not yet on the stack cease to exist. Those
+    // that trigger from here on are kept for the step or phase the game goes on to (725.1f, 725.2f).
     while let Some(last) = cx.s().triggers.len().checked_sub(1) {
         cx.st().trigger_remove(last);
     }
-    // CR 724.1b, 724.2b: every object on the stack is exiled, the resolving one among them, all at once. An ability on the
+    // CR 725.1b, 725.2b: every object on the stack is exiled, the resolving one among them, all at once. An ability on the
     // stack is no card, and is gone; a copy of a spell, exiled, ceases to exist as the state-based actions are checked
     // (CR 704.5e, 707.10a). Exiled is not countered.
     let spells: Vec<ops::Moving> = cx
@@ -2747,7 +2747,7 @@ fn clear_the_stack_and_check(cx: &mut Cx) -> R<()> {
     if !spells.is_empty() {
         ops::move_together(cx, &spells, ZoneReason::Exile);
     }
-    // CR 724.1c, 724.2c: state-based actions, with no player given priority and no triggered ability put on the stack.
+    // CR 725.1c, 725.2c: state-based actions, with no player given priority and no triggered ability put on the stack.
     crate::settle::state_based_actions_alone(cx)?;
     Ok(())
 }
@@ -2769,8 +2769,8 @@ pub fn priority(cx: &mut Cx) -> R<Flow> {
     // it triggered - another player taking the initiative, a "when that player loses the game" - goes on the stack first
     // (CR 117.5, 800.4a), not after the player holding priority acts or passes.
     cx.concessions_here();
-    // CR 724.1c-d, 724.2c-d: an effect has ended the turn or the combat phase. No player gets priority again in this step,
-    // and the abilities that triggered since wait for the cleanup step (724.1f) or the next phase (724.2f).
+    // CR 725.1c-d, 725.2c-d: an effect has ended the turn or the combat phase. No player gets priority again in this step,
+    // and the abilities that triggered since wait for the cleanup step (725.1f) or the next phase (725.2f).
     if cx.s().turn.ending || cx.s().turn.combat_ending {
         return Ok(Flow::Done);
     }

@@ -23,7 +23,7 @@ fn villain_you_control_dies(q: &dyn Query, me: &Asker, event: &Event) -> Option<
 /// its other types." (CR 400.7, 122.1h, 205.1b, 613.1d): the card is a new object as it returns, entering with the counter
 /// (CR 614.1c); the type is a permanent layer-4 effect on that new object, which lasts as long as it is on the battlefield.
 /// The card changed zones before this resolves (exiled in response, say) and nothing returns; a token has ceased to exist.
-/// Every card of a merged permanent returns, together, and the same is done to each (CR 730.3c).
+/// Every card of a merged permanent returns, together, and the same is done to each (CR 731.3c).
 fn return_as_a_hero(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(villain) = item.subject else { return Ok(()) };
     let returned = effects::return_what_it_became(g, villain, false, &[(CounterKind::Finality, 1)])?;

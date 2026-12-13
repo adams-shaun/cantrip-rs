@@ -1,5 +1,5 @@
 # Syr Konrad, the Grim's "a creature card is put into a graveyard from anywhere other than the battlefield" reads the card
-# as it is in the graveyard it reached (CR 400.7, 715.4): Bot2's Stomp, an instant on the stack, is countered by Bot1's
+# as it is in the graveyard it reached (CR 400.7, 716.4): Bot2's Stomp, an instant on the stack, is countered by Bot1's
 # Counterspell, and Bonecrusher Giant goes to Bot2's graveyard as a creature card, so Syr Konrad deals Bot2 1 damage.
 # Syr Konrad, the Grim {3}{B}{B}: Legendary Creature — Human Knight
 #   Whenever another creature dies, or a creature card is put into a graveyard from anywhere other than the battlefield, or a creature card leaves your graveyard, Syr Konrad deals 1 damage to each opponent.

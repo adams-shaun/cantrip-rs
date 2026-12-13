@@ -1,5 +1,5 @@
 # Hexhaven Battalion: "Create three 2/2 colorless Wizard Soldier creature tokens named Cadet. Empower Jace 2"
-# (CR 701.71, 722.3). Bot1 makes three Cadets, then the empower creates a Jace token with two loyalty counters.
+# (CR 701.71, 723.3). Bot1 makes three Cadets, then the empower creates a Jace token with two loyalty counters.
 
 [Bot1 Deck]
 Black Lotus

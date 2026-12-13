@@ -429,7 +429,7 @@ fn a_source_of_your_choice_may_be_an_object_that_has_left() {
     assert!(!sources.contains(&face_down), "a face-down object in the command zone is not choosable");
 }
 
-/// CR 609.7a, 725.2: the monarch's triggered ability on the stack has no source to choose - what stands in for one is no object
+/// CR 609.7a, 726.2: the monarch's triggered ability on the stack has no source to choose - what stands in for one is no object
 /// of the game - and what it is about is still offered.
 #[test]
 fn an_ability_with_no_source_offers_none() {

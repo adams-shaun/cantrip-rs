@@ -1,5 +1,5 @@
-# Glorious End answers Bot2's Lightning Bolt on Bot2's turn 2: the turn ends (CR 724.1), the Bolt is exiled with Glorious
-# End (724.1b), and Bot1 stays at 20. The spell's next instruction still happens after it has left the stack: "at the
+# Glorious End answers Bot2's Lightning Bolt on Bot2's turn 2: the turn ends (CR 725.1), the Bolt is exiled with Glorious
+# End (725.1b), and Bot1 stays at 20. The spell's next instruction still happens after it has left the stack: "at the
 # beginning of your next end step, you lose the game" is set up for Bot1, whose next end step is on its own turn 3. Bot1
 # is still in the game in that turn's second main phase, and loses as its end step begins (CR 603.7, 104.3e).
 

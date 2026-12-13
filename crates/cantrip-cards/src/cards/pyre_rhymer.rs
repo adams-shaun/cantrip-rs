@@ -10,7 +10,7 @@ fn molten_tide(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// Molten Tide, the prepare spell (CR 722): not a card, only ever a copy cast from exile.
+/// Molten Tide, the prepare spell (CR 723): not a card, only ever a copy cast from exile.
 pub static MOLTEN_TIDE: CardDef = CardDef {
     name: "Molten Tide",
     cost: mana("{R}"),

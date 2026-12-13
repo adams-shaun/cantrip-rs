@@ -1,6 +1,6 @@
-# Cascade judges the exiled card by its own characteristics (CR 702.85a, 718.4): Annoyed Altisaur (mana value 7) exiles Phyrexian
+# Cascade judges the exiled card by its own characteristics (CR 702.85a, 719.4): Annoyed Altisaur (mana value 7) exiles Phyrexian
 # Fleshgorger, a card of mana value 7 in exile - not less than 7, though the spell it could be cast prototyped would have mana
-# value 3 (CR 718.3b) - so the cascade goes on past it to Ornithopter (mana value 0), which Bot1 casts for nothing. The
+# value 3 (CR 719.3b) - so the cascade goes on past it to Ornithopter (mana value 0), which Bot1 casts for nothing. The
 # Fleshgorger, exiled and not cast, goes to the bottom of the library.
 
 [Bot1 Deck]

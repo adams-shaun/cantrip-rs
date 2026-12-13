@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, targets, triggers::THIS_ENTERS};
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): Cleave Shadows gives creatures your opponents control -1/-1 until end of turn.
+/// The Adventure (CR 716): Cleave Shadows gives creatures your opponents control -1/-1 until end of turn.
 pub static CLEAVE_SHADOWS: CardDef = CardDef {
     spell: spell(&[], effects::creatures_your_opponents_control_get::<-1, -1>),
     ..oracle::CLEAVE_SHADOWS

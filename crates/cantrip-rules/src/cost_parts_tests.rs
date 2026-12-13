@@ -3314,7 +3314,7 @@ fn announce_measured(g: &mut Game, source: ObjectId, bounds: (u32, u32), governs
     next(g)
 }
 
-/// A payment that can't be made is an illegal action, taken back (CR 733.1): nothing paid, nothing on the stack.
+/// A payment that can't be made is an illegal action, taken back (CR 734.1): nothing paid, nothing on the stack.
 fn assert_taken_back(g: &mut Game, source: ObjectId) {
     let r = next(g);
     assert!(matches!(r.kind, RequestKind::Priority { .. }), "back to priority: {:?}", r.kind);
@@ -3428,7 +3428,7 @@ fn an_abilitys_sacrifice_of_a_mana_value_nothing_has_is_an_announcement_taken_ba
     let source = put(&mut g, &ABILITY_SACRIFICING_MANA_VALUE_X, Zone::BATTLEFIELD);
     let one = put(&mut g, &MEASURE_1, Zone::BATTLEFIELD);
     let three = put(&mut g, &MEASURE_3, Zone::BATTLEFIELD);
-    // No creature has mana value 2, so X of 2 can't be paid (CR 118.3, 733.1).
+    // No creature has mana value 2, so X of 2 can't be paid (CR 118.3, 734.1).
     announce_measured(&mut g, source, (0, 3), "the mana value of the object you take", 2);
     assert_taken_back(&mut g, source);
     assert!(g.state.obj(one).became.is_none() && g.state.obj(three).became.is_none(), "nothing was sacrificed");
@@ -3592,7 +3592,7 @@ fn an_abilitys_discard_of_a_mana_value_no_card_in_hand_has_is_an_announcement_ta
     let source = put(&mut g, &ABILITY_DISCARDING_MANA_VALUE_X, Zone::BATTLEFIELD);
     let one = put(&mut g, &MEASURE_1, Zone::hand(YOU));
     let three = put(&mut g, &MEASURE_3, Zone::hand(YOU));
-    // No card has mana value 2, so X of 2 can't be paid (CR 118.3, 733.1).
+    // No card has mana value 2, so X of 2 can't be paid (CR 118.3, 734.1).
     announce_measured(&mut g, source, (0, 3), "the mana value of the card you discard", 2);
     assert_taken_back(&mut g, source);
     assert!(g.state.obj(one).became.is_none() && g.state.obj(three).became.is_none(), "nothing was discarded");
@@ -3690,7 +3690,7 @@ fn an_abilitys_pay_x_life_with_a_life_tax_it_cannot_pay_beside_is_taken_back() {
     add_mana(&mut g, 5);
     g.state.update_player(YOU, |p| p.life = 4);
     // X = 4 is all the life there is; the 1 life the tax adds to the total (CR 601.2f) can't be paid beside it (CR 119.4),
-    // so the activation is taken back (CR 733.1).
+    // so the activation is taken back (CR 734.1).
     announce_measured_x(&mut g, source, 4, 4);
     assert_taken_back(&mut g, source);
     assert_eq!(g.state.player(YOU).life, 4, "no life was paid");

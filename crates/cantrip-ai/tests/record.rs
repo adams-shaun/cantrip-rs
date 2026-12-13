@@ -168,7 +168,7 @@ fn scenarios_that_once_failed_record() {
     corpus(
         "once-failed",
         [
-            // Bot1 controls Bot2 during their turn (CR 723.1) and sees the card they draw (723.4): what a seat saw is what
+            // Bot1 controls Bot2 during their turn (CR 724.1) and sees the card they draw (724.4): what a seat saw is what
             // it could look into then, not now that the control has ended (`Event::PlayerControlled`).
             "emrakul-the-promised-end-costs-one-less-for-each-card-type-in-your-graveyard",
             "emrakul-the-promised-end-controls-the-next-turn-then-gives-an-extra-one-and-is-protected-from-instants",
@@ -183,7 +183,7 @@ fn scenarios_that_once_failed_record() {
             // with no answer between them, the second a new decision, not the first one's payment going on.
             "thrull-wizard-three-mana-saves-spell",
             // Word of Command's forced cast can't be given up where its payment begins, only at a dead end, where the
-            // cancel is the only answer (CR 723.2, 733): the payment is paid at its start and given up there, two answers.
+            // cancel is the only answer (CR 724.2, 734): the payment is paid at its start and given up there, two answers.
             // A remake that announces X again is a new announcement, the engine having reversed the last.
             "word-of-command-a-dead-x-is-refused-and-a-live-one-taken",
             "word-of-command-remade-cast-reversed-at-the-question-it-failed-at-before",

@@ -5,7 +5,7 @@ use cantrip_mechanics::triggers::THIS_ENTERS;
 use cantrip_oracle as oracle;
 
 /// Exile target creature an opponent controls until an opponent becomes the monarch (CR 610.3): the exile over, the card
-/// returns under its owner's control (CR 610.3c), every card of a merged creature together (CR 730.3c). The wait outlives Palace Jailer:
+/// returns under its owner's control (CR 610.3c), every card of a merged creature together (CR 731.3c). The wait outlives Palace Jailer:
 /// it leaving returns nothing, and the game goes on watching. If an opponent became the monarch after this ability triggered
 /// but before it resolved, the duration is over before the exile would begin and the creature does not move (CR 610.3b).
 fn exile_until_crowned(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {

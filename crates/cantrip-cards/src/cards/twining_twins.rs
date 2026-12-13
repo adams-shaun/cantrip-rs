@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{delayed, targets, triggers};
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): "Exile target nontoken creature. Return it to the battlefield under its owner's control at the
+/// The Adventure (CR 716): "Exile target nontoken creature. Return it to the battlefield under its owner's control at the
 /// beginning of the next end step." (CR 603.7, 400.7): a delayed ability about the card exiled, so a creature that is not
 /// in exile at the end step (it was exiled somewhere else, or it is a new object) does not return.
 pub static SWIFT_SPIRAL: CardDef = CardDef {

@@ -3,7 +3,7 @@
 //! triggering stops it (`DelayedWhen::UntilEvent` in `settle::collect_batch`). The only "until" event in the engine is becoming
 //! the monarch, which no printed card stops, so a test card that stops every triggered ability, and one that makes its caster
 //! the monarch, do here, beside the printed Palace Jailer. The same rule stops the monarch's end-step draw, an inherent
-//! triggered ability (CR 725.2, `designations::inherent_triggers`).
+//! triggered ability (CR 726.2, `designations::inherent_triggers`).
 
 use std::sync::OnceLock;
 
@@ -117,7 +117,7 @@ fn play(hush: bool) -> (Game, usize) {
     (game, hand_on_four.expect("turn 4 began"))
 }
 
-/// Under the Hush the Herald's enters ability gains Bot1 nothing, and the monarch's end-step draw (CR 725.2) - an inherent
+/// Under the Hush the Herald's enters ability gains Bot1 nothing, and the monarch's end-step draw (CR 726.2) - an inherent
 /// triggered ability, stopped like any other - does not happen; when Bot2 becomes the monarch, the Ornithopter comes back all the
 /// same. Without the Hush (the positive control) the Herald gains 1 and Bot1 draws at its end step: its hand on turn 4 is the
 /// seven it began with, less the cards cast, plus turn 3's draw, plus the monarch's.

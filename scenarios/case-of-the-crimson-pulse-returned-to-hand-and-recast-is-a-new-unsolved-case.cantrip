@@ -1,4 +1,4 @@
-# A Case stays solved only until it leaves the battlefield (CR 719.3b). On turn 1 Bot1 casts the Case, discards an Ornithopter
+# A Case stays solved only until it leaves the battlefield (CR 720.3b). On turn 1 Bot1 casts the Case, discards an Ornithopter
 # to its enters trigger, draws two and casts all three Ornithopters it holds: no cards in hand at the end step, so it is solved.
 # On turn 3 the solved Case discards the (empty) hand and draws two at the upkeep (three cards in hand after the draw step:
 # the second solved check). Bot1 then bounces the Case with Boomerang Basics (it controlled it, so it draws a card) and casts it again

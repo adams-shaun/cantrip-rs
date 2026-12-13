@@ -26,7 +26,7 @@ fn return_under_your_control(g: &mut dyn Game, item: &StackItem) -> Result<(), S
 /// "Whenever Avacyn or another nontoken creature you control dies" (CR 700.4, 603.10a): a dies ability, looked back on, so it also
 /// fires for a creature that died in the same event as this one, and once for each of them; Avacyn herself triggers it whatever she
 /// is, a token copy of her included, though a token that dies leaves nothing to return (CR 111.7). "That card" is every card a
-/// merged permanent was, which dies once (CR 730.3, 730.3c).
+/// merged permanent was, which dies once (CR 731.3, 731.3c).
 pub static CARD: CardDef = CardDef {
     abilities: &[triggered(
         triggers::THIS_OR_ANOTHER_NONTOKEN_CREATURE_YOU_CONTROL_DIES,

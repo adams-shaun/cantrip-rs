@@ -2,7 +2,7 @@
 # battlefield with Show and Tell on turn 1 and keeps {U}{B} floating (Mox Jet's black, the Island's blue). Walking Ballista
 # cast without paying its mana cost has X 0, the only legal choice (CR 107.3b): no X is announced, so it can't be 1 (the
 # refusal), though the {U}{B} in the pool could have paid X = 1; it enters with no counters and dies (CR 704.5f),
-# and the pool is untouched. Bonecrusher Giant's Adventure, Stomp, is cast the same way, as that face (CR 715.3a), for nothing:
+# and the pool is untouched. Bonecrusher Giant's Adventure, Stomp, is cast the same way, as that face (CR 716.3a), for nothing:
 # 2 damage to Bot2, and the card goes on its adventure. The pool still holds {U}{B} at the end: nothing was paid for either.
 
 [Bot1 Deck]

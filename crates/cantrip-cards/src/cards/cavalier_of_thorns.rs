@@ -14,14 +14,14 @@ fn reveal_five(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 
 /// "Another target card from your graveyard" (CR 115.1): any card there but the Cavalier itself, which is in the graveyard
 /// as the new object it became (CR 400.7) when the trigger is put on the stack - every card, if it was a merged permanent
-/// (CR 730.3c).
+/// (CR 731.3c).
 fn another_card_in_your_graveyard(q: &dyn Query, asker: &Asker, t: Target) -> bool {
     targets::another_card_in_your_graveyard(q, asker, t, &[])
 }
 
 /// "When this creature dies, you may exile it. If you do, put another target card from your graveyard on top of your
 /// library." (CR 603.10a, 608.2b, 400.7, 118.12): with its target gone the ability does nothing at all; otherwise the Cavalier, as
-/// the card it became in a graveyard (each card of a merged permanent, CR 730.3c), may be exiled, and if the player chose to
+/// the card it became in a graveyard (each card of a merged permanent, CR 731.3c), may be exiled, and if the player chose to
 /// (CR 118.12) the target goes on top of its owner's library.
 fn exile_it_to_stack_the_top(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(target) = targets::object(g, item, 0) else { return Ok(()) };

@@ -172,7 +172,7 @@ fn restricted_mana_of_every_shape_is_spent_at_a_table() {
     }
 }
 
-/// Word of Command's scenarios play at a table (CR 723.2): the controlled player's questions go to the seat controlling them,
+/// Word of Command's scenarios play at a table (CR 724.2): the controlled player's questions go to the seat controlling them,
 /// and a required cast made again after a reversed attempt is answered there as in the script.
 #[test]
 fn word_of_command_plays_at_a_table() {

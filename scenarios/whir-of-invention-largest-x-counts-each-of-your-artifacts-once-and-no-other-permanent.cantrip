@@ -3,7 +3,7 @@
 # can't be paid and is taken back: the Mox, tapped for its mana, can't be tapped again, Bot1's untapped Crimson Kobolds is no
 # artifact (improvise is not convoke), and Bot2's untapped Ornithopter is not Bot1's. X = 2 is paid by the {W} and Bot1's
 # Ornithopter. The search finds Treasure Map, a double-faced card that has only its front face's characteristics in the library,
-# an artifact of mana value 2 (CR 712.8a).
+# an artifact of mana value 2 (CR 712.6a).
 
 [Bot1 Deck]
 Black Lotus

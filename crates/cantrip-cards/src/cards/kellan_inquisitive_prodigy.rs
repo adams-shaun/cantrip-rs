@@ -23,7 +23,7 @@ fn investigate_and_play_an_additional_land(g: &mut dyn Game, item: &StackItem) -
     Ok(())
 }
 
-/// The Adventure (CR 715): Tail the Suspect.
+/// The Adventure (CR 716): Tail the Suspect.
 pub static TAIL_THE_SUSPECT: CardDef = CardDef { spell: spell(&[], investigate_and_play_an_additional_land), ..oracle::TAIL_THE_SUSPECT };
 
 pub static CARD: CardDef = CardDef {

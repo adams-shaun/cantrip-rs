@@ -53,8 +53,8 @@ public sealed class CardDefinition
     public int? Defense;
 
     /// <summary>
-    /// The power and toughness box a station card prints in its striation (CR 721.2b), "2/2" (<c>stationPt</c> in a card
-    /// file). Display only: the card has no power or toughness until it has the charge counters (CR 721.2c), so
+    /// The power and toughness box a station card prints in its striation (CR 722.2b), "2/2" (<c>stationPt</c> in a card
+    /// file). Display only: the card has no power or toughness until it has the charge counters (CR 722.2c), so
     /// <see cref="Power"/> and <see cref="Toughness"/> stay null. Empty for any other card.
     /// </summary>
     public string StationPt = string.Empty;
@@ -75,13 +75,13 @@ public sealed class CardDefinition
     /// </summary>
     public CardDefinition? BackFace;
 
-    /// <summary>A modal double-faced card whose land back face may be played (CR 712.12).</summary>
+    /// <summary>A modal double-faced card whose land back face may be played (CR 712.9).</summary>
     public bool BackFacePlayableAsLand;
 
-    /// <summary>The Adventure of an adventurer card (CR 715.2), written as a card of its own under this card's id, or null.</summary>
+    /// <summary>The Adventure of an adventurer card (CR 716.2), written as a card of its own under this card's id, or null.</summary>
     public CardDefinition? Adventure;
 
-    /// <summary>The Omen of an omen card (CR 720.2), written as a card of its own under this card's id, or null.</summary>
+    /// <summary>The Omen of an omen card (CR 721.2), written as a card of its own under this card's id, or null.</summary>
     public CardDefinition? Omen;
 
     /// <summary>
@@ -91,7 +91,7 @@ public sealed class CardDefinition
     /// </summary>
     public List<CardDefinition> Halves = [];
 
-    /// <summary>The prepare spell of a preparation card (CR 722.2a), written as a card of its own under this card's id, or null.</summary>
+    /// <summary>The prepare spell of a preparation card (CR 723.2a), written as a card of its own under this card's id, or null.</summary>
     public CardDefinition? Prepare;
 
     /// <summary>

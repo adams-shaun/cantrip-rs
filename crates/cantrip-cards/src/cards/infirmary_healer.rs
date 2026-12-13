@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, targets};
 use cantrip_oracle as oracle;
 
-/// Infirmary Healer's prepare spell (CR 722): not a card, only ever a copy.
+/// Infirmary Healer's prepare spell (CR 723): not a card, only ever a copy.
 pub static STREAM_OF_LIFE: CardDef = CardDef {
     name: "Stream of Life",
     cost: mana("{X}{G}"),

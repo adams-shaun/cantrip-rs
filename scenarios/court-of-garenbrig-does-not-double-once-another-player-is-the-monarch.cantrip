@@ -1,5 +1,5 @@
 # Bot1 casts Court of Garenbrig on turn 1 (Black Lotus for {G}{G}{G}) and becomes the monarch. On turn 2 Bot2 casts its own
-# Court the same way and becomes the monarch instead (CR 725.2: the designation moves to the player who just became it).
+# Court the same way and becomes the monarch instead (CR 726.2: the designation moves to the player who just became it).
 # In Bot1's upkeep on turn 3 the trigger still puts both counters on Ornithopter, but "then if you're the monarch" is false,
 # so nothing is doubled: Ornithopter has exactly 2. The monarch is Bot2.
 

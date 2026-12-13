@@ -1,9 +1,9 @@
 //! Station (CR 702.184a): "Tap another untapped creature you control: Put a number of charge counters on this permanent
 //! equal to the tapped creature's power. Activate only as a sorcery." A static ability may make it use the creature's
-//! toughness instead (CR 702.184c, `CardDef::stations_by_toughness`). The station symbols of a station card (CR 721.2) are
+//! toughness instead (CR 702.184c, `CardDef::stations_by_toughness`). The station symbols of a station card (CR 722.2) are
 //! its own statics, read from its charge counters with `charged::<N>`: "{N+}[abilities]" means "as long as this permanent
-//! has N or more charge counters on it, it has [abilities]" (CR 721.2a), and "{N+}[abilities][P/T]" makes it also "a
-//! creature with base power and toughness [P/T] in addition to its other types" (CR 721.2b, `creature::<P, T>`).
+//! has N or more charge counters on it, it has [abilities]" (CR 722.2a), and "{N+}[abilities][P/T]" makes it also "a
+//! creature with base power and toughness [P/T] in addition to its other types" (CR 722.2b, `creature::<P, T>`).
 //!
 //! Every station card prints it: the Planets (Adagia, Windswept Bastion; Uthros, Titanic Godcore; Evendo, Waking Haven)
 //! and the Spacecraft (Wurmwall Sweeper, Galvanizing Sawship, ...).
@@ -42,15 +42,15 @@ pub fn charge(view: &dyn LayerQuery, source: ObjectId) -> i32 {
     view.state().obj(source).counters(CounterKind::Charge)
 }
 
-/// A station symbol "{N+}" (CR 721.2a): the static ability of its striation applies to its own permanent while that
+/// A station symbol "{N+}" (CR 722.2a): the static ability of its striation applies to its own permanent while that
 /// permanent has N or more charge counters on it. Use it as a static ability's `affects`.
 pub fn charged<const N: i32>(view: &dyn LayerQuery, source: ObjectId, affected: ObjectId, _: &Chars) -> bool {
     affected == source && charge(view, source) >= N
 }
 
-/// "[P/T]" in a striation (CR 721.2b), layer 4: it is a creature in addition to its other types.
+/// "[P/T]" in a striation (CR 722.2b), layer 4: it is a creature in addition to its other types.
 pub use crate::statics::creature_too as is_a_creature;
 
-/// The abilities of a striation (CR 721.2a), layer 6: the ability at `INDEX` of the station card's `delayed` list. A
+/// The abilities of a striation (CR 722.2a), layer 6: the ability at `INDEX` of the station card's `delayed` list. A
 /// permanent that copies the station card has it too, read from its own charge counters (ruling 2025-07-25).
 pub use crate::statics::has_delayed_ability as has;

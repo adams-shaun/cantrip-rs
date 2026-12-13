@@ -6,7 +6,7 @@
 # night and that Liberator is Frenzied Trapbreaker (the positive control of "enters transformed" is
 # day-and-night-swap-with-the-spells-cast-and-a-daybound-card-enters-transformed-at-night). On turn 3 Bot1 casts Humility,
 # then the second Liberator at night: an Outland Liberator, a 1/1 with no keyword. It stays night all turn (the spells of a
-# turn change it only at the next untap step, CR 731.2).
+# turn change it only at the next untap step, CR 732.2).
 
 [Bot1 Deck]
 Forest

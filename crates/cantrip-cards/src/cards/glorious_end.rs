@@ -1,9 +1,9 @@
 use cantrip_api::*;
 use cantrip_oracle as oracle;
 
-/// "End the turn." (CR 724.1), then "At the beginning of your next end step, you lose the game.": the spell's later
-/// instruction still happens after it is exiled from the stack (724.1b), setting up a delayed triggered ability (CR
-/// 603.7) for its controller's next end step, which, with this turn's end step skipped (724.1e), is never this turn's.
+/// "End the turn." (CR 725.1), then "At the beginning of your next end step, you lose the game.": the spell's later
+/// instruction still happens after it is exiled from the stack (725.1b), setting up a delayed triggered ability (CR
+/// 603.7) for its controller's next end step, which, with this turn's end step skipped (725.1e), is never this turn's.
 fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     g.end_the_turn()?;
     let this = g.card_id(&CARD);

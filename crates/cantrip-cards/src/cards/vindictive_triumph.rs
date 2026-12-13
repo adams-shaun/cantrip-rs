@@ -5,7 +5,7 @@ use cantrip_oracle as oracle;
 /// "Exile target creature or planeswalker. If that permanent's mana value was 3 or less, return it to the
 /// battlefield tapped under your control." Read its battlefield mana value before exile (CR 608.2h), then follow
 /// the card into exile (CR 400.7j). An exiled token cannot return (CR 111.8). Each card of a merged permanent (the permanent's
-/// one mana value, CR 730.3c) returns, together, and the delayed ability exiles each that did.
+/// one mana value, CR 731.3c) returns, together, and the delayed ability exiles each that did.
 fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(permanent) = targets::object(g, item, 0) else { return Ok(()) };
     let value = g.mana_value(permanent);

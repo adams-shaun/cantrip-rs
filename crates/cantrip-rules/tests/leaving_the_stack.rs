@@ -339,7 +339,7 @@ fn casts(game: &mut RulesGame, card: ObjectId) -> Vec<(u8, Option<ObjectId>)> {
 
 /// CR 702.34a: "You may cast this card from your graveyard if the resulting spell is an instant or sorcery spell": flashback a
 /// permission gives (Snapcaster Mage's) or a permanent gives (Iroh's) casts the instant front of a modal double-faced card, never
-/// its creature back - which a permission that is no flashback does cast (CR 712.8a).
+/// its creature back - which a permission that is no flashback does cast (CR 712.6a).
 #[test]
 fn granted_flashback_casts_only_an_instant_or_sorcery_face() {
     let (mut game, _, _) = setup("Leave Filler", "Leave Modal Instant", false);

@@ -1,9 +1,9 @@
 # Valley Floodcaller: "You may cast noncreature spells as though they had flash" (CR 307.5, 702.8). Embereth
-# Shieldbreaker is a creature card, but cast as its Adventure it is only Battle Display, a sorcery (CR 715.3a: only the
+# Shieldbreaker is a creature card, but cast as its Adventure it is only Battle Display, a sorcery (CR 716.3a: only the
 # Adventure's characteristics are judged), so in Bot2's second main phase Bot1 casts Battle Display on Bot2's
 # Ornithopter. Just before, the card cast as the creature is refused (`Ability: #1`, the cast for its mana cost) with
 # the mana for it at hand; after Battle Display resolves, the creature on its adventure is refused from exile too, and is
-# cast from there in Bot1's own main phase (CR 715.4), the positive control at sorcery timing.
+# cast from there in Bot1's own main phase (CR 716.4), the positive control at sorcery timing.
 
 [Bot1 Deck]
 Mox Sapphire

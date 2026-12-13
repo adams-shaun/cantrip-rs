@@ -9,8 +9,8 @@ use cantrip_api::*;
 /// rulings), and the controller may play each of them, none, some or all, in the order they choose (the rulings' Elite
 /// Arcanist example): they pick which card comes next among those still exiled and are asked about it, until none is left.
 /// A land is played then or not at all; a spell is cast with its timing
-/// waived. To play a modal double-faced card is to cast its front or play its land back face, the player's choice (CR 712.11b,
-/// 712.12; `play_during_resolution::ways`). The controller is asked first. The card is exiled face down, hidden from the other
+/// waived. To play a modal double-faced card is to cast its front or play its land back face, the player's choice (CR 712.8b,
+/// 712.9; `play_during_resolution::ways`). The controller is asked first. The card is exiled face down, hidden from the other
 /// players (CR 406.3), so they are asked whatever it is - a land with no land play left, a spell with no legal target - and a
 /// yes to one that can't be played plays nothing (CR 400.2; `choose::hidden_from_others`). Windbrisk Heights, Shelldock Isle,
 /// Mosswort Bridge, Collector's Cage and Clive's Hideaway print it.
@@ -41,7 +41,7 @@ fn play_one(g: &mut dyn Game, card: ObjectId, you: PlayerId) -> Result<(), Suspe
     }
     let terms = CastTerms { instead: Some(ManaCost::ZERO), caster: Some(you), ..CastTerms::default() };
     // A cast that can't be made or that the player gives up leaves them choosing again among the ways not yet tried, the
-    // land face among them (CR 733.1; `play_during_resolution::may_play`).
+    // land face among them (CR 734.1; `play_during_resolution::may_play`).
     play_during_resolution::may_play(g, you, card, terms, true, Purpose::Ask(&PLAY_EXILED_LAND))?;
     Ok(())
 }

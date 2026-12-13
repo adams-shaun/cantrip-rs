@@ -2,7 +2,7 @@
 # Chapter II on turn 5 sets up its delayed ability, which ends with the turn (CR 603.7b): on Bot2's turn 6 Bot1's Lightning Bolt
 # is not copied, Bot2 takes 3 once. Chapter III ("Triple") on turn 7 copies the next instant or sorcery twice (CR 707.10), each
 # copy with its own new target: Bot1's Lightning Bolt at Bot2 gets one copy aimed at Bot2's Memnite and one aimed at Bot2 again,
-# so Bot2 takes 3 + 3 and the Memnite dies. The Saga is sacrificed after chapter III (CR 714.4).
+# so Bot2 takes 3 + 3 and the Memnite dies. The Saga is sacrificed after chapter III (CR 715.4).
 
 [Bot1 Deck]
 Black Lotus

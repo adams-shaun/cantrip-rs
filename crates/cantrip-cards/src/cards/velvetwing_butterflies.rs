@@ -9,7 +9,7 @@ fn tap_them(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715): Gaze in Wonder.
+/// The Adventure (CR 716): Gaze in Wonder.
 pub static GAZE_IN_WONDER: CardDef = CardDef { spell: spell(&[targets::CREATURE.between(1, 2)], tap_them), ..oracle::GAZE_IN_WONDER };
 
 pub static CARD: CardDef = CardDef { adventure: Some(&GAZE_IN_WONDER), ..oracle::VELVETWING_BUTTERFLIES };

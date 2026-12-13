@@ -3,12 +3,12 @@ use cantrip_mechanics::triggers::{self, THIS_ENTERS};
 use cantrip_mechanics::{class, effects, ferocious, fight, targets};
 use cantrip_oracle as oracle;
 
-/// "Whenever you attack", once the Class is level 2 or more (CR 716.2a): the level abilities stay once gained.
+/// "Whenever you attack", once the Class is level 2 or more (CR 717.2a): the level abilities stay once gained.
 fn you_attack_at_level_two(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     if class::level(q, me.source) >= 2 { triggers::you_attack(q, me, event) } else { None }
 }
 
-/// "At the beginning of your end step", once the Class is level 3 (CR 716.2a).
+/// "At the beginning of your end step", once the Class is level 3 (CR 717.2a).
 fn your_end_step_at_level_three(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     if class::level(q, me.source) >= 3 { triggers::your_end_step(q, me, event) } else { None }
 }

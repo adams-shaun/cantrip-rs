@@ -2,7 +2,7 @@
 # may be paid then - and the life is paid with the rest of the cost, after the mana abilities' window (601.2g-h, 119.4).
 # Bot1 controls its own Platinum Emperion ("Your life total can't change", so no life may be paid while it stays, CR 119.8),
 # Phyrexian Altar and no black mana. Dismember targeting the Emperion is offered, both symbols announced for life; with the
-# {1} paid by Mox Ruby and the Emperion kept, the life is refused as it is paid and the cast taken back (CR 733.1) -
+# {1} paid by Mox Ruby and the Emperion kept, the life is refused as it is paid and the cast taken back (CR 734.1) -
 # Dismember in the hand, Bot1 at 20, no mana, Mox Ruby untapped again. Cast again, the Altar sacrificing the Emperion for
 # the {1} in the window, the 4 life is then paid (16), on turn 5 (`? Turn = 5`, so no later turn's mana can stand in).
 

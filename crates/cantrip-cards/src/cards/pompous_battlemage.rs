@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, triggers::PROWESS};
 use cantrip_oracle as oracle;
 
-/// Improvised Act, the prepare spell (CR 722): "You may discard a card. If you do, draw a card." Not a card, only ever a
+/// Improvised Act, the prepare spell (CR 723): "You may discard a card. If you do, draw a card." Not a card, only ever a
 /// copy cast from exile.
 pub static IMPROVISED_ACT: CardDef = CardDef {
     name: "Improvised Act",

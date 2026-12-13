@@ -6,7 +6,7 @@ use cantrip_oracle as oracle;
 /// more dread counters on it, transform it." The creature is the trigger's subject, the one that attacked alone (CR 506.5),
 /// whichever creature of its controller's it is; both keywords are one instruction (CR 608.2c, 611.2a). The counters stay on
 /// it as it transforms, and are counted as the second sentence leaves them (CR 608.2c). The transform is the ability's own
-/// instruction about its source, which does nothing if it has transformed since the trigger went on the stack (CR 701.27f).
+/// instruction about its source, which does nothing if it has transformed since the trigger went on the stack (CR 701.27g).
 fn creature_gains_deathtouch_and_lifelink_then_a_dread_counter(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     if let Target::Object(creature) = item.subject {
         g.add_effect(item.object, creature, EffectKind::AddKeywords(Keywords::of(&[Keyword::Deathtouch, Keyword::Lifelink])), Duration::EndOfTurn);

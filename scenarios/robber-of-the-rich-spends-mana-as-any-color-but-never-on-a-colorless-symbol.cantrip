@@ -2,7 +2,7 @@
 # (CR 105.1, 106.1b): a {C} symbol still takes colorless mana. Bot2's Sowing Mycospawn, exiled by the Robber on turn 3,
 # costs {4}{G}{C} kicked (its kicker is {1}{C}, CR 107.4c). With exactly six colored mana floating, none of it green, and no
 # mana ability left to activate (Sol Ring still in hand), Bot1 announces the kicker and cannot finish paying (the refused
-# payment): the mana pays nothing of the {C}, the spell is not cast and Bot1 gives it up (CR 601.2g-h, 733.1), the
+# payment): the mana pays nothing of the {C}, the spell is not cast and Bot1 gives it up (CR 601.2g-h, 734.1), the
 # Mycospawn back in exile and the pool as it was. Sol Ring cast with one {R} of it and tapped for {C}{C}, the same cast is
 # paid: {C} by colorless mana, and the {G} and the generic mana by mana of other colors, one {C} left.
 

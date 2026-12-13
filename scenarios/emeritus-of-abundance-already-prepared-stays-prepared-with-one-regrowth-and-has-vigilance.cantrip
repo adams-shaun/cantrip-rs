@@ -1,4 +1,4 @@
-# "Becomes prepared" when already prepared changes nothing (CR 722.3): the Emeritus enters prepared on turn 1 and, never having cast Regrowth, attacks on turn 15 with eight lands - Regrowth is still the single copy in exile,
+# "Becomes prepared" when already prepared changes nothing (CR 723.3): the Emeritus enters prepared on turn 1 and, never having cast Regrowth, attacks on turn 15 with eight lands - Regrowth is still the single copy in exile,
 # not two, and the Emeritus is prepared. Vigilance: it is still untapped after attacking.
 
 [Bot1 Deck]

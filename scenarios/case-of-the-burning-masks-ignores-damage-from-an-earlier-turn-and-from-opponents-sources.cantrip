@@ -1,4 +1,4 @@
-# Case of the Burning Masks: "To solve - Three or more sources you controlled dealt damage this turn" (CR 719.3a, 120.2) counts only this turn and only the Case controller's sources. Bot1 Bolts Bot2 on
+# Case of the Burning Masks: "To solve - Three or more sources you controlled dealt damage this turn" (CR 720.3a, 120.2) counts only this turn and only the Case controller's sources. Bot1 Bolts Bot2 on
 # turn 1 (an earlier turn); on turn 3 the Case's enters trigger (killing Bot2's Memnite) and a second Bolt are two sources of Bot1's, and Bot2 Bolts Bot1 in response, a third source that Bot2 controls.
 # Four sources dealt damage across the game and three this turn, but only two this turn were Bot1's, so the Case is not solved at the end step.
 

@@ -25,7 +25,7 @@ pub static CARD: CardDef = CardDef {
     ],
     // "This land enters tapped" (CR 614.1d).
     enters: Some(mana::enters_tapped),
-    // The 12+ striation (CR 721.2a): an activated ability Kavaron has while it has twelve or more charge counters. Its
+    // The 12+ striation (CR 722.2a): an activated ability Kavaron has while it has twelve or more charge counters. Its
     // controller may sacrifice Kavaron itself as the land (it is tapped as a cost first, CR 602.2b).
     delayed: &[ability(
         cost("{1}{R}").and(TAP).and(sacrifice(1, targets::filters::land)),

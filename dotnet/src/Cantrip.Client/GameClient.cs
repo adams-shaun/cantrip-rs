@@ -132,14 +132,14 @@ public sealed class GameClient
     public bool IsWaitingOnMe => Prompt is not null;
 
     /// <summary>
-    /// The seat whose decision the outstanding prompt is: this seat, or a player it controls (CR 723.5,
-    /// <see cref="PromptMessage.ForSeat"/>), whose resources pay for what it decides (CR 723.5a) - "you" in the prompt is that
+    /// The seat whose decision the outstanding prompt is: this seat, or a player it controls (CR 724.5,
+    /// <see cref="PromptMessage.ForSeat"/>), whose resources pay for what it decides (CR 724.5a) - "you" in the prompt is that
     /// player. This seat with nothing asked.
     /// </summary>
     public int ActingSeat => Prompt is { ForSeat: > 0 } prompt ? prompt.ForSeat : Seat;
 
     /// <summary>
-    /// The seat this one controls now (CR 723), whose hand and hidden cards it sees and whose questions it answers, or zero.
+    /// The seat this one controls now (CR 724), whose hand and hidden cards it sees and whose questions it answers, or zero.
     /// </summary>
     public int ControlledSeat => View?.Players.FirstOrDefault(player => player.ControlledBy == Seat && player.Seat != Seat)?.Seat ?? 0;
 
@@ -348,7 +348,7 @@ public sealed class GameClient
 
     /// <summary>
     /// Whether this seat may offer a draw now: it is in the game, it has priority of its own - not a controlled player's,
-    /// which the offer would pass (CR 723.5b) - and no offer stands.
+    /// which the offer would pass (CR 724.5b) - and no offer stands.
     /// </summary>
     public bool CanOfferDraw => InGame && HasPriority && Prompt is { ForSeat: 0 } && DrawOffer is null;
 

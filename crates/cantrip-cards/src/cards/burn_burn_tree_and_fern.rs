@@ -9,7 +9,7 @@ fn destroy_artifact(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 }
 
 /// III, IV - "Add {R}" (CR 106.4): the chapter triggers as the Saga's lore counter is added in the precombat main phase
-/// (CR 714.3c), so the mana can be spent there; it empties at the end of that phase.
+/// (CR 715.3c), so the mana can be spent there; it empties at the end of that phase.
 fn add_red(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     g.add_mana(item.controller, Mana::R, 1);
     Ok(())

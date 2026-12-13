@@ -7,7 +7,7 @@
 //!   the cancel is the only answer left, and stays (the factoring then has nothing else, so it is no choice either).
 //!   A choice of cards towards a total that can be out of reach (tapping creatures for power, collecting evidence,
 //!   crafting) keeps its cancel, as the engine may leave it the only answer.
-//!   The engine is untouched: a person may cancel as ever (CR 601.2, 733); the AI simply never chooses to.
+//!   The engine is untouched: a person may cancel as ever (CR 601.2, 734); the AI simply never chooses to.
 //! - **No mana abilities at priority.** Activating a mana ability on its own is taken out of the AI's priority options:
 //!   mana is made only as part of paying (`pay`). The mana abilities whose activation does more than add mana are listed
 //!   by `cantrip-probe mana-report`, so what the AI gives up is known.

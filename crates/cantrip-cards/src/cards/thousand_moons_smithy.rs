@@ -40,7 +40,7 @@ const TAP_FIVE: Question = Question::new(
 /// "You may tap five untapped artifacts and/or creatures you control. If you do, transform Thousand Moons Smithy" (CR 701.26a,
 /// 701.27): a player can't choose to do what they can't (CR 609.3), so with fewer than five nothing is asked; the five are
 /// chosen as it resolves, the Smithy itself among them if it is untapped. The transform is the ability's own instruction about
-/// its source (CR 701.27f), which does nothing to a Smithy that has left the battlefield (CR 400.7).
+/// its source (CR 701.27g), which does nothing to a Smithy that has left the battlefield (CR 400.7).
 fn may_tap_five_to_transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
     let untapped: Vec<ObjectId> = g

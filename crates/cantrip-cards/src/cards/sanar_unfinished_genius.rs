@@ -10,7 +10,7 @@ fn wild_idea(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// Sanar's prepare spell (CR 722): not a card, only ever a copy.
+/// Sanar's prepare spell (CR 723): not a card, only ever a copy.
 pub static WILD_IDEA: CardDef = CardDef {
     name: "Wild Idea",
     cost: mana("{3}{U}{R}"),
@@ -21,7 +21,7 @@ pub static WILD_IDEA: CardDef = CardDef {
 };
 
 /// "Activate only if you've cast an instant or sorcery spell this turn" (CR 602.5b): asked as the ability is activated. A copy of
-/// a prepare spell that was cast counts like any spell cast (CR 722.3c, 601.2i); a copy of a spell put onto the stack is not cast.
+/// a prepare spell that was cast counts like any spell cast (CR 723.3c, 601.2i); a copy of a spell put onto the stack is not cast.
 fn cast_an_instant_or_sorcery_this_turn(q: &dyn Query, asker: &Asker) -> bool {
     q.history().casts_by(asker.controller).any(|c| c.is(CardType::Instant) || c.is(CardType::Sorcery))
 }

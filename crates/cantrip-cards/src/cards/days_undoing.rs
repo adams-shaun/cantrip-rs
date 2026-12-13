@@ -4,7 +4,7 @@ use cantrip_oracle as oracle;
 
 /// "Each player shuffles their hand and graveyard into their library, then draws seven cards. If it's your turn, end the
 /// turn." Day's Undoing is still on the stack as it resolves, so it is not shuffled in. On its controller's own turn the
-/// turn ends (CR 724.1), and the abilities that triggered while the cards moved and were drawn cease to exist (724.1a);
+/// turn ends (CR 725.1), and the abilities that triggered while the cards moved and were drawn cease to exist (725.1a);
 /// on another player's turn (cast with flash, or as an effect resolves) the turn goes on.
 fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let players: Vec<PlayerId> = g.state().apnap().collect();

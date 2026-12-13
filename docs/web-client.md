@@ -333,10 +333,10 @@ state's `selected` is how many creatures are picked up, and `arrows` is in `doin
 
 ## Controlling another player
 
-While this seat controls another player (CR 723: Mindslaver, Emrakul, the Promised End), that player's questions come to
+While this seat controls another player (CR 724: Mindslaver, Emrakul, the Promised End), that player's questions come to
 this page with `PromptMessage.ForSeat`, and `GameClient.ActingSeat` is the player each is for: the dock's title says
 "Deciding for Bot 2", the pass button and auto-pass read the turn as that player's, and their cards, pool and land
-drops are clicked as this seat's own would be. Their hand, which this seat may look into then (CR 723.4), is face up in
+drops are clicked as this seat's own would be. Their hand, which this seat may look into then (CR 724.4), is face up in
 the fan on their rail, and a click opens it to play from. Both rails carry the fact ("You control them during their
 turn."), and the controlled seat's dock says who makes its decisions instead of waiting on itself. The fixtures
 `priority-controlling` and `controlled-waiting` show both pages (`PlayerControlTests`).
@@ -418,10 +418,10 @@ drawn as any other card. `four-sagas-hand-over-with-their-chapters-under-way` is
 A Class is drawn from the template's `class` section the same way, on the Saga frames turned over left to right
 (`mirrored`), so its levels run down the right beside the art. Each level is a section headed by the cost to gain it
 ("{1}{U}: Level 2", in the title face), which is all that marks it - a level has no badge on the ribbon; the abilities
-before the first level line are level 1. On the battlefield the levels above the one the Class has (level 1 when it has none, CR 716.2d) are drawn
+before the first level line are level 1. On the battlefield the levels above the one the Class has (level 1 when it has none, CR 717.2d) are drawn
 spent. `two-classes-hand-over-one-of-them-at-level-two` is a board of two.
 
-An adventurer or omen card's Adventure or Omen (CR 715.2, 720.2) comes with the card as `ObjectView.InsetSpell`, printed,
+An adventurer or omen card's Adventure or Omen (CR 716.2, 721.2) comes with the card as `ObjectView.InsetSpell`, printed,
 and a close look holds it up beside the card as it does a double-faced card's other face, so its text can be read before it
 is cast. Its row in the card's menu is the spell it casts and that spell's own cost, "Cast Charring Bite {1}{R}...", beside
 "Cast Twinmaw Stormbrood"; on the stack the card is that face alone

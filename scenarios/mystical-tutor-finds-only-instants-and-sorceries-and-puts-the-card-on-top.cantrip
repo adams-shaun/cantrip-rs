@@ -1,4 +1,4 @@
-# "Search ... for an instant or sorcery card": Ornithopter (an artifact creature), an Island, Sol Ring and Bonecrusher Giant (a creature card, whose Adventure is not a card type in the library, CR 715.3) are not offered (refusals) while Lightning Bolt, an instant, and Time Walk,
+# "Search ... for an instant or sorcery card": Ornithopter (an artifact creature), an Island, Sol Ring and Bonecrusher Giant (a creature card, whose Adventure is not a card type in the library, CR 716.3) are not offered (refusals) while Lightning Bolt, an instant, and Time Walk,
 # a sorcery, are (positive controls). Bot1 takes Time Walk; the library is shuffled and it is put on top, the library size unchanged, and the next draw (turn 3) is Time Walk.
 
 [Bot1 Deck]

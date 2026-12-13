@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{artifacts_you_control, solved, targets, tokens, triggers};
 use cantrip_oracle as oracle;
 
-/// "To solve — You control three or more artifacts" (CR 719.3a): an intervening "if" (CR 603.4), asked as the end step begins and as
+/// "To solve — You control three or more artifacts" (CR 720.3a): an intervening "if" (CR 603.4), asked as the end step begins and as
 /// the ability resolves; artifacts the Case's controller controls, tokens and the Case's own Clue included.
 fn three_or_more_artifacts(q: &dyn Query, asker: &Asker) -> bool {
     artifacts_you_control(q, asker.controller) >= 3

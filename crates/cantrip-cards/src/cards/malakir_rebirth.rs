@@ -12,7 +12,7 @@ fn lose_two_life_then_that_creature_gains_its_return(g: &mut dyn Game, item: &St
     delayed::first_target_gains_its_delayed_ability_until_end_of_turn(g, item)
 }
 
-/// Malakir Mire, the back face, played as a land (CR 712.12): "This land enters tapped. {T}: Add {B}."
+/// Malakir Mire, the back face, played as a land (CR 712.9): "This land enters tapped. {T}: Add {B}."
 pub static BACK: CardDef = CardDef {
     abilities: &[mana_ability(TAP, add(Mana::B), "{T}: Add {B}.")],
     enters: Some(mana::enters_tapped),

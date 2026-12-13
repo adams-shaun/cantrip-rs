@@ -4,7 +4,7 @@ use cantrip_mechanics::prepare::become_prepared;
 use cantrip_mechanics::triggers;
 use cantrip_oracle as oracle;
 
-/// Leech Collector's prepare spell (CR 722): not a card here, only ever a copy. "Each opponent loses 2 life."
+/// Leech Collector's prepare spell (CR 723): not a card here, only ever a copy. "Each opponent loses 2 life."
 pub static BLOODLETTING: CardDef = CardDef {
     name: "Bloodletting",
     cost: mana("{B}"),

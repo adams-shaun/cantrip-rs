@@ -158,7 +158,7 @@ fn a_triggered_mana_ability_a_copys_exception_gives_triggers() {
     assert_eq!(tap_for_green(&mut g, grove), 2);
 }
 
-/// A transformed double-faced permanent has its back face's trigger (CR 712.8e).
+/// A transformed double-faced permanent has its back face's trigger (CR 712.6d).
 #[test]
 fn a_triggered_mana_ability_a_back_face_prints_triggers() {
     let mut g = game();

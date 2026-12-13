@@ -1,6 +1,6 @@
-# Tam, Observant Sequencer ({2}{G}{U}): landfall - whenever a land you control enters, it becomes prepared (CR 722.2). Bot1 plays
+# Tam, Observant Sequencer ({2}{G}{U}): landfall - whenever a land you control enters, it becomes prepared (CR 723.2). Bot1 plays
 # a Forest after casting it, the trigger resolves, and the prepared Tam offers a copy of Deep Sight ({G}{U} sorcery: "You draw a
-# card and gain 1 life"). Casting the copy draws the Mountain, gains 1 life, and unprepares Tam (CR 722.3c).
+# card and gain 1 life"). Casting the copy draws the Mountain, gains 1 life, and unprepares Tam (CR 723.3c).
 
 [Bot1 Deck]
 Tam, Observant Sequencer

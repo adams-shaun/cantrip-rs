@@ -9,8 +9,8 @@ fn counter_then_draw(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> 
     effects::draw(g, item, 1)
 }
 
-/// The Omen (CR 720): Dusk Sight, cast from the hand as an Omen sorcery for {1}{B}; as it resolves it is shuffled into its owner's
-/// library (CR 720.3d, the core's).
+/// The Omen (CR 721): Dusk Sight, cast from the hand as an Omen sorcery for {1}{B}; as it resolves it is shuffled into its owner's
+/// library (CR 721.3d, the core's).
 pub static DUSK_SIGHT: CardDef = CardDef {
     spell: spell(&[targets::CREATURE.between(0, 1)], counter_then_draw),
     ..oracle::DUSK_SIGHT

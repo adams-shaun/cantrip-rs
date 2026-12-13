@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{library, targets};
 use cantrip_oracle as oracle;
 
-/// Omit Variables, the prepare spell (CR 722): "Mill three cards."
+/// Omit Variables, the prepare spell (CR 723): "Mill three cards."
 pub static OMIT_VARIABLES: CardDef = CardDef {
     name: "Omit Variables",
     cost: mana("{U/B}"),

@@ -1,5 +1,5 @@
 # Syr Konrad, the Grim's first ability triggers once when a merged creature dies: one creature died (CR 700.4), and the
-# card under it (Cubwarden, mutated under Ornithopter) was put into the graveyard from the battlefield with it (CR 730.3), so
+# card under it (Cubwarden, mutated under Ornithopter) was put into the graveyard from the battlefield with it (CR 731.3), so
 # it is no creature card put into a graveyard from anywhere other than the battlefield. Bot2's Lightning Bolt kills the
 # 0/2 merged creature: Bot2 takes 1, not 2.
 

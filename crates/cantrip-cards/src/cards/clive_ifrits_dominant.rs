@@ -18,7 +18,7 @@ fn discard_hand_then_draw(g: &mut dyn Game, item: &StackItem) -> Result<(), Susp
     Ok(())
 }
 
-/// "Exile Clive, then return it to the battlefield transformed under its owner's control." (CR 712.14a): the cost already tapped
+/// "Exile Clive, then return it to the battlefield transformed under its owner's control." (CR 712.11a): the cost already tapped
 /// him; only the object that activated is exiled, and nothing happens if it has left already (CR 400.7).
 fn transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let owner = g.obj(item.object).owner;
@@ -26,7 +26,7 @@ fn transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 }
 
 /// "Brimstone \u{2014} Add {R}{R}{R}{R}. If Ifrit has three or more lore counters on it, exile it, then return it to the battlefield
-/// (front face up)." (CR 106.1, 714.2, 712.14): the lore counters are counted as this resolves; if Ifrit has left, he has none
+/// (front face up)." (CR 106.1, 715.2, 712.11): the lore counters are counted as this resolves; if Ifrit has left, he has none
 /// and is not the object to exile (CR 400.7). Chapter II has two lore counters, III three.
 fn brimstone(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     g.add_mana(item.controller, Mana::R, 4);

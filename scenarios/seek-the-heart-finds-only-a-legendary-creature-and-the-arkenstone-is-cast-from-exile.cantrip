@@ -1,7 +1,7 @@
 # The Arkenstone's Adventure, Seek the Heart ({2}{W}, sorcery): "Search your library for a legendary creature card, reveal it, put it
 # into your hand, then shuffle." Only a legendary creature card may be found: the Elvish Mystic (creature, not legendary) and Glamdring
 # (legendary, not a creature) are refused, Giott is taken and revealed. The card is exiled as it resolves and The Arkenstone is cast from
-# there for {5} on turn 3 (CR 701.23, 701.20, 205.4, 715.4).
+# there for {5} on turn 3 (CR 701.23, 701.20, 205.4, 716.4).
 
 [Bot1 Deck]
 Mox Pearl

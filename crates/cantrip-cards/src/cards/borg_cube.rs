@@ -28,11 +28,11 @@ pub static CARD: CardDef = CardDef {
     statics: &[
         static_ability(Layer::Type, station::charged::<12>, station::is_a_creature, TWELVE_PLUS),
         // Its layer 6 part gives the Cube the striation's static ability, continuing the one effect that began in layer 4 (CR
-        // 613.6, 721.2a-b): the Cube has it under an earlier "loses all abilities", and a later one takes it (CR 613.7).
+        // 613.6, 722.2a-b): the Cube has it under an earlier "loses all abilities", and a later one takes it (CR 613.7).
         static_ability(Layer::Ability, station::charged::<12>, station::has::<0>, TWELVE_PLUS).continues(),
         static_ability(Layer::PtSet, station::charged::<12>, statics::base_pt::<6, 6>, TWELVE_PLUS).continues(),
     ],
-    // The 12+ striation's static ability (CR 721.2a), which the Cube has while it has twelve or more charge counters.
+    // The 12+ striation's static ability (CR 722.2a), which the Cube has while it has twelve or more charge counters.
     delayed: &[granted_static_ability(Layer::Ability, statics::your_artifact_creatures, statics::have_flying, "Artifact creatures you control have flying.")],
     ..oracle::BORG_CUBE
 };

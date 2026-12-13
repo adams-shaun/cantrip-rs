@@ -3,7 +3,7 @@
 # 202.3a, 708.2a, 708.4). On turn 2 Bot2 casts Goldvein Hydra ({X}{G}) with X 2 and Spined Basher ({2}{B}) face down; on turn
 # 3 Bot1's Show and Tell puts Void Winnower onto the battlefield. On turn 4, with {B}{R}{R} floating, Bot2 may not cast
 # Walking Ballista ({X}{X}, even whatever X is) nor a second Spined Basher face down; Rock Hydra ({X}{R}{R}) with X 0 is taken
-# back (CR 601.6, 733.1), the mana still in the pool, and with X 1 it is cast. On turn 5 Void Winnower attacks: Rock Hydra,
+# back (CR 601.6, 734.1), the mana still in the pool, and with X 1 it is cast. On turn 5 Void Winnower attacks: Rock Hydra,
 # mana value 3 as a spell, has 2 and may not block, nor may the face-down Spined Basher; Goldvein Hydra, mana value 1, may.
 
 [Bot1 Deck]

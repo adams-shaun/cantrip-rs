@@ -18,7 +18,7 @@ fn three_times_as_much(_: &dyn Query, _: &Asker, proposal: &mut Proposal) {
     }
 }
 
-/// The Adventure (CR 715).
+/// The Adventure (CR 716).
 pub static GARENBRIG_GROWTH: CardDef = CardDef {
     spell: spell(&[targets::CREATURE_OR_LAND_CARD_IN_YOUR_GRAVEYARD], effects::return_first_target_to_hand),
     ..oracle::GARENBRIG_GROWTH

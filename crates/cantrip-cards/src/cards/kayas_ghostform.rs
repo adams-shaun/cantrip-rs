@@ -22,7 +22,7 @@ fn enchanted_permanent_dies_or_is_exiled(q: &dyn Query, ghostform: ObjectId, eve
     }
 }
 
-/// "Return that card to the battlefield under your control" (CR 603.6c, 730.3c): each card the permanent became, if it is
+/// "Return that card to the battlefield under your control" (CR 603.6c, 731.3c): each card the permanent became, if it is
 /// still where it went (CR 400.7), under the ability's controller, together.
 fn return_that_card(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(permanent) = item.subject else { return Ok(()) };

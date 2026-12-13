@@ -14,7 +14,7 @@ fn exile_two(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715).
+/// The Adventure (CR 716).
 pub static EXPENSIVE_TASTE: CardDef = CardDef {
     spell: spell(&[targets::OPPONENT], exile_two),
     ..oracle::EXPENSIVE_TASTE

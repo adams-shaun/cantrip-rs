@@ -1,7 +1,7 @@
 //! An ability that triggers on a spell or ability resolving (`Event::Resolved`, CR 608.2n), over test cards of the shape of Tom
 //! Bombadil and Narci, Fable Singer: "whenever the final chapter ability of a Saga you control resolves". When it triggers
 //! (after every instruction, the ability gone from the stack, before any state-based action), what is no resolution (CR
-//! 608.2b, 701.6a), which Saga and which chapter ability it is about (CR 714.2d-e, 603.10, 608.2h), and that a game with no
+//! 608.2b, 701.6a), which Saga and which chapter ability it is about (CR 715.2d-e, 603.10, 608.2h), and that a game with no
 //! such ability records the same history and looks for nothing.
 
 use crate::{Cx, Game, Setup};
@@ -315,8 +315,8 @@ fn resolutions(g: &Game) -> usize {
     g.log.iter().filter(|r| matches!(r.event, Event::Resolved { .. })).count()
 }
 
-/// CR 714.2e: the third of three chapters is the final one; the first and second are not. The Saga is the subject, and its mana
-/// value what the ability reads, though it was sacrificed before the ability went on the stack (CR 714.4, 608.2h).
+/// CR 715.2e: the third of three chapters is the final one; the first and second are not. The Saga is the subject, and its mana
+/// value what the ability reads, though it was sacrificed before the ability went on the stack (CR 715.4, 608.2h).
 #[test]
 fn only_the_final_chapter_ability_triggers_it_and_it_is_about_that_saga() {
     for (lore, gained) in [(0, 0), (1, 0), (2, 3)] {
@@ -514,7 +514,7 @@ fn the_sagas_controller_decides_not_the_abilitys() {
     }
 }
 
-/// CR 714.2d-e: the chapter abilities are those the Saga has as the ability has resolved, or had as it left. With none, its final
+/// CR 715.2d-e: the chapter abilities are those the Saga has as the ability has resolved, or had as it left. With none, its final
 /// chapter number is 0 and nothing that resolves is its final chapter ability.
 #[test]
 fn a_saga_that_lost_its_chapter_abilities_has_no_final_one() {
@@ -534,7 +534,7 @@ fn a_saga_that_lost_its_chapter_abilities_has_no_final_one() {
     }
 }
 
-/// CR 714.2d-e: a Saga that became a copy of another has that one's chapter abilities. The third chapter ability it had is not
+/// CR 715.2d-e: a Saga that became a copy of another has that one's chapter abilities. The third chapter ability it had is not
 /// its final one where it now has a fourth, or has none past a second; nor where it has another third, the one that resolved not
 /// being among those it has; nor once it is no Saga. A copy of a Saga with the same abilities has it still. That a Saga with
 /// another third chapter ability (`OTHER_SAGA`) triggers nothing is a reading the owner is asked about, not a settled rule.
@@ -552,7 +552,7 @@ fn a_saga_that_became_a_copy_is_judged_by_the_chapter_abilities_it_has_now() {
     }
 }
 
-/// CR 714.2d: a chapter ability the Saga was given counts among those it has. With a fourth, its third is not the final one, the
+/// CR 715.2d: a chapter ability the Saga was given counts among those it has. With a fourth, its third is not the final one, the
 /// fourth is, once it is reached.
 #[test]
 fn a_saga_that_was_given_a_later_chapter_ability_has_that_one_as_its_final_one() {
@@ -563,7 +563,7 @@ fn a_saga_that_was_given_a_later_chapter_ability_has_that_one_as_its_final_one()
     reach_then(&mut g, saga, 1, |cx| cantrip_api::Game::add_effect(cx, saga, saga, EffectKind::AddAbility(fourth), Duration::Indefinite));
     resolve_all(&mut g);
     assert_eq!((resolutions(&g), life(&g, YOU)), (1, 20), "III");
-    assert!(g.state.obj(saga).became.is_none(), "it has a chapter to come (CR 714.4)");
+    assert!(g.state.obj(saga).became.is_none(), "it has a chapter to come (CR 715.4)");
 
     let mut g = game();
     put(&mut g, &NARCI);
@@ -587,7 +587,7 @@ fn a_permanent_that_is_no_saga_any_more_has_no_final_chapter_ability() {
     assert_eq!((resolutions(&g), life(&g, YOU)), (1, 20));
 }
 
-/// CR 714.2c: "III, IV" is two abilities, and IV is the final one, also where one event triggers both (CR 714.2b).
+/// CR 715.2c: "III, IV" is two abilities, and IV is the final one, also where one event triggers both (CR 715.2b).
 #[test]
 fn of_iii_and_iv_printed_together_only_iv_is_final() {
     for (lore, n, resolved, gained) in [(2, 1, 1, 0), (3, 1, 2, 5), (2, 2, 3, 5)] {
@@ -701,7 +701,7 @@ static WHOLE_NARCI: CardDef = CardDef {
     ..NARCI
 };
 
-/// CR 704.3, 603.3b, 714.4: the state-based action that sacrifices the Saga is performed before the ability its final chapter
+/// CR 704.3, 603.3b, 715.4: the state-based action that sacrifices the Saga is performed before the ability its final chapter
 /// triggered is put on the stack, so "whenever you sacrifice an enchantment" has triggered too by then, and the player orders the
 /// two together.
 #[test]
@@ -804,7 +804,7 @@ fn two_final_chapters_in_a_turn_are_one_trigger_of_one_tom_and_one_each_of_two()
     }
 }
 
-/// CR 400.7, 603.10: a Saga exiled and returned in response is a new object, with a lore counter of its own (CR 714.3a); the
+/// CR 400.7, 603.10: a Saga exiled and returned in response is a new object, with a lore counter of its own (CR 715.3a); the
 /// ability on the stack is the final one of the Saga that was, and the new one's first chapter is no final one.
 #[test]
 fn a_saga_that_left_and_returned_is_another_saga() {
@@ -825,7 +825,7 @@ fn a_saga_that_left_and_returned_is_another_saga() {
     assert_eq!(life(&g, YOU), 23);
 }
 
-/// CR 714.2d-e: a Saga with no chapter ability has no final one, so nothing else that resolves is one: an ability with no chapter
+/// CR 715.2d-e: a Saga with no chapter ability has no final one, so nothing else that resolves is one: an ability with no chapter
 /// symbol, which the Saga was given once it had lost its own, has no chapter number at all, not the 0 of such a Saga's final one.
 #[test]
 fn an_ability_that_is_no_chapter_is_not_the_final_one_of_a_saga_with_none() {

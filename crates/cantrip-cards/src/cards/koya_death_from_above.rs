@@ -7,7 +7,7 @@ const KEEP_EXILED: Question = Question::new("Pay", "pay {cost} so {subject} stay
 /// "Exile up to one other target creature. At the beginning of the next end step, you may pay {3}{B}. If you don't, return
 /// that card to the battlefield under its owner's control" (CR 603.7): a delayed ability about the card exiled. A token
 /// exiled this way ceases to exist, so the card the ability finds is gone (CR 111.7, 400.7). A merged permanent's every card is
-/// one that ability finds (CR 730.3c).
+/// one that ability finds (CR 731.3c).
 fn exile(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     // The delayed ability is created whether or not anything was exiled, a target chosen or not (CR 603.7a): the payment is
     // offered at the end step all the same.

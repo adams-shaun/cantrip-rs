@@ -1,4 +1,4 @@
-# Rad counters (CR 122.1i, 728.1). Bot1's Contaminated Drink (X = 3) gives Bot1 two rad counters in its first main phase,
+# Rad counters (CR 122.1i, 729.1). Bot1's Contaminated Drink (X = 3) gives Bot1 two rad counters in its first main phase,
 # which has begun already: nothing triggers that turn. Bot2 has none: nothing triggers in Bot2's precombat main phase.
 # At the beginning of Bot1's next precombat main phase - not its upkeep or draw step - the rules' own ability triggers,
 # with no source, controlled by Bot1, the active player. It mills Bot1 two cards, exactly as many as Bot1 has rad

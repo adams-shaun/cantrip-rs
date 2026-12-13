@@ -8,8 +8,8 @@ fn loot(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     hand::discard_up_to_then_draw(g, item.controller, item.object, 2)
 }
 
-/// "Exile Joshua, then return it to the battlefield transformed under its owner's control" (CR 712.14a): the new object is
-/// Phoenix, Warden of Fire, a Saga that enters with a lore counter (CR 714.3a). Nothing returns if Joshua has left the
+/// "Exile Joshua, then return it to the battlefield transformed under its owner's control" (CR 712.11a): the new object is
+/// Phoenix, Warden of Fire, a Saga that enters with a lore counter (CR 715.3a). Nothing returns if Joshua has left the
 /// battlefield already (CR 400.7).
 fn transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let owner = g.obj(item.object).owner;
@@ -20,7 +20,7 @@ fn transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 /// Exile Phoenix, then return it to the battlefield (front face up)." The total was judged as the targets were chosen and is
 /// judged again on resolution: if it has grown past 6 every target is illegal (CR 608.2b); otherwise the targets still legal
 /// enter under their owner's control (CR 110.2a). Then the second sentence (CR 608.2c): Phoenix, if it is still on the
-/// battlefield, returns as a new object with its front face up (CR 712.14a).
+/// battlefield, returns as a new object with its front face up (CR 712.11a).
 fn flames_of_rebirth(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let cards: Vec<(ObjectId, PlayerId)> = targets::legal_objects(g, item).into_iter().map(|c| (c, item.controller)).collect();
     g.put_all_onto_battlefield(&cards)?;

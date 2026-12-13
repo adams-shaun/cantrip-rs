@@ -1,7 +1,7 @@
 # Valley Floodcaller: "You may cast noncreature spells as though they had flash" (CR 307.5, 702.8). Twinmaw Stormbrood is
-# a creature card, but cast as its Omen it is only Charring Bite, a sorcery (CR 720.3a: only the Omen's characteristics
+# a creature card, but cast as its Omen it is only Charring Bite, a sorcery (CR 721.3a: only the Omen's characteristics
 # are judged), so in Bot2's second main phase Bot1 casts it on Bot2's Llanowar Elves, and the card is shuffled into Bot1's
-# library as it resolves (CR 720.3d).
+# library as it resolves (CR 721.3d).
 
 [Bot1 Deck]
 Mox Sapphire

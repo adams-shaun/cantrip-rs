@@ -526,7 +526,7 @@ pub fn you_gain_or_lose_life(_: &dyn Query, me: &Asker, event: &Event) -> Option
 /// as u8`) were put on it and the Nth was among them - it had fewer than N before and has N or more now, as the event
 /// records (`total`). So it triggers once however many are put at once (CR 603.2c), not for a counter after the Nth,
 /// whatever a replacement made the number (doubling), for a permanent that enters with N or more of them (CR 122.6), and
-/// again if counters were removed and the Nth is put once more, as a Saga's chapters count (CR 714.2b). Political
+/// again if counters were removed and the Nth is put once more, as a Saga's chapters count (CR 715.2b). Political
 /// Triumph, Death to Our Enemies and the other Plans print it with plan counters; Shang-Chi and the Ten Rings with +1/+1
 /// counters.
 pub fn nth_counter_put_on_this<const KIND: u8, const N: i32>(_: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
@@ -623,7 +623,7 @@ fn cascade_resolves(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 
     let (exiled, hit) = crate::library::exile_until_nonland(g, player, None, &|q, card| q.card(q.chars(card).card).cost.mana_value() < limit);
     // "You may cast it without paying its mana cost if the resulting spell's mana value is less than this spell's": the face
-    // cast is the spell, so only a face under the limit may be (CR 702.85a, 709.3b, 715.3b).
+    // cast is the spell, so only a face under the limit may be (CR 702.85a, 709.3b, 716.3b).
     if let Some(card) = hit {
         let ways: Vec<CastWay> = g.cast_ways_during_resolution(card).into_iter().filter(|w| u32::from(w.mana_value) < limit).collect();
         if !ways.is_empty() && matches!(g.ask(player, RequestKind::May { source: card, purpose: Purpose::CastOrBottom })?, Answer::Yes)
@@ -1906,7 +1906,7 @@ pub const YOU_CAST_A_SPELL_THAT_TARGETS_A_CREATURE_YOU_CONTROL: Trigger =
 /// 601.2c). A question about the spell as it was cast, whose targets are public from the moment they were announced: any of
 /// its targets, in whatever mode was chosen, is a creature on the battlefield, whoever controls it. One trigger for the spell
 /// however many creatures it targets (CR 603.2c: one cast is one event). A copy an effect makes is not cast (CR 707.10) and
-/// sets nothing off, but a copy that is cast (a prepared creature's spell, CR 722, 707.12) is a spell cast and does; a spell
+/// sets nothing off, but a copy that is cast (a prepared creature's spell, CR 723, 707.12) is a spell cast and does; a spell
 /// that targets only players, cards in a graveyard or other spells does not. The ability has resolved or is gone
 /// by the time the spell does, so what the creature later becomes does not matter. Graduation Day, Informed Inkwright, Inkshape
 /// Demonstrator, Rehearsed Debater and Stirring Hopesinger print it.
@@ -2841,7 +2841,7 @@ pub fn this_or_another_creature_you_control_with_counters_dies(q: &dyn Query, me
 /// `creature_you_control_dies`, narrowed to a creature that had a counter of that kind on it as it last was on the battlefield. Each
 /// creature is its own event, so creatures dying together trigger once each, and this permanent too, if it died with one. The
 /// trigger is about the creature as it last existed (`Fired::about`; `event_subject`, `item.subject`), whose cards in the graveyard
-/// (every card of a merged permanent, CR 730.3c) "exile it" and "other" read through `found_all_after_move`.
+/// (every card of a merged permanent, CR 731.3c) "exile it" and "other" read through `found_all_after_move`.
 /// Illicit Masquerade (impostor) prints it.
 pub fn creature_you_control_with_counter_dies<const KIND: usize>(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     match event {
@@ -3764,9 +3764,9 @@ pub const OPPONENT_ACTIVATES_ABILITY_OF_ARTIFACT_CREATURE_OR_LAND: Trigger =
 pub const YOU_ACTIVATE_A_LOYALTY_ABILITY: Trigger = when_asked(EventMask::ABILITY_ACTIVATED, you_activate_a_loyalty_ability);
 pub const YOU_ACTIVATE_AN_EXHAUST_ABILITY: Trigger = when_asked(EventMask::ABILITY_ACTIVATED, you_activate_an_exhaust_ability);
 
-/// "Whenever this creature transforms into [this face]" (CR 701.27e): the ability is that face's, so it is there to see
+/// "Whenever this creature transforms into [this face]" (CR 701.27f): the ability is that face's, so it is there to see
 /// only once the permanent has turned over to it (CR 603.2, 603.6). A permanent that enters with this face up has not
-/// transformed (CR 712.14). Ashling, Rimebound, Revealing Eye and Sygg, Wanderbrine Shield print it.
+/// transformed (CR 712.11). Ashling, Rimebound, Revealing Eye and Sygg, Wanderbrine Shield print it.
 pub fn this_transforms(_: &dyn Query, source: ObjectId, event: &Event) -> Option<Fired> {
     match event {
         Event::Transformed { object } if *object == source => Fired::PLAIN,
@@ -3911,8 +3911,8 @@ pub fn is_historic(q: &dyn Query, id: ObjectId) -> bool {
     is_historic_chars(&q.chars(id))
 }
 
-/// "Whenever you cast an Adventure spell" (CR 603.2, 715.3): the spell is the subject. Only the Adventure half is an Adventure spell
-/// (CR 715.3b); the creature or other permanent half of the same card, cast from exile later, is not. Chancellor of Tales and Storyteller Pixie print it.
+/// "Whenever you cast an Adventure spell" (CR 603.2, 716.3): the spell is the subject. Only the Adventure half is an Adventure spell
+/// (CR 716.3b); the creature or other permanent half of the same card, cast from exile later, is not. Chancellor of Tales and Storyteller Pixie print it.
 pub fn you_cast_an_adventure_spell(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     match event {
         Event::SpellCast { spell, player, .. }
@@ -3923,12 +3923,12 @@ pub fn you_cast_an_adventure_spell(q: &dyn Query, me: &Asker, event: &Event) -> 
 
 pub const ADVENTURE_SPELL_YOU_CAST: Trigger = when_asked(EventMask::SPELL_CAST, you_cast_an_adventure_spell);
 
-/// "Whenever the final chapter ability of a Saga you control resolves" (CR 603.2, 608.2n, 714.2d-e): that Saga is the subject
+/// "Whenever the final chapter ability of a Saga you control resolves" (CR 603.2, 608.2n, 715.2d-e): that Saga is the subject
 /// ("that Saga's mana value"). "The final chapter ability of a Saga is the ability with the greatest chapter number among
 /// chapter abilities that Saga has" (the rulings of both cards), judged once the ability has left the stack of the Saga as it
 /// is then, or as it last was on the battlefield if it has left (CR 603.10, 608.2h): whether it is a Saga, who controls it -
 /// not who controls the ability - and the chapter abilities it has. One it no longer has is not among them, and of "III, IV"
-/// (two abilities, CR 714.2c) only IV is the final one. Each resolution is one event, a copy's and an additional triggering's
+/// (two abilities, CR 715.2c) only IV is the final one. Each resolution is one event, a copy's and an additional triggering's
 /// alike; a chapter ability that is countered or has no legal target does not resolve (CR 608.2b). Tom Bombadil and Narci, Fable
 /// Singer print it.
 ///

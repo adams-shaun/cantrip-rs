@@ -1,9 +1,9 @@
-# Cascade into a prototype card (CR 702.85a, 718.3, 718.4): Maelstrom Colossus (mana value 8) exiles Phyrexian Fleshgorger, a
+# Cascade into a prototype card (CR 702.85a, 719.3, 719.4): Maelstrom Colossus (mana value 8) exiles Phyrexian Fleshgorger, a
 # card of mana value 7 in exile - its normal characteristics there - so less than 8, and the cascade stops on it. "You may cast it
 # without paying its mana cost if the resulting spell's mana value is less than this spell's": both spells it could be are, the
-# card itself (7) and the prototyped spell (3, CR 718.3b), so Bot1 is asked which and casts it prototyped (CR 718.3; the ruling:
+# card itself (7) and the prototyped spell (3, CR 719.3b), so Bot1 is asked which and casts it prototyped (CR 719.3; the ruling:
 # casting prototyped is no alternative cost, so it combines with "without paying its mana cost"). It enters as a black 3/3 with
-# mana value 3, prototyped, beside the Colossus (CR 718.3b); nothing else was exiled, so nothing goes to the bottom.
+# mana value 3, prototyped, beside the Colossus (CR 719.3b); nothing else was exiled, so nothing goes to the bottom.
 
 [Bot1 Deck]
 Black Lotus x3

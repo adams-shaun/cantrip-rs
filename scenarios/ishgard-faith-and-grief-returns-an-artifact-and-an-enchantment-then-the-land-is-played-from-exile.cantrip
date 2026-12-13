@@ -1,8 +1,8 @@
-# Ishgard, the Holy See // Faith & Grief, a land card with an Adventure (CR 715). Faithless Looting puts Sigarda's Aid
+# Ishgard, the Holy See // Faith & Grief, a land card with an Adventure (CR 716). Faithless Looting puts Sigarda's Aid
 # and Llanowar Elves into Bot1's graveyard in turn 1. In turn 3 Black Lotus is sacrificed for {W}{W}{W}, and Faith & Grief
 # (a sorcery, cast from the hand as the Adventure) returns "up to two target artifact and/or enchantment cards": the Lotus
 # and Sigarda's Aid, while the Elves, a creature card, may not be aimed at. The card is exiled on its adventure (CR
-# 715.3d) and in turn 5 played from there as the land play, entering tapped.
+# 716.3d) and in turn 5 played from there as the land play, entering tapped.
 
 [Bot1 Deck]
 Mountain

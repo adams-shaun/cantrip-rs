@@ -29,13 +29,13 @@ fn each_opponent_discards_or_loses_3_life(g: &mut dyn Game, item: &StackItem) ->
     Ok(())
 }
 
-/// The 8+ striation's abilities (CR 721.2a): "Flying, deathtouch" and the attack trigger, all in the one layer-6 effect.
+/// The 8+ striation's abilities (CR 722.2a): "Flying, deathtouch" and the attack trigger, all in the one layer-6 effect.
 fn have_flying_deathtouch_and_the_attack_trigger(view: &dyn LayerQuery, source: ObjectId, chars: &mut Chars) {
     chars.keywords = chars.keywords.with(Keyword::Flying).with(Keyword::Deathtouch);
     station::has::<1>(view, source, chars);
 }
 
-/// The 1+ and 8+ striations (CR 721.2a) hold triggered abilities: the card's `delayed` list, in order, and each is given to the
+/// The 1+ and 8+ striations (CR 722.2a) hold triggered abilities: the card's `delayed` list, in order, and each is given to the
 /// Spacecraft while it has enough charge counters.
 pub static CARD: CardDef = CardDef {
     abilities: &[station::ability(

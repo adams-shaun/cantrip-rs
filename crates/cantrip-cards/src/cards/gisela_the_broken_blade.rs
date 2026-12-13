@@ -10,7 +10,7 @@ fn own_and_control_both(q: &dyn Query, asker: &Asker) -> bool {
     meld::own_and_control_both(q, asker, BRUNA)
 }
 
-/// "Exile them, then meld them into Brisela, Voice of Nightmares." (CR 701.42a, 712.4a, 608.2c)
+/// "Exile them, then meld them into Brisela, Voice of Nightmares." (CR 701.42a, 713.1a, 608.2c)
 fn exile_then_meld(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     meld::exile_then_meld(g, item, BRUNA)
 }
@@ -23,8 +23,8 @@ fn opponents_cant_cast_mana_value_3_or_less(q: &dyn Query, asker: &Asker, caster
     caster == asker.controller || q.mana_value(spell) > 3
 }
 
-/// The meld card of Bruna, the Fading Light and Gisela, the Broken Blade (CR 712.4a): a combined back face, which has no
-/// characteristics outside the melded permanent (CR 712.4b). Flying, first strike, vigilance and lifelink are core keywords.
+/// The meld card of Bruna, the Fading Light and Gisela, the Broken Blade (CR 713.1a): a combined back face, which has no
+/// characteristics outside the melded permanent (CR 713.1b). Flying, first strike, vigilance and lifelink are core keywords.
 pub static BRISELA: CardDef = CardDef { spell_rules: &[opponents_cant_cast_mana_value_3_or_less], ..oracle::BRISELA_VOICE_OF_NIGHTMARES };
 
 /// Flying, first strike and lifelink are core keywords.

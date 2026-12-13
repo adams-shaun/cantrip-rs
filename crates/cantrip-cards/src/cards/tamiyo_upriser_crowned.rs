@@ -3,7 +3,7 @@ use cantrip_mechanics::effects;
 use cantrip_mechanics::triggers::THIS_ENTERS;
 use cantrip_oracle as oracle;
 
-/// "Whenever one or more creatures deal combat damage to you while you're the monarch" (CR 603.2c, 725.1): one event for each
+/// "Whenever one or more creatures deal combat damage to you while you're the monarch" (CR 603.2c, 726.1): one event for each
 /// creature that dealt some of it to the controller, its subject that creature, so the ability - being `once_per_batch` -
 /// triggers once for the batch, its members those creatures. Only creatures deal combat damage (CR 510.1, 506.4), so the source is not type-checked.
 fn creature_deals_combat_damage_to_you(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {

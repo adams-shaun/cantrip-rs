@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, prepare, triggers};
 use cantrip_oracle as oracle;
 
-/// Tam's prepare spell (CR 722): not a card here, only ever a copy.
+/// Tam's prepare spell (CR 723): not a card here, only ever a copy.
 pub static DEEP_SIGHT: CardDef = CardDef {
     name: "Deep Sight",
     cost: mana("{G}{U}"),

@@ -1,4 +1,4 @@
-# A turn ended in combat skips every phase and step left, an additional combat phase among them (CR 724.1d, 500.8). Fear
+# A turn ended in combat skips every phase and step left, an additional combat phase among them (CR 725.1d, 500.8). Fear
 # of Missing Out attacks with delirium, untaps itself and sets up an additional combat phase after this one; Bot2 then
 # casts Time Stop in the declare attackers step. The attacker is removed from combat, no damage is dealt, the additional
 # combat never happens, and turn 4 is Bot2's: Bot2 is still at 20.

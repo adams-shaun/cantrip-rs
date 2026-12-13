@@ -1,12 +1,12 @@
 # CR 702.145c: any time a permanent is front face up with daybound and it is night, it transforms. Glasspool Mimic, a
 # modal double-faced card (CR 712.3: one may transform), enters by day as a copy of Outland Liberator, so it has daybound;
-# a copy effect on it does not stop it being represented by a double-faced card (CR 701.27a, 701.27c). When night comes,
+# a copy effect on it does not stop it being represented by a double-faced card (CR 701.27a, 701.27d). When night comes,
 # the Liberator becomes Frenzied Trapbreaker and the Mimic transforms too - back face up, yet still the copy of Outland
 # Liberator its copy effect makes it (CR 707.2), so it keeps daybound and is not turned over again: back face up, it is
 # no longer front face up with daybound.
 #
 # Turn 1: Forest and Mox Emerald cast Outland Liberator (it becomes day, CR 702.145d); Black Lotus casts Glasspool Mimic,
-# copying it. Bot2 casts nothing on turn 2, so turn 3 is night (CR 731.2).
+# copying it. Bot2 casts nothing on turn 2, so turn 3 is night (CR 732.2).
 
 [Bot1 Deck]
 Forest

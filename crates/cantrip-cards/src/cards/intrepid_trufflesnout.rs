@@ -3,7 +3,7 @@ use cantrip_mechanics::triggers::THIS_ATTACKS_ALONE;
 use cantrip_mechanics::{effects, targets, tokens};
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): Go Hog Wild.
+/// The Adventure (CR 716): Go Hog Wild.
 pub static GO_HOG_WILD: CardDef = CardDef { spell: spell(&[targets::CREATURE], effects::target_creature_gets::<2, 2>), ..oracle::GO_HOG_WILD };
 
 pub static CARD: CardDef = CardDef {

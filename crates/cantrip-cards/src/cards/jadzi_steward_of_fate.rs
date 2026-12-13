@@ -17,7 +17,7 @@ fn oracles_gift(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// Jadzi's prepare spell (CR 722): not a card, only ever a copy, cast from exile (CR 722.3c).
+/// Jadzi's prepare spell (CR 723): not a card, only ever a copy, cast from exile (CR 723.3c).
 pub static ORACLES_GIFT: CardDef = CardDef {
     name: "Oracle's Gift",
     cost: mana("{X}{X}{U}"),

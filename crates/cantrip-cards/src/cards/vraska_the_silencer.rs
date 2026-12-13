@@ -25,7 +25,7 @@ fn nontoken_creature_an_opponent_controls_dies(q: &dyn Query, me: &Asker, event:
 /// Sacrifice this artifact: Add one mana of any color,' and it loses all other card types." (CR 118.12, 205.1a, 613.1d, 613.7): the card
 /// returns only if it is still the card in the graveyard it died to (CR 400.7), and stays a Treasure artifact for as long as it is on the
 /// battlefield (no duration, CR 611.2a), with Treasure its only artifact subtype; it keeps the abilities it printed, gains the Treasure's mana ability, and its creature types go
-/// with its creature type (CR 205.3d). One payment returns every card of a merged creature, together, each a Treasure (CR 730.3c).
+/// with its creature type (CR 205.3d). One payment returns every card of a merged creature, together, each a Treasure (CR 731.3c).
 fn pay_to_return_as_a_treasure(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(creature) = item.subject else { return Ok(()) };
     if !g.may_pay(item.controller, item.object, creature, cost("{1}"), &PAY)? {

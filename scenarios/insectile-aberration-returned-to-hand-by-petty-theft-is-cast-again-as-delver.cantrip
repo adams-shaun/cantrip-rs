@@ -1,7 +1,7 @@
-# CR 712.8a, 712.14, 400.7: a transformed Delver of Secrets returned to its owner's hand is a new object with only its front
+# CR 712.6a, 712.11, 400.7: a transformed Delver of Secrets returned to its owner's hand is a new object with only its front
 # face's characteristics, and cast again it enters front face up as a 1/1 Delver. Bot2 returns the Insectile Aberration
-# with Brazen Borrower's Adventure, Petty Theft, on turn 4; that card is exiled on an adventure (CR 715.4) and Bot2 casts
-# Brazen Borrower from exile on turn 6 (CR 715.5), after Bot1 has recast Delver on turn 5.
+# with Brazen Borrower's Adventure, Petty Theft, on turn 4; that card is exiled on an adventure (CR 716.4) and Bot2 casts
+# Brazen Borrower from exile on turn 6 (CR 716.5), after Bot1 has recast Delver on turn 5.
 
 [Bot1 Deck]
 Island

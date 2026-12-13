@@ -67,7 +67,7 @@ public sealed class PlayerView
     public int WinningTeam { get; set; }
 
     /// <summary>
-    /// Whether it is day or night (CR 731.1). Public, as the monarch and the city's blessing are, and on the view
+    /// Whether it is day or night (CR 732.1). Public, as the monarch and the city's blessing are, and on the view
     /// itself rather than on a player: the designation belongs to the game and there is nobody who has it.
     /// </summary>
     [Key(12)]
@@ -123,11 +123,11 @@ public sealed class PlayerSummaryView
     [Key(10)]
     public List<RestrictedManaView> RestrictedMana { get; set; } = [];
 
-    /// <summary>Whether this player is the monarch (CR 725). Public: a designation everyone can see.</summary>
+    /// <summary>Whether this player is the monarch (CR 726). Public: a designation everyone can see.</summary>
     [Key(11)]
     public bool IsMonarch { get; set; }
 
-    /// <summary>Whether this player has the initiative (CR 726). Public, as the monarch is.</summary>
+    /// <summary>Whether this player has the initiative (CR 727). Public, as the monarch is.</summary>
     [Key(12)]
     public bool HasInitiative { get; set; }
 
@@ -185,9 +185,9 @@ public sealed class PlayerSummaryView
     public int? Speed { get; set; }
 
     /// <summary>
-    /// The seat making this player's choices and decisions now, while another player controls them (CR 723: Mindslaver,
+    /// The seat making this player's choices and decisions now, while another player controls them (CR 724: Mindslaver,
     /// Emrakul, the Promised End) - every question asked of this player goes to that seat (<see cref="PromptMessage.ForSeat"/>),
-    /// though this player is still the active player and controls their objects (CR 723.3). Zero while they make their own.
+    /// though this player is still the active player and controls their objects (CR 724.3). Zero while they make their own.
     /// Public, as the effect is.
     /// </summary>
     [Key(22)]
@@ -397,7 +397,7 @@ public sealed class ObjectView
     /// creature card The Darkness Crystal exiled: that permanent. None for everything else, so a client can show the card
     /// tucked under it. Whether the card comes back when that permanent leaves is <see cref="ExiledUntilLeaves"/>.
     /// <para>
-    /// A preparation card's copy (CR 722.3c, <see cref="ObjectKindView.CardCopy"/>) names its permanent here too.
+    /// A preparation card's copy (CR 723.3c, <see cref="ObjectKindView.CardCopy"/>) names its permanent here too.
     /// It is the same fact — this card is in exile because that permanent is on the battlefield keeping it there —
     /// and the copy is castable, so it has to be drawn somewhere the player can reach it.
     /// </para>
@@ -500,7 +500,7 @@ public sealed class ObjectView
     /// The lines of <see cref="OracleText"/>, counted from zero between newlines, whose ability has done all it may this
     /// turn or this game — triggered as often as it says it may (CR 603.2h), or a loyalty, boast or exhaust ability
     /// already used (CR 606.3, 702.142a, 702.177a), or a Case's "To solve" once it is solved and its "Solved" ability while it
-    /// is not (CR 719.3a, 719.3c) — so a client can grey them out. A granted ability says so on its own
+    /// is not (CR 720.3a, 720.3c) — so a client can grey them out. A granted ability says so on its own
     /// <see cref="AbilityTextView.Spent"/>.
     /// </summary>
     [Key(38)]
@@ -532,7 +532,7 @@ public sealed class ObjectView
     public ObjectView? CopyingCard { get; set; }
 
     /// <summary>
-    /// For a preparation card, its prepare spell exactly as it is printed (CR 722.2a), as Emeritus of Abundance's
+    /// For a preparation card, its prepare spell exactly as it is printed (CR 723.2a), as Emeritus of Abundance's
     /// Regrowth; null for everything else, the exiled copy that is the prepare spell among them.
     /// <para>
     /// The prepare spell is printed on the card beside the creature, so a player may read it whenever they may read the
@@ -552,8 +552,8 @@ public sealed class ObjectView
     public List<string> ChosenModes { get; set; } = [];
 
     /// <summary>
-    /// This permanent's class level (CR 716.2b), a designation and not a counter; 0 for a permanent that has none,
-    /// which the rules treat as level 1 (CR 716.2d).
+    /// This permanent's class level (CR 717.2b), a designation and not a counter; 0 for a permanent that has none,
+    /// which the rules treat as level 1 (CR 717.2d).
     /// </summary>
     [Key(44)]
     public int ClassLevel { get; set; }
@@ -623,11 +623,11 @@ public sealed class ObjectView
     public List<string> LostAbilities { get; set; } = [];
 
     /// <summary>
-    /// For an adventurer or omen card, the Adventure or Omen printed in the inset frame of its text box (CR 715.2, 720.2),
+    /// For an adventurer or omen card, the Adventure or Omen printed in the inset frame of its text box (CR 716.2, 721.2),
     /// exactly as printed, as Twinmaw Stormbrood's Charring Bite; null for everything else, and for the spell on the stack
-    /// that was cast as that face, which is the face itself (CR 715.3b, 720.3b).
+    /// that was cast as that face, which is the face itself (CR 716.3b, 721.3b).
     /// <para>
-    /// The card has only its normal characteristics everywhere but the stack (CR 715.4, 720.4), but the inset is printed
+    /// The card has only its normal characteristics everywhere but the stack (CR 716.4, 721.4), but the inset is printed
     /// on it, so a player may read it whenever they may read the card: the client holds it up beside the card as it does a
     /// prepare spell. Printed and nothing more, as <see cref="OtherFace"/> is.
     /// </para>
@@ -636,8 +636,8 @@ public sealed class ObjectView
     public ObjectView? InsetSpell { get; set; }
 
     /// <summary>
-    /// Whether this permanent is solved (CR 719.3b): a Case whose "To solve" ability has made it so. A designation it keeps
-    /// until it leaves the battlefield; it turns on the Case's "Solved" ability (CR 719.3c).
+    /// Whether this permanent is solved (CR 720.3b): a Case whose "To solve" ability has made it so. A designation it keeps
+    /// until it leaves the battlefield; it turns on the Case's "Solved" ability (CR 720.3c).
     /// </summary>
     [Key(55)]
     public bool Solved { get; set; }
@@ -674,9 +674,9 @@ public sealed class ObjectView
     public bool PhasedOut { get; set; }
 
     /// <summary>
-    /// The power and toughness box a station card prints in its striation (CR 721.2b), "2/2": the base power and toughness it
+    /// The power and toughness box a station card prints in its striation (CR 722.2b), "2/2": the base power and toughness it
     /// has as a creature once it has enough charge counters, drawn in the striation in any zone. Presentation, never a
-    /// characteristic (CR 721.2c: it has none until then); empty for any other card.
+    /// characteristic (CR 722.2c: it has none until then); empty for any other card.
     /// </summary>
     [Key(59)]
     public string StationPt { get; set; } = string.Empty;
@@ -694,21 +694,21 @@ public sealed class ObjectView
     public int? PrintedToughness { get; set; }
 
     /// <summary>
-    /// For a prototype card, its prototype's keyword line as printed, "Prototype {2}{R} — 3/2" (CR 702.160a, 718.1): part of
-    /// the card in every zone, though it has those values only while prototyped (CR 718.4). Empty for any other card.
+    /// For a prototype card, its prototype's keyword line as printed, "Prototype {2}{R} — 3/2" (CR 702.160a, 719.1): part of
+    /// the card in every zone, though it has those values only while prototyped (CR 719.4). Empty for any other card.
     /// </summary>
     [Key(60)]
     public string Prototype { get; set; } = string.Empty;
 
     /// <summary>
-    /// A prototyped spell or permanent, or a copy of one (CR 718.3b-d): its mana cost, power, toughness and colors, as this view
+    /// A prototyped spell or permanent, or a copy of one (CR 719.3b-d): its mana cost, power, toughness and colors, as this view
     /// gives them, are the prototype's; everything else is the card's. Not a copy of anything.
     /// </summary>
     [Key(61)]
     public bool Prototyped { get; set; }
 
     /// <summary>
-    /// A merged permanent's components other than its topmost (CR 730.2, 702.140e), topmost first, each as printed: the
+    /// A merged permanent's components other than its topmost (CR 731.2, 702.140e), topmost first, each as printed: the
     /// permanent has their abilities as well as its own text's. A face-down one the viewer may not look at is unknown. Empty
     /// for anything else.
     /// </summary>

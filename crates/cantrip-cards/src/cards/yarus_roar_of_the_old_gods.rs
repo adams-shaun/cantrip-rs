@@ -35,7 +35,7 @@ fn return_it_face_down_then_turn_it_face_up(g: &mut dyn Game, item: &StackItem) 
         .into_iter()
         .filter(|&card| g.obj(card).zone.is(ZoneKind::Graveyard) && targets::is_permanent_card(&g.chars(card)))
         .collect();
-    // Every card of a merged creature comes back (CR 730.3c), each under its own owner's control, together per owner.
+    // Every card of a merged creature comes back (CR 731.3c), each under its own owner's control, together per owner.
     let mut owners: Vec<PlayerId> = Vec::new();
     for &card in &cards {
         let owner = g.obj(card).owner;

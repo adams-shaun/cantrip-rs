@@ -1,9 +1,9 @@
 # Summon: Esper Maduin, put onto the battlefield by Esper Origins's flashback with a finality counter, through its three
 # chapters. I: the top card, Lightning Bolt, is revealed and, not a permanent card, stays on top (Bot1 draws it on turn 3).
-# II (turn 3, after the draw step, CR 714.3c): "Add {G}{G}" - a triggered ability that uses the stack - and the mana pays
+# II (turn 3, after the draw step, CR 715.3c): "Add {G}{G}" - a triggered ability that uses the stack - and the mana pays
 # for Llanowar Elves, one {G} left over. III (turn 5): "Other creatures you control get +2/+2 and gain trample until end of
 # turn": the Elves are a 3/3 trampler, while Bot2's Ornithopter (not Bot1's) and the Ornithopter Bot1 casts after the
-# chapter resolved (CR 611.2c) are unchanged. Then the Saga, its lore counters at its final chapter, is sacrificed (CR 714.4,
+# chapter resolved (CR 611.2c) are unchanged. Then the Saga, its lore counters at its final chapter, is sacrificed (CR 715.4,
 # 704.5s), and its finality counter exiles it instead of letting it reach the graveyard (CR 122.1h): the card is in exile and
 # not in Bot1's graveyard.
 

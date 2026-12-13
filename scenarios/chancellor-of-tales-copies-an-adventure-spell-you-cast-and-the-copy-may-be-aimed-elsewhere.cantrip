@@ -1,7 +1,7 @@
 # Chancellor of Tales {3}{U} 2/3 flier: "Whenever you cast an Adventure spell, you may copy it. You may choose new targets for the
 # copy." Turn 1: Bot1 casts the Chancellor with four Moxen, then Blow Off Steam ({R}, 1 damage to any target) at Bot2 with a fifth.
 # Bot1 accepts the copy and aims it at itself: the copy resolves first, so Bot1 is at 19, then the original puts Bot2 at 19
-# and the card goes to exile to be cast later - only the original does, the copy ceases to exist (CR 707.10a, 715.4), so exactly
+# and the card goes to exile to be cast later - only the original does, the copy ceases to exist (CR 707.10a, 716.4), so exactly
 # one card is in exile and the graveyard is empty.
 
 [Bot1 Deck]

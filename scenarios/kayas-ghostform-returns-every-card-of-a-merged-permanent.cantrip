@@ -1,5 +1,5 @@
 # Kaya's Ghostform on a merged permanent (Cubwarden mutated under Ornithopter): when it dies to Lightning Bolt, "return that card"
-# finds every card the merged permanent became (CR 730.3c, 603.10a), so both Ornithopter and Cubwarden return.
+# finds every card the merged permanent became (CR 731.3c, 603.10a), so both Ornithopter and Cubwarden return.
 [Bot1 Deck]
 Plains
 Plains

@@ -12,13 +12,13 @@ pub static CARD: CardDef = CardDef {
         ),
     ],
     statics: &[
-        // "{6+}[abilities][P/T]" (CR 721.2a-b): while it has six or more charge counters it is an artifact creature with base
+        // "{6+}[abilities][P/T]" (CR 722.2a-b): while it has six or more charge counters it is an artifact creature with base
         // power and toughness 5/5 in addition to its other types, and has the striation's static ability.
         static_ability(Layer::Type, station::charged::<6>, station::is_a_creature, SIX_PLUS),
         static_ability(Layer::Ability, station::charged::<6>, station::has::<0>, SIX_PLUS).continues(),
         static_ability(Layer::PtSet, station::charged::<6>, statics::base_pt::<5, 5>, SIX_PLUS).continues(),
     ],
-    // The 6+ striation's static ability (CR 721.2a), which this permanent has while it has six or more charge counters.
+    // The 6+ striation's static ability (CR 722.2a), which this permanent has while it has six or more charge counters.
     delayed: &[granted_static_ability(Layer::Ability, statics::your_artifact_creatures, statics::have_flying, "Artifact creatures you control have flying.")],
     ..oracle::BORG_SCOUT_SPHERE
 };

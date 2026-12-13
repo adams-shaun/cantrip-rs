@@ -9,7 +9,7 @@ fn wicked_role(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Adventure (CR 715): "Create a Wicked Role token attached to target creature you control." Nothing is created if the
+/// The Adventure (CR 716): "Create a Wicked Role token attached to target creature you control." Nothing is created if the
 /// creature is gone as it resolves (CR 608.2b), and the spell is then not exiled on an adventure but goes to the graveyard.
 pub static PRICE_OF_BEAUTY: CardDef = CardDef {
     spell: spell(&[targets::CREATURE_YOU_CONTROL], wicked_role),

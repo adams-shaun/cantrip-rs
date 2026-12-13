@@ -55,7 +55,7 @@ fn artifact_to_your_graveyard(q: &dyn Query, source: ObjectId, event: &Event) ->
 }
 
 /// Set up "at the beginning of the next end step, return that card to the battlefield" (CR 603.7), about the card in
-/// the graveyard, every card of a merged artifact (CR 730.3c). Created even when the card has already left the graveyard (CR
+/// the graveyard, every card of a merged artifact (CR 731.3c). Created even when the card has already left the graveyard (CR
 /// 603.7c).
 fn schedule_return(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let cards = item.subject.object().map(|artifact| g.found_all_after_move(artifact)).unwrap_or_default();

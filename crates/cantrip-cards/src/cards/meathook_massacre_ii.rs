@@ -31,7 +31,7 @@ fn opponents_creature_dies(q: &dyn Query, me: &Asker, event: &Event) -> Option<F
 const PAY_LIFE: Question = Question::new("Pay", "pay 3 life?", "", "Pay 3 life", "Don't pay");
 
 /// "Return that card under your control with a finality counter on it" (CR 400.7, 122.6, 122.1h): it enters with the counter,
-/// under this ability's controller, every card of a merged creature together (CR 730.3c). A card that has left the graveyard
+/// under this ability's controller, every card of a merged creature together (CR 731.3c). A card that has left the graveyard
 /// since, or a token that has ceased to exist (CR 111.7), is not found.
 fn return_that_card_with_finality(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(creature) = item.subject else { return Ok(()) };

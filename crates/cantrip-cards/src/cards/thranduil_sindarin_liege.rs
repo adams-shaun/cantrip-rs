@@ -4,10 +4,10 @@ use cantrip_mechanics::triggers::LANDFALL;
 use cantrip_mechanics::{lands, library, select, tokens};
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): "Mill four cards, then put up to two land cards from among them into your hand. (Then exile this card.
+/// The Adventure (CR 716): "Mill four cards, then put up to two land cards from among them into your hand. (Then exile this card.
 /// You may cast the creature later from exile.)" The cards milled (CR 701.17a) are the ones to choose from, as they are where they
 /// went (a graveyard, or exile by a replacement effect); the player chooses up to two of the land cards among them, none if there
-/// are none, and nothing is asked when none were milled. The exile is the core's (CR 715.4), done only if the spell resolves.
+/// are none, and nothing is asked when none were milled. The exile is the core's (CR 716.4), done only if the spell resolves.
 fn mill_four_then_up_to_two_lands_to_hand(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     library::mill_then_up_to_two_to_hand(g, item, 4, select::land_cards(select::up_to(2)))
 }

@@ -1,4 +1,4 @@
-# Hare Raising (CR 715, sorcery Adventure, {G}): "Target creature you control gains vigilance and gets +X/+X until end of turn, where X
+# Hare Raising (CR 716, sorcery Adventure, {G}): "Target creature you control gains vigilance and gets +X/+X until end of turn, where X
 # is the number of creatures you control." Bot1 controls a Memnite and an Ornithopter (X = 2); Bot2's Ornithopter is not counted and,
 # like Mox Jet (not a creature), is refused as a target. Bot1's Ornithopter (0/2) becomes a 2/4 with vigilance. The card goes to
 # exile; casting the Hare from exile afterwards does not change X, which was counted as the spell resolved. On Bot1's next turn the

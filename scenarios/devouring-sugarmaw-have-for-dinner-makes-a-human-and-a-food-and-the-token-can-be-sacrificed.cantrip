@@ -1,5 +1,5 @@
-# Have for Dinner (CR 715, 111.10b): "Create a 1/1 white Human creature token and a Food token." Cast for {1}{W} from Mox Pearl and Mox Jet; the card is
-# exiled on an adventure (CR 715.3d) and Bot1 casts the Sugarmaw from exile with two Black Lotuses. At the next upkeep the Human token (a token
+# Have for Dinner (CR 716, 111.10b): "Create a 1/1 white Human creature token and a Food token." Cast for {1}{W} from Mox Pearl and Mox Jet; the card is
+# exiled on an adventure (CR 716.3d) and Bot1 casts the Sugarmaw from exile with two Black Lotuses. At the next upkeep the Human token (a token
 # that is neither artifact nor enchantment) is a legal sacrifice and is sacrificed, so the Sugarmaw stays untapped (CR 111.1); only one permanent may be chosen (a second is refused) and the Food, Pearl and Jet stay.
 
 [Bot1 Deck]

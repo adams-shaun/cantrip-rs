@@ -1,4 +1,4 @@
-# Embereth Shieldbreaker // Battle Display (CR 715): on turn 3 Bot1 casts the Adventure for {R}, destroying Bot2's Sol Ring;
+# Embereth Shieldbreaker // Battle Display (CR 716): on turn 3 Bot1 casts the Adventure for {R}, destroying Bot2's Sol Ring;
 # as it resolves the card is exiled rather than put into the graveyard, and on turn 5 Bot1 casts the creature from exile
 # for {1}{R}. While on the stack it is Battle Display, not the creature. (Bot1's other way to cast the card, from the
 # hand as the creature, is in the neighbouring handover scenario.)

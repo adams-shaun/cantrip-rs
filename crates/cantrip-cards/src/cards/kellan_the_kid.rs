@@ -6,7 +6,7 @@ use cantrip_oracle as oracle;
 /// may put a land card from your hand onto the battlefield." (CR 608.2d, 608.2g, 118.9, 701.5): the spell that triggered it is
 /// read as it last was (CR 608.2h), so an X in it counts as chosen (CR 202.3e); the permanent spell is judged as the spell the card
 /// would be cast as (CR 601.3e) and its mana value as that spell has it, X being 0 (CR 107.3b, 709.3a). "If you don't" is a spell not cast, by
-/// declining, by none in hand being castable, or by a cast given up (CR 733.1). The land is put onto the battlefield, not played,
+/// declining, by none in hand being castable, or by a cast given up (CR 734.1). The land is put onto the battlefield, not played,
 /// so it uses no land play (CR 305.2, the ruling).
 fn cast_a_permanent_or_put_a_land(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(spell) = item.subject.object() else { return Ok(()) };

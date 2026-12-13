@@ -3,7 +3,7 @@
 # ability does more than add mana (it deals 1 damage to its controller), which the engine does not work out ahead, so its
 # presence lets X = 2 be announced with one artifact card in Bot1's graveyard (a Mishra's Bauble). Paid with the River's
 # {B} - which puts nothing there - the cost can't exile two cards (CR 118.3, 601.2h), and the activation is taken back
-# whole (CR 733.1): the River untapped, Bot1's life 20 again, the pool {U}{U}{B}, nothing exiled. X = 1 then exiles the
+# whole (CR 734.1): the River untapped, Bot1's life 20 again, the pool {U}{U}{B}, nothing exiled. X = 1 then exiles the
 # Bauble, and the River's damage stands.
 
 [Bot1 Deck]

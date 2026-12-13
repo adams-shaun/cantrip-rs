@@ -25,8 +25,8 @@ fn exude_toxin(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The Omen (CR 720): cast from the hand as an Omen sorcery for {X}{B}{B}; as it resolves it is shuffled into its owner's library
-/// (CR 720.3d, the core's).
+/// The Omen (CR 721): cast from the hand as an Omen sorcery for {X}{B}{B}; as it resolves it is shuffled into its owner's library
+/// (CR 721.3d, the core's).
 pub static EXUDE_TOXIN: CardDef = CardDef { spell: spell(&[], exude_toxin), ..oracle::EXUDE_TOXIN };
 
 pub static CARD: CardDef = CardDef {

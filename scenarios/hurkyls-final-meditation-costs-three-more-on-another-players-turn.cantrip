@@ -1,7 +1,7 @@
 # "During turns other than yours, this spell costs {3} more to cast" (CR 601.2f): on Bot2's turn 4 Bot1 floats ten mana
 # and Hurkyl's Final Meditation takes all of it, {7}{U}{U}{U}, where on its own turn it took seven
 # # (hurkyls-final-meditation-on-its-casters-turn-...). Cast with seven floating, it is not yet cast: the payment asks for
-# three more, paid with three Moxen. It then ends Bot2's turn (CR 724.1); turn 5 is Bot1's.
+# three more, paid with three Moxen. It then ends Bot2's turn (CR 725.1); turn 5 is Bot1's.
 
 [Bot1 Deck]
 Island

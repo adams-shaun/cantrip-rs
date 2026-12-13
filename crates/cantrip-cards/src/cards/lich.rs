@@ -55,7 +55,7 @@ fn sacrifice_many_nontoken_permanents_if(g: &mut dyn Game, item: &StackItem) -> 
         .called("nontoken permanent");
     let permanents = g.permanents_of(item.controller);
     let chosen = choose::select(g, item.controller, item.object, Purpose::Sacrifice, permanents, rule)?;
-    // Permanents sacrificed, not cards: a merged permanent is one permanent (CR 730.2) however many cards it becomes (CR 730.3c).
+    // Permanents sacrificed, not cards: a merged permanent is one permanent (CR 731.2) however many cards it becomes (CR 731.3c).
     let sacrificed = g.sacrifice(item.controller, &chosen).count();
     g.end_sentence();
     if sacrificed < owed {

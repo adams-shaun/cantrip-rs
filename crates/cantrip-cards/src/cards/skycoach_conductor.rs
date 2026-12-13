@@ -16,7 +16,7 @@ fn all_aboard(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     cantrip_mechanics::exile_and_return(g, &[creature])
 }
 
-/// Skycoach Conductor's prepare spell (CR 722): not a card, only ever a copy.
+/// Skycoach Conductor's prepare spell (CR 723): not a card, only ever a copy.
 pub static ALL_ABOARD: CardDef = CardDef {
     name: "All Aboard",
     cost: mana("{U}"),

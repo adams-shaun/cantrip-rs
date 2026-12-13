@@ -45,11 +45,11 @@ fn combat_damage(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The 8+ striation: a 3/4 artifact creature with flying (CR 721.2b).
+/// The 8+ striation: a 3/4 artifact creature with flying (CR 722.2b).
 const EIGHT_PLUS: &str = "8+ | Flying (3/4)";
 
 /// The 8+ striation's layer 6 part: flying and the combat damage trigger, together, so that both continue the one effect that
-/// began in layer 4 (CR 613.6, 721.2a-b) and keep applying under an earlier "loses all abilities".
+/// began in layer 4 (CR 613.6, 722.2a-b) and keep applying under an earlier "loses all abilities".
 fn flying_and_the_combat_damage_trigger(q: &dyn LayerQuery, source: ObjectId, chars: &mut Chars) {
     statics::have_flying(q, source, chars);
     station::has::<0>(q, source, chars);
@@ -88,7 +88,7 @@ pub static CARD: CardDef = CardDef {
         )
         .continues(),
     ],
-    // The 8+ striation (CR 721.2a): a triggered ability Bounty has while it has eight or more charge counters.
+    // The 8+ striation (CR 722.2a): a triggered ability Bounty has while it has eight or more charge counters.
     delayed: &[triggered(
         triggers::DEALS_COMBAT_DAMAGE_TO_PLAYER,
         combat_damage,

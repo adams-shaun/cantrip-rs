@@ -8,7 +8,7 @@ const TRANSFORM: Question = Question::new("Transform", "pay {cost} and exile eig
 /// "At the beginning of your end step, you may pay {4}{U}{U}{B}{B} and exile eight cards from your graveyard. If you do, transform
 /// Ultimecia." (CR 118.12, 608.2d, 701.27): one payment made as the ability resolves, the mana and the eight cards together, with
 /// fewer than eight cards in the graveyard it can't be paid. It transforms only if it is still the permanent the ability is of and
-/// has not transformed since (CR 701.27f).
+/// has not transformed since (CR 701.27g).
 fn pay_and_exile_to_transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let cost = Cost { mana: mana("{4}{U}{U}{B}{B}"), exile_from_graveyard: 8, ..Cost::NONE };
     if g.may_pay(item.controller, item.object, item.object, cost, &TRANSFORM)? {

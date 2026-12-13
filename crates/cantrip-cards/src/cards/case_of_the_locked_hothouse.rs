@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{solved, targets};
 use cantrip_oracle as oracle;
 
-/// "To solve — You control seven or more lands" (CR 719.3a): an intervening "if" (CR 603.4), asked as the end step begins and
+/// "To solve — You control seven or more lands" (CR 720.3a): an intervening "if" (CR 603.4), asked as the end step begins and
 /// as the ability resolves.
 fn seven_or_more_lands(q: &dyn Query, asker: &Asker) -> bool {
     q.permanents_of(asker.controller).into_iter().filter(|&id| q.chars(id).is(CardType::Land)).count() >= 7

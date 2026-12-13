@@ -3,14 +3,14 @@ use cantrip_mechanics::triggers::THIS_ENTERS;
 use cantrip_mechanics::{effects, exile_and_return, exile_and_return_transformed, targets};
 use cantrip_oracle as oracle;
 
-/// "Exile Jill, then return it to the battlefield transformed under its owner's control" (CR 712.14a): the owner's, whoever
+/// "Exile Jill, then return it to the battlefield transformed under its owner's control" (CR 712.11a): the owner's, whoever
 /// controlled Jill; nothing if she has left the battlefield already, since the new object is not the one the ability means (CR 400.7).
 fn transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let owner = g.obj(item.object).owner;
     exile_and_return_transformed(g, item.object, owner)
 }
 
-/// "Tap all lands your opponents control. Exile Shiva, then return it to the battlefield (front face up)" (CR 701.26a, 712.14a):
+/// "Tap all lands your opponents control. Exile Shiva, then return it to the battlefield (front face up)" (CR 701.26a, 712.11a):
 /// the lands are tapped as one event, then Shiva is exiled and returns as a new object, Jill, under her owner's control (CR 400.7)
 /// whose enters trigger happens again. Shiva is exiled only if she is still the permanent that chapter III triggered for.
 fn cold_snap(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {

@@ -103,8 +103,8 @@ pub struct Together<'a> {
 }
 
 /// What a verb that takes permanents off the battlefield did - `Game::sacrifice` (CR 701.21a), `Game::destroy_all` (CR
-/// 701.8a). A merged permanent is one permanent (CR 730.2) that becomes one new object for each of its cards and tokens as
-/// it leaves (CR 730.3c), so the two are kept apart: `permanents` are the permanents that left, by their ids on the
+/// 701.8a). A merged permanent is one permanent (CR 731.2) that becomes one new object for each of its cards and tokens as
+/// it leaves (CR 731.3c), so the two are kept apart: `permanents` are the permanents that left, by their ids on the
 /// battlefield, a merged one once; `objects` are every new object they became. "For each creature sacrificed this way",
 /// "that many", "a card for each permanent destroyed this way" count `count()`; what is then done to the cards ("exile
 /// them") is done to `objects()`. There is no `len`: the number of objects is not the number of permanents.
@@ -123,7 +123,7 @@ impl LeftBattlefield {
     pub fn is_empty(&self) -> bool {
         self.permanents.is_empty()
     }
-    /// How many permanents left: a merged permanent counts once (CR 730.2).
+    /// How many permanents left: a merged permanent counts once (CR 731.2).
     pub fn count(&self) -> u32 {
         self.permanents.len() as u32
     }
@@ -132,7 +132,7 @@ impl LeftBattlefield {
     pub fn permanents(&self) -> &[ObjectId] {
         &self.permanents
     }
-    /// Every new object the permanents became, in order: each card of a merged permanent (CR 730.3c).
+    /// Every new object the permanents became, in order: each card of a merged permanent (CR 731.3c).
     pub fn objects(&self) -> &[ObjectId] {
         &self.objects
     }
@@ -182,7 +182,7 @@ pub enum Event {
     /// An object moved between zones. A token's creation comes from no zone (`Zone::GONE`).
     ///
     /// `part`: `new` is one of the merged permanent `old`'s components other than its topmost, put into `to` as `old` left the
-    /// battlefield (CR 730.3) - one permanent left, recorded by its own move, and each other card or token came along with it.
+    /// battlefield (CR 731.3) - one permanent left, recorded by its own move, and each other card or token came along with it.
     /// Its `from` is `Zone::GONE`, so what asks what left the battlefield sees the permanent once (the release notes: "one
     /// creature died, three cards were put into the graveyard"); what asks where a card was put from asks
     /// `Event::moved_from`, which says the battlefield.
@@ -205,7 +205,7 @@ pub enum Event {
         /// there (CR 701.24g). False for a card an instruction puts in a library and then shuffles in, as its own act.
         shuffled_in: bool,
         /// For a move into a library: it is one of two or more cards the move put on the same end of it together, which
-        /// their owner arranges there in an order they don't reveal (CR 401.4, 730.3a) - before the move is recorded
+        /// their owner arranges there in an order they don't reveal (CR 401.4, 731.3a) - before the move is recorded
         /// (cards a replacement sent there, a merged permanent's) or by the instruction that asked for the move, after it
         /// (`put_into_library`: on top, on the bottom, or at a depth; at random, `Event::Randomized` follows).
         arranged: bool,
@@ -274,7 +274,7 @@ pub enum Event {
     /// the linked "when you do" ability (CR 607.2h, `TriggeredDef::attack_option`) of that instance triggers on it, the core
     /// owning that trigger, and "whenever this creature enlists a creature" reads it.
     PaidToAttack { attacker: ObjectId, option: AttackOption, ability: AbilityRef, instance: u8, tapped: ObjectId },
-    /// A Class became a level (CR 716.2a).
+    /// A Class became a level (CR 717.2a).
     ClassLevel { object: ObjectId, level: u8 },
     /// `player` cycled `card` (CR 702.29c): discarded it to pay the cost of a cycling or typecycling ability (CR 702.29f,
     /// `ActivatedDef::cycling`), and no other "Discard this card" cost (channel). In the discard's batch, after its
@@ -352,10 +352,10 @@ pub enum Event {
     /// Burrowfiend). Not emitted for a permanent that has left the battlefield by then. The creatures that were tapped to pay for
     /// it are `Saddled`, at activation.
     BecameSaddled { permanent: ObjectId },
-    /// A player became the monarch (CR 725.1, 725.4): it was not theirs before.
+    /// A player became the monarch (CR 726.1, 726.4): it was not theirs before.
     BecameMonarch { player: PlayerId },
-    /// A player took the initiative (CR 726.1), even one who had it (CR 726.5): what makes them venture into Undercity
-    /// (CR 726.2).
+    /// A player took the initiative (CR 727.1), even one who had it (CR 727.5): what makes them venture into Undercity
+    /// (CR 727.2).
     TookInitiative { player: PlayerId },
     /// Creatures were declared as attackers (CR 508.1): "whenever you attack" (CR 508.1m). Not for creatures put onto
     /// the battlefield attacking (CR 508.4).
@@ -386,7 +386,7 @@ pub enum Event {
     Unblocked { attacker: ObjectId, defender: Target },
     /// A permanent became monstrous (CR 701.37a).
     Monstrous { permanent: ObjectId },
-    /// A Case became solved (CR 719.3a-b): it was not solved before.
+    /// A Case became solved (CR 720.3a-b): it was not solved before.
     Solved { permanent: ObjectId },
     /// A permanent became suspected (CR 701.60a): it was not suspected before (CR 701.60d).
     Suspected { permanent: ObjectId },
@@ -426,7 +426,7 @@ pub enum Event {
     StepBegan { step: Step },
     /// `amount` counters of `kind` were put on a permanent (CR 122.6), as many as the replacement effects left (CR 614.1a),
     /// or it entered with them. `total` is how many of that kind it has once they are on it, so "when the fourth plan
-    /// counter is put on this" (the counters numbered `total - amount + 1` to `total`) and a Saga's chapters (CR 714.2b)
+    /// counter is put on this" (the counters numbered `total - amount + 1` to `total`) and a Saga's chapters (CR 715.2b)
     /// read the event, never the permanent as it is later. `by` is the player who put them (CR 122.6a), always one: the
     /// controller of the spell or ability whose effect did it, the player whose action or cost it was, the controller of
     /// the source whose damage did it (CR 120.3d), or the controller of a permanent that enters with them.
@@ -501,7 +501,7 @@ pub enum Event {
     PaidPhyrexianLife { spell: ObjectId, symbols: u32 },
     /// A land was played (CR 305.1, a special action, CR 116.2a): `land` is the permanent it became, `player` who played it,
     /// `way` the face it was played as (0 the card itself, `WAY_BACK_FACE` a modal double-faced card's back face, CR
-    /// 712.12), and `granted_by` what let it be played from where it was, if anything beyond the rules did
+    /// 712.9), and `granted_by` what let it be played from where it was, if anything beyond the rules did
     /// (`ActionOption::granted_by`: Serra Paragon's "once during each of your turns, you may play a land from your
     /// graveyard", Crucible of Worlds' rule; `Grant::NONE` for nothing, and for a land a resolving effect plays, CR 608.2g;
     /// `Grant::some` reads it). Recorded only, as it moved: `land` may be elsewhere than the battlefield where a
@@ -563,14 +563,14 @@ pub enum Event {
     ModesChosen { player: PlayerId, source: ObjectId, ability: AbilityRef, modes: u32 },
     /// The player did what an ability says they may do only once each turn (CR 603.2h: "do this only once each turn").
     Done { source: ObjectId, ability: AbilityRef, player: PlayerId },
-    /// An effect ended the turn (CR 724.1) of `player`, the player whose turn it was: recorded as the stack is exiled.
+    /// An effect ended the turn (CR 725.1) of `player`, the player whose turn it was: recorded as the stack is exiled.
     TurnEnded { player: PlayerId },
     /// `player`'s turn began (CR 500.1, 502): recorded only, as its untap step starts. A turn skipped (CR 614.10) never
     /// begins and has none. `extra` is whether it is an extra turn (CR 500.7), as "haven't begun an extra turn this game"
     /// asks.
     ///
     /// It is taken at the turn's first moment: once what ends as the turn begins has ended (the control of a player for the
-    /// turn before, CR 723.1; "until your next turn"), and before the untap step's first action, its phasing (CR 502.1) and
+    /// turn before, CR 724.1; "until your next turn"), and before the untap step's first action, its phasing (CR 502.1) and
     /// then its untapping (CR 502.3), even when the untap step is skipped (CR 500.11). `untapped_lands` is how many untapped
     /// lands `player` controlled then, judged by their characteristics then (CR 613; a phased-out permanent is treated as
     /// though it does not exist, CR 702.26b): "the number of untapped lands they controlled at the beginning of this turn"
@@ -646,9 +646,9 @@ pub enum Event {
     /// `card` was put on the bottom of `player`'s library in a random order (CR 401.4): nobody knows where among the
     /// others it went. Recorded only.
     Randomized { player: PlayerId, card: ObjectId },
-    /// The player who controls `player` changed (CR 723.1): `controller` makes their choices and sees what they see from
-    /// now on (723.4, 723.5), or `player` themselves again when `controller` is `player` - the control ended as the next
-    /// turn began (723.1) or its controller left the game (CR 800.4a). Recorded only, so the history says who saw which
+    /// The player who controls `player` changed (CR 724.1): `controller` makes their choices and sees what they see from
+    /// now on (724.4, 724.5), or `player` themselves again when `controller` is `player` - the control ended as the next
+    /// turn began (724.1) or its controller left the game (CR 800.4a). Recorded only, so the history says who saw which
     /// hidden card when (`GameState::player_controller` is who controls them now).
     PlayerControlled { player: PlayerId, controller: PlayerId },
     /// A permanent came under `controller`'s control from `from`'s without entering the battlefield (CR 108.4, 613.1b): a
@@ -658,13 +658,13 @@ pub enum Event {
     /// [it]" triggers on (Stolen Uniform, Seraph). Its triggers are looked for once layer 2 is settled for every permanent
     /// (`ops::settle_control`).
     ControlChanged { permanent: ObjectId, from: PlayerId, controller: PlayerId },
-    /// A mutating creature spell merged with the creature it targeted as it resolved (CR 702.140c-d, 730.2): `spell` was the
-    /// spell, `permanent` the merged permanent - the same object it was (CR 730.2c) - and `on_top` whether the spell was put
+    /// A mutating creature spell merged with the creature it targeted as it resolved (CR 702.140c-d, 731.2): `spell` was the
+    /// spell, `permanent` the merged permanent - the same object it was (CR 731.2c) - and `on_top` whether the spell was put
     /// on top. What "whenever this creature mutates" triggers on (CR 702.140d), and "the number of times it has mutated"
     /// counts.
     Mutated { permanent: ObjectId, spell: ObjectId, on_top: bool },
-    /// A meld card's counterpart melded with it (CR 701.42a, 712.14c): `card` left its zone as the two entered as the one
-    /// permanent `permanent`, recorded after the permanent's zone change, which is the pair's one entering (CR 712.21's
+    /// A meld card's counterpart melded with it (CR 701.42a, 713.6): `card` left its zone as the two entered as the one
+    /// permanent `permanent`, recorded after the permanent's zone change, which is the pair's one entering (CR 713.8's
     /// "one permanent"). `card` is no object any more, but part of the permanent (CR 400.7), as a mutating spell is.
     Melded { permanent: ObjectId, card: ObjectId },
     /// A creature's combat target was assigned without declaring an attacker (CR 508.4, 508.5): it entered attacking,
@@ -793,7 +793,7 @@ pub enum LossReason {
 pub enum DrawReason {
     /// Every player still in the game lost at once (CR 104.4a).
     AllLost,
-    /// A loop every player only passed priority in came round to the same position `LOOP_ROUNDS` times (CR 104.4b, 732.4-5;
+    /// A loop every player only passed priority in came round to the same position `LOOP_ROUNDS` times (CR 104.4b, 733.4-5;
     /// `docs/rules-exceptions.md`, RX-4).
     MandatoryLoop,
     /// The game reached the most events the engine records (`MAX_GAME_EVENTS`; `docs/rules-exceptions.md`, RX-1).
@@ -804,7 +804,7 @@ pub enum DrawReason {
 
 impl Event {
     /// Where the card or token a zone change put into its zone came from: its `from`, or the battlefield for a merged
-    /// permanent's component that came along with the permanent's move (`ZoneChange::part`, CR 730.3). What "a card is put
+    /// permanent's component that came along with the permanent's move (`ZoneChange::part`, CR 731.3). What "a card is put
     /// into a graveyard from the battlefield" asks of each card; "dies" asks the permanent's own move's `from`. None for any
     /// other event.
     pub fn moved_from(&self) -> Option<Zone> {
@@ -1041,7 +1041,7 @@ impl EventMask {
     pub const EXERTED: EventMask = EventMask(1 << 69);
     /// A creature convoked a spell (CR 702.51c): recorded only, for the history.
     pub const CONVOKED: EventMask = EventMask(1 << 58);
-    /// The player controlling a player changed (CR 723.1): recorded only, for what each player saw.
+    /// The player controlling a player changed (CR 724.1): recorded only, for what each player saw.
     pub const PLAYER_CONTROLLED: EventMask = EventMask(1 << 59);
     /// A creature became tapped to pay a spell's teamwork cost (CR 702.194a).
     pub const TAPPED_FOR_TEAMWORK: EventMask = EventMask(1 << 60);

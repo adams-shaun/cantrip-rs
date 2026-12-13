@@ -2,8 +2,8 @@ use cantrip_api::*;
 use cantrip_mechanics::{cost_reduction, effects, targets, triggers};
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): "Put target instant or sorcery card from your graveyard on top of your library" (CR 401.4), only if the
-/// card is still a legal target as the spell resolves (CR 608.2b); the Adventure's own exile is the spell's last step (CR 715.3d).
+/// The Adventure (CR 716): "Put target instant or sorcery card from your graveyard on top of your library" (CR 401.4), only if the
+/// card is still a legal target as the spell resolves (CR 608.2b); the Adventure's own exile is the spell's last step (CR 716.3d).
 pub static BUBBLE_UP: CardDef = CardDef {
     spell: spell(&[targets::INSTANT_OR_SORCERY_IN_YOUR_GRAVEYARD], effects::put_first_target_on_top_of_library),
     ..oracle::BUBBLE_UP

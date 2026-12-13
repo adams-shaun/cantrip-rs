@@ -8,7 +8,7 @@ fn play_an_additional_land(g: &mut dyn Game, item: &StackItem) -> Result<(), Sus
     Ok(())
 }
 
-/// The Adventure (CR 715): Plant Beans, "You may play an additional land this turn."
+/// The Adventure (CR 716): Plant Beans, "You may play an additional land this turn."
 pub static PLANT_BEANS: CardDef = CardDef { spell: spell(&[], play_an_additional_land), ..oracle::PLANT_BEANS };
 
 pub static CARD: CardDef = CardDef { adventure: Some(&PLANT_BEANS), ..oracle::BEANSTALK_WURM };

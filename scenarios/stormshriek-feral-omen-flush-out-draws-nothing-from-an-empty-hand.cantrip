@@ -1,6 +1,6 @@
 # Stormshriek Feral's Omen, Flush Out, cast with every other card of Bot1's hand already played: "Discard a card" has nothing to
 # discard (the Omen itself is on the stack, CR 601.2a), so "If you do, draw two cards" does not happen (CR 608.2c, 701.9b): the hand
-# stays empty, no choice is asked, and the Omen is still shuffled into the library (CR 720.3d).
+# stays empty, no choice is asked, and the Omen is still shuffled into the library (CR 721.3d).
 
 [Bot1 Deck]
 Mox Ruby

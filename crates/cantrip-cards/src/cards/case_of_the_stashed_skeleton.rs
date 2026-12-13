@@ -24,7 +24,7 @@ fn skeleton(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// "To solve — You control no suspected Skeletons" (CR 719.3a), an intervening "if" asked as the end step begins and as the
+/// "To solve — You control no suspected Skeletons" (CR 720.3a), an intervening "if" asked as the end step begins and as the
 /// ability resolves. "Skeletons" is a word of the Case's text (CR 612).
 fn no_suspected_skeletons(q: &dyn Query, asker: &Asker) -> bool {
     let skeleton = q.words(asker.source).subtype(Subtype::Skeleton);

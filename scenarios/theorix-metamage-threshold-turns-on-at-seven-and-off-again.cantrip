@@ -1,6 +1,6 @@
 # Omit Variables mills exactly three; threshold switches on at seven, not six, and applies only to Theorix.
 # Four resolved Dark Rituals provide exactly four other graveyard cards: the Omit Variables copy cast from exile ceases
-# to exist instead of staying in the graveyard (CR 604.1, 611.3a, 707.10a, 722.3c).
+# to exist instead of staying in the graveyard (CR 604.1, 611.3a, 707.10a, 723.3c).
 [Bot1 Deck]
 Mox Jet
 Theorix Metamage

@@ -1,7 +1,7 @@
 # My Precious's Adventure, Allure of Power ({1}{B}, instant): "As an additional cost to cast this spell, sacrifice a creature. Draw
 # two cards." It cannot be cast while Bot1 has no creature; with an Ornithopter and an Elvish Mystic Bot1 chooses the Mystic as the
 # cost, pays exactly {1}{B}, and draws the Bolt and the Island under it. The card is then exiled, and My Precious is cast from there
-# for {3} on turn 3 (CR 118.8, 601.2b, 715.4).
+# for {3} on turn 3 (CR 118.8, 601.2b, 716.4).
 
 [Bot1 Deck]
 Mox Jet

@@ -1,7 +1,7 @@
 # Roar of Endless Song: "I, II - Create a 5/5 green Elephant creature token. III - Double the power and toughness of each creature you control until end of
 # turn." Cast on turn 1 with an Ornithopter out, chapter I makes an Elephant; chapter II on turn 3 makes another. On turn 5 chapter III doubles every creature
 # Bot1 controls (two 5/5 Elephants become 10/10, the 0/2 Ornithopter 0/4) while Bot2's Ornithopter is untouched, the doubling ends with the turn, and the
-# Saga is then sacrificed (CR 714.4).
+# Saga is then sacrificed (CR 715.4).
 
 [Bot1 Deck]
 Mox Sapphire

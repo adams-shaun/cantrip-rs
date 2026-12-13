@@ -1,5 +1,5 @@
 # Romulan Bird-of-Prey at 7 charge counters (three noncreature spells, 2 each, and one station of a 1-power creature) is
-# still no creature (Station 8+, CR 721.2a/702.184a): no flying, no 4/4, and it keeps hexproof (CR 702.11b) while the Mox Sapphire
+# still no creature (Station 8+, CR 722.2a/702.184a): no flying, no 4/4, and it keeps hexproof (CR 702.11b) while the Mox Sapphire
 # next to it does not have it, so Bot2's Shatter may target the Mox but not the Bird.
 
 [Bot1 Deck]

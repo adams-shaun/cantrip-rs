@@ -1,8 +1,8 @@
 # Underworld Breach gives each nonland card in the graveyard escape for its mana cost (CR 702.138a, 113.6). A card with an Adventure is
-# cast as either face (CR 715.3), and a way a permanent grants is judged on the face being cast, so Bonecrusher Giant escapes as Stomp
+# cast as either face (CR 716.3), and a way a permanent grants is judged on the face being cast, so Bonecrusher Giant escapes as Stomp
 # for Stomp's {1}{R}, not the creature's {2}{R}. Faithless Looting discards Bonecrusher Giant and an Island; the Lotus, the Looting and the
 # Island are the three other cards the escape exiles. Bot2 takes Stomp's 2 damage (20 - 2 = 18) and Stomp, resolved, is exiled on an
-# adventure (CR 715.3d).
+# adventure (CR 716.3d).
 
 [Bot1 Deck]
 Mountain

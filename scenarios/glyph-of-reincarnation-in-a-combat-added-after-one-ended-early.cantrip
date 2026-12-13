@@ -1,5 +1,5 @@
 # Combat Celebrant's exertion adds a combat phase; Bot2's Steel Wall blocks Memnite, then Merciful Mandate ends that first
-# combat, skipping its end of combat step (CR 724.2d-e). The turn's first combat is over all the same, so in the added
+# combat, skipping its end of combat step (CR 725.2d-e). The turn's first combat is over all the same, so in the added
 # combat's beginning of combat step Glyph of Reincarnation can be cast (CR 506.8d): Memnite dies and comes back.
 [Bot1 Deck]
 Black Lotus

@@ -37,7 +37,7 @@ public sealed class CardOracleTests
         Assert.Equal(ViewHandle.None, view.Handle);
     }
 
-    /// <summary>CR 720.2: an omen card prints its Omen in an inset frame, read beside the card, which is a creature.</summary>
+    /// <summary>CR 721.2: an omen card prints its Omen in an inset frame, read beside the card, which is a creature.</summary>
     [Fact]
     public void An_omen_card_carries_its_omen_as_printed()
     {
@@ -55,7 +55,7 @@ public sealed class CardOracleTests
     }
 
     /// <summary>
-    /// CR 721.2b-c: a station card prints its [P/T] box in its striation and has no power or toughness until it has the
+    /// CR 722.2b-c: a station card prints its [P/T] box in its striation and has no power or toughness until it has the
     /// counters, so the box is read beside its text - in a draft pack or a deck - and never as its power and toughness.
     /// </summary>
     [Fact]

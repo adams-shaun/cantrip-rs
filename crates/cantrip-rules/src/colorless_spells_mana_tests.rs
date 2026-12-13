@@ -53,7 +53,7 @@ static ELDRAZI: CardDef = CardDef {
 static DEVOID_ELDRAZI: CardDef = CardDef { name: "Colorless Spells Test Devoid Eldrazi", cost: mana("{2}{G}"), colors: Some(ColorSet::NONE), ..ELDRAZI };
 
 /// A colorless artifact creature for {2} with "Prototype {1}{U} - 1/1" (Arcane Proxy's kind): cast prototyped it is blue, the
-/// color of its prototype's mana cost (CR 718.3b).
+/// color of its prototype's mana cost (CR 719.3b).
 static PROXY: CardDef = CardDef {
     name: "Colorless Spells Test Proxy",
     cost: mana("{2}"),
@@ -65,7 +65,7 @@ static PROXY: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
-/// Adventures (CR 715.2): a sorcery for {2}, colorless, and one for {1}{U}, blue.
+/// Adventures (CR 716.2): a sorcery for {2}, colorless, and one for {1}{U}, blue.
 static COLORLESS_RAID: CardDef = CardDef {
     name: "Colorless Spells Test Colorless Raid",
     cost: mana("{2}"),
@@ -98,7 +98,7 @@ static SPLIT: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
-/// Modal double-faced cards (CR 712.11b): a blue creature for {1}{U} whose back face is a colorless artifact for {2}, and
+/// Modal double-faced cards (CR 712.8b): a blue creature for {1}{U} whose back face is a colorless artifact for {2}, and
 /// one the other way round.
 static COLORLESS_BACK: CardDef = CardDef { name: "Colorless Spells Test Colorless Back", cost: mana("{2}"), types: TypeSet::of(&[CardType::Artifact]), ..CardDef::BLANK };
 static BLUE_BACK: CardDef = CardDef {
@@ -290,7 +290,7 @@ fn a_spell_whose_color_an_effect_changed_is_judged_by_its_color_then() {
     assert!(payable_on_the_stack(&BLUE_TRINKET, Some(&BLEACH)));
 }
 
-/// CR 718.3a-b, 105.2c: the advice judges the spell the way of casting makes the card, not the card in the hand - a colorless
+/// CR 719.3a-b, 105.2c: the advice judges the spell the way of casting makes the card, not the card in the hand - a colorless
 /// prototype card is offered cast for its {2} with the mana, and not prototyped, a blue spell whose {1} only the mana could
 /// pay beside the {U}.
 #[test]
@@ -313,7 +313,7 @@ fn ways_offered(restriction: ManaRestriction, def: &'static CardDef) -> Vec<u8> 
     options.iter().filter(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.paid_by.is_none()).map(|o| o.index).collect()
 }
 
-/// CR 715.3, 709.3, 712.11b, 105.2c: a card cast as one of its faces - an Adventure, a half of a split card, the back face of
+/// CR 716.3, 709.3, 712.8b, 105.2c: a card cast as one of its faces - an Adventure, a half of a split card, the back face of
 /// a modal double-faced card - is judged by that face's colors, never the card's: the colorless face is offered with the
 /// mana, the blue one (whose {1} only the mana could pay beside the {U}) is not, whichever face the card is in the hand.
 /// So with the shrine's mana alone, and in a union, and with mana limited by subtype beside it.

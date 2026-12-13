@@ -282,8 +282,8 @@ def _face(face, names, index, core):
     if face.get("color_indicator"):
         out["colorIndicator"] = [COLOR_NAMES[c] for c in face["color_indicator"]]
     out["type"] = face["type_line"]
-    # A station card's [P/T] box is printed in its striation (CR 721.2b) and is no characteristic until it has the counters
-    # (CR 721.2c): kept as the box it is, for the client to draw there, never as power and toughness.
+    # A station card's [P/T] box is printed in its striation (CR 722.2b) and is no characteristic until it has the counters
+    # (CR 722.2c): kept as the box it is, for the client to draw there, never as power and toughness.
     station = re.search(r"^\d+\+ \|", face.get("oracle_text", ""), re.M) and face.get("power") and face.get("toughness")
     if station:
         out["stationPt"] = f"{face['power']}/{face['toughness']}"
@@ -291,7 +291,7 @@ def _face(face, names, index, core):
         if face.get(key) and not (station and key in ("power", "toughness")):
             out[key] = _stat(face[key])
     out["oracleText"] = face["oracle_text"]
-    # A station card's keywords printed in a striation, and every line after it, are its bands' (CR 721.2a-b): the
+    # A station card's keywords printed in a striation, and every line after it, are its bands' (CR 722.2a-b): the
     # permanent has them only with the counters, granted by the card's file, never as core keywords. Hearthhull was
     # drafted with the vigilance and haste of its 8+ band.
     band = re.search(r"^\d+\+ \|", face.get("oracle_text", ""), re.M)
@@ -334,10 +334,10 @@ def draft_content(name, index):
     elif layout in ("transform", "modal_dfc") and len(faces) == 2:
         card = _face(faces[0], names, index, core)
         if layout == "modal_dfc" and "Land" in faces[1]["type_line"].split(" — ")[0].split():
-            card["backFacePlayableAsLand"] = True  # CR 712.12: a modal double-faced card may be played as its back face
+            card["backFacePlayableAsLand"] = True  # CR 712.9: a modal double-faced card may be played as its back face
         card["backFace"] = _face(faces[1], names, index, core)
     elif layout == "prototype" and len(faces) == 1:
-        # A prototype card (CR 718): its inset frame's mana cost, power and toughness are printed only in its keyword line,
+        # A prototype card (CR 719): its inset frame's mana cost, power and toughness are printed only in its keyword line,
         # "Prototype {2}{R} — 3/2", which crates/cantrip-oracle/build.rs checks the block against.
         card = _face(faces[0], names, index, core)
         line = re.search(r"^Prototype ((?:\{[^}]+\})+) — (-?\d+)/(-?\d+)", faces[0]["oracle_text"], re.M)
@@ -345,7 +345,7 @@ def draft_content(name, index):
             sys.exit(f"{found['name']}: a prototype card whose Oracle text has no \"Prototype {{cost}} — P/T\" line")
         card["prototype"] = {"manaCost": line.group(1), "power": int(line.group(2)), "toughness": int(line.group(3))}
     elif layout == "adventure" and len(faces) == 2:
-        # Scryfall lays an Omen card (CR 720) out as an adventure: its second face's subtype says which it is.
+        # Scryfall lays an Omen card (CR 721) out as an adventure: its second face's subtype says which it is.
         kind = "omen" if "Omen" in faces[1]["type_line"].split(" — ")[-1].split() else "adventure"
         card = _face(faces[0], names, index, core) | {kind: _face(faces[1], names, index, core)}
     else:

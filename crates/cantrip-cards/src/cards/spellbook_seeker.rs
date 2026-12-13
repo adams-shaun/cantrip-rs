@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, prepare};
 use cantrip_oracle as oracle;
 
-/// Spellbook Seeker's prepare spell (CR 722): not a card, only ever a copy, cast from exile (CR 722.3c).
+/// Spellbook Seeker's prepare spell (CR 723): not a card, only ever a copy, cast from exile (CR 723.3c).
 pub static CAREFUL_STUDY: CardDef = CardDef {
     name: "Careful Study",
     cost: mana("{U}"),

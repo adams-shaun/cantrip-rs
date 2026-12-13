@@ -1,6 +1,6 @@
 # Siren's Call's "before attackers are declared" is the turn's first combat phase's (CR 506.8d). World at War adds a combat
 # phase after the second main phase. Bot2 casts Siren's Call in the first combat's beginning of combat step, then Merciful
-# Mandate ends that combat before any attackers are declared (CR 724.2d). The first combat is over all the same, so in the
+# Mandate ends that combat before any attackers are declared (CR 725.2d). The first combat is over all the same, so in the
 # added combat's beginning of combat step the second Siren's Call is refused.
 [Bot1 Deck]
 Black Lotus

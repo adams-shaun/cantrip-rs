@@ -18,8 +18,8 @@ fn nonland_permanent_card_in_that_players_graveyard(q: &dyn Query, _: &Asker, t:
 
 /// "You may cast target nonland permanent card from that player's graveyard, and mana of any type can be spent to cast that
 /// spell." (CR 608.2g, 609.4b.) Cast as the ability resolves, ignoring the timing restrictions of its types (the ruling). The
-/// restriction is on the card, not the spell, so an Adventure or Omen face may be the one cast (CR 715.3, 720.3). A cast that
-/// cannot be paid for is given up (CR 733.1).
+/// restriction is on the card, not the spell, so an Adventure or Omen face may be the one cast (CR 716.3, 721.3). A cast that
+/// cannot be paid for is given up (CR 734.1).
 fn cast_it(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::may_cast_first_target(g, item, None, true, ExileInstead::Never)
 }

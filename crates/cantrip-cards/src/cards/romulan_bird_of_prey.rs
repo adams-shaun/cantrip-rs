@@ -22,7 +22,7 @@ fn hexproof_while_not_a_creature(_: &dyn LayerQuery, _: ObjectId, chars: &mut Ch
     }
 }
 
-/// The 8+ striation, "Flying" with the 4/4 power/toughness box (CR 721.2a-b).
+/// The 8+ striation, "Flying" with the 4/4 power/toughness box (CR 722.2a-b).
 const EIGHT_PLUS: &str = "8+ | Flying (4/4)";
 
 pub static CARD: CardDef = CardDef {

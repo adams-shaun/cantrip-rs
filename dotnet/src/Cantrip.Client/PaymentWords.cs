@@ -44,7 +44,7 @@ public static class PaymentWords
     /// <summary>
     /// The caption of a payment whose mana is covered while the life it asks is short (CR 601.2g-h), for anything but an
     /// attack or a block (which say their own): its title, its line, and what Done leads to - the payment refuses the life and
-    /// what it pays for is taken back (CR 601.2h, 733.1). An X cost says the X it is paid at (CR 601.2b, 602.2b):
+    /// what it pays for is taken back (CR 601.2h, 734.1). An X cost says the X it is paid at (CR 601.2b, 602.2b):
     /// <paramref name="announcedX"/>, the one the page announced for it, where it knows it.
     /// </summary>
     public static (string Title, string Detail, string Undone) LifeShort(PayCostsPromptMessage prompt, string name, int have, int? announcedX)
@@ -61,7 +61,7 @@ public static class PaymentWords
 
     /// <summary>
     /// What a page says of an action it took at priority that came straight back (<see cref="Cantrip.Client.TakenBack.CameBack(GameClient)"/>, CR
-    /// 601.2h, 733.1), named <paramref name="name"/>: what was taken back, and why - the life it costs where that is more than
+    /// 601.2h, 734.1), named <paramref name="name"/>: what was taken back, and why - the life it costs where that is more than
     /// <paramref name="life"/>, the player's (CR 119.4), else that its costs couldn't all be paid, which is all the seat is
     /// told - then <paramref name="windowFirst"/>, where the page passes one: how the player has the window for mana abilities
     /// asked next time (CR 601.2g), which auto-mana leaves out when the pool covers the mana, so as to activate one first (The

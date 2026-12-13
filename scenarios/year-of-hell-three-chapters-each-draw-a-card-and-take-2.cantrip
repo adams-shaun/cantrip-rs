@@ -1,6 +1,6 @@
 # Year of Hell: chapters I, II and III each have every player draw a card and the Saga deal 2 damage to each player
-# (CR 121.1, 120.2, 714.2). The first chapter answers the cast, the next two arrive after each draw step; after III the Saga
-# is sacrificed (CR 714.4), and both players have taken 6. Each chapter is checked as it resolves - 2 damage and a card
+# (CR 121.1, 120.2, 715.2). The first chapter answers the cast, the next two arrive after each draw step; after III the Saga
+# is sacrificed (CR 715.4), and both players have taken 6. Each chapter is checked as it resolves - 2 damage and a card
 # each - and Bot2 discards back to seven in each of its cleanup steps (CR 514.1).
 
 [Bot1 Deck]

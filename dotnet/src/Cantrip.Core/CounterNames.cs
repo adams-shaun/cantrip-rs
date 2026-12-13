@@ -49,7 +49,7 @@ public static class CounterNames
     /// <summary>CR 122.1h: one or more of these replace a trip to the graveyard with exile.</summary>
     public const string Finality = "finality";
 
-    /// <summary>CR 122.1c, 714.3: a Saga's progress through its chapters.</summary>
+    /// <summary>CR 122.1c, 715.3: a Saga's progress through its chapters.</summary>
     public const string Lore = "lore";
 
     /// <summary>CR 702.62a: suspend's time counters, one taken off at each of its owner's upkeeps.</summary>

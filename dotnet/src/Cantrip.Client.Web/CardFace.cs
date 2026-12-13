@@ -328,14 +328,14 @@ public static partial class CardFace
         if (card.OracleText.Length > 0)
         {
             string[] printed = card.OracleText.Split('\n');
-            // A station card's [P/T] box is printed in its last striation (CR 721.2b), the size it will be once it is a
-            // creature: drawn there, in any zone, since the card has no power or toughness until then (CR 721.2c).
+            // A station card's [P/T] box is printed in its last striation (CR 722.2b), the size it will be once it is a
+            // creature: drawn there, in any zone, since the card has no power or toughness until then (CR 722.2c).
             int box = card.StationPt.Length == 0 ? -1
                 : Array.FindLastIndex(printed, line => Cantrip.Client.Tactics.CardReading.LastStationThreshold(line) > 0);
             for (int i = 0; i < printed.Length; i++)
             {
                 // A printed line an effect has taken away (CR 613.1f) stays as printed, greyed: said once, not twice. So does a
-                // station card's striation its charge counters have not reached (CR 721.2a).
+                // station card's striation its charge counters have not reached (CR 722.2a).
                 lines.Add((i == box ? $"{printed[i]} | {card.StationPt}" : printed[i], card.SpentLines.Contains(i) || Cantrip.Client.Tactics.CardReading.TakenAway(printed[i], card.LostAbilities, found)
                     || Cantrip.Client.Tactics.CardReading.StationUnreached(card, printed[i])));
             }
@@ -911,7 +911,7 @@ public static partial class CardFace
 
     /// <summary>
     /// A Saga's or a Class's rules as their panel lays them out. The reminder first, when the first line is all reminder;
-    /// then a Saga's chapters (CR 714.2b), each its numbers and text, or a Class's levels (CR 716.2a), each headed by the
+    /// then a Saga's chapters (CR 715.2b), each its numbers and text, or a Class's levels (CR 717.2a), each headed by the
     /// cost to gain it and holding the abilities after it, the first level before any. Any other line is a section of its
     /// own. A Class's levels above the one it has are drawn spent, as abilities it does not yet have.
     /// </summary>
@@ -919,7 +919,7 @@ public static partial class CardFace
     {
         bool levels = card.Subtypes.Contains("Class");
 
-        // On the battlefield a Class with no level is at its first (CR 716.2d); anywhere else no level is spent.
+        // On the battlefield a Class with no level is at its first (CR 717.2d); anywhere else no level is spent.
         int reached = card.Zone == ZoneKindView.Battlefield ? Math.Max(1, card.ClassLevel) : int.MaxValue;
         string? reminder = null;
         List<Section> sections = [];
@@ -1102,11 +1102,11 @@ public static partial class CardFace
         canvas.Restore();
     }
 
-    /// <summary>A Saga's chapter line (CR 714.2b): its chapter numbers, a dash, and what the chapter does.</summary>
+    /// <summary>A Saga's chapter line (CR 715.2b): its chapter numbers, a dash, and what the chapter does.</summary>
     [System.Text.RegularExpressions.GeneratedRegex(@"^\s*([IVX]+(?:\s*,\s*[IVX]+)*)\s*[\u2014\u2013-]\s*(.*)$")]
     private static partial System.Text.RegularExpressions.Regex ChapterLine();
 
-    /// <summary>A Class's level line (CR 716.2a): the cost to gain a level, and the level it is.</summary>
+    /// <summary>A Class's level line (CR 717.2a): the cost to gain a level, and the level it is.</summary>
     [System.Text.RegularExpressions.GeneratedRegex(@"^.*:\s*Level\s+(\d+)\s*$")]
     private static partial System.Text.RegularExpressions.Regex LevelLine();
 
@@ -1859,7 +1859,7 @@ public static partial class CardFace
     }
 
     /// <summary>
-    /// The panel layout a card's face is drawn with: a Saga's (CR 714) or a Class's (CR 716), when the template has a
+    /// The panel layout a card's face is drawn with: a Saga's (CR 715) or a Class's (CR 717), when the template has a
     /// frame for it, and null for every other card, or one the template has no frame for, which is drawn as any other
     /// card is.
     /// </summary>

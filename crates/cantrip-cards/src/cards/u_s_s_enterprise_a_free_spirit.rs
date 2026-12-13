@@ -9,7 +9,7 @@ fn three_officers(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// The 6+ striation, "Flying, lifelink" with the 5/5 power/toughness box (CR 721.2b): while it has six or more charge
+/// The 6+ striation, "Flying, lifelink" with the 5/5 power/toughness box (CR 722.2b): while it has six or more charge
 /// counters it has flying and lifelink and is a creature with base power and toughness 5/5 in addition to its other types.
 /// One static ability, applied in each layer it touches (CR 613.6).
 const SIX_PLUS: &str = "6+ | Flying, lifelink (5/5)";

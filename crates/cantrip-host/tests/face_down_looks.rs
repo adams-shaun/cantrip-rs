@@ -1,7 +1,7 @@
 //! Looking at others' face-down permanents (CR 708.5, `PlayRule::LookAtFaceDown`), over test cards: a seat a rule lets look
 //! sees a face-down permanent's face in its view (the shared `visibility::knows_face`, which the AI's observation and worlds
 //! read as well), while the rule applies and only on the battlefield (a
-//! face-down spell stays its controller's alone), and the player controlling it sees it too (CR 723.4); the public never does.
+//! face-down spell stays its controller's alone), and the player controlling it sees it too (CR 724.4); the public never does.
 //! A rule a resolved effect gave (`EffectKind::PlayerPlayRule`) shows it the same way, a permanent turned face down after the
 //! effect began too, and nothing once the effect is gone.
 

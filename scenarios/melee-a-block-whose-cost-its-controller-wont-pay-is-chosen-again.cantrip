@@ -2,7 +2,7 @@
 # creature's controller; if they don't pay, the caster declares again (Odric, Master Tactician's ruling; CR 509.1d-f, 101.1).
 # Bot1 has Bot2's Hipparion block Kalonian Tusker (power 3: "can't block creatures with power 3 or greater unless you pay
 # {1}"). Bot2, not Bot1, is asked for the {1}, and gives it up with Mox Jet untapped: the declaration is taken back (CR
-# 733), and Bot1 declares again, Hipparion blocking Memnite for free. The Tusker, now unblocked, is untapped and removed
+# 734), and Bot1 declares again, Hipparion blocking Memnite for free. The Tusker, now unblocked, is untapped and removed
 # from combat by Melee's trigger, so Bot2 takes no damage.
 
 [Bot1 Deck]

@@ -4,7 +4,7 @@ use cantrip_oracle as oracle;
 
 const THREE_PLUS: &str = "3+ | Flying, haste";
 
-/// "Flying, haste" are granted by the 3+ striation, not printed (CR 721.2a): a creature only while it has three charge
+/// "Flying, haste" are granted by the 3+ striation, not printed (CR 722.2a): a creature only while it has three charge
 /// counters, and in one layer 6 part that continues the layer 4 type change (CR 613.6).
 pub static CARD: CardDef = CardDef {
     abilities: &[

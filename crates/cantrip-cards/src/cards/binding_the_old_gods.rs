@@ -11,7 +11,7 @@ fn search_for_a_forest(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend
 }
 
 pub static CARD: CardDef = CardDef {
-    // A Saga's lore counters, its chapter triggers and its sacrifice after the final chapter are the core's (CR 714).
+    // A Saga's lore counters, its chapter triggers and its sacrifice after the final chapter are the core's (CR 715).
     abilities: &[
         chapter(1, effects::destroy_first_target, "I \u{2014} Destroy target nonland permanent an opponent controls.")
             .targets(&[targets::NONLAND_PERMANENT_AN_OPPONENT_CONTROLS]),

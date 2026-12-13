@@ -1,7 +1,7 @@
 # Cascade (CR 702.85a) casts the card it exiles, and a player casting an Adventurer card chooses whether to cast the creature or
-# its Adventure (CR 715.3), as the cast is made even by an effect (CR 608.2g). Bot1 casts Bloodbraid Challenger (mana value 4); cascade
+# its Adventure (CR 716.3), as the cast is made even by an effect (CR 608.2g). Bot1 casts Bloodbraid Challenger (mana value 4); cascade
 # exiles the Island (a land) and then Bonecrusher Giant (mana value 3 as the creature, so it is under 4), and Bot1, asked which
-# face, casts Stomp (CR 715.3a): 2 damage to Bot2 as the Adventure spell, which is then exiled on an adventure (CR 715.3d) and not
+# face, casts Stomp (CR 716.3a): 2 damage to Bot2 as the Adventure spell, which is then exiled on an adventure (CR 716.3d) and not
 # put on the battlefield as the Giant.
 
 [Bot1 Deck]

@@ -1,4 +1,4 @@
-# Rust Goliath cast without prototyping (CR 718.3, 718.4): its mana cost is {10}. On turn 1 nine mana (two Moxen, Mana Crypt, Mana
+# Rust Goliath cast without prototyping (CR 719.3, 719.4): its mana cost is {10}. On turn 1 nine mana (two Moxen, Mana Crypt, Mana
 # Vault, Ancient Tomb; the third Mox paid for the Vault) offers neither the normal cast nor the prototype ({3}{G}{G}); on turn 3
 # the Mox has untapped and the tenth mana offers the normal cast, and paying it taps everything and leaves the pool empty. It
 # is a colorless 10/10 with mana value 10, reach and trample, not prototyped.

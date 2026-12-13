@@ -9,7 +9,7 @@ use cantrip_oracle as oracle;
 /// battlefield is no creature card in the graveyard. It returns under the caster's control at once (the 2024-09-20 ruling: no
 /// player acts between), and the delayed ability is about exactly that object (CR 603.7c, 400.7): this turn's end step, as
 /// the spell resolves before it. Every creature card of a merged permanent that was put into a graveyard returns, together
-/// (CR 730.3c), and the delayed ability sacrifices each.
+/// (CR 731.3c), and the delayed ability sacrifices each.
 fn destroy_and_return(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(creature) = targets::object(g, item, 0) else { return Ok(()) };
     let destroyed = g.destroy_all(&[creature]);

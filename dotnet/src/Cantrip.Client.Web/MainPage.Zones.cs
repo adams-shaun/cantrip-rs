@@ -424,7 +424,7 @@ public sealed partial class MainPage
     private void UpdateRail(GameClient client, PlayerRail rail, PlayerSummaryView player, bool active, bool priority)
     {
         int seat = player.Seat;
-        // Another player's hand this seat may look into - a player it controls (CR 723.4) - is face up in their fan, every card
+        // Another player's hand this seat may look into - a player it controls (CR 724.4) - is face up in their fan, every card
         // of it; any other, only the cards known in it.
         List<ObjectView> known = seat == client.Seat ? []
             : client.View?.Zones.FirstOrDefault(zone => zone.Kind == ZoneKindView.Hand && zone.Owner == seat) is { ContentsVisible: true }

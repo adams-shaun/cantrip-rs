@@ -1,6 +1,6 @@
 # Berserk's "only before the combat damage step" is the turn's first combat phase's (CR 506.8d). Combat Celebrant's exertion adds
 # a combat phase; Berserk is cast in the first combat's declare attackers step, then Merciful Mandate, paid in part with Llanowar
-# Elves, ends that combat before its damage step, skipping its end of combat step (CR 724.2d-e). The Mandate untapped the Elves,
+# Elves, ends that combat before its damage step, skipping its end of combat step (CR 725.2d-e). The Mandate untapped the Elves,
 # so a second Berserk could be paid for, but the first combat is over all the same, so in the added combat's beginning of
 # combat step it is refused.
 [Bot1 Deck]

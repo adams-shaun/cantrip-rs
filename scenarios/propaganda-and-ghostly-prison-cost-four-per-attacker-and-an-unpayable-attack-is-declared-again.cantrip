@@ -1,7 +1,7 @@
 # Propaganda: "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking
 # you." With Ghostly Prison beside it the costs add up (CR 508.1h; Propaganda's ruling: more than one is cumulative), so each
 # attacker costs {4}. On turn 3 Bot1 declares both Llanowar Elves: {8}, and attacking has tapped both Elves (CR 508.1f), so
-# the six mana left can't pay it. Bot1 gives the payment up, the declaration is taken back (CR 508.1, 733) - both Elves
+# the six mana left can't pay it. Bot1 gives the payment up, the declaration is taken back (CR 508.1, 734) - both Elves
 # untapped again - and Bot1 attacks with one Elves, paying {4} with the four Moxen. Bot2 takes 1; the other Elves never
 # attacked and stays untapped, and Forest and Mox Emerald are left unspent.
 

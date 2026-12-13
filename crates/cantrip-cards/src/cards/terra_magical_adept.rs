@@ -10,8 +10,8 @@ fn mill_five(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// "Exile Terra, then return it to the battlefield transformed under its owner's control" (CR 712.14a): the new object is Esper
-/// Terra, a Saga that enters with a lore counter (CR 714.3a). Nothing returns if Terra has left the battlefield already (CR 400.7).
+/// "Exile Terra, then return it to the battlefield transformed under its owner's control" (CR 712.11a): the new object is Esper
+/// Terra, a Saga that enters with a lore counter (CR 715.3a). Nothing returns if Terra has left the battlefield already (CR 400.7).
 fn transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let owner = g.obj(item.object).owner;
     exile_and_return_transformed(g, item.object, owner)
@@ -26,8 +26,8 @@ fn nonlegendary_enchantment_you_control(q: &dyn Query, asker: &Asker, t: Target)
 }
 
 /// I, II, III: "Create a token that's a copy of target nonlegendary enchantment you control. It gains haste. If it's a Saga, put up
-/// to three lore counters on it. Sacrifice it at the beginning of your next end step." (CR 707.2, 714.2b, 603.7c): a Saga copy
-/// enters with its own lore counter (CR 714.3a), and the counters put on it after trigger every chapter they carry it to at once.
+/// to three lore counters on it. Sacrifice it at the beginning of your next end step." (CR 707.2, 715.2b, 603.7c): a Saga copy
+/// enters with its own lore counter (CR 715.3a), and the counters put on it after trigger every chapter they carry it to at once.
 /// The delayed sacrifice is about exactly the tokens made, and is "your" next end step: this turn's, as the chapter triggers
 /// after the draw step.
 fn copy_an_enchantment(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
@@ -46,7 +46,7 @@ fn copy_an_enchantment(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend
 }
 
 /// IV: "Add {W}{W}, {U}{U}, {B}{B}, {R}{R}, and {G}{G}. Exile Esper Terra, then return it to the battlefield (front face up)"
-/// (CR 701.13, 712.14a): the mana first (it stays through the phase), then the exile and return as a new object; nothing returns
+/// (CR 701.13, 712.11a): the mana first (it stays through the phase), then the exile and return as a new object; nothing returns
 /// if she has already left the battlefield.
 fn add_mana_and_return(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     for mana in [Mana::W, Mana::U, Mana::B, Mana::R, Mana::G] {

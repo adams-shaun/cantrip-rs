@@ -56,7 +56,7 @@ pub static CARD: CardDef = CardDef {
         ),
     ],
     statics: &[
-        // "{8+}[abilities][P/T]" (CR 721.2a-b): while it has eight or more charge counters it is an artifact creature
+        // "{8+}[abilities][P/T]" (CR 722.2a-b): while it has eight or more charge counters it is an artifact creature
         // with base power and toughness 3/5 in addition to its other types, and has the striation's static ability.
         static_ability(Layer::Type, station::charged::<8>, station::is_a_creature, EIGHT_PLUS),
         static_ability(Layer::Ability, statics::itself, statics::have_flying, EIGHT_PLUS).continues(),

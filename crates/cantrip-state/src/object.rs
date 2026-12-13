@@ -90,21 +90,21 @@ pub struct Obj {
     /// Which way it was cast (0 its mana cost, n its nth alternative cost), carried to the permanent: evoke's "if
     /// its evoke cost was paid".
     pub cast_way: u8,
-    /// A Class's level (CR 716): 0 for never set, which reads as 1.
+    /// A Class's level (CR 717): 0 for never set, which reads as 1.
     pub class_level: u8,
-    /// Prepared (CR 722.1): while it is, its controller may cast a copy of its prepare spell.
+    /// Prepared (CR 723.1): while it is, its controller may cast a copy of its prepare spell.
     pub prepared: bool,
-    /// A copy of a card (CR 707.12, 722.3): not a card; it ceases to exist anywhere but where it may be, and leaves
+    /// A copy of a card (CR 707.12, 723.3): not a card; it ceases to exist anywhere but where it may be, and leaves
     /// the stack for nowhere.
     pub card_copy: bool,
     /// For a token, whether it is a double-faced token where its card alone does not say (CR 707.8a), whatever copy effect
     /// later applies to it (`TokenFaces`).
     pub token_faces: TokenFaces,
     /// For a prepare spell's copy in exile: the prepared permanent it belongs to, for as long as its exemption lasts
-    /// (CR 722.3c). The link is severed for good when that permanent becomes unprepared or phases out (CR 702.26f), even
+    /// (CR 723.3c). The link is severed for good when that permanent becomes unprepared or phases out (CR 702.26f), even
     /// if it prepares again or phases in before the next state-based check ends the copy (CR 704.5e).
     pub prepared_from: Option<ObjectId>,
-    /// Exiled "on an adventure" (CR 715.3d): by the player who controlled the Adventure spell as it resolved, who "may play
+    /// Exiled "on an adventure" (CR 716.3d): by the player who controlled the Adventure spell as it resolved, who "may play
     /// it" for as long as it remains exiled - its owner's exile zone holds it, whoever that player is.
     pub on_adventure: Option<PlayerId>,
     /// For a spell: the kind of zone it was cast from (CR 601.2a), what rebound ("cast from your hand") and "whenever
@@ -143,29 +143,29 @@ pub struct Obj {
     pub seen_by: u8,
 }
 
-/// What represents a merged permanent besides the card or token its row names (CR 730.2), one version of it: a new merge,
+/// What represents a merged permanent besides the card or token its row names (CR 731.2), one version of it: a new merge,
 /// a face turned or a copy effect below a merge ending makes a new version (`GameState::merges` is only appended to) that
 /// the object is pointed at (`GameState::merged_objects`). Its row stays the object's - the same object it was before it
-/// merged (CR 730.2c) - and its own card is one of its components.
+/// merged (CR 731.2c) - and its own card is one of its components.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Merge {
     /// The face of the object's own card that is up (CR 712.3): the values it has as a component, what a transform changes
-    /// (CR 730.2i).
+    /// (CR 731.2i).
     pub own_face: CardId,
-    /// Whether the object's own component is a token (CR 730.2d): the permanent itself is a token only while its topmost
-    /// component is (`Obj::token`), but its own component goes on being one as it leaves (CR 730.3).
+    /// Whether the object's own component is a token (CR 731.2d): the permanent itself is a token only while its topmost
+    /// component is (`Obj::token`), but its own component goes on being one as it leaves (CR 731.3).
     pub own_token: bool,
     /// The identity of the object's own component when it is a commander.
     pub own_commander_id: Option<ObjectId>,
-    /// The face-down values of the object's own component while it is face down under a face-up component (CR 730.2e): a
+    /// The face-down values of the object's own component while it is face down under a face-up component (CR 731.2e): a
     /// face-down permanent a face-up card merged over is a face-up permanent, and its own card stays face down - with no
     /// characteristics to give - until it leaves, when it is revealed (CR 708.9).
     pub own_face_down: Option<CardId>,
-    /// The objects merged with it, in the order they merged (CR 730.2), each placed over or under everything before it.
+    /// The objects merged with it, in the order they merged (CR 731.2), each placed over or under everything before it.
     pub parts: Vec<MergedPart>,
 }
 
-/// One card, token or copy of a card that merged with a permanent (CR 730.2, 702.140c).
+/// One card, token or copy of a card that merged with a permanent (CR 731.2, 702.140c).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct MergedPart {
     /// The card it is (its front face for a double-faced card), or a token's definition.
@@ -178,21 +178,21 @@ pub struct MergedPart {
     pub commander_id: Option<ObjectId>,
     /// Its own copiable values where they are not its card's (CR 707.2): a copy of a spell's, a prototyped spell's.
     pub copy: Option<Copiable>,
-    /// It was put on top of the permanent (CR 702.140c), its characteristics the permanent's from then on (CR 730.2a), or
+    /// It was put on top of the permanent (CR 702.140c), its characteristics the permanent's from then on (CR 731.2a), or
     /// under it.
     pub on_top: bool,
-    /// The time it merged: the timestamp of the copiable effect merging is (CR 730.2a, 613.2), which a copy effect with a
+    /// The time it merged: the timestamp of the copiable effect merging is (CR 731.2a, 613.2), which a copy effect with a
     /// later one overrides and one with an earlier one is overridden by.
     pub timestamp: u32,
     /// The permanent's copiable values just before this merge - what the copy effects and merges earlier in timestamp order
     /// make them, `None` for its own face's - which this merge applies over (CR 613.2a, 613.7).
     pub prior: Option<Copiable>,
     /// It is the counterpart a meld card melded with (CR 701.42a): the permanent has only the characteristics of the pair's
-    /// combined back face, its own face (`Merge::own_face`), and none of this card's (CR 712.8g). Its `face` is its card's.
+    /// combined back face, its own face (`Merge::own_face`), and none of this card's (CR 713.5c). Its `face` is its card's.
     pub melded: bool,
 }
 
-/// What a permanent is marked with: exerted (CR 701.43), monstrous (CR 701.37), solved (CR 719.3b), saddled (CR 702.171), a player chosen
+/// What a permanent is marked with: exerted (CR 701.43), monstrous (CR 701.37), solved (CR 720.3b), saddled (CR 702.171), a player chosen
 /// as it entered (CR 614.12a), and whose it was before an effect changed its controller (CR 613.1b). All of it ends
 /// when the object does: a permanent that changes zones is a new object (CR 400.7) with none.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
@@ -206,7 +206,7 @@ pub struct Marks {
     pub exerted_by: u8,
     /// It has become monstrous (CR 701.37b).
     pub monstrous: bool,
-    /// It has become solved (CR 719.3b): a designation, neither an ability nor a copiable value, kept until it leaves the
+    /// It has become solved (CR 720.3b): a designation, neither an ability nor a copiable value, kept until it leaves the
     /// battlefield. A permanent that becomes a copy of a solved Case is not solved; a solved Case that becomes a copy of
     /// another Case stays solved.
     pub solved: bool,
@@ -292,7 +292,7 @@ impl Kept {
 ///
 /// The choices made as it entered are all made by one text, the text it entered with (`by`): its own "as this enters" is
 /// the only one of its own that modifies how it enters (CR 614.12, 707.9a). A name, an object or a player may also be chosen
-/// as an ability of it resolves, or as it transforms (CR 712.20): kept apart (`kept`) by the ability that chose it and its
+/// as an ability of it resolves, or as it transforms (CR 701.27i): kept apart (`kept`) by the ability that chose it and its
 /// kind; a later choice of that kind by the same ability replaces its earlier one. A permanent that changes zones is a new
 /// object with none (CR 400.7).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
@@ -1106,7 +1106,7 @@ pub struct Copiable {
     /// double-faced, its card that front face (`faces`). A copy effect on an object copies `card` alone, whatever this says
     /// (CR 707.8: the face that is up). Kept in the bytes the values had to spare, as `stated` is.
     pub front: CardId,
-    /// The values of a merged permanent (CR 730.2a, 702.140e): these are its topmost component's, and it also has every
+    /// The values of a merged permanent (CR 731.2a, 702.140e): these are its topmost component's, and it also has every
     /// ability of each of the values this names in `GameState::merged_sources` (one more than the index of their run, zero for
     /// none) - its other components', each as it is.
     /// Copiable (the Ikoria release notes: "the characteristics of the combined merged creature are copiable"), so a copy
@@ -1608,7 +1608,7 @@ pub struct StackItem {
     pub attacking: bool,
     /// The serial of the first event in the history after it was put on the stack (the history's head then), or, for a
     /// delayed triggered ability, after that ability was created (`Delayed::since`): what an instruction to transform its
-    /// source asks the history about (CR 701.27f).
+    /// source asks the history about (CR 701.27g).
     pub since: u32,
     /// The history head immediately before this ability's own final {T} cost (CR 602.2b, 611.2b), or `since` if it has none.
     /// "Remains tapped" follows this interval: untapping while activating mana abilities before the final {T} cost
@@ -2101,33 +2101,33 @@ pub enum EffectKind {
     /// the ones before it have not skipped (CR 614.10a). About the player, so it outlives its `affected` object, which is
     /// only the source.
     SkipNextTurn(PlayerId),
-    /// "[The effect's controller] controls [player] during that player's next turn" (CR 723.1), or "during their next combat
+    /// "[The effect's controller] controls [player] during that player's next turn" (CR 724.1), or "during their next combat
     /// phase" (`ControlWindow`), waiting for it: the next turn or combat phase `player` actually takes, so a skipped one
-    /// leaves it waiting (723.1b, Secret of Bloodbending's ruling). As it begins every such effect on the player for it is
+    /// leaves it waiting (724.1b, Secret of Bloodbending's ruling). As it begins every such effect on the player for it is
     /// used up, each becoming the control of them for the window (`ControlsPlayer`), the last created whose controller is in
-    /// the game the one that works (723.1a). About the player, so it outlives its `affected` object, which is only the
+    /// the game the one that works (724.1a). About the player, so it outlives its `affected` object, which is only the
     /// source. Mindslaver, Sorin Markov, Worst Fears; Secret of Bloodbending. "You control the player while that spell is
-    /// resolving" (Word of Command, CR 723.2) is `ControlWindow::Resolution`: it waits on its `affected` object, a spell on the
+    /// resolving" (Word of Command, CR 724.2) is `ControlWindow::Resolution`: it waits on its `affected` object, a spell on the
     /// stack, and so ends with it if that spell leaves the stack without resolving (CR 400.7).
     ControlNext { player: PlayerId, window: ControlWindow },
     /// "While doing so, the player can activate mana abilities only if they're from lands that player controls and only if
     /// mana they produce is spent to activate other mana abilities of lands the player controls and/or to play that card"
-    /// (Word of Command, CR 723.2, 723.7): while `player` plays `card` as the effect has them, the only mana abilities they
+    /// (Word of Command, CR 724.2, 724.7): while `player` plays `card` as the effect has them, the only mana abilities they
     /// may activate are those of lands they control (CR 602.5), and only one some of whose mana can go to the cost still owed
     /// (owner ruling 2026-11-27: some spent and the rest left over is legal, and what is left over is ordinary mana; mana
     /// floating before is theirs to spend on the card). It lasts only while the play is being made: the core makes it as the cast begins
     /// and ends it as the cast is made or given up (`CastTerms::land_mana_only`). About the player, so it outlives its
     /// `affected` object, which is only the source.
     LandManaOnly { player: PlayerId, card: ObjectId },
-    /// The effect's controller controls `player` (CR 723): they make every choice and decision `player` is allowed or told
-    /// to make (723.5), with `player`'s resources (723.5a), and see what `player` sees of the game (723.4); `player` is still
-    /// the active player and controls their objects (723.3). Who is asked is unchanged - the request is `player`'s - and
+    /// The effect's controller controls `player` (CR 724): they make every choice and decision `player` is allowed or told
+    /// to make (724.5), with `player`'s resources (724.5a), and see what `player` sees of the game (724.4); `player` is still
+    /// the active player and controls their objects (724.3). Who is asked is unchanged - the request is `player`'s - and
     /// the host routes it (`GameState::player_controller`). Made by `ControlNext` as its window begins. For a turn it lasts
-    /// until the next turn begins (723.1) - through any turn skipped meanwhile, which never begins - and for a combat phase
-    /// it has `Duration::EndOfCombat` and ends as the phase does; for the resolution of a spell or ability (CR 723.2: Word of
+    /// until the next turn begins (724.1) - through any turn skipped meanwhile, which never begins - and for a combat phase
+    /// it has `Duration::EndOfCombat` and ends as the phase does; for the resolution of a spell or ability (CR 724.2: Word of
     /// Command's "until Word of Command finishes resolving", "while that spell is resolving") it has `Duration::UntilResolved`
     /// and ends as that spell or ability finishes resolving (CR 608.2n, 608.3); any of them ends at once if its controller
-    /// leaves the game (CR 800.4a). Of several, the newest works (723.1a), and the older resume when it ends.
+    /// leaves the game (CR 800.4a). Of several, the newest works (724.1a), and the older resume when it ends.
     ControlsPlayer(PlayerId),
     /// "The 'legend rule' doesn't apply to permanents [this player] controls" (CR 704.5j, 611.2c) for as long as it lasts:
     /// Hall of Echoes's "this turn". About the player, so it reaches legends that arrive later and outlives its `affected`
@@ -2263,7 +2263,7 @@ pub enum Shield {
     NextTime,
 }
 
-/// What a waiting player-control effect (`EffectKind::ControlNext`) controls the player for, once it begins (CR 723.1, 722).
+/// What a waiting player-control effect (`EffectKind::ControlNext`) controls the player for, once it begins (CR 724.1, 723).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ControlWindow {
     /// "During that player's next turn": the whole of it. `then_extra_turn` is "After that turn, that player takes an extra
@@ -2273,7 +2273,7 @@ pub enum ControlWindow {
     /// "During their next combat phase": from the beginning of combat step to the end of combat step, an additional combat
     /// phase included only if it is the next one taken (Secret of Bloodbending).
     CombatPhase,
-    /// "While that spell is resolving" (CR 723.2, 608.2): from the moment the effect's `affected` object, a spell on the stack,
+    /// "While that spell is resolving" (CR 724.2, 608.2): from the moment the effect's `affected` object, a spell on the stack,
     /// begins to resolve - not if it doesn't resolve because its every target is illegal (CR 608.2b) - until it finishes
     /// resolving (CR 608.2n, 608.3). The effect waits on that spell and ends with it if the spell leaves the stack any other
     /// way (CR 400.7). Word of Command's "if the chosen card is cast as a spell, you control the player while that spell is
@@ -2386,7 +2386,7 @@ pub enum Duration {
     WhileSourceControlled,
     /// "Until [this spell or ability] finishes resolving" (CR 608.2n, 608.3): until the resolution of the stack item with this
     /// serial (`StackItem::serial`) is over - after its last instruction and its leaving the stack, whatever its instructions
-    /// did with it on the way (CR 608.2m). Only player control lasts so (`EffectKind::ControlsPlayer`, CR 723.2): Word of
+    /// did with it on the way (CR 608.2m). Only player control lasts so (`EffectKind::ControlsPlayer`, CR 724.2): Word of
     /// Command's "you control that player until Word of Command finishes resolving", and "while that spell is resolving".
     UntilResolved(u32),
 }
@@ -2422,7 +2422,7 @@ pub enum Expiry {
     /// "For as long as you control [this permanent]" (CR 611.2b): it lasts while the holder controls this object on the
     /// battlefield, and ends for good the first time they don't - the permanent leaves (a returned one is a new object,
     /// CR 400.7), phases out (CR 702.26f) or changes controller, though it come back - and it does nothing if that is
-    /// already so as it would begin. Transforming it ends nothing: it is the same object (CR 712.18). Gwen Stacy and
+    /// already so as it would begin. Transforming it ends nothing: it is the same object (CR 712.15). Gwen Stacy and
     /// Lightning, Security Sergeant (exile the top card of your library, play it) print it; Victor Mancha, Runaway, Taster
     /// of Wares, Hama, the Bloodbender and Kotose, the Silent Spider word theirs about other cards they exile.
     WhileControls(ObjectId),
@@ -2456,8 +2456,8 @@ pub struct PlayGrant {
     /// 202.3): Hama, the Bloodbender's "waterbending {X} rather than paying its mana cost, where X is its mana value". It is
     /// read of the spell, not the card where it is, once the face it is cast as is chosen (CR 601.2b) and before its total
     /// cost is determined (CR 601.2f): a split card cast as one half has that half's mana value alone (CR 709.3b, 202.3d,
-    /// 709.4b), an adventurer card cast as its Adventure the Adventure's (CR 715.3b), a modal double-faced card cast as its
-    /// back face the back face's (CR 712.11b-c), and an {X} of the spell's own mana cost is 0 (CR 107.3b; Hama's ruling) -
+    /// 709.4b), an adventurer card cast as its Adventure the Adventure's (CR 716.3b), a modal double-faced card cast as its
+    /// back face the back face's (CR 712.8b-c), and an {X} of the spell's own mana cost is 0 (CR 107.3b; Hama's ruling) -
     /// `instead_for`. No one announces this X, and the cost contains {X} at any value (CR 601.2f; Rosheen Meanderer's ruling:
     /// "A spell's total cost includes ... its alternative cost").
     pub x_is_mana_value: bool,
@@ -2497,7 +2497,7 @@ pub struct PlayGrant {
     /// the effect that gave the permission and ordered with the others that would change the same entry (CR 616.1).
     /// Lightstall Inquisitor.
     pub enters_tapped: bool,
-    /// It may be cast only as its Adventure (CR 715.3, 715.3d): Mosswood Dreadknight's "you may cast it from your graveyard as
+    /// It may be cast only as its Adventure (CR 716.3, 716.3d): Mosswood Dreadknight's "you may cast it from your graveyard as
     /// an Adventure". Its card as itself, or another face, is not cast by this permission.
     pub adventure_only: bool,
     /// A spell cast by it is paid for with life equal to its mana value rather than its mana cost (CR 118.9, 119.4): Inside
@@ -2720,7 +2720,7 @@ pub struct PendingTrigger {
     /// creatures", CR 603.12): that number. A `TargetSpec::COUNTED` bound reads it, and it is the stack item's `x`.
     pub count: Option<u32>,
     /// For a delayed triggered ability, the history's head when it was created (`Delayed::since`), which its stack item
-    /// keeps (CR 701.27f); none for any other, whose item takes the head as it is put on the stack.
+    /// keeps (CR 701.27g); none for any other, whose item takes the head as it is put on the stack.
     pub since: Option<u32>,
     /// How its source acquired the ability (CR 607.5): its stack item's `acquired`.
     pub acquired: Acquired,
@@ -2756,7 +2756,7 @@ pub struct Delayed {
     /// The objects the ability is about (CR 603.7c), kept in `GameState::members`: a mobilize ability's Warriors, which it
     /// sacrifices together. `StackItem::members` once it triggers.
     pub members: Span,
-    /// The history's head when it was created: "since that delayed triggered ability was created" (CR 701.27f).
+    /// The history's head when it was created: "since that delayed triggered ability was created" (CR 701.27g).
     pub since: u32,
     /// How the source of the ability that created it acquired that ability (CR 607.5): what it is linked by as it resolves.
     pub acquired: Acquired,
@@ -2848,7 +2848,7 @@ pub enum DelayedWhen {
     /// `player` to begin after turn number `after` (the turn it was made in, so never that turn's, even when it is that
     /// player's). A skipped turn never begins and is not it: the ability waits for the first that isn't skipped (CR 614.10a,
     /// `Player::turn_began`). That turn is the one meant whether or not it has the step: once it has ended without it (Sundial of the
-    /// Infinite, CR 724.1e), or would have begun for a player who has left (CR 800.4m), the ability is dropped. Kav
+    /// Infinite, CR 725.1e), or would have begun for a player who has left (CR 800.4m), the ability is dropped. Kav
     /// Landseeker's "at the beginning of the end step on your next turn" and Meandering Towershell's "at the beginning of
     /// the declare attackers step on your next turn".
     NextTurnStep { step: Step, player: PlayerId, after: u32 },
@@ -3031,16 +3031,16 @@ pub struct Player {
     energy: u32,
     /// Experience counters (CR 122.1): a player's own store, only ever gained.
     experience: u32,
-    /// Rad counters (CR 122.1i, 728.1): gained, and removed by the rules' own triggered ability at the beginning of the
+    /// Rad counters (CR 122.1i, 729.1): gained, and removed by the rules' own triggered ability at the beginning of the
     /// player's precombat main phase or by an effect (`take_off`).
     rad: u32,
     /// The city's blessing (CR 702.131): had for the rest of the game once gained.
     pub citys_blessing: bool,
     /// An enduring story (CR 702.195b): had for the rest of the game once gained.
     pub enduring_story: bool,
-    /// The monarch (CR 725): at most one player is, once a game has had one.
+    /// The monarch (CR 726): at most one player is, once a game has had one.
     pub monarch: bool,
-    /// The player with the initiative (CR 726): at most one.
+    /// The player with the initiative (CR 727): at most one.
     pub initiative: bool,
     /// The room this player's venture marker is on (CR 309.4, 701.49), of the dungeon card they own in the command zone, which is
     /// an object of its own there (CR 309.2b): 0 with none, else the room's index plus one.
@@ -3233,7 +3233,7 @@ pub enum ManaRestriction {
     /// says so, whose mana cost has {X} in it. See `ManaValueSpells`.
     ManaValue(ManaValueSpells),
     /// "Spend this mana only to cast spells from [a zone]" (CR 106.6, 601.2a): only on casting a spell that was cast from
-    /// a zone of this kind - the zone the card (or a card's copy, CR 707.12, 722.3) was in as it was put on the stack.
+    /// a zone of this kind - the zone the card (or a card's copy, CR 707.12, 723.3) was in as it was put on the stack.
     /// Never on an ability, nor on a spell cast from anywhere else. From exile: Interdimensional Web Watch (any spell
     /// cast from exile, its ruling: not only the cards its own ability exiled).
     SpellsFrom(ZoneKind),
@@ -3241,7 +3241,7 @@ pub enum ManaRestriction {
     /// a zone of this kind - an ability, or a spell cast from anywhere else. Only the kind of zone is read: "your hand" is
     /// the hand, as no card in the engine lets a player cast from another player's hand (Sen Triplets would, and would need
     /// the hand's owner compared with the payer). From your hand: Heartwood Crafter (its prepare spell's copy is cast from
-    /// exile, CR 722.3).
+    /// exile, CR 723.3).
     NotSpellsFrom(ZoneKind),
     /// "Spend this mana only to [do this] or [do that]" (CR 106.6): mana that may be spent on whatever any one of these
     /// restrictions allows - a union of restrictions that each stand on their own. Each is one of `NAMED` without an effect
@@ -3967,7 +3967,7 @@ impl Player {
         self.experience
     }
 
-    /// Rad counters (CR 122.1i, 728.1).
+    /// Rad counters (CR 122.1i, 729.1).
     pub fn rad(&self) -> u32 {
         self.rad
     }
@@ -4039,9 +4039,9 @@ pub struct Turn {
     pub damage_round: u8,
     /// The number of the turn "damage can't be prevented this turn" was made (CR 615.12), 0 for never.
     pub no_prevention_turn: u32,
-    /// Day or night (CR 731.1): a fact about the game, kept here with the other facts about its turns.
+    /// Day or night (CR 732.1): a fact about the game, kept here with the other facts about its turns.
     pub day_night: DayNight,
-    /// The player who took the previous turn (CR 502.2, 731.2): whose spells the untap step counts.
+    /// The player who took the previous turn (CR 502.2, 732.2): whose spells the untap step counts.
     pub previous: PlayerId,
     /// A phase schedule is active this turn (CR 500.8, 500.10). Ordinary turns need no allocated schedule.
     pub scheduled: bool,
@@ -4057,13 +4057,13 @@ pub struct Turn {
     /// The player whose turn in the ordinary rotation was taken last, while extra turns are being taken (CR 500.7: an
     /// extra turn is taken between turns and does not move the rotation); none while no extra turn has been taken.
     pub rotation: Option<PlayerId>,
-    /// An effect has ended the turn (CR 724.1d): the step under way ends with no player given priority again, and the
+    /// An effect has ended the turn (CR 725.1d): the step under way ends with no player given priority again, and the
     /// game skips straight to the cleanup step.
     pub ending: bool,
-    /// An effect has ended the combat phase (CR 724.2d): the step under way ends with no player given priority again, and
-    /// the game skips straight to the next phase, skipping the end of combat step (724.2e).
+    /// An effect has ended the combat phase (CR 725.2d): the step under way ends with no player given priority again, and
+    /// the game skips straight to the next phase, skipping the end of combat step (725.2e).
     pub combat_ending: bool,
-    /// A step of the combat phase under way has begun (CR 507.1, 723.1): a control of the active player "during their next
+    /// A step of the combat phase under way has begun (CR 507.1, 724.1): a control of the active player "during their next
     /// combat phase" made from here on waits for a later one. Cleared as the combat phase ends.
     pub combat_began: bool,
     /// Players were given priority in this cleanup step (CR 514.3a), so another cleanup step follows it.

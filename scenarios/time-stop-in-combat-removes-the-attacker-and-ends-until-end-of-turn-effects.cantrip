@@ -1,4 +1,4 @@
-# Time Stop cast in the declare attackers step ends the turn in combat (CR 724.1d): the attacking Llanowar Elves are
+# Time Stop cast in the declare attackers step ends the turn in combat (CR 725.1d): the attacking Llanowar Elves are
 # removed from combat, so no combat damage is dealt and Bot2 stays at 20. Shore Up's +1/+1 "until end of turn" was on the
 # Elves (a 2/2 as it attacks); the turn's cleanup step still happens, so the effect ends (CR 514.2) and the Elves are a 1/1
 # on Bot2's turn 4, the next turn.

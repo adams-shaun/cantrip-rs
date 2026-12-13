@@ -10,7 +10,7 @@ fn investigate_x_times(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend
     Ok(())
 }
 
-/// The Adventure (CR 715): Follow Him.
+/// The Adventure (CR 716): Follow Him.
 pub static FOLLOW_HIM: CardDef = CardDef {
     spell: spell(&[], investigate_x_times),
     ..oracle::FOLLOW_HIM

@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, prepare, targets};
 use cantrip_oracle as oracle;
 
-/// Blossom-Blessed Angel's prepare spell (CR 722): not a card, only ever a copy.
+/// Blossom-Blessed Angel's prepare spell (CR 723): not a card, only ever a copy.
 pub static SEED_SUTURE: CardDef = CardDef {
     name: "Seed Suture",
     cost: mana("{G/W}"),

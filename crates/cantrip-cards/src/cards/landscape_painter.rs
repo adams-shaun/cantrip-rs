@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, prepare};
 use cantrip_oracle as oracle;
 
-/// Landscape Painter's prepare spell (CR 722): not a card, only ever a copy, cast from exile (CR 722.3c).
+/// Landscape Painter's prepare spell (CR 723): not a card, only ever a copy, cast from exile (CR 723.3c).
 pub static VIBRANT_IDEA: CardDef = CardDef {
     name: "Vibrant Idea",
     cost: mana("{4}{U}"),

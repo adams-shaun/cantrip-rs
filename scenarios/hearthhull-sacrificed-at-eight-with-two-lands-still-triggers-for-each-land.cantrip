@@ -1,7 +1,7 @@
 # Abilities that trigger when a player sacrifices a permanent look back in time (CR 603.10a): they trigger from the board as it
 # was just before the event, so a permanent sacrificed together with what it watches still sees it. Hearthhull, the Worldseed
 # has eight charge counters, so the band's "Whenever you sacrifice a land, each opponent loses 2 life" is among its abilities
-# (CR 721.2a). On turn 7 Bot1 casts Pitiless Carnage and sacrifices Hearthhull and both of its Islands at once: Hearthhull
+# (CR 722.2a). On turn 7 Bot1 casts Pitiless Carnage and sacrifices Hearthhull and both of its Islands at once: Hearthhull
 # triggers once for each land, and Bot2 loses 2 for each (20 to 16).
 
 [Bot1 Deck]

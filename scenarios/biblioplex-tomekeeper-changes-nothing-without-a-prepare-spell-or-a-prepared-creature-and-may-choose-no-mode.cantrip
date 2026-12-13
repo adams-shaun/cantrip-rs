@@ -1,6 +1,6 @@
 # Biblioplex Tomekeeper, "choose up to one": on turn 3 its first mode targets Bot2's Ornithopter, a creature with no prepare spell, so
-# it stays unprepared (CR 722.3a); on turn 5 the second Tomekeeper's second mode targets that same, unprepared Ornithopter and
-# changes nothing (CR 722.3b); on turn 7 the third chooses no mode at all (CR 700.2) and the trigger leaves the stack with no target.
+# it stays unprepared (CR 723.3a); on turn 5 the second Tomekeeper's second mode targets that same, unprepared Ornithopter and
+# changes nothing (CR 723.3b); on turn 7 the third chooses no mode at all (CR 700.2) and the trigger leaves the stack with no target.
 
 [Bot1 Deck]
 Mox Jet

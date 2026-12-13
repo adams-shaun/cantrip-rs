@@ -415,7 +415,7 @@ public sealed class PlayerRail : Border
         // Counters on the player themselves (CR 122.1), named, since a card may print one nothing here has heard of.
         foreach (CounterView counter in player.Counters)
         {
-            // Rad counters do something by themselves (CR 728.1), so their tooltip says what; other kinds only matter to the
+            // Rad counters do something by themselves (CR 729.1), so their tooltip says what; other kinds only matter to the
             // cards that count them.
             string tooltip = counter.Name == "rad"
                 ? "Rad counters. At the beginning of this player's precombat main phase they mill that many cards, then lose 1 life and remove a rad counter for each nonland card milled."

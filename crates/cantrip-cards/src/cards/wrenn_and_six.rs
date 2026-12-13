@@ -20,7 +20,7 @@ fn emblem(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 // --- The emblem ---------------------------------------------------------------------------------------------------
 
 /// Instant and sorcery cards in the emblem's controller's graveyard (CR 702.81a): a card that is only a creature there,
-/// as an Adventurer is (CR 715.4), is not one.
+/// as an Adventurer is (CR 716.4), is not one.
 fn instant_or_sorcery_in_your_graveyard(q: &dyn LayerQuery, source: ObjectId, affected: ObjectId, so_far: &Chars) -> bool {
     q.state().obj(affected).zone == Zone::graveyard(q.state().obj(source).controller)
         && (so_far.is(CardType::Instant) || so_far.is(CardType::Sorcery))

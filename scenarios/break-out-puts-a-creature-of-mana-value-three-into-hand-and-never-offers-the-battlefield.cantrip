@@ -1,6 +1,6 @@
 # "If that card has mana value 2 or less, you may put it onto the battlefield": Brazen Borrower (mana value 3) is revealed
 # and the battlefield is not offered (`! Bot1.Accept`); it goes into the hand. Its Adventure does not make its mana value
-# anything but 3 in the library (CR 715.4). The positive control, where the question is asked, is the first break-out scenario.
+# anything but 3 in the library (CR 716.4). The positive control, where the question is asked, is the first break-out scenario.
 
 [Bot1 Deck]
 Break Out

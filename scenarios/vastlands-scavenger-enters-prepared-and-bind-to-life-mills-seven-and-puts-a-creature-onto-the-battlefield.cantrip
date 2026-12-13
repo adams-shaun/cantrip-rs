@@ -1,4 +1,4 @@
-# Vastlands Scavenger enters prepared (CR 722), so Bind to Life, an instant (CR 722.3c: the copy is cast with its own types),
+# Vastlands Scavenger enters prepared (CR 723), so Bind to Life, an instant (CR 723.3c: the copy is cast with its own types),
 # is cast from exile in Bot2's upkeep. "Mill seven cards. Then put a creature card from among them onto the battlefield":
 # the seven milled are four Islands, Llanowar Elves, Guerrilla Gorilla and Lightning Bolt. An Island is no legal choice
 # (`! Bot1.Choose(Island)`); Bot1 takes the Gorilla, so the Elves, Bolt and Islands stay in the graveyard (with the Black Lotus).

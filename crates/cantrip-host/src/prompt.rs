@@ -236,8 +236,8 @@ fn option_message(advice: &Advice, handles: &mut HandleSpace, o: &ActionOption) 
     let def = game.cards.get(game.state.obj(src).card);
     match o.kind {
         ActionKind::CastSpell => {
-            // Cast as its Adventure or its Omen (CR 715.3, 720.3), it is that spell: its name, and its own mana cost.
-            // Cast prototyped (CR 718.3b), it is its prototyped face: the card with the prototype's mana cost.
+            // Cast as its Adventure or its Omen (CR 716.3, 721.3), it is that spell: its name, and its own mana cost.
+            // Cast prototyped (CR 719.3b), it is its prototyped face: the card with the prototype's mana cost.
             let prototyped = if o.index == WAY_PROTOTYPE { prototyped_face(def) } else { None };
             m.cast_prototyped = prototyped.is_some();
             let inset = def.inset_face(o.index).or(prototyped);
@@ -793,7 +793,7 @@ fn modes_detail(game: &Game, modes: &[Label], faces: bool) -> (String, bool) {
     if faces && modes.iter().any(|l| matches!(l, Label::Bestow(_))) {
         return ("As itself, or bestowed: for its bestow cost, as an Aura spell that targets a creature".into(), false);
     }
-    // A face that is a land is played (Word of Command's "the player plays that card", CR 305.1, 712.12).
+    // A face that is a land is played (Word of Command's "the player plays that card", CR 305.1, 712.9).
     if faces && modes.iter().any(|l| matches!(l, Label::Face(face) if game.cards.get(*face).is(CardType::Land))) {
         return ("Only the face you choose is played: a land face as the land play, a spell face cast with its own cost".into(), false);
     }
@@ -2284,7 +2284,7 @@ mod tests {
     }
 
     /// A cast's row says the total the cost changes make wherever the card is cast from (CR 601.2f), as a hand's does: from a
-    /// graveyard by the card's own flashback (CR 702.34a), and from exile by the permission an Adventure leaves (CR 715.3d),
+    /// graveyard by the card's own flashback (CR 702.34a), and from exile by the permission an Adventure leaves (CR 716.3d),
     /// Sphere of Resistance's {1} included.
     #[test]
     fn a_cast_row_from_a_graveyard_or_exile_says_its_total() {

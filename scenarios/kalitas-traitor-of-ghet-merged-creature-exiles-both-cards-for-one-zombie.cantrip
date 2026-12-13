@@ -1,6 +1,6 @@
 # Bot1's Cubwarden mutates under its Ornithopter: one merged creature, two cards. When Bot2's Lightning Bolt kills it under
 # Bot2's Kalitas, one nontoken creature would die, so "that card" is every card of it - both are exiled, none reaches
-# the graveyard - and one Zombie is made, not one per card (CR 730.3c, 700.4, 614.1a).
+# the graveyard - and one Zombie is made, not one per card (CR 731.3c, 700.4, 614.1a).
 
 [Bot1 Deck]
 Plains

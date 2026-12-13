@@ -1,6 +1,6 @@
 # Summon: Primal Odin's chapter II gives it "Whenever this creature deals combat damage to a player, that player loses
 # the game", an ability of the card whose ability resolves (CR 613.1f), the card a copy copies (CR 707.2). Bot1's Clone
-# enters as a copy of Bot2's Odin on turn 3, with a lore counter (CR 714.3a): its chapter I destroys Bot2's Odin, its
+# enters as a copy of Bot2's Odin on turn 3, with a lore counter (CR 715.3a): its chapter I destroys Bot2's Odin, its
 # chapter II on turn 5 gives it the ability, and its combat damage that turn makes Bot2 lose.
 
 [Bot1 Deck]

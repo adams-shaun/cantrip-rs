@@ -900,7 +900,7 @@ Bot1.Hand.Duress.Cast(Bot2)
 [Handover Bot1.PayCost]
 ";
 
-/// A world dealt while a spell is being cast keeps its cards when the cast is cancelled (CR 733.1): the hand Duress
+/// A world dealt while a spell is being cast keeps its cards when the cast is cancelled (CR 734.1): the hand Duress
 /// goes back to is the world's.
 /// A library a resolution in progress drew from is dealt anew all the same: the seat does not know its own library's
 /// order, the draws in the fork's journal tail notwithstanding. The tail's records of what it took out are renamed with
@@ -1135,7 +1135,7 @@ fn a_world_deals_anew_a_face_down_creature_whose_attack_kept_it_as_declared() {
 }
 
 /// Bot1's face-down Ainok Tracker (cast by morph, CR 702.37c), a non-Human 2/2 it owns, with Cubwarden mutated on top of
-/// it (CR 702.140c): the merged permanent is face up (CR 730.2e), but its own card stays face down under Cubwarden, and Bot2
+/// it (CR 702.140c): the merged permanent is face up (CR 731.2e), but its own card stays face down under Cubwarden, and Bot2
 /// has never seen what it is. Bot1 then has priority in its main phase.
 const MUTATED_OVER_A_MORPH: &str = "
 [Bot1 Deck]
@@ -1175,7 +1175,7 @@ Bot1.Modes(1)
 ";
 
 /// Cubwarden mutated over Ornithopter (on top: two Cat tokens), then Snapdax over a Cat token (a token's own component, CR
-/// 730.2d); Bot2 Ousts Snapdax (its card into Bot1's library second from the top, the token gone, CR 730.3) and Unsummons
+/// 731.2d); Bot2 Ousts Snapdax (its card into Bot1's library second from the top, the token gone, CR 731.3) and Unsummons
 /// Cubwarden (both its cards into Bot1's hand).
 const MERGED_LEAVE: &str = "
 [Bot1 Deck]
@@ -1301,7 +1301,7 @@ Bot2.Pass
 Bot1.Battlefield.Cubwarden.Power = 3
 ";
 
-/// Cubwarden mutated under Bot1's face-down Ainok Tracker: the merged permanent stays face down (CR 730.2e).
+/// Cubwarden mutated under Bot1's face-down Ainok Tracker: the merged permanent stays face down (CR 731.2e).
 fn mutated_under_a_morph() -> String {
     MUTATED_OVER_A_MORPH.replace("Bot1.Modes(1)\n[Handover Bot1.Pass]", "Bot1.Modes(2)\n[Handover Bot1.Pass]")
 }
@@ -1475,8 +1475,8 @@ fn overlapping_face_down_roles_are_matched_without_losing_deck_cards() {
 
 /// Every mutate scenario, and the games above, at every node of their games: a world dealt for either seat, in Decklist
 /// mode, holds each player's registered deck exactly - every card of every zone, and every component of a merged permanent
-/// (CR 730.2), counted once. A merged card counted twice or not at all (a mutating spell is in no zone once it merged, CR
-/// 702.140c; the components of a merged permanent that left are new objects of cards it held, CR 730.3) would leave the deal
+/// (CR 731.2), counted once. A merged card counted twice or not at all (a mutating spell is in no zone once it merged, CR
+/// 702.140c; the components of a merged permanent that left are new objects of cards it held, CR 731.3) would leave the deal
 /// a card over or short.
 #[test]
 fn worlds_hold_every_card_of_a_merged_permanent_once() {

@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{damage_target, effects, pump, targets};
 use cantrip_oracle as oracle;
 
-/// I — Aerial Blast: "This creature deals 4 damage to target tapped creature an opponent controls." (CR 120.3, 714.2b): the
+/// I — Aerial Blast: "This creature deals 4 damage to target tapped creature an opponent controls." (CR 120.3, 715.2b): the
 /// Saga deals it, as it last existed if it has left the battlefield (CR 608.2h); nothing if the creature is no longer a legal
 /// target, untapped or gone (CR 608.2b).
 fn aerial_blast(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {

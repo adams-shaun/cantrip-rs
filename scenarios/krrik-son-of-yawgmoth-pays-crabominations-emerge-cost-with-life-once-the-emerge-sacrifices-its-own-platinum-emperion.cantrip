@@ -4,7 +4,7 @@
 # Emperion's "Your life total can't change", which stops any life being paid while it stays (CR 119.8). Bot1 (at 14 after casting
 # K'rrik with 6 life) has Mox Jet's one black mana, so Crabomination cast for its emerge cost is offered only with a {B} paid with
 # life. Both {B} announced for life, the order of the payments is asked: the mana (and its life) first, with the Emperion still
-# there, is refused and the cast taken back (CR 733.1) - Crabomination in the hand, Bot1 at 14, the Emperion on the battlefield;
+# there, is refused and the cast taken back (CR 734.1) - Crabomination in the hand, Bot1 at 14, the Emperion on the battlefield;
 # the sacrifice first, the 4 life is then paid (10), on turn 11 (`? Turn = 11`, so no later turn's mana can stand in).
 
 [Bot1 Deck]

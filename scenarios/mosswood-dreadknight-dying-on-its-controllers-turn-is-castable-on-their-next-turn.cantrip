@@ -1,6 +1,6 @@
 # Mosswood Dreadknight: "until the end of your next turn" (CR 611.2), where it dies on its controller's own turn. Bot1 Bolts
 # its own Dreadknight on turn 3; its next turn is turn 5, not the rest of turn 3, so on turn 5 Bot1 casts Dread Whispers from
-# the graveyard (drawing a card, losing 1 life), and the card goes into exile on its Adventure (CR 715.4).
+# the graveyard (drawing a card, losing 1 life), and the card goes into exile on its Adventure (CR 716.4).
 
 [Bot1 Deck]
 Forest

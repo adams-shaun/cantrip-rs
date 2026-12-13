@@ -1,8 +1,8 @@
-# Case of the Filched Falcon: "When this Case enters, investigate" gives Bot1 a Clue on turn 1. "To solve - You control three or more artifacts" (CR 719.3a, an intervening
+# Case of the Filched Falcon: "When this Case enters, investigate" gives Bot1 a Clue on turn 1. "To solve - You control three or more artifacts" (CR 720.3a, an intervening
 # "if", CR 603.4): at the turn-1 end step Bot1 controls two artifacts (Mox Sapphire and the Clue), so it does not solve. At Bot1's turn-3 end step it still controls two while
 # Bot2 controls four (Mox Ruby, Mox Jet, Ornithopter, Memnite): the opponent's artifacts do not count. On turn 5 Bot1 casts Mox Jet: exactly three (Sapphire, Jet, the Clue,
 # the Island is not an artifact) and before the end step the Case's ability is refused though {2}{U} could be paid (it is not solved); at the end step it becomes solved
-# (CR 719.3a), and from then on the ability is offered.
+# (CR 720.3a), and from then on the ability is offered.
 
 [Bot1 Deck]
 Mox Sapphire

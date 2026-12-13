@@ -1,6 +1,6 @@
 # Summon: Anima ({4}{B}{B}, 4/4 menace) is cast on turn 1 with Black Lotus and three Moxen. As it enters it gets a lore counter
-# (CR 714.3a): chapter I draws a card and loses 1 life. Chapters II (turn 3) and III (turn 5) do the same. Chapter IV (turn 7)
-# makes Bot2 sacrifice the Memnite it controls, the only creature it has, and lose 3 life; the Saga is then sacrificed (CR 714.4). The stack is checked empty after each chapter, so no chapter is played twice.
+# (CR 715.3a): chapter I draws a card and loses 1 life. Chapters II (turn 3) and III (turn 5) do the same. Chapter IV (turn 7)
+# makes Bot2 sacrifice the Memnite it controls, the only creature it has, and lose 3 life; the Saga is then sacrificed (CR 715.4). The stack is checked empty after each chapter, so no chapter is played twice.
 
 [Bot1 Deck]
 Black Lotus

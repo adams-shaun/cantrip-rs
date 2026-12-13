@@ -47,7 +47,7 @@ pub fn card(name: &str) -> Option<CardId> {
 
 /// Whether definition `i` of `table` is a card a deck may hold (CR 100.2a): a card's own definition, or a double-faced card's
 /// back face (the card, front face up: `fronts`). Never a token's or an emblem's (CR 201.4, 111.4), a dungeon (CR 309.2), a
-/// prototyped or a mutating face, each its card's own name after it (CR 718.3b, 702.140a), or a part printed on another
+/// prototyped or a mutating face, each its card's own name after it (CR 719.3b, 702.140a), or a part printed on another
 /// card that is no card by itself (`CardTable::part_of`). The one reading of it: `decklist_card`'s, and what an AI world
 /// deals an unseen card as.
 pub fn deck_card(table: &CardTable, i: usize) -> bool {
@@ -64,8 +64,8 @@ pub fn deck_card(table: &CardTable, i: usize) -> bool {
 ///
 /// Refused, with what it is and what to list instead: a name only a token or an emblem has (CR 201.4, 111.4); a dungeon
 /// card, which is no part of a deck or a sideboard (CR 309.2); and a part printed on a card that is no card by itself - an
-/// Adventure (CR 715.2c, 715.4), an Omen (CR 720.2c, 720.4), a prepare spell (CR 722.2c, 722.4), or the combined back face
-/// a meld pair makes, which exists only as the melded permanent (CR 712.4b, 712.8g).
+/// Adventure (CR 716.2c, 716.4), an Omen (CR 721.2c, 721.4), a prepare spell (CR 723.2c, 723.4), or the combined back face
+/// a meld pair makes, which exists only as the melded permanent (CR 713.1b, 713.5c).
 pub fn decklist_card(table: &CardTable, name: &str) -> Result<CardId, String> {
     let id = table.find(name).ok_or_else(|| format!("no card is named \"{name}\""))?;
     let found = table.get(id).name;
@@ -92,9 +92,9 @@ pub fn decklist_card(table: &CardTable, name: &str) -> Result<CardId, String> {
     type Part = fn(&CardDef) -> Option<&'static CardDef>;
     let kinds: [(Part, &str, &str); 5] = [
         (|c| c.meld.map(|m| m.into), "", ""),
-        (|c| c.adventure, "Adventure", "CR 715.2c"),
-        (|c| c.omen, "Omen", "CR 720.2c"),
-        (|c| c.prepare, "prepare spell", "CR 722.2c"),
+        (|c| c.adventure, "Adventure", "CR 716.2c"),
+        (|c| c.omen, "Omen", "CR 721.2c"),
+        (|c| c.prepare, "prepare spell", "CR 723.2c"),
         (|c| c.bestow, "bestowed face", "CR 702.103"),
     ];
     let Some(&(part, what, rule)) = kinds.iter().find(|(part, ..)| part(card).is_some_and(|p| p.name == found)) else {
@@ -115,7 +115,7 @@ pub fn decklist_card(table: &CardTable, name: &str) -> Result<CardId, String> {
     };
     Err(match (what, printers.len()) {
         ("", _) => format!(
-            "\"{found}\" is no card: it is the combined back face {of} meld into, which exists only as the melded permanent (CR 712.4b, 712.8g); list {of}"
+            "\"{found}\" is no card: it is the combined back face {of} meld into, which exists only as the melded permanent (CR 713.1b, 713.5c); list {of}"
         ),
         (_, 0 | 1) => format!("\"{found}\" is no card: it is the {what} of {of}, which is one card ({rule}); list {of}"),
         _ => format!("\"{found}\" is no card: it is the {what} of {of}, each one card ({rule}); list the one meant"),
@@ -251,7 +251,7 @@ fn printed_label_text_in(table: &'static CardTable, label: &Label) -> &'static s
     let cards = || table;
     match *label {
         Label::Card(card, i) | Label::Option(card, i) | Label::WordedCard(card, i, _) | Label::WordedOption(card, i, _) => cards().get(card).labels.get(i as usize).copied().unwrap_or(""),
-        // A prototyped face shares its card's name (CR 718.5), so it is named as its cast is: by its prototype line.
+        // A prototyped face shares its card's name (CR 719.5), so it is named as its cast is: by its prototype line.
         Label::Face(card) if cards().get(card).prototyped => cards().get(card).prototype.map_or(cards().get(card).name, |p| p.text),
         Label::Name(card) | Label::Face(card) => cards().get(card).name,
         Label::Fused(_) => "Fuse: both halves",
@@ -475,17 +475,17 @@ mod tests {
         for line in ["Bedeck // Bedazzle", "Bedeck", "Bedazzle", "bedazzle"] {
             assert_eq!(deals(line), Ok("Bedeck // Bedazzle"), "{line}");
         }
-        // Each card of a meld pair is a card; the back face they meld into is not (CR 712.4b, 712.8g).
+        // Each card of a meld pair is a card; the back face they meld into is not (CR 713.1b, 713.5c).
         assert_eq!(deals("Fang, Fearless l'Cie"), Ok("Fang, Fearless l'Cie"));
         assert_eq!(deals("Vanille, Cheerful l'Cie"), Ok("Vanille, Cheerful l'Cie"));
         let refused = |line: &str, says: &[&str]| {
             let why = decklist_card(table, line).expect_err(line);
             assert!(says.iter().all(|s| why.contains(s)), "{line}: {why}");
         };
-        refused("Ragnarok, Divine Deliverance", &["combined back face", "Fang, Fearless l'Cie", "Vanille, Cheerful l'Cie", "CR 712.4b"]);
+        refused("Ragnarok, Divine Deliverance", &["combined back face", "Fang, Fearless l'Cie", "Vanille, Cheerful l'Cie", "CR 713.1b"]);
         refused("ragnarok, divine deliverance", &["combined back face"]);
-        // An Adventure, an Omen and a prepare spell are their cards' alternative characteristics, never cards (CR 715.2c,
-        // 720.2c, 722.2c).
+        // An Adventure, an Omen and a prepare spell are their cards' alternative characteristics, never cards (CR 716.2c,
+        // 721.2c, 723.2c).
         refused("Stomp", &["Adventure of Bonecrusher Giant", "list Bonecrusher Giant"]);
         refused("Claim Territory", &["Omen of Bloomvine Regent", "list Bloomvine Regent"]);
         refused("Heroic Stanza", &["prepare spell of Abigale, Poet Laureate", "list Abigale, Poet Laureate"]);
@@ -497,7 +497,7 @@ mod tests {
     }
 
     /// The deal reads its decks, sideboards and companions so (`decklist_card`): a deck listing a meld pair's back face
-    /// is refused, never dealt a library card that is the melded face alone (CR 712.4b).
+    /// is refused, never dealt a library card that is the melded face alone (CR 713.1b).
     #[test]
     fn a_deal_refuses_a_deck_listing_a_meld_result() {
         let named = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
@@ -514,7 +514,7 @@ mod tests {
     /// card the engine has is dealt by its own name, in any case, as the definition that is the card (its Adventure, Omen,
     /// prepare spell, back face, halves and meld pair hang on it); its back face's name and either half's deal it too
     /// (CR 711.1, 709.4a); an Adventure's, an Omen's, a prepare spell's and a meld pair's back face's name deal nothing
-    /// (CR 715.2c, 720.2c, 722.2c, 712.4b) - unless a card has that name (the 13 prepare spells that are printed cards).
+    /// (CR 716.2c, 721.2c, 723.2c, 713.1b) - unless a card has that name (the 13 prepare spells that are printed cards).
     #[test]
     fn every_content_name_deals_its_card_and_no_part_is_dealt() {
         let table = cards();

@@ -6,7 +6,7 @@ A scenario uses a card when a line of a section that gives a player cards - `[Bo
 `[BotN Companion]`, `[BotN Commander]`, `[Basic Lands Outside]` - deals it: by its whole name or, for a double-faced
 card, either face's, or for a split card either half's, ignoring ASCII case. A comment, a line of the actions or
 expectations, or another card's name that holds this one's is no use of it. A card no line deals, which only ever comes of other cards - a meld card's combined
-back face (CR 712.4), the one kind in the content - is used where every card it is made of is dealt (`made_of`).
+back face (CR 713.1), the one kind in the content - is used where every card it is made of is dealt (`made_of`).
 
 One difference, on purpose: a file whose text names the card but does not parse. `corpus --card` selects it and reports
 it failing, so a broken scenario is seen; these tools have no parser to say it is broken, and read its sections as
@@ -125,7 +125,7 @@ def _own_file(name, content):
 
 def made_of(name, content):
     """The cards a card only ever comes of, as the runner's `made_of` says: for a meld card's combined back face (CR
-    712.4a), the two cards of its pair, sorted, which each name it as the card they meld into in `content`. None for any
+    713.1a), the two cards of its pair, sorted, which each name it as the card they meld into in `content`. None for any
     other card, which a line deals by its own name. A card with a file of its own is no meld card, and reads nothing
     more."""
     if _own_file(name, content) or fold(name) in _every_face(content):

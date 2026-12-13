@@ -1,4 +1,4 @@
-# Hearthhull, the Worldseed under another controller (CR 721.2a, 701.21a, 603.2, 119.3). Bot1 stations it to eight charge counters
+# Hearthhull, the Worldseed under another controller (CR 722.2a, 701.21a, 603.2, 119.3). Bot1 stations it to eight charge counters
 # (Garruk's Gorehorn 7 and a Memnite 1) and gives it to Bot2 with Harmless Offering on turn 5: the counters stay, so it has the
 # band's "Whenever you sacrifice a land, each opponent loses 2 life", and "you" is Bot2 now. On turn 6 Bot2 sacrifices an Island
 # for the 2+ ability: Bot2 draws two, and Bot1 loses 2 (20 to 18) while Bot2 loses nothing. On turn 7 Bot1 plays Strip Mine and

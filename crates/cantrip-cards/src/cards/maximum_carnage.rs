@@ -15,7 +15,7 @@ fn carnage(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// II - "Add {R}{R}{R}." (CR 106.4): the chapter triggers in the precombat main phase (CR 714.3c), so the mana can be spent
+/// II - "Add {R}{R}{R}." (CR 106.4): the chapter triggers in the precombat main phase (CR 715.3c), so the mana can be spent
 /// there.
 fn add_red(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     g.add_mana(item.controller, Mana::R, 3);

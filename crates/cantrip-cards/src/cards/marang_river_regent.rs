@@ -2,8 +2,8 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, targets, triggers::THIS_ENTERS};
 use cantrip_oracle as oracle;
 
-/// The Omen (CR 720): cast from the hand as an Omen instant for {3}{U}; as it resolves it is shuffled into its owner's
-/// library (CR 720.3d, the core's).
+/// The Omen (CR 721): cast from the hand as an Omen instant for {3}{U}; as it resolves it is shuffled into its owner's
+/// library (CR 721.3d, the core's).
 pub static COIL_AND_CATCH: CardDef = CardDef {
     spell: spell(&[], effects::draw_then_discard::<3, 1>),
     ..oracle::COIL_AND_CATCH

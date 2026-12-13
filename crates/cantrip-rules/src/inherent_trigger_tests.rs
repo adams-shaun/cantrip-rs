@@ -1,9 +1,9 @@
-//! The players' inherent triggered abilities - the monarch's, the initiative's, speed's and rad counters' (CR 725.2, 726.2,
-//! 702.179d, 728.1) - found
+//! The players' inherent triggered abilities - the monarch's, the initiative's, speed's and rad counters' (CR 726.2, 727.2,
+//! 702.179d, 729.1) - found
 //! from events like any triggered ability (`designations::inherent_triggers`, `settle::inherent`), over test cards: a rule that
 //! stops every triggered ability stops each of them, and leaves nothing behind; the initiative's "one or more creatures"
 //! triggers once for one player's creatures; speed's once each turn, a stopped one not counting; and the initiative passes on
-//! when its holder leaves the game (CR 726.4).
+//! when its holder leaves the game (CR 727.4).
 
 use crate::{Cx, Game, Setup};
 use cantrip_api::intrinsic::{INITIATIVE_TAKEN, INITIATIVE_VENTURE, MONARCH_TAKEN, RADIATION, SPEED_UP};
@@ -117,7 +117,7 @@ fn a_rule_that_stops_triggered_abilities_stops_the_inherent_ones() {
 }
 
 /// Two of one player's creatures dealing combat damage to the player with the initiative together trigger its "one or more
-/// creatures" ability once (CR 726.2, 603.2c).
+/// creatures" ability once (CR 727.2, 603.2c).
 #[test]
 fn two_creatures_of_one_player_take_the_initiative_once() {
     let mut g = game(2);
@@ -148,8 +148,8 @@ fn speed_triggers_once_each_turn_and_a_stopped_one_does_not_count() {
     assert_eq!(waiting(&g), vec![(SPEED_UP, A)], "a stopped trigger counted as speed's one this turn");
 }
 
-/// The player with the initiative leaves the game on another's turn: the active player takes it (CR 726.4), and ventures into
-/// Undercity as any player who takes it does (CR 726.2). If the active player is the one who leaves, the next player in turn
+/// The player with the initiative leaves the game on another's turn: the active player takes it (CR 727.4), and ventures into
+/// Undercity as any player who takes it does (CR 727.2). If the active player is the one who leaves, the next player in turn
 /// order takes it.
 #[test]
 fn the_initiative_passes_on_when_its_holder_leaves() {
@@ -171,7 +171,7 @@ fn the_initiative_passes_on_when_its_holder_leaves() {
 /// Two players lose in one check of state-based actions on the turn of one of them (CR 704.3, 800.4a): the monarch and the
 /// initiative, held by the other, pass to the next player in turn order still in the game, and never on the way to the
 /// active player who is leaving too - nothing records that player becoming the monarch or taking the initiative, which a
-/// Palace Jailer of an opponent would see (CR 725.4, 726.4).
+/// Palace Jailer of an opponent would see (CR 726.4, 727.4).
 #[test]
 fn designations_pass_once_every_loser_of_a_check_has_left() {
     let mut g = game(4);
@@ -197,7 +197,7 @@ fn designations_pass_once_every_loser_of_a_check_has_left() {
 }
 
 /// A player wins (CR 104.2b) while an opponent is the monarch on another opponent's turn: every opponent has lost before the
-/// designation passes, so it goes to the winner, never on the way to the active opponent (CR 725.4).
+/// designation passes, so it goes to the winner, never on the way to the active opponent (CR 726.4).
 #[test]
 fn a_win_passes_the_monarch_once_every_opponent_has_lost() {
     let mut g = game(3);
@@ -212,7 +212,7 @@ fn a_win_passes_the_monarch_once_every_opponent_has_lost() {
 }
 
 /// A player conceding in a game of three while another is asked at the opening priority (CR 104.3a, 800.4a): they leave at
-/// once - their permanent leaves, and the monarch and the initiative they held pass to the active player (CR 725.4, 726.4) -
+/// once - their permanent leaves, and the monarch and the initiative they held pass to the active player (CR 726.4, 727.4) -
 /// and the game goes on without them; answering on does not wind the concession back.
 #[test]
 fn a_concession_leaves_the_game_at_once_and_stays() {
@@ -246,7 +246,7 @@ fn a_concession_leaves_the_game_at_once_and_stays() {
     assert!(!g.state.is_over(), "two players are left");
 }
 
-/// Rad counters' ability (CR 728.1) triggers at the beginning of the precombat main phase of the player whose turn it is, if
+/// Rad counters' ability (CR 729.1) triggers at the beginning of the precombat main phase of the player whose turn it is, if
 /// that player has one or more rad counters, and is controlled by them: not for another player who has some, not for a
 /// player with none, and not at the beginning of the postcombat main phase (CR 505.1a) or any other step. Its intervening
 /// "if" is asked again as it resolves (CR 603.4): a player who has lost every rad counter by then has it do nothing.

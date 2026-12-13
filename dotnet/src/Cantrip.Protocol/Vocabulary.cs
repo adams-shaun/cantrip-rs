@@ -112,18 +112,18 @@ public enum PlayerStatusView
 }
 
 /// <summary>
-/// Day and night (CR 731.1), the designation the game itself has rather than any player. A game starts with
+/// Day and night (CR 732.1), the designation the game itself has rather than any player. A game starts with
 /// <see cref="Neither"/> and, once it has become day or night, has exactly one of the two from then on.
 /// </summary>
 public enum DayNightView
 {
-    /// <summary>The game has neither designation, which is how every game starts (CR 731.1).</summary>
+    /// <summary>The game has neither designation, which is how every game starts (CR 732.1).</summary>
     Neither = 0,
 
-    /// <summary>It is day (CR 731.1).</summary>
+    /// <summary>It is day (CR 732.1).</summary>
     Day = 1,
 
-    /// <summary>It is night (CR 731.1).</summary>
+    /// <summary>It is night (CR 732.1).</summary>
     Night = 2,
 }
 
@@ -183,7 +183,7 @@ public enum ObjectKindView
     Emblem = 4,
 
     /// <summary>
-    /// A copy of a card made to be cast (CR 707.12): a preparation card's exiled copy (CR 722.3c), or a copy an effect
+    /// A copy of a card made to be cast (CR 707.12): a preparation card's exiled copy (CR 723.3c), or a copy an effect
     /// lets its controller cast (paradigm, CR 702.192a).
     /// </summary>
     CardCopy = 5,
@@ -196,7 +196,7 @@ public enum ActionKindView
     ActivateAbility = 2,
     UndoManaAbility = 3,
 
-    /// <summary>Stops casting the spell being paid for (CR 733.1). Only ever an answer to a pay-costs prompt.</summary>
+    /// <summary>Stops casting the spell being paid for (CR 734.1). Only ever an answer to a pay-costs prompt.</summary>
     CancelCasting = 4,
 
     /// <summary>Pays an optional cost from the pool. Only ever an answer to an unless-pays prompt.</summary>

@@ -68,7 +68,7 @@ public sealed class PhaseTimelineControl : Border
             grid.Children.Add(pill);
         }
 
-        // Day and night (CR 731.1) belongs to the game rather than to any player, so it is a chip at the end of the bar,
+        // Day and night (CR 732.1) belongs to the game rather than to any player, so it is a chip at the end of the bar,
         // absent until the game has a designation at all, which most games never get (PhaseTimeline._designation).
         _designationLabel = new TextBlock { FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Theme.Brush(Theme.Accent) };
         _designation = Theme.Pill(new Border
@@ -88,7 +88,7 @@ public sealed class PhaseTimelineControl : Border
     private readonly Border _designation;
     private readonly TextBlock _designationLabel;
 
-    /// <summary>Says whether it is day or night (CR 731.1); nothing while the game is neither (PhaseTimeline.Designate).</summary>
+    /// <summary>Says whether it is day or night (CR 732.1); nothing while the game is neither (PhaseTimeline.Designate).</summary>
     public void Designate(DayNightView designation)
     {
         _designation.Visibility = designation == DayNightView.Neither ? Visibility.Collapsed : Visibility.Visible;

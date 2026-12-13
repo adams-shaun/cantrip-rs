@@ -210,7 +210,7 @@ fn a_named_spell_cant_target_it_as_it_is_cast_or_copied() {
     }
 }
 
-/// The spell is the face its card is on the stack as (CR 709.3, 715.3, 712.8): a spell that is the named card by its copiable
+/// The spell is the face its card is on the stack as (CR 709.3, 716.3, 712.8): a spell that is the named card by its copiable
 /// values is named, whatever card it was printed on; and a spell of the named card cast as another face is not.
 #[test]
 fn a_spell_is_the_face_it_is_cast_as() {

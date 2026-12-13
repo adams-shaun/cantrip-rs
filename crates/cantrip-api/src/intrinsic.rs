@@ -37,7 +37,7 @@ const fn inherent(text: &'static str, effect: Effect) -> AbilityDef {
 }
 
 /// The rules' own triggered abilities, which no object has and which the rules themselves put on the stack
-/// (CR 725.2, 726.2). The first five abilities are the basic land types' mana abilities.
+/// (CR 726.2, 727.2). The first five abilities are the basic land types' mana abilities.
 pub const MONARCH_DRAW: u8 = 5;
 pub const MONARCH_TAKEN: u8 = 6;
 pub const INITIATIVE_VENTURE: u8 = 7;
@@ -63,7 +63,7 @@ pub const UNTIMELY_SACRIFICE: u8 = 17;
 /// Plot (CR 702.170a, 116.2k) as a rule gives it to a card in a library (`PlayRule::LibraryTopPlot`): a special action whose
 /// cost is the card's mana cost, read off the card by the rules (`actions::special_action_printed_cost`).
 pub const PLOT_FROM_LIBRARY: u8 = 18;
-/// The triggered ability associated with rad counters (CR 728.1): no source, controlled by the active player, whose
+/// The triggered ability associated with rad counters (CR 729.1): no source, controlled by the active player, whose
 /// precombat main phase it is.
 pub const RADIATION: u8 = 19;
 /// The highest speed, max speed (CR 702.179e): "once your speed reaches 4 ... [you] can't increase it any higher" (the
@@ -258,7 +258,7 @@ fn siege_defeated(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// "If that player has one or more rad counters" (CR 728.1): the intervening "if" (CR 603.4), asked as it triggers
+/// "If that player has one or more rad counters" (CR 729.1): the intervening "if" (CR 603.4), asked as it triggers
 /// (`cantrip_rules::designations::inherent_triggers`) and again as it resolves. "That player" is the player whose precombat
 /// main phase it is, the active player, who controls the ability.
 fn has_rad_counters(q: &dyn Query, asker: &Asker) -> bool {
@@ -266,11 +266,11 @@ fn has_rad_counters(q: &dyn Query, asker: &Asker) -> bool {
 }
 
 /// "That player mills a number of cards equal to the number of rad counters they have. For each nonland card milled this
-/// way, that player loses 1 life and removes one rad counter from themselves." (CR 728.1) The number is read as it resolves,
+/// way, that player loses 1 life and removes one rad counter from themselves." (CR 729.1) The number is read as it resolves,
 /// and the mill is the rules' mill (CR 701.17), so what replaces a mill or triggers on one sees it; a library with fewer cards
 /// mills them all (CR 701.17b). "Milled this way" are the cards the mill put into a graveyard, or into exile instead by a
 /// replacement effect (CR 701.17c: a milled card is found in the public zone it moved to), each judged there; a land among
-/// them counts for nothing. The life loss is one loss of that much, "from radiation" (CR 728.1a), and with it the counters
+/// them counts for nothing. The life loss is one loss of that much, "from radiation" (CR 729.1a), and with it the counters
 /// come off - as many as there are, should a replacement have milled more nonland cards than the player had counters.
 fn radiation(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let player = item.controller;

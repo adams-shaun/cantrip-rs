@@ -11,7 +11,7 @@ fn had_a_minus_one_counter(q: &dyn Query, asker: &Asker) -> bool {
 /// "Return it to the battlefield under its owner's control and it loses all abilities": the card it became in the graveyard,
 /// if it is still there (CR 400.7). The effect is on the new object, with no duration, so it lasts as long as the creature
 /// stays on the battlefield (CR 611.2a), through the cleanup step (the ruling), and the returned creature has no trigger to
-/// return it a second time. Each card of a merged permanent returns together and loses its abilities (CR 730.3c).
+/// return it a second time. Each card of a merged permanent returns together and loses its abilities (CR 731.3c).
 fn return_without_abilities(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     // "It" is the permanent returned: a card kept from entering (Grafdigger's Cage, CR 101.2) or sent elsewhere (Containment
     // Priest, CR 614.1c) loses nothing where it is.

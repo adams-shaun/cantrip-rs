@@ -105,7 +105,7 @@ public sealed class XManaTests
 
     /// <summary>
     /// An X spell under a tax ("{1} more", CR 601.2f) whose announcement says X 2 could be paid where only 1 can: the seat
-    /// announces 2, can't pay it - the payment offers no lower X - and gives the cast up (CR 733.1), back at the same priority
+    /// announces 2, can't pay it - the payment offers no lower X - and gives the cast up (CR 734.1), back at the same priority
     /// with the same spell offered. Asked again, it announces 1, not 2 for ever; and had 1 been given up as well, it passes
     /// rather than cast it a third time.
     /// </summary>

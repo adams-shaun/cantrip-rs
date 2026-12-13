@@ -1,6 +1,6 @@
 # Merciful Mandate ({1}{W}): "Untap all creatures you control. If it's a combat phase, you may end the combat phase." Cast in
 # the postcombat main phase of turn 3 it untaps the Savannah Lions that attacked, asks no question (it is not a combat phase,
-# CR 724.2g) and resolves into the graveyard like any other instant.
+# CR 725.2g) and resolves into the graveyard like any other instant.
 
 [Bot1 Deck]
 Plains

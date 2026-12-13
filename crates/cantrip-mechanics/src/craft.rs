@@ -10,10 +10,10 @@
 
 use cantrip_api::*;
 
-/// "Return this card to the battlefield transformed under its owner's control" (CR 702.167a, 712.14a): the card the
+/// "Return this card to the battlefield transformed under its owner's control" (CR 702.167a, 712.11a): the card the
 /// cost exiled, found where the cost put it (CR 400.7) - each card a merged permanent became, the same done to each (CR
-/// 730.3c). Nothing if it has left exile since, or was a token, which ceased to exist there (CR 111.7, 704.5d); a card that
-/// is not a double-faced card stays in exile (CR 712.14a), as one that was only a copy of a craft card does (the craft
+/// 731.3c). Nothing if it has left exile since, or was a token, which ceased to exist there (CR 111.7, 704.5d); a card that
+/// is not a double-faced card stays in exile (CR 712.11a), as one that was only a copy of a craft card does (the craft
 /// rulings, 2023-11-10). Before it moves, the cards exiled as the materials are linked to it in exile, so the permanent it
 /// becomes has them from the moment it enters (CR 702.167c, `exiled_cards_used_to_craft`).
 fn return_transformed(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
@@ -22,7 +22,7 @@ fn return_transformed(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend>
         return Ok(());
     }
     let materials = exiled_materials(g, item.serial);
-    // Only a double-faced card returns (CR 712.14a): the materials are linked to those, not to a card that stays in exile.
+    // Only a double-faced card returns (CR 712.11a): the materials are linked to those, not to a card that stays in exile.
     let returning: Vec<ObjectId> = cards.into_iter().filter(|&c| g.card(g.obj(c).card).back.is_some()).collect();
     for card in returning {
         // Linked to the craft card by its own text (CR 702.167c): the face it returns as is that card (CR 607.1b).

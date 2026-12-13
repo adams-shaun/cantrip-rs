@@ -3,7 +3,7 @@ use cantrip_mechanics::effects::plus_one_counter_on_this;
 use cantrip_mechanics::library::exile_top_play_until_your_next_end_step;
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): "Exile the top two cards of your library. Until your next end step, you may play those cards." A
+/// The Adventure (CR 716): "Exile the top two cards of your library. Until your next end step, you may play those cards." A
 /// permission to play, so a land may be the turn's land drop (CR 305.1).
 fn seek_the_beast(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     exile_top_play_until_your_next_end_step(g, item.controller, 2);

@@ -1,5 +1,5 @@
 # The classic: Final Fortune's "at the beginning of that turn's end step, you lose the game" triggers and goes on the stack,
-# and Bot1 answers it with Sundial of the Infinite. Ending the turn exiles every spell and ability on the stack (CR 724.1b), so
+# and Bot1 answers it with Sundial of the Infinite. Ending the turn exiles every spell and ability on the stack (CR 725.1b), so
 # the ability never resolves; a delayed ability triggers only once (CR 603.7c), and the extra turn is over, so Bot1 never
 # loses to it.
 

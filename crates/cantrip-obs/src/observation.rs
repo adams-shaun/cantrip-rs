@@ -205,7 +205,7 @@ pub struct RequestObs {
 /// a list whose order the rules give (the cards looked at, top first) keeps it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Ask {
-    /// The spell or ability being announced may be given up (CR 733.1): `Cancel` is an answer.
+    /// The spell or ability being announced may be given up (CR 734.1): `Cancel` is an answer.
     pub may_cancel: bool,
     /// The object the question is about (the spell paid for, the ability resolving); `Ref::None` where it has none.
     pub source: Ref,

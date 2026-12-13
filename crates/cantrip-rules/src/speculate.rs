@@ -437,7 +437,7 @@ fn explore(game: &Game, serial: u32, settled: &dyn Fn(&Speculated<'_>) -> bool, 
             return Speculation::Unjudged;
         };
         // A payment met again in the same position, after the same answers before it began, goes the same way from here:
-        // the order of mana abilities activated, an X raised and lowered again, an activation taken back (CR 605.3a, 733.1).
+        // the order of mana abilities activated, an X raised and lowered again, an activation taken back (CR 605.3a, 734.1).
         // Its asks are told from another payment's of the same source and subject (Thrull Wizard's {B}, then its {3}) by the
         // payment's own question, which stays the same at every ask even where its words change with what a mana ability
         // did (`payment`, `Wording`): an answer to an earlier payment is an answer before this one began, never part of it.

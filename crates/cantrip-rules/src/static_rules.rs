@@ -381,7 +381,7 @@ pub fn land_play_bans(cx: &Cx) -> Vec<(ObjectId, PlayerId, &'static CardDef, Opt
 }
 
 /// Whether one of `bans` (`land_play_bans`) forbids `player` to play `land`, where it is now, as `face` (`LandPlayRule`, CR
-/// 101.2, 305.1, 712.12). A restriction takes precedence over whatever allows the play (CR 101.2). Whether the land could
+/// 101.2, 305.1, 712.9). A restriction takes precedence over whatever allows the play (CR 101.2). Whether the land could
 /// enter the battlefield from there is `enter_banned`'s, over the same list.
 pub fn land_play_forbidden(q: &dyn Query, bans: &[(ObjectId, PlayerId, &'static CardDef, Option<Linked>)], player: PlayerId, land: ObjectId, face: CardId) -> bool {
     bans.iter().any(|&(id, controller, def, by)| {
@@ -872,7 +872,7 @@ pub fn spend_as_though(q: &dyn Query, spenders: &[(ObjectId, PlayerId, &'static 
 /// What the `spenders` (from `any_mana_spenders`) let the payment `spending` be made with, as though the mana spent were of
 /// another kind (CR 609.4b): the widest any rule gives - mana of any type over any color over none. `q` is what the rule
 /// reads the payment's source through: a view of the face a card would be cast as, where its castability is judged as a
-/// face other than the card itself (CR 712.11c, 709.3a, 715.4).
+/// face other than the card itself (CR 712.8c, 709.3a, 716.4).
 pub fn lets_spend_any_mana(q: &dyn Query, spenders: &[(ObjectId, PlayerId, &'static CardDef, Option<Linked>)], spending: &Spending) -> AnyMana {
     spenders
         .iter()

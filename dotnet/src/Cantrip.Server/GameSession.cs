@@ -278,7 +278,7 @@ public sealed class GameSession : IDisposable
 
     /// <summary>
     /// The request a seat is asked its own priority by, if that is what it is being asked: not the priority of a player it
-    /// controls (CR 723.5b: a draw is not the controlled player's to offer, and the offer would pass their priority).
+    /// controls (CR 724.5b: a draw is not the controlled player's to offer, and the offer would pass their priority).
     /// </summary>
     private int? PriorityAsked(int seat) =>
         _published.Where(published => published.Value.Seat.Value == seat && published.Value.Message.ForSeat == 0

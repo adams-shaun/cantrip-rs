@@ -138,8 +138,8 @@ struct Plan {
     last_known: LastKnown,
     /// Every player could see it as it moved (`seen_by_all`), for a move into a hand or a library (CR 603.10a).
     seen_by_all: bool,
-    /// A merged permanent leaving the battlefield (CR 730.3): each of its components, and where its card components go if it
-    /// is a token a replacement effect for cards alone would have moved elsewhere (CR 730.3e).
+    /// A merged permanent leaving the battlefield (CR 731.3): each of its components, and where its card components go if it
+    /// is a token a replacement effect for cards alone would have moved elsewhere (CR 731.3e).
     components: Option<(Vec<crate::merge::Component>, Option<(Zone, Option<Linked>, ObjectId)>)>,
 }
 
@@ -241,7 +241,7 @@ pub(crate) fn seen_by_all_in(g: &crate::Game, id: ObjectId, revealed_by_move: bo
 
 /// Whether the spell `item` is being cast now, announced (CR 601.2a) and not yet cast (CR 601.2i): its card was moved to
 /// the stack to be cast (`ZoneReason::Cast`) in the run of records just before the item was put there (`StackItem::since`),
-/// which a copy of a spell, created on the stack (CR 707.10), never was. A cast given up is undone, item and all (CR 733.1).
+/// which a copy of a spell, created on the stack (CR 707.10), never was. A cast given up is undone, item and all (CR 734.1).
 fn being_cast(g: &crate::Game, item: &StackItem) -> bool {
     let log = &g.log;
     let end = (item.since as usize).min(log.len());
@@ -459,7 +459,7 @@ fn move_together_entering_moves(
         let mut proposals: Vec<Proposal> = moves.iter().map(|m| {
             Proposal::ZoneChange(moving_proposal(cx, *m, m.reason.unwrap_or(reason)).1)
         }).collect();
-        // A merged token's physical cards have their own card-only replacement pass (CR 730.3e), but only if the
+        // A merged token's physical cards have their own card-only replacement pass (CR 731.3e), but only if the
         // parent permanent's move survives regeneration and other prevention.
         let mut component_indices = vec![None; moves.len()];
         let mut dependencies = Vec::new();
@@ -559,9 +559,9 @@ fn move_together_entering_moves(
         // still discarded, and the linked ability is queued below, once the exiled card exists - if no later effect sent
         // it on elsewhere, so that it was "exiled this way".
         let madness = change.madness && to.is(ZoneKind::Exile);
-        // A merged permanent leaving the battlefield (CR 730.3): one permanent leaves, and each of its components goes to the
-        // zone it goes to (CR 730.3d) - but a token one, whose components that are cards a replacement effect for cards alone
-        // moves instead (CR 730.3e), judged as the move would be of a card.
+        // A merged permanent leaving the battlefield (CR 731.3): one permanent leaves, and each of its components goes to the
+        // zone it goes to (CR 731.3d) - but a token one, whose components that are cards a replacement effect for cards alone
+        // moves instead (CR 731.3e), judged as the move would be of a card.
         let components = if from.is(ZoneKind::Battlefield) || from.is(ZoneKind::PhasedOut) { crate::merge::components(cx, m.id) } else { None };
         let components = components.map(|all| {
             let card_to = (old.token && all.iter().any(|c| !c.token)).then(|| {
@@ -582,7 +582,7 @@ fn move_together_entering_moves(
         let entering = to.is(ZoneKind::Battlefield);
         let from_stack = entering && from.is(ZoneKind::Stack);
         let mut new = Obj::new(old.card, old.owner, to);
-        // An Adventure its controller exiled as it resolved (CR 715.3d), if no later effect sent it elsewhere: that player may
+        // An Adventure its controller exiled as it resolved (CR 716.3d), if no later effect sent it elsewhere: that player may
         // play the card for as long as it stays exiled.
         if change.on_adventure && to.is(ZoneKind::Exile) {
             new.on_adventure = Some(old.controller);
@@ -679,7 +679,7 @@ fn move_together_entering_moves(
         {
             verify_reveal_carried(cx, m.id);
         }
-        // The permanent's move is its topmost component's (CR 730.2a, 730.3): the card or token it has been.
+        // The permanent's move is its topmost component's (CR 731.2a, 731.3): the card or token it has been.
         if let Some(top) = components.as_ref().and_then(|(all, _)| all.iter().find(|c| c.top)) {
             new.card = top.card;
             new.token = top.token;
@@ -724,11 +724,11 @@ fn move_together_entering_moves(
     // The permanents that arrive attacking (CR 508.4), put into the combat once they all are there: what the instruction says
     // each attacks, or nothing where only a replacement says it does (CR 614.1c).
     let mut attacking_arrivals: Vec<(ObjectId, Option<Target>)> = Vec::new();
-    // The new objects of a merged permanent's components other than its topmost (CR 730.3): after every other, so the objects
+    // The new objects of a merged permanent's components other than its topmost (CR 731.3): after every other, so the objects
     // returned line up with the moves asked for, and an effect that finds what the permanent became finds them too (CR
-    // 730.3c, `merge::became_all`).
+    // 731.3c, `merge::became_all`).
     let mut separated: Vec<ObjectId> = Vec::new();
-    // The components put into one library together, the owner's to order (CR 730.3a).
+    // The components put into one library together, the owner's to order (CR 731.3a).
     let mut into_library: Vec<(PlayerId, Vec<ObjectId>)> = Vec::new();
     // The cards replacement effects put into a library in place of another zone: (library, bottom, card, effect's source).
     let mut redirected: Vec<(PlayerId, bool, ObjectId, ObjectId)> = Vec::new();
@@ -783,7 +783,7 @@ fn move_together_entering_moves(
         if carries {
             carry_effects(cx, m.id, new_id);
         }
-        // Its meld counterpart arrives with it, the one permanent (CR 712.14c): part of it from here on.
+        // Its meld counterpart arrives with it, the one permanent (CR 713.6): part of it from here on.
         let melded = m.entering.and_then(|e| e.melded).filter(|_| entering).map(|card| crate::merge::meld_with(cx, new_id, card));
         // What the effect putting it there says it is, it is as it arrives (CR 614.12), before anything sees it arrive.
         if entering && let Some(b) = m.entering.and_then(|e| e.becomes) {
@@ -804,7 +804,7 @@ fn move_together_entering_moves(
         }
         // Put into a library by a replacement effect in place of another zone (Library of Leng's discard): with the others
         // put on the same end of it in this move, in the order its owner arranges (CR 401.4). A move asked for into a library
-        // is arranged by the instruction making it (`put_into_library`), a merged permanent's cards by CR 730.3a below.
+        // is arranged by the instruction making it (`put_into_library`), a merged permanent's cards by CR 731.3a below.
         if to.is(ZoneKind::Library) && !change.shuffle && !requested_to.is(ZoneKind::Library) && components.is_none() {
             redirected.push((to.player, change.bottom, new_id, change.sent_by));
         }
@@ -818,9 +818,9 @@ fn move_together_entering_moves(
         if entering && let Some(e) = &m.entering {
             emblem_as_it_arrives(cx, e, new_id);
         }
-        // Each other component of a merged permanent goes there too, a new object of its own (CR 730.3), arriving from no zone
+        // Each other component of a merged permanent goes there too, a new object of its own (CR 731.3), arriving from no zone
         // as a component, not as a permanent that left: what triggers on a card put into a zone sees it, and what triggers on
-        // a permanent leaving sees the one permanent (CR 730.3, the release notes' "one creature died, three cards were put
+        // a permanent leaving sees the one permanent (CR 731.3, the release notes' "one creature died, three cards were put
         // into the graveyard"). Face down, it is revealed as it moves (CR 708.9).
         let mut part_events: Vec<Event> = Vec::new();
         if let Some((all, card_to)) = &components {
@@ -835,7 +835,7 @@ fn move_together_entering_moves(
                     to_c = Zone::COMMAND;
                 }
                 let mut part = Obj::new(c.card, old.owner, to_c);
-                // Exiled with the effect's source as the permanent is (CR 607.2b, 730.3d).
+                // Exiled with the effect's source as the permanent is (CR 607.2b, 731.3d).
                 if to_c.is(ZoneKind::Exile)
                     && let Some(by) = exiled_with
                 {
@@ -850,7 +850,7 @@ fn move_together_entering_moves(
                 let part_id = cx.st().push_obj(part);
                 if to_c.is(ZoneKind::Library) {
                     cx.st().zone_insert(to_c, 0, part_id);
-                    // On top with the permanent's own card, unless the move shuffles them in (CR 730.3a, 701.24g).
+                    // On top with the permanent's own card, unless the move shuffles them in (CR 731.3a, 701.24g).
                     if !change.shuffle {
                         placed.push((part_id, false));
                     }
@@ -976,7 +976,7 @@ fn move_together_entering_moves(
     // 701.24g: Darksteel Colossus shuffled in while Gravebane Zombie goes on top) - whatever order the move listed its
     // cards in. Shuffled physically once however many effects shuffle it (each is still its own shuffle, CR 701.24f, as
     // recorded below), in seat order, so the game's generator is drawn in an order the move's own order does not change.
-    // The cards on an end are ordered by their owner afterwards as in any library (CR 401.4, 730.3a), the question naming
+    // The cards on an end are ordered by their owner afterwards as in any library (CR 401.4, 731.3a), the question naming
     // only them.
     shuffled.sort_by_key(|p| p.0);
     let mut libraries = shuffled.clone();
@@ -985,7 +985,7 @@ fn move_together_entering_moves(
         shuffle_except_placed(cx, player, &placed);
     }
     // Two or more cards put on the same end of a library together are in the order their owner arranges, which they don't
-    // reveal (CR 401.4, 730.3a), as the moves record (`arranged`): whoever orders them - a merged permanent's and the cards
+    // reveal (CR 401.4, 731.3a), as the moves record (`arranged`): whoever orders them - a merged permanent's and the cards
     // replacements sent there, below; the instruction that asked for the move, after it (`put_into_library`).
     let mut arranged: Vec<ObjectId> = Vec::new();
     if placed.len() > 1 {
@@ -1283,7 +1283,7 @@ pub fn exile_with(cx: &mut Cx, cards: &[ObjectId], by: Linked, until_leaves: boo
     let from: Vec<Zone> = cards.iter().map(|&c| cx.s().obj(c).zone).collect();
     let moves: Vec<Moving> = cards.iter().map(|&c| Moving::to(c, Zone::exile(cx.s().obj(c).owner))).collect();
     let new = move_together(cx, &moves, ZoneReason::Exile);
-    // Each card a merged permanent became is exiled with it as well (CR 730.3c: "the same actions are taken upon each").
+    // Each card a merged permanent became is exiled with it as well (CR 731.3c: "the same actions are taken upon each").
     for (&card, from) in cards.iter().zip(from) {
         for n in Query::became_all(&*cx, card) {
             if cx.s().obj(n).zone.is(ZoneKind::Exile) {
@@ -1427,7 +1427,7 @@ pub fn turn_face_up_as(cx: &mut Cx, id: ObjectId, player: PlayerId, megamorph: b
     }
     // CR 701.40g, 701.58g: a manifested or cloaked instant or sorcery card that would turn face up is revealed by its
     // controller and left face down, and nothing that triggers on turning face up does.
-    // CR 730.2g: so is a face-down merged permanent that contains an instant or sorcery card.
+    // CR 731.2g: so is a face-down merged permanent that contains an instant or sorcery card.
     let spell_card = |card: CardId| {
         let def = cx.cards().get(card);
         def.types.has(CardType::Instant) || def.types.has(CardType::Sorcery)
@@ -1519,7 +1519,7 @@ pub fn lock_door(cx: &mut Cx, id: ObjectId, door: u8) {
 }
 
 /// A card name, an object or a player chosen for a permanent as an ability of it resolves, or as it transforms (CR 607.2d,
-/// 712.20): kept by the permanent as the object it is now, so a new object it becomes has none (CR 400.7), and a later
+/// 701.27i): kept by the permanent as the object it is now, so a new object it becomes has none (CR 400.7), and a later
 /// choice of the same kind by the same ability replaces an earlier one. Nothing if it is no longer on the battlefield.
 pub fn remember_chosen(cx: &mut Cx, by: Linked, value: Kept) {
     let id = by.object;
@@ -1753,13 +1753,13 @@ fn prepare_own_entry(cx: &mut Cx, entering: &mut Entering) -> R<()> {
     choose_read_ahead(cx, entering, may_lose)
 }
 
-/// Read ahead (CR 702.155b, 714.3b): "As this Saga enters, choose a number between one and this Saga's final chapter
+/// Read ahead (CR 702.155b, 715.3b): "As this Saga enters, choose a number between one and this Saga's final chapter
 /// number" and "This Saga enters with the chosen number of lore counters on it" - replacement effects (CR 614.1c) whose
 /// choice is made before it enters (CR 614.12a), by the player it enters under. Only a Saga that would have read ahead on
 /// the battlefield chooses (CR 614.12): by its own text or a copy's, or given by a static ability that would apply to it
 /// there (Barbara Wright's "Sagas you control have read ahead"), and not one that would have lost its abilities there. Its
-/// final chapter number is that of the chapter abilities it would have (CR 714.2d); one with none has no number to choose.
-/// The number chosen is the lore counters it enters with (`counters::intrinsic`), in place of a Saga's one (CR 714.3a).
+/// final chapter number is that of the chapter abilities it would have (CR 715.2d); one with none has no number to choose.
+/// The number chosen is the lore counters it enters with (`counters::intrinsic`), in place of a Saga's one (CR 715.3a).
 /// `may_lose`: a static ability could take its abilities there (`prepare_entry`); a resolved effect that changed it as a
 /// permanent spell (CR 400.7a) is looked for here, once it has chapters.
 fn choose_read_ahead(cx: &mut Cx, entering: &mut Entering, may_lose: bool) -> R<()> {
@@ -2152,7 +2152,7 @@ pub(crate) fn as_it_would_exist(cx: &mut Cx, entering: &Entering) -> WouldExist 
 
 /// Runs `f` with `card` judged as the spell it would be, cast by `player` as `face` (its own card's face where `None`): a
 /// spell is put on the stack before its modes and targets are announced (CR 601.2a-c), with the characteristics of the face
-/// it is cast as alone (CR 709.3 a split card's half, 715.3 an Adventure, 712.8 a double-faced card's back, 720.3 an Omen)
+/// it is cast as alone (CR 709.3 a split card's half, 716.3 an Adventure, 712.8 a double-faced card's back, 721.3 an Omen)
 /// and under its caster's control, so what may be targeted is judged on it there: with every effect that applies to it on
 /// the stack - static abilities that read the zone or the controller among them - and none of those on the card where it is
 /// (CR 400.7) - but those the way it is cast by (`by`) gives the spell as it is cast (`GrantedWay::spell_effects`, The Tomb
@@ -2413,9 +2413,9 @@ fn put_onto_battlefield_into(
 
 /// Whether `id` would enter the battlefield as an instant or sorcery card, which can't (CR 304.4, 307.4, 110.4, 400.4a): if
 /// one would, it stays in the zone it is in instead. Judged by the face it would enter with - its back face if it enters
-/// transformed (CR 712.14a: Esper Origins puts itself there as its Saga back face), its front face otherwise, so a modal
-/// double-faced card put onto the battlefield whose front face is an instant or sorcery stays where it is (CR 712.14b) while
-/// one played as its land back face enters (CR 712.12) - and a card turned face down to be manifested or cloaked as the
+/// transformed (CR 712.11a: Esper Origins puts itself there as its Saga back face), its front face otherwise, so a modal
+/// double-faced card put onto the battlefield whose front face is an instant or sorcery stays where it is (CR 712.11b) while
+/// one played as its land back face enters (CR 712.9) - and a card turned face down to be manifested or cloaked as the
 /// face-down creature it then is (CR 701.40a, 701.58a: an instant card may be manifested; turned face up it stays face
 /// down, CR 701.40g). The card's own face, not what a copy or type-setting effect would make it as it enters: the example
 /// of CR 712.13a, a sorcery face entering as a copy of a creature, still can't.
@@ -2485,7 +2485,7 @@ pub fn sacrifice_and_return(cx: &mut Cx, player: PlayerId, sacrificed: &[ObjectI
     Ok(())
 }
 
-/// Puts one object onto the battlefield, with its back face up if it enters transformed (CR 712.14a), and entering with the
+/// Puts one object onto the battlefield, with its back face up if it enters transformed (CR 712.11a), and entering with the
 /// counters `with` names as well (CR 122.6, 614.1c).
 pub fn put_onto_battlefield_as(
     cx: &mut Cx,
@@ -2496,7 +2496,7 @@ pub fn put_onto_battlefield_as(
     reason: ZoneReason,
     with: &[(CounterKind, i32)],
 ) -> R<ObjectId> {
-    // Only a double-faced card has a back face to enter with: any other stays where it is (CR 712.14a).
+    // Only a double-faced card has a back face to enter with: any other stays where it is (CR 712.11a).
     if transformed && cx.cards().backs[cx.s().obj(id).card.0 as usize].is_none() {
         return Ok(id);
     }
@@ -2536,9 +2536,9 @@ pub fn put_onto_battlefield_as(
     Ok(move_together(cx, &[Moving { entering: Some(entering), ..Moving::to(id, Zone::BATTLEFIELD) }], reason).first().copied().unwrap_or(id))
 }
 
-/// Meld (CR 701.42a, 712.14c): puts `first` and `second`, the two cards of a meld pair, onto the battlefield under
+/// Meld (CR 701.42a, 713.6): puts `first` and `second`, the two cards of a meld pair, onto the battlefield under
 /// `controller`'s control with their back faces up and combined - one permanent, `first`'s card its own, entering as the
-/// pair's combined back face, whose characteristics alone it has (CR 712.8g): its own "enters" replacements are that face's,
+/// pair's combined back face, whose characteristics alone it has (CR 713.5c): its own "enters" replacements are that face's,
 /// as a permanent entering as a copy has the copy's (CR 614.12). Only the two cards of one meld pair are melded: a token, a
 /// copy of a card, or two cards that are no pair stay where they are (CR 701.42b-c), as do the two where a static ability
 /// keeps the permanent from entering (CR 101.2). The melded permanent, if they melded.
@@ -2816,9 +2816,9 @@ pub fn could_enter_attached(cx: &mut Cx, object: ObjectId, controller: PlayerId,
         .is_some_and(|entering| !entry_forbidden(cx, &entering) && attached_entry(cx, &entering, &[object]) == AttachedEntry::Attached)
 }
 
-/// Transforms a permanent (CR 701.27a): its other face is up. The same object, so nothing about it is new (CR 712.18)
+/// Transforms a permanent (CR 701.27a): its other face is up. The same object, so nothing about it is new (CR 712.15)
 /// but its timestamp (CR 613.7g, `turn_over`).
-/// Only a double-faced card on the battlefield transforms; a copy of one does not (CR 701.27c).
+/// Only a double-faced card on the battlefield transforms; a copy of one does not (CR 701.27d).
 ///
 /// A permanent with daybound or nightbound "can't transform except due to its daybound (nightbound) ability"
 /// (CR 702.145b, 702.145e): day and night turn it over (`turn_over`), no effect does.
@@ -2836,7 +2836,7 @@ pub fn transform(cx: &mut Cx, id: ObjectId, by: Option<&StackItem>) -> R<()> {
     turn_over(cx, id).map(|_| ())
 }
 
-/// CR 701.27f: "If an activated or triggered ability of a permanent that isn't a delayed triggered ability of that
+/// CR 701.27g: "If an activated or triggered ability of a permanent that isn't a delayed triggered ability of that
 /// permanent tries to transform it, the permanent does so only if it hasn't transformed or converted since the ability
 /// was put onto the stack. If a delayed triggered ability of a permanent tries to transform that permanent, the permanent
 /// does so only if it hasn't transformed or converted since that delayed triggered ability was created." The resolving
@@ -2857,24 +2857,24 @@ fn transformed_since(cx: &Cx, item: &StackItem, id: ObjectId) -> bool {
 
 /// Turns a permanent over (CR 701.27a), once whatever is doing it has established that it may.
 ///
-/// CR 712.20: "If a double-faced card would have an 'As [this permanent] transforms . . .' ability after it transforms or
+/// CR 701.27i: "If a double-faced card would have an 'As [this permanent] transforms . . .' ability after it transforms or
 /// converts, that ability is applied while that permanent is transforming or converting, not afterward." So the ability
 /// is read from the permanent as it is once turned over - the face now up (`CardDef::as_transforms`), unless it has lost
 /// all its abilities there (CR 613.1f) - and applied here, before the transformation's event, by whatever turned it
-/// over. Entering the battlefield transformed is no transformation (CR 712.14a) and never comes here.
+/// over. Entering the battlefield transformed is no transformation (CR 712.11a) and never comes here.
 ///
-/// Only a permanent represented by a double-faced card or token transforms (CR 701.27a, 701.27c, 712.9): a card with a
+/// Only a permanent represented by a double-faced card or token transforms (CR 701.27a, 701.27d, 712.9): a card with a
 /// copy effect on it is still that card (Glasspool Mimic as a copy of a daybound creature), and stays that copy with its
 /// other face up (CR 707.2); a token made as a copy of a double-faced permanent is double-faced, each face under its
 /// exceptions (CR 707.8a); a token made of one face alone is not, nor is a face-down permanent. Nor does one transform
-/// whose other face is an instant or sorcery face (CR 701.27d, 712.10). Whether it turned over.
+/// whose other face is an instant or sorcery face (CR 701.27e, 712.10). Whether it turned over.
 pub fn turn_over(cx: &mut Cx, id: ObjectId) -> R<bool> {
     if !live(cx.s(), id) {
         return Ok(false);
     }
     let obj = cx.s().obj(id);
     // A merged permanent is no double-faced permanent, but transforming it turns each of its double-faced components that can
-    // transform (CR 730.2i).
+    // transform (CR 731.2i).
     if cx.s().merge_of(id).is_some() {
         if !obj.zone.is(ZoneKind::Battlefield) || obj.marks.face_down_as.is_some() || !crate::merge::turn_components(cx, id) {
             return Ok(false);
@@ -2889,13 +2889,13 @@ pub fn turn_over(cx: &mut Cx, id: ObjectId) -> R<bool> {
         }
         cx.st().update_obj(id, |o| o.transformed = !o.transformed);
         // A double-faced permanent that transforms or converts has a new timestamp, and so do the effects of its static
-        // abilities (CR 613.7g, 613.7a). A merged permanent is no double-faced permanent (CR 730.2i): turning its
+        // abilities (CR 613.7g, 613.7a). A merged permanent is no double-faced permanent (CR 731.2i): turning its
         // components over gives it none.
         cx.st().give_new_timestamp(id);
     }
     note_statics(cx, id);
     // The face now up, or what a copy effect makes it (CR 707.2), and a merged permanent's other components' faces (CR
-    // 702.140e, 730.2i), each asked as its own card's.
+    // 702.140e, 731.2i), each asked as its own card's.
     let texts: Vec<(CardId, Option<Linked>)> = cx.cards().texts_linked(cx.s(), id).collect();
     for (face, by) in texts {
         if let Some(as_transforms) = cx.cards().get(face).as_transforms
@@ -3321,7 +3321,7 @@ fn create_tokens_as(
 /// (`Obj::own_faces`); copying what a copy effect over it made it (Glasspool Mimic as a copy of a creature), they are that
 /// copy effect, over both faces, as on the card. A copy of one face of a double-faced card - a copy of a Clone that copied
 /// one - is single-faced (`TokenFaces::One`). Any other copy, that of a meld card or a melded permanent included (CR 707.8,
-/// 712.4), is of the card its values name, kept only for its exceptions. The token's card, its copy values, whether it enters
+/// 713.1), is of the card its values name, kept only for its exceptions. The token's card, its copy values, whether it enters
 /// back face up, and whether it is single-faced where its card is not.
 fn token_faces(cards: &CardTable, card: CardId, copy: Option<Copiable>) -> (CardId, Option<Copiable>, bool, TokenFaces) {
     let Some(c) = copy else { return (card, None, false, TokenFaces::Card) };
@@ -3638,7 +3638,7 @@ fn create_tokens_entering(
             *n += with;
         }
         // A token copy of a planeswalker, a battle or a Saga enters with its loyalty, defense or lore counters too
-        // (CR 306.5b, 310.4b, 714.3a), put on by its controller like the rest (CR 122.6a).
+        // (CR 306.5b, 310.4b, 715.3a), put on by its controller like the rest (CR 122.6a).
         let mut counts = entering.counters;
         counters::intrinsic(cx.cards(), cx.s().obj(id), entering.read_ahead, &mut counts);
         entering.counters = counts;
@@ -3766,7 +3766,7 @@ pub fn copy_card_into(cx: &mut Cx, card: ObjectId, controller: PlayerId, zone: Z
     Some(copy)
 }
 
-/// Becomes prepared (CR 722.3a/c): the permanent gains the designation and its controller creates its prepare copy.
+/// Becomes prepared (CR 723.3a/c): the permanent gains the designation and its controller creates its prepare copy.
 pub fn become_prepared(cx: &mut Cx, permanent: ObjectId) {
     if !live(cx.s(), permanent) || !cx.s().obj(permanent).zone.is(ZoneKind::Battlefield) || cx.s().obj(permanent).prepared {
         return;
@@ -3779,9 +3779,9 @@ pub fn become_prepared(cx: &mut Cx, permanent: ObjectId) {
     prepared_copy(cx, permanent);
 }
 
-/// Becomes unprepared (CR 722.3b): the designation is removed even if the permanent no longer has a prepare spell or
+/// Becomes unprepared (CR 723.3b): the designation is removed even if the permanent no longer has a prepare spell or
 /// its abilities. Infinite Coursework instructs this; every preparation card also loses the designation when its
-/// prepare copy becomes cast (CR 722.3c). Expire the old copy's exception permanently without ending it before the next
+/// prepare copy becomes cast (CR 723.3c). Expire the old copy's exception permanently without ending it before the next
 /// state-based check (CR 704.5e): becoming prepared again creates a new copy, never revives the old one.
 pub fn become_unprepared(cx: &mut Cx, permanent: ObjectId) {
     if !live(cx.s(), permanent) || !cx.s().obj(permanent).zone.is(ZoneKind::Battlefield) || !cx.s().obj(permanent).prepared {
@@ -3793,7 +3793,7 @@ pub fn become_unprepared(cx: &mut Cx, permanent: ObjectId) {
 }
 
 /// The "for as long as" exemption of a permanent's prepare copies ends permanently when it becomes unprepared or
-/// phases out (CR 722.3c, 702.26f): their link to it is severed, so a later preparation or phasing in revives none of
+/// phases out (CR 723.3c, 702.26f): their link to it is severed, so a later preparation or phasing in revives none of
 /// them, and the next state-based check ends them (CR 704.5e).
 pub(crate) fn expire_prepared_copies(cx: &mut Cx, permanent: ObjectId) {
     let copies: Vec<ObjectId> = cx
@@ -3808,7 +3808,7 @@ pub(crate) fn expire_prepared_copies(cx: &mut Cx, permanent: ObjectId) {
     }
 }
 
-/// The copy of a prepared permanent's prepare spell its controller creates in exile (CR 722.3c), as it becomes prepared
+/// The copy of a prepared permanent's prepare spell its controller creates in exile (CR 723.3c), as it becomes prepared
 /// or phases in prepared: its prepare spell's characteristics alone, whatever else the permanent's copy effects say.
 pub fn prepared_copy(cx: &mut Cx, permanent: ObjectId) {
     let card = layers::chars(cx.cards(), cx.s(), &cx.g.log, permanent).card;
@@ -3892,7 +3892,7 @@ pub fn copy_spell_as(cx: &mut Cx, spell: ObjectId, copier: PlayerId, new_targets
     item.object = copy;
     item.controller = copier;
     item.serial = 0;
-    // A copy is put onto the stack as it is created (CR 707.10, 701.27f).
+    // A copy is put onto the stack as it is created (CR 707.10, 701.27g).
     item.since = cx.g.log.len() as u32;
     // A copy is not cast (CR 707.10).
     item.cast_known = u32::MAX;
@@ -5749,7 +5749,7 @@ fn put_into_library_ordered(cx: &mut Cx, ids: &[ObjectId], place: LibraryPlace) 
         }
         owners
     };
-    // A merged permanent's cards are in the order its owner arranged them as they arrived (CR 730.3a): kept together, in
+    // A merged permanent's cards are in the order its owner arranged them as they arrived (CR 731.3a): kept together, in
     // that order, wherever in the library they go.
     let groups: Vec<Vec<ObjectId>> = ids
         .iter()
@@ -5866,7 +5866,7 @@ pub fn end_lapsed_durations(cx: &mut Cx, id: ObjectId) {
     }
 }
 
-/// CR 714.3c: as the active player's precombat main phase begins, that player puts a lore counter on each Saga they
+/// CR 715.3c: as the active player's precombat main phase begins, that player puts a lore counter on each Saga they
 /// control that has chapter abilities - "that player puts", so "if you would put one or more counters" (Innkeeper's
 /// Talent, Vorinclex) applies (CR 122.6a). A turn-based action (CR 703.4f), so neither an effect's counter (Doubling
 /// Season) nor one that uses the stack.
@@ -5886,7 +5886,7 @@ pub fn add_lore_counters(cx: &mut Cx) {
             placements.push(counters::Placement { object: id, counts: lore, by: active });
         }
     }
-    // "A lore counter on each Saga": one action, all of them at once (CR 714.3c, 101.4).
+    // "A lore counter on each Saga": one action, all of them at once (CR 715.3c, 101.4).
     counters::put_together(cx, &placements, counters::How::TurnBased);
 }
 
@@ -6140,7 +6140,7 @@ pub fn saddle(cx: &mut Cx, id: ObjectId) {
     cx.emit(Event::BecameSaddled { permanent: id });
 }
 
-/// A permanent becomes solved (CR 719.3a): it is given the solved designation (CR 719.3b), which it keeps until it leaves
+/// A permanent becomes solved (CR 720.3a): it is given the solved designation (CR 720.3b), which it keeps until it leaves
 /// the battlefield, and what watches for a Case becoming solved triggers. An object that has left the battlefield is a new
 /// object (CR 400.7) and becomes nothing; one already solved stays as it is, and nothing triggers.
 pub fn solve(cx: &mut Cx, id: ObjectId) {
@@ -6214,7 +6214,7 @@ pub fn put_onto_battlefield_attacking(cx: &mut Cx, object: ObjectId, controller:
 }
 
 /// `put_onto_battlefield_attacking` for several objects at once (CR 101.4), each tapped and attacking its own defender: The
-/// Neutrinos' creature, when it was a merged permanent (CR 730.3c). Each is attacking before its arrival is observed (CR
+/// Neutrinos' creature, when it was a merged permanent (CR 731.3c). Each is attacking before its arrival is observed (CR
 /// 603.6a, 508.4). The permanents that entered.
 pub fn put_all_onto_battlefield_attacking(cx: &mut Cx, attacking: &[(ObjectId, Target)], controller: PlayerId, counters: &[(CounterKind, i32)]) -> R<Vec<ObjectId>> {
     let objects: Vec<(ObjectId, PlayerId, bool)> = attacking.iter().map(|&(id, _)| (id, controller, true)).collect();
@@ -6928,7 +6928,7 @@ pub fn draw_game(cx: &mut Cx) {
 }
 
 /// A player concedes (CR 104.3a): they lose and leave the game at once, which nothing prevents ("can't lose the game" does not
-/// stop it); the monarch and the initiative pass on (CR 725.4, 726.4) and their objects leave (CR 800.4a).
+/// stop it); the monarch and the initiative pass on (CR 726.4, 727.4) and their objects leave (CR 800.4a).
 /// Conceding is a player's action (CR 104.3a), so it breaks the run of passes: every player still in passes again, with what
 /// the concession caused, before the top of the stack resolves or the step ends (CR 117.4; the owner's ruling, 2026-11-05).
 pub fn concede(cx: &mut Cx, player: PlayerId) {
@@ -7033,7 +7033,7 @@ pub fn win_game(cx: &mut Cx, player: PlayerId) {
     for &o in &opponents {
         cx.st().update_player(o, |pl| pl.lost = true);
     }
-    // Every opponent has lost before the designations pass, so none of them is passed one on the way (CR 725.4, 726.4).
+    // Every opponent has lost before the designations pass, so none of them is passed one on the way (CR 726.4, 727.4).
     crate::designations::monarch_left(cx);
     crate::designations::initiative_left(cx);
     for o in opponents {
@@ -7051,8 +7051,8 @@ pub(crate) fn can_win(cx: &Cx, player: PlayerId) -> bool {
         && !cx.s().opponents(player).any(|o| crate::static_rules::doesnt_lose(cx, cx.cards(), o, LossReason::Effect))
 }
 
-/// Records each player whose controller is no longer the one in `before`, which holds each player's (CR 723.1): what a
-/// seat sees follows who it controls (CR 723.4), and the history is where who saw which hidden card is asked.
+/// Records each player whose controller is no longer the one in `before`, which holds each player's (CR 724.1): what a
+/// seat sees follows who it controls (CR 724.4), and the history is where who saw which hidden card is asked.
 pub(crate) fn record_player_control(cx: &mut Cx, before: &[PlayerId]) {
     for (i, &was) in before.iter().enumerate() {
         let player = PlayerId(i as u8);
@@ -7135,7 +7135,7 @@ pub(crate) fn leave_game(cx: &mut Cx, players: &[PlayerId], before: Option<crate
     for &p in players {
         cx.st().update_player(p, |pl| pl.room = 0);
     }
-    // The effects that gave them control of objects or of players end (CR 800.4a, 723), and control is settled again (CR
+    // The effects that gave them control of objects or of players end (CR 800.4a, 724), and control is settled again (CR
     // 613.1b). One still waiting for a turn ends as it would apply (`turn::take_controlled_turn`), as what else it does
     // (an extra turn for the player it was about) is not the leaver's.
     let gave = |e: &ContinuousEffect| match e.kind {

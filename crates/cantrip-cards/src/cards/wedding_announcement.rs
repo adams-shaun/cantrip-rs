@@ -8,7 +8,7 @@ use cantrip_oracle as oracle;
 /// "At the beginning of your end step, put an invitation counter on this enchantment. If you attacked with two or more
 /// creatures this turn, draw a card. Otherwise, create a 1/1 white Human creature token. Then if this enchantment has
 /// three or more invitation counters on it, transform it." Transforming is part of this ability (the ruling): the count is
-/// read as it resolves, and the counters stay through the transform (CR 712.18).
+/// read as it resolves, and the counters stay through the transform (CR 712.15).
 fn end_step(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     g.add_counters(item.object, CounterKind::Invitation, 1);
     g.end_sentence();

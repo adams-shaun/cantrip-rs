@@ -1,8 +1,8 @@
-# Scavenger Regent cast as its Omen, Exude Toxin ({X}{B}{B}, CR 720): "Each non-Dragon creature gets -X/-X until end of turn."
+# Scavenger Regent cast as its Omen, Exude Toxin ({X}{B}{B}, CR 721): "Each non-Dragon creature gets -X/-X until end of turn."
 # X = 2 on turn 3, paid exactly with Swamp, Swamp, Mox Ruby, Mox Pearl (the pool is empty right after). Bot2's Samut (2/2, toughness
 # exactly X) dies; Bot1's own Tocatli Honor Guard (1/3) survives as a -1/1; Bot2's Scavenger Regent, a Dragon, is untouched. The
 # shrink lasts until end of turn: on turn 4 the Honor Guard is a 1/3 again. The Omen is shuffled into Bot1's library as it resolves
-# (CR 720.3d), so Bot1's library holds one more card than after the draw.
+# (CR 721.3d), so Bot1's library holds one more card than after the draw.
 
 [Bot1 Deck]
 Swamp

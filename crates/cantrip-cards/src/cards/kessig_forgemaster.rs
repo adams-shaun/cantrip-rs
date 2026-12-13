@@ -28,7 +28,7 @@ fn a_player_cast_two_last_turn(q: &dyn Query, _: &Asker) -> bool {
     q.state().seats().any(|p| history::casts_last_turn(q).filter(|c| c.player == p).nth(1).is_some())
 }
 
-/// "Transform this creature." (CR 701.27): nothing if it has transformed since the ability was put on the stack (CR 701.27f).
+/// "Transform this creature." (CR 701.27): nothing if it has transformed since the ability was put on the stack (CR 701.27g).
 fn transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     g.transform_by(item.object, item)
 }

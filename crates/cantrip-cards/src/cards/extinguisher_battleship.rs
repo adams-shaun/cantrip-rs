@@ -20,7 +20,7 @@ fn destroy_then_deal_4_damage_to_each_creature(g: &mut dyn Game, item: &StackIte
     Ok(())
 }
 
-/// The 5+ striation's keywords (CR 721.2a): "Flying, trample" in the one layer-6 effect.
+/// The 5+ striation's keywords (CR 722.2a): "Flying, trample" in the one layer-6 effect.
 fn have_flying_and_trample(view: &dyn LayerQuery, source: ObjectId, chars: &mut Chars) {
     statics::have_flying(view, source, chars);
     statics::have_trample(view, source, chars);

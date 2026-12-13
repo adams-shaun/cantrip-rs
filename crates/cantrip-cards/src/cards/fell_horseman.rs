@@ -2,7 +2,7 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, library, targets, triggers::THIS_DIES};
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715): "Return target creature card from your graveyard to your hand." Nothing is returned if the card is gone as it
+/// The Adventure (CR 716): "Return target creature card from your graveyard to your hand." Nothing is returned if the card is gone as it
 /// resolves (CR 608.2b), and the spell is then not exiled on an adventure but goes to the graveyard.
 pub static DEATHLY_RIDE: CardDef = CardDef {
     spell: spell(&[targets::CREATURE_CARD_IN_YOUR_GRAVEYARD], effects::return_first_target_to_hand),

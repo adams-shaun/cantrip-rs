@@ -11,7 +11,7 @@ fn fetch_a_basic(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     lands::search_basic_land_to_hand(g, item.controller, item.object)
 }
 
-/// "Exile Huatli, then return her to the battlefield transformed under her owner's control" (CR 712.14a): the owner's, whoever
+/// "Exile Huatli, then return her to the battlefield transformed under her owner's control" (CR 712.11a): the owner's, whoever
 /// controlled Huatli; nothing if she has left the battlefield already, since the new object is not the one the ability means
 /// (CR 400.7).
 fn transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
@@ -57,7 +57,7 @@ fn find_a_dinosaur(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 const DINOSAURS_GAIN_DOUBLE_STRIKE_AND_TRAMPLE: fn(&mut dyn Game, &StackItem) -> Result<(), Suspend> =
     effects::of_subtype_you_control_gain_until_end_of_turn::<{ lands::sub(Subtype::Dinosaur) }, { Keywords::of(&[Keyword::DoubleStrike, Keyword::Trample]).0 }>;
 
-/// Roar of the Fifth People, the Saga side (CR 714). Its delayed ability 0 is the static ability chapter II gives it, which gives
+/// Roar of the Fifth People, the Saga side (CR 715). Its delayed ability 0 is the static ability chapter II gives it, which gives
 /// every creature its controller has delayed ability 1, the mana ability (CR 113.7: the creature itself is its source).
 pub static BACK: CardDef = CardDef {
     abilities: &[

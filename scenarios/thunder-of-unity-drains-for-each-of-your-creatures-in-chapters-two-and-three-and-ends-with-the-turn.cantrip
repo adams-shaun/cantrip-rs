@@ -1,7 +1,7 @@
 # Chapter II (turn three) and chapter III (turn five) each make a delayed trigger lasting that turn (CR 603.7b): each creature that enters
 # under Bot1's control drains 1. Turn three: two Ornithopters drain twice (Bot1 18 -> 20, Bot2 -> 18), while Bot2's Sicarian Infiltrator,
 # flashed in during that turn, is not "a creature you control" and does not. Turn five: chapter III drains for a third Ornithopter, cast
-# after the Saga has been sacrificed (it leaves after III, CR 714.4), so the delayed trigger outlives the Saga. Turn seven: nothing is left.
+# after the Saga has been sacrificed (it leaves after III, CR 715.4), so the delayed trigger outlives the Saga. Turn seven: nothing is left.
 
 [Bot1 Deck]
 Mox Ruby

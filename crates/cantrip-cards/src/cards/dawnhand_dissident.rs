@@ -20,7 +20,7 @@ fn exile_card(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 
 /// "During your turn, you may cast creature spells from among cards you own exiled with this creature": its controller
 /// ("you", CR 109.5) on their own turn, a card they own that the second ability exiled (CR 607.2a), cast as a creature
-/// spell (a creature card's instant Adventure is not one, CR 715.3a). Timing is the spell's own (the rulings).
+/// spell (a creature card's instant Adventure is not one, CR 716.3a). Timing is the spell's own (the rulings).
 fn allows(q: &dyn Query, asker: &Asker, card: ObjectId, player: PlayerId) -> bool {
     player == asker.controller
         && your_turn(q, asker)

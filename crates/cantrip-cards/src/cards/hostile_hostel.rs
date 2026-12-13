@@ -3,7 +3,7 @@ use cantrip_mechanics::{choose, effects, select, targets, triggers};
 use cantrip_oracle as oracle;
 
 /// "Put a soul counter on this land. Then if there are three or more soul counters on it, remove those counters, transform
-/// it, then untap it." The untap happens whether or not the transform did anything (CR 701.27f); an instruction about a
+/// it, then untap it." The untap happens whether or not the transform did anything (CR 701.27g); an instruction about a
 /// permanent that has left the battlefield does nothing to it (CR 400.7).
 fn soul_counter(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     if effects::counter_then_transform_at_three::<{ CounterKind::Soul as usize }>(g, item)? {

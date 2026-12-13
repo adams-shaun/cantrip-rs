@@ -1,5 +1,5 @@
 # The Mighty Thor, Jane Foster attacks and exiles Bot1's own Cubwarden, mutated over Ornithopter: both cards are exiled, and
-# "return that card to the battlefield tapped under its owner's control" returns each of them (CR 730.3c), together - one event
+# "return that card to the battlefield tapped under its owner's control" returns each of them (CR 731.3c), together - one event
 # (CR 101.4, 603.6a), two tapped permanents. Satoru, the Infiltrator's "whenever Satoru and/or one or more other nontoken
 # creatures you control enter, if none of them were cast" sees them enter once and draws one card, not one for each card. The
 # hand is empty before the attack: Satoru and Cubwarden were cast with mana (no draw), and the Cats are tokens.

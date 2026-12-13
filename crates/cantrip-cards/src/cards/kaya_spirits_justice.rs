@@ -9,7 +9,7 @@ use cantrip_oracle as oracle;
 /// "Whenever one or more creatures you control and/or creature cards in your graveyard are put into exile" (CR 603.2c, 603.10a):
 /// a creature on the battlefield under this ability's controller, as it last was there, or a creature card in their graveyard
 /// (a token or a copy is no card there, CR 108.2, 111.6), going to exile. The batch's member is the object in exile that it
-/// became (CR 400.7), the card "you may choose ... from among them" is found among - each card of a merged creature (CR 730.3c),
+/// became (CR 400.7), the card "you may choose ... from among them" is found among - each card of a merged creature (CR 731.3c),
 /// which came from the battlefield as the creature did (`Event::moved_from`).
 fn creature_you_control_or_in_your_graveyard_is_exiled(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     match event {

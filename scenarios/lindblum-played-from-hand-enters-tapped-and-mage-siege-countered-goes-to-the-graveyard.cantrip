@@ -1,6 +1,6 @@
 # Lindblum, Industrial Regency: a land card is never cast as itself (CR 305.9) - with three mana untapped, the cast of the
 # card itself (`Ability: #1`) is refused beside the Adventure cast that is taken. Bot2 counters
-# Mage Siege: an Adventure that leaves the stack other than by resolving is not exiled (CR 715.3d, the ruling), so the
+# Mage Siege: an Adventure that leaves the stack other than by resolving is not exiled (CR 716.3d, the ruling), so the
 # second Lindblum goes to the graveyard, where it may not be played (no Wizard is made). The first is played from the hand
 # in turn 3 - "This land enters tapped" - and in turn 5, untapped, it adds {R}.
 

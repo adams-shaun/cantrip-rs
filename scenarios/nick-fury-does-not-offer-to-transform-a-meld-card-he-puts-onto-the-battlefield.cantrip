@@ -1,7 +1,7 @@
 # Nick Fury, Agent of S.H.I.E.L.D.: "You may put a Hero, Equipment, or Vehicle card from among them onto the battlefield. If it's
 # a double-faced card, you may transform it." Artificial Evolution replaces Hero with Human in Nick Fury's text (CR 612.1), so
 # Fang, Fearless l'Cie (a Human Warrior) is one he may put onto the battlefield. Fang is a meld card, which is no double-faced
-# card (CR 712.4), so Bot1 is not asked whether to transform it: Fang stays on the battlefield, a 2/3.
+# card (CR 713.1), so Bot1 is not asked whether to transform it: Fang stays on the battlefield, a 2/3.
 
 [Bot1 Deck]
 Nick Fury, Agent of S.H.I.E.L.D.

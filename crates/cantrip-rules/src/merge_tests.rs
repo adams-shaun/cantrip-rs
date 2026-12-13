@@ -1,10 +1,10 @@
-//! Mutate and merged permanents as the core does them (CR 702.140, 730), over test cards: a mutate card cast for its mutate
+//! Mutate and merged permanents as the core does them (CR 702.140, 731), over test cards: a mutate card cast for its mutate
 //! cost is a mutating creature spell that targets a non-Human creature with the same owner (CR 702.140a); with its target
 //! illegal it enters as a creature (CR 702.140b), with it legal it merges over or under it (CR 702.140c), and the merged
-//! permanent - the same object it was (CR 730.2c) - has its topmost component's characteristics and every ability of each
-//! (CR 702.140e, 730.2a), a token only if its topmost component is (CR 730.2d), face up if its topmost is (CR 730.2e). It
-//! leaves as one permanent, each component going where it goes (CR 730.3), and what finds what it became finds them all (CR
-//! 730.3c). A copy of it has the merged characteristics (copiable, CR 730.2a) and is one object of one card.
+//! permanent - the same object it was (CR 731.2c) - has its topmost component's characteristics and every ability of each
+//! (CR 702.140e, 731.2a), a token only if its topmost component is (CR 731.2d), face up if its topmost is (CR 731.2e). It
+//! leaves as one permanent, each component going where it goes (CR 731.3), and what finds what it became finds them all (CR
+//! 731.3c). A copy of it has the merged characteristics (copiable, CR 731.2a) and is one object of one card.
 
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
@@ -207,8 +207,8 @@ fn exile_instead(q: &dyn Query, asker: &Asker, proposal: &mut Proposal) {
 }
 
 /// "If a card would be put into a graveyard from anywhere, exile it instead": a replacement effect for cards alone, which
-/// says nothing of tokens (CR 730.3e), exiling each card with it (CR 607.2b, Valgavoth's shape), as every card of a merged
-/// permanent it moves is (CR 730.3d).
+/// says nothing of tokens (CR 731.3e), exiling each card with it (CR 607.2b, Valgavoth's shape), as every card of a merged
+/// permanent it moves is (CR 731.3d).
 static VOID: CardDef = CardDef {
     name: "Mutate Test Void",
     cost: mana("{2}{B}"),
@@ -382,7 +382,7 @@ fn resolve_all(g: &mut Game, on_top: bool) {
                 asked = true;
                 g.answer(r.id, r.player, Answer::Modes(vec![if on_top { 0 } else { 1 }])).expect("a legal answer")
             }
-            // The owner orders a merged permanent's cards put into their library (CR 730.3a): here, as they are listed, reversed.
+            // The owner orders a merged permanent's cards put into their library (CR 731.3a): here, as they are listed, reversed.
             RequestKind::DistributeCards { cards, destinations, .. } if destinations.first().is_some_and(|d| d.kind == DestinationKind::LibraryTop) => {
                 LIBRARY_ASKED.with(|a| a.set(a.get() + 1));
                 let order: Vec<ObjectId> = if REVERSE_LIBRARY.with(|r| r.get()) { cards.iter().rev().copied().collect() } else { cards.clone() };
@@ -402,7 +402,7 @@ fn settle(g: &mut Game) {
 }
 
 thread_local! {
-    /// Whether the owner's order of a merged permanent's cards put into a library (CR 730.3a) reverses them as listed.
+    /// Whether the owner's order of a merged permanent's cards put into a library (CR 731.3a) reverses them as listed.
     static REVERSE_LIBRARY: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
     /// How many times that order was asked.
     static LIBRARY_ASKED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
@@ -434,7 +434,7 @@ fn a_mutating_spell_targets_a_non_human_creature_its_owner_owns() {
     assert_eq!(g.state.player(YOU).pool.total(), 0, "it cost its mutate cost, {{1}}{{G}}");
 }
 
-/// CR 702.140c, 730.2a, 702.140e, 730.2c: put on top, the merged permanent is the Beast with the Bear's abilities as well, the
+/// CR 702.140c, 731.2a, 702.140e, 731.2c: put on top, the merged permanent is the Beast with the Bear's abilities as well, the
 /// Bear's object - not summoning sick, still tapped and with its counters - and "whenever this creature mutates" triggers.
 #[test]
 fn merged_on_top_it_is_the_mutating_card_with_every_ability_and_the_same_object() {
@@ -453,7 +453,7 @@ fn merged_on_top_it_is_the_mutating_card_with_every_ability_and_the_same_object(
     assert!(c.has(Keyword::Trample));
     assert_eq!(c.abilities().count(), 2, "the Beast's trigger and the Bear's");
     assert!(g.state.obj(bear).tapped, "still tapped");
-    assert_eq!(g.state.obj(bear).controlled_since, 1, "it hasn't just come under its controller's control (CR 730.2c)");
+    assert_eq!(g.state.obj(bear).controlled_since, 1, "it hasn't just come under its controller's control (CR 731.2c)");
     assert_eq!(g.state.player(YOU).life, life + 10, "it mutated (CR 702.140d)");
     assert_eq!(g.history().all().iter().filter(|r| matches!(r.event, Event::ZoneChange { to, .. } if to.is(ZoneKind::Battlefield))).count(), 0, "nothing entered");
 }
@@ -513,7 +513,7 @@ fn every_component_gives_its_abilities_and_triggers_on_each_mutation() {
     assert_eq!(g.state.merge_of(bear).map(|m| m.parts.len()), Some(2));
 }
 
-/// CR 730.3, 730.3c, 603.10a: it dies as one creature - its own dies trigger, looked back on, once - and each card is put
+/// CR 731.3, 731.3c, 603.10a: it dies as one creature - its own dies trigger, looked back on, once - and each card is put
 /// into the graveyard; what it became is all of them.
 #[test]
 fn a_merged_permanent_dies_as_one_and_each_card_goes_to_the_graveyard() {
@@ -522,7 +522,7 @@ fn a_merged_permanent_dies_as_one_and_each_card_goes_to_the_graveyard() {
     resolve_all(&mut g, true);
     let life = g.state.player(YOU).life;
     let gone = cantrip_api::Game::sacrifice(&mut cx(&mut g), YOU, &[bear]);
-    assert_eq!(gone.permanents(), &[bear], "one permanent sacrificed (CR 730.2)");
+    assert_eq!(gone.permanents(), &[bear], "one permanent sacrificed (CR 731.2)");
     assert_eq!(gone.count(), 1);
     assert_eq!(gone.objects().len(), 2, "both new objects");
     settle(&mut g);
@@ -531,12 +531,12 @@ fn a_merged_permanent_dies_as_one_and_each_card_goes_to_the_graveyard() {
     assert_eq!(graveyard.len(), 2);
     let names: Vec<&str> = graveyard.iter().map(|&c| g.chars(c).name).collect();
     assert!(names.contains(&"Mutate Test Bear") && names.contains(&"Mutate Test Beast"), "{names:?}");
-    assert_eq!(cantrip_api::Query::found_all_after_move(&g, bear).len(), 2, "CR 730.3c: both are found");
+    assert_eq!(cantrip_api::Query::found_all_after_move(&g, bear).len(), 2, "CR 731.3c: both are found");
     let died = g.history().all().iter().filter(|r| matches!(r.event, Event::ZoneChange { from, .. } if from.is(ZoneKind::Battlefield))).count();
     assert_eq!(died, 1, "one permanent left the battlefield");
 }
 
-/// CR 730.3c: returned to its owner's hand, each card goes there; exiled, each is exiled.
+/// CR 731.3c: returned to its owner's hand, each card goes there; exiled, each is exiled.
 #[test]
 fn every_component_goes_to_the_zone_it_goes_to() {
     let (mut g, bear, beast) = bear_and_beast();
@@ -576,14 +576,14 @@ fn tucked(place: LibraryPlace, reverse: bool) -> Vec<&'static str> {
     LIBRARY_ASKED.with(|a| a.set(0));
     resolve_all(&mut g, true);
     REVERSE_LIBRARY.with(|r| r.set(true));
-    assert_eq!(LIBRARY_ASKED.with(|a| a.get()), 1, "the owner was asked once (CR 730.3a)");
+    assert_eq!(LIBRARY_ASKED.with(|a| a.get()), 1, "the owner was asked once (CR 731.3a)");
     let library = g.state.zone(Zone::library(YOU)).to_vec();
     assert_eq!(library.len(), below + 2);
     let ends = if place == LibraryPlace::Bottom { &library[below..] } else { &library[..2] };
     ends.iter().map(|&c| g.cards.get(g.state.obj(c).card).name).collect()
 }
 
-/// CR 730.3a: put on top of its owner's library, the owner orders its cards, and they stay in that order.
+/// CR 731.3a: put on top of its owner's library, the owner orders its cards, and they stay in that order.
 #[test]
 fn its_owner_orders_its_cards_put_into_a_library() {
     // They arrive the Beast (the permanent's topmost) first, then the Bear on top of it, as the question lists them.
@@ -591,14 +591,14 @@ fn its_owner_orders_its_cards_put_into_a_library() {
     assert_eq!(tucked(LibraryPlace::Top, false), vec!["Mutate Test Bear", "Mutate Test Beast"], "as listed, as the owner chose");
 }
 
-/// CR 730.3a: put on the bottom, the owner's order holds there too.
+/// CR 731.3a: put on the bottom, the owner's order holds there too.
 #[test]
 fn its_owner_orders_its_cards_put_on_the_bottom_of_a_library() {
     assert_eq!(tucked(LibraryPlace::Bottom, true), vec!["Mutate Test Beast", "Mutate Test Bear"]);
     assert_eq!(tucked(LibraryPlace::Bottom, false), vec!["Mutate Test Bear", "Mutate Test Beast"]);
 }
 
-/// CR 730.2a, 707.2: a copy of a merged permanent copies its merged values - the topmost component's characteristics and
+/// CR 731.2a, 707.2: a copy of a merged permanent copies its merged values - the topmost component's characteristics and
 /// every component's abilities - and is one object of one card, which leaves as one.
 #[test]
 fn a_copy_of_a_merged_permanent_has_the_merged_values_and_is_one_object() {
@@ -617,7 +617,7 @@ fn a_copy_of_a_merged_permanent_has_the_merged_values_and_is_one_object() {
     assert_eq!(gone.len(), 1, "one object");
 }
 
-/// CR 730.2d, 730.3: a card put under a token makes a token permanent; dying, the token goes to the graveyard (and ceases to
+/// CR 731.2d, 731.3: a card put under a token makes a token permanent; dying, the token goes to the graveyard (and ceases to
 /// exist there, CR 704.5d) and the card stays there.
 #[test]
 fn a_merged_permanent_with_a_token_on_top_is_a_token() {
@@ -639,7 +639,7 @@ fn a_merged_permanent_with_a_token_on_top_is_a_token() {
     assert!(!g.state.obj(graveyard[0]).token);
 }
 
-/// CR 730.2a, 702.140c: a card put on top of a token makes a nontoken permanent of the card; its token component still goes
+/// CR 731.2a, 702.140c: a card put on top of a token makes a nontoken permanent of the card; its token component still goes
 /// as a token.
 #[test]
 fn a_card_on_top_of_a_token_is_no_token() {
@@ -676,7 +676,7 @@ fn the_game_tree_moves_across_a_merge() {
     assert_eq!(g.chars(bear).name, "Mutate Test Beast");
 }
 
-/// CR 613.2a, 613.7, 730.2a: a copy effect on the permanent before it merged is applied before the merge; once it ends, the
+/// CR 613.2a, 613.7, 731.2a: a copy effect on the permanent before it merged is applied before the merge; once it ends, the
 /// merge applies over the permanent's own values (the release notes: "the characteristics it gains from mutating apply after
 /// applying the copy effect").
 #[test]
@@ -699,7 +699,7 @@ fn a_copy_effect_below_a_merge_ending_leaves_the_merge_over_the_permanents_own_v
     assert_eq!(c.abilities().count(), 2);
 }
 
-/// CR 730.2e, 708.9: a face-up card put on top of a face-down permanent makes a face-up permanent (not turned face up), whose
+/// CR 731.2e, 708.9: a face-up card put on top of a face-down permanent makes a face-up permanent (not turned face up), whose
 /// face-down component gives nothing; as it leaves, that card is revealed.
 #[test]
 fn a_card_on_top_of_a_face_down_permanent_is_face_up_and_the_face_down_card_gives_nothing() {
@@ -722,7 +722,7 @@ fn a_card_on_top_of_a_face_down_permanent_is_face_up_and_the_face_down_card_give
     assert!(g.history().all().iter().any(|r| matches!(r.event, Event::Revealed { card, .. } if card == bear_card)), "revealed as it moved");
 }
 
-/// CR 730.2i: a merged permanent is no double-faced permanent, but transforming it turns its double-faced component: under
+/// CR 731.2i: a merged permanent is no double-faced permanent, but transforming it turns its double-faced component: under
 /// the Beast, the Pup becomes the Wolf, and the permanent has the Wolf's values and the Beast's abilities. Only a
 /// double-faced permanent that transforms has a new timestamp (CR 613.7g): the merged permanent keeps its own.
 #[test]
@@ -736,16 +736,16 @@ fn transforming_a_merged_permanent_turns_its_double_faced_component() {
     assert_eq!(g.chars(pup).name, "Mutate Test Pup");
     let timestamp = g.state.obj(pup).timestamp;
     cantrip_api::Game::transform(&mut cx(&mut g), pup).expect("nothing is asked");
-    assert_eq!(g.state.obj(pup).timestamp, timestamp, "a merged permanent is no double-faced permanent (CR 730.2i)");
+    assert_eq!(g.state.obj(pup).timestamp, timestamp, "a merged permanent is no double-faced permanent (CR 731.2i)");
     let c = g.chars(pup);
     assert_eq!(c.name, "Mutate Test Wolf");
     assert_eq!((c.power, c.toughness), (Some(4), Some(4)));
     assert!(c.has(Keyword::Trample));
     let values = cantrip_api::Query::copiable_values(&g, pup);
-    assert_eq!(values.faces(), None, "a copy of it is single-faced (CR 730.2i)");
+    assert_eq!(values.faces(), None, "a copy of it is single-faced (CR 731.2i)");
 }
 
-/// CR 730.3e: a replacement effect for a card put into a zone, saying nothing of tokens, applies to every component of a
+/// CR 731.3e: a replacement effect for a card put into a zone, saying nothing of tokens, applies to every component of a
 /// merged permanent that isn't a token, its token components included: the Beast on top of the Cat token dies, and both
 /// are exiled instead - none of them reaches the graveyard, and the Beast card is in exile.
 #[test]
@@ -762,14 +762,14 @@ fn a_card_only_replacement_moves_every_component_of_a_nontoken_merged_permanent(
     let gone = cantrip_api::Game::sacrifice(&mut cx(&mut g), YOU, &[cat]).into_objects();
     assert_eq!(gone.len(), 2, "both components moved");
     assert!(gone.iter().all(|&c| g.state.obj(c).zone.is(ZoneKind::Exile)), "the token component is exiled with the card");
-    assert!(gone.iter().all(|&c| g.state.obj(c).exiled.is_some_and(|l| l.by == void)), "each exiled with the Void (CR 607.2b, 730.3d)");
+    assert!(gone.iter().all(|&c| g.state.obj(c).exiled.is_some_and(|l| l.by == void)), "each exiled with the Void (CR 607.2b, 731.3d)");
     settle(&mut g);
     assert!(g.state.zone(Zone::graveyard(YOU)).is_empty(), "nothing was put into the graveyard");
     let exiled: Vec<&str> = g.state.zone(Zone::exile(YOU)).iter().map(|&c| g.chars(c).name).collect();
     assert_eq!(exiled, vec!["Mutate Test Beast"], "the Beast card is in exile; the Cat token ceased to exist there (CR 704.5d)");
 }
 
-/// CR 730.3e: a merged permanent that is a token, a card among its components, is put where it goes with its token
+/// CR 731.3e: a merged permanent that is a token, a card among its components, is put where it goes with its token
 /// components, and its card components are moved by the replacement effect for cards alone: the Cat token over the Beast
 /// dies, the token goes to the graveyard, and the Beast card is exiled instead.
 #[test]
@@ -830,7 +830,7 @@ fn a_component_under_another_reads_its_own_exiled_cards() {
     assert_eq!(g.chars(keeper).power, Some(8), "the Beast's 5/5 and the Keeper's +3/+3 for its own exiled card");
 }
 
-/// CR 730.3c, 607.2a: exiled with an ability, every card the merged permanent became is linked to it, so "return the exiled
+/// CR 731.3c, 607.2a: exiled with an ability, every card the merged permanent became is linked to it, so "return the exiled
 /// cards" returns them all (Brutal Cathar, Portable Hole).
 #[test]
 fn every_component_is_exiled_with_the_ability_that_exiled_it() {
@@ -845,7 +845,7 @@ fn every_component_is_exiled_with_the_ability_that_exiled_it() {
     assert_eq!(cantrip_api::Query::exiled_with(&g, by).len(), 2);
 }
 
-/// CR 730.3, 700.4: a merged permanent's other cards come from the battlefield with it - a card put into a graveyard from
+/// CR 731.3, 700.4: a merged permanent's other cards come from the battlefield with it - a card put into a graveyard from
 /// the battlefield (`Event::moved_from`) - though only the permanent's own move is the permanent leaving; a token-topped one's
 /// card components are cards.
 #[test]
@@ -867,7 +867,7 @@ fn the_other_components_are_put_into_the_graveyard_from_the_battlefield() {
     assert!(!g.state.obj(card_part).token, "a card, though the permanent was a token");
 }
 
-/// CR 730.2e, 613.2b, 708.2: a card put under a face-down permanent leaves it face down, a 2/2 with no abilities: its
+/// CR 731.2e, 613.2b, 708.2: a card put under a face-down permanent leaves it face down, a 2/2 with no abilities: its
 /// face-down values apply over the merge (layer 1b over 1a), so it has none of the card's abilities and nothing it has
 /// triggers on its mutating. Turned face up, it has them.
 #[test]

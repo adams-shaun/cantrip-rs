@@ -1,6 +1,6 @@
-# Purging Stormbrood's Omen, Absorb Essence, is an instant (CR 720.3a): Bot2 Bolts Bot1's Memnite and Bot1 answers with it. The Memnite
+# Purging Stormbrood's Omen, Absorb Essence, is an instant (CR 721.3a): Bot2 Bolts Bot1's Memnite and Bot1 answers with it. The Memnite
 # gains hexproof until end of turn, so the Bolt's target is illegal as it tries to resolve (CR 608.2b) and does nothing; the Memnite is
-# a 3/3 with 0 damage and lives, Bot2's Bolt is in its graveyard, and the Omen is shuffled into Bot1's library (CR 720.3d): 13 after the opening hand, 14 after.
+# a 3/3 with 0 damage and lives, Bot2's Bolt is in its graveyard, and the Omen is shuffled into Bot1's library (CR 721.3d): 13 after the opening hand, 14 after.
 
 [Bot1 Deck]
 Mox Jet

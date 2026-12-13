@@ -1,6 +1,6 @@
-# Pest Problem (CR 715, 701.7): an instant Adventure that creates two 1/1 black Rats with "This token can't block." Bot1 casts it
-# for {2}{R} on turn 1 (the card goes to exile as it resolves, CR 715.4), and Bot2's attacking Memnite on turn 4 cannot be blocked by the
-# Rats (the block is refused). On turn 3 Bot1 casts Ratcatcher Trainee from exile (CR 715.3d) for {1}{R}.
+# Pest Problem (CR 716, 701.7): an instant Adventure that creates two 1/1 black Rats with "This token can't block." Bot1 casts it
+# for {2}{R} on turn 1 (the card goes to exile as it resolves, CR 716.4), and Bot2's attacking Memnite on turn 4 cannot be blocked by the
+# Rats (the block is refused). On turn 3 Bot1 casts Ratcatcher Trainee from exile (CR 716.3d) for {1}{R}.
 
 [Bot1 Deck]
 Mox Ruby

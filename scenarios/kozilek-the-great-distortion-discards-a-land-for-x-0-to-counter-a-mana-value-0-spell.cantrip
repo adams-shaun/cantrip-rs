@@ -5,7 +5,7 @@
 # Memnite (a creature spell, mana value 0) and then Lightning Bolt (mana value 1) at Bot1. Bot1 holds an Island and a Swamp
 # (lands, mana value 0, CR 202.3a) and Wear // Tear: a split card in the hand has its halves' mana costs combined, {1}{R}{W},
 # mana value 3 (CR 709.4b), though Tear alone is {W}. X = 1 can target the Bolt, but no card in hand has mana value 1: the
-# activation can't be paid and is taken back (CR 733.1, the ruling), nothing discarded. With X = 0 the Bolt is refused as a
+# activation can't be paid and is taken back (CR 734.1, the ruling), nothing discarded. With X = 0 the Bolt is refused as a
 # target (mana value 1), Memnite is chosen; Wear // Tear is refused for the discard and the Island is discarded. Memnite is
 # countered; the Bolt resolves.
 

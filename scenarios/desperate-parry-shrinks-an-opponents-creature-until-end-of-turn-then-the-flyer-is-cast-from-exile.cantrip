@@ -1,4 +1,4 @@
-# Obyra's Attendants // Desperate Parry (CR 715, 611.2a, 613.4c): the Adventure is {1}{U}, an instant, "Target creature gets -4/-0 until end of turn."
+# Obyra's Attendants // Desperate Parry (CR 716, 611.2a, 613.4c): the Adventure is {1}{U}, an instant, "Target creature gets -4/-0 until end of turn."
 # Turn 2: Bot2 casts a Grizzly Bears (2/2) with a Black Lotus; Bot1 pays exactly {1}{U} with Mox Sapphire and Mox Jet (the pool is empty
 # right after) and casts Desperate Parry on it: its power is -2, not floored, and the Bears are still a 2/2 on turn 3 when the effect has ended.
 # As it resolves the card is exiled, not put into the graveyard, and Bot1 casts Obyra's Attendants itself from exile on turn 3 for {4}{U}

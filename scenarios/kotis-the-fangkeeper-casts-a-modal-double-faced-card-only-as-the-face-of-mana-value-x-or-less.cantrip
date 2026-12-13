@@ -1,4 +1,4 @@
-# Kotis, the Fangkeeper: "spells with mana value X or less" judges the face the card would be cast as (CR 601.3e, 712.11c). Kotis
+# Kotis, the Fangkeeper: "spells with mana value X or less" judges the face the card would be cast as (CR 601.3e, 712.8c). Kotis
 # deals 2, exiling Valki, God of Lies (front {1}{B}, mana value 2) and an Island. Bot1 casts Valki free, but its back face Tibalt,
 # Cosmic Impostor ({5}{B}{R}, mana value 7) is a spell over X: Bot1 is never asked which face to cast, and Valki enters.
 

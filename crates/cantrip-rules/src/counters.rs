@@ -1,6 +1,6 @@
 //! Counters (CR 122): the one path by which counters come to be on an object or a player.
 //!
-//! Every counter that is put on anything is put by a player (CR 122.6a, 608.2, 120.3b-d, 714.3c), and that player is
+//! Every counter that is put on anything is put by a player (CR 122.6a, 608.2, 120.3b-d, 715.3c), and that player is
 //! named here, never left out: "if you would put one or more counters" (Innkeeper's Talent, Vorinclex) asks who it is.
 //! The counters are put through the replacement effects of counters being put (CR 614.1a) - on a permanent, a permanent
 //! entering with them (CR 122.6, 614.1c) or a player - and the `CountersPut` event (`PlayerCountersPut` for a player's)
@@ -15,7 +15,7 @@ use crate::layers::live;
 use crate::{Cx, ops, replace};
 
 /// How counters are put, besides by whom: by an effect (CR 609.1), or as a cost (CR 118.3) or a turn-based action
-/// (CR 714.3c), which "if an effect would put one or more counters" (Doubling Season, `CounterPlacement::effect`) does
+/// (CR 715.3c), which "if an effect would put one or more counters" (Doubling Season, `CounterPlacement::effect`) does
 /// not see. Every other replacement of counters being put applies to all of them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum How {
@@ -251,7 +251,7 @@ fn place_prepared_with_limit(cx: &mut Cx, placements: &[Placement], limit: Optio
                 }
             }
         }
-        // The counters that were put are announced (CR 121.1, 122.6a), for a Saga's chapters (CR 714.2b) and for "whenever
+        // The counters that were put are announced (CR 121.1, 122.6a), for a Saga's chapters (CR 715.2b) and for "whenever
         // counters are put on this", as many as the replacements left, with the player who put them.
         for kind in CounterKind::ALL {
             let amount = counts[kind as usize];
@@ -465,8 +465,8 @@ pub fn choose_kind(cx: &mut Cx, player: PlayerId, source: ObjectId, object: Obje
 
 /// What a permanent enters with because of what it is (CR 614.1c), counters it enters with like any other (CR 122.6),
 /// put on by its controller (CR 122.6a): a planeswalker its printed loyalty (CR 306.5b), a battle its printed defense
-/// (CR 310.4b), a Saga a lore counter (CR 714.3a) - or, with read ahead, the number its controller chose as it entered
-/// (`read_ahead`, CR 702.155b, 714.3b). Added to the counters the replacements give it, before the replacements of counters
+/// (CR 310.4b), a Saga a lore counter (CR 715.3a) - or, with read ahead, the number its controller chose as it entered
+/// (`read_ahead`, CR 702.155b, 715.3b). Added to the counters the replacements give it, before the replacements of counters
 /// being put apply to them all (`entering`).
 pub fn intrinsic(cards: &CardTable, obj: &Obj, read_ahead: Option<u8>, counts: &mut [i32; CounterKind::COUNT]) {
     let card = obj.copied_card().unwrap_or_else(|| cards.face(obj.card, obj.transformed));
@@ -497,7 +497,7 @@ pub fn entering(cx: &mut Cx, id: ObjectId, controller: PlayerId, by: PlayerId, c
 
 /// Puts the counters an object arrives with on it as it arrives, before anything sees it (CR 614.1c: a permanent enters
 /// with them), and announces them as counters `by` put on it (CR 122.6) into `events`, which the caller records after
-/// the move's own event: a Saga's lore counter too, so its first chapter triggers (CR 714.3a, 714.2b), and all of them, so
+/// the move's own event: a Saga's lore counter too, so its first chapter triggers (CR 715.3a, 715.2b), and all of them, so
 /// "when the Nth ... counter is put" sees each it entered with. For a permanent, those `entering` worked out; for a card
 /// arriving elsewhere, those a replacement effect gave it (Dauthi Voidwalker's void counter, CR 614.1a), which no
 /// replacement of counters put on a permanent sees.

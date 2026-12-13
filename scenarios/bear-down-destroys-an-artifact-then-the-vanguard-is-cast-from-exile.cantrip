@@ -1,6 +1,6 @@
 # Stormkeld Vanguard's Adventure, Bear Down: "Destroy target artifact or enchantment. (Then exile this card. You may cast the creature later from exile.)" Bot2's Llanowar Elves is
 # neither (the refusal), its Sol Ring is an artifact (the control) and is destroyed. As Bear Down resolves the card is exiled instead of going to the graveyard
-# (CR 715.4), and on Bot1's next turn the Vanguard is cast from exile as a creature for {4}{G}{G} (CR 715.5): a 6/7 on the battlefield, the exile empty.
+# (CR 716.4), and on Bot1's next turn the Vanguard is cast from exile as a creature for {4}{G}{G} (CR 716.5): a 6/7 on the battlefield, the exile empty.
 
 [Bot1 Deck]
 Mox Emerald

@@ -1,5 +1,5 @@
 # Vicious Verse deals exactly one to an opponent and immediately grants only the Wordsmith flying and haste.
-# The haste allows a same-turn attack, and the history condition resets next turn (CR 611.3a, 722.3c).
+# The haste allows a same-turn attack, and the history condition resets next turn (CR 611.3a, 723.3c).
 [Bot1 Deck]
 Whiplash Wordsmith
 Black Lotus

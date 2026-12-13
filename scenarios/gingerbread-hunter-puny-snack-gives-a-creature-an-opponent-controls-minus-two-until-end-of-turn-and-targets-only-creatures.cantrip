@@ -1,6 +1,6 @@
-# Gingerbread Hunter // Puny Snack (CR 715.3b): "Target creature gets -2/-2 until end of turn." With three Moxen untapped Bot1 cannot
+# Gingerbread Hunter // Puny Snack (CR 716.3b): "Target creature gets -2/-2 until end of turn." With three Moxen untapped Bot1 cannot
 # target its own Mox Ruby (not a creature), then targets Bot2's Hill Giant (3/3): it becomes 1/1, and survives. The Adventure card is
-# exiled, not put into the graveyard (CR 715.3d), and no Food is created (the Hunter did not enter). On Bot2's next turn the effect has
+# exiled, not put into the graveyard (CR 716.3d), and no Food is created (the Hunter did not enter). On Bot2's next turn the effect has
 # ended (until end of turn) and the Giant is a 3/3 again.
 
 [Bot1 Deck]

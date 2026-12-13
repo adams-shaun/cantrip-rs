@@ -1,5 +1,5 @@
-# The hidden card is a modal double-faced card whose back face is a land (CR 712.12): to "play the exiled card" is to cast
-# its front or play its back (CR 712.11b, 712.12, 305.1). With the turn's land play unused, Bot1 plays Valakut Awakening as Valakut
+# The hidden card is a modal double-faced card whose back face is a land (CR 712.9): to "play the exiled card" is to cast
+# its front or play its back (CR 712.8b, 712.9, 305.1). With the turn's land play unused, Bot1 plays Valakut Awakening as Valakut
 # Stoneforge, which enters tapped as it declines the 3 life, and the land play is spent (CR 305.2a).
 [Bot1 Deck]
 Windbrisk Heights

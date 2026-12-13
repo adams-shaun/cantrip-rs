@@ -1,7 +1,7 @@
 # Ginger, Queen of Sweets: "At the beginning of each upkeep, if you're the monarch, create a Gingerbrute token" is an
 # intervening-if about the ability's controller (CR 603.4), checked again as it resolves. Bot1 casts Ginger on turn 1 and
 # the turn-2 upkeep makes one Gingerbrute, but Bot2's hasty Fanatical Firebrand deals combat damage to Bot1, the monarch,
-# on turn 2 and takes the crown (CR 725.2), so the turn-3 upkeep and every one after makes nothing.
+# on turn 2 and takes the crown (CR 726.2), so the turn-3 upkeep and every one after makes nothing.
 
 [Bot1 Deck]
 Black Lotus

@@ -1,5 +1,5 @@
 # Urza's Saga: chapter I gives it "{T}: Add {C}" and chapter II "{2}, {T}: Create a 0/0 Construct ..." for good, and
-# chapter III searches for an artifact card with mana cost {0} or {1} and puts it onto the battlefield (CR 714.2b).
+# chapter III searches for an artifact card with mana cost {0} or {1} and puts it onto the battlefield (CR 715.2b).
 # Turn 3 (chapter II): two Moxen pay the {2} and the Saga taps, and the Construct counts every artifact Bot1 controls,
 # itself included (the Saga is a land): 3/3. Turn 5 (chapter III) fetches Mox Pearl, a {0} artifact, so the Construct
 # is 4/4, and the Saga is sacrificed once the chapter has resolved.

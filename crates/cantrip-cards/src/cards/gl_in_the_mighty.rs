@@ -3,7 +3,7 @@ use cantrip_mechanics::effects;
 use cantrip_mechanics::triggers::YOUR_FIRST_MAIN_PHASE;
 use cantrip_oracle as oracle;
 
-/// The Adventure (CR 715), "Easy Pickings deals 1 damage to each creature your opponents control."
+/// The Adventure (CR 716), "Easy Pickings deals 1 damage to each creature your opponents control."
 fn easy_pickings(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::damage_each_creature_opponents_control(g, item, 1);
     Ok(())

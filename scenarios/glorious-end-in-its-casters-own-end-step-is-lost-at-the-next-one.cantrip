@@ -1,5 +1,5 @@
 # Glorious End cast in Bot1's own end step: that end step has already begun, so "your next end step" is the one of Bot1's
-# next turn (CR 603.7, 513). The turn ends at once (CR 724.1); Bot1 is still in the game through turn 2 and turn 3's second
+# next turn (CR 603.7, 513). The turn ends at once (CR 725.1); Bot1 is still in the game through turn 2 and turn 3's second
 # main phase, and loses as turn 3's end step begins.
 
 [Bot1 Deck]

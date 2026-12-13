@@ -1,7 +1,7 @@
 # Type-03 Borg Vessel ({3}{W}): "Whenever you cast a spell, create a 1/1 colorless Borg artifact creature token" and
 # "Artifact spells you cast cost {1} less to cast" (CR 601.2f). Cast on turn 7, it watches turn 9: Mind Stone's {2} is
 # paid with a single Plains thanks to the reduction. Without seven charge counters the trigger belongs to the 7+ striation
-# (CR 721.2a), which it does not have yet, so no Borg token is made.
+# (CR 722.2a), which it does not have yet, so no Borg token is made.
 
 [Bot1 Deck]
 Plains
