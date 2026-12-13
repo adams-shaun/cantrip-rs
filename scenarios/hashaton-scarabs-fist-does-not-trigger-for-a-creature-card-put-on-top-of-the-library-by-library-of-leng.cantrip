@@ -1,0 +1,46 @@
+# Hashaton, Scarab's Fist: "Whenever you discard a creature card" is judged by what the card is where it went (CR 701.9a, 701.9c).
+# With Library of Leng Bot1 puts the Grizzly Bears that Faithless Looting discards on top of the library, unrevealed, instead of into
+# the graveyard: every characteristic of it is undefined, so it is no creature card and Hashaton does not trigger (no payment is
+# asked, no token). The Island discarded with it goes to the graveyard, as a land card, and triggers nothing.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Hashaton, Scarab's Fist
+Library of Leng
+Faithless Looting
+Grizzly Bears
+Island x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Hashaton, Scarab's Fist.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Library of Leng.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Grizzly Bears; Island)
+Bot1.Accept
+Bot1.Decline
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Bot1.Library.Count = 12
+Bot1.Battlefield = Hashaton, Scarab's Fist; Library of Leng; Mox Jet; Mox Pearl
+Bot1.Graveyard = Faithless Looting; Island; Black Lotus
+Bot1.Library.Grizzly Bears.Colors = Green

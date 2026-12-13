@@ -1,0 +1,61 @@
+# Hashaton, Scarab's Fist: a discarded card with madness is exiled instead (CR 702.35a) and is still a creature card discarded, so
+# Hashaton triggers for it as well as madness does (CR 603.2). Faithless Looting discards Basking Rootwalla (madness {0}) and an
+# Island. Bot1 has the madness ability resolve first and casts the Rootwalla for {0}; it has left exile and is on the battlefield
+# when Hashaton's ability resolves. Bot1 pays {2}{U} (Black Lotus) all the same: the token is a copy of the card as it last existed
+# in exile (CR 608.2h), a tapped black 4/4 Zombie named Basking Rootwalla beside the Rootwalla itself.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Black Lotus
+Hashaton, Scarab's Fist
+Faithless Looting
+Basking Rootwalla
+Island x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Hashaton, Scarab's Fist.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Basking Rootwalla; Island)
+Bot1.Triggers(Hashaton, Scarab's Fist; Basking Rootwalla)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Pass
+Bot2.Pass
+? Exile.Count = 0
+? Stack.Count = 1
+? Bot1.Battlefield.Basking Rootwalla.Power = 1
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.PayCost
+? Bot1.Mana =
+
+[Expect]
+Exile.Count = 0
+Stack.Count = 0
+Bot1.Battlefield.Basking Rootwalla#1.Token = (absent)
+Bot1.Battlefield.Basking Rootwalla#1.Power = 1
+Bot1.Battlefield.Basking Rootwalla#1.Colors = Green
+Bot1.Battlefield.Basking Rootwalla#1.Subtypes = Lizard
+Bot1.Battlefield.Basking Rootwalla#2.Token = true
+Bot1.Battlefield.Basking Rootwalla#2.Tapped = true
+Bot1.Battlefield.Basking Rootwalla#2.Power = 4
+Bot1.Battlefield.Basking Rootwalla#2.Colors = Black
+Bot1.Battlefield.Basking Rootwalla#2.Subtypes = Zombie

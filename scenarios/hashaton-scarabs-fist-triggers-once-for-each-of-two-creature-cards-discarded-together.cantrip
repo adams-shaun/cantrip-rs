@@ -1,0 +1,58 @@
+# Hashaton, Scarab's Fist: each creature card discarded is its own event (CR 603.2c, 701.9a), so Faithless Looting discarding Grizzly
+# Bears and Llanowar Elves together triggers it twice. Each ability asks for its own {2}{U} and copies its own card: Bot1 pays
+# twice, with a Black Lotus each time, and has a tapped 4/4 token of each.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Black Lotus
+Black Lotus
+Hashaton, Scarab's Fist
+Faithless Looting
+Grizzly Bears
+Llanowar Elves
+Island x11
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Hashaton, Scarab's Fist.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Grizzly Bears; Llanowar Elves)
+Bot1.Triggers(Hashaton, Scarab's Fist; Hashaton, Scarab's Fist)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.PayCost
+? Bot1.Mana =
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.PayCost
+? Bot1.Mana =
+
+[Expect]
+Bot1.Battlefield = Grizzly Bears; Hashaton, Scarab's Fist; Llanowar Elves; Mox Jet; Mox Pearl; Mox Ruby
+Bot1.Battlefield.Grizzly Bears.Token = true
+Bot1.Battlefield.Grizzly Bears.Tapped = true
+Bot1.Battlefield.Grizzly Bears.Power = 4
+Bot1.Battlefield.Llanowar Elves.Token = true
+Bot1.Battlefield.Llanowar Elves.Tapped = true
+Bot1.Battlefield.Llanowar Elves.Power = 4
+Stack.Count = 0

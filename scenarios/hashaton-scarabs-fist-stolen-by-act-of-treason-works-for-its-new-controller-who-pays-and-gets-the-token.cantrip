@@ -1,0 +1,55 @@
+# Hashaton, Scarab's Fist: "you" is the controller, not the owner (CR 109.5, 603.2). Bot2 takes Bot1's Hashaton with Act of Treason
+# (Black Lotus, red) and discards its own Grizzly Bears to Faithless Looting (Mox Ruby): the trigger is Bot2's, Bot2 pays {2}{U}
+# (a second Black Lotus) and the tapped 4/4 black Zombie Grizzly Bears is Bot2's. Bot1, the owner, gets nothing.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Hashaton, Scarab's Fist
+Island x17
+
+[Bot2 Deck]
+Black Lotus
+Black Lotus
+Mox Ruby
+Act of Treason
+Faithless Looting
+Grizzly Bears
+Island x14
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Hashaton, Scarab's Fist.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Hashaton, Scarab's Fist)
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Faithless Looting.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Choose(Grizzly Bears; Island)
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.PayCost
+? Bot2.Mana =
+
+[Expect]
+Bot2.Battlefield.Grizzly Bears.Token = true
+Bot2.Battlefield.Grizzly Bears.Tapped = true
+Bot2.Battlefield.Grizzly Bears.Power = 4
+Bot2.Battlefield.Grizzly Bears.Colors = Black
+Bot2.Battlefield.Grizzly Bears.Subtypes = Zombie
+Bot1.Battlefield = Mox Jet; Mox Pearl
+Bot1.Battlefield.Count = 2
+Stack.Count = 0

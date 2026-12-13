@@ -1,0 +1,8 @@
+{
+  "name": "Hashaton, Scarab's Fist",
+  "manaCost": "{W}{B}",
+  "type": "Legendary Creature — Zombie Wizard",
+  "power": 1,
+  "toughness": 3,
+  "oracleText": "Whenever you discard a creature card, you may pay {2}{U}. If you do, create a tapped token that's a copy of that card, except it's a 4/4 black Zombie."
+}

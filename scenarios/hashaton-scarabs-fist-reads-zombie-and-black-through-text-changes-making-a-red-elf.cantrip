@@ -1,0 +1,67 @@
+# Hashaton, Scarab's Fist: "Zombie" and "black" in its text are words (CR 612.1, 612.2): Artificial Evolution changes Zombie to Elf and
+# Sleight of Mind black to red in Hashaton's text on turn 1. On turn 5 Faithless Looting discards Grizzly Bears and the token made
+# is a tapped red 4/4 Elf, not a black Zombie. The Hashaton itself is an Elf Wizard now too (its type line follows its text).
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Sapphire
+Black Lotus
+Hashaton, Scarab's Fist
+Artificial Evolution
+Sleight of Mind
+Faithless Looting
+Mox Ruby
+Grizzly Bears
+Island x12
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Hashaton, Scarab's Fist.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Artificial Evolution.Cast(Bot1.Battlefield.Hashaton, Scarab's Fist)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Zombie)
+Bot1.Modes(Elf)
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Sleight of Mind.Cast(Bot1.Battlefield.Hashaton, Scarab's Fist)
+Bot1.Pass
+Bot2.Pass
+Bot1.Colors(Black)
+Bot1.Colors(Red)
+[T5 Bot1.Main1]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Grizzly Bears; Island)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.PayCost
+? Bot1.Mana =
+
+[Expect]
+Bot1.Battlefield.Grizzly Bears.Token = true
+Bot1.Battlefield.Grizzly Bears.Tapped = true
+Bot1.Battlefield.Grizzly Bears.Power = 4
+Bot1.Battlefield.Grizzly Bears.Toughness = 4
+Bot1.Battlefield.Grizzly Bears.Colors = Red
+Bot1.Battlefield.Grizzly Bears.Subtypes = Elf
+Bot1.Battlefield.Hashaton, Scarab's Fist.Subtypes = Elf; Wizard
+Bot1.Battlefield.Hashaton, Scarab's Fist.Colors = Black; White
+Stack.Count = 0

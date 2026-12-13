@@ -1,0 +1,83 @@
+# Hashaton, Scarab's Fist: "you may pay {2}{U}" is a choice, and only "you discard a creature card" triggers it (CR 701.9a, 603.2).
+# Hashaton ({W}{B}) is refused with only Mox Pearl's {W} in the pool. Turn 1: Faithless Looting makes Bot1 discard Grizzly Bears and an
+# Island; the payment of {2}{U} cannot be made with a Black Lotus's {R}{R}{R} ({3} instead would be paid by it) and is declined, so no
+# token is made. Bot2 on turn 2 discards its own Grizzly Bears to its own Looting, which is no discard "you" makes: Bot1's Hashaton
+# triggers nothing, and neither does Bot1's later discard (turn 3, another Looting off Mox Ruby) of Lightning Bolt, a nonland
+# noncreature card, and an Island.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Black Lotus
+Hashaton, Scarab's Fist
+Faithless Looting
+Grizzly Bears
+Faithless Looting
+Island x2
+Lightning Bolt
+Island x12
+
+[Bot2 Deck]
+Mox Ruby
+Faithless Looting
+Grizzly Bears
+Island x18
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+! Bot1.Hand.Hashaton, Scarab's Fist.Cast(Mana: short)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Hashaton, Scarab's Fist.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Grizzly Bears; Island)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+! Bot1.PayCost(Mana: short)
+Bot1.Decline
+? Bot1.Battlefield.Count = 4
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Faithless Looting.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Choose(Grizzly Bears; Island)
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+? Bot2.Graveyard.Grizzly Bears.Colors = Green
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Lightning Bolt; Island)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Bot1.Battlefield.Grizzly Bears = (absent)
+Bot1.Battlefield.Count = 4
+Bot1.Battlefield.Hashaton, Scarab's Fist.Types = Creature
+Bot1.Battlefield.Hashaton, Scarab's Fist.Subtypes = Wizard; Zombie
+Bot1.Battlefield.Hashaton, Scarab's Fist.Supertypes = Legendary
+Bot1.Battlefield.Hashaton, Scarab's Fist.Colors = Black; White
+Bot1.Battlefield.Hashaton, Scarab's Fist.Power = 1
+Bot1.Battlefield.Hashaton, Scarab's Fist.Toughness = 3
+Bot1.Graveyard.Grizzly Bears.Colors = Green
+Bot2.Battlefield.Grizzly Bears = (absent)
+Stack.Count = 0

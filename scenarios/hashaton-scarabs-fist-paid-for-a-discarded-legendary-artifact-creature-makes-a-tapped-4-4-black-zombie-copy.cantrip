@@ -1,0 +1,55 @@
+# Hashaton, Scarab's Fist: "Whenever you discard a creature card, you may pay {2}{U}. If you do, create a tapped token that's a copy
+# of that card, except it's a 4/4 black Zombie." (CR 701.9a, 118.12, 707.2, 707.9b, 205.1a, 110.5b). Faithless Looting discards
+# Sundial, Dawn Tyrant (a white 3/3 Legendary Artifact Creature - Construct, an Island with it, so the choice is free). The token is
+# a copy, so it keeps the name and mana cost and is still a legendary artifact creature (the exception names no card type), but is a
+# Zombie instead of a Construct, black instead of white and 4/4 instead of 3/3, and it enters tapped. {2}{U} is paid exactly, by
+# Black Lotus (the pool is empty after). The Island discarded with it is a land card: no second trigger.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Black Lotus
+Hashaton, Scarab's Fist
+Faithless Looting
+Sundial, Dawn Tyrant
+Island x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Hashaton, Scarab's Fist.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Sundial, Dawn Tyrant; Island)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.PayCost
+? Bot1.Mana =
+
+[Expect]
+Bot1.Hand.Count = 1
+Bot1.Graveyard.Count = 4
+Bot1.Graveyard.Sundial, Dawn Tyrant.Colors = White
+Bot1.Battlefield.Sundial, Dawn Tyrant.Token = true
+Bot1.Battlefield.Sundial, Dawn Tyrant.Tapped = true
+Bot1.Battlefield.Sundial, Dawn Tyrant.Power = 4
+Bot1.Battlefield.Sundial, Dawn Tyrant.Toughness = 4
+Bot1.Battlefield.Sundial, Dawn Tyrant.Colors = Black
+Bot1.Battlefield.Sundial, Dawn Tyrant.Types = Artifact; Creature
+Bot1.Battlefield.Sundial, Dawn Tyrant.Subtypes = Zombie
+Bot1.Battlefield.Sundial, Dawn Tyrant.Supertypes = Legendary
+Bot1.Battlefield.Sundial, Dawn Tyrant.ManaValue = 2
+Stack.Count = 0

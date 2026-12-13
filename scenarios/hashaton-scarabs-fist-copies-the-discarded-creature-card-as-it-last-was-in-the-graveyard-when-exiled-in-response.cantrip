@@ -1,0 +1,58 @@
+# Hashaton, Scarab's Fist: the copy is of "that card" as it last existed (CR 608.2h, 400.7). Faithless Looting discards Grizzly Bears;
+# with Hashaton's trigger on the stack Bot2 exiles the Bears from Bot1's graveyard with Cling to Dust. The card is a new object in
+# exile, but Bot1 still pays {2}{U} (Black Lotus) and gets a tapped 4/4 black Zombie token named Grizzly Bears, copied from what the
+# card last was in the graveyard; the card itself stays in exile.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Black Lotus
+Hashaton, Scarab's Fist
+Faithless Looting
+Grizzly Bears
+Island x13
+
+[Bot2 Deck]
+Mox Jet
+Cling to Dust
+Island x18
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Hashaton, Scarab's Fist.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Grizzly Bears; Island)
+Bot1.Pass
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Cling to Dust.Cast(Bot1.Graveyard.Grizzly Bears)
+Bot2.Pass
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.PayCost
+? Bot1.Mana =
+
+[Expect]
+Exile = Grizzly Bears
+Bot1.Graveyard.Count = 3
+Bot1.Battlefield.Grizzly Bears.Token = true
+Bot1.Battlefield.Grizzly Bears.Tapped = true
+Bot1.Battlefield.Grizzly Bears.Power = 4
+Bot1.Battlefield.Grizzly Bears.Colors = Black
+Bot1.Battlefield.Grizzly Bears.Subtypes = Zombie
+Stack.Count = 0
