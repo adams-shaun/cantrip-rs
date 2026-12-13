@@ -48,7 +48,10 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   the permanent on the battlefield (add one), or the break proves nothing.
 - The cost: paid exactly, and refused short of each coloured symbol with the rest of the mana there; kickers and other
   optional costs too. A reduction leaves coloured symbols and the mana value alone, and applies after increases.
-- A sorcery-speed card is refused at instant speed with its cost payable; an instant is cast there once.
+- A sorcery is refused at instant speed with its cost payable; an instant is cast there once. (A permanent's type line
+  read is enough.)
+- `card-check.py status` lists as UNREAD the basics above that no scenario line names. Write the line, or a `note` that
+  says what else shows it; a line it finds can still prove nothing.
 - A keyword from the JSON is played once (a refused block, a refused target), not only listed.
 
 **Who**

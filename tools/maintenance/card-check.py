@@ -1255,6 +1255,35 @@ def break_id(entry, kind="breaks"):
     return digest([kind, entry["file"], entry["old"], entry["new"]])[:6]
 
 
+def basics_unread(name):
+    """What the card's content file says that no line of its scenarios reads: its cost refused, its timing refused, its type line,
+    its power and toughness. A reading of the scenarios' text and no more: a line found may still prove nothing, and one
+    not found may be shown another way (`note` says which)."""
+    contents = [f for f in impl_files(name) if f.endswith(".json")]
+    if not contents:
+        return []
+    with open(contents[0], encoding="utf-8") as f:
+        card = json.load(f)
+    lines = []
+    for path in scenario_files(name):
+        with open(path, encoding="utf-8") as f:
+            lines += [line.strip() for line in f if name in line and not line.lstrip().startswith("#")]
+    types, at = card.get("type") or "", re.escape(name)
+
+    def read(pattern):
+        return any(re.search(pattern, line) for line in lines)
+    missing = []
+    if card.get("manaCost") and not read(rf"^!.*\.{at}\.Cast\(.*Mana: short"):
+        missing.append(f"cost {card['manaCost']}: no line refuses the cast for want of mana (`! BotN.Hand.{name}.Cast(Mana: short)`)")
+    if "Sorcery" in types and not read(rf"^!.*\.{at}\.Cast\s*$"):
+        missing.append(f"timing: no line refuses the cast at instant speed with its cost payable (`! BotN.Hand.{name}.Cast`)")
+    if not read(rf"{at}\.(Types|Subtypes|Supertypes)\b") and not ("Instant" in types or "Sorcery" in types):
+        missing.append(f"type line '{types}': no line reads its Types, Subtypes or Supertypes")
+    if "power" in card and not (read(rf"{at}\.Power\b") and read(rf"{at}\.Toughness\b")):
+        missing.append(f"{card['power']}/{card.get('toughness')}: no line reads both its Power and its Toughness")
+    return missing
+
+
 def cmd_status(args):
     ledger, current = load(args.card), inputs(args.card)
     described = collections.Counter(e["what"].lower() for k in ("breaks", "not_made") for e in ledger.get(k, []))
@@ -1288,6 +1317,8 @@ def cmd_status(args):
                 print(f"      {how}: {one_line(s['mutant'])} - {s['why']}")
             for m in (unsettled(ledger, entry, current) or []) if not changed else []:
                 print(f"      SURVIVED, not settled: {one_line(m)}")
+    for gap in basics_unread(args.card):
+        print(f"  UNREAD   {gap}")
     print(f"  breaks made: {len(ledger['breaks'])}")
     for b in ledger["breaks"]:
         changed = break_stale(b, current)
