@@ -118,6 +118,10 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   the page offers "cards" and refuses some without a reason. "Up to N" owes a scenario that takes fewer with N there to take,
   and a filter over several card types ("each permanent", "permanent card") a break to each single type you exile or put.
 - A refusal written right after an activation or cast is judged at its announcement, so an X above the loyalty can be refused.
+- A `Keywords` check comes after the play that shows the keyword, or in `[Expect]`: the runner stops at the first failed line, so
+  placed earlier it hides whether the play itself (a refused lone block) would catch the keyword's loss.
+- "Each player does A and B" owes two breaks of order: B before A, and A then B player by player. A replaced draw that takes away
+  what governs B shows both (`stormfist-crusader-takes-the-life-after-a-replaced-draw-has-returned-platinum-emperion`).
 - An effect of one verb is looked up in `effects.rs` first (`effects::draw(g, item, 1)`): a body `card-dupes` finds in many
   cards may be a copy of a shared function, and then it is replaced by the call.
 - A surviving break is a missing scenario until the code shows why no game can differ. Never delete correct code because
