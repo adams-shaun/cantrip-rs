@@ -1,0 +1,44 @@
+# Lyse Hext's ruling: noncreature spells cast before it entered count. On turn 3 Bot1 casts Mox Emerald; with blue, black, red
+# and green mana there but no white, Lyse Hext ({1}{W}{U}) can't be cast. Then Mox Pearl, and only then Lyse Hext (a creature spell,
+# paid in full: its own discount does not exist until it is on the battlefield); the moment it enters it has double strike
+# (CR 611.3a, 601.2i). Its type line and toughness are read too.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Sapphire
+Mox Jet
+Lyse Hext
+Mox Emerald
+Mox Pearl
+Plains x10
+
+[Bot2 Deck]
+Plains x12
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Hand.Lyse Hext.Cast(Mana: short)
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Lyse Hext.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Lyse Hext.Keywords = DoubleStrike
+
+[Expect]
+Bot1.Battlefield.Lyse Hext.Keywords = DoubleStrike
+Bot1.Battlefield.Lyse Hext.Types = Creature
+Bot1.Battlefield.Lyse Hext.Supertypes = Legendary
+Bot1.Battlefield.Lyse Hext.Subtypes = Human; Monk; Rebel
+Bot1.Battlefield.Lyse Hext.Toughness = 2

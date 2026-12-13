@@ -1,0 +1,72 @@
+# Lyse Hext read for its controller, not its owner (CR 109.4, 611.3a). On turn 3 Bot1 can't cast Lyse ({1}{W}{U}) from white and
+# black mana alone, and casts it once Mox Sapphire is there. On turn 4 Bot2 casts Act of Treason
+# ({2}{R}, Bot1 still controls Lyse, so no discount: Mountain, Mox Ruby and Mox Jet pay it) and takes Lyse; Lightning Greaves
+# ({2}) then costs Bot2 {1}, paid with Mox Pearl alone, and it is Bot2's second noncreature spell: Lyse has double strike.
+# Bot1 has cast no noncreature spell on turn 4, so counting the owner's casts would leave it without. Bronze Sable ({2}), a creature
+# spell, gets no discount: Bot2's one land left can't pay for it.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Lyse Hext
+Plains x12
+
+[Bot2 Deck]
+Mox Ruby
+Mox Jet
+Mox Pearl
+Mountain
+Act of Treason
+Lightning Greaves
+Bronze Sable
+Island x10
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+! Bot1.Hand.Lyse Hext.Cast(Mana: short)
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Lyse Hext.Cast
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Main1]
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Act of Treason.Cast(Lyse Hext)
+? Bot2.Mana =
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Lyse Hext.Keywords = Haste
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Lightning Greaves.Cast
+? Bot2.Mana =
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Lyse Hext.Keywords = DoubleStrike; Haste
+Bot2.Hand.Island.Play
+! Bot2.Hand.Bronze Sable.Cast(Mana: short)
+
+[Expect]
+Bot2.Battlefield.Lyse Hext.Keywords = DoubleStrike; Haste

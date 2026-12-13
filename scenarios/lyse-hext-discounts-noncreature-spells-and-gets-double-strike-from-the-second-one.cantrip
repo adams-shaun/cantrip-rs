@@ -1,0 +1,75 @@
+# Lyse Hext: "Noncreature spells you cast cost {1} less to cast" and "as long as you've cast two or more noncreature spells this turn,
+# Lyse Hext has double strike" (CR 601.2f, 611.3a, 601.2i), and prowess. Bot1 casts three Moxen on turn 1 (they do not count on turn 3),
+# then on turn 3 Lyse itself and Ornithopter (creature spells: no double strike, however many are cast); Lightning Greaves ({2})
+# is paid with the Plains alone (the pool is empty after), its mana value still 2 (the ruling; CR 202.3), and is the first noncreature
+# spell: prowess makes it 3/3, still no double strike; Mox Ruby is the second and gives double strike while it is still on the
+# stack. On Bot2's turn it is gone again, and Bot2's own two noncreature spells do not bring it back.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Lyse Hext
+Lightning Greaves
+Mox Ruby
+Ornithopter
+Plains x10
+
+[Bot2 Deck]
+Mox Ruby
+Mox Jet
+Plains x12
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Lyse Hext.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Lyse Hext.Power = 2
+? Bot1.Battlefield.Lyse Hext.Keywords = (absent)
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Lyse Hext.Keywords = (absent)
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Lightning Greaves.Cast
+? Bot1.Mana =
+? Stack.Lightning Greaves.ManaValue = 2
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Lyse Hext.Power = 3
+? Bot1.Battlefield.Lyse Hext.Toughness = 3
+? Bot1.Battlefield.Lyse Hext.Keywords = (absent)
+Bot1.Hand.Mox Ruby.Cast
+? Stack.Mox Ruby.ManaValue = 0
+? Bot1.Battlefield.Lyse Hext.Keywords = DoubleStrike
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Lyse Hext.Power = 4
+? Bot1.Battlefield.Lyse Hext.Keywords = DoubleStrike
+? Bot1.Battlefield.Ornithopter.Keywords = Flying
+[T4 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Lyse Hext.Power = 2
+? Bot1.Battlefield.Lyse Hext.Keywords = (absent)
+
+[Expect]
+Bot1.Battlefield.Lyse Hext.Keywords = (absent)
+Bot1.Battlefield.Lyse Hext.Power = 2
