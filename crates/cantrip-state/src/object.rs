@@ -1078,7 +1078,10 @@ pub struct Copiable {
     /// types alone stated (`creature_types_stated`), still added to the card's.
     pub extra_types: TypeSet,
     /// Subtypes added by exceptions, as Phantasmal Image is an Illusion in addition to its other types. With
-    /// its types stated, every subtype it has; with its creature types alone stated, every creature type it has.
+    /// its types stated, every subtype it has; with its creature types alone stated, every creature type it has. One that
+    /// corresponds to no card type these values give (CR 205.3d) is not gained: `cantrip_api::copiable_subtypes` leaves it
+    /// out, and the values a copy takes are without it (`Query::copiable_values`, `cantrip_api::settled_subtypes`). Until then
+    /// it is kept, as the same exception may name the card type after it.
     pub extra_subtypes: SubtypeSet,
     /// Abilities added by exceptions, in order, each distinct ability once with the number of its instances (CR 113.2c):
     /// a Thespian's Stage that copies a Stage-copy, or itself, has one more instance of the Stage's ability each time.
@@ -1117,6 +1120,11 @@ pub struct Copiable {
     /// Set by the characteristic-replacing builders, only for texts already present. A later `with_text` starts with none.
     #[doc(hidden)]
     pub cda_exclusions: [u8; 3],
+    /// Subtypes exceptions added that only one of a double-faced object's faces gained (CR 707.8a, 205.3d): The Scarab God's
+    /// token of Edgar, Charmed Groom is a Zombie as Edgar, a creature, and not as the Coffin, an artifact. A face has
+    /// them by its own card types alone, never by one a later exception adds: that Coffin copied by Applied Geometry is a
+    /// Fractal creature and still no Zombie. Set only as the values are taken (`cantrip_api::settled_subtypes`).
+    pub one_face_subtypes: SubtypesKey,
 }
 
 impl Copiable {
@@ -1137,6 +1145,7 @@ impl Copiable {
             front: CardId(0),
             merged: 0,
             cda_exclusions: [0; 3],
+            one_face_subtypes: SubtypesKey::NONE,
         }
     }
 
@@ -1296,6 +1305,7 @@ impl Copiable {
     pub fn has_exceptions(&self) -> bool {
         self.extra_types.0 != 0
             || !self.extra_subtypes.is_empty()
+            || !self.one_face_subtypes.is_empty()
             || self.stated & !Copiable::STATED_FACES != 0
             || self.extra_abilities[0].instances > 0
             || self.extra_keywords.0 != 0
@@ -1333,6 +1343,7 @@ impl Copiable {
     pub fn typed(mut self, types: TypeSet, subtypes: SubtypeSet) -> Copiable {
         self.extra_types = types;
         self.extra_subtypes = subtypes;
+        self.one_face_subtypes = SubtypesKey::NONE;
         self.stated |= Copiable::STATED_TYPES;
         self.exclude_cdas(CdaExclusions::TYPES)
     }
@@ -1349,6 +1360,9 @@ impl Copiable {
     /// (CR 702.128a, 702.129a) make a Zombie in addition to its other types, and use `with_subtype`.
     pub fn creature_typed(mut self, creature_types: SubtypeSet) -> Copiable {
         self.extra_subtypes = self.extra_subtypes.minus(SubtypeSet::CREATURE_TYPES).union(creature_types);
+        if !self.one_face_subtypes.is_empty() {
+            self.one_face_subtypes = SubtypesKey::of(self.one_face_subtypes.set().minus(SubtypeSet::CREATURE_TYPES));
+        }
         self.stated |= Copiable::STATED_CREATURE_TYPES;
         self.exclude_cdas(CdaExclusions::TYPES)
     }
@@ -4996,7 +5010,7 @@ mod copiable_tests {
     /// On x86-64 the published i32-stat layout is 176 bytes; the additional keyword bits require a u128 set, whose 16-byte
     /// alignment makes the combined `Option<Copiable>` 192 bytes. A merged permanent's run of other components (`merged`,
     /// CR 702.140e) took the last word. Per-text CDA exclusions use three more bytes (24 bits); 32-bit instance counts cost
-    /// four bytes per slot.
+    /// four bytes per slot. The subtypes one face alone has (`one_face_subtypes`) are a four-byte key.
     #[test]
     fn copy_exceptions_stay_compact_and_read_back() {
         assert!(std::mem::size_of::<Option<Copiable>>() <= 224, "Option<Copiable> is {} bytes", std::mem::size_of::<Option<Copiable>>());
@@ -5019,6 +5033,26 @@ mod copiable_tests {
         assert_eq!((faces.faces(), faces.from_faces(None, true).faces()), (Some(CardId(7)), None));
         assert!(plain.own_faces_of(CardId(7)).is_own_faces() && !plain.own_faces_of(CardId(7)).has_exceptions());
         assert!(!plain.own_faces_of(CardId(7)).from_faces(Some(CardId(7)), false).is_own_faces());
+    }
+
+    /// The subtypes one face alone has (`one_face_subtypes`) are an exception, read back as they were set, equal where the sets
+    /// are - `Hash` too, whatever was interned first - and an exception that states the creature types or the whole type line
+    /// replaces them.
+    #[test]
+    fn the_subtypes_one_face_alone_has_read_back_and_a_later_exception_replaces_them() {
+        use std::hash::BuildHasher;
+        let set = |subtypes: &[Subtype]| SubtypesKey::of(SubtypeSet::of(subtypes));
+        let with = |subtypes: &[Subtype]| Copiable { one_face_subtypes: set(subtypes), ..Copiable::of(CardId(1)) };
+        let both = with(&[Subtype::Zombie, Subtype::Equipment]);
+        assert!(both.has_exceptions() && !with(&[]).has_exceptions());
+        assert_eq!(set(&[]), SubtypesKey::NONE);
+        assert_eq!(both.one_face_subtypes.set(), SubtypeSet::of(&[Subtype::Zombie, Subtype::Equipment]));
+        assert_eq!(both, with(&[Subtype::Equipment, Subtype::Zombie]));
+        assert_ne!(both, with(&[Subtype::Zombie]));
+        let hasher = std::hash::BuildHasherDefault::<std::collections::hash_map::DefaultHasher>::default();
+        assert_eq!(hasher.hash_one(both.one_face_subtypes), hasher.hash_one(SubtypeSet::of(&[Subtype::Zombie, Subtype::Equipment])));
+        assert_eq!(both.creature_typed(SubtypeSet::of(&[Subtype::Frog])).one_face_subtypes, set(&[Subtype::Equipment]));
+        assert_eq!(both.typed(TypeSet::of(&[CardType::Creature]), SubtypeSet::NONE).one_face_subtypes, SubtypesKey::NONE);
     }
 
     /// A seventh distinct ability added by exceptions to a copy that holds six: not taken, the six and their counts left as

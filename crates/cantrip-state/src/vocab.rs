@@ -1681,6 +1681,64 @@ impl WordsKey {
     }
 }
 
+/// The sets `SubtypesKey` names (entry `n - 1` for key `n`), each once. Entries are only ever added, so a key stays good for
+/// the life of the process, through every undo and copy of a game, as a `Words`'s interned changes do.
+fn subtype_sets() -> &'static std::sync::RwLock<Vec<SubtypeSet>> {
+    static TABLE: std::sync::OnceLock<std::sync::RwLock<Vec<SubtypeSet>>> = std::sync::OnceLock::new();
+    TABLE.get_or_init(Default::default)
+}
+
+/// A `SubtypeSet` in four bytes, for a set almost no object has that every object would pay 72 bytes for
+/// (`Copiable::one_face_subtypes`): 0 for the empty set, which never touches the shared table, else the set's entry there.
+/// Equal sets always have one key, so `==` is the sets' equality; `Hash` hashes the set itself, never the entry's place, so a
+/// hash is the same in every process. An entry is a distinct set of the subtypes cards' copy exceptions name, of which there
+/// are a few dozen.
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+pub struct SubtypesKey(u32);
+
+impl SubtypesKey {
+    pub const NONE: SubtypesKey = SubtypesKey(0);
+
+    pub fn of(set: SubtypeSet) -> SubtypesKey {
+        if set.is_empty() {
+            return SubtypesKey::NONE;
+        }
+        let place = |sets: &[SubtypeSet]| sets.iter().position(|s| *s == set).map(|at| SubtypesKey(at as u32 + 1));
+        if let Some(key) = place(&subtype_sets().read().unwrap_or_else(|e| e.into_inner())) {
+            return key;
+        }
+        let mut sets = subtype_sets().write().unwrap_or_else(|e| e.into_inner());
+        place(&sets).unwrap_or_else(|| {
+            sets.push(set);
+            SubtypesKey(sets.len() as u32)
+        })
+    }
+
+    #[inline]
+    pub fn is_empty(self) -> bool {
+        self == SubtypesKey::NONE
+    }
+
+    pub fn set(self) -> SubtypeSet {
+        if self.is_empty() {
+            return SubtypeSet::NONE;
+        }
+        subtype_sets().read().unwrap_or_else(|e| e.into_inner())[self.0 as usize - 1]
+    }
+}
+
+impl std::hash::Hash for SubtypesKey {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.set().hash(state);
+    }
+}
+
+impl std::fmt::Debug for SubtypesKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.set().fmt(f)
+    }
+}
+
 impl Words {
     /// The changes held in the value itself; the rest are interned.
     const INLINE: usize = 4;

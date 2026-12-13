@@ -1,0 +1,57 @@
+# Glasspool Mimic enters as a copy of a crewed Smuggler's Copter "except it's a Shapeshifter Rogue in addition to its other
+# types": it copies no crew effect (CR 707.2), so it is no creature and gains neither creature type (CR 205.3d), and they are no
+# part of its copiable values (CR 707.9b). Applied Geometry's token copy of that Mimic, "except it's a 0/0 Fractal creature in
+# addition to its other types", is an artifact creature, and its subtypes are Vehicle and Fractal alone: the card type its own
+# exception adds brings back nothing the Mimic never gained.
+
+[Bot1 Deck]
+Island
+Mox Sapphire
+Sol Ring
+Smuggler's Copter
+Memnite
+Glasspool Mimic
+Applied Geometry
+Island
+Mox Emerald
+Island x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.Smuggler's Copter.Cast
+Bot1.Hand.Memnite.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Smuggler's Copter.Activate(Ability: Crew)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Island#1.Activate
+Bot1.Battlefield.Island#2.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Glasspool Mimic.Cast
+Bot1.Accept
+Bot1.Target(Bot1.Battlefield.Smuggler's Copter)
+? Bot1.Battlefield.Smuggler's Copter#2.Types = Artifact
+? Bot1.Battlefield.Smuggler's Copter#2.Subtypes = Vehicle
+[T5 Bot1.Main1]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.Applied Geometry.Cast(Smuggler's Copter#2)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Smuggler's Copter#3.Token = true
+Bot1.Battlefield.Smuggler's Copter#3.Types = Artifact; Creature
+Bot1.Battlefield.Smuggler's Copter#3.Subtypes = Fractal; Vehicle
+Bot1.Battlefield.Smuggler's Copter#3.Power = 6
+Bot1.Battlefield.Smuggler's Copter#3.Toughness = 6

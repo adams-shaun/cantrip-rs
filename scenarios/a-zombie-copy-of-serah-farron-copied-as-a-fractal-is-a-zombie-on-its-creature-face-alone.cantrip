@@ -1,0 +1,70 @@
+# The Scarab God's token of Serah Farron, "except it's a 4/4 black Zombie", is double-faced, each face as modified by the
+# exception (CR 707.8a): Serah is a Zombie, and Crystallized Serah, an artifact, gains no creature type (CR 205.3d). Applied
+# Geometry's token copy of it, "except it's a 0/0 Fractal creature in addition to its other types", has both faces again: Serah is a
+# Fractal Zombie, and when it transforms (CR 701.27a) Crystallized Serah is an artifact creature Fractal, and no Zombie - the
+# creature type its other face gained was never part of this one's copiable values (CR 707.9b).
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Mox Jet
+Swamp
+The Scarab God
+Rograkh, Son of Rohgahh
+Applied Geometry
+Forest
+Swamp x12
+
+[Bot2 Deck]
+Swamp
+Entomb
+Island x12
+Serah Farron
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.The Scarab God.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Swamp.Play
+Bot2.Battlefield.Swamp.Activate
+Bot2.Hand.Entomb.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Search(Serah Farron)
+[T3 Bot1.Main1]
+Bot1.Hand.Rograkh, Son of Rohgahh.Cast
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.The Scarab God.Activate(Bot2.Graveyard.Serah Farron)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Serah Farron.Types = Creature
+? Bot1.Battlefield.Serah Farron.Subtypes = Zombie
+[T5 Bot1.Main1]
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Applied Geometry.Cast(Serah Farron)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Bot1.Battlefield.Serah Farron#2)
+? Bot1.Battlefield.Serah Farron.Types = Creature
+? Bot1.Battlefield.Serah Farron.Subtypes = Fractal; Zombie
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+[T5 Bot1.DeclareAttackers]
+
+[Expect]
+Bot1.Battlefield.Crystallized Serah.Types = Artifact; Creature
+Bot1.Battlefield.Crystallized Serah.Subtypes = Fractal

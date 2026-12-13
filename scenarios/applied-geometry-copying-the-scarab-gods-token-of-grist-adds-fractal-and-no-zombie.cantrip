@@ -1,0 +1,65 @@
+# The Scarab God makes a token copy of Grist, the Hunger Tide, "except it's a 4/4 black Zombie". The library is all Forests but for Grist, as Entomb
+# shuffles it. On the battlefield Grist is a
+# planeswalker and no creature, so the token gains no creature type (CR 205.3d) and Zombie is no part of its copiable values
+# (CR 707.9b). Applied Geometry's copy of that token, "except it's a 0/0 Fractal creature in addition to its other types", is a
+# planeswalker creature with the subtypes Grist and Fractal, and no Zombie: on turn 7 The Scarab God counts none. Each token is a
+# planeswalker, so each enters with Grist's printed loyalty (CR 306.5b), and the legend rule leaves the new one (CR 704.5j).
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Mox Jet
+Swamp
+Entomb
+The Scarab God
+Applied Geometry
+Grist, the Hunger Tide
+Forest x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Entomb.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Search(Grist, the Hunger Tide)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.The Scarab God.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.The Scarab God.Activate(Bot1.Graveyard.Grist, the Hunger Tide)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Grist, the Hunger Tide.Types = Planeswalker
+? Bot1.Battlefield.Grist, the Hunger Tide.Subtypes = Grist
+? Bot1.Battlefield.Grist, the Hunger Tide.Counters.Loyalty = 3
+[T5 Bot1.Main1]
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Applied Geometry.Cast(Grist, the Hunger Tide)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Bot1.Battlefield.Grist, the Hunger Tide#2)
+[T7 Bot1.Main1]
+
+[Expect]
+Bot2.Life = 20
+Bot1.Battlefield.Grist, the Hunger Tide.Types = Planeswalker; Creature
+Bot1.Battlefield.Grist, the Hunger Tide.Subtypes = Fractal; Grist
+Bot1.Battlefield.Grist, the Hunger Tide.Power = 6
+Bot1.Battlefield.Grist, the Hunger Tide.Counters.Loyalty = 3
+Bot1.Battlefield.Grist, the Hunger Tide.Counters.PlusOnePlusOne = 6

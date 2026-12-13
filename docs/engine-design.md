@@ -3092,6 +3092,12 @@ instant or sorcery keeping that type; Taskmaster, Mercenary Mimic). One that nam
 Zombie") is `Copiable::creature_typed(subtypes)`: those replace its creature types, and its card types and other subtypes stay
 (The Scarab God, through `copy::copy_except_its_a`). Either way a Changeling it copies is left behind (CR 707.9d), and an
 exception added after it adds to it. Ardyn, the Usurper ("a 5/5 black Demon") uses `typed` for its own ruling's sake.
+A subtype an exception names that corresponds to no card type the copy has is not gained and no part of its copiable values
+(CR 205.3d, 707.9b): `copiable_subtypes` leaves it out, and `Query::copiable_values` drops it as the values are taken for a
+next copy (`settled_subtypes`), so no card type a later exception adds brings it back (Applied Geometry on a Glasspool Mimic that
+copied a Vehicle). It is done there and not in the builders, as only there is one exception known to be whole: `with_subtype`
+before `with_type` is one exception's wording. Each face of a double-faced object is judged by itself (CR 707.8a); a subtype one
+face alone gained is kept for that face (`Copiable::one_face_subtypes`, an interned set).
 
 ### Effects that end when a card is cast from exile
 

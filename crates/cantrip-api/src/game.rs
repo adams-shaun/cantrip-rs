@@ -6,7 +6,7 @@ use cantrip_state::*;
 
 use crate::card::{CounterTo, CountersIf, Entering, EntersAs, FaceDown, LibraryPlace, TurnUp, WayDef};
 use crate::card::{AbilityDef, ActivatedDef, Asker, CardDef, CardTable, CauseKind, PlayerCounter, TriggeredDef};
-use crate::chars::Chars;
+use crate::chars::{settled_subtypes, Chars};
 use crate::history::{History, Record};
 use crate::{DamageResult, LeftBattlefield, MillResult, Together};
 use crate::{Bending, Event, ExploreReveal};
@@ -684,6 +684,12 @@ pub trait Query {
         // A copy effect that didn't copy color left the colors beneath it (CR 707.9c): a copy of this copies the colors that
         // gives it now, as a fixed value (CR 707.9b; Vesuvan Doppelganger's ruling).
         let values = if values.color_uncopied() { values.colored(self.copiable_colors(id)) } else { values };
+        // What their exceptions couldn't give for want of the card type was never gained (CR 205.3d, 707.9b), whatever card
+        // type the copy's own exception adds: left behind here, on each face by itself where they are its faces' (CR 707.8a).
+        let values = match front.filter(|&front| self.card_table().is_face_of(values.card, front)).map(|front| self.card(front)) {
+            Some(front) => settled_subtypes(values, &[front, front.back.unwrap_or(front)]),
+            None => settled_subtypes(values, &[self.card(values.card)]),
+        };
         values.from_faces(front, obj.transformed)
     }
 

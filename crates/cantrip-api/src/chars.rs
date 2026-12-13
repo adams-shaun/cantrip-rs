@@ -162,8 +162,13 @@ pub fn text_changes(cards: &CardTable, state: &GameState, id: ObjectId, card: Ca
 /// the layers start an object from (`cantrip_rules::layers`).
 pub fn copiable_types(def: &CardDef, copy: Option<&Copiable>) -> TypeSet {
     let Some(c) = copy else { return def.types };
-    let kept = if c.types_stated() { def.types.0 & TypeSet::of(&[CardType::Instant, CardType::Sorcery]).0 } else { def.types.0 };
-    TypeSet(kept | c.extra_types.0)
+    TypeSet(kept_types(def, c).0 | c.extra_types.0)
+}
+
+/// The card types of `def`'s own the copy exceptions of `c` leave it (CR 205.1a): all of them, or, where one states its card
+/// types, an instant's or sorcery's alone.
+fn kept_types(def: &CardDef, c: &Copiable) -> TypeSet {
+    if c.types_stated() { TypeSet(def.types.0 & TypeSet::of(&[CardType::Instant, CardType::Sorcery]).0) } else { def.types }
 }
 
 /// The subtypes of the type line an object of `def` has with copiable values `copy` (CR 707.2, 612.1): the card's, as the
@@ -187,8 +192,43 @@ pub fn copiable_subtypes(def: &CardDef, copy: Option<&Copiable>) -> SubtypeSet {
     } else {
         c.words.subtypes(def.subtypes)
     };
-    let types = copiable_types(def, copy);
-    c.extra_subtypes.iter().filter(|s| s.card_types().0 & types.0 != 0).fold(kept, SubtypeSet::with)
+    let all = corresponding(c.extra_subtypes, copiable_types(def, copy)).union(kept);
+    // Those only one of its faces gained are that face's by its own card types (`Copiable::one_face_subtypes`).
+    if c.one_face_subtypes.is_empty() { all } else { corresponding(c.one_face_subtypes.set(), kept_types(def, c)).union(all) }
+}
+
+/// The subtypes of `set` that correspond to one of `types` (CR 205.3d).
+fn corresponding(set: SubtypeSet, types: TypeSet) -> SubtypeSet {
+    set.iter().filter(|s| s.card_types().0 & types.0 != 0).fold(SubtypeSet::NONE, SubtypeSet::with)
+}
+
+/// `values` as a copy of them has them, without the subtypes their exceptions couldn't give (CR 205.3d, 707.9b: "an object
+/// can't gain a subtype that doesn't correspond to one of that object's types", so it is no part of their copiable values and
+/// no later exception's card type brings it back): Glasspool Mimic as a copy of a Vehicle is no Shapeshifter Rogue, and
+/// Applied Geometry's Fractal creature copy of that Mimic is none either. `faces` are the definitions the values are over:
+/// both of a double-faced object's own faces, each judged by itself (CR 707.8a), or the one definition they copy. A
+/// subtype every face gained stays an exception over all of them, one that only one face gained becomes that face's
+/// (`Copiable::one_face_subtypes`), and one that none did is gone.
+///
+/// Judged of the copiable values alone: a card type an effect gives or takes in the layers (a crewed Vehicle's, an animated
+/// land's) is no part of them and counts for nothing (CR 707.2). Done as the values are taken for the next copy
+/// (`Query::copiable_values`), where the exceptions that made them are all in and the next one's none, so the order one
+/// exception names its types in never decides it.
+pub fn settled_subtypes(values: Copiable, faces: &[&CardDef]) -> Copiable {
+    if values.extra_subtypes.is_empty() && values.one_face_subtypes.is_empty() {
+        return values;
+    }
+    let named = values.extra_subtypes.union(values.one_face_subtypes.set());
+    // What each face has of them: those it gained, as it reads them.
+    let gained = faces.iter().map(|def| {
+        corresponding(values.extra_subtypes, copiable_types(def, Some(&values))).union(corresponding(values.one_face_subtypes.set(), kept_types(def, &values)))
+    });
+    let (mut every, mut any) = (named, SubtypeSet::NONE);
+    for face in gained {
+        every = every.minus(named.minus(face));
+        any = any.union(face);
+    }
+    Copiable { extra_subtypes: every, one_face_subtypes: SubtypesKey::of(any.minus(every)), ..values }
 }
 
 /// Whether `id`, about to enter the battlefield, is a permanent spell becoming the permanent it becomes as it resolves

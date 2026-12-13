@@ -6797,6 +6797,13 @@ impl CardTable {
         if transformed { self.backs[id.0 as usize].unwrap_or(id) } else { id }
     }
 
+    /// Whether `card` is `front` itself or its back face: copy values naming `front` as the double-faced object they are of
+    /// (`Copiable::faces`) are its own faces' where their card is one of them (CR 707.8a), and a copy effect's over both faces
+    /// where it is any other. The one answer for what takes them (`Query::copiable_values`) and what makes a token of them.
+    pub fn is_face_of(&self, card: CardId, front: CardId) -> bool {
+        card == front || self.backs[front.0 as usize] == Some(card)
+    }
+
     /// The first card of a name, in the order the registry gave (a card's own definition before the Aura face it has while
     /// bestowed, which shares its name). A card's definition (`CardDef::oracle`, a dungeon) comes before a token's that
     /// has its name (Ajani Resolute's token named Ajani's Pridemate): a name finds a token only where no card has it.

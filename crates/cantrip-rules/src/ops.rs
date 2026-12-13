@@ -3345,7 +3345,7 @@ fn create_tokens_as(
 fn token_faces(cards: &CardTable, card: CardId, copy: Option<Copiable>) -> (CardId, Option<Copiable>, bool, TokenFaces) {
     let Some(c) = copy else { return (card, None, false, TokenFaces::Card) };
     match c.faces() {
-        Some(front) if c.card == front || cards.backs[front.0 as usize] == Some(c.card) => {
+        Some(front) if cards.is_face_of(c.card, front) => {
             let own = Copiable { card: front, ..c }.own_faces_of(front);
             (front, own.has_exceptions().then_some(own), c.card != front, TokenFaces::Card)
         }

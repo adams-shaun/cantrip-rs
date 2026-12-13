@@ -95,10 +95,7 @@ pub fn enter_as_copy_of_creature_you_control(
 /// copy's own copiable values, on top of the copied creature's own and any copy exceptions already in them (CR 707.9b). Use it as
 /// `CardDef::enters_as_copy`. Glasspool Mimic and Visage Bandit print it.
 pub fn enter_as_copy_of_creature_you_control_and_a_shapeshifter_rogue(g: &mut dyn Game, entry: &mut Entering) -> Result<(), Suspend> {
-    enter_as_copy_of_creature_you_control(g, entry, |_, mut copy| {
-        copy.extra_subtypes = copy.extra_subtypes.with(Subtype::Shapeshifter).with(Subtype::Rogue);
-        copy
-    })
+    enter_as_copy_of_creature_you_control(g, entry, |_, copy| copy.with_subtype(Subtype::Shapeshifter).with_subtype(Subtype::Rogue))
 }
 
 /// What a land that may "enter tapped as a copy" asks: entering as a copy is entering tapped, so the question says both.
