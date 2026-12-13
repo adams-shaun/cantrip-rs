@@ -85,6 +85,9 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - Characteristics are read through the layers: one object that is the kind only by an effect. A colour word, land type
   or creature type follows a text change, in an emblem too. "Elf" with no "creature" beside it owes a noncreature one
   (a Kindred permanent, Firdoch Core).
+- "The same name" and "a different name" go through `cantrip_mechanics::same_name`, never `chars(..).name`: a split card has two
+  names in a library and one on the stack. It owes a split card in a scenario.
+- "Its controller" of a spell or permanent owes one whose controller isn't its owner (Invert Polarity, Act of Treason).
 - A set owes an object on each side of every word the text says, and of the obvious word it does not say (nontoken,
   noncreature, "other"); "anywhere other than" is also narrowed to the one zone you used. A number owes the exact limit and one past it; "for each" owes two of them, or "if any" passes; a
   difference or a power owes a negative value.
@@ -109,7 +112,11 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - A keyword that pays (improvise, convoke, delve) is broken to its sibling in the JSON, with a permanent untapped that only
   the sibling could use. `X:` on a refused cast is ignored: an X that can't be paid is `Cast(X: n)`, `Choose(Confirm X)`,
   `! PayCost(Mana: short)`, `Cancel`. "Up to one" owes a scenario that finds nothing, and X one at zero, as the model has.
-- A `Mana: short` refusal with nothing left to tap passes whatever the cost is: leave exactly the mana the wrong cost would take.
+- A `Mana: short` refusal with nothing left to tap passes whatever the cost is: leave exactly the mana the wrong cost would take. An
+  untapped source that could still pay keeps the cast on offer: spend it in the upkeep.
+- A bare `! ...Cast` on a two-faced card refuses every face; `Cast(Ability: #1)` asks of the front alone. A refusal on the
+  player who isn't active comes after the active player's pass, and can move the step on.
+- "At random among 1 to N" is broken to N+1 with `[Dice]` at N+1: a face past the die's sides reads as its last one.
 - A ruling worded narrower than the rules ("an Angel spell is a creature spell ...") is paired with the case where the two
   differ (a kindred instant), and the rule decides.
 - A cost reduction of {1} owes a spell with no generic mana in its cost (from {1}{W}, {W} off looks the same), and one that
@@ -148,6 +155,7 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   written, not noted; "for budget" is never a reason to leave a ruling unshown.
 
 **Sharing**
+- A body moved into shared code has its doc comment read again claim by claim, for every card that now calls it.
 - Before any local helper, grep `crates/cantrip-mechanics/src` for its nouns. Never make a private one public before reading what its
   public callers take: a `fn(&dyn Query, ObjectId) -> bool` can ask about the whole group ("the greatest among ..."). `card-dupes` naming another card is not a
   reason to share: a filter plus a shared helper stays in both cards. Share a keyword, or a body holding a rules
