@@ -1,0 +1,57 @@
+# Improvise pays only generic mana (CR 702.126a). Bot1 floats {U}{U} from two Mox Sapphires and has three untapped
+# Ornithopters: whatever X is, Whir of Invention costs {U}{U}{U} beside it, and no artifact can pay the third {U}, so the
+# cast is refused (an Island still in hand). Once the Island makes that {U}, X = 1 costs {1}{U}{U}{U} and one Ornithopter
+# pays the {1}; the other two stay untapped. A search with X = 1 finds Sol Ring (exactly 1), not Alpha Myr (2).
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Sapphire
+Ornithopter
+Ornithopter
+Ornithopter
+Whir of Invention
+Island
+Sol Ring
+Alpha Myr
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire#1.Activate
+Bot1.Battlefield.Mox Sapphire#2.Activate
+! Bot1.Hand.Whir of Invention.Cast(Mana: short)
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Whir of Invention.Cast(X: 1; Convoke: Ornithopter)
+Bot1.Pass
+? Bot1.Mana =
+Bot2.Pass
+! Bot1.Search(Alpha Myr)
+Bot1.Search(Sol Ring)
+[T1 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield.Sol Ring.Tapped = false
+Bot1.Battlefield.Ornithopter#1.Tapped = true
+Bot1.Battlefield.Ornithopter#2.Tapped = false
+Bot1.Battlefield.Ornithopter#3.Tapped = false
+Bot1.Battlefield.Alpha Myr = (absent)
+Bot1.Graveyard = Whir of Invention
+Bot1.Shuffles = 1

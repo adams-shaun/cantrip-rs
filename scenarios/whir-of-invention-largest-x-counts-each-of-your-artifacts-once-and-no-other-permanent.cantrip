@@ -1,0 +1,59 @@
+# The largest X Whir of Invention can be paid for is what mana and improvise pay together (CR 107.3a, 601.2g-h, 702.126a). On
+# turn 3 Bot1 floats {U}{U}{U} from Black Lotus and {W} from Mox Pearl, beside an untapped Ornithopter cast this turn. X = 3
+# can't be paid and is taken back: the Mox, tapped for its mana, can't be tapped again, Bot1's untapped Crimson Kobolds is no
+# artifact (improvise is not convoke), and Bot2's untapped Ornithopter is not Bot1's. X = 2 is paid by the {W} and Bot1's
+# Ornithopter. The search finds Treasure Map, a double-faced card that has only its front face's characteristics in the library,
+# an artifact of mana value 2 (CR 712.8a).
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Crimson Kobolds
+Ornithopter
+Whir of Invention
+Island x3
+Treasure Map
+Island x10
+
+[Bot2 Deck]
+Ornithopter
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Crimson Kobolds.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: U)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Whir of Invention.Cast(X: 3)
+Bot1.Choose(Confirm X)
+! Bot1.PayCost(Mana: short)
+Bot1.Cancel
+? Bot1.Mana = {W}{U}{U}{U}
+Bot1.Hand.Whir of Invention.Cast(X: 2; Convoke: Ornithopter)
+Bot1.Pass
+? Bot1.Mana =
+Bot2.Pass
+Bot1.Search(Treasure Map)
+[T3 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield.Treasure Map.Tapped = false
+Bot1.Battlefield.Ornithopter.Tapped = true
+Bot1.Battlefield.Crimson Kobolds.Tapped = false
+Bot2.Battlefield.Ornithopter.Tapped = false
+Bot1.Graveyard = Whir of Invention; Black Lotus

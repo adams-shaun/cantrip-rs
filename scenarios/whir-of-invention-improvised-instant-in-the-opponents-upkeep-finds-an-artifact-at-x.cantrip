@@ -1,0 +1,51 @@
+# Whir of Invention is a blue instant {X}{U}{U}{U}: Bot1 casts it in Bot2's upkeep with X = 2, total {2}{U}{U}{U}
+# (CR 107.3a). Black Lotus's {U}{U}{U} pays the coloured part and two Ornithopters tapped for improvise pay the {2}
+# (CR 702.126a), though they came this turn. The search (CR 701.23) offers only Bot1's own library's artifact cards of
+# mana value 2 or less: Alpha Myr (exactly 2) is found, Stonework Puma (3, one past) and an Island are not, and Sol Ring
+# on top of Bot2's library stays there. It enters untapped, only one card is found (not Memnite too), and Bot1's library is shuffled.
+
+[Bot1 Deck]
+Black Lotus
+Ornithopter
+Ornithopter
+Whir of Invention
+Island x3
+Stonework Puma
+Alpha Myr
+Memnite
+Island x10
+
+[Bot2 Deck]
+Island x7
+Sol Ring
+Island x13
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Upkeep]
+Bot1.Battlefield.Black Lotus.Activate(Color: U)
+Bot1.Hand.Whir of Invention.Cast(X: 2; Convoke: Ornithopter, Ornithopter)
+? Turn = 2
+? Step = Upkeep
+Bot1.Pass
+? Bot1.Mana =
+Bot2.Pass
+! Bot1.Search(Stonework Puma)
+! Bot1.Search(Island)
+! Bot1.Search(Alpha Myr; Memnite)
+Bot1.Search(Alpha Myr)
+[T2 Bot2.Main1]
+
+[Expect]
+Bot1.Battlefield.Alpha Myr.Tapped = false
+Bot1.Battlefield.Ornithopter#1.Tapped = true
+Bot1.Battlefield.Ornithopter#2.Tapped = true
+Bot1.Battlefield.Stonework Puma = (absent)
+Bot1.Graveyard = Whir of Invention; Black Lotus
+Bot1.Shuffles = 1
+Bot2.Shuffles = 0
+Bot2.Battlefield.Count = 0

@@ -1,0 +1,44 @@
+# Two casts of Whir of Invention with X = 0, each paid by a Black Lotus's {U}{U}{U}. A search of a hidden zone for a card of
+# a stated quality need not find it (CR 701.23b): the first finds nothing though Seat of the Synod is there, nothing enters,
+# and the library is still shuffled (CR 701.24a). The second finds Seat of the Synod, a land that is an artifact card of mana
+# value 0 (exactly at the limit; CR 202.3a), not Sol Ring (1), and shuffles again.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Whir of Invention
+Whir of Invention
+Island x3
+Seat of the Synod
+Sol Ring
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: U)
+Bot1.Hand.Whir of Invention.Cast(X: 0)
+Bot1.Pass
+Bot2.Pass
+Bot1.Search()
+? Bot1.Shuffles = 1
+? Bot1.Battlefield = Black Lotus
+Bot1.Battlefield.Black Lotus.Activate(Color: U)
+Bot1.Hand.Whir of Invention.Cast(X: 0)
+Bot1.Pass
+Bot2.Pass
+! Bot1.Search(Sol Ring)
+Bot1.Search(Seat of the Synod)
+[T1 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield = Seat of the Synod
+Bot1.Battlefield.Seat of the Synod.Tapped = false
+Bot1.Shuffles = 2
