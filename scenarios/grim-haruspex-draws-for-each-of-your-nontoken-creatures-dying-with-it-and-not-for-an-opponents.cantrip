@@ -1,0 +1,49 @@
+# Grim Haruspex: "Whenever another nontoken creature you control dies, draw a card." (CR 700.4, 603.10a). Pyroclasm kills Haruspex,
+# both of Bot1's Memnites and Bot2's Memnite in one event: Haruspex sees its own companions leave with it (CR 603.10a), draws two
+# (one per Memnite) and none for itself or for the opponent's Memnite. Bot1's draws are the two Islands below the Grizzly Bears
+# it drew for its turn 3.
+
+[Bot1 Deck]
+Grim Haruspex
+Black Lotus
+Mox Ruby
+Mox Ruby
+Memnite
+Memnite
+Pyroclasm
+Grizzly Bears
+Island
+Island
+Island x10
+
+[Bot2 Deck]
+Memnite
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Memnite.Cast
+Bot1.Hand.Memnite.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Grim Haruspex.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Count = 5
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby#1.Activate
+Bot1.Battlefield.Mox Ruby#2.Activate
+Bot1.Hand.Pyroclasm.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Bot2.Graveyard = Memnite
+Bot1.Graveyard = Grim Haruspex; Memnite; Memnite; Pyroclasm; Black Lotus
+Bot1.Hand = Grizzly Bears; Island; Island

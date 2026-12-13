@@ -1,0 +1,68 @@
+# Grim Haruspex: "another nontoken creature you control" (CR 700.4, 111.7). Bot1's Warrior token dying to Lightning Bolt draws
+# nothing (library 13 as it was); on turn 5 its Memnite, a nontoken creature, dying to the second Bolt draws one card (library
+# 11 after turn 3's and 5's draws, 10 after the trigger's), the third Bolt, which then kills Haruspex itself and draws nothing
+# more, so "another" matters.
+
+[Bot1 Deck]
+Grim Haruspex
+Black Lotus
+Mox Pearl
+Mox Ruby
+Mox Ruby
+Secure the Wastes
+Lightning Bolt
+Lightning Bolt
+Memnite
+Lightning Bolt
+Island
+Island
+Island x8
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Grim Haruspex.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby#1.Activate
+Bot1.Hand.Secure the Wastes.Cast(X: 1)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby#2.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Warrior Token)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Battlefield = Grim Haruspex; Mox Pearl; Mox Ruby; Mox Ruby
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Count = 0
+? Bot1.Library.Count = 13
+[T5 Bot1.Main1]
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby#1.Activate
+Bot1.Hand.Lightning Bolt.Cast(Memnite)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Count = 1
+Bot1.Battlefield.Mox Ruby#2.Activate
+Bot1.Hand.Lightning Bolt.Cast(Grim Haruspex)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Bot1.Graveyard.Count = 7
+Bot1.Hand.Count = 0
+Bot1.Library.Count = 10

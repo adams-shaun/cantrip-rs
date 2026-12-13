@@ -1,0 +1,65 @@
+# Grim Haruspex's morph {B} (CR 702.37e): Black Lotus pays the {3} to cast it face down; it is a nameless 2/2 with no abilities
+# (CR 708.2), so Bot1's Memnite dying to Lightning Bolt draws nothing (the hand holds only the Mox Jet). With only a Mox Ruby untapped the
+# morph cost is not offered; the Mox Jet's black pays it exactly (a special action, CR 116.2b), the pool ends empty, and face up
+# it is a 3/2 Grim Haruspex again.
+
+[Bot1 Deck]
+Black Lotus
+Grim Haruspex
+Mox Ruby
+Mox Ruby
+Mox Jet
+Memnite
+Lightning Bolt
+Island x14
+
+[Bot2 Deck]
+Island x24
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Grim Haruspex.Cast(Ability: Morph)
+? Stack..FaceDown = true
+? Stack..FaceDownName = Grim Haruspex
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana =
+? Bot1.Battlefield..Power = 2
+? Bot1.Battlefield..Toughness = 2
+? Bot1.Battlefield..Keywords = (absent)
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby#1.Activate
+Bot1.Hand.Lightning Bolt.Cast(Memnite)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand = Mox Jet
+! Bot1.Battlefield.#1.Activate(Ability: morph cost; Mana: short)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.#1.Activate(Ability: morph cost)
+? Bot1.Mana =
+! Bot1.Battlefield.Grim Haruspex.Activate(Ability: morph cost)
+[Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield.Grim Haruspex.Power = 3
+Bot1.Battlefield.Grim Haruspex.Toughness = 2
+Bot1.Battlefield.Grim Haruspex.Keywords = Morph
+Bot1.Battlefield.Grim Haruspex.Types = Creature
+Bot1.Battlefield.Grim Haruspex.Subtypes = Human; Wizard
+Bot1.Battlefield.Grim Haruspex.Colors = Black

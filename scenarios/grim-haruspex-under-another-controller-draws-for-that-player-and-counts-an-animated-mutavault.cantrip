@@ -1,0 +1,93 @@
+# Grim Haruspex's "you" is its controller, not its owner (CR 109.5). Three red mana cannot cast it face up; with a black one it costs
+# {2}{B}, leaving one red. On turn 2 Bot2 takes it with Control Magic and Bolts Bot1's Memnite: Bot2 does not control that Memnite, so
+# nothing triggers. On turn 4 Bot2's own Memnite is returned to hand by Unsummon - it leaves but does not die (CR 700.4), so nothing
+# triggers - and its animated Mutavault, a creature only by an effect, dies to a Bolt: it was a creature Bot2 controlled as it last
+# was on the battlefield (CR 603.10a), so Bot2 draws the Grizzly Bears, and Bot1, the owner, draws nothing.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Ruby
+Mox Ruby
+Mox Jet
+Grim Haruspex
+Memnite
+Island
+Island x20
+
+[Bot2 Deck]
+Mutavault
+Black Lotus
+Mox Sapphire
+Mox Ruby
+Control Magic
+Lightning Bolt
+Lightning Bolt
+Memnite
+Unsummon
+Grizzly Bears
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby#1.Activate
+Bot1.Battlefield.Mox Ruby#2.Activate
+Bot1.Battlefield.Mox Ruby#3.Activate
+! Bot1.Hand.Grim Haruspex.Cast(Ability: #1; Mana: short)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Grim Haruspex.Cast(Ability: #1)
+? Bot1.Mana = {R}
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mutavault.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Control Magic.Cast(Bot1.Battlefield.Grim Haruspex)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Grim Haruspex.Power = 3
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Memnite)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Graveyard = Memnite
+? Stack.Count = 0
+[T4 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Unsummon.Cast(Bot2.Battlefield.Memnite)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Hand = Lightning Bolt; Memnite
+? Stack.Count = 0
+Bot2.Battlefield.Mutavault.Activate(Ability: {T})
+Bot2.Battlefield.Mutavault.Activate(Ability: {1})
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Mutavault)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Graveyard = Mutavault; Lightning Bolt; Unsummon; Lightning Bolt; Black Lotus
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Turn = 4
+Stack.Count = 0
+Bot2.Hand = Grizzly Bears; Memnite
+Bot1.Hand = Island; Island
