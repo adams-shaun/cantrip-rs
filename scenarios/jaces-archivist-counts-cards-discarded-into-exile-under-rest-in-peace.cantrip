@@ -1,0 +1,47 @@
+# Jace's Archivist under Rest in Peace: the cards each player discards are exiled instead of going to a graveyard (CR 614.6),
+# but they were still discarded (CR 701.9a), so "the greatest number of cards a player discarded this way" is the opponent's
+# seven and every player draws seven. A count of cards found in graveyards would be zero and nobody would draw.
+# Jace's Archivist {1}{U}{U}: Creature - Vedalken Wizard 2/2
+#   {U}, {T}: Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way.
+
+[Bot1 Deck]
+Jace's Archivist
+Black Lotus
+Rest in Peace
+Mox Pearl
+Mox Jet
+Mox Sapphire
+Swamp
+Island x20
+
+[Bot2 Deck]
+Plains x7
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Rest in Peace.Cast
+Bot1.Pass
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Jace's Archivist.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Jace's Archivist.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Hand.Count = 7
+Bot2.Hand.Count = 7
+Bot1.Graveyard.Count = 0
+Bot2.Graveyard.Count = 0
+Exile.Count = 11

@@ -1,0 +1,37 @@
+# Jace's Archivist's ruling: a player the ability makes draw more cards than their library holds loses the game as a state-based
+# action, and if every player does, the game is a draw. Bot1 casts the Archivist on turn 1 off Black Lotus and activates it on turn 3
+# with an Island. Bot2 discards seven, so both draw seven, from a library of two and one of three: the number is not cut down to what
+# a library holds, both have drawn from an empty library before anyone gets priority, and both lose at the same check (CR 121.4,
+# 704.5b, 104.4a).
+
+[Bot1 Deck]
+Jace's Archivist
+Black Lotus
+Island x8
+
+[Bot2 Deck]
+Island x11
+
+[Actions]
+[T1 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Jace's Archivist.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+? Bot1.Library.Count = 2
+? Bot2.Library.Count = 3
+? Bot2.Hand.Count = 7
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Jace's Archivist.Activate
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Result = Draw
+Bot1.Hand.Count = 2
+Bot2.Hand.Count = 3
+Bot1.Library.Count = 0
+Bot2.Library.Count = 0

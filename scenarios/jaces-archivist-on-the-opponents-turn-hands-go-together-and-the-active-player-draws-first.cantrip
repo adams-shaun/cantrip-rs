@@ -1,0 +1,66 @@
+# Jace's Archivist activated by the player whose turn it is not, each step pinned at a question asked while the ability resolves.
+# Bot1 casts the Archivist on turn 1 and activates it on turn 4, Bot2's turn. Bot1's Library of Leng asks about Bot1's two cards as
+# they are discarded: Bot2's eight are still in hand then, so every hand goes at once (CR 701.9a, 101.4). Bot1 lets the Golgari
+# Grave-Troll go to the graveyard and puts the Plains on top of the library. Each player then draws Bot2's eight. Bot1's first draw
+# asks about the Troll's dredge, and by then Bot2, the active player, holds all eight new cards: they drew first, not the activator
+# (CR 121.2c). On turn 1 the Archivist's {1}{U}{U} is refused with three black mana and one blue, and cast once an Island makes the
+# second, leaving two black.
+# Jace's Archivist {1}{U}{U}: Creature - Vedalken Wizard 2/2
+#   {U}, {T}: Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way.
+
+[Bot1 Deck]
+Jace's Archivist
+Black Lotus
+Mox Sapphire
+Island
+Library of Leng
+Golgari Grave-Troll
+Plains
+Swamp
+Island x20
+
+[Bot2 Deck]
+Forest x9
+Island x20
+
+[Actions]
+[T1 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Sapphire.Activate
+! Bot1.Hand.Jace's Archivist.Cast(Mana: short)
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Jace's Archivist.Cast
+? Bot1.Mana = {B}{B}
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Library of Leng.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+[T4 Bot2.Main1]
+? Bot1.Hand = Golgari Grave-Troll; Plains
+? Bot2.Hand.Count = 8
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Jace's Archivist.Activate
+? Turn = 4
+Bot1.Pass
+Bot2.Pass
+Bot1.Decline
+? Bot2.Hand.Count = 8
+? Bot2.Graveyard.Count = 1
+Bot1.Accept
+? Bot1.Hand.Count = 0
+? Bot2.Hand = Island; Island; Island; Island; Island; Island; Island; Island
+Bot1.Decline
+? Turn = 4
+
+[Expect]
+Bot1.Hand = Plains; Island; Island; Island; Island; Island; Island; Island
+Bot1.Graveyard = Golgari Grave-Troll; Black Lotus
+Bot2.Hand.Count = 8
+Bot2.Graveyard.Count = 9

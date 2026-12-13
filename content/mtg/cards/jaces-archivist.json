@@ -1,0 +1,8 @@
+{
+  "name": "Jace's Archivist",
+  "manaCost": "{1}{U}{U}",
+  "type": "Creature — Vedalken Wizard",
+  "power": 2,
+  "toughness": 2,
+  "oracleText": "{U}, {T}: Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way."
+}
