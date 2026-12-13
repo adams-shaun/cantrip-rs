@@ -239,3 +239,64 @@ fn a_phased_out_face_down_permanent_is_revealed_at_the_end_of_the_game() {
     crate::ops::win_game(&mut cx(&mut g), P0);
     assert_eq!(reveals(&g, phased), vec![P1]);
 }
+
+/// Who revealed the face-down `id`, as what it was or as what it became, each time.
+fn reveals_of(g: &Game, id: ObjectId) -> Vec<PlayerId> {
+    let mut by = reveals(g, id);
+    if let Some(new) = g.state.obj(id).became {
+        by.extend(reveals(g, new));
+    }
+    by
+}
+
+/// Whether every seat knows what the face-down `id` was: what it became is face up, or every seat has seen it
+/// (`visibility::knows_face`).
+fn known_to_all(g: &Game, id: ObjectId) -> bool {
+    let id = g.state.obj(id).became.unwrap_or(id);
+    !g.state.obj(id).face_down || seen_by_all(g, id)
+}
+
+/// CR 708.9: a face-down spell - a card's, or the copy of a card that was cast (CR 707.12) - that leaves the stack for any zone but
+/// the battlefield is revealed to all players by its owner, once, however it leaves: countered, into the graveyard or anywhere else
+/// a counterspell puts it, returned or exiled by name, exiled with everything as the turn ends, or as its owner leaves the game. The copy
+/// ceases to exist with the next check of the state-based actions (CR 707.10a, 704.5e), and is not revealed again.
+#[test]
+fn a_face_down_spell_or_cast_copy_is_revealed_once_however_it_leaves_the_stack() {
+    type Leaves = fn(&mut Cx, ObjectId);
+    let ways: &[(&str, Leaves)] = &[
+        ("countered", crate::resolve::counter),
+        ("countered to a hand", |cx, id| crate::resolve::counter_to(cx, id, cantrip_api::CounterTo::Hand)),
+        ("countered to a library", |cx, id| crate::resolve::counter_to(cx, id, cantrip_api::CounterTo::LibraryTop)),
+        ("countered to exile", |cx, id| crate::resolve::counter_to(cx, id, cantrip_api::CounterTo::Exile)),
+        ("returned", |cx, id| crate::resolve::remove_spell(cx, id, cantrip_api::CounterTo::Hand)),
+        ("put into a library", |cx, id| crate::resolve::remove_spell(cx, id, cantrip_api::CounterTo::LibraryBottom)),
+        ("exiled", |cx, id| { cantrip_api::Game::exile(cx, id); }),
+        ("its owner concedes", |cx, _| crate::ops::concede(cx, P0)),
+    ];
+    for copy in [false, true] {
+        for (name, leaves) in ways {
+            let mut g = game(3, P0);
+            let spell = face_down_spell(&mut g);
+            g.state.update_obj(spell, |o| o.card_copy = copy);
+            leaves(&mut cx(&mut g), spell);
+            assert!(!g.state.stack.iter().any(|i| i.object == spell), "copy {copy}, {name}: it left the stack");
+            assert!(known_to_all(&g, spell), "copy {copy}, {name}: every seat knows it");
+            crate::settle::state_based_actions(&mut cx(&mut g)).expect("nothing is asked");
+            assert_eq!(reveals_of(&g, spell), vec![P0], "copy {copy}, {name}");
+            assert!(!copy || !g.state.zones.iter().flatten().any(|&id| g.state.obj(id).card_copy), "{name}: the copy has ceased to exist");
+        }
+    }
+}
+
+/// CR 708.9, 707.10: the copy of a face-down spell is face up, so nothing of it is revealed as it is countered - the spell it copied
+/// is, when it is.
+#[test]
+fn a_countered_copy_of_a_face_down_spell_is_not_revealed() {
+    let mut g = game(2, P0);
+    let spell = face_down_spell(&mut g);
+    let copy = crate::ops::copy_spell(&mut cx(&mut g), spell, P1, false).expect("nothing is asked").expect("it is copied");
+    crate::resolve::counter(&mut cx(&mut g), copy);
+    assert!(!g.log.iter().any(|r| matches!(r.event, Event::Revealed { .. })));
+    crate::resolve::counter(&mut cx(&mut g), spell);
+    assert_eq!(reveals_of(&g, spell), vec![P0]);
+}

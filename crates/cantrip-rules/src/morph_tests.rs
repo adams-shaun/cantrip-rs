@@ -692,6 +692,45 @@ fn a_copy_of_an_aura_cast_face_down_enters_as_the_face_down_creature_it_is() {
     assert!(g.state.obj(token).attached_to.is_none());
 }
 
+/// CR 702.37b, 702.37e: a face-down token of a card cast by its megamorph turns up for that cost with the +1/+1 counter.
+#[test]
+fn a_face_down_token_cast_by_megamorph_turns_up_with_its_counter() {
+    let (mut g, token) = face_down_copy_resolved(&GROWER);
+    add(&mut g, Mana::C, 2);
+    let up = turn_up_option(&mut g, token, TurnUp::Morph).expect("its megamorph cost turns it up");
+    take(&mut g, &up);
+    assert_eq!(g.state.obj(token).counters(CounterKind::PlusOne), 1);
+    assert_eq!((g.chars(token).name, g.chars(token).power, g.chars(token).toughness), ("Morph Test Grower", Some(4), Some(4)));
+}
+
+/// CR 708.2, 708.10: a face-down token that becomes a copy of a creature until end of turn stays the face-down 2/2, with no morph
+/// cost to turn it up for while it is that creature underneath; once the copying ends it is the card it was cast as again.
+#[test]
+fn a_face_down_token_that_was_a_copy_for_a_turn_turns_up_as_the_card_it_was_cast_as() {
+    let (mut g, token) = face_down_copy_resolved(&SKYWARDEN);
+    let bear = Copiable::of(g.cards.id_of(&BEAR));
+    cantrip_api::Game::become_copy(&mut cx(&mut g), token, token, bear, Duration::EndOfTurn);
+    assert_face_down_values(&g, token);
+    add(&mut g, Mana::W, 4);
+    assert!(turn_up_option(&mut g, token, TurnUp::Morph).is_none(), "the creature it is a copy of has no morph");
+    g.state.effects_retain(|e| !matches!(e.kind, EffectKind::RestoreCopy(_)));
+    reoffer(&mut g);
+    assert_face_down_values(&g, token);
+    let up = turn_up_option(&mut g, token, TurnUp::Morph).expect("its morph cost turns it up again");
+    take(&mut g, &up);
+    assert_eq!((g.chars(token).name, g.chars(token).power, g.chars(token).toughness), ("Morph Test Skywarden", Some(4), Some(5)));
+}
+
+/// CR 707.2, 708.2, 708.10: what copies a face-down token copies its face-down values, and is itself face up.
+#[test]
+fn a_token_copy_of_a_face_down_token_is_a_face_up_nameless_two_two() {
+    let (mut g, token) = face_down_copy_resolved(&SKYWARDEN);
+    let made = cantrip_api::Game::create_token_copies(&mut cx(&mut g), token, YOU, 1).expect("nothing is asked");
+    let c = g.chars(made[0]);
+    assert!(!g.state.obj(made[0]).face_down);
+    assert_eq!((c.name, c.power, c.toughness, c.keywords), ("", Some(2), Some(2), Keywords::NONE));
+}
+
 /// Casts `def` face down and resolves it as the cast copy of a card it would be had an effect made it (CR 707.12): the token.
 fn face_down_copy_resolved(def: &'static CardDef) -> (Game, ObjectId) {
     let mut g = game();
