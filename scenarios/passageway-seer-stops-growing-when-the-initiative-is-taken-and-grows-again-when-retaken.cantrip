@@ -1,8 +1,8 @@
 # "At the beginning of your end step, if you have the initiative": the intervening "if" (CR 603.4) is checked each end step. Bot1
 # takes the initiative as the Seer enters (turn one) and it grows at the end of turns one and three. On turn four Bot2's Llanowar
-# Elves deal combat damage to Bot1, so Bot2 takes the initiative (CR 726.2) and ventures; at the end of Bot1's turn five the Seer
+# Elves deal combat damage to Bot1, so Bot2 takes the initiative (CR 727.2) and ventures; at the end of Bot1's turn five the Seer
 # first attacks, unblocked, retaking it (and ventures into the Stash), and then grows once more. The player with the initiative also
-# ventures at their own upkeep (CR 726.2), which on turn three is Lost Well and adds no counter.
+# ventures at their own upkeep (CR 727.2), which on turn three is Lost Well and adds no counter.
 
 [Bot1 Deck]
 Swamp

@@ -58,7 +58,7 @@ pub type TriggerCondition = fn(&dyn Query, &Asker) -> bool;
 /// is not on the battlefield yet.
 pub type Enters = fn(&mut dyn Game, &mut Entering) -> Result<(), Suspend>;
 
-/// "As this [permanent] transforms (into [this face]), ..." (CR 701.27i): "If a double-faced card would have an 'As [this
+/// "As this [permanent] transforms (into [this face]), ..." (CR 701.27i): "If a double-faced permanent would have an 'As [this
 /// permanent] transforms . . .' ability after it transforms or converts, that ability is applied while that permanent is
 /// transforming or converting, not afterward." A static ability of the face the permanent turns over to, read as it
 /// would be once turned over - so it is that face's (`CardDef::as_transforms` of the back face for "transforms into" the
@@ -3527,7 +3527,7 @@ pub enum TargetingRuleKind {
 pub type TargetingForbid = fn(&dyn LayerQuery, ObjectId, &Asker, &Chars) -> bool;
 
 /// One spell or one ability of a card, as another card's targeting rule names it (`TargetingForbid`, `Asker::targeting`):
-/// the spell a card - or the face, split half or Adventure it is cast as (CR 709.3, 716.3, 712.8) - is, or one ability its
+/// the spell a card - or the face, split half or Adventure it is cast as (CR 709.3, 716.3, 712.6) - is, or one ability its
 /// card prints, named by that card's definition and the ability's own text. Named through the definition (`&super::tunnel::CARD`)
 /// and the text, never a bare index: the ability is found in the card's `abilities` (or `delayed`) as the static that holds
 /// the name is compiled, and a text that names no ability of that card, or more than one, fails the build - so an ability
@@ -6554,7 +6554,7 @@ impl CardTable {
     }
 
     /// The definition an object currently has: a face-down permanent's face-down values, a copy's, else the face showing
-    /// (CR 707.2, 708.2a, 712.3). The printed card of a transformed permanent is its front.
+    /// (CR 707.2, 708.2a, 712.6d). The printed card of a transformed permanent is its front.
     pub fn current(&self, obj: &Obj) -> CardId {
         obj.copied_card().unwrap_or_else(|| self.face(obj.card, obj.transformed))
     }
@@ -6724,7 +6724,7 @@ impl CardTable {
         Linked { object: source, text: self.linked_card(self.current(s.obj(source))), acquired: s.copy_acquired(source) }
     }
 
-    /// The face of a card that shows when it is transformed (CR 712.3), or the card itself when it has no back.
+    /// The face of a card that shows when it is transformed (CR 712.6d), or the card itself when it has no back.
     pub fn face(&self, id: CardId, transformed: bool) -> CardId {
         if transformed { self.backs[id.0 as usize].unwrap_or(id) } else { id }
     }

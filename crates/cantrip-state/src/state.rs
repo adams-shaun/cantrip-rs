@@ -131,7 +131,7 @@ pub struct GameState {
     /// characteristics, though the card in exile has none. Set only for the length of that judgment
     /// (`cantrip_rules::layers::judged_face_up`), `None` at any other time; no part of the position.
     pub judged_face_up: std::cell::Cell<Option<ObjectId>>,
-    /// The card outside the stack that is being judged as the face it would be cast as, where it is (CR 709.3, 716.3, 712.8,
+    /// The card outside the stack that is being judged as the face it would be cast as, where it is (CR 709.3, 716.3, 712.6,
     /// 721.3): the face's characteristics with the effects that apply to the card there, as a spell. Set only for the length
     /// of that judgment (`cantrip_rules::layers::chars_as_face`), `None` at any other time; no part of the position.
     pub judged_as: std::cell::Cell<Option<(ObjectId, CardId)>>,

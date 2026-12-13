@@ -1743,7 +1743,7 @@ fn prepare_own_entry(cx: &mut Cx, entering: &mut Entering) -> R<()> {
         }
     }
     // CR 702.145b: the daybound of a permanent that its own replacement made a copy (a Clone-like double-faced card) is the
-    // copy's - the example under CR 712.13a: a double-faced card entering at night as a copy of a daybound creature enters
+    // copy's - the example under CR 701.27j: a double-faced card entering at night as a copy of a daybound creature enters
     // transformed. Only ever turned over, never back.
     if !copied && !entering.transformed && copy_over(cx, entering) && enters_by_daybound(cx, entering, may_lose) {
         entering.transformed = true;
@@ -2039,7 +2039,7 @@ pub(crate) fn entering_card(cx: &Cx, entering: &Entering) -> CardId {
 
 /// CR 702.145b: whether, it being night, the permanent `entering` would be has daybound and is represented by a double-faced
 /// card or token, so that it enters transformed: judged on it front face up as it would exist (CR 614.12) - its card's
-/// daybound, or a copy effect's over it (the example under CR 712.13a), which a "loses all abilities" effect takes - as an
+/// daybound, or a copy effect's over it (the example under CR 701.27j), which a "loses all abilities" effect takes - as an
 /// effect it had as a permanent spell may give or take it (CR 400.7a, `spell_changed`). `may_lose`: a static ability could
 /// take its abilities there (`prepare_entry`).
 fn enters_by_daybound(cx: &mut Cx, entering: &Entering, may_lose: bool) -> bool {
@@ -2152,7 +2152,7 @@ pub(crate) fn as_it_would_exist(cx: &mut Cx, entering: &Entering) -> WouldExist 
 
 /// Runs `f` with `card` judged as the spell it would be, cast by `player` as `face` (its own card's face where `None`): a
 /// spell is put on the stack before its modes and targets are announced (CR 601.2a-c), with the characteristics of the face
-/// it is cast as alone (CR 709.3 a split card's half, 716.3 an Adventure, 712.8 a double-faced card's back, 721.3 an Omen)
+/// it is cast as alone (CR 709.3 a split card's half, 716.3 an Adventure, 712.6 a double-faced card's back, 721.3 an Omen)
 /// and under its caster's control, so what may be targeted is judged on it there: with every effect that applies to it on
 /// the stack - static abilities that read the zone or the controller among them - and none of those on the card where it is
 /// (CR 400.7) - but those the way it is cast by (`by`) gives the spell as it is cast (`GrantedWay::spell_effects`, The Tomb
@@ -2418,7 +2418,7 @@ fn put_onto_battlefield_into(
 /// one played as its land back face enters (CR 712.9) - and a card turned face down to be manifested or cloaked as the
 /// face-down creature it then is (CR 701.40a, 701.58a: an instant card may be manifested; turned face up it stays face
 /// down, CR 701.40g). The card's own face, not what a copy or type-setting effect would make it as it enters: the example
-/// of CR 712.13a, a sorcery face entering as a copy of a creature, still can't.
+/// of CR 701.27j, a sorcery face entering as a copy of a creature, still can't.
 pub(crate) fn instant_or_sorcery_entering(cx: &Cx, id: ObjectId, transformed: bool) -> bool {
     let obj = cx.s().obj(id);
     if obj.copy.is_some_and(|c| cx.card(c.card).face_down) {
@@ -2857,17 +2857,17 @@ fn transformed_since(cx: &Cx, item: &StackItem, id: ObjectId) -> bool {
 
 /// Turns a permanent over (CR 701.27a), once whatever is doing it has established that it may.
 ///
-/// CR 701.27i: "If a double-faced card would have an 'As [this permanent] transforms . . .' ability after it transforms or
+/// CR 701.27i: "If a double-faced permanent would have an 'As [this permanent] transforms . . .' ability after it transforms or
 /// converts, that ability is applied while that permanent is transforming or converting, not afterward." So the ability
 /// is read from the permanent as it is once turned over - the face now up (`CardDef::as_transforms`), unless it has lost
 /// all its abilities there (CR 613.1f) - and applied here, before the transformation's event, by whatever turned it
 /// over. Entering the battlefield transformed is no transformation (CR 712.11a) and never comes here.
 ///
-/// Only a permanent represented by a double-faced card or token transforms (CR 701.27a, 701.27d, 712.9): a card with a
+/// Only a permanent represented by a double-faced card or token transforms (CR 701.27a, 701.27d, 712.7): a card with a
 /// copy effect on it is still that card (Glasspool Mimic as a copy of a daybound creature), and stays that copy with its
 /// other face up (CR 707.2); a token made as a copy of a double-faced permanent is double-faced, each face under its
 /// exceptions (CR 707.8a); a token made of one face alone is not, nor is a face-down permanent. Nor does one transform
-/// whose other face is an instant or sorcery face (CR 701.27e, 712.10). Whether it turned over.
+/// whose other face is an instant or sorcery face (CR 701.27e). Whether it turned over.
 pub fn turn_over(cx: &mut Cx, id: ObjectId) -> R<bool> {
     if !live(cx.s(), id) {
         return Ok(false);
@@ -3531,7 +3531,7 @@ fn create_tokens_entering(
         let mut entering = Entering { object: id, controller, tapped, counters: entry_counters(with), copy, prepared: false, chosen_color: None, chosen_subtype: None, chosen_subtype_pair: None, chosen_player: None, chosen_card: None, chosen_option: None, chosen_number: None, chosen_object: None, emblem: None, attach: aura.and_then(|i| i.target(0).object()), attach_player: aura.and_then(|i| i.target(0).player()), x: spell.map_or(0, |s| s.x), transformed: back_up, protector: None, read_ahead: None, riot_haste: false, instead: None, becomes: None, own: None, melded: None, counters_if: None };
         prepare_entry(cx, &mut entering)?;
         // A token that would be a copy of an instant or sorcery card is not created (CR 111.5), nor one with such a face up
-        // (CR 712.13a: a copy of a double-faced permanent spell turned over as it would enter).
+        // (CR 701.27j: a copy of a double-faced permanent spell turned over as it would enter).
         let face = entering_card(cx, &entering);
         if instant_or_sorcery(cx.card(face)) {
             continue;

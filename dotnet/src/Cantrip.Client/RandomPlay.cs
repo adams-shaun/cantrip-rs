@@ -820,7 +820,7 @@ public sealed class RandomPlay : IAutoPlayer
         return new CardsChosenAnswer { Cards = drawn };
     }
 
-    /// <summary>Drawn cards from a library search, including finding nothing where that is allowed (CR 701.19d).</summary>
+    /// <summary>Drawn cards from a library search, including finding nothing where that is allowed (CR 701.23b).</summary>
     private AnswerPayload Search(SearchLibraryPromptMessage prompt)
     {
         int most = Math.Min(prompt.Count, prompt.Verdict.Addable.Count);

@@ -4,7 +4,7 @@
 # activation is refused with {B} in the pool (only your own Vampires count, the card itself among them). Keeper's {T}
 # ability is refused the turn it came under Bot1's control (CR 302.6), works on turn 3 (a 2/2 black Vampire token with flying: the
 # fifth Vampire, which counts once it is there) and is then refused while Keeper is tapped. Transforming is the same object:
-# still tapped, not summoning sick (CR 712.15), and Lord of Lineage (CR 712.8) is a black 5/5 with flying, mana value 4 (CR 712.6d),
+# still tapped, not summoning sick (CR 712.15), and Lord of Lineage (CR 712.6) is a black 5/5 with flying, mana value 4 (CR 712.6d),
 # that gives other Vampire creatures Bot1 controls +2/+2 (not Bot2's, not itself) and makes a token on turn 5 with its own ability;
 # it has no way back (no transform ability, and none is offered on turn 5).
 

@@ -1,5 +1,5 @@
-//! Daybound a permanent has as a copy (CR 702.145b) and turning over a face that can't be up (CR 712.10), over test cards:
-//! the example under CR 712.13a - a double-faced card whose back face is a sorcery, entering at night as a copy of a
+//! Daybound a permanent has as a copy (CR 702.145b) and turning over a face that can't be up (CR 701.27e), over test cards:
+//! the example under CR 701.27j - a double-faced card whose back face is a sorcery, entering at night as a copy of a
 //! daybound creature, enters transformed, so it doesn't enter at all - and a permanent that can't transform as night comes
 //! is left as it is, without the day and night procedure claiming it acted. The scenarios show Glasspool Mimic copying a
 //! daybound creature, at night and by day.
@@ -43,7 +43,7 @@ static INVADER: CardDef = CardDef {
     back: Some(&SORCERY_BACK),
     ..CardDef::BLANK
 };
-/// A daybound double-faced card whose back face is a sorcery: it can't transform (CR 712.10).
+/// A daybound double-faced card whose back face is a sorcery: it can't transform (CR 701.27e).
 static WOLF: CardDef = CardDef {
     name: "Daybound Copy Test Wolf",
     types: TypeSet::of(&[CardType::Creature]),
@@ -166,7 +166,7 @@ fn cx(game: &mut Game) -> Cx<'_> {
     Cx { g: game, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None }
 }
 
-/// The example under CR 712.13a: the Invader resolving at night as a copy of the daybound Admirer would enter with its
+/// The example under CR 701.27j: the Invader resolving at night as a copy of the daybound Admirer would enter with its
 /// sorcery back face up, so it is put into its owner's graveyard. By day it enters, a copy of the Admirer, front face up.
 #[test]
 fn a_double_faced_spell_entering_at_night_as_a_copy_of_a_daybound_creature_with_a_sorcery_back_goes_to_the_graveyard() {
@@ -198,7 +198,7 @@ fn a_double_faced_card_put_onto_the_battlefield_at_night_as_a_copy_of_a_daybound
     assert!(cx.s().zone(Zone::graveyard(YOU)).contains(&invader));
 }
 
-/// At night, a daybound permanent whose back face is a sorcery can't transform (CR 712.10): it stays front face up, and
+/// At night, a daybound permanent whose back face is a sorcery can't transform (CR 701.27e): it stays front face up, and
 /// the procedure that turns permanents over does not stop at it - the ordinary daybound Villager beside it still
 /// transforms (CR 702.145c). Once nothing more can turn, it reports that nothing happened, so the state-based actions
 /// settle.

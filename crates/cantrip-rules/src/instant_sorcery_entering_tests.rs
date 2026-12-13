@@ -2,7 +2,7 @@
 //! over test cards, by every way onto the battlefield: the card judged by the face it would enter with - its back face put
 //! there transformed (CR 712.11a), else its front face (a modal double-faced card's, CR 712.11b), or the face-down creature
 //! a manifested card is (CR 701.40a). A permanent spell turned over to a sorcery face as it would enter is put into its
-//! owner's graveyard (CR 712.13a), and a token that would be a copy of an instant card is not created (CR 111.5). The
+//! owner's graveyard (CR 701.27j), and a token that would be a copy of an instant card is not created (CR 111.5). The
 //! scenarios show the rest with printed cards (Ephemerate on a cloaked Lightning Bolt and on Summon: Esper Maduin, Valakut
 //! Awakening played as its land back face).
 
@@ -30,7 +30,7 @@ static CALL: CardDef = CardDef {
     back_land: true,
     ..CardDef::BLANK
 };
-/// A daybound creature whose back face is a sorcery: as the example of CR 712.13a has Invasion of Kylem do.
+/// A daybound creature whose back face is a sorcery: as the example of CR 701.27j has Invasion of Kylem do.
 static RITE: CardDef = CardDef { name: "Instant Entering Test Rite", has_cost: false, types: TypeSet::of(&[CardType::Sorcery]), ..CardDef::BLANK };
 static WOLF: CardDef = CardDef {
     name: "Instant Entering Test Wolf",
@@ -149,7 +149,7 @@ fn a_card_turned_over_to_a_sorcery_face_as_it_enters_stays_where_it_is() {
 }
 
 /// The same card resolving as a creature spell at night would enter with its sorcery face up: it doesn't enter, and is put
-/// into its owner's graveyard instead (CR 712.13a). By day it enters.
+/// into its owner's graveyard instead (CR 701.27j). By day it enters.
 #[test]
 fn a_permanent_spell_turned_over_to_a_sorcery_face_as_it_resolves_goes_to_the_graveyard() {
     for (time, enters) in [(DayNight::Night, false), (DayNight::Day, true)] {

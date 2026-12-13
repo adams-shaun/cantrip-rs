@@ -814,7 +814,7 @@ fn answerers_by_phase(asked: &[Asked], turn: u32, player: PlayerId) -> (HashSet<
     (of(true), of(false))
 }
 
-/// CR 724.1, 723, 507.1, 511.1: Bot1 controls Bot2 during Bot2's next combat phase, turn 2. Every question asked of Bot2 from
+/// CR 724.1, 507.1, 511.1: Bot1 controls Bot2 during Bot2's next combat phase, turn 2. Every question asked of Bot2 from
 /// the beginning of combat to the end of combat step Bot1 answers; Bot2 answers its own in its main phases, end step and
 /// cleanup, and from turn 3 on. The history says the control began and ended.
 #[test]

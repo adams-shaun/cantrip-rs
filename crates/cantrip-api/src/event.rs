@@ -558,8 +558,8 @@ pub enum Event {
     TriggerOnStack { source: ObjectId, ability: AbilityRef, serial: Option<u32>, cause: Option<TriggerCause> },
     /// `player` chose the modes of a modal spell or ability of this object (CR 601.2b, 602.2b, 603.3c, 700.2), as a
     /// `ModalDef` mask, none for a "choose up to" spell or ability that chose none: what "choose one that hasn't been
-    /// chosen" asks of the history, and what "whenever you face a dilemma" triggers on
-    /// (`cantrip_mechanics::history::faced_a_dilemma`).
+    /// chosen" asks of the history, and what "whenever you face a dilemma" triggers on (CR 700.17,
+    /// `cantrip_mechanics::history::faced_a_dilemma`).
     ModesChosen { player: PlayerId, source: ObjectId, ability: AbilityRef, modes: u32 },
     /// The player did what an ability says they may do only once each turn (CR 603.2h: "do this only once each turn").
     Done { source: ObjectId, ability: AbilityRef, player: PlayerId },
@@ -1208,7 +1208,7 @@ impl EventMask {
             Event::AbilityActivated { .. } => EventMask::ABILITY_ACTIVATED,
             Event::DoorUnlocked { .. } => EventMask::DOOR_UNLOCKED,
             Event::GaveGift { .. } => EventMask::GAVE_GIFT,
-            // "Whenever you face a dilemma": the modes of a spell or ability were chosen (CR 700.2a, 700.2b).
+            // "Whenever you face a dilemma": the modes of a spell or ability were chosen (CR 700.17).
             Event::ModesChosen { .. } => EventMask::MODES_CHOSEN,
             Event::CrimeCommitted { .. } => EventMask::CRIME,
             Event::Scried { .. } => EventMask::SCRIED,

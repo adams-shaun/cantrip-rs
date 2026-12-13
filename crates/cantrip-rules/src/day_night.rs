@@ -64,7 +64,7 @@ pub fn check_untap_step(cx: &mut Cx) -> R<()> {
     if turn.day_night == DayNight::Neither || turn.number < 2 {
         return Ok(());
     }
-    // CR 727.2: what the previous turn's active player cast during that turn.
+    // CR 732.2: what the previous turn's active player cast during that turn.
     let previous = turn.number - 1;
     let cast = cx.history().all().iter().filter(|r| r.turn == previous && matches!(r.event, Event::Cast(c) if c.player == turn.previous)).count();
     let next = match turn.day_night {
@@ -109,7 +109,7 @@ fn permanents(cx: &Cx) -> Vec<Bound> {
 /// with nightbound and it is day, it is turned over. One at a time and read again between each, because turning a
 /// permanent over changes which of the two keywords it has. Which face is up is the permanent's, not its keyword's: a
 /// copy of a daybound creature that entered with its back face up (CR 702.145b) keeps daybound and is not turned over,
-/// and one that can't be turned over (a back face that is a sorcery, CR 712.10) is asked no more.
+/// and one that can't be turned over (a back face that is a sorcery, CR 701.27e) is asked no more.
 fn turn_disagreeing(cx: &mut Cx, bound: &[Bound]) -> R<bool> {
     let mut acted = false;
     let mut bound: Vec<Bound> = bound.iter().map(|b| Bound { id: b.id, daybound: b.daybound }).collect();

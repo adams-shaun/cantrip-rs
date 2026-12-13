@@ -128,7 +128,7 @@ pub struct Obj {
     pub x: u32,
     /// Designations and choices a permanent carries that no counter or characteristic holds.
     pub marks: Marks,
-    /// A double-faced permanent with its back face up (CR 711.2, 712.3): its characteristics are the back face's.
+    /// A double-faced permanent with its back face up (CR 712.6d): its characteristics are the back face's.
     pub transformed: bool,
     /// For a card in exile: the permanent whose ability exiled it, which a linked ability finds it by (CR 607.2a).
     /// A new object (CR 400.7) has none.
@@ -149,7 +149,7 @@ pub struct Obj {
 /// merged (CR 731.2c) - and its own card is one of its components.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Merge {
-    /// The face of the object's own card that is up (CR 712.3): the values it has as a component, what a transform changes
+    /// The face of the object's own card that is up (CR 712.6): the values it has as a component, what a transform changes
     /// (CR 731.2i).
     pub own_face: CardId,
     /// Whether the object's own component is a token (CR 731.2d): the permanent itself is a token only while its topmost
@@ -2017,7 +2017,7 @@ pub enum EffectKind {
     /// A replacement effect (CR 611.2, 614) a resolving spell or ability made about its `affected` object, for as long
     /// as its duration lasts: the nth of the `granted_replacements` of `card`, the card whose spell or ability made it
     /// (the face that was up), as `Prevention` names its own - never read from the source as it is later, which may have
-    /// become a copy of something else or turned over since (CR 707.2, 712.8). It ends with the object, which is a new
+    /// become a copy of something else or turned over since (CR 707.2, 712.6). It ends with the object, which is a new
     /// one when it changes zones (CR 400.7): "if that creature would die this turn, exile it instead". The core makes one
     /// too for a granted way's "if you cast a spell this way" (`GrantedWay::spell_replacement`), about the spell.
     ///
@@ -2263,7 +2263,7 @@ pub enum Shield {
     NextTime,
 }
 
-/// What a waiting player-control effect (`EffectKind::ControlNext`) controls the player for, once it begins (CR 724.1, 723).
+/// What a waiting player-control effect (`EffectKind::ControlNext`) controls the player for, once it begins (CR 724.1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ControlWindow {
     /// "During that player's next turn": the whole of it. `then_extra_turn` is "After that turn, that player takes an extra

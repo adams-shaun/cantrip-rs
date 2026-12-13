@@ -4009,7 +4009,7 @@ pub fn can_target(cards: &CardTable, state: &GameState, log: &[Record], asker: &
             }
             // A spell not yet cast - a card in a hand, a graveyard, exile or a library - is put on the stack before its targets
             // are chosen (CR 601.2a-c), and has there the characteristics of the face it is cast as and the effects that apply
-            // to it there (CR 709.3, 716.3, 712.8), which the card where it is need not have. What reads them is judged with it
+            // to it there (CR 709.3, 716.3, 712.6), which the card where it is need not have. What reads them is judged with it
             // there (`ops::as_cast`); here it is judged on everything else.
             let source = state.obj(asker.source);
             if asker.spell && !source.zone.is(ZoneKind::Battlefield) && !source.zone.is(ZoneKind::Stack) {

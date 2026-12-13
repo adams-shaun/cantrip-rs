@@ -3204,8 +3204,8 @@ pub fn you_commit_a_crime(_: &dyn Query, me: &Asker, event: &Event) -> Option<Fi
 /// "Whenever you commit a crime" as a trigger condition: `triggered(YOU_COMMIT_A_CRIME, ..)`.
 pub const YOU_COMMIT_A_CRIME: Trigger = when_asked(EventMask::CRIME, you_commit_a_crime);
 
-/// "Whenever you face a dilemma" ("You face a dilemma as you choose one or more modes for a spell or ability", CR 700.2a,
-/// 700.2b, 601.2b, 602.2b, 603.3c): the ability's controller chose at least one mode, once however many they chose
+/// "Whenever you face a dilemma" ("A player faces a dilemma whenever they choose one or more modes for a spell or ability", CR
+/// 700.17, 601.2b, 602.2b, 603.3c): the ability's controller chose at least one mode, once however many they chose
 /// (`history::faced_a_dilemma`). Choosing none is no dilemma, and a copy chooses none (CR 700.2g). Elim Garak, Simple
 /// Tailor, Gabriel Lorca, Mirror Menace, Jett Reno, Problem Solver and Obsidian Order Operative print it.
 pub fn you_face_a_dilemma(_: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {

@@ -1,6 +1,6 @@
-//! Assimilate a card as the printed reminder defines it: put the creature card onto the battlefield under the ability
-//! controller's control with a +1/+1 counter; it is a Borg artifact creature and loses its other creature types. Under
-//! CR 205.1b, "artifact creature" retains prior card types and subtypes other than creature types; the Borg subtype replaces
+//! Assimilate a card (CR 701.72b): put it onto the battlefield under the ability controller's control with a +1/+1
+//! counter; it is a Borg artifact creature, its other creature types gone. A permanent is assimilated where it is (CR
+//! 701.72a). Under CR 205.1b, "artifact creature" retains prior card types and subtypes other than creature types; the Borg subtype replaces
 //! its prior creature subtypes. Assimilation Assessor, Borg Cube, Borg Queen, Perfection Manifest, Death Is Irrelevant,
 //! Assimilate the Wounded, Gift of Perfection, The Best of Both Worlds, and The Borg Queen print this action.
 
@@ -54,7 +54,7 @@ pub fn a_creature_card_exiled_with(g: &mut dyn Game, item: &StackItem) -> Result
     }
 }
 
-/// Assimilate a permanent already on the battlefield, as The Best of Both Worlds' chapter I prints the action (CR 613.1b,
+/// Assimilate a permanent already on the battlefield, as The Best of Both Worlds' chapter I does (CR 701.72a, 613.1b,
 /// 613.1d, 613.4, 122.6, 108.4): its controller gains control of it with no end, it becomes an artifact creature in addition
 /// to its other card types, its other creature types are gone with Borg in their place, and it gets a +1/+1 counter. `false`
 /// means it is no longer a permanent the ability can affect (CR 400.7), so there is nothing to remember or return.

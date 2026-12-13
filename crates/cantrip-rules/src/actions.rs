@@ -668,7 +668,7 @@ pub(crate) fn terms_announce_x(terms: &CastTerms) -> bool {
 }
 
 /// The casts among `options` judged as the spells they would be (CR 601.2a-c): a spell is put on the stack before its modes
-/// and targets are announced, as the face it is cast as (CR 709.3, 716.3, 712.8, 721.3) with the effects that apply to it
+/// and targets are announced, as the face it is cast as (CR 709.3, 716.3, 712.6, 721.3) with the effects that apply to it
 /// there, and what may be targeted is judged on that spell (`ops::as_cast`). The offer judged the card where it is on
 /// everything that does not read it (`layers::can_target`); where something on the board reads the spell that would target
 /// it (`layers::targeting_readers`), each cast with targets is judged again there: its targets announced with it

@@ -739,7 +739,7 @@ searches only the values those players have. An activated ability's defined X is
   names that one card on `GameState::judged_face_up` and the layers give it the card's characteristics; as it is played,
   `ops::turn_up_to_play` turns it face up just before the announcement (601.2) or the land play.
 - **A spell not yet cast is judged as the spell it would be (601.2a-c)**: a spell is on the stack, as the face it is cast as
-  (709.3, 716.3, 712.8, 721.3), under its caster, before its modes and targets are announced. `layers::can_target` judges a
+  (709.3, 716.3, 712.6, 721.3), under its caster, before its modes and targets are announced. `layers::can_target` judges a
   spell whose card is elsewhere on everything that does not read it; where something on the board reads the spell that would
   target (`layers::targeting_readers`: a hexproof from a quality, a permanent's or a player's, a protection, a
   `TargetingRuleKind::Forbid`),
@@ -2586,7 +2586,7 @@ on it", which still applies once Mikey & Don has left (`spell_replacement_by`). 
 is a new object the effect knows nothing of, and the effect is dropped with the other effects about objects that are gone.
 A lasting replacement effect names the card it is defined on (`EffectKind::Replacement { card, index, to }`, as `Prevention`
 does), the card of the spell or ability that made it (`item.ability.card`) or of the way: never read from its source as
-the source is later, which may have become a copy of something else, turned over or left (CR 707.2, 712.8). A damage
+the source is later, which may have become a copy of something else, turned over or left (CR 707.2, 712.6). A damage
 replacement whose words name the recipient besides the source - Jade Monolith's "the next time a source of your choice would
 deal damage to target creature this turn, that source deals that damage to you instead" - names it as `to`, as `Prevention`'s
 `to` names whom the damage it prevents is dealt to: the core asks the effect only about damage to it (`replace.rs`), and its

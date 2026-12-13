@@ -1,6 +1,6 @@
 # Jennifer Walters is a modal double-faced card (CR 712.2): its back face, The Sensational She-Hulk, has a mana cost
 # of its own and so is a second way to cast the card from hand, offered beside the front face. A card cast as its
-# back face is put onto the battlefield back face up (CR 712.8b) -- a 6/6 with reach and trample, not the 2/3, and
+# back face is put onto the battlefield back face up (CR 712.10) -- a 6/6 with reach and trample, not the 2/3, and
 # with no transform ability having been paid for.
 
 [Bot1 Deck]

@@ -46,7 +46,7 @@ fn chapter_two(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-/// III: "Exile the Borg assimilated with this Saga, then return it to the battlefield under its owner's control." (CR 607.2d,
+/// III: "Exile the Borg assimilated with this Saga, then return it to the battlefield under its owner's control." (CR 701.72c,
 /// 400.7, 610.3): the creature chapter I assimilated, if it is still that object on the battlefield - one that left and came
 /// back is a new object none of this reaches. It returns as a new object with its printed characteristics, so the counter and
 /// the Borg types are gone; a token assimilated this way ceases to exist and does not return (CR 111.7).

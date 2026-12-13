@@ -916,7 +916,7 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
                 if let Some(at) = on_stack(cx) {
                     cx.st().stack_remove(at);
                 }
-                // CR 712.13a: one that would enter with an instant or sorcery face up - turned over as it enters, by its
+                // CR 701.27j: one that would enter with an instant or sorcery face up - turned over as it enters, by its
                 // daybound at night (CR 702.145b) - doesn't enter, and is put into its owner's graveyard instead (CR 304.4,
                 // 307.4).
                 if cant_enchant || ops::instant_or_sorcery_entering(cx, item.object, entering.transformed) {

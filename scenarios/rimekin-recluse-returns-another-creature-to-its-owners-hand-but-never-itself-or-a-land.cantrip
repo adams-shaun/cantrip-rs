@@ -1,5 +1,5 @@
 # Rimekin Recluse {2}{U} (three Moxen): "When this creature enters, return up to one other target creature to its owner's hand" (CR 603.2,
-# 701.1a... 400.7). Bot2's Elvish Mystic is returned to Bot2's hand, not the graveyard. The Recluse itself is not a legal target ("other"),
+# 400.7). Bot2's Elvish Mystic is returned to Bot2's hand, not the graveyard. The Recluse itself is not a legal target ("other"),
 # and neither is Bot2's Forest (not a creature): both refused. Bot1's own Mox is not a creature either.
 
 [Bot1 Deck]

@@ -648,7 +648,7 @@ pub fn mode_not_chosen_this_turn(q: &dyn Query, asker: &Asker, mode: u8) -> bool
     })
 }
 
-/// "You face a dilemma as you choose one or more modes for a spell or ability" (CR 700.2a, 700.2b): the player who faced
+/// "A player faces a dilemma whenever they choose one or more modes for a spell or ability" (CR 700.17): the player who faced
 /// one in `event`, if it is one - modes chosen as a spell is cast (CR 601.2b), an ability activated (CR 602.2b) or a
 /// triggered ability put on the stack (CR 603.3c). However many modes are chosen, the same one more than once too (CR
 /// 700.2d), it is one dilemma; a "choose up to" spell or ability that chose none faced none, and a copy, which copies its

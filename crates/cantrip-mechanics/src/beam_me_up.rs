@@ -1,9 +1,7 @@
 //! Beam me up [cost]: "You may cast this card from your graveyard for [cost] if you also return a creature you control to
 //! its owner's hand. Then exile this spell." An alternative cost (CR 118.9) paid from the graveyard, the creature
-//! returned as the cost is paid (CR 601.2h), and the spell exiled as it leaves the stack. The Comprehensive Rules have
-//! no beam me up rule yet (the 2026-09-25 file); "Then exile this spell" is harmonize's reminder wording, whose rule is
-//! "exile this card instead of putting it anywhere else any time it would leave the stack" (CR 702.180a), so it is read
-//! the same way, as flashback's is (CR 702.34a): exiled whether it resolves, is countered or leaves the stack otherwise.
+//! returned as the cost is paid (CR 601.2h, 702.196a-b), and the spell exiled instead of being put anywhere else any time
+//! it would leave the stack (CR 702.196a): whether it resolves, is countered or leaves the stack otherwise.
 //! Adversary by Algorithm, Energize, Open Communications, Pure Energy and There's Coffee in that Nebula print it.
 //!
 //! A card with it lists `way(cost, text)` among its `ways`.

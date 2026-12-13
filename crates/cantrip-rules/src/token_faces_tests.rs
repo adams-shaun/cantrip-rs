@@ -178,7 +178,7 @@ fn a_token_copy_of_a_transformed_double_faced_permanent_has_both_faces_under_its
 }
 
 /// The copiable values of the Villager's front face alone (a Clone's that copied it): a token made as a copy of them is a
-/// copy of a single-faced permanent with copied values, so it is no double-faced token (CR 707.8a's example, 712.9's),
+/// copy of a single-faced permanent with copied values, so it is no double-faced token (CR 707.8a's example),
 /// though its card is the Villager, and does not transform (CR 701.27d).
 #[test]
 fn a_token_copy_of_one_face_is_single_faced() {

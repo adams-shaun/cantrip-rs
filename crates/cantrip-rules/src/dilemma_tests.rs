@@ -1,4 +1,4 @@
-//! "You face a dilemma as you choose one or more modes for a spell or ability" (TRK; CR 700.2a, 700.2b, 601.2b, 603.3c):
+//! "A player faces a dilemma whenever they choose one or more modes for a spell or ability" (CR 700.17, 601.2b, 603.3c):
 //! choosing modes is an event "whenever you face a dilemma" triggers on, for the player who chose them; choosing none,
 //! and a copy (CR 700.2g), is no dilemma. The count of them this turn is asked of the history with the same predicate.
 use crate::actions::priority_options;

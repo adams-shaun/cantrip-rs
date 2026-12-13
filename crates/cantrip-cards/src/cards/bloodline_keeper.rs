@@ -10,7 +10,7 @@ fn you_control_five_or_more_vampires(q: &dyn Query, asker: &Asker) -> bool {
     q.permanents_of(asker.controller).into_iter().filter(|&id| q.chars(id).has_subtype(vampire)).count() >= 5
 }
 
-/// Lord of Lineage, the back face (CR 712.8): "Other Vampire creatures you control get +2/+2" (CR 613.4c, layer 7c) and the same
+/// Lord of Lineage, the back face (CR 712.6d): "Other Vampire creatures you control get +2/+2" (CR 613.4c, layer 7c) and the same
 /// token ability as the front. It has no ability to transform back.
 pub static BACK: CardDef = CardDef {
     statics: &[static_ability(

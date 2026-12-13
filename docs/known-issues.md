@@ -1278,6 +1278,6 @@ sees, never the rules.
 | Pri-2 | Open | client (`dotnet/src/Cantrip.Cards/CardFileReader.cs`) | 2026-11-05, reviewing Vanille, Cheerful l'Cie and Fang, Fearless l'Cie (#2341) |
 
 **Notes.** A meld card's content carries the combined back face it melds into (`"meld": {"with": .., "into": {..}}`), and
-the rulings let players see that face at any time (CR 713.1b). The C# card reader ignores `meld`, so looking at Vanille or
+whoever may look at a meld card may look at both its sides (CR 713.3). The C# card reader ignores `meld`, so looking at Vanille or
 Fang in a hand, library view, graveyard or exile shows no Ragnarok, Divine Deliverance. The melded permanent itself is drawn
 from the host's view of it. The fix reads `meld.into` as a face the card view can turn to, as a back face is. Display only.
