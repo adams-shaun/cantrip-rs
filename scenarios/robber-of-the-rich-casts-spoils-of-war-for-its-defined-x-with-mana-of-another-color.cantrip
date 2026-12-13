@@ -1,0 +1,55 @@
+# Robber of the Rich exiles Spoils of War ({X}{B}), whose X its text defines (CR 107.3c). Bot2's graveyard holds one creature
+# card, so X is 1, and with only Mox Pearl and a Plains left Bot1 pays {1}{B} with two white mana, spent as though it were
+# mana of any color (CR 609.4b). The cast used to be offered and then taken back as X was defined (#4111).
+
+[Bot1 Deck]
+Mountain
+Mox Ruby
+Mox Pearl
+Robber of the Rich
+Lightning Bolt
+Ornithopter
+Plains
+Plains x15
+
+[Bot2 Deck]
+Memnite
+Island x7
+Spoils of War
+Island x10
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Ornithopter.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot1.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Memnite)
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mountain.Activate
+Bot1.Hand.Robber of the Rich.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Attack(Robber of the Rich > Bot2)
+[T3 Bot1.Main2]
+? Exile = Spoils of War
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Plains.Activate
+? Bot1.Mana = {W}{W}
+Bot1.Exile.Spoils of War.Cast
+Bot1.Divide(Ornithopter: 1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana =
+
+[Expect]
+Bot1.Battlefield.Ornithopter.Counters.PlusOnePlusOne = 1
+Exile =

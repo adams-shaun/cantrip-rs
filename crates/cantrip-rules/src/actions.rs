@@ -6944,11 +6944,12 @@ fn x_payable(cx: &Cx, a: &Available, player: PlayerId, source: ObjectId, paid: &
     };
     let own_life = card.and_then(|d| d.additional_cost).map_or(0, |c| c.life) + ability.map_or(0, |d| d.cost.life);
     let of_targets = card.and_then(|d| d.cost_of_targets);
-    // What mana may pay for the activation (CR 609.4b), as its payment asks; a spell's is asked of it on the stack
-    // (`affordable_with`). Its cost has the {X} being announced.
+    // What mana may pay for the activation (CR 609.4b), as its payment asks, its cost having the {X} being announced; for a
+    // spell, what the permission it is cast by lets be spent, a static ability's being asked of it on the stack
+    // (`affordable_with`).
     let any = match paid.costed {
         XCosted::Ability(instance, _) => activation_any(cx, player, source, ability.is_some_and(|d| d.equip), true, instance),
-        _ => AnyMana::No,
+        _ => paid.any,
     };
     let changes = !a.changers.is_empty()
         || spell && lasting_changes(cx)
@@ -14793,6 +14794,7 @@ fn cast(
             targets: targets.to_vec(),
             targets_later: def.modal.is_some() || (!specs.is_empty() && (def.divide.is_some() || resolving || !targets_with_cast(cx.cards(), def))),
             mana_cost: mana_cost_share,
+            any,
         });
         let announced = match crate::x_rules::choose(cx, &x_asker, def.x_rule, least, cap, paid.as_ref())? {
             Some(n) => n,
@@ -15073,7 +15075,7 @@ fn cast(
     // (K'rrik's), chosen before any mana ability's window - assist's included - and paid with the mana. The total, and the
     // spell's mana value, stay what they are (K'rrik's ruling).
     let mut payable = cost.mana;
-    let symbol_life = announce_symbol_life(cx, player, spell, &mut payable, Paying::Casting { x_cost }, Some(CostFor::Spell), life_owed, true)?;
+    let symbol_life = announce_symbol_life_as(cx, player, spell, &mut payable, Paying::Casting { x_cost }, Some(CostFor::Spell), life_owed, true, any)?;
     // CR 702.132a: with assist, another player the caster chooses may pay generic mana of the total cost before they do.
     let assisted = if with.assist && !no_mana && payable.generic > 0 { assist(cx, player, spell, payable, Paying::Casting { x_cost })? } else { None };
     let mut owed = payable;
@@ -16997,6 +16999,13 @@ fn paid_for_purpose(purpose: Paying, mana_ability: bool) -> Option<CostFor> {
 /// static ability reaches a symbol of `total`.
 #[allow(clippy::too_many_arguments)]
 fn announce_symbol_life(cx: &mut Cx, player: PlayerId, source: ObjectId, total: &mut ManaCost, purpose: Paying, paid: Option<CostFor>, owed_life: u32, window_to_come: bool) -> R<SymbolLifePaid> {
+    announce_symbol_life_as(cx, player, source, total, purpose, paid, owed_life, window_to_come, AnyMana::No)
+}
+
+/// `announce_symbol_life`, with what mana the permission a spell is cast by lets pay for it (`outer`, CR 609.4b), which the
+/// advice of how many symbols are left for mana reads as the payment does.
+#[allow(clippy::too_many_arguments)]
+fn announce_symbol_life_as(cx: &mut Cx, player: PlayerId, source: ObjectId, total: &mut ManaCost, purpose: Paying, paid: Option<CostFor>, owed_life: u32, window_to_come: bool, outer: AnyMana) -> R<SymbolLifePaid> {
     const PAGE: usize = u8::MAX as usize;
     if total.is_zero() {
         return Ok(SymbolLifePaid::NONE);
@@ -17056,7 +17065,7 @@ fn announce_symbol_life(cx: &mut Cx, player: PlayerId, source: ObjectId, total: 
                 let mut trial = with_life.clone();
                 trial[page.start..page.start + k as usize].fill(true);
                 // Every symbol left paid with mana (`covers_with_mana`), none of them with life again.
-                judge.covers_with_mana(&any.view(&without(&trial)), &payment)
+                judge.covers_with_mana(&any.max(outer).view(&without(&trial)), &payment)
             })
             .map(|k| (0..k).collect())
             .unwrap_or_default();
@@ -17362,7 +17371,7 @@ fn announce(cx: &mut Cx, player: PlayerId, spell: ObjectId, paid: &XCost, least:
 /// What an X paid in mana of an ability or a special action with no targets announced costs at each X (`XCost`): `base`
 /// and `base.x` generic mana for each X.
 fn untargeted_x(base: ManaCost, costed: XCosted) -> XCost {
-    XCost { base, per: u32::from(base.x), kicker: None, less: 0, reduced: 0, reducer: None, costed, modes: Some(0), targets: Vec::new(), targets_later: false, mana_cost: ManaCost::ZERO }
+    XCost { base, per: u32::from(base.x), kicker: None, less: 0, reduced: 0, reducer: None, costed, modes: Some(0), targets: Vec::new(), targets_later: false, mana_cost: ManaCost::ZERO, any: AnyMana::No }
 }
 
 /// The most an X paid in mana may be announced as where nothing else bounds it (CR 107.3, 601.2b): no bound play can reach,

@@ -3343,7 +3343,7 @@ that could pay for any of these, each one's own mana cost kept as what may pay f
 CR 605.3a); the cost, its mana value and the mana spent are unchanged, and no restriction on the mana is lifted. A
 permission to cast one spell may say the same of that spell (`PlayGrant::any_color`, Robber of the Rich). "Mana of
 any type can be spent to cast that spell" (`PlayGrant::any_type`, `ExileCast::any_type`) is the same with {C} too (`ManaCost::paid_with_any_type`).
-A cast carries which of them it was made by as `AnyMana`, into `Helpers::any` and each announcement whose choices depend on what can be paid. The payment keeps the cost's symbols and asks for the mana by that view of what is left, so what
+A cast carries which of them it was made by as `AnyMana`, into `Helpers::any` and each announcement whose choices depend on what can be paid, its X (`XCost::any`) and its symbols paid with life among them. The payment keeps the cost's symbols and asks for the mana by that view of what is left, so what
 pays instead of mana still pays only its own share: delve and improvise the generic mana, convoke a symbol of its
 creature's color.
 

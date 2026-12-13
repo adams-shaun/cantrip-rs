@@ -224,6 +224,8 @@ mod waterbend_x_tests;
 #[cfg(test)]
 mod x_mana_tests;
 #[cfg(test)]
+mod x_paid_tests;
+#[cfg(test)]
 mod x_minimum_tests;
 #[cfg(test)]
 mod cost_choice_tests;

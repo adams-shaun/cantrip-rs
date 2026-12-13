@@ -472,6 +472,10 @@ pub struct XCost {
     /// it (`EffectKind::ManaCostRuleForOneSpell`, CR 609.4b); `ManaCost::ZERO` where there is none, or the spell is cast for an
     /// alternative cost (CR 118.9), and for an ability.
     pub mana_cost: ManaCost,
+    /// What mana the permission a spell is cast by lets pay for it (CR 609.4b: Robber of the Rich's "as though it were mana of
+    /// any color"), as its payment will have it; `AnyMana::No` for a cast no permission says so of, and for an ability or a
+    /// special action. What a static ability lets be spent is asked of the game (`SpendAnyManaRule`).
+    pub any: AnyMana,
 }
 
 /// What an X paid in mana is announced for (`XCost`), the request's source being the spell or the source of the ability.

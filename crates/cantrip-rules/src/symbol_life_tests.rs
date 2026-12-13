@@ -377,3 +377,25 @@ fn the_rules_reach_colored_and_hybrid_symbols_only() {
     });
     assert_eq!(left, vec![(0, 2), (2, 0)]);
 }
+
+/// CR 609.4b, 601.2h: cast by a permission to spend mana as though it were of any color, the advice of how many symbols to pay
+/// with life counts the mana that permission lets pay the rest: two white for {1}{B}{B} leave one {B} for life, not both.
+#[test]
+fn the_advice_counts_mana_the_permission_lets_be_spent() {
+    let mut g = game(20);
+    put(&mut g, &RULE, Zone::BATTLEFIELD);
+    pool(&mut g, &[Mana::W, Mana::W]);
+    let card = put(&mut g, &ONE_BB, Zone::exile(YOU));
+    let grant = PlayGrant { any_color: true, ..PlayGrant::CAST };
+    g.state.permission_push(PlayPermission { what: Playable::Card(card), player: YOU, grant, by: Grant { object: card, ability: AbilityRef::default() }, turn: 0 });
+    assert!(offered(&mut g, card));
+    let r = g.pending().cloned().expect("priority");
+    let RequestKind::Priority { options } = &r.kind else { unreachable!() };
+    let option = options.iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(card)).expect("offered").clone();
+    g.answer(r.id, r.player, Answer::Act(Action::of(&option))).expect("a legal answer");
+    g.run();
+    match &g.pending().expect("a question").kind {
+        RequestKind::ChooseModes { affordable, .. } => assert_eq!(*affordable, vec![0], "one symbol paid with life is enough"),
+        other => panic!("expected which symbols are paid with life, got {other:?}"),
+    }
+}

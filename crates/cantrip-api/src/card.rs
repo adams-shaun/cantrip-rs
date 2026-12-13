@@ -4171,37 +4171,6 @@ pub enum SpendingFor {
     Other,
 }
 
-/// What a payment may spend on a cost's symbols (CR 609.4b): only the mana each asks for, mana as though it were of any
-/// color (Mycosynth Lattice: a colored or hybrid symbol; {C} is no color), or mana of any type (Cruelclaw's Heist,
-/// Vizier of the Menagerie: {C} too). Ordered by what each lets be spent, so the widest of several rules wins.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub enum AnyMana {
-    No,
-    Color,
-    Type,
-}
-
-impl AnyMana {
-    /// What a permission's terms let be spent (`PlayGrant`, `CastTerms`): any type, the wider, where it says both.
-    pub fn of(any_type: bool, any_color: bool) -> AnyMana {
-        match (any_type, any_color) {
-            (true, _) => AnyMana::Type,
-            (false, true) => AnyMana::Color,
-            (false, false) => AnyMana::No,
-        }
-    }
-
-    /// The mana a payer is asked for: `owed` with every symbol any mana may pay as generic. The cost itself is not changed
-    /// (CR 609.4b): this is the payment's view of it.
-    pub fn view(self, owed: &ManaCost) -> ManaCost {
-        match self {
-            AnyMana::No => *owed,
-            AnyMana::Color => owed.paid_with_any_color(),
-            AnyMana::Type => owed.paid_with_any_type(),
-        }
-    }
-}
-
 /// What a static ability lets a player spend as though it were mana of another kind for a payment (CR 609.4b), given the
 /// rule's own asker and the payment: "as though it were mana of any color" (`AnyMana::Color`: Agatha's Soul Cauldron's "you
 /// may ... to activate abilities of creatures you control", Oath of Nissa's "to cast planeswalker spells", Mycosynth
