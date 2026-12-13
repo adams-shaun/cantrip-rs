@@ -2417,6 +2417,7 @@ counter_kinds! {
     Unlock = 114, "unlock", "Unlock";
     Bait = 115, "bait", "Bait";
     Gold = 116, "gold", "Gold";
+    Bloodline = 117, "bloodline", "Bloodline";
 }
 
 impl CounterKind {
@@ -3430,7 +3431,8 @@ mod carrion_counter_tests {
         assert_eq!(CounterKind::Unlock as usize, 114);
         assert_eq!(CounterKind::Bait as usize, 115);
         assert_eq!(CounterKind::Gold as usize, 116);
-        assert_eq!(CounterKind::COUNT, 117);
+        assert_eq!(CounterKind::Bloodline as usize, 117);
+        assert_eq!(CounterKind::COUNT, 118);
         assert!(!CounterKind::POWER_TOUGHNESS.iter().any(|(kind, _, _)| *kind == carrion));
     }
     #[test]
