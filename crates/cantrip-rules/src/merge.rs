@@ -162,13 +162,13 @@ pub(crate) fn meld_with(cx: &mut Cx, permanent: ObjectId, card: ObjectId) -> Eve
 }
 
 /// One component of a merged permanent (CR 730.2), as it leaves the battlefield (CR 730.3): the card, token or copy it is, and
-/// how it is.
+/// how it is. Which face of a double-faced card is up stays behind with the permanent: anywhere else it is its front face (CR
+/// 712.8a).
 #[derive(Clone, Copy)]
 pub(crate) struct Component {
     pub card: CardId,
     pub commander_id: Option<ObjectId>,
     pub token: bool,
-    pub transformed: bool,
     /// Face down as it leaves: revealed as it moves (CR 708.9).
     pub face_down: bool,
     /// It is the topmost component: the one whose characteristics the permanent has had (CR 730.2a), which the permanent's
@@ -207,12 +207,11 @@ pub(crate) fn components(cx: &Cx, id: ObjectId) -> Option<Vec<Component>> {
         card: obj.card,
         commander_id: merge.own_commander_id,
         token: merge.own_token,
-        transformed: obj.transformed,
         face_down: obj.face_down || merge.own_face_down.is_some(),
         top: top == 0,
     });
     for (i, p) in merge.parts.iter().enumerate() {
-        all.push(Component { card: p.card, commander_id: p.commander_id, token: p.token, transformed: p.face != p.card, face_down: obj.face_down, top: top == i + 1 });
+        all.push(Component { card: p.card, commander_id: p.commander_id, token: p.token, face_down: obj.face_down, top: top == i + 1 });
     }
     Some(all)
 }

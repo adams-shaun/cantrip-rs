@@ -684,7 +684,6 @@ fn move_together_entering_moves(
         if let Some(top) = components.as_ref().and_then(|(all, _)| all.iter().find(|c| c.top)) {
             new.card = top.card;
             new.token = top.token;
-            new.transformed = top.transformed;
             new.commander_id = top.commander_id;
             new.commander = top.commander_id.is_some();
             new.commander_return_pending = new.commander && (to.is(ZoneKind::Graveyard) || to.is(ZoneKind::Exile));
@@ -842,7 +841,6 @@ fn move_together_entering_moves(
                 part.commander_id = c.commander_id;
                 part.commander = c.commander_id.is_some();
                 part.commander_return_pending = part.commander && (to_c.is(ZoneKind::Graveyard) || to_c.is(ZoneKind::Exile));
-                part.transformed = c.transformed;
                 part.controlled_since = turn;
                 part.timestamp = cx.st().timestamp();
                 let part_id = cx.st().push_obj(part);

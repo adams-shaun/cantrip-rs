@@ -1,0 +1,71 @@
+# Garland, Knight of Cornelia returned transformed as Chaos, the Endless, with Cubwarden mutated over him: when the permanent
+# dies, the card underneath is in the graveyard with only its front face's characteristics (CR 730.3, 712.8a).
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Garland, Knight of Cornelia
+Black Lotus
+Mox Pearl
+Mox Emerald
+Mountain
+Cubwarden
+Plains
+Island x2
+
+[Bot2 Deck]
+Mountain
+Mox Ruby
+Lightning Bolt
+Lightning Bolt
+Lightning Bolt
+Island x14
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Garland, Knight of Cornelia.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Garland, Knight of Cornelia)
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mountain.Play
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Graveyard.Garland, Knight of Cornelia.Activate
+[T5 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Cubwarden.Cast(Chaos, the Endless; Ability: Mutate)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(1)
+[T6 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Cubwarden)
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Cubwarden)
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+? Bot1.Graveyard = Garland, Knight of Cornelia; Cubwarden; Black Lotus
+Bot2.Pass
+Bot1.Pass
+Bot1.Arrange(Cubwarden; Garland, Knight of Cornelia)
+
+[Expect]
+Bot1.Graveyard = Black Lotus
+Bot1.Library = Island; Island; Cubwarden; Garland, Knight of Cornelia
