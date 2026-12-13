@@ -125,6 +125,11 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - "Nothing is asked" is `? Stack.Count = 0` at the very next decision, before any further pass: an unanswered "any number" or
   "you may" question is answered "none" by the next pass, and a line after that passes either way.
 - A type filter is shown with an object of that type alone: an artifact creature doesn't tell "creature" from "artifact".
+- **An official ruling beats your reading of the rules.** The card's own ruling decides for the card; if it has none on the point, the
+  newest ruling of a card with the same wording; then the rules. Follow it, name it in the comment, and go on: it is no question
+  for the owner (decided on Ardyn, the Usurper, 2026-12-13).
+- **A phased-out permanent doesn't exist** (CR 702.26b): no count, condition or trigger ("creatures attacking you", "a Saga you
+  control") sees one, and not by its last-known information either (decided on Mangara, the Diplomat, 2026-12-13).
 - "No cheap scenario exists" is written after a `git grep` of the effect's words over `content/mtg/cards` ("-1/-1 counter on each
   creature"), and names it. A condition on one kind of counter is also broken to any counter, with a creature that has another kind.
 - "Target creature card" with no "another" is broken to its `ANOTHER_` sibling: the card itself may be the target.

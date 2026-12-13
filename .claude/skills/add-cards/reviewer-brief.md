@@ -18,6 +18,7 @@ beside it (what the author was told to show), and the parts of `SKILL.md` that `
 - **Fix yourself what changes no code** (an expectation, a scenario, a citation, a comment), break-tested and folded into
   the Card commit. A finding that changes code is reported, not fixed: file and line, the rule, the game that shows it.
   A rules question the CR and rulings do not settle is reported with each reading; never pick one.
+  A ruling settles it, against your own reading of the CR too: the card's own, else the newest of a card with the same wording.
 - Log `review-started`, then `review-passed` or `review-blocked --findings <n>` (`card-issues.py --as CLAIMANT log N ...`).
   Leave `git status` clean, then leave the worktree.
 
