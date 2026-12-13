@@ -1,0 +1,46 @@
+# CR 800.4i: "the number of creatures that were exiled under your opponents' control this turn" counts one an opponent who has
+# left the game since controlled. On turn 4 Bot1's Swords to Plowshares exiles Bot2's Memnite and Bot2 concedes, the card
+# leaving the game with them (CR 800.4a); at the end step Vren, the Relentless still makes one Rat.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Vren, the Relentless
+Swords to Plowshares
+Swamp x14
+
+[Bot2 Deck]
+Memnite
+Island x19
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox.Activate(Color: Black)
+Bot1.Battlefield.Gleemox.Activate(Color: Black)
+Bot1.Battlefield.Gleemox.Activate(Color: Black)
+Bot1.Hand.Vren, the Relentless.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+[T4 Bot1.Main1]
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Hand.Swords to Plowshares.Cast(Memnite)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Exile = Memnite
+Bot2.Concede
+[T4 Bot1.End]
+Bot1.Pass
+Bot3.Pass
+
+[Expect]
+Bot1.Battlefield = Gleemox; Gleemox; Gleemox; Gleemox; Rat Token; Vren, the Relentless

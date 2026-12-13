@@ -1,0 +1,46 @@
+# CR 800.4i: "if a player was dealt 6 or more combat damage this turn" finds the damage dealt to a player who has left the
+# game since. On turn 4 two Elite Vanguards, one of them with +2/+0, deal Bot2 6 and Bot2 concedes in the combat damage step;
+# at the end of combat Sidequest: Play Blitzball still transforms and is attached to a Vanguard.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Elite Vanguard
+Elite Vanguard
+Sidequest: Play Blitzball
+Mountain x14
+
+[Bot2 Deck]
+Island x20
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Hand.Elite Vanguard.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Hand.Elite Vanguard.Cast
+[T4 Bot1.Main1]
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Hand.Sidequest: Play Blitzball.Cast
+[T4 Bot1.BeginCombat]
+Bot1.Target(Elite Vanguard)
+Bot1.Attack(Elite Vanguard#1 > Bot2; Elite Vanguard#2 > Bot2)
+[T4 Bot1.CombatDamage]
+? Bot2.Life = 14
+Bot2.Concede
+[T4 Bot1.EndCombat]
+Bot1.Pass
+Bot3.Pass
+Bot1.Choose(Elite Vanguard)
+
+[Expect]
+Bot2.Status = Lost
+Bot1.Battlefield.World Champion, Celestial Weapon.AttachedTo = Elite Vanguard

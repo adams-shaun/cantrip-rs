@@ -659,8 +659,8 @@ impl GameState {
         !self.effects.is_empty() && self.effects.iter().any(|e| e.affected == id && e.kind == EffectKind::LoseAllAbilities)
     }
 
-    /// Every seat at the table, in seat order, a player who has left the game included: for walking the zones by owner.
-    /// "Each player" is `apnap`, never this.
+    /// Every seat at the table, in seat order, a player who has left the game included: for walking the zones by owner, and for
+    /// what "a player" did before they left (CR 800.4i), asked of the history. "Each player" is `apnap`, never this.
     pub fn seats(&self) -> impl Iterator<Item = PlayerId> + use<> {
         (0..self.players.len() as u8).map(PlayerId)
     }
@@ -724,6 +724,13 @@ impl GameState {
 
     pub fn next_player(&self, p: PlayerId) -> PlayerId {
         PlayerId((p.0 + 1) % self.players.len() as u8)
+    }
+
+    /// Every opponent `p` has had in this game, the ones who have left it included: for what opponents did, or had happen to
+    /// them, asked of the history, which finds the actions of a player who has left (CR 800.4i). What opponents have, do or
+    /// are dealt now is `opponents`.
+    pub fn opponents_ever(&self, p: PlayerId) -> impl Iterator<Item = PlayerId> + use<> {
+        self.seats().filter(move |&o| o != p)
     }
 
     /// The opponents of `p` still in the game: a player who has lost has left it (CR 800.4a) and is no one's opponent.

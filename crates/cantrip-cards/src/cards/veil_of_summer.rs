@@ -10,7 +10,7 @@ fn spells_you_control(q: &dyn Query, asker: &Asker, _: Target, id: ObjectId) -> 
 /// "If an opponent has cast a blue or black spell this turn": a spell a player who is `you`'s opponent cast this turn, of one
 /// of `colors` as it became cast (CR 601.2i), wherever it is now.
 fn an_opponent_cast_one_of(q: &dyn Query, you: PlayerId, colors: ColorSet) -> bool {
-    q.state().opponents(you).any(|opponent| q.history().casts_by(opponent).any(|c| c.chars(q).colors.intersects(colors)))
+    q.state().opponents_ever(you).any(|opponent| q.history().casts_by(opponent).any(|c| c.chars(q).colors.intersects(colors)))
 }
 
 /// "Draw a card if an opponent has cast a blue or black spell this turn. Spells you control can't be countered this turn. You

@@ -6,7 +6,7 @@ use cantrip_oracle as oracle;
 /// controller has cast a spell this turn - asked of the history each time (CR 611.3a), so it starts the moment that opponent's
 /// spell is cast, stays when it has resolved or been countered, and is over when the turn ends.
 fn spells_you_cast_after_an_opponent_cast_one(q: &dyn Query, asker: &Asker, _: ObjectId, caster: PlayerId) -> bool {
-    caster == asker.controller && q.state().opponents(asker.controller).any(|opponent| q.history().casts_by(opponent).next().is_some())
+    caster == asker.controller && q.state().opponents_ever(asker.controller).any(|opponent| q.history().casts_by(opponent).next().is_some())
 }
 
 /// Flying and vigilance are core keywords.

@@ -8,7 +8,7 @@ use cantrip_oracle as oracle;
 /// "If a creature died under an opponent's control this turn" (CR 603.4, 700.4): asked of the history as the step begins, when it
 /// would trigger, and again as it resolves. A token counts, and so does a creature of any opponent.
 fn a_creature_died_under_an_opponents_control_this_turn(q: &dyn Query, asker: &Asker) -> bool {
-    q.state().opponents(asker.controller).any(|opponent| history::creatures_died_this_turn(q, Some(opponent)) > 0)
+    q.state().opponents_ever(asker.controller).any(|opponent| history::creatures_died_this_turn(q, Some(opponent)) > 0)
 }
 
 /// "Create a Treasure token. Then if you control three or more Treasures, transform this enchantment." (CR 608.2c, 701.27a): the

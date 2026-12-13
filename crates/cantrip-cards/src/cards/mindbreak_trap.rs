@@ -6,7 +6,7 @@ use cantrip_oracle as oracle;
 /// 601.2i): a single opponent cast three or more spells this turn, whichever zone they were cast from and whether or not they have
 /// resolved; copies are not cast (CR 707.10). Judged as the alternative cost is chosen.
 fn an_opponent_cast_three_or_more_spells(q: &dyn Query, asker: &Asker) -> bool {
-    q.state().opponents(asker.controller).any(|opponent| q.history().casts_by(opponent).count() >= 3)
+    q.state().opponents_ever(asker.controller).any(|opponent| q.history().casts_by(opponent).count() >= 3)
 }
 
 /// "Exile any number of target spells" (CR 115.1, 608.2b, 701.13): one instruction, so every target still a legal spell leaves the

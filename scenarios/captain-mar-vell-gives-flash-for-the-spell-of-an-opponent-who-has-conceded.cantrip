@@ -1,0 +1,44 @@
+# CR 800.4i: "as long as an opponent has cast a spell this turn" finds the spell of an opponent who has left the game since.
+# Bot2 casts Memnite on turn 5 and concedes; Bot1 still casts Memnite in that turn as though it had flash.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Captain Mar-Vell, Space-Born
+Memnite
+Plains x13
+
+[Bot2 Deck]
+Memnite
+Island x19
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Hand.Captain Mar-Vell, Space-Born.Cast
+[T5 Bot2.Main1]
+! Bot1.Hand.Memnite.Cast
+Bot2.Hand.Memnite.Cast
+Bot2.Concede
+Bot3.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot3.Pass
+
+[Expect]
+Turn = 5
+Bot1.Battlefield = Captain Mar-Vell, Space-Born; Gleemox; Gleemox; Gleemox; Gleemox; Gleemox; Memnite

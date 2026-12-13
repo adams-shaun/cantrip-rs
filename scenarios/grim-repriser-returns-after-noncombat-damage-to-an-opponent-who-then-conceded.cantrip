@@ -1,0 +1,43 @@
+# CR 800.4i: "Activate only if an opponent has been dealt noncombat damage this turn" finds the damage dealt to an opponent
+# who has left the game since. Lightning Bolt deals Bot2 3 damage on turn 1 and Bot2 concedes; Bot1 then returns Grim Repriser
+# from their graveyard.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Entomb
+Lightning Bolt
+Grim Repriser x4
+Swamp x12
+
+[Bot2 Deck]
+Island x20
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Black)
+Bot1.Hand.Entomb.Cast
+Bot1.Search(Grim Repriser)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Bot2.Life = 17
+Bot2.Concede
+Bot1.Battlefield.Gleemox.Activate(Color: Black)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Graveyard.Grim Repriser.Activate
+Bot1.Pass
+Bot3.Pass
+
+[Expect]
+Bot1.Battlefield.Grim Repriser.Counters.Finality = 1

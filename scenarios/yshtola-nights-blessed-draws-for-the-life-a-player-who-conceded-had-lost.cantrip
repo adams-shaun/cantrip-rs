@@ -1,0 +1,55 @@
+# CR 800.4i: "if a player lost 4 or more life this turn" finds the loss of a player who has left the game since. Two Lightning
+# Bolts make Bot2 lose 6 life on turn 1 and Bot2 concedes; at the end step Y'shtola, Night's Blessed still triggers and Bot1,
+# with no card in hand, draws one.
+
+[Bot1 Deck]
+Black Lotus
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Y'shtola, Night's Blessed
+Lightning Bolt
+Lightning Bolt
+Swamp x12
+
+[Bot2 Deck]
+Island x20
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox.Activate(Color: Black)
+Bot1.Hand.Y'shtola, Night's Blessed.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Bot2.Life = 14
+? Bot1.Hand.Count = 0
+Bot2.Concede
+[T1 Bot1.End]
+Bot1.Pass
+Bot3.Pass
+? Stack.Count = 0
+
+[Expect]
+Turn = 1
+Bot1.Hand = Swamp

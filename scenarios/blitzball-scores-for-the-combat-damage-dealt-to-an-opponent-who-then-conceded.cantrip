@@ -1,0 +1,46 @@
+# CR 800.4i: "Activate only if an opponent was dealt combat damage by a legendary creature this turn" finds the damage dealt
+# to an opponent who has left the game since. Isamaru deals Bot2 2 combat damage on turn 4 and Bot2 concedes; Bot1 still
+# sacrifices Blitzball to draw two cards.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Isamaru, Hound of Konda
+Blitzball
+Plains x14
+
+[Bot2 Deck]
+Island x20
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Hand.Isamaru, Hound of Konda.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Hand.Blitzball.Cast
+[T4 Bot1.Main1]
+Bot1.Attack(Isamaru, Hound of Konda > Bot2)
+[T4 Bot1.Main2]
+? Bot2.Life = 18
+? Bot1.Hand.Count = 3
+Bot2.Concede
+Bot1.Battlefield.Blitzball.Activate(Ability: GOOOOAAAALLL!)
+Bot1.Pass
+Bot3.Pass
+
+[Expect]
+Bot1.Hand.Count = 5
+Bot1.Graveyard = Blitzball

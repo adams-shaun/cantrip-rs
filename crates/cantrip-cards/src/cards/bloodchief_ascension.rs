@@ -7,7 +7,7 @@ use cantrip_oracle as oracle;
 /// turn, whether or not this enchantment was there for it and whatever they gained since; two opponents losing 1 each are not
 /// enough. Checked as the end step begins and again as the ability resolves.
 fn an_opponent_lost_two_or_more_life(q: &dyn Query, asker: &Asker) -> bool {
-    q.state().opponents(asker.controller).any(|opponent| q.history().life_lost(opponent) >= 2)
+    q.state().opponents_ever(asker.controller).any(|opponent| q.history().life_lost(opponent) >= 2)
 }
 
 const PUT_COUNTER: Question = Question::new("QuestCounter", "put a quest counter on it?", "", "Put a counter", "Don't");

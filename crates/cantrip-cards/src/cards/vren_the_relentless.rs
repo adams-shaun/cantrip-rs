@@ -37,7 +37,7 @@ fn creatures_exiled_under_opponents_control_this_turn(q: &dyn Query, player: Pla
         .filter(|r| {
             matches!(r.event, Event::ZoneChange { old, .. }
                 if q.state().last_known(old).is_some_and(|l| l.types.has(CardType::Creature))
-                    && q.state().opponents(player).any(|o| o == q.obj(old).controller))
+                    && q.state().opponents_ever(player).any(|o| o == q.obj(old).controller))
         })
         .count()
 }

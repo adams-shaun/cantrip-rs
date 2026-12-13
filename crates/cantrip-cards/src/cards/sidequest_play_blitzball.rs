@@ -29,7 +29,7 @@ fn a_player_was_dealt_six_or_more_combat_damage(q: &dyn Query, me: &Asker) -> bo
             .map(|d| d.amount)
             .sum()
     };
-    std::iter::once(me.controller).chain(q.state().opponents(me.controller)).any(|player| dealt(player) >= 6)
+    std::iter::once(me.controller).chain(q.state().opponents_ever(me.controller)).any(|player| dealt(player) >= 6)
 }
 
 /// "Transform this enchantment, then attach it to a creature you control" (CR 701.27, 701.3a): it becomes the Equipment, and

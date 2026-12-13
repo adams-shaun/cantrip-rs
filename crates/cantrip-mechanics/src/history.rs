@@ -247,12 +247,12 @@ pub fn a_card_was_put_into_exile_this_turn(q: &dyn Query, _: &Asker) -> bool {
         .any(|r| matches!(r.event, Event::ZoneChange { new, .. } if !q.obj(new).token))
 }
 
-/// An opponent was dealt noncombat damage this turn (CR 120.2). Grim Repriser and Whiplash Wordsmith ask this
+/// An opponent was dealt noncombat damage this turn (CR 120.2), one who has left the game since included (CR 800.4i). Grim Repriser and Whiplash Wordsmith ask this
 /// same question, from an activated ability's condition and a static ability's layers respectively.
 pub fn opponent_dealt_noncombat_damage_this_turn(history: History<'_>, state: &GameState, player: PlayerId) -> bool {
     history.this_turn().iter().any(|r| {
         matches!(r.event, Event::Damage { target: Target::Player(p), amount, kind, .. }
-            if !kind.is_combat() && amount > 0 && state.opponents(player).any(|opponent| opponent == p))
+            if !kind.is_combat() && amount > 0 && state.opponents_ever(player).any(|opponent| opponent == p))
     })
 }
 
@@ -518,10 +518,10 @@ pub fn entered_this_turn(history: History<'_>, permanent: ObjectId) -> bool {
 }
 
 /// How many of `player`'s opponents have lost life this turn (spectacle's "an opponent lost life this turn", Drill
-/// Bit; Kaito, Bane of Nightmares counts them).
+/// Bit; Kaito, Bane of Nightmares counts them), one who has left the game since included (CR 800.4i; Kaito's ruling).
 pub fn opponents_who_lost_life_this_turn(q: &dyn Query, player: PlayerId) -> usize {
     let h = q.history();
-    q.state().opponents(player).filter(|&p| h.life_lost(p) > 0).count()
+    q.state().opponents_ever(player).filter(|&p| h.life_lost(p) > 0).count()
 }
 
 /// Whether an opponent of `player` has lost life this turn (CR 119.3: "lost life", not a lower life total - one who gained 2

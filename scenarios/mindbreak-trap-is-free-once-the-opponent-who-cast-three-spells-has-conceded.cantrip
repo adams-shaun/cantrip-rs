@@ -1,0 +1,39 @@
+# CR 800.4i: "if an opponent cast three or more spells this turn" finds the spells of an opponent who has left the game since.
+# Bot2 casts three on turn 5 and concedes; Bot3 then casts Lightning Bolt in the turn they left, and Bot1, with no mana, casts
+# Mindbreak Trap for {0} to exile it.
+
+[Bot1 Deck]
+Mindbreak Trap
+Island x19
+
+[Bot2 Deck]
+Memnite
+Memnite
+Memnite
+Island x17
+
+[Bot3 Deck]
+Gleemox
+Lightning Bolt
+Island x18
+
+[Actions]
+[T3 Bot3.Main1]
+Bot3.Hand.Gleemox.Cast
+[T5 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Memnite.Cast
+Bot2.Concede
+Bot3.Battlefield.Gleemox.Activate(Color: Red)
+Bot3.Hand.Lightning Bolt.Cast(Bot1)
+Bot3.Pass
+Bot1.Hand.Mindbreak Trap.Cast(Ability: Pay {0})
+Bot1.Target(Bot3.Stack.Lightning Bolt)
+Bot1.Pass
+Bot3.Pass
+
+[Expect]
+Bot1.Life = 20
+Exile = Lightning Bolt
+Bot1.Hand.Mindbreak Trap = (absent)

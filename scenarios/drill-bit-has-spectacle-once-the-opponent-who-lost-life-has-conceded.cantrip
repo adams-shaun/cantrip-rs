@@ -1,0 +1,43 @@
+# CR 800.4i: an effect that asks what players have done finds what was done by one who has left the game. Lightning Bolt makes
+# Bot2 lose 3 life on turn 1, then Bot2 concedes: "if an opponent lost life this turn" (spectacle, CR 702.137a) is still true,
+# so Bot1 casts Drill Bit for {B} with no more mana, aiming at Bot3.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Lightning Bolt
+Drill Bit
+Swamp x13
+
+[Bot2 Deck]
+Memnite x20
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Bot2.Life = 17
+Bot2.Concede
+Bot1.Battlefield.Gleemox.Activate(Color: Black)
+Bot1.Hand.Drill Bit.Cast(Bot3; Ability: Spectacle)
+? Bot1.Mana =
+Bot1.Pass
+Bot3.Pass
+? Stack.Count = 0
+
+[Expect]
+Bot1.Graveyard = Drill Bit; Lightning Bolt

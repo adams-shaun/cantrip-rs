@@ -8,7 +8,7 @@ use cantrip_oracle as oracle;
 fn opponent_was_dealt_combat_damage_by_a_legendary_creature_this_turn(q: &dyn Query, asker: &Asker) -> bool {
     q.history().damage_dealt().any(|d| {
         d.combat
-            && matches!(d.target, Target::Player(p) if q.state().opponents(asker.controller).any(|opponent| opponent == p))
+            && matches!(d.target, Target::Player(p) if q.state().opponents_ever(asker.controller).any(|opponent| opponent == p))
             && d.chars(q).supertypes.legendary
     })
 }

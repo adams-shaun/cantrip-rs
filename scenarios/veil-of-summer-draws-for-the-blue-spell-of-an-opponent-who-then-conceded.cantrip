@@ -1,0 +1,40 @@
+# CR 800.4i: "if an opponent has cast a blue or black spell this turn" finds the spell of an opponent who has left the game
+# since. Bot2 casts Unsummon on turn 4 and concedes once it has resolved; Bot1's Veil of Summer then draws a card.
+
+[Bot1 Deck]
+Gleemox
+Veil of Summer
+Memnite
+Forest x17
+
+[Bot2 Deck]
+Island
+Unsummon
+Island x18
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Memnite.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+[T4 Bot1.Main1]
+Bot1.Pass
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.Unsummon.Cast(Memnite)
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+? Bot1.Hand.Count = 8
+Bot2.Concede
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Hand.Veil of Summer.Cast
+Bot1.Pass
+Bot3.Pass
+
+[Expect]
+Turn = 4
+Bot1.Hand.Count = 8
+Bot1.Graveyard = Veil of Summer

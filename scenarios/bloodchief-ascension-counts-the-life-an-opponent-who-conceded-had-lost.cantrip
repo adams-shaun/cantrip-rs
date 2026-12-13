@@ -1,0 +1,44 @@
+# CR 800.4i: "if an opponent lost 2 or more life this turn" finds the loss of an opponent who has left the game since. Bot2
+# loses 3 life to Lightning Bolt and concedes; at the end step Bloodchief Ascension still triggers and gets its quest counter.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Gleemox
+Lightning Bolt
+Bloodchief Ascension
+Swamp x13
+
+[Bot2 Deck]
+Memnite x20
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox.Activate(Color: Black)
+Bot1.Hand.Bloodchief Ascension.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Bot2.Life = 17
+Bot2.Concede
+[T1 Bot1.End]
+Bot1.Pass
+Bot3.Pass
+Bot1.Accept
+
+[Expect]
+Bot1.Battlefield.Bloodchief Ascension.Counters.Quest = 1
