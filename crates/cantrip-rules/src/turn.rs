@@ -1357,7 +1357,7 @@ fn attackers_to_declare(cx: &mut Cx, active: PlayerId) -> Option<(RequestKind, V
 }
 
 /// The declare attackers step's turn-based action (CR 508.1). Every declaration asked is of the game as it is then: one taken
-/// back may have left a mana ability's doing behind (CR 733.1), and a player who leaves the game as it is asked or paid for
+/// back may have left a mana ability's doing behind (CR 734.1), and a player who leaves the game as it is asked or paid for
 /// (CR 104.3a) takes what is theirs with them (CR 800.4a), what the requirements and restrictions come to without it included
 /// (CR 508.1c-d).
 fn declare_attackers(cx: &mut Cx) -> R<()> {
@@ -1374,7 +1374,7 @@ fn declare_attackers(cx: &mut Cx) -> R<()> {
         if let RequestKind::DeclareAttackers { requirements, .. } = &mut kind {
             requirements.taken_back = taken_back;
         }
-        // A declaration whose costs are not paid is taken back (CR 508.1, 733): the game returns to the moment before it,
+        // A declaration whose costs are not paid is taken back (CR 508.1, 734): the game returns to the moment before it,
         // the mana abilities activated while paying undone but those that may not be (`takeback`), and the attackers are
         // declared again.
         let mark = cx.s().mark();
@@ -1977,7 +1977,7 @@ fn declare_blocks_of(cx: &mut Cx, defender: PlayerId, events: &mut Vec<Event>) -
 enum Asked {
     /// The blocks declared, none where nothing can block.
     Declared(Vec<(ObjectId, ObjectId)>),
-    /// Its cost was not paid, and it was taken back (CR 509.1, 733): blockers are declared again.
+    /// Its cost was not paid, and it was taken back (CR 509.1, 734): blockers are declared again.
     TakenBack,
     /// A player left the game as it was asked (CR 104.3a): what can block what is worked out again without what left with them
     /// (CR 800.4a, 509.1b-c).

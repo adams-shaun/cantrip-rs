@@ -1,4 +1,4 @@
-# CR 800.4a, 601.2, 733.1: Bot1 casts Bot2's Fireball, exiled by Cruelclaw's Heist, and Bot2 concedes as Bot1 announces X. The
+# CR 800.4a, 601.2, 734.1: Bot1 casts Bot2's Fireball, exiled by Cruelclaw's Heist, and Bot2 concedes as Bot1 announces X. The
 # Fireball left the game with its owner, so the cast can't be completed and is taken back: nothing is on the stack, nothing
 # more is asked, and Bot1 has priority with the mana it had.
 

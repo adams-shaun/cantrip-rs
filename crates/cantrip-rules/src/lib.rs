@@ -1836,7 +1836,7 @@ impl<'a> Cx<'a> {
     /// with them or was exiled (CR 800.4a), so nobody goes on announcing or paying for it, and what they did stands: it stops
     /// with no question waiting, which only `actions::cast_as_it_resolves` sees, and the resolution goes on from there (one who
     /// leaves as they cast with priority ends their action whole, `Game::concede`). Where the spell left with its owner, its
-    /// caster can't complete the cast, and it is taken back as any other that can't be (CR 601.2, 733.1).
+    /// caster can't complete the cast, and it is taken back as any other that can't be (CR 601.2, 734.1).
     pub(crate) fn still_casting(&self) -> R<()> {
         match self.g.casting {
             Some(Casting { player, .. }) if !self.g.state.in_game(player) => Err(Stop::Suspend),
@@ -1922,7 +1922,7 @@ impl<'a> Cx<'a> {
             return Ok(answer);
         }
         // An action whose payment has made hidden information known may not be taken back (`takeback::may_take_back`, CR
-        // 733.1): its player is offered no cancel.
+        // 734.1): its player is offered no cancel.
         let announced = may_cancel;
         let may_cancel = may_cancel && takeback::may_take_back(self.g);
         // A real choice, asked or answered on a re-run, ends a run of passes (`loops`; RX-4).
