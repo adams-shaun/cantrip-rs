@@ -429,6 +429,26 @@ fn a_source_of_your_choice_may_be_an_object_that_has_left() {
     assert!(!sources.contains(&face_down), "a face-down object in the command zone is not choosable");
 }
 
+/// CR 609.7a, 725.2: the monarch's triggered ability on the stack has no source to choose - what stands in for one is no object
+/// of the game - and what it is about is still offered.
+#[test]
+fn an_ability_with_no_source_offers_none() {
+    let Table { mut game, bear, .. } = table();
+    let intrinsic = game.cards.intrinsic;
+    let before = prevention::damage_sources(&game);
+    let stand_in = game.state.push_obj(Obj::new(intrinsic, YOU, Zone::GONE));
+    let ability = AbilityRef { card: intrinsic, index: cantrip_api::intrinsic::MONARCH_TAKEN };
+    game.state.stack_push(crate::actions::stack_item(StackKind::Triggered, stand_in, ability, YOU, &[]));
+    assert_eq!(prevention::damage_sources(&game), before);
+    let gone = game.state.push_obj(Obj::new(game.state.obj(bear).card, THEM, Zone::GONE));
+    game.state.stack_remove(0);
+    game.state.stack_push(StackItem {
+        subject: Target::Object(gone),
+        ..crate::actions::stack_item(StackKind::Triggered, stand_in, ability, YOU, &[])
+    });
+    assert_eq!(prevention::damage_sources(&game), [&before[..], &[gone]].concat());
+}
+
 /// CR 609.7a, 603.7d: a waiting delayed triggered ability refers to its source - the resolved spell that made it, in a
 /// graveyard now - only where its text names it ("At the beginning of the next end step, [this spell] deals 2 damage"); one
 /// that says "return that card" refers to the card, not the spell.

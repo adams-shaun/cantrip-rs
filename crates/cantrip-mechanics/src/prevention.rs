@@ -166,7 +166,8 @@ pub fn next_damage_to_target(g: &mut dyn Game, item: &StackItem, slot: usize, in
 }
 
 /// The sources of damage a player may choose for "a source of your choice" (CR 609.7a): every permanent; every spell on the
-/// stack, and every object an object on the stack refers to - an ability's source, the objects it targets or is about -
+/// stack, and every object an object on the stack refers to - an ability's source, if it has one (the monarch's, the
+/// initiative's, speed's and rad counters' have none: CR 725.2, 726.2, 702.179d, 728.1), the objects it targets or is about -
 /// even one no longer in the zone it was in; every object a replacement or prevention effect waiting to apply refers to (the
 /// object it is about, and its source where its words refer to it: `Query::names_its_source`), and one a delayed triggered
 /// ability waiting to trigger refers to (the same); and every face-up object in the command zone. A source need not be able to deal damage to
@@ -181,7 +182,10 @@ pub fn damage_sources(q: &dyn Query) -> Vec<ObjectId> {
         }
     };
     for item in &s.stack {
-        add(item.object);
+        // Not the object of the rules' own that stands in for the source of an ability that has none.
+        if !std::ptr::eq(q.card(s.obj(item.object).card), &intrinsic::INTRINSIC) {
+            add(item.object);
+        }
         s.targets(item).iter().filter_map(|t| t.object()).for_each(&mut add);
         s.members(item.members).iter().copied().for_each(&mut add);
         if let Some(id) = item.subject.object() {
