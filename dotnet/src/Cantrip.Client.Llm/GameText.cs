@@ -438,7 +438,8 @@ public static class GameText
 
     private static string Moved(GameClient client, ObjectMovedEvent moved)
     {
-        string what = Named(client, moved.Object);
+        // A card this seat did not see arrive has no handle: an opponent's, put into their library or hand.
+        string what = moved.Object == ViewHandle.None ? "a card" : Named(client, moved.Object);
 
         return (moved.From, moved.To) switch
         {

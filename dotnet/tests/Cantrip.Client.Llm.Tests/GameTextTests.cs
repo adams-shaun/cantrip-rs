@@ -160,6 +160,11 @@ public sealed class GameTextTests
             "you lost 3 life (now 17).",
             GameText.Line(client, new LifeChangedEvent { Player = Me, Delta = -3, NewTotal = 17 }));
 
+        // A card no handle names - one of a merged permanent's, gone to its owner's library (CR 730.3) - went all the same.
+        Assert.Equal(
+            "a card went from the battlefield to a library.",
+            GameText.Line(client, new ObjectMovedEvent { Object = ViewHandle.None, From = ZoneKindView.Battlefield, To = ZoneKindView.Library }));
+
         // Tapping shows up in the position itself; a line for it would bury the ones that do not.
         Assert.Null(GameText.Line(client, new TapChangedEvent { Object = Handle(5), Tapped = true }));
     }
