@@ -480,7 +480,8 @@ pub enum XCosted {
     /// A spell being cast.
     Spell,
     /// An activated ability of the source, a mana ability among them, as linked abilities know it (CR 607.5).
-    Ability(AbilityRef, Option<Linked>),
+    /// Which of the source's abilities it is (CR 113.2c) is what a rule about the mana that may pay for it reads (CR 609.4b).
+    Ability(AbilityInstance, Option<Linked>),
     /// A special action taken for the source (CR 116.2: a morph cost with {X} paid to turn it face up).
     SpecialAction(AbilityRef),
 }

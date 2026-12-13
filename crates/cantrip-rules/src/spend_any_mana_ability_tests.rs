@@ -1,0 +1,331 @@
+//! "[This] has all activated abilities of all creatures your opponents control. You may spend mana as though it were mana of
+//! any color to activate those abilities." (Drana and Linvala, CR 609.4b, 113.2c), over test cards: no card in the engine
+//! prints it, so a scenario cannot show it. "Those abilities" are the ones this static ability gives, each ability judged as
+//! the one it is - whether it is offered, its payment, and the
+//! advice of how much X could be paid - and as it was when its activation began (CR 602.2a, 113.7a).
+
+use crate::{Game, Setup};
+use cantrip_api::*;
+use cantrip_state::{Frame, FrameKind};
+
+const YOU: PlayerId = PlayerId(0);
+const THEY: PlayerId = PlayerId(1);
+
+fn gain_three(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+    g.gain_life(item.controller, 3);
+    Ok(())
+}
+
+fn itself(_: &dyn LayerQuery, source: ObjectId, id: ObjectId, _: &Chars) -> bool {
+    source == id
+}
+
+fn your_creatures(q: &dyn LayerQuery, source: ObjectId, id: ObjectId, chars: &Chars) -> bool {
+    q.state().obj(id).zone.is(ZoneKind::Battlefield) && chars.is(CardType::Creature) && q.state().obj(id).controller == q.state().obj(source).controller
+}
+
+/// "All activated abilities of all creatures your opponents control", in battlefield order.
+fn abilities_of_opposing_creatures(q: &dyn LayerQuery, source: ObjectId, chars: &mut Chars) {
+    let s = q.state();
+    for &id in s.battlefield() {
+        if s.obj(id).controller == s.obj(source).controller || !q.chars(id).is(CardType::Creature) {
+            continue;
+        }
+        for ability in q.chars(id).abilities() {
+            if matches!(q.cards().ability(ability), AbilityDef::Activated(a) if !a.special_action) {
+                chars.grant_ability_from(ability, id);
+            }
+        }
+    }
+}
+
+/// "You may spend mana as though it were mana of any color to activate those abilities."
+fn those_abilities(_: &dyn Query, asker: &Asker, spending: &Spending) -> AnyMana {
+    match spending.purpose {
+        SpendingFor::Activating(_, ability) if spending.player == asker.controller && ability.acquisition.lent_by(asker.source) => AnyMana::Color,
+        _ => AnyMana::No,
+    }
+}
+
+static FILLER: CardDef = CardDef { name: "Lent Ability Test Filler", has_cost: false, types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
+
+static HUNTER: CardDef = CardDef {
+    name: "Lent Ability Test Hunter",
+    types: TypeSet::of(&[CardType::Creature]),
+    power: Some(3),
+    toughness: Some(4),
+    statics: &[static_ability(Layer::Ability, itself, abilities_of_opposing_creatures, "This creature has all activated abilities of all creatures your opponents control.")],
+    spend_any_mana: &[those_abilities],
+    ..CardDef::BLANK
+};
+
+static BRUTE: CardDef = CardDef {
+    name: "Lent Ability Test Brute",
+    types: TypeSet::of(&[CardType::Creature]),
+    power: Some(2),
+    toughness: Some(2),
+    abilities: &[ability(cost("{R}{R}"), gain_three, "{R}{R}: You gain 3 life.")],
+    ..CardDef::BLANK
+};
+
+static SAGE: CardDef = CardDef {
+    name: "Lent Ability Test Sage",
+    types: TypeSet::of(&[CardType::Creature]),
+    power: Some(1),
+    toughness: Some(1),
+    abilities: &[mana_ability(cost("{R}"), add_n(Mana::G, 1), "{R}: Add {G}.")],
+    ..CardDef::BLANK
+};
+
+static ORACLE: CardDef = CardDef {
+    name: "Lent Ability Test Oracle",
+    types: TypeSet::of(&[CardType::Creature]),
+    power: Some(1),
+    toughness: Some(1),
+    abilities: &[ability(cost("{X}{R}"), gain_three, "{X}{R}: You gain 3 life.")],
+    ..CardDef::BLANK
+};
+
+/// Another effect that lends abilities: "Creatures you control have all activated abilities of creatures your opponents
+/// control."
+static BANNER: CardDef = CardDef {
+    name: "Lent Ability Test Banner",
+    types: TypeSet::of(&[CardType::Artifact]),
+    statics: &[static_ability(Layer::Ability, your_creatures, abilities_of_opposing_creatures, "Creatures you control have all activated abilities of creatures your opponents control.")],
+    ..CardDef::BLANK
+};
+
+fn exile_opposing_creatures(g: &mut dyn cantrip_api::Game, a: &Asker, _: Option<Color>) -> Result<(), Suspend> {
+    let theirs = opposing_creatures(g, a);
+    g.exile_all(&theirs);
+    g.add_mana(a.controller, Mana::W, 1);
+    Ok(())
+}
+
+fn take_opposing_creatures(g: &mut dyn cantrip_api::Game, a: &Asker, _: Option<Color>) -> Result<(), Suspend> {
+    let theirs = opposing_creatures(g, a);
+    g.gain_control_of_all(a.source, &theirs, a.controller, Duration::EndOfTurn);
+    g.add_mana(a.controller, Mana::W, 1);
+    Ok(())
+}
+
+fn opposing_creatures(g: &dyn cantrip_api::Game, a: &Asker) -> Vec<ObjectId> {
+    g.state().battlefield().iter().copied().filter(|&id| g.controller(id) != a.controller && g.chars(id).is(CardType::Creature)).collect()
+}
+
+static VOID_ROCK: CardDef = CardDef {
+    name: "Lent Ability Test Void Rock",
+    types: TypeSet::of(&[CardType::Artifact]),
+    abilities: &[mana_ability(TAP, Adds { pool: ManaPool([1, 0, 0, 0, 0, 0]), ..add_by(exile_opposing_creatures) }, "{T}: Exile all creatures your opponents control. Add {W}.")],
+    ..CardDef::BLANK
+};
+
+static LURE_ROCK: CardDef = CardDef {
+    name: "Lent Ability Test Lure Rock",
+    types: TypeSet::of(&[CardType::Artifact]),
+    abilities: &[mana_ability(TAP, Adds { pool: ManaPool([1, 0, 0, 0, 0, 0]), ..add_by(take_opposing_creatures) }, "{T}: Gain control of all creatures your opponents control until end of turn. Add {W}.")],
+    ..CardDef::BLANK
+};
+
+/// Your main phase with priority and an empty battlefield.
+fn game() -> Game {
+    let table: &'static CardTable =
+        Box::leak(Box::new(CardTable::new([&FILLER, &HUNTER, &BRUTE, &SAGE, &ORACLE, &BANNER, &VOID_ROCK, &LURE_ROCK])));
+    let deck = || vec![table.id_of(&FILLER); 20];
+    let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
+    while !g.state.agenda.is_empty() {
+        g.state.frame_remove(0);
+    }
+    g.state.update_turn(|t| {
+        t.active = YOU;
+        t.priority = YOU;
+        t.set_step(Step::PrecombatMain);
+    });
+    g.state.frame_push(Frame::new(FrameKind::Priority));
+    for player in [YOU, THEY] {
+        g.state.update_player(player, |p| p.turn_began = 1);
+    }
+    g
+}
+
+fn put(g: &mut Game, def: &'static CardDef, owner: PlayerId, zone: Zone) -> ObjectId {
+    let id = g.state.push_obj(Obj::new(g.cards.id_of(def), owner, zone));
+    let timestamp = g.state.timestamp();
+    g.state.update_obj(id, |o| o.timestamp = timestamp);
+    g.state.zone_push(zone, id);
+    g.state.see_statics();
+    id
+}
+
+fn mana(g: &mut Game, mana: Mana, n: u32) {
+    g.state.add_mana(YOU, mana, n, ObjectId::NONE, None, ManaLasts::Step, false);
+}
+
+fn next(g: &mut Game) -> Request {
+    g.run();
+    g.pending().cloned().expect("a question")
+}
+
+fn answer(g: &mut Game, r: &Request, a: Answer) -> Request {
+    g.answer(r.id, r.player, a).expect("a legal answer");
+    next(g)
+}
+
+fn options(r: &Request) -> &[ActionOption] {
+    match &r.kind {
+        RequestKind::Priority { options } | RequestKind::PayCosts { options, .. } => options,
+        other => panic!("no options are offered: {other:?}"),
+    }
+}
+
+fn activations(r: &Request, source: ObjectId) -> Vec<&ActionOption> {
+    options(r).iter().filter(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(source)).collect()
+}
+
+/// How `id` has each of its abilities now, by the index it is offered as.
+fn acquisitions(g: &Game, id: ObjectId) -> Vec<AbilityAcquisition> {
+    let chars = g.chars(id);
+    let slots = chars.abilities.iter().enumerate().filter(|(_, a)| a.is_some()).map(|(slot, _)| slot);
+    slots.map(|slot| crate::layers::instance(g.cards, &g.state, &g.log, id, &chars, slot)).collect()
+}
+
+/// Pays with the pool until the question is another one.
+fn pay(g: &mut Game, mut r: Request) -> Request {
+    for _ in 0..8 {
+        let RequestKind::PayCosts { options, .. } = &r.kind else { return r };
+        let o = options.iter().find(|o| o.kind == ActionKind::AssignMana).or_else(|| options.iter().find(|o| o.kind == ActionKind::ConfirmCasting));
+        let o = o.unwrap_or_else(|| panic!("the pool pays: {options:?}")).clone();
+        r = answer(g, &r, Answer::Act(Action::of(&o)));
+    }
+    r
+}
+
+/// CR 609.4b, 113.2c: the Hunter has the Brute's ability three ways - the Hunter's own static ability lends it, the Banner's
+/// lends it, and a resolved effect gave it. Only the first is one of "those abilities": with white mana it alone is offered,
+/// and paid for; with red, all three are.
+#[test]
+fn each_instance_of_an_ability_is_judged_as_the_one_it_is() {
+    for lent_first in [true, false] {
+        let mut g = game();
+        let brute = put(&mut g, &BRUTE, THEY, Zone::BATTLEFIELD);
+        let (hunter, banner);
+        if lent_first {
+            hunter = put(&mut g, &HUNTER, YOU, Zone::BATTLEFIELD);
+            banner = put(&mut g, &BANNER, YOU, Zone::BATTLEFIELD);
+        } else {
+            banner = put(&mut g, &BANNER, YOU, Zone::BATTLEFIELD);
+            hunter = put(&mut g, &HUNTER, YOU, Zone::BATTLEFIELD);
+        }
+        let timestamp = g.state.timestamp();
+        let given = AbilityRef { card: g.cards.id_of(&BRUTE), index: 0 };
+        g.state.effect_push(ContinuousEffect { source: hunter, controller: YOU, timestamp, affected: hunter, kind: EffectKind::AddAbility(given), duration: Duration::EndOfTurn, words: Words::NONE });
+        let had = acquisitions(&g, hunter);
+        assert_eq!(had.len(), 3, "each gives an ability of its own (CR 113.2c): {had:?}");
+        let lent: Vec<usize> = (0..3).filter(|&i| had[i].lent_by(hunter)).collect();
+        assert_eq!(lent, [if lent_first { 0 } else { 1 }], "{had:?}");
+        assert_eq!(had[lent[0]].origin, brute);
+        assert!(had.iter().any(|a| a.lent_by(banner)));
+
+        mana(&mut g, Mana::W, 2);
+        let r = next(&mut g);
+        let offered = activations(&r, hunter);
+        assert_eq!(offered.iter().map(|o| usize::from(o.index)).collect::<Vec<_>>(), lent, "white mana pays for the ability the Hunter lent itself alone");
+        let act = Answer::Act(Action::of(offered[0]));
+        let r = answer(&mut g, &r, act);
+        let r = pay(&mut g, r);
+        assert!(matches!(r.kind, RequestKind::Priority { .. }), "{:?}", r.kind);
+        assert_eq!(g.state.stack.len(), 1, "the ability is on the stack");
+        assert_eq!(g.state.player(YOU).pool.total(), 0, "{{W}}{{W}} paid {{R}}{{R}}");
+
+        mana(&mut g, Mana::R, 2);
+        assert_eq!(crate::actions::options_with_mana_to_spare(&g, YOU).iter().filter(|o| o.source == Some(hunter)).count(), 3, "red mana pays for each");
+    }
+}
+
+/// CR 602.2a, 113.7a (Drana and Linvala's ruling: "once an ability has been activated, it doesn't matter if Drana and Linvala
+/// loses that ability"): the Brute leaves the battlefield, or comes under the Hunter's controller's control, in the window for
+/// mana abilities (CR 601.2g). The Hunter no longer has the ability, but the one on the stack is still one of those it was
+/// lent, so {W}{W} pays its {R}{R}.
+#[test]
+fn the_lender_leaving_or_changing_controller_while_costs_are_paid_changes_nothing() {
+    for rock in [&VOID_ROCK, &LURE_ROCK] {
+        let mut g = game();
+        let brute = put(&mut g, &BRUTE, THEY, Zone::BATTLEFIELD);
+        let hunter = put(&mut g, &HUNTER, YOU, Zone::BATTLEFIELD);
+        let rock = put(&mut g, rock, YOU, Zone::BATTLEFIELD);
+        mana(&mut g, Mana::W, 1);
+        let r = next(&mut g);
+        let act = Answer::Act(Action::of(activations(&r, hunter).first().expect("{W} and the Rock's {W} could pay {R}{R}")));
+        let r = answer(&mut g, &r, act);
+        let act = Answer::Act(Action::of(activations(&r, rock).first().expect("the Rock may be activated in the window")));
+        let r = answer(&mut g, &r, act);
+        assert!(g.chars(hunter).abilities().next().is_none(), "the Hunter no longer has the ability");
+        assert!(g.state.obj(brute).became.is_some() || g.controller(brute) == YOU);
+        let r = pay(&mut g, r);
+        assert!(matches!(r.kind, RequestKind::Priority { .. }), "the activation is made: {:?}", r.kind);
+        assert_eq!(g.state.stack.len(), 1, "the ability is on the stack");
+        assert_eq!(g.state.player(YOU).pool.total(), 0);
+    }
+}
+
+/// CR 609.4b, 107.3a: the advice of how much X could be paid for "{X}{R}" reads what may pay it as its payment does: X is 2 with
+/// {W}{W}{W}.
+#[test]
+fn the_advice_of_x_reads_what_may_pay_for_the_ability() {
+    let mut g = game();
+    put(&mut g, &ORACLE, THEY, Zone::BATTLEFIELD);
+    let hunter = put(&mut g, &HUNTER, YOU, Zone::BATTLEFIELD);
+    mana(&mut g, Mana::W, 3);
+    let r = next(&mut g);
+    let act = Answer::Act(Action::of(activations(&r, hunter).first().expect("X may be 0")));
+    let r = answer(&mut g, &r, act);
+    let RequestKind::PayCosts { source, x_cost, least, most, .. } = &r.kind else { panic!("X is announced: {:?}", r.kind) };
+    let advised = crate::actions::most_affordable_x(&crate::actions::Advice::new(&g), YOU, *source, x_cost.as_deref().expect("an X paid in mana"), *least, *most);
+    assert_eq!(advised, Some(2));
+}
+
+/// CR 613.8b: two Hunters under opposing players each have what the other has, so each one's effect depends on the other's:
+/// a dependency loop, applied in timestamp order, whichever entered the battlefield zone's list first. The earlier takes the
+/// other side's own abilities before the later has any lent it; the later then takes the earlier's, the lent one among them.
+#[test]
+fn two_that_lend_from_each_other_are_applied_in_timestamp_order() {
+    for (yours_first, swapped) in [(true, false), (false, false), (true, true), (false, true)] {
+        let mut g = game();
+        let sage = put(&mut g, &SAGE, YOU, Zone::BATTLEFIELD);
+        let brute = put(&mut g, &BRUTE, THEY, Zone::BATTLEFIELD);
+        let (first, second) = if yours_first { (YOU, THEY) } else { (THEY, YOU) };
+        let (mut earlier, mut later) = (put(&mut g, &HUNTER, first, Zone::BATTLEFIELD), put(&mut g, &HUNTER, second, Zone::BATTLEFIELD));
+        if swapped {
+            let stamp = g.state.timestamp();
+            g.state.update_obj(earlier, |o| o.timestamp = stamp);
+            (earlier, later) = (later, earlier);
+        }
+        let of = |def: &'static CardDef| AbilityRef { card: g.cards.id_of(def), index: 0 };
+        let (yours, theirs) = ((sage, of(&SAGE)), (brute, of(&BRUTE)));
+        // What is across the table from the earlier Hunter, and what is on its own side.
+        let (across, beside) = if g.controller(earlier) == YOU { (theirs, yours) } else { (yours, theirs) };
+        assert_eq!(g.chars(earlier).abilities().collect::<Vec<_>>(), [across.1], "the later had none to lend yet");
+        assert_eq!(g.chars(later).abilities().collect::<Vec<_>>(), [beside.1, across.1], "the earlier's lent ability is lent on");
+        let (a, b) = (acquisitions(&g, earlier), acquisitions(&g, later));
+        assert_eq!(a.iter().map(|i| (i.origin, i.lent_by(earlier))).collect::<Vec<_>>(), [(across.0, true)]);
+        assert_eq!(b.iter().map(|i| (i.origin, i.lent_by(later))).collect::<Vec<_>>(), [(beside.0, true), (earlier, true)]);
+    }
+}
+
+/// CR 613.8b: four Hunters on each side are one dependency loop, each applied once in timestamp order: what each has is what
+/// the opposing creatures have as it is applied, up to as many abilities as an object holds.
+#[test]
+fn many_that_lend_from_each_other_are_one_loop_applied_once_each() {
+    let mut g = game();
+    let (sage, brute) = (put(&mut g, &SAGE, YOU, Zone::BATTLEFIELD), put(&mut g, &BRUTE, THEY, Zone::BATTLEFIELD));
+    let hunters: Vec<ObjectId> = (0..8).map(|i| put(&mut g, &HUNTER, PlayerId(i % 2), Zone::BATTLEFIELD)).collect();
+    let mut expected: Vec<(ObjectId, Vec<AbilityRef>)> = [sage, brute].iter().map(|&id| (id, g.chars(id).abilities().collect())).collect();
+    for &hunter in &hunters {
+        let mut has: Vec<AbilityRef> = expected.iter().filter(|(id, _)| g.controller(*id) != g.controller(hunter)).flat_map(|(_, has)| has.iter().copied()).collect();
+        has.truncate(cantrip_state::MAX_ABILITIES);
+        expected.push((hunter, has));
+    }
+    for (id, has) in expected {
+        assert_eq!(g.chars(id).abilities().collect::<Vec<_>>(), has);
+    }
+}

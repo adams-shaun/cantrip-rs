@@ -4670,7 +4670,7 @@ fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWindow, option
                 let a = available_without(cx, player, def.cost.tap.then_some(id), ManaWindow::Payment);
                 // Judged only for a cost with no {X} (above).
                 let payer = ability_payment(cx, id, &chars, false, false);
-                let any = static_rules::spend_any_mana_for(cx, player, id, SpendingFor::Activating(payer));
+                let any = static_rules::spend_any_mana_for(cx, player, id, || SpendingFor::Activating(payer, AbilityInstance { ability, acquisition: instance_nth(cx, id, &chars, index) }));
                 let takes = || activation_takes(cx, &changers, player, costed, def);
                 let covers = |way: ManaCost| change_any(cx, &changers, player, costed, def.cost.mana.plus(&way), None, &[], None, &mut |cost, least| {
                     a.covers_taking(&at_least(cost, least), &payer, &|cost| any.view(cost), &takes)
@@ -4781,7 +4781,9 @@ fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWindow, option
                 let chars = cx.chars(id);
                 // Judged only for a cost with no {X} (above).
                 let payer = ability_payment(cx, id, &chars, false, false);
-                let any = static_rules::spend_any_mana_for(cx, player, id, SpendingFor::Activating(payer));
+                let any = static_rules::spend_any_mana_for(cx, player, id, || {
+                    SpendingFor::Activating(payer, AbilityInstance { ability: ability_ref, acquisition: instance_nth(cx, id, &chars, index) })
+                });
                 let takes = || activation_takes(cx, &changers, player, costed, a);
                 if !change_any(cx, &changers, player, costed, a.cost.mana, None, &[], None, &mut |cost, least| {
                     available.covers_taking(&at_least(cost, least), &payer, &|cost| any.view(cost), &takes)
@@ -6853,7 +6855,7 @@ pub fn most_affordable_x(advice: &Advice, player: PlayerId, source: ObjectId, pa
 fn most_affordable_x_in(cx: &Cx, player: PlayerId, source: ObjectId, paid: &XCost, least: u32, most: u32) -> Option<u32> {
     // What pays for it is the same at every X, unless a waterbend cost's {X} lets more be tapped for it.
     let bends = match paid.costed {
-        XCosted::Ability(ability, _) | XCosted::SpecialAction(ability) => activated(cx, ability).is_some_and(|d| d.waterbend),
+        XCosted::Ability(AbilityInstance { ability, .. }, _) | XCosted::SpecialAction(ability) => activated(cx, ability).is_some_and(|d| d.waterbend),
         XCosted::Spell => false,
     };
     let once = (!bends).then(|| x_available(cx, player, source, paid, least));
@@ -6891,7 +6893,7 @@ fn most_affordable_x_in(cx: &Cx, player: PlayerId, source: ObjectId, paid: &XCos
 fn x_available(cx: &Cx, player: PlayerId, source: ObjectId, paid: &XCost, n: u32) -> Available {
     let def = match paid.costed {
         XCosted::Spell => return available_without(cx, player, paid.reducer, ManaWindow::Payment),
-        XCosted::Ability(ability, _) | XCosted::SpecialAction(ability) => activated(cx, ability),
+        XCosted::Ability(AbilityInstance { ability, .. }, _) | XCosted::SpecialAction(ability) => activated(cx, ability),
     };
     let plain = std::cell::OnceCell::new();
     let own = def.and_then(|def| {
@@ -6914,7 +6916,7 @@ pub(crate) fn defined_x_payable(cx: &Cx, player: PlayerId, source: ObjectId, pai
 fn x_payable(cx: &Cx, a: &Available, player: PlayerId, source: ObjectId, paid: &XCost, n: u32) -> bool {
     let (costed, by, spell, ability) = match paid.costed {
         XCosted::Spell => (Costed::Spell(source), None, true, None),
-        XCosted::Ability(ability, by) => (Costed::Ability(source, ability, by), by, false, activated(cx, ability)),
+        XCosted::Ability(AbilityInstance { ability, .. }, by) => (Costed::Ability(source, ability, by), by, false, activated(cx, ability)),
         XCosted::SpecialAction(ability) => (Costed::SpecialAction(source, ability), None, false, None),
     };
     let asker = Asker { instance: None, source, controller: player, by, spell };
@@ -6936,6 +6938,12 @@ fn x_payable(cx: &Cx, a: &Available, player: PlayerId, source: ObjectId, paid: &
     };
     let own_life = card.and_then(|d| d.additional_cost).map_or(0, |c| c.life) + ability.map_or(0, |d| d.cost.life);
     let of_targets = card.and_then(|d| d.cost_of_targets);
+    // What mana may pay for the activation (CR 609.4b), as its payment asks; a spell's is asked of it on the stack
+    // (`affordable_with`). Its cost has the {X} being announced.
+    let any = match paid.costed {
+        XCosted::Ability(instance, _) => activation_any(cx, player, source, ability.is_some_and(|d| d.equip), true, instance),
+        _ => AnyMana::No,
+    };
     let changes = !a.changers.is_empty()
         || spell && lasting_changes(cx)
         || card.is_some_and(|d| !d.own_cost_changes.is_empty())
@@ -6977,7 +6985,7 @@ fn x_payable(cx: &Cx, a: &Available, player: PlayerId, source: ObjectId, paid: &
             // An X paid in mana is an {X} of the cost, whatever X is - but a kicker {X} at 0, which leaves it unkicked (CR
             // 702.33a, 601.2f: an additional cost not paid is no part of the total) - so the cost contains {X} (CR 107.3).
             let x_cost = paid.kicker.is_none() || n > 0 || paid.base.x > 0;
-            affordable_with(cx, a, player, source, &ManaCost { x: 0, ..at_least(total, least) }, &paid.mana_cost, x_cost, AnyMana::No)
+            affordable_with(cx, a, player, source, &ManaCost { x: 0, ..at_least(total, least) }, &paid.mana_cost, x_cost, any)
         })
     };
     let pre = x_total(paid, n);
@@ -8145,18 +8153,22 @@ pub(crate) fn attack_total_payable(cx: &Cx, a: &Available, player: PlayerId, tot
 ///
 /// The cost contains {X} where `cost` still has one (`ManaCost::x`), or, for a spell, where its additional cost or kicker
 /// could add one (`spell_x_cost`).
-pub fn can_afford(cx: &Cx, player: PlayerId, source: ObjectId, cost: &ManaCost) -> bool {
-    can_afford_as(cx, player, source, cost, AnyMana::No)
-}
-
-/// `can_afford`, with every symbol `outer` reaches paid with any mana (`AnyMana::view`, CR 609.4b): the cost is still
-/// judged on its own symbols first, for those a static ability lets be paid with life (`Available::covers_viewed`).
+///
+/// Every symbol `outer` reaches is paid with any mana (`AnyMana::view`, CR 609.4b) - what a permission to cast the spell says,
+/// or a static ability of the ability being activated (`activation_any`): the cost is still judged on its own symbols first,
+/// for those a static ability lets be paid with life (`Available::covers_viewed`).
 fn can_afford_as(cx: &Cx, player: PlayerId, source: ObjectId, cost: &ManaCost, outer: AnyMana) -> bool {
     let x_cost = cost.x > 0 || cx.s().obj(source).zone.is(ZoneKind::Stack) && spell_x_cost(cx.card(cx.s().obj(source).card), cost, false);
     cost.mana_value() == 0 || affordable_with(cx, &available(cx, player), player, source, cost, &ManaCost::ZERO, x_cost, outer)
 }
 
-/// `can_afford`, with `a` what `player` has to pay with; `mana_cost` the share of `cost` that is the spell's mana cost, kept
+/// `can_afford_as` with no such permission.
+#[cfg(test)]
+pub fn can_afford(cx: &Cx, player: PlayerId, source: ObjectId, cost: &ManaCost) -> bool {
+    can_afford_as(cx, player, source, cost, AnyMana::No)
+}
+
+/// `can_afford_as`, with `a` what `player` has to pay with; `mana_cost` the share of `cost` that is the spell's mana cost, kept
 /// apart for a rule that reaches only it (`XCost::mana_cost`); `x_cost`, whether the cost contains {X} (CR 107.3); `outer`,
 /// as `can_afford_as` reads it.
 #[allow(clippy::too_many_arguments)]
@@ -11233,14 +11245,20 @@ fn activated_options(cx: &Cx, player: PlayerId, available: &std::cell::OnceCell<
             } else {
                 ability_payment(cx, id, &chars, def.equip, def.cost.mana.x > 0 || def.cost_choice.iter().any(|way| way.cost.mana.x > 0))
             };
+            // Mana of any color or type pays for it (CR 609.4b): asked once of the ability, however many ways its cost is judged.
+            let any_mana = std::cell::OnceCell::new();
             // `life`: what the cost pays in life beside its mana, which its Phyrexian symbols paid with life are judged with.
             let covered = |a: &Available, owed: ManaCost, life: u32, targets: &[Target]| {
                 let owed = at_least_x(with_defined_x(cx, &asker, def, x_mana, owed, targets), def.x_cant_be_zero);
                 // A special action is no activated ability (CR 116.2): what changes the cost of activating abilities does not
                 // touch it; what changes its own cost is already in `owed` (`special_action_cost`), which `special_action`
                 // pays. A cost of nothing is judged too: an increase still applies to it (CR 118.9d, 601.2f).
-                // Mana of any color or type pays for it (CR 609.4b): every symbol it may pay is paid as generic mana.
-                let any = static_rules::spend_any_mana_for(cx, player, id, if def.special_action { SpendingFor::Other } else { SpendingFor::Activating(payment) });
+                // Every symbol mana of any color or type may pay is paid as generic mana (CR 609.4b).
+                let any: AnyMana = *any_mana.get_or_init(|| {
+                    static_rules::spend_any_mana_for(cx, player, id, || {
+                        if def.special_action { SpendingFor::Other } else { SpendingFor::Activating(payment, AbilityInstance { ability, acquisition: instance_nth(cx, id, &chars, index) }) }
+                    })
+                });
                 // Its Phyrexian symbols paid with life where the life total allows, beside the life the cost pays
                 // (CR 107.4f, 601.2b by way of 602.2b, 116.2b), as the activation announces them (`announce_life`).
                 // A cost that takes a permanent may take away what stops its life being paid (`covers_taking`).
@@ -16424,7 +16442,7 @@ fn announce_twobrids(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &mut
 fn announcement_affordable(cx: &Cx, player: PlayerId, source: ObjectId, cost: &ManaCost, purpose: Option<Paying>, outer: AnyMana) -> bool {
     match purpose {
         Some(purpose) => {
-            let any = static_rules::spend_any_mana_for(cx, player, source, spending_for(cx, source, purpose));
+            let any = static_rules::spend_any_mana_for(cx, player, source, || spending_for(cx, source, purpose));
             available(cx, player).covers_viewed(cost, &payment_for(cx, player, source, purpose), &|cost| any.view(&outer.view(cost)))
         }
         None => can_afford_as(cx, player, source, cost, outer),
@@ -16867,8 +16885,8 @@ fn share_within(mut share: ManaCost, owed: &ManaCost) -> ManaCost {
 fn paid_for_purpose(purpose: Paying, mana_ability: bool) -> Option<CostFor> {
     match purpose {
         Paying::Casting { .. } => Some(CostFor::Spell),
-        Paying::Activating(_) if mana_ability => Some(CostFor::ManaAbility),
-        Paying::Activating(_) => Some(CostFor::Ability),
+        Paying::Activating(..) if mana_ability => Some(CostFor::ManaAbility),
+        Paying::Activating(..) => Some(CostFor::Ability),
         _ => None,
     }
 }
@@ -16940,7 +16958,7 @@ fn announce_symbol_life(cx: &mut Cx, player: PlayerId, source: ObjectId, total: 
     };
     let judge = available(cx, player);
     let payment = payment_for(cx, player, source, purpose);
-    let any = static_rules::spend_any_mana_for(cx, player, source, spending_for(cx, source, purpose));
+    let any = static_rules::spend_any_mana_for(cx, player, source, || spending_for(cx, source, purpose));
     let mut with_life = vec![false; symbols.len()];
     let mut life = 0u32;
     for start in (0..symbols.len()).step_by(PAGE) {
@@ -17186,7 +17204,7 @@ fn can_pay_cast_parts(cx: &Cx, source: ObjectId, player: PlayerId, way: &Cost, p
 /// ways whose mana could be paid beside `base` - the mana owed so far - are the advice. The whole cost with it; the
 /// ability's own cost alone when it names no choice.
 #[allow(clippy::too_many_arguments)]
-fn choose_cost_way(cx: &mut Cx, player: PlayerId, source: ObjectId, ability: AbilityRef, def: &'static ActivatedDef, base: ManaCost, paid: Option<CostFor>, by: Option<Linked>) -> R<Option<Cost>> {
+fn choose_cost_way(cx: &mut Cx, player: PlayerId, source: ObjectId, ability: AbilityRef, def: &'static ActivatedDef, base: ManaCost, paid: Option<CostFor>, by: Option<Linked>, any: AnyMana) -> R<Option<Cost>> {
     if def.cost_choice.is_empty() {
         return Ok(None);
     }
@@ -17197,7 +17215,7 @@ fn choose_cost_way(cx: &mut Cx, player: PlayerId, source: ObjectId, ability: Abi
     let mut picked = first;
     if payable.len() > 1 {
         let affordable = if def.cost_choice.iter().any(|way| !way.cost.mana.is_zero()) {
-            payable.iter().copied().filter(|&i| can_afford(cx, player, source, &base.plus(&def.cost_choice[i as usize].cost.mana))).collect()
+            payable.iter().copied().filter(|&i| can_afford_as(cx, player, source, &base.plus(&def.cost_choice[i as usize].cost.mana), any)).collect()
         } else {
             Vec::new()
         };
@@ -17556,17 +17574,20 @@ fn activate(
         return Err(Stop::Cancel);
     }
 
+    // What mana may pay for it (CR 609.4b), which the advice of each choice below reads as the payment will.
+    let instance = AbilityInstance { ability, acquisition: item.instance };
+    let any = activation_any(cx, player, source, def.equip, mana.x > 0, instance);
     // CR 602.2b, 601.2b: a modal ability's modes first, then X, then the Phyrexian symbols paid with life.
     let mut mask = 0u32;
     if let Some(modal) = def.modal {
-        mask = choose_modes(cx, player, source, Some(item.instance), ability, modal, (modal.min, modal.max), mana, by, AnyMana::No)?;
+        mask = choose_modes(cx, player, source, Some(item.instance), ability, modal, (modal.min, modal.max), mana, by, any)?;
         item.modes = mask;
     }
     // CR 601.2b by way of 602.2b: the way of paying a cost that names a choice is chosen before X and the targets - none
     // where an alternative cost is paid rather than that cost (CR 118.9).
     // Its mana is part of the activation cost (CR 602.2b), so of the total determined below, which the cost changes and the
     // announcements of how its symbols are paid meet (CR 601.2f).
-    let chosen_cost = if paid_by.is_some() { None } else { choose_cost_way(cx, player, source, ability, def, mana, paid, by)? };
+    let chosen_cost = if paid_by.is_some() { None } else { choose_cost_way(cx, player, source, ability, def, mana, paid, by, any)? };
     let whole = chosen_cost.map_or(base, |part| add_extra_totals(base, part));
     if let Some(part) = chosen_cost { mana = mana.plus(&part.mana); }
     let granter = if whole.names_granter() {
@@ -17599,7 +17620,7 @@ fn activate(
             modes: Some(mask),
             targets: targets.to_vec(),
             targets_later: def.modal.is_some() || (!def.targets.is_empty() && (def.divide.is_some() || !targets_with_activation(def))),
-            ..untargeted_x(mana, XCosted::Ability(ability, by))
+            ..untargeted_x(mana, XCosted::Ability(instance, by))
         };
         let n = announce(cx, player, source, &paid, least_x(def.x_cant_be_zero), cap)?;
         mana = x_total(&paid, n);
@@ -17647,8 +17668,8 @@ fn activate(
     // "Pay enchanted creature's mana cost"), which the change adds again as the total is determined and are taken out there.
     let own_ways = own_ways_of_paying(cx, player, source, ability, by, def, targets);
     mana = mana.plus(&own_ways);
-    announce_twobrids(cx, player, source, &mut mana, AnyMana::No)?;
-    let life = announce_life(cx, player, source, &mut mana, AnyMana::No, paid)?;
+    announce_twobrids(cx, player, source, &mut mana, any)?;
+    let life = announce_life(cx, player, source, &mut mana, any, paid)?;
     // What the mana paying its cost pays for (CR 106.6): the source as the ability is activated, as it begins to be put on
     // the stack (CR 602.2a, 113.7a), before any cost is paid - a cost that sacrifices or exiles it, or a mana ability
     // activated while paying that does (CR 601.2g-h), leaves it the source it was.
@@ -17700,8 +17721,8 @@ fn activate(
     // rest of the cost's (CR 601.2h), after the mana abilities that may gain life first (CR 601.2g): the activation is
     // taken back now where none of them could make the whole of it payable (CR 119.4, 118.3) - the offer's question
     // (`life_payable_fed`) - and otherwise the payment refuses it where the life total then can't cover it.
-    announce_hybrids(cx, player, source, Costed::Ability(source, ability, by), &mut mana, &targets, AnyMana::No)?;
-    let split = announce_reduction(cx, player, source, Costed::Ability(source, ability, by), &mana, &targets, AnyMana::No)?;
+    announce_hybrids(cx, player, source, Costed::Ability(source, ability, by), &mut mana, &targets, any)?;
+    let split = announce_reduction(cx, player, source, Costed::Ability(source, ability, by), &mana, &targets, any)?;
     let added_life;
     let changers = cost_change_sources(cx);
     (mana, added_life) = {
@@ -17724,7 +17745,7 @@ fn activate(
     let owed_life = life + whole.life + x_life + imposed.iter().map(|(_, part)| part.life).sum::<u32>();
     // CR 601.2h by way of 602.2b: the symbols of the total a static ability lets the activator pay with life rather than mana
     // (K'rrik's), chosen before the mana abilities' window and paid with the mana.
-    let symbol_life = announce_symbol_life(cx, player, source, &mut mana, Paying::Activating(paying), paid, owed_life, true)?;
+    let symbol_life = announce_symbol_life(cx, player, source, &mut mana, Paying::Activating(paying, instance), paid, owed_life, true)?;
 
     // CR 601.2g: mana abilities precede every payment operation. Other source-specific operations still need to
     // join the same scheduler; the common object, mana, life, energy, counter, reveal and zone costs use it now.
@@ -17735,7 +17756,7 @@ fn activate(
         waterbend: if def.waterbend && paid_by.is_none() { def.cost.mana.generic + u32::from(item.x) * u32::from(def.cost.mana.x) } else { 0 },
         waterbends: u32::from(def.waterbend && paid_by.is_none()),
         creatures: def.tap_creatures_for_mana,
-        purpose: Paying::Activating(paying),
+        purpose: Paying::Activating(paying, instance),
         ..Helpers::NONE
     };
     if !mana.is_zero() {
@@ -18120,7 +18141,7 @@ fn player_special_action_options(cx: &Cx, player: PlayerId, options: &mut Vec<Ac
         // An {X} is judged at the least it may be announced as (CR 107.3a); mana of any color pays for it where an effect
         // says so (CR 609.4b). A special action is no ability, so mana limited to abilities can't pay for it (CR 106.6).
         let owed = at_least_x(special_action_cost(cx, player, source, ability, def), def.x_cant_be_zero);
-        let any = static_rules::spend_any_mana_for(cx, player, source, SpendingFor::Other);
+        let any = static_rules::spend_any_mana_for(cx, player, source, || SpendingFor::Other);
         // Mana for costs that contain {X} pays for one whose cost does (`special_action_paying`, CR 107.3).
         let payment = payment_for(cx, player, source, special_action_paying(cx, source, ability, def));
         if !owed.is_zero() && !available.get_or_insert_with(|| self::available(cx, player)).covers_viewed(&owed, &payment, &|owed| any.view(owed)) {
@@ -18274,16 +18295,16 @@ fn activate_mana_as(
     let since = cx.g.mana_interval.as_ref().map_or(cx.g.log.len() as u32, |i| i.since);
     let ability = cx.chars(source).abilities().nth(index as usize).expect("ability");
     // Which instance of it this is (CR 113.2c, 602.5c), read before any cost moves the source.
-    let instance = instance_nth(cx, source, &cx.chars(source), index as usize);
+    let instance = AbilityInstance { ability, acquisition: instance_nth(cx, source, &cx.chars(source), index as usize) };
     // "Once a player begins to activate a mana ability, that ability can't be activated again until it has resolved" (CR
     // 605.3c, 602.5): not while paying its own cost, nor the cost of another activated to pay it.
-    if under_way_already(cx, source, AbilityInstance { ability, acquisition: instance }) {
+    if under_way_already(cx, source, instance) {
         return Err(Stop::Cancel);
     }
     // Under way from now until it is activated (`Frame::mana_abilities`), as it is begun (CR 602.2a).
     if cx.s().agenda.get(cx.frame).is_some() {
         let frame = cx.frame;
-        cx.st().update_frame(frame, |f| f.mana_abilities.push((player, source, AbilityInstance { ability, acquisition: instance })));
+        cx.st().update_frame(frame, |f| f.mana_abilities.push((player, source, instance)));
     }
     let def = activated(cx, ability).expect("activated");
     if !activation_permitted(cx, source, player, ability, index as usize, def, by) { return Err(Stop::Cancel); }
@@ -18301,9 +18322,11 @@ fn activate_mana_as(
     // (CR 602.2a, 113.7a, 601.2h: those costs may be paid in any order).
     let chars = cx.chars(source);
 
+    // What mana may pay for it (CR 609.4b), which the advice of each choice below reads as the payment will.
+    let any = activation_any(cx, player, source, false, def.cost.mana.x > 0, instance);
     // CR 601.2b by way of 602.2b, 605.3a: the way of paying a cost that names a choice ("{T}, Forage") is chosen first, as
     // for any activated ability; its mana joins the total below and its other parts are paid with the rest of the cost.
-    let chosen_cost = choose_cost_way(cx, player, source, ability, def, def.cost.mana, Some(CostFor::ManaAbility), by)?;
+    let chosen_cost = choose_cost_way(cx, player, source, ability, def, def.cost.mana, Some(CostFor::ManaAbility), by, any)?;
     let whole = chosen_cost.map_or(def.cost, |part| add_extra_totals(def.cost, part));
     // "Sacrifice a creature: Add ..." (Phyrexian Altar): the permanents come with the activation, as its option's
     // candidates (a mana ability never targets, CR 605.1a, so the slots are free for them), and are judged again as they
@@ -18343,7 +18366,7 @@ fn activate_mana_as(
         }
         _ => None,
     };
-    let paid_x = untargeted_x(mana.with_x_mana(x_mana(def.x_mana, || activated_words(cx, source, index as usize))), XCosted::Ability(ability, by));
+    let paid_x = untargeted_x(mana.with_x_mana(x_mana(def.x_mana, || activated_words(cx, source, index as usize))), XCosted::Ability(instance, by));
     let x = if let Some((_, n)) = removes {
         Some(n)
     } else if mana.x > 0 {
@@ -18361,10 +18384,10 @@ fn activate_mana_as(
     // The total is determined after announcing X and how its symbols are paid, before any cost changes the source
     // (CR 605.3a, 602.2b, 601.2b/f). Tapping or exiling it must not remove a discount from the locked total.
     let paid = Some(CostFor::ManaAbility);
-    let life = announce_life(cx, player, source, &mut mana, AnyMana::No, paid)?;
+    let life = announce_life(cx, player, source, &mut mana, any, paid)?;
     let costed = Costed::Ability(source, ability, by);
-    announce_hybrids(cx, player, source, costed, &mut mana, &[], AnyMana::No)?;
-    let split = announce_reduction(cx, player, source, costed, &mana, &[], AnyMana::No)?;
+    announce_hybrids(cx, player, source, costed, &mut mana, &[], any)?;
+    let split = announce_reduction(cx, player, source, costed, &mana, &[], any)?;
     let changers = cost_change_sources(cx);
     let (total, added_life, least) = change_parts_split(cx, &changers, player, costed, mana, None, &[], &split, 0);
     mana = at_least(total, least);
@@ -18394,8 +18417,8 @@ fn activate_mana_as(
     let life_owed = life + def.cost.life + imposed.iter().map(|(_, part)| part.life).sum::<u32>();
     // CR 601.2h by way of 602.2b, 605.3a: the symbols of its total a static ability lets the activator pay with life rather
     // than mana (K'rrik's), chosen before the window of the mana abilities that pay its mana, and paid with that mana.
-    let symbol_life = announce_symbol_life(cx, player, source, &mut mana, Paying::Activating(paying), paid, life_owed, true)?;
-    let mut helpers = Helpers { purpose: Paying::Activating(paying), mana_ability: true, life: life_owed + symbol_life.life, symbol_life, ..Helpers::NONE };
+    let symbol_life = announce_symbol_life(cx, player, source, &mut mana, Paying::Activating(paying, instance), paid, life_owed, true)?;
+    let mut helpers = Helpers { purpose: Paying::Activating(paying, instance), mana_ability: true, life: life_owed + symbol_life.life, symbol_life, ..Helpers::NONE };
     if !mana.is_zero() { crate::takeback::begin_paying(cx.g); }
     let payment = (|| -> R<_> {
         let mut script = if !mana.is_zero() && crate::takeback::replaying(cx.g) { crate::takeback::scripted_payment(cx.g).ok() } else { None };
@@ -18433,10 +18456,10 @@ fn activate_mana_as(
     } else {
         cx.record(activated);
     }
-    if instance != AbilityAcquisition::OWN {
-        cx.record(Event::ActivatedAs { instance });
+    if instance.acquisition != AbilityAcquisition::OWN {
+        cx.record(Event::ActivatedAs { instance: instance.acquisition });
     }
-    let asker = Asker { instance: Some(AbilityInstance { ability, acquisition: instance }), source, controller: player, by, spell: false };
+    let asker = Asker { instance: Some(instance), source, controller: player, by, spell: false };
     // What the ability itself produces (CR 106.12a), told from every pool before and after it - its tapper's, and another's
     // it adds to ("that player adds", Spectral Searchlight) - of whatever restriction, but not what the triggered mana
     // abilities it triggers add. Where a replacement effect could apply, the production says it instead (`produce`).
@@ -20362,6 +20385,13 @@ fn ability_payment(cx: &Cx, source: ObjectId, chars: &Chars, equip: bool, x_cost
     ManaPayment::Ability { source: chars.types, subtypes: chars.subtypes, colors: chars.colors, on_battlefield, equip, x_cost }
 }
 
+/// What mana `player` may spend on the activation of the ability `instance` of `source` as though it were mana of another kind
+/// (CR 609.4b), for what is announced before its costs are paid (CR 601.2b by way of 602.2b, 605.3a): what the payment then asks
+/// (`spend_any_now`). `equip` and `x_cost` as `ability_payment` has them.
+fn activation_any(cx: &Cx, player: PlayerId, source: ObjectId, equip: bool, x_cost: bool, instance: AbilityInstance) -> AnyMana {
+    static_rules::spend_any_mana_for(cx, player, source, || SpendingFor::Activating(ability_payment(cx, source, &cx.chars(source), equip, x_cost), instance))
+}
+
 /// What paying for `source` is, as far as restricted mana is concerned (CR 106.6): casting it, when it is a spell on the
 /// stack being cast; activating one of its abilities; or anything else. Only casting a spell is limited to spells (CR
 /// 601.2g): paying "unless its controller pays" (CR 118.12) or a copy's cost for the spell on the stack is not casting it;
@@ -20376,7 +20406,7 @@ fn payment_for(cx: &Cx, player: PlayerId, source: ObjectId, purpose: Paying) -> 
             // The subtypes, only where some of the player's mana is limited by them.
             spell_payment(cx, player, source, cx.s().restricted_of(player).any(|(r, _)| r.reads_subtypes_or_colors()), x_cost)
         }
-        Paying::Activating(payment) => payment,
+        Paying::Activating(payment, _) => payment,
         Paying::CumulativeUpkeep => ManaPayment::CumulativeUpkeep,
         Paying::Unlocking => ManaPayment::UnlockDoor,
         // The permanent is a creature as it is turned up (CR 116.2b, 708.2a), as "turn creatures face up" reads it.
@@ -20387,11 +20417,11 @@ fn payment_for(cx: &Cx, player: PlayerId, source: ObjectId, purpose: Paying) -> 
 
 /// What paying for `source` is, as a "spend mana as though it were mana of any color" rule asks (CR 609.4b), as `payment_for`
 /// judges it: casting a spell only while it is a spell on the stack being cast; activating an ability with its source as it
-/// was when the activation began, however its costs have moved it since (CR 602.2a, 113.7a).
+/// was when the activation began, however its costs have moved it since (CR 602.2a, 113.7a), and the ability as it had it then.
 fn spending_for(cx: &Cx, source: ObjectId, purpose: Paying) -> SpendingFor {
     match purpose {
         Paying::Casting { .. } if cx.s().obj(source).zone.is(ZoneKind::Stack) => SpendingFor::Casting,
-        Paying::Activating(payment) => SpendingFor::Activating(payment),
+        Paying::Activating(payment, ability) => SpendingFor::Activating(payment, ability),
         _ => SpendingFor::Other,
     }
 }
@@ -20602,8 +20632,9 @@ impl Helpers<'static> {
 pub(crate) enum Paying {
     /// Casting a spell: `x_cost`, whether its total cost contains {X} (CR 601.2f, `ManaPayment::Spell::x_cost`).
     Casting { x_cost: bool },
-    /// Activating an ability, its source as it was when the activation began (CR 602.2a, 113.7a).
-    Activating(ManaPayment),
+    /// Activating an ability, its source as it was when the activation began, and which ability of it that is, as it had it
+    /// then (CR 602.2a, 113.7a).
+    Activating(ManaPayment, AbilityInstance),
     CumulativeUpkeep,
     /// Unlocking a door (CR 709.5e), a special action (CR 116.2): only mana limited to unlocking doors is limited to it.
     Unlocking,

@@ -114,6 +114,8 @@ mod mana_cost_spend_rule_tests;
 #[cfg(test)]
 mod spend_any_mana_timing_tests;
 #[cfg(test)]
+mod spend_any_mana_ability_tests;
+#[cfg(test)]
 mod spend_as_though_tests;
 #[cfg(test)]
 mod back_face_targets_tests;

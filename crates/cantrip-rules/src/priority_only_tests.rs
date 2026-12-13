@@ -137,7 +137,8 @@ fn every_payment_context_uses_the_same_restricted_inventory() {
             0 => Paying::Casting { x_cost: false },
             1 => {
                 let chars = cx.chars(source);
-                Paying::Activating(ability_payment(&cx, source, &chars, false, false))
+                let ability = AbilityInstance { ability: AbilityRef { card: cx.s().obj(source).card, index: 0 }, acquisition: AbilityAcquisition::OWN };
+                Paying::Activating(ability_payment(&cx, source, &chars, false, false), ability)
             }
             _ => Paying::OTHER,
         };

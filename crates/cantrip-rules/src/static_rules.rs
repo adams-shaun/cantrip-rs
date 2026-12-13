@@ -813,9 +813,14 @@ pub(crate) fn attack_sacrifices(cx: &Cx, eligible: &[ObjectId], targets: &[Targe
 }
 
 /// What `player` may spend as though it were mana of another kind to pay a cost for `source` (CR 609.4b): mana of any color,
-/// or of any type, to activate an ability of it, to cast it (a spell on the stack), or anything else (`purpose`).
-pub fn spend_any_mana_for(cx: &Cx, player: PlayerId, source: ObjectId, purpose: SpendingFor) -> AnyMana {
-    lets_spend_any_mana(cx, &any_mana_spenders(cx), &Spending { player, source: Some(source), purpose })
+/// or of any type, to activate an ability of it, to cast it (a spell on the stack), or anything else (`purpose`, worked out
+/// only where a permanent has such a rule: nearly never).
+pub fn spend_any_mana_for(cx: &Cx, player: PlayerId, source: ObjectId, purpose: impl FnOnce() -> SpendingFor) -> AnyMana {
+    let spenders = any_mana_spenders(cx);
+    if spenders.is_empty() {
+        return AnyMana::No;
+    }
+    lets_spend_any_mana(cx, &spenders, &Spending { player, source: Some(source), purpose: purpose() })
 }
 
 /// What `player` may spend as though it were mana of another kind for every payment, whatever it is for (CR 609.4b:

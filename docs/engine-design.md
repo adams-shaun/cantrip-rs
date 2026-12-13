@@ -3267,14 +3267,18 @@ us - within the noise.
 "Spend mana as though it were mana of any color" (CR 609.4b) is a `CardDef::spend_any_mana` rule, which answers `AnyMana` - none, color or type (Vizier of the Menagerie's "mana of any type can be spent to cast creature spells"), the widest of the rules that apply winning - asked of a payment
 (`Spending`: the player, what it is for, and whether it is casting that spell, activating an ability of it or another
 payment, `SpendingFor`; an activation carries its source as the activation began, `ManaPayment::Ability`, as restricted
-mana judges it, so a creature sacrificed while its ability is paid for is still the creature it was, CR 602.2a, 113.7a):
+mana judges it, so a creature sacrificed while its ability is paid for is still the creature it was, CR 602.2a, 113.7a, and
+which of its source's abilities it is, `AbilityInstance`, with how the source has it, as the stack item and the history keep
+it - the same ability had twice is two, CR 113.2c - so "those abilities", the ones the rule's own permanent is lent, are
+`acquisition.lent_by(asker.source)`, whatever has become of the lender since the activation began. The instance is worked
+out only where a permanent has such a rule):
 Agatha's Soul Cauldron's for its controller's creatures' abilities, Oath of Nissa's for its
 controller's planeswalker spells, Mycosynth Lattice's for every player and payment. Where one says yes, the cost is paid
 as `ManaCost::paid_with_any_color` (`AnyMana::view`) has it - each colored and hybrid symbol by any mana, colorless included, a {C} symbol by
 colorless only - by the payment itself (`pay_mana_used`) and by the advice (`Available::covers_for`, which asks once per
 player whether the rule holds for every payment; whether a card can be cast, which asks for that spell, read as the face
 it would be cast as, CR 712.11c, 709.3a, 715.4 - `spell_covers`, `covers_total`; and the activation offers, which
-ask for their source); the cost, its mana value and the mana spent are unchanged, and no restriction on the mana is lifted. A
+ask for that ability, as the advice of each choice its activation announces does, `activation_any`); the cost, its mana value and the mana spent are unchanged, and no restriction on the mana is lifted. A
 permission to cast one spell may say the same of that spell (`PlayGrant::any_color`, Robber of the Rich). "Mana of
 any type can be spent to cast that spell" (`PlayGrant::any_type`, `ExileCast::any_type`) is the same with {C} too (`ManaCost::paid_with_any_type`).
 A cast carries which of them it was made by as `AnyMana`, into `Helpers::any` and each announcement whose choices depend on what can be paid. The payment keeps the cost's symbols and asks for the mana by that view of what is left, so what

@@ -156,7 +156,7 @@ fn mana_paid_after_the_lattice_is_sacrificed_pays_only_as_what_it_is() {
 /// "You may spend mana as though it were mana of any color to activate abilities of creatures you control" (Agatha's Soul
 /// Cauldron's): the ability is one of a creature as its activation began (CR 602.2a, 113.7a), however its costs move it.
 fn creature_abilities(q: &dyn Query, asker: &Asker, spending: &Spending) -> AnyMana {
-    let creature = matches!(spending.purpose, SpendingFor::Activating(ManaPayment::Ability { source, on_battlefield: true, .. }) if source.has(CardType::Creature));
+    let creature = matches!(spending.purpose, SpendingFor::Activating(ManaPayment::Ability { source, on_battlefield: true, .. }, _) if source.has(CardType::Creature));
     if spending.player == asker.controller && creature && spending.source.is_some_and(|source| q.controller(source) == asker.controller) {
         AnyMana::Color
     } else {

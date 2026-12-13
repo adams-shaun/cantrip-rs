@@ -4154,7 +4154,13 @@ pub enum SpendingFor {
     /// 602.2a, 113.7a), as restricted mana judges it (`ManaPayment::Ability`, or `ManaPayment::PlayerAbility`): an ability
     /// on the stack is still an ability of what its source was once a cost or a mana ability activated while paying has
     /// sacrificed it (CR 601.2g-h). Before an activation, what it would be.
-    Activating(ManaPayment),
+    ///
+    /// With it, which of `source`'s abilities it is, and how `source` has it (`AbilityInstance`, CR 113.2c): read as the
+    /// activation is announced and kept, so what the ability was then - one another creature lent - it still is while its costs
+    /// are paid, whatever has become of the lender since (CR 602.2a, 113.7a; Drana and Linvala's ruling: "once an ability has
+    /// been activated, it doesn't matter if Drana and Linvala loses that ability"). "Those abilities", the ones an ability of
+    /// this permanent gives it, are `acquisition.lent_by(asker.source)`.
+    Activating(ManaPayment, AbilityInstance),
     /// Anything else: a special action's cost (CR 116.2), an "unless pays" (CR 118.12), a cost to attack (CR 508.1h).
     Other,
 }

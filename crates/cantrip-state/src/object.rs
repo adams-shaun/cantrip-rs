@@ -655,6 +655,15 @@ pub struct AbilityAcquisition {
 }
 impl AbilityAcquisition {
     pub const OWN: Self = Self { acquired: Acquired::OWN, origin: ObjectId::NONE, granter: ObjectId::NONE, ordinal: 0, static_grant: false };
+
+    /// Whether a static ability of `lender` gives it, from another object that has it: one of "those abilities" of "[This] has
+    /// all activated abilities of [those objects]. You may ... to activate those abilities" (Drana and Linvala, Scheming
+    /// Fence). Not the same ability as the object's own text or any other effect gives it, each an ability of its own (CR
+    /// 113.2c), nor one a resolved ability of `lender` gave (an ability it was lent that says "gains all activated abilities of
+    /// target creature").
+    pub fn lent_by(&self, lender: ObjectId) -> bool {
+        self.static_grant && self.granter == lender && self.origin != ObjectId::NONE
+    }
 }
 impl Default for AbilityAcquisition { fn default() -> Self { Self::OWN } }
 
