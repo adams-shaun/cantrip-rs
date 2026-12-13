@@ -5476,7 +5476,8 @@ pub struct Listeners {
     pub kind: EventMask,
     /// Per card, the zones its printed triggered abilities that listen for it function in (`TriggeredDef::functions`).
     pub prints: Vec<ZoneKinds>,
-    /// Per card, whether it lists such an ability to give (in `CardDef::delayed`).
+    /// Per card, whether it lists such an ability to give (in `CardDef::delayed`). A static ability may give one no list of its
+    /// card's has: one another object prints (`prints`), lent.
     pub grants: Vec<bool>,
     /// The zones other than the battlefield that any card's printed one functions in.
     pub elsewhere: ZoneKinds,
@@ -6086,6 +6087,13 @@ impl CardTable {
             // A play rule given to an object is one ability, named by its place in `delayed`: never printed among its
             // abilities (a card prints its own in `play_rules`), and never an "as long as" holding others.
             assert!(!card.abilities.iter().any(|a| matches!(a, AbilityDef::PlayRule(_))), "{}: a play rule a card prints is in its play_rules", card.name);
+            // Nor the other two that are only ever given, which a card prints in `additional_triggers` and `granted_ways`
+            // (`layers::given_possible` looks for them among what cards list to give).
+            assert!(
+                !card.abilities.iter().any(|a| matches!(a, AbilityDef::TriggersAgain(_) | AbilityDef::GrantedWay(_))),
+                "{}: a rule that makes abilities trigger again, or a way of casting, is printed in its own list",
+                card.name
+            );
             assert!(
                 !card.delayed.iter().any(|a| matches!(a, AbilityDef::PlayRule(PlayRuleDef { rule: PlayRule::While(..), .. }))),
                 "{}: a given play rule is one rule",

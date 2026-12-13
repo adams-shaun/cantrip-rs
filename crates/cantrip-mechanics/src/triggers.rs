@@ -3931,6 +3931,10 @@ pub const ADVENTURE_SPELL_YOU_CAST: Trigger = when_asked(EventMask::SPELL_CAST, 
 /// (two abilities, CR 714.2c) only IV is the final one. Each resolution is one event, a copy's and an additional triggering's
 /// alike; a chapter ability that is countered or has no legal target does not resolve (CR 608.2b). Tom Bombadil and Narci, Fable
 /// Singer print it.
+///
+/// Two of these are readings the owner is asked about, not settled rules: that a Saga which became a copy of another Saga with the
+/// same final chapter number no longer has the ability that resolved, so it triggers nothing; and that a Saga which has phased out
+/// counts as it last was phased in (CR 702.26b, 608.2h).
 pub fn final_chapter_ability_of_a_saga_you_control_resolves(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     let Event::Resolved { source: saga, ability, .. } = *event else { return None };
     let chapter = q.triggered_ability(ability)?.chapter;

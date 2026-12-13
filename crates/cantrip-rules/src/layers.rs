@@ -3238,16 +3238,20 @@ pub(crate) fn ways_given_possible(cards: &CardTable, state: &GameState) -> bool 
 /// resolving (`Event::Resolved`, CR 608.2n), always recorded. Read of the game state as it is, so it follows undo and redo
 /// and every way an ability comes and goes: an object on the battlefield (a phased-out one is not there, CR 702.26b) or in the
 /// command zone whose texts print one (`CardTable::texts`: a copy has the copied card's, a face-down permanent none, CR 707.2,
-/// 708.2), a card in another zone it functions in (CR 113.6), a delayed one waiting for an event (CR 603.7), or one an effect
-/// gave or a static ability could give (CR 613.1f). An object that has lost its abilities (CR 613.1f) still counts here, which
-/// costs only a look for triggers that finds none. Firebender Ascension's is about the ability going on the stack now; no ability asks the history for earlier ones.
+/// 708.2) or whose copy effect's exceptions add one (CR 707.9a), a card in another zone it functions in (CR 113.6), a delayed
+/// one waiting for an event (CR 603.7), or one an effect gave or a static ability could give (CR 613.1f), of its own card's or
+/// lent from another object (`listener_given_possible`). An object that has lost its abilities (CR 613.1f) still counts here,
+/// which costs only a look for triggers that finds none. Firebender Ascension's is about the ability going on the stack now; no ability asks the history for earlier ones.
 pub(crate) fn listened(cards: &CardTable, state: &GameState, of: &Listeners) -> bool {
     if !of.any {
         return false;
     }
     let listens = |a: &AbilityDef| of.listens(a);
     let zones = |c: CardId| of.prints[c.0 as usize];
-    let prints = |id: &ObjectId| cards.texts(state, state.obj(*id)).any(|c| zones(c).0 != 0);
+    let prints = |id: &ObjectId| {
+        let obj = state.obj(*id);
+        cards.texts(state, obj).any(|c| zones(c).0 != 0) || obj.copy.is_some_and(|c| c.extra_instances().any(|a| listens(cards.ability(a))))
+    };
     let prints_here = |id: &ObjectId| {
         let obj = state.obj(*id);
         cards.texts(state, obj).any(|c| zones(c).contains(obj.zone.kind()))
@@ -3264,12 +3268,37 @@ pub(crate) fn listened(cards: &CardTable, state: &GameState, of: &Listeners) -> 
                 .any(|z| state.zone(z).iter().any(prints_here)))
         || state.delayed.iter().any(|d| d.when.is_event() && listens(cards.ability(d.ability)))
         || state.effects.iter().any(|e| matches!(e.kind, EffectKind::AddAbility(a) if listens(cards.ability(a))))
-        || given_possible(cards, state, &of.grants, listens)
+        || listener_given_possible(cards, state, of, prints)
 }
 
-/// Whether an object could now have one of the abilities of kind `kind` a card lists to give (`CardDef::delayed`, CR
-/// 613.1f): a resolved effect gave one, or a static ability whose card (`grants`) lists one to give functions, or a granted
-/// static ability could give one.
+/// Whether a static ability could now give an object an ability `of` is about (CR 613.1f): one that gives abilities functions
+/// (`ability_granting_present`), and there is one for it to give - its own card lists one (`CardDef::delayed`), or another object
+/// has one it may lend (Koh, the Face Stealer's "has all activated and triggered abilities of the last chosen card"), which no
+/// list on its card says. `prints` is whether an object's text has one. What a static ability lends are abilities of an object
+/// whose characteristics are there to be read: on the battlefield or in the command zone, which the caller has looked at, on the
+/// stack, in a graveyard, face up in exile (CR 406.3a), or on top of a library that is played revealed (Skill Borrower). A card in
+/// a hidden zone doesn't count, so that an event recorded only while one listens (`Event::TriggerOnStack`) never says what a
+/// hidden card is.
+fn listener_given_possible(cards: &CardTable, state: &GameState, of: &Listeners, prints: impl Fn(&ObjectId) -> bool) -> bool {
+    if !ability_granting_present(cards, state) {
+        return false;
+    }
+    let lists = |c: CardId| of.grants[c.0 as usize];
+    static_sources(cards, state).list.iter().any(|&(source, _, _)| cards.texts(state, state.obj(source)).any(|c| cards.ability_statics[c.0 as usize] && lists(c)))
+        || state.effects.iter().any(|e| matches!(e.kind, EffectKind::AddAbility(a) if lists(a.card)))
+        || state.zone(Zone::STACK).iter().any(&prints)
+        || state.seats().any(|p| {
+            state.zone(Zone::graveyard(p)).iter().any(&prints)
+                || state.zone(Zone::exile(p)).iter().any(|id| !state.obj(*id).face_down && prints(id))
+                || state.player(p).revealed_library_top.iter().any(&prints)
+        })
+}
+
+/// Whether an object could now have one of the abilities of kind `kind` that only a card's list to give has (`CardDef::delayed`,
+/// CR 613.1f) - a play rule, a rule that makes abilities trigger again, a way of casting, none of which a card prints among its
+/// `abilities`: a resolved effect gave one, or a static ability whose card (`grants`) lists one to give functions, or a granted
+/// static ability could give one. A static ability that lends another object's abilities lends activated and triggered ones
+/// (Koh, the Face Stealer, Marvin, Murderous Mimic), never one of these; a triggered one is `listened`'s.
 fn given_possible(cards: &CardTable, state: &GameState, grants: &[bool], kind: impl Fn(&AbilityDef) -> bool) -> bool {
     state.effects.iter().any(|e| matches!(e.kind, EffectKind::AddAbility(a) if a.is_delayed() && kind(cards.ability(a))))
         || (state.statics_seen && {

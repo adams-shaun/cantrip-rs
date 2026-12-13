@@ -196,7 +196,7 @@ fn a_chapter_ability(_: &dyn Query, _: &Asker, _: &Event, t: &Triggering) -> boo
 /// "Chapter abilities trigger an additional time."
 static DOUBLER: CardDef = CardDef { name: "Resolved Test Doubler", additional_triggers: &[a_chapter_ability], ..BEAR };
 
-const CARDS: [&CardDef; 20] = [&BLINK_TOM, &WHOLE_NARCI, &ASKING_SAGA, &SPELL_WITNESS, &TYPE_TAKER, &STIFLE, &RESONATE, &EXILE_BEAR, &FILLER, &NARCI, &TOM, &SAGA, &LONG_SAGA, &OTHER_SAGA, &SHORT_SAGA, &TARGETING_SAGA, &BEAR, &TRICK, &WITNESS, &DOUBLER];
+const CARDS: [&CardDef; 21] = [&GIVER, &BLINK_TOM, &WHOLE_NARCI, &ASKING_SAGA, &SPELL_WITNESS, &TYPE_TAKER, &STIFLE, &RESONATE, &EXILE_BEAR, &FILLER, &NARCI, &TOM, &SAGA, &LONG_SAGA, &OTHER_SAGA, &SHORT_SAGA, &TARGETING_SAGA, &BEAR, &TRICK, &WITNESS, &DOUBLER];
 
 fn game() -> Game {
     game_of(Box::leak(Box::new(CardTable::new(CARDS))))
@@ -480,7 +480,7 @@ fn a_saga_that_has_left_counts_as_it_last_was() {
     assert_eq!(life(&g, YOU), 23);
 }
 
-/// CR 702.26b, 608.2h: a phased-out Saga is as it last was phased in.
+/// CR 702.26b, 608.2h: a phased-out Saga is as it last was phased in. A reading the owner is asked about, not a settled rule.
 #[test]
 fn a_phased_out_saga_counts_as_it_last_was() {
     let mut g = game();
@@ -536,7 +536,8 @@ fn a_saga_that_lost_its_chapter_abilities_has_no_final_one() {
 
 /// CR 714.2d-e: a Saga that became a copy of another has that one's chapter abilities. The third chapter ability it had is not
 /// its final one where it now has a fourth, or has none past a second; nor where it has another third, the one that resolved not
-/// being among those it has; nor once it is no Saga. A copy of a Saga with the same abilities has it still.
+/// being among those it has; nor once it is no Saga. A copy of a Saga with the same abilities has it still. That a Saga with
+/// another third chapter ability (`OTHER_SAGA`) triggers nothing is a reading the owner is asked about, not a settled rule.
 #[test]
 fn a_saga_that_became_a_copy_is_judged_by_the_chapter_abilities_it_has_now() {
     for (copied, gained) in [(&LONG_SAGA, 0), (&SHORT_SAGA, 0), (&OTHER_SAGA, 0), (&BEAR, 0), (&SAGA, 3)] {
@@ -841,4 +842,116 @@ fn an_ability_that_is_no_chapter_is_not_the_final_one_of_a_saga_with_none() {
     assert_eq!((g.chars(saga).ability_count(), sources_on_stack(&g)), (1, vec![saga]));
     resolve_all(&mut g);
     assert_eq!((resolutions(&g), life(&g, YOU)), (2, 21), "the instant and the ability it was given");
+}
+
+/// Koh, the Face Stealer "has all activated and triggered abilities of the last chosen card" (CR 613.1f): a static ability whose
+/// card lists none of them gives Koh Narci's or Tom's, and nothing else in the game has it. Koh sees the resolution as they would.
+#[test]
+fn a_listener_lent_by_another_card_in_exile_is_found() {
+    for (chosen, stays) in [(&NARCI, true), (&NARCI, false), (&TOM, true)] {
+        let mut g = game_with_real_cards();
+        let koh = real(&g, "Koh, the Face Stealer");
+        let koh = put(&mut g, koh);
+        let card = put_for(&mut g, chosen, Zone::hand(YOU), YOU);
+        {
+            let mut cx = cx(&mut g);
+            let by = cx.cards().linked_to(cx.s(), koh);
+            let exiled = cantrip_api::Game::exile_with(&mut cx, &[card], by, false);
+            if stays {
+                cantrip_api::Game::remember_chosen_object(&mut cx, by, exiled[0]);
+            }
+        }
+        assert_eq!(g.chars(koh).abilities().any(|a| a.card == g.cards.id_of(chosen)), stays, "lent");
+        let saga = saga_at(&mut g, &SAGA, 2);
+        reach(&mut g, saga, 1);
+        resolve_top(&mut g);
+        assert_eq!(sources_on_stack(&g), if stays { vec![koh] } else { vec![] });
+        resolve_all(&mut g);
+        assert_eq!(life(&g, YOU), if stays && std::ptr::eq(chosen, &NARCI) { 23 } else { 20 });
+    }
+}
+
+/// An ability an exception of a copy effect adds (CR 707.9a) is found, though neither the copy nor what it copies prints it.
+#[test]
+fn a_listener_a_copy_exception_adds_is_found() {
+    let mut g = game();
+    let bear = put(&mut g, &BEAR);
+    let given = AbilityRef { card: g.cards.id_of(&WITNESS), index: 0 };
+    let values = Copiable::of(g.cards.id_of(&BEAR)).with_ability(given);
+    cantrip_api::Game::become_copy(&mut cx(&mut g), bear, bear, values, Duration::Indefinite);
+    let saga = saga_at(&mut g, &SAGA, 0);
+    reach(&mut g, saga, 1);
+    resolve_all(&mut g);
+    assert_eq!(life(&g, YOU), 21);
+}
+
+/// A static ability that gives abilities has an event looked at only while it could give one that listens: a card whose
+/// characteristics are there to be read prints one. One in a hidden zone, or exiled face down (CR 406.3a), does not count, so
+/// what is recorded for a listener alone (`Event::TriggerOnStack`) tells nobody of it.
+#[test]
+fn a_listener_no_object_could_be_lent_is_not_looked_for() {
+    let mut g = game_with_real_cards();
+    let cards = g.cards;
+    let ascension = real(&g, "Firebender Ascension");
+    let koh = real(&g, "Koh, the Face Stealer");
+    let listened = |g: &mut Game| crate::settle::listened(&cx(g), &cards.trigger_on_stack);
+    put(&mut g, koh);
+    assert!(!listened(&mut g), "a static ability that gives abilities, and none to give");
+    for zone in [Zone::library(YOU), Zone::hand(YOU), Zone::library(THEM), Zone::hand(THEM)] {
+        put_for(&mut g, ascension, zone, zone.player);
+        assert!(!listened(&mut g), "{zone:?}");
+    }
+    let exiled = put_for(&mut g, ascension, Zone::exile(YOU), YOU);
+    assert!(listened(&mut g), "in exile");
+    g.state.update_obj(exiled, |o| o.face_down = true);
+    assert!(!listened(&mut g), "exiled face down");
+    let top = g.state.zone(Zone::library(THEM)).iter().copied().find(|&id| g.name(id) == ascension.name);
+    assert!(top.is_some());
+    g.state.update_player(THEM, |p| p.revealed_library_top = top);
+    assert!(listened(&mut g), "on top of a library played revealed");
+    g.state.update_player(THEM, |p| p.revealed_library_top = None);
+    assert!(!listened(&mut g));
+    for zone in [Zone::graveyard(THEM), Zone::STACK] {
+        let there = put_for(&mut g, ascension, zone, THEM);
+        assert!(listened(&mut g), "{zone:?}");
+        g.state.zone_remove(zone, there);
+        assert!(!listened(&mut g));
+    }
+}
+
+/// The static ability of `GIVER`, given or printed: "Bears have 'Whenever a spell or ability resolves, you gain 1 life.'"
+fn give_the_listed_listener(view: &dyn LayerQuery, _: ObjectId, chars: &mut Chars) {
+    chars.grant_ability_lent(AbilityRef::delayed(view.cards().id_of(&GIVER), 0), Lent::NONE);
+}
+fn bears(_: &dyn LayerQuery, _: ObjectId, _: ObjectId, chars: &Chars) -> bool {
+    chars.name == BEAR.name
+}
+static GIVER: CardDef = CardDef {
+    name: "Resolved Test Giver",
+    types: TypeSet::of(&[CardType::Enchantment]),
+    statics: &[static_ability(Layer::Ability, bears, give_the_listed_listener, "Bears have \"Whenever a spell or ability resolves, you gain 1 life.\"")],
+    delayed: &[WITNESS.abilities[0], granted_static_ability(Layer::Ability, bears, give_the_listed_listener, "Bears have \"Whenever a spell or ability resolves, you gain 1 life.\"")],
+    ..CardDef::BLANK
+};
+
+/// A listener a static ability gives from its own card's list (CR 613.1f), the static ability printed on a permanent or given to one
+/// by an effect.
+#[test]
+fn a_listener_a_static_ability_lists_to_give_is_found() {
+    for printed in [true, false] {
+        let mut g = game();
+        let bear = put(&mut g, &BEAR);
+        if printed {
+            put(&mut g, &GIVER);
+        } else {
+            let other = put(&mut g, &DOUBLER);
+            let given = AbilityRef::delayed(g.cards.id_of(&GIVER), 1);
+            cantrip_api::Game::add_effect(&mut cx(&mut g), other, other, EffectKind::AddAbility(given), Duration::Indefinite);
+        }
+        assert_eq!(g.chars(bear).ability_count(), 1, "printed: {printed}");
+        let saga = saga_at(&mut g, &SHORT_SAGA, 0);
+        reach(&mut g, saga, 1);
+        resolve_all(&mut g);
+        assert_eq!(life(&g, YOU), 21, "printed: {printed}");
+    }
 }
