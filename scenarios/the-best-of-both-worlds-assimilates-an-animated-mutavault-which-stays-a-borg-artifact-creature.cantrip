@@ -1,0 +1,46 @@
+# To assimilate a permanent is to gain control of it, put a +1/+1 counter on it, and make it "a Borg artifact creature" (the
+# Saga's reminder text; CR 205.1b: in addition to its other card types). Bot2 animates Mutavault with The Best of Both Worlds
+# on the stack, and chapter I assimilates it. Mutavault's own effect ends in the cleanup step, and the land stays an artifact
+# creature and a Borg alone, with no printed power or toughness: 0/0 (CR 208.5), and the counter makes it a 1/1.
+
+[Bot1 Deck]
+The Best of Both Worlds
+Mox Pearl
+Mox Sapphire
+Black Lotus
+Mox Ruby
+Plains x15
+
+[Bot2 Deck]
+Mutavault
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Plains.Play
+Bot1.Pass
+Bot2.Hand.Mutavault.Play
+[T4 Bot2.Main1]
+Bot2.Hand.Island.Play
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.The Best of Both Worlds.Cast
+Bot1.Pass
+Bot2.Battlefield.Island.Activate
+Bot2.Battlefield.Mutavault.Activate(Ability: becomes)
+[T5 Bot1.Main2]
+? Bot1.Battlefield.Mutavault.Types = Land; Artifact; Creature
+? Bot1.Battlefield.Mutavault.Subtypes = Borg
+? Bot1.Battlefield.Mutavault.Power = 3
+[T6 Bot2.Main1]
+
+[Expect]
+Bot1.Battlefield.Mutavault.Types = Land; Artifact; Creature
+Bot1.Battlefield.Mutavault.Subtypes = Borg
+Bot1.Battlefield.Mutavault.Power = 1
+Bot1.Battlefield.Mutavault.Toughness = 1

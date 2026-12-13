@@ -70,7 +70,7 @@ pub fn assimilate_permanent(g: &mut dyn Game, item: &StackItem, permanent: Objec
     });
     // "It's a Borg artifact creature and loses all other creature types": the second instruction, layer 4 (CR 613.1d).
     crate::instruction(g, |g| {
-        g.add_effect(by, permanent, EffectKind::AddTypes(TypeSet::of(&[CardType::Artifact])), Duration::Indefinite);
+        g.add_effect(by, permanent, EffectKind::AddTypes(TypeSet::of(&[CardType::Artifact, CardType::Creature])), Duration::Indefinite);
         g.add_effect(by, permanent, EffectKind::LoseAllCreatureTypes, Duration::Indefinite);
         g.add_effect(by, permanent, EffectKind::AddSubtype(Subtype::Borg), Duration::Indefinite);
     });
