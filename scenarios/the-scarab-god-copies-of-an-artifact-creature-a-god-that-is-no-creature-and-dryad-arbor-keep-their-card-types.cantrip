@@ -1,0 +1,92 @@
+# The Scarab God: "except it's a 4/4 black Zombie" names a creature type and no card type, so it replaces the copy's creature types
+# and leaves its card types and its other subtypes alone (CR 205.1a, 707.9b). Buried Alive puts Memnite, Purphoros, God of the
+# Forge and Dryad Arbor into the graveyard. Turn 3: the token of Memnite is an Artifact Creature - Zombie, not a Construct; the
+# token of Purphoros, with devotion to red below five, is a legendary enchantment and no creature, so no Zombie (CR 205.3d). Turn 5:
+# the God counts one Zombie, not two tokens (Bot2 loses 1, Bot1 scries 1). Dryad Arbor's token is a Land Creature - Forest Zombie
+# and black; as it enters, Purphoros's copy deals 2 to Bot2, so Bot2 has 17 life. The God itself ({3}{U}{B}, a Legendary Creature -
+# God) is refused with four mana in the pool.
+
+[Shuffles]
+Keep
+
+[Bot1 Deck]
+Mox Jet
+Mox Sapphire
+Black Lotus
+Black Lotus
+Black Lotus
+Buried Alive
+The Scarab God
+Memnite
+Purphoros, God of the Forge
+Dryad Arbor
+Black Lotus
+Black Lotus
+Swamp x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Buried Alive.Cast
+Bot1.Search(Memnite; Purphoros, God of the Forge; Dryad Arbor)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+! Bot1.Hand.The Scarab God.Cast(Mana: short)
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.The Scarab God.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.The Scarab God.Activate(Bot1.Graveyard.Memnite)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Memnite.Token = true
+? Bot1.Battlefield.Memnite.Types = Artifact; Creature
+? Bot1.Battlefield.Memnite.Subtypes = Zombie
+? Bot1.Battlefield.Memnite.Colors = Black
+? Bot1.Battlefield.Memnite.Power = 4
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.The Scarab God.Activate(Bot1.Graveyard.Purphoros, God of the Forge)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Purphoros, God of the Forge.Token = true
+? Bot1.Battlefield.Purphoros, God of the Forge.Types = Enchantment
+? Bot1.Battlefield.Purphoros, God of the Forge.Subtypes = (absent)
+? Bot1.Battlefield.Purphoros, God of the Forge.Supertypes = Legendary
+? Bot1.Battlefield.Purphoros, God of the Forge.Colors = Black
+[T5 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot1.Arrange(Black Lotus | )
+[T5 Bot1.Main1]
+? Bot2.Life = 19
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.The Scarab God.Activate(Bot1.Graveyard.Dryad Arbor)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.The Scarab God.Types = Creature
+Bot1.Battlefield.The Scarab God.Subtypes = God
+Bot1.Battlefield.The Scarab God.Supertypes = Legendary
+Bot1.Battlefield.Dryad Arbor.Token = true
+Bot1.Battlefield.Dryad Arbor.Types = Land; Creature
+Bot1.Battlefield.Dryad Arbor.Subtypes = Forest; Zombie
+Bot1.Battlefield.Dryad Arbor.Colors = Black
+Bot1.Battlefield.Dryad Arbor.Power = 4
+Bot1.Battlefield.Dryad Arbor.Toughness = 4
+Bot2.Life = 17
+Exile = Dryad Arbor; Memnite; Purphoros, God of the Forge

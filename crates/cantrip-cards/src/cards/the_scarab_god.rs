@@ -13,9 +13,10 @@ fn opponents_lose_x_and_you_scry_x(g: &mut dyn Game, item: &StackItem) -> Result
 }
 
 /// "Exile target creature card from a graveyard. Create a token that's a copy of it, except it's a 4/4 black Zombie." (CR 701.13,
-/// 707.2, 707.9b, 205.1a): a Zombie creature instead of the card's types, black instead of its colors, 4/4.
+/// 707.2, 707.9b, 205.1a): a Zombie instead of the card's creature types, its card types kept (an artifact creature's token is one
+/// too), black instead of its colors, 4/4.
 fn exile_and_copy_as_a_zombie(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    copy::exile_first_target_creature_card_and_create_token_copy_stated(g, item, Subtype::Zombie, Color::Black, 4, 4)
+    copy::exile_first_target_creature_card_and_create_token_copy_except_its_a(g, item, Subtype::Zombie, ColorSet::of(Color::Black), 4, 4)
 }
 
 /// "Return it to its owner's hand" at the beginning of the next end step (CR 603.7, 603.7c, 400.3): the card this creature became in

@@ -222,31 +222,50 @@ pub fn create_token_copy_with_subtype(
     g.create_token_copies_of(values.with_subtype(word), controller, 1)
 }
 
+/// "A copy of that card, except it's a [power]/[toughness] [color] [creature type]" (CR 707.2, 707.9b): the copiable values of
+/// `card`, as it is or as it last existed (CR 608.2h), with the exception's. It names no card type, so its creature type is
+/// `subtype` instead of the card's, and its card types and other subtypes are the card's still (CR 205.1a, `Copiable::creature_typed`);
+/// it is `colors` (Grist, the Plague Swarm's tokens are black and green) instead of its colors, with base power and toughness
+/// `power`/`toughness`, and keeps its name, mana cost, supertypes (a legendary card gives a legendary token) and abilities.
+/// The creature type and the colors are words of the text of the ability of `source` that resolves (CR 612). A copy of the copy has
+/// the exception too. The Scarab God and Hashaton, Scarab's Fist ("a 4/4 black Zombie") print it.
+pub fn copy_except_its_a(
+    q: &dyn Query,
+    source: ObjectId,
+    card: ObjectId,
+    subtype: Subtype,
+    colors: ColorSet,
+    power: i32,
+    toughness: i32,
+) -> Copiable {
+    let words = q.words(source);
+    q.copiable_values(card).creature_typed(SubtypeSet::of(&[words.subtype(subtype)])).colored(words.colors(colors)).sized(power, toughness)
+}
+
+/// "Exile [`card`]. [If you exiled it this way,] create a token that's a copy of it, except ..." (CR 701.13, 707.2, 111.1): `values`
+/// are the copiable values of the card where it was, the exception's included, read before this exiles it, and the token is the
+/// controller's of `item`. If the card did not reach exile (a replacement effect, CR 608.2c), nothing is copied. Ardyn, the
+/// Usurper, and The Scarab God through `exile_first_target_creature_card_and_create_token_copy_except_its_a`, print it.
+pub fn exile_and_create_token_copy(g: &mut dyn Game, item: &StackItem, card: ObjectId, values: Copiable) -> Result<(), Suspend> {
+    let exiled = g.exile_all(&[card]);
+    g.create_token_copies_of(values, item.controller, exiled.len() as u32)?;
+    Ok(())
+}
+
 /// "Exile [the first target creature card]. Create a token that's a copy of it, except it's a [power]/[toughness] [color]
-/// [subtype]" (CR 701.13, 707.2, 707.9b, 205.1a, 111.1): the copy is of the card as it was printed in the graveyard, and the
-/// exception states what the token is - a `subtype` creature instead of its other card types and creature types, `color` instead of
-/// its colors, with base power and toughness `power`/`toughness` - keeping its name, mana cost, supertypes (a legendary card gives
-/// a legendary token) and abilities. "Color" and "subtype" are words of the resolving ability's text (CR 612). With no legal target
-/// left, or if the card did not reach exile (a replacement effect, CR 608.2c), nothing is copied. Ardyn, the Usurper (5/5 black
-/// Demon) and The Scarab God (4/4 black Zombie) print it.
-pub fn exile_first_target_creature_card_and_create_token_copy_stated(
+/// [creature type]": `copy_except_its_a` of the card as it was printed in the graveyard, through `exile_and_create_token_copy`.
+/// With no legal target left nothing happens (CR 608.2b). The Scarab God and Lazotep Quarry (both a 4/4 black Zombie) print it.
+pub fn exile_first_target_creature_card_and_create_token_copy_except_its_a(
     g: &mut dyn Game,
     item: &StackItem,
     subtype: Subtype,
-    color: Color,
+    colors: ColorSet,
     power: i32,
     toughness: i32,
 ) -> Result<(), Suspend> {
     let Some(card) = crate::targets::object(g, item, 0) else { return Ok(()) };
-    let words = g.words(item.object);
-    let values = g
-        .copiable_values(card)
-        .typed(TypeSet::of(&[CardType::Creature]), SubtypeSet::of(&[words.subtype(subtype)]))
-        .colored(ColorSet::of(words.color(color)))
-        .sized(power, toughness);
-    let exiled = g.exile_all(&[card]);
-    g.create_token_copies_of(values, item.controller, exiled.len() as u32)?;
-    Ok(())
+    let values = copy_except_its_a(g, item.object, card, subtype, colors, power, toughness);
+    exile_and_create_token_copy(g, item, card, values)
 }
 
 /// "Create a copy of [an object] in exile. You may cast the copy without paying its mana cost" (CR 707.12, 118.9, 608.2g): the

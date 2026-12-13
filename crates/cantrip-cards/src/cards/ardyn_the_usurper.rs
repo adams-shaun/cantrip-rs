@@ -4,13 +4,21 @@ use cantrip_oracle as oracle;
 
 /// "Exile up to one target creature card from a graveyard. If you exiled a card this way, create a token that's a copy of
 /// that card, except it's a 5/5 black Demon." (CR 707.2, 707.9b, 111.1): the copy is of the card as it was in the graveyard,
-/// its printed values and nothing of the object it was before (the rulings), and the exception states what the token is: a
-/// Demon creature instead of its other card types and creature types (CR 205.1a), black instead of its colors, with base
-/// power and toughness 5/5, keeping its name, mana cost, supertypes (a legendary card gives a legendary token) and abilities.
-/// "Black" and "Demon" are words of Ardyn's text (CR 612). If the exile did not happen (the target was illegal, or a
-/// replacement effect sent the card elsewhere), no token is made.
+/// its printed values and nothing of the object it was before (the rulings), black instead of its colors, with base power and
+/// toughness 5/5, keeping its name, mana cost, supertypes (a legendary card gives a legendary token) and abilities. It is a
+/// Demon creature instead of its other card types and creature types: that is Ardyn's own ruling of 2025-06-06 ("The token is a
+/// Demon creature instead of its other types"), not CR 205.1a, by which an exception that names no card type leaves the card
+/// types as they are (`Copiable::creature_typed`, The Scarab God). "Black" and "Demon" are words of Ardyn's text (CR 612). If the
+/// exile did not happen (the target was illegal, or a replacement effect sent the card elsewhere), no token is made.
 fn exile_and_copy(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    copy::exile_first_target_creature_card_and_create_token_copy_stated(g, item, Subtype::Demon, Color::Black, 5, 5)
+    let Some(card) = targets::object(g, item, 0) else { return Ok(()) };
+    let words = g.words(item.object);
+    let values = g
+        .copiable_values(card)
+        .typed(TypeSet::of(&[CardType::Creature]), SubtypeSet::of(&[words.subtype(Subtype::Demon)]))
+        .colored(ColorSet::of(words.color(Color::Black)))
+        .sized(5, 5);
+    copy::exile_and_create_token_copy(g, item, card, values)
 }
 
 /// "Demons you control" (CR 613.1f, layer 6): creatures under the source's controller's control with the Demon type, as the

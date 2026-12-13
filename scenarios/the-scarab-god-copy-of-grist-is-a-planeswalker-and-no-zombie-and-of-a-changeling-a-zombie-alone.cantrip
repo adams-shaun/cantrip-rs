@@ -1,0 +1,58 @@
+# The Scarab God: "except it's a 4/4 black Zombie" sets creature types alone (CR 205.1a, 707.9b). Grist, the Hunger Tide is a creature
+# card in the graveyard, so she can be the target, and a planeswalker on the battlefield (her ruling): the token is a black legendary
+# planeswalker with 3 loyalty counters, still a Grist, and no creature, so no Zombie (CR 205.3d). Avian Changeling's token is a Zombie
+# alone: Changeling defines the creature types the exception states, so it is not copied (CR 707.9d); flying is.
+
+[Bot1 Deck]
+Mox Jet
+Mox Sapphire
+Black Lotus
+Black Lotus
+Buried Alive
+The Scarab God
+Black Lotus
+Grist, the Hunger Tide
+Avian Changeling
+Black Lotus x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Buried Alive.Cast
+Bot1.Search(Grist, the Hunger Tide; Avian Changeling)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.The Scarab God.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.The Scarab God.Activate(Bot1.Graveyard.Grist, the Hunger Tide)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.The Scarab God.Activate(Bot1.Graveyard.Avian Changeling)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Grist, the Hunger Tide.Token = true
+Bot1.Battlefield.Grist, the Hunger Tide.Types = Planeswalker
+Bot1.Battlefield.Grist, the Hunger Tide.Subtypes = Grist
+Bot1.Battlefield.Grist, the Hunger Tide.Supertypes = Legendary
+Bot1.Battlefield.Grist, the Hunger Tide.Colors = Black
+Bot1.Battlefield.Grist, the Hunger Tide.Counters.Loyalty = 3
+Bot1.Battlefield.Avian Changeling.Token = true
+Bot1.Battlefield.Avian Changeling.Types = Creature
+Bot1.Battlefield.Avian Changeling.Subtypes = Zombie
+Bot1.Battlefield.Avian Changeling.Keywords = Flying
+Bot1.Battlefield.Avian Changeling.Power = 4
