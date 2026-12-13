@@ -1,20 +1,24 @@
 use cantrip_api::*;
-use cantrip_mechanics::{choose, select, statics, station, triggers};
+use cantrip_mechanics::{choose, players, select, statics, station, triggers};
 use cantrip_oracle as oracle;
 
 const EIGHT_PLUS: &str = "8+ | Flying";
 
 /// "{T}: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard." (CR 608.2d, 406.2):
-/// each opponent chooses the card of their own graveyard to exile, asked even when it is their only one and of no empty
-/// graveyard; then this ability's controller may exile one from their own, choosing none to decline. Every card exiled
-/// this way is linked to the ability's source (CR 607.2a), for its last ability's return.
+/// each opponent in turn order chooses the card of their own graveyard to exile, asked even when it is their only one and of
+/// no empty graveyard, and those cards are exiled together (CR 101.4); then this ability's controller may exile one from their
+/// own, choosing none to decline. Every card exiled this way is linked to the ability's source (CR 607.2a), for its last
+/// ability's return.
 fn exiles_from_each_graveyard(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    for opponent in g.state().opponents(item.controller) {
+    let opponents: Vec<PlayerId> = g.state().apnap().filter(|&p| g.state().opponents(item.controller).any(|o| o == p)).collect();
+    let mut chosen = Vec::new();
+    players::each_in_turn(g, &opponents, |g, opponent| {
         let graveyard = g.state().zone(Zone::graveyard(opponent)).to_vec();
-        let chosen = choose::select(g, opponent, item.object, Purpose::Exile, graveyard, select::cards(select::exactly(1)))?;
-        if !chosen.is_empty() {
-            g.exile_with(&chosen, g.linked(item), false);
-        }
+        chosen.extend(choose::select(g, opponent, item.object, Purpose::Exile, graveyard, select::cards(select::exactly(1)))?);
+        Ok(())
+    })?;
+    if !chosen.is_empty() {
+        g.exile_with(&chosen, g.linked(item), false);
     }
     let graveyard = g.state().zone(Zone::graveyard(item.controller)).to_vec();
     let exiled = choose::select(g, item.controller, item.object, Purpose::Exile, graveyard, select::cards(select::up_to(1)))?;

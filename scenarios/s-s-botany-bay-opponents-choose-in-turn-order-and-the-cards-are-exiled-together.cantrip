@@ -1,0 +1,41 @@
+# S.S. Botany Bay in a game of three, activated on Bot3's turn: "each opponent exiles a card from their graveyard" - Bot3,
+# the active player, chooses first and then Bot2 (CR 101.4), who does so with Bot3's card still in the graveyard; then both
+# cards are exiled together. Only after that may Bot1 exile one.
+[Bot1 Deck]
+Black Lotus
+S.S. Botany Bay
+Plains x20
+
+[Bot2 Deck]
+Lotus Petal
+Plains x20
+
+[Bot3 Deck]
+Lotus Petal
+Plains x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.S.S. Botany Bay.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Lotus Petal.Cast
+Bot2.Battlefield.Lotus Petal.Activate(Color: Red)
+[T3 Bot3.Main1]
+Bot3.Hand.Lotus Petal.Cast
+Bot3.Battlefield.Lotus Petal.Activate(Color: Red)
+Bot3.Pass
+Bot1.Battlefield.S.S. Botany Bay.Activate(Ability: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard.)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot3.Choose(Lotus Petal)
+? Exile.Count = 0
+Bot2.Choose(Lotus Petal)
+? Exile = Lotus Petal; Lotus Petal
+Bot1.Choose(Black Lotus)
+
+[Expect]
+Exile = Black Lotus; Lotus Petal; Lotus Petal
+Bot2.Graveyard.Count = 0
+Bot3.Graveyard.Count = 0
