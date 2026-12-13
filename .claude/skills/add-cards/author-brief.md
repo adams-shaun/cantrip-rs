@@ -120,6 +120,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - A general "never" in a doc comment ("nothing prevents or replaces this") is searched for with `scryfall.py --text` first, or left out.
 - "Its cost kills the permanent and the ability resolves all the same" is read between the payment and the first pass, with
   `? Stack.Count = 1`: after the resolution the line can't tell a cost from an effect.
+- A commander is the usual way to replace a move to a hand or a library (CR 903.9b): Command Beacon puts it into the hand, and its
+  owner accepts the command zone. "That many", "this way" and "if you do" after such a move owe that line.
 - "No cheap scenario exists" is written after a `git grep` of the effect's words over `content/mtg/cards` ("-1/-1 counter on each
   creature"), and names it. A condition on one kind of counter is also broken to any counter, with a creature that has another kind.
 - "Target creature card" with no "another" is broken to its `ANOTHER_` sibling: the card itself may be the target.
