@@ -42,7 +42,8 @@ pub struct GameState {
     pub last_known: Vec<LastKnown>,
     /// The stack items of spells and activated abilities that have left the stack (countered, resolved, exiled), as they
     /// last were on it: what a rule reads of one that is no longer there (CR 608.2h, 707.10; Rings of Brighthearth's copy of
-    /// an ability countered in response). Append-only.
+    /// an ability countered in response). Of triggered abilities only those that left it with their controller, who left the game
+    /// (CR 800.4a): the one resolving goes on resolving (CR 608.2m). Append-only.
     pub left_stack: Vec<StackItem>,
     /// What happened this turn (CR 603.2h, 608.2m, 601.2i), for the rules that ask about it.
     /// The objects of the batches "one or more" abilities triggered by (`Span` names a run of it). Append-only.
@@ -1154,7 +1155,7 @@ impl GameState {
             above.push(self.stack_pop().expect("above"));
         }
         let item = self.stack_pop().expect("the item");
-        if item.kind != StackKind::Triggered {
+        if item.kind != StackKind::Triggered || self.player(item.controller).lost {
             self.left_stack.push(item);
             self.log(Undo::LeftStackPushed);
         }

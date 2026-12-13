@@ -441,8 +441,9 @@ pub enum StandIn {
     /// This player makes the choice: the one another object's controller is left to choose among, or the next player in turn
     /// order for a choice a rule asks (CR 800.4g-h).
     By(PlayerId),
-    /// The controller of the object the choice is for chooses which of these players makes it (CR 800.4g).
-    Chosen { controller: PlayerId, source: ObjectId, candidates: Vec<PlayerId> },
+    /// `chooser` chooses which of these players makes it: the controller of the object the choice is for (CR 800.4g), or the
+    /// next player in turn order after them once they have left too (CR 800.4h).
+    Chosen { chooser: PlayerId, source: ObjectId, candidates: Vec<PlayerId> },
 }
 
 /// What the total cost of a spell or an activated ability comes to at each X announced for it, where X is paid in mana
@@ -1032,32 +1033,41 @@ impl RequestKind {
 }
 
 /// Who makes a choice the rules or an object ask of `player`, who has left the game (CR 800.4f-h): no one, for a cost
-/// (800.4f); for another choice an object asks, another player its controller chooses - another opponent where an opponent
-/// was to choose, if there is one (800.4g); for who goes first, or which replacement effect applies first to an event that
-/// is still to happen, the next player in turn order (800.4h), as for an object's choice whose controller has left too; and
-/// for the player's own game actions, no one (800.4a, 800.4j: `StandIn::NotAsked`).
+/// (800.4f); for another choice an object asks, another player its controller chooses (800.4g, `another_chooser`); for who
+/// goes first, or which replacement effect applies first to an event that is still to happen, the next player in turn order
+/// (800.4h); and for the player's own game actions, no one (800.4a, 800.4j: `StandIn::NotAsked`).
+///
+/// The object a choice is for is the spell or ability resolving, where one is, on the stack or having left it as it resolves
+/// (CR 608.2m): its controller is the one it has there (CR 113.8), whoever controls what the question names - its source by
+/// now, or only the card it is about. Any other question's is its source.
 pub fn stand_in(state: &crate::GameState, kind: &RequestKind, player: PlayerId) -> StandIn {
     if kind.is_cost() {
         return StandIn::Unpaid;
     }
-    let next = || state.turn_order_from(player).next().unwrap_or(player);
     if matches!(kind, RequestKind::ChooseStartingPlayer { .. } | RequestKind::ChooseReplacement { .. } | RequestKind::OrderReplacementOccurrences { .. }) {
-        return StandIn::By(next());
+        return state.turn_order_from(player).next().map_or(StandIn::NotAsked, StandIn::By);
     }
     let Some(source) = kind.source().filter(|&s| s != ObjectId::NONE && s.index() < state.objects.len()) else {
         return StandIn::NotAsked;
     };
-    let controller = state.obj(source).controller;
-    if state.player(controller).lost {
-        return StandIn::By(next());
-    }
-    let in_game: Vec<PlayerId> = state.apnap().collect();
-    let opponents: Vec<PlayerId> = in_game.iter().copied().filter(|&p| p != controller).collect();
-    let candidates = if player != controller && !opponents.is_empty() { opponents } else { in_game };
-    match candidates.as_slice() {
-        [] => StandIn::Unpaid,
-        [only] => StandIn::By(*only),
-        _ => StandIn::Chosen { controller, source, candidates },
+    let resolving = state.agenda.last().and_then(|f| match f.kind {
+        FrameKind::Resolve { serial } => state.stack.iter().chain(&state.left_stack).find(|i| i.serial == serial),
+        _ => None,
+    });
+    another_chooser(state, source, resolving.map_or(state.obj(source).controller, |i| i.controller))
+}
+
+/// Who makes a choice an object of `controller`'s requires of a player who has left the game (CR 800.4g): a player the
+/// controller chooses, who is another opponent of theirs where an opponent was to choose - as every player still in the game
+/// but the controller is. Where the controller has left as well, that choice of who makes it is one the rules require of a
+/// player who has left, so the next player in turn order after them makes it (CR 800.4h), among everyone still in the game,
+/// themselves included. Nobody is asked who makes it where only one player can.
+pub fn another_chooser(state: &crate::GameState, source: ObjectId, controller: PlayerId) -> StandIn {
+    let candidates: Vec<PlayerId> = state.apnap().filter(|&p| p != controller).collect();
+    match (candidates.as_slice(), state.turn_order_from(controller).next()) {
+        ([], _) | (_, None) => StandIn::NotAsked,
+        ([only], _) => StandIn::By(*only),
+        (_, Some(chooser)) => StandIn::Chosen { chooser, source, candidates },
     }
 }
 

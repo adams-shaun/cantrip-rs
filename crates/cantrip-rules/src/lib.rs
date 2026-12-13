@@ -1302,33 +1302,21 @@ impl Game {
             let mut cx = Cx { g: self, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
             ops::concede(&mut cx, player);
         }
-        // A staged run's question to the player who left is made by another, or not at all (CR 800.4f-h).
+        // A staged run's question is put again without what left with them (CR 800.4a), to whoever makes it now (CR 800.4f-h): the
+        // one a choice of who makes it was about too, that choice being worked out anew.
         if let Some(at) = staged_at
-            && let Some(pending) = self.state.agenda[at].pending.clone()
-            && self.state.player(pending.player).lost
+            && !self.state.is_over()
         {
-            match cantrip_state::stand_in(&self.state, &pending.kind, pending.player) {
-                cantrip_state::StandIn::Unpaid | cantrip_state::StandIn::NotAsked => {
-                    let next = self.state.agenda[at].next_stage;
-                    self.state.update_frame(at, |f| {
-                        f.pending = None;
-                        f.answers = vec![(None, Answer::Pass)];
-                        f.stage = next;
-                    });
-                }
-                cantrip_state::StandIn::By(other) => {
-                    let id = self.state.request_id();
-                    self.state.update_frame(at, |f| f.pending = Some(Request { id, player: other, ..pending }));
-                }
-                cantrip_state::StandIn::Chosen { controller, source, candidates } => {
-                    let id = self.state.request_id();
-                    let next = self.state.agenda[at].next_stage;
-                    let ask = RequestKind::ChoosePlayer { source, candidates, verb: "makes the choice", amount: 0, subject: None };
-                    self.state.update_frame(at, |f| {
-                        f.stand_in = Some(Box::new((next, pending.kind, pending.words)));
-                        f.pending = Some(Request { id, player: controller, kind: ask, may_cancel: false, words: None });
-                    });
-                }
+            let frame = self.state.agenda[at].clone();
+            let Request { player: asked, kind, words, .. } = frame.pending.expect("a question");
+            let (next, asked, kind, words) = match frame.stand_in {
+                Some(waiting) => (waiting.0, player, waiting.1, waiting.2),
+                None => (frame.next_stage, asked, kind, words),
+            };
+            let mut cx = Cx { g: self, frame: at, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
+            match cantrip_state::without_departed(&cx.g.state, kind, false) {
+                Ok(kind) => cx.ask_staged(next, asked, kind, words),
+                Err(answer) => cx.staged_unasked(next, answer),
             }
         }
         self.forget();
@@ -1707,6 +1695,11 @@ pub(crate) struct Produced {
     pub kinds: SourceKinds,
 }
 
+/// The question who makes a choice a player who left the game was to make (CR 800.4g).
+fn who_makes_it(source: ObjectId, candidates: Vec<PlayerId>) -> RequestKind {
+    RequestKind::ChoosePlayer { source, candidates, verb: "makes the choice", amount: 0, subject: None }
+}
+
 /// What the answer to a question asked of one of several players in turn (`Game::choosing_in_turn`, announced) is published
 /// as (`Event::Chose`, CR 101.4b), read from the question before it is put: its source, what an object chosen is for, and
 /// what kind of answer it takes - for labelled options the card label each one is (none for a label that is no card's words:
@@ -1924,12 +1917,12 @@ impl<'a> Cx<'a> {
                 // No one is asked: a procedure that can tell asks through `ask_rule`.
                 cantrip_state::StandIn::Unpaid | cantrip_state::StandIn::NotAsked => Ok(Answer::Pass),
                 cantrip_state::StandIn::By(other) => self.ask_core_in(other, kind, may_cancel, text),
-                cantrip_state::StandIn::Chosen { controller, source, candidates } => {
-                    let ask = RequestKind::ChoosePlayer { source, candidates: candidates.clone(), verb: "makes the choice", amount: 0, subject: None };
-                    let chosen = match self.ask_core(controller, ask, may_cancel)? {
-                        Answer::Player(p) if candidates.contains(&p) => p,
-                        _ => candidates[0],
-                    };
+                cantrip_state::StandIn::Chosen { chooser, source, candidates } => {
+                    // A player who leaves as this is asked: who chooses, and who may be chosen, is worked out again without them.
+                    if self.concessions_here() {
+                        return self.ask_core_in(player, kind, may_cancel, text);
+                    }
+                    let chosen = self.choose_stand_in(chooser, source, candidates, may_cancel)?;
                     self.ask_core_in(chosen, kind, may_cancel, text)
                 }
             };
@@ -1993,6 +1986,74 @@ impl<'a> Cx<'a> {
         // The position the question is asked in: a run that goes on past it is wound back to here (`Game::run`).
         self.asked_at = Some((self.g.state.mark(), self.g.log.len()));
         Err(Stop::Suspend)
+    }
+
+    /// Puts the question a run written in stages goes on with at stage `next` once it is answered (`Game::ask_then`). Of a player
+    /// who has left the game (CR 800.4f-h), as `ask_core` treats it: a cost is not paid - the run goes on at the next stage with
+    /// nothing given - and anything else is asked of the player who makes it instead, once that player has been chosen where
+    /// there is a choice.
+    fn ask_staged(&mut self, next: u16, player: PlayerId, kind: RequestKind, words: Option<Box<Words>>) {
+        let at = self.frame;
+        let stands_in = (!self.g.state.in_game(player)).then(|| cantrip_state::stand_in(&self.g.state, &kind, player));
+        if matches!(stands_in, Some(cantrip_state::StandIn::By(_) | cantrip_state::StandIn::Chosen { .. }))
+            && let Err(answer) = cantrip_state::without_departed(&self.g.state, kind.clone(), false)
+        {
+            return self.staged_unasked(next, answer);
+        }
+        let (player, kind, words, waiting) = match stands_in {
+            None => (player, kind, words, None),
+            Some(cantrip_state::StandIn::By(other)) => (other, kind, words, None),
+            Some(cantrip_state::StandIn::Chosen { chooser, source, candidates }) => (chooser, who_makes_it(source, candidates), None, Some(Box::new((next, kind, words)))),
+            Some(cantrip_state::StandIn::Unpaid | cantrip_state::StandIn::NotAsked) => return self.staged_unasked(next, Answer::Pass),
+        };
+        settle::verify_control(self);
+        loops::asked(&mut self.g.state, &kind);
+        let id = self.g.state.request_id();
+        let kept = self.log_kept();
+        self.g.state.update_frame(at, |f| {
+            f.staged = true;
+            f.next_stage = next;
+            f.stand_in = waiting;
+            f.pending = Some(Request { id, player, kind, may_cancel: false, words });
+            f.log_kept = kept;
+        });
+    }
+
+    /// A run written in stages goes on at stage `next` with an answer nobody was asked for.
+    fn staged_unasked(&mut self, next: u16, answer: Answer) {
+        let at = self.frame;
+        self.g.state.update_frame(at, |f| {
+            f.staged = true;
+            f.stand_in = None;
+            f.pending = None;
+            f.answers = vec![(None, answer)];
+            f.stage = next;
+        });
+    }
+
+    /// Which of `candidates` makes a choice a player who left the game was to make, as `chooser` chooses (CR 800.4g-h,
+    /// `cantrip_state::StandIn::Chosen`).
+    fn choose_stand_in(&mut self, chooser: PlayerId, source: ObjectId, candidates: Vec<PlayerId>, may_cancel: bool) -> R<PlayerId> {
+        let first = candidates[0];
+        match self.ask_core(chooser, who_makes_it(source, candidates), may_cancel)? {
+            Answer::Player(p) => Ok(p),
+            _ => Ok(first),
+        }
+    }
+
+    /// Who makes a choice an object of `controller`'s gives `player`, asked as the rules put that object on the stack: `player`,
+    /// or once they have left the game whoever makes it instead (CR 800.4g, `cantrip_state::another_chooser`). None where a player
+    /// leaves the game as that is asked (CR 104.3a): what there is to choose is read again first.
+    pub(crate) fn who_chooses(&mut self, player: PlayerId, controller: PlayerId, source: ObjectId) -> R<Option<PlayerId>> {
+        if self.g.state.in_game(player) {
+            return Ok(Some(player));
+        }
+        Ok(match cantrip_state::another_chooser(&self.g.state, source, controller) {
+            cantrip_state::StandIn::By(other) => Some(other),
+            cantrip_state::StandIn::Chosen { .. } if self.concessions_here() => None,
+            cantrip_state::StandIn::Chosen { chooser, source, candidates } => Some(self.choose_stand_in(chooser, source, candidates, false)?),
+            cantrip_state::StandIn::Unpaid | cantrip_state::StandIn::NotAsked => Some(controller),
+        })
     }
 
     /// Whether nothing this run does from here on can matter: it has put a question to a player that it could not stop at
@@ -3156,61 +3217,12 @@ impl cantrip_api::Game for Cx<'_> {
         let kind = match self.as_allowed(player, kind) {
             Ok(kind) => kind,
             Err(answer) => {
-                let at = self.frame;
-                self.g.state.update_frame(at, |f| {
-                    f.staged = true;
-                    f.pending = None;
-                    f.answers = vec![(None, answer)];
-                    f.stage = next;
-                });
+                self.staged_unasked(next, answer);
                 return Suspend;
             }
         };
-        // A question asked of a player who has left the game (CR 800.4f-h), as `ask_core` treats it: a cost is not paid - the
-        // run goes on at the next stage with nothing given - and anything else is asked of the player who makes it instead,
-        // once the object's controller has chosen them where they choose.
-        let mut player = player;
         let words = self.asking_words(&kind, None);
-        if self.g.state.player(player).lost {
-            match cantrip_state::stand_in(&self.g.state, &kind, player) {
-                cantrip_state::StandIn::Unpaid | cantrip_state::StandIn::NotAsked => {
-                    let at = self.frame;
-                    self.g.state.update_frame(at, |f| {
-                        f.staged = true;
-                        f.pending = None;
-                        f.answers = vec![(None, Answer::Pass)];
-                        f.stage = next;
-                    });
-                    return Suspend;
-                }
-                cantrip_state::StandIn::By(other) => player = other,
-                cantrip_state::StandIn::Chosen { controller, source, candidates } => {
-                    let id = self.g.state.request_id();
-                    let at = self.frame;
-                    let ask = RequestKind::ChoosePlayer { source, candidates, verb: "makes the choice", amount: 0, subject: None };
-                    loops::asked(&mut self.g.state, &ask);
-                    let kept = self.log_kept();
-                    self.g.state.update_frame(at, |f| {
-                        f.staged = true;
-                        f.stand_in = Some(Box::new((next, kind, words)));
-                        f.pending = Some(Request { id, player: controller, kind: ask, may_cancel: false, words: None });
-                        f.log_kept = kept;
-                    });
-                    return Suspend;
-                }
-            }
-        }
-        settle::verify_control(self);
-        loops::asked(&mut self.g.state, &kind);
-        let id = self.g.state.request_id();
-        let at = self.frame;
-        let kept = self.log_kept();
-        self.g.state.update_frame(at, |f| {
-            f.staged = true;
-            f.next_stage = next;
-            f.pending = Some(Request { id, player, kind, may_cancel: false, words });
-            f.log_kept = kept;
-        });
+        self.ask_staged(next, player, kind, words);
         Suspend
     }
 

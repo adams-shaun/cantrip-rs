@@ -1,6 +1,6 @@
-# CR 800.4b: a player reanimates an opponent's Clone and concedes a game of three as they are asked whether it enters as a copy. Asked in
-# their place, another player has it copy the Ornithopter, but it would enter under the control of a player who has left the game, so it
-# remains in its owner's graveyard.
+# CR 800.4b, 800.4h: a player reanimates an opponent's Clone and concedes a game of three as they are asked whether it enters as a copy.
+# The next player in turn order picks who is asked in their place, and that player has it copy the Ornithopter, but it would enter under the
+# control of a player who has left the game, so it remains in its owner's graveyard.
 
 [Bot1 Deck]
 Mox Jet
@@ -27,6 +27,7 @@ Bot1.Pass
 Bot2.Pass
 Bot3.Pass
 Bot1.Concede
+Bot2.ChoosePlayer(Bot3)
 Bot3.Accept
 
 [Expect]

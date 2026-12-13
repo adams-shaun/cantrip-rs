@@ -143,3 +143,112 @@ fn a_staged_question_of_a_player_who_left_ends_a_run_of_passes() {
     assert_eq!(pending(&g, at), (C, may));
     assert!(g.state.loop_keys.is_empty(), "the question put to the player chosen is a choice, and ends the run");
 }
+
+/// CR 800.4g-h: the Trinket's controller left too. 800.4g has its controller choose who makes the choice, a choice a rule asks of a
+/// player who has left, so the next player in turn order after them makes it: of B's choice in a game of four, and of A's own.
+#[test]
+fn the_next_player_chooses_who_makes_the_choice_of_an_object_whose_controller_left() {
+    for asked in [A, B] {
+        let (mut g, trinket, at) = game(4);
+        g.state.update_player(A, |p| p.lost = true);
+        assert!(cx(&mut g, at).ask_core(asked, choose(trinket), false).is_err());
+        let (chooser, kind) = pending(&g, at);
+        assert_eq!(chooser, C, "asked {asked:?}");
+        assert!(matches!(kind, RequestKind::ChoosePlayer { ref candidates, .. } if *candidates == vec![C, D]), "{kind:?}");
+    }
+}
+
+/// CR 800.4h: the next player is counted from the player the rule asks, who is the object's controller, not from the player the
+/// object asked: D controls the Trinket and left, so it is A, not C, who chooses who makes B's choice.
+#[test]
+fn the_next_player_is_counted_from_the_controller_who_left() {
+    let (mut g, trinket, at) = game(4);
+    g.state.update_obj(trinket, |o| o.controller = D);
+    g.state.update_player(D, |p| p.lost = true);
+    assert!(cx(&mut g, at).ask_core(B, choose(trinket), false).is_err());
+    let (chooser, kind) = pending(&g, at);
+    assert_eq!(chooser, A);
+    assert!(matches!(kind, RequestKind::ChoosePlayer { ref candidates, .. } if *candidates == vec![A, C]), "{kind:?}");
+}
+
+/// CR 800.4g, 113.8: the object a resolution's choice is for is the spell or ability resolving, A's here, whoever controls what the
+/// question shows: its source, D's by now, or a card of D's it is about, in a library or in exile.
+#[test]
+fn the_controller_who_chooses_is_the_resolving_abilitys_and_not_that_of_what_the_question_shows() {
+    for zone in [Zone::BATTLEFIELD, Zone::library(D), Zone::exile(D)] {
+        let (mut g, trinket, _) = game(4);
+        let shown = g.state.push_obj(Obj::new(g.cards.id_of(&TRINKET), D, zone));
+        g.state.zone_push(zone, shown);
+        g.state.stack_push(crate::actions::stack_item(StackKind::Activated, trinket, AbilityRef { card: g.cards.id_of(&TRINKET), index: 0 }, A, &[]));
+        let serial = g.state.stack[0].serial;
+        g.state.frame_push(Frame::new(FrameKind::Resolve { serial }));
+        let at = g.state.agenda.len() - 1;
+        assert!(cx(&mut g, at).ask_core(B, choose(shown), false).is_err());
+        let (chooser, kind) = pending(&g, at);
+        assert_eq!(chooser, A, "{zone:?}");
+        assert!(matches!(kind, RequestKind::ChoosePlayer { ref candidates, .. } if *candidates == vec![C, D]), "{kind:?}");
+    }
+}
+
+/// "Choose a card" of C's, which stays when A leaves: what A's Trinket asks.
+fn choose_of_cs(g: &mut Game, trinket: ObjectId) -> RequestKind {
+    let card = g.state.push_obj(Obj::new(g.cards.id_of(&TRINKET), C, Zone::BATTLEFIELD));
+    g.state.zone_push(Zone::BATTLEFIELD, card);
+    RequestKind::choose_cards(trinket, Purpose::Vote, vec![card], vec![card], 1, false, "")
+}
+
+/// CR 104.3a, 800.4g-h: the Trinket's controller A concedes as they are asked who makes B's choice. Who does is picked anew, by the
+/// next player in turn order, C; the player C picks, D, makes the choice B was to make. Of a run replayed from its start, and one
+/// written in stages.
+#[test]
+fn the_controller_conceding_as_they_pick_who_chooses_leaves_the_pick_to_the_next_player() {
+    for staged in [false, true] {
+        let (mut g, trinket, at) = game(4);
+        let choice = choose_of_cs(&mut g, trinket);
+        let ask = |g: &mut Game| {
+            if staged {
+                let _ = cantrip_api::Game::ask_then(&mut cx(g, at), 7, B, choice.clone());
+            } else {
+                let _ = cx(g, at).ask_core(B, choice.clone(), false);
+            }
+        };
+        ask(&mut g);
+        assert_eq!(pending(&g, at).0, A);
+        if staged {
+            g.concede(A);
+        } else {
+            g.state.update_frame(at, |f| {
+                f.pending = None;
+                f.conceded.push((0, A));
+            });
+            ask(&mut g);
+        }
+        let (asked, kind) = pending(&g, at);
+        assert!(matches!(kind, RequestKind::ChoosePlayer { ref candidates, .. } if *candidates == vec![C, D]), "{kind:?}");
+        assert_eq!(asked, C, "staged: {staged}");
+        if staged {
+            let request = g.state.agenda[at].pending.clone().expect("a question");
+            g.answer(request.id, C, Answer::Player(D)).unwrap();
+        } else {
+            g.state.update_frame(at, |f| {
+                f.pending = None;
+                f.answers = vec![(Some(C), Answer::Player(D))];
+            });
+            ask(&mut g);
+        }
+        assert_eq!(pending(&g, at), (D, choice), "staged: {staged}");
+    }
+}
+
+/// CR 800.4a, 800.4g: nobody picks who makes a choice with nothing left to choose, in a run written in stages either: what there was
+/// to choose among left with B, and the run goes on at its next stage with nothing chosen.
+#[test]
+fn nobody_is_asked_who_makes_a_staged_choice_of_nothing() {
+    let (mut g, trinket, at) = game(4);
+    let gone = g.state.push_obj(Obj::new(g.cards.id_of(&TRINKET), B, Zone::GONE));
+    let choice = RequestKind::choose_cards(trinket, Purpose::Vote, vec![gone], vec![gone], 1, false, "");
+    let _ = cantrip_api::Game::ask_then(&mut cx(&mut g, at), 7, B, choice);
+    let f = &g.state.agenda[at];
+    assert!(f.pending.is_none() && f.stage == 7, "someone was asked");
+    assert_eq!(f.answers, vec![(None, Answer::Cards(Vec::new()))]);
+}

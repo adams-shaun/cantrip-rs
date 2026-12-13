@@ -1,0 +1,35 @@
+# CR 608.2m, 800.4a, 800.4g-h: in a game of three Bot1 concedes as Pestermite's ability has them choose whether to tap or untap
+# Bot2's Mox. The ability goes on resolving without Pestermite. Bot2, the next player in turn order, picks who makes the
+# choice, and Bot3 taps the Mox.
+
+[Bot1 Deck]
+Black Lotus
+Pestermite
+Island x18
+
+[Bot2 Deck]
+Mox Ruby
+Island x19
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Pestermite.Cast
+Bot1.Target(Mox Ruby)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Concede
+Bot2.ChoosePlayer(Bot3)
+Bot3.Modes(Tap)
+? Stack.Count = 0
+
+[Expect]
+Bot1.LostTo = Conceded
+Bot2.Battlefield.Mox Ruby.Tapped = true

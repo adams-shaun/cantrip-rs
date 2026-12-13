@@ -1,0 +1,38 @@
+# CR 800.4g-h, 608.2m: Bot1 concedes a game of three as Jace's +2 has them look at the top card of Bot2's library. The ability
+# goes on resolving, and the choice it asks of Bot1 is another player's to make. Its controller would choose who, but that is
+# Bot1 too, so the next player in turn order, Bot2, picks: Bot3, who puts Bot2's Swamp on the bottom.
+
+[Bot1 Deck]
+Mox Sapphire
+Black Lotus
+Jace, the Mind Sculptor
+Island x17
+
+[Bot2 Deck]
+Island x7
+Swamp
+Island x12
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Jace, the Mind Sculptor.Cast
+Bot1.Battlefield.Jace, the Mind Sculptor.Activate(Bot2; Ability: #1)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Concede
+Bot2.ChoosePlayer(Bot3)
+Bot3.Accept
+[T2 Bot2.Main1]
+
+[Expect]
+Bot1.LostTo = Conceded
+Bot2.Library.Count = 12
+Bot2.Hand.Count = 8
+Stack.Count = 0

@@ -2065,6 +2065,13 @@ Someone who concedes while they announce or pay for a cast a resolution has them
 does when they concede in an action of their own (`Game::concede`). A concession is never undone with the action it came in
 the middle of: `takeback::take_back` winds the position back and then has the conceded leave again.
 
+A choice a player who has left was to make is made by whom the rules say (`cantrip_state::stand_in`, `another_chooser`,
+800.4f-h). A cost is not paid. A choice a rule asks is the next player's in turn order. A choice an object asks is made by
+another player, an opponent where it was an opponent's, whom the object's controller picks - the controller of the spell or
+ability resolving, where one is (113.8) - or, that controller gone too, the next player in turn order after them: 800.4g asks the
+pick of the controller, so it is itself a choice a rule asks of a player who has left. With one player to pick nobody is asked,
+nor where nothing is left to choose.
+
 Loops are `loops.rs`'s (CR 104.4b, 733; `docs/rules-exceptions.md`, RX-4), watched in `GameState::loop_watch` and
 `GameState::loop_keys`, journalled like any other write. The engine finds one kind of loop only: a run of passes that
 comes back to the same exact position. Any choice ends a run - an action at priority, or an answer to any other question

@@ -638,7 +638,7 @@ fn choose_trigger_targets_after(
     for (spec, slot_player, at) in &slots {
         let spec = &spec.when_paid(kicked);
         let before = targets.len();
-        'slot: {
+        'slot: loop {
             let candidates = crate::actions::target_candidates_with_text(
                 cx,
                 &asker,
@@ -678,9 +678,19 @@ fn choose_trigger_targets_after(
             }
             // No more than there are candidates to choose (CR 601.2c: each target is a different object or player).
             let count = most.min(cantrip_state::count_u32(candidates.len()));
-            if left_the_game(cx, trigger.controller) {
-                return Ok(false);
-            }
+            // The ability's controller chooses its targets (CR 603.3d), unless it says that player does: the one it is about.
+            let chooser = match trigger.subject {
+                Target::Player(p) if triggered(cx, trigger.ability).subject_chooses_targets => cx.who_chooses(p, trigger.controller, trigger.source)?,
+                _ => Some(trigger.controller),
+            };
+            // A player who leaves the game as the slot is asked (CR 104.3a) takes what is theirs with them (CR 800.4a): whether it
+            // still has the targets it needs is worked out again without them.
+            let Some(chooser) = chooser.filter(|_| !cx.concessions_here()) else {
+                if !cx.s().in_game(trigger.controller) {
+                    return Ok(false);
+                }
+                continue;
+            };
             let ask = RequestKind::ChooseTarget { replacing: None, ability: None, label: spec.label, slot_player: *slot_player,
                 source: trigger.source,
                 purpose: Purpose::Targets,
@@ -692,15 +702,11 @@ fn choose_trigger_targets_after(
                 any_number: spec.is_any_number(),
                 together,
             };
-            // The ability's controller chooses its targets (CR 603.3d), unless it says that player does: the one it is about.
-            let chooser = match trigger.subject {
-                Target::Player(p) if triggered(cx, trigger.ability).subject_chooses_targets && !cx.s().player(p).lost => p,
-                _ => trigger.controller,
-            };
             // Its label reads in the words of the text it is put on the stack with (`Request::words`).
             if let Answer::Targets(chosen) = cx.ask_core_in(chooser, ask, false, text.map(|(_, words)| words))? {
                 targets.extend(chosen);
             }
+            break;
         }
         // A slot that chose nothing keeps its place (CR 601.2c, 115.1).
         if slots.len() > 1 && spec.max <= 1 && targets.len() == before {
