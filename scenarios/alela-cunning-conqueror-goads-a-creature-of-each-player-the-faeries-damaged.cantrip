@@ -1,0 +1,88 @@
+# Alela, Cunning Conqueror in a game of three (CR 603.2c, 603.3d): "Whenever one or more Faeries you control deal combat damage to
+# a player, goad target creature that player controls." Alela (a Faerie) hits Bot2 and Scryb Sprites (a Faerie) hits Bot3 in the
+# same damage step: one trigger for each player damaged. Each target must be a creature of the player that trigger is about
+# (Bot1's own Scryb Sprites, the other player's Ornithopter and a Mox are refused), and each is goaded by Bot1.
+# The goad lasts until Bot1's next turn (CR 701.15a), so both are still goaded in turn 4's second main phase.
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Alela, Cunning Conqueror
+Mox Emerald
+Scryb Sprites
+Island x15
+
+[Bot2 Deck]
+Ornithopter
+Ornithopter
+Forest x18
+
+[Bot3 Deck]
+Ornithopter
+Ornithopter
+Forest x18
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Alela, Cunning Conqueror.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Scryb Sprites.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+[T3 Bot3.Main1]
+Bot3.Hand.Ornithopter.Cast
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot3.Hand.Ornithopter.Cast
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+[T4 Bot1.Main1]
+Bot1.Attack(Alela, Cunning Conqueror > Bot2; Scryb Sprites > Bot3)
+[T4 Bot1.CombatDamage]
+Bot1.Triggers(Alela, Cunning Conqueror; Alela, Cunning Conqueror)
+! Bot1.Target(Bot1.Battlefield.Scryb Sprites)
+! Bot1.Target(Bot1.Battlefield.Mox Jet)
+! Bot1.Target(Bot3.Battlefield.Ornithopter#1)
+Bot1.Target(Bot2.Battlefield.Ornithopter#2)
+! Bot1.Target(Bot2.Battlefield.Ornithopter#1)
+! Bot1.Target(Bot1.Battlefield.Alela, Cunning Conqueror)
+Bot1.Target(Bot3.Battlefield.Ornithopter#1)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T4 Bot1.Main2]
+
+[Expect]
+Turn = 4
+Bot2.Life = 18
+Bot3.Life = 19
+Bot2.Battlefield.Ornithopter#1.GoadedBy = (absent)
+Bot2.Battlefield.Ornithopter#2.GoadedBy = Bot1
+Bot3.Battlefield.Ornithopter#1.GoadedBy = Bot1
+Bot3.Battlefield.Ornithopter#2.GoadedBy = (absent)
+Bot1.Battlefield.Scryb Sprites.GoadedBy = (absent)

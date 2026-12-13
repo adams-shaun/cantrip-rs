@@ -1,0 +1,59 @@
+# Alela, Cunning Conqueror, "goad target creature that player controls": on turn 3 Alela hits Bot2, who controls no creature, so the
+# trigger has no legal target and is removed from the stack (CR 603.3d) - Alela herself is not one. On turn 5 Bot2 has an Ornithopter,
+# and Alela, with Quicksilver Dagger's ability, deals 1 damage to Bot2: not combat damage (CR 510.2), so nothing triggers.
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Alela, Cunning Conqueror
+Mox Ruby
+Mox Emerald
+Quicksilver Dagger
+Island x16
+
+[Bot2 Deck]
+Forest x8
+Ornithopter
+Forest x12
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Alela, Cunning Conqueror.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Attack(Alela, Cunning Conqueror > Bot2)
+[T3 Bot1.CombatDamage]
+? Bot2.Life = 18
+? Stack.Count = 0
+[T4 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot1.Pass
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Quicksilver Dagger.Cast(Alela, Cunning Conqueror)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Alela, Cunning Conqueror.Activate(Bot2)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Life = 17
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 5
+Bot2.Life = 17
+Bot1.Battlefield.Alela, Cunning Conqueror.GoadedBy = (absent)
+Bot2.Battlefield.Ornithopter.GoadedBy = (absent)

@@ -1,0 +1,11 @@
+{
+  "name": "Alela, Cunning Conqueror",
+  "manaCost": "{2}{U}{B}",
+  "type": "Legendary Creature — Faerie Warlock",
+  "power": 2,
+  "toughness": 4,
+  "oracleText": "Flying\nWhenever you cast your first spell during each opponent's turn, create a 1/1 black Faerie Rogue creature token with flying.\nWhenever one or more Faeries you control deal combat damage to a player, goad target creature that player controls.",
+  "keywords": [
+    "Flying"
+  ]
+}

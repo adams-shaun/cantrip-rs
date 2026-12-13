@@ -1,0 +1,74 @@
+# Alela, Cunning Conqueror (a 2/4 flying Faerie Warlock): "Whenever you cast your first spell during each opponent's turn, create a
+# 1/1 black Faerie Rogue creature token with flying" (CR 603.2, 601.2i). On turn 2 (Bot2's) Bot2's own Ornithopter makes nothing; Bot1's
+# first spell, a Lightning Bolt, makes one token, and its second spell, a Giant Growth, makes none. On turn 3, Bot1's own turn, its
+# first spell, a Mox Pearl, makes none either: only the opponent's turn counts. The token is read whole from the dump.
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Alela, Cunning Conqueror
+Mox Ruby
+Mox Emerald
+Lightning Bolt
+Giant Growth
+Mox Pearl
+Island x12
+
+[Bot2 Deck]
+Ornithopter
+Forest x19
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+! Bot1.Hand.Alela, Cunning Conqueror.Cast(Mana: short)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Alela, Cunning Conqueror.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Alela, Cunning Conqueror.Types = Creature
+? Bot1.Battlefield.Alela, Cunning Conqueror.Supertypes = Legendary
+? Bot1.Battlefield.Alela, Cunning Conqueror.Subtypes = Faerie; Warlock
+? Bot1.Battlefield.Alela, Cunning Conqueror.Power = 2
+? Bot1.Battlefield.Alela, Cunning Conqueror.Toughness = 4
+? Bot1.Battlefield.Alela, Cunning Conqueror.Keywords = Flying
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Faerie Rogue Token = (absent)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Faerie Rogue Token.Power = 1
+? Bot1.Battlefield.Faerie Rogue Token.Toughness = 1
+? Bot1.Battlefield.Faerie Rogue Token.Colors = Black
+? Bot1.Battlefield.Faerie Rogue Token.Subtypes = Faerie; Rogue
+? Bot1.Battlefield.Faerie Rogue Token.Keywords = Flying
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Giant Growth.Cast(Bot1.Battlefield.Alela, Cunning Conqueror)
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Count = 5
+[T3 Bot1.Main1]
+Bot1.Hand.Mox Pearl.Cast
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Count = 6
+
+[Expect]
+Bot2.Life = 17
+Bot1.Battlefield = Alela, Cunning Conqueror; Faerie Rogue Token; Mox Emerald; Mox Jet; Mox Pearl; Mox Ruby
+Bot1.Battlefield.Alela, Cunning Conqueror.Power = 2

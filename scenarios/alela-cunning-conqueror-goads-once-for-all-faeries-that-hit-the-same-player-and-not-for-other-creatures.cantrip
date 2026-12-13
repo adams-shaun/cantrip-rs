@@ -1,0 +1,79 @@
+# Alela, Cunning Conqueror: "Whenever one or more Faeries you control deal combat damage to a player, goad target creature that
+# player controls." (CR 603.2c, 510.2, 701.15). Turn 3: Scryb Sprites (a Faerie) is blocked by Bot2's Ornithopter and only Mons's
+# Goblin Raiders (a Goblin) hits Bot2, so nothing triggers: a non-Faerie's damage and a Faerie's damage to a creature do not count.
+# Turn 5: Alela and Scryb Sprites, two Faeries, both hit Bot2 with Mons's Goblin Raiders: one trigger, not two. Its target must be
+# a creature Bot2 controls (Bot1's own creatures are refused) and it is goaded by Bot1, through Bot2's turn 6 and no longer at
+# the start of Bot1's turn 7 (CR 701.15a: until Bot1's next turn).
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Alela, Cunning Conqueror
+Mox Emerald
+Scryb Sprites
+Mox Ruby
+Mons's Goblin Raiders
+Island x15
+
+[Bot2 Deck]
+Ornithopter
+Ornithopter
+Forest x18
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Alela, Cunning Conqueror.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Scryb Sprites.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Mons's Goblin Raiders.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Attack(Scryb Sprites > Bot2; Mons's Goblin Raiders > Bot2)
+[T3 Bot1.DeclareBlockers]
+Bot2.Block(Ornithopter#1 > Scryb Sprites)
+[T3 Bot1.CombatDamage]
+! Bot1.Target
+[T3 Bot1.Main2]
+? Bot2.Life = 19
+[T5 Bot1.Main1]
+Bot1.Attack(Alela, Cunning Conqueror > Bot2; Scryb Sprites > Bot2; Mons's Goblin Raiders > Bot2)
+[T5 Bot1.CombatDamage]
+! Bot1.Target(Bot1.Battlefield.Scryb Sprites)
+! Bot1.Target(Bot1.Battlefield.Mons's Goblin Raiders)
+Bot1.Target(Bot2.Battlefield.Ornithopter#2)
+! Bot1.Target
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main2]
+? Bot2.Battlefield.Ornithopter#2.GoadedBy = Bot1
+[T6 Bot2.Main2]
+? Bot2.Battlefield.Ornithopter#2.GoadedBy = Bot1
+[T7 Bot1.Main1]
+
+[Expect]
+Turn = 7
+Bot2.Life = 15
+Bot2.Battlefield.Ornithopter#1.GoadedBy = (absent)
+Bot2.Battlefield.Ornithopter#2.GoadedBy = (absent)

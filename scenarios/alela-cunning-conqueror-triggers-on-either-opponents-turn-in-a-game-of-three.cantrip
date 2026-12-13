@@ -1,0 +1,56 @@
+# Alela, Cunning Conqueror in a game of three (CR 603.2): "your first spell during each opponent's turn" is each opponent's turn, not
+# only the next one. Bot1 casts nothing in Bot2's turn 2 (Bot2's own Ornithopter makes no token); in Bot3's turn 3 its first spell of
+# the turn, a Lightning Bolt, makes a Faerie Rogue token (and Bot3's Ornithopter before it does not).
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Alela, Cunning Conqueror
+Mox Ruby
+Lightning Bolt
+Island x15
+
+[Bot2 Deck]
+Ornithopter
+Forest x19
+
+[Bot3 Deck]
+Ornithopter
+Forest x19
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Alela, Cunning Conqueror.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot3.Pass
+Bot2.Pass
+? Bot1.Battlefield.Faerie Rogue Token = (absent)
+[T3 Bot3.Main1]
+Bot3.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Bot1.Battlefield.Faerie Rogue Token = (absent)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot3)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Turn = 3
+? Bot1.Battlefield.Faerie Rogue Token.Power = 1
+
+[Expect]
+Bot3.Life = 17
+Bot1.Battlefield = Alela, Cunning Conqueror; Faerie Rogue Token; Mox Jet; Mox Ruby

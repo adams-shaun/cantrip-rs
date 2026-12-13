@@ -1,0 +1,113 @@
+# Alela, Cunning Conqueror: "you" is its controller, and "your first spell" is the first of the whole turn, not the first since Alela
+# came under your control (CR 603.2, 601.2i; the 2020-01-24 ruling on Wavebreak Hippocamp, which prints the same words). Turn 3: Bot1
+# gives Alela to Bot2 with Harmless Offering. Bot2's first spell of that turn, a Lightning Bolt, was cast in response, before Alela was
+# Bot2's; its second, cast once it is, makes no token. Bot1's own Faerie then hits Bot2, whose Alela does not trigger: not a Faerie Bot2
+# controls. Turn 5: Bot2's first spell in Bot1's turn makes Bot2 a token. Turn 6: Bot1 casts its first spell in Bot2's turn and gets
+# nothing for it, though it owns Alela; Alela hits Bot1, and Bot2 goads the creature Bot1 controls. (Bot1 at 8: three Bolts, Alela, and
+# 1 from its tapped Mana Vault in turn 5.)
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Alela, Cunning Conqueror
+Mana Vault
+Mox Ruby
+Mox Emerald
+Scryb Sprites
+Harmless Offering
+Giant Growth
+Island x15
+
+[Bot2 Deck]
+Mox Ruby
+Mountain
+Mountain
+Lightning Bolt
+Lightning Bolt
+Lightning Bolt
+Forest x18
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Alela, Cunning Conqueror.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Mana Vault.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Scryb Sprites.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mana Vault.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Harmless Offering.Cast
+Bot1.Target(Bot2)
+Bot1.Target(Alela, Cunning Conqueror)
+Bot1.Pass
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1)
+? Stack.Count = 2
+Bot2.Pass
+Bot1.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield = Alela, Cunning Conqueror; Mountain; Mox Ruby
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1)
+? Turn = 3
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Pass
+Bot1.Attack(Scryb Sprites > Bot2)
+[T3 Bot1.CombatDamage]
+? Bot2.Life = 19
+? Stack.Count = 0
+[T5 Bot1.Main1]
+Bot1.Pass
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1)
+? Turn = 5
+? Stack.Count = 2
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield = Alela, Cunning Conqueror; Faerie Rogue Token; Mountain; Mox Ruby
+[T6 Bot2.Main1]
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Giant Growth.Cast(Scryb Sprites)
+? Turn = 6
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+Bot2.Attack(Alela, Cunning Conqueror > Bot1)
+[T6 Bot2.CombatDamage]
+? Bot1.Life = 8
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Turn = 6
+Bot1.Life = 8
+Bot1.Battlefield.Faerie Rogue Token = (absent)
+Bot1.Battlefield.Scryb Sprites.GoadedBy = Bot2
+Bot2.Battlefield.Alela, Cunning Conqueror.GoadedBy = (absent)
