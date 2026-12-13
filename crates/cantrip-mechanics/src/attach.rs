@@ -329,10 +329,29 @@ pub fn shuffle_enchanted_into_library(g: &mut dyn Game, item: &StackItem) -> Res
     Ok(())
 }
 
-/// "When this Aura enters, tap enchanted creature/permanent" as a triggered effect: taps the permanent the Aura is attached to as
-/// the trigger resolves (CR 303.4m, 701.26a, 608.2h). Frozen in Ice, Paralyze, Sleep Magic, Tractor Beam and others print it.
+/// "Tap enchanted creature/permanent" as a triggered or activated ability's effect: taps the permanent the Aura is attached to as
+/// the ability resolves (CR 303.4m, 701.26a, 608.2h). Frozen in Ice, Paralyze, Sleep Magic, Tractor Beam and others print it as a
+/// trigger, Freed from the Real as an activated ability.
 pub fn tap_enchanted(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     tap_attached(g, item);
+    Ok(())
+}
+
+/// "Untap enchanted creature/permanent" (CR 701.26b, 303.4m): the permanent the source is attached to when the ability
+/// resolves, or, if the Aura has left the battlefield by then, the one it was attached to as it left (CR 608.2h, 113.7a: the
+/// ability exists independently of its source and uses the source's last known information). That is the object's own
+/// `attached_to`, read raw: `Query::attached_to` answers None once the Aura is gone. The creature, if there is one, for what
+/// the rest of the text does to it. Airtight Alibi and Paralyze print it.
+pub fn untap_attached(g: &mut dyn Game, item: &StackItem) -> Option<ObjectId> {
+    let creature = g.obj(item.object).attached_to?;
+    g.untap(creature);
+    Some(creature)
+}
+
+/// "Untap enchanted creature/permanent" as a triggered or activated ability's effect, read as `untap_attached` does. Instill
+/// Energy, Silken Strength and Freed from the Real print it.
+pub fn untap_enchanted(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
+    untap_attached(g, item);
     Ok(())
 }
 
@@ -376,9 +395,7 @@ pub fn upkeep_player_may_pay_to_untap_enchanted(g: &mut dyn Game, item: &StackIt
     let player = PlayerId(item.data[0] as u8);
     if g.state().in_game(player) && g.may_pay(player, item.object, item.object, mana, &PAY_TO_UNTAP)? {
         g.end_sentence();
-        if let Some(creature) = g.obj(item.object).attached_to {
-            g.untap(creature);
-        }
+        untap_attached(g, item);
     }
     Ok(())
 }
