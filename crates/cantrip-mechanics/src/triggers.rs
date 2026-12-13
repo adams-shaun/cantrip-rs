@@ -2973,6 +2973,21 @@ pub fn spell_you_cast_during_an_opponents_turn(q: &dyn Query, me: &Asker, event:
 /// The trigger event of `spell_you_cast_during_an_opponents_turn`.
 pub const SPELL_YOU_CAST_DURING_AN_OPPONENTS_TURN: Trigger = when_asked(EventMask::SPELL_CAST, spell_you_cast_during_an_opponents_turn);
 
+/// "Whenever you cast your first spell during each opponent's turn" (CR 603.2, 601.2i): `spell_you_cast_during_an_opponents_turn`
+/// for the very first spell its controller casts that turn (`Event::SpellCast::nth`, counted from the turn's start). A spell
+/// cast before the permanent arrived counts, so the ability does not trigger on the first spell after it arrives (ruling of
+/// 2020-01-24); each opponent's turn is its own count. Alela, Cunning Conqueror and Wavebreak Hippocamp print it.
+pub fn first_spell_you_cast_during_an_opponents_turn(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
+    match event {
+        Event::SpellCast { nth: 1, .. } => spell_you_cast_during_an_opponents_turn(q, me, event),
+        _ => None,
+    }
+}
+
+/// The trigger event of `first_spell_you_cast_during_an_opponents_turn`.
+pub const FIRST_SPELL_YOU_CAST_DURING_AN_OPPONENTS_TURN: Trigger =
+    when_asked(EventMask::SPELL_CAST, first_spell_you_cast_during_an_opponents_turn);
+
 /// "Whenever you cast a creature spell" (CR 603.2): its controller's spells only, judged on the spell as it is on the stack
 /// (CR 601.2i), so a card that is a creature only there counts. The spell rides along as the trigger's subject ("that spell":
 /// Dancing from Dark to Dawn's mana value). Bontu's Monument, Glimpse of Nature, Silk, Web Weaver and Spider-Man India print it.
