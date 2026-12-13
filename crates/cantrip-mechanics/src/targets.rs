@@ -1566,7 +1566,7 @@ pub const fn spell_of_either_color<const A: u8, const B: u8>() -> TargetSpec {
 }
 
 /// "... that player controls" of "Whenever this creature deals combat damage to a player, ... target [permanent] that player
-/// controls" (CR 603.12): the permanent is on the battlefield under the control of the player the trigger's event is about (its
+/// controls" (CR 603.3d): the permanent is on the battlefield under the control of the player the trigger's event is about (its
 /// subject), the one the damage was dealt to - read from the trigger, so it holds whether or not the source is still in combat.
 /// A target filter reads it beside the permanent's own type. Leatherhead, Swamp Stalker (artifact or enchantment), Dokuchi
 /// Silencer (creature or planeswalker), Dreadmaw's Ire (artifact) and Questing Beast (planeswalker) print it.
@@ -1574,7 +1574,7 @@ pub fn controlled_by_that_player(q: &dyn Query, id: ObjectId) -> bool {
     matches!(q.event_subject(), Target::Player(p) if on_battlefield(q, id) && q.controller(id) == p)
 }
 
-/// "Target artifact or enchantment that player controls" of "Whenever ... deal combat damage to a player, ..." (CR 603.12): an
+/// "Target artifact or enchantment that player controls" of "Whenever ... deal combat damage to a player, ..." (CR 603.3d): an
 /// artifact or enchantment under the control of the trigger's subject (`controlled_by_that_player`). Leatherhead, Swamp
 /// Stalker and Feline Sovereign print it; a slot of up to one is `up_to_one(artifact_or_enchantment_that_player_controls)`.
 pub fn artifact_or_enchantment_that_player_controls(q: &dyn Query, _: &Asker, t: Target) -> bool {

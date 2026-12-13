@@ -45,7 +45,7 @@ Go down this list once before committing. Each point that applies to the card is
 with a break that makes that line fail - a line, not a scenario of its own. Skip what doesn't apply without comment.
 
 **The card itself**
-- Types, subtypes, supertypes, colour of each face, P/T are read by a line. A type-line break uses a type that leaves
+- Types, subtypes (each land type of a dual), supertypes, colour of each face, P/T are read by a line. A type-line break uses a type that leaves
   the permanent on the battlefield (add one), or the break proves nothing.
 - The cost: paid exactly, and refused short of each coloured symbol with the rest of the mana there; kickers and other
   optional costs too. A reduction leaves coloured symbols and the mana value alone, and applies after increases.
@@ -89,7 +89,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   to fail. A bare refusal of a question (`! Bot1.Target`) proves nothing; check the state instead.
 - A shared function chosen among siblings (may / must, damage / loss of life, each opponent / each player) is broken to
   the sibling, and a declaration your model card has and yours lacks (`.sorcery_speed()`) is broken by adding it. The
-  decision your design rests on is the first break you make.
+  decision your design rests on is the first break you make. A sibling trigger must carry the same subject and data, or
+  the card fails everywhere and the break proves nothing.
 - A surviving break is a missing scenario until the code shows why no game can differ. Never delete correct code because
   a mutant of it survived.
 - After a response line, check `? Stack = ...`: the runner may have waited until the thing resolved. A claim about a
