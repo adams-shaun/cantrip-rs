@@ -320,6 +320,26 @@ fn starting_on_the_final_chapter_triggers_it_and_then_the_saga_is_sacrificed() {
     assert_eq!(g.state.zone(Zone::graveyard(YOU)).len(), 1);
 }
 
+/// CR 714.4: a Saga on its final chapter stays while a chapter ability of it has triggered and not left the stack, or a copy of
+/// one has not - not for an activated ability.
+#[test]
+fn a_saga_on_its_final_chapter_stays_for_a_triggered_chapter_ability_of_it_alone() {
+    for (kind, copied, stays) in [(StackKind::Triggered, false, true), (StackKind::Triggered, true, true), (StackKind::Activated, false, false)] {
+        let mut g = game();
+        let saga = put(&mut g, &PLAIN_SAGA, Zone::BATTLEFIELD);
+        let ability = AbilityRef { card: g.state.obj(saga).card, index: 2 };
+        let mut cx = crate::Cx { g: &mut g, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
+        cx.acting_as(YOU, |cx| cantrip_api::Game::add_counters(cx, saga, CounterKind::Lore, 3));
+        while !cx.s().triggers.is_empty() {
+            cx.st().trigger_remove(0);
+        }
+        let item = crate::actions::stack_item(kind, saga, ability, YOU, &[]);
+        cx.st().stack_push(StackItem { copied, ..item });
+        crate::settle::state_based_actions(&mut cx).unwrap();
+        assert_eq!(g.state.battlefield().contains(&saga), stays, "{kind:?}, copied: {copied}");
+    }
+}
+
 /// CR 714.3a: a Saga without read ahead is asked nothing and enters with one lore counter; counters put on it the same turn
 /// trigger every chapter they reach (CR 714.2b) - the control for read ahead's restriction below.
 #[test]

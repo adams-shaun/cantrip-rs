@@ -373,3 +373,32 @@ fn the_defending_player_is_the_one_attacked_though_the_planeswalker_changes_cont
     crate::ops::move_to(&mut cx, attacker, Zone::graveyard(YOU));
     assert_eq!(defending_of(&cx, attacker, walker), Some(THEM), "and once it has left combat (CR 508.5)");
 }
+
+/// CR 310.7, 704.5v: a Siege with defense 0 stays while it is the source of an ability that has triggered and not left the stack -
+/// waiting to be put there, or there - or of a copy of one. An activated ability of it didn't trigger, and keeps it no longer. A
+/// battle that isn't a Siege stays for nothing (CR 310.8, 704.5w).
+#[test]
+fn a_siege_with_no_defense_stays_for_a_triggered_ability_of_it_alone() {
+    let left = |siege: bool, put: &dyn Fn(&mut Cx, ObjectId, AbilityRef)| {
+        let (mut game, _, battle) = game(2, &BATTLE, THEM, Some(YOU), THEM);
+        let ability = AbilityRef { card: game.state.obj(battle).card, index: 0 };
+        let mut cx = cx(&mut game);
+        if siege {
+            effect(&mut cx, battle, EffectKind::AddSubtype(Subtype::Siege));
+        }
+        put(&mut cx, battle, ability);
+        crate::settle::state_based_actions(&mut cx).unwrap();
+        !cx.s().battlefield().contains(&battle)
+    };
+    let item = |kind, copied| {
+        move |cx: &mut Cx, battle: ObjectId, ability: AbilityRef| {
+            let item = crate::actions::stack_item(kind, battle, ability, THEM, &[]);
+            cx.st().stack_push(StackItem { copied, ..item });
+        }
+    };
+    assert!(left(true, &|_, _, _| {}), "nothing of it on the stack");
+    assert!(!left(true, &item(StackKind::Triggered, false)), "a triggered ability");
+    assert!(left(true, &item(StackKind::Activated, false)), "an activated ability");
+    assert!(!left(true, &item(StackKind::Triggered, true)), "a copy of a triggered ability");
+    assert!(left(false, &item(StackKind::Triggered, false)), "a battle that isn't a Siege");
+}

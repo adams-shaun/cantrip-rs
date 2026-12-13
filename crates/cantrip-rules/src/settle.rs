@@ -273,9 +273,9 @@ fn check_once(cx: &mut Cx) -> R<bool> {
             // Siege is spared while it is the source of an ability that has triggered and not yet left the stack: its
             // own defeat ability (CR 310.12b).
             battles.push((id, chars.has_subtype(Subtype::Siege)));
-            let pending = cx.s().triggers.iter().any(|t| t.source == id)
-                || cx.s().stack.iter().any(|i| i.kind != StackKind::Spell && i.object == id);
-            if cx.s().obj(id).counters(CounterKind::Defense) <= 0 && !(chars.has_subtype(Subtype::Siege) && pending) {
+            if cx.s().obj(id).counters(CounterKind::Defense) <= 0
+                && !(chars.has_subtype(Subtype::Siege) && triggered_waiting(cx, id, true, |_| true))
+            {
                 to_graveyard.push(id);
                 continue;
             }
@@ -359,8 +359,7 @@ fn check_once(cx: &mut Cx) -> R<bool> {
             continue;
         }
         let chapter_ability = |ability: AbilityRef| matches!(cx.cards().ability(ability), AbilityDef::Triggered(t) if t.chapter > 0);
-        let pending = cx.s().triggers.iter().any(|t| t.source == id && chapter_ability(t.ability))
-            || cx.s().stack.iter().any(|i| i.kind == StackKind::Triggered && i.object == id && chapter_ability(i.ability));
+        let pending = triggered_waiting(cx, id, true, chapter_ability);
         // One that can't be sacrificed stays, its lore counters as they are (CR 101.2, 701.21a).
         if !pending && !crate::static_rules::cant_be_sacrificed(&*cx, cx.cards(), id) {
             sacrificed.push(id);
@@ -1160,6 +1159,16 @@ fn state_trigger(source: ObjectId, ability: AbilityRef, controller: PlayerId, (a
     PendingTrigger { chosen: None, cause: None, event_amount: None, source, ability, controller, subject: Target::None, data: [0; 2], members: Span::default(), count: None, since: None, acquired, instance, words }
 }
 
+/// Whether `source` is the source of an ability `which` takes that has triggered but not yet left the stack: waiting to be put
+/// on it, or there. An activated ability did not trigger. What a Siege (CR 310.7, 704.5v), a Saga (CR 714.4) and a dungeon
+/// (CR 309.6) stay for, and what keeps a state trigger from triggering again (CR 603.8). `copies`: whether a copy of one that
+/// triggered, its original gone, is such an ability too. The rules don't say outright (CR 707.10, 707.10b): it keeps a Siege and a
+/// Saga, and neither a dungeon nor a state trigger.
+pub(crate) fn triggered_waiting(cx: &Cx, source: ObjectId, copies: bool, which: impl Fn(AbilityRef) -> bool) -> bool {
+    cx.s().triggers.iter().any(|t| t.source == source && which(t.ability))
+        || cx.s().stack.iter().any(|i| i.kind == StackKind::Triggered && (copies || !i.copied) && i.object == source && which(i.ability))
+}
+
 /// Whether a state trigger of `source` has triggered and not yet left the stack (CR 603.8): found for this batch, waiting
 /// to be put on the stack, or on it. Until then it doesn't trigger again. A copy of it on the stack (Return the Favor) is
 /// not it: it was not triggered (CR 707.10). An object that has changed zones is a new object (CR 400.7), whose ability
@@ -1167,8 +1176,7 @@ fn state_trigger(source: ObjectId, ability: AbilityRef, controller: PlayerId, (a
 fn state_trigger_waiting(cx: &Cx, source: ObjectId, ability: AbilityRef, found: &Found, later: Option<&Found>) -> bool {
     let this = |t: &PendingTrigger| t.source == source && t.ability == ability;
     found.iter().chain(later.into_iter().flatten()).any(|(t, _, _)| this(t))
-        || cx.s().triggers.iter().any(this)
-        || cx.s().stack.iter().any(|i| i.kind == StackKind::Triggered && !i.copied && i.object == source && i.ability == ability)
+        || triggered_waiting(cx, source, false, |a| a == ability)
 }
 
 /// Whether `source` is a card in the command zone (a commander, a dungeon), not an emblem: its triggered abilities function there

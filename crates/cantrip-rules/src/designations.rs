@@ -282,8 +282,7 @@ pub fn remove_finished_dungeons(cx: &mut Cx) -> Vec<PlayerId> {
         let Some(dungeon) = dungeon_of(cx, p) else { continue };
         let s = cx.s();
         if !cx.card(s.obj(dungeon).card).dungeon[s.player(p).room as usize - 1].is_empty()
-            || s.triggers.iter().any(|t| t.source == dungeon)
-            || s.stack.iter().any(|i| i.kind == StackKind::Triggered && !i.copied && i.object == dungeon)
+            || crate::settle::triggered_waiting(cx, dungeon, false, |_| true)
         {
             continue;
         }
