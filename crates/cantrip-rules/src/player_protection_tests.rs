@@ -97,6 +97,9 @@ static SPLIT: CardDef = CardDef {
     split: Some((&INSTANT, &SORCERY)),
     ..CardDef::BLANK
 };
+/// Creature cards with an instant that targets a player as their Adventure (CR 715.3) and as their back face (CR 712.8).
+static ADVENTURER: CardDef = CardDef { name: "Protection Test Adventurer", adventure: Some(&INSTANT), ..BEAR };
+static TWO_FACED: CardDef = CardDef { name: "Protection Test Two-Faced Bear", back: Some(&INSTANT), ..BEAR };
 /// An artifact with "Sacrifice this: It deals 2 damage to target player."
 static BOMB: CardDef = CardDef {
     name: "Protection Test Bomb",
@@ -132,7 +135,7 @@ static FILLER: CardDef = CardDef { name: "Protection Test Filler", has_cost: fal
 /// A game of two, each deck starting with `spells` (P0's, then P1's), which are in the opening hands.
 fn game(spells: [&[&'static CardDef]; 2]) -> Game {
     let table: &'static CardTable = Box::leak(Box::new(CardTable::new([
-        &EMISSARY, &ORACLE, &INSTANT, &RED_INSTANT, &DEAR_INSTANT, &SORCERY, &KINDRED, &QUAKE, &TWIN, &BOUNCE, &SPLIT, &BOMB, &ANIMATOR, &CURSE, &BEAR, &FILLER,
+        &EMISSARY, &ORACLE, &INSTANT, &RED_INSTANT, &DEAR_INSTANT, &SORCERY, &KINDRED, &QUAKE, &TWIN, &BOUNCE, &SPLIT, &ADVENTURER, &TWO_FACED, &BOMB, &ANIMATOR, &CURSE, &BEAR, &FILLER,
     ])));
     let filler = table.id_of(&FILLER);
     let deck = |spells: &[&'static CardDef]| {
@@ -338,6 +341,22 @@ fn a_split_card_is_judged_as_the_half_it_is_cast_as() {
     assert_eq!(half(cantrip_state::WAY_SPLIT_RIGHT), [P0, P1], "the sorcery half");
 }
 
+/// CR 601.2a-c, 715.3, 712.8: an instant that is the Adventure or the back face of a creature card is an instant as it is cast,
+/// whatever the card in the hand is: a protection from instants keeps it from the player, one from creatures does not.
+#[test]
+fn an_adventure_and_a_back_face_are_judged_as_the_spell_they_are() {
+    for (def, way) in [(&ADVENTURER, cantrip_state::WAY_ADVENTURE), (&TWO_FACED, cantrip_state::WAY_BACK_FACE)] {
+        for (word, candidates) in [("Instant", vec![P1]), ("Creature", vec![P0, P1])] {
+            let mut g = game([&[def], &[]]);
+            emissary(&mut g, P0, word);
+            let ask = priority(&mut g, 1, P0);
+            let offers = options_of(&g, &ask, ActionKind::CastSpell, def);
+            let offer = offers.iter().find(|o| o.index == way).expect("the instant is offered");
+            assert_eq!(players(offer), candidates, "{} from {word}", def.name);
+        }
+    }
+}
+
 /// CR 702.16e: damage a source of the type would deal the player is prevented though nothing targets them, from a spell and
 /// from a permanent, their own sources included; damage from a source of another type is dealt.
 #[test]
@@ -396,8 +415,26 @@ fn a_permanent_is_judged_through_the_layers_and_as_it_last_was() {
         let source = g.state.stack.last().unwrap().object;
         let by = crate::ops::protection_prevents(&cx(&mut g), source, Target::Player(P0), false);
         assert_eq!(by.is_some(), animated, "its damage is a creature's");
+        let asker = Asker { instance: None, source, controller: P0, by: None, spell: false };
+        assert_eq!(crate::layers::can_target(g.cards, &g.state, &g.log, &asker, Target::Player(P0)), !animated, "and so is the ability (CR 608.2b)");
         resolve_all(&mut g);
         assert_eq!(life(&g), lives);
+    }
+}
+
+/// CR 702.16a "any sources not on the battlefield that are of that card type", 702.16b: an ability of a card in a graveyard or a
+/// hand is judged on that card, unlike a spell that card would be, which is judged as it would be on the stack.
+#[test]
+fn an_ability_of_a_card_off_the_battlefield_is_judged_on_that_card() {
+    for (word, allowed) in [("Creature", false), ("Instant", true)] {
+        let mut g = game([&[], &[]]);
+        emissary(&mut g, P0, word);
+        for zone in [Zone::graveyard(P1), Zone::hand(P1)] {
+            let source = g.state.push_obj(Obj::new(g.cards.id_of(&BEAR), P1, zone));
+            let ability = Asker { instance: None, source, controller: P1, by: None, spell: false };
+            assert_eq!(crate::layers::can_target(g.cards, &g.state, &g.log, &ability, Target::Player(P0)), allowed, "{word}");
+            assert!(crate::layers::can_target(g.cards, &g.state, &g.log, &Asker::spell(source, P1), Target::Player(P0)), "{word}");
+        }
     }
 }
 
@@ -416,6 +453,11 @@ fn auras_of_the_chosen_type_cant_enchant_the_player() {
         let hosts = crate::attach::aura_hosts(&cx(&mut g), curse, &chars, P1, mana_value, &[curse]);
         assert_eq!(hosts.contains(&Target::Player(P0)), allowed);
         assert!(hosts.contains(&Target::Player(P1)));
+        // About to enter, it is judged as it would exist there (CR 614.12): here an artifact too, as the card where it is isn't.
+        let would = Chars { types: chars.types.with(CardType::Artifact), ..chars };
+        assert!(!crate::attach::aura_hosts(&cx(&mut g), curse, &would, P1, mana_value, &[curse]).contains(&Target::Player(P0)), "{word}");
+        assert!(!crate::attach::enters_attachable_to_player(&cx(&mut g), curse, &would, P1, mana_value, P0), "{word}");
+        assert_eq!(crate::attach::enters_attachable_to_player(&cx(&mut g), curse, &chars, P1, mana_value, P0), allowed, "{word}");
         let ask = priority(&mut g, 2, P1);
         assert_eq!(crate::layers::live(&g.state, curse), allowed, "{word}");
         assert_eq!(players(&options_of(&g, &ask, ActionKind::CastSpell, &CURSE)[0]).contains(&P0), allowed);
