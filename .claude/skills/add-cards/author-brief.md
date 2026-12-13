@@ -69,7 +69,9 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   action the wider event would catch. Two events at once make two triggers. "Combat damage" owes noncombat damage.
 - A targeted trigger with no legal target is removed; an "enters" trigger works for a card that was not cast.
 - "This turn", "this combat" owe the next wider scope (an earlier turn, a second combat), and each "until end of turn"
-  owes its end. "Once each turn" is broken to `.once()`: it is activated again on a later turn. "The active player
+  owes its end. An effect on an open set ("creatures your opponents control attack this turn") is broken to the next narrower
+  duration too (end of combat), to the set as it was on resolving, and to the source's controller now for the activator:
+  steal the source and bring a new creature in the same turn. "Once each turn" is broken to `.once()`: it is activated again on a later turn. "The active player
   first" owes a caster who is not the active player.
 
 **What is read, as it resolves**
@@ -105,6 +107,7 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   the card fails everywhere and the break proves nothing.
 - A surviving break is a missing scenario until the code shows why no game can differ. Never delete correct code because
   a mutant of it survived.
+- A card the header calls "in the library" is below the opening seven and the draws so far: count the decklist.
 - After a response line, check `? Stack = ...`: the runner may have waited until the thing resolved. A claim about a
   turn is pinned with `? Turn = N`.
 
