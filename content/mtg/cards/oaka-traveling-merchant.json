@@ -1,0 +1,8 @@
+{
+  "name": "O'aka, Traveling Merchant",
+  "manaCost": "{1}{U}",
+  "type": "Legendary Creature — Human Citizen",
+  "power": 1,
+  "toughness": 2,
+  "oracleText": "{T}, Remove a counter from a nonland permanent you control: Draw a card."
+}

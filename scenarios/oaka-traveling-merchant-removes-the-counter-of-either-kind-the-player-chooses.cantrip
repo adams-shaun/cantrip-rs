@@ -1,0 +1,84 @@
+# "Remove a counter" is one of any kind, the player's choice (CR 122.1). On turn 1 Bot1's Walking Ballista has a +1/+1
+# counter, but O'aka is summoning sick and its {T} ability is refused. On turn 3 Cryogenic Stasis adds a stun counter (and
+# draws a card), and O'aka takes the stun counter: the +1/+1 stays. On turn 5 it takes the +1/+1 counter: the Ballista dies
+# while the ability is still on the stack (CR 704.3, 704.5f), and the card is drawn all the same. On turn 7 the only counter
+# left is on Bot2's Ballista, and the ability is not offered.
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Ruby
+Mox Emerald
+Black Lotus
+Walking Ballista
+O'aka, Traveling Merchant
+Cryogenic Stasis
+Island x13
+
+[Bot2 Deck]
+Mox Jet
+Mox Pearl
+Walking Ballista
+Island x17
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.O'aka, Traveling Merchant.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Walking Ballista.Cast(X: 1)
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Walking Ballista.Counters.PlusOnePlusOne = 1
+! Bot1.Battlefield.O'aka, Traveling Merchant.Activate
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Walking Ballista.Cast(X: 1)
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+? Bot2.Battlefield.Walking Ballista.Counters.PlusOnePlusOne = 1
+Bot1.Hand.Cryogenic Stasis.Cast(Bot1.Battlefield.Walking Ballista)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Walking Ballista.Counters.Stun = 1
+? Bot1.Battlefield.Walking Ballista.Counters.PlusOnePlusOne = 1
+? Bot1.Hand.Count = 2
+Bot1.Battlefield.O'aka, Traveling Merchant.Activate
+Bot1.RemoveCounters(Walking Ballista: Stun 1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Walking Ballista.Counters.Stun = (absent)
+? Bot1.Battlefield.Walking Ballista.Counters.PlusOnePlusOne = 1
+? Bot1.Battlefield.O'aka, Traveling Merchant.Tapped = true
+? Bot1.Hand.Count = 3
+[T5 Bot1.Main1]
+Bot1.Battlefield.O'aka, Traveling Merchant.Activate
+Bot1.RemoveCounters(Walking Ballista: PlusOnePlusOne 1)
+? Bot1.Battlefield.Walking Ballista = (absent)
+? Stack.Count = 1
+? Bot1.Hand.Count = 4
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Count = 5
+[T7 Bot1.Main1]
+! Bot1.Battlefield.O'aka, Traveling Merchant.Activate
+
+[Expect]
+Bot2.Battlefield.Walking Ballista.Counters.PlusOnePlusOne = 1
+Bot1.Hand.Count = 6
+Bot1.Battlefield.O'aka, Traveling Merchant.Tapped = false

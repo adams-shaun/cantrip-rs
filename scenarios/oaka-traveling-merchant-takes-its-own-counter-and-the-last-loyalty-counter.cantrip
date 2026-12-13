@@ -1,0 +1,79 @@
+# O'aka is a legendary blue 1/2 Human Citizen for {1}{U}: refused with two mana and no blue, cast with Mox Sapphire and
+# Mox Ruby. Its cost may take its own counter, the +1/+1 from Honor (turn 3: O'aka is 1/2 again), and a planeswalker's
+# loyalty: one of Ajani Resolute's two on turn 5 and the last on turn 7, when Ajani is put into the graveyard (CR 704.5i)
+# and the card is drawn all the same. With no counter left, turn 9 offers no ability.
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Ruby
+Mox Jet
+Black Lotus
+O'aka, Traveling Merchant
+Ajani Resolute
+Honor
+Island x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Hand.O'aka, Traveling Merchant.Cast(Mana: short)
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.O'aka, Traveling Merchant.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.O'aka, Traveling Merchant.Types = Creature
+? Bot1.Battlefield.O'aka, Traveling Merchant.Supertypes = Legendary
+? Bot1.Battlefield.O'aka, Traveling Merchant.Subtypes = Citizen; Human
+? Bot1.Battlefield.O'aka, Traveling Merchant.Colors = Blue
+? Bot1.Battlefield.O'aka, Traveling Merchant.Power = 1
+? Bot1.Battlefield.O'aka, Traveling Merchant.Toughness = 2
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Ajani Resolute.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Honor.Cast(Bot1.Battlefield.O'aka, Traveling Merchant)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.O'aka, Traveling Merchant.Counters.PlusOnePlusOne = 1
+? Bot1.Battlefield.Ajani Resolute.Counters.Loyalty = 2
+! Bot1.Battlefield.O'aka, Traveling Merchant.Activate
+[T3 Bot1.Main1]
+Bot1.Battlefield.O'aka, Traveling Merchant.Activate
+Bot1.RemoveCounters(O'aka, Traveling Merchant: 1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.O'aka, Traveling Merchant.Counters.PlusOnePlusOne = (absent)
+? Bot1.Battlefield.O'aka, Traveling Merchant.Power = 1
+? Bot1.Battlefield.Ajani Resolute.Counters.Loyalty = 2
+[T5 Bot1.Main1]
+? Bot1.Hand.Count = 4
+Bot1.Battlefield.O'aka, Traveling Merchant.Activate
+Bot1.RemoveCounters(Ajani Resolute: 1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Ajani Resolute.Counters.Loyalty = 1
+? Bot1.Hand.Count = 5
+[T7 Bot1.Main1]
+Bot1.Battlefield.O'aka, Traveling Merchant.Activate
+Bot1.RemoveCounters(Ajani Resolute: 1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Ajani Resolute = (absent)
+? Bot1.Hand.Count = 7
+[T9 Bot1.Main1]
+! Bot1.Battlefield.O'aka, Traveling Merchant.Activate
+
+[Expect]
+Bot1.Battlefield = Mox Jet; Mox Ruby; Mox Sapphire; O'aka, Traveling Merchant

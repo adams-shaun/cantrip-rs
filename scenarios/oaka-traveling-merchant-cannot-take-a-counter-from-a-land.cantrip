@@ -1,0 +1,76 @@
+# "Remove a counter from a nonland permanent": three lands of Bot1's carry counters - Gemstone Mine (three mining
+# counters), Ancient Den (an artifact land, two charge counters from Jefferies Tube) and Dryad Arbor (a land creature, a
+# +1/+1 counter from Honor) - and on turn 5, with nothing else holding one, O'aka's ability is not offered. On turn 7 a
+# Walking Ballista (one +1/+1 counter) is the only permanent that can pay: the lands' counters are not offered (the
+# refusals name them) and the Ballista's is removed, a card drawn. Moxen untap every turn.
+
+[Bot1 Deck]
+Ancient Den
+Mox Sapphire
+Mox Ruby
+Mox Pearl
+O'aka, Traveling Merchant
+Jefferies Tube
+Gemstone Mine
+Dryad Arbor
+Honor
+Walking Ballista
+Island x11
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Ancient Den.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.O'aka, Traveling Merchant.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Jefferies Tube.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Gemstone Mine.Play
+Bot1.Battlefield.Jefferies Tube.Activate(Ability: {2}, {T}: Put two charge counters; Bot1.Battlefield.Ancient Den)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Ancient Den.Counters.Charge = 2
+? Bot1.Battlefield.Gemstone Mine.Counters.Mining = 3
+[T5 Bot1.Main1]
+Bot1.Hand.Dryad Arbor.Play
+Bot1.Hand.Honor.Cast(Bot1.Battlefield.Dryad Arbor)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Dryad Arbor.Counters.PlusOnePlusOne = 1
+? Bot1.Battlefield.Dryad Arbor.Types = Land; Creature
+! Bot1.Battlefield.O'aka, Traveling Merchant.Activate
+[T7 Bot1.Main1]
+Bot1.Hand.Walking Ballista.Cast(X: 1)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.O'aka, Traveling Merchant.Activate
+! Bot1.RemoveCounters(Gemstone Mine: 1)
+! Bot1.RemoveCounters(Ancient Den: 1)
+! Bot1.RemoveCounters(Dryad Arbor: 1)
+Bot1.RemoveCounters(Walking Ballista: 1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Walking Ballista = (absent)
+
+[Expect]
+Bot1.Battlefield.Gemstone Mine.Counters.Mining = 3
+Bot1.Battlefield.Ancient Den.Counters.Charge = 2
+Bot1.Battlefield.Dryad Arbor.Counters.PlusOnePlusOne = 1
+Bot1.Battlefield.O'aka, Traveling Merchant.Tapped = true

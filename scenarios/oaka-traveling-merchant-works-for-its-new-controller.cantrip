@@ -1,0 +1,66 @@
+# "You" is the controller of O'aka, not its owner: Bot2 takes O'aka with Act of Treason (haste, so its {T} ability can be
+# used at once). The counter on the Walking Ballista of Bot1, O'aka's owner, is refused as payment; the one on Bot2's own
+# Ballista pays, the Ballista dies and Bot2 draws the card.
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Ruby
+Mox Emerald
+Mox Jet
+O'aka, Traveling Merchant
+Walking Ballista
+Island x14
+
+[Bot2 Deck]
+Black Lotus
+Mox Ruby
+Mox Jet
+Walking Ballista
+Act of Treason
+Island x15
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.O'aka, Traveling Merchant.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Walking Ballista.Cast(X: 1)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Walking Ballista.Cast(X: 1)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Pass
+Bot1.Pass
+? Bot2.Hand.Count = 4
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.O'aka, Traveling Merchant)
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.O'aka, Traveling Merchant.Tapped = false
+Bot2.Battlefield.O'aka, Traveling Merchant.Activate
+! Bot2.RemoveCounters(Bot1.Battlefield.Walking Ballista: 1)
+Bot2.RemoveCounters(Bot2.Battlefield.Walking Ballista: 1)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Walking Ballista = (absent)
+? Bot2.Hand.Count = 4
+
+[Expect]
+Bot1.Battlefield.Walking Ballista.Counters.PlusOnePlusOne = 1
+Bot2.Battlefield.O'aka, Traveling Merchant.Tapped = true
