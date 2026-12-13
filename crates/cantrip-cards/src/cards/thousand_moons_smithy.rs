@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::{choose, effects, lands, select, spent, tokens, triggers};
+use cantrip_mechanics::{choose, effects, lands, select, tokens, triggers};
 use cantrip_oracle as oracle;
 
 const GNOME_SOLDIER_TEXT: &str = "This creature's power and toughness are each equal to the number of artifacts and/or creatures you control.";
@@ -89,7 +89,7 @@ pub static BACK: CardDef = CardDef {
             "Whenever you cast an artifact or creature spell using mana produced by Barracks of the Thousand, create a white Gnome Soldier artifact creature token with \"This creature's power and toughness are each equal to the number of artifacts and/or creatures you control.\"",
         ),
     ],
-    mana_told_apart: &[spent::this_permanents_mana_is_told_apart],
+    mana_told_apart: ManaAsked::OWN,
     ..oracle::BARRACKS_OF_THE_THOUSAND
 };
 

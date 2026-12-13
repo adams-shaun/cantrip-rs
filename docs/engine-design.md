@@ -3743,19 +3743,36 @@ entries and two records. A take-back's replay gives the mana of a mana ability i
 (`takeback::source_kinds`), and Drain Power's "you add the mana lost this way" is `Game::give_unspent_mana`: the same mana,
 its sources, kinds, restrictions and riders unchanged (CR 106.13).
 
-The player chooses which mana pays a cost (CR 601.2h, 118.3a), and mana that some rule tells apart by its source is a kind
-of its own while it is: a permanent's `CardDef::mana_told_apart` rule (`ManaSourceRule`, asked of the permanents on the
-battlefield with their abilities, and of the spell being paid for) says what it asks (`ManaAsked`: its own mana, or the mana of
-kinds of source), and `static_rules::mana_told_apart` gives the parts of a player's pool told apart by that, each a
-`ManaPart`: a source, what it was of the kinds asked about and no others, and a rider. So lots that differ only in what nobody
-asks about are one, and ask the payer nothing; nor is anything asked while no two entries that could pay for the same things
-(one restriction, or none) differ. Such mana is offered as an `AssignMana` option naming its source, after the ordinary mana of its kind, and a payment that would
+The player chooses which mana pays a cost (CR 601.2h, 118.3a), and mana that some ability could ask about by its source is a
+kind of its own while it could: `CardDef::mana_told_apart` (`ManaAsked`: its own mana, or the mana of kinds of source) says
+what a card's abilities ask, and `static_rules::mana_told_apart` gives the parts of a player's pool told apart by that, each a
+`ManaPart`: what its source was, of the kinds asked about and no others, a rider, and the source itself only where a card asks
+about its own mana or a rider rides it. So lots that differ only in what nobody asks about are one, whichever sources they
+came from - the mana of three creatures is one option for "mana from creatures" - and ask the payer nothing; nor is anything asked while no two entries
+differ, or while every unit that could be spent is. Lots under different restrictions are asked about for those already; where
+what their sources were differs too, each says that (a Memnite's {G} for creature spells only beside a Mox's {G}).
+
+**Who asks is every card in sight, not only an ability that functions now** (`static_rules::mana_asked`). The choice is made
+as the mana is spent, and what asks may come after it: Clever Impersonator is cast, and only then enters as a copy of Bat
+Colony; a permanent arrives while the mana that was kept is still there; Thespian's Stage makes {C} and then becomes a copy of
+Barracks of the Thousand, whose "mana produced by Barracks of the Thousand" it made. So the objects of every public zone are
+asked - by any face, by the card under a copy effect, whatever abilities they have lost - through one entry per card of the
+table (`CardTable::mana_told_apart`), and only once the pool holds lots that differ and not all of them are spent. Where
+a card asks about its own mana, each permanent's mana is told apart (`sources_apart`). A game with no such card in sight
+asks nothing.
+
+**What is hidden never decides whether a player is asked** (CR 400.2; owner ruling 2026-12-06, #3838): an ability that asks
+could also come from a hand or a library, and a question asked for it would tell its existence. That choice belongs to a seat
+without auto-mana (`Player::manual_mana`): it is asked wherever lots differ in any kind of source a printed card asks about,
+whatever the game holds. With auto-mana, the player has the engine choose there.
+
+Such mana is offered as an `AssignMana` option naming its part, after the ordinary mana of its kind, and a payment that would
 spend only some of a kind split among such sources is the player's choice rather than paid at once, as restricted mana is.
-The host shows it as a pool chip of its own (`RestrictedManaView::source`, captioned "from Barracks of the Thousand"), with what
-the source was where that is asked (`source_was`: "from Hidden Volcano (Cave)"); a scenario spends it with `Spend: W from
-Barracks of the Thousand`, `Spend: R Cave from Hidden Volcano`, and the dump lists the pool by source (`BotN.ManaFrom`).
+The host shows it as a pool chip of its own (`RestrictedManaView::source`, captioned "from Barracks of the Thousand"), or
+by what its source was where no more is asked (`source_was`: "Cave mana"); a scenario spends it with `Spend: W from
+Barracks of the Thousand`, `Spend: R Cave`, and the dump lists the pool by source (`BotN.ManaFrom`).
 Mana no rule tells apart is spent in the order it came, ordinary before lasting, as before. Barracks of the Thousand tells
-apart its own, Smaug, Wicked Worm a Treasure's (`spent::mana_from_is_told_apart::<{ SourceKind::Treasure as u8 }>`). Restricted
+apart its own, Smaug, Wicked Worm a Treasure's. Restricted
 mana is told apart by its source among the mana of the same restriction too ("mana from creatures" that a land and a creature
 each made for creature spells only), each lot still under its restriction; the payment pays such a pool as a flow (`ManaGroup`),
 as it does snow mana. The benchmark

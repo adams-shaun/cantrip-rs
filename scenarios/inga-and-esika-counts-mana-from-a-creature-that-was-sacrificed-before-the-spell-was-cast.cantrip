@@ -56,7 +56,7 @@ Bot1.Battlefield.Llanowar Elves#2.Activate(Ability: {T}: Add {G}.)
 Bot1.Battlefield.Llanowar Elves#3.Activate(Ability: {T}: Add {G}.)
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Battlefield.Ashnod's Altar.Activate(Sacrifice: Llanowar Elves#1)
-Bot1.Hand.Stonework Puma.Cast(Spend: G Creature from Llanowar Elves, G Creature from Llanowar Elves, G Creature from Llanowar Elves)
+Bot1.Hand.Stonework Puma.Cast(Spend: G Creature, G Creature, G Creature)
 Bot1.Pass
 ? Bot1.Mana = {G}{C}{C}
 ? Stack.Count = 2

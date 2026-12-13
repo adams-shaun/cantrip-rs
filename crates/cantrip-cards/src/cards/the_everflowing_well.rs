@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::{effects, spent, targets, triggers};
+use cantrip_mechanics::{effects, targets, triggers};
 use cantrip_oracle as oracle;
 
 /// "Up to one other target permanent you control becomes a copy of that spell until end of turn" (CR 707.2, 611.2a): the target,
@@ -23,7 +23,7 @@ pub static BACK: CardDef = CardDef {
         )
         .targets(&[targets::UP_TO_ONE_ANOTHER_PERMANENT_YOU_CONTROL]),
     ],
-    mana_told_apart: &[spent::this_permanents_mana_is_told_apart],
+    mana_told_apart: ManaAsked::OWN,
     ..oracle::THE_MYRIAD_POOLS
 };
 

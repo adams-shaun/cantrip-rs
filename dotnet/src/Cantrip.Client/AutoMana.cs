@@ -202,7 +202,7 @@ public static class AutoMana
         static bool Plain(ActionOptionMessage option) =>
             option.Filter == ManaSpendFilterView.None && option.Effect == ManaSpendEffectView.None
             && option.SpendSubtypes.Count == 0 && option.SpendManaValue == 0 && option.SpendCard.IsNone
-            && option.Source.IsNone && !option.Snow && !option.PaySnow && option.Description.Length == 0;
+            && option.Source.IsNone && option.SourceWas.Length == 0 && !option.Snow && !option.PaySnow && option.Description.Length == 0;
     }
 
     /// <summary>

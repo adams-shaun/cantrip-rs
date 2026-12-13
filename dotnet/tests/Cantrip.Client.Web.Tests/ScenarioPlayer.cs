@@ -829,7 +829,9 @@ public sealed class ScenarioPlayer
                         && c.SpendSubtypes == string.Join(",", action.SpendSubtypes)
                         && c.SpendManaValue == action.SpendManaValue
                         && c.Source == action.Source.Value
-                        && c.SpendCard == action.SpendCard.Value)
+                        && c.SpendCard == action.SpendCard.Value
+                        // The answer says its option, which alone tells a Cave's mana from the rest of its color.
+                        && (action.OptionId == 0 || c.OptionIds?.Contains(action.OptionId) != false))
                     ?? throw new Xunit.Sdk.XunitException(
                         $"No {action.Mana} of {action.Filter}/{action.Effect} from {action.Source} in the pool to click: "
                         + string.Join(", ", me.Mana.Select(c => $"{c.Count} {c.Type}{(c.Caption.Length > 0 ? $" ({c.Caption})" : string.Empty)}")));

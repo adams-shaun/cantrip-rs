@@ -500,6 +500,14 @@ public sealed partial class MainPage
                             json.WriteNumber("spendManaValue", assign.SpendManaValue);
                             json.WriteNumber("spendCard", assign.SpendCard.Value);
                             json.WriteNumber("source", assign.Source.Value);
+                            json.WriteString("sourceWas", assign.SourceWas);
+                            json.WriteStartArray("optionIds");
+                            foreach (ActionOptionMessage option in spec.Assign)
+                            {
+                                json.WriteNumberValue(option.OptionId);
+                            }
+
+                            json.WriteEndArray();
                         }
 
                         WriteBox(json, chip.TransformToVisual(Root).TransformBounds(new Rect(0, 0, chip.ActualWidth, chip.ActualHeight)));

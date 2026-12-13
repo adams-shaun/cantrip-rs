@@ -1,0 +1,46 @@
+# A seat without auto-mana chooses which mana pays wherever what its sources were differs in something a printed card asks
+# about (CR 601.2h), whatever the game holds: whether it is asked says nothing of a hand or a library (CR 400.2). Bot1, its Bat
+# Colony still in hand and nothing in sight that asks, has {C} from Promising Vein (a Cave) and then {C}{C} from Sol Ring in the
+# pool. It pays for a second Sol Ring with one of the first one's and keeps the Cave's, which then pays for Bat Colony: a Bat.
+
+[Auto Mana]
+Bot1: off
+
+[Variant]
+Bot1: hand 6
+
+[Bot1 Deck]
+Promising Vein
+Mox Emerald
+Sol Ring
+Sol Ring
+Mox Pearl
+Bat Colony
+Plains x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Promising Vein.Play
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Choose(Close mana window)
+Bot1.Battlefield.Promising Vein.Activate(Ability: Add {C})
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.Sol Ring.Cast(Spend: C Artifact)
+Bot1.Pass
+?Bot1.ManaFrom = {C} Promising Vein; {C} Sol Ring
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Bat Colony.Cast
+Bot1.Choose(Close mana window)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Bat Token.Power = 1
+Bot1.Battlefield = Bat Colony; Bat Token; Mox Emerald; Mox Pearl; Promising Vein; Sol Ring; Sol Ring

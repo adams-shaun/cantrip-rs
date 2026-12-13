@@ -21529,12 +21529,12 @@ fn quality_uncovered(groups: &[ManaGroup], owed: &ManaCost) -> ManaCost {
 /// Names in an `AssignMana` option the part its mana is of (`ManaPart`), none for mana no rule tells apart.
 fn name_part(option: &mut ActionOption, part: Option<ManaPart>) {
     let Some(part) = part else { return };
-    (option.source, option.rider, option.kinds) = (Some(part.source), part.rider, part.kinds);
+    (option.source, option.rider, option.kinds) = (part.source, part.rider, part.kinds);
 }
 
 /// The part of `told` an `AssignMana` option or answer names (`name_part`).
 fn named_part(told: &[ManaPart], source: Option<ObjectId>, rider: u32, kinds: SourceKinds) -> Option<ManaPart> {
-    told.iter().find(|p| (Some(p.source), p.rider, p.kinds) == (source, rider, kinds)).copied()
+    told.iter().find(|p| (p.source, p.rider, p.kinds) == (source, rider, kinds)).copied()
 }
 
 fn quality_assign_options(groups: &[ManaGroup], owed: &ManaCost) -> Vec<ActionOption> {
@@ -21612,7 +21612,7 @@ fn take_group(cx: &mut Cx, player: PlayerId, group: ManaGroup, n: u32, told: &[M
 
 /// The pool units that would pay something owed, as `AssignMana` options, in the C# engine's order: colorless first,
 /// then colors the cost does not name, then the colors it names. Ordinary mana a rule tells apart by its source (`told`,
-/// each source with its mana, CR 106.3) is offered as that source's, after the ordinary mana of its kind no rule tells apart.
+/// each part with its mana, CR 106.3) is offered as that part's, after the ordinary mana of its kind no rule tells apart.
 fn assign_options(pool: &ManaPool, restricted: &[(ManaRestriction, ManaPool)], told: &[(ManaPart, ManaPool)], owed: &ManaCost) -> Vec<ActionOption> {
     let named = |mana: Mana| {
         owed.symbols[mana as usize] > 0 || owed.hybrid.find(|(a, b)| a == mana || b == mana).is_some()
@@ -22487,7 +22487,7 @@ fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: Ma
                 // is never alike (CR 603.7, 601.2h); a rider made during the action is made again under its number
                 // (`takeback::rider`).
                 crate::takeback::Step::Spend { restriction, mana, n, source: from, kinds, rider } => {
-                    let part = ManaPart::of(from, kinds, rider, SourceKinds::ALL);
+                    let part = ManaPart::of(from, kinds, rider, SourceKinds::ALL, true);
                     let got = crate::takeback::spend(cx, player, restriction, mana, n, cantrip_state::ManaPick::From(part), &mut taken, true);
                     if got < n {
                         crate::takeback::script_failed(cx.g);
@@ -22530,8 +22530,13 @@ fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: Ma
         let candidates =
             if helpers.any() { pay_candidates(cx, player, source, helpers, &cost, &left, &convoking, &delved, bent) } else { Vec::new() };
         let mut decided = ways(&pool, &due);
+        let x_restricted = left.x_part() > 0 && !left.x_mana.is_any();
+        // Every unit that could be spent on this is, as itself and from no snow source, and nothing else could pay instead:
+        // there is nothing to choose, so nothing is told apart.
+        let all_spent = candidates.is_empty() && !x_restricted && as_though == [0; 6] && due.snow == 0
+            && matches!(decided, Ways::One(spent) if spent == pool.0) && !cx.s().mana_from_of(player).any(|m| m.snow());
         // Mana a rule tells apart by its source (CR 106.3), by the source that produced it.
-        let told = if helpers.no_mana { Vec::new() } else { static_rules::mana_told_apart(cx, cx.cards(), player, source) };
+        let told = if helpers.no_mana || all_spent { Vec::new() } else { static_rules::mana_told_apart(cx.s(), cx.cards(), player, source) };
         let told_mana = told_pools(cx, player, &told);
         // Mana that may be spent as though it were another type is paid as a flow too (`ManaGroup::as_though`), and so is
         // restricted mana (CR 106.6) told apart by its source, each restriction's mana from each source a group of its own.
@@ -22541,7 +22546,6 @@ fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: Ma
         // Which mana pays X's part, where only some mana may (CR 107.3, 601.2h), is the payer's choice as much as which pays
         // the rest: the pool pays the cost one way only where it pays X's part one way. Mana spent as though it were another
         // type pays X as its own type still (CR 609.4b), so a payment that may spend it so has no one way of paying X's part.
-        let x_restricted = left.x_part() > 0 && !left.x_mana.is_any();
         let x_one_way = |pays: &dyn Fn(&ManaCost) -> bool| {
             if !x_restricted { Some([0; 6]) } else if any == AnyMana::No && as_though == [0; 6] && (on_any == AnyMana::No || on.x == 0) { x_paid_one_way(&due, pays) } else { None }
         };

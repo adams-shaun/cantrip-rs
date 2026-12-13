@@ -7,7 +7,7 @@
 use crate::{Cx, Game, Setup};
 use cantrip_api::Game as Rules;
 use cantrip_api::*;
-use cantrip_mechanics::{spent, statics};
+use cantrip_mechanics::statics;
 use cantrip_state::{Frame, FrameKind};
 
 const YOU: PlayerId = PlayerId(0);
@@ -65,9 +65,16 @@ static GUIDE: CardDef = CardDef {
 static ASKER: CardDef = CardDef {
     name: "Source Test Asker",
     types: TypeSet::of(&[CardType::Enchantment]),
-    mana_told_apart: &[spent::mana_from_is_told_apart::<{ SourceKind::Creature as u8 }>],
+    mana_told_apart: ManaAsked::from(SourceKind::Creature),
     ..CardDef::BLANK
 };
+
+/// Its back face is the one that asks.
+static TURNCOAT: CardDef = CardDef { name: "Source Test Turncoat", types: TypeSet::of(&[CardType::Enchantment]), back: Some(&TURNED), ..CardDef::BLANK };
+static TURNED: CardDef = CardDef { name: "Source Test Turned", ..ASKER };
+
+/// Asks whether it produced the mana spent itself.
+static SELFISH: CardDef = CardDef { name: "Source Test Selfish", types: TypeSet::of(&[CardType::Land]), mana_told_apart: ManaAsked::OWN, ..CardDef::BLANK };
 
 fn red_and_draw(g: &mut dyn cantrip_api::Game, asker: &Asker, _: Option<Color>) -> Result<(), Suspend> {
     g.add_mana(asker.controller, Mana::R, 1);
@@ -85,10 +92,11 @@ static SPHERE: CardDef = CardDef {
 
 static IMP: CardDef = CardDef { name: "Source Test Imp", cost: mana("{R}"), types: TypeSet::of(&[CardType::Creature]), power: Some(1), toughness: Some(1), ..CardDef::BLANK };
 static TWINS: CardDef = CardDef { name: "Source Test Twins", cost: mana("{R}{R}"), ..IMP };
+static PAIR: CardDef = CardDef { name: "Source Test Pair", cost: mana("{1}{R}"), ..IMP };
 static BRUTE: CardDef = CardDef { name: "Source Test Brute", cost: mana("{R}{R}{R}{R}"), ..IMP };
 
 fn game() -> Game {
-    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&CAVE, &QUICKENER, &TREASURE, &GUIDE, &ASKER, &SPHERE, &IMP, &TWINS, &BRUTE])));
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&CAVE, &QUICKENER, &TREASURE, &GUIDE, &ASKER, &TURNCOAT, &SELFISH, &SPHERE,&IMP, &TWINS, &PAIR, &BRUTE])));
     let deck = || vec![table.id_of(&CAVE); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     g.verify = true;
@@ -219,8 +227,8 @@ fn two_lots_of_one_source_are_a_choice_where_a_rule_asks() {
         let r = settled(&mut g);
         let mut offered: Vec<(Option<ObjectId>, SourceKinds)> = options(&r).iter().filter(|o| o.kind == ActionKind::AssignMana).map(|o| (o.source, o.kinds)).collect();
         offered.sort_by_key(|&(_, kinds)| kinds.0);
-        assert_eq!(offered, [(None, SourceKinds::NONE), (Some(cave), CREATURE)], "only what is asked about is told: the Cave is not");
-        let mut forged = Action::of(options(&r).iter().find(|o| o.kind == ActionKind::AssignMana && o.source.is_some()).unwrap());
+        assert_eq!(offered, [(None, SourceKinds::NONE), (None, CREATURE)], "only what is asked about is told: neither which land nor that it is a Cave");
+        let mut forged = Action::of(options(&r).iter().find(|o| o.kind == ActionKind::AssignMana && !o.kinds.is_empty()).unwrap());
         forged.kinds = SourceKinds::of(SourceKind::Cave);
         assert!(g.answer(r.id, r.player, Answer::Act(forged)).is_err(), "no such lot");
         act(&mut g, &r, |o| o.kind == ActionKind::AssignMana && o.kinds.has(SourceKind::Creature) == creatures);
@@ -246,6 +254,25 @@ fn two_lots_of_one_source_spent_together_are_counted_apart() {
     assert_eq!(cx(&mut g, cave).history().mana_from_spent_to_cast(spell, SourceKind::Cave), 2);
 }
 
+/// Where all the mana there is pays, there is nothing to choose (CR 601.2h), though a permanent asks and the lots differ: not
+/// which of them pays the {1} and which the {R}, restricted or not.
+#[test]
+fn nothing_is_asked_where_both_lots_are_spent() {
+    for restriction in [None, Some(ManaRestriction::CREATURE_SPELLS)] {
+        let mut g = game();
+        put(&mut g, &ASKER, Zone::BATTLEFIELD);
+        let pair = put(&mut g, &PAIR, Zone::hand(YOU));
+        let cave = put(&mut g, &CAVE, Zone::BATTLEFIELD);
+        for kinds in [CREATURE, SourceKinds::of(SourceKind::Cave)] {
+            g.state.add_mana_riding(YOU, Mana::R, 1, cave, restriction, ManaLasts::Step, kinds, 0);
+        }
+        cast(&mut g, pair);
+        assert!(matches!(settled(&mut g).kind, RequestKind::Priority { .. }), "paid without a question");
+        let spell = g.state.stack.last().expect("the Pair is cast").object;
+        assert_eq!(cx(&mut g, cave).history().mana_from_spent_to_cast(spell, SourceKind::Creature), 1);
+    }
+}
+
 /// Where nothing asks, the two lots are alike and the payer is asked nothing.
 #[test]
 fn two_lots_of_one_source_ask_nothing_where_no_rule_asks() {
@@ -259,9 +286,10 @@ fn two_lots_of_one_source_ask_nothing_where_no_rule_asks() {
     }
 }
 
-/// Lots that can't pay for the same things are told apart by their restriction, and ask nothing more.
+/// Lots under different restrictions (CR 106.6) are told apart by them, and what the source of each was is said of it where that
+/// differs: one spell may be paid with either. Alike in that, nothing more is said of them.
 #[test]
-fn lots_of_one_source_under_different_restrictions_are_not_told_apart_by_it() {
+fn lots_under_different_restrictions_say_what_their_source_was_where_it_differs() {
     let mut g = game();
     put(&mut g, &ASKER, Zone::BATTLEFIELD);
     let cave = put(&mut g, &CAVE, Zone::BATTLEFIELD);
@@ -273,7 +301,121 @@ fn lots_of_one_source_under_different_restrictions_are_not_told_apart_by_it() {
     g.state.spend_mana(YOU, None, Mana::G, 1, cantrip_state::ManaPick::Any, &mut Vec::new());
     let rows: Vec<_> = g.state.mana_from_of(YOU).map(|e| (e.restriction.is_some(), e.kinds.has(SourceKind::Creature))).collect();
     assert_eq!(rows, [(false, true), (true, false)]);
+    let told = |g: &Game| g.mana_told_apart(YOU).iter().map(|p| (p.source, p.kinds)).collect::<Vec<_>>();
+    assert_eq!(told(&g), [(None, CREATURE)], "the first {{R}} is a creature's, the other not");
+    g.state.spend_mana(YOU, None, Mana::R, 1, cantrip_state::ManaPick::Any, &mut Vec::new());
+    g.state.add_mana_riding(YOU, Mana::R, 1, quickener, None, ManaLasts::Step, SourceKinds::of(SourceKind::Cave), 0);
+    assert!(told(&g).is_empty(), "neither is a creature's");
+}
+
+/// Nothing asks which creature made the mana, so that of three is one option (CR 601.2h), ordinary or restricted, beside that
+/// of what is no creature; each answer spends the lot it says, and the spell is told how much creatures made.
+#[test]
+fn the_mana_of_three_creatures_is_one_option() {
+    for (restriction, creatures) in [None, Some(ManaRestriction::CREATURE_SPELLS)].into_iter().flat_map(|r| [(r, true), (r, false)]) {
+        let mut g = game();
+        put(&mut g, &ASKER, Zone::BATTLEFIELD);
+        let cave = put(&mut g, &CAVE, Zone::BATTLEFIELD);
+        for _ in 0..3 {
+            let imp = put(&mut g, &IMP, Zone::BATTLEFIELD);
+            g.state.add_mana_riding(YOU, Mana::R, 1, imp, restriction, ManaLasts::Step, CREATURE, 0);
+        }
+        g.state.add_mana_riding(YOU, Mana::R, 1, cave, restriction, ManaLasts::Step, SourceKinds::of(SourceKind::Cave), 0);
+        assert_eq!(g.mana_told_apart(YOU).iter().map(|p| (p.source, p.kinds)).collect::<Vec<_>>(), [(None, CREATURE)]);
+        let imp = put(&mut g, &IMP, Zone::hand(YOU));
+        cast(&mut g, imp);
+        let r = settled(&mut g);
+        let offered: Vec<_> = options(&r).into_iter().filter(|o| o.kind == ActionKind::AssignMana).map(|o| (o.source, o.kinds)).collect();
+        assert_eq!(offered.len(), 2, "{offered:?}");
+        assert!(offered.contains(&(None, CREATURE)) && offered.contains(&(None, SourceKinds::NONE)), "{offered:?}");
+        act(&mut g, &r, |o| o.kind == ActionKind::AssignMana && o.kinds.has(SourceKind::Creature) == creatures);
+        g.run();
+        let spell = g.state.stack.last().expect("the Imp is cast").object;
+        assert_eq!(cx(&mut g, cave).history().mana_from_spent_to_cast(spell, SourceKind::Creature), u32::from(creatures));
+        assert_eq!(lots(&g, cave).len(), usize::from(creatures), "the other mana is left");
+    }
+}
+
+/// {R} a creature made and {R} an artifact made, added to your pool.
+fn a_creatures_and_an_artifacts(g: &mut Game) {
+    let source = put(g, &CAVE, Zone::BATTLEFIELD);
+    for kinds in [CREATURE, SourceKinds::of(SourceKind::Artifact)] {
+        g.state.add_mana_riding(YOU, Mana::R, 1, source, None, ManaLasts::Step, kinds, 0);
+    }
+}
+
+/// What asks may be there only after the payment (CR 601.2h), so whatever is in sight asks, in any public zone and by either
+/// face, its own card's under a copy effect too. What is hidden never does: the payer would learn of it, or the table of
+/// theirs (CR 400.2).
+#[test]
+fn a_card_in_any_public_zone_asks_and_a_hidden_one_does_not() {
+    let asks = |zone: Zone, def: &'static CardDef, change: &dyn Fn(&mut Game, ObjectId)| {
+        let mut g = game();
+        let id = put(&mut g, def, zone);
+        change(&mut g, id);
+        a_creatures_and_an_artifacts(&mut g);
+        let told = g.mana_told_apart(YOU);
+        assert!(told.iter().all(|p| p.kinds == CREATURE), "only what is asked about");
+        !told.is_empty()
+    };
+    let as_it_is = |_: &mut Game, _: ObjectId| {};
+    let face_down = |g: &mut Game, id: ObjectId| g.state.update_obj(id, |o| o.face_down = true);
+    for zone in [Zone::BATTLEFIELD, Zone::STACK, Zone::COMMAND, Zone::PHASED_OUT, Zone::graveyard(YOU), Zone::graveyard(THEM), Zone::exile(YOU), Zone::exile(THEM)] {
+        assert!(asks(zone, &ASKER, &as_it_is), "{zone:?}");
+        assert!(!asks(zone, &IMP, &as_it_is), "nothing asks in {zone:?}");
+        assert!(!asks(zone, &ASKER, &face_down), "face down in {zone:?}");
+    }
+    for p in [YOU, THEM] {
+        for zone in [Zone::hand(p), Zone::library(p), Zone::sideboard(p)] {
+            assert!(!asks(zone, &ASKER, &as_it_is), "{zone:?}");
+        }
+    }
+    assert!(asks(Zone::BATTLEFIELD, &TURNCOAT, &as_it_is), "its back face asks");
+    let as_an_imp = |g: &mut Game, id: ObjectId| {
+        let imp = Copiable::of(g.cards.id_of(&IMP));
+        g.state.update_obj(id, |o| o.copy = Some(imp));
+    };
+    assert!(asks(Zone::BATTLEFIELD, &ASKER, &as_an_imp), "its own card asks once the copy effect ends");
+    let as_an_asker = |g: &mut Game, id: ObjectId| {
+        let asker = Copiable::of(g.cards.id_of(&ASKER));
+        g.state.update_obj(id, |o| o.copy = Some(asker));
+    };
+    assert!(asks(Zone::BATTLEFIELD, &IMP, &as_an_asker), "a copy asks");
+}
+
+/// A seat without auto-mana chooses between lots that differ in anything a printed card asks about, whatever the game holds; not
+/// between lots that differ in nothing.
+#[test]
+fn a_seat_without_auto_mana_is_asked_whatever_the_game_holds() {
+    let mut g = game();
+    g.state.update_player(YOU, |p| p.manual_mana = true);
+    a_creatures_and_an_artifacts(&mut g);
+    assert_eq!(g.mana_told_apart(YOU).iter().map(|p| p.kinds).collect::<Vec<_>>(), [CREATURE, SourceKinds::of(SourceKind::Artifact)]);
+    assert!(g.mana_told_apart(THEM).is_empty());
+    g.state.update_player(YOU, |p| p.manual_mana = false);
     assert!(g.mana_told_apart(YOU).is_empty());
+}
+
+/// Where "mana produced by [this]" is asked about, each permanent's mana is told apart, since any of them may become a copy of
+/// the one that asks; mana whose source has left is not, nor one source's that is alone in the rest.
+#[test]
+fn where_a_permanent_asks_about_its_own_mana_each_permanents_is_told_apart() {
+    // Who made each {R}: the one that asks, a land, another land, and two Treasures that have left.
+    let told = |from: &[usize]| {
+        let mut g = game();
+        let sources = [put(&mut g, &SELFISH, Zone::BATTLEFIELD), put(&mut g, &CAVE, Zone::BATTLEFIELD), put(&mut g, &CAVE, Zone::BATTLEFIELD),
+            put(&mut g, &TREASURE, Zone::GONE), put(&mut g, &TREASURE, Zone::GONE)];
+        for &i in from {
+            g.state.add_mana_riding(YOU, Mana::R, 1, sources[i], None, ManaLasts::Step, SourceKinds::NONE, 0);
+        }
+        g.mana_told_apart(YOU).iter().map(|p| sources.iter().position(|&s| Some(s) == p.source).unwrap()).collect::<Vec<_>>()
+    };
+    assert_eq!(told(&[0, 1]), [0], "the land's is the rest");
+    assert_eq!(told(&[0, 1, 2]), [0, 1, 2]);
+    assert_eq!(told(&[1, 2]), [1, 2], "before the one that asks has made any");
+    assert_eq!(told(&[1, 3]), [1], "what has left is the rest");
+    assert_eq!(told(&[3, 4]), [0usize; 0], "what has left asks nothing again");
+    assert_eq!(told(&[0, 3, 4]), [0]);
 }
 
 /// CR 734.1: a cast is taken back, the Quickener's sacrifice for {G} made during it with it, but not the Sphere's draw nor the

@@ -1,0 +1,54 @@
+# Which mana pays is the payer's choice (CR 601.2h), also for a permanent spell that asks nothing itself but will enter as a
+# copy of a permanent that does. Bot1's Bat Colony is on the battlefield. With {C} from Promising Vein (a Cave), {C}{C} from Sol
+# Ring and {U}{U} in the pool, Bot1 casts Clever Impersonator ({2}{U}{U}) and is asked which {C} pays: the Cave's and one of
+# Sol Ring's. It enters as a copy of Bat Colony and was cast with one mana from a Cave: one Bat. Sol Ring's other {C} is left.
+
+[Bot1 Deck]
+Promising Vein
+Sol Ring
+Mox Pearl
+Mox Sapphire
+Black Lotus
+Bat Colony
+Island
+Clever Impersonator
+Island x12
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Bat Colony.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Promising Vein.Play
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Promising Vein.Activate(Ability: Add {C})
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Clever Impersonator.Cast(Spend: C Cave, C)
+Bot1.Pass
+? Bot1.ManaFrom = {C} Sol Ring
+Bot2.Pass
+Bot1.Accept
+Bot1.Target(Bot1.Battlefield.Bat Colony)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Bat Token.Power = 1
+Bot1.Battlefield = Bat Colony; Bat Colony; Bat Token; Island; Mox Pearl; Mox Sapphire; Promising Vein; Sol Ring

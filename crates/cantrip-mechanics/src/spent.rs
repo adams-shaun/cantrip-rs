@@ -59,19 +59,3 @@ pub fn you_cast_a_spell_with_mana_from_a_treasure(q: &dyn Query, me: &Asker, eve
         _ => None,
     }
 }
-
-/// "Mana produced by [this permanent]" is told apart from other mana (CR 106.3): its payer chooses whether to spend it (a
-/// `CardDef::mana_told_apart` entry), where a trigger asks `History::cast_using_mana_from` of the spell. Barracks of the Thousand
-/// and The Myriad Pools print the question.
-pub fn this_permanents_mana_is_told_apart(_: &dyn Query, _: &Asker) -> ManaAsked {
-    ManaAsked::OWN
-}
-
-/// Mana a source that was `K` (a `SourceKind` as `u8`: `spent::mana_from_is_told_apart::<{ SourceKind::Treasure as u8 }>`) as it
-/// produced it is told apart from other mana (CR 106.3): its payer chooses whether to spend it, where a permanent on the
-/// battlefield asks of the mana spent on spells whether it came from one (a `CardDef::mana_told_apart` entry). Not asked of the
-/// payment for that permanent's own spell (`Asker::spell`), which its ability is not yet there to read. Smaug, Wicked Worm and
-/// Mastermind Plum ask it of Treasures, Inga and Esika of creatures.
-pub fn mana_from_is_told_apart<const K: u8>(_: &dyn Query, me: &Asker) -> ManaAsked {
-    if me.spell { ManaAsked::NOTHING } else { ManaAsked::from(SourceKind::ALL[K as usize]) }
-}

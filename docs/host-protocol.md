@@ -623,4 +623,6 @@ source may be something else by now and may have made mana as both, so one sourc
 options that differ in `SourceWas` alone: a client matches a chip to its option by it too, and says it ("from Hidden Volcano
 (Cave)"). The answer names the option by its `OptionId`; without one, an answer that could be either lot is refused.
 `RestrictedManaView.Source` and the option's `Source` are now also set on mana with a spending restriction, where a rule tells
-it apart by its source from other mana of that restriction.
+it apart by its source from other mana of that restriction, and `SourceWas` where it differs from that of any other mana in the pool. `Source` is set only where a rule asks whose mana it is ("mana
+produced by Barracks of the Thousand", a "when that mana is spent" ability's); where the rules ask only what the source was,
+it is none and the mana of every such source is one chip and one option, named by `SourceWas` ("Cave mana").

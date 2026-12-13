@@ -614,7 +614,7 @@ public sealed partial class MainPage
     /// <summary>
     /// The pool, one chip per kind of mana: mana that may only be spent on certain things is a chip
     /// of its own, captioned with what it is for, and so is mana a rule tells apart by the permanent that produced it
-    /// (CR 106.3), captioned with that permanent's name; while this player pays for a spell each says how much is going to
+    /// (CR 106.3), captioned with that permanent's name, or with what it was where the rule asks no more; while this player pays for a spell each says how much is going to
     /// it, and one the server offers to put towards it sends one on a click.
     /// </summary>
     private List<PlayerRail.ManaChipSpec> ManaChips(GameClient client, PlayerSummaryView player)
@@ -632,10 +632,12 @@ public sealed partial class MainPage
 
         foreach (RestrictedManaView restricted in player.RestrictedMana)
         {
-            if (!restricted.Source.IsNone)
+            if (!restricted.Source.IsNone || restricted.SourceWas.Length > 0)
             {
-                string from = client.Object(restricted.Source)?.Name ?? "a permanent";
-                string caption = CardActions.SourceCaption(from, restricted.SourceWas);
+                string? named = restricted.Source.IsNone ? null : client.Object(restricted.Source)?.Name ?? "a permanent";
+                string from = named ?? "a permanent";
+                string mana = named is null ? "Mana" : $"Mana {named} produced";
+                string caption = CardActions.SourceCaption(named, restricted.SourceWas);
                 // Restricted mana told apart by its source says what it is for too (CR 106.6).
                 bool limited = restricted.Filter != ManaSpendFilterView.None || restricted.Effect != ManaSpendEffectView.None;
                 string? only = restricted.Filter == ManaSpendFilterView.Card ? client.Object(restricted.SpendCard)?.Name : null;
@@ -657,8 +659,8 @@ public sealed partial class MainPage
                     restricted.Amount,
                     $"{(restricted.Snow ? "snow · " : string.Empty)}{use}{caption}{riding}",
                     restricted.Snow
-                        ? $"{rule}Mana {from} produced, {why}. Produced by a snow source; may also pay {{S}}"
-                        : $"{rule}Mana {from} produced, {why}",
+                        ? $"{rule}{mana}, {why}. Produced by a snow source; may also pay {{S}}"
+                        : $"{rule}{mana}, {why}",
                     restricted.Source,
                     restricted.Snow,
                     restricted.Rider,

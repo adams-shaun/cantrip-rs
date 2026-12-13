@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::{discover, effects, history, spent, triggers};
+use cantrip_mechanics::{discover, effects, history, triggers};
 use cantrip_oracle as oracle;
 
 /// "Put a bore counter on this artifact. Then if there are three or more bore counters on it, remove those counters and
@@ -27,7 +27,7 @@ pub static BACK: CardDef = CardDef {
             "Whenever you cast a permanent spell using mana produced by Tecutlan, the Searing Rift, discover X, where X is that spell's mana value.",
         ),
     ],
-    mana_told_apart: &[spent::this_permanents_mana_is_told_apart],
+    mana_told_apart: ManaAsked::OWN,
     ..oracle::TECUTLAN_THE_SEARING_RIFT
 };
 

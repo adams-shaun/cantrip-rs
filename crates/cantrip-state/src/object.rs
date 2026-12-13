@@ -3208,14 +3208,17 @@ pub enum ManaLasts {
     Turn,
 }
 
-/// Mana told apart for its payer (CR 106.3, 601.2h): the source that produced it, what that was as it produced it where a
-/// rule asks, and the "when that mana is spent" delayed ability that rides it (`ManaFrom::rider`, CR 603.7a), 0 for none.
+/// Mana told apart for its payer (CR 106.3, 601.2h): what its source was as it produced it where a rule asks, the source
+/// itself where a rule asks whose mana it is, and the "when that mana is spent" delayed ability that rides it
+/// (`ManaFrom::rider`, CR 603.7a), 0 for none. Mana alike in all of that is one part, whichever sources it came from.
 /// Each rider is told apart from all other mana, its own source's other riders included: each is a delayed ability of its
 /// own, created with its own words and at its own moment (CR 603.7, 612: Pyromancer's Goggles' "red" rewritten between two
 /// activations), so mana of two riders is never interchangeable, and which of them pays is the payer's choice.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ManaPart {
-    pub source: ObjectId,
+    /// The source, where some rule asks whose mana it is ("mana produced by [this]") or a rider does; none where it may be
+    /// any source's.
+    pub source: Option<ObjectId>,
     pub rider: u32,
     /// What the source was as it produced the mana (`ManaFrom::kinds`), of the kinds in `asked`.
     pub kinds: SourceKinds,
@@ -3225,14 +3228,15 @@ pub struct ManaPart {
 }
 
 impl ManaPart {
-    /// The part mana of this source, rider and kinds is of, where rules ask about the kinds `asked`.
-    pub fn of(source: ObjectId, kinds: SourceKinds, rider: u32, asked: SourceKinds) -> ManaPart {
-        ManaPart { source, rider, kinds: kinds.among(asked), asked }
+    /// The part mana of this source, rider and kinds is of, where rules ask about the kinds `asked`, and about the source
+    /// itself if `whose`.
+    pub fn of(source: ObjectId, kinds: SourceKinds, rider: u32, asked: SourceKinds, whose: bool) -> ManaPart {
+        ManaPart { source: (whose || rider != 0).then_some(source), rider, kinds: kinds.among(asked), asked }
     }
 
     /// Whether mana of this source, rider and kinds is of this part.
     pub fn takes(&self, source: ObjectId, kinds: SourceKinds, rider: u32) -> bool {
-        self.source == source && self.rider == rider && self.kinds == kinds.among(self.asked)
+        self.source.is_none_or(|s| s == source) && self.rider == rider && self.kinds == kinds.among(self.asked)
     }
 
     pub fn holds(&self, entry: &ManaFrom) -> bool {

@@ -1622,6 +1622,11 @@ impl SourceKinds {
         SourceKinds(self.0 | other.0)
     }
 
+    /// These kinds without `kind`.
+    pub const fn but(self, kind: SourceKind) -> SourceKinds {
+        SourceKinds(self.0 & !(1 << kind as u8))
+    }
+
     /// Those of these kinds that are in `other`.
     pub const fn among(self, other: SourceKinds) -> SourceKinds {
         SourceKinds(self.0 & other.0)

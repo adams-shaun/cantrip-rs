@@ -472,9 +472,10 @@ public static class GameText
             text.Append(", unspent mana ").Append(Mana(player.Mana));
         }
 
-        // Mana a rule tells apart by the permanent that produced it (CR 106.3): "1 white from Barracks of the Thousand".
+        // Mana a rule tells apart by the permanent that produced it (CR 106.3): "1 white from Barracks of the Thousand"; or only
+        // by what that was: "1 green (as a source that was: creature)".
         // Mana only some costs take, said so: cumulative upkeep's, and that for costs that contain {X} (Rosheen Meanderer's).
-        foreach (RestrictedManaView apart in player.RestrictedMana.Where(mana => !mana.Source.IsNone || mana.Snow || mana.Filter is ManaSpendFilterView.CumulativeUpkeep or ManaSpendFilterView.XCosts))
+        foreach (RestrictedManaView apart in player.RestrictedMana.Where(mana => !mana.Source.IsNone || mana.SourceWas.Length > 0 || mana.Snow || mana.Filter is ManaSpendFilterView.CumulativeUpkeep or ManaSpendFilterView.XCosts))
         {
             string only = apart.Filter switch
             {

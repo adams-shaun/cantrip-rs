@@ -524,8 +524,8 @@ public sealed record ZoneButtonState(string Text, string Tooltip, bool Lit, bool
 /// A kind of mana in a pool, how much, whether a click spends one, and where it is; its caption says what restricts it
 /// ("land abilities") and how much of it is spoken for. A clickable one also says which of the server's options a click
 /// answers with: its restriction, and the permanent a rule tells its mana apart by, as an answer names them - and how many
-/// options it answers with (<c>Assignments</c>): more than one opens a menu of them (its own type, or as though it were
-/// another, CR 609.4b).
+/// options it answers with (<c>Assignments</c>, each by its <c>OptionIds</c>): more than one opens a menu of them (its own
+/// type, or as though it were another, CR 609.4b). <c>SourceWas</c> is what the source was, where a rule asks that.
 /// </summary>
 public sealed record ManaChipState(
     string Type,
@@ -543,7 +543,9 @@ public sealed record ManaChipState(
     int Source = 0,
     int? Ability = null,
     int SpendCard = 0,
-    int Assignments = 0);
+    int Assignments = 0,
+    string SourceWas = "",
+    IReadOnlyList<int>? OptionIds = null);
 
 /// <summary>An ability shown resolving: the way it cut, and each arrow's target and way.</summary>
 public sealed record EffectState(string Feeling, bool Lit, IReadOnlyList<ArrowState> Arrows);

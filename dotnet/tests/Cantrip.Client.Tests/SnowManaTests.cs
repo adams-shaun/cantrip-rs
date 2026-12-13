@@ -52,4 +52,16 @@ public sealed class SnowManaTests
         Assert.Equal("from Echoing Deeps", CardActions.SourceCaption("Echoing Deeps", ""));
         Assert.Equal("from Treasure", CardActions.SourceCaption("Treasure", "Treasure"));
     }
+
+    /// <summary>Where nothing asks which source it was, the mana of every creature is one chip and one option that names none.</summary>
+    [Fact]
+    public void Mana_told_apart_only_by_what_its_source_was_is_matched_and_captioned_by_that()
+    {
+        ActionOptionMessage creatures = new() { Kind = ActionKindView.AssignMana, Produces = [ManaTypeView.Green], SourceWas = "creature", OptionId = 2 };
+        ActionOptionMessage other = new() { Kind = ActionKindView.AssignMana, Produces = [ManaTypeView.Green], OptionId = 1 };
+        var actions = new CardActions(new PayCostsPromptMessage { Options = [other, creatures] });
+        Assert.Equal(new[] { creatures }, actions.AssignmentsFor(ManaTypeView.Green, ManaSpendFilterView.None, ManaSpendEffectView.None, sourceWas: "creature"));
+        Assert.Equal(new[] { other }, actions.AssignmentsFor(ManaTypeView.Green, ManaSpendFilterView.None, ManaSpendEffectView.None));
+        Assert.Equal("creature mana", CardActions.SourceCaption(null, "creature"));
+    }
 }

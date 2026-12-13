@@ -747,8 +747,9 @@ impl<'a> Projector<'a> {
         for mana in Mana::ALL {
             summary.mana[mana as usize] = count(player.pool.get(mana));
         }
-        // Mana a rule tells apart by the source that produced it (CR 106.3) is a kind of its own, as restricted mana is: that
-        // source's, shown apart from the rest and named by it and by what it was as it produced the mana (`ManaPart::kinds`).
+        // Mana a rule tells apart by the source that produced it (CR 106.3) is a kind of its own, as restricted mana is, shown
+        // apart from the rest and named by what its source was as it produced it (`ManaPart::kinds`), and by that source where
+        // the rule asks whose mana it is (`ManaPart::source`).
         // The mana a "when that mana is spent" ability rides is told apart too, shown as its source's and named by its rider,
         // apart from its source's other mana and every other rider's. Snow mana is shown apart from other mana, told apart or
         // not. The parts told apart come first, then the snow mana, then the restricted mana that is neither.
@@ -760,7 +761,7 @@ impl<'a> Projector<'a> {
             let (filter, effect, spend_subtypes, spend_mana_value) = entry.restriction.map_or((ManaSpendFilterView::None, ManaSpendEffectView::None, Vec::new(), 0), restriction_view);
             let spend_card = entry.restriction.map_or(ViewHandle::NONE, |r| restriction_card(handles, game, r));
             let (source, rider, source_was) = match part_of(entry) {
-                Some(at) => (handles.handle(entry.source), entry.rider, source_was(told[at].kinds)),
+                Some(at) => (told[at].source.map_or(ViewHandle::NONE, |s| handles.handle(s)), entry.rider, source_was(told[at].kinds)),
                 None => (ViewHandle::NONE, 0, String::new()),
             };
             for mana in Mana::ALL {

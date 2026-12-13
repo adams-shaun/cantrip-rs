@@ -3303,15 +3303,20 @@ mod tests {
         assert_eq!(rows(&s), [(cave, 2), (SourceKinds::NONE, 1)]);
         s.empty_mana_keeping(p, ManaLasts::Step, [true; 6], None);
         assert_eq!(rows(&s), [(cave, 2), (SourceKinds::NONE, 1)]);
-        let part = crate::ManaPart::of(land, cave, 0, cave);
+        let part = crate::ManaPart::of(land, cave, 0, cave, true);
         let mut taken = Vec::new();
         assert_eq!(s.spend_mana(p, None, Mana::R, 3, ManaPick::Except(&[part]), &mut taken), 1);
         assert_eq!(s.spend_mana(p, None, Mana::R, 1, ManaPick::From(part), &mut taken), 1);
         assert_eq!(taken.iter().map(|t| (t.kinds, t.n)).collect::<Vec<_>>(), [(SourceKinds::NONE, 1), (cave, 1)]);
         assert_eq!(rows(&s), [(cave, 1)]);
         // Where Caves aren't asked about, the land's mana is all one part.
-        let any = crate::ManaPart::of(land, cave, 0, SourceKinds::of(SourceKind::Creature));
+        let any = crate::ManaPart::of(land, cave, 0, SourceKinds::of(SourceKind::Creature), true);
         assert!(any.takes(land, SourceKinds::NONE, 0));
+        // Where whose mana it is isn't asked, another Cave's is the same part; a rider's is its source's always.
+        let a_caves = crate::ManaPart::of(land, cave, 0, cave, false);
+        assert!(a_caves.takes(ObjectId(2), cave, 0) && !a_caves.takes(land, SourceKinds::NONE, 0) && !part.takes(ObjectId(2), cave, 0));
+        let ridden = crate::ManaPart::of(land, cave, 1, cave, false);
+        assert!(ridden.takes(land, cave, 1) && !ridden.takes(ObjectId(2), cave, 1) && !a_caves.takes(land, cave, 1));
     }
 
     /// CR 109.2: a kind named by its noun is a permanent; "a snow source" and "an artifact source" are sources in any zone

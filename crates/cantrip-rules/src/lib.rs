@@ -1668,7 +1668,7 @@ impl Game {
             Some(Request { player: p, kind: RequestKind::PayCosts { source, .. }, .. }) if *p == player => *source,
             _ => ObjectId::NONE,
         };
-        static_rules::mana_told_apart(self, self.cards, player, paying)
+        static_rules::mana_told_apart(&self.state, self.cards, player, paying)
     }
 
     /// Continuous public hand visibility, independent of a one-time reveal action.

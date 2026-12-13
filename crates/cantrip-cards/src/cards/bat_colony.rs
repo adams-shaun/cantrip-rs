@@ -14,13 +14,6 @@ fn bats_for_mana_from_caves(g: &mut dyn Game, item: &StackItem) -> Result<(), Su
     Ok(())
 }
 
-/// Mana a Cave produced is told apart from other mana while this spell is paid for (CR 106.3, 601.2h): which mana of a kind is
-/// spent is its payer's choice, and the Bats count the Cave mana among it. Asked as the spell only; on the battlefield this
-/// enchantment asks nothing of later payments.
-fn cave_mana_is_told_apart(_: &dyn Query, me: &Asker) -> ManaAsked {
-    if me.spell { ManaAsked::from(SourceKind::Cave) } else { ManaAsked::NOTHING }
-}
-
 pub static CARD: CardDef = CardDef {
     abilities: &[
         triggered(THIS_ENTERS, bats_for_mana_from_caves, "When this enchantment enters, create a 1/1 black Bat creature token with flying for each mana from a Cave spent to cast it."),
@@ -31,7 +24,7 @@ pub static CARD: CardDef = CardDef {
         )
         .targets(&[targets::CREATURE_YOU_CONTROL]),
     ],
-    mana_told_apart: &[cave_mana_is_told_apart],
+    mana_told_apart: ManaAsked::from(SourceKind::Cave),
     ..oracle::BAT_COLONY
 };
 

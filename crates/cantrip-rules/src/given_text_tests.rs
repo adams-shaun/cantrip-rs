@@ -1202,7 +1202,6 @@ static RULES: CardDef = CardDef {
     ability_alternatives: &[|q, me, _, _, _| hear(q, me.source, "ability alternative", None)],
     spend_any_mana: &[|q, me, _| hear(q, me.source, "spend any", AnyMana::No)],
     spend_as_though: &[|q, me, _, _, _| hear(q, me.source, "spend as though", false)],
-    mana_told_apart: &[|q, me| hear(q, me.source, "mana told apart", ManaAsked::NOTHING)],
     life_for_symbols: &[LifeForSymbol { color: Color::Black, life: 2, payer: |q, me, _| hear(q, me.source, "life for symbols", false) }],
     flash_rules: &[|q, me, _, _| hear(q, me.source, "flash", false)],
     activate_as_though_haste: &[|q, me, _| hear(q, me.source, "haste to activate", false)],
@@ -1365,11 +1364,6 @@ fn every_static_rule_asked_while_an_ability_of_its_object_is_read_is_its_own_tex
         rules::zero_loyalty_stays(cx, creature);
         rules::legend_rule_exempt(cx, creature);
         rules::skips_step(cx, YOU, Step::Draw);
-        // Two entries of mana that differ in where it is from, so that the rules are asked.
-        for (from, snow) in [(creature, false), (land, true)] {
-            cx.st().add_mana(YOU, Mana::G, 1, from, None, ManaLasts::Step, snow);
-        }
-        rules::mana_told_apart(cx, cards, YOU, big);
         while let Some(card) = cx.s().library_top(YOU) {
             cx.st().zone_remove(Zone::library(YOU), card);
         }
@@ -1383,5 +1377,5 @@ fn every_static_rule_asked_while_an_ability_of_its_object_is_read_is_its_own_tex
     let mut kinds: Vec<&str> = heard.iter().map(|(name, _)| *name).collect();
     kinds.sort_unstable();
     kinds.dedup();
-    assert_eq!(kinds.len(), 60, "every rule was asked: {kinds:?}");
+    assert_eq!(kinds.len(), 59, "every rule was asked: {kinds:?}");
 }

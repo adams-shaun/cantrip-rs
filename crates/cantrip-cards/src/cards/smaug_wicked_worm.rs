@@ -27,8 +27,7 @@ pub static CARD: CardDef = CardDef {
             "Whenever you cast a spell, if mana from a Treasure was spent to cast it, you draw a card and lose 1 life.",
         ),
     ],
-    // The mana a Treasure produces is told apart from other mana (CR 106.3): its payer chooses whether the spell is paid with it.
-    mana_told_apart: &[spent::mana_from_is_told_apart::<{ SourceKind::Treasure as u8 }>],
+    mana_told_apart: ManaAsked::from(SourceKind::Treasure),
     ..oracle::SMAUG_WICKED_WORM
 };
 

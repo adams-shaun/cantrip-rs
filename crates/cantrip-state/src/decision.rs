@@ -312,8 +312,9 @@ pub struct ActionOption {
     /// for none. Mana of each rider is told apart from all other mana (`ManaPart`): two riders are two abilities, whose
     /// words may differ (CR 603.7, 612), so which of them pays is the payer's choice (CR 601.2h).
     pub rider: u32,
-    /// For `AssignMana` naming a source: what that was as it produced the mana, of the kinds some rule asks about
-    /// (`ManaPart::kinds`, CR 106.3). Mana one source made as a Cave and as no Cave is two options.
+    /// For `AssignMana`: what the mana's source was as it produced it, of the kinds some rule asks about (`ManaPart::kinds`,
+    /// CR 106.3). Mana one source made as a Cave and as no Cave is two options; that of several Caves is one, which names no
+    /// source, unless some rule asks whose mana it is.
     pub kinds: SourceKinds,
     /// For a mana ability offered while a cost is paid: the mana it adds is restricted so that none of it may pay this
     /// cost (CR 106.6). Activating it is still a choice the player has (CR 601.2g, 605.3a); it only fills the pool.

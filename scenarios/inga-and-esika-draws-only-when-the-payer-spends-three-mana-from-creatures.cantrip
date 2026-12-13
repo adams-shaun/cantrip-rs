@@ -41,7 +41,7 @@ Bot1.Battlefield.Memnite#1.Activate(Color: Green)
 Bot1.Battlefield.Memnite#2.Activate(Color: Green)
 Bot1.Battlefield.Memnite#3.Activate(Color: Green)
 Bot1.Battlefield.Mox Emerald.Activate
-Bot1.Hand.Stonework Puma.Cast(Spend: G, G CreatureSpells Creature from Memnite, G CreatureSpells Creature from Memnite)
+Bot1.Hand.Stonework Puma.Cast(Spend: G, G CreatureSpells, G CreatureSpells)
 Bot1.Pass
 ? Bot1.Mana = {G} (CreatureSpells)
 ? Stack.Count = 1
@@ -52,7 +52,7 @@ Bot1.Battlefield.Memnite#1.Activate(Color: Green)
 Bot1.Battlefield.Memnite#2.Activate(Color: Green)
 Bot1.Battlefield.Memnite#3.Activate(Color: Green)
 Bot1.Battlefield.Mox Emerald.Activate
-Bot1.Hand.Stonework Puma.Cast(Spend: G CreatureSpells Creature from Memnite, G CreatureSpells Creature from Memnite, G CreatureSpells)
+Bot1.Hand.Stonework Puma.Cast(Spend: G CreatureSpells Creature, G CreatureSpells Creature, G CreatureSpells Creature)
 Bot1.Pass
 ? Bot1.Mana = {G}
 ? Stack.Count = 2

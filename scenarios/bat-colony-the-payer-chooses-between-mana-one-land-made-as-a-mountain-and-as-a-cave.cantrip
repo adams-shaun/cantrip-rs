@@ -1,7 +1,9 @@
+# Browser
 # One land's mana of one color made as two kinds of thing is two lots for a payer whose spell asks (CR 106.3, 601.2h). On turn 7
 # Bot1 taps Hidden Volcano for {R} while Blood Moon makes it a Mountain, destroys Blood Moon with Disenchant, untaps the Volcano
 # with Candelabra of Tawnos and taps it for {R} again, as a Cave. Bat Colony's payment offers the two {R} apart; Bot1 spends the
-# Cave's and keeps the Mountain's: one Bat, and {R} left.
+# Cave's and keeps the Mountain's: one Bat, and {R} left. In the browser the Cave's is a chip of its own, captioned with what
+# its source was, since nothing asks which Cave made it.
 
 [Bot1 Deck]
 Hidden Volcano
@@ -53,7 +55,8 @@ Bot2.Pass
 Bot1.Battlefield.Hidden Volcano.Activate(Ability: Add {R})
 Bot1.Battlefield.Mox Pearl.Activate
 ? Bot1.Mana = {W}{R}{R}{C}
-Bot1.Hand.Bat Colony.Cast(Spend: R Cave from Hidden Volcano, C, W)
+Bot1.Hand.Bat Colony.Cast(Spend: R Cave, C, W)
+? Client.Bot1.Mana = 1 White; 1 Red; 1 Colorless; 1 Red (Cave mana)
 Bot1.Pass
 ? Bot1.ManaFrom = {R} Hidden Volcano
 Bot2.Pass

@@ -101,6 +101,9 @@ pub fn auto_pay(
             (o.mana, o.restriction, o.spend_as) == (Some(wanted.0), wanted.1, wanted.6)
                 // An option names what its source was of the kinds the payment tells apart alone, and whether it was snow.
                 && wanted.3.fits(if o.snow { o.kinds.and(SourceKinds::of(SourceKind::Snow)) } else { o.kinds })
+                // Mana told apart by what its source was alone, and not by whose it is, is named by that: a bare `C` is the
+                // mana nothing tells apart.
+                && (o.source.is_some() || o.kinds.is_empty() || !wanted.3.is.among(o.kinds).is_empty())
                 && wanted.4.is_none_or(|pay_snow| pay_snow == o.pay_snow)
                 // An option says which delayed ability rides its mana, if one does (`ActionOption::rider`): `Riding` takes the
                 // first of a source's riders offered.
@@ -111,7 +114,7 @@ pub fn auto_pay(
             Some(o) => Ok(Some(Answer::Act(Action::of(o)))),
             None => Err(format!(
                 "Spend: names {wanted:?}, but the pool mana offered is {:?}",
-                assign.iter().map(|o| (o.mana, from(o))).collect::<Vec<_>>()
+                assign.iter().map(|o| (o.mana, o.kinds, from(o))).collect::<Vec<_>>()
             )),
         };
     }

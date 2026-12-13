@@ -267,10 +267,11 @@ public sealed class RestrictedManaView
     public ViewHandle SpendCard { get; set; }
 
     /// <summary>
-    /// What <see cref="Source"/> was as it produced this mana (CR 106.3), of the kinds the rules that tell it apart ask about:
+    /// What its source was as it produced this mana (CR 106.3), of the kinds the rules that tell it apart ask about:
     /// "Cave", "creature", "artifact, Treasure"; empty for none of them. The source may be something else by now, and may have
     /// made mana as both: each is a kind of mana of its own, which an <see cref="ActionKindView.AssignMana"/> option names as
-    /// its <c>SourceWas</c>.
+    /// its <c>SourceWas</c>. <see cref="Source"/> is none beside it where no rule asks which source it was: then this is the
+    /// mana of every such source.
     /// </summary>
     [Key(11)]
     public string SourceWas { get; set; } = string.Empty;

@@ -35,7 +35,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Promising Vein.Subtypes = Mountain
 Bot1.Battlefield.Sol Ring.Activate
 Bot1.Battlefield.Mox Pearl.Activate
-Bot1.Hand.Bat Colony.Cast(Spend: C Cave from Promising Vein, C, W)
+Bot1.Hand.Bat Colony.Cast(Spend: C Cave, C, W)
 Bot1.Pass
 ? Bot1.ManaFrom = {C} Sol Ring
 Bot2.Pass

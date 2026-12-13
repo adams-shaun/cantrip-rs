@@ -3,16 +3,16 @@
 //! each as its own `AssignMana` option saying the same, an answer taking one by its `OptionId` spends that mana (CR 601.2h)
 //! and round-trips to the same option, and an answer naming no option is refused. Restricted mana (CR 106.6) is shown and
 //! offered apart the same way; what no rule asks about (the Treasure) is not told.
+use cantrip_engine::pay::{PayPlan, SourceWas, auto_pay};
 use cantrip_engine::*;
 use cantrip_host::{handles::HandleSpace, prompt::prompt, protocol::*, view::player_view};
 use std::collections::HashSet;
 const YOU: PlayerId = PlayerId(0);
 static LAND: CardDef = CardDef { name: "Source wire land", types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
 fn nothing(_: &mut dyn cantrip_api::Game, _: &StackItem) -> Result<(), Suspend> { Ok(()) }
-fn caves(_: &dyn Query, me: &Asker) -> ManaAsked { if me.spell { ManaAsked::from(SourceKind::Cave) } else { ManaAsked::NOTHING } }
 static SPELL: CardDef = CardDef {
     name: "Source wire spell", cost: mana("{R}"), has_cost: true, types: TypeSet::of(&[CardType::Sorcery]),
-    spell: spell(&[], nothing), mana_told_apart: &[caves], ..CardDef::BLANK
+    spell: spell(&[], nothing), mana_told_apart: ManaAsked::from(SourceKind::Cave),..CardDef::BLANK
 };
 
 /// The game as the spell's payment asks which of `lots` to spend, each one {R} of one source that was these kinds then.
@@ -48,7 +48,7 @@ fn crosses_the_wire(restriction: Option<ManaRestriction>) {
     shown.sort();
     let rest = if restriction.is_some() { vec![("", false, 2)] } else { vec![] };
     assert_eq!(me.mana[Mana::R as usize], if restriction.is_some() { 0 } else { 2 }, "only the Cave's is taken out of the ordinary mana");
-    assert_eq!(shown, [rest, vec![("Cave", true, 1)]].concat(), "the Cave's mana is shown apart, and says so; a Treasure's is not asked about");
+    assert_eq!(shown, [rest, vec![("Cave", false, 1)]].concat(), "the Cave's mana is shown apart, and says so, not which Cave's, which nothing asks; a Treasure's is not asked about");
     let request = g.pending().unwrap().clone();
     let PromptPayload::PayCostsPromptMessage(pay) = prompt(&g, &request, &mut handles).unwrap().0 else { panic!("pay") };
     let choices: Vec<_> = pay.options.iter().filter(|o| o.kind == ActionKindView::AssignMana).collect();
@@ -84,8 +84,7 @@ fn what_the_source_of_restricted_mana_was_crosses_the_wire() {
 /// nothing in it says which.
 #[test]
 fn an_answer_that_could_be_either_lot_of_one_source_is_refused() {
-    static ASKER: CardDef = CardDef { name: "Source wire permanent", types: TypeSet::of(&[CardType::Enchantment]), mana_told_apart: &[both], ..CardDef::BLANK };
-    fn both(_: &dyn Query, _: &Asker) -> ManaAsked { ManaAsked { own: false, kinds: SourceKinds::ALL } }
+    static ASKER: CardDef = CardDef { name: "Source wire permanent", types: TypeSet::of(&[CardType::Enchantment]), mana_told_apart: ManaAsked { own: false, kinds: SourceKinds::ALL }, ..CardDef::BLANK };
     let cards = Box::leak(Box::new(CardTable::new([&LAND, &SPELL, &ASKER])));
     let mut g = Game::new(cards, &Setup { decks: vec![vec![cards.id_of(&LAND); 20]; 2], ..Default::default() });
     while !g.state.agenda.is_empty() { g.state.frame_remove(0); }
@@ -115,4 +114,14 @@ fn an_answer_that_could_be_either_lot_of_one_source_is_refused() {
         unnamed.option_id = 0;
         assert!(cantrip_host::answer::translate(&AnswerPayload::TakeActionAnswer(unnamed), &request, &handles, &g).is_err());
     }
+    // A scenario's `Spend:` names each by what its source was: `R Cave`, never a bare `R`, the mana nothing tells apart.
+    let spends = |is: SourceKinds| {
+        let mut plan = PayPlan::new(None, [(Mana::R, None, None, SourceWas { is, not: SourceKinds::NONE }, None, None, None)].into());
+        auto_pay(&g, &request, &mut plan)
+    };
+    for kind in [SourceKind::Cave, SourceKind::Treasure] {
+        let Ok(Some(Answer::Act(action))) = spends(SourceKinds::of(kind)) else { panic!("{kind:?} is offered") };
+        assert_eq!(action.kinds, SourceKinds::of(kind));
+    }
+    assert!(spends(SourceKinds::NONE).is_err());
 }

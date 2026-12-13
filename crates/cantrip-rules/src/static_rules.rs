@@ -208,68 +208,101 @@ pub(crate) fn choose_mana_lost_becomes(cx: &mut Cx, player: PlayerId, becomes: &
     Ok(Some(chosen.unwrap_or(theirs[0]).0))
 }
 
+/// What some ability could ask, of this payment of `player`'s or of one the mana they keep makes later, about where the mana
+/// came from (CR 106.3, `CardDef::mana_told_apart`). Which mana pays is chosen now (CR 601.2h), and the ability that asks may
+/// be there only afterwards: a permanent spell that will enter as a copy of Bat Colony (Clever Impersonator), a permanent that
+/// arrives while the mana left is still there, a land whose mana is in the pool that becomes a copy of Barracks of the
+/// Thousand (Thespian's Stage). So every object in a public zone is asked, whatever its abilities can do now - whichever face
+/// is up, its own card under a copy effect, one that has lost its abilities or phased out - and so is `paying`, the spell or
+/// the source of the ability being paid for (`ObjectId::NONE` for none). A game with no card among them that asks, asks
+/// nothing.
+///
+/// Whether a player is asked never turns on what is hidden (CR 400.2; owner ruling 2026-12-06, #3838): nothing here reads a
+/// hand, a library, a card outside the game or what a face-down object is, which the question would give away. What a hidden
+/// card may come to ask is for a seat without auto-mana to say (`Player::manual_mana`): it is asked of every kind of source a
+/// printed card asks about, whatever the game holds. With auto-mana the player leaves that to the engine. Snow mana is a
+/// kind of its own in every payment (`ManaGroup::snow`), and "mana produced by [this]" is printed on the back faces of
+/// permanents alone, which show in no hidden zone.
+fn mana_asked(s: &GameState, cards: &CardTable, player: PlayerId, paying: ObjectId) -> ManaAsked {
+    let every_kind = ManaAsked { own: false, kinds: SourceKinds::ALL.but(SourceKind::Snow) };
+    let asked = if s.player(player).manual_mana { every_kind } else { ManaAsked::NOTHING };
+    let shared = [Zone::BATTLEFIELD, Zone::STACK, Zone::COMMAND, Zone::PHASED_OUT];
+    let public = shared.into_iter().chain(s.seats().flat_map(|p| [Zone::graveyard(p), Zone::exile(p)]));
+    let paid_for = (paying != ObjectId::NONE).then_some(paying);
+    public.flat_map(|zone| s.zone(zone)).copied().chain(paid_for).map(|id| s.obj(id)).filter(|o| !o.face_down).fold(asked, |asked, o| {
+        // Its own card's, and the texts' a copy effect or its merged components give it (CR 702.140e, 707.2).
+        let asked = asked.and(cards.mana_told_apart[o.card.0 as usize]);
+        if o.copy.is_none() {
+            return asked;
+        }
+        cards.texts(s, o).fold(asked, |asked, card| asked.and(cards.mana_told_apart[card.0 as usize]))
+    })
+}
+
 /// The parts of the mana in `player`'s pool told apart for its payer (CR 106.3): mana its payer chooses to spend or keep (CR
-/// 601.2h, 118.3a), ordinary or restricted (CR 106.6). Each is a source, what it was as it produced the mana of the kinds some
-/// rule asks about (`ManaFrom::kinds`, whatever it is by now), and the delayed ability that rides its mana, 0 for none
-/// (`ManaPart`): mana one source made as a Cave and as no Cave is two parts where Caves are asked about, and one where they
-/// aren't. A source's mana is told apart where an ability of a permanent on the battlefield says so
-/// (`CardDef::mana_told_apart`), or one of `paying`, the spell or the source of the ability being paid for (`ObjectId::NONE`
-/// for none), wherever it is: "for each mana from a Cave spent to cast it" (Bat Colony) and "if mana from a Treasure was
-/// spent to cast this spell" (Devour Intellect, Spoils of the Hunt, Hired Hexblade) ask it of the spell's own payment, which
-/// its payer makes by choosing the mana to spend (CR 601.2h);
-/// mana a "when that mana is spent" delayed ability rides (`ManaFrom::rider`, CR 603.7a) is told apart by the rules
+/// 601.2h, 118.3a), ordinary or restricted (CR 106.6). Each is what its source was as it produced the mana, of the kinds some
+/// ability could ask about (`mana_asked`; `ManaFrom::kinds`, whatever it is by now), and the delayed ability that rides it, 0
+/// for none (`ManaPart`): mana one source made as a Cave and as no Cave is two parts where Caves are asked about, and one where
+/// they aren't; the mana of three Caves is one part, as nothing asks which Cave. Where "mana produced by [this]" is asked
+/// about, each permanent's mana is its own (`sources_apart`); mana a "when that mana is spent" delayed ability rides (`ManaFrom::rider`, CR 603.7a) is told apart by the rules
 /// themselves, wherever its source has gone, from every other mana - its own source's other mana and every other rider's,
 /// the same source's included: whether it is spent decides whether that ability triggers, and two riders are two abilities,
-/// each with its own words (CR 603.7, 612). Asked only while the pool holds mana of one restriction, or of none, that differs
-/// so, since one part's mana is all alike: a pool of one land's mana searches nothing.
-pub fn mana_told_apart(q: &dyn Query, cards: &'static CardTable, player: PlayerId, paying: ObjectId) -> Vec<ManaPart> {
-    let s = q.state();
-    // Whether two entries that could pay for the same things are of different parts, where the kinds `asked` are asked about.
-    let differ = |asked: SourceKinds| {
+/// each with its own words (CR 603.7, 612). Asked only while the pool holds mana that differs so, since one part's mana is all
+/// alike: a pool of one land's mana searches nothing. Mana under different restrictions (CR 106.6) is told apart by them
+/// already, and a creature spell may be paid with both: what its source was is said of it too, where that differs.
+pub fn mana_told_apart(s: &GameState, cards: &CardTable, player: PlayerId, paying: ObjectId) -> Vec<ManaPart> {
+    // Whether two entries that could pay for the same things are of different parts, where this much is asked about.
+    let differ = |asked: ManaAsked| {
         s.mana_from_of(player).enumerate().any(|(i, a)| {
-            let part = ManaPart::of(a.source, a.kinds, a.rider, asked);
-            s.mana_from_of(player).skip(i + 1).any(|b| a.restriction == b.restriction && !part.holds(b))
+            let part = ManaPart::of(a.source, a.kinds, a.rider, asked.kinds, asked.own);
+            s.mana_from_of(player).skip(i + 1).any(|b| if a.restriction == b.restriction { !part.holds(b) } else { part.kinds != b.kinds.among(asked.kinds) })
         })
     };
-    if !differ(SourceKinds::ALL) {
+    if !differ(ManaAsked { own: true, kinds: SourceKinds::ALL }) {
         return Vec::new();
     }
     let riding = s.mana_from_of(player).any(|e| e.rider != 0);
-    // The object paid for, where the battlefield's walk does not already ask it: a spell asks as a spell (`Asker::spell`).
-    let paid_for = (paying != ObjectId::NONE && !s.obj(paying).zone.is(ZoneKind::Battlefield)).then_some(paying);
-    // What they ask: the objects that ask for their own mana, and the kinds of source asked about.
-    let mut own: Vec<ObjectId> = Vec::new();
-    let mut asked = SourceKinds::NONE;
-    for &id in s.battlefield().iter().chain(paid_for.iter()) {
-        // A merged permanent has its other components' rules (CR 702.140e); one that has lost all its abilities has none (CR
-        // 613.1f).
-        for (card, by) in cards.texts_linked(s, id) {
-            let def = cards.get(card);
-            if def.mana_told_apart.is_empty() || q.lost_all_abilities(id) {
-                continue;
-            }
-            let obj = s.obj(id);
-            let asker = StaticAsker::of(q, Asker { instance: None, source: id, controller: obj.controller, by, spell: Some(id) == paid_for && obj.zone.is(ZoneKind::Stack) });
-            for rule in def.mana_told_apart {
-                let asks = rule(q, &asker);
-                asked = asked.and(asks.kinds);
-                if asks.own {
-                    own.push(id);
-                }
-            }
-        }
-    }
-    if own.is_empty() && asked.is_empty() && !riding || !differ(asked) {
+    let about = mana_asked(s, cards, player, paying);
+    let ManaAsked { own, kinds: asked } = about;
+    if !own && asked.is_empty() && !riding || !differ(about) {
         return Vec::new();
     }
     let mut parts: Vec<ManaPart> = Vec::new();
     for e in s.mana_from_of(player) {
-        let part = ManaPart::of(e.source, e.kinds, e.rider, asked);
-        if (part.rider != 0 || !part.kinds.is_empty() || own.contains(&part.source)) && !parts.contains(&part) {
+        let part = ManaPart::of(e.source, e.kinds, e.rider, asked, own);
+        if (part.rider != 0 || !part.kinds.is_empty() || own && asks_own(s, cards, e.source)) && !parts.contains(&part) {
             parts.push(part);
         }
     }
+    if own {
+        sources_apart(s, player, asked, &mut parts);
+    }
     parts
+}
+
+/// Whether the permanent `id` asks about its own mana with the text it has now ("mana produced by [this]").
+fn asks_own(s: &GameState, cards: &CardTable, id: ObjectId) -> bool {
+    id != ObjectId::NONE && cards.texts(s, s.obj(id)).any(|card| cards.get(card).mana_told_apart.own)
+}
+
+/// Adds to `parts` every other permanent whose mana is in `player`'s pool, where "mana produced by [this]" is asked about: any
+/// of them may be a copy of the one that asks by the time its mana is spent. Where each type of the mana left over came from
+/// one source, what it is called already says whose it is, and it stays the rest of the pool.
+fn sources_apart(s: &GameState, player: PlayerId, asked: SourceKinds, parts: &mut Vec<ManaPart>) {
+    // A source that has left is a new object wherever it goes (CR 400.7), and none of its mana is ever asked after.
+    let permanent = |id: ObjectId| id != ObjectId::NONE && matches!(s.obj(id).zone.kind(), ZoneKind::Battlefield | ZoneKind::PhasedOut);
+    let rest: Vec<&ManaFrom> = s.mana_from_of(player).filter(|e| !parts.iter().any(|p| p.holds(e))).collect();
+    let alike = |a: &ManaFrom, b: &ManaFrom| a.source == b.source || !permanent(a.source) && !permanent(b.source);
+    let one_type = |a: &ManaFrom, b: &ManaFrom| a.restriction == b.restriction && (0..6).any(|m| a.pool.0[m] > 0 && b.pool.0[m] > 0);
+    if !rest.iter().enumerate().any(|(i, a)| rest[i + 1..].iter().any(|b| one_type(a, b) && !alike(a, b))) {
+        return;
+    }
+    for e in rest.into_iter().filter(|e| permanent(e.source)) {
+        let part = ManaPart::of(e.source, e.kinds, e.rider, asked, true);
+        if !parts.contains(&part) {
+            parts.push(part);
+        }
+    }
 }
 
 /// The zones one player can't cast spells from right now (`cast_barred`), each zone as itself rather than as its kind: a

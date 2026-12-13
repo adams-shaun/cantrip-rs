@@ -1,0 +1,69 @@
+# "Mana produced by Barracks of the Thousand" is mana the permanent with that ability produced, whatever it was as it did (CR
+# 106.3, 201.5), so whose mana pays matters before that permanent asks anything (CR 601.2h). On turn 5 Bot1 has {C} from
+# Thespian's Stage and {C}{C} from each of two Sol Rings in the pool, and Barracks of the Thousand on the battlefield: each
+# permanent's mana is told apart. Bot1 pays Candelabra of Tawnos's X and then the Stage's own copy ability with the Rings' and
+# keeps the Stage's. The Stage becomes a copy of the Barracks and is the one Bot1 keeps under the legend rule; a third Sol Ring
+# cast with the {C} it made as the Stage is cast using mana produced by it: a Gnome Soldier.
+
+[Variant]
+Bot1: hand 12
+
+[Bot1 Deck]
+Plains
+Black Lotus
+Thousand Moons Smithy
+Ornithopter
+Ornithopter
+Ornithopter
+Ornithopter
+Thespian's Stage
+Sol Ring
+Sol Ring
+Candelabra of Tawnos
+Sol Ring
+Plains x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Thousand Moons Smithy.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Ornithopter.Cast
+[T3 Bot1.Main1]
+Bot1.Accept
+Bot1.Choose(Gnome Soldier Token; Ornithopter#1; Ornithopter#2; Ornithopter#3; Ornithopter#4)
+Bot1.Hand.Thespian's Stage.Play
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Hand.Candelabra of Tawnos.Cast
+[T5 Bot1.Main1]
+Bot1.Battlefield.Sol Ring#1.Activate
+Bot1.Battlefield.Sol Ring#2.Activate
+Bot1.Battlefield.Thespian's Stage.Activate(Ability: {C})
+Bot1.Battlefield.Candelabra of Tawnos.Activate(X: 1; Spend: C from Sol Ring)
+Bot1.Target(Bot1.Battlefield.Thespian's Stage)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Thespian's Stage.Activate(Bot1.Battlefield.Barracks of the Thousand; Ability: becomes; Spend: C from Sol Ring, C from Sol Ring)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Barracks of the Thousand#2)
+? Bot1.ManaFrom = {C} Sol Ring; {C} Barracks of the Thousand
+? Bot1.Battlefield.Barracks of the Thousand.Transformed = (absent)
+Bot1.Hand.Sol Ring.Cast(Spend: C from Barracks of the Thousand)
+Bot1.Pass
+? Bot1.ManaFrom = {C} Sol Ring
+? Stack = Barracks of the Thousand; Sol Ring
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Gnome Soldier Token#2.Types = Artifact; Creature

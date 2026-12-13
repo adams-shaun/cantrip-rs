@@ -165,10 +165,12 @@ public sealed class CardActions
     /// <summary>
     /// How the pool names mana told apart by what produced it (CR 106.3): "from Barracks of the Thousand", and with what that
     /// was as it made the mana where a rule asks (<see cref="RestrictedManaView.SourceWas"/>): "from Echoing Deeps (Cave)",
-    /// whatever it is by now. Not said twice of a source named for it, "from Treasure".
+    /// whatever it is by now. Not said twice of a source named for it, "from Treasure". Mana told apart by what its source was
+    /// alone, whichever of them made it, has no source to name (<paramref name="name"/> null): "Cave mana", "creature mana".
     /// </summary>
-    public static string SourceCaption(string name, string was) =>
-        was.Length == 0 || string.Equals(name, was, StringComparison.OrdinalIgnoreCase) ? $"from {name}" : $"from {name} ({was})";
+    public static string SourceCaption(string? name, string was) =>
+        name is null ? $"{was} mana"
+        : was.Length == 0 || string.Equals(name, was, StringComparison.OrdinalIgnoreCase) ? $"from {name}" : $"from {name} ({was})";
 
     public IReadOnlyList<ActionOptionMessage> For(ViewHandle handle) =>
         _bySource.TryGetValue(handle.Value, out List<ActionOptionMessage>? options) ? options : None;

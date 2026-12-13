@@ -63,6 +63,7 @@ public sealed class AutoManaTests
         Assert.Null(AutoMana.ColorlessForGeneric(Paying(null, new ActionOptionMessage { Kind = ActionKindView.AssignMana, Produces = [ManaTypeView.Colorless], Filter = ManaSpendFilterView.ArtifactSpells }), countsManaSpent: false));
         Assert.Null(AutoMana.ColorlessForGeneric(Paying(null, new ActionOptionMessage { Kind = ActionKindView.AssignMana, Produces = [ManaTypeView.Colorless], Snow = true }), countsManaSpent: false));
         Assert.Null(AutoMana.ColorlessForGeneric(Paying(null, new ActionOptionMessage { Kind = ActionKindView.AssignMana, Produces = [ManaTypeView.Colorless], Source = new ViewHandle(7) }), countsManaSpent: false));
+        Assert.Null(AutoMana.ColorlessForGeneric(Paying(pay => pay.Options.Find(option => option.Produces.Contains(ManaTypeView.Colorless))!.SourceWas = "Cave"), countsManaSpent: false));
         Assert.Null(AutoMana.ColorlessForGeneric(Paying(null, new ActionOptionMessage { Kind = ActionKindView.TapToPay, Source = new ViewHandle(8) }), countsManaSpent: false));
         Assert.Null(AutoMana.ColorlessForGeneric(Paying(pay => pay.Options.RemoveAll(option => option.Produces.Contains(ManaTypeView.Colorless))), countsManaSpent: false));
 

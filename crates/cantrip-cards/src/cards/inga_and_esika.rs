@@ -1,6 +1,6 @@
 use cantrip_api::*;
 use cantrip_mechanics::statics::{grant_delayed_ability, your_creatures};
-use cantrip_mechanics::{effects, spent};
+use cantrip_mechanics::effects;
 use cantrip_oracle as oracle;
 
 /// "... have vigilance and "{T}: Add one mana of any color. Spend this mana only to cast a creature spell."" (CR 702.20, 611.3a,
@@ -45,6 +45,6 @@ pub static CARD: CardDef = CardDef {
         "Whenever you cast a creature spell, if three or more mana from creatures was spent to cast it, draw a card.",
     )],
     // The mana a creature produces is told apart from other mana (CR 106.3): its payer chooses whether the spell is paid with it.
-    mana_told_apart: &[spent::mana_from_is_told_apart::<{ SourceKind::Creature as u8 }>],
+    mana_told_apart: ManaAsked::from(SourceKind::Creature),
     ..oracle::INGA_AND_ESIKA
 };

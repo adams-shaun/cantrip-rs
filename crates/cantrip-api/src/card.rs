@@ -4142,13 +4142,10 @@ pub type DamageStaysRule = fn(&dyn Query, &Asker, ObjectId) -> bool;
 /// true of its source, "untap all permanents you control" (Seedborn Muse) of every permanent its controller controls.
 pub type OthersUntapRule = fn(&dyn Query, &Asker, ObjectId) -> bool;
 
-/// What an ability of this permanent or spell asks of the mana spent about where it came from (CR 106.3), given the rule's
-/// own asker: the mana it asks about is told apart from other mana for its payer. "Using mana produced by [this]" (Barracks
-/// of the Thousand) asks for its own; "mana from a Treasure" (Kalain, Reclusive Painter) for a Treasure's.
-pub type ManaSourceRule = fn(&dyn Query, &Asker) -> ManaAsked;
-
-/// What a `ManaSourceRule` asks of mana: whether the asking object itself produced it, and whether its source was one of
-/// these kinds as it produced it (`ManaFrom::kinds`), whatever that is by now.
+/// What a card's abilities ask of the mana spent about where it came from (CR 106.3, `CardDef::mana_told_apart`): whether the
+/// asking object itself produced it ("using mana produced by [this]", Barracks of the Thousand), and whether its source was
+/// one of these kinds as it produced it (`ManaFrom::kinds`), whatever that is by now ("mana from a Treasure", Kalain, Reclusive
+/// Painter).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ManaAsked {
     pub own: bool,
@@ -4163,6 +4160,11 @@ impl ManaAsked {
     /// "Mana from a [kind]".
     pub const fn from(kind: SourceKind) -> ManaAsked {
         ManaAsked { own: false, kinds: SourceKinds::of(kind) }
+    }
+
+    /// What either asks.
+    pub const fn and(self, other: ManaAsked) -> ManaAsked {
+        ManaAsked { own: self.own || other.own, kinds: self.kinds.and(other.kinds) }
     }
 }
 
@@ -4973,11 +4975,12 @@ pub struct CardDef {
     /// Its static abilities that keep damage on permanents during cleanup steps (CR 514.2), while it is on the battlefield
     /// with its abilities. An effect that removes all damage (regeneration, CR 701.19a) still removes it.
     pub damage_stays: &'static [DamageStaysRule],
-    /// Its abilities that ask where the mana spent came from (CR 106.3), while it is on the battlefield with its abilities,
-    /// and as what is paid for wherever it is - a spell asked as one (`Asker::spell`) of the payment for itself, "for each
-    /// mana from a Cave spent to cast it": mana a rule tells apart is spent only as its payer chooses (CR 601.2h), never
-    /// where other mana of its kind would do.
-    pub mana_told_apart: &'static [ManaSourceRule],
+    /// What its abilities ask about where the mana spent came from (CR 106.3), of whatever payment: "for each mana from a Cave
+    /// spent to cast it", "if mana from a Treasure was spent to cast it". Mana that differs in it is spent only as its payer
+    /// chooses (CR 601.2h), never where other mana of its type would do. Said of the card and not of when its abilities
+    /// function: which mana pays, and so which stays in the pool, is chosen before the ability that asks may be there at all
+    /// (`static_rules::mana_asked`).
+    pub mana_told_apart: ManaAsked,
     /// Its static abilities that keep planeswalkers with 0 loyalty on the battlefield (CR 704.5i), while it is on the
     /// battlefield with its abilities.
     pub zero_loyalty_stays: &'static [ZeroLoyaltyRule],
@@ -5229,7 +5232,7 @@ impl CardDef {
         tap_power: &[],
         stations_by_toughness: &[],
         damage_stays: &[],
-        mana_told_apart: &[],
+        mana_told_apart: ManaAsked::NOTHING,
         zero_loyalty_stays: &[],
         legend_rule_exempt: &[],
         spend_any_mana: &[],
@@ -5538,6 +5541,8 @@ pub struct CardTable {
     pub functions_elsewhere: Vec<ZoneKinds>,
     /// Which cards have static abilities: the layers look for sources only among them.
     pub statics: Vec<bool>,
+    /// Per card: what it, or any face or part it brings, asks about where the mana spent came from (`CardDef::mana_told_apart`).
+    pub mana_told_apart: Vec<ManaAsked>,
     /// Which cards have a control-changing static ability (CR 613.1b, `Layer::Control`): what tells whether control could
     /// change without working out the static sources.
     pub control_statics: Vec<bool>,
@@ -6090,6 +6095,21 @@ fn could_hold_mana_back(card: &CardDef) -> bool {
         })
 }
 
+/// A card and every face it brings (`CardDef::back`, `split`, `adventure`, `omen`, `bestow`, `prepare`).
+fn faces(card: &'static CardDef, into: &mut Vec<&'static CardDef>) {
+    if into.iter().any(|f| std::ptr::eq(*f, card)) {
+        return;
+    }
+    into.push(card);
+    for face in [card.back, card.adventure, card.omen, card.bestow, card.prepare].into_iter().flatten() {
+        faces(face, into);
+    }
+    if let Some((left, right)) = card.split {
+        faces(left, into);
+        faces(right, into);
+    }
+}
+
 impl CardTable {
     pub fn new(cards: impl IntoIterator<Item = &'static CardDef>) -> CardTable {
         let mut cards: Vec<&'static CardDef> = cards.into_iter().collect();
@@ -6237,6 +6257,15 @@ impl CardTable {
             })
             .collect();
         let statics: Vec<bool> = cards.iter().map(|c| c.statics.iter().any(|s| !s.own)).collect();
+        let mana_told_apart: Vec<ManaAsked> = cards
+            .iter()
+            .map(|&c| {
+                let mut all = Vec::new();
+                faces(c, &mut all);
+                all.extend(c.meld.map(|m| m.into));
+                all.iter().fold(ManaAsked::NOTHING, |asked, f| asked.and(f.mana_told_apart))
+            })
+            .collect();
         let control_statics: Vec<bool> = cards.iter().map(|c| c.statics.iter().any(|s| s.layer == Layer::Control)).collect();
         let other_activators = cards.iter().map(|c| c.abilities.iter()
             .any(|a| matches!(a, AbilityDef::Activated(d) if d.activators.is_some()))).collect();
@@ -6425,6 +6454,7 @@ impl CardTable {
             cards,
             functions_elsewhere,
             statics,
+            mana_told_apart,
             control_statics,
             other_activators,
             world_sensitive,
@@ -6564,20 +6594,6 @@ impl CardTable {
     /// split card's or a Room's halves and the whole, an adventure, an omen, a bestowed or prepared face - and whether any
     /// face is legendary.
     fn read_source_named(&self) -> Vec<Waiting> {
-        /// A card and every face it brings (`CardDef::back`, `split`, `adventure`, `omen`, `bestow`, `prepare`).
-        fn faces(card: &'static CardDef, into: &mut Vec<&'static CardDef>) {
-            if into.iter().any(|f| std::ptr::eq(*f, card)) {
-                return;
-            }
-            into.push(card);
-            for face in [card.back, card.adventure, card.omen, card.bestow, card.prepare].into_iter().flatten() {
-                faces(face, into);
-            }
-            if let Some((left, right)) = card.split {
-                faces(left, into);
-                faces(right, into);
-            }
-        }
         // Each definition's card, as the faces of every card that brings it: a face is named by the whole card's names.
         let mut cards_of: std::collections::HashMap<usize, Vec<&'static CardDef>> = std::collections::HashMap::new();
         for &card in &self.cards {
