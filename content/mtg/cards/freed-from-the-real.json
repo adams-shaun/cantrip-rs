@@ -1,0 +1,6 @@
+{
+  "name": "Freed from the Real",
+  "manaCost": "{2}{U}",
+  "type": "Enchantment — Aura",
+  "oracleText": "Enchant creature\n{U}: Tap enchanted creature.\n{U}: Untap enchanted creature."
+}

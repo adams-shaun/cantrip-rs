@@ -1,0 +1,56 @@
+# Freed from the Real enchants an opponent's creature; only the Aura's controller (not the creature's) can pay {U} to
+# tap or untap it, each {U} exactly and not with other colours (the ruling; CR 602.2, 701.26b).
+[Bot1 Deck]
+Mox Sapphire
+Mox Pearl
+Freed from the Real
+Black Lotus
+Island x20
+[Bot2 Deck]
+Mox Emerald
+Mox Sapphire
+Llanowar Elves
+Island x20
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Llanowar Elves.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Island#1.Activate
+Bot1.Battlefield.Island#2.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+! Bot1.Hand.Freed from the Real.Cast(Bot2.Battlefield.Mox Emerald)
+Bot1.Hand.Freed from the Real.Cast(Bot2.Battlefield.Llanowar Elves)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana =
+! Bot1.Battlefield.Freed from the Real.Activate(Mana: short)
+! Bot2.Battlefield.Freed from the Real.Activate
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Freed from the Real.Activate(Ability: : Tap enchanted)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana = {U}{U}
+? Bot2.Battlefield.Llanowar Elves.Tapped = true
+Bot1.Battlefield.Freed from the Real.Activate(Ability: Untap enchanted)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana = {U}
+[Expect]
+Bot2.Battlefield.Llanowar Elves.Tapped = false
+Bot1.Battlefield.Freed from the Real.AttachedTo = Llanowar Elves

@@ -1,0 +1,61 @@
+# Freed from the Real costs {2}{U}: three Moxen of other colors can't pay it. Both abilities are activated at instant speed,
+# in the opponent's upkeep (CR 117.1b). Bot2 Disenchants the Aura with the untap ability on the stack: it still untaps
+# Memnite, the creature the Aura was attached to as it left (CR 113.7a, 608.2h).
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Sapphire
+Freed from the Real
+Island x20
+[Bot2 Deck]
+Memnite
+Mox Pearl
+Mox Ruby
+Disenchant
+Swamp x20
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Ruby.Cast
+[T3 Bot1.Main1]
+! Bot1.Hand.Freed from the Real.Cast(Bot2.Battlefield.Memnite; Mana: short)
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Freed from the Real.Cast(Bot2.Battlefield.Memnite)
+? Bot1.Mana =
+[T4 Bot2.Upkeep]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Freed from the Real.Activate(Ability: : Tap enchanted)
+? Turn = 4
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield.Memnite.Tapped = true
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Freed from the Real.Activate(Ability: Untap enchanted)
+Bot1.Pass
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Disenchant.Cast(Bot1.Battlefield.Freed from the Real)
+Bot2.Pass
+Bot1.Pass
+? Turn = 4
+? Stack.Count = 1
+? Bot1.Graveyard = Freed from the Real
+? Bot2.Battlefield.Memnite.Tapped = true
+Bot2.Pass
+Bot1.Pass
+? Turn = 4
+? Bot2.Battlefield.Memnite.Tapped = false
+[Expect]
+Bot2.Battlefield.Memnite.Tapped = false
+Bot2.Graveyard = Disenchant
