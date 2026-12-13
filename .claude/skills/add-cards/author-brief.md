@@ -91,6 +91,10 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   wrong one refused: two identical Memnites show no choice.
 - "Gets +1/+1 and has [keyword]" is one effect in two layers (CR 613.6): the `Layer::Ability` part first, then the `PtModify` part
   with `.continues()`.
+- "Those creatures" is the list the earlier sentence affected: collect it once and keep it, never ask "creatures you control" again
+  (a +1/+1 counter ends Old Man of the Sea's control between the two).
+- "No cheap scenario exists" is written after a `git grep` of the effect's words over `content/mtg/cards` ("-1/-1 counter on each
+  creature"), and names it. A condition on one kind of counter is also broken to any counter, with a creature that has another kind.
 - "Target creature card" with no "another" is broken to its `ANOTHER_` sibling: the card itself may be the target.
 - A library that was searched is shuffled: a card needed from it later is fixed with `[Shuffles]`.
 - A ruling's scenario that no break of the card turns red gets a break in the shared function it relies on.
