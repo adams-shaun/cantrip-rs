@@ -109,6 +109,7 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - Every ruling is paired with a line of yours or a landed scenario you opened and whose line you found
   (`card-check.py note`). A neighbour's scenario counts only if it gives your card's answer, not because the same core
   path runs.
+- Other cards with your card's wording (`scryfall.py --text "..."`) may have the ruling yours lacks: read theirs too.
 - "No landed card reaches it" is written only after `git grep -l -i "<the words>" -- content/mtg/cards` and
   `find-cards.py` came back empty; name the searches. A ruling about a kind of object (multicolored, attacking) is
   searched by characteristics and by what landed scenarios do, not by its words. Anything landed cards make cheap is
