@@ -1,0 +1,54 @@
+# Tom Bombadil's reveal with no Saga card in the library: Kumano Faces Kakkazan's final chapter (turn 5) makes Tom Bombadil reveal the whole library,
+# nothing enters (Esper Origins, a Saga only on its back face, is a sorcery card in the library: CR 712.6a), and all of it goes back on the bottom (in a
+# random order), so the library keeps its size. Bot1's hand stays the two Islands drawn on turns 3 and 5.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Mox Emerald
+Kumano Faces Kakkazan
+Tom Bombadil
+Island
+Island
+Esper Origins
+Island x11
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Kumano Faces Kakkazan.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Tom Bombadil.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield.Count = 7
+Bot1.Battlefield.Etching of Kumano.Types = Enchantment; Creature
+Bot1.Library.Count = 12
+Bot1.Revealed.Count = 12
+Bot1.Hand.Count = 2

@@ -1,0 +1,71 @@
+# Tom Bombadil, Medomai's Prophecy and Clever Concealment: a phased-out permanent is treated as though it doesn't exist (CR
+# 702.26b), so it is none of the "Sagas you control". The Prophecy gets its fourth lore counter on turn 9 and chapter IV, its final
+# one, goes on the stack: Tom Bombadil is hexproof and indestructible. In response Bot1 phases the Prophecy out (convoking with
+# Tom Bombadil): it has four lore counters still, and Tom Bombadil has neither keyword. Chapter IV resolves all the same (CR
+# 113.7a), but it is the final chapter ability of no Saga Bot1 controls, so nothing triggers and Founding the Third Path, the top
+# card of the library, stays there.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Emerald
+Tom Bombadil
+Clever Concealment
+Medomai's Prophecy
+Island
+Island
+Island
+Founding the Third Path
+Island x15
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Tom Bombadil.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Medomai's Prophecy.Cast
+Bot1.Pass
+Bot2.Pass
+[T9 Bot1.Main1]
+? Bot1.Battlefield.Medomai's Prophecy.Counters.Lore = 4
+? Bot1.Battlefield.Tom Bombadil.Keywords = Hexproof; Indestructible
+? Stack.Count = 1
+Bot1.Hand.Clever Concealment.Cast(Convoke: Tom Bombadil)
+Bot1.Target(Bot1.Battlefield.Medomai's Prophecy)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot1.PhasedOut = Medomai's Prophecy
+? Bot1.PhasedOut.Medomai's Prophecy.Counters.Lore = 4
+? Bot1.Battlefield.Tom Bombadil.Keywords = (absent)
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+[T9 Bot1.Main2]
+
+[Expect]
+Bot1.PhasedOut = Medomai's Prophecy
+Bot1.Battlefield.Founding the Third Path = (absent)
+Bot1.Battlefield.Tom Bombadil.Keywords = (absent)
+Bot1.Library.Count = 16
+Stack.Count = 0

@@ -1,0 +1,76 @@
+# Tom Bombadil: "Whenever the final chapter ability of a Saga you control resolves, reveal cards from the top of your library until you reveal a
+# Saga card. Put that card onto the battlefield and the rest on the bottom of your library in a random order." Kumano Faces Kakkazan comes down on turn 1
+# (Mox Ruby), Tom Bombadil on turn 3 (all five Moxen), and chapter III (turn 5) is its final chapter. Bot1's library then holds Island, Esper Origins
+# (a Saga only on its back face, a sorcery card in the library: CR 712.6a, not a Saga card), Pacifism (an enchantment card, not a Saga card), Fable of the
+# Mirror-Breaker (a Saga on its front face: found) and Founding the Third Path (a Saga below the one found, which stays). Fable enters with its lore counter
+# (chapter I makes the Goblin Shaman); the Island, Esper Origins and Pacifism go to the bottom. Bot2's library, with a Saga on top at that moment, is not
+# touched.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Mox Emerald
+Kumano Faces Kakkazan
+Tom Bombadil
+Island
+Island
+Island
+Esper Origins
+Pacifism
+Fable of the Mirror-Breaker
+Founding the Third Path
+Island x17
+
+[Bot2 Deck]
+Island x9
+Fable of the Mirror-Breaker
+Island x14
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Kumano Faces Kakkazan.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Tom Bombadil.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana =
+[T5 Bot1.Main1]
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Fable of the Mirror-Breaker = (absent)
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main2]
+? Bot1.Battlefield.Fable of the Mirror-Breaker.Counters.Lore = 1
+? Bot1.Battlefield.Fable of the Mirror-Breaker.Tapped = false
+
+[Expect]
+Bot1.Battlefield.Tom Bombadil.Types = Creature
+Bot1.Battlefield.Kumano Faces Kakkazan = (absent)
+Bot1.Battlefield.Etching of Kumano.Types = Enchantment; Creature
+Bot1.Battlefield.Founding the Third Path = (absent)
+Bot1.Battlefield.Esper Origins = (absent)
+Bot1.Battlefield.Goblin Shaman Token.Power = 2
+Bot1.Library.Count = 21
+Bot1.Library.Top = Founding the Third Path
+Bot1.Revealed = Esper Origins; Fable of the Mirror-Breaker; Island; Pacifism
+Bot2.Revealed = (absent)
+Bot1.Hand.Count = 2
+Bot2.Library.Count = 15
+Bot2.Battlefield.Count = 0

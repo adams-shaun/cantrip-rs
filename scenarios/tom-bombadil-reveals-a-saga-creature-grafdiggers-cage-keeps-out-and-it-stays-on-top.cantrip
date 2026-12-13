@@ -1,0 +1,65 @@
+# Tom Bombadil's reveal finds a Saga card that can't enter: Bot2's Grafdigger's Cage keeps creature cards in libraries from entering, and Summon: Choco/Mog
+# is an enchantment creature card. On turn 5 Kumano Faces Kakkazan's final chapter triggers Tom, who reveals Island and Choco/Mog and stops there. "Put that
+# card onto the battlefield" is impossible and is ignored (CR 101.3, 609.3), so Choco/Mog stays in the library; only "the rest", the Island, goes to the
+# bottom. Choco/Mog is left on top, and Founding the Third Path, the next Saga card under it, is not looked for.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Mox Emerald
+Kumano Faces Kakkazan
+Tom Bombadil
+Island
+Island
+Island
+Summon: Choco/Mog
+Founding the Third Path
+Island x15
+
+[Bot2 Deck]
+Island
+Grafdigger's Cage
+Island x23
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Kumano Faces Kakkazan.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.Grafdigger's Cage.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Tom Bombadil.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main2]
+
+[Expect]
+Bot2.Battlefield = Grafdigger's Cage; Island
+Bot1.Battlefield.Summon: Choco/Mog = (absent)
+Bot1.Battlefield.Founding the Third Path = (absent)
+Bot1.Library.Top = Summon: Choco/Mog
+Bot1.Revealed = Island; Summon: Choco/Mog

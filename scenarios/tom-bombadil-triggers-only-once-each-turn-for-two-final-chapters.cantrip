@@ -1,0 +1,74 @@
+# Tom Bombadil's reveal "triggers only once each turn": two Kumano Faces Kakkazan cast together on turn 3 reach their final chapter III together on turn 7,
+# both chapter abilities resolve, and only the first makes Tom Bombadil (cast on turn 5) reveal anything: Fable of the Mirror-Breaker is put onto the
+# battlefield and Founding the Third Path, the next Saga in the library, is left there (a second reveal would have put it onto the battlefield too). The limit
+# is each turn's: on turn 11 Fable's own final chapter III resolves, the same Tom Bombadil triggers again, and Founding the Third Path enters.
+
+[Bot1 Deck]
+Mountain
+Mox Ruby
+Mox Sapphire
+Mox Jet
+Kumano Faces Kakkazan
+Kumano Faces Kakkazan
+Plains
+Forest
+Tom Bombadil
+Island
+Island
+Fable of the Mirror-Breaker
+Island x5
+Founding the Third Path
+Island x9
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Mountain.Activate
+Bot1.Hand.Kumano Faces Kakkazan.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Kumano Faces Kakkazan.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Tom Bombadil.Cast
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main1]
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main2]
+? Bot1.Battlefield.Fable of the Mirror-Breaker.Counters.Lore = 1
+? Bot1.Battlefield.Founding the Third Path = (absent)
+? Bot1.Revealed = Fable of the Mirror-Breaker; Island
+[T11 Bot1.Main1]
+? Bot1.Battlefield.Founding the Third Path = (absent)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T11 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield.Reflection of Kiki-Jiki.Types = Enchantment; Creature
+Bot1.Battlefield.Founding the Third Path.Types = Enchantment
+Bot1.Battlefield.Etching of Kumano#1.Types = Enchantment; Creature
+Bot1.Battlefield.Etching of Kumano#2.Types = Enchantment; Creature

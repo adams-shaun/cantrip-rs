@@ -1,0 +1,99 @@
+# Tom Bombadil's "Sagas you control" is control, not ownership (CR 108.4 - owner and controller are told apart; CR 110.2). Bot1 has Founding the Third Path
+# with two lore counters (read ahead) from turn 3, so only two. On turn 4 Bot2 casts two of its own, two counters each, and gives one to Bot1 with
+# Harmless Offering: Bot1 now controls two Sagas, one it owns and one Bot2 owns, four lore counters among them, and Tom Bombadil has Hexproof and
+# Indestructible; the Saga Bot2 kept, and the one Bot1 owns, count for nobody who does not control them (Bot2's Founding alone is two).
+
+[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Emerald
+Tom Bombadil
+Island
+Founding the Third Path
+Island x20
+
+[Bot2 Deck]
+Island
+Black Lotus
+Founding the Third Path
+Founding the Third Path
+Mox Ruby
+Mox Jet
+Harmless Offering
+Mountain
+Island x15
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Tom Bombadil.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Founding the Third Path.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Number(2)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Founding the Third Path.Counters.Lore = 2
+? Bot1.Battlefield.Tom Bombadil.Keywords = (absent)
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.Founding the Third Path.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Number(2)
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Founding the Third Path.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Number(2)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Tom Bombadil.Keywords = (absent)
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Harmless Offering.Cast
+Bot2.Target(Bot1)
+Bot2.Target(Founding the Third Path#1)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Tom Bombadil.Keywords = Hexproof; Indestructible
+
+[Expect]
+Bot1.Battlefield.Tom Bombadil.Keywords = Hexproof; Indestructible
+Bot1.Battlefield.Founding the Third Path#1.Counters.Lore = 2
+Bot1.Battlefield.Founding the Third Path#2.Counters.Lore = 2
+Bot2.Battlefield.Founding the Third Path.Counters.Lore = 2

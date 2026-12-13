@@ -1,0 +1,111 @@
+# Tom Bombadil: "As long as there are four or more lore counters among Sagas you control, Tom Bombadil has hexproof and indestructible". On turn 4
+# Bot2 controls two Founding the Third Paths with two lore counters each (read ahead), four in all, and Bot1 only the Kumano Faces Kakkazan from turn 3
+# (one lore counter): the other player's Sagas do not count, Tom has no hexproof, and Bot2's Lightning Bolt targets him. On turn 5 Bot1's Kumano has two
+# lore counters and a new Founding the Third Path (read ahead, one) makes three, one short of four: a second Bolt targets Tom again.
+# On turn 6 Bot2's two Sagas reach chapter III, their final one: at least one of those abilities resolves (a Bolt in Bot2's graveyard is exiled) and both
+# Sagas are sacrificed. They are not Sagas Bot1 controls, so Tom Bombadil does not trigger and Bot1 reveals nothing.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Emerald
+Tom Bombadil
+Kumano Faces Kakkazan
+Founding the Third Path
+Island
+Island x15
+
+[Bot2 Deck]
+Island
+Black Lotus
+Founding the Third Path
+Founding the Third Path
+Mox Ruby
+Lightning Bolt
+Lightning Bolt
+Mountain
+Island x15
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Tom Bombadil.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Kumano Faces Kakkazan.Cast
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.Founding the Third Path.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Number(2)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Founding the Third Path.Counters.Lore = 2
+Bot2.Hand.Founding the Third Path.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Number(2)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Tom Bombadil.Keywords = (absent)
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Tom Bombadil)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Tom Bombadil.Damage = 3
+[T5 Bot1.Main1]
+? Bot1.Battlefield.Kumano Faces Kakkazan.Counters.Lore = 2
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Founding the Third Path.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Number(1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Founding the Third Path.Counters.Lore = 1
+? Bot1.Battlefield.Tom Bombadil.Keywords = (absent)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Tom Bombadil)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Tom Bombadil.Damage = 3
+? Bot2.Battlefield.Founding the Third Path#1.Counters.Lore = 2
+? Bot2.Battlefield.Founding the Third Path#2.Counters.Lore = 2
+[T6 Bot2.Main2]
+
+[Expect]
+Turn = 6
+Bot2.Battlefield.Founding the Third Path = (absent)
+Exile = Lightning Bolt
+Bot1.Battlefield.Tom Bombadil.Types = Creature
+Bot1.Revealed = (absent)

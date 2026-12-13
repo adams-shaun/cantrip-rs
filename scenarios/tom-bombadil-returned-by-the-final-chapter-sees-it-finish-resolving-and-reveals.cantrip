@@ -1,0 +1,67 @@
+# Tom Bombadil, the 2023-06-16 ruling: "An ability that triggers when another ability resolves ... triggers when all of its instructions have been
+# followed and it has been removed from the stack. For example, if Tom Bombadil is returned to the battlefield by the final chapter ability of Elspeth
+# Conquers Death, it will be on the battlefield in time to see that final chapter ability finish resolving ... and thus Tom Bombadil's last ability will
+# trigger." The Princess Takes Flight exiles Tom Bombadil with chapter I (turn 3; chapter II, turn 5, finds no creature of Bot1's to target) and returns it, a new object, with its final chapter III (turn 7): the trigger reveals Island and puts Founding the Third Path, the Saga
+# under it, onto the battlefield.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Emerald
+Tom Bombadil
+Island
+The Princess Takes Flight
+Island
+Island
+Island
+Founding the Third Path
+Island x15
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Tom Bombadil.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.The Princess Takes Flight.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Target(Tom Bombadil)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Tom Bombadil = (absent)
+[T7 Bot1.Main1]
+? Bot1.Battlefield.Tom Bombadil = (absent)
+? Bot1.Battlefield.The Princess Takes Flight.Counters.Lore = 3
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Tom Bombadil.Types = Creature
+? Bot1.Battlefield.Founding the Third Path = (absent)
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield.Tom Bombadil.SummoningSick = true
+Bot1.Battlefield.Founding the Third Path.Counters.Lore = 1
+Bot1.Battlefield.The Princess Takes Flight = (absent)
+Bot1.Revealed = Founding the Third Path; Island

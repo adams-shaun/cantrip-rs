@@ -1,0 +1,94 @@
+# Tom Bombadil, the 2023-06-16 ruling: damage stays marked until cleanup, and "if you control Tom Bombadil with at least 4 damage on it as well as a single
+# Saga which has four or more lore counters on it, and that Saga leaves the battlefield later in the turn, Tom Bombadil will be destroyed. This will be
+# true even if that Saga leaves as a result of its final chapter ability leaving the stack". Medomai's Prophecy gets its fourth lore counter on turn 9
+# and chapter IV (final) goes on the stack. With it there Bot2 casts two Fuel the Flames (2 damage to each creature each): Tom Bombadil, hexproof and
+# indestructible on four lore counters, has 4 damage marked and stays. Chapter IV resolves, the Saga is sacrificed (CR 715.4) and the state-based
+# actions destroy Tom Bombadil (CR 704.5g). The ability that triggered as chapter IV resolved still goes on the stack and resolves: Founding the Third
+# Path, the top card of the library, is the Saga it puts onto the battlefield.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Emerald
+Tom Bombadil
+Island
+Medomai's Prophecy
+Island
+Island
+Island
+Founding the Third Path
+Island x15
+
+[Bot2 Deck]
+Black Lotus
+Mox Ruby
+Mountain
+Mountain
+Fuel the Flames
+Fuel the Flames
+Island
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Tom Bombadil.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Medomai's Prophecy.Cast
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Pass
+Bot1.Pass
+[T9 Bot1.Main1]
+? Bot1.Battlefield.Medomai's Prophecy.Counters.Lore = 4
+? Bot1.Battlefield.Tom Bombadil.Keywords = Hexproof; Indestructible
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Fuel the Flames.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Fuel the Flames.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Tom Bombadil.Damage = 4
+? Bot1.Battlefield.Tom Bombadil.Keywords = Hexproof; Indestructible
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Tom Bombadil = (absent)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Graveyard = Tom Bombadil; Medomai's Prophecy
+Bot1.Battlefield.Medomai's Prophecy = (absent)
+Bot1.Battlefield.Founding the Third Path.Counters.Lore = 1

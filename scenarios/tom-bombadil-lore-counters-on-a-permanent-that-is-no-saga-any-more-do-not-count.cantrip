@@ -1,0 +1,73 @@
+# Tom Bombadil counts "lore counters among Sagas you control", not every lore counter. On turn 5 Bot1 controls Summon: Brynhildr, an enchantment
+# creature with the subtypes Saga and Knight, and Founding the Third Path (read ahead), two lore counters each: four, so Tom Bombadil has Hexproof and
+# Indestructible. Then Bot1 enchants Brynhildr with Kenrith's Transformation: it is an Elk creature and loses its other card types, and the enchantment
+# type Saga goes with the enchantment type, while its lore counters stay on it (CR 205.1a). Two counters are left among Sagas, and Tom has neither keyword.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Emerald
+Tom Bombadil
+Summon: Brynhildr
+Kenrith's Transformation
+Island
+Founding the Third Path
+Island x15
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Tom Bombadil.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Summon: Brynhildr.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Founding the Third Path.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Number(2)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Founding the Third Path.Counters.Lore = 2
+? Bot1.Battlefield.Summon: Brynhildr.Subtypes = Knight; Saga
+? Bot1.Battlefield.Summon: Brynhildr.Counters.Lore = 2
+? Bot1.Battlefield.Tom Bombadil.Keywords = Hexproof; Indestructible
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Kenrith's Transformation.Cast(Bot1.Battlefield.Summon: Brynhildr)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 5
+Bot1.Battlefield.Summon: Brynhildr.Types = Creature
+Bot1.Battlefield.Summon: Brynhildr.Subtypes = Elk
+Bot1.Battlefield.Summon: Brynhildr.Counters.Lore = 2
+Bot1.Battlefield.Founding the Third Path.Counters.Lore = 2
+Bot1.Battlefield.Tom Bombadil.Keywords = (absent)

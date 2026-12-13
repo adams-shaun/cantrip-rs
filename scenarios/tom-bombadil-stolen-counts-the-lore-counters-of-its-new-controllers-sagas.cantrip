@@ -1,0 +1,83 @@
+# Tom Bombadil's "Sagas you control" is read for whoever controls him. Bot1 has no Saga; Bot2 has two Founding the Third Paths with two lore counters each
+# (read ahead): four, none Bot1's, so Tom Bombadil in Bot1's hands has no hexproof (Act of Treason targets him) and, once Bot2 controls him, has Hexproof
+# and Indestructible from the four counters among Bot2's Sagas.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Emerald
+Tom Bombadil
+Island
+Island x20
+
+[Bot2 Deck]
+Island
+Black Lotus
+Founding the Third Path
+Founding the Third Path
+Mox Ruby
+Mox Jet
+Act of Treason
+Mountain
+Island x15
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Tom Bombadil.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.Founding the Third Path.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Number(2)
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Founding the Third Path.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Number(2)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Tom Bombadil.Keywords = (absent)
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Tom Bombadil)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Tom Bombadil.Keywords = Haste; Hexproof; Indestructible
+
+[Expect]
+Bot2.Battlefield.Tom Bombadil.Keywords = Haste; Hexproof; Indestructible
+Bot2.Battlefield.Founding the Third Path#1.Counters.Lore = 2
+Bot2.Battlefield.Founding the Third Path#2.Counters.Lore = 2
