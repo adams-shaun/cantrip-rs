@@ -1,0 +1,67 @@
+# Will of the Sultai ({4}{G}, sorcery): "Choose one. If you control a commander as you cast this spell, you may choose both
+# instead. - Target player mills three cards. Return all land cards from your graveyard to the battlefield tapped. - Put X
+# +1/+1 counters on target creature, where X is the number of lands you control. It gains trample until end of turn."
+# Bot1 casts its commander Raging Goblin, then both modes (CR 700.2). Mode one targets Bot1: its top three cards Forest,
+# Memnite and Forest are milled and the two Forests come back tapped together, the Memnite stays (CR 701.17a); mode two
+# runs after it (CR 608.2c), so X is counted as it resolves with the two returned lands (CR 608.2h): Forest + 2 = 3 counters
+# on the Goblin (1/1, so 4/4 with trample), not the 1 of the lands there when the spell was cast, and the Memnite, which
+# was not the target, gets none. A sorcery, it is refused with its cost payable while the Memnite spell is on the stack.
+# The cost is {4}{G} paid exactly (Emerald G, Forest G, Lotus three).
+
+[Format]
+Commander
+[Bot1 Commander]
+Raging Goblin
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Mox Emerald
+Forest
+Will of the Sultai
+Forest
+Memnite
+Forest
+Memnite
+Forest
+Forest x30
+[Bot2 Deck]
+Mountain x40
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Forest.Play
+Bot1.Hand.Memnite.Cast
+! Bot1.Hand.Will of the Sultai.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Command.Raging Goblin.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Will of the Sultai.Cast
+Bot1.Modes(1; 2)
+Bot1.Target(Bot1)
+Bot1.Target(Bot1.Battlefield.Raging Goblin)
+Bot1.Pass
+? Bot1.Mana =
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Turn = 1
+Stack.Count = 0
+Bot1.Graveyard = Will of the Sultai; Memnite; Black Lotus
+Bot1.Library.Count = 30
+Bot1.Battlefield.Forest#1.Tapped = true
+Bot1.Battlefield.Forest#2.Tapped = true
+Bot1.Battlefield.Forest#3.Tapped = true
+Bot1.Battlefield.Raging Goblin.Counters.PlusOnePlusOne = 3
+Bot1.Battlefield.Raging Goblin.Power = 4
+Bot1.Battlefield.Raging Goblin.Keywords = Haste; Trample
+Bot1.Battlefield.Memnite.Counters.PlusOnePlusOne = (absent)
+Bot2.Graveyard =

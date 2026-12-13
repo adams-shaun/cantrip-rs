@@ -1,0 +1,63 @@
+# Will of the Sultai: with a commander, "you may choose both instead" is optional (CR 700.2): Bot1 controls its commander
+# Raging Goblin and chooses only the second mode on turn 3, targeting Bot2's Memnite (any creature, not only Bot1's own
+# Goblin). Bot1 controls two Forests and Bot2 a Mountain, so X is 2 (the lands "you control"), and the Memnite (1/1)
+# gets two counters and trample, the Goblin none. The first mode is not chosen: Bot1's library
+# is not milled. On Bot2's turn 4 the trample is gone ("until end of turn", CR 514.2) and the counters stay (CR 122.1).
+
+[Format]
+Commander
+[Bot1 Commander]
+Raging Goblin
+[Bot1 Deck]
+Mox Ruby
+Mox Emerald
+Forest
+Forest
+Sol Ring
+Will of the Sultai
+Forest
+Island
+Island x32
+[Bot2 Deck]
+Memnite
+Mountain x39
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Command.Raging Goblin.Cast
+Bot1.Pass
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot2.Hand.Mountain.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest#1.Activate
+Bot1.Battlefield.Forest#2.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.Will of the Sultai.Cast
+Bot1.Modes(2)
+Bot1.Target(Bot2.Battlefield.Memnite)
+Bot1.Pass
+? Bot1.Mana =
+Bot2.Pass
+? Stack.Count = 0
+? Bot2.Battlefield.Memnite.Counters.PlusOnePlusOne = 2
+? Bot2.Battlefield.Memnite.Keywords = Trample
+? Bot1.Battlefield.Raging Goblin.Counters.PlusOnePlusOne = (absent)
+? Bot1.Library.Count = 32
+[T4 Bot2.Main1]
+
+[Expect]
+Turn = 4
+Bot2.Battlefield.Memnite.Counters.PlusOnePlusOne = 2
+Bot2.Battlefield.Memnite.Power = 3
+Bot2.Battlefield.Memnite.Keywords = (absent)

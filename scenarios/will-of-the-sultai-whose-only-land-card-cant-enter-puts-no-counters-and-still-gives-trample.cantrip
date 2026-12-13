@@ -1,0 +1,60 @@
+# Will of the Sultai: X is the lands Bot1 controls once the first mode is done (CR 608.2h), not the land cards it meant
+# to return. Bot1 controls no land (artifacts pay the {4}{G}) and mills Dryad Arbor and two Memnites. The Arbor is a land
+# card and a creature card, so Grafdigger's Cage keeps it in the graveyard ("Creature cards in graveyards and libraries
+# can't enter the battlefield"). X is 0: the Goblin gets no counter, and gains trample all the same.
+
+[Format]
+Commander
+[Bot1 Commander]
+Raging Goblin
+[Bot1 Deck]
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Sol Ring
+Grafdigger's Cage
+Will of the Sultai
+Memnite
+Memnite
+Dryad Arbor
+Memnite
+Memnite
+Island x29
+[Bot2 Deck]
+Mountain x40
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Command.Raging Goblin.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.Grafdigger's Cage.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Will of the Sultai.Cast
+Bot1.Modes(1; 2)
+Bot1.Target(Bot1)
+Bot1.Target(Bot1.Battlefield.Raging Goblin)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Turn = 3
+Bot1.Graveyard = Will of the Sultai; Memnite; Memnite; Dryad Arbor
+Bot1.Battlefield.Dryad Arbor = (absent)
+Bot1.Battlefield.Raging Goblin.Counters.PlusOnePlusOne = (absent)
+Bot1.Battlefield.Raging Goblin.Power = 1
+Bot1.Battlefield.Raging Goblin.Keywords = Haste; Trample

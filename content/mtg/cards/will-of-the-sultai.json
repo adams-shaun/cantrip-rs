@@ -1,0 +1,6 @@
+{
+  "name": "Will of the Sultai",
+  "manaCost": "{4}{G}",
+  "type": "Sorcery",
+  "oracleText": "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Target player mills three cards. Return all land cards from your graveyard to the battlefield tapped.\n• Put X +1/+1 counters on target creature, where X is the number of lands you control. It gains trample until end of turn."
+}

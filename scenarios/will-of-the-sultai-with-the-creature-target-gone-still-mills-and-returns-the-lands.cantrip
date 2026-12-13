@@ -1,0 +1,72 @@
+# Will of the Sultai: with both modes chosen, the second mode's target is gone as the spell resolves - Bot2 Lightning Bolts
+# Bot1's Memnite in response - but the first mode's target, Bot1, is still legal, so the spell resolves and does what it
+# can (CR 608.2b): Bot1's top three cards Forest, Memnite and Forest are milled and the Forests return tapped, and no
+# counters go anywhere (the Goblin, not the target, has none). Cast on turn 3 so that Bot2's Mox Ruby, cast on its turn 2,
+# can pay for the Bolt.
+
+[Format]
+Commander
+[Bot1 Commander]
+Raging Goblin
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Mox Emerald
+Forest
+Will of the Sultai
+Memnite
+Forest
+Island
+Forest
+Memnite
+Forest
+Island x29
+[Bot2 Deck]
+Mox Ruby
+Lightning Bolt
+Island x38
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Command.Raging Goblin.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Forest#2.Activate
+Bot1.Hand.Will of the Sultai.Cast
+Bot1.Modes(1; 2)
+Bot1.Target(Bot1)
+Bot1.Target(Bot1.Battlefield.Memnite)
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Memnite)
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 1
+? Bot1.Battlefield.Memnite = (absent)
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+
+[Expect]
+Turn = 3
+Stack.Count = 0
+Bot1.Graveyard = Will of the Sultai; Memnite; Memnite; Black Lotus
+Bot1.Library.Count = 29
+Bot1.Battlefield.Forest#3.Tapped = true
+Bot1.Battlefield.Forest#4.Tapped = true
+Bot1.Battlefield.Raging Goblin.Counters.PlusOnePlusOne = (absent)
+Bot1.Battlefield.Raging Goblin.Keywords = Haste

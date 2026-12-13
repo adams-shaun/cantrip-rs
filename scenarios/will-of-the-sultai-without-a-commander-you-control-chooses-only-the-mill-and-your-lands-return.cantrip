@@ -1,0 +1,69 @@
+# Will of the Sultai: "Choose one." Bot1's commander Kytheon stays in the command zone, where nobody controls it, and
+# Bot2's commander Raging Goblin is on the battlefield under Bot2's control: Bot1 controls no commander (CR 903.3d), so
+# choosing both modes is refused (CR 700.2a) and Bot1 chooses the first mode alone, on turn 3. It targets itself: its top
+# three cards Forest, Memnite and Forest are milled, and the two Forests come back tapped (CR 701.17a), the Memnite stays
+# in the graveyard. The second mode is not run: the Memnite on the battlefield gets no counter and no trample. Cost {4}{G}:
+# Black Lotus three, Sol Ring two and a Forest; refused with {W}{W}{W}{C}{C} (five mana, no green: the {G} is not generic).
+
+[Format]
+Commander
+[Bot1 Commander]
+Kytheon, Hero of Akros
+[Bot1 Deck]
+Black Lotus
+Forest
+Will of the Sultai
+Forest
+Memnite
+Sol Ring
+Island
+Island
+Forest
+Memnite
+Forest
+Island x29
+[Bot2 Commander]
+Raging Goblin
+[Bot2 Deck]
+Mountain x40
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mountain.Activate
+Bot2.Command.Raging Goblin.Cast
+Bot2.Pass
+[T3 Bot1.Upkeep]
+Bot1.Battlefield.Forest.Activate
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Sol Ring.Activate
+! Bot1.Hand.Will of the Sultai.Cast(Mana: short)
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest#2.Activate
+Bot1.Hand.Will of the Sultai.Cast
+! Bot1.Modes(1; 2)
+Bot1.Modes(1)
+Bot1.Target(Bot1)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Turn = 3
+Stack.Count = 0
+Bot1.Command = Kytheon, Hero of Akros
+Bot1.Graveyard = Will of the Sultai; Memnite; Black Lotus
+Bot1.Library.Count = 29
+Bot1.Battlefield.Forest#3.Tapped = true
+Bot1.Battlefield.Forest#4.Tapped = true
+Bot1.Battlefield.Memnite.Counters.PlusOnePlusOne = (absent)
+Bot1.Battlefield.Memnite.Keywords = (absent)
+Bot2.Graveyard =

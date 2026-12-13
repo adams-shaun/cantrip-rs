@@ -1,0 +1,69 @@
+# Will of the Sultai: "Whether or not you control a commander is determined only once, as you choose the modes for this
+# spell. If you somehow lose control of that commander before you finish casting the spell (perhaps because you sacrifice
+# it to activate a mana ability), it won't change the number of modes chosen." (ruling 2025-04-04; CR 601.2b, 601.2g-h).
+# On turn 3 Bot1 controls its commander Raging Goblin and a Memnite, chooses both modes (mill itself, count the lands onto
+# the Memnite), then pays {4}{G} with Mox Emerald, Mox Jet, Forest and Ashnod's Altar, sacrificing the Goblin. Both modes
+# still resolve: the top three cards Forest, Memnite and Forest are milled and the Forests return tapped, and the Memnite
+# gets X = 3 counters (Forest and the two returned ones; the Goblin is gone) and trample.
+
+[Format]
+Commander
+[Bot1 Commander]
+Raging Goblin
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Mox Emerald
+Mox Jet
+Forest
+Ashnod's Altar
+Will of the Sultai
+Memnite
+Forest
+Memnite
+Forest
+Island x29
+[Bot2 Deck]
+Mountain x40
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Command.Raging Goblin.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Ashnod's Altar.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Hand.Will of the Sultai.Cast
+Bot1.Modes(1; 2)
+Bot1.Target(Bot1)
+Bot1.Target(Bot1.Battlefield.Memnite)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Ashnod's Altar.Activate(Sacrifice: Raging Goblin)
+Bot1.Pass
+? Stack.Count = 1
+? Bot1.Battlefield.Raging Goblin = (absent)
+? Bot1.Mana =
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Turn = 3
+Stack.Count = 0
+Bot1.Battlefield.Raging Goblin = (absent)
+Bot1.Battlefield.Memnite.Counters.PlusOnePlusOne = 3
+Bot1.Battlefield.Memnite.Keywords = Trample
+Bot1.Battlefield.Forest#2.Tapped = true
+Bot1.Battlefield.Forest#3.Tapped = true
