@@ -1365,6 +1365,8 @@ impl Game {
         }
         self.forget();
         self.run();
+        // The replay came to the point the concession was kept at: nobody is asked while a player who conceded is in the game.
+        debug_assert!(self.state.is_over() || self.state.player(player).lost, "{player:?} conceded and is still in the game");
     }
 
     /// Drops journal entries nothing can roll back to: everything before the oldest run still waiting, when no
@@ -1848,15 +1850,18 @@ impl<'a> Cx<'a> {
 
     /// A player who conceded by this point of the run leaves the game here, on every replay (`Game::concede`). Again at the
     /// same point does nothing more: a player who has left does not leave again - but one whose leaving was undone with the
-    /// action it came in the middle of (`takeback::take_back`) does.
+    /// action it came in the middle of (`takeback::take_back`) does. What a leaving brings about - the return of what was exiled
+    /// until a permanent leaves - ends events of the run (`Cx::one_event`), and who concedes after those leaves here too.
     pub(crate) fn concessions_here(&mut self) -> bool {
         if self.g.state.agenda.get(self.frame).is_none_or(|f| f.conceded.is_empty()) {
             return false;
         }
-        let here: Vec<PlayerId> = self.conceding_here().collect();
-        let changed = !here.is_empty();
-        for p in here {
-            ops::concede(self, p);
+        let mut changed = false;
+        while !self.g.state.is_over() {
+            let conceding = self.conceding_here().next();
+            let Some(player) = conceding else { break };
+            ops::concede(self, player);
+            changed = true;
         }
         changed
     }

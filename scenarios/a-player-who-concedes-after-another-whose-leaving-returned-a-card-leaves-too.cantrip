@@ -1,0 +1,64 @@
+# CR 104.3a, 800.4a, 610.3: Bot2's Disenchant targets Bot1's Trapped in the Screen, which has exiled Bot2's Ornithopter. Bot1 concedes
+# as Bot2 is asked to pay for its ward, and the Ornithopter returns. Asked again, Bot2 concedes too, and takes it along.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Emerald
+Trapped in the Screen
+Island x16
+
+[Bot2 Deck]
+Plains
+Mox Pearl
+Mox Pearl
+Disenchant
+Ornithopter
+Plains x15
+
+[Bot3 Deck]
+Island x20
+
+[Bot4 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Plains.Play
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Ornithopter.Cast
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Trapped in the Screen.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot4.Pass
+Bot1.Target(Bot2.Battlefield.Ornithopter)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot4.Pass
+[T6 Bot2.Main1]
+Bot2.Battlefield.Plains.Activate
+Bot2.Battlefield.Mox Pearl#1.Activate
+Bot2.Battlefield.Mox Pearl#2.Activate
+Bot2.Hand.Disenchant.Cast(Trapped in the Screen)
+Bot2.Pass
+Bot3.Pass
+Bot4.Pass
+Bot1.Pass
+Bot1.Concede
+? Bot2.Battlefield.Ornithopter.Tapped = false
+Bot2.Concede
+
+[Expect]
+Bot1.LostTo = Conceded
+Bot2.LostTo = Conceded
+LeftBattlefield.Count = 9
