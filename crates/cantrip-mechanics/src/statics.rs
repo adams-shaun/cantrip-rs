@@ -1122,6 +1122,30 @@ pub fn grant_activated_abilities_from(view: &dyn LayerQuery, cards: &[(ObjectId,
     grant_activated_from(view, cards.iter().map(|&(origin, card)| (Lent::of(origin), card)), chars);
 }
 
+/// "Has all activated abilities of [these battlefield permanents]" (CR 613.1f, layer 6), in battlefield order: the abilities each
+/// permanent has now - printed, or given by an effect before this one (`view.chars`), not its card's printed ones - except a
+/// special action (CR 116.2), each lent with its physical donor, which `AbilityInstance::acquisition.lent_by` (CR 609.4b) and the
+/// limits kept for each donor depend on. The same ability from two permanents is two abilities (CR 113.2c). `from` is asked first,
+/// of the object alone (a controller test), so the characteristics of the permanents it rejects are never worked out; `donates` is
+/// then asked of the characteristics. Drana and Linvala (creatures a player other than its controller controls) and Marvin,
+/// Murderous Mimic (other-named creatures its controller controls) grant them.
+pub fn grant_activated_abilities_of_permanents(view: &dyn LayerQuery, chars: &mut Chars, from: impl Fn(ObjectId) -> bool, donates: impl Fn(&Chars) -> bool) {
+    for &id in view.state().battlefield() {
+        if !from(id) {
+            continue;
+        }
+        let donor = view.chars(id);
+        if !donates(&donor) {
+            continue;
+        }
+        for ability in donor.abilities() {
+            if matches!(view.cards().ability(ability), AbilityDef::Activated(a) if !a.special_action) {
+                chars.grant_ability_from(ability, id);
+            }
+        }
+    }
+}
+
 /// `grant_activated_abilities_from`, each card's lent by a lending that began when it says (`Lent::since`): one the effect
 /// lends only while something about it holds, which may stop and start again (Koh, the Face Stealer's "the last chosen
 /// card"), so each time it starts is another acquisition (CR 607.5).
