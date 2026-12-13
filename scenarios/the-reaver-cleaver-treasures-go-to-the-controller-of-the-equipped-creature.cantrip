@@ -1,0 +1,58 @@
+# "You" in the creature's granted ability is the creature's controller (CR 113.8, 603.3a), not the Cleaver's: Bot1 casts The Reaver Cleaver and equips Memnite (a free
+# 1/1, 2/2 with it) on turn 1. On turn 2 Bot2 takes Memnite with Act of Treason (the Cleaver stays Bot1's and stays attached) and attacks with it (haste): it
+# deals 2 to Bot1 (the Cleaver's +1/+1 and trample are Memnite's whoever controls it), and Bot2, not Bot1, creates the two Treasures.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Sapphire
+Mox Jet
+Black Lotus
+The Reaver Cleaver
+Memnite
+Island
+Island x20
+
+[Bot2 Deck]
+Black Lotus
+Act of Treason
+Forest x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Memnite.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.The Reaver Cleaver.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.The Reaver Cleaver.Activate(Memnite)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana =
+? Bot1.Battlefield.Memnite.Power = 2
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Memnite)
+Bot2.Pass
+Bot1.Pass
+Bot2.Attack(Memnite)
+[T2 Bot2.CombatDamage]
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+? Bot1.Life = 18
+? Bot2.Battlefield.Memnite.Keywords = Haste; Trample
+
+[Expect]
+Bot1.Life = 18
+Bot1.Battlefield.The Reaver Cleaver.AttachedTo = Memnite
+Bot1.Battlefield.Count = 4
+Bot2.Battlefield.Count = 3

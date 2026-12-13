@@ -1,0 +1,81 @@
+# The Reaver Cleaver (CR 702.6a equip, 613.1f, 702.19 trample, 510.1, 603.2): Bot1 casts it ({2}{R} from three Moxen, checked) and a Grizzly Bears
+# (2/2) on turn 1, and equips it on turn 3 (Equip {3}, pool checked empty): the Bears are 3/3 with trample. Bot2 has Furnace of Rath ({1}{R}{R}{R}), which
+# doubles all damage. The Bears attack, blocked by Bot2's Memnite (1/1): Bot1 assigns 1 to Memnite (lethal) and 2 to Bot2, doubled to 2 and 4. "That many" is
+# the 4 dealt to the player - not the 3 power, not the 2 assigned to the player, not the 2 the blocker took - so four Treasures, and the damage to
+# the creature makes none.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Sapphire
+Mox Jet
+Black Lotus
+The Reaver Cleaver
+Grizzly Bears
+Island
+Island x20
+
+[Bot2 Deck]
+Black Lotus
+Mox Ruby
+Furnace of Rath
+Memnite
+Forest x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.The Reaver Cleaver.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana =
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Grizzly Bears.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Furnace of Rath.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.The Reaver Cleaver.Activate(Grizzly Bears)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana =
+? Bot1.Battlefield.Grizzly Bears.Power = 3
+? Bot1.Battlefield.Grizzly Bears.Toughness = 3
+? Bot1.Battlefield.Grizzly Bears.Keywords = Trample
+? Bot1.Battlefield.Count = 5
+Bot1.Attack(Grizzly Bears > Bot2)
+Bot2.Block(Memnite > Grizzly Bears)
+Bot1.AssignDamage(Grizzly Bears > Memnite: 1; Grizzly Bears > Bot2: 2)
+[T3 Bot1.CombatDamage]
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot2.Life = 16
+
+[Expect]
+Bot2.Life = 16
+Bot2.Battlefield.Memnite = (absent)
+Bot1.Battlefield.Count = 9
+Bot1.Battlefield.Treasure Token#4.Token = true
+Bot1.Battlefield.Treasure Token#4.Tapped = false

@@ -1,0 +1,6 @@
+{
+  "name": "The Reaver Cleaver",
+  "manaCost": "{2}{R}",
+  "type": "Legendary Artifact — Equipment",
+  "oracleText": "Equipped creature gets +1/+1 and has trample and \"Whenever this creature deals combat damage to a player or planeswalker, create that many Treasure tokens.\"\nEquip {3}"
+}

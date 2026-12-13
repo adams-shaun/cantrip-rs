@@ -1,0 +1,84 @@
+# The Reaver Cleaver's granted ability is for combat damage "to a player or planeswalker" (CR 510.2, 603.2): Bot1's equipped Prodigal Sorcerer (1/1, so 2/2
+# with the Cleaver; equipped on turn 3 for Equip {3}; The Reaver Cleaver is a legendary artifact Equipment costing {2}{R}, refused with no red mana) attacks Bot2's Jace, the Mind Sculptor (loyalty 3) on turn 3. It deals 2 combat damage, so Jace is at 1
+# and Bot1 creates two Treasures - "that many" is the damage dealt, not Jace's loyalty. On turn 5 the Sorcerer pings Bot2 for 1 damage, which is not combat damage, and
+# nothing triggers.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Sapphire
+Mox Jet
+Black Lotus
+The Reaver Cleaver
+Prodigal Sorcerer
+Island
+Island x20
+
+[Bot2 Deck]
+Black Lotus
+Mox Sapphire
+Jace, the Mind Sculptor
+Forest x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+! Bot1.Hand.The Reaver Cleaver.Cast(Mana: short)
+Bot1.Hand.Prodigal Sorcerer.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.The Reaver Cleaver.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana =
+? Bot1.Battlefield.The Reaver Cleaver.Types = Artifact
+? Bot1.Battlefield.The Reaver Cleaver.Subtypes = Equipment
+? Bot1.Battlefield.The Reaver Cleaver.Supertypes = Legendary
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Jace, the Mind Sculptor.Cast
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Jace, the Mind Sculptor.Counters.Loyalty = 3
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.The Reaver Cleaver.Activate(Prodigal Sorcerer)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana =
+? Bot1.Battlefield.Count = 5
+Bot1.Attack(Prodigal Sorcerer > Bot2.Battlefield.Jace, the Mind Sculptor)
+[T3 Bot1.CombatDamage]
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot2.Battlefield.Jace, the Mind Sculptor.Counters.Loyalty = 1
+? Bot1.Battlefield.Count = 7
+[T5 Bot1.Main1]
+Bot1.Battlefield.Prodigal Sorcerer.Activate(Bot2)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Life = 19
+? Stack.Count = 0
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+
+[Expect]
+Bot2.Life = 19
+Bot2.Battlefield.Jace, the Mind Sculptor.Counters.Loyalty = 1
+Bot1.Battlefield.Count = 7
