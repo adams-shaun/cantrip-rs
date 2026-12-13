@@ -1,0 +1,65 @@
+# Inga and Esika: "if three or more mana from creatures was spent to cast it" - which mana is spent is the payer's choice (CR 106.3,
+# 601.2h). On turns 3 and 5 Bot1 has the same pool, {G} from each of three Memnites (Inga's ability, for creature spells only) and
+# {G} from a Mox Emerald, and casts a Stonework Puma ({3}). On turn 3 it spends the Mox's mana and two of the Memnites': two mana from
+# creatures, no trigger, and a Memnite's {G} is left. On turn 5 it spends the three Memnites': exactly three, so it draws a card, and
+# the Mox's {G} is left. On turn 1 Inga can't be cast with four {U}: her {G} needs green mana.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Mox Emerald
+Inga and Esika
+Memnite x3
+Stonework Puma x2
+Plains x10
+
+[Bot2 Deck]
+Island x18
+
+[Actions]
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+! Bot1.Hand.Inga and Esika.Cast(Mana: short)
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Inga and Esika.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Memnite#1.Activate(Color: Green)
+Bot1.Battlefield.Memnite#2.Activate(Color: Green)
+Bot1.Battlefield.Memnite#3.Activate(Color: Green)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Stonework Puma.Cast(Spend: G, G CreatureSpells Creature from Memnite, G CreatureSpells Creature from Memnite)
+Bot1.Pass
+? Bot1.Mana = {G} (CreatureSpells)
+? Stack.Count = 1
+Bot2.Pass
+[T5 Bot1.Main1]
+? Bot1.Hand.Count = 1
+Bot1.Battlefield.Memnite#1.Activate(Color: Green)
+Bot1.Battlefield.Memnite#2.Activate(Color: Green)
+Bot1.Battlefield.Memnite#3.Activate(Color: Green)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Stonework Puma.Cast(Spend: G CreatureSpells Creature from Memnite, G CreatureSpells Creature from Memnite, G CreatureSpells)
+Bot1.Pass
+? Bot1.Mana = {G}
+? Stack.Count = 2
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Hand.Count = 1
+Bot1.Battlefield.Memnite#1.Keywords = Vigilance

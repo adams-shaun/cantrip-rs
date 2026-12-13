@@ -1,0 +1,64 @@
+# Inga and Esika: each creature you control, Inga herself too, has vigilance and makes one mana of any color for creature spells only
+# (CR 106.6). On turn 3 Bot1 makes {W}, {B} and {R} with three Memnites and {G} with Inga: the four can't pay for Ashnod's Altar ({3}),
+# an artifact, and pay for Broodhunter Wurm ({3}{G}): four mana from creatures, more than the three asked for, and one card drawn. On
+# turn 5 it casts Halo Hopper ({3}) by tapping the three Memnites for convoke: a creature tapped rather than mana paid (CR 702.51a) is
+# no mana from a creature, so nothing triggers.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Inga and Esika
+Memnite x3
+Ashnod's Altar
+Broodhunter Wurm
+Halo Hopper
+Plains x10
+
+[Bot2 Deck]
+Island x18
+
+[Actions]
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Inga and Esika.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Memnite#1.Activate(Color: White)
+Bot1.Battlefield.Memnite#2.Activate(Color: Black)
+Bot1.Battlefield.Memnite#3.Activate(Color: Red)
+Bot1.Battlefield.Inga and Esika.Activate(Color: Green)
+! Bot1.Hand.Ashnod's Altar.Cast(Mana: short)
+Bot1.Hand.Broodhunter Wurm.Cast
+Bot1.Pass
+? Bot1.Mana =
+? Stack.Count = 2
+Bot2.Pass
+? Bot1.Hand.Count = 2
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Halo Hopper.Cast(Convoke: Memnite#1, Memnite#2, Memnite#3)
+Bot1.Pass
+? Stack.Count = 1
+Bot2.Pass
+
+[Expect]
+Bot1.Hand.Count = 2
+Bot1.Battlefield.Halo Hopper.Power = 3
+Bot1.Battlefield.Inga and Esika.Keywords = Vigilance
+Bot1.Battlefield.Inga and Esika.Types = Creature
+Bot1.Battlefield.Inga and Esika.Subtypes = God; Human
+Bot1.Battlefield.Inga and Esika.Supertypes = Legendary
+Bot1.Battlefield.Inga and Esika.Power = 4
+Bot1.Battlefield.Inga and Esika.Toughness = 4

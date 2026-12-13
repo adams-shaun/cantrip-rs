@@ -1,0 +1,95 @@
+# Inga and Esika: "creatures you control" and "whenever you cast a creature spell" are about her controller (CR 109.5). Bot1 casts her
+# on turn 1; on turn 2 Bot2 takes her with Control Magic. On turn 4 Bot2 casts Stonework Puma ({3}) with the mana she lets its three
+# Memnites make and draws a card; Bot1, her owner, draws none. On turn 5 Bot1 casts a Puma with the {G} of its three Llanowar Elves'
+# own ability: three mana from creatures, but not her controller's spell, so nobody draws.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Mox Emerald
+Inga and Esika
+Llanowar Elves x3
+Stonework Puma
+Plains x10
+
+[Bot2 Deck]
+Black Lotus
+Mox Sapphire
+Control Magic
+Memnite x3
+Stonework Puma
+Island x10
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Inga and Esika.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Control Magic.Cast(Bot1.Battlefield.Inga and Esika)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Inga and Esika.Power = 4
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Llanowar Elves#1.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Main1]
+? Bot1.Hand.Count = 1
+? Bot2.Hand.Count = 3
+Bot2.Battlefield.Memnite#1.Activate(Color: Green)
+Bot2.Battlefield.Memnite#2.Activate(Color: Green)
+Bot2.Battlefield.Memnite#3.Activate(Color: Green)
+Bot2.Hand.Stonework Puma.Cast
+Bot2.Pass
+? Stack.Count = 2
+Bot1.Pass
+? Bot2.Hand.Count = 3
+? Bot1.Hand.Count = 1
+Bot2.Pass
+Bot1.Pass
+[T5 Bot1.Main1]
+Bot1.Battlefield.Llanowar Elves#1.Activate
+Bot1.Battlefield.Llanowar Elves#2.Activate
+Bot1.Battlefield.Llanowar Elves#3.Activate
+Bot1.Hand.Stonework Puma.Cast
+Bot1.Pass
+? Stack.Count = 1
+Bot2.Pass
+
+[Expect]
+Bot1.Hand.Count = 1
+Bot2.Hand.Count = 3
+Bot1.Battlefield.Llanowar Elves#1.Keywords = (absent)

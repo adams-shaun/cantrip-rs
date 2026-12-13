@@ -1,0 +1,70 @@
+# Inga and Esika: mana from a creature is mana any ability of a creature made, and whether its source was one is settled as it is made
+# (CR 106.3). On turn 5 Bot1 casts Ashnod's Altar with the {G} of three Llanowar Elves' own ability: three mana from creatures, but no
+# creature spell, so nothing triggers. On turn 7 it makes {G} with each of the Elves and with a Mox Emerald, sacrifices one of the
+# Elves to the Altar for {C}{C}, and casts Stonework Puma ({3}) with the Elves' three {G}, told apart from the Mox's: the sacrificed
+# Elves' mana counts, so Bot1 draws a card. On turn 3 Inga can't be cast with four {G}: her {U} needs blue mana.
+
+[Bot1 Deck]
+Black Lotus
+Llanowar Elves x3
+Mox Sapphire
+Mox Emerald
+Inga and Esika
+Ashnod's Altar
+Stonework Puma
+Plains x10
+
+[Bot2 Deck]
+Island x18
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Llanowar Elves#1.Activate
+Bot1.Battlefield.Llanowar Elves#2.Activate
+Bot1.Battlefield.Llanowar Elves#3.Activate
+! Bot1.Hand.Inga and Esika.Cast(Mana: short)
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Inga and Esika.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Battlefield.Llanowar Elves#1.Activate(Ability: {T}: Add {G}.)
+Bot1.Battlefield.Llanowar Elves#2.Activate(Ability: {T}: Add {G}.)
+Bot1.Battlefield.Llanowar Elves#3.Activate(Ability: {T}: Add {G}.)
+Bot1.Hand.Ashnod's Altar.Cast
+Bot1.Pass
+? Stack.Count = 1
+Bot2.Pass
+[T7 Bot1.Main1]
+? Bot1.Hand.Count = 2
+Bot1.Battlefield.Llanowar Elves#1.Activate(Ability: {T}: Add {G}.)
+Bot1.Battlefield.Llanowar Elves#2.Activate(Ability: {T}: Add {G}.)
+Bot1.Battlefield.Llanowar Elves#3.Activate(Ability: {T}: Add {G}.)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Ashnod's Altar.Activate(Sacrifice: Llanowar Elves#1)
+Bot1.Hand.Stonework Puma.Cast(Spend: G Creature from Llanowar Elves, G Creature from Llanowar Elves, G Creature from Llanowar Elves)
+Bot1.Pass
+? Bot1.Mana = {G}{C}{C}
+? Stack.Count = 2
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Hand.Count = 2
+Bot1.Battlefield.Llanowar Elves#2.Power = 1
+Bot1.Battlefield.Llanowar Elves#3 = (absent)
