@@ -66,7 +66,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - Break the trigger's event to its nearest wider one (dies / leaves, cast / enters, tapped for mana / tapped) and add the
   action the wider event would catch. Two events at once make two triggers. "Combat damage" owes noncombat damage.
 - A targeted trigger with no legal target is removed; an "enters" trigger works for a card that was not cast.
-- "This turn", "this combat" owe the next wider scope (an earlier turn, a second combat). "The active player first" owes
+- "This turn", "this combat" owe the next wider scope (an earlier turn, a second combat). "Once each turn" is broken to
+  `.once()`: it is activated again on a later turn. "The active player first" owes
   a caster who is not the active player.
 
 **What is read, as it resolves**
