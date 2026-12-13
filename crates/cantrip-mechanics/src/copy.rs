@@ -337,7 +337,7 @@ pub fn create_token_copy_with_haste_sacrificed_at_end_step(g: &mut dyn Game, ite
 /// "Create a token that's a copy of [it][, except ...]. It gains haste[ until end of turn]." (CR 707.2, 707.9b, 613.1f, 611.2a): the
 /// token has the copiable `values`, and its haste is a separate effect on the token lasting `haste`, not a copiable value. Each
 /// sentence ends where the text's does (CR 608.2c). The tokens made (a replacement may make more), for what the rest of the text does
-/// to them. Chrome Dome, Blastoneuron, Esper Terra, Gray and Adira, Forever Joined and Molten Duplication print it.
+/// to them. Chrome Dome, Blastoneuron, Esper Terra, Gray and Adira, Forever Joined, Helm of the Host and Molten Duplication print it.
 pub fn create_token_copy_with_haste(g: &mut dyn Game, item: &StackItem, values: Copiable, haste: Duration) -> Result<Vec<ObjectId>, Suspend> {
     let tokens = g.create_token_copies_of(values, item.controller, 1)?;
     g.end_sentence();
