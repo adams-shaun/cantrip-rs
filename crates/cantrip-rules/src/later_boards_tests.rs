@@ -3,7 +3,7 @@
 //! the graveyard lends something; and the mana of a card in the hand. Over test cards, each case by name and then every small
 //! board of them held to the game itself: every order of every activation, played.
 
-use crate::actions::{attack_total_payable, available, can_afford, priority_options, x_bound};
+use crate::actions::{Advice, attack_total_payable, available, can_afford, most_affordable_x, priority_options, x_bound};
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind, Linked};
@@ -682,6 +682,53 @@ static ASKING_MANA: CardDef = CardDef {
 static STAINED: CardDef = card("Later Stained", LAND, &[mana_ability(cost("{1}, {T}"), add_n(Mana::W, 2), "{1}, {T}: Add {W}{W}.")]);
 static SWAMP: CardDef = card("Later Swamp", LAND, &[mana_ability(TAP, add(Mana::B), "{T}: Add {B}.")]);
 
+/// Agatha's Soul Cauldron: "You may spend mana as though it were mana of any color to activate abilities of creatures you control."
+/// What lets any spell be paid so, what gives your creature spells convoke, and K'rrik's "pay 2 life rather than pay that mana".
+static SPENDING: CardDef = CardDef {
+    spend_any_mana: &[|q, asker, spending| {
+        let creature = matches!(spending.purpose, SpendingFor::Activating(ManaPayment::Ability { source, .. }, _) if source.has(CardType::Creature));
+        if creature && spending.source.is_some_and(|id| q.controller(id) == asker.controller) { AnyMana::Color } else { AnyMana::No }
+    }],
+    ..card("Later Spending", ENCHANTMENT, &[])
+};
+static SPENDING_SPELLS: CardDef = CardDef {
+    spend_any_mana: &[|_, asker, spending| if spending.purpose == SpendingFor::Casting && spending.player == asker.controller { AnyMana::Color } else { AnyMana::No }],
+    ..card("Later Spending Spells", ARTIFACT, &[])
+};
+static CONVENING: CardDef = CardDef {
+    grants_pay_with: &[|q, _, _, spell| PayWith { convoke: q.chars(spell).is(CardType::Creature), ..PayWith::NONE }],
+    ..card("Later Convening", ENCHANTMENT, &[])
+};
+static CONVENING_ARTIFACT: CardDef = CardDef { grants_pay_with: CONVENING.grants_pay_with, ..card("Later Convening Artifact", ARTIFACT, &[]) };
+static BLEEDING_ENCHANTMENT: CardDef = CardDef { life_for_symbols: BLEEDING.life_for_symbols, ..card("Later Bleeding Enchantment", ENCHANTMENT, &[]) };
+static BLEEDING: CardDef = CardDef { life_for_symbols: &[LifeForSymbol { color: Color::Black, life: 2, payer: |_, asker, payer| payer == asker.controller }], ..card("Later Bleeding", ARTIFACT, &[]) };
+/// Painter's Servant naming blue, and Eldrazi Temple's mana for colorless Eldrazi spells.
+static PAINTING_CREATURE: CardDef = CardDef { statics: PAINTING.statics, ..creature("Later Painting Creature", &[]) };
+static PAINTING: CardDef = CardDef {
+    statics: &[static_ability(Layer::Color, |_, _, _, _| true, |_, _, chars| chars.colors = chars.colors.with(Color::Blue), "Everything is blue.").everywhere()],
+    ..card("Later Painting", ARTIFACT, &[])
+};
+static TEMPLE: CardDef = card(
+    "Later Temple",
+    LAND,
+    &[mana_ability(TAP, add_n(Mana::C, 2).only_for(ManaRestriction::Subtypes(SubtypeSpells::of(Subtype::Eldrazi).colorless().or_abilities_of_permanents())), "{T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.")],
+);
+/// A creature with "{R}: Do nothing", one with "{X}{R}", and one whose mana ability costs {R}.
+static WHELP: CardDef = creature("Later Whelp", &[ability(cost("{R}"), nothing, "{R}: Do nothing.")]);
+static X_WHELP: CardDef = creature("Later X Whelp", &[ability(cost("{X}{R}"), nothing, "{X}{R}: Do nothing.")]);
+static SIGNET: CardDef = creature("Later Signet", &[mana_ability(cost("{R}, {T}"), add_n(Mana::W, 3), "{R}, {T}: Add {W}{W}{W}.")]);
+/// An Eldrazi of {4}, a creature and a sorcery of {5}, a creature of {3}{U}, a sorcery of {1}{R}, a creature of {2}{R}, and a sorcery of {B}{B}.
+static ELDRAZI: CardDef = CardDef { cost: mana("{4}"), subtypes: SubtypeSet::of(&[Subtype::Eldrazi]), ..creature("Later Eldrazi", &[]) };
+static FIVE: CardDef = CardDef { cost: mana("{5}"), ..creature("Later Five", &[]) };
+static FIVE_SORCERY: CardDef = CardDef { cost: mana("{5}"), ..card("Later Five Sorcery", SORCERY, &[]) };
+static BLUE: CardDef = CardDef { cost: mana("{3}{U}"), ..creature("Later Blue", &[]) };
+static RED: CardDef = CardDef { cost: mana("{1}{R}"), ..card("Later Red", SORCERY, &[]) };
+static RED_CREATURE: CardDef = CardDef { cost: mana("{2}{R}"), ..creature("Later Red Creature", &[]) };
+static BLACK: CardDef = CardDef { cost: mana("{B}{B}"), ..card("Later Black", SORCERY, &[]) };
+/// Hogaak, Arisen Necropolis: "You can't spend mana to cast this spell", {4} with convoke, and with delve besides.
+static MANALESS: CardDef = CardDef { cost: mana("{4}"), keywords: Keywords::of(&[Keyword::CantSpendManaToCast]), pay_with: PayWith { convoke: true, ..PayWith::NONE }, ..creature("Later Manaless", &[]) };
+static MANALESS_DELVED: CardDef = CardDef { name: "Later Manaless Delved", pay_with: PayWith { convoke: true, delve: true, ..PayWith::NONE }, ..MANALESS };
+
 fn game() -> Game {
     let table: &'static CardTable = Box::leak(Box::new(CardTable::new([
         &ORDER, &BARGAIN, &ORDER_OF_ONE, &TWO_OF_THEM, &MIGHT, &CHARGED, &ONE_OR_MORE, &FOR_LESS, &EMERGING, &PLAIN, &ASKING, &FREE, &TAXING_LANDS, &BOTH, &CRAFTING, &ITSELF, &SACRIFICING_X, &TAPPING_X, &MEASURING, &GREEN, &STRONG, &TURNING,
@@ -692,6 +739,7 @@ fn game() -> Game {
         &WEAVING, &GROWING, &COLLECTING, &FORAGING, &MINE, &NOVELIST, &FEEDING, &UNGAINING, &VOIDING, &STEALING,
         &ASSISTED_FIVE, &ASSISTED_SIX, &ASSISTED_SEVEN, &ASSISTED_EIGHT, &ASSISTED_RED, &ASSISTED_X, &GRAND, &GREAT_ONLY, &DELVING, &GREAT, &ARTIFACT_ALTAR,
         &CONVOKED_FIVE, &CONVOKED_SEVEN, &CONVOKED_NINE, &DELVED_SIX, &DELVED_EIGHT, &DELVED_TEN, &IMPROVISED_SEVEN, &ASSISTED_CREATURE, &PILLAR, &ADAPTING,
+        &SPENDING, &SPENDING_SPELLS, &CONVENING, &CONVENING_ARTIFACT, &BLEEDING, &BLEEDING_ENCHANTMENT, &PAINTING, &PAINTING_CREATURE, &TEMPLE, &WHELP, &X_WHELP, &SIGNET, &ELDRAZI, &FIVE, &FIVE_SORCERY, &BLUE, &RED, &RED_CREATURE, &BLACK, &MANALESS, &COMMANDING, &MANALESS_DELVED,
     ])));
     let deck = || vec![table.id_of(&FILLER); 10];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
@@ -2111,4 +2159,257 @@ fn every_small_hand_is_judged_as_it_plays() {
     }
     assert!(over.is_empty(), "{} offered that can't be paid, the first {:#?}", over.len(), &over[..over.len().min(40)]);
     assert!(payable > 10_000, "{payable} payable");
+}
+
+/// CR 609.4b, 611.3a, 601.2g: what lets mana be spent as though it were of any color may be back by the time it is spent - for an
+/// activation, for one with an X, for a mana ability with a cost of its own, and for a spell.
+#[test]
+fn what_came_back_lets_mana_be_spent_as_any() {
+    assert!(activated(&[&IRONWORKS], &[&SPENDING], &WHELP));
+    assert!(!activated(&[&IRONWORKS], &[&RING], &WHELP));
+    assert!(!activated(&[&ALTAR, &FOREST], &[&SPENDING], &WHELP), "nothing to sacrifice but the Whelp");
+    assert!(!activated(&[&IRONWORKS], &[&SPENDING], &FREE));
+    // {C}{C} of the holder, spent by what came back: {R} and one for X.
+    let most = |defs: &[&'static CardDef], held: &[&'static CardDef]| {
+        let mut g = holding(defs, held);
+        let id = put(&mut g, &X_WHELP);
+        g.run();
+        let r = g.pending().cloned().expect("a question");
+        let RequestKind::Priority { options } = &r.kind else { panic!("{:?}", r.kind) };
+        let option = options.iter().find(|o| o.source == Some(id) && o.kind == ActionKind::ActivateAbility)?;
+        g.answer(r.id, r.player, Answer::Act(Action::of(option))).expect("a legal answer");
+        g.run();
+        let RequestKind::PayCosts { source, announcing: true, x_cost, least, most, .. } = &g.pending().expect("a question").kind else { panic!("{:?}", g.pending()) };
+        most_affordable_x(&Advice::new(&g), YOU, *source, x_cost.as_deref().expect("an X paid in mana"), *least, *most)
+    };
+    assert_eq!(most(&[&IRONWORKS], &[&SPENDING]), Some(1));
+    assert_eq!(most(&[&IRONWORKS, &FOREST], &[&SPENDING]), Some(2));
+    assert_eq!(most(&[&IRONWORKS, &FOREST], &[&FOREST]), None);
+    // The {R} of the Signet's own cost.
+    assert!(cast(&[&IRONWORKS, &SIGNET], &[&SPENDING], &RED).is_none());
+    assert!(activated(&[&IRONWORKS], &[&SPENDING], &SIGNET));
+    assert!(!activated(&[&IRONWORKS], &[&RING], &SIGNET));
+    assert!(cast(&[&IRONWORKS], &[&SPENDING_SPELLS], &RED).is_some());
+    assert!(cast(&[&IRONWORKS], &[&SPENDING], &RED).is_none());
+}
+
+/// "Cast a card from your hand if able", of one that is all of it.
+static COMMANDING: CardDef = card(
+    "Later Commanding",
+    ENCHANTMENT,
+    &[ability(Cost::NONE, |g, item| {
+        let card = g.state().zone(Zone::hand(item.controller)).first().copied();
+        card.map_or(Ok(()), |card| g.cast_during_resolution_as(card, CastTerms { if_able: true, ..CastTerms::default() }).map(|_| ()))
+    }, "Cast a card from your hand if able.")],
+);
+
+/// The same of a cast that has to be made if able (CR 608.2g): it is not given up before the mana abilities that bring what lets its
+/// mana be spent so are activated.
+#[test]
+fn what_came_back_pays_for_a_cast_that_must_be_made() {
+    for (held, pays) in [(&SPENDING_SPELLS, true), (&SPENDING, false)] {
+        let (mut g, _) = board(&[&IRONWORKS], &[held]);
+        let command = put(&mut g, &COMMANDING);
+        let spell = put_in(&mut g, &RED, Zone::hand(YOU));
+        let mut activated = false;
+        for _ in 0..30 {
+            g.run();
+            let r = g.pending().cloned().expect("a question");
+            let answer = match &r.kind {
+                RequestKind::Priority { options } if !activated => {
+                    activated = true;
+                    Answer::Act(Action::of(options.iter().find(|o| o.source == Some(command)).expect("a free ability")))
+                }
+                RequestKind::Priority { .. } if g.state.stack.is_empty() || !g.state.obj(spell).zone.is(ZoneKind::Hand) => break,
+                RequestKind::Priority { .. } => Answer::Pass,
+                RequestKind::PayCosts { options, .. } => {
+                    let way = [ActionKind::AssignMana, ActionKind::ConfirmCasting, ActionKind::ActivateAbility].into_iter().find_map(|kind| options.iter().find(|o| o.kind == kind));
+                    let way = way.expect("a way to pay");
+                    Answer::Act(Action { targets: way.target_candidates.iter().take(1).copied().collect(), ..Action::of(way) })
+                }
+                other => panic!("unexpected {other:?}"),
+            };
+            g.answer(r.id, r.player, answer).expect("a legal answer");
+        }
+        assert_eq!(!g.state.zone(Zone::hand(YOU)).contains(&spell), pays, "{}", held.name);
+    }
+}
+
+/// CR 601.2h, 107.4f: life pays for a symbol by what is there as the cost is paid.
+#[test]
+fn what_came_back_lets_life_be_paid() {
+    assert!(cast(&[&IRONWORKS], &[&BLEEDING], &BLACK).is_some());
+    assert!(cast(&[&IRONWORKS], &[&BLEEDING_ENCHANTMENT], &BLACK).is_some());
+    assert!(cast(&[&IRONWORKS], &[&SPENDING], &BLACK).is_none());
+}
+
+/// CR 106.6, 105.2: mana for colorless spells pays for one that is no other color once what paints it has been sacrificed; and
+/// what makes a spell a Spirit may be back by then.
+#[test]
+fn a_spell_is_judged_as_what_it_is_by_then() {
+    assert!(cast(&[&IRONWORKS, &PAINTING, &TEMPLE], &[], &ELDRAZI).is_some());
+    assert!(cast(&[&ALTAR, &PAINTING, &TEMPLE, &BEAR], &[], &ELDRAZI).is_none(), "the Altar takes no artifact");
+    assert!(cast(&[&IRONWORKS, &PAINTING, &TEMPLE], &[], &GREAT).is_none());
+    assert!(cast(&[&IRONWORKS, &PILLAR], &[&ADAPTING], &ASSISTED_CREATURE).is_some());
+    assert!(cast(&[&IRONWORKS, &PILLAR], &[&RING], &ASSISTED_CREATURE).is_none());
+    assert!(cast(&[&IRONWORKS, &PILLAR], &[&ADAPTING], &ASSISTED_RED).is_none(), "a sorcery is no Spirit (CR 205.3d)");
+    // What paints it exiled, in no graveyard either.
+    assert!(cast(&[&EXILING, &PAINTING_CREATURE, &TEMPLE, &FOREST], &[], &ELDRAZI).is_some());
+    assert!(cast(&[&EXILING, &PAINTING_CREATURE, &TEMPLE], &[], &ELDRAZI).is_none());
+    // The total of {3}{U} has {U} in it however the spell is painted.
+    assert!(cast(&[&IRONWORKS, &PAINTING, &TEMPLE], &[], &BLUE).is_none());
+}
+
+/// CR 702.51a, 601.2h, 611.3a: a spell is convoked by what gives it convoke as its cost is paid.
+#[test]
+fn what_came_back_gives_a_spell_convoke() {
+    // {4} with the holder's discount: its {C}{C}, the Elves' {G} - or the two creatures, tapped.
+    assert!(cast(&[&IRONWORKS, &BEAR, &ELVES], &[&CONVENING], &FIVE).is_some());
+    assert!(cast(&[&IRONWORKS, &BEAR, &ELVES], &[&CONVENING], &FIVE_SORCERY).is_none(), "it is no creature");
+    assert!(cast(&[&IRONWORKS, &BEAR, &ELVES], &[&FOREST], &FIVE_SORCERY).is_some());
+    assert!(cast(&[&IRONWORKS, &BEAR], &[&CONVENING], &FIVE).is_none());
+    assert!(cast(&[&IRONWORKS, &BEAR, &ELVES], &[&CONVENING], &BLUE).is_none(), "no creature is blue");
+    // A creature that came back beside it is tapped too.
+    assert!(cast(&[&IRONWORKS, &BEAR], &[&CONVENING, &ELVES], &FIVE).is_some());
+}
+
+/// What gives a spell convoke gives it none once it was sacrificed for what it had exiled; and what lets mana be spent as any to cast
+/// a spell already on the stack may be back by then (CR 601.2h, 609.4b, 611.3a).
+#[test]
+fn a_spell_is_paid_for_by_the_rules_there_are_by_then() {
+    let offered = |others: &[&'static CardDef]| {
+        let (mut g, _) = board(&[&IRONWORKS, &BEAR], &[]);
+        let convening = put(&mut g, &CONVENING_ARTIFACT);
+        hold(&mut g, convening, &ELVES, YOU);
+        others.iter().for_each(|def| { put(&mut g, def); });
+        let id = put_in(&mut g, &ELDRAZI, Zone::hand(YOU));
+        priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(id) && o.kind == ActionKind::CastSpell)
+    };
+    assert!(!offered(&[]), "two of the Ironworks, and one of the Elves or the Bear tapped");
+    assert!(offered(&[&FOREST]));
+    let on_the_stack = |held: &'static CardDef| {
+        let mut g = holding(&[&IRONWORKS], &[held]);
+        let id = put_in(&mut g, &RED, Zone::STACK);
+        can_afford(&cx(&mut g), YOU, id, &mana("{1}{R}"))
+    };
+    assert!(on_the_stack(&SPENDING_SPELLS));
+    assert!(!on_the_stack(&SPENDING));
+    // Nor is it painted once the Servant is gone (CR 106.6).
+    let painted = |outlet: &'static CardDef| {
+        let (mut g, _) = board(&[outlet, &PAINTING, &TEMPLE, &BEAR], &[]);
+        let id = put_in(&mut g, &ELDRAZI, Zone::STACK);
+        can_afford(&cx(&mut g), YOU, id, &mana("{4}"))
+    };
+    assert!(painted(&IRONWORKS) && !painted(&ALTAR));
+}
+
+/// CR 601.2f-h, 702.51a: where no mana may be spent to cast a spell, mana abilities may still be activated for what they bring back
+/// to be tapped, or put into the graveyard.
+#[test]
+fn what_came_back_is_tapped_for_a_spell_no_mana_pays() {
+    assert!(cast(&[&IRONWORKS, &BEAR, &ELVES], &[&GREEN], &MANALESS).is_some());
+    assert!(cast(&[&IRONWORKS, &BEAR, &ELVES], &[&RING], &MANALESS).is_none());
+    assert!(cast(&[&IRONWORKS, &BEAR], &[&GREEN], &MANALESS).is_none());
+    assert!(cast(&[&IRONWORKS, &BEAR], &[&GREEN], &MANALESS_DELVED).is_some(), "the holder is a card in the graveyard");
+    assert!(cast(&[&BEAR, &ELVES], &[&GREEN], &MANALESS).is_none());
+}
+
+/// Each board of something that takes permanents and two others, nothing or one or two cards held, of what lets mana be spent as
+/// other mana, life or creatures pay, or changes what a spell is (CR 609.4b, 107.4f, 702.51a, 106.6): a spell or an ability is
+/// offered wherever some order of the activations leaves what pays for it, by what is there then.
+#[test]
+fn every_small_board_is_judged_by_what_lets_it_pay() {
+    let outlets: [&'static CardDef; 3] = [&ALTAR, &IRONWORKS, &TOWER];
+    let lending: [&'static CardDef; 6] = [&SPENDING, &SPENDING_SPELLS, &CONVENING, &BLEEDING, &PAINTING, &ADAPTING];
+    let others: [&'static CardDef; 7] = [&RING, &PETAL, &ELVES, &BEAR, &TEMPLE, &PILLAR, &FOREST];
+    let spells: [&'static CardDef; 8] = [&ELDRAZI, &FIVE, &FIVE_SORCERY, &BLUE, &RED, &BLACK, &RED_CREATURE, &MANALESS];
+    let (mut payable, mut later, mut boards, mut over) = (0, 0, 0, Vec::new());
+    for (o, &outlet) in outlets.iter().enumerate() {
+        for (l, &lends) in lending.iter().enumerate() {
+            for (i, &other) in others.iter().enumerate() {
+                for (j, &another) in others.iter().enumerate().skip(i) {
+                    // What lends something is held, alone or with another card, or is on the battlefield.
+                    let set: [(&[&'static CardDef], &[&'static CardDef]); 3] =
+                        [(&[outlet, other, another], &[lends]), (&[outlet, other], &[lends, another]), (&[outlet, other, another, lends], &[])];
+                    let (defs, held) = set[(o + l + i + j) % 3];
+                    let mut g = holding(defs, held);
+                    let whelp = put(&mut g, &WHELP);
+                    let less = u32::from(!held.is_empty());
+                    let positions = played::positions(g.clone(), YOU);
+                    boards += 1;
+                    // Whether `cost` can be paid in a position no mana ability is activated in any more, for a spell or the Whelp's ability.
+                    let pays_in = |g: &Game, spell: Option<&CardDef>, cost: &ManaCost| {
+                        let s = &g.state;
+                        let there = |def: &CardDef| s.battlefield().iter().any(|&id| g.cards.get(s.obj(id).card).name == def.name);
+                        let is = |t: CardType| spell.is_some_and(|d| d.types.has(t));
+                        // What each unit is there to pay: its type, and whether as any.
+                        let any = there(if spell.is_some() { &SPENDING_SPELLS } else { &SPENDING });
+                        let mut units: Vec<u8> = Vec::new();
+                        let manaless = spell.is_some_and(|d| d.keywords.has(Keyword::CantSpendManaToCast));
+                        let mut add = |pool: &[u32; 6]| (0..6).for_each(|m| units.extend((0..pool[m]).map(|_| if any { 0b11_1111 } else { 1 << m })));
+                        if !manaless {
+                            add(&s.player(YOU).pool.0);
+                            for (restriction, pool) in s.restricted_of(YOU) {
+                                let spirits = restriction == ManaRestriction::Subtypes(SubtypeSpells::of(Subtype::Spirit));
+                                let eldrazi = spell.is_some_and(|d| d.subtypes.has(Subtype::Eldrazi));
+                                if if spirits { is(CardType::Creature) && there(&ADAPTING) } else { eldrazi && !there(&PAINTING) } {
+                                    add(&pool.0);
+                                }
+                            }
+                        }
+                        if spell.is_some_and(|d| d.pay_with.convoke) || is(CardType::Creature) && there(&CONVENING) {
+                            for &id in s.battlefield() {
+                                let chars = g.chars(id);
+                                if s.obj(id).controller == YOU && !s.obj(id).tapped && chars.is(CardType::Creature) {
+                                    units.push(chars.colors.iter().map(|c| 1 << c as u8).sum());
+                                }
+                            }
+                        }
+                        // Each cost here has symbols of one color at most.
+                        let (symbol, n) = cost.symbols.iter().copied().enumerate().max_by_key(|&(_, n)| n).expect("six");
+                        let life = symbol == Mana::B as usize && n > 0 && there(&BLEEDING);
+                        if life { units.len() >= cost.generic as usize } else { units.iter().filter(|&&u| u >> symbol & 1 == 1).count() >= n as usize && units.len() >= (n + cost.generic) as usize }
+                    };
+                    let names = || defs.iter().chain(held.iter()).map(|d| d.name).collect::<Vec<_>>();
+                    for spell in spells.iter().copied().map(Some).chain([None]) {
+                        let cost = spell.map_or(mana("{R}"), |d| ManaCost { generic: d.cost.generic.saturating_sub(less), ..d.cost });
+                        // The Whelp's ability is its own however it is paid for: what sacrifices it has no more of it to activate.
+                        let there = |g: &&Game| spell.is_some() || g.state.battlefield().contains(&whelp);
+                        let pays = positions.iter().filter(there).any(|g| pays_in(g, spell, &cost));
+                        // What KI-108 says: an artifact that lets mana be spent so may be sacrificed for the mana it is asked of, the
+                        // creature whose ability it is too, and one sacrificed to a Tower tapped for convoke.
+                        let has = |def: &CardDef| defs.iter().chain(held.iter()).any(|d| d.name == def.name);
+                        let shared = has(&IRONWORKS) && lends.types.has(CardType::Artifact) || spell.is_none() && !has(&IRONWORKS) || has(&TOWER) && has(&CONVENING);
+                        let mut g = g.clone();
+                        let asked = spell.map_or(whelp, |d| put_in(&mut g, d, Zone::hand(YOU)));
+                        let kind = if spell.is_some() { ActionKind::CastSpell } else { ActionKind::ActivateAbility };
+                        let offered = priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(asked) && o.kind == kind);
+                        let name = spell.map_or("the Whelp's", |d| d.name);
+                        assert!(offered || !pays, "{:?}: {name} can be paid, and is refused", names());
+                        payable += usize::from(pays);
+                        later += usize::from(pays && !held.is_empty());
+                        if offered && !pays && !shared {
+                            over.push(format!("{:?}: {name}", names()));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(over.is_empty(), "{} offered that can't be paid, the first {:#?}", over.len(), &over[..over.len().min(60)]);
+    assert!(boards > 400 && payable > 1_000 && later > 500, "{boards} boards, {payable} payable, {later} of them with something held");
+}
+
+/// CR 609.4b, 611.3a: what lets mana be spent as any is not there any more once it is sacrificed for what it had exiled.
+#[test]
+fn what_is_sacrificed_lets_no_mana_be_spent_as_any() {
+    let cast = |spell: &'static CardDef| {
+        let (mut g, _) = board(&[&IRONWORKS], &[]);
+        let spending = put(&mut g, &SPENDING_SPELLS);
+        hold(&mut g, spending, &RING, YOU);
+        let id = put_in(&mut g, spell, Zone::hand(YOU));
+        priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(id) && o.kind == ActionKind::CastSpell)
+    };
+    assert!(cast(&ELDRAZI));
+    assert!(!cast(&RED_CREATURE));
 }

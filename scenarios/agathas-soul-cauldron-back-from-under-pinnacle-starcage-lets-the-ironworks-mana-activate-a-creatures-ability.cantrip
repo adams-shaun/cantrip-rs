@@ -1,0 +1,52 @@
+# Dragon Whelp's {R} is paid with {C}: Pinnacle Starcage, sacrificed to Krark-Clan Ironworks for it, gives back Agatha's Soul
+# Cauldron, under which mana is spent as though it were of any color to activate abilities of creatures (CR 601.2g-h, 609.4b, 610.3).
+
+[Bot1 Deck]
+Plains
+Black Lotus x4
+Agatha's Soul Cauldron
+Pinnacle Starcage
+Krark-Clan Ironworks
+Dragon Whelp
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Agatha's Soul Cauldron.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Pinnacle Starcage.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Exile = Agatha's Soul Cauldron
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Krark-Clan Ironworks.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Dragon Whelp.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Dragon Whelp.Activate
+Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Pinnacle Starcage)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 5
+Bot1.Battlefield.Dragon Whelp.Power = 3

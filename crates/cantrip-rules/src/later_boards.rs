@@ -19,6 +19,7 @@
 //! told without a card hidden from the player (CR 400.2), leave what can be paid unknown: offered, for the payment to judge.
 
 use super::*;
+use std::sync::{Arc, Mutex, PoisonError};
 
 /// How many boards are made for one payment (`Game::later_boards`). Two permanents that each hold mana back make four, three
 /// fifteen: more are on a board at once, each of them one a mana ability could take, only where somebody built it to be.
@@ -1020,16 +1021,25 @@ pub(super) fn availables(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wind
     }
     let mut found = Vec::new();
     let taps = tap.is_some() || !claims.is_empty();
+    let (pays_so, spells) = (pays_by_rule(cx, player), spells_changed(cx));
     let judged = every_board(cx, asked, &mut |board, path, adds| {
-        let Some((_, before)) = path.split_last().filter(|_| adds || taps) else { return true };
+        // What the mana may be spent on, or as, may be otherwise there (CR 609.4b, 106.6), whether or not more of it can be made.
+        let pays_so = pays_so || pays_by_rule(board, player);
+        let spells = spells || spells_changed(board);
+        let Some((_, before)) = path.split_last().filter(|_| adds || taps || pays_so || spells) else { return true };
         // For a cast that must be made, the board's own is more than is read off it now (`changes`).
         let before = if work_out == Untold::AtMost { path } else { before };
         // What the cost taps is tapped last of all (CR 601.2h): it is there on the last board, or nothing is paid with it.
         if claims.iter().any(|claim| claim.eligible(board, player, skip).len() < claim.p.count as usize) {
             return true;
         }
-        let a = available_on(board, player, skip, window, true, tap, work_out, claims, viewer, View::After(before));
+        let mut a = available_on(board, player, skip, window, true, tap, work_out, claims, viewer, View::After(before));
         let told = !a.unknown;
+        if pays_so || spells && !a.unrestricted() {
+            a.more.get_or_insert_default().board = Some(Board::of(board, cx));
+        } else if !adds && !taps {
+            return true;
+        }
         found.push(a);
         told
     });
@@ -1042,6 +1052,51 @@ pub(super) fn availables(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wind
         shared(cx, |shared| shared.availables.push((asked, tap, found.clone())));
     }
     found
+}
+
+/// Whether a permanent lets `player` spend mana as though it were other mana (CR 609.4b), pay a symbol with life (K'rrik), or
+/// pay for a spell with something else than mana (`CardDef::grants_pay_with`): what a cost may be paid with hangs on its being
+/// there as it is paid (CR 601.2h, 611.3a).
+fn pays_by_rule(cx: &Cx, player: PlayerId) -> bool {
+    !static_rules::any_mana_spenders(cx).is_empty() || !pay_with_grantors(cx).is_empty() || !static_rules::symbol_life(cx, player).is_none()
+}
+
+/// A position reached, kept to be asked what a cost may be paid with there: what the spell is (CR 106.6), and what mana may be
+/// spent as though it were (CR 609.4b).
+#[derive(Clone)]
+pub(super) struct Board(Arc<Mutex<crate::Game>>);
+
+impl Board {
+    /// The one `board` is of, reached from `cx`'s.
+    fn of(board: &Cx, cx: &Cx) -> Board {
+        let game = kept(board);
+        let offer = cx.g.spells_as_cast.borrow();
+        if offer.open {
+            game.spells_as_cast.replace(SpellsAsCast::open(board, offer.player));
+        }
+        Board(Arc::new(Mutex::new(game)))
+    }
+
+    /// Asks `what` of it, by the way the cast judged on `cx`'s is by.
+    pub(super) fn ask<T>(&self, cx: &Cx, what: &dyn Fn(&Cx) -> T) -> T {
+        ask_of(cx, &mut self.0.lock().unwrap_or_else(PoisonError::into_inner), &mut |board| what(board))
+    }
+}
+
+/// Asks `what` of the position `game`, which the offer or payment on `cx`'s leads to: again where a spell turns out other than
+/// the card there, as an offer is (`priority_options`).
+fn ask_of<T>(cx: &Cx, game: &mut crate::Game, what: &mut dyn FnMut(&Cx) -> T) -> T {
+    {
+        let (asked, there) = (cx.g.spells_as_cast.borrow(), game.spells_as_cast.get_mut());
+        (there.casting, there.way, there.player) = (asked.casting, asked.way, asked.player);
+    }
+    let mut board = view(cx, game);
+    loop {
+        let said = what(&board);
+        if !judge_spells_as_cast(&mut board) {
+            return said;
+        }
+    }
 }
 
 /// Whether some mana ability of `player`'s is one that a permanent's leaving may let be activated, or make more by (`Taking::unmet`):
@@ -1110,20 +1165,9 @@ pub(super) fn assisting(cx: &Cx, caster: PlayerId, helper: PlayerId, like: &Avai
     });
     let mut boards = kept.flatten().unwrap_or_else(|| helped(cx, caster, helper));
     let skip = (like.skip != ObjectId::NONE).then_some(like.skip);
-    let way = cx.g.spells_as_cast.borrow().way;
-    let told = boards.as_mut().is_some_and(|boards| {
-        boards.iter_mut().all(|Helped { game, by }| {
-            game.spells_as_cast.get_mut().way = way;
-            let mut board = view(cx, game);
-            // Asked again where a spell turns out other than the card there, as an offer is (`priority_options`).
-            loop {
-                let more = visit(&board, by, &like.again(&board, caster, skip));
-                if !judge_spells_as_cast(&mut board) {
-                    break more;
-                }
-            }
-        })
-    });
+    let told = boards
+        .as_mut()
+        .is_some_and(|boards| boards.iter_mut().all(|Helped { game, by }| ask_of(cx, game, &mut |board| visit(board, by, &like.again(board, caster, skip)))));
     shared(cx, |shared| shared.helped.push((caster, helper, boards)));
     told
 }

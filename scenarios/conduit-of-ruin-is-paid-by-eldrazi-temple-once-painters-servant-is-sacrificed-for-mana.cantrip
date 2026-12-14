@@ -1,0 +1,42 @@
+# Painter's Servant makes Conduit of Ruin blue until it is sacrificed to Ashnod's Altar as the cost is paid: Eldrazi Temple's
+# "only to cast colorless Eldrazi spells" may then pay for it (CR 106.6, 601.2g-h, 105.2c).
+
+[Bot1 Deck]
+Eldrazi Temple
+Black Lotus x2
+Painter's Servant
+Ashnod's Altar
+Conduit of Ruin
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Eldrazi Temple.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Ashnod's Altar.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Painter's Servant.Cast
+Bot1.Colors(Blue)
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+[T5 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Hand.Conduit of Ruin.Cast
+Bot1.Battlefield.Ashnod's Altar.Activate(Sacrifice: Painter's Servant)
+Bot1.Battlefield.Eldrazi Temple.Activate(Ability: {C}{C})
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 5
+Bot1.Battlefield.Conduit of Ruin.Power = 5

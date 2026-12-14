@@ -797,6 +797,10 @@ what else could change (seven different permanents that could each be sacrificed
 so does a board where cards a mana ability discards, exiles or draws are read by a permanent (Tarmogoyf beside an Elvish Spirit Guide
 in hand).
 
+A permanent that lets a cost be paid (mana spent as though it were of any color, a symbol paid with life, convoke given to spells)
+counts as there beside the mana of its own sacrifice, which takes it away before the cost is paid: the artifact that says so under
+Krark-Clan Ironworks is offered as both.
+
 What a permanent taken for mana lets be made by leaving (`actions::later`: Collector Ouphe's ban, Pinnacle Starcage's Sol Ring) is
 judged exactly but for what is said above of a permanent two abilities could take, and: where more than 40 boards would have to be
 looked at, one turns on chance, a hidden card or a cost that takes several permanents at once, every cost counts as payable; more

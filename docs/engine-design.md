@@ -3534,6 +3534,13 @@ abilities' costs, and by its card where a graveyard is read (`may_lend`). At mos
 board turns on chance, on a card hidden from the player (CR 400.2) or on a cost that takes several permanents at once, every
 cost counts as payable. What the payment puts into the graveyard is judged on each board too (`mana_feed`).
 
+What pays a cost besides the mana itself is asked on each board too (`More::board`, `Available::on_each`): what lets mana be spent as
+though it were other mana (Agatha's Soul Cauldron, CR 609.4b), life pay for a symbol (K'rrik) or creatures be tapped for a spell
+(convoke given by a permanent) has to be there as the cost is paid, and mana limited to some spells (CR 106.6) is asked of the spell
+as it is then: Eldrazi Temple's pays for Conduit of Ruin once the Painter's Servant that made it blue has been sacrificed. A board is
+kept for that only where one of those is there, on it or on the board as it is, or where the spell may be other than its card and some
+mana is limited. An ability's kind is fixed as it is activated (CR 602.2a), so only what may be spent on it is asked again.
+
 What a cost takes, chosen once the mana is made, is judged on these boards, and on those where what is there is not what it was
 (`later::by_then`, asked only of a cost refused as things stand). Where a permanent on the battlefield reads what is there, or gives
 others something (`CardTable::statics_read`, `mana_changes`, from the words of the cards; on a board with none of them nothing is
