@@ -1,0 +1,50 @@
+# Cubwarden merged over Memnite dies under Bot2's Dauthi Voidwalker, which Wrath of God destroys with it: one permanent leaves, and
+# the effect applied to it is applied to each of its components (CR 731.3, 731.3d), so each card is exiled with a void counter.
+[Bot1 Deck]
+Gleemox x4
+Memnite
+Cubwarden
+Wrath of God
+Island x20
+[Bot2 Deck]
+Gleemox x2
+Dauthi Voidwalker
+Island x20
+[Actions]
+Bot1.Hand.Memnite.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Pass
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Battlefield.Gleemox#3.Activate(Color: White)
+Bot1.Battlefield.Gleemox#4.Activate(Color: White)
+Bot1.Hand.Cubwarden.Cast(Memnite; Ability: Mutate)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(1)
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Pass
+Bot2.Battlefield.Gleemox#1.Activate(Color: Black)
+Bot2.Battlefield.Gleemox#2.Activate(Color: Black)
+Bot2.Hand.Dauthi Voidwalker.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Battlefield.Gleemox#3.Activate(Color: White)
+Bot1.Battlefield.Gleemox#4.Activate(Color: White)
+Bot1.Hand.Wrath of God.Cast
+Bot1.Pass
+Bot2.Pass
+[Expect]
+Turn = 3
+Exile = Cubwarden; Memnite
+Bot1.Exile.Cubwarden.Counters.Void = 1
+Bot1.Exile.Memnite.Counters.Void = 1

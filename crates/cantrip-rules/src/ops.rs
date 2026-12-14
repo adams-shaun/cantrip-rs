@@ -138,9 +138,9 @@ struct Plan {
     last_known: LastKnown,
     /// Every player could see it as it moved (`seen_by_all`), for a move into a hand or a library (CR 603.10a).
     seen_by_all: bool,
-    /// A merged permanent leaving the battlefield (CR 731.3): each of its components, and where its card components go if it
-    /// is a token a replacement effect for cards alone would have moved elsewhere (CR 731.3e).
-    components: Option<(Vec<crate::merge::Component>, Option<(Zone, Option<Linked>, ObjectId)>)>,
+    /// A merged permanent leaving the battlefield (CR 731.3): each of its components, and the move of its card components if it
+    /// is a token, which replacement effects for cards alone apply to as well (CR 731.3e).
+    components: Option<(Vec<crate::merge::Component>, Option<ZoneChange>)>,
 }
 
 /// Whether every player can see `id` as it moves now (CR 603.10a: "an object that all players can see"), the instruction
@@ -565,16 +565,15 @@ fn move_together_entering_moves(
         // moves instead (CR 731.3e), judged as the move would be of a card.
         let components = if from.is(ZoneKind::Battlefield) || from.is(ZoneKind::PhasedOut) { crate::merge::components(cx, m.id) } else { None };
         let components = components.map(|all| {
-            let card_to = (old.token && all.iter().any(|c| !c.token)).then(|| {
-                let as_card = if let Some((proposals, indices, _)) = &mixed {
+            let card_move = (old.token && all.iter().any(|c| !c.token)).then(|| {
+                if let Some((proposals, indices, _)) = &mixed {
                     indices[move_index].and_then(|at| match proposals[at] { Proposal::ZoneChange(z) => Some(z), _ => None })
                         .unwrap_or_else(|| replace::zone_change(cx, ZoneChange { is_card: true, ..proposed }))
                 } else {
                     replace::zone_change(cx, ZoneChange { is_card: true, ..proposed })
-                };
-                if as_card.regenerated || as_card.shielded || as_card.replaced { (to, change.exiled_with, change.sent_by) } else { (as_card.to, as_card.exiled_with, as_card.sent_by) }
+                }
             });
-            (all, card_to.filter(|&(z, _, _)| z != to))
+            (all, card_move.filter(|z| !(z.regenerated || z.shielded || z.replaced)))
         });
         // Whatever it leaves, it is as it last existed there (CR 400.7, 608.2h, 113.7a): what an ability of it, or one it
         // created, reads once it is gone.
@@ -831,13 +830,16 @@ fn move_together_entering_moves(
         // a permanent leaving sees the one permanent (CR 731.3, the release notes' "one creature died, three cards were put
         // into the graveyard"). Face down, it is revealed as it moves (CR 708.9).
         let mut part_events: Vec<Event> = Vec::new();
-        if let Some((all, card_to)) = &components {
+        if let Some((all, card_move)) = &components {
             let mut group = vec![new_id];
             for c in all.iter().filter(|c| !c.top) {
-                let (mut to_c, exiled_with, sent_by) = match card_to {
-                    Some((z, by, sent_by)) if !c.token => (*z, *by, *sent_by),
-                    _ if to.is(ZoneKind::Command) && (requested_to.is(ZoneKind::Hand) || requested_to.is(ZoneKind::Library)) => (requested_to, change.exiled_with, ObjectId::NONE),
-                    _ => (to, change.exiled_with, change.sent_by),
+                // What the effects made of the permanent's move, or of its card components', they made of this one's (CR 731.3d-e):
+                // where it goes, what it is exiled with and the counters it arrives with.
+                let its = card_move.as_ref().filter(|_| !c.token).unwrap_or(&change);
+                let (mut to_c, sent_by) = if its.to.is(ZoneKind::Command) && (requested_to.is(ZoneKind::Hand) || requested_to.is(ZoneKind::Library)) {
+                    (requested_to, ObjectId::NONE)
+                } else {
+                    (its.to, its.sent_by)
                 };
                 if c.commander_id.is_some_and(|identity| change.commander_components.contains(&identity)) {
                     to_c = Zone::COMMAND;
@@ -845,7 +847,7 @@ fn move_together_entering_moves(
                 let mut part = Obj::new(c.card, old.owner, to_c);
                 // Exiled with the effect's source as the permanent is (CR 607.2b, 731.3d).
                 if to_c.is(ZoneKind::Exile)
-                    && let Some(by) = exiled_with
+                    && let Some(by) = its.exiled_with
                 {
                     part.exiled = Some(ExileLink::new(by, from, false));
                 }
@@ -869,6 +871,9 @@ fn move_together_entering_moves(
                     binned.push((to_c.player, part_id));
                 }
                 part_events.push(Event::ZoneChange { old: m.id, new: part_id, from: Zone::GONE, to: to_c, reason, part: true, put_by: None, enchanted_left: None, from_revealed_hand: false, to_revealed_hand: false, shuffled_in: change.shuffle && to_c.is(ZoneKind::Library), arranged: false, arranged_first: false, sent_by });
+                if to_c == its.to {
+                    counters::place_arrived(cx, part_id, its.counters, its.counters_by, &mut part_events);
+                }
                 if c.face_down {
                     part_events.push(Event::Revealed { player: old.owner, card: part_id });
                 }

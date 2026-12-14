@@ -226,18 +226,40 @@ fn exile_instead(q: &dyn Query, asker: &Asker, proposal: &mut Proposal) {
     if let Proposal::ZoneChange(z) = proposal {
         z.to = Zone::exile(z.to.player);
         z.exiled_with = Some(q.linked_to(asker));
+        z.counters[CounterKind::Void as usize] += 1;
     }
 }
 
-/// "If a card would be put into a graveyard from anywhere, exile it instead": a replacement effect for cards alone, which
-/// says nothing of tokens (CR 731.3e), exiling each card with it (CR 607.2b, Valgavoth's shape), as every card of a merged
-/// permanent it moves is (CR 731.3d).
+/// "If a card would be put into a graveyard from anywhere, exile it with a void counter on it instead": a replacement effect for
+/// cards alone, which says nothing of tokens (CR 731.3e), exiling each card with it (CR 607.2b, Valgavoth's shape), as every
+/// card of a merged permanent it moves is (CR 731.3d).
 static VOID: CardDef = CardDef {
     name: "Mutate Test Void",
     cost: mana("{2}{B}"),
     types: TypeSet::of(&[CardType::Enchantment]),
     replacements: &[replacement(ReplacementKind::ZoneChange, a_card_to_a_graveyard, exile_instead, "exiles a card instead")],
-    text: "If a card would be put into a graveyard from anywhere, exile it instead.",
+    text: "If a card would be put into a graveyard from anywhere, exile it with a void counter on it instead.",
+    ..CardDef::BLANK
+};
+
+fn a_token_to_a_graveyard(_: &dyn Query, _: &Asker, proposal: &Proposal) -> bool {
+    matches!(proposal, Proposal::ZoneChange(z) if !z.is_card && z.to.is(ZoneKind::Graveyard))
+}
+
+fn just_exile_instead(_: &dyn Query, _: &Asker, proposal: &mut Proposal) {
+    if let Proposal::ZoneChange(z) = proposal {
+        z.to = Zone::exile(z.to.player);
+    }
+}
+
+/// "If a token would be put into a graveyard from anywhere, exile it instead": what Rest in Peace's "a card or token" makes of a
+/// token, where its owner's cards are exiled by another effect first (CR 616.1).
+static REST: CardDef = CardDef {
+    name: "Mutate Test Rest",
+    cost: mana("{1}{W}"),
+    types: TypeSet::of(&[CardType::Enchantment]),
+    replacements: &[replacement(ReplacementKind::ZoneChange, a_token_to_a_graveyard, just_exile_instead, "exiles a token instead")],
+    text: "If a token would be put into a graveyard from anywhere, exile it instead.",
     ..CardDef::BLANK
 };
 
@@ -301,7 +323,7 @@ fn cx(game: &mut Game) -> Cx<'_> {
 
 /// Your main phase with priority and an empty stack, every answer round-tripped through the game-log tree (`Game::verify`).
 fn game() -> Game {
-    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BEAR, &SOLDIER, &BEAST, &ELK, &CAT, &WOLF_FRONT, &MOTH_FRONT, &TUCK,&TUCK_BOTTOM, &VOID, &SQUELCHER, &KEEPER, &TOLL_TOAD])));
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BEAR, &SOLDIER, &BEAST, &ELK, &CAT, &WOLF_FRONT, &MOTH_FRONT, &TUCK,&TUCK_BOTTOM, &VOID, &REST, &SQUELCHER, &KEEPER, &TOLL_TOAD])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     while !g.state.agenda.is_empty() {
@@ -816,6 +838,7 @@ fn a_card_only_replacement_moves_every_component_of_a_nontoken_merged_permanent(
     assert_eq!(gone.len(), 2, "both components moved");
     assert!(gone.iter().all(|&c| g.state.obj(c).zone.is(ZoneKind::Exile)), "the token component is exiled with the card");
     assert!(gone.iter().all(|&c| g.state.obj(c).exiled.is_some_and(|l| l.by == void)), "each exiled with the Void (CR 607.2b, 731.3d)");
+    assert!(gone.iter().all(|&c| g.state.obj(c).counters(CounterKind::Void) == 1), "and with a void counter");
     settle(&mut g);
     assert!(g.state.zone(Zone::graveyard(YOU)).is_empty(), "nothing was put into the graveyard");
     let exiled: Vec<&str> = g.state.zone(Zone::exile(YOU)).iter().map(|&c| g.chars(c).name).collect();
@@ -843,9 +866,33 @@ fn a_card_only_replacement_moves_only_the_card_components_of_a_token_merged_perm
     assert!(g.state.obj(token).zone.is(ZoneKind::Graveyard), "the token is put into the graveyard: the permanent died");
     assert!(g.state.obj(card).zone.is(ZoneKind::Exile), "the card is exiled instead");
     assert!(g.state.obj(card).exiled.is_some_and(|l| l.by == void), "exiled with the Void (CR 607.2b)");
+    assert_eq!([card, token].map(|c| g.state.obj(c).counters(CounterKind::Void)), [1, 0], "the void counter is the exiled card's");
     assert_eq!(g.chars(card).name, "Mutate Test Beast");
     let died = g.history().all().iter().filter(|r| matches!(r.event, Event::ZoneChange { from, to, .. } if from.is(ZoneKind::Battlefield) && to.is(ZoneKind::Graveyard))).count();
     assert_eq!(died, 1, "one permanent died");
+}
+
+/// CR 731.3e: where one effect sends a merged token to exile and another, for cards alone, its card component, both are exiled and
+/// each as its own effect has it (Rest in Peace beside Dauthi Voidwalker): the void counter and the link are the card's alone.
+#[test]
+fn a_card_component_goes_to_the_same_zone_as_the_token_as_its_own_replacement_sends_it() {
+    let mut g = game();
+    let void = put(&mut g, &VOID, THEM, Zone::BATTLEFIELD);
+    put(&mut g, &REST, THEM, Zone::BATTLEFIELD);
+    let cat_card = g.cards.id_of(&CAT);
+    let cat = cantrip_api::Game::create_tokens(&mut cx(&mut g), cat_card, YOU, 1, false).expect("nothing is asked")[0];
+    let beast = put(&mut g, &BEAST, YOU, Zone::hand(YOU));
+    add(&mut g, Mana::G, 2);
+    cast_mutating(&mut g, beast, cat);
+    resolve_all(&mut g, false);
+    let gone = cantrip_api::Game::sacrifice(&mut cx(&mut g), YOU, &[cat]).into_objects();
+    assert_eq!(gone.len(), 2, "both components moved");
+    for c in gone {
+        let o = g.state.obj(c);
+        assert!(o.zone.is(ZoneKind::Exile));
+        assert_eq!(o.counters(CounterKind::Void), !o.token as i32, "the void counter is the card's");
+        assert_eq!(o.exiled.is_some_and(|l| l.by == void), !o.token, "so is being exiled with the Void (CR 607.2b)");
+    }
 }
 
 /// A static ability of a component under another that gives its card's delayed ability gives that card's, not the topmost
