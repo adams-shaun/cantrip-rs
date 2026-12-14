@@ -1,0 +1,56 @@
+# Burgeoning under both players. (1) Bot2 plays a Forest on turn 2: Bot1's Burgeoning is asked although Bot1's hand holds no land
+# card (a hand is hidden, CR 400.2): Treasure Map (a transforming card whose back face is a land) and Bala Ged Recovery (a modal
+# double-faced card whose back face is a land) are no land cards in a hand (CR 712.6a), nor is Grizzly Bears, so all three are
+# refused and Bot1 answers with nothing. (2) Bot1 plays a Forest on turn 3: Bot2's Burgeoning puts an Island from Bot2's hand,
+# and that Island, put and not played (the 2004-10-04 ruling), triggers nothing - not Bot1's Burgeoning, which would ask Bot1 even
+# with no land in hand.
+
+[Bot1 Deck]
+Burgeoning
+Forest
+Treasure Map
+Bala Ged Recovery
+Grizzly Bears
+Ornithopter
+Ornithopter
+Forest
+Ornithopter x10
+
+[Bot2 Deck]
+Forest
+Burgeoning
+Island x5
+Island x13
+
+[Actions]
+[T1 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Burgeoning.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Pass
+Bot1.Pass
+! Bot1.Choose(Treasure Map)
+! Bot1.Choose(Bala Ged Recovery)
+! Bot1.Choose(Grizzly Bears)
+Bot1.Choose()
+? Bot1.Battlefield.Count = 2
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Burgeoning.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Pass
+Bot2.Pass
+Bot2.Choose(Island)
+? Stack.Count = 0
+
+[Expect]
+Turn = 3
+Bot1.Battlefield = Burgeoning; Forest; Forest
+Bot2.Battlefield = Burgeoning; Forest; Island
+Bot2.LandsPlayed = 1

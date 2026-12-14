@@ -1,0 +1,73 @@
+# Burgeoning, "you" and "an opponent" are the ability's controller's: the player who controlled Burgeoning as it triggered (CR
+# 603.3a). Bot2's Island on turn 2 triggers it for Bot1, who in response gives it to Bot2 with Harmless Offering (at instant speed
+# after Borne Upon a Wind, which draws the Swamp): Bot1 is asked all the same, and puts the Swamp. Now Bot2 controls it, not its
+# owner: Bot1's Forest on turn 3 triggers it and Bot2 puts an Island from Bot2's own hand; Bot2's own Island on turn 4 triggers
+# nothing.
+
+[Bot1 Deck]
+Burgeoning
+Forest
+Mox Jet
+Black Lotus
+Black Lotus
+Borne Upon a Wind
+Harmless Offering
+Swamp
+Forest
+Swamp x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+[T1 Bot1.Main1]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+? Bot1.Mana = {B}
+! Bot1.Hand.Burgeoning.Cast(Mana: short)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Burgeoning.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Burgeoning.Types = Enchantment
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+? Stack = Burgeoning
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Borne Upon a Wind.Cast
+Bot1.Pass
+Bot2.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Harmless Offering.Cast
+Bot1.Target(Bot2)
+Bot1.Target(Burgeoning)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield = Burgeoning; Island
+? Stack = Burgeoning
+Bot2.Pass
+Bot1.Pass
+Bot1.Choose(Swamp)
+? Bot1.Battlefield = Forest; Mox Jet; Swamp
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Pass
+Bot2.Pass
+Bot2.Choose(Island)
+[T4 Bot2.Main1]
+Bot2.Hand.Island.Play
+? Stack.Count = 0
+
+[Expect]
+Turn = 4
+Bot1.Battlefield = Forest; Forest; Mox Jet; Swamp
+Bot2.Battlefield = Burgeoning; Island; Island; Island

@@ -1,0 +1,72 @@
+# Burgeoning, "Whenever an opponent plays a land": a land played from somewhere other than the hand is played all the same, and
+# one an effect puts onto the battlefield is not (the 2004-10-04 ruling). Bot2 plays Strip Mine from its hand on turn 2 (Bot1
+# declines), sacrifices it on turn 4 to destroy Bot1's Forest, and plays it again from its graveyard with Crucible of Worlds (CR
+# 116.2a): Bot1's Burgeoning triggers and puts a Swamp. Bot2 then casts Growth Spiral, which puts an Island from its hand onto the
+# battlefield (CR 305.4): nothing triggers, though Bot1's hand holds a land.
+
+[Bot1 Deck]
+Burgeoning
+Forest
+Swamp
+Swamp
+Island
+Island
+Island
+Swamp x13
+
+[Bot2 Deck]
+Strip Mine
+Black Lotus
+Crucible of Worlds
+Mox Emerald
+Mox Sapphire
+Growth Spiral
+Island
+Island x13
+
+[Actions]
+[T1 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Burgeoning.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Strip Mine.Play
+Bot2.Pass
+Bot1.Pass
+Bot1.Choose()
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Crucible of Worlds.Cast
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Main1]
+Bot2.Battlefield.Strip Mine.Activate(Bot1.Battlefield.Forest; Ability: Destroy)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Graveyard = Strip Mine; Black Lotus
+Bot2.Graveyard.Strip Mine.Play
+Bot2.Pass
+Bot1.Pass
+Bot1.Choose(Swamp)
+? Bot1.Battlefield = Burgeoning; Swamp
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Growth Spiral.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Choose(Island)
+? Stack.Count = 0
+
+[Expect]
+Turn = 4
+Bot1.Battlefield = Burgeoning; Swamp
+Bot2.Battlefield = Crucible of Worlds; Island; Mox Emerald; Mox Sapphire; Strip Mine
+Bot2.LandsPlayed = 1

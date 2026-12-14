@@ -1,0 +1,56 @@
+# Burgeoning, "Whenever an opponent plays a land, you may put a land card from your hand onto the battlefield." (CR 305.1, 806.1),
+# three players: Bot2's land play and Bot3's land play each trigger it once (Bot1 answers each), Bot1's own land play does not. The
+# choice is of Bot1's own hand - a nonland card and another player's land are refused - and a land put this way enters by its own
+# rules (Tranquil Cove enters tapped) and uses no land play (CR 305.2: Bot1 has played only its Forest, so its turn-4 land play is
+# still there).
+
+[Bot1 Deck]
+Burgeoning
+Forest
+Tranquil Cove
+Plains
+Grizzly Bears
+Swamp
+Swamp
+Forest x10
+
+[Bot2 Deck]
+Island x20
+
+[Bot3 Deck]
+Mountain x20
+
+[Actions]
+[T1 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Burgeoning.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+! Bot1.Choose(Grizzly Bears)
+! Bot1.Choose(Bot2.Hand.Island)
+Bot1.Choose(Tranquil Cove)
+? Bot1.Battlefield.Tranquil Cove.Tapped = true
+[T3 Bot3.Main1]
+Bot3.Hand.Mountain.Play
+Bot3.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Plains)
+? Bot1.Battlefield.Plains.Tapped = false
+? Bot1.LandsPlayed = 1
+[T4 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+? Stack.Count = 0
+
+[Expect]
+Turn = 4
+Bot1.Battlefield = Burgeoning; Forest; Plains; Swamp; Tranquil Cove
+Bot2.Battlefield = Island
+Bot3.Battlefield = Mountain
