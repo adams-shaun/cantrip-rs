@@ -1,0 +1,48 @@
+# CR 613.7m: Second Sunrise returns Opalescence and Humility at one time, so their controller orders their
+# timestamps. Humility chosen first is the earlier: Opalescence, the later in layer 7b, makes it 4/4.
+
+[Bot1 Deck]
+Black Lotus
+Gleemox
+Mox Jet
+Opalescence
+Black Lotus
+Humility
+Black Lotus
+Nevinyrral's Disk
+Black Lotus
+Second Sunrise
+Plains x30
+
+[Bot2 Deck]
+Island x30
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Hand.Opalescence.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Hand.Humility.Cast
+[T7 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Hand.Nevinyrral's Disk.Cast
+[T9 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Nevinyrral's Disk.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Second Sunrise.Cast
+Bot1.Choose(Humility)
+
+[Expect]
+Bot1.Battlefield.Humility.Power = 4

@@ -1,5 +1,6 @@
 use cantrip_api::*;
-use cantrip_mechanics::{attach::attached_object, targets, triggers};
+use cantrip_mechanics::attach::{attach_together, attached_object};
+use cantrip_mechanics::{targets, triggers};
 use cantrip_oracle as oracle;
 
 /// "Enchanted creature gets +2/+2" (layer 7c).
@@ -22,14 +23,11 @@ fn legendary_soldier_too(view: &dyn LayerQuery, source: ObjectId, chars: &mut Ch
 
 /// "Attach any number of target Equipment you control to it" (CR 701.3a): "it" is the creature that attacked or blocked,
 /// as it is now; attaching to a creature that has left the battlefield does nothing (CR 701.3b). Each Equipment still a legal target is attached
-/// in turn (CR 608.2b); one that cannot be attached to it (CR 701.3b) stays where it is.
+/// with the others (CR 608.2b); one that cannot be attached to it (CR 701.3b) stays where it is.
 fn attach_equipment(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(creature) = item.subject else { return Ok(()) };
-    for slot in 0..item.target_count as usize {
-        if let Some(equipment) = targets::object(g, item, slot) {
-            g.attach(equipment, creature);
-        }
-    }
+    let equipment: Vec<ObjectId> = (0..item.target_count as usize).filter_map(|slot| targets::object(g, item, slot)).collect();
+    attach_together(g, &equipment, creature)?;
     Ok(())
 }
 

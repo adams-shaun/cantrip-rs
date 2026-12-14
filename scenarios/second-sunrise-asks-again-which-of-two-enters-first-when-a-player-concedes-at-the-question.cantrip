@@ -1,0 +1,60 @@
+# CR 613.7m, 800.4a: Second Sunrise returns Bot1's Opalescence and Humility and Bot3's Ornithopter together. Bot3 concedes
+# as Bot1 is asked which of their own is the earlier: nothing has entered yet, Bot3's card is in no zone, and Bot1 is asked
+# again. Opalescence first leaves Humility the later, so 1/1.
+
+[Bot1 Deck]
+Black Lotus
+Gleemox
+Mox Jet
+Opalescence
+Black Lotus
+Humility
+Black Lotus
+Nevinyrral's Disk
+Black Lotus
+Second Sunrise
+Plains x30
+
+[Bot2 Deck]
+Island x30
+
+[Bot3 Deck]
+Ornithopter
+Island x30
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Hand.Opalescence.Cast
+[T3 Bot3.Main1]
+Bot3.Hand.Ornithopter.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Hand.Humility.Cast
+[T7 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Gleemox.Activate(Color: White)
+Bot1.Hand.Nevinyrral's Disk.Cast
+[T10 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Nevinyrral's Disk.Activate
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Hand.Second Sunrise.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot3.Concede
+Bot1.Choose(Opalescence)
+
+[Expect]
+Bot1.Battlefield.Humility.Power = 1

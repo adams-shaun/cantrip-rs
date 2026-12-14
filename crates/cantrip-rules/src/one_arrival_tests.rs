@@ -27,7 +27,8 @@ pub(super) fn judge_beforehand(cx: &mut Cx, entering: &Entering, arrival: Arriva
         return;
     }
     let mark = cx.s().mark();
-    let id = arrive(cx, entering, Arrival::Judged, &mut Vec::new());
+    let stamp = cx.st().timestamp();
+    let id = arrive(cx, entering, Arrival::Judged, stamp, &mut Vec::new());
     let seen = Seen::of(cx, id);
     cx.st().revert(mark);
     JUDGED.with_borrow_mut(|judged| judged.as_mut().expect("asked for").push(seen));

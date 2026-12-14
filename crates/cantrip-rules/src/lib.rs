@@ -91,6 +91,7 @@ mod pairing_tests;
 #[cfg(test)]
 mod soulbond_tests;
 mod layers;
+mod timestamp_order;
 mod library_visibility;
 #[cfg(test)]
 mod library_visibility_tests;
@@ -143,6 +144,8 @@ mod sideboard_tests;
 mod morph_tests;
 #[cfg(test)]
 mod new_timestamp_tests;
+#[cfg(test)]
+mod timestamp_order_tests;
 #[cfg(test)]
 mod face_down_reveal_tests;
 #[cfg(test)]
@@ -4203,6 +4206,10 @@ impl cantrip_api::Game for Cx<'_> {
 
     fn attach(&mut self, attachment: ObjectId, host: ObjectId) -> bool {
         ops::attach(self, attachment, host)
+    }
+
+    fn timestamp_order(&mut self, objects: &[ObjectId], gaining: NewTimestamp) -> Result<Vec<ObjectId>, Suspend> {
+        timestamp_order::on_the_battlefield(self, objects, gaining).map_err(|_| Suspend)
     }
 
     fn unattach(&mut self, attachment: ObjectId) {

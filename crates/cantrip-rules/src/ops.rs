@@ -6,6 +6,7 @@ use cantrip_state::{ChoiceRecord, Choices, Entered, Kept, PendingTrigger, TokenF
 
 use crate::layers::{self, live};
 use crate::takeback::{self, Rule};
+use crate::timestamp_order::{self, Receiving};
 use crate::{Cx, R, counters, replace, settle};
 
 /// A player commits a crime (CR 700.13) as they cast a spell, activate an ability or put a triggered ability on the stack
@@ -140,6 +141,8 @@ struct Plan {
     /// A merged permanent leaving the battlefield (CR 731.3): each of its components, and the move of its card components if it
     /// is a token, which replacement effects for cards alone apply to as well (CR 731.3e).
     components: Option<(Vec<crate::merge::Component>, Option<ZoneChange>)>,
+    /// Its place among the moves in the order of the timestamps they receive (CR 613.7m).
+    rank: usize,
 }
 
 /// Whether every player can see `id` as it moves now (CR 603.10a: "an object that all players can see"), the instruction
@@ -634,9 +637,22 @@ fn move_together_entering_moves(
             new.commander = top.commander_id.is_some();
             new.commander_return_pending = new.commander && (to.is(ZoneKind::Graveyard) || to.is(ZoneKind::Exile));
         }
-        plans.push(Plan { m: Moving { entering: entry, ..*m }, reason, old, from, to, requested_to, change, madness, new, last_known, seen_by_all, components });
+        plans.push(Plan { m: Moving { entering: entry, ..*m }, reason, old, from, to, requested_to, change, madness, new, last_known, seen_by_all, components, rank: plans.len() });
     }
     *cx.s().moving_together.borrow_mut() = outer_moving;
+    // They receive their timestamps at once, in an order that is the rules' and their players' (CR 613.7m), asked once what each
+    // enters as is known. Unanswered yet, the run goes on with the order listed and is replayed with the answer.
+    if plans.len() > 1 {
+        let receiving: Vec<Receiving> = plans.iter().map(|p| match &p.m.entering {
+            Some(entering) => Receiving::entering(cx, entering),
+            None => Receiving::put(cx, p.m.id, p.to.kind()),
+        }).collect();
+        if let Ok(order) = timestamp_order::chosen(cx, &receiving) {
+            for (rank, place) in order.into_iter().enumerate() {
+                plans[place].rank = rank;
+            }
+        }
+    }
     // Every question of it is answered (CR 616.1, 614.12), and it happens now.
     cx.g.one_event.planning -= 1;
     cx.event_happens();
@@ -702,7 +718,10 @@ fn move_together_entering_moves(
     } else { Vec::new() };
     // What is told of each after its move.
     let mut told = Vec::new();
-    for Plan { m, reason, old, from, to, requested_to, change, madness, mut new, last_known, components, .. } in plans {
+    // Each one's timestamp, and after it those of a merged permanent's other components, its owner's as it is (CR 731.3).
+    let parts = |p: &Plan| p.components.as_ref().map_or(0, |(all, _)| all.iter().filter(|c| !c.top).count());
+    let stamps = timestamps(cx, &plans.iter().map(|p| (p.rank, 1 + parts(p))).collect::<Vec<_>>());
+    for (Plan { m, reason, old, from, to, requested_to, change, madness, mut new, last_known, components, .. }, stamp) in plans.into_iter().zip(stamps) {
         let m = &m;
         let entering = m.entering.is_some();
         let row = cx.st().last_known_push(last_known);
@@ -723,9 +742,9 @@ fn move_together_entering_moves(
         }
         let new_token = new.token;
         let new_id = if let Some(e) = &m.entering {
-            arrive(cx, e, Arrival::Moved, &mut told)
+            arrive(cx, e, Arrival::Moved, stamp, &mut told)
         } else {
-            new.timestamp = cx.st().timestamp();
+            new.timestamp = stamp;
             let new_id = cx.st().push_obj(new);
             // The counters it arrives with are on it as it arrives (CR 614.1c), announced after its move.
             counters::place_arrived(cx, new_id, change.counters, change.counters_by, &mut told);
@@ -758,7 +777,7 @@ fn move_together_entering_moves(
         let mut part_events: Vec<Event> = Vec::new();
         if let Some((all, card_move)) = &components {
             let mut group = vec![new_id];
-            for c in all.iter().filter(|c| !c.top) {
+            for (nth, c) in all.iter().filter(|c| !c.top).enumerate() {
                 // What the effects made of the permanent's move, or of its card components', they made of this one's (CR 731.3d-e):
                 // where it goes, what it is exiled with and the counters it arrives with.
                 let its = card_move.as_ref().filter(|_| !c.token).unwrap_or(&change);
@@ -782,7 +801,7 @@ fn move_together_entering_moves(
                 part.commander = c.commander_id.is_some();
                 part.commander_return_pending = part.commander && (to_c.is(ZoneKind::Graveyard) || to_c.is(ZoneKind::Exile));
                 part.controlled_since = turn;
-                part.timestamp = cx.st().timestamp();
+                part.timestamp = stamp + 1 + nth as u32;
                 let part_id = cx.st().push_obj(part);
                 if to_c.is(ZoneKind::Library) {
                     cx.st().zone_insert(to_c, 0, part_id);
@@ -2039,7 +2058,7 @@ pub(crate) fn entering_card(cx: &Cx, entering: &Entering) -> CardId {
 /// The face-down values of an object turned face down before it enters the battlefield or is put on the stack (CR 708.3,
 /// 708.4), if it was: a card has them for its copiable values until it does (`Obj::copy`), and a token is made with them. One
 /// made as a copy of a face-down object has that nameless 2/2's values too, but face up (CR 707.2).
-fn turned_face_down(cx: &Cx, obj: &Obj) -> Option<CardId> {
+pub(crate) fn turned_face_down(cx: &Cx, obj: &Obj) -> Option<CardId> {
     if obj.token { obj.face_down_values() } else { obj.copy.map(|c| c.card).filter(|&card| cx.card(card).face_down) }
 }
 
@@ -2087,6 +2106,21 @@ impl HandedOn {
     }
 }
 
+/// The timestamps of objects that receive theirs at once (CR 613.7m), before any effect made as they arrive has one: for each its
+/// rank (`timestamp_order`) and how many it needs, the first it gets.
+fn timestamps(cx: &mut Cx, wanted: &[(usize, usize)]) -> Vec<u32> {
+    let mut places: Vec<usize> = (0..wanted.len()).collect();
+    places.sort_by_key(|&i| wanted[i].0);
+    let mut stamps = vec![0; wanted.len()];
+    for i in places {
+        stamps[i] = cx.st().timestamp();
+        for _ in 1..wanted[i].1 {
+            cx.st().timestamp();
+        }
+    }
+    stamps
+}
+
 /// How a permanent comes to be on the battlefield (`arrive`).
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Arrival {
@@ -2101,8 +2135,8 @@ enum Arrival {
 /// The permanent `entering` describes, put on the battlefield: the one place that says what a permanent is as it enters,
 /// for a card, a token, the token a copy of a spell becomes, and one judged beforehand (CR 614.12). `entering` is taken apart
 /// naming every field, so that a fact added to it can't be left out of any of them. The permanent, and in `told` what is told
-/// of it after its zone change.
-fn arrive(cx: &mut Cx, entering: &Entering, arrival: Arrival, told: &mut Vec<Event>) -> ObjectId {
+/// of it after its zone change. `stamp` is its timestamp (CR 613.7d), given with those of what enters with it (`timestamps`).
+fn arrive(cx: &mut Cx, entering: &Entering, arrival: Arrival, stamp: u32, told: &mut Vec<Event>) -> ObjectId {
     let &Entering {
         object,
         controller,
@@ -2150,7 +2184,7 @@ fn arrive(cx: &mut Cx, entering: &Entering, arrival: Arrival, told: &mut Vec<Eve
     new.commander_id = was.commander_id;
     new.controller = controller;
     new.controlled_since = cx.s().turn.number;
-    new.timestamp = cx.st().timestamp();
+    new.timestamp = stamp;
     new.tapped = tapped;
     new.copy = copy;
     new.transformed = transformed;
@@ -2308,7 +2342,8 @@ pub(crate) fn as_it_would_exist(cx: &mut Cx, entering: &Entering) -> WouldExist 
         cx.st().effect_push(effect);
     }
     cx.st().zone_remove(from, id);
-    arrive(cx, entering, Arrival::Judged, &mut Vec::new());
+    let stamp = cx.st().timestamp();
+    arrive(cx, entering, Arrival::Judged, stamp, &mut Vec::new());
     let chars = layers::chars(cx.cards(), cx.s(), &cx.g.log, id);
     let mana_value = cantrip_api::mana_value_as_permanent(&|c| cx.card(c), cx.s(), id, &chars);
     let lost = layers::lost_all_abilities(cx.cards(), cx.s(), &cx.g.log, id);
@@ -3679,7 +3714,15 @@ fn create_tokens_entering(
     let stands_for = |place: usize| replaced.as_ref().map_or(Some(place), |(_, stands)| stands[place]).map(|place| asked[place]);
     let before: Vec<ObjectId> = cx.s().battlefield().to_vec();
     // Every question of it is answered before any of it happens, as a move's is (`move_together_entering_moves`).
-    let mut arriving = cx.working_out(|cx| token_entries(cx, tokens, tapped, with, spell, hosts, &stands_for))?;
+    let mut arriving = cx.working_out(|cx| -> R<Vec<TokenEntry>> {
+        let mut arriving = token_entries(cx, tokens, tapped, with, spell, hosts, &stands_for)?;
+        // The order of the timestamps they receive at once (CR 613.7m), the last of those questions.
+        let receiving: Vec<Receiving> = arriving.iter().map(|token| Receiving::entering(cx, &token.entering)).collect();
+        for (rank, place) in timestamp_order::chosen(cx, &receiving)?.into_iter().enumerate() {
+            arriving[place].rank = rank;
+        }
+        Ok(arriving)
+    })?;
     cx.event_happens();
     // A player who conceded at a question a later token's entry asked (CR 104.3a) has left the game before any of them enters.
     arriving.retain(|token| cx.s().in_game(token.entering.controller));
@@ -3697,8 +3740,9 @@ fn create_tokens_entering(
     let mut events = Vec::new();
     let mut created = Vec::with_capacity(arriving.len());
     let mut told = Vec::new();
-    for token in &arriving {
-        let id = arrive(cx, &token.entering, Arrival::Made, &mut told);
+    let stamps = timestamps(cx, &arriving.iter().map(|token| (token.rank, 1)).collect::<Vec<_>>());
+    for (token, stamp) in arriving.iter().zip(stamps) {
+        let id = arrive(cx, &token.entering, Arrival::Made, stamp, &mut told);
         let (old, from, reason) = match spell {
             Some(spell) => (spell.object, Zone::STACK, ZoneReason::Resolve),
             None => (id, Zone::GONE, ZoneReason::Created),
@@ -3752,6 +3796,8 @@ struct TokenEntry {
     attacking: bool,
     /// The token asked for that it is one of "those tokens" for, once a replacement has changed the creation.
     asked: Option<usize>,
+    /// Its place among them in the order of the timestamps they receive (CR 613.7m).
+    rank: usize,
 }
 
 /// The tokens that will enter of those `create_tokens_entering` makes, each with its entry worked out.
@@ -3895,7 +3941,7 @@ fn token_entries(
         if !change.to.is(ZoneKind::Battlefield) || change.replaced {
             continue;
         }
-        arriving.push(TokenEntry { entering: as_replaced(cx, entering, &change), put_by: change.put_by, attacking: change.attacking, asked: stands_for(place) });
+        arriving.push(TokenEntry { entering: as_replaced(cx, entering, &change), put_by: change.put_by, attacking: change.attacking, asked: stands_for(place), rank: arriving.len() });
         if spell.is_none() {
             *room_left(cx.s(), &mut rooms, made_for) -= 1;
         }

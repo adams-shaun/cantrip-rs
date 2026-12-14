@@ -45,7 +45,8 @@ fn return_it_face_down_then_turn_it_face_up(g: &mut dyn Game, item: &StackItem) 
     }
     for owner in owners {
         let group: Vec<ObjectId> = cards.iter().copied().filter(|&card| g.obj(card).owner == owner).collect();
-        for permanent in g.put_all_onto_battlefield_face_down(&group, owner, FaceDown::Bare, false)?.into_iter().flatten() {
+        let returned: Vec<ObjectId> = g.put_all_onto_battlefield_face_down(&group, owner, FaceDown::Bare, false)?.into_iter().flatten().collect();
+        for permanent in g.timestamp_order(&returned, NewTimestamp::TurnedFaceUp)? {
             g.turn_face_up(permanent, item.controller);
         }
     }

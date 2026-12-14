@@ -4,7 +4,7 @@
 
 use cantrip_state::*;
 
-use crate::card::{CounterTo, CountersIf, Entering, EntersAs, FaceDown, LibraryPlace, TurnUp, WayDef};
+use crate::card::{CounterTo, CountersIf, Entering, EntersAs, FaceDown, LibraryPlace, NewTimestamp, TurnUp, WayDef};
 use crate::card::{AbilityDef, ActivatedDef, Asker, CardDef, CardTable, CauseKind, PlayerCounter, TriggeredDef};
 use crate::chars::{settled_subtypes, Chars};
 use crate::history::{History, Record};
@@ -2044,6 +2044,11 @@ pub trait Game: Query {
     /// (CR 701.3b) or already is. It becomes a new object with respect to what it is attached to (CR 701.3c, 613.7e).
     /// Returns whether it became attached (`Event::Attached`): "when one or more Equipment become attached this way".
     fn attach(&mut self, attachment: ObjectId, host: ObjectId) -> bool;
+    /// `objects` in the order in which they receive the new timestamp they are about to be given together (CR 613.7m), as one
+    /// instruction attaches or turns over several permanents: the active player's first, then each other player's in turn
+    /// order, each player's in the order they choose, asked only where it could ever matter
+    /// (`cantrip_rules::timestamp_order`). The caller then does it to each in that order.
+    fn timestamp_order(&mut self, objects: &[ObjectId], gaining: NewTimestamp) -> Result<Vec<ObjectId>, Suspend>;
     /// Unattaches an Aura or Equipment (CR 701.3d); it stays on the battlefield.
     fn unattach(&mut self, attachment: ObjectId);
     /// Pairs `creature` with `other` (CR 702.95b), as a soulbond ability `player` controls resolves

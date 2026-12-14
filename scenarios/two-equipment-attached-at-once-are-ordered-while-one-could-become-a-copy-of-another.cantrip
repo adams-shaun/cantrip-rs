@@ -1,0 +1,62 @@
+# CR 613.7m, 707.4: Battlefield Improvisation attaches Basilisk Collar ("has deathtouch and lifelink") and Auxiliary Boosters
+# ("has flying") at one time. Nothing they do now conflicts, but Saheeli can make the Collar a copy of Colossus Hammer ("loses
+# flying"); it remains attached (her ruling of 2019-05-03) and keeps the timestamp it has. So their controller is asked
+# which is the earlier: the Boosters chosen first, the copy of the Hammer applies after them and Mother of Runes doesn't fly.
+
+[Bot1 Deck]
+Gleemox
+Gleemox
+Gleemox
+Mother of Runes
+Basilisk Collar
+Colossus Hammer
+Auxiliary Boosters
+Black Lotus
+Battlefield Improvisation
+Saheeli, Sublime Artificer
+Plains x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Hand.Mother of Runes.Cast
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Hand.Basilisk Collar.Cast
+Bot1.Battlefield.Gleemox#3.Activate(Color: White)
+Bot1.Hand.Colossus Hammer.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Hand.Auxiliary Boosters.Cast
+[T5 Bot1.Main1]
+Bot1.Attack(Mother of Runes)
+Bot1.Hand.Battlefield Improvisation.Cast(Mother of Runes)
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Choose(Basilisk Collar; Auxiliary Boosters)
+Bot1.Choose(Auxiliary Boosters)
+[T5 Bot1.Main2]
+? Bot1.Battlefield.Mother of Runes.Keywords = Deathtouch; Flying; Lifelink
+[T7 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Red)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Red)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Red)
+Bot1.Hand.Saheeli, Sublime Artificer.Cast
+Bot1.Battlefield.Saheeli, Sublime Artificer.Activate
+Bot1.Target(Bot1.Battlefield.Basilisk Collar)
+Bot1.Target(Bot1.Battlefield.Colossus Hammer)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Colossus Hammer#1.AttachedTo = Mother of Runes
+Bot1.Battlefield.Auxiliary Boosters.AttachedTo = Mother of Runes
+Bot1.Battlefield.Mother of Runes.Power = 12
+Bot1.Battlefield.Mother of Runes.Keywords = (absent)

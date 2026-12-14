@@ -105,6 +105,16 @@ fn permanents(cx: &Cx) -> Vec<Bound> {
         .collect()
 }
 
+/// Whether `bound` has the face up that day or night doesn't agree with, and could be turned over.
+fn disagrees(cx: &Cx, bound: &Bound) -> bool {
+    let obj = cx.s().obj(bound.id);
+    let designation = cx.s().turn.day_night;
+    live(cx.s(), bound.id)
+        && obj.zone.is(ZoneKind::Battlefield)
+        && double_faced(cx, bound.id)
+        && ((bound.daybound && !obj.transformed && designation == DayNight::Night) || (!bound.daybound && obj.transformed && designation == DayNight::Day))
+}
+
 /// CR 702.145c and 702.145f: any time a permanent is front face up with daybound and it is night, or back face up
 /// with nightbound and it is day, it is turned over. One at a time and read again between each, because turning a
 /// permanent over changes which of the two keywords it has. Which face is up is the permanent's, not its keyword's: a
@@ -114,18 +124,13 @@ fn turn_disagreeing(cx: &mut Cx, bound: &[Bound]) -> R<bool> {
     let mut acted = false;
     let mut bound: Vec<Bound> = bound.iter().map(|b| Bound { id: b.id, daybound: b.daybound }).collect();
     let mut stuck: Vec<ObjectId> = Vec::new();
+    // They turn over at once, so the order of their new timestamps is the rules' and their controllers' (CR 613.7g, 613.7m).
+    let turning: Vec<ObjectId> = bound.iter().filter(|b| disagrees(cx, b)).map(|b| b.id).collect();
+    let turning = crate::timestamp_order::on_the_battlefield(cx, &turning, NewTimestamp::Transformed)?;
     // A rules bug should surface as a clear stop rather than a hung game.
     for _ in 0..100 {
-        let designation = cx.s().turn.day_night;
-        let Some(next) = bound.iter().find(|b| {
-            let obj = cx.s().obj(b.id);
-            live(cx.s(), b.id)
-                && obj.zone.is(ZoneKind::Battlefield)
-                && double_faced(cx, b.id)
-                && !stuck.contains(&b.id)
-                && ((b.daybound && !obj.transformed && designation == DayNight::Night)
-                    || (!b.daybound && obj.transformed && designation == DayNight::Day))
-        }) else {
+        let first = |b: &&Bound| turning.iter().position(|&id| id == b.id).unwrap_or(turning.len());
+        let Some(next) = bound.iter().filter(|b| !stuck.contains(&b.id) && disagrees(cx, b)).min_by_key(first) else {
             return Ok(acted);
         };
         let id = next.id;

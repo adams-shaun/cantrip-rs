@@ -11,6 +11,7 @@
 //! is read afresh with everything else. Recording an event does not move the epoch, and nothing cached here depends on the
 //! history: which permanents have static abilities is a question of the state alone.
 
+use cantrip_api::footprint::{Acts, Footprint};
 use cantrip_api::*;
 use cantrip_state::{CdaExclusions, ContinuousEffect, RetainedStatic, StaticDefinition};
 
@@ -1832,6 +1833,11 @@ fn retained_static(cards: &CardTable, effect: &ContinuousEffect) -> Option<(&'st
     Some((retained_definition(cards, binding.definition), retained_definition(cards, binding.first), binding))
 }
 
+/// The static ability whose effect `effect` is, outlasting its source (CR 611.3a, `departing_statics`); none for any other.
+pub(crate) fn outlasting(cards: &CardTable, effect: &ContinuousEffect) -> Option<&'static StaticDef> {
+    retained_static(cards, effect).map(|(st, _, _)| st)
+}
+
 /// Effects whose stated lifetime survives their source's departure (CR 611.3a). Keep the definition,
 /// original timestamp and linked text, rather than freezing the objects it currently affects.
 /// A first part that exists before its layer applies continues through the later layers even if
@@ -2341,12 +2347,16 @@ fn applies(view: &View, o: &ObjCtx, entry: &GEntry, snap: &Snap) -> bool {
                 }
         }
         GKind::Static { source, st, first, continues, by } => {
-            (o.on_battlefield || st.everywhere)
+            let applies = (o.on_battlefield || st.everywhere)
                 && if continues {
                     snap.parts.iter().any(|&(s, part)| s == source && std::ptr::eq(part, first))
                 } else {
                     exists(view, source, id, snap) && (st.affects)(&view.as_text(by), source, id, &snap.chars)
-                }
+                };
+            if applies && verifying() {
+                verify_reach(view.cards, view.state, source, id, st);
+            }
+            applies
         }
         GKind::Given { holder, st, ability, by, words } => {
             o.on_battlefield
@@ -2364,6 +2374,40 @@ fn applies(view: &View, o: &ObjCtx, entry: &GEntry, snap: &Snap) -> bool {
         GKind::Effect(e, parts) => e.affected == id && (o.on_battlefield || o.spell || (o.in_exile_or_graveyard && parts.off)),
         GKind::Granted { holder, ability, .. } => holder == id && ability.is_none_or(|a| snap.chars.abilities.contains(&Some(a))),
     }
+}
+
+/// What `st`, a static ability of `source`, does as timestamps order it (`Footprint`, read from its text), kept for the checks.
+fn footprint_of(cards: &CardTable, state: &GameState, source: ObjectId, st: &'static StaticDef) -> Footprint {
+    thread_local! {
+        static READ: std::cell::RefCell<std::collections::HashMap<*const StaticDef, Footprint>> = std::cell::RefCell::default();
+    }
+    READ.with(|read| *read.borrow_mut().entry(st).or_insert_with(|| Footprint::of_static(st, cards.get(cards.current(state.obj(source))).name)))
+}
+
+/// Holds a static ability to what its text was read as acting on (`Footprint::of_static`), by which no one is asked the order of
+/// two timestamps (CR 613.7m, `timestamp_order`): one said to act on its own object, or on what that is attached to, acts on nothing
+/// else.
+fn verify_reach(cards: &CardTable, state: &GameState, source: ObjectId, affected: ObjectId, st: &'static StaticDef) {
+    let does = footprint_of(cards, state, source, st);
+    let own = does.own.is_none() || source == affected;
+    let host = does.host.is_none() || state.obj(source).attached_to == Some(affected);
+    assert!(own && host, "{:?} of {} was read as acting on {} alone, and acts on {affected:?}", st.text, cards.get(state.obj(source).card).name, if own { "its host" } else { "itself" });
+}
+
+/// Holds an effect found to depend on another (CR 613.8a) to what its text was read as reading (`Footprint::reads`): one that
+/// is said to read nothing its own layer adds depends on nothing that only adds there. What takes its ability away is another
+/// matter, which `Footprint::against` asks about by itself.
+fn verify_reads(cards: &CardTable, state: &GameState, a: &GEntry, b: &GEntry) {
+    let does = |entry: &GEntry| match entry.kind {
+        GKind::Static { source, st, .. } => Some((footprint_of(cards, state, source, st), st)),
+        GKind::Given { holder, st, .. } => Some((footprint_of(cards, state, holder, st), st)),
+        _ => None,
+    };
+    let (Some((a, text)), Some((b, _))) = (does(a), does(b)) else { return };
+    let acts = |does: Footprint| does.wide.with(does.host).with(does.own);
+    let both = Acts(acts(a).0 & acts(b).0);
+    let addition = both == Acts::GIVE && !acts(b).has(Acts::TAKE) || both == Acts::CHANGE_PT || both == Acts::LAND_TYPES || both == Acts::ADD_COLOR;
+    assert!(!addition || a.reads.meets(both), "{:?} was read as reading nothing that its layer adds, and depends on what does", text.text);
 }
 
 /// Whether a static ability of `source` that has not begun to apply (CR 613.6) exists at this stage: its source has not lost
@@ -2863,6 +2907,14 @@ impl<'a> Judge<'a> {
     /// not depend on each other through it (CR 613.9's flying and "loses flying") - what `a` does there. Only the objects
     /// `b` applies to can be changed by it: `a` is asked of those, and of any object whose question read one of them.
     fn depends(&self, a: u32, b: u32) -> bool {
+        let depends = self.found_to_depend(a, b);
+        if depends && verifying() {
+            verify_reads(self.cx.cards, self.cx.state, &self.entries[a as usize], &self.entries[b as usize]);
+        }
+        depends
+    }
+
+    fn found_to_depend(&self, a: u32, b: u32) -> bool {
         let changed = self.reach(b);
         if changed.is_empty() {
             return false;

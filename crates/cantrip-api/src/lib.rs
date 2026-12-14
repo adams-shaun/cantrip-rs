@@ -15,6 +15,7 @@ mod ability;
 mod card;
 mod chars;
 mod event;
+pub mod footprint;
 mod game;
 pub mod history;
 pub mod intrinsic;

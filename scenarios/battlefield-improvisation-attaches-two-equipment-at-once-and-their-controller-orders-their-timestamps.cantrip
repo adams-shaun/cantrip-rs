@@ -1,0 +1,48 @@
+# CR 613.7e, 613.7m: Equipment one instruction attaches receive their new timestamps at one time, in the order their
+# controller chooses. Colossus Hammer ("loses flying") attached first is the earlier, so Auxiliary Boosters ("has flying")
+# applies after it and the attacker flies.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Black Lotus
+Mother of Runes
+Colossus Hammer
+Auxiliary Boosters
+Battlefield Improvisation
+Plains x12
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: White)
+Bot1.Hand.Mother of Runes.Cast
+Bot1.Hand.Colossus Hammer.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: White)
+Bot1.Battlefield.Black Lotus#1.Activate(Color: White)
+Bot1.Hand.Auxiliary Boosters.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+[T5 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Attack(Mother of Runes)
+Bot1.Hand.Battlefield Improvisation.Cast(Mother of Runes)
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Battlefield.Plains#2.Activate
+Bot1.Choose(Colossus Hammer; Auxiliary Boosters)
+Bot1.Choose(Colossus Hammer)
+[T5 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield.Colossus Hammer.AttachedTo = Mother of Runes
+Bot1.Battlefield.Auxiliary Boosters.AttachedTo = Mother of Runes
+Bot1.Battlefield.Mother of Runes.Keywords = Flying
+Bot1.Battlefield.Mother of Runes.Power = 14

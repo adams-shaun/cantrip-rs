@@ -1,4 +1,5 @@
 use cantrip_api::*;
+use cantrip_mechanics::attach::attach_together;
 use cantrip_mechanics::effects::that_creature_deals_damage_equal_to_its_power_to_first_target;
 use cantrip_mechanics::triggers::THIS_ENTERS;
 use cantrip_mechanics::targets;
@@ -16,12 +17,8 @@ use cantrip_oracle as oracle;
 /// the creature as its subject.
 fn attach_equipment(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(creature) = g.state().spec_targets(item, 1).next().and_then(|slot| targets::object(g, item, slot)) else { return Ok(()) };
-    let mut attached = false;
-    for slot in g.state().spec_targets(item, 0) {
-        let Some(equipment) = targets::object(g, item, slot) else { continue };
-        attached |= g.attach(equipment, creature);
-    }
-    if attached {
+    let equipment: Vec<ObjectId> = g.state().spec_targets(item, 0).filter_map(|slot| targets::object(g, item, slot)).collect();
+    if attach_together(g, &equipment, creature)? {
         let me = g.card_id(&CARD);
         g.reflexive_trigger(item.object, item.controller, AbilityRef::delayed(me, 0), Target::Object(creature));
     }

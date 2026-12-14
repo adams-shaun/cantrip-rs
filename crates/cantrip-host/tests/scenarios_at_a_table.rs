@@ -1355,3 +1355,31 @@ fn a_creature_that_assigns_no_combat_damage_says_so() {
     });
     assert!(shown, "the creature never said it assigns no combat damage");
 }
+
+/// The order of the timestamps that objects receive at once (CR 613.7m) is asked at a table as any choice among cards is, before
+/// they are permanents: cards still in a graveyard, tokens about to be created and Equipment about to be attached are each shown
+/// to the player choosing, by name and under a handle of its own.
+#[test]
+fn what_enters_together_is_ordered_at_a_table() {
+    for (name, shown) in [
+        ("face-yourself-tokens-of-magus-of-the-moon-and-dryad-a-wasteland-with-the-magus-first-is-every-basic-type", ["Magus of the Moon", "Dryad of the Ilysian Grove"]),
+        ("second-sunrise-returns-opalescence-then-humility-by-its-controllers-choice-and-humility-is-1-1", ["Opalescence", "Humility"]),
+        ("battlefield-improvisation-attaches-two-equipment-at-once-and-their-controller-orders-their-timestamps", ["Colossus Hammer", "Auxiliary Boosters"]),
+    ] {
+        let text = std::fs::read_to_string(scripts().join(format!("{name}.cantrip"))).unwrap();
+        at_a_table(name, &text).unwrap_or_else(|report| panic!("{name}: {report}"));
+        let Ok(mut session) = Session::scenario(&text, name, Vec::new(), &[1]) else { panic!("the scenario is dealt") };
+        let mut step = session.step();
+        while !step["Requests"].to_string().contains("first (where their effects conflict, the last one wins)") {
+            let expected = step["Scenario"]["Expected"].clone();
+            let answer: AnswerPayload = serde_json::from_value(expected["Answer"].clone()).unwrap();
+            let Ok(next) = session.answer(expected["RequestId"].as_u64().unwrap() as u32, 1, &answer) else { panic!("the answer is taken") };
+            step = next;
+        }
+        let offered = step["Requests"][0]["Prompt"]["Cards"].as_array().unwrap();
+        let objects = step["Views"]["1"]["Objects"].as_array().unwrap();
+        let named: Vec<&str> =
+            offered.iter().map(|card| objects.iter().find(|o| o["Handle"] == *card).expect("the seat is shown it")["Name"].as_str().unwrap()).collect();
+        assert_eq!(named, shown);
+    }
+}

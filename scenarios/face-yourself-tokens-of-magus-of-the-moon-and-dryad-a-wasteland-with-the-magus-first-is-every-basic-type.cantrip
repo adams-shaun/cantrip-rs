@@ -1,0 +1,41 @@
+# CR 613.7m, 613.1d: Face Yourself creates copies of Magus of the Moon ("Nonbasic lands are Mountains") and Dryad of the Ilysian
+# Grove ("Lands you control are every basic land type in addition to their other types") at one time, and their controller
+# says which is the earlier. The Magus first: the Dryad applies after it, and Wasteland is every basic land type.
+
+[Bot1 Deck]
+Black Lotus x3
+Face Yourself
+Wasteland
+Island x3
+Island x10
+
+[Bot2 Deck]
+Black Lotus x2
+Magus of the Moon
+Dryad of the Ilysian Grove
+Forest x4
+Forest x10
+
+[Actions]
+[T1 Bot1.Main1]
+Bot1.Hand.Wasteland.Play
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus#1.Activate(Color: Red)
+Bot2.Hand.Magus of the Moon.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Dryad of the Ilysian Grove.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Red)
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Red)
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Red)
+Bot1.Hand.Face Yourself.Cast(Bot2)
+Bot1.Choose(Magus of the Moon)
+[T3 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield.Wasteland.Subtypes = Forest; Island; Mountain; Plains; Swamp

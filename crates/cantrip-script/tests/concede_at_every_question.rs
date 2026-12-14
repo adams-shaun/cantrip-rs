@@ -139,6 +139,7 @@ scenarios! {
     a_choice_with_a_rule_of_its_own: "ensign-pavel-chekov-chooses-among-the-cards-of-the-opponents-left-when-one-concedes",
     an_auras_host: "show-and-tell-leaves-an-aura-in-hand-when-all-it-could-enchant-leaves-as-its-host-is-chosen",
     what_two_cards_enter_as: "two-clones-put-in-together-are-chosen-for-again-when-the-creature-one-would-copy-leaves",
+    which_of_two_enters_first: "second-sunrise-asks-again-which-of-two-enters-first-when-a-player-concedes-at-the-question",
     what_two_tokens_choose: "two-painters-servant-tokens-enter-untapped-when-authority-of-the-consuls-leaves-between-their-colors",
     attackers: "ursine-monstrosity-need-not-attack-once-the-player-it-had-to-attack-concedes",
     blockers: "a-menacing-attacker-need-not-be-blocked-once-one-of-the-two-blockers-it-takes-leaves-the-game",

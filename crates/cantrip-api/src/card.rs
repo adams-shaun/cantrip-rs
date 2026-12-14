@@ -5,6 +5,7 @@ use cantrip_state::*;
 
 use crate::chars::Chars;
 use crate::event::{Event, EventMask};
+use crate::footprint::{Becoming, Footprint};
 use crate::history::History;
 use crate::game::{CastTerms, CastWay, Game, Query, Suspend};
 use crate::replace::{GrantedPreventionDef, GrantedReplacementDef, PreventionDef, ReplacementDef, ReplacementKind};
@@ -5683,6 +5684,13 @@ pub struct CardTable {
     pub zone_word_cards: Vec<bool>,
     /// Which cards have a static ability of layer 6 that affects other objects (CR 613.1f), which may give one an ability.
     pub ability_statics: Vec<bool>,
+    /// What each card's static abilities do as timestamps order them (CR 613.7, `footprint`), on the battlefield: its own, what
+    /// those it gives others do, and its own with those of every face and part it brings.
+    pub footprints: Vec<Footprint>,
+    pub lent: Vec<Footprint>,
+    pub footprints_of_whole: Vec<Footprint>,
+    /// How each card, or any face or part it brings, makes a permanent something else that keeps its timestamp.
+    pub becoming: Vec<Becoming>,
     /// Whether any card has a static ability that functions from a graveyard, so graveyards are looked in at all.
     pub graveyard_statics: bool,
     /// Whether any card has a static ability that functions from exile (cipher's, CR 702.99a), so exile is looked in.
@@ -6086,6 +6094,16 @@ pub fn looks_back(words: ZoneWords, event: &Event, seen_by_all: bool) -> bool {
     }
 }
 
+/// What gives permanents on the battlefield a new timestamp (CR 613.7e-g, `Game::timestamp_order`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NewTimestamp {
+    /// They become attached to this object.
+    Attached(ObjectId),
+    /// They transform or convert.
+    Transformed,
+    TurnedFaceUp,
+}
+
 /// How a card is put onto the battlefield face down, which says what it is while it is (CR 708.2): manifested, a 2/2
 /// creature (CR 701.40a); cloaked, a 2/2 creature with ward {2} (CR 701.58a). Either is turned face up for its card's
 /// mana cost if it is a creature card (CR 701.40b, 701.58b).
@@ -6428,6 +6446,18 @@ impl CardTable {
             zone_word_cards[a.card.0 as usize] = true;
         }
         let ability_statics: Vec<bool> = cards.iter().map(|c| c.statics.iter().any(|s| !s.own && s.layer == Layer::Ability)).collect();
+        let footprints: Vec<Footprint> = cards.iter().map(|c| Footprint::of_card(c, ZoneKind::Battlefield)).collect();
+        let lent: Vec<Footprint> = cards.iter().map(|c| Footprint::lent_by(c)).collect();
+        let (mut footprints_of_whole, mut becoming) = (Vec::with_capacity(cards.len()), Vec::with_capacity(cards.len()));
+        for &card in &cards {
+            let mut whole = Vec::new();
+            faces(card, &mut whole);
+            if let Some(meld) = card.meld {
+                faces(meld.into, &mut whole);
+            }
+            footprints_of_whole.push(whole.iter().fold(Footprint::NONE, |all, c| all.union(Footprint::of_card(c, ZoneKind::Battlefield))));
+            becoming.push(whole.iter().fold(Becoming::default(), |all, c| all.union(Becoming::of_card(c))));
+        }
         let graveyard_statics = cards.iter().any(|c| c.statics.iter().any(|s| s.from == ZoneKind::Graveyard));
         let exile_statics = cards.iter().any(|c| c.statics.iter().any(|s| s.from == ZoneKind::Exile));
         let play_rules: Vec<bool> = cards.iter().map(|c| !c.play_rules.is_empty()).collect();
@@ -6596,6 +6626,10 @@ impl CardTable {
             zone_words,
             zone_word_cards,
             ability_statics,
+            footprints,
+            lent,
+            footprints_of_whole,
+            becoming,
             graveyard_statics,
             exile_statics,
             play_rules,

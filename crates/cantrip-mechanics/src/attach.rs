@@ -139,10 +139,21 @@ pub fn equipment_controlled(q: &dyn Query, player: PlayerId) -> Vec<ObjectId> {
 /// ask it.
 pub fn attach_any_number_of_equipment_to(g: &mut dyn Game, player: PlayerId, source: ObjectId, creature: ObjectId) -> Result<(), Suspend> {
     let equipment = equipment_controlled(g, player);
-    for attachment in choose::select(g, player, source, Purpose::Attach, equipment, select::cards(select::ANY_NUMBER))? {
-        g.attach(attachment, creature);
-    }
+    let chosen = choose::select(g, player, source, Purpose::Attach, equipment, select::cards(select::ANY_NUMBER))?;
+    attach_together(g, &chosen, creature)?;
     Ok(())
+}
+
+/// "Attach [those Equipment] to `host`" as one instruction (CR 701.3a): they become attached at once, so the order of their new
+/// timestamps is the rules' and their controllers' (CR 613.7m, `Game::timestamp_order`). One that cannot be attached to it stays
+/// where it is (CR 701.3b). Returns whether any became attached ("when one or more Equipment become attached this way").
+/// Super-Soldier Serum and Thorin, Mountain King print it of targets, Battlefield Improvisation of Equipment chosen.
+pub fn attach_together(g: &mut dyn Game, attachments: &[ObjectId], host: ObjectId) -> Result<bool, Suspend> {
+    let mut attached = false;
+    for attachment in g.timestamp_order(attachments, NewTimestamp::Attached(host))? {
+        attached |= g.attach(attachment, host);
+    }
+    Ok(attached)
 }
 
 /// The Equipment attached to `creature` (CR 301.5a, 301.5c), through the layers, whoever controls them: those permanents on the

@@ -565,6 +565,26 @@ searches only the values those players have. An activated ability's defined X is
   a giver's), so they all move with it; keyword counters it entered with, which read it, keep the old one as their own
   (613.7c).
   No permanent is turned face down on the battlefield yet; the instruction that does it will give one too (613.7f).
+- **Timestamps received at once (613.7m)** go through `timestamp_order::chosen`, whatever order the objects are listed in: the
+  active player's first, then each other player's in turn order, and each player's in the order they choose. What enters a
+  zone together asks as the last question of its event, before anything of it happens (`move_together_entering_moves`,
+  `create_tokens_entering`), and then takes its timestamps as one block, before any effect made as it arrives has one
+  (613.7n); what is attached or turned over together asks before the first is (`Game::timestamp_order`, which a card that
+  attaches or turns several in one instruction calls; day and night, `day_night`). The question is `ChooseCards`, one object at
+  a time, the earliest first, and the order listed is its default.
+  It is asked only of objects whose order could ever be told: no effect can come between two timestamps of one block, so two
+  objects differ only by what their own effects do to each other. Each card's static abilities are read once, from their layer
+  and text, into a `Footprint` (`cantrip_api::footprint`): the layers they write in, on others, on their host or on
+  themselves, and whether they add or take. It is asked where two meet that don't commute (two in layer 2, 3, 5, 7b or 7d, or
+  in 4; an ability given and one taken; two maximum hand sizes; two Roles on one permanent), where two additions do but an
+  effect in force reads what they add and so may come to depend on them (613.8a), and where a permanent could become a copy
+  of, or merge with, something for which either holds, since it keeps its timestamp (707.4, 702.140e) - an Equipment attached
+  already among them, as it stays attached. What reads them may be phased out (702.26), or an effect that outlasted its source
+  (611.3a). It is not asked of two that are the same but for which object they are. Each narrower answer is for wordings the
+  footprint knows (`adds_abilities`, `reads_no_ability`, `adds_power_and_toughness`, `scope`); any other text counts as the
+  widest, and is asked about. The
+  argument is the text of `timestamp_order`; `CANTRIP_VERIFY` holds each effect to its footprint as it applies and as it is
+  found to depend on another (`layers::verify_reach`, `verify_reads`).
 - **Play rules given to objects (613.1f)** are `granted_play_rule` entries (`AbilityDef::PlayRule`) of a card's `delayed`
   list: one rule of the kind a card prints in `play_rules` ("You may play lands from your graveyard"), given with
   `EffectKind::AddAbility` (Nog, Ambitious Cadet) or by a static ability that gives abilities (Glowcap Lantern's "Equipped
