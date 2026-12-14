@@ -1048,6 +1048,20 @@ pub fn first_target_cant_block_this_turn(g: &mut dyn Game, item: &StackItem) -> 
     Ok(())
 }
 
+/// "Target creature can't attack or block this turn" (CR 508.1c, 509.1b, 611.2a): the resolving object's first target, if it is
+/// still legal (CR 608.2b), gets both restrictions until end of turn, as one instruction (CR 608.2c) - effects on the creature, not
+/// abilities it gains, and a creature already declared as an attacker or blocker stays in the combat (CR 506.4a, the rulings).
+/// Endbringer, Thundersong Trumpeter, Alchemist's Vial, Briber's Purse and Off Balance print it.
+pub fn first_target_cant_attack_or_block_this_turn(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
+    if let Some(creature) = crate::targets::object(g, item, 0) {
+        instruction(g, |g| {
+            g.add_effect(item.object, creature, EffectKind::CantAttack, Duration::EndOfTurn);
+            g.add_effect(item.object, creature, EffectKind::CantBlock, Duration::EndOfTurn);
+        });
+    }
+    Ok(())
+}
+
 /// "Draw N cards" (CR 121.1). Chromatic Star and Mind Stone print "draw a card"; Coveted Jewel and Bankrupt in Blood draw
 /// three.
 pub fn draw(g: &mut dyn Game, item: &StackItem, n: u32) -> Result<(), Suspend> {
