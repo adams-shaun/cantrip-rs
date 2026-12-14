@@ -342,6 +342,8 @@ mod own_text_tests;
 #[cfg(test)]
 mod given_words_tests;
 #[cfg(test)]
+mod state_trigger_instance_tests;
+#[cfg(test)]
 mod given_text_tests;
 #[cfg(test)]
 mod token_plus_tests;

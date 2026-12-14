@@ -1257,7 +1257,8 @@ abilities, an effect's granted ability, and every permanent while a static abili
 board (`CardTable::ability_grants`). It
 triggers while the condition holds unless it has already triggered and not left the stack - found this batch, pending, or
 on the stack (`state_trigger_waiting`) - so it triggers again once it has resolved or been countered, if the state still
-holds; an object that changed zones is a new one with a new ability (CR 400.7).
+holds; an object that changed zones is a new one with a new ability (CR 400.7). It is told by its instance
+(`PendingTrigger::asked`): the same ability twice on one object triggers twice (CR 113.2c).
 
 Where the affected player chooses which of several applicable effects applies first (CR 616.1, `replace::choose`), a set of
 identical effects is one choice (RX-12, the owner's ruling): printed effects that only reshape the event, besides their own

@@ -180,7 +180,7 @@ pub fn acquired_instance(cards: &CardTable, state: &GameState, log: &[Record], i
         return (text, text);
     }
     let giver = ability_givers(cards, state, log, id)[slot];
-    (if giver.object == ObjectId::NONE { text } else { giver.acquired }, trigger_instance(text, giver))
+    (if giver.object == ObjectId::NONE { text } else { giver.acquired }, trigger_instance(id, text, giver))
 }
 
 /// Which instance of an ability an object has (CR 113.2c) that `giver` put there, as a triggered ability's limit counts it,
@@ -190,11 +190,16 @@ pub fn acquired_instance(cards: &CardTable, state: &GameState, log: &[Record], i
 /// static ability is its object's or, where later, that of the copy effect that gave the object the ability (CR 613.7a), as
 /// the activation identity has it (`Giver::activation`): an object that becomes a copy of a granter a second time grants a
 /// new ability.
-fn trigger_instance(text: Acquired, giver: Giver) -> Acquired {
+///
+/// One that the object's own static ability lends it from another is named by the lending alone (`Lent`), whatever timestamp the object
+/// has: a new one (it transforms as a copy of Koh, the Face Stealer, CR 613.7g) makes the ability no other.
+fn trigger_instance(holder: ObjectId, text: Acquired, giver: Giver) -> Acquired {
     if giver.from == ObjectId::NONE {
         return text;
     }
-    Acquired { stamp: giver.activation.stamp.max(giver.acquired.stamp), ..giver.activation }
+    let lends_itself = giver.static_grant && giver.lent.is_some() && giver.from == holder;
+    let stamp = if lends_itself { 0 } else { giver.activation.stamp.max(giver.acquired.stamp) };
+    Acquired { stamp, ..giver.activation }
 }
 
 /// Exact activation identity, without changing the group that links related abilities (CR 607).
@@ -296,7 +301,7 @@ pub fn acquisitions(cards: &CardTable, state: &GameState, log: &[Record], id: Ob
         let giver = givers[slot];
         Acquisition {
             acquired: if giver.object == ObjectId::NONE { text } else { giver.acquired },
-            instance: trigger_instance(text, giver),
+            instance: trigger_instance(id, text, giver),
             words: chars.abilities[slot].and_then(|ability| granted_words(cards, state, id, ability, giver)),
         }
     })))

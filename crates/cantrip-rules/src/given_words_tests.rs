@@ -151,7 +151,7 @@ pub(crate) fn koh_with(g: &mut Game, def: &'static CardDef) -> (ObjectId, Object
 }
 
 /// Exiles `card` with Koh and chooses it.
-fn choose_for(g: &mut Game, koh: ObjectId, card: ObjectId) -> ObjectId {
+pub(crate) fn choose_for(g: &mut Game, koh: ObjectId, card: ObjectId) -> ObjectId {
     let mut cx = cx(g);
     let by = cx.cards().linked_to(cx.s(), koh);
     let exiled = cantrip_api::Game::exile_with(&mut cx, &[card], by, false)[0];

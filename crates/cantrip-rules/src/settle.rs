@@ -367,7 +367,7 @@ fn check_once(cx: &mut Cx) -> R<bool> {
         if last == 0 || cx.s().obj(id).counters(CounterKind::Lore) < last as i32 {
             continue;
         }
-        let chapter_ability = |ability: AbilityRef| matches!(cx.cards().ability(ability), AbilityDef::Triggered(t) if t.chapter > 0);
+        let chapter_ability = |a: AbilityInstance| matches!(cx.cards().ability(a.ability), AbilityDef::Triggered(t) if t.chapter > 0);
         let pending = triggered_waiting(cx, id, true, chapter_ability);
         // One that can't be sacrificed stays, its lore counters as they are (CR 101.2, 701.21a).
         if !pending && !crate::static_rules::cant_be_sacrificed(&*cx, cx.cards(), id) {
@@ -1043,11 +1043,11 @@ fn consider(
         if let AbilityDef::Triggered(t) = cx.cards().ability(ability)
             && let Some(state) = t.state
         {
-            if (later.is_some() || !look_back)
-                && state(own, &asker())
-                && !state_trigger_waiting(cx, source, ability, found, later.as_deref())
-            {
-                found.push((state_trigger(source, ability, controller, acquisition_at(nth), words), t, Again::new()));
+            if (later.is_some() || !look_back) && state(own, &asker()) {
+                let trigger = state_trigger(source, ability, controller, acquisition_at(nth), words);
+                if !state_trigger_waiting(cx, &trigger, found, later.as_deref()) {
+                    found.push((trigger, t, Again::new()));
+                }
             }
             continue;
         }
@@ -1185,19 +1185,24 @@ fn state_trigger(source: ObjectId, ability: AbilityRef, controller: PlayerId, (a
 /// (CR 309.6) stay for, and what keeps a state trigger from triggering again (CR 603.8). `copies`: whether a copy of one that
 /// triggered, its original gone, is such an ability too. The rules don't say outright (CR 707.10, 707.10b): it keeps a Siege and a
 /// Saga, and neither a dungeon nor a state trigger.
-pub(crate) fn triggered_waiting(cx: &Cx, source: ObjectId, copies: bool, which: impl Fn(AbilityRef) -> bool) -> bool {
-    cx.s().triggers.iter().any(|t| t.source == source && which(t.ability))
-        || cx.s().stack.iter().any(|i| i.kind == StackKind::Triggered && (copies || !i.copied) && i.object == source && which(i.ability))
+pub(crate) fn triggered_waiting(cx: &Cx, source: ObjectId, copies: bool, which: impl Fn(AbilityInstance) -> bool) -> bool {
+    cx.s().triggers.iter().any(|t| t.source == source && which(t.asked()))
+        || cx.s().stack.iter().any(|i| i.kind == StackKind::Triggered && (copies || !i.copied) && i.object == source && which(i.asked()))
 }
 
-/// Whether a state trigger of `source` has triggered and not yet left the stack (CR 603.8): found for this batch, waiting
-/// to be put on the stack, or on it. Until then it doesn't trigger again. A copy of it on the stack (Return the Favor) is
-/// not it: it was not triggered (CR 707.10). An object that has changed zones is a new object (CR 400.7), whose ability
-/// is another.
-fn state_trigger_waiting(cx: &Cx, source: ObjectId, ability: AbilityRef, found: &Found, later: Option<&Found>) -> bool {
-    let this = |t: &PendingTrigger| t.source == source && t.ability == ability;
-    found.iter().chain(later.into_iter().flatten()).any(|(t, _, _)| this(t))
-        || triggered_waiting(cx, source, false, |a| a == ability)
+/// Whether the state trigger `trigger` is has triggered and not yet left the stack (CR 603.8): found for this batch, waiting
+/// to be put on the stack, or on it. Until then it doesn't trigger again. It alone is held back: another instance of the same
+/// ability on the same object functions by itself (CR 113.2c, `PendingTrigger::asked`). A copy of it on the stack (Return the
+/// Favor) is not it: it was not triggered (CR 707.10). An object that has changed zones is a new object (CR 400.7), whose
+/// ability is another.
+fn state_trigger_waiting(cx: &Cx, trigger: &PendingTrigger, found: &Found, later: Option<&Found>) -> bool {
+    found.iter().chain(later.into_iter().flatten()).any(|(t, _, _)| same_ability(t, trigger))
+        || triggered_waiting(cx, trigger.source, false, |a| a == trigger.asked())
+}
+
+/// Whether two triggerings are of one ability of one object: the same instance of it (CR 113.2c).
+fn same_ability(a: &PendingTrigger, b: &PendingTrigger) -> bool {
+    a.source == b.source && a.asked() == b.asked()
 }
 
 /// Whether `source` is a card in the command zone (a commander, a dungeon), not an emblem: its triggered abilities function there
@@ -1224,7 +1229,7 @@ fn state_triggers(cx: &mut Cx) {
 /// The state triggers of `source` whose states are true, added to `found`, but for those waiting already.
 fn state_triggers_of(cx: &Cx, source: ObjectId, found: &mut Found) {
     for entry in states_true(cx, source) {
-        if !state_trigger_waiting(cx, source, entry.0.ability, found, None) {
+        if !state_trigger_waiting(cx, &entry.0, found, None) {
             found.push(entry);
         }
     }
@@ -1233,7 +1238,7 @@ fn state_triggers_of(cx: &Cx, source: ObjectId, found: &mut Found) {
 /// Whether `trigger` is a state trigger that wouldn't trigger now with `waiting` waiting (CR 603.8): it is among them, or its
 /// state is not true.
 pub(crate) fn state_not_met_anew(cx: &Cx, trigger: &PendingTrigger, waiting: &[PendingTrigger]) -> bool {
-    let this = |t: &PendingTrigger| t.source == trigger.source && t.ability == trigger.ability;
+    let this = |t: &PendingTrigger| same_ability(t, trigger);
     matches!(cx.cards().ability(trigger.ability), AbilityDef::Triggered(t) if t.state.is_some())
         && (waiting.iter().any(this) || !states_true(cx, trigger.source).iter().any(|(t, _, _)| this(t)))
 }

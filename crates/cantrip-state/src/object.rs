@@ -2797,8 +2797,9 @@ pub struct PendingTrigger {
     /// How its source acquired the ability (CR 607.5): its stack item's `acquired`.
     pub acquired: Acquired,
     /// Which instance of the ability it is (CR 113.2c), as "this ability triggers only N times each turn" counts it
-    /// (`History::triggerings`): `acquired`, except where the granting static ability is one its source has by a copy
-    /// effect, whose timestamp makes it a new ability each time it is copied (`layers::acquired_instance`).
+    /// (`History::triggerings`) and a state trigger is held back while it waits (CR 603.8): `acquired`, except where the
+    /// granting static ability is one its source has by a copy effect, whose timestamp makes it a new ability each time it is
+    /// copied, and where its source's own static ability lends it, which no timestamp names (`layers::acquired_instance`).
     pub instance: Acquired,
     /// The words of the text it is an ability of, where that is not its source's as it is put on the stack: a reflexive
     /// ability's are those of the resolving ability that made it trigger (CR 603.12, 113.7a), a delayed ability's those of
