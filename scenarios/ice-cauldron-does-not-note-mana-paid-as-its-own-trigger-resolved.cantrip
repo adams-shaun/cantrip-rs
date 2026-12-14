@@ -1,0 +1,48 @@
+# Energy Flux gives Ice Cauldron "At the beginning of your upkeep, sacrifice this artifact unless you pay {2}". Bot1 has
+# {W}{U}{B} in the pool as that trigger resolves and pays with {W}{U}, then activates the Cauldron's first ability in the same
+# upkeep with the {B} left over, nothing else activated in between. What is noted is the mana spent to pay that activation cost
+# (CR 607.2e), {B}: the {W}{U} was spent on the same artifact, but on its trigger as it resolved. So two turns later, in response
+# to the next trigger, the Cauldron adds {B} alone.
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Ice Cauldron
+Energy Flux
+Dark Ritual
+Island
+Swamp
+Island x20
+[Bot2 Deck]
+Island x26
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Ice Cauldron.Cast
+Bot1.Pass
+Bot1.Hand.Island.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Energy Flux.Cast
+Bot1.Pass
+[T5 Bot1.Upkeep]
+Bot1.Triggers(Mox Pearl; Ice Cauldron)
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Pass
+Bot1.PayCost(Spend: W, U)
+Bot1.Battlefield.Ice Cauldron.Activate(Ability: {X}; X: 1; Spend: B)
+Bot1.Pass
+Bot1.Choose(Dark Ritual)
+[T7 Bot1.Upkeep]
+Bot1.Battlefield.Ice Cauldron.Activate(Ability: Remove)
+? Bot1.Mana = {B} (Card Dark Ritual)
+[Expect]
+Exile = Dark Ritual

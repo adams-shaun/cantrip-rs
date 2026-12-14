@@ -1,0 +1,65 @@
+# March of the Machines makes Ice Cauldron a creature, and Ringing Strike Mastery gives it "{5}: Untap this creature". In
+# response to the Mastery's trigger (which taps it), Bot1 activates that ability with {U}{B}{B}{C}{C} and then, with it still on
+# the stack, the Cauldron's first ability with the {B} left over: two activations of one Cauldron, nothing having resolved and no
+# mana ability activated between them. What is noted is the mana spent to pay the second one's activation cost alone (CR
+# 607.2e), {B}. The other ability then untaps the Cauldron, which adds that {B} and no more before the Mastery's trigger resolves.
+[Bot1 Deck]
+Black Lotus
+Sol Ring
+Ice Cauldron
+March of the Machines
+Ringing Strike Mastery
+Island
+Island
+Dark Ritual
+Swamp
+Lightning Bolt
+Island x20
+[Bot2 Deck]
+Island x26
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.Ice Cauldron.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.March of the Machines.Cast
+Bot1.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+[T7 Bot1.Main1]
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Dark Ritual.Cast
+Bot1.Pass
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Ringing Strike Mastery.Cast(Bot1.Battlefield.Ice Cauldron)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Ice Cauldron.Activate(Ability: {5}; Spend: U, B, B, C, C)
+Bot1.Battlefield.Ice Cauldron.Activate(Ability: {X}; X: 1; Spend: B)
+Bot1.Choose(Confirm X)
+? Stack.Count = 3
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Lightning Bolt)
+? Bot1.Battlefield.Ice Cauldron.Tapped = true
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Ice Cauldron.Tapped = false
+Bot1.Battlefield.Ice Cauldron.Activate(Ability: Remove)
+? Bot1.Mana = {B} (Card Lightning Bolt)
+[Expect]
+Exile = Lightning Bolt
