@@ -1,0 +1,80 @@
+# Wake the Past {5}{R}{W}, sorcery: "Return all artifact cards from your graveyard to the battlefield. They gain haste until
+# end of turn." Bot1 (life 10) mills ten of its own cards with Space-Time Anomaly on turn 1: Ornithopter and Machinesmith
+# Automaton (artifact creatures), Seat of the Synod (an artifact land), Mox Emerald (a noncreature artifact), Grizzly Bears and
+# five Forests. Bot2 discards an Ornithopter to hand size on turn 2: an artifact card in the other graveyard, which stays. On
+# turn 3 Black Lotus is sacrificed for mana, so it is a fifth artifact card there; with the four Moxen it pays exactly seven.
+# The five enter at the same moment: the Automaton ("whenever another artifact you control enters") sees the other four, those
+# before it in the graveyard and those after it, and triggers four times (CR 603.6a). All five have haste, Mox Jet, on the
+# battlefield before, has not, and the Automaton attacks at once as a 6/6 (CR 702.10b). On turn 4 the haste is gone (CR 514.2).
+
+[Life]
+Bot1: 10
+
+[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Black Lotus
+Space-Time Anomaly
+Wake the Past
+Ornithopter
+Seat of the Synod
+Machinesmith Automaton
+Mox Emerald
+Grizzly Bears
+Forest x20
+
+[Bot2 Deck]
+Mountain x7
+Ornithopter
+Mountain x10
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Space-Time Anomaly.Cast(Bot1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Graveyard.Count = 11
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: R)
+Bot1.Hand.Wake the Past.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot1.Triggers(Machinesmith Automaton; Machinesmith Automaton; Machinesmith Automaton; Machinesmith Automaton)
+? Stack.Count = 4
+? Bot1.Battlefield.Black Lotus.Keywords = Haste
+? Bot1.Battlefield.Mox Emerald.Keywords = Haste
+? Bot1.Battlefield.Seat of the Synod.Keywords = Haste
+? Bot1.Battlefield.Ornithopter.Keywords = Flying; Haste
+? Bot1.Battlefield.Machinesmith Automaton.Keywords = Haste; Trample
+? Bot1.Battlefield.Mox Jet.Keywords = (absent)
+? Bot2.Graveyard = Ornithopter
+Bot1.Attack(Machinesmith Automaton > Bot2)
+[T4 Bot2.Main1]
+? Bot1.Battlefield.Black Lotus.Keywords = (absent)
+? Bot1.Battlefield.Ornithopter.Keywords = Flying
+
+[Expect]
+Bot1.Battlefield.Count = 9
+Bot1.Battlefield.Machinesmith Automaton.Counters.PlusOnePlusOne = 4
+Bot2.Life = 14
+Bot1.Graveyard = Wake the Past; Space-Time Anomaly; Forest; Forest; Forest; Forest; Forest; Grizzly Bears
+Bot2.Graveyard = Ornithopter

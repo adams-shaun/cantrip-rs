@@ -1,0 +1,72 @@
+# Wake the Past {5}{R}{W}, sorcery, with an empty graveyard. It is refused on turn 3 with seven mana and no white among it, in
+# the upkeep of turn 5 with eight to pay it (a sorcery), and in that turn's main phase with seven mana and no red among it (the
+# red sources were spent in the upkeep). On turn 7 it is cast and resolves: nothing returns, and the artifacts already on the
+# battlefield gain nothing ("they" are the cards that came back).
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Emerald
+Sol Ring
+Mountain
+Wake the Past
+Plains x20
+
+[Bot2 Deck]
+Mountain x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mountain.Play
+Bot1.Battlefield.Mountain.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mountain.Activate
+? Bot1.Mana = {U}{B}{R}{R}{G}{C}{C}
+! Bot1.Hand.Wake the Past.Cast(Mana: short)
+Bot1.Hand.Plains.Play
+[T5 Bot1.Upkeep]
+! Bot1.Hand.Wake the Past.Cast
+? Step = Upkeep
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mountain.Activate
+[T5 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Battlefield.Plains#2.Activate
+? Bot1.Mana = {W}{W}{U}{B}{G}{C}{C}
+! Bot1.Hand.Wake the Past.Cast(Mana: short)
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Hand.Wake the Past.Cast
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 7
+Stack.Count = 0
+Bot1.Battlefield.Count = 8
+Bot1.Battlefield.Mox Jet.Keywords = (absent)
+Bot1.Graveyard = Wake the Past

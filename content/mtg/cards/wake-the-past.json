@@ -1,0 +1,6 @@
+{
+  "name": "Wake the Past",
+  "manaCost": "{5}{R}{W}",
+  "type": "Sorcery",
+  "oracleText": "Return all artifact cards from your graveyard to the battlefield. They gain haste until end of turn."
+}
