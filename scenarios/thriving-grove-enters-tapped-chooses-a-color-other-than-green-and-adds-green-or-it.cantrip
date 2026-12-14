@@ -1,0 +1,51 @@
+# Thriving Grove: "This land enters tapped. As it enters, choose a color other than green. {T}: Add {G} or one mana of the
+# chosen color" (CR 614.1c-d, 614.12a, 605.1a, 106.5, 607.2d). Bot1 plays it on turn 1: it enters tapped, green is not on offer
+# for the choice and red is chosen. On turn 3 one ability makes {G} or {R}, never {U} or a third kind, and the two kinds are one
+# mana: Scarwood Goblins ({R}{G}) cannot be cast from it and an Island, but a {G} spell (Llanowar Elves) is paid by its green
+# and, on turn 5, a {R} spell (Lightning Bolt) by its red, each leaving the pool empty.
+
+[Bot1 Deck]
+Thriving Grove
+Island
+Scarwood Goblins
+Llanowar Elves
+Lightning Bolt
+Island x5
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Thriving Grove.Play
+! Bot1.Colors(Green)
+Bot1.Colors(Red)
+? Bot1.Battlefield.Thriving Grove.Tapped = true
+? Bot1.Battlefield.Thriving Grove.ChosenColor = Red
+? Bot1.Battlefield.Thriving Grove.Types = Land
+! Bot1.Battlefield.Thriving Grove.Activate(Color: Green)
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+! Bot1.Battlefield.Thriving Grove.Activate(Color: Blue)
+! Bot1.Battlefield.Thriving Grove.Activate(Color: Black)
+! Bot1.Battlefield.Thriving Grove.Activate(Color: White)
+! Bot1.Hand.Scarwood Goblins.Cast(Mana: short)
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Battlefield.Thriving Grove.Activate(Color: Green)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Llanowar Elves.Tapped = false
+[T5 Bot1.Main1]
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Battlefield.Thriving Grove.Activate(Color: Red)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 5
+Bot2.Life = 17
+Bot1.Battlefield.Thriving Grove.ChosenColor = Red
+Bot1.Battlefield.Thriving Grove.Tapped = true
+Bot1.Battlefield.Llanowar Elves.Tapped = false

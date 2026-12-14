@@ -1,0 +1,37 @@
+# Thespian's Stage becomes a copy of Bot1's Thriving Grove (which chose red) without entering, so it never chose a color
+# (CR 607.5a): "{T}: Add {G} or one mana of the chosen color" adds {G} and nothing else - not the original's
+# red, and no third color. The real Grove still adds red.
+
+[Bot1 Deck]
+Thriving Grove
+Thespian's Stage
+Island
+Island x8
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Thriving Grove.Play
+Bot1.Colors(Red)
+[T3 Bot1.Main1]
+Bot1.Hand.Thespian's Stage.Play
+[T5 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Thriving Grove.Activate(Color: Green)
+Bot1.Battlefield.Thespian's Stage.Activate(Bot1.Battlefield.Thriving Grove; Ability: copy of target)
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main1]
+! Bot1.Battlefield.Thriving Grove#2.Activate(Ability: Add {G}; Color: Red)
+! Bot1.Battlefield.Thriving Grove#2.Activate(Ability: Add {G}; Color: Blue)
+Bot1.Battlefield.Thriving Grove#2.Activate(Ability: Add {G}; Color: Green)
+? Bot1.Mana = {G}
+Bot1.Battlefield.Thriving Grove#1.Activate(Color: Red)
+
+[Expect]
+Turn = 7
+Bot1.Mana = {R}{G}
+Bot1.Battlefield.Thriving Grove#2.ChosenColor = (absent)

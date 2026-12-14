@@ -1,0 +1,46 @@
+# Mind Bend changes "green" to "blue" in Bot1's Thriving Grove (which chose red) after it entered. Vesuva then enters as a copy
+# of it: text-changing effects are not copiable (CR 707.2), so the copy reads the printed "a color other than green" - green is
+# refused, blue is on offer and chosen. The copy makes its own choice (CR 707.5, 607.2d): it adds {G} or its own blue, never the
+# original's red, and the original still adds red.
+
+[Bot1 Deck]
+Thriving Grove
+Island
+Mind Bend
+Vesuva
+Island x8
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Thriving Grove.Play
+Bot1.Colors(Red)
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Mind Bend.Cast(Bot1.Battlefield.Thriving Grove)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Replace a color word)
+Bot1.Colors(Green)
+Bot1.Colors(Blue)
+[T5 Bot1.Main1]
+Bot1.Hand.Vesuva.Play
+Bot1.Accept
+Bot1.Target(Bot1.Battlefield.Thriving Grove)
+! Bot1.Colors(Green)
+Bot1.Colors(Blue)
+? Bot1.Battlefield.Thriving Grove#2.Tapped = true
+? Bot1.Battlefield.Thriving Grove#2.ChosenColor = Blue
+? Bot1.Battlefield.Thriving Grove#1.ChosenColor = Red
+[T7 Bot1.Main1]
+! Bot1.Battlefield.Thriving Grove#2.Activate(Color: Red)
+Bot1.Battlefield.Thriving Grove#2.Activate(Color: Blue)
+? Bot1.Mana = {U}
+Bot1.Battlefield.Thriving Grove#1.Activate(Color: Red)
+
+[Expect]
+Turn = 7
+Bot1.Mana = {U}{R}

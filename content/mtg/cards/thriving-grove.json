@@ -1,0 +1,5 @@
+{
+  "name": "Thriving Grove",
+  "type": "Land",
+  "oracleText": "This land enters tapped. As it enters, choose a color other than green.\n{T}: Add {G} or one mana of the chosen color."
+}

@@ -1,0 +1,65 @@
+# The color word is read in the text the land enters with (CR 614.12). On the stack, Bot1's Clone has "blue" changed to "black" and then
+# "green" to "blue" by two Sleights of Mind, and both changes stay with the permanent the spell becomes (CR 400.7a). It enters as a
+# copy of Thriving Grove, a creature this turn by Life. That text names green, so the first change depends on the second (CR 613.8a)
+# and the word becomes black: black is refused, and green is on offer and chosen. {G} is a symbol, not a color word (CR 612.2): the
+# copy adds {G}, never {B}.
+
+[Bot1 Deck]
+Thriving Grove
+Life // Death
+Clone
+Sleight of Mind x2
+Black Lotus
+Mox Sapphire
+Mox Sapphire
+Island
+Island x15
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Thriving Grove.Play
+Bot1.Colors(Red)
+[T5 Bot1.Main1]
+Bot1.Battlefield.Thriving Grove.Activate(Color: Green)
+Bot1.Hand.Life // Death.Cast(Ability: Life)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Island.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire#1.Activate
+Bot1.Hand.Clone.Cast
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Sleight of Mind.Cast(Stack.Clone)
+Bot1.Pass
+Bot2.Pass
+Bot1.Colors(Blue)
+Bot1.Colors(Black)
+Bot1.Battlefield.Mox Sapphire#2.Activate
+Bot1.Hand.Sleight of Mind.Cast(Stack.Clone)
+Bot1.Pass
+Bot2.Pass
+Bot1.Colors(Green)
+Bot1.Colors(Blue)
+? Stack = Clone
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+! Bot1.Colors(Black)
+Bot1.Colors(Green)
+? Turn = 5
+? Bot1.Battlefield.Thriving Grove#2.Tapped = true
+? Bot1.Battlefield.Thriving Grove#2.ChosenColor = Green
+? Bot1.Battlefield.Thriving Grove#1.ChosenColor = Red
+[T7 Bot1.Main1]
+! Bot1.Battlefield.Thriving Grove#2.Activate(Color: Black)
+Bot1.Battlefield.Thriving Grove#2.Activate(Color: Green)
+
+[Expect]
+Turn = 7
+Bot1.Mana = {G}
+Bot1.Battlefield.Thriving Grove#2.Types = Land
