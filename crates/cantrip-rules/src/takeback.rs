@@ -153,6 +153,8 @@ pub(crate) struct Script {
     riders: VecDeque<u32>,
     /// What the sources of the mana they added were (`source_kinds`).
     kinds: VecDeque<SourceKinds>,
+    /// The players who conceded during the ability being activated again, each with where the history stands as they leave.
+    leaves: Vec<(usize, PlayerId)>,
     /// The replay asked something the script has no answer to, or could not spend what it says.
     failed: bool,
 }
@@ -450,6 +452,13 @@ pub(crate) fn replaying(g: &Game) -> bool {
     g.takeback.script.is_some()
 }
 
+/// Whether `player`, who conceded by this point of the run, leaves the game at it (`Cx::conceding_here`). A mana ability activated
+/// again does what it did then (CR 734.1), so one who left during it leaves at the same place of it, and one who left after it only
+/// once it is done (`take_back`).
+pub(crate) fn leaves_again(g: &Game, player: PlayerId) -> bool {
+    g.takeback.script.as_ref().is_none_or(|s| s.leaves.iter().any(|&(at, p)| p == player && at <= g.log.len()))
+}
+
 /// Whether an event made hidden information known, which no undo may hide again (the owner's ruling beside CR 734.1): a card
 /// left a hidden zone - a library, a hand, outside the game - or left anywhere face down (CR 708.9), a card was moved into a
 /// library (CR 734.1), drawn, revealed, looked at, searched for, shown by a question, shuffled into or put at random into a
@@ -643,6 +652,11 @@ fn undo(cx: &mut Cx, mark: Mark, log_mark: usize, since: Since) {
             cx.st().push_obj(Obj::new(card, owner, Zone::GONE));
         }
         let from = cx.g.log.len();
+        let leaves = did.iter().enumerate().filter_map(|(i, e)| match *e {
+            Event::GameLost { player, reason: LossReason::Conceded, .. } => Some((from + i, player)),
+            _ => None,
+        });
+        cx.g.takeback.script.as_mut().expect("the script is there while it replays").leaves = leaves.collect();
         ok = cx.s().objects.len() == objects.0
             && crate::actions::activate_recorded_mana(cx, act).is_ok()
             && cx.s().objects.len() == objects.1

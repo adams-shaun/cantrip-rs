@@ -1,0 +1,51 @@
+# CR 734.1, 616.1, 104.3a, 800.4a: Phyrexian Altar sacrifices Blightsteel Colossus for mana as Grizzly Bears is paid for, and Bot2
+# concedes as Bot1 is asked whether Bot2's Rest in Peace or the Colossus's own ability replaces its going to the graveyard. Rest in
+# Peace is gone, so the Colossus is shuffled into the library. Bot1 takes the cast back: the Altar's ability did that and isn't reversed.
+
+[Bot1 Deck]
+Blightsteel Colossus
+Show and Tell
+Phyrexian Altar
+Black Lotus
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Grizzly Bears
+Island x10
+
+[Bot2 Deck]
+Rest in Peace
+Island x14
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Show and Tell.Cast
+Bot1.Choose(Blightsteel Colossus)
+Bot2.Choose(Rest in Peace)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Phyrexian Altar.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Grizzly Bears.Cast
+Bot1.Battlefield.Phyrexian Altar.Activate(Sacrifice: Blightsteel Colossus; Color: Green)
+Bot2.Concede
+Bot1.Cancel
+? Bot1.Mana = {G}
+? Bot1.Library.Count = 10
+? Bot1.Hand = Grizzly Bears; Island
+
+[Expect]
+Bot2.LostTo = Conceded
+Stack.Count = 0
+Bot1.Library.Count = 10
+Bot1.Hand = Grizzly Bears; Island
+Bot1.Battlefield = Mox Jet; Mox Ruby; Mox Sapphire; Phyrexian Altar
+Bot1.Graveyard.Count = 0

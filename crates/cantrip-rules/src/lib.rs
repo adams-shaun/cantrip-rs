@@ -1866,10 +1866,12 @@ impl<'a> Cx<'a> {
         changed
     }
 
-    /// The players who conceded by this point of the run and are still in the game: whom `concessions_here` has leave it.
+    /// The players who conceded by this point of the run and are still in the game: whom `concessions_here` has leave it. As a mana
+    /// ability is activated again because a take-back keeps it, only who left during it then, where they did
+    /// (`takeback::leaves_again`).
     pub(crate) fn conceding_here(&self) -> impl Iterator<Item = PlayerId> + '_ {
         self.g.state.agenda.get(self.frame).map_or(&[][..], |f| &*f.conceded).iter()
-            .filter(|&&(at, events, p)| at as usize <= self.cursor && events <= self.g.one_event.count && !self.g.state.player(p).lost)
+            .filter(|&&(at, events, p)| at as usize <= self.cursor && events <= self.g.one_event.count && !self.g.state.player(p).lost && takeback::leaves_again(self.g, p))
             .map(|&(_, _, p)| p)
     }
 
@@ -3222,7 +3224,8 @@ impl Cx<'_> {
     /// answered with nothing, unasked. What left the game with a player who has left is not there to be chosen (CR 800.4a),
     /// though what they had is still known (CR 800.4i, `Query::permanents_of`).
     fn as_allowed(&self, player: PlayerId, kind: RequestKind) -> Result<RequestKind, Answer> {
-        let mut kind = if self.s().seats().all(|p| self.s().in_game(p)) { kind } else { cantrip_state::without_departed(self.s(), kind, false)? };
+        // Whoever has left, at this question or long before it, and whatever the rest of the rule asks of what is left.
+        let mut kind = if self.s().seats().all(|p| self.s().in_game(p)) { kind } else { self.without_departed(player, kind, false)? };
         // `cards` as `rule` lists them, but for those `allowed` refuses.
         let narrow = |rule: &mut Selection, cards: &[ObjectId], allowed: &dyn Fn(ObjectId) -> bool| {
             if cards.iter().any(|&c| rule.listed_card(c) && !allowed(c)) {

@@ -231,6 +231,28 @@ fn nothing_can_be_done_to_what_a_player_who_has_left_had() {
     }
 }
 
+fn a_spark(q: &dyn Query, choice: &select::Choice, _: u32) -> select::Verdict {
+    select::Verdict::each(choice, |card| q.chars(card).is(CardType::Instant))
+}
+
+/// CR 800.4a, 800.4i: a choice among what a player who left long ago had and what is still there is judged on what is there, the
+/// rest of its rule too: a card that isn't there any more is the only one it could have been, so nobody is asked what no answer fits.
+#[test]
+fn a_choice_only_what_left_would_have_answered_is_of_nothing() {
+    static SPARK_ONLY: &[select::Part] = &[select::part(&(a_spark as select::SelectFn), 0, "instant")];
+    let mut g = game(3);
+    let bear = put(&mut g, &BEAR, P1, Zone::graveyard(P1));
+    let spark = put(&mut g, &SPARK, P3, Zone::graveyard(P3));
+    let other = put(&mut g, &SPARK, P1, Zone::graveyard(P1));
+    let mut cx = cx(&mut g);
+    ops::concede(&mut cx, P3);
+    let ask = |cards: Vec<ObjectId>| RequestKind::ChooseCards { source: bear, purpose: Purpose::Optional, cards, rule: Box::new(Selection::of(Count::Exactly(1), SPARK_ONLY)) };
+    assert_eq!(cantrip_api::Game::ask(&mut cx, P1, ask(vec![bear, spark])), Ok(Answer::Cards(Vec::new())));
+    assert!(cx.g.state.agenda.last().unwrap().pending.is_none(), "nobody is asked");
+    assert!(cantrip_api::Game::ask(&mut cx, P1, ask(vec![bear, spark, other])).is_err());
+    assert!(cx.g.state.agenda.last().unwrap().pending.is_some(), "one of theirs answers it");
+}
+
 /// CR 603.10a, 800.4i: an ability that looks back asks of the game as it was just before its event, in which a player who had
 /// already left had what they left with.
 #[test]
