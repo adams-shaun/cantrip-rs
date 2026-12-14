@@ -1800,6 +1800,9 @@ it has left (CR 113.7a), and a granted cost is read for the face being cast (a R
 colored, before anything increases it (CR 601.2f), and what is left of it comes off what an {X} adds once X is announced
 (`CastTerms::less`, CR 118.7a); the spell's mana value is unchanged. The battlefield is
 searched on every draw a player makes after the first turn begins, before the history is asked whether it is the first.
+The question is the drawing player's alone (`Session::held` and `poses_as_stop` in the host): the other seats are shown them
+as if stopped in their draw step, or still answering the question before (docs/host-protocol.md, "A question nobody else may
+know of").
 
 ### Ending the turn and the cleanup step
 

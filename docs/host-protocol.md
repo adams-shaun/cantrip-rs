@@ -62,6 +62,34 @@ prompt and the seat's view. Seats are numbered from one. A game is resumed the w
 the same seed and decks, `Start`, and the recorded answers sent again in order, so the host is deterministic for a seed
 and nothing in it is a snapshot.
 
+**A question nobody else may know of.** That a player is asked whether to reveal a card for its miracle cost (CR 702.94a),
+and then which of its miracle abilities with, says what they drew. To every other seat, and to the public, such a question
+(`asked_in_secret` in the host's `session.rs`) looks like an ordinary one, where the game goes on the same without it:
+
+- Of the turn's own draw, it looks like a stop in the draw step: the draw is told at once, and the others' views say that the
+  player has priority (`PriorityPlayer`), as they will once they have answered. Their own view says that nobody has.
+- Of the seat that gave the last answer - a draw after the same spell's scry, a draw on the seat's own pass - it looks like
+  that seat still thinking about what it was asked before: the others keep the view they were last sent and hear nothing until
+  it is answered. Not if another seat sees the card drawn (a revealed hand), where there is nothing to hide.
+
+A step that asks or follows such a question names in `"Silent"` the seats for which it changes nothing, `[2]`, and its
+`Public` part says `"Silent":true` for the public; absent otherwise. The server sends those nothing of the step
+(`GameSession.Publish`, `InPersonRelay`), not even the view again, since a message more is a question more. Their clocks say
+what they would for the stop: the same seat's runs.
+
+What it can't hide: what is still to come before the player would have priority - an ability that the draw step or the draw
+triggers (Howling Mine, Sheoldred, the Apocalypse), a second card of the same draw - comes only once the question is
+answered, so with any to come its absence shows; and a draw made as a spell or ability resolves, with another seat's answer
+the last (an opponent lets Think Twice resolve), is a pause no stop explains, as is one of a player drawing in another's draw
+step (Notion Thief), who would not have priority first there. A request's `RequestId` counts every question of the game, so a
+seat that compares its own can tell that there was one more, as after a cast begun and taken back. While a draw the player
+asked has offered stands (docs/rules-exceptions.md, RX-4), their clock runs at once where a priority's waits a moment, their
+answer withdraws the offer, as any but a pass does, and a question that follows the pass the offer is made with leaves that
+pass without its result. On an in-person table the phone's private prompt is shown as "Choosing on their phone"
+(`docs/in-person.md`, issue #4223).
+A player who holds no miracle card looks the same by stopping in their draw step; one who never does is told apart from one
+who is asked by how quickly they pass.
+
 **The public view.** A game dealt with `"Public":true` (`NativeRulesHostFactory.PublicView`, for in-person play's tablets:
 `docs/in-person.md`) is projected each step for a viewer who is no player, `PUBLIC` in `cantrip-engine`'s `visibility.rs`,
 with a handle space of its own:

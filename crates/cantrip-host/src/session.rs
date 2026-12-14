@@ -16,6 +16,19 @@
 //! cannot be paid for is taken back - but the mana abilities activated for it that are not reversed (CR 734.1,
 //! `cantrip_rules`' take-back: a card drawn, a Spirit Guide exiled from the hand), which are the game's from then on and
 //! told with the next step like anything else.
+//!
+//! # A question nobody else may know of
+//!
+//! That a player is asked about miracle says that the card they drew has it (`asked_in_secret`), so no other seat, nor the
+//! public, is to tell the question from an ordinary one, wherever the game goes on the same whether or not it is asked:
+//!
+//! - asked of the seat that gave the last answer (`Session::held`), it is told to nobody else: they are sent nothing, and
+//!   that seat looks as though it were still on what it was asked before;
+//! - asked of a draw step's own draw (`poses_as_stop`), the draw is told at once and the player is shown to have priority,
+//!   which is what one who has stopped in their draw step looks like.
+//!
+//! And a seat for which nothing has changed as such a question is asked or answered is named in the step's `Silent`, and is
+//! sent nothing, not even the same view again: a message more would say that there was one question more.
 
 use std::collections::{HashMap, HashSet};
 use std::panic::AssertUnwindSafe;
@@ -66,6 +79,11 @@ pub struct Session {
     faces: Vec<HashSet<ObjectId>>,
     /// The view each seat was last sent: what a seat other than the one answering keeps while a run is in progress.
     sent: Vec<Option<PlayerView>>,
+    /// The seat that gave the last answer, while the question outstanding follows from it: what the others may take it to be
+    /// still answering (`Session::held`). None at a table playing a scenario, whose script answers between two steps.
+    answered: Option<PlayerId>,
+    /// Whether the question the last step asked was a secret one (`asked_in_secret`).
+    secret: bool,
     /// The mana abilities that can still be taken back (`cantrip_engine::undo`).
     undoable: Undo<Told>,
     /// A scenario being played at this table (`Session::scenario`), or none for a game dealt from decks.
@@ -94,6 +112,32 @@ struct Scenario {
     checks: Vec<Expectation>,
     /// How it ended: `Ok` with what the pages are still to judge, or the failure's report.
     verdict: Option<Result<Vec<Expectation>, String>>,
+}
+
+/// Whether only its player may know that `request` is asked at all: that it is says what a card only they see is - a card just
+/// drawn that has miracle (CR 702.94a), whether to reveal it, and which of its miracle abilities with.
+fn asked_in_secret(request: &Request) -> bool {
+    match &request.kind {
+        RequestKind::May { purpose, .. } => matches!(purpose, Purpose::RevealForMiracle(_)),
+        RequestKind::ChooseModes { modes, .. } => modes.iter().any(|label| matches!(label, Label::Miracle(_))),
+        _ => false,
+    }
+}
+
+/// Whether the question outstanding is a secret one that comes of the draw a draw step begins with (CR 504.1), asked of the
+/// active player: they have priority in that step once it is answered (CR 504.2), so to everyone else they are shown to have it
+/// already. Another player drawing then instead (Notion Thief) is not the one who has priority first.
+fn poses_as_stop(game: &Game) -> bool {
+    !game.is_over()
+        && game.state.turn.step() == Step::Draw
+        && game.state.agenda.last().is_some_and(|frame| {
+            matches!(frame.kind, FrameKind::BeginStep) && frame.pending.as_ref().is_some_and(|r| r.player == game.state.turn.active && asked_in_secret(r))
+        })
+}
+
+/// Whether two views say the same.
+fn alike(a: &PlayerView, b: &PlayerView) -> bool {
+    serde_json::to_value(a).expect("a view serialises") == serde_json::to_value(b).expect("a view serialises")
 }
 
 /// What the host keeps beside a mana ability that can be taken back (`cantrip_engine::undo`): what was told of it, and
@@ -303,6 +347,8 @@ impl Session {
             extra: vec![HashSet::new(); seats],
             faces: vec![HashSet::new(); seats],
             sent: vec![None; seats],
+            answered: None,
+            secret: false,
             undoable: Undo::default(),
             scenario: None,
             public: None,
@@ -359,6 +405,8 @@ impl Session {
             extra: vec![HashSet::new(); seats],
             faces: vec![HashSet::new(); seats],
             sent: vec![None; seats],
+            answered: None,
+            secret: false,
             undoable: Undo::default(),
             scenario: Some(Scenario {
                 scripted,
@@ -397,6 +445,8 @@ impl Session {
             extra: vec![HashSet::new(); seats],
             faces: vec![HashSet::new(); seats],
             sent: vec![None; seats],
+            answered: None,
+            secret: false,
             undoable: Undo::default(),
             scenario: None,
             public: None,
@@ -547,9 +597,42 @@ impl Session {
         prompt(&self.game, &request, &mut scratch).ok().map(|(p, _)| p.default_answer())
     }
 
-    /// The log up to where it can no longer be cut back.
+    /// The log up to where it can no longer be cut back; a draw step's draw at once, where its player is to look stopped there
+    /// (`poses_as_stop`).
     fn publishable(&self) -> usize {
-        publishable(&self.game)
+        match self.game.state.agenda.last() {
+            Some(frame) if poses_as_stop(&self.game) => (frame.log_kept as usize).min(self.game.log.len()),
+            _ => publishable(&self.game),
+        }
+    }
+
+    /// Whether the question outstanding is told to nobody but its player: a secret one (`asked_in_secret`), about a card no
+    /// other seat sees, of the seat that gave the last answer. Nothing that has happened since is told either, until it is
+    /// answered: the others still see that seat on the question before.
+    fn held(&self) -> bool {
+        let Some(request) = self.pending().filter(asked_in_secret) else { return false };
+        let (RequestKind::May { source: card, .. } | RequestKind::ChooseModes { source: card, .. }) = request.kind else { return false };
+        let s = &self.game.state;
+        self.answered == Some(answering(&self.game, &request))
+            && !s.seats().any(|p| !s.sees_as(p, request.player) && observable(&self.game, p, &HashSet::new()).contains(&card))
+    }
+
+    /// Whether `viewer` keeps the view it was last sent: what it would see now waits on the question outstanding.
+    fn waits(&self, viewer: PlayerId) -> bool {
+        if self.held() {
+            return self.game.pending().is_some_and(|r| !self.game.state.sees_as(viewer, r.player));
+        }
+        !poses_as_stop(&self.game) && deferred(&self.game, viewer)
+    }
+
+    /// `view` as `viewer` is sent it: in it, the player a secret question poses as a stop of (`poses_as_stop`) has priority.
+    fn posed(&self, viewer: PlayerId, mut view: PlayerView) -> PlayerView {
+        if poses_as_stop(&self.game)
+            && let Some(request) = self.game.pending().filter(|r| !self.game.state.sees_as(viewer, r.player))
+        {
+            view.priority_player = seat(request.player);
+        }
+        view
     }
 
     fn pending(&self) -> Option<Request> {
@@ -558,7 +641,7 @@ impl Session {
 
     fn view_for(&mut self, p: PlayerId, mentioned: &HashSet<ObjectId>) -> PlayerView {
         // A run in progress is the answering player's alone (see the module doc).
-        if deferred(&self.game, p)
+        if self.waits(p)
             && let Some(sent) = &self.sent[p.index()]
         {
             return sent.clone();
@@ -566,6 +649,7 @@ impl Session {
         let extra = self.extra[p.index()].clone();
         let faces = self.faces[p.index()].clone();
         let view = player_view(&self.game, p, &mut self.handles[p.index()], &self.names, &self.conceded, &extra, &faces, mentioned);
+        let view = self.posed(p, view);
         self.sent[p.index()] = Some(view.clone());
         view
     }
@@ -579,14 +663,22 @@ impl Session {
     /// view, and the question outstanding.
     pub fn step(&mut self) -> Value {
         let from = self.published.min(self.game.log.len());
-        let bound = self.publishable().max(from);
+        let held = self.held();
+        let bound = if held { from } else { self.publishable().max(from) };
         let records: Vec<Record> = self.game.log[from..bound].to_vec();
         self.published = bound;
         let mut protos = std::mem::take(&mut self.told);
         let next = self.sequence + 1 + protos.len() as u64;
-        protos.extend(self.tracker.collect(&self.game, &records, next));
+        if !held {
+            protos.extend(self.tracker.collect(&self.game, &records, next));
+        }
 
         let pending = self.pending();
+        // A step that asks or follows a secret question: a seat it changes nothing for is not to learn that there was one.
+        let secret = pending.as_ref().is_some_and(asked_in_secret);
+        let hushed = std::mem::replace(&mut self.secret, secret) || secret;
+        let unaware = |game: &Game, p: PlayerId| hushed && pending.as_ref().is_some_and(|r| !game.state.sees_as(p, r.player));
+        let mut silent: Vec<i32> = Vec::new();
         let revealed: HashSet<ObjectId> = protos
             .iter()
             .flat_map(|p| match p {
@@ -629,10 +721,16 @@ impl Session {
                 numbered.push(value);
             }
             let mentioned = teller.mentioned;
+            let before = if numbered.is_empty() && unaware(&self.game, p) { self.sent[p.index()].clone() } else { None };
+            let view = self.view_for(p, &mentioned);
+            if before.is_some_and(|before| alike(&before, &view)) {
+                silent.push(seat(p));
+            }
             seat_events.insert(seat(p).to_string(), numbered);
-            views.insert(seat(p).to_string(), self.view_for(p, &mentioned));
+            views.insert(seat(p).to_string(), view);
         }
-        let public = self.public_step(&protos, &revealed, base);
+        let public_unaware = unaware(&self.game, PUBLIC);
+        let public = self.public_step(&protos, &revealed, base, public_unaware);
         self.sequence = base + protos.len() as u64;
 
         let mut requests = Vec::new();
@@ -674,6 +772,9 @@ impl Session {
             "Outcome": outcome,
             "WinningTeam": winning_team,
         });
+        if !silent.is_empty() {
+            step["Silent"] = json!(silent);
+        }
         if let Some(scenario) = self.scenario_step() {
             step["Scenario"] = scenario;
         }
@@ -686,8 +787,10 @@ impl Session {
     /// The public's part of a step, when the game has a public view: what it is told of `protos` (numbered from `base` as
     /// every seat's copy is), its view - the one it was last sent while any seat's run is in progress, as no run is its to
     /// see - and, by seat, each of its handles for an object that seat names by a handle of its own now, with that handle.
-    /// It is shown what was revealed (`revealed`) and nothing else: no look, no request names anything to it.
-    fn public_step(&mut self, protos: &[Proto], revealed: &HashSet<ObjectId>, base: u64) -> Option<Value> {
+    /// It is shown what was revealed (`revealed`) and nothing else: no look, no request names anything to it. `Silent` when
+    /// nothing is new for it at a step that says so of a seat (`unaware`: one that asks or follows a secret question).
+    fn public_step(&mut self, protos: &[Proto], revealed: &HashSet<ObjectId>, base: u64, unaware: bool) -> Option<Value> {
+        let waits = self.waits(PUBLIC);
         let side = self.public.as_mut()?;
         let mut teller = Teller { game: &self.game, viewer: PUBLIC, handles: &mut side.handles, extra: revealed, mentioned: HashSet::new() };
         let mut events = Vec::new();
@@ -699,14 +802,18 @@ impl Session {
             events.push(value);
         }
         let mentioned = teller.mentioned;
+        let before = if unaware && events.is_empty() { side.sent.clone() } else { None };
         let view = match &side.sent {
-            Some(sent) if deferred(&self.game, PUBLIC) => sent.clone(),
+            Some(sent) if waits => sent.clone(),
             _ => {
                 let view = player_view(&self.game, PUBLIC, &mut side.handles, &self.names, &self.conceded, revealed, revealed, &mentioned);
-                side.sent = Some(view.clone());
+                let view = self.posed(PUBLIC, view);
+                self.public.as_mut()?.sent = Some(view.clone());
                 view
             }
         };
+        let silent = before.is_some_and(|before| alike(&before, &view));
+        let side = self.public.as_ref()?;
         let s = &self.game.state;
         let entries = stack_entries(s);
         let named = side.handles.named();
@@ -725,7 +832,11 @@ impl Session {
                 .collect();
             map.insert(seat(p).to_string(), Value::Array(pairs));
         }
-        Some(json!({ "View": view, "Events": events, "Handles": map }))
+        let mut public = json!({ "View": view, "Events": events, "Handles": map });
+        if silent {
+            public["Silent"] = json!(true);
+        }
+        Some(public)
     }
 
     pub fn answer(&mut self, request_id: u32, seat_number: i32, payload: &AnswerPayload) -> Result<Value, Rejection> {
@@ -742,8 +853,10 @@ impl Session {
             return self.answer_scenario(&request, payload);
         }
         if let AnswerPayload::TakeActionAnswer(TakeActionAnswer { kind: ActionKindView::UndoManaAbility, .. }) = payload {
+            self.answered = None;
             return self.undo(request.player);
         }
+        let by = answering(&self.game, &request);
         let answer = translate(payload, &request, &self.handles[answering(&self.game, &request).index()], &self.game).map_err(|e| match e {
             Untranslatable::UnknownHandle(d) => Rejection::new("UnknownHandle", d),
             Untranslatable::Illegal(d) => Rejection::new("IllegalAnswer", d),
@@ -762,6 +875,7 @@ impl Session {
                 return Err(Rejection::new("IllegalAnswer", "the engine failed on that answer; the game is as it was"));
             }
         }
+        self.answered = Some(by);
         let kept = kept.map(|mut kept| {
             let first = self.sequence + 1 + self.told.len() as u64;
             kept.told = first..first;
@@ -952,6 +1066,8 @@ impl Session {
         // game ends with one player left.
         self.told.extend(self.tracker.conceded(p));
         self.game.concede(p);
+        // Whatever is asked now, the same question asked again included, follows the concession and no answer.
+        self.answered = None;
         Ok(self.step())
     }
 }
@@ -1591,6 +1707,229 @@ Bot1.Battlefield.Ornithopter.Power = 0
         let held = state.zone(Zone::library(PlayerId(0))).iter().chain(state.zone(Zone::hand(PlayerId(0))));
         let names: Vec<&str> = held.map(|&c| session.game.name(c)).collect();
         assert!(names.contains(&"Bedeck // Bedazzle") && names.contains(&"Concealing Curtains"), "{names:?}");
+    }
+
+    /// North's deck, in order, in a game with a public view, North first and so with no draw on turn one; `also` is on the
+    /// battlefield under South from the start.
+    fn drawing(top: &[&str], also: &[&str]) -> Session {
+        let mut session = Session::prepared(deal(top, "Island", 40), |game| {
+            for name in also {
+                let card = game.cards.find(name).expect("a card");
+                let id = game.state.push_obj(Obj::new(card, PlayerId(1), Zone::BATTLEFIELD));
+                game.state.zone_push(Zone::BATTLEFIELD, id);
+            }
+        })
+        .ok()
+        .unwrap();
+        session.show_public();
+        session
+    }
+
+    /// The question outstanding answered, priority passed and any other with its simplest answer, until one `there` says.
+    fn play_to(session: &mut Session, step: Value, there: impl Fn(&Game, &Request) -> bool) -> Value {
+        let mut step = step;
+        for _ in 0..200 {
+            let request = session.pending_request().expect("a question");
+            if there(&session.game, &request) {
+                return step;
+            }
+            let payload = match &request.kind {
+                RequestKind::Priority { .. } => AnswerPayload::PassAnswer(PassAnswer {}),
+                _ => session.default_payload().unwrap(),
+            };
+            step = session.answer(request.id, seat(answering(&session.game, &request)), &payload).ok().unwrap();
+        }
+        panic!("the question never came: {}", step["Requests"][0]);
+    }
+
+    fn give(session: &mut Session, answer: Answer) -> Value {
+        let request = session.pending_request().expect("a question");
+        let (payload, _) = session.payload(&answer, &request);
+        session.answer(request.id, seat(answering(&session.game, &request)), &payload).ok().unwrap()
+    }
+
+    const SEVEN: [&str; 7] = ["Island"; 7];
+
+    /// CR 702.94a: North, asked as it draws for its turn whether to reveal a miracle card, is to South and to the public as it
+    /// would be with priority in its draw step: the same views and events then, and nothing more once it has said no.
+    #[test]
+    fn a_miracle_question_of_the_turns_draw_looks_like_a_stop_in_the_draw_step() {
+        let mut stopped = drawing(&[&SEVEN[..], &["Island"]].concat(), &[]);
+        let first = stopped.step();
+        let at_stop = play_to(&mut stopped, first, |g, r| g.state.turn.number == 3 && g.state.turn.step() == Step::Draw && matches!(r.kind, RequestKind::Priority { .. }));
+        let mut asked = drawing(&[&SEVEN[..], &["Reforge the Soul"]].concat(), &[]);
+        let first = asked.step();
+        let at_question = play_to(&mut asked, first, |_, r| asked_in_secret(r));
+        assert_eq!(at_question["Views"]["2"], at_stop["Views"]["2"]);
+        assert_eq!(at_question["Events"]["2"], at_stop["Events"]["2"]);
+        assert_eq!(at_question["Public"], at_stop["Public"]);
+        assert_eq!(at_question["Views"]["2"]["PriorityPlayer"], 1);
+        assert_eq!(at_question["Views"]["1"]["PriorityPlayer"], 0, "North is told the truth");
+        assert!(at_question["Silent"].is_null() && at_question["Public"]["Silent"].is_null());
+
+        let kept = give(&mut asked, Answer::No);
+        assert!(matches!(asked.pending_request().unwrap().kind, RequestKind::Priority { .. }));
+        assert_eq!(kept["Silent"], json!([2]), "South is sent nothing");
+        assert_eq!(kept["Public"]["Silent"], true);
+        let (after, passed) = (give(&mut asked, Answer::Pass), give(&mut stopped, Answer::Pass));
+        for what in ["Views", "Events"] {
+            assert_eq!(after[what]["2"], passed[what]["2"], "{what}");
+        }
+        assert_eq!(after["Public"], passed["Public"]);
+        assert!(after["Silent"].is_null());
+    }
+
+    /// North draws two cards for its turn (Thought Reflection) and is asked about the first; the second South draws instead
+    /// (Notion Thief), and is asked about it too. South has no priority to be shown with in North's draw step (CR 504.2): North
+    /// keeps the view it had.
+    #[test]
+    fn a_player_drawing_in_anothers_draw_step_is_not_shown_to_have_priority() {
+        let mut session = Session::prepared(deal(&[], "Reforge the Soul", 60), |game| {
+            for (name, owner) in [("Thought Reflection", 0), ("Notion Thief", 1)] {
+                let card = game.cards.find(name).expect("a card");
+                let id = game.state.push_obj(Obj::new(card, PlayerId(owner), Zone::BATTLEFIELD));
+                game.state.zone_push(Zone::BATTLEFIELD, id);
+            }
+        })
+        .ok()
+        .unwrap();
+        let first = session.step();
+        let north = play_to(&mut session, first, |g, r| g.state.turn.number == 3 && asked_in_secret(r));
+        assert_eq!((&north["Requests"][0]["Seat"], &north["Views"]["2"]["PriorityPlayer"]), (&json!(1), &json!(1)));
+        let south = give(&mut session, Answer::No);
+        assert!(asked_in_secret(&session.pending_request().unwrap()));
+        assert_eq!((&south["Requests"][0]["Seat"], &south["Views"]["2"]["PriorityPlayer"]), (&json!(2), &json!(0)));
+        assert_eq!((&south["Views"]["1"], &south["Silent"]), (&north["Views"]["1"], &json!([1])));
+        let kept = give(&mut session, Answer::No);
+        assert_eq!(kept["Views"]["1"]["PriorityPlayer"], 1);
+        assert_eq!(of_type(kept["Events"]["1"].as_array().unwrap(), "ObjectMovedEvent").len(), 1, "North's own draw was told before");
+    }
+
+    /// Three seats, South's deck with a miracle card as its first draw (turn 2).
+    fn three_seats() -> Deal {
+        let mut dealt = deal(&[], "Island", 60);
+        dealt.seats.push(("East".into(), dealt.seats[0].1.clone(), Vec::new()));
+        dealt.seats[1].1[7] = "Reforge the Soul".into();
+        dealt
+    }
+
+    /// CR 724.5: South's question in a turn another seat controls goes to that seat. Asked of East, who hadn't answered last, it
+    /// looks to North like South's stop; asked of North, who passed last, it is told to East no more than North's thinking is.
+    /// Either way South has priority once it is answered, and its draw is told once.
+    #[test]
+    fn a_miracle_question_answered_by_the_seat_controlling_the_turn_is_hidden_from_the_third() {
+        for (controller, third, told_at_once) in [(2, "1", true), (0, "3", false)] {
+            let mut session = Session::prepared(three_seats(), |game| {
+                let source = game.state.zone(Zone::library(PlayerId(controller)))[0];
+                let timestamp = game.state.timestamp();
+                game.state.effect_push(ContinuousEffect {
+                    source,
+                    controller: PlayerId(controller),
+                    timestamp,
+                    affected: source,
+                    kind: EffectKind::ControlNext { player: PlayerId(1), window: ControlWindow::Turn { then_extra_turn: false } },
+                    duration: Duration::Indefinite,
+                    words: Words::NONE,
+                });
+            })
+            .ok()
+            .unwrap();
+            let first = session.step();
+            let asked = play_to(&mut session, first, |_, r| asked_in_secret(r));
+            assert_eq!((&asked["Requests"][0]["Seat"], &asked["Requests"][0]["ForSeat"]), (&json!(controller + 1), &json!(2)));
+            let kept = give(&mut session, Answer::No);
+            let draws = |step: &Value| of_type(step["Events"][third].as_array().unwrap(), "ObjectMovedEvent").len();
+            assert_eq!((draws(&asked), draws(&kept)), if told_at_once { (1, 0) } else { (0, 1) });
+            let (silent, shown) = if told_at_once { (&kept, &asked) } else { (&asked, &kept) };
+            assert_eq!(silent["Silent"], json!([third.parse::<i32>().unwrap()]), "South sees what the seat controlling it does");
+            assert_eq!((&shown["Views"][third]["PriorityPlayer"], &shown["Views"][third]["Step"]), (&json!(2), &json!("Draw")));
+        }
+    }
+
+    /// A player who leaves as another is asked (CR 800.4a) is told to have left at once, the question asked again, and the draw
+    /// told before it is not told again.
+    #[test]
+    fn a_seat_leaving_during_a_miracle_question_is_told_at_once() {
+        let mut session = Session::prepared(three_seats(), |_| {}).ok().unwrap();
+        let first = session.step();
+        let asked = play_to(&mut session, first, |_, r| asked_in_secret(r));
+        // Nor is it held for following South's own answer: it follows the concession now.
+        session.answered = Some(PlayerId(1));
+        let left = session.concede(3).ok().unwrap();
+        assert!(asked_in_secret(&session.pending_request().unwrap()) && left["Silent"].is_null());
+        assert_ne!(left["Requests"][0]["RequestId"], asked["Requests"][0]["RequestId"]);
+        assert_eq!((&left["Views"]["1"]["Players"][2]["Status"], &left["Views"]["1"]["PriorityPlayer"]), (&json!("Conceded"), &json!(2)));
+        let kept = give(&mut session, Answer::No);
+        assert_eq!(kept["Silent"], json!([1, 3]));
+        let draws = |step: &Value| of_type(step["Events"]["1"].as_array().unwrap(), "ObjectMovedEvent").len();
+        assert_eq!((draws(&asked), draws(&left), draws(&kept)), (1, 0, 0));
+    }
+
+    /// What the draw triggered goes on the stack once the question is answered (CR 603.3b), and is told then: a step with
+    /// something new for a seat is never silent for it.
+    #[test]
+    fn a_trigger_of_the_draw_is_told_once_the_miracle_question_is_answered() {
+        let mut session = drawing(&[&SEVEN[..], &["Reforge the Soul"]].concat(), &["Sheoldred, the Apocalypse"]);
+        let first = session.step();
+        let at_question = play_to(&mut session, first, |_, r| asked_in_secret(r));
+        assert!(of_type(at_question["Events"]["2"].as_array().unwrap(), "AbilityActivatedEvent").is_empty());
+        let kept = give(&mut session, Answer::No);
+        assert!(kept["Silent"].is_null() && kept["Public"]["Silent"].is_null());
+        for told in [&kept["Events"]["2"], &kept["Public"]["Events"]] {
+            assert_eq!(of_type(told.as_array().unwrap(), "AbilityActivatedEvent").len(), 1, "{told}");
+        }
+    }
+
+    /// North casts Opt in South's upkeep, keeps the card on top and draws it: a miracle card, so it is asked. South and the
+    /// public are told nothing, North still looking busy with its scry - but with Revelation on the battlefield, which shows
+    /// every hand (CR 701.20a, 400.2), the card is told as it is drawn: it is no secret what it is.
+    #[test]
+    fn a_miracle_question_after_another_of_the_same_seat_is_told_to_nobody() {
+        for (also, open) in [(&[][..], false), (&["Revelation"][..], true)] {
+            let mut session = drawing(&["Opt", "Island", "Island", "Island", "Island", "Island", "Island", "Reforge the Soul"], also);
+            let first = session.step();
+            let main = |turn: u32, step: Step| move |g: &Game, r: &Request| {
+                g.state.turn.number == turn && g.state.turn.step() == step && r.player == PlayerId(0) && matches!(r.kind, RequestKind::Priority { .. })
+            };
+            play_to(&mut session, first, main(1, Step::PrecombatMain));
+            let act = |session: &Session, kind: ActionKind, name: &str| {
+                let request = session.pending_request().unwrap();
+                let (RequestKind::Priority { options } | RequestKind::PayCosts { options, .. }) = &request.kind else { panic!("{:?}", request.kind) };
+                let option = options.iter().find(|o| o.kind == kind && o.source.is_some_and(|s| session.game.name(s) == name));
+                Answer::Act(Action::of(option.unwrap_or_else(|| panic!("no {kind:?} of {name}: {options:?}"))))
+            };
+            let land = act(&session, ActionKind::PlayLand, "Island");
+            let step = give(&mut session, land);
+            play_to(&mut session, step, main(2, Step::Upkeep));
+            let opt = act(&session, ActionKind::CastSpell, "Opt");
+            let mut step = give(&mut session, opt);
+            while let RequestKind::PayCosts { options, .. } = session.pending_request().unwrap().kind {
+                let option = options.iter().find(|o| o.kind == ActionKind::ActivateAbility).or(options.iter().find(|o| o.kind == ActionKind::ConfirmCasting));
+                step = give(&mut session, Answer::Act(Action::of(option.expect("a way to pay"))));
+            }
+            let scry = play_to(&mut session, step, |_, r| !matches!(r.kind, RequestKind::Priority { .. }));
+            let request = session.pending_request().unwrap();
+            let PromptPayload::DistributeCardsPromptMessage(prompt) = serde_json::from_value(scry["Requests"][0]["Prompt"].clone()).unwrap() else { panic!("{:?}", request.kind) };
+            let top = prompt.destinations.iter().map(|d| if d.kind == CardDestinationKindView::LibraryTop { prompt.cards.clone() } else { Vec::new() }).collect();
+            let asked = session.answer(request.id, 1, &AnswerPayload::CardsDistributedAnswer(CardsDistributedAnswer { placements: top, shuffle: false })).ok().unwrap();
+            assert!(asked_in_secret(&session.pending_request().unwrap()), "{asked}");
+
+            let shown = |step: &Value| step["Views"]["2"]["Objects"].as_array().unwrap().iter().any(|o| o["Name"] == "Reforge the Soul");
+            if open {
+                assert!(asked["Silent"].is_null() && shown(&asked), "the hand is open: {asked}");
+                continue;
+            }
+            assert_eq!(asked["Silent"], json!([2]));
+            assert_eq!(asked["Public"]["Silent"], true);
+            assert_eq!(asked["Views"]["2"], scry["Views"]["2"]);
+            assert_eq!(serde_json::to_value(session.view(2).ok().unwrap()).unwrap(), scry["Views"]["2"], "nor is a seat brought back told");
+            assert!(asked["Events"]["2"].as_array().unwrap().is_empty());
+            let kept = give(&mut session, Answer::No);
+            assert!(kept["Silent"].is_null());
+            let told = kept["Events"]["2"].as_array().unwrap();
+            assert_eq!((of_type(told, "ScriedEvent").len(), of_type(told, "ObjectMovedEvent").len()), (1, 2), "the scry, the draw, and Opt to its graveyard: {told:?}");
+            assert!(!shown(&kept));
+        }
     }
 
     /// A game whose South is controlled by North during South's next turn (CR 724.1): the effect put in place before the

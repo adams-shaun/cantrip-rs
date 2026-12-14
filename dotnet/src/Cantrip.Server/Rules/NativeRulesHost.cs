@@ -223,7 +223,10 @@ public sealed class NativeRulesHost : IRulesHost
             Events = replayed.ToDictionary(
                 seat => seat.Key,
                 seat => (IReadOnlyList<(long Sequence, GameEventView View)>)seat.Value),
-            Public = step.Public is { } reached ? reached with { Events = replayedPublic } : null,
+            Public = step.Public is { } reached ? reached with { Events = replayedPublic, Silent = false } : null,
+
+            // Everyone is brought here from nothing, whatever the last answer changed.
+            Silent = null,
         };
     }
 
@@ -402,7 +405,7 @@ public sealed class NativeRulesHost : IRulesHost
         }
 
         PublicProjection? shown = reply.Public is { } projected ? Projection(projected) : null;
-        return new RulesStep(requests, reply.Views, events, _sequence, reply.Finished, Progress(reply.Scenario), shown);
+        return new RulesStep(requests, reply.Views, events, _sequence, reply.Finished, Progress(reply.Scenario), shown, reply.Silent);
     }
 
     /// <summary>
@@ -462,7 +465,7 @@ public sealed class NativeRulesHost : IRulesHost
             handles[seat] = map;
         }
 
-        return new PublicProjection(view, Numbered(reply.Events), handles);
+        return new PublicProjection(view, Numbered(reply.Events), handles, reply.Silent);
     }
 
     /// <summary>A step's scenario part as the server keeps it, or null for a dealt game.</summary>
@@ -570,6 +573,9 @@ public sealed class NativeRulesHost : IRulesHost
 
         /// <summary>The public's part of the step (docs/host-protocol.md, "The public view"), absent unless dealt with one.</summary>
         public PublicReply? Public { get; set; }
+
+        /// <summary>The seats to be sent nothing of the step, absent for none.</summary>
+        public List<int>? Silent { get; set; }
     }
 
     private sealed class PublicReply
@@ -580,6 +586,9 @@ public sealed class NativeRulesHost : IRulesHost
 
         /// <summary>By seat, each pair of a public handle and that seat's handle for the same object.</summary>
         public Dictionary<int, List<List<ViewHandle>>> Handles { get; set; } = [];
+
+        /// <summary>Whether the public is to be sent nothing of the step, absent for no.</summary>
+        public bool Silent { get; set; }
     }
 
     private sealed class ScenarioReply

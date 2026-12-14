@@ -278,6 +278,27 @@ public sealed class InPersonRelayTests
         Assert.All(feed.OfType<StateMessage>(), state => Assert.All(state.View.Objects, each => Assert.NotEqual(0, each.Fingerprint)));
     }
 
+    /// <summary>
+    /// A step the public is to know nothing of - a seat asked about miracle, or answering it - sends the tablets nothing, while a
+    /// tap goes to the seat it asks all the same.
+    /// </summary>
+    [Fact]
+    public void A_tablet_is_sent_nothing_of_a_step_the_public_is_not_to_know_of()
+    {
+        RelayDevice alice = Phone(AliceTicket);
+        RelayDevice tablet = Tablet();
+        (ObservedRulesHost game, PublicHost inner) = Deal(PublicHost.Step([Priority(1, 2)]));
+        RulesStep asked = PublicHost.Step([Priority(2, 1)]);
+        inner.Steps.Enqueue(asked with { Public = asked.Public! with { Silent = true } });
+        Drain(alice);
+        Drain(tablet);
+
+        game.Answer(1, 2, new PassAnswer());
+        Assert.Empty(Drain(tablet));
+        _relay.Receive(tablet, new TableTapMessage { Object = new(902) });
+        Assert.Equal(2, Assert.IsType<SeatTapMessage>(Assert.Single(Drain(alice))).RequestId);
+    }
+
     [Fact]
     public void A_tablet_joining_late_is_brought_up_to_date_with_every_card_so_far()
     {

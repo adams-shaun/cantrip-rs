@@ -127,6 +127,11 @@ public interface IRulesHost : IDisposable
 /// The position as a viewer who is no player sees it, for in-person play's tablets (docs/in-person.md); null unless the
 /// game was dealt with a public view (<see cref="NativeRulesHostFactory.PublicView"/>). A session ignores it.
 /// </param>
+/// <param name="Silent">
+/// The seats to be sent nothing of this step, not even their view again: another seat was asked, or has answered, a question
+/// nobody else may know of, and nothing has changed for these (docs/host-protocol.md, "A question nobody else may know of").
+/// Null for none.
+/// </param>
 public sealed record RulesStep(
     IReadOnlyList<RulesRequest> Requests,
     IReadOnlyDictionary<int, PlayerView> Views,
@@ -134,7 +139,8 @@ public sealed record RulesStep(
     long Sequence,
     bool Finished,
     ScenarioProgress? Scenario = null,
-    PublicProjection? Public = null);
+    PublicProjection? Public = null,
+    IReadOnlyList<int>? Silent = null);
 
 /// <summary>
 /// One step of the game as the public sees it: what is on the table for anyone to look at, with no seat's hidden
@@ -147,10 +153,12 @@ public sealed record RulesStep(
 /// tap on a public board becomes a seat's answer. An object the seat does not see, or no longer names by the same handle,
 /// has no entry.
 /// </param>
+/// <param name="Silent">Whether the public is to be sent nothing of this step, as a seat of <see cref="RulesStep.Silent"/>.</param>
 public sealed record PublicProjection(
     PlayerView View,
     IReadOnlyList<(long Sequence, GameEventView View)> Events,
-    IReadOnlyDictionary<int, IReadOnlyDictionary<ViewHandle, ViewHandle>> Handles);
+    IReadOnlyDictionary<int, IReadOnlyDictionary<ViewHandle, ViewHandle>> Handles,
+    bool Silent = false);
 
 /// <summary>One question outstanding, in the handle space of the seat it is for.</summary>
 /// <param name="RequestId">The host's id for it, echoed back with the answer. Never reused within a game.</param>

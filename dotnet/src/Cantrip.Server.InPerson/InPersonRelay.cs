@@ -440,6 +440,13 @@ public sealed class InPersonRelay : IStepObserver
             _view = view;
             _handles = projection.Handles;
             _sequence = step.Sequence;
+
+            // A question only its player may know of was asked or answered, and nothing on the table has changed.
+            if (projection.Silent && !started)
+            {
+                return;
+            }
+
             List<ServerMessage> feed = [];
             if (started) feed.Add(PublicWelcome());
             feed.Add(new StateMessage { View = view, Printed = fresh });

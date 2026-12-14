@@ -796,6 +796,10 @@ public sealed class GameSession : IDisposable
     /// The view goes out first so a client always has the state its prompt refers to, and the handles in a
     /// prompt always resolve against a view it has already received.
     /// </para>
+    /// <para>
+    /// A seat the step is silent for is sent nothing: that there was a step at all would tell it that another seat was
+    /// asked something only that seat may know of (<see cref="RulesStep.Silent"/>).
+    /// </para>
     /// </summary>
     private void Publish(RulesStep step)
     {
@@ -807,6 +811,11 @@ public sealed class GameSession : IDisposable
 
         foreach (PlayerId id in Seats)
         {
+            if (step.Silent?.Contains(id.Value) == true)
+            {
+                continue;
+            }
+
             PlayerView view = step.Views[id.Value];
 
             // Each object stamped with a digest of itself, so a client can tell what is unchanged since the last view
