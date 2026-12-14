@@ -9723,7 +9723,7 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
             takes.discards |= discards;
             let taken = takes.note(cx, &changers, player, costed, id, def) || discards;
             // Each card there is one activation, and one more there another.
-            takes.unmet |= cost.exile_from_graveyard > 0 && matches!(Repeat::of(&cost, false), Some(Repeat::Card(_)));
+            takes.unmet |= cost.exile_from_graveyard > 0 && matches!(Repeat::of(&cost, def), Some(Repeat::Card(_)));
             // It makes more where its source's power is greater.
             takes.unmet |= matches!(def.mana_capability, Some(ManaCapability::CurrentPowerOneColor));
             // Whether its effect sacrifices its source: run only where the answer is used, for the boards reached from this one or a
@@ -9744,9 +9744,11 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
             }
             // A yield not stated, a cost in mana paid in a way announced (Phyrexian, {2/W}), or a cost of tapped permanents
             // (chosen once its mana is paid, and paid again for each, CR 601.2g-h), is not judged.
-            // Its mana of one color named: so many (`Adds::any`), or the power of its source (`ManaCapability::CurrentPowerOneColor`).
+            // Its mana of one color named: so many (`Adds::any`), the power of its source (`ManaCapability::CurrentPowerOneColor`), or by
+            // the permanent it takes, which each of those says where that is all its cost is (`ByTaken::ManaValue`).
             let one_color = match def.mana_capability {
                 Some(ManaCapability::CurrentPowerOneColor) => chars.power.unwrap_or(0).max(0) as u32,
+                Some(ManaCapability::TakenManaValue(_)) => u32::from(matches!(Repeat::of(&cost, def), Some(Repeat::Take(..)))),
                 _ => u32::from(def.adds_any),
             };
             let unstated = def.adds.0.iter().all(|&n| n == 0) && one_color == 0
@@ -9761,7 +9763,7 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
             // more for each (CR 601.2g).
             let more = work_out == Untold::AtMost
                 && def.mana.is_some()
-                && !matches!(def.mana_capability, Some(ManaCapability::FiniteBundles(..) | ManaCapability::CurrentPowerOneColor))
+                && !matches!(def.mana_capability, Some(ManaCapability::FiniteBundles(..) | ManaCapability::CurrentPowerOneColor | ManaCapability::TakenManaValue(_)))
                 || def.x_is_mana_amount && !unstated && matches!(def.cost.variable, Some(VariableCost::RemoveAnyNumberOfCounters(kind)) if cx.s().obj(id).counters(kind) > 0);
             let turns = match def.mana_capability {
                 Some(ManaCapability::AnnouncedXCombination(colors)) if work_out == Untold::AtMost && (def.cost.tap || def.cost.sacrifice_self) => Some(colors),
@@ -9924,7 +9926,7 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
                         if !waiting.is_empty() && def.cost.tap && types != 0 {
                             tap_triggers(cx, &waiting, &statics, id, player, types, &mut each);
                         }
-                        if let Some(repeat) = Repeat::of(&cost, def.colors_from_sacrifice) {
+                        if let Some(repeat) = Repeat::of(&cost, def) {
                             if !defer {
                                 return available_on(cx, player, skip, window, true, tap, work_out, claims, viewer, view);
                             }
@@ -9981,7 +9983,7 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
                     tap_triggers(cx, &waiting, &statics, id, player, types, &mut alternative);
                 }
             }
-            if let Some(repeat) = Repeat::of(&cost, def.colors_from_sacrifice) {
+            if let Some(repeat) = Repeat::of(&cost, def) {
                 // One that taps or sacrifices other permanents shares them with their own abilities: theirs are kept until
                 // it is known (`source_units`).
                 if !defer {
@@ -10061,16 +10063,20 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
                     cards.len() - 1
                 });
                 // One that discards it puts it into the graveyard, as one that sacrifices a permanent does.
-                let into = if cost.discard.is_none() { &mut cards[i].own } else { &mut cards[i].sacrifices };
-                if !into.contains(&each) {
-                    into.push(each);
+                let card = &mut cards[i];
+                if !cost.discard.is_none() {
+                    if !card.takes.contains(&(later::Taken::Discarded, each)) {
+                        card.takes.push((later::Taken::Discarded, each));
+                    }
+                } else if !card.own.contains(&each) {
+                    card.own.push(each);
                 }
             }
         }
     }
     if matches!(view, later::View::Whole) {
         for card in &cards {
-            let spending = [&card.own[..], &card.sacrifices].concat();
+            let spending = [&card.own[..], &later::makes(&card.takes)].concat();
             account(&spending, 1, &mut fixed, &mut flex, &mut restricted, &mut linked, &mut complex);
         }
     }
@@ -10111,19 +10117,20 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
         }
     };
     // A repeatable ability is activated once for each thing its cost spends: each permanent it could sacrifice (Ashnod's
-    // Altar, Krark-Clan Ironworks) has the abilities that could sacrifice it among its alternatives - so one sacrificed to one
-    // is not to another, nor sacrificed for its own mana as well - and each counter it could remove one activation. Each with
-    // what that permanent's sacrifice triggers (`sacrifice_triggers`: an artifact's, with Crime Novelist).
-    let sacrificing = |target: ObjectId| -> Vec<Alternative> {
+    // Altar, Krark-Clan Ironworks) or exile (Food Chain) has the abilities that could take it among its alternatives - so one
+    // taken by one is not by another, nor sacrificed for its own mana as well - and each counter it could remove one
+    // activation. Each with what that permanent's sacrifice triggers (`sacrifice_triggers`: an artifact's, with Crime Novelist).
+    let taking = |target: ObjectId| -> Vec<(later::Taken, Alternative)> {
         let mut triggered = None;
         repeatable
             .iter()
             .filter_map(|&(a, source, repeat, by, words)| match repeat {
-                Repeat::Sacrifice(cost, p, from_it) if {
+                Repeat::Take(cost, p, makes) if {
                     let _text = cx.ability_text(source, || words.words());
                     pays_permanents(cx, &cost, &p, &Asker { instance: None, source, controller: player, by, spell: false }, target, Some(CostFor::ManaAbility))
                 } => {
-                    let a = if waiting.is_empty() {
+                    let how = later::Taken::by(p.action);
+                    let a = if waiting.is_empty() || how != later::Taken::Sacrificed {
                         a
                     } else {
                         a.with_triggered(triggered.get_or_insert_with(|| {
@@ -10132,23 +10139,27 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
                             y
                         }), 1)
                     };
-                    if !from_it {
-                        return Some(a);
-                    }
-                    // The types this land could produce (CR 106.7), not every land's.
-                    let (colors, colorless) = producible_types(cx, target);
-                    let types = colors.0 | if colorless { 1 << Mana::C as u8 } else { 0 };
-                    Some(Alternative { types, k: if types == 0 { 0 } else { a.k }, ..a })
+                    let a = match makes {
+                        ByTaken::Listed => a,
+                        ByTaken::ManaValue(more) => Alternative { k: if a.types == 0 { 0 } else { more + Query::mana_value(cx, target) }, ..a },
+                        // The types this land could produce (CR 106.7), not every land's.
+                        ByTaken::Types => {
+                            let (colors, colorless) = producible_types(cx, target);
+                            let types = colors.0 | if colorless { 1 << Mana::C as u8 } else { 0 };
+                            Alternative { types, k: if types == 0 { 0 } else { a.k }, ..a }
+                        }
+                    };
+                    Some((how, a))
                 }
                 _ => None,
             })
             .collect()
     };
-    let sacrifices = repeatable.iter().any(|&(_, _, repeat, ..)| matches!(repeat, Repeat::Sacrifice(..)));
+    let taken = repeatable.iter().any(|&(_, _, repeat, ..)| matches!(repeat, Repeat::Take(..)));
     // A source with a mana ability that taps or sacrifices it has the abilities that could tap or sacrifice it otherwise
     // among the same alternatives (`source_units`): its tap is spent once and its sacrifice once, and a sacrifice may follow
     // any tap but convoke's.
-    let others = !taps.is_empty() || !gangs.is_empty() || sacrifices;
+    let others = !taps.is_empty() || !gangs.is_empty() || taken;
     // What each source could do here, apart: for the boards reached from this one, or with what could be done on those this one
     // was reached from (`later`).
     if !matches!(view, later::View::Whole) {
@@ -10157,7 +10168,7 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
             if others && skip != Some(id) {
                 uses.taps = tapping(id);
                 joining(id, &mut uses.taps, &mut uses.claimed);
-                uses.sacrifices = sacrificing(id);
+                uses.takes = taking(id);
             }
             uses
         };
@@ -10165,7 +10176,7 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
         for target in cx.permanents_of(player).into_iter().filter(|&t| skip != Some(t) && !own.iter().any(|&(id, ..)| id == t)) {
             let tapped_for: Vec<Alternative> = payers.iter().filter(|&&(p, _)| p == target && !placed.contains(&p)).map(|&(_, colors)| Alternative::tapping(colors)).collect();
             let each = use_of(target, &tapped_for, false);
-            if !each.taps.is_empty() || !each.sacrifices.is_empty() || !each.claimed.is_empty() {
+            if !each.taps.is_empty() || !each.takes.is_empty() || !each.claimed.is_empty() {
                 placed.extend((!tapped_for.is_empty()).then_some(target));
                 uses.push(each);
             }
@@ -10184,14 +10195,14 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
                 gangs = seen.gangs;
                 repeated = seen.repeated;
                 for uses in &seen.uses {
-                    if uses.taps.is_empty() && uses.sacrifices.is_empty() && uses.claimed.is_empty() && !uses.split {
+                    if uses.taps.is_empty() && uses.takes.is_empty() && uses.claimed.is_empty() && !uses.split {
                         if !sure(&uses.own, &mut gangs) {
                             account(&uses.own, 1, &mut fixed, &mut flex, &mut restricted, &mut linked, &mut complex);
                         }
                         continue;
                     }
                     spent.push(uses.id);
-                    let spending = source_units(&uses.own, &uses.taps, &uses.sacrifices, &uses.claimed, &mut seconds, &mut too_many);
+                    let spending = source_units(&uses.own, &uses.taps, &later::makes(&uses.takes), &uses.claimed, &mut seconds, &mut too_many);
                     account_uses(&spending, &mut gangs, &seconds, &mut fixed, &mut flex, &mut restricted, &mut linked, &mut complex);
                 }
             }
@@ -10206,8 +10217,8 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
         if others {
             tap_outlets = tapping(id);
             joining(id, &mut tap_outlets, &mut claimed);
-            if sacrifices {
-                sacrifice_outlets = sacrificing(id);
+            if taken {
+                sacrifice_outlets = later::makes(&taking(id));
             }
             if !tap_outlets.is_empty() || !sacrifice_outlets.is_empty() || !claimed.is_empty() {
                 spent.push(id);
@@ -10230,7 +10241,7 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
             }
             let (mut tap_outlets, mut claimed) = (tapping(target), Vec::new());
             joining(target, &mut tap_outlets, &mut claimed);
-            let sacrifice_outlets = if sacrifices { sacrificing(target) } else { Vec::new() };
+            let sacrifice_outlets = if taken { later::makes(&taking(target)) } else { Vec::new() };
             if tap_outlets.is_empty() && sacrifice_outlets.is_empty() && claimed.is_empty() {
                 continue;
             }
@@ -10433,7 +10444,7 @@ fn hand_sources(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
 /// card that has it, Pili-Pala, beside Grand Architect.) Those that tap or sacrifice another permanent are counted apart (`Repeat`, `Gang`).
 ///
 /// To be counted with the first card that has it: Petalmane Baku's "{1}, Remove X ki counters", whose counters may be split between
-/// activations, each of its own color. (What Food Chain's "Exile a creature you control" makes is not stated, so it is not judged.)
+/// activations, each of its own color.
 fn activations_paid(cx: &Cx, id: ObjectId, def: &ActivatedDef, cost: &Cost, life: impl Fn() -> i64) -> Option<u32> {
     let counters = cost.remove_counters.filter(|&(_, each)| each > 0);
     let again = def.cost_choice.is_empty()
@@ -10637,26 +10648,41 @@ fn join_gang(
 }
 
 /// What one activation of a mana ability without {T} spends, where its cost is that alone and so may be paid again for as
-/// long as there is more of it (CR 602.2): a permanent sacrificed (Ashnod's Altar, Phyrexian Altar, Krark-Clan Ironworks),
-/// an untapped permanent tapped (Urza, Lord High Artificer), or a card taken from the hand (Skirge Familiar's discard,
-/// Cadaverous Bloom) or from a graveyard (Titans' Nest).
+/// long as there is more of it (CR 602.2): a permanent taken - sacrificed (Ashnod's Altar, Phyrexian Altar, Krark-Clan
+/// Ironworks), exiled (Food Chain) or returned -, an untapped permanent tapped (Urza, Lord High Artificer), or a card taken
+/// from the hand (Skirge Familiar's discard, Cadaverous Bloom) or from a graveyard (Titans' Nest).
 #[derive(Clone, Copy)]
 enum Repeat {
-    /// With whether it adds a type the sacrificed permanent could produce (Squandered Resources, CR 106.7), which is then
-    /// that permanent's own.
-    Sacrifice(Cost, PermanentCost, bool),
+    Take(Cost, PermanentCost, ByTaken),
     Tap(Cost, PermanentCost),
     Card(Cost),
 }
 
+/// What a mana ability that takes one permanent adds by which one it is.
+#[derive(Clone, Copy)]
+enum ByTaken {
+    /// What it lists, whichever it is.
+    Listed,
+    /// A type that permanent could produce (Squandered Resources, CR 106.7).
+    Types,
+    /// So many and as many again as its mana value (Food Chain, `ManaCapability::TakenManaValue`).
+    ManaValue(u32),
+}
+
 impl Repeat {
-    fn of(cost: &Cost, colors_from_sacrifice: bool) -> Option<Repeat> {
+    /// Of the ability `def`, its cost `cost` as changed.
+    fn of(cost: &Cost, def: &ActivatedDef) -> Option<Repeat> {
         if cost.tap {
             return None;
         }
         match (cost.permanents, cost.remove_counters) {
-            (Some(p), None) if p.count == 1 && p.action == PermanentAction::Sacrifice && !p.tapped && Cost { permanents: None, tap: true, ..*cost }.is_tap_only() => {
-                Some(Repeat::Sacrifice(*cost, p, colors_from_sacrifice))
+            (Some(p), None) if p.count == 1 && !p.tapped && Cost { permanents: None, tap: true, ..*cost }.is_tap_only() => {
+                let makes = match def.mana_capability {
+                    Some(ManaCapability::TakenManaValue(more)) => ByTaken::ManaValue(u32::from(more)),
+                    _ if def.colors_from_sacrifice => ByTaken::Types,
+                    _ => ByTaken::Listed,
+                };
+                Some(Repeat::Take(*cost, p, makes))
             }
             (Some(p), None)
                 if p.count == 1
@@ -10924,7 +10950,7 @@ fn sacrifice_triggers(cx: &Cx, waiting: &[WaitingManaTrigger], statics: &std::ce
 /// (Phyrexian Tower's "{T}, Sacrifice a creature"), with what the sacrifice of those chosen triggers (`sacrifice_triggers`):
 /// one more for each different yield one of the permanents it could sacrifice would bring. Where it sacrifices more than one,
 /// each is counted as bringing the most any could of every type: more than the choice may make, never less, so that nothing
-/// it could pay for goes unoffered. One activated again for each permanent sacrificed (`Repeat::Sacrifice`) is not here: its
+/// it could pay for goes unoffered. One activated again for each permanent taken (`Repeat::Take`) is not here: its
 /// permanents are judged each apart (`source_units`).
 #[cold]
 #[inline(never)]
@@ -20676,6 +20702,11 @@ pub(crate) fn producible_types(cx: &Cx, land: ObjectId) -> (ColorSet, bool) {
         // replacement callbacks still require a symbolic contract, rather than sampling their guards. Power in one named
         // color is its effect run for each color, below.
         if let Some(capability) = def.mana_capability.filter(|c| !matches!(c, ManaCapability::CurrentPowerOneColor)) {
+            if let ManaCapability::TakenManaValue(_) = capability {
+                // Of any color the activation may name, however much of it.
+                types |= any_types(cx, land, controller, def, by);
+                continue;
+            }
             if let ManaCapability::FiniteBundles(bundles, _) = capability {
                 let restriction = def.restricted.map(|r| restriction_from(cx, land, r, by));
                 for bundle in bundles {
@@ -20690,7 +20721,7 @@ pub(crate) fn producible_types(cx: &Cx, land: ObjectId) -> (ColorSet, bool) {
                 continue;
             }
             let (colors, total) = match capability {
-                ManaCapability::FiniteBundles(..) | ManaCapability::CurrentPowerOneColor => unreachable!(),
+                ManaCapability::FiniteBundles(..) | ManaCapability::CurrentPowerOneColor | ManaCapability::TakenManaValue(_) => unreachable!(),
                 ManaCapability::AnnouncedXCombination(colors) => (colors, None),
                 ManaCapability::CurrentPowerCombination(colors) =>
                     (colors, Some(chars.power.unwrap_or(0).max(0) as u32)),

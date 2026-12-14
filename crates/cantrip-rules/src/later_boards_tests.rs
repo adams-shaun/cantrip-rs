@@ -713,6 +713,43 @@ static TEMPLE: CardDef = card(
     LAND,
     &[mana_ability(TAP, add_n(Mana::C, 2).only_for(ManaRestriction::Subtypes(SubtypeSpells::of(Subtype::Eldrazi).colorless().or_abilities_of_permanents())), "{T}: Add {C}{C}. Spend this mana only to cast colorless Eldrazi spells or activate abilities of colorless Eldrazi.")],
 );
+/// What takes a creature each time, however many there are: by returning it, and Food Chain, of any spell and as printed.
+static RETURNING_EACH: CardDef = card(
+    "Later Returning Each",
+    ENCHANTMENT,
+    &[mana_ability(Cost { permanents: Some(PermanentCost { action: PermanentAction::ReturnToHand, ..ONE }), ..Cost::NONE }, add(Mana::W), "Return a creature you control to its owner's hand: Add {W}.")],
+);
+const fn by_mana_value() -> Adds {
+    Adds {
+        capability: Some(ManaCapability::TakenManaValue(1)),
+        ..add_by(|g, asker, color| {
+            let taken = g.mana_ability_cost_objects(0, CostPart::Permanents);
+            let n = taken.into_iter().map(|id| g.mana_value(id)).sum::<u32>();
+            g.add_mana(asker.controller, color.unwrap_or(Color::White).mana(), 1 + n);
+            Ok(())
+        })
+        .choose_color()
+    }
+}
+/// A creature that is a land (Dryad Arbor); one with "Sacrifice this creature: Add {C}"; and what taps for {W}{W} while no creature card
+/// is in your graveyard.
+static ARBOR: CardDef = CardDef { types: TypeSet::of(&[CardType::Land, CardType::Creature]), ..creature("Later Arbor", &[]) };
+static SPAWN: CardDef = creature("Later Spawn", &[mana_ability(SACRIFICE_THIS, add(Mana::C), "Sacrifice this creature: Add {C}.")]);
+static QUIET: CardDef = card(
+    "Later Quiet",
+    ENCHANTMENT,
+    &[mana_ability(TAP, add_n(Mana::W, 2), "{T}: Add {W}{W}. Activate only if there is no creature card in your graveyard.").condition(|q, asker| !creature_card_in_your_graveyard(q, asker))],
+);
+static CHAINING: CardDef = card(
+    "Later Chaining",
+    ENCHANTMENT,
+    &[mana_ability(Cost { permanents: Some(PermanentCost { action: PermanentAction::Exile, ..ONE }), ..Cost::NONE }, by_mana_value(), "Exile a creature you control: Add X mana of any one color, where X is 1 plus the exiled creature's mana value.")],
+);
+static FOOD: CardDef = card(
+    "Later Food",
+    ENCHANTMENT,
+    &[mana_ability(Cost { permanents: Some(PermanentCost { action: PermanentAction::Exile, ..ONE }), ..Cost::NONE }, by_mana_value().only_for(ManaRestriction::Spells(CREATURE)), "Exile a creature you control: Add X mana of any one color, where X is 1 plus the exiled creature's mana value. Spend this mana only to cast creature spells.")],
+);
 /// A creature with "{R}: Do nothing", one with "{X}{R}", and one whose mana ability costs {R}.
 static WHELP: CardDef = creature("Later Whelp", &[ability(cost("{R}"), nothing, "{R}: Do nothing.")]);
 static X_WHELP: CardDef = creature("Later X Whelp", &[ability(cost("{X}{R}"), nothing, "{X}{R}: Do nothing.")]);
@@ -740,6 +777,7 @@ fn game() -> Game {
         &ASSISTED_FIVE, &ASSISTED_SIX, &ASSISTED_SEVEN, &ASSISTED_EIGHT, &ASSISTED_RED, &ASSISTED_X, &GRAND, &GREAT_ONLY, &DELVING, &GREAT, &ARTIFACT_ALTAR,
         &CONVOKED_FIVE, &CONVOKED_SEVEN, &CONVOKED_NINE, &DELVED_SIX, &DELVED_EIGHT, &DELVED_TEN, &IMPROVISED_SEVEN, &ASSISTED_CREATURE, &PILLAR, &ADAPTING,
         &SPENDING, &SPENDING_SPELLS, &CONVENING, &CONVENING_ARTIFACT, &BLEEDING, &BLEEDING_ENCHANTMENT, &PAINTING, &PAINTING_CREATURE, &TEMPLE, &WHELP, &X_WHELP, &SIGNET, &ELDRAZI, &FIVE, &FIVE_SORCERY, &BLUE, &RED, &RED_CREATURE, &BLACK, &MANALESS, &COMMANDING, &MANALESS_DELVED,
+        &RETURNING_EACH, &CHAINING, &FOOD, &ARBOR, &SPAWN, &QUIET,
     ])));
     let deck = || vec![table.id_of(&FILLER); 10];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
@@ -1780,9 +1818,9 @@ mod played {
 /// payable is what some order of the activations pays, no less anywhere and, but for what KI-108 tells, no more.
 #[test]
 fn every_small_board_is_judged_as_it_plays() {
-    let outlets: [&'static CardDef; 5] = [&ALTAR, &IRONWORKS, &TOWER, &TAKING, &RETURNING];
-    let others: [&'static CardDef; 16] =
-        [&RING, &PETAL, &ELVES, &BEAR, &DRUM, &OUPHE, &TAXING, &SILENCING, &GIVING, &DIGNITARY, &OOZE, &TOWER, &ALTAR, &MINE, &TENDER, &NOVELIST];
+    let outlets: [&'static CardDef; 8] = [&ALTAR, &IRONWORKS, &TOWER, &TAKING, &RETURNING, &EXILING, &RETURNING_EACH, &CHAINING];
+    let others: [&'static CardDef; 18] =
+        [&RING, &PETAL, &ELVES, &BEAR, &DRUM, &OUPHE, &TAXING, &SILENCING, &GIVING, &DIGNITARY, &OOZE, &TOWER, &ALTAR, &MINE, &TENDER, &NOVELIST, &ELDRAZI, &EXILING];
     let costs: Vec<ManaCost> = {
         let mut costs = Vec::new();
         for colored in ["", "{W}", "{U}", "{B}", "{R}", "{G}", "{W}{W}", "{B}{B}", "{G}{G}", "{G}{W}", "{W}{B}{B}", "{G}{G}{W}", "{U}{G}", "{C}{C}"] {
@@ -1806,10 +1844,14 @@ fn every_small_board_is_judged_as_it_plays() {
                     if h > 0 && (i + j + o) % 3 != h - 1 {
                         continue;
                     }
+                    // A third of those with what exiles or returns a creature each time.
+                    if o >= 5 && (i + 2 * j + o + h) % 3 != 0 {
+                        continue;
+                    }
                     // What KI-108 says of a board as it is: a permanent two abilities could take is told apart only where taking it is
                     // all either costs, and one tapped for a cost's mana and then sacrificed may pay that cost with the sacrifice's.
                     let are = |of: &[&CardDef]| defs.iter().filter(|d| of.iter().any(|o| o.name == d.name)).count();
-                    let shared = are(&[&TOWER, &TAKING, &RETURNING]) > 0 && are(&[&ALTAR, &IRONWORKS, &TOWER, &TAKING, &RETURNING]) > 1
+                    let shared = are(&[&TOWER, &TAKING, &RETURNING]) > 0 && are(&[&ALTAR, &IRONWORKS, &TOWER, &TAKING, &RETURNING, &EXILING, &RETURNING_EACH, &CHAINING]) > 1
                         || are(&[&TAXING]) > 0 && are(&[&IRONWORKS]) > 0
                         // And two abilities paid for from a graveyard may share a card (KI-108).
                         || are(&[&TENDER]) > 1;
@@ -2412,4 +2454,38 @@ fn what_is_sacrificed_lets_no_mana_be_spent_as_any() {
     };
     assert!(cast(&ELDRAZI));
     assert!(!cast(&RED_CREATURE));
+}
+
+/// CR 602.2, 601.2g: a mana ability that exiles or returns a permanent, and no more, is activated once for each there is (Food Chain,
+/// each for the mana value of what it exiles), and each is taken once, whichever of the abilities takes it.
+#[test]
+fn each_permanent_is_one_activation_of_what_exiles_it() {
+    judged(&[&EXILING, &BEAR, &BEAR], &[], &["{U}{U}"], &["{3}", "{B}"]);
+    judged(&[&EXILING, &FOREST], &[], &["{G}"], &["{2}", "{U}"]);
+    judged(&[&RETURNING_EACH, &BEAR, &BEAR, &BEAR], &[], &["{W}{W}{W}"], &["{4}"]);
+    // {G} of the Elves first.
+    judged(&[&RETURNING_EACH, &ELVES], &[], &["{W}{G}"], &["{3}"]);
+    judged(&[&EXILING, &ALTAR, &BEAR, &BEAR], &[], &["{U}{C}{C}", "{C}{C}{C}{C}", "{U}{U}"], &["{5}", "{U}{4}"]);
+    // 1 and the mana value of each: 1 of a Bear, 5 of an Eldrazi of {4}, each of one color.
+    judged(&[&CHAINING, &BEAR, &ELDRAZI], &[], &["{R}{R}{R}{R}{R}{G}", "{W}{B}{B}{B}{B}{B}"], &["{R}{R}{G}{G}", "{7}", "{C}"]);
+    // Exiled, a creature is in no graveyard; sacrificed, it is.
+    judged(&[&EXILING, &DIGNITARY, &BEAR], &[], &["{U}"], &["{G}"]);
+    judged(&[&EXILING, &ALTAR, &DIGNITARY, &BEAR], &[], &["{U}", "{C}{C}{G}{G}"], &["{U}{G}", "{5}"]);
+    // What it holds comes back, one more to exile or one that taps.
+    judged(&[&EXILING, &OUPHE, &RING], &[], &["{U}{C}{C}"], &["{4}"]);
+    // Food Chain's is for creature spells alone.
+    assert!(cast(&[&FOOD, &ELDRAZI], &[], &FIVE).is_some());
+    assert!(cast(&[&FOOD, &ELDRAZI], &[], &FIVE_SORCERY).is_none());
+    assert!(cast(&[&FOOD, &BEAR, &BEAR], &[], &FIVE).is_none());
+}
+
+/// What triggers on a sacrifice does not on an exile, and a permanent exiled was not sacrificed for its own mana on the way.
+#[test]
+fn a_permanent_exiled_for_mana_is_not_sacrificed() {
+    judged(&[&ALTAR, &NOVELIST, &ARBOR], &[], &["{C}{C}{R}"], &["{4}"]);
+    judged(&[&EXILING, &NOVELIST, &ARBOR], &[], &["{U}"], &["{R}", "{2}"]);
+    let (mut g, source) = board(&[&EXILING], &[]);
+    let spawn = put(&mut g, &SPAWN);
+    hold(&mut g, spawn, &QUIET, YOU);
+    judge(&mut g, source, &["{U}{W}{W}", "{C}"], &["{C}{W}{W}", "{4}"]);
 }

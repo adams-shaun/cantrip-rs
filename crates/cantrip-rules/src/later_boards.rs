@@ -94,17 +94,17 @@ pub(super) fn pays_from_graveyard(def: &ActivatedDef, cost: &Cost) -> bool {
         .any(|p| p.exile_from_graveyard > 0 || p.collect_evidence > 0 || p.collect_evidence_x || p.exile_symbols.is_some())
 }
 
-/// What a permanent, or a card in the player's hand, could be used for on one board: one tap and one sacrifice of it, as
+/// What a permanent, or a card in the player's hand, could be used for on one board: one tap of it, and taken once, as
 /// `source_units` puts them together.
 #[derive(Clone)]
 pub(super) struct Uses {
     pub(super) id: ObjectId,
     /// Its own mana abilities, and its tap for the cost being judged.
     pub(super) own: Vec<Alternative>,
-    /// The abilities of others that could tap it, those that could sacrifice it (that could discard it, of a card in the hand), and
-    /// the parts of the cost being judged that could tap it.
+    /// The abilities of others that could tap it, those that could take it, each with how - a permanent off the battlefield, or a
+    /// card of the hand discarded - and the parts of the cost being judged that could tap it.
     pub(super) taps: Vec<Alternative>,
-    pub(super) sacrifices: Vec<Alternative>,
+    pub(super) takes: Vec<(Taken, Alternative)>,
     pub(super) claimed: Vec<Alternative>,
     /// Its own abilities are more than one choice as they are.
     pub(super) split: bool,
@@ -112,18 +112,35 @@ pub(super) struct Uses {
 
 impl Uses {
     pub(super) fn of(id: ObjectId) -> Uses {
-        Uses { id, own: Vec::new(), taps: Vec::new(), sacrifices: Vec::new(), claimed: Vec::new(), split: false }
+        Uses { id, own: Vec::new(), taps: Vec::new(), takes: Vec::new(), claimed: Vec::new(), split: false }
     }
 
-    /// Whether one of its own abilities, or another's, sacrifices it.
-    fn sacrificed(&self) -> bool {
-        !self.sacrifices.is_empty() || self.own.iter().any(|a| a.sacrificed)
+    /// The ways its own abilities, or others', could take it, each once.
+    fn taken(&self) -> Vec<Taken> {
+        let mut ways: Vec<Taken> = Vec::new();
+        for how in self.own.iter().filter(|a| a.sacrificed).map(|_| Taken::Sacrificed).chain(self.takes.iter().map(|&(how, _)| how)) {
+            if !ways.contains(&how) {
+                ways.push(how);
+            }
+        }
+        ways
     }
+}
+
+/// What the abilities that could take something make (`Uses::takes`), each once, however it takes it.
+pub(super) fn makes(takes: &[(Taken, Alternative)]) -> Vec<Alternative> {
+    let mut makes: Vec<Alternative> = Vec::with_capacity(takes.len());
+    for (_, a) in takes {
+        if !makes.contains(a) {
+            makes.push(*a);
+        }
+    }
+    makes
 }
 
 /// How a cost takes a permanent off the battlefield, or a card from the hand.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Taken {
+pub(super) enum Taken {
     Sacrificed,
     Discarded,
     Exiled,
@@ -131,8 +148,19 @@ enum Taken {
     IntoLibrary,
 }
 
+impl Taken {
+    /// How a cost that does `action` to a permanent takes it.
+    pub(super) fn by(action: PermanentAction) -> Taken {
+        match action {
+            PermanentAction::Sacrifice => Taken::Sacrificed,
+            PermanentAction::Exile => Taken::Exiled,
+            PermanentAction::ReturnToHand | PermanentAction::BeamUp => Taken::Returned,
+        }
+    }
+}
+
 /// A mana ability whose activation takes a permanent in a way the permanent's `Uses` don't say: with {T} (Phyrexian Tower's
-/// "{T}, Sacrifice a creature"), by exiling or returning it, or for a cost a static ability adds (Drought's).
+/// "{T}, Sacrifice a creature"), by exiling or returning its source, or for a cost a static ability adds (Drought's).
 #[derive(Clone)]
 pub(super) struct Taker {
     source: ObjectId,
@@ -156,7 +184,7 @@ impl Taker {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn of(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, changers: &[ObjectId], id: ObjectId, def: &ActivatedDef, cost: &Cost, costed: Costed, by: Option<Linked>, alone: bool) -> Option<Taker> {
         let imposed = cost_additions_as(cx, changers, cx, player, costed);
-        if imposed.is_empty() && matches!(Repeat::of(cost, false), Some(Repeat::Sacrifice(..) | Repeat::Card(_))) {
+        if imposed.is_empty() && matches!(Repeat::of(cost, def), Some(Repeat::Take(..) | Repeat::Card(_))) {
             return None;
         }
         let mut parts: Vec<(Cost, PermanentCost, ObjectId, Option<Linked>)> = Vec::new();
@@ -178,11 +206,7 @@ impl Taker {
             // One a static ability applies is asked in that ability's text.
             let _others = (n >= own).then(|| cx.others_text());
             let asker = Asker { instance: None, source: *source, controller: player, by: *by, spell: false };
-            let how = match p.action {
-                PermanentAction::Sacrifice => Taken::Sacrificed,
-                PermanentAction::Exile => Taken::Exiled,
-                PermanentAction::ReturnToHand | PermanentAction::BeamUp => Taken::Returned,
-            };
+            let how = Taken::by(p.action);
             let takes = |t: &ObjectId| skip != Some(*t) && !(source_goes && *t == id) && pays_permanents(cx, cost, p, &asker, *t, Some(CostFor::ManaAbility));
             targets.extend(cx.permanents_of(player).into_iter().filter(takes).map(|t| (t, how, one)));
         }
@@ -253,11 +277,16 @@ impl Seen {
                 });
                 let into = &mut self.uses[i];
                 into.split |= uses.split;
-                for (from, into) in [(&uses.own, &mut into.own), (&uses.taps, &mut into.taps), (&uses.sacrifices, &mut into.sacrifices)] {
+                for (from, into) in [(&uses.own, &mut into.own), (&uses.taps, &mut into.taps)] {
                     for a in from.iter().map(here) {
                         if !into.contains(&a) {
                             into.push(a);
                         }
+                    }
+                }
+                for &by in &uses.takes {
+                    if !into.takes.contains(&by) {
+                        into.takes.push(by);
                     }
                 }
             }
@@ -288,11 +317,12 @@ impl Seen {
             };
             Alternative { joins: None, ..*a } == Alternative { joins: None, ..*b } && (a.joins == b.joins && a.joins.is_none() || gang(a, of) == gang(b, by))
         }
-        fn lists(u: &Uses) -> [&[Alternative]; 3] {
-            [&u.own, &u.taps, &u.sacrifices]
+        fn lists(u: &Uses) -> [&[Alternative]; 2] {
+            [&u.own, &u.taps]
         }
+        let of = |seen: &Seen, id: ObjectId, has: &dyn Fn(&Uses) -> bool| seen.uses.iter().any(|u| u.id == id && has(u));
         self.uses.iter().any(|uses| {
-            lists(uses).iter().enumerate().any(|(i, list)| {
+            uses.takes.iter().any(|by| !before.iter().any(|seen| of(seen, uses.id, &|u| u.takes.contains(by)))) || lists(uses).iter().enumerate().any(|(i, list)| {
                 list.iter().any(|a| !before.iter().any(|seen| seen.uses.iter().any(|u| u.id == uses.id && lists(u)[i].iter().any(|b| same(a, self, b, seen)))))
             })
         }) || self.repeated.iter().any(|r| {
@@ -303,24 +333,24 @@ impl Seen {
 
     /// Whether some ability could take a permanent.
     fn takes(&self) -> bool {
-        !self.takers.is_empty() || self.uses.iter().any(Uses::sacrificed)
+        !self.takers.is_empty() || self.uses.iter().any(|u| !u.taken().is_empty())
     }
 
     /// Whether some ability could take `id`.
     fn takeable(&self, id: ObjectId) -> bool {
-        self.sacrificeable(id) || self.takers.iter().any(|t| t.targets.iter().any(|&(target, ..)| target == id))
+        self.uses.iter().any(|u| u.id == id && !u.taken().is_empty()) || self.takers.iter().any(|t| t.targets.iter().any(|&(target, ..)| target == id))
     }
 
-    /// The abilities that could take `id`, each once for every way it does: `None` those that could sacrifice it as `Uses` tell.
+    /// The abilities that could take `id`, each once for every way it does: `None` those that could as its `Uses` tell.
     fn outlets(&self, id: ObjectId) -> impl Iterator<Item = (Option<(ObjectId, Option<AbilityInstance>)>, Taken)> {
-        let uses = self.uses.iter().any(|u| u.id == id && u.sacrificed()).then_some((None, Taken::Sacrificed));
-        uses.into_iter().chain(self.takers.iter().flat_map(move |t| t.targets.iter().filter(move |&&(target, ..)| target == id).map(|&(_, how, _)| (Some((t.source, t.instance)), how))))
+        let uses = self.uses.iter().filter(move |u| u.id == id).flat_map(|u| u.taken()).map(|how| (None, how));
+        uses.chain(self.takers.iter().flat_map(move |t| t.targets.iter().filter(move |&&(target, ..)| target == id).map(|&(_, how, _)| (Some((t.source, t.instance)), how))))
     }
 
     /// Whether some ability could sacrifice `id`, or discard it: put its card into a graveyard.
     fn sacrificeable(&self, id: ObjectId) -> bool {
-        self.uses.iter().any(|u| u.id == id && u.sacrificed())
-            || self.takers.iter().any(|t| t.targets.iter().any(|&(target, how, _)| target == id && matches!(how, Taken::Sacrificed | Taken::Discarded)))
+        let there = |how: Taken| matches!(how, Taken::Sacrificed | Taken::Discarded);
+        self.outlets(id).any(|(_, how)| there(how))
     }
 }
 
@@ -878,9 +908,9 @@ struct Way {
 fn ways(cx: &Cx, path: &[Seen], id: ObjectId, lasting: &[ObjectId]) -> Vec<Option<Way>> {
     let Some(seen) = path.last() else { return Vec::new() };
     let mut ways = Vec::new();
-    // Whichever of the abilities that sacrifice it is used, the board is the same: one of its uses that do is chosen.
-    if seen.uses.iter().any(|u| u.id == id && u.sacrificed()) {
-        let how = if cx.s().obj(id).zone.is(ZoneKind::Hand) { Taken::Discarded } else { Taken::Sacrificed };
+    // Whichever of the abilities that sacrifice it is used, the board is the same: one of its uses that do is chosen. So of those
+    // that exile it.
+    for how in seen.uses.iter().filter(|u| u.id == id).flat_map(Uses::taken) {
         ways.push(Some(Way { taken: vec![(id, how)], tapped: None, makes: None }));
     }
     let mut before: Vec<(ObjectId, Taken)> = Vec::new();
@@ -924,10 +954,14 @@ impl Way {
                 }
             }
         }
-        // A card discarded was not used as a card of the hand.
+        // A card discarded was not used as a card of the hand, and a permanent taken one way was not taken another.
         for uses in path.iter_mut().flat_map(|seen| &mut seen.uses) {
-            if self.taken.contains(&(uses.id, Taken::Discarded)) {
-                uses.own.clear();
+            let Some(&(_, how)) = self.taken.iter().find(|&&(id, _)| id == uses.id) else { continue };
+            uses.takes.retain(|&(by, _)| by == how);
+            match how {
+                Taken::Sacrificed => {}
+                Taken::Discarded => uses.own.clear(),
+                _ => uses.own.retain(|a| !a.sacrificed),
             }
         }
         // One of its `Uses`: the search chooses its sacrifice or leaves it out, and no choice without it pays for more, a sacrifice
@@ -936,7 +970,7 @@ impl Way {
         for seen in path.iter_mut() {
             for uses in &mut seen.uses {
                 if self.taken.iter().any(|&(id, _)| id == uses.id) {
-                    uses.sacrifices.clear();
+                    uses.takes.clear();
                     uses.own.retain(|a| !a.sacrificed);
                 }
                 if self.tapped == Some(uses.id) {
@@ -1430,9 +1464,7 @@ fn changed_sets(cx: &Cx, player: PlayerId, could: Could, seen: &Seen, only: Opti
     for id in cx.permanents_of(player) {
         let mut ways: Vec<(Became, Vec<usize>)> = Vec::new();
         if could.take && (could.any || gives_others(cx, id)) {
-            if seen.uses.iter().any(|u| u.id == id && u.sacrificed()) {
-                ways.push((Became::Taken(Taken::Sacrificed), Vec::new()));
-            }
+            ways.extend(seen.uses.iter().filter(|u| u.id == id).flat_map(Uses::taken).map(|how| (Became::Taken(how), Vec::new())));
             for (i, taker) in seen.takers.iter().enumerate() {
                 for &(_, how, one) in taker.targets.iter().filter(|&&(target, ..)| target == id) {
                     let once = one && (taker.tap || taker.source_goes) && taker.source != id;

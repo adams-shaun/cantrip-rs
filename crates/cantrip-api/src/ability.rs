@@ -557,6 +557,10 @@ pub enum ManaCapability {
     /// Exactly the source's current nonnegative power mana, all of the one color the activation names (CR 106.5): "Add X
     /// mana of any one color, where X is this creature's power." Power is read through layers as it resolves (CR 208.2).
     CurrentPowerOneColor,
+    /// So many mana and as many again as the mana value of the permanent its cost took, all of the one color the activation names:
+    /// Food Chain's "Exile a creature you control: Add X mana of any one color, where X is 1 plus the exiled creature's mana value"
+    /// (CR 202.3, 608.2h).
+    TakenManaValue(u8),
     /// A finite choice of complete mana bundles, chosen during resolution.
     FiniteBundles(&'static [ManaPool], u8),
 }

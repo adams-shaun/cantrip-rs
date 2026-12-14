@@ -3572,6 +3572,11 @@ The mana abilities of the cards in a player's hand (Elvish Spirit Guide) are sou
 used once, and not for that card itself being cast, which has left the hand (CR 601.2a). Another player's are told to nobody
 (CR 400.2): where one could pay with assist, each card of their hand counts as a mana, whatever it is (`assist_could_pay`).
 
+A mana ability whose whole cost is one permanent taken (`Repeat::Take`: sacrificed to Ashnod's Altar, exiled for Food Chain) is
+activated once for each there is. Each permanent is one source with its own uses and those of the abilities that could take it, each
+with how (`later::Uses::takes`), since each way leads to another board; what it makes is listed, or follows the permanent taken
+(`ByTaken`: a type Squandered Resources' land could produce, Food Chain's 1 plus the mana value, `ManaCapability::TakenManaValue`).
+
 A mana ability that takes one card and nothing else - Skirge Familiar's "Discard a card", Cadaverous Bloom's "Exile a card from your
 hand", Titans' Nest's "Exile a card from your graveyard" - is activated once for each such card (`Repeat::Card`), as Ashnod's Altar is
 for each creature: each card it could take is a source, whose one use is one of the abilities that could take it or its own. What an
