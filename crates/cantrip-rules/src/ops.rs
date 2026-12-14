@@ -386,13 +386,19 @@ fn move_together_entering_event(
     paid: bool,
     with: &[Event],
 ) -> (Vec<ObjectId>, Vec<ObjectId>, i32) {
-    // The replacement effects that apply to these moves with more of their modified events to do once the moves have
-    // happened (CR 614.6), done at the end.
-    let outer = replace::afterward_scope(cx);
-    let moved = cx.one_event(|cx| move_together_entering_moves(cx, moves, reason, life, paid, with));
-    let rest = replace::afterward_done(cx, outer);
-    replace::rest_of_replacements(cx, rest);
-    moved
+    replace::event(cx, |cx| move_together_in_event(cx, moves, reason, life, paid, with))
+}
+
+/// `move_together_entering_event` as one part of an event its caller carries out (`replace::event`).
+fn move_together_in_event(
+    cx: &mut Cx,
+    moves: &[Moving],
+    reason: ZoneReason,
+    life: &[(PlayerId, i64)],
+    paid: bool,
+    with: &[Event],
+) -> (Vec<ObjectId>, Vec<ObjectId>, i32) {
+    cx.one_event(|cx| move_together_entering_moves(cx, moves, reason, life, paid, with))
 }
 
 fn move_together_entering_moves(
@@ -483,8 +489,8 @@ fn move_together_entering_moves(
         let replacements_possible = replace::mixed_life_and_zone(cx, &mut proposals, &dependencies);
         Some((proposals, component_indices, replacements_possible))
     };
-    // Replacement continuations may themselves create or move permanents. The look-back view of the original mixed
-    // action is the state after those continuations, immediately before the simultaneous moves (CR 603.10a).
+    // A player may have conceded at a question of it, and what is theirs left with them (CR 800.4a). The look-back view of the
+    // mixed action is the state after that, immediately before the simultaneous moves (CR 603.10a).
     let recapture = mixed.as_ref().is_some_and(|(_, _, possible)| *possible);
     let before = if recapture { cx.s().battlefield().to_vec() } else { before };
     let then = if recapture && looks_back { crate::settle::Then::now(cx) } else { then };
@@ -667,10 +673,6 @@ fn move_together_entering_moves(
     if !regenerating.is_empty() || !shielded.is_empty() || !replaced.is_empty() || plans.len() < planned {
         let moving = |id: &ObjectId| plans.iter().any(|p| p.m.id == *id);
         events.retain(|e| !matches!(e, Event::Unattached { attachment, from } if !moving(attachment) && !moving(from)));
-        regenerate_instead(cx, &regenerating);
-        for &id in &shielded {
-            counters::remove(cx, id, CounterKind::Shield, 1);
-        }
     }
     let mut rebounds: Vec<(ObjectId, PlayerId, CardId)> = Vec::new();
     let mut plots: Vec<ObjectId> = Vec::new();
@@ -980,6 +982,13 @@ fn move_together_entering_moves(
         let back = (cx.g.log.len() - start) as u32;
         cx.record(Event::Shuffled { player, with_move: Some(back) });
     }
+    // What happens instead of the destructions regeneration shields and shield counters replaced (CR 701.19a, 122.1c): with
+    // the moves, so nothing that left in them sees a permanent become tapped or a counter removed (CR 603.10), and what entered
+    // in them does (CR 603.6a).
+    regenerate_instead(cx, &regenerating);
+    for &id in &shielded {
+        counters::remove(cx, id, CounterKind::Shield, 1);
+    }
     // "At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost" (CR 702.88a).
     for (card, controller, printed) in rebounds {
         let since = cx.g.log.len() as u32;
@@ -1001,9 +1010,9 @@ fn move_together_entering_moves(
     for card in plots {
         cantrip_api::Game::become_plotted(cx, card);
     }
-    // A permanent left the battlefield: what was exiled or phased out until it left comes back now (CR 610.3, 610.4).
+    // What was exiled or phased out until it left comes back once all of the event has happened (CR 610.3, 610.4).
     if left_battlefield {
-        return_until_left(cx);
+        replace::left_battlefield(cx);
     }
     (created, seen, lost)
 }
@@ -3674,15 +3683,13 @@ fn create_tokens_onto(
     hosts: &[ObjectId],
     defender: Option<AttackEntry<'_>>,
 ) -> R<Vec<ObjectId>> {
-    // The replacement effects that apply to the tokens' entry with more of their modified events to do once they are
-    // created (CR 614.6), done at the end; none where the creation stops on a question.
-    let outer = replace::afterward_scope(cx);
-    let created = cx.one_event(|cx| create_tokens_entering(cx, tokens, tapped, copies, with, words, spell, hosts, defender));
-    let rest = replace::afterward_done(cx, outer);
-    if created.is_ok() {
-        replace::rest_of_replacements(cx, rest);
-    }
-    created
+    replace::event(cx, |cx| {
+        let created = cx.one_event(|cx| create_tokens_entering(cx, tokens, tapped, copies, with, words, spell, hosts, defender));
+        if created.is_err() {
+            replace::event_stopped(cx);
+        }
+        created
+    })
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -4852,9 +4859,7 @@ pub fn damage_result(cx: &mut Cx, source: ObjectId, target: Target, amount: u32,
 }
 
 fn damage_result_event(cx: &mut Cx, source: ObjectId, target: Target, amount: u32, combat: bool) -> DamageOutcome {
-    let (mut results, _, mut batch) = damage_batch(cx, &[(source, target, amount)], combat);
-    batch.rest_of_preventions(cx);
-    results.remove(0)
+    damage_batch(cx, &[(source, target, amount)], combat).0.remove(0)
 }
 
 /// Deals damage to several recipients at once (CR 120.2, 603.2c): announced as one batch, as combat damage is. How much
@@ -4864,9 +4869,7 @@ pub fn damage_together(cx: &mut Cx, hits: &[(ObjectId, Target, u32)]) -> Vec<u32
 }
 
 fn damage_together_event(cx: &mut Cx, hits: &[(ObjectId, Target, u32)]) -> Vec<u32> {
-    let (results, _, mut batch) = damage_batch(cx, hits, false);
-    batch.rest_of_preventions(cx);
-    results.into_iter().map(|r| r.amount).collect()
+    damage_batch(cx, hits, false).0.into_iter().map(|r| r.amount).collect()
 }
 
 /// Forms every original and replacement-introduced component before processing
@@ -4895,9 +4898,12 @@ pub(crate) fn damage_batch(cx: &mut Cx, hits: &[(ObjectId, Target, u32)], combat
 }
 
 fn damage_batch_nonzero(cx: &mut Cx, hits: &[(ObjectId, Target, u32)], combat: bool) -> (Vec<DamageOutcome>, Vec<Event>, DamageBatch) {
-    // Once it is formed the damage is dealt (CR 120.4b): who concedes as its results are worked out leaves after that.
-    let (slots, mut events, mut batch) = cx.one_event(|cx| damage_formed(cx, hits, combat));
-    batch.finish(cx, &mut events);
+    let (slots, events, batch) = replace::event(cx, |cx| {
+        // Once it is formed the damage is dealt (CR 120.4b): who concedes as its results are worked out leaves after that.
+        let (slots, mut events, mut batch) = cx.one_event(|cx| damage_formed(cx, hits, combat));
+        batch.finish(cx, &mut events);
+        (slots, events, batch)
+    });
     let results = slots.into_iter().map(|slots| {
         let mut outcome = DamageOutcome { amount: 0, result: None };
         for (at, attributed) in slots {
@@ -4916,7 +4922,7 @@ fn damage_batch_nonzero(cx: &mut Cx, hits: &[(ObjectId, Target, u32)], combat: b
 fn damage_formed(cx: &mut Cx, hits: &[(ObjectId, Target, u32)], combat: bool) -> (Vec<Vec<(usize, u32)>>, Vec<Event>, DamageBatch) {
     let mut batch = DamageBatch::new(cx, hits);
     let proposed: Vec<_> = hits.iter().map(|&(source, target, amount)| DamageEvent { source, target, amount, combat, heal_marked: false, shielded: None }).collect();
-    let parts = replace::damage_event(cx, &proposed, &mut batch.prevented, &mut batch.shielded);
+    let parts = replace::damage_event(cx, &proposed, &mut batch.shielded);
     // Damage characteristics are those of the event before any of its results,
     // including a life-dependent infect rule or a source's changed controller.
     for part in &parts {
@@ -5145,9 +5151,6 @@ pub struct DamageBatch {
     /// The permanents whose shield counter has applied to this event (CR 122.1c): one replacement for the simultaneous event
     /// (CR 120.4), so a second assignment of damage to the same permanent is prevented as well, and no second counter is removed.
     shielded: Vec<ObjectId>,
-    /// The prevention effects spells and abilities made that prevented some of its damage and have more to do once it has all
-    /// been dealt (CR 615.5, 615.8): `rest_of_preventions`.
-    prevented: Vec<replace::PreventionUse>,
 }
 
 /// A recipient's state before this damage event, and the damage actually dealt in it. Shared with the marked-damage
@@ -5247,7 +5250,7 @@ impl DamageBatch {
         let Some(gains) = self.dealt_events(cx, events) else { return };
         // Actual damage is already dealt at CR 120.4b: record the entire simultaneous damage before looking for
         // triggers, so history-dependent continuous effects see it (CR 603.10, 611.3a). Result records still wait.
-        // Both trigger phases keep the boundary from before this instruction, even across replacement continuations.
+        // Both trigger phases keep the boundary from before this instruction.
         let start = cx.record_batch(events);
         let damage_count = events.len();
         if damage_count > 0 {
@@ -5261,7 +5264,7 @@ impl DamageBatch {
     /// gains of the prevention effects that gain the damage they prevented - a result of the event even where they prevented
     /// all of it (CR 120.4's Awe Strike example). None where the event has neither: nothing more to do.
     fn dealt_events(&mut self, cx: &mut Cx, events: &mut [Event]) -> Option<Vec<(PlayerId, i64)>> {
-        let prevention_gains = if self.prevented.is_empty() { Vec::new() } else { replace::prevention_gains(cx, &self.prevented) };
+        let prevention_gains = replace::prevention_gains(cx);
         if events.is_empty() && prevention_gains.is_empty() {
             return None;
         }
@@ -5292,8 +5295,8 @@ impl DamageBatch {
                 counters.prepare_next(cx, player, counters::How::Effect);
             }
         }
-        // A replacement's continuation or a concession may have changed a recipient or a prohibition. Judge all of
-        // them against the same state, before any of the original life, counter or marked-damage results applies.
+        // A concession may have changed a recipient or a prohibition. Judge all of them against the same state, before any of the
+        // original life, counter or marked-damage results applies.
         retain_life_changes(cx, &mut changes);
         counters.retain_allowed(cx);
         DamageResults { changes, counters }
@@ -5335,16 +5338,6 @@ impl DamageBatch {
             settle::state_triggers_now(cx);
         }
     }
-
-    /// The rest of the prevention effects that prevented some of the event's damage (CR 615.5), once it has all been dealt and
-    /// announced: a "next time" effect is used up (CR 615.8), and one with more to do does it ("Deflecting Palm deals that
-    /// much damage to that source's controller"), before state-based actions are checked. Every caller of `finish` calls it
-    /// once the event is announced.
-    pub fn rest_of_preventions(&mut self, cx: &mut Cx) {
-        if !self.prevented.is_empty() {
-            replace::rest_of_preventions(cx, std::mem::take(&mut self.prevented));
-        }
-    }
 }
 
 /// The last-known row of `source` as it deals damage (`Event::Damage::known`): its characteristics then, `chars`, which the
@@ -5375,7 +5368,7 @@ fn damage_view(cx: &mut Cx, event: &DamageEvent) -> Option<DamageView> {
 #[cfg(test)]
 pub fn deal_damage_with(cx: &mut Cx, source: ObjectId, target: Target, amount: u32, combat: bool, batch: &mut DamageBatch) -> Option<Event> {
     let shielded = batch.shielded.iter().copied().find(|&id| target == Target::Object(id));
-    let mut event = replace::damage(cx, DamageEvent { source, target, amount, combat, heal_marked: false, shielded }, &mut batch.prevented);
+    let mut event = replace::damage(cx, DamageEvent { source, target, amount, combat, heal_marked: false, shielded });
     if let Some(id) = event.shielded && !batch.shielded.contains(&id) { batch.shielded.push(id); }
     if event.amount > 0 && let Some(by) = protection_prevents(cx, event.source, event.target, event.combat) {
         cx.emit(Event::DamagePrevented { source: event.source, target: event.target, amount: event.amount, combat: event.combat, by });
@@ -5532,7 +5525,7 @@ pub fn each_opponent_loses_life(cx: &mut Cx, player: PlayerId, amount: i32) -> i
 
 /// The losses of one instruction (CR 101.4, 119.3, 608.2h): coalesced per player, replaced in APNAP order (CR 616.1)
 /// before any of its life totals change, then announced as one event (CR 603.2c). Only the final losses count towards
-/// "life lost this way", not gains or the separate actions a replacement's continuation performs.
+/// "life lost this way", not gains or what a replacement effect does besides, once the losses have happened.
 pub fn lose_life_together(cx: &mut Cx, losses: &[(PlayerId, i32)]) -> i32 {
     let mut merged: Vec<(PlayerId, i64)> = Vec::with_capacity(losses.len());
     for &(player, n) in losses.iter().filter(|&&(_, n)| n > 0) {
@@ -5541,12 +5534,12 @@ pub fn lose_life_together(cx: &mut Cx, losses: &[(PlayerId, i32)]) -> i32 {
             None => merged.push((player, -i64::from(n))),
         }
     }
-    life_together(cx, &merged, false)
+    replace::event(cx, |cx| life_together(cx, &merged, false))
 }
 
 /// The changes of life of one simultaneous event, each its own occurrence (CR 101.4, 119.3): replaced and judged allowed
-/// (`prepare_life_changes`, `retain_life_changes`) before any of them applies, then announced together (CR 603.2c). The life
-/// lost.
+/// (`prepare_life_changes`, `retain_life_changes`) before any of them applies, then announced together (CR 603.2c), as a part
+/// of an event its caller carries out (`replace::event`). The life lost.
 fn life_together(cx: &mut Cx, life: &[(PlayerId, i64)], paid: bool) -> i32 {
     let mut changes = prepare_life_changes(cx, life, paid);
     retain_life_changes(cx, &mut changes);
@@ -5563,7 +5556,7 @@ fn life_together(cx: &mut Cx, life: &[(PlayerId, i64)], paid: bool) -> i32 {
 /// land unless any player pays 1 life". A payment is made only by a payer still in the game (CR 800.4a) who can pay it
 /// together with their earlier payments here (CR 118.3, 119.4); one that can't be made leaves its permanent unpaid for.
 pub fn pay_life_with_permanents(cx: &mut Cx, source: ObjectId, permanents: &[ObjectId], payments: &[(PlayerId, u32, ObjectId)]) {
-    cx.one_event(|cx| pay_life_with_permanents_at_once(cx, source, permanents, payments));
+    replace::event(cx, |cx| cx.one_event(|cx| pay_life_with_permanents_at_once(cx, source, permanents, payments)));
 }
 
 fn pay_life_with_permanents_at_once(cx: &mut Cx, source: ObjectId, permanents: &[ObjectId], payments: &[(PlayerId, u32, ObjectId)]) {
@@ -5598,7 +5591,7 @@ fn pay_life_with_permanents_at_once(cx: &mut Cx, source: ObjectId, permanents: &
     if moves.is_empty() {
         life_together(cx, &life, true);
     } else {
-        cx.instruction(|cx| move_together_entering_event(cx, &moves, ZoneReason::Other, &life, true, &[]), |_| true);
+        cx.instruction(|cx| move_together_in_event(cx, &moves, ZoneReason::Other, &life, true, &[]), |_| true);
     }
 }
 
@@ -5609,7 +5602,7 @@ fn pay_life_with_permanents_at_once(cx: &mut Cx, source: ObjectId, permanents: &
 /// discards' own events after them, as every discard's are (`discard_events`). The life lost by the changes of life (the
 /// damage's is its own result, CR 120.3a).
 pub fn together(cx: &mut Cx, parts: cantrip_api::Together) -> i32 {
-    cx.one_event(|cx| together_at_once(cx, parts))
+    replace::event(cx, |cx| cx.one_event(|cx| together_at_once(cx, parts)))
 }
 
 fn together_at_once(cx: &mut Cx, parts: cantrip_api::Together) -> i32 {
@@ -5623,7 +5616,7 @@ fn together_at_once(cx: &mut Cx, parts: cantrip_api::Together) -> i32 {
         if moves.is_empty() {
             return life_together(cx, &life, false);
         }
-        let (_, seen, lost) = cx.instruction(|cx| move_together_entering_event(cx, &moves, ZoneReason::Other, &life, false, &[]), |_| true);
+        let (_, seen, lost) = cx.instruction(|cx| move_together_in_event(cx, &moves, ZoneReason::Other, &life, false, &[]), |_| true);
         let events = discarded_events(cx, &moves[..discarding], &seen);
         if !events.is_empty() {
             cx.emit_batch(&events, None);
@@ -5648,7 +5641,7 @@ fn together_at_once(cx: &mut Cx, parts: cantrip_api::Together) -> i32 {
                 }
                 lost
             } else {
-                let (_, seen, lost) = move_together_entering_event(cx, &moves, ZoneReason::Other, &life, false, &dealt);
+                let (_, seen, lost) = move_together_in_event(cx, &moves, ZoneReason::Other, &life, false, &dealt);
                 let events = discarded_events(cx, &moves[..discarding], &seen);
                 if !events.is_empty() {
                     cx.emit_batch(&events, None);
@@ -5659,7 +5652,6 @@ fn together_at_once(cx: &mut Cx, parts: cantrip_api::Together) -> i32 {
                 let damage_count = dealt.len();
                 batch.apply_results(cx, results, &mut dealt, damage_count, start);
             }
-            batch.rest_of_preventions(cx);
             lost
         },
         |_| true,
@@ -5713,7 +5705,7 @@ fn prepare_damage_life(cx: &mut Cx, player: PlayerId, results: &[(i64, bool)], c
     }));
 }
 
-/// A later replacement's continuation may remove a player or change a prohibition. Judge every final prohibition
+/// A concession at a later change's question may remove a player or change a prohibition. Judge every final prohibition
 /// before applying any original result, including the counter results of damage (CR 101.2, 120.4c-d).
 fn retain_life_changes(cx: &Cx, changes: &mut Vec<(PlayerId, i32)>) {
     changes.retain(|&(player, delta)| cx.s().in_game(player) && !life_total_cant_change(cx.s(), player) && !blocked(cx, player, delta));
@@ -5754,14 +5746,16 @@ pub fn pay_life(cx: &mut Cx, player: PlayerId, amount: i32) {
 }
 
 fn change_life_as(cx: &mut Cx, player: PlayerId, delta: impl Into<i64>, paid: bool) {
-    let delta = prepare_life_change(cx, player, delta, paid);
-    if delta == 0 {
-        return;
-    }
-    cx.st().update_player(player, |p| p.life += delta);
-    // CR 702.179d: an opponent losing life during the turn of a player with speed triggers its inherent ability
-    // (`designations::inherent_triggers`).
-    cx.emit(Event::LifeChange { player, delta });
+    replace::event(cx, |cx| {
+        let delta = prepare_life_change(cx, player, delta, paid);
+        if delta == 0 {
+            return;
+        }
+        cx.st().update_player(player, |p| p.life += delta);
+        // CR 702.179d: an opponent losing life during the turn of a player with speed triggers its inherent ability
+        // (`designations::inherent_triggers`).
+        cx.emit(Event::LifeChange { player, delta });
+    });
 }
 
 /// The shared life-change pipeline before its update: single-player changes apply it at once; simultaneous losses and

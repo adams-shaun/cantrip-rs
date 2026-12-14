@@ -1,0 +1,44 @@
+# Bot2's Brutal Cathar exiled Bot1's Essence Warden "until this creature leaves the battlefield". Destroyed, the Cathar is exiled
+# instead and Kalitas makes a Zombie, all one event (CR 614.6); the Warden comes back once that has happened (CR 610.3), so it
+# doesn't see the Zombie enter: Bot1's 1 life is for the Cathar's own arrival.
+[Bot1 Deck]
+Black Lotus x2
+Kalitas, Traitor of Ghet
+Essence Warden
+Murder
+Swamp
+Mox Jet
+Island x20
+[Bot2 Deck]
+Black Lotus
+Brutal Cathar
+Island x20
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Kalitas, Traitor of Ghet.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Essence Warden.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Hand.Brutal Cathar.Cast
+Bot2.Target(Essence Warden)
+[T3 Bot1.Main1]
+? Exile = Essence Warden
+? Bot1.Life = 21
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Murder.Cast(Brutal Cathar)
+[T3 Bot1.Main2]
+[Expect]
+Bot1.Battlefield = Essence Warden; Island; Kalitas, Traitor of Ghet; Mox Jet; Swamp; Zombie Token
+Exile = Brutal Cathar
+Bot1.Life = 21

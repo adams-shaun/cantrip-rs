@@ -1282,7 +1282,7 @@ holds; an object that changed zones is a new one with a new ability (CR 400.7). 
 
 Where the affected player chooses which of several applicable effects applies first (CR 616.1, `replace::choose`), a set of
 identical effects is one choice (RX-12, the owner's ruling): printed effects that only reshape the event, besides their own
-`draws` and `wins` (no "you may", `then`, `afterward`, mana choice, added damage or tokens), the same ability with the same "you" and link, of sources alike
+`draws` and `wins` (no "you may", `then`, mana choice, added damage or tokens), the same ability with the same "you" and link, of sources alike
 in everything but identity (`replace::same_effect`), that make the same of the event as it now is (`stackable_probe`). A
 set is shown once with how many it holds; where every effect is in one set nothing is asked. Each still applies one at a
 time through the same path. Lasting effects of spells and abilities and prevention effects are always asked.
@@ -1313,8 +1313,8 @@ fragments, excluding additions; the existing singular `damage_result` returns th
 Eye's added damage is noncombat: CR120.2a defines the creature's assigned combat damage, while Eye is the
 spell source specified by its effect (CR120.2b; its2009-02-01 source ruling). Sharing the modified event does not
 change that source or classification. All components are recorded and announced together. Prevention's additional effects (`PreventionThen`) still happen
-immediately after that event (CR 615.5), so Divine Deflection remains a separate damage event. Ordinary replacement
-`then` callbacks keep their instruction verification and do not implicitly acquire simultaneous damage semantics.
+immediately after that event (CR 615.5), so Divine Deflection remains a separate damage event. An ordinary replacement's
+`then` is done then too (`replace::event`); such callbacks keep their instruction verification and do not implicitly acquire simultaneous damage semantics.
 
 A token creation grows the same way (CR 614.1a). Its tokens are one event per player, a group per definition and copy
 (`replace::token_batch`), and an effect that applies reshapes every group it applies to (`apply`: Doubling Season's count,
@@ -1546,12 +1546,12 @@ any of them (CR 616.1, even one mandatory effect on each of two results), each i
 life does not apply, and at 2 life losing 5 and gaining 3 with Boon Reflection ends at 4 or 3 by the player's order.
 **One APNAP preparation pass covers all result kinds**, not a pass per kind: each affected
 player's life and poison, and the permanent counters whose recipients they control (CR 120.4c, 616.1). The next affected
-player is read again after each prepared occurrence: if a continuation or concession returns a still-unprepared counter
+player is read again after each prepared occurrence: if a concession returns a still-unprepared counter
 recipient to an earlier player, outstanding choices restart APNAP (CR 101.4d). Permanent and
 player counters use the existing `counters` put path's split preparation/application, preserving a placement per source
 and its putter. No original life total, player counter, permanent counter, damage mark, loyalty or defense changes until
-all applicable result replacements are prepared. Recipients and prohibitions are rechecked together after replacement
-continuations, before any original result is applied.
+all applicable result replacements are prepared. Recipients and prohibitions are rechecked together, a player having perhaps
+conceded at a question, before any original result is applied.
 
 `DamageBatch::finish` then applies the results and records **only those result events** through `Cx::record_batch`
 (CR 120.4c-d). The earlier damage records are not duplicated. Only the **result** events go through trigger collection
@@ -1569,7 +1569,7 @@ Draws (CR 121) are judged one card at a time (`ops::draw`): first whether the pl
 a permanent's `CardDef::cant_draw` rule: "can't draw more than one card each turn", CR 121.2b) - then nothing happens and no
 replacement effect replaces it (CR 614.17c) - then the `Proposal::Draw` replacements (CR 121.6), ordered by the drawing player
 (`ChooseReplacement`'s `draw`, worded "You would draw a card"). A replaced draw is gone and nothing else replaces it (CR 614.6).
-What an effect does instead is its `then`, done as it applies (CR 121.6b); the draws and the rest it makes are the modified
+What an effect does instead is its `then`, done as it applies to a draw (CR 121.6b, 614.11a); the draws and the rest it makes are the modified
 event, and meet only the effects that have not yet had their one opportunity at the event (CR 614.5): `Cx::lineage` carries the
 effects applied so far into them, so two "draw two cards instead" make four, and a Notion Thief on each side returns the card
 to its drawer. "Draw two cards instead" says so in `ReplacementDef::draws` (built with `.draws(2)`), not in a `then`: the
@@ -1623,15 +1623,30 @@ the one it replaced (`Cx::lineage`, CR 614.5) - so two Tekuthals make four, and 
 proliferate carried out is recorded, `Event::Proliferated { player }` - one in which nothing was chosen, or nothing had a counter to
 choose, included ("whenever you proliferate" triggers then too); a replaced one is not.
 
-A modified event whose own part comes first and the effect's after it - "that player instead puts that land onto the
-battlefield then sacrifices a land" (Land Equilibrium) - leaves the zone change as it was and does the rest in its
-`afterward` (`ReplacementDef::afterward`, zone changes only), not its `then`: a `then` runs as the effect applies, before
-anything moves. The effects that apply to the moves of one move or creation with more to do are kept on `Game::afterward`,
-scoped to that call (`replace::afterward_scope`, so a move made in the middle of it keeps its own), and done once the moves
-have happened and been announced, in the order the effects applied, before the instruction or action that made them goes on
-(`replace::rest_of_replacements`, CR 614.6): two lands put onto the battlefield together both enter, then each is followed
-by its sacrifice. What the rest does meets only the effects that had not yet applied to the event (`Cx::lineage`, CR
-614.5). A land played that way is still played (CR 305.1): the move is not replaced, so the play's record follows it.
+What an effect does besides reshaping the event is its `then`, and **when that is done is decided in one place, from the kind of
+event alone** (`ReplacementKind::more_done`); no card says it, and there is one way for a card to say what it does. Life gained or
+lost, damage dealt and objects changing zones can be one event with several parts, so the whole event happens first, as the
+effects have left every part of it, and is announced; then each `then` is done, in the order the effects applied, before
+state-based actions are checked, before anything triggered goes on the stack and before the instruction or action that made the
+event goes on: the parts that haven't been replaced "occur first, then the card draws happen one at a time" (CR 121.7: Lich's
+draws follow the opponent's loss), "the rest of the effect takes place immediately afterward" (CR 615.5: Anti-Venom's counters,
+The Mindskinner's mill), Kalitas's Zombie, "puts that land onto the battlefield then sacrifices a land" (Land Equilibrium). A draw
+is one at a time, what replaced one completed before the next (CR 121.2, 614.11a), and a connive, an explore and a proliferate are
+each one action replaced whole: their `then` is done as the effect applies, before what the effect leaves of the action.
+
+`replace::event` is the scope an event is carried out in: the outermost verb of the event opens one (`ops::change_life_as`,
+`lose_life_together`, `pay_life_with_permanents`, `together`, `move_together_entering_event`, `create_tokens_onto`,
+`damage_batch`), what its effects have left to do is kept there (`replace::Afterward` on `Game::afterward`), and it is done as the
+scope closes. So the parts of one instruction wait for one another whatever they are (`together`'s damage, discards and changes of
+life), and an event made in the middle of another - a life payment as a permanent enters (CR 614.12a) - is its own, done whole. The
+counters the core's own prevention effects remove wait there too (`Afterward::CountersRemoved`: a shield counter, CR 122.1c, and
+`PreventionAmount::CounterForEach`, whose counters several sources' damage share, `replace::counters_left`): they are on the
+permanent as the damage is dealt, and come off before any `then`. What a regeneration shield or a shield counter does instead of a
+destruction (CR 701.19a, 122.1c) is done with the moves, so nothing that left in them sees it, and what was exiled until something
+left comes back last (CR 610.3). What a `then` does meets only the effects that had not yet applied to the event (`Cx::lineage`, CR
+614.5). No other kind of event has an effect with more to do, and the builders refuse one at compile time until its verb waits for
+it. An effect that changes what the event happens to says so itself, not in a `then`: Illusionary Mask's "instead it's turned face
+up and deals damage" is `GrantedReplacementDef::turns_face_up`, done before the event goes on.
 
 Replacement effects of a gain or loss of life (CR 614.1a: "you gain that much life plus 1 instead", "they lose twice that much
 life instead", "that player loses that much life instead") are `ReplacementKind::LifeChange` effects over a
@@ -1711,9 +1726,10 @@ left it (CR 616.1f). There are three kinds besides protection's (CR 702.16e, `re
   while its permanent is on the battlefield and gone with its abilities (CR 613.1f): Black Panther, Hope Enduring's "Prevent
   all damage that would be dealt to Black Panther". It prevents all of what it applies to, or as much as its `amount` says
   of the damage as it now is (Gisela, Blade of Goldnight's "prevent half that damage, rounded up"), which is then ordered with
-  the others like a shield. What it does besides (CR 615.5), its `then`, is done as it applies to each part of the damage
-  (Rock Hydra's "remove a +1/+1 counter from it and prevent that 1 damage"), so its next opportunity at the same event sees
-  it; such an effect still applies to damage that can't be prevented, preventing none, for that (CR 615.12);
+  the others like a shield, or as much as its permanent has counters of a kind, each used up by 1 damage (Rock Hydra's
+  "remove a +1/+1 counter from it and prevent that 1 damage", `PreventionAmount::CounterForEach`). What it does besides (CR
+  615.5), its `then`, is done once the damage event has been dealt, once for each part it applied to (`replace::event`; The
+  Mindskinner's mill); such an effect still applies to damage that can't be prevented, preventing none, for that (CR 615.12);
 - one a resolving spell or ability made (CR 615.3, 611.2), `EffectKind::Prevention { card, index, to, shield }`: of damage to an
   object (which it ends with, CR 400.7), to a player, or to anyone (`Target::None`), and of the damage the making card's
   `granted_preventions[index]` describes (any damage, combat damage: `cantrip_mechanics::prevention::ANY_DAMAGE`,
@@ -1721,7 +1737,7 @@ left it (CR 616.1f). There are three kinds besides protection's (CR 702.16e, `re
   turn"); `Shield::Next(n)` is a shield (CR 615.7), reduced by what it prevents (`GameState::effect_set`) and gone at 0
   (Healing Salve's "the next 3 damage that would be dealt to any target this turn"); `Shield::NextTime` is "the next time
   [a source] would deal damage ..., prevent that damage" (CR 615.8), which prevents every part of the one damage event it
-  first prevents some of and is used up once that event has been dealt (`replace::rest_of_preventions`), damage it prevents
+  first prevents some of and is used up once that event has been dealt (`replace::Afterward::Prevented`), damage it prevents
   none of leaving it waiting (CR 609.7b). The definition's `applies` is handed the
   object the effect is about, so one about no recipient can name the damage by its object: Maze of Ith's "all combat damage
   that would be dealt to and dealt by that creature" (`to: Target::None`, the creature the affected object, `of_it` how the
@@ -1736,7 +1752,7 @@ left it (CR 616.1f). There are three kinds besides protection's (CR 702.16e, `re
   is about, a permanent spell chosen being the permanent it becomes too (`by_chosen_source`): Deflecting Palm's "the next time
   a source of your choice would deal damage to you this turn" is `prevention::next_time_chosen_source_would_damage_you`.
   The definition's `then` (`PreventionThen`) is the rest of the effect (CR 615.5: "If damage is prevented this way, Deflecting
-  Palm deals that much damage to that source's controller"): the damage event's `DamageBatch` keeps what each such effect
+  Palm deals that much damage to that source's controller"): the event (`replace::event`) keeps what each such effect
   prevented of each part, and once the event has been dealt and announced - before state-based actions, and before the spell
   or ability dealing it goes on - the effect's controller runs it once for the event, told every part (`Prevented`);
 - where two or more sources would deal damage to a shielded permanent or player at the same time (combat damage,
@@ -5136,7 +5152,7 @@ select their own printed sets; simultaneous legality and replacement timing belo
 Illusionary Mask's "if the creature that spell becomes as it resolves has not been turned face up and would assign or deal
 damage, be dealt damage, or become tapped, instead it's turned face up and ..." (CR 614.1) is three lasting replacement effects
 (`EffectKind::Replacement`) of three kinds, each leaving its event as it is and turning the creature up as it applies
-(`GrantedReplacementDef::then`, CR 614.6), so whatever else would modify the same event is ordered with it (CR 616.1):
+(`GrantedReplacementDef::turns_face_up`, CR 614.6), so whatever else would modify the same event is ordered with it (CR 616.1):
 
 - **Damage** is `Proposal::Damage`, as it was.
 - **Becoming tapped** (CR 701.26a) is `Proposal::Tap` (`ReplacementKind::Tap`), met in `ops::tap_quietly`, which every tap

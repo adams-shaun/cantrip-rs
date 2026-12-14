@@ -99,11 +99,11 @@ fn cx(g: &mut Game) -> Cx<'_> {
 
 /// `source` deals `amount` damage to `target`, combat damage or not, as one event of its own.
 fn deal(g: &mut Game, source: ObjectId, target: Target, amount: u32, combat: bool) {
-    let mut cx = cx(g);
-    let mut batch = ops::DamageBatch::default();
-    let mut events = ops::deal_damage_with(&mut cx, source, target, amount, combat, &mut batch).into_iter().collect();
-    batch.finish(&mut cx, &mut events);
-    batch.rest_of_preventions(&mut cx);
+    crate::replace::event(&mut cx(g), |cx| {
+        let mut batch = ops::DamageBatch::default();
+        let mut events = ops::deal_damage_with(cx, source, target, amount, combat, &mut batch).into_iter().collect();
+        batch.finish(cx, &mut events);
+    });
 }
 
 fn grant(g: &mut Game, id: ObjectId, kind: EffectKind) {

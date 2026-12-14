@@ -16,7 +16,7 @@ fn that_card(q: &dyn Query, asker: &Asker, _: Target, id: ObjectId) -> bool {
 
 /// "Until that player's next turn, that player plays with that card revealed in their hand and can't play it": rules of the
 /// game about that card (CR 611.2c, 701.20a, 101.2), part of the replacement effect that returned it (CR 614.1a), begun as it
-/// applies. "That player" is its owner, into whose hand it goes, whoever controlled the Phoenix: the rules last until that
+/// has. "That player" is its owner, into whose hand it goes, whoever controlled the Phoenix: the rules last until that
 /// player's next turn begins (CR 611.2a), and the one about playing binds that player alone (the words' `about`), so another
 /// player an effect lets play the card (Sen Triplets) still may. Playing it is casting it or playing it as a land (CR
 /// 701.18b); putting it onto the battlefield is no play (the ruling), so an effect that does still may.

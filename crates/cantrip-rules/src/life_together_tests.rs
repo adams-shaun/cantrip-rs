@@ -681,7 +681,6 @@ fn combat_damage_combines_a_players_losses_but_not_sources_lifelink() {
         .filter_map(|(s, t, n)| crate::ops::deal_damage_with(&mut c, s, t, n, true, &mut batch)).collect();
     assert_eq!(life(c.g), vec![20; 4], "assignment preparation does not change life");
     batch.finish(&mut c, &mut events);
-    batch.rest_of_preventions(&mut c);
     assert_eq!(changes(&g), vec![(ACTIVE, 1), (ACTIVE, 1), (FIRST, -2)]);
     assert_eq!(trigger_count(&g, watcher, 0), 0);
     assert_eq!(trigger_count(&g, watcher, 1), 1);
@@ -1914,8 +1913,10 @@ static CONTROL_ON_LOSS: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
+/// What the effect on the payer's loss does besides waits for the whole event (`ReplacementKind::more_done`): the land is still its
+/// controller's as its move is replaced, and that player orders the effects on it (CR 616.1).
 #[test]
-fn mixed_replacement_continuation_restarts_apnap_for_a_new_controller() {
+fn mixed_replacement_continuation_waits_for_the_lands_move_to_be_replaced() {
     let mut g = game();
     let changing = put(&mut g, &CONTROL_ON_LOSS, ACTIVE);
     put(&mut g, &DOUBLER, ACTIVE);
@@ -1933,9 +1934,10 @@ fn mixed_replacement_continuation_restarts_apnap_for_a_new_controller() {
     let RequestKind::ChooseReplacement { sources, .. } = &request.kind else { panic!("life replacements") };
     let index = sources.iter().position(|&id| id == changing).unwrap();
     g.answer(request.id, LAST, Answer::Index(index as u8)).unwrap(); g.run();
-    let request = g.pending().cloned().expect("new earlier controller's replacement choice");
-    assert_eq!(request.player, ACTIVE);
+    let request = g.pending().cloned().expect("the land's controller's replacement choice");
+    assert_eq!(request.player, FIRST);
     assert!(matches!(&request.kind, RequestKind::ChooseReplacement { subject: Some(id), .. } if *id == land));
+    assert_eq!(g.state.player(LAST).life, 20, "nothing of the event has happened yet");
 }
 
 fn create_exilers_after_replacement(g: &mut dyn cantrip_api::Game, asker: &Asker, _: &Proposal, _: &Proposal) {
@@ -1949,8 +1951,10 @@ static CREATE_EXILERS_ON_LOSS: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
+/// The permanents the effect on the payer's loss creates besides come once the whole event has happened (`ReplacementKind::more_done`):
+/// they neither replace the land's move in it nor see the land leave.
 #[test]
-fn mixed_replacement_continuation_rechecks_previously_unaffected_event() {
+fn mixed_replacement_continuation_creates_nothing_the_event_itself_meets() {
     let mut g = game();
     let creating = put(&mut g, &CREATE_EXILERS_ON_LOSS, ACTIVE);
     put(&mut g, &DOUBLER, ACTIVE);
@@ -1967,19 +1971,11 @@ fn mixed_replacement_continuation_rechecks_previously_unaffected_event() {
     let RequestKind::ChooseReplacement { sources, .. } = &request.kind else { panic!("life replacements") };
     let index = sources.iter().position(|&id| id == creating).unwrap();
     g.answer(request.id, LAST, Answer::Index(index as u8)).unwrap(); g.run();
-    let request = g.pending().cloned().expect("newly applicable land replacement choice");
-    assert_eq!(request.player, FIRST);
-    assert!(matches!(&request.kind, RequestKind::ChooseReplacement { subject: Some(id), .. } if *id == land));
-    g.answer(request.id, FIRST, Answer::Index(0)).unwrap(); g.run();
+    assert!(g.state.obj(land).became.is_some_and(|id| g.state.obj(id).zone.is(ZoneKind::Graveyard)), "nothing was there to exile it instead");
     let watcher_card = g.cards.id_of(&LAND_EXILER_WATCHER);
     let watchers: Vec<_> = g.state.battlefield().iter().copied().filter(|&id| g.state.obj(id).card == watcher_card).collect();
     assert_eq!(watchers.len(), 2);
-    let order = g.pending().cloned().expect("the two departure triggers must be ordered");
-    assert!(matches!(&order.kind, RequestKind::OrderTriggers { sources, .. }
-        if sources.len() == 2 && watchers.iter().all(|id| sources.contains(id))),
-        "replacement-created permanents see the later simultaneous land departure");
-    g.answer(order.id, ACTIVE, Answer::Order(vec![0, 1])).unwrap(); g.run();
-    assert_eq!(watchers.iter().map(|&id| waiting_or_stacked(&g, id, ACTIVE)).sum::<usize>(), 2);
+    assert_eq!(watchers.iter().map(|&id| waiting_or_stacked(&g, id, ACTIVE)).sum::<usize>(), 0);
 }
 
 fn another_permanent_leaves(_: &dyn Query, source: ObjectId, event: &Event) -> Option<Fired> {
@@ -2058,8 +2054,10 @@ static ASK_CONTROLLER_ON_LOSS: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
+/// The question what an effect does besides asks waits for the event (`ReplacementKind::more_done`): every choice the event itself needs
+/// comes first.
 #[test]
-fn mixed_forced_replacement_completes_contained_choice_before_outer_choice() {
+fn mixed_forced_replacements_contained_choice_waits_for_the_events_own_choices() {
     let mut g = game();
     put(&mut g, &ASK_CONTROLLER_ON_LOSS, ACTIVE);
     put(&mut g, &LAND_EXILER, ACTIVE); put(&mut g, &LAND_EXILER, ACTIVE);
@@ -2071,13 +2069,14 @@ fn mixed_forced_replacement_completes_contained_choice_before_outer_choice() {
     let serial = g.state.stack.last().unwrap().serial;
     g.state.frame_push(Frame::new(FrameKind::Resolve { serial }));
     g.run();
-    let request = g.pending().cloned().expect("contained continuation choice");
-    assert_eq!(request.player, ACTIVE, "the forced outer replacement runs its contained instruction");
-    assert!(matches!(request.kind, RequestKind::May { .. }));
-    g.answer(request.id, ACTIVE, Answer::Yes).unwrap(); g.run();
-    let request = g.pending().expect("outer land replacement choice");
+    let request = g.pending().cloned().expect("the event's own choice, the land's replacement");
     assert_eq!(request.player, FIRST);
     assert!(matches!(request.kind, RequestKind::ChooseReplacement { subject: Some(_), .. }));
+    g.answer(request.id, FIRST, Answer::Index(0)).unwrap(); g.run();
+    let request = g.pending().expect("the question of what the life replacement does besides");
+    assert_eq!(request.player, ACTIVE);
+    assert!(matches!(request.kind, RequestKind::May { .. }));
+    assert_eq!((g.state.player(FIRST).life, g.state.zone(Zone::exile(FIRST)).len()), (18, 1), "the whole event has happened");
 }
 
 fn no_choice_after_land_replacement(_: &mut dyn cantrip_api::Game, _: &Asker, _: &Proposal, _: &Proposal) {}

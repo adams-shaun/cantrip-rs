@@ -199,6 +199,8 @@ fn existing_api_can_reform_a_single_hit_without_false_prevention() {
         2
     );
 }
+/// The damage an effect deals besides is its own event, after the one it replaced part of (`ReplacementKind::more_done`): the
+/// other part takes the player from 1 life to 0 first, so the 2 dealt after it is dealt as though its source had infect.
 #[test]
 fn a_nested_reformed_batch_is_still_separate_from_original_siblings() {
     let mut g = game();
@@ -213,7 +215,7 @@ fn a_nested_reformed_batch_is_still_separate_from_original_siblings() {
     ]);
     assert_eq!(
         (cx.state().player(YOU).life, cx.state().player(YOU).poison()),
-        (-1, 1)
+        (0, 2)
     );
 }
 
@@ -621,9 +623,8 @@ fn original_redirected_fragments_retain_combat_infect_and_toxic() {
     let mut cx = cx(&mut g, source);
     let amounts = cx.instruction(
         |cx| {
-            let (outcomes, _, mut batch) =
+            let (outcomes, _, _) =
                 crate::ops::damage_batch(cx, &[(source, Target::Player(YOU), 5)], true);
-            batch.rest_of_preventions(cx);
             outcomes.into_iter().map(|o| o.amount).collect::<Vec<_>>()
         },
         |_| true,
@@ -875,9 +876,8 @@ fn eye_addition_is_noncombat_even_when_original_creature_damage_is_combat_and_to
     cx.end_sentence();
     cx.instruction(
         |cx| {
-            let (_, _, mut batch) =
+            let _ =
                 crate::ops::damage_batch(cx, &[(source, Target::Player(YOU), 2)], true);
-            batch.rest_of_preventions(cx);
         },
         |_| true,
     );
@@ -1093,7 +1093,7 @@ fn converged_same_source_recipient_damage_is_one_record_toxic_and_nonbatch_trigg
     let mut cx = cx(&mut g, source);
     cx.instruction(
         |cx| {
-            let (r, _, mut b) = crate::ops::damage_batch(
+            let (r, _, _) = crate::ops::damage_batch(
                 cx,
                 &[
                     (source, Target::Object(bear), 1),
@@ -1102,7 +1102,6 @@ fn converged_same_source_recipient_damage_is_one_record_toxic_and_nonbatch_trigg
                 true,
             );
             assert_eq!(r.into_iter().map(|o| o.amount).collect::<Vec<_>>(), [1, 2]);
-            b.rest_of_preventions(cx);
         },
         |_| true,
     );
@@ -1130,7 +1129,7 @@ fn converged_source_damage_meets_urzas_armor_only_once() {
     let mut cx = cx(&mut g, source);
     cx.instruction(
         |cx| {
-            let (r, _, mut b) = crate::ops::damage_batch(
+            let (r, _, _) = crate::ops::damage_batch(
                 cx,
                 &[
                     (source, Target::Object(bear), 1),
@@ -1139,7 +1138,6 @@ fn converged_source_damage_meets_urzas_armor_only_once() {
                 true,
             );
             assert_eq!(r.into_iter().map(|o| o.amount).sum::<u32>(), 2);
-            b.rest_of_preventions(cx);
         },
         |_| true,
     );
@@ -1159,7 +1157,7 @@ fn converged_damage_beyond_u16_remains_one_exact_source_event() {
     // All individual inputs are in the old API range. Armor prevents only1.
     let (mut g, source, bear) = converging_position(true);
     let mut cx = cx(&mut g, source);
-    let (r, _, mut b) = crate::ops::damage_batch(
+    let (r, _, _) = crate::ops::damage_batch(
         &mut cx,
         &[
             (source, Target::Object(bear), 40_000),
@@ -1171,7 +1169,6 @@ fn converged_damage_beyond_u16_remains_one_exact_source_event() {
         r.into_iter().map(|o| o.amount).sum::<u32>(),
         79_999
     );
-    b.rest_of_preventions(&mut cx);
     assert_eq!(cx.state().player(THEM).life, 20 - 79_999);
     let damage: Vec<_> =
         cx.g.log
@@ -1740,7 +1737,7 @@ fn lineage_nested_native_call_gets_fresh_specific_allowance() {
                 _ => None,
             })
             .collect();
-    assert_eq!(amounts, [1, 2]);
+    assert_eq!(amounts, [2, 1], "the event itself, then the one the effect deals besides");
     assert!(c.damage.is_none());
     println!("lineage layout Event={} Record={} PreventionDef={} PreventionAmount={} Cx={} context_pointer={}", std::mem::size_of::<Event>(), std::mem::size_of::<Record>(), std::mem::size_of::<PreventionDef>(), std::mem::size_of::<PreventionAmount>(), std::mem::size_of::<Cx<'_>>(), std::mem::size_of::<Option<Box<crate::replace::DamageContext>>>());
 }
@@ -2149,9 +2146,8 @@ fn zero_damage_assignments_do_not_change_replacements_prevention_or_snapshots() 
         let hits = if with_zero {
             vec![(source, Target::Player(THEM), 0), (source, Target::Player(YOU), 2), (source, Target::Object(bear), 0)]
         } else { vec![(source, Target::Player(YOU), 2)] };
-        let (outcomes, events, mut batch) = crate::ops::damage_batch(&mut cx, &hits, false);
+        let (outcomes, events, batch) = crate::ops::damage_batch(&mut cx, &hits, false);
         let snapshots = batch.snapshot_count();
-        batch.rest_of_preventions(&mut cx);
         (outcomes.into_iter().map(|o| o.amount).collect(), events, cx.g.state.player(YOU).life,
          cx.g.state.player(THEM).life, snapshots, cx.g.pending().is_some(), cx.g.state.effects.to_vec())
     }
@@ -2173,13 +2169,12 @@ fn all_zero_damage_has_no_result_event_or_replacement_question() {
     put(&mut g, &DOUBLER, YOU);
     let bear = put(&mut g, &BEAR, THEM);
     let mut cx = cx(&mut g, source);
-    let (outcomes, events, mut batch) = crate::ops::damage_batch(&mut cx,
+    let (outcomes, events, batch) = crate::ops::damage_batch(&mut cx,
         &[(source, Target::Player(THEM), 0), (source, Target::Object(bear), 0)], false);
     assert_eq!(outcomes.iter().map(|o| o.amount).collect::<Vec<_>>(), [0, 0]);
     assert!(outcomes.iter().all(|o| o.result.is_none()));
     assert!(events.is_empty());
     assert_eq!(batch.snapshot_count(), 0);
-    batch.rest_of_preventions(&mut cx);
     assert!(cx.g.pending().is_none());
 }
 

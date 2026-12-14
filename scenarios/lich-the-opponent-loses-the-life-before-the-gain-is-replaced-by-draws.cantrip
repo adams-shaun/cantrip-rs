@@ -1,0 +1,36 @@
+# Game of Chaos: Bot1 gains 1 life and Bot2 loses 1, one event (CR 101.4). Bot1's Lich has Bot1 draw instead, and "if there are
+# any parts of the original event that haven't been replaced, those parts occur first" (CR 121.7): Bot2 is at 19 life as Zur's Weirding reveals the card and asks them to pay 2, so paying leaves 17.
+[Bot1 Deck]
+Black Lotus x4
+Lich
+Zur's Weirding
+Game of Chaos
+Island x20
+[Bot2 Deck]
+Island x20
+[Dice]
+1
+[Actions]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot1.Hand.Lich.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Blue)
+Bot1.Hand.Zur's Weirding.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Game of Chaos.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Life = 19
+? Bot1.Life = 0
+Bot2.Accept
+[T1 Bot1.End]
+[Expect]
+Bot2.Life = 17
+Bot1.Hand.Count = 0
+Bot1.Graveyard = Game of Chaos; Island; Black Lotus; Black Lotus; Black Lotus; Black Lotus

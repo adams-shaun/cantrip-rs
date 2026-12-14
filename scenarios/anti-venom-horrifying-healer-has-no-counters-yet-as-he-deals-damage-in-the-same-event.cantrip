@@ -1,0 +1,42 @@
+# McCoy, Not a Bricklayer gives lifelink to Bot1's creatures with counters on them. Anti-Venom (5/5, no counters) fights Grizzly
+# Bears: the Bears' 2 damage to him is prevented, and the two +1/+1 counters are put on him "immediately afterward" (CR 615.5), so he
+# has no lifelink as he deals his 5 damage in the same event.
+[Bot1 Deck]
+Black Lotus x4
+McCoy, Not a Bricklayer
+Anti-Venom, Horrifying Healer
+Bushwhack
+Forest
+Island x20
+[Bot2 Deck]
+Black Lotus
+Grizzly Bears
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Green)
+Bot1.Battlefield.Black Lotus#1.Activate(Color: White)
+Bot1.Hand.McCoy, Not a Bricklayer.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus#1.Activate(Color: White)
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Anti-Venom, Horrifying Healer.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Grizzly Bears.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Bushwhack.Cast
+Bot1.Modes(2)
+Bot1.Target(Anti-Venom, Horrifying Healer)
+Bot1.Target(Grizzly Bears)
+[T3 Bot1.Main2]
+[Expect]
+Bot1.Life = 20
+Bot1.Battlefield.Anti-Venom, Horrifying Healer.Counters.PlusOnePlusOne = 2
+Bot2.Graveyard = Grizzly Bears; Black Lotus

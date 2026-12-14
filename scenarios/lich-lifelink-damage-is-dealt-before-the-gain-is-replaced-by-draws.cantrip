@@ -1,0 +1,40 @@
+# Bot1's Brave Brawler (2/1 lifelink) deals 2 combat damage to Bot2: Bot2's loss and Bot1's gain are results of one damage event
+# (CR 120.4d). Lich has Bot1 draw two cards instead of the gain, and the loss, not replaced, happens first (CR 121.7): Bot2 is at 18
+# life as Zur's Weirding asks them to pay for the first card, and pays for both.
+[Bot1 Deck]
+Black Lotus x4
+Lich
+Zur's Weirding
+Brave Brawler
+Island x20
+[Bot2 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot1.Hand.Lich.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Blue)
+Bot1.Hand.Zur's Weirding.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Brave Brawler.Cast
+[T3 Bot1.Attackers]
+Bot1.Attack(Brave Brawler)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot2.Life = 18
+Bot2.Accept
+? Bot2.Life = 16
+Bot2.Accept
+[T3 Bot1.Main2]
+[Expect]
+Bot1.Life = 0
+Bot2.Life = 14
+Bot1.Graveyard.Count = 6

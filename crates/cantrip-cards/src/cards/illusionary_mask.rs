@@ -94,14 +94,9 @@ fn would_assign_damage(q: &dyn Query, _: &Asker, creature: ObjectId, proposal: &
     matches!(proposal, Proposal::CombatDamageAssignment(a) if a.creature == creature) && still_face_down(q, creature)
 }
 
-/// The event itself is left as it is: "... assigns or deals damage, is dealt damage, or becomes tapped".
+/// The event itself is left as it is: "instead it's turned face up and assigns or deals damage, is dealt damage, or becomes
+/// tapped", turned up first (`GrantedReplacementDef::turns_face_up`).
 fn unchanged(_: &dyn Query, _: &Asker, _: ObjectId, _: &mut Proposal) {}
-
-/// "Instead it's turned face up and ...": turned up as the effect applies, before the event goes on (CR 614.6, 708.8), by the
-/// effect's controller (CR 609.1). A turning up nothing allows does nothing, and the event goes on (CR 101.2).
-fn turn_it_face_up(g: &mut dyn Game, asker: &Asker, creature: ObjectId, _: &Proposal, _: &Proposal) {
-    g.turn_face_up(creature, asker.controller);
-}
 
 const TEXT: &str = "If the creature that spell becomes as it resolves has not been turned face up and would assign or deal damage, be dealt damage, or become tapped, instead it's turned face up and assigns or deals damage, is dealt damage, or becomes tapped.";
 
@@ -114,15 +109,15 @@ pub static CARD: CardDef = CardDef {
     .sorcery_speed()],
     granted_replacements: &[
         granted_replacement(ReplacementKind::Damage, would_deal_or_be_dealt_damage, unchanged, "turn it face up")
-            .then(turn_it_face_up)
+            .turns_face_up()
             .of_the_permanent_it_becomes()
             .text(TEXT),
         granted_replacement(ReplacementKind::Tap, would_become_tapped, unchanged, "turn it face up")
-            .then(turn_it_face_up)
+            .turns_face_up()
             .of_the_permanent_it_becomes()
             .text(TEXT),
         granted_replacement(ReplacementKind::CombatDamageAssignment, would_assign_damage, unchanged, "turn it face up")
-            .then(turn_it_face_up)
+            .turns_face_up()
             .of_the_permanent_it_becomes()
             .text(TEXT),
     ],

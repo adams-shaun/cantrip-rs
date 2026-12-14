@@ -1,0 +1,40 @@
+# Nevinyrral's Disk destroys every artifact, creature and enchantment. Drudge Skeletons regenerate: tapping them is what happens
+# instead of their destruction (CR 701.19a, 614.6), with the rest of the event, in which Freyalise's Winds ("whenever a permanent
+# becomes tapped, put a wind counter on it") leaves the battlefield, so it doesn't see it (CR 603.10).
+[Bot1 Deck]
+Black Lotus x3
+Nevinyrral's Disk
+Drudge Skeletons
+Freyalise's Winds
+Mox Jet
+Swamp x20
+[Bot2 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Nevinyrral's Disk.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot1.Hand.Drudge Skeletons.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Freyalise's Winds.Cast
+[T5 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp#1.Activate
+Bot1.Battlefield.Drudge Skeletons.Activate
+Bot1.Pass
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Nevinyrral's Disk.Activate
+[T5 Bot1.Main2]
+[Expect]
+Bot1.Battlefield.Drudge Skeletons.Tapped = true
+Bot1.Battlefield.Drudge Skeletons.Counters.Wind = (absent)
+Bot1.Graveyard.Count = 6

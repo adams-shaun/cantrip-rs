@@ -179,12 +179,35 @@ static SEPARATED: CardDef = CardDef {
     .then(separated_effects)],
     ..CardDef::BLANK
 };
+fn draw_by_you(_: &dyn Query, _: &Asker, p: &Proposal) -> bool {
+    matches!(p, Proposal::Draw(d) if d.player == YOU)
+}
+fn not_drawn(_: &dyn Query, _: &Asker, p: &mut Proposal) {
+    if let Proposal::Draw(d) = p {
+        d.replaced = true;
+    }
+}
+static GROUPED_DRAW: CardDef = CardDef {
+    name: "Draw replacement with one grouped instruction",
+    types: TypeSet::of(&[CardType::Creature]),
+    power: Some(3),
+    toughness: Some(3),
+    replacements: &[replacement(
+        ReplacementKind::Draw,
+        draw_by_you,
+        not_drawn,
+        "One instruction.",
+    )
+    .then(grouped_effects)],
+    ..CardDef::BLANK
+};
 fn game() -> Game {
     let cards = Box::leak(Box::new(CardTable::new([
         &BEAR,
         &GRANTER,
         &UNSAID,
         &GROUPED,
+        &GROUPED_DRAW,
         &SEPARATED,
         &LEADING_BOUNDARY,
     ])));
@@ -410,10 +433,12 @@ fn an_ordinary_card_cannot_silently_perform_two_instructions() {
     );
 }
 
+/// What replaces a draw is done as the effect applies (`ReplacementKind::more_done`), with no event between it and what the
+/// caller has left unsaid.
 #[test]
 fn a_replacement_callback_cannot_erase_an_unannounced_caller_instruction() {
     let mut g = game();
-    let _source = put(&mut g, &GROUPED, YOU, Zone::BATTLEFIELD);
+    let _source = put(&mut g, &GROUPED_DRAW, YOU, Zone::BATTLEFIELD);
     let attacker = put(&mut g, &BEAR, THEM, Zone::BATTLEFIELD);
     let mut cx = cx(&mut g);
     resolving(&mut cx, attacker);
@@ -424,12 +449,7 @@ fn a_replacement_callback_cannot_erase_an_unannounced_caller_instruction() {
         Duration::EndOfTurn,
     );
     assert!(
-        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cx.damage(
-            attacker,
-            Target::Player(YOU),
-            1
-        )))
-        .is_err(),
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cx.draw(YOU, 1))).is_err(),
         "entering a callback must not forgive the caller's pending instruction"
     );
 }

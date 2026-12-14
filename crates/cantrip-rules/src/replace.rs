@@ -220,7 +220,7 @@ pub(crate) fn sent_instead(cx: &Cx, mut change: ZoneChange, instead: Zone) -> Zo
 /// `ops::entry_replacements` with the permanent judged as it would exist (`Cx::entering`).
 pub(crate) fn entry(cx: &mut Cx, change: ZoneChange, entering: &mut Entering) -> ZoneChange {
     let mut proposal = Proposal::ZoneChange(change);
-    apply_to(cx, &mut proposal, Some(entering), None);
+    apply_to(cx, &mut proposal, Some(entering));
     match proposal {
         Proposal::ZoneChange(change) => change,
         _ => unreachable!("an effect cannot change the kind of the event"),
@@ -414,7 +414,6 @@ static NO_REPLACEMENT: ReplacementDef = ReplacementDef {
     draws: 0,
     proliferates: 0,
     wins: false,
-    afterward: None,
     damage: None,
     plus: None,
     optional: None,
@@ -539,7 +538,7 @@ fn only_redraws(cx: &Cx, c: &Candidate, draw: &Proposal) -> Option<bool> {
         return None;
     }
     let def = printed_replacement(cx, c.source, c.index);
-    if def.then.is_some() || def.afterward.is_some() || def.optional.is_some() || printed_controller(cx, c.source, c.index, draw) != player {
+    if def.then.is_some() || def.optional.is_some() || printed_controller(cx, c.source, c.index, draw) != player {
         return None;
     }
     // A win that would happen ends the game; one that can't does nothing (`ops::win_game`), and nothing the draws left do
@@ -718,7 +717,12 @@ fn candidates_for(cx: &Cx, proposal: &Proposal, applied: &[Applied], entry: Opti
             for (index, (def, by)) in printed_preventions(cx, id).enumerate() {
                 let index = index as u8;
                 let asker = Asker { instance: None, source: id, controller, by, spell: false };
-                if (preventable || def.then.is_some())
+                // One that uses up a counter for each 1 damage has one left for this damage.
+                let spends = match def.amount {
+                    PreventionAmount::CounterForEach(kind) => Some(counters_left(cx, id, kind) > 0),
+                    _ => None,
+                };
+                if spends.unwrap_or(preventable || def.then.is_some())
                     && !applied.contains(&(id, index, Origin::Prevention))
                     && let Some(Proposal::Damage(selected)) = select((id, index, Origin::Prevention))
                     && (def.applies)(cx, &asker, &selected) {
@@ -1072,7 +1076,7 @@ fn prevents_all(cx: &Cx, c: &Candidate) -> bool {
 /// one that may be stacked with copies of itself without asking (`identical_sets`, RX-12): the effect of a static ability
 /// of a permanent on the battlefield that does nothing but reshape the event and what its definition says it does as it
 /// applies - no "you may" (`optional`), no choice of mana (`mana_types`), no card code run on the game as it applies or
-/// after (`then`, `afterward`), no damage or tokens added beside the event (`damage`, `plus`), not functioning from a
+/// after (`then`), no damage or tokens added beside the event (`damage`, `plus`), not functioning from a
 /// graveyard - and whose source is not what the event is about (nor the permanent entering), so the effect cannot be
 /// telling itself from its copies by the event. Its controller's draws ("draw two cards instead", `draws`), proliferates
 /// ("proliferate twice instead", `proliferates`, about the event's own source) and win ("you win the game instead", `wins`),
@@ -1087,7 +1091,7 @@ fn stackable_probe(cx: &Cx, parts: &[Proposal], c: Candidate) -> Option<Vec<Prop
         return None;
     }
     let def = printed_replacement(cx, c.source, c.index);
-    if def.optional.is_some() || def.mana_types.is_some() || def.then.is_some() || def.afterward.is_some()
+    if def.optional.is_some() || def.mana_types.is_some() || def.then.is_some()
         || def.damage.is_some() || def.plus.is_some() || def.in_graveyard
     {
         return None;
@@ -1248,7 +1252,7 @@ fn outcomes(cx: &mut Cx, (z, e): &Entry, c: Candidate) -> Option<Vec<Entry>> {
         }
         Origin::Printed => {
             let def = printed_replacement(cx, c.source, c.index);
-            if def.then.is_some() || def.afterward.is_some() {
+            if def.then.is_some() {
                 return None;
             }
             optional = def.optional.is_some();
@@ -1388,9 +1392,9 @@ fn takes(cx: &mut Cx, you: PlayerId, source: ObjectId, question: &'static Questi
     !matches!(cx.ask_core(you, RequestKind::May { source, purpose }, false), Ok(Answer::No))
 }
 
-/// Runs what an effect does to the game as it applies (`ReplacementThen`): the modified event, every part of which meets only
-/// the effects that have not yet had their opportunity at the event (CR 614.5), `applied`. What it does, the effect's
-/// controller does (CR 609.1): the counters it puts are theirs (`Cx::doer`).
+/// Runs what an effect does to the game besides reshaping the event (`ReplacementThen`): the modified event, every part of
+/// which meets only the effects that have not yet had their opportunity at the event (CR 614.5), `applied`. What it does, the
+/// effect's controller does (CR 609.1): the counters it puts are theirs (`Cx::doer`).
 fn run_then(cx: &mut Cx, applied: &[Applied], source: ObjectId, controller: PlayerId, then: impl FnOnce(&mut Cx)) {
     let outer = std::mem::replace(&mut cx.lineage, applied.to_vec());
     callback_instructions(cx, source, |cx| cx.acting_as(controller, then));
@@ -1491,21 +1495,20 @@ fn damage_recipient(q: &dyn Query, target: Target) -> bool {
 /// event (CR 616.1f), and none applies twice (CR 614.5), nor to an event that is part of what one of them made of an event
 /// it applied to already (`Cx::lineage`).
 fn apply(cx: &mut Cx, proposal: &mut Proposal) {
-    apply_to(cx, proposal, None, None);
+    apply_to(cx, proposal, None);
 }
 
-/// `apply`, to a permanent's entry with its own replacements still to apply (`Entering::own`) where `entry` is given; to
-/// damage, noting in `uses` the prevention effects that have more to do once its event has been dealt (`PreventionUse`).
+/// `apply`, to a permanent's entry with its own replacements still to apply (`Entering::own`) where `entry` is given.
 /// Each effect is its own text, its source's now, though a resolving ability's instructions made the event (`Cx::own_text`).
-fn apply_to(cx: &mut Cx, proposal: &mut Proposal, entry: Option<&mut Entering>, uses: Option<&mut Vec<PreventionUse>>) {
-    apply_to_observed(cx, proposal, entry, uses, None);
+fn apply_to(cx: &mut Cx, proposal: &mut Proposal, entry: Option<&mut Entering>) {
+    apply_to_observed(cx, proposal, entry, None);
 }
 
 /// An optional receipt of actual applications, not value comparisons: replacing an instruction with the same count
 /// still replaces it (CR 121.6c), while declining an optional replacement leaves the instruction's own draws intact.
-fn apply_to_observed(cx: &mut Cx, proposal: &mut Proposal, entry: Option<&mut Entering>, uses: Option<&mut Vec<PreventionUse>>, observed: Option<&mut bool>) {
+fn apply_to_observed(cx: &mut Cx, proposal: &mut Proposal, entry: Option<&mut Entering>, observed: Option<&mut bool>) {
     // Damage is formed with its whole event (`damage_event_inner`); what an effect adds to damage reaches here never.
-    let _ = cx.instruction(|cx| cx.own_text(false, |cx| apply_each(cx, proposal, entry, uses, false, None, &mut [None; 8], observed)), |_| true);
+    let _ = cx.instruction(|cx| cx.own_text(false, |cx| apply_each(cx, proposal, entry, false, None, &mut [None; 8], observed)), |_| true);
 }
 
 enum DamageProgress {
@@ -1528,7 +1531,7 @@ fn still_happens(cx: &Cx, proposal: &mut Proposal) -> bool {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Entering>, mut uses: Option<&mut Vec<PreventionUse>>, group_once: bool, mut selected: Option<Candidate>, commander_declined_to: &mut [Option<Zone>; 8], mut observed: Option<&mut bool>) -> Option<DamageProgress> {
+fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Entering>, group_once: bool, mut selected: Option<Candidate>, commander_declined_to: &mut [Option<Zone>; 8], mut observed: Option<&mut bool>) -> Option<DamageProgress> {
     let mut applied: Vec<Applied> = cx.lineage.clone();
     loop {
         if let Proposal::ZoneChange(z) = proposal && !z.to.is(ZoneKind::Battlefield) {
@@ -1559,7 +1562,7 @@ fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Enter
         }
         if let Proposal::Counters(placement) = proposal {
             // A non-entering recipient's controller is live information, not the controller from when its first
-            // replacement choice was built (CR 616.1, 611.3a). A concession or a continuation can change it here.
+            // replacement choice was built (CR 616.1, 611.3a). A concession, or what a question before it had paid, can change it here.
             // An entry instead keeps its prospective controller, even while its object is still in another zone
             // (CR 614.12). Neither case changes the damage/effect's putter.
             if !placement.entering {
@@ -1788,7 +1791,7 @@ fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Enter
                     }
                     if d.shielded != Some(source) {
                         d.shielded = Some(source);
-                        crate::counters::remove(cx, source, CounterKind::Shield, 1);
+                        after_the_event(cx, Afterward::CountersRemoved { object: source, kind: CounterKind::Shield, n: 1 });
                     }
                 }
             }
@@ -1812,18 +1815,26 @@ fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Enter
                 }
             }
             // CR 615.1: a static ability's prevention, of all the damage or of as much as it says, of the damage as it now is
-            // (CR 616.1f); none of damage that can't be prevented (CR 615.12). Then what it does besides, as it applies,
-            // whether or not it prevented any (CR 615.5, 615.12).
+            // (CR 616.1f); none of damage that can't be prevented (CR 615.12). What it does besides is done once the damage has
+            // been dealt, whether or not it prevented any (CR 615.5, 615.12).
             Origin::Prevention => {
                 let (def, by) = printed_prevention(cx, source, index);
                 let asker = Asker { instance: None, source, controller: controller_of(cx, source, proposal), by, spell: false };
-                if let Proposal::Damage(d) = proposal
+                if let PreventionAmount::CounterForEach(kind) = def.amount
+                    && let Proposal::Damage(d) = proposal
+                {
+                    let n = counters_left(cx, source, kind).min(d.amount);
+                    if damage_can_be_prevented(cx, d) {
+                        prevent(cx, d, n, source);
+                    }
+                    after_the_event(cx, Afterward::CountersRemoved { object: source, kind, n });
+                } else if let Proposal::Damage(d) = proposal
                     && damage_can_be_prevented(cx, d)
                 {
                     let scope = DamageScope::of(d);
                     let key = (source, index, origin);
                     let amount = match def.amount {
-                        PreventionAmount::All => d.amount,
+                        PreventionAmount::All | PreventionAmount::CounterForEach(_) => d.amount,
                         PreventionAmount::Relative(how_much) => how_much(&*cx, &asker, d),
                         PreventionAmount::Specific(how_much) => {
                             let previous = cx.damage.as_ref().and_then(|c| c.allowance(key, scope));
@@ -1838,8 +1849,7 @@ fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Enter
                     prevent(cx, d, amount, source);
                 }
                 if let Some(then) = def.then {
-                    let after = *proposal;
-                    run_then(cx, &applied, source, asker.controller, |cx| then(cx, &asker, &start, &after));
+                    after_the_event(cx, Afterward::Printed { then, asker, before: start, after: *proposal, applied: applied.clone() });
                 }
             }
             Origin::GrantedPrevention(timestamp) => {
@@ -1865,7 +1875,7 @@ fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Enter
                     prevent(cx, d, prevented, source);
                     match shield {
                         // CR 615.8: "the next time" prevents all of the one event, and is used up once the event has been
-                        // dealt (`rest_of_preventions`): the event's other parts it applies to are prevented too.
+                        // dealt (`Afterward::Prevented`): the event's other parts it applies to are prevented too.
                         Shield::All | Shield::NextTime => {}
                         // CR 615.7: each 1 damage prevented reduces the shield by 1; once it is 0 the rest is dealt, and
                         // the effect is used up.
@@ -1886,14 +1896,8 @@ fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Enter
                     // CR 615.5: the rest of the effect, once the event has been dealt; the use of a "next time" (CR 615.8); and
                     // the life it gains as part of the event (CR 120.4, `prevention_gains`).
                     let def = &cx.cards().get(card).granted_preventions[index as usize];
-                    if prevented > 0
-                        && (def.then.is_some() || def.gain_prevented || shield == Shield::NextTime)
-                        && let Some(uses) = uses.as_deref_mut()
-                    {
-                        match uses.iter_mut().find(|u| u.effect.timestamp == timestamp) {
-                            Some(u) => u.parts.push(part),
-                            None => uses.push(PreventionUse { effect: as_applied, parts: vec![part] }),
-                        }
+                    if prevented > 0 && (def.then.is_some() || def.gain_prevented || shield == Shield::NextTime) {
+                        prevented_by(cx, as_applied, part);
                     }
                 }
             }
@@ -1949,7 +1953,7 @@ fn mixed_occurrence(cx: &Cx, proposal: Proposal, occurrence: usize) -> Replaceme
 }
 
 /// Prepare the replacements of simultaneous life and zone events together. Choose one replacement at a time and then
-/// re-evaluate APNAP, so a continuation or concession can introduce an earlier player's next choice (CR 101.4d).
+/// re-evaluate APNAP, so what it made of its occurrence, or a concession, can introduce an earlier player's next choice (CR 101.4d).
 pub(crate) fn mixed_life_and_zone(cx: &mut Cx, proposals: &mut [Proposal], dependencies: &[(usize, usize)]) -> bool {
     schedule(cx, proposals, dependencies, false)
 }
@@ -1992,7 +1996,7 @@ fn schedule(cx: &mut Cx, proposals: &mut [Proposal], dependencies: &[(usize, usi
         dependency: dependencies.iter().find_map(|&(child, parent)| (child == at).then_some(parent)), done: false,
     }).collect();
     loop {
-        // A continuation or concession may remove a recipient or change who controls a pending permanent.
+        // A concession may remove a recipient or change who controls a pending permanent.
         for part in &mut pending {
             if part.done { continue; }
             match &mut part.proposal {
@@ -2085,7 +2089,7 @@ fn schedule(cx: &mut Cx, proposals: &mut [Proposal], dependencies: &[(usize, usi
             continue;
         }
         let outer = std::mem::replace(&mut cx.lineage, part.applied.clone());
-        let progress = cx.instruction(|cx| cx.own_text(false, |cx| apply_each(cx, &mut part.proposal, None, None, true, Some(selected), &mut part.declined, None)), |_| true);
+        let progress = cx.instruction(|cx| cx.own_text(false, |cx| apply_each(cx, &mut part.proposal, None, true, Some(selected), &mut part.declined, None)), |_| true);
         cx.lineage = outer;
         let applied_one = match progress {
             Some(DamageProgress::Expanded { added, applied }) => {
@@ -2093,11 +2097,11 @@ fn schedule(cx: &mut Cx, proposals: &mut [Proposal], dependencies: &[(usize, usi
                 part.applied = applied;
                 true
             }
-            // A concession or continuation removed it before application; it has not had its opportunity yet.
+            // A concession removed it before application; it has not had its opportunity yet.
             None => false,
         };
         if applied_one {
-            // Another replacement's continuation can introduce an effect that now applies to an occurrence whose
+            // What one occurrence has become, or a concession, can have an effect now apply to an occurrence whose
             // previous scan found none. Its own lineage still prevents already-applied effects from applying again.
             for part in &mut pending { part.done = false; }
         }
@@ -2130,7 +2134,7 @@ fn candidate_optional(cx: &Cx, c: Candidate) -> bool {
     }
 }
 
-/// What an effect has just made of the event, before expansion/continuation reads it. Damage quantities are nonnegative
+/// What an effect has just made of the event, before anything else reads it. Damage quantities are nonnegative
 /// even though their expression domain is signed (CR 107.1b). A token count is held at the most tokens a creation makes a
 /// player (`ops::MOST_TOKENS_A_PLAYER_CONTROLS`, RX-11, `token_batch`): every effect that applies next starts from no more
 /// than that, so "twice that many" and "three times that many" stay plain arithmetic however many doublers there are.
@@ -2143,7 +2147,7 @@ fn normalize(proposal: &mut Proposal) {
 }
 
 /// A source's printed effect, taken, applied to the event: what it changes of it, unless that is a redirection that can't be
-/// (CR 614.9), and what it does to the game as it applies (`run_then`).
+/// (CR 614.9), and what it does to the game besides, when an event of its kind has that happen (`ReplacementKind::more_done`).
 fn apply_printed(cx: &mut Cx, proposal: &mut Proposal, source: ObjectId, index: u8, applied: &[Applied], added: &mut Vec<DamageComponent>) {
     let def = printed_replacement(cx, source, index);
     let then = def.then;
@@ -2176,8 +2180,7 @@ fn apply_printed(cx: &mut Cx, proposal: &mut Proposal, source: ObjectId, index: 
     note_put_by(&before, proposal, controller);
     added.extend(components);
     if let Some(then) = then {
-        let after = *proposal;
-        run_then(cx, applied, source, controller, |cx| then(cx, &asker, &before, &after));
+        more_to_do(cx, def.kind, Afterward::Printed { then, asker, before, after: *proposal, applied: applied.to_vec() });
     }
     // "Draw two cards instead" (CR 121.6): the effect's controller's draws, made as it applies, as a `then`'s are.
     if def.draws > 0 {
@@ -2202,49 +2205,160 @@ fn apply_printed(cx: &mut Cx, proposal: &mut Proposal, source: ObjectId, index: 
     if def.wins {
         run_then(cx, applied, source, controller, |cx| crate::ops::win_game(cx, controller));
     }
-    // The rest of the modified event, once the event has happened (CR 614.6): kept until the move or creation is announced.
-    if let Some(afterward) = def.afterward {
-        cx.g.afterward.push(Afterward { afterward, asker, before, after: *proposal, applied: applied.to_vec() });
+}
+
+/// What is left to do of an event once it has happened (`event`): of the modified event, what an effect that applied to it
+/// does besides reshaping it (CR 614.6, 121.7, 615.5), as it applied.
+pub(crate) enum Afterward {
+    /// The counters an effect the core carries out removes from a permanent whose damage it prevented (CR 615.5): a shield
+    /// counter (CR 122.1c), or one for each 1 damage (`PreventionAmount::CounterForEach`). Spoken for from the moment the
+    /// effect applies (`counters_left`), and still on the permanent until the damage has been dealt.
+    CountersRemoved { object: ObjectId, kind: CounterKind, n: u32 },
+    /// A printed replacement or prevention effect's `then`: the event as proposed to it and as it left it, and the effects
+    /// that had applied to the event by then (CR 614.5).
+    Printed { then: ReplacementThen, asker: Asker, before: Proposal, after: Proposal, applied: Vec<Applied> },
+    /// A lasting replacement effect's, the effect as it was as it applied.
+    Granted { then: cantrip_api::GrantedThen, effect: ContinuousEffect, asker: Asker, before: Proposal, after: Proposal, applied: Vec<Applied> },
+    /// A lasting prevention effect's, the effect as it was when it first applied to the event, with what it prevented of each
+    /// part: its `then` (CR 615.5), the use of a "next time" (CR 615.8), and the life it gains with the damage's results
+    /// (`prevention_gains`).
+    Prevented { effect: ContinuousEffect, parts: Vec<Prevented> },
+}
+
+/// An event under way (`event`): what is to be done once it has happened.
+#[derive(Default)]
+pub(crate) struct UnderWay {
+    /// In the order the effects applied.
+    rest: Vec<Afterward>,
+    /// A permanent left the battlefield in it: what was exiled or phased out until it left comes back once all of the event,
+    /// the rest of it included, has happened (CR 610.3, 610.4).
+    left_battlefield: bool,
+}
+
+/// Carries out an event: `f` works out every part of it, its replacement and prevention effects applied, makes it happen and
+/// announces it - and then what those effects do besides (`Afterward`) is done, before the instruction or action that made
+/// the event goes on, before state-based actions are checked and before triggered abilities are put on the stack (CR
+/// 117.5). The one place that has it wait: "if there are any parts of the original event that haven't been replaced, those
+/// parts occur first, then the card draws happen one at a time" (CR 121.7); "the rest of the effect takes place immediately
+/// afterward" (CR 615.5).
+///
+/// Every verb that makes an event whose effects can have more to do (`ReplacementKind::more_done`) is carried out in one of
+/// these, the outermost verb of the event opening it, so what happens at once waits for all that happens at once (damage with
+/// the discards and sacrifices of one instruction, `ops::together`). An event made in the middle of another - what a
+/// permanent costs to enter (CR 614.12a), a replaced draw's own instructions - is its own, done whole.
+pub(crate) fn event<T>(cx: &mut Cx, f: impl FnOnce(&mut Cx) -> T) -> T {
+    let outer = cx.g.afterward.replace(UnderWay::default());
+    let happened = f(cx);
+    let done = std::mem::replace(&mut cx.g.afterward, outer).unwrap_or_default();
+    rest_of(cx, done.rest);
+    if done.left_battlefield {
+        crate::ops::return_until_left(cx);
+    }
+    happened
+}
+
+/// The event under way is not happening after all - its run stopped on a question, to be redone with the answer - and nothing
+/// follows it.
+pub(crate) fn event_stopped(cx: &mut Cx) {
+    cx.g.afterward = Some(UnderWay::default());
+}
+
+/// A permanent left the battlefield in the event under way (`UnderWay::left_battlefield`).
+pub(crate) fn left_battlefield(cx: &mut Cx) {
+    match &mut cx.g.afterward {
+        Some(event) => event.left_battlefield = true,
+        None => crate::ops::return_until_left(cx),
     }
 }
 
-/// A replacement effect that applied to a zone change and has more of the modified event to do once the event has happened
-/// (`ReplacementDef::afterward`, CR 614.6), as it applied: the event as proposed to it and as it left it, and the effects
-/// that had applied to the event by then (CR 614.5).
-pub(crate) struct Afterward {
-    afterward: ReplacementThen,
-    asker: Asker,
-    before: Proposal,
-    after: Proposal,
-    applied: Vec<Applied>,
+/// What an effect that has just applied to an event of `kind` does besides reshaping it, done when the kind of event has it
+/// done (`ReplacementKind::more_done`).
+fn more_to_do(cx: &mut Cx, kind: ReplacementKind, rest: Afterward) {
+    match kind.more_done() {
+        Some(MoreDone::AfterTheEvent) => after_the_event(cx, rest),
+        Some(MoreDone::AsItApplies) | None => do_now(cx, rest),
+    }
 }
 
-/// The zone changes of one move or creation (`ops`) are worked out, each meeting its replacement effects, with `afterward`
-/// the effects that applied to them with more to do: a scope for those, the caller's own kept apart and given back by
-/// `afterward_done`, so a move a replacement's instructions make in the middle of it keeps its own.
-pub(crate) fn afterward_scope(cx: &mut Cx) -> Vec<Afterward> {
-    std::mem::take(&mut cx.g.afterward)
+/// Kept until the event under way has happened (`event`).
+fn after_the_event(cx: &mut Cx, rest: Afterward) {
+    match &mut cx.g.afterward {
+        Some(event) => event.rest.push(rest),
+        None => {
+            debug_assert!(false, "an effect with more to do applied to an event no `replace::event` carries out");
+            do_now(cx, rest);
+        }
+    }
 }
 
-/// The scope `afterward_scope` opened ends: the caller's are given back, and those the move or creation gathered are returned.
-pub(crate) fn afterward_done(cx: &mut Cx, outer: Vec<Afterward>) -> Vec<Afterward> {
-    std::mem::replace(&mut cx.g.afterward, outer)
+/// A lasting prevention effect prevented `part` of the event under way: one entry for the effect, however many parts.
+fn prevented_by(cx: &mut Cx, effect: ContinuousEffect, part: Prevented) {
+    if let Some(event) = &mut cx.g.afterward {
+        for rest in &mut event.rest {
+            if let Afterward::Prevented { effect: same, parts } = rest && same.timestamp == effect.timestamp {
+                parts.push(part);
+                return;
+            }
+        }
+    }
+    after_the_event(cx, Afterward::Prevented { effect, parts: vec![part] });
 }
 
-/// The rest of the modified events of a move or creation that has happened and been announced (CR 614.6), in the order the
-/// effects applied: each done by its effect's controller (CR 609.1), what it does meeting only the replacement effects that
-/// had not yet had their opportunity at the event (CR 614.5), before the instruction or action that made the event goes on
-/// (`ReplacementDef::afterward`).
-pub(crate) fn rest_of_replacements(cx: &mut Cx, rest: Vec<Afterward>) {
+/// The counters of `kind` on `object` that no effect has spoken for in the event under way (`Afterward::CountersRemoved`).
+fn counters_left(cx: &Cx, object: ObjectId, kind: CounterKind) -> u32 {
+    let spoken_for: u32 = cx.g.afterward.iter().flat_map(|event| &event.rest).map(|rest| match rest {
+        Afterward::CountersRemoved { object: of, kind: which, n } if (*of, *which) == (object, kind) => *n,
+        _ => 0,
+    }).sum();
+    let on_it = cx.s().obj(object).counters(kind).max(0) as u32;
+    on_it - spoken_for.min(on_it)
+}
+
+/// What is left to do of an event that has happened: what the core itself carries out, then what each effect does, in the
+/// order they applied.
+fn rest_of(cx: &mut Cx, rest: Vec<Afterward>) {
     if rest.is_empty() {
         return;
     }
-    // Each effect's rest is its own text, its source's now (`Cx::own_text`).
+    // Each effect's rest is its own text, its source's now, though a resolving ability's instructions made the event
+    // (`Cx::own_text`).
     cx.instruction(|cx| cx.own_text(false, |cx| {
-        for Afterward { afterward, asker, before, after, applied } in rest {
-            run_then(cx, &applied, asker.source, asker.controller, |cx| afterward(cx, &asker, &before, &after));
+        let (core, effects): (Vec<_>, Vec<_>) = rest.into_iter().partition(|r| matches!(r, Afterward::CountersRemoved { .. }));
+        for rest in core.into_iter().chain(effects) {
+            do_now(cx, rest);
         }
     }), |_| true);
+    // The event is over with it: what it changed with no event is judged now (CR 603.8), as the event's own changes were when
+    // it was announced, and is no part of the next thing the spell or ability that made the event does.
+    cx.judge_if_due();
+}
+
+/// Does what an effect has more to do: by its controller (CR 609.1), what it does meeting only the replacement effects that
+/// had not yet had their opportunity at the event (CR 614.5, `run_then`).
+fn do_now(cx: &mut Cx, rest: Afterward) {
+    match rest {
+        Afterward::CountersRemoved { object, kind, n } => {
+            if live(cx.s(), object) && cx.s().obj(object).zone.is(ZoneKind::Battlefield) {
+                crate::counters::remove(cx, object, kind, n as i32);
+            }
+        }
+        Afterward::Printed { then, asker, before, after, applied } => {
+            run_then(cx, &applied, asker.source, asker.controller, |cx| then(cx, &asker, &before, &after));
+        }
+        Afterward::Granted { then, effect, asker, before, after, applied } => cx.effect_text(&effect, |cx| {
+            run_then(cx, &applied, effect.source, effect.controller, |cx| then(cx, &asker, effect.affected, &before, &after));
+        }),
+        Afterward::Prevented { effect, parts } => {
+            let EffectKind::Prevention { card, index, shield, .. } = effect.kind else { return };
+            if shield == Shield::NextTime {
+                used_up(cx, effect.timestamp);
+            }
+            if let Some(then) = cx.cards().get(card).granted_preventions[index as usize].then {
+                let asker = Asker { instance: None, source: effect.source, controller: effect.controller, by: None, spell: false };
+                cx.effect_text(&effect, |cx| callback_instructions(cx, effect.source, |cx| cx.acting_as(effect.controller, |cx| then(cx, &asker, effect.affected, &parts))));
+            }
+        }
+    }
 }
 
 /// A lasting effect a spell or ability made (CR 611.2), `e` with its definition `def`, applied to the event as a printed one
@@ -2277,9 +2391,12 @@ fn apply_granted(
     note_counters_by(&before, proposal, e.controller);
     note_put_by(&before, proposal, e.controller);
     added.extend(components);
+    // "Instead it's turned face up and ...": the event goes on with the object so (CR 708.8, 614.6).
+    if def.turns_face_up {
+        cx.effect_text(&e, |cx| run_then(cx, applied, e.source, e.controller, |cx| cantrip_api::Game::turn_face_up(cx, e.affected, e.controller)));
+    }
     if let Some(then) = then {
-        let after = *proposal;
-        cx.effect_text(&e, |cx| run_then(cx, applied, e.source, e.controller, |cx| then(cx, &asker, e.affected, &before, &after)));
+        more_to_do(cx, def.kind, Afterward::Granted { then, effect: e, asker, before, after: *proposal, applied: applied.to_vec() });
     }
     true
 }
@@ -2633,49 +2750,19 @@ fn damage_can_be_prevented(cx: &Cx, d: &DamageEvent) -> bool {
     crate::ops::damage_can_be_prevented(cx, d.source, d.target, d.combat)
 }
 
-/// A prevention effect a spell or ability made that has more to do once the damage event it prevented some of has been
-/// dealt (CR 615.5, 615.8): the effect as it was when it first applied to the event, and what it prevented of each part.
-/// Kept by the event (`ops::DamageBatch`) until then.
-pub(crate) struct PreventionUse {
-    effect: ContinuousEffect,
-    parts: Vec<Prevented>,
-}
-
 /// The life the prevention effects that prevented some of a damage event gain as part of it ("you gain life equal to the
 /// damage prevented this way", `GrantedPreventionDef::gain_prevented`): one gain for each such effect, by its controller
 /// (CR 609.1), of all it prevented of the event, in the order the effects first applied. CR 615.5 has the rest of a
 /// prevention effect take place immediately after the prevention; CR 120.4's Worship and Awe Strike example places this
 /// gain in the damage event itself ([5 damage is dealt to the defending player, the defending player gains 5 life]), so
 /// it is one of the event's life results (CR 120.4c), replaced with the others and announced with them.
-pub(crate) fn prevention_gains(cx: &Cx, uses: &[PreventionUse]) -> Vec<(PlayerId, i64)> {
-    uses.iter().filter_map(|u| {
-        let EffectKind::Prevention { card, index, .. } = u.effect.kind else { return None };
+pub(crate) fn prevention_gains(cx: &Cx) -> Vec<(PlayerId, i64)> {
+    cx.g.afterward.iter().flat_map(|event| &event.rest).filter_map(|rest| {
+        let Afterward::Prevented { effect, parts } = rest else { return None };
+        let EffectKind::Prevention { card, index, .. } = effect.kind else { return None };
         cx.cards().get(card).granted_preventions[index as usize].gain_prevented
-            .then(|| (u.effect.controller, u.parts.iter().map(|p| i64::from(p.amount)).sum()))
+            .then(|| (effect.controller, parts.iter().map(|p| i64::from(p.amount)).sum()))
     }).collect()
-}
-
-/// The rest of the prevention effects that prevented some of a damage event, once it has been dealt and announced, in the
-/// order they first applied to it (CR 615.5: "immediately afterward", before state-based actions and before the spell or
-/// ability that dealt it goes on resolving): a "next time" effect is used up by the event (CR 615.8), and an effect with more
-/// to do (`GrantedPreventionDef::then`) does it, its controller doing it (CR 609.1), told what it prevented.
-pub(crate) fn rest_of_preventions(cx: &mut Cx, uses: Vec<PreventionUse>) {
-    // Each effect's rest is its own text, its source's now, though a resolving ability's instructions dealt the damage
-    // (`Cx::own_text`).
-    cx.instruction(|cx| cx.own_text(false, |cx| rest_of_each(cx, uses)), |_| true);
-}
-
-fn rest_of_each(cx: &mut Cx, uses: Vec<PreventionUse>) {
-    for PreventionUse { effect, parts } in uses {
-        let EffectKind::Prevention { card, index, shield, .. } = effect.kind else { continue };
-        if shield == Shield::NextTime {
-            used_up(cx, effect.timestamp);
-        }
-        if let Some(then) = cx.cards().get(card).granted_preventions[index as usize].then {
-            let asker = Asker { instance: None, source: effect.source, controller: effect.controller, by: None, spell: false };
-            cx.effect_text(&effect, |cx| callback_instructions(cx, effect.source, |cx| cx.acting_as(effect.controller, |cx| then(cx, &asker, effect.affected, &parts))));
-        }
-    }
 }
 
 /// Prevents `amount` of the damage (CR 615.1) by the effect of `by`, and records it (CR 615.6, 615.13).
@@ -2779,7 +2866,7 @@ pub fn draw_count_with_receipt(cx: &mut Cx, player: PlayerId, count: u32) -> (u3
     }
     let mut proposal = Proposal::DrawInstruction(DrawInstruction { player, count });
     let mut replaced = false;
-    apply_to_observed(cx, &mut proposal, None, None, Some(&mut replaced));
+    apply_to_observed(cx, &mut proposal, None, Some(&mut replaced));
     match proposal {
         Proposal::DrawInstruction(d) => (d.count, replaced),
         _ => unreachable!("an effect cannot change the kind of the event"),
@@ -2964,14 +3051,13 @@ pub fn token_batch(cx: &mut Cx, tokens: &[(CardId, Option<Copiable>, PlayerId)])
 /// Damage about to be dealt (CR 614.1a, 120.3): what remains of it once every effect has applied - how much, and whom it
 /// is dealt to, which a redirection ("is dealt to this creature instead") changes, after which the effects not yet
 /// applied are judged again against the new recipient and its controller orders them (CR 614.6, 616.1f).
-/// The prevention effects with more to do once the event has been dealt are noted in `uses` (`rest_of_preventions`).
 #[cfg(test)]
-pub(crate) fn damage(cx: &mut Cx, event: DamageEvent, uses: &mut Vec<PreventionUse>) -> DamageEvent {
+pub(crate) fn damage(cx: &mut Cx, event: DamageEvent) -> DamageEvent {
     if !possible(cx, None) && shield_damage_applies(cx, &event).is_none() {
         return event;
     }
     let mut proposal = Proposal::Damage(event);
-    apply_to(cx, &mut proposal, None, Some(uses));
+    apply_to(cx, &mut proposal, None);
     match proposal {
         Proposal::Damage(event) => event,
         _ => unreachable!("an effect cannot change the kind of the event"),
@@ -3374,7 +3460,6 @@ impl DamagePlan {
 fn damage_event_inner(
     cx: &mut Cx,
     events: &[DamageEvent],
-    uses: &mut Vec<PreventionUse>,
     shielded: &mut Vec<ObjectId>,
 ) -> Vec<DamagePart> {
     let mut parts: Vec<_> = events
@@ -3537,7 +3622,7 @@ fn damage_event_inner(
             let progress = cx.instruction(
                 |cx| {
                     cx.own_text(false, |cx| {
-                        apply_each(cx, &mut proposal, None, Some(uses), true, Some(candidate), &mut [None; 8], None)
+                        apply_each(cx, &mut proposal, None, true, Some(candidate), &mut [None; 8], None)
                     })
                 },
                 |_| true,
@@ -3571,7 +3656,6 @@ fn damage_event_inner(
 pub(crate) fn damage_event(
     cx: &mut Cx,
     events: &[DamageEvent],
-    uses: &mut Vec<PreventionUse>,
     shielded: &mut Vec<ObjectId>,
 ) -> Vec<DamagePart> {
     if !possible(cx, None)
@@ -3603,7 +3687,7 @@ pub(crate) fn damage_event(
     let lineage = cx.lineage.clone();
     cx.damage = Some(Box::default());
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        damage_event_inner(cx, events, uses, shielded)
+        damage_event_inner(cx, events, shielded)
     }));
     cx.damage = saved;
     if result.is_err() {
@@ -3903,7 +3987,7 @@ mod tests {
         let mut cx = Cx { g: &mut g, frame, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
         cantrip_api::Game::add_player_effect(&mut cx, ME, source, EffectKind::ReplacementRule { card, index: 0, value: 3, player: None }, Duration::EndOfTurn);
         let event = DamageEvent { source, target: Target::Player(ME), amount: 5, combat: false, heal_marked: false, shielded: None };
-        let parts = damage_event(&mut cx, &[event], &mut Vec::new(), &mut Vec::new());
+        let parts = damage_event(&mut cx, &[event], &mut Vec::new());
         assert!(cx.s().agenda[frame].pending.is_none());
         assert!(parts.iter().any(|p| p.event.target == Target::Player(ME) && p.event.amount == 2));
         assert!(parts.iter().any(|p| p.event.target == Target::Player(PlayerId(1)) && p.event.amount == 3));
@@ -3928,7 +4012,7 @@ mod tests {
         let mut cx = Cx { g: &mut g, frame, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
         let damage = |cx: &mut Cx, to: PlayerId| {
             let event = DamageEvent { source, target: Target::Player(to), amount: 2, combat: false, heal_marked: false, shielded: None };
-            damage_event(cx, &[event], &mut Vec::new(), &mut Vec::new()).iter().map(|p| p.event.amount).sum::<u32>()
+            damage_event(cx, &[event], &mut Vec::new()).iter().map(|p| p.event.amount).sum::<u32>()
         };
         assert_eq!(damage(&mut cx, PlayerId(1)), 2, "no effect names a player yet");
         cantrip_api::Game::add_player_effect(&mut cx, ME, source, EffectKind::ReplacementRule { card, index: 0, value: 0, player: Some(PlayerId(1)) }, Duration::EndOfTurn);
@@ -4324,7 +4408,7 @@ mod tests {
             let mut cx = Cx { g: &mut g, frame, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
             cantrip_api::Game::add_player_effect(&mut cx, them, source, EffectKind::ReplacementRule { card, index: 0, value: 0, player: None }, Duration::EndOfTurn);
             let event = DamageEvent { source, target: Target::Player(ME), amount: 2, combat: false, heal_marked: false, shielded: None };
-            let parts = damage_event(&mut cx, &[event], &mut Vec::new(), &mut Vec::new());
+            let parts = damage_event(&mut cx, &[event], &mut Vec::new());
             assert!(cx.s().agenda[frame].pending.is_none());
             assert_eq!(parts[0].event.target, if choice == Answer::Yes { Target::Player(them) } else { Target::Player(ME) });
             assert_eq!(parts[0].event.amount, if choice == Answer::Yes { 2 } else { 0 });
@@ -4342,9 +4426,9 @@ mod tests {
         let mut cx = Cx { g: &mut g, frame, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
         cantrip_api::Game::add_player_effect(&mut cx, them, source, EffectKind::ReplacementRule { card, index: 0, value: 0, player: None }, Duration::EndOfTurn);
         let event = DamageEvent { source, target: Target::Player(ME), amount: 2, combat: false, heal_marked: false, shielded: None };
-        let first = damage_event(&mut cx, &[event], &mut Vec::new(), &mut Vec::new());
-        let second = damage_event(&mut cx, &[event], &mut Vec::new(), &mut Vec::new());
-        let third = damage_event(&mut cx, &[event], &mut Vec::new(), &mut Vec::new());
+        let first = damage_event(&mut cx, &[event], &mut Vec::new());
+        let second = damage_event(&mut cx, &[event], &mut Vec::new());
+        let third = damage_event(&mut cx, &[event], &mut Vec::new());
         assert_eq!([first[0].event.target, second[0].event.target, third[0].event.target], [Target::Player(ME), Target::Player(them), Target::Player(ME)]);
         assert!(cx.s().agenda[frame].pending.is_none());
     }
@@ -4381,7 +4465,7 @@ mod tests {
         let mut cx = Cx { g: &mut g, frame, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
         cantrip_api::Game::add_player_effect(&mut cx, ME, source, EffectKind::ReplacementRule { card, index: 0, value: 0, player: None }, Duration::EndOfTurn);
         let event = DamageEvent { source, target: Target::Player(ME), amount: 2, combat: false, heal_marked: false, shielded: None };
-        let parts = damage_event(&mut cx, &[event], &mut Vec::new(), &mut Vec::new());
+        let parts = damage_event(&mut cx, &[event], &mut Vec::new());
         assert!(cx.s().agenda[frame].pending.is_none());
         assert!(parts.iter().any(|p| p.event.target == Target::Player(ME) && p.event.amount == 1));
         assert!(parts.iter().any(|p| p.event.target == Target::Player(PlayerId(1)) && p.event.amount == 1));
@@ -4401,7 +4485,7 @@ mod tests {
         cantrip_api::Game::add_player_effect(&mut cx, ME, source, EffectKind::ReplacementRule { card, index: 0, value: 0, player: None }, Duration::EndOfTurn);
         crate::ops::concede(&mut cx, PlayerId(1));
         let event = DamageEvent { source, target: Target::Player(ME), amount: 2, combat: false, heal_marked: false, shielded: None };
-        let parts = damage_event(&mut cx, &[event], &mut Vec::new(), &mut Vec::new());
+        let parts = damage_event(&mut cx, &[event], &mut Vec::new());
         assert!(cx.s().agenda[frame].pending.is_none(), "an impossible partial redirect is not a choice");
         assert_eq!((parts[0].event.target, parts[0].event.amount), (Target::Player(ME), 2));
     }
@@ -4421,7 +4505,7 @@ mod tests {
         cantrip_api::Game::add_player_effect(&mut cx, them, source, EffectKind::ReplacementRule { card, index: 0, value: 0, player: None }, Duration::EndOfTurn);
         cx.g.state.update_frame(frame, |f| f.conceded.push((0, 0, them)));
         let event = DamageEvent { source, target: Target::Player(ME), amount: 2, combat: false, heal_marked: false, shielded: None };
-        let parts = damage_event(&mut cx, &[event], &mut Vec::new(), &mut Vec::new());
+        let parts = damage_event(&mut cx, &[event], &mut Vec::new());
         assert!(cx.s().player(them).lost);
         assert!(cx.s().agenda[frame].pending.is_none(), "no choice is offered for impossible redirection");
         assert_eq!((parts[0].event.target, parts[0].event.amount), (Target::Player(ME), 2));
@@ -4522,7 +4606,7 @@ mod tests {
         let mut cx = Cx { g: &mut g, frame, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
         cantrip_api::Game::add_player_effect(&mut cx, them, source, EffectKind::ReplacementRule { card, index: 0, value: 0, player: None }, Duration::EndOfTurn);
         let event = DamageEvent { source, target: Target::Player(ME), amount: 2, combat: false, heal_marked: false, shielded: None };
-        let parts = damage_event(&mut cx, &[event], &mut Vec::new(), &mut Vec::new());
+        let parts = damage_event(&mut cx, &[event], &mut Vec::new());
         assert!(cx.s().player(them).lost);
         assert!(cx.s().agenda[frame].pending.is_none(), "no one is asked about an impossible redirection");
         assert_eq!((parts[0].event.target, parts[0].event.amount), (Target::Player(ME), 0), "the printed effect applies");
@@ -4552,7 +4636,7 @@ mod tests {
                 cantrip_api::Game::add_player_effect(&mut cx, them, source, EffectKind::ReplacementRule { card, index: 0, value: 0, player: None }, Duration::EndOfTurn);
             }
             let event = DamageEvent { source, target: Target::Player(ME), amount: 2, combat: false, heal_marked: false, shielded: None };
-            damage_event(&mut cx, &[event], &mut Vec::new(), &mut Vec::new());
+            damage_event(&mut cx, &[event], &mut Vec::new());
             let asked = cx.s().agenda[frame].pending.clone().expect("the effect's controller is asked");
             assert_eq!(asked.player, them);
             let RequestKind::May { purpose: Purpose::AskDamage(question, about), .. } = asked.kind else { panic!("{:?}", asked.kind) };

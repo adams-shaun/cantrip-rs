@@ -1,0 +1,39 @@
+# Wrath of God: Bot2's Essence Warden and Grizzly Bears are exiled together in place of dying, and Kalitas's Zombies are part of
+# the same modified event (CR 614.6): the Warden ("whenever another creature enters") leaves in it and sees neither (CR 603.10).
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Kalitas, Traitor of Ghet
+Island x20
+[Bot2 Deck]
+Black Lotus x2
+Mox Pearl
+Essence Warden
+Grizzly Bears
+Wrath of God
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Kalitas, Traitor of Ghet.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Battlefield.Black Lotus#1.Activate(Color: Green)
+Bot2.Hand.Grizzly Bears.Cast
+Bot2.Pass
+Bot2.Hand.Essence Warden.Cast
+Bot2.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Wrath of God.Cast
+Bot2.Pass
+Bot1.Pass
+[T2 Bot2.End]
+[Expect]
+Exile = Grizzly Bears; Essence Warden
+Bot1.Battlefield = Mox Jet; Zombie Token; Zombie Token
+Bot2.Life = 20

@@ -2397,10 +2397,7 @@ fn combat_damage(cx: &mut Cx) -> R<()> {
 /// CR 510.2: all of it is dealt at once, and announced at once (CR 603.2c). A prevention shield two or more sources would
 /// deal damage to prevents whose damage its player or controller chooses (CR 615.7).
 fn deal_combat_damage(cx: &mut Cx, assignments: &[(ObjectId, Target, u32)]) {
-    cx.instruction(|cx| {
-        let (_, _, mut batch) = ops::damage_batch(cx, assignments, true);
-        batch.rest_of_preventions(cx);
-    }, |_| true);
+    cx.instruction(|cx| ops::damage_batch(cx, assignments, true), |_| true);
 }
 
 /// The attackers dealing combat damage in this combat damage step (CR 510.1, 510.4).

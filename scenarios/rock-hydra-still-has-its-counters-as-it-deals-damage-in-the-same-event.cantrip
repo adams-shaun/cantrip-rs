@@ -1,0 +1,44 @@
+# McCoy, Not a Bricklayer gives lifelink to Bot1's creatures with counters on them. A Rock Hydra with two +1/+1 counters fights
+# Grizzly Bears: the Bears' 2 damage to it is prevented and its counters are removed "immediately afterward" (CR 615.5), so it has
+# lifelink as it deals its 2 damage in the same event: Bot1 gains 2, and then the Hydra is 0/0.
+[Bot1 Deck]
+Black Lotus x4
+McCoy, Not a Bricklayer
+Rock Hydra
+Bushwhack
+Forest
+Island x20
+[Bot2 Deck]
+Black Lotus
+Grizzly Bears
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Green)
+Bot1.Battlefield.Black Lotus#1.Activate(Color: White)
+Bot1.Hand.McCoy, Not a Bricklayer.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Red)
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Rock Hydra.Cast(X: 2)
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Grizzly Bears.Cast
+[T3 Bot1.Main1]
+? Bot1.Battlefield.Rock Hydra.Counters.PlusOnePlusOne = 2
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Bushwhack.Cast
+Bot1.Modes(2)
+Bot1.Target(Rock Hydra)
+Bot1.Target(Grizzly Bears)
+[T3 Bot1.Main2]
+[Expect]
+Bot1.Life = 22
+Prevented = 2 Grizzly Bears > Rock Hydra by Rock Hydra
+Bot1.Graveyard.Count = 6
+Bot2.Graveyard = Grizzly Bears; Black Lotus

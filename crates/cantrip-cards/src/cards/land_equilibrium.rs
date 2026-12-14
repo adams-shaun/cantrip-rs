@@ -35,6 +35,6 @@ pub static CARD: CardDef = CardDef {
         puts_that_land_onto_the_battlefield,
         "puts it onto the battlefield, then sacrifices a land",
     )
-    .afterward(then_sacrifices_a_land)],
+    .then(then_sacrifices_a_land)],
     ..oracle::LAND_EQUILIBRIUM
 };

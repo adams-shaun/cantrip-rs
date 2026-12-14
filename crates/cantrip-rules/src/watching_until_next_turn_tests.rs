@@ -83,13 +83,7 @@ fn watch(g: &mut Game, source: ObjectId, controller: PlayerId, watched: &[Object
 
 /// Combat damage dealt at once (CR 510.2): one batch.
 fn combat_damage(g: &mut Game, hits: &[(ObjectId, Target, u32)]) {
-    cx(g).instruction(
-        |cx| {
-            let (_, _, mut batch) = crate::ops::damage_batch(cx, hits, true);
-            batch.rest_of_preventions(cx);
-        },
-        |_| true,
-    );
+    cx(g).instruction(|cx| crate::ops::damage_batch(cx, hits, true), |_| true);
 }
 
 fn triggers(g: &Game, source: ObjectId) -> Vec<cantrip_state::PendingTrigger> {

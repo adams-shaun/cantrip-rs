@@ -333,8 +333,8 @@ Two effects are identical only if all of these hold; when in doubt they are not,
   (lasting, "the next time"), prevention effects (each records the source that prevented the damage, CR 615.6:
   observable), and the rules' own (madness, regeneration, shield counters, an entering permanent's own) are always asked.
 - The effect does nothing but reshape the event and what its definition says it does as it applies: no "you may"
-  (`optional`), no choice of mana (`mana_types`), no card code run on the game as it applies or afterwards (`then`,
-  `afterward`), no damage or tokens added beside the event (`damage`, `plus`), not functioning from a graveyard. Its
+  (`optional`), no choice of mana (`mana_types`), no card code run on the game as it applies or afterwards
+  (`then`), no damage or tokens added beside the event (`damage`, `plus`), not functioning from a graveyard. Its
   controller's draws ("draw two cards instead", `draws`) and win ("you win the game instead", `wins`) depend on nothing
   but the definition and the controller, which identical effects share: K Thought Reflections are ordered unasked.
 - The same ability: the same index through the same card texts (so one definition - two Doubling Seasons, or a Doubling

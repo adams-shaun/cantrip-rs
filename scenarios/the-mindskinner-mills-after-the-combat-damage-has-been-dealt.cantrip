@@ -1,0 +1,34 @@
+# The Mindskinner and Bot1's Grizzly Bears attack, and Bot2's Echo of Dusk (2/2, "as long as there are four or more permanent cards in
+# your graveyard, this creature gets +1/+1 and has lifelink") blocks the Bears. The Mindskinner's 10 damage is prevented and Bot2
+# mills ten Islands "immediately afterward" (CR 615.5), once all the combat damage has been dealt (CR 510.2): the Echo deals its 2
+# without lifelink.
+[Bot1 Deck]
+The Mindskinner
+Black Lotus x2
+Grizzly Bears
+Island x20
+[Bot2 Deck]
+Black Lotus
+Echo of Dusk
+Island x30
+[Actions]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Blue)
+Bot1.Hand.The Mindskinner.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Grizzly Bears.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Echo of Dusk.Cast
+[T3 Bot1.Attackers]
+Bot1.Attack(The Mindskinner; Grizzly Bears)
+Bot2.Block(Echo of Dusk > Grizzly Bears)
+[T3 Bot1.Main2]
+[Expect]
+Bot2.Life = 20
+Bot2.Battlefield.Echo of Dusk.Power = 3
+Bot2.Graveyard.Count = 11
+Bot1.Graveyard.Count = 3

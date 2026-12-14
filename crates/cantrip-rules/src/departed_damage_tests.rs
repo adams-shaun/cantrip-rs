@@ -79,6 +79,7 @@ static ONCE_REDIRECT: CardDef = CardDef {
         applies: to_other,
         apply: to_affected,
         then: None,
+        turns_face_up: false,
         damage: None,
         optional: None,
         once: true,

@@ -1446,8 +1446,10 @@ impl ReplacementDef {
         ReplacementDef { own_everywhere: true, ..self }
     }
 
-    /// What the effect does to the game as it applies, besides reshaping the event.
+    /// What the effect does to the game besides reshaping the event: "instead exile that card and create a Zombie", "draw that
+    /// many cards instead" (`ReplacementDef::then`). The engine does it when the rules have it happen ([`ReplacementThen`]).
     pub const fn then(self, then: ReplacementThen) -> ReplacementDef {
+        assert!(self.kind.more_done().is_some(), "no effect on this kind of event does more than reshape it yet: have the verb that makes the event carry it out in `replace::event`, then say in `ReplacementKind::more_done` when a `then` is done");
         ReplacementDef { then: Some(then), ..self }
     }
 
@@ -1468,14 +1470,8 @@ impl ReplacementDef {
     /// "... you win the game instead" (CR 104.2b, 614.1a): the effect's controller wins the game in place of the event it
     /// replaces, if they can (`ReplacementDef::wins`).
     pub const fn wins(self) -> ReplacementDef {
+        assert!(matches!(self.kind, ReplacementKind::Draw), "only a draw replacement wins the game instead");
         ReplacementDef { wins: true, ..self }
-    }
-
-    /// What the modified event does once the event itself has happened (CR 614.6): "instead puts that land onto the
-    /// battlefield then sacrifices a land" (`ReplacementDef::afterward`).
-    pub const fn afterward(self, afterward: ReplacementThen) -> ReplacementDef {
-        assert!(matches!(self.kind, ReplacementKind::ZoneChange), "only a zone change replacement has more to do after its event");
-        ReplacementDef { afterward: Some(afterward), ..self }
     }
 
     /// Adds damage components to this same damage event (CR 120.4b-d, 614.6).
@@ -1504,7 +1500,7 @@ impl ReplacementDef {
 
 /// A replacement effect a resolving spell or ability makes for a while (CR 611.2), about the object it was made for.
 pub const fn granted_replacement(kind: ReplacementKind, applies: GrantedApplies, apply: GrantedApply, hint: &'static str) -> GrantedReplacementDef {
-    GrantedReplacementDef { hint, show_captured_value: false, kind, applies, apply, then: None, damage: None, optional: None, once: false, becomes: false, text: "" }
+    GrantedReplacementDef { hint, show_captured_value: false, kind, applies, apply, then: None, turns_face_up: false, damage: None, optional: None, once: false, becomes: false, text: "" }
 }
 
 impl GrantedReplacementDef {
@@ -1519,9 +1515,17 @@ impl GrantedReplacementDef {
         GrantedReplacementDef { optional: Some(question), ..self }
     }
 
-    /// What the effect does to the game as it applies, besides reshaping the event.
+    /// What the effect does to the game besides reshaping the event (`GrantedReplacementDef::then`), when the rules have it
+    /// happen ([`ReplacementThen`]).
     pub const fn then(self, then: GrantedThen) -> GrantedReplacementDef {
+        assert!(self.kind.more_done().is_some(), "no effect on this kind of event does more than reshape it yet: have the verb that makes the event carry it out in `replace::event`, then say in `ReplacementKind::more_done` when a `then` is done");
         GrantedReplacementDef { then: Some(then), ..self }
+    }
+
+    /// "Instead it's turned face up and ...": what the effect is about is turned face up as it applies, and the event happens
+    /// to it so (`GrantedReplacementDef::turns_face_up`).
+    pub const fn turns_face_up(self) -> GrantedReplacementDef {
+        GrantedReplacementDef { turns_face_up: true, ..self }
     }
 
     /// Adds damage components to this same damage event (CR 120.4b-d, 614.6).

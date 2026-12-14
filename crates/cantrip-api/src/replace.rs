@@ -469,6 +469,40 @@ pub enum ReplacementKind {
     CombatDamageAssignment,
 }
 
+/// When what an effect does besides reshaping an event (`then`) is done (CR 614.6).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MoreDone {
+    /// As the effect applies.
+    AsItApplies,
+    /// Once the whole event has happened and been announced.
+    AfterTheEvent,
+}
+
+impl ReplacementKind {
+    /// When what an effect replacing this kind of event does besides reshaping it is done, for every such effect: the kind
+    /// alone decides it, so no card has to (and none can) say.
+    ///
+    /// Life gained or lost, damage dealt and objects changing zones can be one event with several parts, and what an effect
+    /// makes of one part besides waits for the others. The rules say so of draws - "if there are any parts of the original
+    /// event that haven't been replaced, those parts occur first, then the card draws happen one at a time" (CR 121.7) - and
+    /// of a prevention: it "takes place at the time the original event would have happened; the rest of the effect takes place
+    /// immediately afterward" (CR 615.5). What else an effect does instead (Kalitas's Zombie, Soul-Scar Mage's counters) is
+    /// part of the one modified event (CR 614.6), so it must not be there while the event is worked out or be seen by what
+    /// leaves in it; it is done with the rest. A draw is one at a time (CR 121.2), and all that replaced one is completed before the next (CR
+    /// 614.11a); conniving, exploring and proliferating are each one action of one player, replaced whole.
+    ///
+    /// None for a kind no printed effect does anything besides reshaping: the verb that makes such an event waits for nothing
+    /// once it has happened (`cantrip_rules::replace::event`), and has to before an effect can be given more to do.
+    pub const fn more_done(self) -> Option<MoreDone> {
+        match self {
+            ReplacementKind::LifeChange | ReplacementKind::Damage | ReplacementKind::ZoneChange => Some(MoreDone::AfterTheEvent),
+            ReplacementKind::Draw | ReplacementKind::Connive | ReplacementKind::Explore | ReplacementKind::Proliferate => Some(MoreDone::AsItApplies),
+            ReplacementKind::Counters | ReplacementKind::DrawInstruction | ReplacementKind::Mill | ReplacementKind::TokenCreation
+            | ReplacementKind::ManaProduction | ReplacementKind::Untap | ReplacementKind::Tap | ReplacementKind::CombatDamageAssignment => None,
+        }
+    }
+}
+
 impl Proposal {
     pub fn kind(&self) -> ReplacementKind {
         match self {
@@ -499,12 +533,19 @@ pub type ReplacementApplies = fn(&dyn Query, &Asker, &Proposal) -> bool;
 pub type ReplacementApply = fn(&dyn Query, &Asker, &mut Proposal);
 
 /// What an effect does besides reshaping the event: the work of "instead you create a Treasure token" (CR 614.1a), done
-/// to the game once the effect has applied. It is handed the event as it was proposed and as the effect left it, so it
+/// to the game. It is handed the event as it was proposed and as the effect left it, so it
 /// can act on the difference (Hullbreacher: a Treasure for the draw the effect replaced). What it does is the modified
 /// event (CR 614.6): a card it has drawn meets the replacement effects that have not yet had their one opportunity at the
 /// event (CR 614.5), so a second Thought Reflection doubles each of the two cards the first one draws, and the first doubles
 /// neither. A question it asks that has no answer yet suspends the run, which is redone with the answer (`Game::ask`): it
 /// returns there, doing nothing more.
+///
+/// When it is done is the engine's to say, from the kind of event alone ([`ReplacementKind::more_done`]), never the card's:
+/// - Of life gained or lost, damage dealt and objects changing zones, the event happens first, as the effects have left all of
+///   it, and is announced; then this is done, before state-based actions are checked or anything triggered is put on the
+///   stack (CR 117.5), and before the instruction that made the event goes on.
+/// - Of a draw, a connive, an explore and a proliferate, this is done as the effect applies: before the action, where the
+///   effect leaves it to happen ("draw a card, then that creature connives").
 pub type ReplacementThen = fn(&mut dyn Game, &Asker, &Proposal, &Proposal);
 
 /// Additional damage components of the modified damage event (CR 120.4b-d, 614.6),
@@ -551,7 +592,7 @@ pub struct FixedManaReplacement {
 
 /// A replacement effect of a static ability (CR 614.1, 604).
 ///
-/// Several of one such effect that only reshape the event, besides its `draws`, `proliferates` and `wins` (no `then`, `afterward`,
+/// Several of one such effect that only reshape the event, besides its `draws`, `proliferates` and `wins` (no `then`,
 /// `optional`, `mana_types`, `damage` or `plus`), are stacked without asking the player which applies first when they are
 /// told apart by nothing they read (RX-12, `cantrip_rules::replace::same_effect`): `applies` and `apply` may read anything of
 /// the source the permanent's row and characteristics hold, but not its timestamp, whether it is a token, its copy row, when
@@ -575,7 +616,8 @@ pub struct ReplacementDef {
     /// One effect may offer a choice of output types while retaining the produced amount (CR 614.5, 106.12b).
     /// Return distinct types when the effect applies, or none when it does not. The callback cannot inspect quantity.
     pub mana_types: Option<fn(&dyn Query, &Asker, ObjectId, PlayerId) -> Vec<Mana>>,
-    /// Game operations the effect performs as it applies (see [`ReplacementThen`]).
+    /// What the effect does besides reshaping the event (see [`ReplacementThen`], which says when): "instead exile that card
+    /// and create a 2/2 black Zombie creature token" (Kalitas), "then sacrifices a land" (Land Equilibrium).
     pub then: Option<ReplacementThen>,
     /// "Draw two cards instead" (CR 121.6, 614.1a): how many cards the effect's controller draws in place of the draw it
     /// replaces, drawn by the engine as the effect applies, as a `then` would draw them - each meeting the effects that have
@@ -597,13 +639,6 @@ pub struct ReplacementDef {
     /// replaces while the win can't happen changes nothing (`cantrip_rules::replace::draws_only_repeat_an_attempt_from_an_empty_library`).
     /// Laboratory Maniac's, Jace, Wielder of Mysteries'.
     pub wins: bool,
-    /// Game operations of the modified event that follow the event itself (CR 614.6): "that player instead puts that land onto
-    /// the battlefield then sacrifices a land" (Land Equilibrium). The event goes on as the effects leave it, and once it has
-    /// happened and been announced - the object where it went, with everything else that moved with it (CR 101.4) - this is
-    /// done, before the instruction or action that made the event goes on, and before state-based actions are checked or
-    /// triggered abilities put on the stack (CR 117.5). It is told the event as it was proposed and as the effect left it, as
-    /// `then` is. Zone changes only (`afterward`).
-    pub afterward: Option<ReplacementThen>,
     /// Additional components of a damage event; see [`ReplacementDamage`].
     pub damage: Option<ReplacementDamage>,
     /// Tokens added to a token creation; see [`ReplacementPlus`].
@@ -628,8 +663,8 @@ pub type GrantedApplies = fn(&dyn Query, &Asker, ObjectId, &Proposal) -> bool;
 /// What a replacement effect a spell or ability made does to the event.
 pub type GrantedApply = fn(&dyn Query, &Asker, ObjectId, &mut Proposal);
 
-/// What a replacement effect a spell or ability made does to the game as it applies, besides reshaping the event: as a
-/// [`ReplacementThen`], also told the object the effect is about.
+/// What a replacement effect a spell or ability made does to the game besides reshaping the event: as a
+/// [`ReplacementThen`], done when one is, also told the object the effect is about.
 pub type GrantedThen = fn(&mut dyn Game, &Asker, ObjectId, &Proposal, &Proposal);
 
 /// [`ReplacementDamage`] for an effect made about an object.
@@ -647,8 +682,13 @@ pub struct GrantedReplacementDef {
     pub kind: ReplacementKind,
     pub applies: GrantedApplies,
     pub apply: GrantedApply,
-    /// Game operations the effect performs as it applies (see [`GrantedThen`]).
+    /// What the effect does besides reshaping the event (see [`GrantedThen`]).
     pub then: Option<GrantedThen>,
+    /// "Instead it's turned face up and ..." (CR 708.8, 614.1a): the object the effect is about is turned face up as the
+    /// effect applies, by the effect's controller (CR 609.1), and the event goes on with it so - the damage is dealt by the
+    /// creature it is face up, the creature that becomes tapped is that one. Turning up that nothing allows does nothing (CR
+    /// 101.2). It is what the event happens to, not something done besides it (`then`). Illusionary Mask's.
+    pub turns_face_up: bool,
     /// Additional components of a damage event; see [`ReplacementDamage`].
     pub damage: Option<GrantedDamage>,
     /// The effect controller may decline this replacement (CR 614.1a).
@@ -689,6 +729,13 @@ pub enum PreventionAmount {
     /// A quantity relative to the event as modified so far (616.1f): Gisela's half, rounded up.
     /// Its opportunity follows the applicable damage lineage; it is not a fixed allowance.
     Relative(PreventionAmountFn),
+    /// "For each 1 damage that would be dealt to this creature, if it has a +1/+1 counter on it, remove a +1/+1 counter from
+    /// it and prevent that 1 damage" (Rock Hydra): as much as the source has counters of this kind, each good for 1 damage.
+    /// The prevention takes place with the event and the counters are removed immediately afterward (CR 615.5), so the engine
+    /// keeps count of those the event's other damage has spoken for: several sources dealing it damage at once share them. It
+    /// applies only while one is left. Of damage that can't be prevented it prevents none, and the counters are removed all
+    /// the same (CR 615.12).
+    CounterForEach(CounterKind),
 }
 
 /// A prevention effect of a static ability (CR 615, 604): "Prevent all damage that would be dealt to Black Panther". It
@@ -704,12 +751,12 @@ pub struct PreventionDef {
     /// The printed quantity contract: all damage, a specific source-event allowance, or an event-relative portion.
     /// Gisela's existing partial-amount callback is `Relative`, never reinterpreted as a specific allowance.
     pub amount: PreventionAmount,
-    /// What the effect does besides preventing the damage (CR 615.5): Rock Hydra's "remove a +1/+1 counter from it and prevent
-    /// that 1 damage". Done to the game as the effect applies to each part of the damage, as a replacement effect's `then` is
-    /// (`ReplacementDef::then`), told that part as it was proposed to the effect and as the effect left it - so the effect's
-    /// next opportunity, at another source's damage dealt at the same time, sees what it did. Where the damage can't be
-    /// prevented the effect still applies, prevents none of it, and this still takes place (CR 615.12), once for each part
-    /// (CR 615.12a). None for an effect that only prevents.
+    /// What the effect does besides preventing the damage (CR 615.5): Anti-Venom's "and put that many +1/+1 counters on him".
+    /// "The prevention takes place at the time the original event would have happened; the rest of the effect takes place
+    /// immediately afterward": once the whole damage event has been dealt, as a replacement effect's `then` is done
+    /// ([`ReplacementThen`]), once for each part of the damage the effect applied to, told that part as it was proposed to the
+    /// effect and as the effect left it. Where the damage can't be prevented the effect still applies, prevents none of it, and
+    /// this still takes place (CR 615.12), once for each part (CR 615.12a). None for an effect that only prevents.
     pub then: Option<ReplacementThen>,
 }
 
@@ -815,7 +862,6 @@ impl ReplacementDef {
         draws: 0,
         proliferates: 0,
         wins: false,
-        afterward: None,
         damage: None,
         plus: None,
         optional: None,
