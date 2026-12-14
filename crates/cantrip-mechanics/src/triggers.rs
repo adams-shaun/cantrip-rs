@@ -1078,7 +1078,7 @@ pub fn you_attack_a_player(q: &dyn Query, me: &Asker, event: &Event) -> Option<F
     match event {
         Event::Attacks { attacker, defender: Target::Player(p), .. }
             if q.controller(*attacker) == me.controller
-                && q.state().attackers.iter().find(|a| a.target == Target::Player(*p)).is_some_and(|a| a.id == *attacker) =>
+                && q.state().attackers().iter().find(|a| a.target == Target::Player(*p)).is_some_and(|a| a.id == *attacker) =>
         {
             Fired::about(Target::Player(*p))
         }
@@ -1094,7 +1094,7 @@ pub fn you_attack_a_player(q: &dyn Query, me: &Asker, event: &Event) -> Option<F
 pub fn you_attack_with_total_power_at_least<const N: i32>(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     match event {
         Event::AttackersDeclared { player, .. }
-            if *player == me.controller && q.state().attackers.iter().map(|a| q.chars(a.id).power.map_or(0, i32::from)).sum::<i32>() >= N =>
+            if *player == me.controller && q.state().attackers().iter().map(|a| q.chars(a.id).power.map_or(0, i32::from)).sum::<i32>() >= N =>
         {
             Fired::PLAIN
         }
@@ -1167,7 +1167,7 @@ pub fn you_cycle_this_card(q: &dyn Query, me: &Asker, event: &Event) -> Option<F
     if player != me.controller || card != me.source {
         return None;
     }
-    let x = q.state().stack.iter().rev().find(|i| i.kind == StackKind::Activated && q.obj(i.object).became == Some(card)).map_or(0, |i| i.x);
+    let x = q.state().stack().iter().rev().find(|i| i.kind == StackKind::Activated && q.obj(i.object).became == Some(card)).map_or(0, |i| i.x);
     Some(Fired { subject: Target::Object(card), data: [x as u32, 0] })
 }
 
@@ -1201,7 +1201,7 @@ pub const fn cycling(mana: ManaCost, text: &'static str) -> AbilityDef {
 /// Whether the creature declared as an attacker is the only one (CR 506.5: "a creature attacks alone if it's the only creature
 /// declared as an attacker during the declare attackers step").
 fn attacks_alone(q: &dyn Query) -> bool {
-    q.state().attackers.len() == 1
+    q.state().attackers().len() == 1
 }
 
 /// "Whenever a creature you control attacks alone" (CR 506.5, 508.1m): the only creature declared as an attacker, controlled
@@ -1243,7 +1243,7 @@ pub fn equipped_creature_attacks_alone(q: &dyn Query, source: ObjectId, event: &
 pub fn creature_you_control_attacks_a_player_alone(q: &dyn Query, source: ObjectId, event: &Event) -> Option<Fired> {
     match event {
         Event::Attacks { attacker, defender: Target::Player(_), .. }
-            if q.state().attackers.len() == 1 && q.controller(*attacker) == q.controller(source) =>
+            if q.state().attackers().len() == 1 && q.controller(*attacker) == q.controller(source) =>
         {
             Fired::about(Target::Object(*attacker))
         }
@@ -1944,7 +1944,7 @@ pub fn you_cast_a_spell_of_color<const COLOR: u8>(q: &dyn Query, me: &Asker, eve
 pub fn you_cast_a_spell_that_targets_a_creature_you_control(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     if let Event::SpellCast { spell, player, .. } = event
         && *player == me.controller
-        && let Some(item) = q.state().stack.iter().find(|i| i.kind == StackKind::Spell && i.object == *spell)
+        && let Some(item) = q.state().stack().iter().find(|i| i.kind == StackKind::Spell && i.object == *spell)
         && q.state().targets(item).iter().filter_map(|t| t.object()).any(|id| {
             crate::targets::permanent(q, id) && q.chars(id).is(CardType::Creature) && q.controller(id) == *player
         })
@@ -1970,7 +1970,7 @@ pub fn repartee(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     if let Event::SpellCast { spell, player, .. } = event
         && *player == me.controller
         && (q.chars(*spell).is(CardType::Instant) || q.chars(*spell).is(CardType::Sorcery))
-        && let Some(item) = q.state().stack.iter().find(|i| i.kind == StackKind::Spell && i.object == *spell)
+        && let Some(item) = q.state().stack().iter().find(|i| i.kind == StackKind::Spell && i.object == *spell)
         && q.state().targets(item).iter().filter_map(|t| t.object()).any(|id| {
             crate::targets::permanent(q, id) && q.chars(id).is(CardType::Creature)
         })
@@ -2133,7 +2133,7 @@ pub const PROWESS: AbilityDef = triggered(when_asked(EventMask::SPELL_CAST, nonc
 pub fn instant_or_sorcery_cast_or_copied(q: &dyn Query, event: &Event) -> Option<(ObjectId, PlayerId)> {
     let (spell, player) = match *event {
         Event::SpellCast { spell, player, .. } => (spell, player),
-        Event::Copied { copy, player, .. } if q.state().stack.iter().any(|i| i.kind == StackKind::Spell && i.object == copy) => (copy, player),
+        Event::Copied { copy, player, .. } if q.state().stack().iter().any(|i| i.kind == StackKind::Spell && i.object == copy) => (copy, player),
         _ => return None,
     };
     let c = q.chars(spell);
@@ -2643,7 +2643,7 @@ pub const CREATURE_ATTACKS_YOU: Trigger = when_asked(EventMask::ATTACKS, creatur
 /// Trouble in Pairs print it.
 pub fn an_opponent_attacks_you_with_two_or_more_creatures(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     match event {
-        Event::AttackersDeclared { .. } if q.state().attackers.iter().filter(|a| a.target == Target::Player(me.controller)).count() >= 2 => Fired::PLAIN,
+        Event::AttackersDeclared { .. } if q.state().attackers().iter().filter(|a| a.target == Target::Player(me.controller)).count() >= 2 => Fired::PLAIN,
         _ => None,
     }
 }

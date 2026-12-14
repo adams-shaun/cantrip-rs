@@ -352,7 +352,7 @@ pub fn two_or_more_attacking_you_or_your_planeswalkers(q: &dyn Query, asker: &As
     };
     let this_combat = crate::history::this_combat(q);
     if !this_combat.iter().any(|r| matches!(r.event, Event::AttackersDeclared { .. })) {
-        return q.state().attackers.iter().filter(|a| mine(a.target)).count() >= 2;
+        return q.state().attackers().iter().filter(|a| mine(a.target)).count() >= 2;
     }
     this_combat
         .iter()
@@ -360,7 +360,7 @@ pub fn two_or_more_attacking_you_or_your_planeswalkers(q: &dyn Query, asker: &As
             Event::Attacks { attacker, .. } => Some(attacker),
             _ => None,
         })
-        .filter(|&attacker| match q.state().attackers.iter().find(|a| a.id == attacker) {
+        .filter(|&attacker| match q.state().attackers().iter().find(|a| a.id == attacker) {
             Some(now) => mine(now.target),
             None => mine(q.attacked_as_it_left(attacker)),
         })

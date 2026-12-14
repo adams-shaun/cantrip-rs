@@ -411,7 +411,14 @@ pub enum Layer {
 /// one function finite; the order effects apply in, dependencies included (CR 613.8), is the layer pass's
 /// (`cantrip_rules::layers`), not the function's.
 pub trait LayerQuery {
-    fn state(&self) -> &GameState;
+    /// The position, for the engine's own use: what this view answers from, read with nothing noted. Only the core asks
+    /// it, and notes what it gives out of it in its own words (`cantrip_state::seen`); card code asks `state`.
+    fn position(&self) -> &GameState;
+    /// The position as card code reads it: a name placed on `Seen` notes what it gives out while what a question reads is
+    /// being noted, and every other notes everything.
+    fn state(&self) -> &Seen {
+        Seen::of(self.position())
+    }
     fn cards(&self) -> &CardTable;
     /// Every event since the game began (`crate::history`): what a static ability's condition about the past asks, "as
     /// long as you've lost life this turn" (CR 611.3a: its effect is not locked in, so the layers ask it again whenever
@@ -420,13 +427,13 @@ pub trait LayerQuery {
     /// An ability `source` has from the text it has now, as linked abilities know it (CR 607.1; `Query::linked_to`): what
     /// a static ability of that text asks `exiled_with` for.
     fn linked_to(&self, source: ObjectId) -> Linked {
-        self.cards().linked_to(self.state(), source)
+        self.cards().linked_to(self.position(), source)
     }
     /// The definition the static ability being asked of `source` is printed on (CR 607.1): the one `source` has now
     /// (`CardTable::current`), or - for an ability of one of a merged permanent's other components (CR 702.140e) - that
     /// component's card. What "the card's delayed ability" a static ability gives is named by.
     fn text_of(&self, source: ObjectId) -> CardId {
-        self.cards().current(self.state().obj(source))
+        self.cards().current(&self.state().obj(source))
     }
     /// The ability that made the emblem `emblem` (`Query::made_by`).
     fn made_by(&self, emblem: ObjectId) -> Option<Linked> {
@@ -449,11 +456,11 @@ pub trait LayerQuery {
     /// settled with its copiable values (CR 613.2c), so this is what `Query::mana_value` gives, without asking for the
     /// characteristics still being worked out. What "its mana value" reads in a static ability's effect (Opalescence).
     fn mana_value(&self, id: ObjectId, so_far: &Chars) -> u32 {
-        crate::mana_value_of(&|card| self.cards().get(card), self.state(), id, so_far)
+        crate::mana_value_of(&|card| self.cards().get(card), self.position(), id, so_far)
     }
     /// The words an object's text has now (CR 612): what a static ability names, read through its source's words.
     fn words(&self, id: ObjectId) -> Words {
-        crate::words(self.cards(), self.state(), id)
+        crate::words(self.cards(), self.position(), id)
     }
     /// Who controls an object as the layers stand (CR 613.1b): in layer 2, as the control-changing effects applied so far
     /// leave it - what a control-changing ability whose reach depends on control reads ("each creature an opponent
@@ -7069,6 +7076,7 @@ impl CardTable {
     /// made, and names what it gives by its own card. A component's exception texts use that component's link too.
     /// An object with no exception text anywhere walks a plain list, and any other the full walk boxed, as `texts` does.
     pub fn texts_linked<'a>(&'a self, s: &'a GameState, id: ObjectId) -> impl Iterator<Item = (CardId, Option<Linked>)> + use<'a> {
+        cantrip_state::seen::read_values(id, cantrip_state::Aspects::VALUES);
         let obj = s.obj(id);
         let copy = obj.copy.as_ref().filter(|_| obj.marks.face_down_as.is_none());
         let sources = copy.filter(|c| c.merged != 0).map_or(&[][..], |c| s.merged_sources(c));
@@ -7127,6 +7135,7 @@ impl CardTable {
     /// the definition it has (`current`: a copy's, the face up), read as a whole card (`linked_card`), acquired with that
     /// text (`GameState::copy_acquired`).
     pub fn linked_to(&self, s: &GameState, source: ObjectId) -> Linked {
+        cantrip_state::seen::read_values(source, cantrip_state::Aspects::VALUES);
         Linked { object: source, text: self.linked_card(self.current(s.obj(source))), acquired: s.copy_acquired(source) }
     }
 

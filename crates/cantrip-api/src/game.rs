@@ -266,7 +266,7 @@ impl From<&'static Question> for Wording {
 pub fn may_cause(q: &dyn Query, causer: PlayerId, player: PlayerId, kind: CauseKind) -> bool {
     for &id in q.state().battlefield() {
         let o = q.obj(id);
-        let def = q.card(q.card_table().current(o));
+        let def = q.card(q.card_table().current(&o));
         // A permanent that has lost all its abilities has no such rule (CR 613.1f).
         if def.cause_rules.is_empty() || q.lost_all_abilities(id) {
             continue;
@@ -282,7 +282,7 @@ pub fn may_cause(q: &dyn Query, causer: PlayerId, player: PlayerId, kind: CauseK
 /// An object's mana cost (CR 202.1) as its characteristics `c` give it (`Query::mana_cost`): the card's or the one it
 /// copies, none for a copy that has none (CR 707.9b) or a face-down permanent (CR 708.2a), and a Room's unlocked doors on
 /// the battlefield (CR 709.5).
-pub fn mana_cost_of(card: &dyn Fn(CardId) -> &'static CardDef, obj: &Obj, c: &Chars) -> ManaCost {
+pub fn mana_cost_of(card: &dyn Fn(CardId) -> &'static CardDef, obj: impl std::ops::Deref<Target = Obj>, c: &Chars) -> ManaCost {
     if c.no_cost {
         return ManaCost::ZERO;
     }
@@ -307,6 +307,7 @@ pub fn mana_value_as_permanent(card: &dyn Fn(CardId) -> &'static CardDef, state:
 }
 
 fn mana_value_with_x(card: &dyn Fn(CardId) -> &'static CardDef, state: &GameState, id: ObjectId, c: &Chars, x: u32) -> u32 {
+    cantrip_state::seen::read_values(id, cantrip_state::Aspects::VALUES);
     let obj = state.obj(id);
     // CR 713.5c, 202.3c: a melded permanent with its combined back face's characteristics has the sum of its cards' front
     // faces' mana values; a copy of it has its values' alone, 0 - another permanent, or the melded permanent itself once a
@@ -358,7 +359,14 @@ impl Drop for OthersText<'_> {
 
 /// Reading the game.
 pub trait Query {
-    fn state(&self) -> &GameState;
+    /// The position, for the engine's own use: what this view answers from, read with nothing noted. Only the core asks
+    /// it, and notes what it gives out of it in its own words (`cantrip_state::seen`); card code asks `state`.
+    fn position(&self) -> &GameState;
+    /// The position as card code reads it: a name placed on `Seen` notes what it gives out while what a question reads is
+    /// being noted, and every other notes everything.
+    fn state(&self) -> &Seen {
+        Seen::of(self.position())
+    }
     /// The combined pregame color identities of `player`'s designated commanders (CR 903.4a, 903.4f; two commanders,
     /// CR 702.124c). None is no commander; Some(NONE) is a colorless identity. Neither contains colorless mana.
     /// Arcane Signet, Command Tower, Commander's Sphere and Path of Ancestry use this same quality.
@@ -443,7 +451,7 @@ pub trait Query {
     /// (`Event::Attacks::defending`, or `Event::AttackAssigned` for entering attacking and reselected targets).
     /// None for a creature that has never been attacking.
     fn defending_player(&self, attacker: ObjectId) -> Option<PlayerId> {
-        if let Some(a) = self.state().attackers.iter().find(|a| a.id == attacker) {
+        if let Some(a) = self.state().attackers().iter().find(|a| a.id == attacker) {
             return Some(a.defending);
         }
         self.history().all().iter().rev().find_map(|r| match r.event {
@@ -500,6 +508,12 @@ pub trait Query {
     /// An object's rules information after every continuous effect (CR 613). A phased-out source is read as it last
     /// existed phased in (CR 608.2h, 702.15c); projected current characteristics are separate from source information.
     fn chars(&self, id: ObjectId) -> Chars;
+
+    /// Its card types alone, `chars(id).types`. Asking only these asks nothing of what its power is worked out from, so an offer
+    /// isn't taken to depend on that (`cantrip_state::seen`).
+    fn types(&self, id: ObjectId) -> TypeSet {
+        self.chars(id).types
+    }
 
     /// Whether `source`, whose own colors are `colors`, is colorless as a source of damage now (CR 609.7, 702.16e): a static
     /// ability of a permanent with its abilities says so of it (`CardDef::colorless_damage_sources`, Ghostly Flame). The one
@@ -562,7 +576,7 @@ pub trait Query {
     /// from a permanent spell (CR 400.7a). Independent of a resolving ability's
     /// captured text: an entry choice reads the permanent's own text.
     fn words_as_enters(&self, entering: &Entering) -> Words {
-        crate::words_for_entry(self.card_table(), self.state(), entering)
+        crate::words_for_entry(self.card_table(), self.position(), entering)
     }
 
     /// The id of a definition in the card table (a token's, an exception's).
@@ -573,7 +587,7 @@ pub trait Query {
 
     /// The game's event history, for any question about what has happened (`crate::history`).
     fn history(&self) -> History<'_> {
-        History::with_receipts(self.events(), self.state().turn.number, &self.state().cost_receipts)
+        History::with_receipts(self.events(), self.state().turn.number, &self.position().cost_receipts)
     }
 
     /// The objects of the batch a "one or more" ability (`TriggeredDef::once_per_batch`) was triggered by
@@ -600,7 +614,7 @@ pub trait Query {
         }
     }
 
-    fn obj(&self, id: ObjectId) -> &Obj {
+    fn obj(&self, id: ObjectId) -> SeenObj<'_> {
         self.state().obj(id)
     }
 
@@ -637,7 +651,7 @@ pub trait Query {
     /// The back face of a nonmodal double-faced object, up, has no mana cost but the mana value of its front face's
     /// (CR 202.3b, 712.6b, 712.6d: a transformed permanent, a spell cast transformed); a copy of that face has 0.
     fn mana_value(&self, id: ObjectId) -> u32 {
-        mana_value_of(&|card| self.card(card), self.state(), id, &self.chars(id))
+        mana_value_of(&|card| self.card(card), self.position(), id, &self.chars(id))
     }
 
     /// The characteristics a face-down permanent would have if it were face up (CR 702.37e, 702.168d: "if the permanent wouldn't
@@ -647,14 +661,16 @@ pub trait Query {
     /// grants an ability gives it. Judged by naming it on `GameState::judged_face_up` for the length of the question, which
     /// keeps the layers' pass for it apart; any other object's are its characteristics.
     fn chars_if_face_up(&self, id: ObjectId) -> Chars {
-        let state = self.state();
-        let obj = state.obj(id);
+        let obj = self.position().obj(id);
+        cantrip_state::seen::read_object(id, cantrip_state::Aspects::VALUES);
         if obj.face_down_values().is_none() || !matches!(obj.zone.kind(), ZoneKind::Battlefield | ZoneKind::PhasedOut) {
             return self.chars(id);
         }
-        let was = state.judged_face_up.replace(Some(id));
+        // Which card is judged so is a word of the question, no part of the position (`GameState::judged_face_up`).
+        let judged = &self.position().judged_face_up;
+        let was = judged.replace(Some(id));
         let chars = self.chars(id);
-        state.judged_face_up.set(was);
+        judged.set(was);
         chars
     }
 
@@ -711,7 +727,7 @@ pub trait Query {
         // Its own faces' (the one up, a token's under its exceptions), or a copy effect's over it.
         let (values, copied) = match obj.copiable() {
             Some(c) if obj.own_faces(&c) => (Copiable { card: self.chars(id).card, ..c }, false),
-            Some(c) if self.cast_as_a_door(obj, &c) => (Copiable { card: obj.card, ..c }, false),
+            Some(c) if self.cast_as_a_door(&obj, &c) => (Copiable { card: obj.card, ..c }, false),
             Some(c) => (c, true),
             None if obj.bestowed => (Copiable::of(obj.card), false),
             None => (Copiable::of(self.chars(id).card), false),
@@ -752,7 +768,8 @@ pub trait Query {
     /// either: no card from outside the game is brought into one (CR 903.11) but by the companion's special action, which
     /// looks at the companion itself.
     fn outside_the_game(&self, player: PlayerId) -> Vec<ObjectId> {
-        if self.state().commander || self.state().player_controller(player) != player {
+        // Whether it is a Commander game is a fact of the game, not of the position.
+        if self.position().commander || self.state().player_controller(player) != player {
             return Vec::new();
         }
         self.state().zone(Zone::sideboard(player)).to_vec()
@@ -802,6 +819,7 @@ pub trait Query {
     /// checked (CR 601.2c): "up to one target creature they control", where "they" is the player an earlier slot
     /// chose. Empty outside a target filter.
     fn chosen_targets(&self) -> &[Target] {
+        cantrip_state::seen::everything();
         &[]
     }
 
@@ -810,12 +828,14 @@ pub trait Query {
     /// Whether the targets are being judged as if the gift of the spell they are for were promised (CR 702.174m): asked of a
     /// gift spell with no target without it, to see whether the promise would give it one. `gift::promised` reads it.
     fn gift_assumed(&self) -> bool {
+        cantrip_state::seen::everything();
         false
     }
 
     /// The opponent the target slot being judged is for: its opponent in a `TargetSpec::EACH_OPPONENT` slot, or the opponent
     /// who chooses a slot of an opponent's choice (`TargetSpec::opponent_chooses`, CR 601.7a, 602.3a). None for any other.
     fn slot_opponent(&self) -> Option<PlayerId> {
+        cantrip_state::seen::everything();
         None
     }
 
@@ -823,6 +843,7 @@ pub trait Query {
     /// was made (`EffectKind::Replacement`'s `into`, CR 614.9): Nova Pentacle's "that damage is dealt to target creature of
     /// an opponent's choice instead". `Target::None` outside such an effect's functions.
     fn redirected_to(&self) -> Target {
+        cantrip_state::seen::everything();
         Target::None
     }
 
@@ -831,6 +852,7 @@ pub trait Query {
     /// library", each of its effects its own. Answered for its `applies` and `apply` and, through `Game`, its `then`; 0
     /// outside such an effect's functions.
     fn replacement_value(&self) -> u32 {
+        cantrip_state::seen::everything();
         0
     }
 
@@ -838,6 +860,7 @@ pub trait Query {
     /// `player`, CR 608.2h): Lightning, Army of One's "that player", each of its effects its own. `None` outside such an
     /// effect's functions.
     fn replacement_player(&self) -> Option<PlayerId> {
+        cantrip_state::seen::everything();
         None
     }
 
@@ -845,6 +868,7 @@ pub trait Query {
     /// planeswalker that player controls", where the player is the one the damage was dealt to (CR 603.3d). `Target::None`
     /// outside a trigger's target filter.
     fn event_subject(&self) -> Target {
+        cantrip_state::seen::everything();
         Target::None
     }
 
@@ -852,6 +876,7 @@ pub trait Query {
     /// "destroy up to one target artifact or enchantment with mana value X" on "when you cycle this card", where X is the X of
     /// the cycling cost paid (CR 702.29c, 107.3a). `[u32::MAX; 2]` outside a trigger's target filter.
     fn event_data(&self) -> [u32; 2] {
+        cantrip_state::seen::everything();
         [u32::MAX; 2]
     }
 
@@ -859,6 +884,7 @@ pub trait Query {
     /// its trigger event and condition: the card name its creating resolution chose. None for any other ability, and for one
     /// that carries none. Its effect reads its stack item's (`StackItem::chosen`).
     fn delayed_chosen(&self) -> Option<ChosenValue> {
+        cantrip_state::seen::everything();
         None
     }
 
@@ -869,17 +895,22 @@ pub trait Query {
     /// is only asked whether some announcement could have a legal target, before X is announced: the filter then allows
     /// what some X would.
     fn announced_x(&self) -> Option<u32> {
+        cantrip_state::seen::everything();
         None
     }
 
     /// Objects paid to a specific component and part of the immediate mana ability currently resolving
     /// (CR 605.3, 608.2h), as they were paid. Empty outside its callback.
-    fn mana_ability_cost_objects(&self, _component: usize, _part: crate::CostPart) -> Vec<ObjectId> { Vec::new() }
+    fn mana_ability_cost_objects(&self, _component: usize, _part: crate::CostPart) -> Vec<ObjectId> {
+        cantrip_state::seen::everything();
+        Vec::new()
+    }
 
     /// The X announced for the mana ability currently being activated (CR 107.3k, 605.3). This is that activation's
     /// value, including a variable counter-removal cost, even after paying a cost moves its source. None outside it;
     /// the permanent's original casting X is unchanged.
     fn mana_ability_x(&self) -> Option<u32> {
+        cantrip_state::seen::everything();
         None
     }
 
@@ -889,6 +920,7 @@ pub trait Query {
     /// replacement or prevention effect does besides changing the event (CR 614.1a, 615.5), that effect's own. Silhouette's
     /// "if a spell or ability that targets that creature would cause a source to deal damage to that creature".
     fn instructing(&self) -> Option<&StackItem> {
+        cantrip_state::seen::everything();
         None
     }
 
@@ -901,6 +933,7 @@ pub trait Query {
     /// mana abilities look back over (CR 605.1b, 605.3a; the rules engine's mana interval), nested inside this one when it
     /// pays this one's costs, and it names no ability on the stack.
     fn activation_under_way(&self) -> Option<ActivationUnderWay> {
+        cantrip_state::seen::everything();
         None
     }
 
@@ -911,6 +944,7 @@ pub trait Query {
     /// cleanup discard). The same answer `may_cause` is asked with (CR 101.2). Wilt-Leaf Liege's "if a spell or ability an
     /// opponent controls causes you to discard this card".
     fn effect_controller(&self) -> Option<PlayerId> {
+        cantrip_state::seen::everything();
         None
     }
 
@@ -1062,7 +1096,7 @@ pub trait Query {
     /// resolves. This does not change `attached_to`'s current-only contract.
     fn battlefield_source_is_enchanted(&self, source: ObjectId) -> bool {
         let s = self.state();
-        if source.index() >= s.objects.len() { return false; }
+        if !s.has_object(source) { return false; }
         if let Some(known) = s.last_known(source).or_else(|| s.phased_last_known(source)) {
             known.enchanted
         } else {
@@ -1081,12 +1115,12 @@ pub trait Query {
     /// Whether an attacking creature is attacking (CR 506.3): declared as an attacker, or put onto the battlefield
     /// attacking (CR 508.4), and not removed from combat since.
     fn is_attacking(&self, id: ObjectId) -> bool {
-        self.state().attackers.iter().any(|a| a.id == id)
+        self.state().attackers().iter().any(|a| a.id == id)
     }
 
     /// Whether a creature is blocking (CR 509.1g), even after all creatures it blocked have left combat.
     fn is_blocking(&self, id: ObjectId) -> bool {
-        self.state().blockers.contains(&id)
+        self.state().blockers().contains(&id)
     }
 
     /// The exact creatures `source` is blocking (CR 509.1g), or was blocking as it last existed on the battlefield
@@ -1097,12 +1131,12 @@ pub trait Query {
     /// whether they can still be affected. `is_blocking` continues to ask current status only.
     fn creatures_blocked_by(&self, source: ObjectId) -> Vec<ObjectId> {
         let s = self.state();
-        if source.index() >= s.objects.len() { return Vec::new(); }
+        if !s.has_object(source) { return Vec::new(); }
         if let Some(known) = s.last_known(source).or_else(|| s.phased_last_known(source)) {
             crate::history::note_read();
             s.members(known.blocked_creatures).to_vec()
         } else {
-            s.blocks.iter().filter(|b| b.blocker == source).map(|b| b.attacker).collect()
+            s.blocks().iter().filter(|b| b.blocker == source).map(|b| b.attacker).collect()
         }
     }
 
@@ -1112,12 +1146,12 @@ pub trait Query {
     /// contract as `creatures_blocked_by`; an earlier combat removal is never revived by a subsequent zone change.
     fn creatures_blocking(&self, source: ObjectId) -> Vec<ObjectId> {
         let s = self.state();
-        if source.index() >= s.objects.len() { return Vec::new(); }
+        if !s.has_object(source) { return Vec::new(); }
         if let Some(known) = s.last_known(source).or_else(|| s.phased_last_known(source)) {
             crate::history::note_read();
             s.members(known.blocking_creatures).to_vec()
         } else {
-            s.blocks.iter().filter(|b| b.attacker == source).map(|b| b.blocker).collect()
+            s.blocks().iter().filter(|b| b.attacker == source).map(|b| b.blocker).collect()
         }
     }
 
@@ -1163,14 +1197,14 @@ pub trait Query {
     /// combat (CR 702.22f), has none.
     fn creatures_banded_with(&self, source: ObjectId) -> Vec<ObjectId> {
         let s = self.state();
-        if source.index() >= s.objects.len() { return Vec::new(); }
+        if !s.has_object(source) { return Vec::new(); }
         if let Some(known) = s.last_known(source).or_else(|| s.phased_last_known(source)) {
             crate::history::note_read();
             return s.members(known.banded_creatures).to_vec();
         }
-        let band = s.attackers.iter().find(|a| a.id == source).map_or(0, |a| a.band);
+        let band = s.attackers().iter().find(|a| a.id == source).map_or(0, |a| a.band);
         if band == 0 { return Vec::new(); }
-        s.attackers.iter().filter(|a| a.band == band && a.id != source).map(|a| a.id).collect()
+        s.attackers().iter().filter(|a| a.band == band && a.id != source).map(|a| a.id).collect()
     }
 
     /// Whether a creature that has left the battlefield was attacking as it last was there (CR 506.3, 603.10a), from its
@@ -1202,7 +1236,7 @@ pub trait Query {
 
     /// Whether an attacking creature has been blocked (CR 509.1h): it stays blocked when its blockers leave.
     fn is_blocked(&self, id: ObjectId) -> bool {
-        self.state().attackers.iter().any(|a| a.id == id && a.blocked)
+        self.state().attackers().iter().any(|a| a.id == id && a.blocked)
     }
 
     /// Whether a permanent is saddled (CR 702.171b): it was this turn. One that has left the battlefield is as it last
@@ -1243,7 +1277,7 @@ pub trait Query {
 
     /// Whether a permanent is suspected (CR 701.60b): the designation lasts until it leaves the battlefield.
     fn is_suspected(&self, id: ObjectId) -> bool {
-        self.state().effects.iter().any(|e| e.affected == id && e.kind == EffectKind::Suspected)
+        self.state().effects().iter().any(|e| e.affected == id && e.kind == EffectKind::Suspected)
     }
 
     /// Whether `target` could be chosen by `asker` for a spell or ability: hexproof and protection (CR 702.11,

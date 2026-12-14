@@ -1078,6 +1078,12 @@ and Arcane Adaptation on turn 5.
 object worked out alone wherever the two must agree: a layer with no pass, or an object no entry with a dependency
 reaches. A mismatch panics.
 
+**What each answer read.** Card code reads the position through `Seen` (`cantrip-state/src/seen.rs`), which can note what it
+gives out: a name placed on it notes just that, any other everything. The pass keeps with each result what working it out read,
+where somebody was noting then, and works one kept without again for who is. It decides nothing yet: stage 3 of
+`docs/payment-design.md` ("Seen, as built") is what it is for. Under CANTRIP_VERIFY a fresh pass must note the same, and the same
+question with every part it noted unchanged must have the same answer (`cantrip-rules/src/noted.rs`).
+
 **What goes.** `in_order`'s snapshots and its waiting, `by_dependency`, `ready`, and `lost_to_statics` and
 `land_text_lost` as separate fixpoints (their answers become the pass's records). KI-41's held per-pair judgement
 (`through_others`, `layer_dependencies`) is not landed.
@@ -4958,7 +4964,8 @@ zone-change batch and 28% the layer recompute. The targets set then: 10 us per d
 14x on 16 cores, a 10 us copy.
 
 `cargo run --release -p cantrip-bench -- --games 128` measures the engine on the same games every run ("engine
-answering ... us per decision", one thread). The spike
+answering ... us per decision", one thread); `--notes` has it note what every priority offer reads, and `--readers` counts who
+reads everything. The spike
 (nineteen cards, no features) answered in 1.95 us. With every card and every rules feature it is **5.06 us** per
 decision (2026-10-15), 5.90 us after ending the turn (CR 725) and the exact cleanup step (2026-10-16, 5.99 us before); 6.03-6.45 us after mana
 restricted to abilities of [type] sources (CR 106.6), against 6.08-6.14 us before on the same, noisy, machine. Costs that depend

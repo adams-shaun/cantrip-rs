@@ -13,7 +13,7 @@ fn less_for_each_permanent(q: &dyn Query, player: PlayerId, counts: impl Fn(Obje
 
 /// This spell costs {1} less to cast for each artifact you control.
 pub fn for_artifacts(q: &dyn Query, _: ObjectId, player: PlayerId, _: Costed, _: &[Target]) -> CostDelta {
-    less_for_each_permanent(q, player, |id| q.chars(id).is(CardType::Artifact))
+    less_for_each_permanent(q, player, |id| q.types(id).has(CardType::Artifact))
 }
 
 /// "Spells you cast have affinity for artifacts" (CR 702.41a, 702.41b, 604.1): a static ability of the source, asked as each
@@ -41,7 +41,7 @@ pub fn for_artifact_creatures(q: &dyn Query, _: ObjectId, player: PlayerId, _: C
 /// Sapling Nursery prints affinity for Forests.
 pub fn for_land_type<const TYPE: u16>(q: &dyn Query, source: ObjectId, player: PlayerId, _: Costed, _: &[Target]) -> CostDelta {
     let wanted = crate::lands::word(q, source, TYPE);
-    let lands = q.permanents_of(player).into_iter().filter(|&id| q.chars(id).is(CardType::Land) && q.chars(id).subtypes.has(wanted)).count();
+    let lands = q.permanents_of(player).into_iter().filter(|&id| q.types(id).has(CardType::Land) && q.chars(id).subtypes.has(wanted)).count();
     CostDelta::less(lands as u32)
 }
 
@@ -58,7 +58,7 @@ pub fn for_creature_type<const TYPE: u16>(q: &dyn Query, source: ObjectId, playe
 /// "Affinity for creatures" (CR 702.41a): this spell costs {1} less to cast for each creature you control. Witherbloom, the
 /// Balancer prints it for itself, and `instants_and_sorceries_you_cast` gives it to the spells of the same controller.
 pub fn for_creatures(q: &dyn Query, _: ObjectId, player: PlayerId, _: Costed, _: &[Target]) -> CostDelta {
-    less_for_each_permanent(q, player, |id| q.chars(id).is(CardType::Creature))
+    less_for_each_permanent(q, player, |id| q.types(id).has(CardType::Creature))
 }
 
 /// "Instant and sorcery spells you cast have affinity for creatures" (CR 702.41a, 702.41b, 604.1): a static ability of the
@@ -84,5 +84,5 @@ pub fn for_outlaws(q: &dyn Query, _: ObjectId, player: PlayerId, _: Costed, _: &
 /// "Affinity for planeswalkers" (CR 702.41a): this spell costs {1} less to cast for each planeswalker you control. Tomik, Wielder
 /// of Law prints it.
 pub fn for_planeswalkers(q: &dyn Query, _: ObjectId, player: PlayerId, _: Costed, _: &[Target]) -> CostDelta {
-    less_for_each_permanent(q, player, |id| q.chars(id).is(CardType::Planeswalker))
+    less_for_each_permanent(q, player, |id| q.types(id).has(CardType::Planeswalker))
 }

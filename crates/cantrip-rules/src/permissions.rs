@@ -3,6 +3,7 @@
 
 use cantrip_api::*;
 
+use cantrip_state::seen;
 use crate::{Cx, static_rules};
 use crate::actions::sorcery_timing;
 use crate::cast::as_cast::{
@@ -113,22 +114,24 @@ pub fn each_play_rule_named(q: &dyn Query, cards: &CardTable, player: PlayerId, 
     // Each rule's own text, whatever ability is being asked or resolved meanwhile.
     let _others = q.others_text();
     let s = q.state();
+    let values = |id: ObjectId| s.obj(id).row_for(Aspects::VALUES);
     if cards.any_play_rules {
         // Of the command zone, the emblems alone: a commander's play rules function on the battlefield (CR 113.6).
         let emblems: &[ObjectId] = if command { s.zone(Zone::COMMAND) } else { &[] };
-        for &id in s.battlefield().iter().chain(emblems.iter().filter(|&&id| cards.is_emblem(s.obj(id)))) {
-            let obj = s.obj(id);
-            if obj.controller != player || !cards.texts(s, obj).any(|c| cards.play_rules[c.0 as usize]) || q.lost_all_abilities(id) {
+        for &id in s.battlefield().iter().chain(emblems.iter().filter(|&&id| cards.is_emblem(values(id)))) {
+            let obj = values(id);
+            if obj.controller != player || !cards.texts(q.position(), obj).any(|c| cards.play_rules[c.0 as usize]) || q.lost_all_abilities(id) {
                 continue;
             }
             // A merged permanent has its other components' play rules too (CR 702.140e), and a Room its unlocked doors'
             // (CR 709.5), each named by its own card.
-            for card in cards.texts(s, obj) {
+            for card in cards.texts(q.position(), obj) {
                 walk(q, cards, player, id, card, cards.get(card).play_rules, &mut 0, true, &mut f);
             }
         }
     }
-    if layers::play_rules_given_possible(cards, s) {
+    seen::read(Facets::RULES);
+    if layers::play_rules_given_possible(cards, q.position()) {
         for &id in s.battlefield() {
             if s.obj(id).controller != player {
                 continue;
@@ -140,7 +143,7 @@ pub fn each_play_rule_named(q: &dyn Query, cards: &CardTable, player: PlayerId, 
             }
         }
     }
-    for e in &s.effects {
+    for e in s.effects() {
         if let EffectKind::PlayerPlayRule(ability) = e.kind
             && e.controller == player
             && let AbilityDef::PlayRule(given) = cards.ability(ability)
@@ -864,7 +867,7 @@ impl Speed<'_> {
 /// (`CardDef::flash_if`), judged for `player`, who would cast it, now - as the casting would start (the rulings: losing what the
 /// condition asks for during the casting, or in response to the spell, changes nothing).
 pub(crate) fn flash_if_met(cx: &Cx, def: &CardDef, card: ObjectId, player: PlayerId) -> bool {
-    def.flash_if.is_some_and(|condition| condition(cx, &Asker { instance: None, source: card, controller: player, by: None, spell: true }))
+    def.flash_if.is_some_and(|condition| crate::noted::holds(cx, condition, &Asker { instance: None, source: card, controller: player, by: None, spell: true }))
 }
 
 /// An instant, or a spell with flash (CR 307.5, 702.8).

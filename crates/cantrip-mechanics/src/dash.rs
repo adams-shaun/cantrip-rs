@@ -19,7 +19,7 @@ pub const fn way(cost: ManaCost, text: &'static str) -> WayDef {
 pub const RIDERS: &[(u8, u8)] = &[(1, 0)];
 
 fn dashed(view: &dyn LayerQuery, source: ObjectId, affected: ObjectId, _: &Chars) -> bool {
-    affected == source && crate::history::cast_by_own_way(view.cards(), view.state().obj(source), WayKind::Dash)
+    affected == source && crate::history::cast_by_own_way(view.cards(), &view.state().obj(source), WayKind::Dash)
 }
 
 /// "If this permanent's dash cost was paid, it has haste", read on every pass.

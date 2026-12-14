@@ -6,7 +6,7 @@ use crate::{Cx, R};
 /// rule list never asks characteristics or allocates on behalf of this feature.
 fn rules<'a>(q: &'a dyn Query, cards: Option<&'a CardTable>, player: PlayerId) -> impl Iterator<Item = (Asker, &'static UntapLimit)> + 'a {
     q.state().battlefield().iter().flat_map(move |&source| {
-        let obj = q.state().obj(source);
+        let obj = q.state().obj(source).whole();
         // Validation has only Query; the ordinary untap walk uses its table and
         // avoids computing characteristics in games with no limit sources.
         let current = cards.map_or_else(|| q.chars(source).card, |cards| cards.current(obj));

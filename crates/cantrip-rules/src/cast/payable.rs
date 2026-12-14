@@ -2,7 +2,7 @@
 //! and what covers a spell's total - the mana at hand, and what may pay for it besides.
 
 use cantrip_api::*;
-use cantrip_state::{XCost, XCosted};
+use cantrip_state::{XCost, XCosted, seen};
 
 use crate::{Cx, later_boards as later, ops, static_rules};
 use crate::activate::{activated, activation_available};
@@ -70,6 +70,7 @@ pub(super) struct Announcing<'a> {
 
 impl Query for Announcing<'_> {
     fn announced_x(&self) -> Option<u32> {
+        seen::read_object(self.spell, Aspects::REST);
         self.x
     }
 
@@ -82,6 +83,7 @@ impl Query for Announcing<'_> {
     }
 
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
+        seen::everything();
         crate::attach::host_allows(self, attachment, host, true)
     }
 
@@ -137,8 +139,8 @@ impl Query for Announcing<'_> {
         self.q.text_linked(source)
     }
 
-    fn state(&self) -> &GameState {
-        self.q.state()
+    fn position(&self) -> &GameState {
+        self.q.position()
     }
 
     fn instructing(&self) -> Option<&StackItem> {
@@ -174,6 +176,10 @@ impl Query for Announcing<'_> {
         self.q.card_table()
     }
 
+    fn types(&self, id: ObjectId) -> TypeSet {
+        self.q.types(id)
+    }
+
     fn chars(&self, id: ObjectId) -> Chars {
         self.q.chars(id)
     }
@@ -202,8 +208,8 @@ impl Query for Announcing<'_> {
         self.q.can_target(asker, target)
     }
 
-    fn obj(&self, id: ObjectId) -> &Obj {
-        if id == self.spell { &self.obj } else { self.q.obj(id) }
+    fn obj(&self, id: ObjectId) -> SeenObj<'_> {
+        if id == self.spell { SeenObj::of(id, &self.obj) } else { self.q.obj(id) }
     }
 }
 
@@ -250,6 +256,7 @@ impl Query for Watch<'_> {
     }
 
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
+        seen::everything();
         crate::attach::host_allows(self, attachment, host, true)
     }
 
@@ -318,9 +325,9 @@ impl Query for Watch<'_> {
         self.q.text_linked(source)
     }
 
-    fn state(&self) -> &GameState {
+    fn position(&self) -> &GameState {
         self.w.told.set(true);
-        self.q.state()
+        self.q.position()
     }
 
     fn instructing(&self) -> Option<&StackItem> {
@@ -388,7 +395,7 @@ impl Query for Watch<'_> {
         self.q.can_target(asker, target)
     }
 
-    fn obj(&self, id: ObjectId) -> &Obj {
+    fn obj(&self, id: ObjectId) -> SeenObj<'_> {
         // An object's record may name another (what it is attached to): only the costed card's, where it links none, tells
         // nothing.
         if Some(id) != self.spell || self.q.obj(id).links_an_object() {

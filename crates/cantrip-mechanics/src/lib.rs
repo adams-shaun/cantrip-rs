@@ -212,7 +212,7 @@ pub fn creature_types_among_non_borg(q: &dyn Query, source: ObjectId, player: Pl
     let creatures: Vec<ObjectId> = q
         .permanents_of(player)
         .into_iter()
-        .filter(|&id| q.chars(id).is(CardType::Creature) && !q.chars(id).has_subtype(borg))
+        .filter(|&id| q.types(id).has(CardType::Creature) && !q.chars(id).has_subtype(borg))
         .collect();
     Subtype::CREATURE_TYPES
         .iter()
@@ -604,21 +604,21 @@ pub fn delirium(q: &dyn Query, player: PlayerId) -> bool {
 /// Spell mastery (an ability word, CR 207.2c): two or more instant and/or sorcery cards in `player`'s graveyard. Fiery Impulse reads
 /// it as it resolves; Ghitu Lavarunner's static ability asks the same of a `LayerQuery` with `statics::spell_mastery`.
 pub fn spell_mastery(q: &dyn Query, player: PlayerId) -> bool {
-    q.graveyard_of(player).iter().filter(|&&c| q.chars(c).is(CardType::Instant) || q.chars(c).is(CardType::Sorcery)).count() >= 2
+    q.graveyard_of(player).iter().filter(|&&c| q.types(c).has(CardType::Instant) || q.types(c).has(CardType::Sorcery)).count() >= 2
 }
 
 /// How many creature cards are in `player`'s graveyard (CR 404.1, 109.5): cards only, never tokens, counted as it is asked.
 /// Grist, the Hunger Tide, Kraul Harpooner and Golgari Grave Troll count them for a number; Arnim Zola, Bio-Fanatic, HYDRA
 /// Troopers and Klaw, Sonic Subjugator ask it against a limit.
 pub fn creature_cards_in_graveyard(q: &dyn Query, player: PlayerId) -> usize {
-    q.graveyard_of(player).iter().filter(|&&card| q.chars(card).is(CardType::Creature)).count()
+    q.graveyard_of(player).iter().filter(|&&card| q.types(card).has(CardType::Creature)).count()
 }
 
 /// How many noncreature, nonland cards are in `player`'s graveyard (CR 404.1, 205.2): cards only, never tokens, counted as it is
 /// asked, the types a card has there, so an artifact creature or a land creature does not count and a Kindred noncreature card does.
 /// Serpent of the Pass and Ravenous Cosmozoan reduce their cost by it and Summon: Esper Ramuh deals that much damage.
 pub fn noncreature_nonland_cards_in_graveyard(q: &dyn Query, player: PlayerId) -> usize {
-    q.graveyard_of(player).iter().filter(|&&card| !q.chars(card).is(CardType::Creature) && !q.chars(card).is(CardType::Land)).count()
+    q.graveyard_of(player).iter().filter(|&&card| !q.types(card).has(CardType::Creature) && !q.types(card).has(CardType::Land)).count()
 }
 
 /// How many cards in `player`'s graveyard are instant cards, sorcery cards, and/or have an Adventure (CR 716.1, 404.1): each counted
@@ -999,7 +999,7 @@ pub fn cards_in_hand(q: &dyn Query, player: PlayerId) -> usize {
 /// or the one it was cast from once it is on the stack. Bilbo, Thief in the Night, Norman Osborn and Aven Interrupter
 /// change what spells cast from certain zones cost.
 pub fn zone_cast_from(q: &dyn Query, spell: ObjectId) -> Option<ZoneKind> {
-    obj_zone_cast_from(q.obj(spell))
+    obj_zone_cast_from(&q.obj(spell))
 }
 
 /// `zone_cast_from` of the spell's object itself.
@@ -1027,8 +1027,8 @@ pub fn cast_from_your_hand(q: &dyn Query, spell: ObjectId, player: PlayerId) -> 
 
 /// `cast_from_your_hand` of the spell's object itself, for a static ability's layer function, which reads the state
 /// (`LayerQuery::state`) rather than a `Query`: Quandrix, the Proof's "instant and sorcery spells you cast from your hand".
-pub fn obj_cast_from_your_hand(spell: &Obj, player: PlayerId) -> bool {
-    obj_zone_cast_from(spell) == Some(ZoneKind::Hand) && spell.owner == player
+pub fn obj_cast_from_your_hand(spell: impl std::ops::Deref<Target = Obj>, player: PlayerId) -> bool {
+    obj_zone_cast_from(&spell) == Some(ZoneKind::Hand) && spell.owner == player
 }
 
 /// "Cast from anywhere other than your hand" (CR 601.2a, 109.5, 400.3): the spell was cast - a copy was not (CR 707.10), so it
@@ -1044,13 +1044,13 @@ pub fn cast_from_outside_your_hand(q: &dyn Query, spell: ObjectId, player: Playe
 /// "The number of creatures [player] controls": every creature on the battlefield they control, read through the layers.
 /// Ajani, Nacatl Pariah, Emeritus of Truce, Oath of Druids and Stadium Headliner count it exactly so.
 pub fn creatures_you_control(q: &dyn Query, player: PlayerId) -> usize {
-    q.permanents_of(player).into_iter().filter(|&id| q.chars(id).is(CardType::Creature)).count()
+    q.permanents_of(player).into_iter().filter(|&id| q.types(id).has(CardType::Creature)).count()
 }
 
 /// "The number of attacking creatures" (CR 508.1k, 611.2c): every creature attacking right now, whoever controls it, counted as
 /// the ability resolves. Marshal of the Lost and Raffine, Scheming Seer count it for their triggers, Jazal Goldmane for its pump.
 pub fn attacking_creatures(q: &dyn Query) -> usize {
-    q.state().battlefield().iter().filter(|&&id| q.is_attacking(id) && q.chars(id).is(CardType::Creature)).count()
+    q.state().battlefield().iter().filter(|&&id| q.is_attacking(id) && q.types(id).has(CardType::Creature)).count()
 }
 
 /// "The number of [subtype]s [player] controls" (CR 205.3, 109.4): every permanent of that subtype they control, read through
@@ -1079,7 +1079,7 @@ pub fn is_mount_or_vehicle(q: &dyn Query, source: ObjectId, id: ObjectId) -> boo
 /// "The number of lands [player] controls": every land on the battlefield they control, read through the layers. Beza, the
 /// Bounding Spring, Consult the Star Charts, Fabled Passage, Pillage the Bog and Emeritus of Abundance count it exactly so.
 pub fn lands_you_control(q: &dyn Query, player: PlayerId) -> usize {
-    q.permanents_of(player).into_iter().filter(|&id| q.chars(id).is(CardType::Land)).count()
+    q.permanents_of(player).into_iter().filter(|&id| q.types(id).has(CardType::Land)).count()
 }
 
 /// "If an opponent controls more lands than you" (CR 603.4, 109.4): the intervening "if" of an ability, true while some
@@ -1268,14 +1268,14 @@ pub fn trample_until_end_of_turn(g: &mut dyn Game, source: ObjectId, creature: O
 /// counted once, as it resolves, CR 608.2h). Aerid Konstrari, Craterclaw Colossus, Dowsing Device, Fomori Vault, Override and Tolarian Academy print it, and Mox Opal and Inventor's Fair's metalcraft
 /// count it against three. (Adaptive Omnitool and Cranial Plating count through the layers of a static ability, which is a `LayerQuery`, not a `Query`.)
 pub fn artifacts_you_control(q: &dyn Query, player: PlayerId) -> usize {
-    q.permanents_of(player).into_iter().filter(|&id| q.chars(id).is(CardType::Artifact)).count()
+    q.permanents_of(player).into_iter().filter(|&id| q.types(id).has(CardType::Artifact)).count()
 }
 
 /// "If you control an enchantment": `player` controls at least one enchantment permanent now, its types read through the layers,
 /// whenever the caller asks: as Roadside Reliquary's second draw and Taken by Nightmares's scry resolve (CR 608.2c), and as
 /// Geistlight Snare's total cost is determined (CR 601.2f).
 pub fn you_control_an_enchantment(q: &dyn Query, player: PlayerId) -> bool {
-    q.permanents_of(player).into_iter().any(|id| q.chars(id).is(CardType::Enchantment))
+    q.permanents_of(player).into_iter().any(|id| q.types(id).has(CardType::Enchantment))
 }
 
 /// Scry N (CR 701.22): look at the top N cards of your library, put any number on the bottom in any order and the

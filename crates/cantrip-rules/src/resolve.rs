@@ -2,6 +2,8 @@
 
 use cantrip_api::*;
 
+use cantrip_state::seen;
+
 use crate::layers::{self, live};
 use crate::{Cx, Flow, R, ops};
 
@@ -418,8 +420,8 @@ impl Query for Given<'_> {
         self.q.text_linked(source)
     }
 
-    fn state(&self) -> &GameState {
-        self.q.state()
+    fn position(&self) -> &GameState {
+        self.q.position()
     }
 
     fn instructing(&self) -> Option<&StackItem> {
@@ -475,36 +477,46 @@ impl Query for Given<'_> {
     }
 
     fn chosen_targets(&self) -> &[Target] {
+        seen::everything();
         self.earlier
     }
 
     fn event_subject(&self) -> Target {
+        seen::everything();
         self.subject
     }
 
     fn delayed_chosen(&self) -> Option<ChosenValue> {
+        seen::everything();
         self.chosen
     }
 
     fn slot_opponent(&self) -> Option<PlayerId> {
+        seen::everything();
         self.slot_player
     }
 
     fn gift_assumed(&self) -> bool {
+        seen::everything();
         self.gift
     }
 
     fn announced_x(&self) -> Option<u32> {
+        seen::everything();
         self.x.map(u32::from)
     }
 
     fn event_data(&self) -> [u32; 2] {
+        seen::everything();
         self.data
     }
 
     fn words(&self, id: ObjectId) -> Words {
         match self.text {
-            Some((source, words)) if source == id => words,
+            Some((source, words)) if source == id => {
+                seen::everything();
+                words
+            }
             _ => self.q.words(id),
         }
     }
@@ -514,7 +526,7 @@ impl Query for Given<'_> {
     }
 
     /// As the game it wraps has it: a spell judged as announced has the X and kicker announced (`cast::payable::Announcing`).
-    fn obj(&self, id: ObjectId) -> &Obj {
+    fn obj(&self, id: ObjectId) -> SeenObj<'_> {
         self.q.obj(id)
     }
 }
@@ -536,30 +548,37 @@ impl Query for Reader<'_> {
     }
 
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
+        seen::everything();
         crate::attach::host_allows(self, attachment, host, true)
     }
 
     fn enchanting_forbidden(&self, host: ObjectId, aura: ObjectId, attaching: bool) -> bool {
+        seen::everything();
         layers::enchanting_forbidden(self.cards, self.state, self.events, host, aura, attaching)
     }
 
     fn ability_giver(&self, asker: &Asker) -> Option<ObjectId> {
+        seen::everything();
         layers::ability_giver(self.cards, self.state, self.events, asker.by?)
     }
 
     fn can_untap(&self, permanent: ObjectId) -> bool {
+        seen::everything();
         crate::ops::can_untap(self, self.cards, permanent)
     }
 
     fn goaders(&self, creature: ObjectId) -> Vec<PlayerId> {
+        seen::everything();
         crate::static_rules::goaders(self, self.cards, creature)
     }
 
     fn colorless_as_damage_source(&self, source: ObjectId, colors: ColorSet) -> bool {
+        seen::everything();
         crate::static_rules::colorless_as_damage_source(self, self.cards, source, colors)
     }
 
     fn has_granted_way(&self, card: ObjectId) -> bool {
+        seen::everything();
         crate::permissions::has_granted_way(self, self.cards, card)
     }
 
@@ -568,6 +587,7 @@ impl Query for Reader<'_> {
     }
 
     fn producible_types(&self, permanent: ObjectId) -> (ColorSet, bool) {
+        seen::everything();
         crate::mana::yields::producible_types_on(self.cards, self.state, self.events, permanent)
     }
 
@@ -583,11 +603,12 @@ impl Query for Reader<'_> {
         self.cards.linked_to(self.state, source)
     }
 
-    fn state(&self) -> &GameState {
+    fn position(&self) -> &GameState {
         self.state
     }
 
     fn events(&self) -> &[Record] {
+        seen::read(Facets::HISTORY);
         self.events
     }
 
@@ -615,14 +636,17 @@ impl Query for Reader<'_> {
     }
 
     fn copiable_colors(&self, id: ObjectId) -> ColorSet {
-        layers::copiable_colors(self.cards, self.state(), id)
+        seen::everything();
+        layers::copiable_colors(self.cards, self.state, id)
     }
 
     fn lost_all_abilities(&self, id: ObjectId) -> bool {
+        seen::read(Facets::RULES);
         layers::lost_all_abilities(self.cards, self.state, self.events, id)
     }
 
     fn can_target(&self, asker: &Asker, target: Target) -> bool {
+        seen::everything();
         layers::can_target(self.cards, self.state, self.events, asker, target)
     }
 }

@@ -11,6 +11,7 @@ use crate::activate::{
 use crate::cast::cost::{at_least, change_any, cost_change_sources, mana_activation_cost, phyrexian_with_life};
 use crate::cast::payable::{pay_with_grantors, spell_x_cost};
 use crate::layers;
+use crate::noted::holds;
 use crate::mana::search::{ANY_COLOR, any_types, Demand, spent_as, Supply};
 use crate::mana::yields::{effect_productions_as, producible_types};
 use crate::pay::mana::{ability_payment, restriction_from, spell_payment};
@@ -1241,7 +1242,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             }
             // "Activate only if ..." (CR 602.5b): a Verge's second color is not there without its land type.
             if let Some(condition) = def.condition
-                && !condition(cx, &Asker { instance: Some(AbilityInstance {ability,acquisition:instance_nth(cx,id,&chars,index)}), source: id, controller: player, by, spell: false })
+                && !holds(cx, condition, &Asker { instance: Some(AbilityInstance {ability,acquisition:instance_nth(cx,id,&chars,index)}), source: id, controller: player, by, spell: false })
             {
                 takes.unmet = true;
                 continue;
@@ -1933,7 +1934,7 @@ fn hand_sources(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
             }
             let cost = mana_activation_cost(cx, changers, player, Costed::Ability(id, ability, None), def);
             if !can_pay_other_as(cx, id, player, &cost, Judged::Nested, Some(CostFor::ManaAbility), None)
-                || def.condition.is_some_and(|condition| !condition(cx, &Asker { instance: None, source: id, controller: player, by: None, spell: false }))
+                || def.condition.is_some_and(|condition| !holds(cx, condition, &Asker { instance: None, source: id, controller: player, by: None, spell: false }))
             {
                 continue;
             }

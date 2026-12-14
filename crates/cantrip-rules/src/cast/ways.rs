@@ -18,6 +18,7 @@ use crate::cast::payable::{
     added_life_payable, could_pay_cast, covers_total, Earlier, extra_payable, offer_costed, spell_may_tap, way_covered,
 };
 use crate::layers::{self, live};
+use crate::noted::holds;
 use crate::mana::available::{Available, available, claims_of, TapFor};
 use crate::pay::mana::{has_mana_cost_spend_rules, mana_cost_share_judged};
 use crate::pay::offer::{can_pay_cast_parts, can_pay_other, imposed_payable, takes_a_permanent};
@@ -341,7 +342,7 @@ impl<'a> Offer<'a> {
             if on_instants != self.instants || (way.instant_speed && route.terms.sorcery_speed) {
                 continue;
             }
-            if way.condition.is_some_and(|condition| !condition(cx, &asker)) {
+            if way.condition.is_some_and(|condition| !holds(cx, condition, &asker)) {
                 continue;
             }
             // An additional cost is owed with every way of casting it (CR 118.8, 601.2f).
@@ -1078,7 +1079,7 @@ pub(super) fn cost_choices(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u
                 .filter(|&(n, w)| {
                     way_open_during_resolution(w, obj.zone, player)
                         && face_down_values_of(whole, (n + 1) as u8).is_none()
-                        && w.condition.is_none_or(|c| c(&*cx, &asker))
+                        && w.condition.is_none_or(|c| holds(&*cx, c, &asker))
                         && can_pay_other(cx, card, player, &w.cost)
                         && !x_only_zero(face.x_cant_be_zero, face.cost.x, w.cost.mana.x)
                 })

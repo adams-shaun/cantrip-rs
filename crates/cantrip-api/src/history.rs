@@ -316,6 +316,13 @@ pub fn reads_total() -> u64 {
 /// everything but their history are the same position only if nothing asked the history in between. Every `History` is
 /// made by `History::new`, which notes it; a rule that reads the records some other way notes it itself.
 pub fn note_read() {
+    cantrip_state::seen::read(cantrip_state::Facets::HISTORY);
+    count_read();
+}
+
+/// The history was read, by something whose own note says so (`cantrip_rules::layers`, which keeps an answer with what it
+/// read): counted as `note_read` counts it, and not noted again.
+pub fn count_read() {
     READS.with(|r| r.set(r.get().wrapping_add(1)));
     TOTAL.with(|t| t.set(t.get().wrapping_add(1)));
 }

@@ -1440,14 +1440,14 @@ pub fn card_has_name(q: &dyn Query, card: CardId, wanted: CardId) -> bool {
 /// of the two faces' names of a card written "A // B".
 pub fn object_names(q: &dyn Query, id: ObjectId) -> Vec<&'static str> {
     let chars = q.chars(id);
-    names_of(q.state(), id, chars, q.card(chars.card), q.state().obj(id))
+    names_of(q.state(), id, chars, q.card(chars.card), &q.state().obj(id))
 }
 
 /// The names an object has during the layer pass (CR 201.2a): the static ability of Captain Pike, Fullness of Time counts
 /// lands by these names even while it defines Pike's own power and toughness.
 pub fn object_names_in_layers(q: &dyn LayerQuery, id: ObjectId) -> Vec<&'static str> {
     let chars = q.chars(id);
-    names_of(q.state(), id, chars, q.cards().get(chars.card), q.state().obj(id))
+    names_of(q.state(), id, chars, q.cards().get(chars.card), &q.state().obj(id))
 }
 
 fn names_of(state: &GameState, id: ObjectId, c: Chars, def: &'static CardDef, obj: &Obj) -> Vec<&'static str> {
@@ -1651,7 +1651,7 @@ pub fn card_has_an_adventure(q: &dyn Query, card: ObjectId) -> bool {
 
 /// `card_has_an_adventure` for an object and its printing, which a `LayerQuery` (a static ability's `affects`) has through its state and
 /// card table (`q.cards().get(obj.card)`).
-pub fn object_has_an_adventure(obj: &Obj, printing: &CardDef) -> bool {
+pub fn object_has_an_adventure(obj: impl std::ops::Deref<Target = Obj>, printing: &CardDef) -> bool {
     !obj.face_down_card() && printing.adventure.is_some()
 }
 

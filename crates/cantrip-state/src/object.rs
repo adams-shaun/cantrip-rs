@@ -736,7 +736,7 @@ impl ExileLink {
     /// Whether it was exiled by `ability` (`is_by`), or while paying the cost of the permanent spell that became the object
     /// `ability` is of (CR 607.2q): the spell is the object that became it as it resolved, a permanent that left and came
     /// back being none (CR 400.7).
-    pub fn is_by_in(&self, s: &crate::GameState, ability: Linked) -> bool {
+    pub fn is_by_in(&self, s: &crate::Seen, ability: Linked) -> bool {
         self.is_by(ability)
             || (self.text == ability.text
                 && self.acquired == ability.acquired
@@ -1001,6 +1001,14 @@ impl Obj {
                 self.any_counters = true;
             }
         }
+    }
+
+    /// A counter put on it with no put path, for this crate's tests of the state.
+    #[cfg(test)]
+    pub(crate) fn test_counter(&mut self, kind: CounterKind) {
+        let mut counts = [0; CounterKind::COUNT];
+        counts[kind as usize] = 1;
+        self.put_path_add(&counts);
     }
 }
 

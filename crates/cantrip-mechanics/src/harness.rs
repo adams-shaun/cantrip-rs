@@ -8,7 +8,7 @@ use cantrip_api::*;
 
 /// Whether the permanent is harnessed.
 pub fn harnessed(q: &dyn LayerQuery, id: ObjectId) -> bool {
-    q.state().effects.iter().any(|e| e.affected == id && e.kind == EffectKind::Harnessed)
+    q.state().effects().iter().any(|e| e.affected == id && e.kind == EffectKind::Harnessed)
 }
 
 /// It becomes harnessed, a designation that stays with the permanent. Harnessing a permanent that already is does nothing

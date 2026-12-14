@@ -2,7 +2,7 @@
 //! (CR 704), then triggered abilities onto the stack (CR 603.3), and again until neither does anything.
 
 use cantrip_api::*;
-use cantrip_state::{Had, PendingTrigger, Span};
+use cantrip_state::{Had, PendingTrigger, Span, seen};
 
 use crate::layers::{self, live};
 use crate::{Cx, Flow, R, counters, ops, resolve::Given, static_rules::StaticAsker};
@@ -1664,8 +1664,8 @@ impl Query for BoardThen<'_> {
         self.q.speculate_resolution(item, settled, visit)
     }
 
-    fn state(&self) -> &GameState {
-        self.q.state()
+    fn position(&self) -> &GameState {
+        self.q.position()
     }
 
     fn instructing(&self) -> Option<&StackItem> {
@@ -1709,12 +1709,14 @@ impl Query for BoardThen<'_> {
     }
 
     fn chars(&self, id: ObjectId) -> Chars {
+        seen::everything();
         self.then.on_board(id).map_or_else(|| self.q.chars(id), |r| r.1)
     }
 
     fn mana_value(&self, id: ObjectId) -> u32 {
+        seen::everything();
         match self.then.on_board(id) {
-            Some(r) => mana_value_of(&|card| self.card(card), self.state(), id, &r.1),
+            Some(r) => mana_value_of(&|card| self.card(card), self.position(), id, &r.1),
             None => self.q.mana_value(id),
         }
     }
@@ -1771,7 +1773,7 @@ impl Query for BoardThen<'_> {
         self.q.others_text()
     }
 
-    fn obj(&self, id: ObjectId) -> &Obj {
+    fn obj(&self, id: ObjectId) -> SeenObj<'_> {
         self.q.obj(id)
     }
 
@@ -1805,16 +1807,19 @@ impl Query for BoardThen<'_> {
 
     /// Whether `id` was on the battlefield then.
     fn is_on_battlefield(&self, id: ObjectId) -> bool {
+        seen::everything();
         self.then.on_board(id).is_some()
     }
 
     fn controller(&self, id: ObjectId) -> PlayerId {
+        seen::everything();
         self.then.on_board(id).map_or_else(|| self.q.controller(id), |r| r.2)
     }
 
     /// The permanents `player` controlled then, in battlefield order; of one who had already left the game, what they had as
     /// they left (CR 800.4i), none of which was on the battlefield then.
     fn permanents_of(&self, player: PlayerId) -> Vec<ObjectId> {
+        seen::everything();
         let there: Vec<ObjectId> = self.then.battlefield.iter().copied().filter(|&id| self.then.on_board(id).is_some_and(|r| r.2 == player)).collect();
         match self.had_on_leaving(player) {
             Some(had) if there.is_empty() => self.state().members(had.permanents()).to_vec(),
@@ -1824,6 +1829,7 @@ impl Query for BoardThen<'_> {
 
     /// What it was attached to then, both being on the battlefield.
     fn attached_to(&self, id: ObjectId) -> Option<ObjectId> {
+        seen::everything();
         self.then.on_board(id)?.3.filter(|&host| self.then.on_board(host).is_some())
     }
 }

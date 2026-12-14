@@ -3,6 +3,8 @@
 
 use cantrip_api::*;
 
+use cantrip_state::seen;
+
 use crate::{Cx, later_boards as later, ops, static_rules};
 use crate::actions::sorcery_timing;
 use crate::activate::activated;
@@ -235,7 +237,7 @@ pub(crate) struct AsSpell<'a> {
 
 impl Query for AsSpell<'_> {
     fn words(&self, id: ObjectId) -> Words {
-        if id == self.spell { cantrip_api::words(self.card_table(), self.state(), id) } else { self.q.words(id) }
+        if id == self.spell { cantrip_api::words(self.card_table(), self.position(), id) } else { self.q.words(id) }
     }
 
     fn others_text(&self) -> OthersText<'_> {
@@ -243,6 +245,7 @@ impl Query for AsSpell<'_> {
     }
 
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
+        seen::everything();
         crate::attach::host_allows(self, attachment, host, true)
     }
 
@@ -298,8 +301,8 @@ impl Query for AsSpell<'_> {
         self.q.text_linked(source)
     }
 
-    fn state(&self) -> &GameState {
-        self.q.state()
+    fn position(&self) -> &GameState {
+        self.q.position()
     }
 
     fn instructing(&self) -> Option<&StackItem> {
@@ -322,8 +325,17 @@ impl Query for AsSpell<'_> {
         self.q.card_table()
     }
 
+    fn types(&self, id: ObjectId) -> TypeSet {
+        if id == self.spell { self.chars(id).types } else { self.q.types(id) }
+    }
+
     fn chars(&self, id: ObjectId) -> Chars {
-        if id == self.spell { self.chars } else { self.q.chars(id) }
+        if id != self.spell {
+            return self.q.chars(id);
+        }
+        // Worked out before this was asked, by whoever made the view: what that read is not known here.
+        seen::everything();
+        self.chars
     }
 
     /// Its mana cost is the face's, as the card where it is has it (CR 202.3).
@@ -391,14 +403,17 @@ impl<'a> WithWords<'a> {
 
 impl Query for WithWords<'_> {
     fn redirected_to(&self) -> Target {
+        seen::everything();
         self.into
     }
 
     fn replacement_value(&self) -> u32 {
+        seen::everything();
         self.value
     }
 
     fn replacement_player(&self) -> Option<PlayerId> {
+        seen::everything();
         self.player
     }
 
@@ -447,7 +462,12 @@ impl Query for WithWords<'_> {
     }
 
     fn words(&self, id: ObjectId) -> Words {
-        if id == self.source { self.words } else { self.q.words(id) }
+        if id != self.source {
+            return self.q.words(id);
+        }
+        // The words of one ability's own text, settled before this was asked.
+        seen::everything();
+        self.words
     }
 
     fn others_text(&self) -> OthersText<'_> {
@@ -466,8 +486,8 @@ impl Query for WithWords<'_> {
         self.q.text_linked(source)
     }
 
-    fn state(&self) -> &GameState {
-        self.q.state()
+    fn position(&self) -> &GameState {
+        self.q.position()
     }
 
     fn instructing(&self) -> Option<&StackItem> {
@@ -488,6 +508,10 @@ impl Query for WithWords<'_> {
 
     fn card_table(&self) -> &CardTable {
         self.q.card_table()
+    }
+
+    fn types(&self, id: ObjectId) -> TypeSet {
+        self.q.types(id)
     }
 
     fn chars(&self, id: ObjectId) -> Chars {
@@ -746,7 +770,7 @@ pub(crate) struct AsFace<'a> {
 
 impl Query for AsFace<'_> {
     fn words(&self, id: ObjectId) -> Words {
-        if id == self.spell { cantrip_api::words(self.card_table(), self.state(), id) } else { Query::words(self.cx, id) }
+        if id == self.spell { cantrip_api::words(self.card_table(), self.position(), id) } else { Query::words(self.cx, id) }
     }
 
     fn others_text(&self) -> OthersText<'_> {
@@ -754,6 +778,7 @@ impl Query for AsFace<'_> {
     }
 
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
+        seen::everything();
         crate::attach::host_allows(self, attachment, host, true)
     }
 
@@ -778,6 +803,7 @@ impl Query for AsFace<'_> {
     }
 
     fn has_granted_way(&self, card: ObjectId) -> bool {
+        seen::everything();
         let as_cast = (card == self.spell).then(|| has_granted_way_as_cast(self.cx, card, Some(self.face))).flatten();
         as_cast.unwrap_or_else(|| self.cx.has_granted_way(card))
     }
@@ -810,7 +836,7 @@ impl Query for AsFace<'_> {
         self.cx.text_linked(source)
     }
 
-    fn state(&self) -> &GameState {
+    fn position(&self) -> &GameState {
         self.cx.s()
     }
 
@@ -829,6 +855,7 @@ impl Query for AsFace<'_> {
     /// A nonmodal double-faced card judged as its back face, as it would be cast transformed, has its front face's mana value
     /// (CR 712.6b, 202.3b); any other face its own.
     fn mana_value(&self, id: ObjectId) -> u32 {
+        seen::read_values(id, Aspects::VALUES);
         let front = self.cx.card(self.cx.s().obj(id).card);
         match front.back {
             Some(back) if id == self.spell && !back.has_cost && !front.back_land && std::ptr::eq(self.cx.card(self.face), back) => front.cost.mana_value(),
@@ -842,6 +869,10 @@ impl Query for AsFace<'_> {
 
     fn card_table(&self) -> &CardTable {
         self.cx.card_table()
+    }
+
+    fn types(&self, id: ObjectId) -> TypeSet {
+        if id == self.spell { self.chars(id).types } else { self.cx.types(id) }
     }
 
     fn chars(&self, id: ObjectId) -> Chars {
@@ -944,7 +975,7 @@ pub(crate) struct QueryAsFace<'a> {
 
 impl Query for QueryAsFace<'_> {
     fn words(&self, id: ObjectId) -> Words {
-        if id == self.spell { cantrip_api::words(self.card_table(), self.state(), id) } else { self.q.words(id) }
+        if id == self.spell { cantrip_api::words(self.card_table(), self.position(), id) } else { self.q.words(id) }
     }
 
     fn others_text(&self) -> OthersText<'_> {
@@ -952,6 +983,7 @@ impl Query for QueryAsFace<'_> {
     }
 
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
+        seen::everything();
         crate::attach::host_allows(self, attachment, host, true)
     }
 
@@ -1007,8 +1039,8 @@ impl Query for QueryAsFace<'_> {
         self.q.text_linked(source)
     }
 
-    fn state(&self) -> &GameState {
-        self.q.state()
+    fn position(&self) -> &GameState {
+        self.q.position()
     }
 
     fn instructing(&self) -> Option<&StackItem> {
@@ -1031,12 +1063,16 @@ impl Query for QueryAsFace<'_> {
         self.q.card_table()
     }
 
+    fn types(&self, id: ObjectId) -> TypeSet {
+        if id == self.spell { self.chars(id).types } else { self.q.types(id) }
+    }
+
     fn chars(&self, id: ObjectId) -> Chars {
-        if id == self.spell { layers::chars_as_face(self.cards, self.q.state(), self.q.events(), id, self.face) } else { self.q.chars(id) }
+        if id == self.spell { layers::chars_as_face(self.cards, self.q.position(), seen::unnoted(|| self.q.events()), id, self.face) } else { self.q.chars(id) }
     }
 
     fn mana_value(&self, id: ObjectId) -> u32 {
-        if id == self.spell { mana_value_of(&|card| self.card(card), self.state(), id, &self.chars(id)) } else { self.q.mana_value(id) }
+        if id == self.spell { mana_value_of(&|card| self.card(card), self.position(), id, &self.chars(id)) } else { self.q.mana_value(id) }
     }
 
     fn token_chars(&self, card: CardId, copy: Option<Copiable>) -> Chars {
@@ -1083,6 +1119,7 @@ impl Query for WithX<'_> {
     }
 
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
+        seen::everything();
         crate::attach::host_allows(self, attachment, host, true)
     }
 
@@ -1138,8 +1175,8 @@ impl Query for WithX<'_> {
         self.q.text_linked(source)
     }
 
-    fn state(&self) -> &GameState {
-        self.q.state()
+    fn position(&self) -> &GameState {
+        self.q.position()
     }
 
     fn instructing(&self) -> Option<&StackItem> {
@@ -1160,6 +1197,10 @@ impl Query for WithX<'_> {
 
     fn card_table(&self) -> &CardTable {
         self.q.card_table()
+    }
+
+    fn types(&self, id: ObjectId) -> TypeSet {
+        self.q.types(id)
     }
 
     fn chars(&self, id: ObjectId) -> Chars {

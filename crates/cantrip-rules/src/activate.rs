@@ -17,6 +17,7 @@ use crate::cast::cost::{
 };
 use crate::cast::payable::some_activation;
 use crate::layers;
+use crate::noted::holds;
 use crate::mana::available::{
     activation_covered, Available, available, available_judged, available_without, claims_of, has_mana_source, TapFor,
     Untold,
@@ -309,7 +310,7 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, available: &std::cell
             let x_mana = x_mana(def.x_mana, || Query::words(cx, id));
             // Which instance of the ability it is (CR 113.2c) is worked out only for a condition that may ask it.
             if let Some(condition) = def.condition
-                && !condition(cx, &Asker { instance: Some(AbilityInstance { ability, acquisition: instance_nth(cx, id, &chars, index) }), ..asker })
+                && !holds(cx, condition, &Asker { instance: Some(AbilityInstance { ability, acquisition: instance_nth(cx, id, &chars, index) }), ..asker })
             {
                 continue;
             }

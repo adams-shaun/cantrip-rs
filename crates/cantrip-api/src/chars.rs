@@ -82,6 +82,7 @@ pub struct Chars {
 /// its text named, and the delayed ability of a High Tide whose "Island" was changed to "Swamp" watches Swamps once High
 /// Tide is in the graveyard.
 pub fn words(cards: &CardTable, state: &GameState, id: ObjectId) -> Words {
+    cantrip_state::seen::read_values(id, cantrip_state::Aspects::VALUES);
     if let Some(last) = state.last_known(id).or_else(|| state.phased_last_known(id)) {
         return last.words;
     }
@@ -260,6 +261,7 @@ pub fn enters_as_spell(state: &GameState, id: ObjectId) -> bool {
 /// (`ops::carry_effects`), never its old copy's words twice, in the order they apply to the text it enters with
 /// (`text_changes`). Other old-zone text changes do not affect the new object.
 pub fn words_for_entry(cards: &CardTable, state: &GameState, entering: &crate::Entering) -> Words {
+    cantrip_state::seen::everything();
     let obj = state.obj(entering.object);
     let copy = if obj.face_down_values().is_some() { None } else { entering.copy.or(obj.copy) };
     let base = copy.map_or(Words::NONE, |c| c.words);

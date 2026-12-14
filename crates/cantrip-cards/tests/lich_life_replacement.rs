@@ -13,7 +13,7 @@ impl Query for UnusedQuery {
         fn goaders(&self, _: ObjectId) -> Vec<PlayerId> { unreachable!() }
         fn colorless_as_damage_source(&self, _: ObjectId, _: ColorSet) -> bool { unreachable!() }
         fn has_granted_way(&self, _: ObjectId) -> bool { unreachable!() }
-    fn state(&self) -> &GameState { panic!("predicate does not inspect state") }
+    fn position(&self) -> &GameState { panic!("predicate does not inspect state") }
     fn card(&self, _: CardId) -> &'static CardDef { panic!("unused") }
     fn card_table(&self) -> &CardTable { panic!("unused") }
     fn chars(&self, _: ObjectId) -> Chars { panic!("unused") }

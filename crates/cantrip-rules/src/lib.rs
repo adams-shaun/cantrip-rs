@@ -509,10 +509,13 @@ mod commander_tests;
 mod command_zone_tests;
 #[cfg(test)]
 mod command_zone_cost_tests;
+mod noted;
+#[cfg(test)]
+mod noted_tests;
 mod validate;
 
 use cantrip_api::*;
-use cantrip_state::{Frame, FrameKind, Mark, Rng};
+use cantrip_state::{Frame, FrameKind, Mark, Rng, seen};
 
 pub use advice::{activation_alternative, activation_costs, cast_face_of, cast_total, describe, granted_cast_cost, life_for_cast, option_costs, OptionCosts, Advice, advice_copies, sacrifices_for_reduction, most_affordable_x, replaced_mana_yields, worked_out_mana_yields, options_with_mana_to_spare, payment_mana_options_with_mana_to_spare, spend_as_though_now};
 pub use permissions::exile_cast_texts;
@@ -3021,34 +3024,42 @@ impl Query for Game {
     }
 
     fn activation_under_way(&self) -> Option<ActivationUnderWay> {
+        seen::everything();
         self.activation
     }
 
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
+        seen::everything();
         crate::attach::host_allows(self, attachment, host, true)
     }
 
     fn enchanting_forbidden(&self, host: ObjectId, aura: ObjectId, attaching: bool) -> bool {
+        seen::everything();
         layers::enchanting_forbidden(self.cards, &self.state, &self.log, host, aura, attaching)
     }
 
     fn ability_giver(&self, asker: &Asker) -> Option<ObjectId> {
+        seen::everything();
         layers::ability_giver(self.cards, &self.state, &self.log, asker.by?)
     }
 
     fn can_untap(&self, permanent: ObjectId) -> bool {
+        seen::everything();
         ops::can_untap(self, self.cards, permanent)
     }
 
     fn goaders(&self, creature: ObjectId) -> Vec<PlayerId> {
+        seen::everything();
         static_rules::goaders(self, self.cards, creature)
     }
 
     fn colorless_as_damage_source(&self, source: ObjectId, colors: ColorSet) -> bool {
+        seen::everything();
         static_rules::colorless_as_damage_source(self, self.cards, source, colors)
     }
 
     fn has_granted_way(&self, card: ObjectId) -> bool {
+        seen::everything();
         permissions::has_granted_way(self, self.cards, card)
     }
 
@@ -3057,18 +3068,21 @@ impl Query for Game {
     }
 
     fn producible_types(&self, permanent: ObjectId) -> (ColorSet, bool) {
+        seen::everything();
         mana::yields::producible_types_in(self, permanent)
     }
 
     fn speculate_resolution(&self, item: Target, settled: &dyn Fn(&cantrip_api::Speculated<'_>) -> bool, visit: &mut dyn FnMut(&cantrip_api::Speculated<'_>) -> std::ops::ControlFlow<()>) -> cantrip_api::Speculation<()> {
+        seen::everything();
         speculate::speculate(self, item, settled, visit)
     }
 
     fn seen_by_all(&self, id: ObjectId) -> bool {
+        seen::everything();
         ops::seen_by_all_in(self, id, false)
     }
 
-    fn state(&self) -> &GameState {
+    fn position(&self) -> &GameState {
         &self.state
     }
 
@@ -3085,6 +3099,7 @@ impl Query for Game {
     }
 
     fn events(&self) -> &[Record] {
+        seen::read(Facets::HISTORY);
         &self.log
     }
 
@@ -3104,19 +3119,26 @@ impl Query for Game {
         layers::source_chars(self.cards, &self.state, &self.log, id)
     }
 
+    fn types(&self, id: ObjectId) -> TypeSet {
+        layers::source_types(self.cards, &self.state, &self.log, id)
+    }
+
     fn token_chars(&self, card: CardId, copy: Option<Copiable>) -> Chars {
         layers::token_chars(self.cards, card, copy)
     }
 
     fn copiable_colors(&self, id: ObjectId) -> ColorSet {
-        layers::copiable_colors(self.cards, self.state(), id)
+        seen::everything();
+        layers::copiable_colors(self.cards, &self.state, id)
     }
 
     fn lost_all_abilities(&self, id: ObjectId) -> bool {
+        seen::read(Facets::RULES);
         layers::lost_all_abilities(self.cards, &self.state, &self.log, id)
     }
 
     fn can_target(&self, asker: &Asker, target: Target) -> bool {
+        seen::everything();
         layers::can_target(self.cards, &self.state, &self.log, asker, target)
     }
 }
@@ -3124,55 +3146,68 @@ impl Query for Game {
 impl Query for Cx<'_> {
     /// A lasting replacement effect's `then` reads the number it fixed (`Cx::effect_text`).
     fn replacement_value(&self) -> u32 {
+        seen::everything();
         self.g.effect_words.get().map_or(0, |(_, _, value)| value)
     }
 
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
+        seen::everything();
         crate::attach::host_allows(self, attachment, host, true)
     }
 
     fn enchanting_forbidden(&self, host: ObjectId, aura: ObjectId, attaching: bool) -> bool {
+        seen::everything();
         layers::enchanting_forbidden(self.g.cards, &self.g.state, &self.g.log, host, aura, attaching)
     }
 
     fn ability_giver(&self, asker: &Asker) -> Option<ObjectId> {
+        seen::everything();
         layers::ability_giver(self.g.cards, &self.g.state, &self.g.log, asker.by?)
     }
     fn mana_ability_cost_objects(&self, component: usize, part: cantrip_api::CostPart) -> Vec<ObjectId> {
+        seen::everything();
         self.g.mana_interval.as_ref().into_iter().flat_map(|i| &i.cost_objects)
             .filter_map(|&(c, p, o)| (c == component && p == part).then_some(o)).collect()
 
     }
 
     fn can_untap(&self, permanent: ObjectId) -> bool {
+        seen::everything();
         ops::can_untap(self, self.cards(), permanent)
     }
 
     fn goaders(&self, creature: ObjectId) -> Vec<PlayerId> {
+        seen::everything();
         static_rules::goaders(self, self.cards(), creature)
     }
 
     fn colorless_as_damage_source(&self, source: ObjectId, colors: ColorSet) -> bool {
+        seen::everything();
         static_rules::colorless_as_damage_source(self, self.cards(), source, colors)
     }
 
     fn has_granted_way(&self, card: ObjectId) -> bool {
+        seen::everything();
         permissions::has_granted_way_as_cast(self, card, None).unwrap_or_else(|| permissions::has_granted_way(self, self.cards(), card))
     }
 
     fn mana_ability_x(&self) -> Option<u32> {
+        seen::everything();
         self.g.mana_activation_x
     }
 
     fn instructing(&self) -> Option<&StackItem> {
+        seen::everything();
         Cx::instructing(self)
     }
 
     fn activation_under_way(&self) -> Option<ActivationUnderWay> {
+        seen::everything();
         self.g.activation
     }
 
     fn effect_controller(&self) -> Option<PlayerId> {
+        seen::everything();
         Cx::effect_controller(self)
     }
 
@@ -3181,18 +3216,21 @@ impl Query for Cx<'_> {
     }
 
     fn producible_types(&self, permanent: ObjectId) -> (ColorSet, bool) {
+        seen::everything();
         mana::yields::producible_types(self, permanent)
     }
 
     fn speculate_resolution(&self, item: Target, settled: &dyn Fn(&cantrip_api::Speculated<'_>) -> bool, visit: &mut dyn FnMut(&cantrip_api::Speculated<'_>) -> std::ops::ControlFlow<()>) -> cantrip_api::Speculation<()> {
+        seen::everything();
         speculate::speculate(self.g, item, settled, visit)
     }
 
     fn seen_by_all(&self, id: ObjectId) -> bool {
+        seen::everything();
         ops::seen_by_all(self, id, false)
     }
 
-    fn state(&self) -> &GameState {
+    fn position(&self) -> &GameState {
         &self.g.state
     }
 
@@ -3209,6 +3247,7 @@ impl Query for Cx<'_> {
     }
 
     fn events(&self) -> &[Record] {
+        seen::read(Facets::HISTORY);
         &self.g.log[..self.g.history_end.unwrap_or(self.g.log.len()).min(self.g.log.len())]
     }
 
@@ -3226,8 +3265,18 @@ impl Query for Cx<'_> {
 
     fn chars(&self, id: ObjectId) -> Chars {
         match self.entering {
-            Some(e) if e.object == id => e.chars,
+            Some(e) if e.object == id => {
+                seen::everything();
+                e.chars
+            }
             _ => layers::source_chars(self.g.cards, &self.g.state, &self.g.log, id),
+        }
+    }
+
+    fn types(&self, id: ObjectId) -> TypeSet {
+        match self.entering {
+            Some(e) if e.object == id => self.chars(id).types,
+            _ => layers::source_types(self.g.cards, &self.g.state, &self.g.log, id),
         }
     }
 
@@ -3239,23 +3288,32 @@ impl Query for Cx<'_> {
     /// there (CR 202.3e), whatever was chosen for it as a spell.
     fn mana_value(&self, id: ObjectId) -> u32 {
         match self.entering {
-            Some(e) if e.object == id => e.mana_value,
-            _ => cantrip_api::mana_value_of(&|card| self.card(card), self.state(), id, &self.chars(id)),
+            Some(e) if e.object == id => {
+                seen::everything();
+                e.mana_value
+            }
+            _ => cantrip_api::mana_value_of(&|card| self.card(card), &self.g.state, id, &self.chars(id)),
         }
     }
 
     fn copiable_colors(&self, id: ObjectId) -> ColorSet {
+        seen::everything();
         layers::copiable_colors(self.g.cards, &self.g.state, id)
     }
 
     fn lost_all_abilities(&self, id: ObjectId) -> bool {
+        seen::read(Facets::RULES);
         match self.entering {
-            Some(e) if e.object == id => e.lost,
+            Some(e) if e.object == id => {
+                seen::everything();
+                e.lost
+            }
             _ => layers::lost_all_abilities(self.g.cards, &self.g.state, &self.g.log, id),
         }
     }
 
     fn can_target(&self, asker: &Asker, target: Target) -> bool {
+        seen::everything();
         layers::can_target(self.g.cards, &self.g.state, &self.g.log, asker, target)
     }
 
@@ -3266,9 +3324,14 @@ impl Query for Cx<'_> {
     fn words(&self, id: ObjectId) -> Words {
         if self.g.own_text.get() {
             match self.g.effect_words.get() {
-                Some((source, words, _)) if source == id => return words,
+                // Taken up from the text the ability has, as the rules of the position make it (`ability_text`, `effect_text`).
+                Some((source, words, _)) if source == id => {
+                    seen::read_values(id, Aspects::VALUES);
+                    return words;
+                }
                 Some(_) => {}
                 None => {
+                    seen::read(Facets::STACK);
                     if let Some(item) = self.resolving()
                         && item.kind != StackKind::Spell
                         && item.object == id

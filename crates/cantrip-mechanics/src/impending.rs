@@ -24,7 +24,7 @@ fn impended(cards: &CardTable, obj: &Obj) -> bool {
 /// "If you cast this spell for its impending cost, it enters with `N` time counters" (CR 702.176a, 614.1c): judged on the
 /// spell it is entering from, which keeps the way it was cast for.
 pub fn enters<const N: i32>(g: &mut dyn Game, entering: &mut Entering) -> Result<(), Suspend> {
-    if impended(g.card_table(), g.obj(entering.object)) {
+    if impended(g.card_table(), &g.obj(entering.object)) {
         entering.counters[TIME] += N;
     }
     Ok(())
@@ -35,7 +35,7 @@ fn impended_with_a_time_counter(cards: &CardTable, obj: &Obj) -> bool {
 }
 
 fn not_a_creature_now(q: &dyn LayerQuery, source: ObjectId, affected: ObjectId, _: &Chars) -> bool {
-    source == affected && impended_with_a_time_counter(q.cards(), q.state().obj(source))
+    source == affected && impended_with_a_time_counter(q.cards(), &q.state().obj(source))
 }
 
 /// "It's not a creature" (CR 613.1d): it loses the creature type, and the core takes the creature
@@ -69,7 +69,7 @@ fn remove_a_time_counter(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspe
 
 /// The intervening "if this permanent's impending cost was paid and it has a time counter on it" (CR 603.4, 702.176a).
 fn counter_to_remove(q: &dyn Query, asker: &Asker) -> bool {
-    impended_with_a_time_counter(q.card_table(), q.obj(asker.source))
+    impended_with_a_time_counter(q.card_table(), &q.obj(asker.source))
 }
 
 pub const REMOVE_A_TIME_COUNTER: AbilityDef = triggered(when(EventMask::STEP_BEGAN, your_end_step), remove_a_time_counter, "At the beginning of your end step, remove a time counter from it.")

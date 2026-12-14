@@ -7,7 +7,7 @@
 //! first one offered.
 
 use cantrip_api::*;
-use cantrip_state::Span;
+use cantrip_state::{Span, seen};
 
 use crate::{Cx, Flow, ops, R, Stop};
 use crate::activate::{activate, activated, activated_options};
@@ -30,6 +30,9 @@ pub fn sorcery_timing(cx: &Cx, player: PlayerId) -> bool {
 
 /// Everything `player` may do now beyond passing.
 pub fn priority_options(cx: &mut Cx, player: PlayerId) -> Vec<ActionOption> {
+    if seen::throughout() && !seen::on() {
+        return seen::noting(|| priority_options(cx, player)).0;
+    }
     // The spells the cards would be are judged as the offer asks (`SpellsAsCast`): where an answer it took for granted turns
     // out otherwise, it is made again with what is now known, until it asks nothing new.
     let outer = cx.g.spells_as_cast.replace(SpellsAsCast::open(cx, player));

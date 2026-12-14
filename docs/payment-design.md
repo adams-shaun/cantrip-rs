@@ -207,8 +207,8 @@ sacrificed when its counters run out. 932 of the 1,059 only add stated mana. A c
 
 **What makes it hold when a card is added:**
 
-- *The type, for reads.* `Query::state()` and `LayerQuery::state()` return `&Seen`, a transparent wrapper over
-  `GameState`. A name placed on `Seen` notes what it gives out; every other goes through `Deref`, which notes
+- *The type, for reads* (`cantrip-state/src/seen.rs`; "Seen, as built" below). `Query::state()` and `LayerQuery::state()`
+  return `&Seen`, a transparent wrapper over `GameState`. A name placed on `Seen` notes what it gives out; every other goes through `Deref`, which notes
   **everything**, so the answer is Maybe. The traits' implementors supply `position()` (about 14 places), and the 104
   other methods of `Query` start the same way: everything, until placed. A read nobody placed costs an offer too many,
   never a wrong No, and no card's code changes. A counter lists who reads everything. A stand-in that answers for a
@@ -243,9 +243,55 @@ otherwise because more is offered. In 23 the cause is a mana ability's own effec
 8 or so, a name not placed on `Seen` yet. One name matters: until `exiled_with` was placed, Keen-Eyed Curator added some
 3,000 options to the tournament pairs.
 
-**It isn't free yet.** On the benchmark's decks, us per decision in quiet rounds: 23.9 before, 25.1 with `Seen` and the
+**It wasn't free** in the spike. On the benchmark's decks, us per decision in quiet rounds: 23.9 before, 25.1 with `Seen` and the
 notes kept out of `GameState` (5% more), 26.5 with the first spike's (11%). Both work every static rule out afresh for its
-note, where the layers' pass would keep it.
+note, where the layers' pass would keep it. As built it does.
+
+### Seen, as built
+
+A **`Note`** is a set of parts of the position: facets (a zone's members, a player's life, the rest of a player, the
+stack, combat, pairs, the history, the rules) and, by object, aspects of its row (its place, what it is and whose, tapped,
+counters, the rest). `seen::noting(question)` gives the answer and the note of what it read; an act will state what it
+writes as a `Note` too, and `read.changed_by(&written)` says whether the one could change the other. A facet's doc says
+which acts write it: `Facets::RULES` is which effects there are, which static abilities function and their timestamps.
+Nothing of it is game state. With nobody noting, a read costs one look at a counter.
+
+What the design did not foresee, and was settled in building it:
+
+- **`obj()` and `player()` give small values, `SeenObj` and `SeenPlayer`.** A field can't note that it is read, so what an
+  object is, whose and where are noted as it is asked for, its counters as they are, and anything else through `Deref` as
+  the whole row. A name can be placed there as on `Seen`. Cards compile as they are.
+- **The turn is a field, so it notes nothing.** `s.turn.active` is everywhere. `Facets::TURN`, with who is still in the
+  game, is taken to be in every note: an act that writes it can change every answer, one that noted nothing included.
+- **The layers keep a note with each thing they keep**, not one for the pass: a note of the whole pass would depend on
+  what was asked of it before, and so would what is offered. Work kept while nobody was noting has no note and is done
+  again for one who is.
+- **`chars()` notes what power is worked out from too**, as its fields can't say which is read. `Query::types(id)` is the
+  name for who asks only a type: it looks through layer 4. `cantrip-mechanics`' filters and counts use it.
+- **A view's answers kept from before it was made note everything** (`AsSpell`'s characteristics, `WithWords`' words,
+  `Given`, `BoardThen`), until the note is kept with them.
+- **The conditions an offer asks go through `noted::holds`**, so one function counts them and checks them - but a play
+  rule's, which may be asked of `payable::Watch`, whose `position()` says that the whole state was read.
+- **One line of one card's file changes**: a unit test in `branching_timeline.rs` implements `Query` by hand, and its
+  `state` is now `position`. No card's rules do.
+
+What holds it: each placed name has a test (`seen_tests.rs`) that asks it before and after some 40 writes, one or more of
+each part; a test over the source (`noted_tests.rs`) finds a method of the two traits, or of a view of them, that reads
+past `Seen` and doesn't note it, and a card or shared mechanic that reads past it at all; and under `CANTRIP_VERIFY`
+(`noted.rs`) characteristics and conditions are held to their notes: the same question, where every part it noted is as
+it was, must have the same answer.
+
+**Who still reads everything** is counted by `corpus -- --readers` and `cantrip-bench -- --readers`: the questions of each
+kind that came to everything, and each place in the code that did it. `cantrip-bench -- --notes` notes every priority
+offer, to time it.
+
+**What it cost** (2026-12-14, `cantrip-bench --games 128`, "engine answering", alternating rounds on a shared machine, the
+quietest three): main 26.9, 25.9, 26.5 us; with 3a 26.4, 26.9, 27.6 (about 2% more, within the noise of a round); with every
+priority offer noted (`--notes`) about 20% more. The same build with the look at the counter taken out answered 25.8, 26.1,
+26.6: what there is costs the looks, not the layers' notes. Over the benchmark's games every question, event and priority
+option is the same as before, and so over the corpus.
+
+### What each reader does with the answer
 
 | Reader of the answer | What it does on Maybe |
 | --- | --- |
@@ -363,7 +409,7 @@ join the executor; payments' askers are named; the host sends the parts' `words`
 
 **3. The offer**, before the families so they don't carry the exploration with them.
    - a. `Seen`, `position()`, and the `Query` methods `Cx` overrides, each starting as "everything". About 20 core files,
-     no card's. It decides nothing, so nothing changes. Can be done beside 2.
+     no card's. It decides nothing, so nothing changes. Can be done beside 2. **Done** ("Seen, as built").
    - b. `judge`, the three acts with `arriving`, the function over `CardDef`, the effects as data: the holes above close.
      `later_boards.rs` goes (964 lines, more with #4173's). About 49 scenarios change. Its speed
      counts toward the total above.

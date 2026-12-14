@@ -14,7 +14,7 @@ pub(crate) fn mask(q: &dyn Query, cards: &CardTable) -> u8 {
         _ => {
             let interested = s.battlefield().iter().any(|&id| {
                 cards
-                    .texts(s, s.obj(id))
+                    .texts(s, s.obj(id).whole())
                     .any(|c| cards.hand_visibility[c.0 as usize])
             }) || layers::play_rules_given_possible(cards, s)
                 || s.effects.iter().any(|e| {

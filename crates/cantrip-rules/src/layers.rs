@@ -13,7 +13,7 @@
 
 use cantrip_api::footprint::{Acts, Footprint};
 use cantrip_api::*;
-use cantrip_state::{CdaExclusions, ContinuousEffect, RetainedStatic, StaticDefinition};
+use cantrip_state::{CdaExclusions, ContinuousEffect, RetainedStatic, StaticDefinition, seen};
 
 pub fn chars(cards: &CardTable, state: &GameState, log: &[Record], id: ObjectId) -> Chars {
     chars_before(cards, state, log, id, Layer::End)
@@ -22,8 +22,30 @@ pub fn chars(cards: &CardTable, state: &GameState, log: &[Record], id: ObjectId)
 /// Expected-zone source information (CR 113.7a, 608.2h, 702.15c): a phased-out permanent is read as it most recently
 /// existed phased in. `chars` remains the live projected calculation; phase-in drops this snapshot link.
 pub fn source_chars(cards: &CardTable, state: &GameState, log: &[Record], id: ObjectId) -> Chars {
+    seen::counted("characteristics", || source_chars_now(cards, state, log, id))
+}
+
+/// `source_chars`' types (`Query::types`): settled in layer 4, which is as far as one who notes what is read looks.
+pub fn source_types(cards: &CardTable, state: &GameState, log: &[Record], id: ObjectId) -> TypeSet {
+    if !seen::on() {
+        return source_chars(cards, state, log, id).types;
+    }
+    seen::counted("types", || match state.phased_last_known(id) {
+        Some(_) => source_chars_now(cards, state, log, id).types,
+        None => {
+            let types = chars_before(cards, state, log, id, Layer::Color).types;
+            debug_assert!(seen::unnoted(|| source_chars_now(cards, state, log, id)).types == types, "the types of {id:?} are settled in layer 4");
+            types
+        }
+    })
+}
+
+fn source_chars_now(cards: &CardTable, state: &GameState, log: &[Record], id: ObjectId) -> Chars {
     match state.phased_last_known(id) {
-        Some(last) => initial(cards, last.card, None).as_known(last),
+        Some(last) => {
+            seen::read_values(id, Aspects::VALUES);
+            initial(cards, last.card, None).as_known(last)
+        }
         None => chars(cards, state, log, id),
     }
 }
@@ -580,7 +602,7 @@ impl View<'_> {
 }
 
 impl LayerQuery for View<'_> {
-    fn state(&self) -> &GameState {
+    fn position(&self) -> &GameState {
         self.state
     }
 
@@ -588,12 +610,16 @@ impl LayerQuery for View<'_> {
     /// gave it); else an ability of the text `source` has.
     fn linked_to(&self, source: ObjectId) -> Linked {
         match self.asking {
-            Some(by) if by.object == source => by,
+            Some(by) if by.object == source => {
+                seen::read(Facets::RULES);
+                by
+            }
             _ => self.cards.linked_to(self.state, source),
         }
     }
 
     fn text_of(&self, source: ObjectId) -> CardId {
+        seen::read_values(source, Aspects::VALUES);
         match (self.asking, self.text) {
             (Some(by), Some(card)) if by.object == source => card,
             _ => self.cards.current(self.state.obj(source)),
@@ -645,8 +671,12 @@ impl LayerQuery for View<'_> {
 
     fn controller(&self, id: ObjectId) -> PlayerId {
         match self.controllers.and_then(|c| c.get(&id)) {
-            Some(&who) => who,
-            None => self.state.obj(id).controller,
+            // Who controls what is settled after an act, never while one is judged (`control_order`): not placed.
+            Some(&who) => {
+                seen::everything();
+                who
+            }
+            None => self.state().obj(id).controller,
         }
     }
 
@@ -661,6 +691,7 @@ impl LayerQuery for View<'_> {
         if let (Some(words), Some(by)) = (self.given_words, self.asking)
             && by.object == id
         {
+            seen::read(Facets::RULES);
             return words.words();
         }
         cantrip_api::words(self.cards, self.state, id)
@@ -713,20 +744,21 @@ fn worked_out(cards: &CardTable, state: &GameState, log: &[Record], id: ObjectId
             let watch = watched_givers(id).is_some();
             // Nothing in any layer: what the rules give the object alone, nothing kept.
             if layers_with_entries(&cx) == 0 {
-                let mut snap = Snap { chars: o.start(cards), parts: Vec::new() };
+                let mut snap = Snap { chars: o.start(cards), parts: Vec::new(), note: None };
                 for li in 0..layers {
                     through(&cx, &o, li, &mut snap, watch);
                 }
                 return snap.chars;
             }
             let reads = cantrip_api::history::reads_total();
-            let chars = before(&cx, &o, layers, watch).chars;
+            let snap = before(&cx, &o, layers, watch);
+            let chars = snap.chars;
             // A static ability asked about the past: what the pass holds is for this history.
             if cantrip_api::history::reads_total() != reads && pass.log.get().is_none() {
                 pass.log.set(Some(log.len()));
             }
             if verifying() && !watch {
-                cross_check(cards, state, log, &o, layers, &chars, pass.built_at != state.epoch);
+                cross_check(cards, state, log, &o, layers, &snap, pass.built_at != state.epoch);
             }
             chars
         }
@@ -749,8 +781,9 @@ fn chars_in(cx: &Ctx, id: ObjectId, stop: Layer) -> Chars {
 
 /// With `CANTRIP_VERIFY`, one answer in `CROSS_CHECK_STRIDE`, and every answer from a pass made at another `epoch`, is worked
 /// out again in a pass of its own, from nothing kept: the characteristics an object has are a function of the position,
-/// whatever was asked of the pass before.
-fn cross_check(cards: &CardTable, state: &GameState, log: &[Record], o: &ObjCtx, layers: usize, kept: &Chars, reused: bool) {
+/// whatever was asked of the pass before. So is what working them out reads, which is noted here too and held to what the
+/// characteristics are (`noted::hold`).
+fn cross_check(cards: &CardTable, state: &GameState, log: &[Record], o: &ObjCtx, layers: usize, kept: &Snap, reused: bool) {
     const CROSS_CHECK_STRIDE: u32 = 16;
     thread_local! {
         static COUNT: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
@@ -763,9 +796,20 @@ fn cross_check(cards: &CardTable, state: &GameState, log: &[Record], o: &ObjCtx,
     }
     CHECKING.with(|c| c.set(true));
     let fresh = Pass::new(PassKey::of(state), state.epoch);
-    let again = before(&Ctx { cards, state, log, pass: &fresh }, o, layers, false).chars;
+    // The object itself is in no note of the work on it (`object`), but in that of whoever asked.
+    let (again, note) = seen::unnoted(|| {
+        seen::noting(|| {
+            let _ = object(cards, state, o.id);
+            before(&Ctx { cards, state, log, pass: &fresh }, o, layers, false)
+        })
+    });
     CHECKING.with(|c| c.set(false));
-    assert!(again == *kept, "the layers' pass kept other characteristics for {:?} than a pass of its own works out", o.id);
+    if kept.note.is_some() {
+        assert!(again.note == kept.note, "the layers' pass noted another reading for {:?} than a pass of its own: {:?}, {:?}", o.id, kept.note, again.note);
+    }
+    let again = again.chars;
+    crate::noted::hold(cards, state, (o.id, layers), &note, again, || format!("the characteristics of {:?} through {layers} layers", o.id));
+    assert!(again == kept.chars, "the layers' pass kept other characteristics for {:?} than a pass of its own works out", o.id);
 }
 
 /// An object no continuous effect, counter or static ability could act on: the card's own values, made once (as
@@ -875,6 +919,10 @@ fn merged_abilities(cards: &CardTable, sources: &[Copiable], excluded: CdaExclus
 }
 
 fn object<'a>(cards: &CardTable, state: &'a GameState, id: ObjectId) -> Object<'a> {
+    // What every reading of an object's characteristics reads, whatever applies to it: its row - but for its being tapped, which
+    // nothing here asks - and which effects and static abilities there are. What those read besides is noted as they are
+    // asked, and kept with what is worked out (`Snap::note`, `Plan::note`).
+    seen::read_values(id, Aspects::VALUES.and(Aspects::COUNTERS));
     let obj = state.obj(id);
     // CR 406.3a: a card exiled face down has no characteristics, unless a player who may play it is being asked whether
     // they could (`judged_face_up`).
@@ -1065,16 +1113,54 @@ impl PassKey {
 }
 
 /// An object's characteristics at a point of the layers, with the parts of effects (CR 613.6) that began to apply to it.
-#[derive(Clone, PartialEq)]
+#[derive(Clone)]
 struct Snap {
     chars: Chars,
     parts: Vec<(ObjectId, *const StaticDef)>,
+    /// What working it out read of the position beside the object itself (`object`): None where nobody was noting then
+    /// (`cantrip_state::seen`), and one who is works it out again (`Snap::serves`).
+    note: Option<std::rc::Rc<Note>>,
+}
+
+impl Snap {
+    /// Whether it can be used as it is kept: by one who notes what is read, only with its own note.
+    fn serves(&self) -> bool {
+        self.note.is_some() || !seen::on()
+    }
+
+    /// `step`, the next of the work on it, with what that reads added to its note.
+    fn step(&mut self, step: impl FnOnce(&mut Snap)) {
+        if !seen::on() {
+            self.note = None;
+            return step(self);
+        }
+        let ((), read) = seen::noting(|| step(self));
+        self.note = Some(match self.note.take() {
+            Some(before) if read.adds_nothing_to(&before) => before,
+            before => {
+                let mut all = read;
+                if let Some(before) = before {
+                    all.add_all(&before);
+                }
+                std::rc::Rc::new(all)
+            }
+        });
+    }
+}
+
+/// Notes what something kept read when it was worked out: using it reads that again.
+fn again(note: &Option<std::rc::Rc<Note>>) {
+    if let Some(note) = note {
+        seen::again(note);
+    }
 }
 
 /// One layer's entries, in timestamp order (CR 613.7), and the order the layer applies them in (CR 613.8).
 struct Plan {
     entries: Vec<GEntry>,
     order: Vec<u32>,
+    /// What finding and ordering them read (`Snap::note`).
+    note: Option<std::rc::Rc<Note>>,
 }
 
 /// The work under way: the state, the history, and the pass for them.
@@ -1117,8 +1203,9 @@ fn pass(cards: &CardTable, state: &GameState, log: &[Record]) -> std::rc::Rc<Pas
             {
                 // What the pass holds was worked out asking the past: using it again asks the past again, though nothing
                 // reads the history this time - which the rules that find a loop of passes count (`note_read`, `loops`).
+                // What each answer read is in its own note.
                 if found.log.get().is_some() {
-                    cantrip_api::history::note_read();
+                    cantrip_api::history::count_read();
                 }
                 return found;
             }
@@ -1143,22 +1230,27 @@ fn before(cx: &Ctx, o: &ObjCtx, layers: usize, watch: bool) -> std::rc::Rc<Snap>
     let mut snap = None;
     if !watch && let Some(kept) = cx.pass.done.borrow().get(&o.id) {
         for k in (1..=layers).rev() {
-            if let Some(found) = &kept[k] {
+            if let Some(found) = kept[k].as_ref().filter(|found| found.serves()) {
                 from = k;
                 snap = Some(found.clone());
                 break;
             }
         }
     }
+    if let Some(snap) = &snap {
+        again(&snap.note);
+    }
     if from == layers
         && let Some(snap) = snap
     {
         return snap;
     }
-    let mut snap = snap.map_or_else(|| Snap { chars: o.start(cx.cards), parts: Vec::new() }, |s| (*s).clone());
-    for li in from..layers {
-        through(cx, o, li, &mut snap, watch);
-    }
+    let mut snap = snap.map_or_else(|| Snap { chars: o.start(cx.cards), parts: Vec::new(), note: None }, |s| (*s).clone());
+    snap.step(|snap| {
+        for li in from..layers {
+            through(cx, o, li, snap, watch);
+        }
+    });
     let snap = std::rc::Rc::new(snap);
     if !watch && layers > 0 {
         cx.pass.done.borrow_mut().entry(o.id).or_insert_with(Default::default)[layers] = Some(snap.clone());
@@ -1189,8 +1281,8 @@ fn through(cx: &Ctx, o: &ObjCtx, li: usize, snap: &mut Snap, watch: bool) {
 /// Any object at `stage` of its layer (what `View::chars` reads while the layer is applied or judged).
 fn chars_at(cx: &Ctx, id: ObjectId, stage: &Stage, watch: bool) -> std::rc::Rc<Snap> {
     match object(cx.cards, cx.state, id) {
-        Object::Fixed(chars) => std::rc::Rc::new(Snap { chars: *chars, parts: Vec::new() }),
-        Object::Bare(card, spell) => std::rc::Rc::new(Snap { chars: bare(cx.cards, card, spell, LAYERS[stage.li]), parts: Vec::new() }),
+        Object::Fixed(chars) => std::rc::Rc::new(Snap { chars: *chars, parts: Vec::new(), note: None }),
+        Object::Bare(card, spell) => std::rc::Rc::new(Snap { chars: bare(cx.cards, card, spell, LAYERS[stage.li]), parts: Vec::new(), note: None }),
         Object::Full(o) => at(cx, &o, stage, watch),
     }
 }
@@ -1200,7 +1292,8 @@ fn chars_at(cx: &Ctx, id: ObjectId, stage: &Stage, watch: bool) -> std::rc::Rc<S
 fn at(cx: &Ctx, o: &ObjCtx, stage: &Stage, watch: bool) -> std::rc::Rc<Snap> {
     let keep = stage.keep && !watch;
     let key = |len: usize, extra: Option<u32>| (o.id, stage.li as u8, len as u32, extra.map_or(0, |e| e + 1));
-    if keep && let Some(found) = cx.pass.memo.borrow().get(&key(stage.len, stage.extra)) {
+    if keep && let Some(found) = cx.pass.memo.borrow().get(&key(stage.len, stage.extra)).filter(|found| found.serves()) {
+        again(&found.note);
         return found.clone();
     }
     // From the furthest step kept no further than the stage, or the layer's start.
@@ -1210,7 +1303,8 @@ fn at(cx: &Ctx, o: &ObjCtx, stage: &Stage, watch: bool) -> std::rc::Rc<Snap> {
         let furthest = cx.pass.furthest.borrow().get(&(o.id, stage.li as u8)).copied();
         if let Some(len) = furthest {
             let len = (len as usize).min(stage.len);
-            if let Some(found) = cx.pass.memo.borrow().get(&key(len, None)) {
+            if let Some(found) = cx.pass.memo.borrow().get(&key(len, None)).filter(|found| found.serves()) {
+                again(&found.note);
                 from = len;
                 snap = Some((**found).clone());
             }
@@ -1220,7 +1314,7 @@ fn at(cx: &Ctx, o: &ObjCtx, stage: &Stage, watch: bool) -> std::rc::Rc<Snap> {
         Some(snap) => snap,
         None => {
             let mut start = (*before(cx, o, stage.li, watch)).clone();
-            starting(cx, o, stage.li, &mut start);
+            start.step(|start| starting(cx, o, stage.li, start));
             if keep {
                 cx.pass.memo.borrow_mut().insert(key(0, None), std::rc::Rc::new(start.clone()));
                 cx.pass.furthest.borrow_mut().entry((o.id, stage.li as u8)).or_insert(0);
@@ -1232,8 +1326,7 @@ fn at(cx: &Ctx, o: &ObjCtx, stage: &Stage, watch: bool) -> std::rc::Rc<Snap> {
     if keep && stage.extra.is_none() {
         for j in from..stage.len {
             let here = Stage { len: j + 1, ..*stage };
-            apply_steps(cx, o, &Stage { len: j + 1, ..*stage }, j, &mut snap, watch);
-            let _ = here;
+            snap.step(|snap| apply_steps(cx, o, &here, j, snap, watch));
             cx.pass.memo.borrow_mut().insert(key(j + 1, None), std::rc::Rc::new(snap.clone()));
         }
         let mut furthest = cx.pass.furthest.borrow_mut();
@@ -1242,7 +1335,7 @@ fn at(cx: &Ctx, o: &ObjCtx, stage: &Stage, watch: bool) -> std::rc::Rc<Snap> {
         drop(furthest);
         return cx.pass.memo.borrow().get(&key(stage.len, None)).cloned().unwrap_or_else(|| std::rc::Rc::new(snap));
     }
-    apply_steps(cx, o, stage, from, &mut snap, watch);
+    snap.step(|snap| apply_steps(cx, o, stage, from, snap, watch));
     let snap = std::rc::Rc::new(snap);
     if keep {
         cx.pass.memo.borrow_mut().insert(key(stage.len, stage.extra), snap.clone());
@@ -1480,6 +1573,19 @@ pub(crate) fn effect_grants<'a>(
 /// a static ability.
 pub(crate) fn ability_grants_present(cards: &CardTable, state: &GameState) -> bool {
     static_sources(cards, state).list.iter().any(|&(id, _, lost)| !lost && cards.texts(state, state.obj(id)).any(|c| cards.ability_grants[c.0 as usize]))
+}
+
+/// The rules of the position as `Facets::RULES` means them, for `Note::print`: the effects, the sources of static abilities with
+/// the texts those are of, and the timestamps they apply in.
+pub(crate) fn hash_rules(cards: &CardTable, state: &GameState, h: &mut impl std::hash::Hasher) {
+    use std::hash::Hash;
+    (&state.effects, state.text_changed).hash(h);
+    let found = static_sources(cards, state);
+    for &(source, from, lost) in &found.list {
+        (source, from, lost, state.obj(source).timestamp, state.obj(source).granting()).hash(h);
+        cards.texts(state, state.obj(source)).for_each(|text| text.hash(h));
+    }
+    (&found.honed, &found.granted).hash(h);
 }
 
 fn static_sources<'a>(cards: &CardTable, state: &'a GameState) -> std::cell::Ref<'a, cantrip_state::StaticSources> {
@@ -2116,7 +2222,8 @@ impl GEntry {
 
 /// The plan of layer `li`, made if there is none, once per pass.
 fn plan(cx: &Ctx, li: usize) -> std::rc::Rc<Plan> {
-    if let Some(plan) = cx.pass.plans.borrow()[li].clone() {
+    if let Some(plan) = cx.pass.plans.borrow()[li].clone().filter(|plan| plan.note.is_some() || !seen::on()) {
+        again(&plan.note);
         return plan;
     }
     let bit = 1u16 << li;
@@ -2129,15 +2236,26 @@ fn plan(cx: &Ctx, li: usize) -> std::rc::Rc<Plan> {
         unreachable!("the layers asked for layer {:?} while ordering it", LAYERS[li]);
     }
     if layers_with_entries(cx) & bit == 0 {
-        let plan = std::rc::Rc::new(Plan { entries: Vec::new(), order: Vec::new() });
+        // Which layers have any is a question of the effects and static abilities there are, and of the counters on the object
+        // asked about: all of it in the note of the object (`object`).
+        let plan = std::rc::Rc::new(Plan { entries: Vec::new(), order: Vec::new(), note: Some(std::rc::Rc::default()) });
         cx.pass.plans.borrow_mut()[li] = Some(plan.clone());
         return plan;
     }
     cx.pass.building.set(cx.pass.building.get() | bit);
-    let mut entries = collect_entries(cx, li);
-    let order = order_entries(cx, li, &mut entries);
+    let work = || {
+        let mut entries = collect_entries(cx, li);
+        let order = order_entries(cx, li, &mut entries);
+        (entries, order)
+    };
+    let ((entries, order), note) = if seen::on() {
+        let (made, note) = seen::noting(work);
+        (made, Some(std::rc::Rc::new(note)))
+    } else {
+        (work(), None)
+    };
     cx.pass.building.set(cx.pass.building.get() & !bit);
-    let plan = std::rc::Rc::new(Plan { entries, order });
+    let plan = std::rc::Rc::new(Plan { entries, order, note });
     cx.pass.plans.borrow_mut()[li] = Some(plan.clone());
     plan
 }
@@ -2315,6 +2433,7 @@ fn collect_entries(cx: &Ctx, li: usize) -> Vec<GEntry> {
         // timestamp and its giver's (CR 613.7a): found among the abilities each permanent has once layer 6 is done, where
         // some static ability could give abilities.
         if static_grants_present(cards, state) {
+            seen::read(Facets::zone(Zone::BATTLEFIELD));
             for &holder in state.battlefield() {
                 let chars = chars_in(cx, holder, Layer::PtDefine);
                 let statics: Vec<(usize, AbilityRef, &'static StaticDef)> = chars
@@ -2572,6 +2691,12 @@ fn apply_entry(cx: &Ctx, o: &ObjCtx, entry: &GEntry, stage: &Stage, snap: &mut S
 /// effect's, the object it names; a granted ability's, its holder.
 fn candidates(cx: &Ctx, entry: &GEntry) -> Vec<ObjectId> {
     let state = cx.state;
+    match entry.kind {
+        GKind::Static { st, .. } if st.everywhere => seen::everything(),
+        GKind::Static { .. } | GKind::Given { .. } | GKind::Retained { .. } => seen::read(Facets::zone(Zone::BATTLEFIELD)),
+        // The object it names, which the entry says.
+        GKind::Effect(..) | GKind::Granted { .. } => {}
+    }
     match entry.kind {
         GKind::Static { st, .. } if st.everywhere => state
             .zones
@@ -4026,6 +4151,7 @@ fn hone(cx: &Ctx, id: ObjectId, honed: &[ObjectId], chars: &mut Chars) {
     let state = cx.state;
     for &equipment in honed {
         let e = state.obj(equipment);
+        seen::read_object(equipment, Aspects::REST.and(Aspects::COUNTERS));
         // Its types are settled by layer 4, before any power is: what it is attached to cannot change them.
         if e.attached_to == Some(id) && chars_in(cx, equipment, Layer::Color).has_subtype(Subtype::Equipment) {
             let bonus = e.counters(CounterKind::Hone);

@@ -22,7 +22,7 @@ pub const fn exile_from_hand(filter: ObjectFilter) -> Cost {
 
 /// "If its evoke cost was paid" (CR 702.74a).
 pub fn evoked(q: &dyn Query, asker: &Asker) -> bool {
-    history::cast_by_own_way(q.card_table(), q.obj(asker.source), WayKind::Evoke)
+    history::cast_by_own_way(q.card_table(), &q.obj(asker.source), WayKind::Evoke)
 }
 
 /// "Its controller sacrifices it" (CR 702.74a): whoever controls the permanent as the ability resolves, not necessarily the

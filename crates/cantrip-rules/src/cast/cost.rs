@@ -70,11 +70,13 @@ pub(crate) fn cost_change_sources(cx: &Cx) -> Vec<ObjectId> {
 /// `cost_change_sources`, asked of any view of the game.
 pub(crate) fn cost_changers<'a>(cards: &'a CardTable, q: &'a dyn Query) -> impl Iterator<Item = ObjectId> + 'a {
     let s = q.state();
-    let on_battlefield = s.battlefield().iter().copied().filter(move |&id| cards.texts(s, s.obj(id)).any(|c| cards.cost_changes[c.0 as usize]));
+    // Which rules an object's texts have is asked of its values, and of the state only what those name (`CardTable::texts`).
+    let (all, values) = (q.position(), move |id: ObjectId| s.obj(id).row_for(Aspects::VALUES));
+    let on_battlefield = s.battlefield().iter().copied().filter(move |&id| cards.texts(all, values(id)).any(|c| cards.cost_changes[c.0 as usize]));
     let in_command_zone = s.zone(Zone::COMMAND).iter().copied().filter(move |&id| {
-        let obj = s.obj(id);
+        let obj = values(id);
         let emblem = cards.is_emblem(obj);
-        cards.texts(s, obj).any(|c| cards.command_cost_changes[c.0 as usize] || (emblem && cards.cost_changes[c.0 as usize]))
+        cards.texts(all, obj).any(|c| cards.command_cost_changes[c.0 as usize] || (emblem && cards.cost_changes[c.0 as usize]))
     });
     on_battlefield.chain(in_command_zone).filter(move |&id| !q.lost_all_abilities(id))
 }

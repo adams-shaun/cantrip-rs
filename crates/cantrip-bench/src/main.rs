@@ -1,7 +1,10 @@
 //! cantrip-bench: what the engine costs per decision, on games the random seat plays (docs/engine-design.md,
 //! "Performance"). The numbers are reported the way the old C# engine's were measured, so the two compare.
 //!
-//!   cantrip-bench [--games N] [--seed N] [--deck PATH --deck PATH] [--copies N] [--scaling] [--forks]
+//!   cantrip-bench [--games N] [--seed N] [--deck PATH --deck PATH] [--copies N] [--scaling] [--forks] [--notes] [--readers]
+//!
+//! `--notes` has every priority offer note what it reads (`cantrip_state::seen`), to time that; `--readers` counts with it who reads
+//! everything, and prints that after the first table.
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -103,6 +106,11 @@ fn main() {
         if cfg!(feature = "staged") { ", staged card code" } else { "" }
     );
     println!("{threads} logical processors.");
+    let readers = args.iter().any(|a| a == "--readers");
+    if readers || args.iter().any(|a| a == "--notes") {
+        seen::note_throughout(readers);
+        println!("What a priority offer reads is noted throughout{}.", if readers { ", and who reads everything counted" } else { "" });
+    }
 
     // Warm up.
     for i in 0..4.min(games) {
@@ -166,6 +174,11 @@ fn main() {
         total_decisions as f64 / engine_s
     );
     println!("  dealing a game: {:.3} ms", deal_ms / games as f64);
+    if readers {
+        println!();
+        print!("{}", seen::report());
+        return;
+    }
 
     // --- Every core ---------------------------------------------------------------------------------------------
     if args.iter().any(|a| a == "--scaling") {

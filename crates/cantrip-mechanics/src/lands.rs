@@ -56,7 +56,7 @@ pub fn controls_land_type(q: &dyn Query, controller: PlayerId, land_type: Subtyp
 /// Whether `player` controls a snow land (CR 205.4g), through the layers. Arctic Foxes and Arcum's Sleigh ask it of the defending
 /// player.
 pub fn controls_snow_land(q: &dyn Query, player: PlayerId) -> bool {
-    q.state().battlefield().iter().any(|&id| q.controller(id) == player && q.chars(id).supertypes.snow && q.chars(id).is(CardType::Land))
+    q.state().battlefield().iter().any(|&id| q.controller(id) == player && q.chars(id).supertypes.snow && q.types(id).has(CardType::Land))
 }
 
 /// "This creature can't attack unless defending player controls a [land type]" (CR 508.5, 509.1b): the attack rule of the creature
@@ -815,7 +815,7 @@ pub fn differently_named_lands(q: &dyn Query, player: PlayerId) -> usize {
         .battlefield()
         .iter()
         .copied()
-        .filter(|&id| q.obj(id).controller == player && q.chars(id).is(CardType::Land))
+        .filter(|&id| q.obj(id).controller == player && q.types(id).has(CardType::Land))
         .map(|id| crate::library::object_names(q, id))
         .collect();
     crate::select::largest_name_set(&names).len()

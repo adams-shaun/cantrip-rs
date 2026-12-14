@@ -21,6 +21,8 @@
 //!               lines with what each was: which keys the card moved - the values to expect are the rules' to say
 //!   --next      once every line has played, stops at the next question that is not priority or a payment, and
 //!               reports it with what it offers: what the next line would answer
+//!   --readers   has every priority offer note what it reads of the position (`cantrip_state::seen`), and says at the end who
+//!               read everything: the names to place next on `Seen`, the most read first
 //!   --brief     a failure's report without its state dump (the nearest keys of a missing one are still named)
 
 use std::collections::BTreeMap;
@@ -33,11 +35,14 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     // A flag this runner does not know is refused: with none it knows, a run is the whole corpus, and `--help` or a
     // misspelt `--card` played all 30,000 scenarios where a line of usage was wanted.
-    const FLAGS: [&str; 10] =
-        ["--failing", "--list", "--card", "--scenario", "--dump", "--diff", "--next", "--brief", "--file", "--missing"];
+    const FLAGS: [&str; 11] =
+        ["--readers", "--failing", "--list", "--card", "--scenario", "--dump", "--diff", "--next", "--brief", "--file", "--missing"];
     if let Some(unknown) = args.iter().skip(1).find(|a| a.starts_with("--") && !FLAGS.contains(&a.as_str())) {
         eprintln!("corpus: no flag {unknown}. It takes {}; with none of them it runs every scenario.", FLAGS.join(", "));
         std::process::exit(2);
+    }
+    if args.iter().any(|a| a == "--readers") {
+        cantrip_engine::seen::note_throughout(true);
     }
     let show_failing = args.iter().any(|a| a == "--failing");
     let list = args.iter().any(|a| a == "--list");
@@ -187,6 +192,9 @@ fn main() {
         known.len(),
         blocked
     );
+    if args.iter().any(|a| a == "--readers") {
+        print!("{}", cantrip_engine::seen::report());
+    }
     for name in &fixed {
         println!("  FIXED {name}: a known bug that now passes; remove its `# Known bug:` line");
     }

@@ -1364,10 +1364,10 @@ pub fn block_requirements(cx: &Cx, allowed: &[(ObjectId, ObjectId)]) -> Vec<Requ
 fn any_static<R: Copy + 'static>(q: &dyn Query, cards: &CardTable, rules: fn(&CardDef) -> &'static [R], test: impl Fn(R, &Asker) -> bool) -> bool {
     let s = q.state();
     // As in `permissions::given`, commanders have no functioning abilities here (CR 113.6): the emblems alone.
-    let emblems = s.zone(Zone::COMMAND).iter().filter(|&&id| cards.is_emblem(s.obj(id)));
+    let emblems = s.zone(Zone::COMMAND).iter().filter(|&&id| cards.is_emblem(s.obj(id).row_for(Aspects::VALUES)));
     s.battlefield().iter().chain(emblems).any(|&id| {
         let obj = s.obj(id);
-        cards.texts_linked(s, id).any(|(card, by)| {
+        cards.texts_linked(q.position(), id).any(|(card, by)| {
             let list = rules(cards.get(card));
             !list.is_empty() && !q.lost_all_abilities(id) && {
                 let asker = StaticAsker::new(q, id, obj.controller, by);
@@ -1595,7 +1595,7 @@ pub fn lasting_rules_on<'a>(
     id: ObjectId,
     rule: LastingRuleKind,
 ) -> impl Iterator<Item = &'a ContinuousEffect> + 'a {
-    q.state().effects.iter().filter(move |e| match e.kind {
+    q.state().effects().iter().filter(move |e| match e.kind {
         EffectKind::LastingRule { card, index, about } => cards
             .get(card)
             .lasting_rules
@@ -1660,7 +1660,7 @@ pub fn cant_become_suspected(q: &dyn Query, cards: &'static CardTable, id: Objec
 /// made, chosen or paid.
 pub fn cant_be_sacrificed(q: &dyn Query, cards: &'static CardTable, id: ObjectId) -> bool {
     q.chars(id).has(Keyword::CantBeSacrificed)
-        || q.state().effects.iter().any(|e| e.affected == id && e.kind == EffectKind::CantBeSacrificed)
+        || q.state().effects().iter().any(|e| e.affected == id && e.kind == EffectKind::CantBeSacrificed)
         || any_static(q, cards, |d| d.sacrifice_bans, |rule, asker| rule(q, asker, id))
 }
 

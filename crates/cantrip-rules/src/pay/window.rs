@@ -19,6 +19,7 @@ use crate::cast::cost::{
     mana_activation_cost, x_total,
 };
 use crate::layers;
+use crate::noted::holds;
 use crate::mana::available::{
     activation_covered, Alternative, available, available_without, mana_trigger_holders, replaced_yields,
     sacrifice_triggers, Tap, tap_triggers, waiting_mana_triggers,
@@ -100,7 +101,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
             }
             // "Activate only if ..." (CR 602.5b), as Fanatic of Rhonas's ferocious mana.
             if let Some(condition) = def.condition
-                && !condition(cx, &Asker { instance: Some(AbilityInstance {ability,acquisition:instance_nth(cx,id,&chars,index)}), source: id, controller: player, by, spell: false })
+                && !holds(cx, condition, &Asker { instance: Some(AbilityInstance {ability,acquisition:instance_nth(cx,id,&chars,index)}), source: id, controller: player, by, spell: false })
             {
                 continue;
             }
@@ -240,7 +241,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
                 }
             }
             if let Some(condition) = a.condition
-                && !condition(cx, &Asker { instance: None, source: id, controller: player, by: None, spell: false })
+                && !holds(cx, condition, &Asker { instance: None, source: id, controller: player, by: None, spell: false })
             {
                 continue;
             }

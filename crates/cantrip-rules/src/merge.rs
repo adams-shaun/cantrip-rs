@@ -10,7 +10,7 @@
 //! each (CR 731.3, `components_moving`).
 
 use cantrip_api::*;
-use cantrip_state::{Merge, MergedPart};
+use cantrip_state::{Merge, MergedPart, seen};
 
 use crate::{Cx, R, ops};
 
@@ -308,6 +308,7 @@ impl Query for AsText<'_> {
     }
 
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
+        seen::everything();
         crate::attach::host_allows(self, attachment, host, true)
     }
 
@@ -360,11 +361,16 @@ impl Query for AsText<'_> {
     }
 
     fn text_linked(&self, source: ObjectId) -> Linked {
-        if source == self.source { self.link } else { self.q.text_linked(source) }
+        if source != self.source {
+            return self.q.text_linked(source);
+        }
+        // The component's link (CR 702.140e), as much a fact of the object's values as its own text's is.
+        seen::read_values(source, Aspects::VALUES);
+        self.link
     }
 
-    fn state(&self) -> &GameState {
-        self.q.state()
+    fn position(&self) -> &GameState {
+        self.q.position()
     }
 
     fn instructing(&self) -> Option<&StackItem> {
@@ -393,6 +399,10 @@ impl Query for AsText<'_> {
 
     fn card_table(&self) -> &CardTable {
         self.q.card_table()
+    }
+
+    fn types(&self, id: ObjectId) -> TypeSet {
+        self.q.types(id)
     }
 
     fn chars(&self, id: ObjectId) -> Chars {
@@ -447,7 +457,7 @@ impl Query for AsText<'_> {
         self.q.announced_x()
     }
 
-    fn obj(&self, id: ObjectId) -> &Obj {
+    fn obj(&self, id: ObjectId) -> SeenObj<'_> {
         self.q.obj(id)
     }
 }

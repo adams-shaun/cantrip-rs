@@ -1,7 +1,7 @@
 //! Special actions (CR 116.2): those of an ability, the player's own, and taking the companion - what they cost and taking them.
 
 use cantrip_api::*;
-use cantrip_state::XCosted;
+use cantrip_state::{XCosted, seen};
 
 use crate::{counters, Cx, ops, R, static_rules, Stop};
 use crate::actions::stack_item;
@@ -329,8 +329,9 @@ pub fn mana_special_action(s: &GameState, player: PlayerId, index: u8) -> Option
 /// may plot nonland cards from the top of your library"), at sorcery timing, which no effect there gives its own timing.
 pub fn own_special_actions(q: &dyn Query, cards: &CardTable, player: PlayerId) -> Vec<OwnSpecialAction> {
     let s = q.state();
-    let mut actions: Vec<OwnSpecialAction> = granted_special_actions(s, player).collect();
-    if cards.any_play_rules && s.turn.active == player && s.turn.step().is_main() && s.stack.is_empty() {
+    seen::read(Facets::RULES);
+    let mut actions: Vec<OwnSpecialAction> = granted_special_actions(q.position(), player).collect();
+    if cards.any_play_rules && s.turn.active == player && s.turn.step().is_main() && s.stack().is_empty() {
         let mut plots = false;
         each_play_rule(q, cards, player, false, |_, rule| plots |= matches!(rule, PlayRule::LibraryTopPlot));
         if plots && let Some(top) = s.library_top(player) && !q.chars(top).is(CardType::Land) {

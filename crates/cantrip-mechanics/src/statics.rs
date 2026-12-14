@@ -94,7 +94,7 @@ pub fn attacking_creatures_you_control(view: &dyn LayerQuery, source: ObjectId, 
     let state = view.state();
     so_far.is(CardType::Creature)
         && state.obj(affected).controller == state.obj(source).controller
-        && state.attackers.iter().any(|a| a.id == affected)
+        && state.attackers().iter().any(|a| a.id == affected)
 }
 
 /// "Creatures you control" while "you control a [land type]" (CR 613.1f) as `StaticDef::affects`, `SUBTYPE` a `Subtype` as `u16`

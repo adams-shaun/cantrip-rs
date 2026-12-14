@@ -16,7 +16,7 @@ fn attacks_with_greater_power(q: &dyn Query, source: ObjectId, event: &Event) ->
         Event::Attacks { attacker, .. } if *attacker == source => {
             let mine = q.chars(source).power?;
             // Only another creature can have a power greater than this one's.
-            let greater = q.state().attackers.iter().any(|a| q.chars(a.id).power.is_some_and(|p| p > mine));
+            let greater = q.state().attackers().iter().any(|a| q.chars(a.id).power.is_some_and(|p| p > mine));
             if greater { Fired::PLAIN } else { None }
         }
         _ => None,
