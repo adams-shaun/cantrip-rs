@@ -1,0 +1,47 @@
+# Staff of Compleation: every ability's cost includes life (CR 119.4: a player can pay life only if their life total is at
+# least the payment). Bot1 starts at 2 life: with the Staff untapped the 3-life proliferate and the 4-life draw are refused
+# (one and two short), while the 1-life destroy is paid (an Island, a permanent Bot1 owns and no artifact, goes to the graveyard;
+# life 1). On turn 3 the Staff untapped: at 1 life the 2-life mana ability is refused (one short) and so are the other two, and
+# the 1-life destroy is paid with exactly the life Bot1 has: it goes to 0 life and loses the game before anyone would receive
+# priority (CR 104.3b), so the ability never resolves and the Staff it targeted is in no graveyard.
+
+[Life]
+Bot1: 2
+
+[Bot1 Deck]
+Black Lotus
+Staff of Compleation
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+[T1 Bot1.Main1]
+! Bot1.Hand.Staff of Compleation.Cast(Mana: short)
+Bot1.Hand.Island.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Staff of Compleation.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Staff of Compleation.Types = Artifact
+! Bot1.Battlefield.Staff of Compleation.Activate(Ability: Pay 3 life)
+! Bot1.Battlefield.Staff of Compleation.Activate(Ability: Pay 4 life)
+Bot1.Battlefield.Staff of Compleation.Activate(Ability: Destroy target permanent you own; Bot1.Battlefield.Island)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Life = 1
+? Bot1.Battlefield.Staff of Compleation.Tapped = true
+[T3 Bot1.Main1]
+! Bot1.Battlefield.Staff of Compleation.Activate(Ability: Pay 2 life)
+! Bot1.Battlefield.Staff of Compleation.Activate(Ability: Pay 3 life)
+! Bot1.Battlefield.Staff of Compleation.Activate(Ability: Pay 4 life)
+Bot1.Battlefield.Staff of Compleation.Activate(Ability: Destroy target permanent you own; Staff of Compleation)
+
+[Expect]
+Bot1.Graveyard = Island; Black Lotus
+Bot1.Life = 0
+Bot1.Status = Lost
+Bot1.LostTo = Life

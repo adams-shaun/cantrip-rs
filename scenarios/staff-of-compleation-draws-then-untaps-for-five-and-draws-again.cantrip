@@ -1,0 +1,54 @@
+# Staff of Compleation: "{T}, Pay 4 life: Draw a card." and "{5}: Untap this artifact." Bot1 casts the Staff with Black Lotus,
+# draws (life 20 to 16, one card), pays exactly {5} from five Gleemoxen to untap it (the pool is empty after), and draws again
+# (life 12, a second card). The untap is an ordinary ability, not a mana ability (CR 605.1a): it uses the stack, and the Staff
+# is tapped from the first draw until it resolves.
+
+[Bot1 Deck]
+Black Lotus
+Staff of Compleation
+Gleemox x5
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Staff of Compleation.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Staff of Compleation.Tapped = false
+? Bot1.Hand.Count = 0
+Bot1.Battlefield.Staff of Compleation.Activate(Ability: Draw a card)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Life = 16
+? Bot1.Hand.Count = 1
+? Bot1.Battlefield.Staff of Compleation.Tapped = true
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Black)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Red)
+Bot1.Battlefield.Gleemox#5.Activate(Color: Green)
+Bot1.Battlefield.Staff of Compleation.Activate(Ability: Untap)
+? Bot1.Mana =
+? Stack.Count = 1
+? Bot1.Battlefield.Staff of Compleation.Tapped = true
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Staff of Compleation.Tapped = false
+Bot1.Battlefield.Staff of Compleation.Activate(Ability: Draw a card)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Life = 12
+Bot1.Hand.Count = 2
+Bot1.Battlefield.Staff of Compleation.Tapped = true

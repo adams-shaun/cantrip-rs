@@ -1,0 +1,6 @@
+{
+  "name": "Staff of Compleation",
+  "manaCost": "{3}",
+  "type": "Artifact",
+  "oracleText": "{T}, Pay 1 life: Destroy target permanent you own.\n{T}, Pay 2 life: Add one mana of any color.\n{T}, Pay 3 life: Proliferate.\n{T}, Pay 4 life: Draw a card.\n{5}: Untap this artifact."
+}

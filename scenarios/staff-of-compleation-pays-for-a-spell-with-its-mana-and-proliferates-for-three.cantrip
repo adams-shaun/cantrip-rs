@@ -1,0 +1,56 @@
+# Staff of Compleation: "{T}, Pay 2 life: Add one mana of any color." is a mana ability (CR 605.1a): Bot1 taps it for {R}
+# (life 20 to 18) to pay for Galvanic Discharge, which gives three energy; nothing is paid for it. On turn 3 the Staff untapped:
+# "{T}, Pay 3 life: Proliferate." (life 18 to 15) adds one to Bot1's energy (a player, CR 701.34a) and a charge counter to
+# Everflowing Chalice (a permanent), both chosen.
+
+[Bot1 Deck]
+Black Lotus
+Staff of Compleation
+Galvanic Discharge
+Ornithopter
+Everflowing Chalice
+Mox Ruby
+Mox Jet
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Staff of Compleation.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Everflowing Chalice.Cast(Kicked: 1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana =
+Bot1.Battlefield.Staff of Compleation.Activate(Ability: Add one mana; Color: Red)
+? Bot1.Life = 18
+? Bot1.Battlefield.Staff of Compleation.Tapped = true
+Bot1.Hand.Galvanic Discharge.Cast(Ornithopter)
+? Bot1.Mana =
+Bot1.Decline
+Bot1.Pass
+Bot2.Pass
+? Bot1.Energy = 3
+[T3 Bot1.Main1]
+? Bot1.Battlefield.Everflowing Chalice.Counters.Charge = 1
+Bot1.Battlefield.Staff of Compleation.Activate(Ability: Proliferate)
+Bot1.Pass
+Bot1.Target(Bot1; Everflowing Chalice)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Life = 15
+Bot1.Energy = 4
+Bot1.Battlefield.Everflowing Chalice.Counters.Charge = 2
+Bot1.Battlefield.Staff of Compleation.Tapped = true

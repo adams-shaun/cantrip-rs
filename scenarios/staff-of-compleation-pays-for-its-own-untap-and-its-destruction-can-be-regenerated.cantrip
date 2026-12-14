@@ -1,0 +1,62 @@
+# Staff of Compleation: "{5}: Untap this artifact." may be paid with the Staff's own mana (CR 601.2g, 602.2b). Bot1 starts at 5
+# life with four mana in the pool and nothing else to tap: the untap is offered, the Staff's mana ability pays the fifth (life 3),
+# and the Staff, tapped for it, stays tapped while the untap is on the stack and untaps as it resolves. Then "Destroy target
+# permanent you own" (life 2) is a destruction: Welding Jar's regeneration replaces it (CR 701.8c) and the Gleemox stays.
+# On turn 3 the 2-life mana ability is paid with exactly the life Bot1 has (CR 119.4): Bot1 is at 0 and loses (CR 704.5a).
+
+[Life]
+Bot1: 5
+
+[Bot1 Deck]
+Black Lotus
+Staff of Compleation
+Gleemox x4
+Welding Jar
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Welding Jar.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Staff of Compleation.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Blue)
+Bot1.Battlefield.Staff of Compleation.Activate(Ability: Untap)
+Bot1.Battlefield.Staff of Compleation.Activate(Ability: Add one mana; Color: Red)
+? Bot1.Life = 3
+? Bot1.Mana =
+? Stack.Count = 1
+? Bot1.Battlefield.Staff of Compleation.Tapped = true
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Staff of Compleation.Tapped = false
+Bot1.Battlefield.Staff of Compleation.Activate(Ability: Destroy target permanent you own; Bot1.Battlefield.Gleemox#1)
+Bot1.Battlefield.Welding Jar.Activate(Bot1.Battlefield.Gleemox#1)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Life = 2
+? Bot1.Battlefield = Gleemox; Gleemox; Gleemox; Gleemox; Staff of Compleation
+? Bot1.Graveyard = Welding Jar; Black Lotus
+[T3 Bot1.Main1]
+Bot1.Battlefield.Staff of Compleation.Activate(Ability: Add one mana; Color: Blue)
+
+[Expect]
+Turn = 3
+Bot1.Life = 0
+Bot1.Status = Lost
+Bot1.LostTo = Life

@@ -1,0 +1,68 @@
+# Staff of Compleation: "Destroy target permanent you own" reads the owner, not the controller (CR 108.3, 109.4). Bot2 takes
+# Bot1's Ornithopter with Control Magic on turn 2; on turn 3 Bot1 takes Bot2's Memnite with its own, paying for it with the Staff's
+# mana ability. On turn 5 Bot1 controls a Memnite it does not own, which the Staff refuses as a target, and owns one
+# Bot2 controls, which it destroys: the card goes to its owner's graveyard. (Despotic Scepter's scenarios show the same
+# difference.)
+
+[Bot1 Deck]
+Black Lotus
+Staff of Compleation
+Ornithopter
+Mox Sapphire
+Mox Jet
+Mox Pearl
+Control Magic
+Island x20
+
+[Bot2 Deck]
+Black Lotus
+Mox Sapphire
+Control Magic
+Memnite
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Staff of Compleation.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Control Magic.Cast(Bot1.Battlefield.Ornithopter)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.Ornithopter.Power = 0
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Staff of Compleation.Activate(Ability: Add one mana; Color: Blue)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Control Magic.Cast(Bot2.Battlefield.Memnite)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Life = 18
+? Bot1.Battlefield.Memnite.Power = 1
+[T5 Bot1.Main1]
+! Bot1.Battlefield.Staff of Compleation.Activate(Ability: Destroy target permanent you own; Bot1.Battlefield.Memnite)
+Bot1.Battlefield.Staff of Compleation.Activate(Ability: Destroy target permanent you own; Bot2.Battlefield.Ornithopter)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Life = 17
+Bot1.Battlefield.Memnite.Power = 1
+Bot2.Battlefield.Ornithopter = (absent)
+Bot1.Graveyard = Ornithopter; Black Lotus
+Bot2.Graveyard = Control Magic; Black Lotus
