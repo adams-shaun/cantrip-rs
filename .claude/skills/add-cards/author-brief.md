@@ -109,7 +109,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   combat damage" is CR 603.10 with 704.3: it was still there right after the damage.
 - Each coloured symbol of a cost is broken to generic ({2}{U}{B} as {3}{B}), not only to another colour.
 - A text change rewrites the source's type line too, and one made to the creature spell stays with the permanent (CR 400.7a): that
-  is how an enters trigger is shown to read its words.
+  is how an enters trigger is shown to read its words. An "as this enters" choice, a land's too: a Clone, text-changed on the
+  stack, that enters as a copy of it (`thriving-grove-copied-by-a-clone-text-changed-on-the-stack-...`).
 - "No card reaches this" about an ability resolving twice or late: try Strionic Resonator and two Doubling Seasons first.
 - A spell with two targets owes each of them turning illegal alone, and every "even when ..." of a doc comment a line that shows it.
 - A break that flips a bare `true` or `false` argument is named after what the function's signature says it is; the line that
