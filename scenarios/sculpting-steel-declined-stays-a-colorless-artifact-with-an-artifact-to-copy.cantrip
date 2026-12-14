@@ -1,0 +1,39 @@
+# "You may have this artifact enter as a copy": Bot1 declines with artifacts available (its Moxen), so Sculpting Steel enters as
+# itself, a colorless Artifact with no abilities, and stays (the 2007 ruling). Without an artifact to copy nothing is asked at
+# all (Copy Artifact's scenario, which runs the same shared copy choice with the same filter, shows that). Its cost is {3}:
+# two Moxen's mana, {R}{W}, are one short with every other source in hand, and a third Mox's {U} pays it exactly.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Sculpting Steel
+Island
+Island
+Island
+Island x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+? Bot1.Mana = {W}{R}
+! Bot1.Hand.Sculpting Steel.Cast(Mana: short)
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Sculpting Steel.Cast
+Bot1.Decline
+? Bot1.Mana =
+[Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield = Mox Pearl; Mox Ruby; Mox Sapphire; Sculpting Steel
+Bot1.Battlefield.Sculpting Steel.Types = Artifact
+Bot1.Battlefield.Sculpting Steel.Colors = (absent)

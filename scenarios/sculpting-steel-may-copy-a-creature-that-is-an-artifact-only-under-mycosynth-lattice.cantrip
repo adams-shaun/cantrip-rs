@@ -1,0 +1,83 @@
+# What is an artifact is judged as it is now: under Bot2's Mycosynth Lattice every permanent is an artifact, so Bot1's
+# Crimson Kobolds (a creature) and Mountain (a land) can be chosen, and two Sculpting Steels enter as copies of them. A copy
+# takes only the copiable values (CR 707.2), and the Lattice's effect is not one, so each copy is an artifact only while the
+# Lattice is there: Bot1 then destroys the Lattice with Shatter and the Kobolds and the Mountains are plain creature and
+# lands, the copies too. (Lattice: Forest, Black Lotus and two Moxen pay {6}. Bot1's Black Lotuses pay the Steels and Shatter.)
+
+[Bot1 Deck]
+Mountain
+Black Lotus
+Black Lotus
+Black Lotus
+Crimson Kobolds
+Sculpting Steel
+Sculpting Steel
+Shatter
+Island x13
+
+[Bot2 Deck]
+Forest
+Black Lotus
+Mox Emerald
+Mox Ruby
+Mycosynth Lattice
+Swamp
+Swamp
+Swamp x13
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Crimson Kobolds.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Battlefield.Forest.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Mycosynth Lattice.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+? Bot1.Battlefield.Crimson Kobolds.Types = Creature; Artifact
+? Bot1.Battlefield.Mountain.Types = Land; Artifact
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Sculpting Steel.Cast
+Bot1.Accept
+Bot1.Target(Crimson Kobolds)
+? Bot1.Battlefield.Crimson Kobolds#1.Types = Creature; Artifact
+? Bot1.Battlefield.Crimson Kobolds#2.Types = Creature; Artifact
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Sculpting Steel.Cast
+Bot1.Accept
+Bot1.Target(Mountain)
+? Bot1.Battlefield.Mountain#1.Types = Land; Artifact
+? Bot1.Battlefield.Mountain#2.Types = Land; Artifact
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Shatter.Cast(Mycosynth Lattice)
+Bot1.Pass
+Bot2.Pass
+[Bot1.Main2]
+
+[Expect]
+Turn = 3
+Bot2.Battlefield = Forest; Mox Emerald; Mox Ruby
+Bot1.Battlefield.Crimson Kobolds#1.Types = Creature
+Bot1.Battlefield.Crimson Kobolds#2.Types = Creature
+Bot1.Battlefield.Mountain#1.Types = Land
+Bot1.Battlefield.Mountain#2.Types = Land

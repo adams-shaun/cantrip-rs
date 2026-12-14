@@ -1,0 +1,73 @@
+# The 2004 ruling: copying an artifact creature with sunburst, Sculpting Steel gets +1/+1 counters for the colors spent on its own cost;
+# copying a noncreature one, charge counters. Both are Bot2's (a choice, not a target). Turn 3: {3} paid with Mox Ruby, Pearl and Sapphire,
+# as a copy of Suntouched Myr (cast with one color, 1/1): three +1/+1 counters, a 3/3. Bot2's Balduvian Bears, a creature and no artifact,
+# are not offered. Turn 5: a second, paid the same, as a copy of Pentad Prism (cast with two colors): three charge counters.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Sculpting Steel
+Sculpting Steel
+Island
+Island
+Island x13
+
+[Bot2 Deck]
+Forest
+Black Lotus
+Suntouched Myr
+Balduvian Bears
+Mox Emerald
+Pentad Prism
+Swamp
+Swamp x13
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Suntouched Myr.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Forest.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Balduvian Bears.Cast
+[T3 Bot1.Main1]
+? Bot2.Battlefield.Suntouched Myr.Counters.PlusOnePlusOne = 1
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Sculpting Steel.Cast
+Bot1.Accept
+! Bot1.Target(Balduvian Bears)
+Bot1.Target(Suntouched Myr)
+? Bot1.Battlefield.Suntouched Myr.Counters.PlusOnePlusOne = 3
+[T4 Bot2.Main1]
+Bot2.Hand.Swamp.Play
+Bot2.Battlefield.Swamp.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Pentad Prism.Cast
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Sculpting Steel.Cast
+Bot1.Accept
+Bot1.Target(Pentad Prism)
+[Bot1.Main2]
+
+[Expect]
+Turn = 5
+Bot1.Battlefield = Mox Pearl; Mox Ruby; Mox Sapphire; Pentad Prism; Suntouched Myr
+Bot1.Battlefield.Suntouched Myr.Types = Artifact; Creature
+Bot1.Battlefield.Suntouched Myr.Power = 3
+Bot1.Battlefield.Pentad Prism.Types = Artifact
+Bot1.Battlefield.Pentad Prism.Counters.Charge = 3
+Bot2.Battlefield.Suntouched Myr.Counters.PlusOnePlusOne = 1
+Bot2.Battlefield.Pentad Prism.Counters.Charge = 2

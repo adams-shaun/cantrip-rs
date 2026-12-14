@@ -1,0 +1,64 @@
+# "Any 'enters' abilities of the copied artifact will trigger when Sculpting Steel enters" (the 2004 ruling): Bot1 has
+# Sculpting Steel enter as a copy of Bot2's Baleful Strix, an artifact creature, so the copy's "When this creature enters,
+# draw a card" triggers for Bot1. Bot1's hand is 7 cards, less three Moxen, plus the turn-3 draw: 5, less Sculpting
+# Steel when cast: 4, and the Strix trigger makes it 5. The copy is a Strix with flying and deathtouch.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Sculpting Steel
+Island
+Island
+Island
+Island x13
+
+[Bot2 Deck]
+Mox Sapphire
+Mox Jet
+Baleful Strix
+Swamp
+Swamp
+Swamp
+Swamp
+Swamp x13
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Baleful Strix.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Sculpting Steel.Cast
+Bot1.Accept
+Bot1.Target(Baleful Strix)
+? Bot1.Hand.Count = 4
+Bot1.Pass
+Bot2.Pass
+[Bot1.Main2]
+
+[Expect]
+Turn = 3
+Bot1.Hand.Count = 5
+Bot1.Battlefield = Baleful Strix; Mox Pearl; Mox Ruby; Mox Sapphire
+Bot1.Battlefield.Baleful Strix.Types = Artifact; Creature
+Bot1.Battlefield.Baleful Strix.Keywords = Deathtouch; Flying
