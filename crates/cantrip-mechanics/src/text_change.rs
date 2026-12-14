@@ -23,8 +23,8 @@ pub fn color_word_or_basic_land_type(g: &mut dyn Game, player: PlayerId, source:
 
 /// "One color word with another" (CR 612.2): the color word, then a different one it becomes, chosen by `player`.
 pub fn color_word(g: &mut dyn Game, player: PlayerId, source: ObjectId) -> Result<(Word, Word), Suspend> {
-    let from = one_color(g, player, source, ColorSet(0b11111), ColorUse::ReplacedWord)?;
-    let to = one_color(g, player, source, ColorSet(0b11111 & !ColorSet::of(from).0), ColorUse::ReplacingWord)?;
+    let from = crate::choose_color_for(g, player, source, ColorUse::ReplacedWord)?;
+    let to = crate::choose_color_among(g, player, source, ColorSet(0b11111 & !ColorSet::of(from).0), ColorUse::ReplacingWord)?;
     Ok((Word::Color(from), Word::Color(to)))
 }
 
@@ -39,13 +39,6 @@ pub fn two_basic_land_types(g: &mut dyn Game, player: PlayerId, source: ObjectId
     let one = one_subtype(g, player, source, BASIC_LAND_TYPES.to_vec(), first)?;
     let other = one_subtype(g, player, source, BASIC_LAND_TYPES.into_iter().filter(|&s| s != one).collect(), second)?;
     Ok((one, other))
-}
-
-/// One color of `choices`.
-fn one_color(g: &mut dyn Game, player: PlayerId, source: ObjectId, choices: ColorSet, purpose: ColorUse) -> Result<Color, Suspend> {
-    let ask = RequestKind::ChooseColors { source, choices, count: 1, purpose };
-    let Answer::Colors(colors) = g.ask(player, ask)? else { unreachable!("the core answers a color choice with colors") };
-    Ok(colors[0])
 }
 
 /// One subtype of `choices`, the word replaced or the word replacing it as `purpose` says.

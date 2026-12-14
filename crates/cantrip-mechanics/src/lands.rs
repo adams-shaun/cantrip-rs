@@ -100,6 +100,18 @@ pub fn chosen_color(q: &dyn Query, asker: &Asker) -> ColorSet {
 /// Tarnation Vista, Uncharted Haven and Valgavoth's Lair print it.
 pub const TAP_FOR_THE_CHOSEN_COLOR: AbilityDef = mana_ability(TAP, add_any_color(1), "{T}: Add one mana of the chosen color.").colors_from(chosen_color);
 
+/// "This land enters tapped. As it enters, choose a color other than [`OTHER`]." (CR 614.1c-d, 614.12a): the color kept on the
+/// permanent (CR 607.2d). `OTHER` is the printed color word as `Color as u8`, read in the text the land enters with (CR 614.12,
+/// 612.2, `words_as_enters`): a text-changed Clone entering as a copy of the land has another. Thriving Bluff, Grove, Heath, Isle
+/// and Moor print it.
+pub fn enters_tapped_choosing_a_color_other_than<const OTHER: u8>(g: &mut dyn Game, entering: &mut Entering) -> Result<(), Suspend> {
+    entering.tapped = true;
+    let excluded = g.words_as_enters(entering).color(Color::ALL[usize::from(OTHER)]);
+    let choices = Color::ALL.into_iter().filter(|&c| c != excluded).fold(ColorSet::NONE, ColorSet::with);
+    entering.chosen_color = Some(crate::choose_color_among(g, entering.controller, entering.object, choices, ColorUse::Benefit)?);
+    Ok(())
+}
+
 /// "This land enters tapped unless you control a [land type]" (CR 614.12, 614.1d): read on the battlefield as it is while the land
 /// enters, so the land itself is not counted, through the layers (a land of any kind may have the type). Arena of Glory
 /// (Mountain), Castle Locthwain (Swamp) and Shifting Woodland (Forest) print it.

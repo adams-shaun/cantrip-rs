@@ -1150,8 +1150,14 @@ pub fn choose_color(g: &mut dyn Game, player: PlayerId, source: ObjectId) -> Res
 /// A one-color choice (CR 105.1) with what it is for said (`ColorUse`): "a color that benefits you" (Heraldic Banner, Sunken
 /// Citadel) or the color of mana to add (Deathrite Shaman, Ashling Rekindled, Boommobile).
 pub fn choose_color_for(g: &mut dyn Game, player: PlayerId, source: ObjectId, purpose: ColorUse) -> Result<Color, Suspend> {
-    // The core holds the answer to the question: exactly one of the five colors (`validate`).
-    let Answer::Colors(colors) = g.ask(player, RequestKind::ChooseColors { source, choices: ColorSet(0b11111), count: 1, purpose })? else {
+    choose_color_among(g, player, source, ColorSet(0b11111), purpose)
+}
+
+/// One color of `choices`, asked of `player`, with what it is for said (`ColorUse`): "a color other than green" (Thriving Grove),
+/// the color word that replaces another (Sleight of Mind).
+pub fn choose_color_among(g: &mut dyn Game, player: PlayerId, source: ObjectId, choices: ColorSet, purpose: ColorUse) -> Result<Color, Suspend> {
+    // The core holds the answer to the question: exactly one of `choices` (`validate`).
+    let Answer::Colors(colors) = g.ask(player, RequestKind::ChooseColors { source, choices, count: 1, purpose })? else {
         unreachable!("the core answers a color choice with colors")
     };
     Ok(colors[0])
