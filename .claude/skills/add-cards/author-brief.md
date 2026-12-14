@@ -20,6 +20,7 @@ decisions reviewers keep finding unshown.
    (it records "not run"). A card file with code of its own also runs its scenarios once under `--profile checked` with
    `CANTRIP_VERIFY=1`. One that creates a token and then does something to "that token" has a token doubler in one scenario:
    with a single token that run can't see a missing instruction boundary.
+   Then `cargo test --profile cards -p cantrip-cards` once on the final commit: its checks read every card (half a minute).
 5. One commit, `Card: CARD`, ending `Closes #N` and `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; a
    `Mechanics:` commit before it if shared code changed, holding that alone (`git show --stat` on each). No push. Then `card-issues.py log N committed --commit <sha>`
    and leave the worktree.
