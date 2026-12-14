@@ -350,6 +350,7 @@ fn entry(id: ObjectId, copy: Option<Copiable>) -> Entering {
         tapped: false,
         counters: [0; CounterKind::COUNT],
         copy,
+        copy_counters: [0; CounterKind::COUNT],
         prepared: false,
         riot_haste: false,
         chosen_color: None,

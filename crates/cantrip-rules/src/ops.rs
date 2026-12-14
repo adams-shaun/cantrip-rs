@@ -1707,7 +1707,7 @@ fn prepare_own_entry(cx: &mut Cx, entering: &mut Entering) -> R<()> {
         && let Some(enters_as_copy) = cx.cards().get(face).enters_as_copy
         && !lost(cx, entering)
     {
-        enters_as_copy(cx, entering)?;
+        apply_entering_as_copy(cx, entering, enters_as_copy)?;
         copied_by = Some(face);
     }
     // CR 616.1d, 702.145b: then, at night, daybound has a permanent represented by a double-faced card enter transformed -
@@ -1743,7 +1743,7 @@ fn prepare_own_entry(cx: &mut Cx, entering: &mut Entering) -> R<()> {
     {
         let def = cx.cards().get(copy.card);
         if let Some(enters_as_copy) = def.enters_as_copy {
-            enters_as_copy(cx, entering)?;
+            apply_entering_as_copy(cx, entering, enters_as_copy)?;
             entering_keeps_colors(cx, entering, copy, face);
             // Judged again on the copy it now enters as (CR 614.17d).
             if entry_forbidden(cx, entering) {
@@ -1764,6 +1764,17 @@ fn prepare_own_entry(cx: &mut Cx, entering: &mut Entering) -> R<()> {
     // Read ahead's choice is judged on what it now enters as: its face, or the copy it enters as. Riot's is not made here:
     // its replacement is ordered with the others that modify how it enters (`entry_replacements`, `apply_riot`).
     choose_read_ahead(cx, entering, may_lose)
+}
+
+/// Applies a copy replacement to the entry (CR 616.1c, `CardDef::enters_as_copy`), noting the counters it gives it
+/// (`Entering::copy_counters`).
+fn apply_entering_as_copy(cx: &mut Cx, entering: &mut Entering, enters_as_copy: Enters) -> R<()> {
+    let before = entering.counters;
+    enters_as_copy(cx, entering)?;
+    for ((copys, now), before) in entering.copy_counters.iter_mut().zip(entering.counters).zip(before) {
+        *copys += now - before;
+    }
+    Ok(())
 }
 
 /// Read ahead (CR 702.155b, 715.3b): "As this Saga enters, choose a number between one and this Saga's final chapter
@@ -1979,7 +1990,7 @@ fn keep_chosen(cx: &Cx, entering: &Entering) -> impl Fn(&mut Obj) + use<> {
 fn entry_replacements(cx: &mut Cx, entering: &mut Entering, proposed: ZoneChange) -> ZoneChange {
     let own = entering.own.is_some();
     let intrinsic = intrinsic_may_apply(cx, entering);
-    if intrinsic && apply_intrinsic_past_given(cx, entering) {
+    if intrinsic && apply_intrinsic_past_copy(cx, entering) {
         // It has had its one opportunity (CR 614.5).
         cx.lineage.push((entering.object, 0, crate::replace::Origin::Intrinsic));
         let change = ordered_entry(cx, entering, proposed);
@@ -2029,16 +2040,25 @@ fn ordered_entry(cx: &mut Cx, entering: &mut Entering, proposed: ZoneChange) -> 
     change
 }
 
-/// Applies `entering`'s intrinsic counters at once where the counters it already enters with would take that ability from it,
-/// and says whether it did. Those are the ones the copy effect it enters by gives it, or the instruction putting it there: no
-/// effect ordered with the intrinsic one (CR 616.1c, 707.9e). Spark Double as Kaito, Bane of Nightmares on his controller's turn
-/// would be a creature and no planeswalker with its additional loyalty counter alone, but its ruling is that it "enters with the
-/// appropriate number of loyalty counters as printed on the card plus one".
-fn apply_intrinsic_past_given(cx: &mut Cx, entering: &mut Entering) -> bool {
-    if entering.counters.iter().all(|&n| n == 0) || !may_differ_there(cx, entering) {
+/// Applies `entering`'s intrinsic counters at once where the ones the copy effect it enters by gives it
+/// (`Entering::copy_counters`) would take that ability from it, and says whether it did. Those are no effect ordered with the
+/// intrinsic one (CR 616.1c), but more than the counters it enters with as that copy. Spark Double as Kaito, Bane of
+/// Nightmares on his controller's turn would be a creature and no planeswalker with its additional loyalty counter alone, but
+/// its ruling is that it "enters with the appropriate number of loyalty counters as printed on the card plus one".
+///
+/// The counters the instruction putting it there gives it are part of the entry every effect is judged on (CR 614.12: "the
+/// permanent as it would exist on the battlefield"), as whether it is put there tapped and under whose control are: the Kaito
+/// Tawnos's Coffin returns on his controller's turn "with the noted number and kind of counters" is no planeswalker there, so he
+/// has those and none of the ones a planeswalker enters with (CR 306.5b).
+fn apply_intrinsic_past_copy(cx: &mut Cx, entering: &mut Entering) -> bool {
+    if entering.copy_counters.iter().all(|&n| n == 0) {
         return false;
     }
-    let without = as_it_would_exist(cx, &Entering { counters: [0; CounterKind::COUNT], ..*entering });
+    let mut without = *entering;
+    for (n, copys) in without.counters.iter_mut().zip(entering.copy_counters) {
+        *n -= copys;
+    }
+    let without = as_it_would_exist(cx, &without);
     let counts = intrinsic_counters(cx, entering, Some(&without.chars));
     let with = as_it_would_exist(cx, entering);
     if counts.iter().all(|&n| n == 0) || intrinsic_counters(cx, entering, Some(&with.chars)) == counts {
@@ -2572,7 +2592,7 @@ fn prepare_entries(
             continue;
         }
         let mut entering =
-            Entering { object: id, controller, tapped, counters: entry_counters(with), copy: None, prepared: false, chosen_color: None, chosen_subtype: None, chosen_subtype_pair: None, chosen_player: None, chosen_card: None, chosen_option: None, chosen_number: None, chosen_object: None, emblem: None, attach: None, attach_player: None, x: 0 , transformed: false, protector: None, read_ahead: None, riot_haste: false, instead: None, becomes, own: None, melded: None, counters_if };
+            Entering { object: id, controller, tapped, counters: entry_counters(with), copy: None, copy_counters: [0; CounterKind::COUNT], prepared: false, chosen_color: None, chosen_subtype: None, chosen_subtype_pair: None, chosen_player: None, chosen_card: None, chosen_option: None, chosen_number: None, chosen_object: None, emblem: None, attach: None, attach_player: None, x: 0 , transformed: false, protector: None, read_ahead: None, riot_haste: false, instead: None, becomes, own: None, melded: None, counters_if };
         prepare_entry(cx, &mut entering)?;
         // One its own daybound turned over as it would enter (CR 702.145b) is judged as that face (CR 304.4, 307.4).
         if entering.transformed && instant_or_sorcery_entering(cx, id, true) {
@@ -2626,6 +2646,7 @@ pub fn put_onto_battlefield_as(
         tapped,
         counters: entry_counters(with),
         copy: None,
+        copy_counters: [0; CounterKind::COUNT],
         prepared: false,
         chosen_color: None,
         chosen_subtype: None, chosen_subtype_pair: None,
@@ -2676,6 +2697,7 @@ pub fn meld(cx: &mut Cx, first: ObjectId, second: ObjectId, controller: PlayerId
         tapped: false,
         counters: [0; CounterKind::COUNT],
         copy: Some(Copiable::of(into)),
+        copy_counters: [0; CounterKind::COUNT],
         prepared: false,
         chosen_color: None,
         chosen_subtype: None, chosen_subtype_pair: None,
@@ -2871,6 +2893,7 @@ fn entering_attached(cx: &Cx, bans: &[(ObjectId, PlayerId, &'static CardDef, Opt
         tapped: false,
         counters: [0; CounterKind::COUNT],
         copy: None,
+        copy_counters: [0; CounterKind::COUNT],
         prepared: false,
         chosen_color: None,
         chosen_subtype: None, chosen_subtype_pair: None,
@@ -3669,7 +3692,7 @@ fn create_tokens_entering(
             cx.st().update_obj(spell.object, |o| o.became = Some(id));
         }
         let aura = spell.filter(|_| cx.card(current).enchant.is_some());
-        let mut entering = Entering { object: id, controller, tapped, counters: entry_counters(with), copy, prepared: false, chosen_color: None, chosen_subtype: None, chosen_subtype_pair: None, chosen_player: None, chosen_card: None, chosen_option: None, chosen_number: None, chosen_object: None, emblem: None, attach: aura.and_then(|i| i.target(0).object()), attach_player: aura.and_then(|i| i.target(0).player()), x: spell.map_or(0, |s| s.x), transformed: back_up, protector: None, read_ahead: None, riot_haste: false, instead: None, becomes: None, own: None, melded: None, counters_if: None };
+        let mut entering = Entering { object: id, controller, tapped, counters: entry_counters(with), copy, copy_counters: [0; CounterKind::COUNT], prepared: false, chosen_color: None, chosen_subtype: None, chosen_subtype_pair: None, chosen_player: None, chosen_card: None, chosen_option: None, chosen_number: None, chosen_object: None, emblem: None, attach: aura.and_then(|i| i.target(0).object()), attach_player: aura.and_then(|i| i.target(0).player()), x: spell.map_or(0, |s| s.x), transformed: back_up, protector: None, read_ahead: None, riot_haste: false, instead: None, becomes: None, own: None, melded: None, counters_if: None };
         prepare_entry(cx, &mut entering)?;
         // A token that would be a copy of an instant or sorcery card is not created (CR 111.5), nor one with such a face up
         // (CR 701.27j: a copy of a double-faced permanent spell turned over as it would enter).
@@ -7549,6 +7572,7 @@ mod tests {
             tapped: false,
             counters: [0; CounterKind::COUNT],
             copy: None,
+            copy_counters: [0; CounterKind::COUNT],
             prepared: false,
             chosen_color: None,
             chosen_subtype: None, chosen_subtype_pair: None,

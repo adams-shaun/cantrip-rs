@@ -257,6 +257,7 @@ const ENTERING: Entering = Entering {
     tapped: false,
     counters: [0; CounterKind::COUNT],
     copy: None,
+    copy_counters: [0; CounterKind::COUNT],
     prepared: false,
     chosen_color: None,
     chosen_subtype: None,

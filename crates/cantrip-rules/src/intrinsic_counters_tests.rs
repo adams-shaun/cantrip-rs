@@ -115,7 +115,7 @@ static DRESS_DOWN: CardDef = CardDef { name: "Intrinsic Test Dress Down", static
 
 fn game(board: &[&'static CardDef]) -> (Game, &'static CardTable) {
     let table: &'static CardTable =
-        Box::leak(Box::new(CardTable::new([&WALKER, &SIEGE, &SAGA, &HUMBLER, &MOON, &READER, &NINJA, &DRESS_DOWN, &KAITO])));
+        Box::leak(Box::new(CardTable::new([&WALKER, &SIEGE, &SAGA, &HUMBLER, &MOON, &READER, &NINJA, &DRESS_DOWN, &KAITO, &DOUBLE])));
     let mut game = Game::new(table, &Setup { decks: vec![Vec::new(), Vec::new()], ..Default::default() });
     for def in board {
         put(&mut game, table, def, Zone::BATTLEFIELD);
@@ -449,17 +449,37 @@ fn its_loyalty_is_ordered_where_it_lets_an_effect_apply_before_another() {
     }
 }
 
-/// Counters the instruction putting it there gives it, or the copy effect it enters by (Spark Double's ruling: "the appropriate
-/// number of loyalty counters as printed on the card plus one"), don't take its printed ones, though it would be no planeswalker
-/// with them alone. One its move had no entry prepared for (a discarded card put onto the battlefield instead) has them too.
+fn as_the_first_there(g: &mut dyn cantrip_api::Game, entering: &mut Entering) -> Result<(), Suspend> {
+    let first = g.state().battlefield()[0];
+    entering.copy = Some(g.copiable_values(first));
+    entering.counters[LOYALTY] += 1;
+    Ok(())
+}
+
+/// "It enters as a copy of [the first permanent there], except it enters with an additional loyalty counter." (Spark Double's)
+static DOUBLE: CardDef =
+    CardDef { name: "Intrinsic Test Double", types: TypeSet::of(&[CardType::Creature]), enters_as_copy: Some(as_the_first_there), ..CardDef::BLANK };
+
+/// CR 614.12: the counters the instruction putting it there gives it are on the permanent it would be, so one that loyalty
+/// counters make no planeswalker has none of its printed ones (Tawnos's Coffin returning Kaito, Bane of Nightmares). The
+/// additional one of the copy effect it enters by doesn't take them (Spark Double's ruling: "the appropriate number of loyalty
+/// counters as printed on the card plus one"), but the instruction's do, of a copy too.
 #[test]
-fn the_counters_it_is_put_there_with_do_not_take_its_own() {
-    for (def, loyalty) in [(&WALKER, 5), (&KAITO, 5)] {
-        let (mut game, table) = game(&[]);
+fn the_counters_it_is_put_there_with_are_judged_and_those_of_its_copy_effect_are_not() {
+    for (def, given, copied, loyalty) in
+        [(&WALKER, 1, None, 5), (&KAITO, 1, None, 1), (&DOUBLE, 0, Some(&KAITO), 5), (&DOUBLE, 1, Some(&KAITO), 2), (&DOUBLE, 1, Some(&WALKER), 6)]
+    {
+        let (mut game, table) = game(copied.as_slice());
         let card = put(&mut game, table, def, Zone::hand(P0));
-        let new = ops::put_onto_battlefield_with(&mut cx(&mut game), &[(card, P0, false)], ZoneReason::Other, &[(CounterKind::Loyalty, 1)]);
-        assert_eq!(game.state.obj(new.expect("nothing is asked")[0]).counters(CounterKind::Loyalty), loyalty, "{}", def.name);
+        let new = ops::put_onto_battlefield_with(&mut cx(&mut game), &[(card, P0, false)], ZoneReason::Other, &[(CounterKind::Loyalty, given)]);
+        let new = new.expect("nothing is asked")[0];
+        assert_eq!(game.state.obj(new).counters(CounterKind::Loyalty), loyalty, "{} with {given}, as {:?}", def.name, copied.map(|c| c.name));
     }
+}
+
+/// One its move had no entry prepared for (a discarded card put onto the battlefield instead) has its printed loyalty too.
+#[test]
+fn one_put_there_with_no_entry_prepared_has_its_printed_loyalty() {
     let (mut game, table) = game(&[]);
     let card = put(&mut game, table, &WALKER, Zone::hand(P0));
     let new = ops::move_together(&mut cx(&mut game), &[ops::Moving::to(card, Zone::BATTLEFIELD)], ZoneReason::Other);

@@ -652,8 +652,10 @@ searches only the values those players have. An activated ability's defined X is
   you control enter with an additional +1/+1 counter" applies after it, and one loyalty counter from another effect first leaves
   him no planeswalker and without his own. Their place is asked only where it can make a difference
   (`replace::intrinsic_order_matters`, which works out both orders with nothing done): never for a planeswalker beside "enters
-  tapped" or an additional loyalty counter. Counters the copy effect it enters by or the instruction putting it there gives it are
-  no effect ordered with them, and don't take them (`ops::apply_intrinsic_past_given`: Spark Double's ruling).
+  tapped" or an additional loyalty counter. Counters the copy effect it enters by gives it (`Entering::copy_counters`) are
+  no effect ordered with them, and don't take them (`ops::apply_intrinsic_past_copy`: Spark Double's ruling). Those the
+  instruction putting it there gives it are on the permanent as it would exist (614.12), as "tapped" is: Tawnos's Coffin returning
+  Kaito on his controller's turn with the noted loyalty counters returns a creature that is no planeswalker, with those alone.
   An effect that sends it elsewhere instead replaces the entry, which never happens (CR 614.6), with all the effects before it made
   of it: its `Entering` is dropped (`ops::move_together`), and of `ZoneChange::counters`, which are those it arrives with at `to`,
   only the ones that effect itself gives stay (`replace::drop_replaced_arrival`) - Dauthi Voidwalker's void counter, not the

@@ -534,6 +534,7 @@ fn an_own_enters_out_of_its_tier_stops_a_verifying_run() {
             tapped: false,
             counters: [0; CounterKind::COUNT],
             copy: None,
+            copy_counters: [0; CounterKind::COUNT],
             prepared: false,
             chosen_color: None,
             chosen_subtype: None, chosen_subtype_pair: None,

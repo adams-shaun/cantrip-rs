@@ -883,6 +883,7 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
                     // spell becomes a permanent with the same prototyped characteristics (CR 719.3b), which are its copiable
                     // values (CR 719.2a) until it leaves the battlefield (CR 719.4).
                     copy: if item.way == WAY_BESTOW || item.way == WAY_PROTOTYPE { cx.s().obj(item.object).copy } else { None },
+                    copy_counters: [0; CounterKind::COUNT],
                     prepared: false,
                     chosen_color: None,
                     chosen_subtype: None, chosen_subtype_pair: None,

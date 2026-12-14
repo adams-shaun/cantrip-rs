@@ -92,6 +92,11 @@ pub struct Entering {
     pub tapped: bool,
     pub counters: [i32; CounterKind::COUNT],
     pub copy: Option<Copiable>,
+    /// Those of `counters` that its copy replacement gives it (`CardDef::enters_as_copy`: Spark Double's "except it enters with an
+    /// additional loyalty counter on it"), noted by the engine as it applies that. They are in addition to the loyalty, defense
+    /// or lore counters the copy enters with, so they don't count in judging whether it has those
+    /// (`ops::apply_intrinsic_past_copy`). A card never reads or sets it.
+    pub copy_counters: [i32; CounterKind::COUNT],
     /// It enters prepared (CR 723.2).
     pub prepared: bool,
     /// The color or type chosen as it enters (CR 614.12), kept on the permanent.

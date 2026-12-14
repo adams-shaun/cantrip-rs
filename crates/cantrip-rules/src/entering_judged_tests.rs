@@ -144,6 +144,7 @@ pub(crate) fn entering(id: ObjectId, controller: PlayerId, tapped: bool) -> Ente
         tapped,
         counters: [0; CounterKind::COUNT],
         copy: None,
+        copy_counters: [0; CounterKind::COUNT],
         prepared: false,
         chosen_color: None,
         chosen_subtype: None, chosen_subtype_pair: None,

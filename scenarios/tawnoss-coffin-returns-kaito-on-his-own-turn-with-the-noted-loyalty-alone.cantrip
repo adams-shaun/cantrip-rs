@@ -1,0 +1,48 @@
+# Tawnos's Coffin exiles Kaito, Bane of Nightmares on his controller's turn, a creature with five loyalty counters, and returns him
+# "with the noted number and kind of counters on it". As he would exist on the battlefield (CR 614.12) he has those five, which on
+# his controller's turn make him a creature and no planeswalker: he has no "enters with a number of loyalty counters equal to its
+# printed loyalty number" (CR 306.5b: a planeswalker's), so he enters with the five alone.
+[Bot1 Deck]
+Gleemox x4
+Tawnos's Coffin
+Kaito, Bane of Nightmares
+Island x20
+[Bot2 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Pass
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Blue)
+Bot1.Hand.Tawnos's Coffin.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Black)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Blue)
+Bot1.Hand.Kaito, Bane of Nightmares.Cast
+Bot1.Pass
+Bot1.Battlefield.Kaito, Bane of Nightmares.Activate(Ability: You get an emblem)
+Bot1.Pass
+[T5 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Tawnos's Coffin.Activate(Kaito, Bane of Nightmares)
+Bot1.Pass
+Bot2.Pass
+? Exile = Kaito, Bane of Nightmares
+Bot1.Accept
+[T7 Bot1.Main1]
+[Expect]
+Turn = 7
+Exile =
+Bot1.Battlefield.Kaito, Bane of Nightmares.Types = Creature
+Bot1.Battlefield.Kaito, Bane of Nightmares.Tapped = true
+Bot1.Battlefield.Kaito, Bane of Nightmares.Counters.Loyalty = 5
