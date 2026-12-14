@@ -404,7 +404,7 @@ fn what_outlasted_its_source_reads_them_too() {
     let mut g = game();
     let source = put(&mut g, &FLOCK, P3);
     let definition = StaticDefinition { card: g.cards.id_of(&FLOCK), index: 0 };
-    let kind = EffectKind::RetainedStatic(RetainedStatic { definition, first: definition, by: None, acquired: Acquired::OWN, activation: Acquired::OWN });
+    let kind = EffectKind::RetainedStatic(RetainedStatic { definition, first: definition, by: None, acquired: Acquired::OWN });
     let timestamp = g.state.obj(source).timestamp;
     g.state.zone_remove(Zone::BATTLEFIELD, source);
     g.state.update_obj(source, |o| o.zone = Zone::graveyard(P3));
@@ -525,6 +525,14 @@ fn what_is_attached_together_is_ordered() {
     resolve(&mut g, ATTACH);
     assert_eq!(asked(&g), None);
     assert!(chars(&mut g, &BEAR).has(Keyword::Flying));
+    // Two of one kind are the same, though one was attached to something before and has had a new timestamp since it entered.
+    let mut g = game();
+    put(&mut g, &BEAR, P1);
+    put(&mut g, &HAMMER, P1);
+    let moved = put(&mut g, &HAMMER, P1);
+    g.state.give_new_timestamp(moved);
+    resolve(&mut g, ATTACH);
+    assert_eq!(asked(&g), None);
 }
 
 /// CR 613.7g, 613.7m, 702.145c: as it becomes night, every permanent with daybound turns over at once, the active player's first, and

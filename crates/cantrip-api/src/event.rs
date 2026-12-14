@@ -551,13 +551,12 @@ pub enum Event {
     Triggered { source: ObjectId, ability: AbilityRef },
     /// The instance of the ability that triggered just before (`Triggered`), where it is not of the object's own printed text
     /// (`PendingTrigger::instance`): the copy effect that gave the object the text it has (`AcquiredBy::Copy`), or the
-    /// effect that granted it the ability (`AcquiredBy::Grant`) - its source's timestamp, or where later the copy effect's
-    /// that gave the source the granting ability (CR 613.7a), and which of its static abilities, or the resolved effect's
-    /// timestamp; for one the object's own static ability lends it, the lending alone (`Acquired::lent`). So two grants of
-    /// one printed ability, a grant by a granter that has left and a new one (Nadu, Winged Wisdom's and Dionus, Elvish
-    /// Archdruid's rulings), and an ability an object has by one copy effect and the next (Lazav, the Multifarious's and
-    /// Likeness Looter's rulings) are each an ability with a limit of its own (CR 113.2c, 400.7). It is no event of its own
-    /// - nothing triggers on it and no kind files it - and, rare, kept out of every record's size.
+    /// effect that granted it the ability (`AcquiredBy::Grant`) - a static ability, by what gave it its source, or the resolved
+    /// effect's timestamp - and the lending, for one lent from another object (`Acquired`). So two grants of one printed
+    /// ability, a grant by a granter that has left and a new one (Nadu, Winged Wisdom's and Dionus, Elvish Archdruid's
+    /// rulings), and an ability an object has by one copy effect and the next (Lazav, the Multifarious's and Likeness Looter's
+    /// rulings) are each an ability with a limit of its own (CR 113.2c, 400.7). It is no event of its own - nothing triggers on
+    /// it and no kind files it - and, rare, kept out of every record's size.
     TriggeredAs { acquired: Acquired },
     /// A triggered ability of this object that triggered was put on the stack (CR 603.3b): the stack object it is (`serial`,
     /// none where it was removed as it was put there, with no legal choice to make for it, CR 603.3c-d: it triggered all the

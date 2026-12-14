@@ -1,0 +1,99 @@
+# Ulvenwald Oddity becomes a copy of Bot2's Dionus, Elvish Archdruid until end of turn (Fleeting Reflection) with its own "{5}{G}{G}:
+# Transform this creature" on the stack. As Dionus it gives Bot1's Llanowar Elves "Whenever this creature becomes tapped during your
+# turn, untap it and put a +1/+1 counter on it. This ability triggers only once each turn", which untaps the Elves once. Then the Oddity
+# transforms: it is still a copy of Dionus (CR 707.2, 712.15), with a new timestamp (CR 613.7g) and the static ability it had, so the
+# ability the Elves have is the one that has triggered this turn (CR 113.2c): tapped again, they stay tapped with one counter. Once the
+# copy effect has ended the Oddity shows the face it was turned to, Ulvenwald Behemoth.
+
+[Bot1 Deck]
+Forest
+Mox Emerald
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Ulvenwald Oddity
+Llanowar Elves
+Fleeting Reflection
+Black Lotus
+Forest x15
+
+[Bot2 Deck]
+Forest
+Mox Emerald
+Mox Jet
+Mox Ruby
+Dionus, Elvish Archdruid
+Forest x15
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Ulvenwald Oddity.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Forest.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Dionus, Elvish Archdruid.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Llanowar Elves.Cast
+[T7 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Forest#1.Activate
+Bot1.Battlefield.Forest#2.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Ulvenwald Oddity.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Fleeting Reflection.Cast
+Bot1.Target(Bot1.Battlefield.Ulvenwald Oddity)
+Bot1.Target(Bot2.Battlefield.Dionus, Elvish Archdruid)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+? Bot1.Battlefield.Dionus, Elvish Archdruid.Subtypes = Druid; Elf
+Bot1.Battlefield.Llanowar Elves.Activate
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+? Bot1.Battlefield.Llanowar Elves.Tapped = false
+? Bot1.Battlefield.Llanowar Elves.Power = 2
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Battlefield.Dionus, Elvish Archdruid.Power = 3
+Bot1.Battlefield.Llanowar Elves.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Llanowar Elves.Tapped = true
+? Bot1.Battlefield.Llanowar Elves.Power = 2
+[T8 Bot2.Upkeep]
+Bot2.Pass
+
+[Expect]
+Turn = 8
+Bot1.Battlefield.Llanowar Elves.Tapped = true
+Bot1.Battlefield.Llanowar Elves.Counters.PlusOnePlusOne = 1
+Bot1.Battlefield.Ulvenwald Behemoth.Power = 8

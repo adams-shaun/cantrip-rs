@@ -50,10 +50,10 @@ pub struct Giver {
     /// text the ability is (`granted_words`). `ObjectId::NONE` and `Acquired::OWN` for one no entry gave.
     pub from: ObjectId,
     pub by: Acquired,
-    /// Exact generating ability's acquisition, separate from CR607 linked grouping and layer ordering.
-    pub activation: Acquired,
-    /// The lending of another object's ability it is (`Chars::grant_ability_lent`), which `acquired` and `activation` name
-    /// too: `Lent::NONE` for one no donor lent.
+    /// The timestamp of the entry that put it there (CR 613.7a), which orders it and names nothing.
+    pub timestamp: u32,
+    /// The lending of another object's ability it is (`Chars::grant_ability_lent`), which `acquired` names too: `Lent::NONE` for
+    /// one no donor lent.
     pub lent: Lent,
     /// With `worded`, the words of the text the ability is printed in, where they are not its giver's: for one a donor lent, as
     /// the donor had it when the layers lent it (`lent_words`); for one put there by a static ability an effect gave its object,
@@ -64,17 +64,26 @@ pub struct Giver {
 }
 
 impl Giver {
-    pub const NONE: Giver = Giver { object: ObjectId::NONE, acquired: Acquired::OWN, from: ObjectId::NONE, by: Acquired::OWN, activation: Acquired::OWN, lent: Lent::NONE, words: WordsKey::PRINTED, worded: false, static_grant: false };
+    pub const NONE: Giver = Giver { object: ObjectId::NONE, acquired: Acquired::OWN, from: ObjectId::NONE, by: Acquired::OWN, timestamp: 0, lent: Lent::NONE, words: WordsKey::PRINTED, worded: false, static_grant: false };
 
-    /// The giver `object`'s effect `acquired` is, which put the ability there.
-    const fn entry(object: ObjectId, acquired: Acquired) -> Giver {
-        Giver { object, acquired, from: object, by: acquired, activation: acquired, lent: Lent::NONE, words: WordsKey::PRINTED, worded: false, static_grant: false }
+    /// The giver `object`'s effect `acquired` is, applied at `timestamp`, which put the ability there.
+    const fn entry(object: ObjectId, acquired: Acquired, timestamp: u32) -> Giver {
+        Giver { object, acquired, from: object, by: acquired, timestamp, lent: Lent::NONE, words: WordsKey::PRINTED, worded: false, static_grant: false }
     }
 
     /// The giver of a resolved effect that gave an object an ability (`EffectKind::AddAbility`): its source, as the effect's
     /// entry gives it (`GEntry::giver`).
     fn of_effect(e: &ContinuousEffect) -> Giver {
-        Giver::entry(e.source, Acquired { by: AcquiredBy::Grant, stamp: e.timestamp, part: 0, lent: Lent::NONE })
+        Giver::entry(e.source, Acquired { by: AcquiredBy::Grant, stamp: e.timestamp, part: 0, lent: Lent::NONE }, e.timestamp)
+    }
+
+    /// Which instance of the ability it is (CR 113.2c), as a limit of the ability ("only once each turn") counts it and a state
+    /// trigger is held back, `text` being how its object acquired the text it has (`GameState::copy_acquired`): the text's - its own, or
+    /// each copy effect's anew (Lazav, the Multifarious's ruling: "copying that card a second time will allow you to activate the
+    /// new instance of that ability") - for one of that text, else the effect's that gave it, even where linked abilities count it as
+    /// of the object's own text (`from`).
+    fn instance(&self, text: Acquired) -> Acquired {
+        if self.from == ObjectId::NONE { text } else { Acquired { lent: self.lent, ..self.by } }
     }
 }
 
@@ -171,7 +180,7 @@ pub fn acquired(cards: &CardTable, state: &GameState, log: &[Record], id: Object
 }
 
 /// `acquired`, and which instance of the ability it is (CR 113.2c), as "this ability triggers only N times each turn" counts
-/// it (`PendingTrigger::instance`, `trigger_instance`).
+/// it (`PendingTrigger::instance`, `Giver::instance`).
 pub fn acquired_instance(cards: &CardTable, state: &GameState, log: &[Record], id: ObjectId, chars: &Chars, slot: usize) -> (Acquired, Acquired) {
     if !acquisition_possible(cards, state) {
         return (Acquired::OWN, Acquired::OWN);
@@ -181,26 +190,18 @@ pub fn acquired_instance(cards: &CardTable, state: &GameState, log: &[Record], i
         return (text, text);
     }
     let giver = ability_givers(cards, state, log, id)[slot];
-    (if giver.object == ObjectId::NONE { text } else { giver.acquired }, trigger_instance(id, text, giver))
+    (if giver.object == ObjectId::NONE { text } else { giver.acquired }, giver.instance(text))
 }
 
-/// Which instance of an ability an object has (CR 113.2c) that `giver` put there, as a triggered ability's limit counts it,
-/// `text` being how it acquired the text it has (`GameState::copy_acquired`): the text's - its own, or each copy effect's
-/// anew (Lazav, the Multifarious's ruling: "copying that card a second time will allow you to activate the new instance of
-/// that ability") - for one of that text, else the effect that gave it. That effect is named by its timestamp, which for a
-/// static ability is its object's or, where later, that of the copy effect that gave the object the ability (CR 613.7a), as
-/// the activation identity has it (`Giver::activation`): an object that becomes a copy of a granter a second time grants a
-/// new ability.
-///
-/// One that the object's own static ability lends it from another is named by the lending alone (`Lent`), whatever timestamp the object
-/// has: a new one (it transforms as a copy of Koh, the Face Stealer, CR 613.7g) makes the ability no other.
-fn trigger_instance(holder: ObjectId, text: Acquired, giver: Giver) -> Acquired {
-    if giver.from == ObjectId::NONE {
-        return text;
+/// The abilities of `id` that static abilities of `source` give it now, and which instances they are (`Giver::instance`): what
+/// becoming attached begins is told by (`ops::attach`). Nothing is worked out where every ability it has is surely its own.
+pub(crate) fn given_by(cards: &CardTable, state: &GameState, log: &[Record], source: ObjectId, id: ObjectId) -> Vec<(AbilityRef, Acquired)> {
+    let chars = chars(cards, state, log, id);
+    if (0..cantrip_state::MAX_ABILITIES).all(|slot| surely_its_text(cards, &chars, slot)) {
+        return Vec::new();
     }
-    let lends_itself = giver.static_grant && giver.lent.is_some() && giver.from == holder;
-    let stamp = if lends_itself { 0 } else { giver.activation.stamp.max(giver.acquired.stamp) };
-    Acquired { stamp, ..giver.activation }
+    let givers = ability_givers(cards, state, log, id);
+    chars.abilities.iter().zip(givers).filter(|(_, giver)| giver.static_grant && giver.from == source).filter_map(|(a, giver)| Some(((*a)?, giver.instance(Acquired::OWN)))).collect()
 }
 
 /// Exact activation identity, without changing the group that links related abilities (CR 607).
@@ -212,7 +213,7 @@ pub fn instance(cards: &CardTable, state: &GameState, log: &[Record], id: Object
     let base = |at: usize| {
         let giver = givers.as_ref().map_or(Giver::NONE, |g| g[at]);
         AbilityAcquisition {
-            acquired: if giver.from == ObjectId::NONE { text } else { giver.activation },
+            acquired: giver.instance(text),
             origin: giver.lent.donor,
             granter: giver.object,
             ordinal: 0,
@@ -302,7 +303,7 @@ pub fn acquisitions(cards: &CardTable, state: &GameState, log: &[Record], id: Ob
         let giver = givers[slot];
         Acquisition {
             acquired: if giver.object == ObjectId::NONE { text } else { giver.acquired },
-            instance: trigger_instance(id, text, giver),
+            instance: giver.instance(text),
             words: chars.abilities[slot].and_then(|ability| granted_words(cards, state, id, ability, giver)),
         }
     })))
@@ -405,12 +406,11 @@ fn watching_givers(view: &View, id: ObjectId, giver: Giver, chars: &mut Chars, f
                 now[slot] = origins[from];
                 givers[from]
             }
-            None if giver.object == id && !now[slot].is_some() && ability.is_some_and(|a| own_text(cards, chars, a)) => Giver { from: giver.from, by: giver.by, activation: giver.activation, static_grant: giver.static_grant, ..Giver::NONE },
+            None if giver.object == id && !now[slot].is_some() && ability.is_some_and(|a| own_text(cards, chars, a)) => Giver { from: giver.from, by: giver.by, timestamp: giver.timestamp, static_grant: giver.static_grant, ..Giver::NONE },
             // One another object lent is that lending's acquisition (CR 607.5): linked only to the abilities the same
             // lending gave, not to another donor's of the same name, nor to the same donor's lent before and lent again.
             None => Giver {
                 acquired: Acquired { lent: now[slot], ..giver.acquired },
-                activation: Acquired { lent: now[slot], ..giver.activation },
                 words: if now[slot].is_some() { words[slot] } else { giver.words },
                 worded: now[slot].is_some() || giver.worded,
                 ..giver
@@ -1877,7 +1877,7 @@ pub(crate) fn departing_statics(cards: &CardTable, state: &GameState, log: &[Rec
                     affected: source,
                     kind: EffectKind::RetainedStatic(RetainedStatic {
                         definition: StaticDefinition { card, index: part as u32 },
-                        first: first_definition, by, acquired: giver.acquired, activation: giver.activation,
+                        first: first_definition, by, acquired: giver.acquired,
                     }),
                     duration: Duration::EndOfTurn, words: cantrip_api::words(cards, state, source),
                 });
@@ -1914,15 +1914,15 @@ enum GKind {
     Static { source: ObjectId, st: &'static StaticDef, first: *const StaticDef, continues: bool, by: Option<(Linked, CardId)> },
     /// A static ability `holder` was given that affects other objects (CR 613.1f, 613.7a). `ability` is the ability, where
     /// it was given in this very layer (layer 6): it applies only once `holder` has it.
-    /// `words` are those of its text (`given_text`).
-    Given { holder: ObjectId, st: &'static StaticDef, ability: Option<AbilityRef>, by: Linked, words: Option<WordsKey> },
+    /// `since` is the stamp of what gave it (`Acquired::stamp`), and `words` are those of its text (`given_text`).
+    Given { holder: ObjectId, st: &'static StaticDef, ability: Option<AbilityRef>, by: Linked, since: u32, words: Option<WordsKey> },
     /// A resolved spell's or ability's (CR 611.2), which names the object; a keyword counter's (CR 122.1b, 613.7c). The
     /// effect's parts in this layer on that object (`Parts`: one instruction's changes, `Game::effect_scope`), the first
     /// made of which it is.
     Effect(ContinuousEffect, Parts),
     /// A static ability `holder` was granted that applies to it alone (CR 613.7a), with it as its source; `ability` and
     /// `words` as for `Given`.
-    Granted { holder: ObjectId, st: &'static StaticDef, ability: Option<AbilityRef>, by: Linked, words: Option<WordsKey> },
+    Granted { holder: ObjectId, st: &'static StaticDef, ability: Option<AbilityRef>, by: Linked, since: u32, words: Option<WordsKey> },
 }
 
 /// Where the parts of one resolved effect in a layer are among the game's effects (`GameState::effects`): from index `at`
@@ -2052,28 +2052,27 @@ impl GEntry {
         }
     }
 
-    /// The object whose effect it is, and the effect, for the abilities' givers (`ability_givers`): its timestamp (CR 613.7),
-    /// and for a static ability, which of its source's static abilities it is, so two are two effects (CR 607.5).
+    /// The object whose effect it is, and the effect, for the abilities' givers (`ability_givers`), named as `Acquired` has it: a
+    /// resolved effect by its timestamp; a static ability by which of its source's it is, so two are two effects (CR 607.5), and by what
+    /// gave its source that ability. For one of the source's text that is since when the source has had it to give (`Obj::granting`), or
+    /// where later the copy effect that gave the source its text (`GameState::copy_acquired`): an object that becomes a copy of a granter
+    /// a second time grants a new ability. A timestamp that only orders the entry (CR 613.7a, 613.7e-g) is none of it.
     fn giver(&self, cards: &CardTable, state: &GameState) -> Giver {
-        let grant = |part: usize| Acquired { by: AcquiredBy::Grant, stamp: self.timestamp, part: u8::try_from(part).unwrap_or(u8::MAX), lent: Lent::NONE };
+        let grant = |stamp: u32, part: usize| Acquired { by: AcquiredBy::Grant, stamp, part: u8::try_from(part).unwrap_or(u8::MAX), lent: Lent::NONE };
         let part_of = |source: ObjectId, st: &'static StaticDef| {
             statics_of(cards, state, source).position(|s| std::ptr::eq(s, st)).unwrap_or(0)
         };
         match self.kind {
             GKind::Retained { effect, binding, .. } => Giver {
-                activation: binding.activation, static_grant: true,
-                ..Giver::entry(effect.source, binding.acquired)
+                static_grant: true,
+                ..Giver::entry(effect.source, binding.acquired, self.timestamp)
             },
             GKind::Static { source, st, .. } => {
-                let by = grant(part_of(source, st));
-                let text = state.copy_acquired(source);
-                // A fresh copied static ability generates a fresh grant, even when its holder's layer timestamp
-                // and the borrowed definition/donor are unchanged. A separate layer6 grant does not refresh.
-                let activation = if text.by == AcquiredBy::Copy { Acquired { stamp: text.stamp, ..by } } else { by };
-                Giver { activation, static_grant: true, ..Giver::entry(source, by) }
+                let stamp = state.obj(source).granting().max(state.copy_acquired(source).stamp);
+                Giver { static_grant: true, ..Giver::entry(source, grant(stamp, part_of(source, st)), self.timestamp) }
             }
-            GKind::Given { holder, st, words, .. } | GKind::Granted { holder, st, words, .. } => Giver { words: words.unwrap_or(WordsKey::PRINTED), worded: words.is_some(), static_grant: true, ..Giver::entry(holder, grant(part_of(holder, st))) },
-            GKind::Effect(e, _) => Giver::entry(e.source, grant(0)),
+            GKind::Given { holder, st, since, words, .. } | GKind::Granted { holder, st, since, words, .. } => Giver { words: words.unwrap_or(WordsKey::PRINTED), worded: words.is_some(), static_grant: true, ..Giver::entry(holder, grant(since, part_of(holder, st)), self.timestamp) },
+            GKind::Effect(e, _) => Giver::entry(e.source, grant(self.timestamp, 0), self.timestamp),
         }
     }
 
@@ -2208,8 +2207,8 @@ fn collect_entries(cx: &Ctx, li: usize) -> Vec<GEntry> {
         }
         // The static abilities effects gave permanents that affect other objects, in their timestamp order (CR 613.7a).
         for holder in granted_holders {
-            for (timestamp, holder, st, by, words) in granted_to_others(cx, holder, layer) {
-                entries.push(GEntry { kind: GKind::Given { holder, st, ability: None, by, words }, timestamp, seq: 1 });
+            for (timestamp, holder, st, by, since, words) in granted_to_others(cx, holder, layer) {
+                entries.push(GEntry { kind: GKind::Given { holder, st, ability: None, by, since, words }, timestamp, seq: 1 });
             }
         }
     }
@@ -2288,7 +2287,7 @@ fn collect_entries(cx: &Ctx, li: usize) -> Vec<GEntry> {
                 if st.layer == layer {
                     let by = given_ability(cards, state, holder, ability, giver);
                     let words = given_text(cards, state, holder, ability, giver);
-                    entries.push(GEntry { kind: GKind::Granted { holder, st, ability: None, by, words }, timestamp, seq: 3 });
+                    entries.push(GEntry { kind: GKind::Granted { holder, st, ability: None, by, since: giver.by.stamp, words }, timestamp, seq: 3 });
                 }
             }
         }
@@ -2324,7 +2323,8 @@ fn collect_entries(cx: &Ctx, li: usize) -> Vec<GEntry> {
                     let timestamp = state.obj(holder).timestamp.max(state.obj(givers[slot].object).timestamp);
                     let by = given_ability(cards, state, holder, ability, givers[slot]);
                     let words = given_text(cards, state, holder, ability, givers[slot]);
-                    let kind = if st.own { GKind::Granted { holder, st, ability: None, by, words } } else { GKind::Given { holder, st, ability: None, by, words } };
+                    let since = givers[slot].by.stamp;
+                    let kind = if st.own { GKind::Granted { holder, st, ability: None, by, since, words } } else { GKind::Given { holder, st, ability: None, by, since, words } };
                     entries.push(GEntry { kind, timestamp, seq: if st.own { 3 } else { 1 } });
                 }
             }
@@ -2358,7 +2358,7 @@ fn applies(view: &View, o: &ObjCtx, entry: &GEntry, snap: &Snap) -> bool {
             }
             applies
         }
-        GKind::Given { holder, st, ability, by, words } => {
+        GKind::Given { holder, st, ability, by, words, .. } => {
             o.on_battlefield
                 && ability.is_none_or(|a| view.chars(holder).abilities.contains(&Some(a)))
                 && (st.affects)(&view.as_given(by, words), holder, id, &snap.chars)
@@ -2705,10 +2705,11 @@ fn appear(cx: &Ctx, li: usize, entries: &mut Vec<GEntry>, order: &[u32], e: u32,
                 let giver = entries[e as usize].giver(cx.cards, cx.state);
                 let by = given_ability(cx.cards, cx.state, holder, ability, giver);
                 let words = given_text(cx.cards, cx.state, holder, ability, giver);
+                let since = giver.by.stamp;
                 let (kind, seq) = if st.own {
-                    (GKind::Granted { holder, st, ability: Some(ability), by, words }, 3)
+                    (GKind::Granted { holder, st, ability: Some(ability), by, since, words }, 3)
                 } else {
-                    (GKind::Given { holder, st, ability: Some(ability), by, words }, 1)
+                    (GKind::Given { holder, st, ability: Some(ability), by, since, words }, 1)
                 };
                 found.push(GEntry { kind, timestamp, seq });
             }
@@ -3797,8 +3798,8 @@ pub(crate) fn effect_layer(kind: EffectKind) -> Option<Layer> {
 /// The static abilities of `layer` effects have given `holder` that affect other objects (CR 613.1f), each with its
 /// timestamp (CR 613.7a: the later of the holder's and the granting effect's), that it still has once its abilities are
 /// settled: a later "loses all abilities" takes them, as a static ability that removes abilities does. Each as linked abilities
-/// know it (`given_ability`) and with the words of its text (`given_text`).
-fn granted_to_others(cx: &Ctx, holder: ObjectId, layer: Layer) -> Vec<(u32, ObjectId, &'static StaticDef, Linked, Option<WordsKey>)> {
+/// know it (`given_ability`), with the stamp of what gave it (`GKind::Given`) and with the words of its text (`given_text`).
+fn granted_to_others(cx: &Ctx, holder: ObjectId, layer: Layer) -> Vec<(u32, ObjectId, &'static StaticDef, Linked, u32, Option<WordsKey>)> {
     let (cards, state) = (cx.cards, cx.state);
     // Whether it has the ability is settled by layer 6, so only abilities of the layers after it can be told apart without
     // asking the layers of the very object being worked out (`granted_static_ability`).
@@ -3824,7 +3825,7 @@ fn granted_to_others(cx: &Ctx, holder: ObjectId, layer: Layer) -> Vec<(u32, Obje
     found
         .into_iter()
         .filter(|(_, ability, _, _)| has.abilities.contains(&Some(*ability)))
-        .map(|(t, ability, s, giver)| (t, holder, s, given_ability(cards, state, holder, ability, giver), given_text(cards, state, holder, ability, giver)))
+        .map(|(t, ability, s, giver)| (t, holder, s, given_ability(cards, state, holder, ability, giver), giver.by.stamp, given_text(cards, state, holder, ability, giver)))
         .collect()
 }
 

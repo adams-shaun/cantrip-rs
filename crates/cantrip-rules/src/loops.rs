@@ -290,6 +290,7 @@ impl<'a> Canon<'a> {
         stamps.clear();
         stamps.extend(s.zones.iter().flatten().map(|&id| s.obj(id).timestamp));
         stamps.extend(s.zones.iter().flatten().filter_map(|&id| (s.obj(id).world_since != 0).then_some(s.obj(id).world_since)));
+        stamps.extend(s.zones.iter().flatten().map(|&id| s.obj(id).granting_since).filter(|&since| since != 0));
         stamps.extend(s.effects.iter().map(|e| e.timestamp));
         stamps.extend(s.counter_stamps.iter().map(|c| c.timestamp));
         // An activation retains its acquisition even when paying its cost removed that grant.
@@ -345,6 +346,8 @@ impl Hash for Name<'_> {
             // Since when it was a World is asked only of permanents on the battlefield (CR 704.5k: `settle`, `world::sync`).
             // That it was one is in its last-known information.
             o.world_since = 0;
+            // Since when its static abilities gave what they gave is asked only while they do (`Obj::granting`).
+            o.granting_since = 0;
             o.became = None;
             o.last_known = None;
             o.attached_to = None;
@@ -497,10 +500,12 @@ fn write_position<H: Hasher>(s: &GameState, canon: &Canon, h: &mut H, hashed: bo
                 o.marks.choices.objects_raw().map(|c| c.map(|c| canon.id(c))),
                 stamp,
                 (o.world_since != 0).then(|| canon.rank(o.world_since)),
+                (o.granting_since != 0).then(|| canon.rank(o.granting_since)),
                 s.phased_last_known(id).map(|last| LastKnown { id: ObjectId::NONE, blocked_creatures: Default::default(), blocking_creatures: Default::default(), banded_creatures: Default::default(), attacked: Target::None, ..*last }),
             )
                 .hash(h);
             o.timestamp = 0;
+            o.granting_since = 0;
             o.world_since = 0;
             o.became = None;
             o.attached_to = None;
@@ -715,6 +720,39 @@ mod tests {
         assert_ne!(position([second, third, second], true), shared, "the other World is the newer");
         assert_ne!(position([second, second, second], true), shared, "the Worlds still there tie");
         assert_ne!(position([second, 0, third], true), shared, "only one World is still there");
+    }
+
+    /// CR 104.4b: since when a permanent has given what it gives (`Obj::granting`) is told by its order while it is there - two that
+    /// differ in it may come to tell an ability from another - and is nothing of one that has left: an Aura that is attached anew and
+    /// leaves each round of a loop (Animate Dead) has another each time.
+    #[test]
+    fn since_when_a_permanent_gives_abilities_is_of_the_position_only_while_it_is_there() {
+        let mut game = game();
+        let left = game.state.battlefield()[0];
+        flicker(&mut game);
+        let stays = game.state.battlefield()[0];
+        let other = game.state.push_obj(Obj::new(game.state.obj(stays).card, PlayerId(1), Zone::BATTLEFIELD));
+        game.state.zone_push(Zone::BATTLEFIELD, other);
+        let since: [u32; 3] = std::array::from_fn(|_| game.state.timestamp());
+        for id in [stays, other] {
+            let timestamp = game.state.timestamp();
+            game.state.update_obj(id, |o| o.timestamp = timestamp);
+        }
+        let position = |of_left: u32, of_stays: u32, of_other: u32| {
+            let mut g = game.clone();
+            for (id, since) in [(left, of_left), (stays, of_stays), (other, of_other)] {
+                g.state.update_obj(id, |o| o.granting_since = since);
+            }
+            let canon = Canon::new(&g.state);
+            (fingerprint(&g.state, &canon), words(&g.state, &canon))
+        };
+        let [first, second, third] = since;
+        let shared = position(0, first, second);
+        assert_eq!(position(first, first, second), shared, "of one that left");
+        assert_eq!(position(third, first, second), shared, "of one that left, later");
+        assert_eq!(position(0, second, third), shared, "later moments in the same order");
+        assert_ne!(position(0, second, first), shared, "the other gave first");
+        assert_ne!(position(0, 0, second), shared, "one that gives since its timestamp");
     }
 
     /// CR 104.4b: a question with one legal answer is no choice; one with more is.

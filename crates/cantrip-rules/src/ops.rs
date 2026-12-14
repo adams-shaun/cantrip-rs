@@ -1173,6 +1173,10 @@ pub fn attachable(cx: &Cx, attachment: ObjectId, host: ObjectId) -> bool {
 /// Attaches an Aura or Equipment to a permanent (CR 701.3a). Nothing happens when it could not be attached there
 /// (CR 701.3b) or already is (`attachable`). Attaching reassigns its timestamp (CR 701.3c, 613.7e), and it has become
 /// attached (`Event::Attached`), what this returns.
+///
+/// An ability it gives what it is attached to ("enchanted creature has ...") begins with that, and is another than the one it gave
+/// that object before it was moved away (CR 607.5: lost and had again, it is linked to nothing of the first; Thranduil, the
+/// Elvenking's ruling of 2026-06-29). One it gives whatever it is attached to ("creatures you control have ...") goes on.
 pub fn attach(cx: &mut Cx, attachment: ObjectId, host: ObjectId) -> bool {
     if !attachable(cx, attachment, host) {
         return false;
@@ -1184,8 +1188,14 @@ pub fn attach(cx: &mut Cx, attachment: ObjectId, host: ObjectId) -> bool {
     {
         cx.emit(Event::Unattached { attachment, from: old });
     }
+    let grants = cx.cards().texts(cx.s(), cx.s().obj(attachment)).any(|card| cx.cards().ability_grants[card.0 as usize]);
+    let given = |cx: &Cx| [host, attachment].map(|id| layers::given_by(cx.cards(), cx.s(), &cx.g.log, attachment, id));
+    let before = grants.then(|| given(cx));
     cx.st().update_obj(attachment, |o| o.attached_to = Some(host));
     cx.st().give_new_timestamp(attachment);
+    if before.is_some_and(|before| before.iter().zip(given(cx)).any(|(was, now)| now.iter().any(|one| !was.contains(one)))) {
+        cx.st().begin_granting(attachment);
+    }
     cx.emit(Event::Attached { attachment, to: Target::Object(host) });
     true
 }
@@ -1395,7 +1405,9 @@ pub fn turn_face_up_as(cx: &mut Cx, id: ObjectId, player: PlayerId, megamorph: b
         o.face_down = false;
         o.marks.face_down_as = None;
     });
+    // The static abilities it has face up it did not have face down: what they give begins now.
     cx.st().give_new_timestamp(id);
+    cx.st().begin_granting(id);
     note_statics(cx, id);
     // CR 708.11: "As this permanent is turned face up" abilities it would have face up are applied while it is turned up. Read
     // from the permanent as it is now (the card it is, or what a copy effect makes it, CR 708.8), unless it has lost all its
@@ -3110,11 +3122,16 @@ pub fn turn_over(cx: &mut Cx, id: ObjectId) -> R<bool> {
         {
             return Ok(false);
         }
+        let was = cx.cards().current(obj);
         cx.st().update_obj(id, |o| o.transformed = !o.transformed);
         // A double-faced permanent that transforms or converts has a new timestamp, and so do the effects of its static
         // abilities (CR 613.7g, 613.7a). A merged permanent is no double-faced permanent (CR 731.2i): turning its
-        // components over gives it none.
+        // components over gives it none. What its static abilities give begins anew with the other face's text; one that is a copy of
+        // something else has the text it had (CR 707.2), and gives what it gave.
         cx.st().give_new_timestamp(id);
+        if cx.cards().current(cx.s().obj(id)) != was {
+            cx.st().begin_granting(id);
+        }
     }
     note_statics(cx, id);
     // The face now up, or what a copy effect makes it (CR 707.2), and a merged permanent's other components' faces (CR

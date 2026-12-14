@@ -1837,6 +1837,9 @@ impl GameState {
     /// Serra Paragon gives), gets the new one too. No other effect has a permanent's timestamp. Its counters
     /// keep theirs (CR 613.7c): keyword counters it entered with, which read the permanent's own timestamp
     /// (`counter_stamp`), are given that one as their own first. Journalled, and a layer input.
+    ///
+    /// It orders effects and no more: the permanent is the same object, and the abilities its static abilities give are those
+    /// they gave before (CR 607.5, 113.2c, `Obj::granting`), unless they begin anew with it (`begin_granting`).
     pub fn give_new_timestamp(&mut self, id: ObjectId) {
         let obj = self.objects[id.index()];
         let entered_with = |kind: CounterKind| obj.counters(kind) > 0 && !self.counter_stamps.iter().any(|s| s.object == id && s.kind == kind);
@@ -1854,7 +1857,17 @@ impl GameState {
                 self.effect_set(at, ContinuousEffect { timestamp, ..e });
             }
         }
-        self.update_obj(id, |o| o.timestamp = timestamp);
+        self.update_obj(id, |o| {
+            o.granting_since = o.granting();
+            o.timestamp = timestamp;
+        });
+    }
+
+    /// The abilities the static abilities of `id` give are given anew from its timestamp on, given its new one: it has other static
+    /// abilities than before it - the other face's, a face-up permanent's - or the objects they apply to begin to have what they give as
+    /// it becomes attached. One that had such an ability before lost it, and what it has now is another (CR 607.5).
+    pub fn begin_granting(&mut self, id: ObjectId) {
+        self.update_obj(id, |o| o.granting_since = 0);
     }
 
     /// Notes that a text-changing effect has been made (`text_changed`).

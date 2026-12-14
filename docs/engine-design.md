@@ -564,6 +564,8 @@ searches only the values those players have. An activated ability's defined X is
   one phasing in, which the rules give none). Every effect of its static abilities reads it (613.7a, the later of it and
   a giver's), so they all move with it; keyword counters it entered with, which read it, keep the old one as their own
   (613.7c).
+  It names no ability: what the permanent's static abilities give others is told by `Obj::granting`, which stays with them
+  ("Exiled with [this]", below).
   No permanent is turned face down on the battlefield yet; the instruction that does it will give one too (613.7f).
 - **Timestamps received at once (613.7m)** go through `timestamp_order::chosen`, whatever order the objects are listed in: the
   active player's first, then each other player's in turn order, and each player's in the order they choose. What enters a
@@ -2057,7 +2059,15 @@ the text the object has now; either face of a transforming card and either door 
 `CardTable::linked_card`), and how the object acquired the ability (`Acquired`: by its own text, by a copy effect applied
 to it later - the timestamp of its `EffectKind::RestoreCopy`, `GameState::copy_acquired` - or by the effect that granted it,
 which `layers::ability_givers` names), and `Query::exiled_with` answers only an ability of that same text acquired the same
-way. An ability an effect lends from another object (`Chars::grant_ability_lent`: Agatha's Soul Cauldron's and Territory
+way. A static ability's grant is named by which static ability of its source it is and by what gave its source that ability:
+since when the source has had the text it is of (`Obj::granting`), or where later the copy effect that gave the text, or the
+effect that gave the static ability itself (`GEntry::giver`). It is not named by the source's timestamp, which orders it: a
+granter that is a copy and transforms, or an attachment that moves, has a new timestamp (613.7e-g) and gives what it gave. The
+giving begins anew (`GameState::begin_granting`) where the new timestamp comes with other static abilities - a permanent
+turned over to its other face's text or turned face up - and where becoming attached begins an ability ("enchanted creature
+has ...", `layers::given_by` asked before and after). An ability lost and had again is another (607.5), which is
+still missed where nothing of the above comes with it (#4235: the source or the object loses its abilities for a while, the
+object leaves the group and comes back). An ability an effect lends from another object (`Chars::grant_ability_lent`: Agatha's Soul Cauldron's and Territory
 Forge's exiled cards, Koh, the Face Stealer's last chosen card) is acquired by that lending, `Acquired::lent`: the donor
 object, and since when the effect has lent it without a break (`Lent::since`; 0 for one lent as long as that object exists,
 Koh's the timestamp its choice was made, `GameState::chosen_object_since`). So two cards of one name lent by one effect, or
@@ -3293,9 +3303,9 @@ printed in the object's own text still shares its existing CR607 linked group wh
 identity. `statics::grant_activated_abilities_from` retains donor incarnations, and the shared history question
 `this_ability_activations_this_turn` supplies Vampire Bats and Farrelite Priest's independent counts. Native `.once()`
 and `.once_each_turn()` restrictions use the same event identity; the existing activation-turn marker is a cheap guard.
-A copied static ability uses its captured copy acquisition when it generates a grant (`Giver::activation`); a
-separately granted layer6 static that survives the copy retains its existing acquisition. This does not change
-`Giver::by`/`acquired`, linked groups, or the order in which continuous effects apply.
+A copied static ability's grant is named by its copy effect (`GEntry::giver`), for links and limits alike; a
+separately granted layer6 static that survives the copy retains its existing acquisition. Neither changes the order in
+which continuous effects apply (`Giver::timestamp`).
 
 These are internal authority fields, not new player choices or wire/model observations. Characteristics retain a
 parallel physical-donor array while layers run. The composed engine's layout guards, rather than an isolated-feature

@@ -53,6 +53,9 @@ pub struct Obj {
     any_counters: bool,
     /// When it entered its zone (CR 613.7d), for ordering and for layer timestamps.
     pub timestamp: u32,
+    /// Since when its static abilities have given what they give, where that is not its timestamp, else zero (`granting`): the
+    /// timestamp it had when a new one left it the same abilities (`GameState::give_new_timestamp`).
+    pub granting_since: u32,
     /// The start of its current uninterrupted interval as a World permanent (CR 704.5k), zero while it is not one.
     /// Unlike its layer timestamp this is not reset by attaching, turning face up, or changing copies while still a World.
     /// Simultaneous acquisitions share a clock value, independently of their APNAP layer timestamp order.
@@ -580,9 +583,11 @@ pub struct Phased {
 /// How an object came to have an ability, as linked abilities know it (CR 607.1, 607.5): by its own text - what is printed
 /// on it, or the copiable values it entered the battlefield with - or by an effect that gave it the ability later: a copy
 /// effect (CR 707.2), named by the timestamp of the `EffectKind::RestoreCopy` it left, or an effect that granted the ability
-/// (CR 613.1f), named by its timestamp and, for a static ability, which of its source's static abilities it is - and, for
-/// an ability that effect lends from another object (Koh, the Face Stealer's "the last chosen card", Agatha's Soul
-/// Cauldron's exiled cards), the lending (`Lent`). Abilities an object acquired by one effect are linked only to one
+/// (CR 613.1f), and, for an ability that effect lends from another object (Koh, the Face Stealer's "the last chosen card",
+/// Agatha's Soul Cauldron's exiled cards), the lending (`Lent`). A resolved effect is named by its timestamp; a static ability's
+/// by which of its source's static abilities it is and by what gave its source that ability: the source's own text
+/// (`Obj::granting`), a copy effect, or an effect that granted it. Not by the timestamp that orders the static ability's effect
+/// (CR 613.7a): a new one (CR 613.7e-g) makes the ability it gives no other. Abilities an object acquired by one effect are linked only to one
 /// another (CR 607.5).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
 pub struct Acquired {
@@ -760,6 +765,7 @@ impl Obj {
             counters: _,
             any_counters: _,
             timestamp: _,
+            granting_since: _,
             world_since: _,
             copy: _,
             loyalty_turn: _,
@@ -843,6 +849,7 @@ impl Obj {
             counters: [0; CounterKind::COUNT],
             any_counters: false,
             timestamp: 0,
+            granting_since: 0,
             world_since: 0,
             copy: None,
             loyalty_turn: 0,
@@ -873,6 +880,12 @@ impl Obj {
             face_down: false,
             seen_by: 0,
         }
+    }
+
+    /// The timestamp that names what its static abilities give (`Acquired::stamp`): since when it has had them and they have given
+    /// it. A new timestamp that only orders its effects (CR 613.7e-g) leaves it as it is.
+    pub fn granting(&self) -> u32 {
+        if self.granting_since != 0 { self.granting_since } else { self.timestamp }
     }
 
     pub fn counters(&self, kind: CounterKind) -> i32 {
@@ -1752,7 +1765,6 @@ pub struct RetainedStatic {
     pub first: StaticDefinition,
     pub by: Option<(Linked, CardId)>,
     pub acquired: Acquired,
-    pub activation: Acquired,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -2797,9 +2809,9 @@ pub struct PendingTrigger {
     /// How its source acquired the ability (CR 607.5): its stack item's `acquired`.
     pub acquired: Acquired,
     /// Which instance of the ability it is (CR 113.2c), as "this ability triggers only N times each turn" counts it
-    /// (`History::triggerings`) and a state trigger is held back while it waits (CR 603.8): `acquired`, except where the
-    /// granting static ability is one its source has by a copy effect, whose timestamp makes it a new ability each time it is
-    /// copied, and where its source's own static ability lends it, which no timestamp names (`layers::acquired_instance`).
+    /// (`History::triggerings`) and a state trigger is held back while it waits (CR 603.8): `acquired`, except for one of its source's
+    /// own text that an effect of its source gave it: linked abilities count it as of that text, and it is that effect's
+    /// (`layers::acquired_instance`).
     pub instance: Acquired,
     /// The words of the text it is an ability of, where that is not its source's as it is put on the stack: a reflexive
     /// ability's are those of the resolving ability that made it trigger (CR 603.12, 113.7a), a delayed ability's those of

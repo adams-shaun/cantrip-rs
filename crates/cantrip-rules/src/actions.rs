@@ -13040,7 +13040,7 @@ fn rule_timestamp(cx: &Cx, source: ObjectId, ability: AbilityRef) -> u32 {
         .iter()
         .zip(givers)
         .filter(|(a, _)| **a == Some(ability))
-        .map(|(_, giver)| own.max(giver.acquired.stamp))
+        .map(|(_, giver)| own.max(giver.timestamp))
         .max()
         .unwrap_or(own)
 }

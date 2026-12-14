@@ -146,6 +146,19 @@ fn identical_effects_stack_without_a_question_and_each_applies_once() {
     }
 }
 
+/// A new timestamp one of them was given (it became attached, or turned over and back, CR 613.7e-g) tells it from the others no more
+/// than its first did: since when it gives what it gives (`Obj::granting`) is nothing the effect reads.
+#[test]
+fn identical_effects_stack_unasked_though_one_was_given_a_new_timestamp() {
+    let mut g = game(table());
+    let bear = put(&mut g, &BEAR, YOU);
+    put(&mut g, &SCALES, YOU);
+    let renewed = put(&mut g, &SCALES, YOU);
+    g.state.give_new_timestamp(renewed);
+    assert_eq!(resolve(&mut g, bear, 0, |_, _, _| 0), Vec::<usize>::new());
+    assert_eq!(g.state.obj(bear).counters(PLUS1), 3);
+}
+
 #[test]
 fn doubling_season_and_its_token_copies_are_one_effect() {
     let cards = table();

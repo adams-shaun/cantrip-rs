@@ -92,17 +92,20 @@ fn a_given_maximum_hand_size_has_the_timestamp_of_the_effect_that_gave_it() {
 
 /// The same order with a static ability as the giver: the creature enters, then "your maximum hand size is five", then the
 /// permanent whose static ability gives the creature "You have no maximum hand size". The given rule's timestamp is the
-/// giver's (CR 613.7a), so you have no maximum.
+/// giver's (CR 613.7a), so you have no maximum. A new one the giver is given (CR 613.7e-g) is the rule's too, though the ability is
+/// the one it gave before (`Obj::granting`).
 #[test]
 fn a_maximum_hand_size_a_static_ability_gives_has_its_givers_timestamp() {
     let mut game = game();
     let bear = enter(&mut game, &BEAR);
     effect(&mut game, bear, bear, EffectKind::MaximumHandSize(Some(5)));
     assert_eq!(maximum_hand_size(&cx(&mut game), YOU), Some(5));
-    enter(&mut game, &GIVER);
+    let giver = enter(&mut game, &GIVER);
     assert_eq!(maximum_hand_size(&cx(&mut game), YOU), None, "the given rule is as new as its giver, newer than the five (CR 613.7a)");
     effect(&mut game, bear, bear, EffectKind::MaximumHandSize(Some(4)));
     assert_eq!(maximum_hand_size(&cx(&mut game), YOU), Some(4), "a maximum made after the giver entered is newer");
+    game.state.give_new_timestamp(giver);
+    assert_eq!(maximum_hand_size(&cx(&mut game), YOU), None, "the giver's new timestamp is newer still");
 }
 
 const THEM: PlayerId = PlayerId(1);
