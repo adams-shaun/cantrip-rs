@@ -1,0 +1,37 @@
+# Chameleon cast for his mayhem cost {2}{U} enters as a copy of Ragavan: "as long as this permanent's dash cost was paid, it has haste"
+# (CR 702.109a), and mayhem is not dash, though each is its card's first alternative cost. He has no haste, and stays.
+
+[Bot1 Deck]
+Mountain
+Mox Ruby
+Black Lotus
+Ragavan, Nimble Pilferer
+Faithless Looting
+Chameleon, Master of Disguise
+Island
+Island x13
+
+[Bot2 Deck]
+Swamp x20
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mountain.Activate
+Bot1.Hand.Ragavan, Nimble Pilferer.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot1.Choose(Chameleon, Master of Disguise; Island)
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Graveyard.Chameleon, Master of Disguise.Cast(Ability: Mayhem)
+Bot1.Accept
+[T1 Bot1.Main2]
+
+[Expect]
+Turn = 1
+Bot1.Battlefield = Mountain; Mox Ruby; Ragavan, Nimble Pilferer; Chameleon, Master of Disguise
+Bot1.Battlefield.Chameleon, Master of Disguise.Power = 2
+Bot1.Battlefield.Chameleon, Master of Disguise.Toughness = 1
+Bot1.Battlefield.Chameleon, Master of Disguise.Keywords = (absent)

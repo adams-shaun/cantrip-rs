@@ -10,16 +10,16 @@
 
 use cantrip_api::*;
 
-/// The alternative cost of dash: cast from the hand for `cost` (CR 118.9). It is the card's first way.
+/// The alternative cost of dash: cast from the hand for `cost` (CR 118.9). It is the card's first way, as `RIDERS` pairs it.
 pub const fn way(cost: ManaCost, text: &'static str) -> WayDef {
-    cantrip_api::way(Cost::mana(cost), ZoneKind::Hand, text)
+    cantrip_api::way(Cost::mana(cost), ZoneKind::Hand, text).kind(WayKind::Dash)
 }
 
 /// Dash's delayed ability is the card's first and its way the first: the end-step rider pairs them.
 pub const RIDERS: &[(u8, u8)] = &[(1, 0)];
 
 fn dashed(view: &dyn LayerQuery, source: ObjectId, affected: ObjectId, _: &Chars) -> bool {
-    affected == source && view.state().obj(source).cast_way == 1
+    affected == source && crate::history::cast_by_own_way(view.cards(), view.state().obj(source), WayKind::Dash)
 }
 
 /// "If this permanent's dash cost was paid, it has haste", read on every pass.

@@ -1,0 +1,51 @@
+# "As long as this permanent's dash cost was paid, it has haste" (CR 702.109a): asked of the permanent, whose spell was cast for a dash cost
+# (CR 400.7d), whatever it has since become a copy of. Ragavan, dashed, becomes a copy of Bot2's Mardu Scout until end of turn (Fleeting
+# Reflection) and has haste still; he goes back to his owner's hand at the end step. The Scout, cast for its mana cost, has none.
+
+[Bot1 Deck]
+Mountain
+Mox Ruby
+Mox Sapphire
+Mox Jet
+Ragavan, Nimble Pilferer
+Fleeting Reflection
+Black Lotus
+Mountain x13
+
+[Bot2 Deck]
+Mountain
+Mox Ruby
+Mardu Scout
+Mountain x17
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Mardu Scout.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Ragavan, Nimble Pilferer.Cast(Ability: Dash)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Fleeting Reflection.Cast
+Bot1.Target(Ragavan, Nimble Pilferer)
+Bot1.Target(Bot2.Battlefield.Mardu Scout)
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main2]
+? Bot1.Battlefield.Mardu Scout.Keywords = Haste; Hexproof
+[T4 Bot2.Main1]
+
+[Expect]
+Turn = 4
+Bot2.Battlefield.Mardu Scout.Keywords = (absent)
+Bot1.Battlefield = Mountain; Mox Jet; Mox Ruby; Mox Sapphire
+Bot1.Hand = Black Lotus; Mountain; Ragavan, Nimble Pilferer

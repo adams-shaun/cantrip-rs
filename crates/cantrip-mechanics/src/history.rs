@@ -155,6 +155,16 @@ pub fn cast_way_kind(q: &dyn Query, id: ObjectId) -> Option<WayKind> {
     way_kind_of(q, cast_of(q, id)?)
 }
 
+/// "Its [keyword] cost was paid" of a way of the card's own (CR 118.9): the spell `obj`, or the permanent it became, was cast by the
+/// way of `kind` its own card has; a copy of the spell was too (CR 707.10). Asked of the card it is and never of a copy effect over it:
+/// Chameleon, Master of Disguise cast for his mayhem cost was not evoked, however his copy of Mulldrifter numbers its ways. What was
+/// paid stays paid whatever the permanent becomes (CR 400.7d): a dashed Ragavan that becomes a copy of Mardu Scout has haste, for no rule
+/// ties the question to the card that printed the cost, as CR 607.2i does that of an additional cost. Needs no history, so a static
+/// ability may ask it. Evoke, dash, impending and surge ask it.
+pub fn cast_by_own_way(cards: &CardTable, obj: &Obj, kind: WayKind) -> bool {
+    obj.cast_way > 0 && cards.get(obj.card).ways.get(obj.cast_way as usize - 1).is_some_and(|w| w.kind == kind)
+}
+
 /// "A creature that dealt damage this turn" (CR 120.2): `source` dealt damage this turn, to anything, combat or not. Damage that
 /// was prevented, or whose amount was zero, was not dealt (CR 615.6). The object is the one that dealt it, so a permanent that left
 /// and came back is another (CR 400.7). Red Guardian, Super-Soldier, Avenging Arrow and Executioner's Swing print it.

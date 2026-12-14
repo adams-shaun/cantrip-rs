@@ -1,0 +1,58 @@
+# "As long as this permanent's impending cost was paid and it has a time counter on it, it's not a creature" (CR 702.176a): asked of the
+# permanent, whose spell was cast for an impending cost (CR 400.7d), whatever it has since become a copy of. Overlord of the Floodpits, cast
+# for impending, becomes a copy of Bot2's Overlord of the Balemurk (Mirrorform): no creature, and it loses a time counter at Bot1's end step.
+# Bot1's two Moxen become Overlords too, and those are creatures.
+
+[Bot1 Deck]
+Island
+Mox Sapphire
+Mox Jet
+Black Lotus
+Overlord of the Floodpits
+Mirrorform
+Island x14
+
+[Bot2 Deck]
+Swamp
+Black Lotus
+Black Lotus
+Overlord of the Balemurk
+Swamp x16
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Overlord of the Floodpits.Cast(Ability: Impending)
+Bot1.Choose(Island)
+[T2 Bot2.Main1]
+Bot2.Hand.Swamp.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Overlord of the Balemurk.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Mirrorform.Cast(Bot2.Battlefield.Overlord of the Balemurk)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Overlord of the Balemurk#3.Counters.Time = 3
+? Bot1.Battlefield.Overlord of the Balemurk#1.Types = Enchantment; Creature
+? Bot1.Battlefield.Overlord of the Balemurk#2.Types = Enchantment; Creature
+? Bot1.Battlefield.Overlord of the Balemurk#3.Types = Enchantment
+[T4 Bot2.Main1]
+
+[Expect]
+Turn = 4
+Bot1.Battlefield.Overlord of the Balemurk#1.Counters.Time = (absent)
+Bot1.Battlefield.Overlord of the Balemurk#3.Counters.Time = 2
+Bot1.Battlefield.Overlord of the Balemurk#3.Types = Enchantment

@@ -1,0 +1,45 @@
+# A creature that "becomes a copy of a creature whose dash cost was paid" has no haste and isn't returned to its owner's hand (the ruling, CR
+# 702.109a, 707.2). Ragavan, cast for his mana cost, becomes a copy of a dashed Mardu Scout until end of turn (Fleeting Reflection): at the
+# end step the dashed Scout goes back alone.
+
+[Bot1 Deck]
+Mountain
+Mox Ruby
+Ragavan, Nimble Pilferer
+Mountain
+Mardu Scout
+Mox Sapphire
+Fleeting Reflection
+Mountain x13
+
+[Bot2 Deck]
+Swamp x20
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Battlefield.Mountain.Activate
+Bot1.Hand.Ragavan, Nimble Pilferer.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mountain#1.Activate
+Bot1.Battlefield.Mountain#2.Activate
+Bot1.Hand.Mardu Scout.Cast(Ability: Dash)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Fleeting Reflection.Cast
+Bot1.Target(Ragavan, Nimble Pilferer)
+Bot1.Target(Mardu Scout)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main2]
+? Bot1.Battlefield.Mardu Scout#1.Keywords = Hexproof
+? Bot1.Battlefield.Mardu Scout#2.Keywords = Haste
+[T4 Bot2.Main1]
+
+[Expect]
+Turn = 4
+Bot1.Battlefield = Mountain; Mountain; Mox Ruby; Mox Sapphire; Ragavan, Nimble Pilferer

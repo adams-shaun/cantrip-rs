@@ -29,6 +29,5 @@ pub const fn way(cost: ManaCost, text: &'static str) -> WayDef {
 /// "If its surge cost was paid": the spell, or the permanent it became, was cast by its card's surge way. Reckless
 /// Bushwhacker and Crush of Tentacles ask it.
 pub fn surged(q: &dyn Query, id: ObjectId) -> bool {
-    let object = q.state().obj(id);
-    object.cast_way > 0 && q.card(object.card).ways.get(object.cast_way as usize - 1).is_some_and(|w| w.kind == WayKind::Surge)
+    crate::history::cast_by_own_way(q.card_table(), q.obj(id), WayKind::Surge)
 }

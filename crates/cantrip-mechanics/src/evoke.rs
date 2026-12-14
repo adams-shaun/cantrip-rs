@@ -2,15 +2,15 @@
 //! Endurance, Fury, Grief, Solitude, Subtlety, Vibrance and Wistfulness print it.
 //!
 //! A card with evoke lists `way(cost, text)` (or `way_exiling_card`, for the pitch cost) as its only alternative cost
-//! and `sacrifice_trigger(text)` among its `abilities`; the way is the card's first, which is what `evoked` reads. A permanent
-//! that gives spells evoke as they are cast lists `granted(cost, text)` among its `granted_ways`, `GIVEN_SACRIFICE` as its first
-//! `delayed` ability, and a `SpellGain` of that ability for the spells that gain it (Ashling, the Limitless).
+//! and `sacrifice_trigger(text)` among its `abilities`; the way is marked `WayKind::Evoke`, which is what `evoked` reads. A
+//! permanent that gives spells evoke as they are cast lists `granted(cost, text)` among its `granted_ways`, `GIVEN_SACRIFICE` as
+//! its first `delayed` ability, and a `SpellGain` of that ability for the spells that gain it (Ashling, the Limitless).
 
 use crate::history;
 use crate::triggers::THIS_ENTERS;
 use cantrip_api::*;
 
-/// The alternative cost of evoke: cast from the hand for `cost` (CR 118.9). It is the card's first way.
+/// The alternative cost of evoke: cast from the hand for `cost` (CR 118.9).
 pub const fn way(cost: Cost, text: &'static str) -> WayDef {
     cantrip_api::way(cost, ZoneKind::Hand, text).kind(WayKind::Evoke)
 }
@@ -20,9 +20,9 @@ pub const fn exile_from_hand(filter: ObjectFilter) -> Cost {
     Cost { exile_from_hand: Some((1, filter)), ..Cost::NONE }
 }
 
-/// "If its evoke cost was paid": the way the permanent was cast.
+/// "If its evoke cost was paid" (CR 702.74a).
 pub fn evoked(q: &dyn Query, asker: &Asker) -> bool {
-    q.obj(asker.source).cast_way == 1
+    history::cast_by_own_way(q.card_table(), q.obj(asker.source), WayKind::Evoke)
 }
 
 /// "Its controller sacrifices it" (CR 702.74a): whoever controls the permanent as the ability resolves, not necessarily the

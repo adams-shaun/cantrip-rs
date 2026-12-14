@@ -3,7 +3,8 @@
 # Enchantment with no creature types while it has one. When the fifth is removed it is a 5/5 Avatar Horror enchantment
 # creature (CR 613.1d), so on turn 13 it attacks, and "whenever this permanent attacks" mills four more. Only Swamps are
 # milled, so neither resolution has a card to offer back. The library: 43 less a 7-card hand, six draws (turns 3 to
-# 13) and eight milled is 22 (the graveyard also holds Swamps discarded to hand size).
+# 13) and eight milled is 22 (the graveyard also holds Swamps discarded to hand size). With no time counter on it nothing triggers at turn
+# 13's end step.
 
 [Bot1 Deck]
 Swamp
@@ -49,6 +50,8 @@ Bot2.Pass
 Bot1.Pass
 Bot2.Pass
 [T13 Bot1.Main2]
+[T13 Bot1.End]
+? Stack.Count = 0
 
 [Expect]
 Bot2.Life = 15

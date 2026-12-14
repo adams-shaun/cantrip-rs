@@ -1,0 +1,38 @@
+# Chameleon cast for his mayhem cost {2}{U} enters as a copy of Overlord of the Floodpits: "if it was cast for its impending cost"
+# (CR 702.176a, the ruling), and mayhem is not impending, though each is its card's first alternative cost. He is a 5/3 creature with no
+# time counters. (The Overlord's own enters ability discarded him this turn; his draws two and discards one too.)
+
+[Bot1 Deck]
+Island
+Mox Sapphire
+Black Lotus
+Black Lotus
+Overlord of the Floodpits
+Chameleon, Master of Disguise
+Island
+Island x13
+
+[Bot2 Deck]
+Swamp x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Overlord of the Floodpits.Cast
+Bot1.Choose(Chameleon, Master of Disguise)
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Graveyard.Chameleon, Master of Disguise.Cast(Ability: Mayhem)
+Bot1.Accept
+Bot1.Choose(Island)
+[T1 Bot1.Main2]
+
+[Expect]
+Turn = 1
+Bot1.Battlefield.Chameleon, Master of Disguise.Types = Enchantment; Creature
+Bot1.Battlefield.Chameleon, Master of Disguise.Counters.Time = (absent)
+Bot1.Battlefield.Chameleon, Master of Disguise.Power = 5

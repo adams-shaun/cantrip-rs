@@ -1,0 +1,52 @@
+# "As long as this permanent has a time counter on it, if it was cast for its impending cost, it's not a creature", and only then is one
+# removed at your end step (CR 702.176a, the ruling). Nesting Grounds moves a time counter from an impending Overlord of the Floodpits onto
+# one cast for its mana cost: that one is a creature still and keeps the counter through Bot1's end step, the impending one loses its own.
+
+[Bot1 Deck]
+Island
+Mox Sapphire
+Mox Jet
+Black Lotus
+Black Lotus
+Overlord of the Floodpits
+Overlord of the Floodpits
+Nesting Grounds
+Island x13
+
+[Bot2 Deck]
+Swamp x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Overlord of the Floodpits.Cast(Ability: Impending)
+Bot1.Choose(Island)
+[T2 Bot2.Main1]
+? Bot1.Battlefield.Overlord of the Floodpits.Counters.Time = 3
+[T3 Bot1.Main1]
+Bot1.Hand.Nesting Grounds.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Overlord of the Floodpits.Cast
+Bot1.Choose(Island)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Nesting Grounds.Activate(Ability: {1})
+Bot1.Target(Overlord of the Floodpits#1)
+Bot1.Target(Overlord of the Floodpits#2)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Overlord of the Floodpits#1.Counters.Time = 2
+? Bot1.Battlefield.Overlord of the Floodpits#2.Counters.Time = 1
+? Bot1.Battlefield.Overlord of the Floodpits#1.Types = Enchantment
+? Bot1.Battlefield.Overlord of the Floodpits#2.Types = Enchantment; Creature
+[T4 Bot2.Main1]
+
+[Expect]
+Turn = 4
+Bot1.Battlefield.Overlord of the Floodpits#1.Counters.Time = 1
+Bot1.Battlefield.Overlord of the Floodpits#2.Counters.Time = 1

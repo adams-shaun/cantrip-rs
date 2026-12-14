@@ -2551,6 +2551,10 @@ pub enum WayKind {
     Mutate,
     /// Flashback (CR 702.34a): "a card with flashback" asks it of the card's own ways.
     Flashback,
+    /// Dash (CR 702.109a): "as long as this permanent's dash cost was paid" asks it.
+    Dash,
+    /// Impending (CR 702.176a): "if this permanent's impending cost was paid" asks it.
+    Impending,
 }
 
 impl WayKind {

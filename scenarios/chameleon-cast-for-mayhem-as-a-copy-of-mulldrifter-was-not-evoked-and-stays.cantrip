@@ -1,0 +1,45 @@
+# Chameleon cast for his mayhem cost {2}{U} enters as a copy of Mulldrifter: the copy has the evoke trigger "if its evoke cost was
+# paid" (CR 702.74a), and mayhem is not evoke, though each is its card's first alternative cost. He draws two and stays.
+
+[Bot1 Deck]
+Island
+Mox Ruby
+Mox Sapphire
+Black Lotus
+Mulldrifter
+Faithless Looting
+Chameleon, Master of Disguise
+Island x13
+
+[Bot2 Deck]
+Swamp x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Mulldrifter.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot1.Choose(Chameleon, Master of Disguise; Island)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Island.Activate
+? Bot1.Hand.Count = 3
+Bot1.Graveyard.Chameleon, Master of Disguise.Cast(Ability: Mayhem)
+Bot1.Accept
+[T3 Bot1.Main2]
+
+[Expect]
+Turn = 3
+Stack.Count = 0
+Bot1.Hand.Count = 5
+Bot1.Battlefield = Island; Island; Mox Ruby; Mox Sapphire; Mulldrifter; Chameleon, Master of Disguise
+Bot1.Battlefield.Chameleon, Master of Disguise.Keywords = Flying

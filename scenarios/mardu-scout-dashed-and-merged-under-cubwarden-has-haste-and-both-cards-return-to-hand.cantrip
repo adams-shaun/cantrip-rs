@@ -1,0 +1,38 @@
+# The merged permanent is the one whose dash cost was paid (CR 702.109a, 702.140e, 731.2c): Mardu Scout, dashed, with Cubwarden on top has
+# Cubwarden's characteristics and dash's haste, and at the end step it returns to its owner's hand as both cards (CR 731.3).
+
+[Bot1 Deck]
+Mountain
+Mox Ruby
+Mardu Scout
+Black Lotus
+Mox Pearl
+Cubwarden
+Mountain x14
+
+[Bot2 Deck]
+Swamp x20
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Mardu Scout.Cast(Ability: Dash)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Cubwarden.Cast(Mardu Scout; Ability: Mutate)
+Bot1.Pass
+Bot1.Modes(1)
+Bot1.Pass
+[T1 Bot1.Main2]
+? Bot1.Battlefield.Cubwarden.Keywords = Haste; Lifelink; Mutate
+[T2 Bot2.Main1]
+
+[Expect]
+Turn = 2
+Bot1.Hand = Cubwarden; Mardu Scout; Mountain

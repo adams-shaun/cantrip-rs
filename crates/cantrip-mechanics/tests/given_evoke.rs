@@ -38,6 +38,23 @@ static ELEMENTAL: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
+fn as_the_elemental(g: &mut dyn Game, entry: &mut Entering) -> Result<(), Suspend> {
+    cantrip_mechanics::copy::enter_as_copy(g, entry, |c| c.has_subtype(Subtype::Elemental), |_, copy| copy)
+}
+
+/// An Elemental that enters as a copy of another, with evoke {0} its second way of two: its first is no evoke.
+static COPIER: CardDef = CardDef {
+    name: "Given Evoke Test Copier",
+    types: TypeSet::of(&[CardType::Creature]),
+    subtypes: SubtypeSet::of(&[Subtype::Elemental]),
+    power: Some(1),
+    toughness: Some(1),
+    text: "Another way {0}. Evoke {0}. You may have this creature enter as a copy of any Elemental on the battlefield.",
+    ways: &[way(Cost::NONE, ZoneKind::Hand, "Another way {0}"), evoke::way(Cost::NONE, "Evoke {0}")],
+    enters_as_copy: Some(as_the_elemental),
+    ..CardDef::BLANK
+};
+
 static FILLER: CardDef = CardDef { name: "Given Evoke Test Filler", has_cost: false, types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
 
 /// Whether `o` is cast by the `n`th way of `giver`: its evoke cost, or its other.
@@ -57,14 +74,19 @@ static STRIPPER: CardDef = CardDef {
 
 /// `cast_then` with nothing done in response.
 fn cast(givers: usize, pick: impl Fn(&[ObjectId], &ActionOption) -> bool) -> (usize, bool) {
-    cast_then(givers, pick, false)
+    cast_then(&ELEMENTAL, givers, pick, false)
 }
 
-/// Casts the Elemental from a hand with `givers` Givers on the battlefield, by the offered cast `pick` accepts of the Givers
+/// The Copier cast by the offered cast `pick` accepts, with an Elemental on the battlefield to enter as a copy of.
+fn cast_as_a_copy(givers: usize, pick: impl Fn(&[ObjectId], &ActionOption) -> bool) -> (usize, bool) {
+    cast_then(&COPIER, givers, pick, false)
+}
+
+/// Casts `spell` from a hand with `givers` Givers on the battlefield, by the offered cast `pick` accepts of the Givers
 /// and the option, and passes until all is done: the triggered abilities put on the stack, and whether it is still there. With
-/// `stripped`, creatures lose all abilities once the first is on the stack.
-fn cast_then(givers: usize, pick: impl Fn(&[ObjectId], &ActionOption) -> bool, mut stripped: bool) -> (usize, bool) {
-    let cards: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &GIVER, &ELEMENTAL, &STRIPPER])));
+/// `stripped`, creatures lose all abilities once the first is on the stack. The Copier finds an Elemental to copy and copies it.
+fn cast_then(spell: &'static CardDef, givers: usize, pick: impl Fn(&[ObjectId], &ActionOption) -> bool, mut stripped: bool) -> (usize, bool) {
+    let cards: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &GIVER, &ELEMENTAL, &COPIER, &STRIPPER])));
     let deck = || vec![cards.id_of(&FILLER); 20];
     let mut g = RulesGame::new(cards, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     g.verify = true;
@@ -83,7 +105,10 @@ fn cast_then(givers: usize, pick: impl Fn(&[ObjectId], &ActionOption) -> bool, m
         id
     };
     let givers: Vec<ObjectId> = (0..givers).map(|_| put(&GIVER, Zone::BATTLEFIELD)).collect();
-    let card = put(&ELEMENTAL, Zone::hand(YOU));
+    if std::ptr::eq(spell, &COPIER) {
+        put(&ELEMENTAL, Zone::BATTLEFIELD);
+    }
+    let card = put(spell, Zone::hand(YOU));
     g.run();
     let r = g.pending().cloned().expect("a question");
     let RequestKind::Priority { options } = &r.kind else { panic!("not priority: {:?}", r.kind) };
@@ -111,12 +136,13 @@ fn cast_then(givers: usize, pick: impl Fn(&[ObjectId], &ActionOption) -> bool, m
             }
             RequestKind::Priority { .. } if g.state.stack.is_empty() => break,
             RequestKind::Priority { .. } => Answer::Pass,
+            RequestKind::May { .. } => Answer::Yes,
             other => panic!("unexpected question {other:?}"),
         };
         g.answer(r.id, r.player, reply).expect("a legal answer");
     }
     assert!(g.state.stack.is_empty(), "all is resolved");
-    let there = g.state.battlefield().iter().any(|&id| g.state.obj(id).card == cards.id_of(&ELEMENTAL));
+    let there = g.state.battlefield().iter().any(|&id| g.state.obj(id).card == cards.id_of(spell));
     (triggered.len(), there)
 }
 
@@ -143,5 +169,17 @@ fn of_two_evokes_given_the_one_whose_cost_was_paid_triggers() {
 /// response is sacrificed all the same.
 #[test]
 fn it_is_sacrificed_though_it_lost_the_ability_in_response() {
-    assert_eq!(cast_then(1, |givers, o| by(givers[0], 0, o), true), (1, false));
+    assert_eq!(cast_then(&ELEMENTAL, 1, |givers, o| by(givers[0], 0, o), true), (1, false));
+}
+
+/// A permanent that entered as a copy of a creature with evoke has that creature's ability, "if its evoke cost was paid" (CR
+/// 702.74a, 707.2): asked of what it was cast for (CR 400.7d), not of where that cost is among the ways of either card. Cast for
+/// the evoke cost a permanent gave it, it is sacrificed once, by the ability that came with that cost (CR 607.5).
+#[test]
+fn a_permanent_that_entered_as_a_copy_is_sacrificed_only_if_it_was_evoked() {
+    assert_eq!(cast_as_a_copy(0, |_, o| o.index == 0), (0, true), "cast for its mana cost");
+    assert_eq!(cast_as_a_copy(0, |_, o| o.index == 1), (0, true), "cast for another cost of its own, numbered as the copied card's evoke");
+    assert_eq!(cast_as_a_copy(0, |_, o| o.index == 2), (1, false), "cast for its own evoke cost");
+    assert_eq!(cast_as_a_copy(1, |givers, o| by(givers[0], 0, o)), (1, false), "cast for the evoke cost given");
+    assert_eq!(cast_as_a_copy(1, |givers, o| by(givers[0], 1, o)), (0, true), "cast for another cost given");
 }
