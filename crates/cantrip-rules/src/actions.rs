@@ -9667,10 +9667,12 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
             // ability makes is worked out by running it for every answer it asks (`effect_productions`): the few lands there
             // are, judged exactly, as whether the card can be played at all asks (owner ruling 2026-11-27).
             // For a cast that must be made, so is one that does more than add what it lists, which may make more than that (Nykthos's
-            // devotion, listed as one mana of the color named).
+            // devotion, listed as one mana of the color named). For any payment, so is a mana battery with counters on it, which makes
+            // more for each (CR 601.2g).
             let more = work_out == Untold::AtMost
                 && def.mana.is_some()
-                && !matches!(def.mana_capability, Some(ManaCapability::FiniteBundles(..) | ManaCapability::CurrentPowerOneColor));
+                && !matches!(def.mana_capability, Some(ManaCapability::FiniteBundles(..) | ManaCapability::CurrentPowerOneColor))
+                || def.x_is_mana_amount && !unstated && matches!(def.cost.variable, Some(VariableCost::RemoveAnyNumberOfCounters(kind)) if cx.s().obj(id).counters(kind) > 0);
             let turns = match def.mana_capability {
                 Some(ManaCapability::AnnouncedXCombination(colors)) if work_out == Untold::AtMost && (def.cost.tap || def.cost.sacrifice_self) => Some(colors),
                 _ => None,

@@ -1,0 +1,54 @@
+# Black Knight's {B}{B} is paid by the Black Mana Battery alone, for one or both of its two charge counters: what it makes for them is
+# counted when the cast is judged, so it is offered (CR 601.2g, 605.1a). It makes three {B} at most, so Lich ({B}{B}{B}{B}) is not.
+[Bot1 Deck]
+Black Mana Battery
+Black Lotus
+Mox Pearl
+Mox Sapphire
+Black Knight
+Lich
+Island x20
+[Bot2 Deck]
+Island x25
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Black Mana Battery.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+! Bot1.Battlefield.Black Mana Battery.Activate(Ability: Put a charge; Mana: short)
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Black Mana Battery.Activate(Ability: Put a charge)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Black Mana Battery.Counters.Charge = 1
+! Bot1.Battlefield.Black Mana Battery.Activate(Ability: Put a charge)
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Black Mana Battery.Activate(Ability: Put a charge)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Black Mana Battery.Counters.Charge = 2
+[T7 Bot1.Main1]
+! Bot1.Hand.Lich.Cast(Mana: short)
+Bot1.Hand.Black Knight.Cast
+Bot1.Battlefield.Black Mana Battery.Activate(Ability: Remove any number)
+Bot1.PayCost(X: 1)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Black Knight.Power = 2
+Bot1.Battlefield.Black Mana Battery.Tapped = true
+Bot1.Battlefield.Black Mana Battery.Counters.Charge = 1
