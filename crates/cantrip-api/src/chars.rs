@@ -238,11 +238,10 @@ pub fn settled_subtypes(values: Copiable, faces: &[&CardDef]) -> Copiable {
 ///   resolves as a creature spell (CR 702.103e, 608.3b), a mutating spell that does not merge (CR 608.3b). Not a spell
 ///   an effect puts onto the battlefield from the stack (Desertion's), a new object that keeps none of them (CR 400.7);
 /// - or the token a copy of a permanent spell becomes (CR 608.3f), not yet in any zone, which the copy's effects were carried
-///   to as it was made (`ops::create_tokens_entering`, for `ops::resolve_copy_as_token` alone): no other effect can name an
+///   to as it was made (`ops::token_entries`, for `ops::resolve_copy_as_token` alone): no other effect can name an
 ///   object not yet made (CR 611.2c), so a token an effect creates has none.
 ///
-/// The one answer for whatever judges or makes the entering object: the carry (`ops::move_together`), the projection
-/// (`ops::as_it_would_exist`), its guards, and `words_for_entry`.
+/// The one answer for whatever judges or makes the entering object (`ops::arrive`), its guards, and `words_for_entry`.
 pub fn enters_as_spell(state: &GameState, id: ObjectId) -> bool {
     let obj = state.obj(id);
     if obj.token {

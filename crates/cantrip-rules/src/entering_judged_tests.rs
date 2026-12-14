@@ -138,33 +138,7 @@ fn cx(game: &mut Game) -> Cx<'_> {
 }
 
 pub(crate) fn entering(id: ObjectId, controller: PlayerId, tapped: bool) -> Entering {
-    Entering {
-        object: id,
-        controller,
-        tapped,
-        counters: [0; CounterKind::COUNT],
-        copy: None,
-        copy_counters: [0; CounterKind::COUNT],
-        copied: None,
-        prepared: false,
-        chosen_color: None,
-        chosen_subtype: None, chosen_subtype_pair: None,
-        chosen_player: None,
-        chosen_card: None,
-        chosen_option: None,
-        chosen_number: None,
-        chosen_object: None, emblem: None,
-        attach: None,
-        attach_player: None,
-        x: 0,
-        transformed: false,
-        protector: None, read_ahead: None, riot_haste: false,
-        instead: None,
-        becomes: None,
-        own: None,
-        melded: None,
-        counters_if: None,
-    }
+    Entering { tapped, ..Entering::new(id, controller) }
 }
 
 /// Goblin Welder's move (CR 101.4): the Animator is sacrificed as the Relic returns "with a -1/-1 counter", so the Relic is
@@ -184,6 +158,45 @@ fn a_permanent_leaving_in_the_same_move_is_gone_as_the_entering_one_is_judged() 
         let new = *new.last().expect("the Relic entered");
         assert_eq!(cx.s().obj(new).counters(CounterKind::MinusOne), if leaves { 1 } else { 0 });
         assert!(cx.s().moving_together.borrow().is_empty());
+    }
+}
+
+/// "If you would discard this card, put it onto the battlefield with a -1/-1 counter on it instead."
+fn its_discard(_: &dyn Query, asker: &Asker, proposal: &Proposal) -> bool {
+    matches!(proposal, Proposal::ZoneChange(z) if z.object == asker.source && z.reason == ZoneReason::Discard && z.to.is(ZoneKind::Graveyard))
+}
+
+fn onto_the_battlefield(_: &dyn Query, _: &Asker, proposal: &mut Proposal) {
+    if let Proposal::ZoneChange(z) = proposal {
+        z.to = Zone::BATTLEFIELD;
+        z.counters[CounterKind::MinusOne as usize] += 1;
+    }
+}
+
+static STUBBORN: CardDef = CardDef {
+    name: "Judged Stubborn Relic",
+    replacements: &[replacement(ReplacementKind::ZoneChange, its_discard, onto_the_battlefield, "").own_everywhere()],
+    ..RELIC
+};
+
+/// A discarded card put onto the battlefield instead had no entry until a replacement gave it one, and the counter it enters with
+/// is judged on the permanent it would be all the same (CR 614.12, 122.6): an artifact in the hand, a creature there under the
+/// Animator, which the Ban keeps the counter off.
+#[test]
+fn a_card_put_there_in_place_of_its_discard_has_its_counters_judged_there() {
+    for animated in [true, false] {
+        let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&BAN, &ANIMATOR, &STUBBORN])));
+        let mut game = Game::new(table, &Setup { decks: vec![Vec::new(), Vec::new()], ..Default::default() });
+        put(&mut game, table, &BAN, Zone::BATTLEFIELD, P0);
+        if animated {
+            put(&mut game, table, &ANIMATOR, Zone::BATTLEFIELD, P0);
+        }
+        let relic = put(&mut game, table, &STUBBORN, Zone::hand(P0), P0);
+        let mut cx = cx(&mut game);
+        let new = ops::move_together(&mut cx, &[Moving::to(relic, Zone::graveyard(P0))], ZoneReason::Discard)[0];
+        assert!(cx.s().obj(new).zone.is(ZoneKind::Battlefield));
+        assert_eq!(cx.chars(new).is(CardType::Creature), animated);
+        assert_eq!(cx.s().obj(new).counters(CounterKind::MinusOne), i32::from(!animated));
     }
 }
 
@@ -383,7 +396,7 @@ static GUARD: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
-/// The trial object is a Room spell cast for its left door, entering with that door unlocked (CR 709.5d), so it has that
+/// The trial object is a Room spell cast for its left door and resolving, entering with that door unlocked (CR 709.5d), so it has that
 /// door's name alone; and one entering with a protector has it (CR 310.9a).
 #[test]
 fn it_is_judged_with_its_cast_door_and_its_protector() {
@@ -391,6 +404,9 @@ fn it_is_judged_with_its_cast_door_and_its_protector() {
     let mut game = Game::new(table, &Setup { decks: vec![Vec::new(), Vec::new()], ..Default::default() });
     let room = put(&mut game, table, &ROOM, Zone::STACK, P0);
     game.state.update_obj(room, |o| o.cast_way = WAY_SPLIT_LEFT);
+    game.state.stack_push(crate::actions::stack_item(StackKind::Spell, room, AbilityRef::spell(table.id_of(&ROOM)), P0, &[]));
+    let serial = game.state.stack.last().expect("the Room spell").serial;
+    game.state.frame_push(cantrip_state::Frame::new(cantrip_state::FrameKind::Resolve { serial }));
     put(&mut game, table, &GUARD, Zone::BATTLEFIELD, P0);
     let relic = put(&mut game, table, &RELIC, Zone::hand(P0), P0);
     let mut cx = cx(&mut game);

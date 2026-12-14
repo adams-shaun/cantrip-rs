@@ -102,7 +102,7 @@ pub struct Entering {
     /// copy's, a bestowed or prototyped spell's). A card never reads or sets it: whether its own effect made a copy is what
     /// `cantrip_mechanics::copy::enter_as_copy_and` answers.
     pub copied: Option<CopyMade>,
-    /// It enters prepared (CR 723.2).
+    /// It enters prepared (CR 723.3a).
     pub prepared: bool,
     /// The color or type chosen as it enters (CR 614.12), kept on the permanent.
     pub chosen_color: Option<Color>,
@@ -166,6 +166,42 @@ pub struct Entering {
 }
 
 impl Entering {
+    /// `object` about to enter under `controller` with nothing more said of it. What the effect putting it there says of how it
+    /// enters is set over this, so the fields are written out once.
+    pub fn new(object: ObjectId, controller: PlayerId) -> Entering {
+        Entering {
+            object,
+            controller,
+            tapped: false,
+            counters: [0; CounterKind::COUNT],
+            copy: None,
+            copy_counters: [0; CounterKind::COUNT],
+            copied: None,
+            prepared: false,
+            chosen_color: None,
+            chosen_subtype: None,
+            chosen_subtype_pair: None,
+            chosen_player: None,
+            chosen_card: None,
+            chosen_option: None,
+            chosen_number: None,
+            chosen_object: None,
+            emblem: None,
+            attach: None,
+            attach_player: None,
+            x: 0,
+            transformed: false,
+            protector: None,
+            read_ahead: None,
+            riot_haste: false,
+            instead: None,
+            becomes: None,
+            own: None,
+            melded: None,
+            counters_if: None,
+        }
+    }
+
     /// Has it enter as a copy of `original` (CR 707.5), with the copiable `values` the copy effect gives it - the original's, as its
     /// exceptions change them (CR 707.9a-d) - and with what that effect does besides (`also`). Every copy replacement applies
     /// its copy through this (`cantrip_mechanics::copy::enter_as_copy_and` does): a later one takes the place of what an earlier

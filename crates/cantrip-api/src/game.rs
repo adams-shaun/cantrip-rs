@@ -294,6 +294,20 @@ pub fn mana_cost_of(card: &dyn Fn(CardId) -> &'static CardDef, obj: &Obj, c: &Ch
 /// An object's mana value (CR 202.3) as its characteristics `c` give it (`Query::mana_value`, `LayerQuery::mana_value`).
 pub fn mana_value_of(card: &dyn Fn(CardId) -> &'static CardDef, state: &GameState, id: ObjectId, c: &Chars) -> u32 {
     let obj = state.obj(id);
+    let x = if obj.zone.is(ZoneKind::Stack) { obj.x } else { state.left_stack(id).map_or(0, |item| item.x) };
+    mana_value_with_x(card, state, id, c, x as u32)
+}
+
+/// A prospective permanent's mana value, with its hypothetical battlefield
+/// object and characteristics (CR 202.3, 614.12). X is zero off the stack;
+/// the departing spell's saved stack item is not this new permanent.
+pub fn mana_value_as_permanent(card: &dyn Fn(CardId) -> &'static CardDef, state: &GameState, id: ObjectId, c: &Chars) -> u32 {
+    debug_assert!(state.obj(id).zone.is(ZoneKind::Battlefield));
+    mana_value_with_x(card, state, id, c, 0)
+}
+
+fn mana_value_with_x(card: &dyn Fn(CardId) -> &'static CardDef, state: &GameState, id: ObjectId, c: &Chars, x: u32) -> u32 {
+    let obj = state.obj(id);
     // CR 713.5c, 202.3c: a melded permanent with its combined back face's characteristics has the sum of its cards' front
     // faces' mana values; a copy of it has its values' alone, 0 - another permanent, or the melded permanent itself once a
     // copy effect applied after it melded (`EffectKind::RestoreCopy`, later in timestamp order) makes its copiable values,
@@ -304,19 +318,6 @@ pub fn mana_value_of(card: &dyn Fn(CardId) -> &'static CardDef, state: &GameStat
     {
         return card(obj.card).cost.mana_value() + card(part.card).cost.mana_value();
     }
-    let x = if obj.zone.is(ZoneKind::Stack) { obj.x } else { state.left_stack(id).map_or(0, |item| item.x) };
-    mana_value_with_x(card, obj, c, x as u32)
-}
-
-/// A prospective permanent's mana value, with its hypothetical battlefield
-/// object and characteristics (CR 202.3, 614.12). X is zero off the stack;
-/// the departing spell's saved stack item is not this new permanent.
-pub fn mana_value_as_permanent(card: &dyn Fn(CardId) -> &'static CardDef, obj: &Obj, c: &Chars) -> u32 {
-    debug_assert!(obj.zone.is(ZoneKind::Battlefield));
-    mana_value_with_x(card, obj, c, 0)
-}
-
-fn mana_value_with_x(card: &dyn Fn(CardId) -> &'static CardDef, obj: &Obj, c: &Chars, x: u32) -> u32 {
     let front = card(obj.card);
     // CR 202.3b, 712.6b, 712.6d: a nonmodal double-faced permanent or spell with its back face up, a double-faced token or copy of
     // one among them (CR 707.8a, 707.10g), has its front face's mana cost for its mana value; one that a copy effect makes a copy of

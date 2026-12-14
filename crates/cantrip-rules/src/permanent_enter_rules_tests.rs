@@ -230,7 +230,7 @@ fn its_own_copy_replacement_is_judged_in_turn() {
     let land = put(&mut game, table, &MIMIC_LAND, Zone::library(P0), P0);
     let relic = put(&mut game, table, &MIMIC_RELIC, Zone::library(P0), P0);
     let mut cx = cx(&mut game);
-    let mut entering = Entering { object: land, controller: P0, tapped: false, ..ENTERING };
+    let mut entering = Entering::new(land, P0);
     ops::prepare_entry(&mut cx, &mut entering).expect("nothing is asked");
     assert_eq!(entering.copy, None, "its copy replacement does not apply");
     ops::put_onto_battlefield(&mut cx, &[(land, P0, false), (relic, P0, false)], ZoneReason::Other).expect("nothing is asked");
@@ -250,38 +250,6 @@ fn a_copy_that_would_be_a_land_makes_no_further_copy_choice() {
     assert_eq!(SHIFTS.load(std::sync::atomic::Ordering::SeqCst), 0, "the land's copy replacement is not applied");
     assert!(cx.s().zone(Zone::library(P0)).contains(&mimic));
 }
-
-const ENTERING: Entering = Entering {
-    object: ObjectId::NONE,
-    controller: P0,
-    tapped: false,
-    counters: [0; CounterKind::COUNT],
-    copy: None,
-    copy_counters: [0; CounterKind::COUNT],
-    copied: None,
-    prepared: false,
-    chosen_color: None,
-    chosen_subtype: None,
-    chosen_subtype_pair: None,
-    chosen_player: None,
-    chosen_card: None,
-    chosen_option: None,
-    chosen_number: None,
-    chosen_object: None,
-    emblem: None,
-    attach: None,
-    attach_player: None,
-    x: 0,
-    transformed: false,
-    protector: None,
-    read_ahead: None,
-    riot_haste: false,
-    instead: None,
-    becomes: None,
-    own: None,
-    melded: None,
-    counters_if: None,
-};
 
 /// Resolves the permanent spell `spell` on the stack, as its own resolution frame would.
 fn resolve_spell(g: &mut Game, def: &'static CardDef, spell: ObjectId) {

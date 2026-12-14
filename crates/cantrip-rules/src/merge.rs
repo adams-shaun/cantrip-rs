@@ -78,6 +78,10 @@ pub(crate) fn merge(cx: &mut Cx, item: &StackItem, target: ObjectId) -> R<()> {
         prior: permanent.copy,
         melded: false,
     };
+    // Of what a permanent spell hands on to the permanent it becomes (CR 400.7d), the permanent it merges with takes nothing: it
+    // became no permanent, and the one there is the object it was (CR 731.2c), kicked or not as it was itself cast, with the X
+    // and the mana of that, and its own doors. The effects on the spell do go on to it (CR 702.140f, below).
+    let ops::HandedOn { kicked: _, paid: _, gift: _, spent: _, cast_way: _, x: _, door: _ } = ops::HandedOn::of(cx.cards(), &card);
     let mut merge = s.merge_of(target).cloned().unwrap_or_else(|| Merge {
         own_face: cx.cards().face(permanent.card, permanent.transformed),
         own_token: permanent.token,

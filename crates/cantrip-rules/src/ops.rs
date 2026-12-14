@@ -122,6 +122,7 @@ impl Moving {
 /// One move of a `move_together`, worked out before any of them is made (CR 614.12, 101.4): where it goes once every
 /// replacement has applied, the new object it arrives as, and the permanent's last-known information if it is leaving.
 struct Plan {
+    /// With the permanent it enters as, if it does (`arrive`), as the replacements left its entry.
     m: Moving,
     reason: ZoneReason,
     old: Obj,
@@ -130,11 +131,8 @@ struct Plan {
     requested_to: Zone,
     change: ZoneChange,
     madness: bool,
-    entering: bool,
+    /// The object it arrives as anywhere else, and the counters a replacement gave it there (CR 122.6).
     new: Obj,
-    /// The counters it arrives with (CR 122.6), once the replacements have applied, and the player putting them.
-    counts: [i32; CounterKind::COUNT],
-    counts_by: PlayerId,
     last_known: LastKnown,
     /// Every player could see it as it moved (`seen_by_all`), for a move into a hand or a library (CR 603.10a).
     seen_by_all: bool,
@@ -579,42 +577,29 @@ fn move_together_entering_moves(
         // created, reads once it is gone.
         let last_known = if from.is(ZoneKind::Battlefield) { departure_known_of(cx, m.id) } else { last_known_of(cx, m.id) };
         let turn = cx.s().turn.number;
-        let entering = to.is(ZoneKind::Battlefield);
-        let from_stack = entering && from.is(ZoneKind::Stack);
+        // A permanent is what its entry makes it (`arrive`). A discarded card a replacement puts onto the battlefield instead had no
+        // entry prepared, nothing being about to enter: it has what its card's intrinsic ability gives (`Origin::Intrinsic` is
+        // an entry's).
+        let entry = to.is(ZoneKind::Battlefield).then(|| {
+            let entry = m.entering.unwrap_or_else(|| {
+                let entering = Entering::new(m.id, change.controller);
+                Entering { counters: counters::intrinsic(cx.card(entering_card(cx, &entering)), None, None, None), ..entering }
+            });
+            as_replaced(cx, entry, &change)
+        });
         let mut new = Obj::new(old.card, old.owner, to);
         // An Adventure its controller exiled as it resolved (CR 716.3d), if no later effect sent it elsewhere: that player may
         // play the card for as long as it stays exiled.
         if change.on_adventure && to.is(ZoneKind::Exile) {
             new.on_adventure = Some(old.controller);
         }
-        new.controller = if entering || to.is(ZoneKind::Stack) { old.controller } else { old.owner };
+        new.controller = if to.is(ZoneKind::Stack) { old.controller } else { old.owner };
         new.token = old.token;
         new.commander = old.commander;
         new.commander_id = old.commander_id;
         new.commander_return_pending = old.commander && (to.is(ZoneKind::Graveyard) || to.is(ZoneKind::Exile));
         new.controlled_since = turn;
-        // Given as it arrives, below.
-        new.timestamp = 0;
-        if from_stack {
-            new.kicked = old.kicked;
-            new.gift = old.gift;
-            new.paid = old.paid;
-            new.spent = old.spent;
-            new.cast_way = old.cast_way;
-            new.x = old.x;
-        }
         new.card_copy = old.card_copy;
-        new.marks = Marks {
-            // CR 709.5d: a Room enters with the unlocked designation of the half that was cast as a spell, and with
-            // neither if neither was.
-            doors: if from_stack { spell_door(cx.cards(), &old) } else { 0 },
-            ..Marks::default()
-        };
-        if from.is(ZoneKind::Graveyard) && !old.token {
-        }
-        // What the replacements left of its arrival: tapped, and the counters they give it, a void counter on a card
-        // exiled in place of a graveyard as much as those of a permanent (CR 122.6).
-        new.tapped = entering && change.tapped;
         // A card a replacement effect exiled is exiled with that effect's source as it arrives, where the effect's object has
         // an ability that refers to the cards exiled with it (CR 607.2b, 406.6): never "until" anything.
         if to.is(ZoneKind::Exile)
@@ -622,56 +607,12 @@ fn move_together_entering_moves(
         {
             new.exiled = Some(ExileLink::new(by, from, false));
         }
-        if entering {
-            new.controller = change.controller;
-        }
-        let mut counts = change.counters;
-        let mut counts_by = change.counters_by;
-        if let Some(e) = m.entering.filter(|_| entering) {
-            for (n, with) in counts.iter_mut().zip(e.counters) {
-                *n += with;
-            }
-            // Under the player its replacements left it entering under ("enters under your control instead", CR 614.1c).
-            new.controller = change.controller;
-            new.copy = e.copy;
-            keep_chosen(cx, &e)(&mut new);
-            new.marks.protector = e.protector;
-            new.attached_to = e.attach;
-            new.attached_player = e.attach_player;
-            new.transformed = e.transformed;
-        }
-        // CR 708.3: an object turned face down before it entered is a face-down permanent as it arrives; its card's own
-        // values are what it is turned face up as (CR 708.2a).
-        // It has the face-down values in layer 1b (CR 613.2b), over no copy effect yet.
-        // CR 708.4: so is a card turned face down before it is put on the stack, cast by morph or disguise (CR 702.37c,
-        // 702.168b): a face-down spell. A face-down spell that resolves becomes a face-down permanent with the same values
-        // (CR 702.37c, 702.168b), as the resolution turned it (`resolve`); one that goes anywhere else arrives face up
-        // (CR 708.9), a new object (CR 400.7).
-        if (entering || to.is(ZoneKind::Stack)) && !from.is(ZoneKind::Battlefield) && let Some(c) = old.copy.filter(|c| cx.card(c.card).face_down) {
-            new.copy = None;
+        // CR 708.4: a card turned face down before it is put on the stack, cast by morph or disguise (CR 702.37c, 702.168b), is a
+        // face-down spell, with the face-down values in layer 1b (CR 613.2b) over no copy effect. One that goes anywhere else
+        // but the battlefield arrives face up (CR 708.9), a new object (CR 400.7).
+        if to.is(ZoneKind::Stack) && let Some(values) = turned_face_down(cx, &old) {
             new.face_down = true;
-            new.marks.face_down_as = Some(c.card);
-        }
-        if entering {
-            // A discarded card a replacement puts onto the battlefield instead had no entry prepared, nothing being about to
-            // enter: it has what its card's intrinsic ability gives (`Origin::Intrinsic` is an entry's).
-            if m.entering.is_none() && !new.face_down {
-                let own = counters::intrinsic(cx.card(new.card), None, None, None);
-                counts.iter_mut().zip(own).for_each(|(n, with)| *n += with);
-            }
-            // Counters it enters with, a planeswalker's loyalty among them (`entry_replacements`), are counters put on it (CR
-            // 122.6, 614.1a), by its controller (CR 122.6a): replacements that change how many apply to them, the permanent
-            // judged as it would exist on the battlefield (CR 614.12).
-            let controller = new.controller;
-            counts_by = controller;
-            let with = counts;
-            counts = match m.entering {
-                // Judged as the replacements left its entry: under whom and whether tapped (CR 614.12).
-                Some(e) => judged_entering(cx, &Entering { counters: with, controller: change.controller, tapped: change.tapped, ..e }, with.iter().any(|&n| n > 0), |cx| {
-                    counters::entering(cx, m.id, controller, controller, with)
-                }),
-                None => counters::entering(cx, m.id, controller, controller, with),
-            };
+            new.marks.face_down_as = Some(values);
         }
         // Whether all players can see it as it moves (CR 603.10a), decided now, before anything moves.
         let seen_by_all = (to.is(ZoneKind::Hand) || to.is(ZoneKind::Library)) && seen_by_all(cx, m.id, change.reveal || m.revealed);
@@ -692,7 +633,7 @@ fn move_together_entering_moves(
             new.commander = top.commander_id.is_some();
             new.commander_return_pending = new.commander && (to.is(ZoneKind::Graveyard) || to.is(ZoneKind::Exile));
         }
-        plans.push(Plan { m: *m, reason, old, from, to, requested_to, change, madness, entering, new, counts, counts_by, last_known, seen_by_all, components });
+        plans.push(Plan { m: Moving { entering: entry, ..*m }, reason, old, from, to, requested_to, change, madness, new, last_known, seen_by_all, components });
     }
     *cx.s().moving_together.borrow_mut() = outer_moving;
     // Every question of it is answered (CR 616.1, 614.12), and it happens now.
@@ -700,7 +641,7 @@ fn move_together_entering_moves(
     cx.event_happens();
     // Nothing enters under the control of a player who has left the game (CR 800.4b).
     let planned = plans.len();
-    plans.retain(|p| live(cx.s(), p.m.id) && (!p.entering || cx.s().in_game(p.new.controller)));
+    plans.retain(|p| live(cx.s(), p.m.id) && p.m.entering.is_none_or(|e| cx.s().in_game(e.controller)));
     // The changes of life of the same action are replaced, and judged allowed, against the same game the moves were, before
     // any of them is made (CR 101.4, 616.1): a permanent leaving in this action still stops or replaces them.
     retain_life_changes(cx, &mut prepared_life);
@@ -758,11 +699,11 @@ fn move_together_entering_moves(
             .map(|p| p.m.id).collect();
         layers::departing_statics(cx.cards(), cx.s(), &cx.g.log, &departing)
     } else { Vec::new() };
-    for Plan { m, reason, old, from, to, requested_to, change, madness, entering, mut new, counts, counts_by, last_known, components, .. } in plans {
+    // What is told of each after its move.
+    let mut told = Vec::new();
+    for Plan { m, reason, old, from, to, requested_to, change, madness, mut new, last_known, components, .. } in plans {
         let m = &m;
-        // A permanent spell resolving into the permanent it becomes (CR 608.3), not one an effect puts onto the battlefield
-        // from the stack (CR 400.7): asked while it is still where it was.
-        let carries = entering && from.is(ZoneKind::Stack) && !cx.s().effects.is_empty() && cantrip_api::enters_as_spell(cx.s(), m.id);
+        let entering = m.entering.is_some();
         let row = cx.st().last_known_push(last_known);
         cx.st().zone_remove(from, m.id);
         // A basic land of a Limited event's supply (`GameState::outside_supply`) that leaves the sideboard, however it is
@@ -779,36 +720,23 @@ fn move_together_entering_moves(
         {
             cx.st().stack_remove(at);
         }
-        new.timestamp = cx.st().timestamp();
         let new_token = new.token;
-        let new_id = cx.st().push_obj(new);
-        // A permanent spell becoming a permanent as it resolves (CR 608.3) has, from the instant it is one, the effects of
-        // spells and abilities that changed it on the stack (CR 400.7a), each keeping its own timestamp (CR 613.7b): before
-        // its counters are put on it, before anything sees it arrive (CR 603.6a) and its triggers' conditions are checked
-        // (CR 603.4) - as it was judged with them as it entered (`cantrip_api::enters_as_spell`; the token a copy of one
-        // becomes has them as it is made, `create_tokens_entering`).
-        if carries {
-            carry_effects(cx, m.id, new_id);
-        }
-        // Its meld counterpart arrives with it, the one permanent (CR 713.6): part of it from here on.
-        let melded = m.entering.and_then(|e| e.melded).filter(|_| entering).map(|card| crate::merge::meld_with(cx, new_id, card));
-        // What the effect putting it there says it is, it is as it arrives (CR 614.12), before anything sees it arrive.
-        if entering && let Some(b) = m.entering.and_then(|e| e.becomes) {
-            enter_as(cx, new_id, b);
-        }
-        if entering && m.entering.is_some_and(|e| e.riot_haste) {
-            riot_haste(cx, new_id);
-        }
-        // The counters it arrives with are on it as it arrives (CR 614.1c), announced after its move.
-        let mut put = Vec::new();
-        counters::place_arrived(cx, new_id, counts, counts_by, &mut put);
-        note_statics(cx, new_id);
-        // A library is entered at its top (CR 401.4), unless the replacement that put it there says its bottom.
-        if to.is(ZoneKind::Library) && !change.bottom {
-            cx.st().zone_insert(to, 0, new_id);
+        let new_id = if let Some(e) = &m.entering {
+            arrive(cx, e, Arrival::Moved, &mut told)
         } else {
-            cx.st().zone_push(to, new_id);
-        }
+            new.timestamp = cx.st().timestamp();
+            let new_id = cx.st().push_obj(new);
+            // The counters it arrives with are on it as it arrives (CR 614.1c), announced after its move.
+            counters::place_arrived(cx, new_id, change.counters, change.counters_by, &mut told);
+            note_statics(cx, new_id);
+            // A library is entered at its top (CR 401.4), unless the replacement that put it there says its bottom.
+            if to.is(ZoneKind::Library) && !change.bottom {
+                cx.st().zone_insert(to, 0, new_id);
+            } else {
+                cx.st().zone_push(to, new_id);
+            }
+            new_id
+        };
         // Put into a library by a replacement effect in place of another zone (Library of Leng's discard): with the others
         // put on the same end of it in this move, in the order its owner arranges (CR 401.4). A move asked for into a library
         // is arranged by the instruction making it (`put_into_library`), a merged permanent's cards by CR 731.3a below.
@@ -821,10 +749,6 @@ fn move_together_entering_moves(
         }
         if to.is(ZoneKind::Graveyard) && !new_token && !old.card_copy {
             binned.push((to.player, new_id));
-        }
-        if entering && let Some(e) = &m.entering {
-            emblem_as_it_arrives(cx, e, new_id);
-            copy_effects_trigger(cx, e, new_id);
         }
         // Each other component of a merged permanent goes there too, a new object of its own (CR 731.3), arriving from no zone
         // as a component, not as a permanent that left: what triggers on a card put into a zone sees it, and what triggers on
@@ -938,7 +862,6 @@ fn move_together_entering_moves(
             remove_from_combat(cx, &[m.id]);
         }
         events.push(Event::ZoneChange { old: m.id, new: new_id, from, to, reason, part: false, put_by: change.put_by.filter(|_| to.is(ZoneKind::Battlefield)), enchanted_left: aura_hosts.iter().find_map(|&(a, h)| (a == m.id).then_some(h)), from_revealed_hand: from.is(ZoneKind::Hand) && (hands_before & (1 << from.player.0) != 0 || cards_before.contains(&m.id)), to_revealed_hand: false, shuffled_in: change.shuffle && to.is(ZoneKind::Library), arranged: false, arranged_first: false, sent_by: change.sent_by });
-        events.extend(melded);
         events.append(&mut part_events);
         // CR 708.9: a face-down permanent or spell that moves to any other zone is revealed to all players by its owner as
         // it moves - where it arrives face up, as a card going anywhere but exile face down does.
@@ -949,29 +872,13 @@ fn move_together_entering_moves(
         {
             events.push(Event::Revealed { player: old.owner, card: new_id });
         }
-        // CR 303.4f, 301.5e: it entered attached to something, so it became attached to it.
-        if entering && let Some(attached) = entered_attached(cx, new_id) {
-            events.push(attached);
-        }
-        // CR 708.3: it entered face down, which the history keeps, as turning it face up later ends that (CR 708.8).
-        if entering && cx.s().obj(new_id).face_down {
-            events.push(Event::EnteredFaceDown { permanent: new_id, controller: cx.s().obj(new_id).controller });
-        }
-        // CR 709.5h: a door unlocked as the Room enters is unlocked all the same ("when you unlock this door" triggers).
-        if entering && cx.s().obj(new_id).marks.doors != 0 {
-            events.push(Event::DoorUnlocked { permanent: new_id, door: cx.s().obj(new_id).marks.doors, player: cx.s().obj(new_id).controller });
-        }
-        // The counters it arrived with were put on it (CR 122.6).
-        events.extend(put);
+        events.append(&mut told);
         created.push(new_id);
         if entering {
             entered.push(new_id);
         }
         if entering && (m.attacking.is_some() || change.attacking) {
             attacking_arrivals.push((new_id, m.attacking));
-        }
-        if m.entering.is_some_and(|e| e.prepared) && entering {
-            become_prepared(cx, new_id);
         }
     }
     // In the combat as it arrives, before anything of its entry is announced: attacking what the instruction names, or else what
@@ -1684,7 +1591,7 @@ fn prepare_own_entry(cx: &mut Cx, entering: &mut Entering) -> R<()> {
     // CR 111.8: a token that has left the battlefield can't come back onto it, so nothing of an entering is asked or applied
     // (the move that would follow keeps it where it is, `move_together`).
     // CR 708.3: a face-down permanent has no abilities, so none of its card's "enters" replacements apply.
-    if cx.s().obj(entering.object).left_battlefield_token() || cx.s().obj(entering.object).copy.is_some_and(|c| cx.card(c.card).face_down) {
+    if cx.s().obj(entering.object).left_battlefield_token() || turned_face_down(cx, cx.s().obj(entering.object)).is_some() {
         return Ok(());
     }
     // CR 614.17c-d: a permanent a static ability keeps from entering, as it would exist so far, can't: no replacement effect
@@ -1965,25 +1872,23 @@ pub(crate) fn apply_own_entering(cx: &mut Cx, entering: &mut Entering, controlle
     }
 }
 
-/// What `entering` chose as it entered (CR 614.12a), put on the permanent it is, kept with the text that made the choices
+/// What `entering` chose as it entered (CR 614.12a), as the permanent keeps it: with the text that made the choices
 /// (`Choices`, CR 607.2d, 607.2f): the text it enters with (`entering_card`), whose own "as this enters" is the only one of
 /// its own that modifies how it enters (`prepare_entry`: its face's, or what it enters as a copy of, CR 707.9a), printed or
 /// of the copiable values it enters with, acquired as its own (CR 607.5).
-fn keep_chosen(cx: &Cx, entering: &Entering) -> impl Fn(&mut Obj) + use<> {
-    let e = *entering;
+fn keep_chosen(cx: &Cx, entering: &Entering) -> Choices {
     let made = Entered {
-        color: e.chosen_color,
-        subtype: e.chosen_subtype,
-        subtype_pair: e.chosen_subtype_pair,
-        player: e.chosen_player,
-        card: e.chosen_card,
-        option: e.chosen_option,
-        number: e.chosen_number,
-        object: e.chosen_object,
+        color: entering.chosen_color,
+        subtype: entering.chosen_subtype,
+        subtype_pair: entering.chosen_subtype_pair,
+        player: entering.chosen_player,
+        card: entering.chosen_card,
+        option: entering.chosen_option,
+        number: entering.chosen_number,
+        object: entering.chosen_object,
     };
     let text = if made.any() { cx.cards().linked_card(entering_card(cx, entering)) } else { CardId(0) };
-    let choices = Choices::entered(text, made);
-    move |o: &mut Obj| o.marks.choices = choices
+    Choices::entered(text, made)
 }
 
 /// The replacement effects that modify how a permanent enters (CR 614.12) applied to its entry `proposed`: its own
@@ -2118,13 +2023,223 @@ fn copy_over(cx: &Cx, entering: &Entering) -> bool {
     entering.copy.is_some_and(|c| !cx.s().obj(entering.object).own_faces(&c))
 }
 
-/// The definition `entering` would have as it enters: the card a copy effect over it copies, else the face it enters
-/// with (a double-faced token's own copy values are its faces', CR 707.8a).
+/// The definition `entering` would have as it enters: its face-down values where it was turned face down before it enters (CR
+/// 708.3), the card a copy effect over it copies, else the face it enters with (a double-faced token's own copy values are
+/// its faces', CR 707.8a).
 pub(crate) fn entering_card(cx: &Cx, entering: &Entering) -> CardId {
-    match entering.copy {
-        Some(c) if !cx.s().obj(entering.object).own_faces(&c) => c.card,
-        _ => cx.cards().face(cx.s().obj(entering.object).card, entering.transformed),
+    let obj = cx.s().obj(entering.object);
+    match (turned_face_down(cx, obj), entering.copy) {
+        (Some(values), _) => values,
+        (None, Some(c)) if !obj.own_faces(&c) => c.card,
+        _ => cx.cards().face(obj.card, entering.transformed),
     }
+}
+
+/// The face-down values of an object turned face down before it enters the battlefield or is put on the stack (CR 708.3,
+/// 708.4), if it was: a card has them for its copiable values until it does (`Obj::copy`), and a token is made with them. One
+/// made as a copy of a face-down object has that nameless 2/2's values too, but face up (CR 707.2).
+fn turned_face_down(cx: &Cx, obj: &Obj) -> Option<CardId> {
+    if obj.token { obj.face_down_values() } else { obj.copy.map(|c| c.card).filter(|&card| cx.card(card).face_down) }
+}
+
+/// What a permanent spell hands on to the permanent it becomes as it resolves (CR 400.7d, 608.3): what was chosen and paid as
+/// it was cast, which the permanent's abilities can ask, and the half of a Room it was cast as (CR 709.5d). A copy of a spell has
+/// what was chosen and paid for the original (CR 707.10; the Gatekeeper of Malakir ruling: "the token the copy of that spell
+/// becomes ... is also kicked") but the mana, which nobody spent on it, and a copy that was cast (CR 707.12) its own. The
+/// effects on the spell go on to the permanent too (`carry_effects`, CR 400.7a).
+///
+/// Read off the spell in one place (`of`) and given in one (`give`), each naming every field.
+#[derive(Clone, Copy)]
+pub(crate) struct HandedOn {
+    pub kicked: u32,
+    pub paid: u32,
+    pub gift: Option<PlayerId>,
+    pub spent: ManaPool,
+    pub cast_way: u8,
+    pub x: u32,
+    /// The door it enters with unlocked (`spell_door`).
+    pub door: u8,
+}
+
+impl HandedOn {
+    pub(crate) fn of(cards: &CardTable, spell: &Obj) -> HandedOn {
+        HandedOn {
+            kicked: spell.kicked,
+            paid: spell.paid,
+            gift: spell.gift,
+            spent: spell.spent,
+            cast_way: spell.cast_way,
+            x: spell.x,
+            door: spell_door(cards, spell),
+        }
+    }
+
+    fn give(self, permanent: &mut Obj) {
+        let HandedOn { kicked, paid, gift, spent, cast_way, x, door } = self;
+        permanent.kicked = kicked;
+        permanent.paid = paid;
+        permanent.gift = gift;
+        permanent.spent = spent;
+        permanent.cast_way = cast_way;
+        permanent.x = x;
+        permanent.marks.doors = door;
+    }
+}
+
+/// How a permanent comes to be on the battlefield (`arrive`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Arrival {
+    /// For the moment of a question (`as_it_would_exist`), in the row of the object it still is.
+    Judged,
+    /// A token, in the row it was made with before its entry was worked out (`token_entries`).
+    Made,
+    /// A card from another zone, as a new object (CR 400.7).
+    Moved,
+}
+
+/// The permanent `entering` describes, put on the battlefield: the one place that says what a permanent is as it enters,
+/// for a card, a token, the token a copy of a spell becomes, and one judged beforehand (CR 614.12). `entering` is taken apart
+/// naming every field, so that a fact added to it can't be left out of any of them. The permanent, and in `told` what is told
+/// of it after its zone change.
+fn arrive(cx: &mut Cx, entering: &Entering, arrival: Arrival, told: &mut Vec<Event>) -> ObjectId {
+    let &Entering {
+        object,
+        controller,
+        tapped,
+        counters,
+        copy,
+        prepared,
+        attach,
+        attach_player,
+        transformed,
+        protector,
+        riot_haste: haste,
+        becomes,
+        melded,
+        // `keep_chosen`'s.
+        chosen_color: _,
+        chosen_subtype: _,
+        chosen_subtype_pair: _,
+        chosen_player: _,
+        chosen_card: _,
+        chosen_option: _,
+        chosen_number: _,
+        chosen_object: _,
+        // What happens as it arrives, which nothing that only judges it does (`emblem_as_it_arrives`, `copy_effects_trigger`).
+        emblem: _,
+        copied: _,
+        // What "enters with X counters" read: the X the permanent keeps is its spell's (`HandedOn::x`).
+        x: _,
+        // Parts of its entry that have had their effect by now, on `counters` or on where it goes, or are still to have it.
+        copy_counters: _,
+        read_ahead: _,
+        counters_if: _,
+        own: _,
+        instead: _,
+    } = entering;
+    #[cfg(test)]
+    one_arrival_tests::judge_beforehand(cx, entering, arrival);
+    let was = *cx.s().obj(object);
+    let spell = cantrip_api::enters_as_spell(cx.s(), object);
+    let mut new = Obj::new(was.card, was.owner, Zone::BATTLEFIELD);
+    new.token = was.token;
+    new.token_faces = was.token_faces;
+    new.card_copy = was.card_copy;
+    new.commander = was.commander;
+    new.commander_id = was.commander_id;
+    new.controller = controller;
+    new.controlled_since = cx.s().turn.number;
+    new.timestamp = cx.st().timestamp();
+    new.tapped = tapped;
+    new.copy = copy;
+    new.transformed = transformed;
+    new.attached_to = attach;
+    new.attached_player = attach_player;
+    new.marks.protector = protector;
+    new.marks.choices = keep_chosen(cx, entering);
+    if spell {
+        HandedOn::of(cx.cards(), &was).give(&mut new);
+    }
+    // CR 708.3: it has the face-down values in layer 1b (CR 613.2b), over the copy effects it is turned face up with (CR 708.8).
+    if let Some(values) = turned_face_down(cx, &was) {
+        new.face_down = true;
+        new.marks.face_down_as = Some(values);
+    }
+    if arrival == Arrival::Judged {
+        counters::hypothetical(&mut new, &counters);
+    }
+    let id = if arrival == Arrival::Moved {
+        cx.st().push_obj(new)
+    } else {
+        cx.st().update_obj(object, |o| *o = new);
+        object
+    };
+    // The effects of spells and abilities that changed a permanent spell on the stack go on to the permanent it becomes (CR
+    // 400.7a), each keeping its own timestamp (CR 613.7b): before anything sees it arrive (CR 603.6a) and its triggers'
+    // conditions are checked (CR 603.4). A token was given them as it was made. One judged has those alone of the effects on the
+    // object it still is (CR 400.7, 614.12: "continuous effects that already exist and would apply to the permanent").
+    match arrival {
+        Arrival::Moved if spell => carry_effects(cx, object, id),
+        Arrival::Judged if cx.s().effects.iter().any(|e| e.affected == id) => {
+            let cards = cx.cards();
+            let keep: Vec<bool> = cx.s().effects.iter().map(|e| e.affected != id || (spell && carries(cards, e.kind))).collect();
+            // Taken back with the rest of the question: no point of the game, so nothing for the state triggers.
+            cx.st().effects_keep(&keep);
+        }
+        _ => {}
+    }
+    // Its meld counterpart arrives with it, the one permanent (CR 713.6): part of it from here on.
+    if let Some(card) = melded {
+        told.push(crate::merge::meld_with(cx, id, card));
+    }
+    // What the effect putting it there says it is, it is as it arrives (CR 614.12).
+    if let Some(b) = becomes {
+        enter_as(cx, id, b);
+    }
+    if haste {
+        riot_haste(cx, id);
+    }
+    // The counters it enters with are put on it by its controller (CR 122.6a, 614.1c), announced after its move.
+    let mut put = Vec::new();
+    if arrival != Arrival::Judged {
+        counters::place_arrived(cx, id, counters, controller, &mut put);
+    }
+    // Once every counter it enters with is on it, a hone counter among them (CR 122.1j).
+    note_statics(cx, id);
+    cx.st().zone_push(Zone::BATTLEFIELD, id);
+    if arrival != Arrival::Judged {
+        emblem_as_it_arrives(cx, entering, id);
+        copy_effects_trigger(cx, entering, id);
+        // CR 303.4f, 301.5e: it entered attached to something, so it became attached to it.
+        told.extend(entered_attached(cx, id));
+        // CR 708.3: it entered face down, which the history keeps, as turning it face up later ends that (CR 708.8).
+        if new.face_down {
+            told.push(Event::EnteredFaceDown { permanent: id, controller });
+        }
+        // CR 709.5h: a door unlocked as the Room enters is unlocked all the same ("when you unlock this door" triggers).
+        if new.marks.doors != 0 {
+            told.push(Event::DoorUnlocked { permanent: id, door: new.marks.doors, player: controller });
+        }
+        // The counters it arrived with were put on it (CR 122.6).
+        told.append(&mut put);
+    }
+    if prepared {
+        become_prepared(cx, id);
+    }
+    id
+}
+
+/// `entering` as the replacements of its entry left it (CR 614.12), `change` what they made of its zone change
+/// (`entry_replacements`): under whom it enters and whether tapped, and the counters it enters with, a planeswalker's loyalty
+/// among them, which are counters put on it (CR 122.6, 614.1a) by its controller (CR 122.6a). So the replacements that change how
+/// many are put apply to them, the permanent judged as it would exist on the battlefield.
+fn as_replaced(cx: &mut Cx, mut entering: Entering, change: &ZoneChange) -> Entering {
+    (entering.controller, entering.tapped) = (change.controller, change.tapped);
+    add_counters(&mut entering, &change.counters);
+    let Entering { object, controller, counters, .. } = entering;
+    entering.counters =
+        judged_entering(cx, &entering, counters.iter().any(|&n| n > 0), |cx| counters::entering(cx, object, controller, controller, counters));
+    entering
 }
 
 /// CR 702.145b: whether, it being night, the permanent `entering` would be has daybound and is represented by a double-faced
@@ -2178,10 +2293,7 @@ pub(crate) fn as_it_would_exist(cx: &mut Cx, entering: &Entering) -> WouldExist 
     // (`GameState::judged_entering`; CR 614.12, 700.5 and the Theros Gods' ruling). Named before anything of it is worked
     // out, so every pass made for the question is made with it (`layers::PassKey`), and put back as the question reverts.
     let judged = cx.s().judged_entering.replace(Some(id));
-    // Where it is, and whether the effects on it there are a permanent spell's, which the permanent it becomes keeps
-    // (CR 400.7a): read before it is moved, and only where any is on it.
     let from = cx.s().obj(id).zone;
-    let spell = cx.s().effects.iter().any(|e| e.affected == id) && cantrip_api::enters_as_spell(cx.s(), id);
     // The permanents leaving the battlefield in the same move (CR 101.4: Goblin Welder's sacrifice) are gone as it arrives.
     let leaving: Vec<ObjectId> = cx.s().moving_together.borrow().iter().copied().filter(|&gone| cx.s().obj(gone).zone.is(ZoneKind::Battlefield)).collect();
     let retained_statics = layers::departing_statics(cx.cards(), cx.s(), &cx.g.log, &leaving);
@@ -2195,53 +2307,9 @@ pub(crate) fn as_it_would_exist(cx: &mut Cx, entering: &Entering) -> WouldExist 
         cx.st().effect_push(effect);
     }
     cx.st().zone_remove(from, id);
-    let timestamp = cx.st().timestamp();
-    // A Room spell enters with the door it was cast for unlocked (CR 709.5d); the token a copy of one becomes was given its
-    // door as it was made (`create_tokens_entering`), and a token an effect creates has none.
-    let door = match from.kind() {
-        ZoneKind::Stack => spell_door(cx.cards(), cx.s().obj(id)),
-        ZoneKind::Gone => cx.s().obj(id).marks.doors,
-        _ => 0,
-    };
-    let chosen = keep_chosen(cx, entering);
-    cx.st().update_obj(id, |o| {
-        o.zone = Zone::BATTLEFIELD;
-        o.controller = entering.controller;
-        o.tapped = entering.tapped;
-        o.marks.doors = door;
-        o.marks.protector = entering.protector;
-        o.transformed = entering.transformed;
-        o.timestamp = timestamp;
-        counters::hypothetical(o, &entering.counters);
-        if entering.copy.is_some() {
-            o.copy = entering.copy;
-        }
-        chosen(o);
-        o.attached_to = entering.attach;
-        o.attached_player = entering.attach_player;
-    });
-    cx.st().zone_push(Zone::BATTLEFIELD, id);
-    // It arrives as a new object (CR 400.7): of the effects on it where it is, only those a permanent spell carries to the
-    // permanent it becomes (CR 400.7a, `carry_effects`) would apply to it there - every one that changes its characteristics
-    // or its controller: a creature spell that gained an ability on the stack enters with it (CR 614.12: "continuous effects
-    // that already exist and would apply to the permanent").
-    if cx.s().effects.iter().any(|e| e.affected == id) {
-        let carried = |e: &cantrip_state::ContinuousEffect| spell && changes_spell_for_permanent(e.kind);
-        let keep: Vec<bool> = cx.s().effects.iter().map(|e| e.affected != id || carried(e)).collect();
-        // Taken back below with the rest: no point of the game, so nothing for the state triggers.
-        cx.st().effects_keep(&keep);
-    }
-    // What the effect putting it there says it is (`Entering::becomes`), it would be there.
-    if let Some(b) = entering.becomes {
-        enter_as(cx, id, b);
-    }
-    // The haste an instance of riot applied so far gives it (CR 702.136a, 614.12).
-    if entering.riot_haste {
-        riot_haste(cx, id);
-    }
-    note_statics(cx, id);
+    arrive(cx, entering, Arrival::Judged, &mut Vec::new());
     let chars = layers::chars(cx.cards(), cx.s(), &cx.g.log, id);
-    let mana_value = cantrip_api::mana_value_as_permanent(&|c| cx.card(c), cx.s().obj(id), &chars);
+    let mana_value = cantrip_api::mana_value_as_permanent(&|c| cx.card(c), cx.s(), id, &chars);
     let lost = layers::lost_all_abilities(cx.cards(), cx.s(), &cx.g.log, id);
     cx.s().judged_entering.set(judged);
     cx.st().revert(mark);
@@ -2350,7 +2418,6 @@ pub(crate) fn may_differ_there(cx: &Cx, entering: &Entering) -> bool {
 /// `intrinsic_counters`, on the definition it enters with. A face-down permanent has none (CR 708.2a).
 fn intrinsic_may_apply(cx: &Cx, entering: &Entering) -> bool {
     counters::intrinsic_possible(cx.card(entering_card(cx, entering)))
-        && !cx.s().obj(entering.object).copy.is_some_and(|c| cx.card(c.card).face_down)
 }
 
 /// `counts` more counters for `entering` to enter with (CR 122.6).
@@ -2547,7 +2614,6 @@ fn put_onto_battlefield_into(
     attacking: &[(ObjectId, Target)],
     putters: &[(ObjectId, PutBy)],
 ) -> R<Vec<ObjectId>> {
-
     // What leaves the battlefield in this move is gone as each entering permanent is judged (CR 101.4, 614.12), and nothing
     // that moves in it can be chosen to change zones by what modifies how one enters (CR 614.13a).
     let moving: Vec<ObjectId> =
@@ -2580,7 +2646,7 @@ fn put_onto_battlefield_into(
 /// of CR 701.27j, a sorcery face entering as a copy of a creature, still can't.
 pub(crate) fn instant_or_sorcery_entering(cx: &Cx, id: ObjectId, transformed: bool) -> bool {
     let obj = cx.s().obj(id);
-    if obj.copy.is_some_and(|c| cx.card(c.card).face_down) {
+    if turned_face_down(cx, obj).is_some() {
         return false;
     }
     instant_or_sorcery(cx.card(cx.cards().face(obj.card, transformed)))
@@ -2614,8 +2680,7 @@ fn prepare_entries(
         if (!bans.is_empty() && crate::static_rules::enter_banned(cx, &bans, id)) || instant_or_sorcery_entering(cx, id, false) {
             continue;
         }
-        let mut entering =
-            Entering { object: id, controller, tapped, counters: entry_counters(with), copy: None, copy_counters: [0; CounterKind::COUNT], copied: None, prepared: false, chosen_color: None, chosen_subtype: None, chosen_subtype_pair: None, chosen_player: None, chosen_card: None, chosen_option: None, chosen_number: None, chosen_object: None, emblem: None, attach: None, attach_player: None, x: 0 , transformed: false, protector: None, read_ahead: None, riot_haste: false, instead: None, becomes, own: None, melded: None, counters_if };
+        let mut entering = Entering { tapped, counters: entry_counters(with), becomes, counters_if, ..Entering::new(id, controller) };
         prepare_entry(cx, &mut entering)?;
         // One its own daybound turned over as it would enter (CR 702.145b) is judged as that face (CR 304.4, 307.4).
         if entering.transformed && instant_or_sorcery_entering(cx, id, true) {
@@ -2663,32 +2728,7 @@ pub fn put_onto_battlefield_as(
     if crate::static_rules::cant_enter(cx, id) || instant_or_sorcery_entering(cx, id, transformed) {
         return Ok(id);
     }
-    let mut entering = Entering {
-        object: id,
-        controller,
-        tapped,
-        counters: entry_counters(with),
-        copy: None,
-        copy_counters: [0; CounterKind::COUNT],
-        copied: None,
-        prepared: false,
-        chosen_color: None,
-        chosen_subtype: None, chosen_subtype_pair: None,
-        chosen_player: None,
-        chosen_card: None,
-        chosen_option: None,
-        chosen_number: None,
-        chosen_object: None, emblem: None,
-        attach: None, attach_player: None,
-        x: 0,
-        transformed,
-        protector: None, read_ahead: None, riot_haste: false,
-        instead: None,
-        becomes: None,
-        own: None,
-        melded: None,
-        counters_if: None,
-    };
+    let mut entering = Entering { tapped, counters: entry_counters(with), transformed, ..Entering::new(id, controller) };
     prepare_entry(cx, &mut entering)?;
     // Turned over by its own daybound as it would enter (CR 702.145b), it is judged as that face (CR 304.4, 307.4).
     if entering.transformed && !transformed && instant_or_sorcery_entering(cx, id, true) {
@@ -2715,33 +2755,7 @@ pub fn meld(cx: &mut Cx, first: ObjectId, second: ObjectId, controller: PlayerId
     if crate::static_rules::cant_enter(cx, first) {
         return Ok(None);
     }
-    let mut entering = Entering {
-        object: first,
-        controller,
-        tapped: false,
-        counters: [0; CounterKind::COUNT],
-        copy: Some(Copiable::of(into)),
-        copy_counters: [0; CounterKind::COUNT],
-        copied: None,
-        prepared: false,
-        chosen_color: None,
-        chosen_subtype: None, chosen_subtype_pair: None,
-        chosen_player: None,
-        chosen_card: None,
-        chosen_option: None,
-        chosen_number: None,
-        chosen_object: None,
-        emblem: None,
-        attach: None, attach_player: None,
-        x: 0,
-        transformed: false,
-        protector: None, read_ahead: None, riot_haste: false,
-        instead: None,
-        becomes: None,
-        own: None,
-        melded: Some(second),
-        counters_if: None,
-    };
+    let mut entering = Entering { copy: Some(Copiable::of(into)), melded: Some(second), ..Entering::new(first, controller) };
     prepare_entry(cx, &mut entering)?;
     let entered = move_together(cx, &[Moving { entering: Some(entering), ..Moving::to(first, Zone::BATTLEFIELD) }], ZoneReason::Other);
     Ok(entered.first().copied().filter(|&id| cx.s().obj(id).zone.is(ZoneKind::Battlefield) && cx.s().merge_of(id).is_some()))
@@ -2912,36 +2926,7 @@ fn entering_attached(cx: &Cx, bans: &[(ObjectId, PlayerId, &'static CardDef, Opt
     if !live(cx.s(), id) || (!bans.is_empty() && crate::static_rules::enter_banned(cx, bans, id)) || instant_or_sorcery_entering(cx, id, false) {
         return None;
     }
-    Some(Entering {
-        object: id,
-        controller,
-        tapped: false,
-        counters: [0; CounterKind::COUNT],
-        copy: None,
-        copy_counters: [0; CounterKind::COUNT],
-        copied: None,
-        prepared: false,
-        chosen_color: None,
-        chosen_subtype: None, chosen_subtype_pair: None,
-        chosen_player: None,
-        chosen_card: None,
-        chosen_option: None,
-        chosen_number: None,
-        chosen_object: None,
-        emblem: None,
-        attach: Some(host),
-        attach_player: None,
-        x: 0,
-        transformed: false,
-        protector: None,
-        read_ahead: None,
-        riot_haste: false,
-        instead: None,
-        becomes: None,
-        own: None,
-        melded: None,
-        counters_if: None,
-    })
+    Some(Entering { attach: Some(host), ..Entering::new(id, controller) })
 }
 
 /// How `entering` (attached to its host, `Entering::attach`) would enter, judged on it as it would exist on the battlefield
@@ -3404,8 +3389,8 @@ pub fn last_known_from(cx: &mut Cx, id: ObjectId, c: &Chars) -> LastKnown {
 }
 
 /// The effects of spells and abilities that change a permanent spell's characteristics or controller go on applying to the
-/// permanent it becomes (CR 400.7a), moved onto it as it arrives (`move_together`, a card's spell) or is made (`create_tokens_entering`,
-/// a copy's token): a spell whose text was changed is a permanent with that text, and a creature spell cast
+/// permanent it becomes (CR 400.7a), moved onto it as it arrives (`arrive`, a card's spell) or is made (`token_entries`, a
+/// copy's token): a spell whose text was changed is a permanent with that text, and a creature spell cast
 /// with suspend that gained haste is a creature with haste (CR 702.62a). Each is an effect of a layer (`layers::effect_layer`)
 /// or a change of control; it keeps its timestamp and duration. So does a replacement effect made about the spell for the
 /// permanent it becomes (`GrantedReplacementDef::becomes`, CR 608.3: Illusionary Mask's).
@@ -3414,16 +3399,12 @@ pub fn carry_effects(cx: &mut Cx, spell: ObjectId, permanent: ObjectId) {
         return;
     }
     let cards = cx.cards();
-    let carries = |e: &cantrip_state::ContinuousEffect| {
-        e.affected == spell
-            && (changes_spell_for_permanent(e.kind)
-                || matches!(e.kind, EffectKind::Replacement { card, index, .. } if cards.get(card).granted_replacements[index as usize].becomes))
-    };
-    let carried: Vec<cantrip_state::ContinuousEffect> = cx.s().effects.iter().filter(|e| carries(e)).copied().collect();
+    let goes_on = |e: &cantrip_state::ContinuousEffect| e.affected == spell && carries(cards, e.kind);
+    let carried: Vec<cantrip_state::ContinuousEffect> = cx.s().effects.iter().filter(|e| goes_on(e)).copied().collect();
     if carried.is_empty() {
         return;
     }
-    let keep: Vec<bool> = cx.s().effects.iter().map(|e| !carries(e)).collect();
+    let keep: Vec<bool> = cx.s().effects.iter().map(|e| !goes_on(e)).collect();
     let effects_before = cx.s().effects.len();
     cx.st().effects_keep(&keep);
     // An effect that ends changes the game with no event (CR 603.8).
@@ -3433,6 +3414,12 @@ pub fn carry_effects(cx: &mut Cx, spell: ObjectId, permanent: ObjectId) {
     for e in carried {
         cx.st().effect_push(cantrip_state::ContinuousEffect { affected: permanent, ..e });
     }
+}
+
+/// Whether an effect of `kind` on a permanent spell goes on to the permanent it becomes (`carry_effects`).
+fn carries(cards: &CardTable, kind: EffectKind) -> bool {
+    changes_spell_for_permanent(kind)
+        || matches!(kind, EffectKind::Replacement { card, index, .. } if cards.get(card).granted_replacements[index as usize].becomes)
 }
 
 /// Whether an effect of `kind` that a resolved spell or ability put on a permanent spell goes on applying to the permanent
@@ -3662,23 +3649,98 @@ fn create_tokens_entering(
     // Which token asked for each one made is one of "those tokens" for, if any (`replace::token_batch`).
     let stands_for = |place: usize| replaced.as_ref().map_or(Some(place), |(_, stands)| stands[place]).map(|place| asked[place]);
     let before: Vec<ObjectId> = cx.s().battlefield().to_vec();
+    let mut arriving = token_entries(cx, tokens, tapped, with, spell, hosts, &stands_for)?;
+    // A player who conceded at a question a later token's entry asked (CR 104.3a) has left the game before any of them enters.
+    arriving.retain(|token| cx.s().in_game(token.entering.controller));
+    // The copy of a permanent spell becomes one token (CR 707.10f, 608.3f), linked as it was made (above), so that its entry,
+    // and what triggers on it, finds the spell it was and the spell's cast ("if you cast it", CR 707.12, 603.4). A token that
+    // did not arrive - not a permanent after all, kept out, an Aura with nothing to enchant, sent elsewhere instead - never
+    // existed (CR 111.7, 303.4g), and the spell became nothing.
+    if let Some(spell) = spell
+        && arriving.is_empty()
+    {
+        cx.st().update_obj(spell.object, |o| o.became = None);
+    }
     // Tokens entering trigger no look-back ability (CR 603.10a).
     let then = crate::settle::Then::none();
     let mut events = Vec::new();
-    let mut created = Vec::new();
-    // The tokens a replacement has arrive attacking (CR 614.1c, 508.4).
-    let mut attacking: Vec<ObjectId> = Vec::new();
+    let mut created = Vec::with_capacity(arriving.len());
+    let mut told = Vec::new();
+    for token in &arriving {
+        let id = arrive(cx, &token.entering, Arrival::Made, &mut told);
+        let (old, from, reason) = match spell {
+            Some(spell) => (spell.object, Zone::STACK, ZoneReason::Resolve),
+            None => (id, Zone::GONE, ZoneReason::Created),
+        };
+        events.push(Event::ZoneChange { old, new: id, from, to: Zone::BATTLEFIELD, part: false, reason, put_by: token.put_by, enchanted_left: None, from_revealed_hand: false, to_revealed_hand: false, shuffled_in: false, arranged: false, arranged_first: false, sent_by: ObjectId::NONE });
+        events.append(&mut told);
+        created.push(id);
+    }
+    // A replacement that has it arrive attacking (CR 614.1c, 508.4): in the combat as it arrives, as a permanent put there
+    // by a move is (`move_together`).
+    // An instruction and a replacement can both say attacking. Each arrival
+    // chooses only once; an instruction that names a defender needs no choice.
+    match defender {
+        Some(AttackEntry::Defender(defender)) => enter_attacking(cx, &created, defender),
+        Some(AttackEntry::Each(entries)) => {
+            let places: Vec<Option<usize>> = arriving.iter().map(|token| token.asked).collect();
+            enter_attacking_each(cx, &created, &places, entries);
+        }
+        Some(AttackEntry::Choose) => enter_attacking_by_choice(cx, &created),
+        None if arriving.iter().any(|token| token.attacking) => {
+            let attacking: Vec<ObjectId> = arriving.iter().filter(|token| token.attacking).map(|token| token.entering.object).collect();
+            enter_attacking_by_choice(cx, &attacking);
+        }
+        None => {}
+    }
+    // Record the resolving ability's linked identity only for actual token creations. Unlike the general event cause,
+    // this retains acquisition and the specific creating ability (CR 607.2c, 607.5).
+    if spell.is_none() {
+        if let Some(item) = cx.instructing().copied().filter(|item| item.kind != StackKind::Spell) {
+            let by = Query::linked(cx, &item);
+            for &token in &created {
+                events.push(Event::TokenCreatedByAbility { token, by, ability: item.ability });
+            }
+        }
+    }
+    // What each token was as it entered (CR 603.6a, 614.12): judged once they are all there, as the permanents that enter by
+    // a move are, so the history says it of tokens too.
+    for &permanent in &created {
+        events.push(entered_event(cx, permanent));
+    }
+    cx.emit_batch(&events, Some(crate::settle::Before { battlefield: &before, then: &then, seen_by_all: &[] }));
+    Ok(created)
+}
+
+/// A token about to enter, worked out before any of those created with it does (CR 614.12, 101.4).
+struct TokenEntry {
+    /// How it enters, as the replacements left its entry.
+    entering: Entering,
+    put_by: Option<PlayerId>,
+    /// A replacement has it arrive attacking (CR 614.1c, 508.4).
+    attacking: bool,
+    /// The token asked for that it is one of "those tokens" for, once a replacement has changed the creation.
+    asked: Option<usize>,
+}
+
+/// The tokens that will enter of those `create_tokens_entering` makes, each with its entry worked out.
+fn token_entries(
+    cx: &mut Cx,
+    tokens: &[(CardId, Option<Copiable>, PlayerId)],
+    tapped: bool,
+    with: &[(CounterKind, i32)],
+    spell: Option<&StackItem>,
+    hosts: &[ObjectId],
+    stands_for: &dyn Fn(usize) -> Option<usize>,
+) -> R<Vec<TokenEntry>> {
     // CR 614.12, 101.4: tokens created together enter together. Each one's entering choices and replacements are worked
     // out before any of them is on the battlefield, so none sees another (Giada counts the Angels already there).
-    let mut arriving: Vec<(ObjectId, PlayerId, Entering, Option<PlayerId>, usize)> = Vec::with_capacity(tokens.len());
+    let mut arriving: Vec<TokenEntry> = Vec::with_capacity(tokens.len());
     // A copy of a card cast face down (CR 707.12, 702.37c, 702.168b) is a face-down spell, and the permanent it becomes a
     // face-down one (CR 708.4, 707.10f) with the face-down values the spell has, over the copiable values it is turned face up as
-    // (CR 708.8) - a token as a card's spell is (`move_together`). A copy of a face-down spell (CR 707.10) is face up, those
+    // (CR 708.8) - a token as a card's spell is (`arrive`). A copy of a face-down spell (CR 707.10) is face up, those
     // values its own (`copy_spell_as`), and so is its token.
     let face_down = spell.and_then(|spell| cx.s().obj(spell.object).face_down_values());
-    let mut face_up_as: Option<Copiable> = None;
-    // The token asked for that each token made is one of "those tokens" for, once a replacement has changed the creation.
-    let mut places: Vec<Option<usize>> = Vec::with_capacity(tokens.len());
     // A creation makes each player no more tokens than they have room for (`token_room`, RX-11): the first of theirs that
     // enter, in the order asked for and then added, and none once they are at the limit; the game goes on. Each player's
     // room is judged by their own tokens, as it is first needed, and only a token that enters uses it up: one that is not
@@ -3690,34 +3752,22 @@ fn create_tokens_entering(
         if spell.is_none() && *room_left(cx.s(), &mut rooms, made_for) == 0 {
             continue;
         }
-        let (card, mut copy, back_up, faces) = token_faces(cx.cards(), card, copy);
-        // It is face down before it enters, so its entry is the face-down permanent's (CR 708.3): nothing its card says of how
-        // it enters applies (`prepare_entry`), and it is no Aura, no battle and no instant.
-        if let Some(values) = face_down {
-            face_up_as = copy.replace(Copiable::of(values));
-        }
-        let turn = cx.s().turn.number;
-        let timestamp = cx.st().timestamp();
+        let (card, copy, back_up, faces) = token_faces(cx.cards(), card, copy);
         let mut token = Obj::new(card, controller, Zone::GONE);
         token.copy = copy;
         token.transformed = back_up;
         token.token_faces = faces;
         token.token = true;
+        // It is face down before it enters, so its entry is the face-down permanent's (CR 708.3): nothing its card says of how
+        // it enters applies (`prepare_entry`), and it is no Aura, no battle and no instant.
+        token.face_down = face_down.is_some();
+        token.marks.face_down_as = face_down;
         // The definition it has (CR 712.6d): a double-faced token's face that is up.
         let current = cx.cards().current(&token);
-        token.controlled_since = turn;
-        token.timestamp = timestamp;
-        // The token a copy of a permanent spell becomes has what was chosen and paid for the spell, as a card's permanent has
-        // its spell's (`move_together`): the copy copied the original's X, kicks, other additional costs, gift and alternative
-        // cost (CR 707.10; the Gatekeeper of Malakir ruling: "the token the copy of that spell becomes ... is also kicked"),
-        // and a copy that was cast (CR 707.12) has its own; the mana spent, none for a copy that was not cast.
+        // The token a copy of a permanent spell becomes has what that spell hands on, as a card's permanent does, and its entry
+        // is judged with it (CR 614.12).
         if let Some(spell) = spell {
-            let spell = cx.s().obj(spell.object);
-            (token.kicked, token.paid, token.gift, token.spent, token.cast_way, token.x) =
-                (spell.kicked, spell.paid, spell.gift, spell.spent, spell.cast_way, spell.x);
-            // And the door of a Room it was cast as (CR 709.5d, 707.10f): unlocked as it enters, so its entry is judged with it
-            // (CR 614.12) and what sees it enter sees the Room it is.
-            token.marks.doors = spell_door(cx.cards(), spell);
+            HandedOn::of(cx.cards(), cx.s().obj(spell.object)).give(&mut token);
         }
         let id = cx.st().push_obj(token);
         // The token a copy of a permanent spell becomes is "the permanent that spell becomes" (CR 608.3f, 707.10f): the
@@ -3732,7 +3782,17 @@ fn create_tokens_entering(
             cx.st().update_obj(spell.object, |o| o.became = Some(id));
         }
         let aura = spell.filter(|_| cx.card(current).enchant.is_some());
-        let mut entering = Entering { object: id, controller, tapped, counters: entry_counters(with), copy, copy_counters: [0; CounterKind::COUNT], copied: None, prepared: false, chosen_color: None, chosen_subtype: None, chosen_subtype_pair: None, chosen_player: None, chosen_card: None, chosen_option: None, chosen_number: None, chosen_object: None, emblem: None, attach: aura.and_then(|i| i.target(0).object()), attach_player: aura.and_then(|i| i.target(0).player()), x: spell.map_or(0, |s| s.x), transformed: back_up, protector: None, read_ahead: None, riot_haste: false, instead: None, becomes: None, own: None, melded: None, counters_if: None };
+        let mut entering = Entering {
+            tapped,
+            counters: entry_counters(with),
+            copy,
+            // An Aura enters attached to what it targeted (CR 303.4f, 608.3b).
+            attach: aura.and_then(|i| i.target(0).object()),
+            attach_player: aura.and_then(|i| i.target(0).player()),
+            x: spell.map_or(0, |s| s.x),
+            transformed: back_up,
+            ..Entering::new(id, controller)
+        };
         prepare_entry(cx, &mut entering)?;
         // A token that would be a copy of an instant or sorcery card is not created (CR 111.5), nor one with such a face up
         // (CR 701.27j: a copy of a double-faced permanent spell turned over as it would enter).
@@ -3793,41 +3853,10 @@ fn create_tokens_entering(
         }
         // A token enters the battlefield as it is created (CR 111.1): the replacements of a permanent's entry apply to it
         // as to any other's (CR 614.1c-d), "enters tapped" and the counters one gives as it arrives.
-        let proposed = ZoneChange {
-            object: id,
-            from: if spell.is_some() { Zone::STACK } else { Zone::GONE },
-            to: Zone::BATTLEFIELD,
-            reason: if spell.is_some() { ZoneReason::Resolve } else { ZoneReason::Created },
-            controller,
-            put_by: Some(spell.map_or(controller, |spell| spell.controller)),
-            tapped: entering.tapped,
-            attacking: false,
-            counters: [0; CounterKind::COUNT],
-            counters_by: controller,
-            reveal: false,
-            shuffle: false,
-            is_card: false,
-            madness: false,
-            pays_characteristic: false,
-            exiled_with: None,
-            sent_by: ObjectId::NONE,
-            flashback: false,
-            exile_instead: ExileInsteads::NONE,
-            bottom: false,
-            countered_to: None,
-            adventure: false,
-            commander_components: [ObjectId::NONE; 8],
-            omen: false,
-            rebound: false,
-            on_adventure: false,
-            rebounding: false,
-            plotted: false,
-            destroy: false,
-            regenerated: false,
-            regeneration_shield: false,
-            shielded: false,
-            replaced: false,
-        };
+        let (from, reason) = if spell.is_some() { (Zone::STACK, ZoneReason::Resolve) } else { (Zone::GONE, ZoneReason::Created) };
+        let put_by = PutBy::Player(spell.map_or(controller, |spell| spell.controller));
+        let (_, proposed) = moving_proposal(cx, Moving { entering: Some(entering), put_by, ..Moving::to(id, Zone::BATTLEFIELD) }, reason);
+        let proposed = ZoneChange { from, ..proposed };
         let change = entry_replacements(cx, &mut entering, proposed);
         // An effect that sends it elsewhere instead (CR 614.1a): a token anywhere but the battlefield ceases to exist
         // (CR 111.7), so it is never created: an entry its own replacement sends elsewhere instead (`Entering::instead`)
@@ -3835,116 +3864,12 @@ fn create_tokens_entering(
         if !change.to.is(ZoneKind::Battlefield) || change.replaced {
             continue;
         }
-        entering.tapped = change.tapped;
-        entering.controller = change.controller;
-        let controller = change.controller;
-        for (n, with) in entering.counters.iter_mut().zip(change.counters) {
-            *n += with;
-        }
-        // A token copy's loyalty, defense or lore counters among them (CR 306.5b, 310.4b, 715.3a), put on by its controller like
-        // the rest (CR 122.6a).
-        let counts = entering.counters;
-        entering.counters =
-            judged_entering(cx, &entering, counts.iter().any(|&n| n > 0), |cx| counters::entering(cx, id, controller, controller, counts));
-        if change.attacking {
-            attacking.push(id);
-        }
-        arriving.push((id, controller, entering, change.put_by, place));
+        arriving.push(TokenEntry { entering: as_replaced(cx, entering, &change), put_by: change.put_by, attacking: change.attacking, asked: stands_for(place) });
         if spell.is_none() {
             *room_left(cx.s(), &mut rooms, made_for) -= 1;
         }
     }
-    // A player who conceded at a question a later token's entry asked (CR 104.3a) has left the game before any of them enters.
-    arriving.retain(|&(_, controller, _, _, _)| cx.s().in_game(controller));
-    // The copy of a permanent spell becomes one token (CR 707.10f, 608.3f), linked as it was made (above), so that its entry,
-    // and what triggers on it, finds the spell it was and the spell's cast ("if you cast it", CR 707.12, 603.4). A token that
-    // did not arrive - not a permanent after all, kept out, an Aura with nothing to enchant, sent elsewhere instead - never
-    // existed (CR 111.7, 303.4g), and the spell became nothing.
-    if let Some(spell) = spell
-        && arriving.is_empty()
-    {
-        cx.st().update_obj(spell.object, |o| o.became = None);
-    }
-    for (id, controller, entering, put_by, place) in arriving {
-        let chosen = keep_chosen(cx, &entering);
-        cx.st().update_obj(id, |o| {
-            o.zone = Zone::BATTLEFIELD;
-            o.controller = entering.controller;
-            o.tapped = entering.tapped;
-            o.copy = entering.copy;
-            if face_down.is_some() {
-                o.copy = face_up_as;
-                o.face_down = true;
-                o.marks.face_down_as = face_down;
-            }
-            // With the face up it entered with: a double-faced token copy of a transformed permanent (CR 707.8a), or one
-            // turned over by daybound at night (CR 702.145b).
-            o.transformed = entering.transformed;
-            // What the token chose as it entered (CR 614.12): a copy of Painter's Servant picks its own color.
-            chosen(o);
-            // And the player it chose to protect it, a copy of a battle (CR 310.9a).
-            o.marks.protector = entering.protector;
-            // An Aura enters attached to what it targeted (CR 303.4f, 608.3b).
-            o.attached_to = entering.attach;
-            o.attached_player = entering.attach_player;
-        });
-        if entering.riot_haste {
-            riot_haste(cx, id);
-        }
-        let mut put = Vec::new();
-        counters::place_arrived(cx, id, entering.counters, controller, &mut put);
-        // Once every counter it enters with is on it, a hone counter among them (CR 122.1j).
-        note_statics(cx, id);
-        cx.st().zone_push(Zone::BATTLEFIELD, id);
-        emblem_as_it_arrives(cx, &entering, id);
-        copy_effects_trigger(cx, &entering, id);
-        events.push(match spell {
-            Some(spell) => Event::ZoneChange { old: spell.object, new: id, from: Zone::STACK, to: Zone::BATTLEFIELD, part: false, reason: ZoneReason::Resolve, put_by, enchanted_left: None, from_revealed_hand: false, to_revealed_hand: false, shuffled_in: false, arranged: false, arranged_first: false, sent_by: ObjectId::NONE },
-            None => Event::ZoneChange { old: id, new: id, from: Zone::GONE, to: Zone::BATTLEFIELD, part: false, reason: ZoneReason::Created, put_by, enchanted_left: None, from_revealed_hand: false, to_revealed_hand: false, shuffled_in: false, arranged: false, arranged_first: false, sent_by: ObjectId::NONE },
-        });
-        // CR 303.4f, 301.5e: created attached to something, it became attached to it.
-        events.extend(entered_attached(cx, id));
-        // CR 708.3: it entered face down, as the history keeps of a card that does (`move_together`).
-        if face_down.is_some() {
-            events.push(Event::EnteredFaceDown { permanent: id, controller: entering.controller });
-        }
-        // CR 709.5h: the door it entered with unlocked was unlocked, once, as a card's is (`move_together`).
-        let doors = cx.s().obj(id).marks.doors;
-        if doors != 0 {
-            events.push(Event::DoorUnlocked { permanent: id, door: doors, player: entering.controller });
-        }
-        events.extend(put);
-        created.push(id);
-        places.push(stands_for(place));
-    }
-    // A replacement that has it arrive attacking (CR 614.1c, 508.4): in the combat as it arrives, as a permanent put there
-    // by a move is (`move_together`).
-    // An instruction and a replacement can both say attacking. Each arrival
-    // chooses only once; an instruction that names a defender needs no choice.
-    match defender {
-        Some(AttackEntry::Defender(defender)) => enter_attacking(cx, &created, defender),
-        Some(AttackEntry::Each(entries)) => enter_attacking_each(cx, &created, &places, entries),
-        Some(AttackEntry::Choose) => enter_attacking_by_choice(cx, &created),
-        None if !attacking.is_empty() => enter_attacking_by_choice(cx, &attacking),
-        None => {}
-    }
-    // Record the resolving ability's linked identity only for actual token creations. Unlike the general event cause,
-    // this retains acquisition and the specific creating ability (CR 607.2c, 607.5).
-    if spell.is_none() {
-        if let Some(item) = cx.instructing().copied().filter(|item| item.kind != StackKind::Spell) {
-            let by = Query::linked(cx, &item);
-            for &token in &created {
-                events.push(Event::TokenCreatedByAbility { token, by, ability: item.ability });
-            }
-        }
-    }
-    // What each token was as it entered (CR 603.6a, 614.12): judged once they are all there, as the permanents that enter by
-    // a move are, so the history says it of tokens too.
-    for &permanent in &created {
-        events.push(entered_event(cx, permanent));
-    }
-    cx.emit_batch(&events, Some(crate::settle::Before { battlefield: &before, then: &then, seen_by_all: &[] }));
-    Ok(created)
+    Ok(arriving)
 }
 
 /// A copy of a card (CR 707.12) in the zone the card is in, owned and controlled by `controller`, who is to cast it: a
@@ -4550,7 +4475,7 @@ pub fn resolve_copy_as_token(cx: &mut Cx, item: &StackItem, at: usize) -> R<()> 
     cx.st().stack_remove(at);
     cease_to_exist(cx, Zone::STACK, item.object);
     // A copy of a Room spell keeps the choice of door and the characteristics of both (CR 709.5b); the token it becomes is a
-    // Room that enters with that door unlocked (CR 709.5d, 707.10f, `create_tokens_entering`). Its copiable values are the
+    // Room that enters with that door unlocked (CR 709.5d, 707.10f, `HandedOn`). Its copiable values are the
     // whole card's, with the exceptions the spell's had (CR 707.9b, 707.10): the door it was cast as is only the face it was
     // on the stack.
     // A copy of a double-faced spell is double-faced, with the face up that the spell had, and so is its token (CR 707.10g):
@@ -4562,14 +4487,14 @@ pub fn resolve_copy_as_token(cx: &mut Cx, item: &StackItem, at: usize) -> R<()> 
         None => Copiable::of(spell.card),
     };
     // Its words are its copiable values' (CR 707.2); a text change an effect made to the spell is one of the effects the token
-    // keeps (CR 400.7a, `create_tokens_entering`), applied once, on top.
+    // keeps (CR 400.7a, `token_entries`), applied once, on top.
     let words = if values.has_exceptions() { Words::NONE } else { values.words };
     let copy = if values.has_exceptions() || values.faces().is_some() { Some(values) } else { None };
     // A copy keeps the alternative cost paid for the original (CR 707.10): a copy of a spell cast for sneak becomes a token
     // that enters tapped and attacking what the original's returned creature attacked (CR 702.190b), unless the rules keep
     // it out of combat (`enter_attacking`, CR 506.3b: its controller is not the attacking player).
     let attacking = item.attacking;
-    // The spell becomes the token as the token is made, before its entry is worked out (CR 707.10f, `create_tokens_entering`):
+    // The spell becomes the token as the token is made, before its entry is worked out (CR 707.10f, `token_entries`):
     // what the copy was cast for, which a copy copies, is found through the copy's `Copied` event (`sneak::was_cast_for_sneak`).
     // What spells and abilities did to the permanent spell (Spider-Verse's haste for the copy it makes) went on to the token as
     // it was made, to judge it with as it entered (CR 400.7a, 614.12).
@@ -7549,6 +7474,10 @@ pub(crate) fn leave_game(cx: &mut Cx, players: &[PlayerId], before: Option<crate
 }
 
 #[cfg(test)]
+#[path = "one_arrival_tests.rs"]
+mod one_arrival_tests;
+
+#[cfg(test)]
 #[path = "departed_damage_tests.rs"]
 mod departed_damage_tests;
 
@@ -7610,33 +7539,7 @@ mod tests {
     };
 
     fn entering(id: ObjectId) -> Entering {
-        Entering {
-            object: id,
-            controller: PlayerId(0),
-            tapped: false,
-            counters: [0; CounterKind::COUNT],
-            copy: None,
-            copy_counters: [0; CounterKind::COUNT],
-            copied: None,
-            prepared: false,
-            chosen_color: None,
-            chosen_subtype: None, chosen_subtype_pair: None,
-            chosen_player: None,
-            chosen_card: None,
-            chosen_option: None,
-            chosen_number: None,
-            chosen_object: None, emblem: None,
-            attach: None,
-            attach_player: None,
-            x: 0,
-            transformed: false,
-            protector: None, read_ahead: None, riot_haste: false,
-            instead: None,
-            becomes: None,
-            own: None,
-            melded: None,
-            counters_if: None,
-        }
+        Entering::new(id, PlayerId(0))
     }
 
     /// A game with Bot1's hand holding `on_battlefield`'s cards, put onto the battlefield in that order, and then Grown and

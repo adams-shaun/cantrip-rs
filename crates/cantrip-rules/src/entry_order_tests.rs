@@ -297,6 +297,19 @@ fn riot_is_ordered_with_its_own_replacement_and_either_may_apply_first() {
     }
 }
 
+/// A card put onto the battlefield face down is turned face down before it enters (CR 708.3), and that permanent has no riot (CR
+/// 708.2a): nothing is asked of it, and it enters with neither the counter nor haste.
+#[test]
+fn a_card_with_riot_put_onto_the_battlefield_face_down_enters_without_it() {
+    let mut g = game();
+    let land = put(&mut g, &RIOT_TAPLAND, YOU, Zone::hand(YOU));
+    let mut c = crate::Cx { g: &mut g, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
+    let new = crate::ops::put_onto_battlefield_face_down(&mut c, land, YOU, FaceDown::Manifested, false).expect("nothing is asked").expect("it entered");
+    assert!(!c.chars(new).has(Keyword::Haste));
+    let obj = c.s().obj(new);
+    assert_eq!((obj.face_down, obj.tapped, obj.counters(CounterKind::PlusOne)), (true, false, 0));
+}
+
 /// Casts `card` from your hand, on `target` or else on whatever it may target, and confirms paying its cost of nothing: the
 /// spell.
 fn cast_free(g: &mut Game, card: ObjectId, target: Option<ObjectId>) -> ObjectId {
@@ -327,7 +340,7 @@ fn resolve_until(g: &mut Game, spell: ObjectId, answer: impl Fn(&Request) -> Opt
     let mut asked = 0;
     for _ in 0..40 {
         g.run();
-        // A copy of a permanent spell becomes its token before the token's entry is worked out (`ops::create_tokens_entering`),
+        // A copy of a permanent spell becomes its token before the token's entry is worked out (`ops::token_entries`),
         // which may still ask: resolved once the token is there.
         if g.state.obj(spell).became.is_some_and(|new| !g.state.obj(new).zone.is(ZoneKind::Gone)) {
             return asked;
@@ -528,33 +541,7 @@ fn an_own_enters_out_of_its_tier_stops_a_verifying_run() {
     let mut g = Game::new(table, &Setup { decks: vec![vec![table.id_of(&FILLER); 5]; 2], ..Default::default() });
     for (def, out_of_tier) in [(&TAPLAND, false), (&GIVEN_AWAY, true), (&TURNED_OVER, true)] {
         let id = put(&mut g, def, YOU, Zone::hand(YOU));
-        let before = Entering {
-            object: id,
-            controller: YOU,
-            tapped: false,
-            counters: [0; CounterKind::COUNT],
-            copy: None,
-            copy_counters: [0; CounterKind::COUNT],
-            copied: None,
-            prepared: false,
-            chosen_color: None,
-            chosen_subtype: None, chosen_subtype_pair: None,
-            chosen_player: None,
-            chosen_card: None,
-            chosen_option: None,
-            chosen_number: None,
-            chosen_object: None, emblem: None,
-            attach: None,
-            attach_player: None,
-            x: 0,
-            transformed: false,
-            protector: None, read_ahead: None, riot_haste: false,
-            instead: None,
-            becomes: None,
-            own: Some(table.id_of(def)),
-            melded: None,
-            counters_if: None,
-        };
+        let before = Entering { own: Some(table.id_of(def)), ..Entering::new(id, YOU) };
         let mut after = before;
         let mut c = crate::Cx { g: &mut g, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
         let stopped = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| crate::ops::apply_own_entering(&mut c, &mut after, YOU, false))).is_err();

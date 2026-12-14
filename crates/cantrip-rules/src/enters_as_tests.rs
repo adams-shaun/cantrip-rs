@@ -415,33 +415,8 @@ fn an_aura_with_no_enchant_ability_may_enchant_anything() {
     let forest = put(&mut g, &FOREST, YOU, Zone::BATTLEFIELD);
     let theirs = put(&mut g, &FOREST, THEM, Zone::BATTLEFIELD);
     let card = put(&mut g, &BEAR, YOU, Zone::graveyard(YOU));
-    let entering = Entering {
-        object: card,
-        controller: YOU,
-        tapped: false,
-        counters: [0; CounterKind::COUNT],
-        copy: None,
-        copy_counters: [0; CounterKind::COUNT],
-        copied: None,
-        prepared: false,
-        chosen_color: None,
-        chosen_subtype: None, chosen_subtype_pair: None,
-        chosen_player: None,
-        chosen_card: None,
-        chosen_option: None,
-        chosen_number: None,
-        chosen_object: None, emblem: None,
-        attach: None,
-        attach_player: None,
-        x: 0,
-        transformed: false,
-        protector: None, read_ahead: None, riot_haste: false,
-        instead: None,
-        becomes: Some(Becomes { what: &AS_BARE_AURA, card: g.cards.id_of(&BEAR), words: Words::NONE }),
-        own: None,
-        melded: None,
-        counters_if: None,
-    };
+    let entering =
+        Entering { becomes: Some(Becomes { what: &AS_BARE_AURA, card: g.cards.id_of(&BEAR), words: Words::NONE }), ..Entering::new(card, YOU) };
     let mut c = cx(&mut g);
     let prospective = crate::ops::as_it_would_exist(&mut c, &entering);
     let chars = prospective.chars;

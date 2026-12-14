@@ -886,24 +886,11 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
                 // A permanent spell becomes a permanent (CR 608.3), its entering replacements applied first, while it
                 // is still on the stack (CR 614.12).
                 let mut entering = Entering {
-                    object: item.object,
-                    controller: item.controller,
                     tapped: attacking,
-                    counters: [0; CounterKind::COUNT],
                     // A bestowed spell is the Aura it was cast as, until it ceases to be bestowed (CR 702.103b); a prototyped
                     // spell becomes a permanent with the same prototyped characteristics (CR 719.3b), which are its copiable
                     // values (CR 719.2a) until it leaves the battlefield (CR 719.4).
                     copy: if item.way == WAY_BESTOW || item.way == WAY_PROTOTYPE { cx.s().obj(item.object).copy } else { None },
-                    copy_counters: [0; CounterKind::COUNT],
-                    copied: None,
-                    prepared: false,
-                    chosen_color: None,
-                    chosen_subtype: None, chosen_subtype_pair: None,
-                    chosen_player: None,
-                    chosen_card: None,
-                    chosen_option: None,
-                    chosen_number: None,
-                    chosen_object: None, emblem: None,
                     // An Aura spell enters attached to what it targeted (CR 303.4f, 608.3b).
                     attach: if def.enchant.is_some() { item.target(0).object() } else { None },
                     attach_player: if def.enchant.is_some() { item.target(0).player() } else { None },
@@ -911,12 +898,7 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
                     // It enters with the face up that was face up on the stack (CR 712.10): cast as its back face, or
                     // transformed, that one (CR 712.8a-b).
                     transformed: cx.s().obj(item.object).transformed,
-                    protector: None, read_ahead: None, riot_haste: false,
-                    instead: None,
-                    becomes: None,
-                    own: None,
-                    melded: None,
-                    counters_if: None,
+                    ..Entering::new(item.object, item.controller)
                 };
                 ops::prepare_entry(cx, &mut entering)?;
                 // CR 303.4i, 608.3c: an Aura spell whose target is still legal, but which as it would exist on the

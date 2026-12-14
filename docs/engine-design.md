@@ -614,9 +614,17 @@ searches only the values those players have. An activated ability's defined X is
   as long as it has a mire counter on it" (`Duration::WhileCounter`), Shimmering Mirage's and Elsewhere Flask's "until end
   of turn", Tide Shaper's. A land's static ability it takes depends on it whatever the timestamps (613.8a), and
   `lost_all_abilities` answers for the land while such an effect names it.
+- **What a permanent is as it enters is said once** (`ops::arrive`): it makes the permanent an `Entering` describes, for a card
+  (`Arrival::Moved`), a token and the token a copy of a spell becomes (`Arrival::Made`), and one only judged
+  (`Arrival::Judged`, below), and takes the `Entering` apart naming every field, so that a fact added to it does not compile
+  until it is given to all of them. An `Entering` is written as `Entering { .., ..Entering::new(object, controller) }`. What a
+  permanent spell hands on to the permanent it becomes (400.7d, 709.5d: kicked, what was paid, the gift, the mana spent, how it
+  was cast, X, a Room's door) is `ops::HandedOn`, read off the spell and given in one place each, and taken apart by a merge,
+  which takes none of it (731.2c); only a spell that resolves hands it on (`enters_as_spell`), not one an effect puts onto the
+  battlefield. `one_arrival_tests` has every permanent card enter each way, judges it just before, and compares the whole rows.
 - **A permanent about to enter is judged as it would exist on the battlefield (614.12)**: `ops::as_it_would_exist` puts it
   there for the moment of the question - under the player it enters under, tapped or not, with the face, copy effect,
-  choices, counters, cast door and protector the replacements applied so far gave it, at a new (the latest) timestamp, and
+  choices, counters, cast door, protector, meld counterpart and prepared designation the replacements applied so far gave it, at a new (the latest) timestamp, and
   with the permanents leaving the battlefield in the same move gone (`GameState::moving_together`, Goblin Welder), and named
   on `GameState::judged_entering` for the length of the question - it is there only for the question, so devotion leaves its
   own mana cost out (700.5; the Theros Gods' ruling: "replacement effects are considered before the God is on the
@@ -733,7 +741,7 @@ searches only the values those players have. An activated ability's defined X is
   costs the face-down cast is a `CastWay` of its own beside the card's (`face_down_ways_during_resolution`). `cast` gives the card those values as its copy before the move, and the move to
   the stack makes the spell face down with them as `Marks::face_down_as`, as one onto the battlefield does (708.3); resolving,
   it enters face down the same way (`resolve`), and a copy of a card cast that way (707.12: Kaervek, the Punisher) becomes a token
-  that does (`ops::create_tokens_entering`, from the spell's `face_down_values`) - where a copy of a face-down spell (707.10) is
+  that does (`ops::token_entries`, from the spell's `face_down_values`) - where a copy of a face-down spell (707.10) is
   face up, those values its own (`ops::copy_spell_as`). Its controller alone may look at it (708.5: `hidden_from`,
   `visibility::knows_face`); a face-down spell or permanent that goes to any other zone arrives face up and is `Revealed`
   (708.9). Turning a face-down permanent up by its morph or disguise cost is a special action every set of face-down values
@@ -4677,7 +4685,7 @@ find them all from the permanent (CR 731.3c), read from the history. Not built, 
 a permanent face down (CR 731.2f, 731.2j: no card does), flip cards (CR 731.2h), and the relative timestamp order of exiled
 components (CR 731.3b), which nothing in exile reads.
 
-Meld (CR 701.42, 713.1) is built on the same merge. A meld card's `CardDef::meld` names its counterpart and the pair's combined back face, a `CardDef` registered in the card table by itself so it can be named (CR 201.4e), and never a back face (`back`): a meld card is no double-faced card (CR 713.1), so neither it nor the melded permanent is one to what asks (`Query::double_faced`), nor is a token copy of either, and it can't transform or convert (CR 713.1c). `Game::meld` (`ops::meld`) checks that the two objects are the two cards of one pair - no token, no copy of a card (CR 701.42b-c) - and puts the first onto the battlefield entering as the combined face (`Entering::copy`, so its own "enters" replacements are that face's, CR 614.12) with `Entering::melded` naming the second. As the first arrives (CR 713.6) `merge::meld_with` makes the second a `MergedPart` with `melded` set - no object any more, followed to the permanent by `became` (CR 400.7) - and gives the permanent a `Merge` whose own face is the combined face, recorded as `Event::Melded` after the one zone change. The permanent has only that face's characteristics (CR 713.5c), and its mana value is the sum of its two cards' front faces' (`mana_value_of`), while it has them. Leaving, it is a merged permanent leaving: one permanent, two cards (CR 713.8). The host shows the meld card, not either card, while nothing is placed over it.
+Meld (CR 701.42, 713.1) is built on the same merge. A meld card's `CardDef::meld` names its counterpart and the pair's combined back face, a `CardDef` registered in the card table by itself so it can be named (CR 201.4e), and never a back face (`back`): a meld card is no double-faced card (CR 713.1), so neither it nor the melded permanent is one to what asks (`Query::double_faced`), nor is a token copy of either, and it can't transform or convert (CR 713.1c). `Game::meld` (`ops::meld`) checks that the two objects are the two cards of one pair - no token, no copy of a card (CR 701.42b-c) - and puts the first onto the battlefield entering as the combined face (`Entering::copy`, so its own "enters" replacements are that face's, CR 614.12) with `Entering::melded` naming the second. As the first arrives (CR 713.6) `merge::meld_with` makes the second a `MergedPart` with `melded` set - no object any more, followed to the permanent by `became` (CR 400.7) - and gives the permanent a `Merge` whose own face is the combined face, recorded as `Event::Melded` after the one zone change. The permanent has only that face's characteristics (CR 713.5c), and its mana value is the sum of its two cards' front faces' (`mana_value_of`), while it has them - and as it is judged before it enters, too. Leaving, it is a merged permanent leaving: one permanent, two cards (CR 713.8). The host shows the meld card, not either card, while nothing is placed over it.
 
 ### Speculative resolution
 
@@ -4911,7 +4919,7 @@ Known gaps:
   timestamp (CR 613.7a), and a locked door's do not. A Room spell's permanent enters with the cast door unlocked
   (CR 709.5d, `ops::spell_door`), and so does the token a copy of a Room spell becomes (CR 707.10f), its copiable values the
   whole card's with the exceptions the spell had (`resolve_copy_as_token`): the door is the token's as it is made
-  (`create_tokens_entering`), so it is judged as it enters with that door's name, mana value and abilities (CR 614.12), and
+  (`ops::HandedOn`), so it is judged as it enters with that door's name, mana value and abilities (CR 614.12), and
   the unlock is recorded with its entry. A token an effect creates as a copy of a Room has both doors locked. Not yet: what
   the walk can't give a door (`CardDef::door_unsupported`: a characteristic-defining, ability-removing or land-type static,
   replacement effects, an enters rule, among others; the card table refuses one).

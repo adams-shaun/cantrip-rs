@@ -343,36 +343,7 @@ fn choosing_a_copy_keeps_the_printed_index_and_linked_card_through_undo_redo() {
 }
 
 fn entry(id: ObjectId, copy: Option<Copiable>) -> Entering {
-    Entering {
-        object: id,
-        emblem: None,
-        controller: YOU,
-        tapped: false,
-        counters: [0; CounterKind::COUNT],
-        copy,
-        copy_counters: [0; CounterKind::COUNT],
-        copied: None,
-        prepared: false,
-        riot_haste: false,
-        chosen_color: None,
-        chosen_subtype: None, chosen_subtype_pair: None,
-        chosen_player: None,
-        chosen_card: None,
-        chosen_option: None,
-        chosen_number: None,
-        chosen_object: None,
-        attach: None,
-        attach_player: None,
-        x: 0,
-        transformed: false,
-        protector: None,
-        read_ahead: None,
-        instead: None,
-        becomes: None,
-        own: None,
-        melded: None,
-        counters_if: None,
-    }
+    Entering { copy, ..Entering::new(id, YOU) }
 }
 
 /// The words of a permanent spell judged as it resolves into its permanent (CR 608.3): its prospective copy values, then
