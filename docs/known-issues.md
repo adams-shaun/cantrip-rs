@@ -795,7 +795,13 @@ than three cards that could lend something from the graveyard, or several of whi
 battlefield both; and two abilities with {T} that each exile a graveyard card (two Molt Tenders) may share the one card. A
 card in the player's hand that makes mana (Elvish Spirit Guide) is not kept apart from a part of the cost that discards or exiles
 a card from that hand. And a spell with assist (Charging Binox, Magma Hellion) is offered as if each card in another
-player's hand made one mana for it, since any of them may (a Spirit Guide) and the offer must not tell which (CR 400.2).
+player's hand made one mana for it, since any of them may (a Spirit Guide) and the offer must not tell which (CR 400.2); and
+whatever it costs, where that player could sacrifice a face-down permanent for mana, or one whose leaving brings back a card in
+exile face down, since what it is may matter (a Necrotic Ooze beside it) and the offer must not tell. A permanent that player controls
+by one they sacrifice (Control Magic, to Krark-Clan Ironworks under Mycosynth Lattice) counts as both players' to make mana with. And
+delve counts each card a mana ability could put into the graveyard, though only one of them could go (a Phyrexian Tower with two
+creatures), and as paying all the generic mana beside one whose effect is the card's own (Gemstone Mine's), which could put anything
+there (`mana_feed`).
 
 The filter lands now share this unstated yield: `lands::filter_two` (Sunken Ruins, Mystic Gate, Fetid Heath, Cascade
 Bluffs, Fire-Lit Thicket, Flooded Grove, Graven Cairns, Rugged Prairie, Twilight Mire, Wooded Bastion) and Cascading

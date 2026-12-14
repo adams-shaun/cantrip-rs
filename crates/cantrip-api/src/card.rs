@@ -5659,6 +5659,10 @@ pub struct CardTable {
     /// Which cards, as permanents, could have what mana can be made hang on the cards in a graveyard (Necrotic Ooze, Lys Alana
     /// Dignitary): a static ability, a cost change or a mana ability, and rules text that says "graveyard".
     pub reads_graveyard: Vec<bool>,
+    /// Which cards have a mana ability whose effect may sacrifice its source (Gemstone Mine's "If there are no mining counters on
+    /// this land, sacrifice it"): one with an effect of its own whose text, after its cost, says "sacrifice". Whether it does now is
+    /// asked of the position (`cantrip_rules`' `later::sacrificed_by_effect`).
+    pub mana_effect_sacrifices: Vec<bool>,
     /// Which cards have a mana ability that is activated from the hand (Elvish Spirit Guide's, CR 113.6, 605.1a).
     pub hand_mana: Vec<bool>,
     /// Whether any card limits the spells cast each turn.
@@ -6129,7 +6133,9 @@ pub fn mutating_face(whole: &'static CardDef) -> Option<&'static CardDef> {
 
 /// Whether a static ability of `card` could keep mana from being made while its permanent is on the battlefield, by what kind
 /// of rule it is: one that forbids activating abilities (Collector Ouphe, CR 602.5), paying a cost or sacrificing (CR
-/// 101.2), putting a counter on something, or triggering (CR 603.2); one that changes the mana a permanent produces (Damping
+/// 101.2), gaining life, which could pay for a mana ability (Rampaging Ferocidon beside The Great Henge and Mana Confluence, CR
+/// 119.7), putting a counter on something, or triggering (CR 603.2); one that changes who controls a permanent (Control Magic on
+/// the creature of a player its controller assists, CR 613.1b); one that changes the mana a permanent produces (Damping
 /// Sphere, CR 106.12b); or one that changes what objects are (Magus of the Moon, CR 305.7, 613.1c-e) or takes abilities away
 /// (613.1f). Not one that only gives something - an ability, power - which its permanent's leaving takes away: that could
 /// be used before. One that changes what things cost is asked what it changes (`cost_changes`), so it is not counted here.
@@ -6137,12 +6143,13 @@ fn could_hold_mana_back(card: &CardDef) -> bool {
     !card.activation_rules.is_empty()
         || !card.cost_bans.is_empty()
         || !card.sacrifice_bans.is_empty()
+        || !card.cant_gain_life.is_empty()
         || !card.counter_bans.is_empty()
         || !card.player_counter_bans.is_empty()
         || !card.trigger_rules.is_empty()
         || card.replacements.iter().any(|r| r.kind == ReplacementKind::ManaProduction)
         || card.statics.iter().any(|s| {
-            s.from == ZoneKind::Battlefield && !s.own && (matches!(s.layer, Layer::Text | Layer::Type | Layer::Color) || s.loses_all)
+            s.from == ZoneKind::Battlefield && !s.own && (matches!(s.layer, Layer::Control | Layer::Text | Layer::Type | Layer::Color) || s.loses_all)
         })
 }
 
@@ -6400,6 +6407,13 @@ impl CardTable {
                 could && (says(c.text) || c.abilities.iter().chain(c.delayed).any(|a| says(a.text())) || c.statics.iter().any(|s| says(s.text)))
             })
             .collect();
+        let mana_effect_sacrifices: Vec<bool> = cards
+            .iter()
+            .map(|c| {
+                let says = |text: &str| text.split_once(": ").is_some_and(|(_, effect)| effect.contains("sacrifice"));
+                c.abilities.iter().chain(c.delayed).any(|a| matches!(a, AbilityDef::Activated(d) if d.is_mana_ability() && d.mana.is_some() && says(d.text)))
+            })
+            .collect();
         let hand_mana: Vec<bool> =
             cards.iter().map(|c| c.abilities.iter().any(|a| matches!(a, AbilityDef::Activated(d) if d.from == ZoneKind::Hand && d.is_mana_ability()))).collect();
         let any_cast_limit = cards.iter().any(|c| c.cast_limit > 0);
@@ -6533,6 +6547,7 @@ impl CardTable {
             changes_moves,
             graveyard_sources,
             reads_graveyard,
+            mana_effect_sacrifices,
             hand_mana,
             any_cast_limit,
             block_rules,

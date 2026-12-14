@@ -3399,6 +3399,19 @@ board turns on chance, on a card hidden from the player (CR 400.2) or on a cost 
 cost counts as payable. The other parts of an activated ability's cost, chosen once its mana is paid, are judged on each board too
 (`payable_after_leaving`), and so is what the payment puts into the graveyard (`mana_feed`).
 
+A mana ability's own effect may be what takes its source (Gemstone Mine's "If there are no mining counters on this land, sacrifice
+it"): the ability is run on a copy, its {T} and counters paid, to see whether it goes now (`later::sacrificed_by_effect`, asked only of
+a card `CardTable::mana_effect_sacrifices` names that holds something back), so one with counters left changes nothing.
+
+With assist (CR 702.132a) the chosen player activates mana abilities first and the caster after, so what the one takes frees the
+other's mana and never the reverse: the caster's is judged on each board the helper could leave (`later::assisting`). Each of
+those is a position to pay from like any other, from which the caster's own sacrifices are looked for in turn, so whatever is
+asked of it - the mana, the creatures convoke taps, the cards delve exiles - comes to the same boards. `Game::later_boards` is
+how many may be made from a position: `MOST_BOARDS` from the game's, that many shared out among the boards the helper could leave
+for those beyond them, and none from a board reached, so they never nest; past it the spell counts as payable. What another
+player could pay is judged as the caster may be told it (CR 400.2): a face-down permanent of theirs that a mana ability could
+take leaves it unknown, whatever its card is.
+
 The mana abilities of the cards in a player's hand (Elvish Spirit Guide) are sources as permanents are (`hand_sources`), each
 used once, and not for that card itself being cast, which has left the hand (CR 601.2a). Another player's are told to nobody
 (CR 400.2): where one could pay with assist, each card of their hand counts as a mana, whatever it is (`assist_could_pay`).

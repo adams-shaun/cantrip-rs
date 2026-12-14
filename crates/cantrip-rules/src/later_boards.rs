@@ -17,9 +17,9 @@
 
 use super::*;
 
-/// How many boards are made for one payment. Two permanents that each hold mana back make four, three fifteen: more are on a
-/// board at once, each of them one a mana ability could take, only where somebody built it to be.
-const MOST_BOARDS: u32 = 40;
+/// How many boards are made for one payment (`Game::later_boards`). Two permanents that each hold mana back make four, three
+/// fifteen: more are on a board at once, each of them one a mana ability could take, only where somebody built it to be.
+pub(crate) const MOST_BOARDS: u32 = 40;
 /// How many permanents whose cards in a graveyard would let more mana be made are each taken in turn; with more, they are
 /// judged as though all of them were there at once and on the battlefield still (`explore`).
 const MOST_LENDING: usize = 3;
@@ -41,6 +41,9 @@ pub(super) struct Taking {
     pub(super) outlet: bool,
     /// The sources of those that take only themselves (Lotus Petal).
     pub(super) themselves: Vec<ObjectId>,
+    /// Those whose effect may sacrifice their source as they resolve (Gemstone Mine's), not asked yet whether it would now
+    /// (`sacrificed_by_effect`): each as it is asked, with its cost as changed.
+    pub(super) by_effect: Vec<(Asker, &'static ActivatedDef, Cost)>,
     /// Some mana ability could not be activated for a condition not met (CR 602.5b) or for want of cards in a graveyard, or
     /// makes as much as its source's power, which may be greater by then.
     pub(super) unmet: bool,
@@ -65,7 +68,7 @@ impl Taking {
     }
 
     pub(super) fn any(&self) -> bool {
-        self.outlet || !self.themselves.is_empty()
+        self.outlet || !self.themselves.is_empty() || !self.by_effect.is_empty()
     }
 }
 
@@ -281,6 +284,11 @@ impl Seen {
         })
     }
 
+    /// Whether some ability could take a permanent.
+    fn takes(&self) -> bool {
+        !self.takers.is_empty() || self.uses.iter().any(Uses::sacrificed)
+    }
+
     /// Whether some ability could take `id`.
     fn takeable(&self, id: ObjectId) -> bool {
         self.sacrificeable(id) || self.takers.iter().any(|t| t.targets.iter().any(|&(target, ..)| target == id))
@@ -343,38 +351,110 @@ fn holds_back(cx: &Cx, player: PlayerId, id: ObjectId, lasting: &[ObjectId], unm
         && !cx.lost_all_abilities(id)
 }
 
+/// `holds_back` for the player whose spell another assists with (CR 702.132a), where they could take permanents of their own
+/// after (`may_take_some`): whatever rule `id` may impose then, though nothing that it holds back could make mana yet (a Petal that
+/// has no abilities until a creature of theirs is sacrificed, and is taxed besides).
+fn may_hold_back(cx: &Cx, id: ObjectId) -> bool {
+    cx.cards().texts(cx.s(), cx.s().obj(id)).any(|c| {
+        let card = cx.card(c);
+        let bits = [&cx.cards().holds_mana_back, &cx.cards().changes_moves];
+        bits.iter().any(|bits| bits[c.0 as usize]) || !card.cost_changes.is_empty() || !card.cost_additions.is_empty() || card.statics.iter().any(|s| s.from == ZoneKind::Battlefield && !s.own)
+    })
+}
+
 /// Whether the card of `id` in its owner's graveyard may let mana be made that could not be: a card with a static ability that
 /// functions there (Anger); and, where a permanent asks something of the cards there (`read`), any card if some mana ability is
 /// short of a condition or a card (`unmet`: Lys Alana Dignitary's, a creature's whose power the graveyard gives it), and one with a
 /// mana ability if none is (Necrotic Ooze, which has it then).
-fn may_lend(cx: &Cx, id: ObjectId, unmet: bool, read: bool) -> bool {
+///
+/// One face down that `viewer` may not see (CR 708.5) may be any of those: what it is, is not asked.
+fn may_lend(cx: &Cx, viewer: PlayerId, id: ObjectId, unmet: bool, read: impl Fn() -> bool) -> bool {
     let obj = cx.s().obj(id);
+    if crate::hidden_from(cx.s(), viewer, id) {
+        return !obj.token;
+    }
     // A token is no card (CR 108.2b), and is in no graveyard once the state-based actions have looked.
     !obj.token
         && (cx.cards().graveyard_sources[obj.card.0 as usize]
-            || read && (unmet || cx.card(obj.card).abilities.iter().any(|a| matches!(a, AbilityDef::Activated(d) if d.is_mana_ability()))))
+            || (unmet || cx.card(obj.card).abilities.iter().any(|a| matches!(a, AbilityDef::Activated(d) if d.is_mana_ability()))) && read())
 }
 
-/// Whether some permanent has an ability that asks something of the cards in a graveyard (`CardTable::reads_graveyard`).
+/// Whether some permanent has an ability that asks something of the cards in a graveyard (`CardTable::reads_graveyard`), or would
+/// once it is back: what is exiled or phased out until another leaves (CR 610.3, 610.4), as the caster's is after the cards of who
+/// assists them are there.
 fn graveyards_read(cx: &Cx) -> bool {
-    cx.s().battlefield().iter().any(|&id| cx.cards().texts(cx.s(), cx.s().obj(id)).any(|c| cx.cards().reads_graveyard[c.0 as usize]))
+    let s = cx.s();
+    let reads = |id: ObjectId| cx.cards().texts(s, s.obj(id)).any(|c| cx.cards().reads_graveyard[c.0 as usize]);
+    s.battlefield().iter().chain(s.zone(Zone::PHASED_OUT)).any(|&id| reads(id))
+        // One exiled face down may be any card (CR 406.3).
+        || s.seats().flat_map(|p| s.zone(Zone::exile(p))).any(|&id| s.obj(id).exiled.is_some_and(|link| link.until_leaves) && (s.obj(id).face_down || reads(id)))
 }
 
 /// Whether taking one of the permanents the mana abilities could take (`takes`) may let more mana be made: the question that
 /// decides whether any other board is looked at.
-pub(super) fn may_free(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, takes: &Taking) -> bool {
+pub(super) fn may_free(cx: &Cx, player: PlayerId, viewer: PlayerId, skip: Option<ObjectId>, takes: &Taking) -> bool {
     // A board reached already is judged as it stands: those beyond it are reached on the way (`explore`).
-    if cx.g.later_board {
+    if cx.g.later_boards == 0 {
         return false;
     }
-    let lasting = lasted_for(cx);
-    let read = std::cell::OnceCell::new();
-    let frees = |id: ObjectId| skip != Some(id) && (!cx.s().obj(id).token && may_lend(cx, id, takes.unmet, *read.get_or_init(|| graveyards_read(cx))) || holds_back(cx, player, id, &lasting, takes.unmet, false));
+    let whose = [player];
+    let frees = frees(cx, &whose, viewer, takes.unmet);
+    let frees = |id: ObjectId| skip != Some(id) && frees(id);
     if takes.outlet {
         cx.s().battlefield().iter().any(|&id| cx.s().obj(id).controller == player && frees(id))
     } else {
         takes.themselves.iter().any(|&id| frees(id))
+            || takes.by_effect.iter().any(|(asker, def, cost)| frees(asker.source) && sacrificed_by_effect(cx, asker, def, cost) != Some(false))
     }
+}
+
+/// Whether a permanent's leaving may let one of `players` make more mana, as `viewer` may be told (`holds_back`, `may_lend`).
+fn frees<'a>(cx: &'a Cx, players: &'a [PlayerId], viewer: PlayerId, unmet: bool) -> impl Fn(ObjectId) -> bool + use<'a> {
+    let lasting = lasted_for(cx);
+    let read = std::cell::OnceCell::new();
+    move |id| {
+        may_lend(cx, viewer, id, unmet, || *read.get_or_init(|| graveyards_read(cx))) || players.iter().any(|&p| holds_back(cx, p, id, &lasting, unmet, false))
+    }
+}
+
+/// Whether the mana ability `def`, asked as `asker`, sacrifices its source as it resolves, were it activated now for `cost`
+/// (Gemstone Mine's, if the mining counter its cost removes is the last): what the ability does on a copy, its {T} and counters
+/// paid. `None` where that can't be told: it asks something, turns on chance or on a hidden card, or takes something else.
+#[cold]
+#[inline(never)]
+pub(super) fn sacrificed_by_effect(cx: &Cx, asker: &Asker, def: &ActivatedDef, cost: &Cost) -> Option<bool> {
+    let Some(effect) = def.mana else { return Some(false) };
+    let (player, source) = (asker.controller, asker.source);
+    let mut copy = copy_to_run(cx, &[]);
+    let frame = copy.state.agenda.len() - 1;
+    let mut run = Cx { frame, cursor: 0, mana_source: None, doer: None, ..view(cx, &mut copy) };
+    let done = run.acting_as(player, |run| {
+        if cost.tap {
+            run.st().update_obj(source, |o| o.tapped = true);
+        }
+        pay_life_and_counters(run, player, source, &Cost { life: 0, energy: 0, ..*cost });
+        effect(run, asker, Some(Color::White))
+    });
+    let chance = copy.hypothetical_chance.take().is_some_and(|c| c.chosen_len() > 0);
+    if done.is_err() || chance || hidden_met(cx, &copy, player) {
+        return None;
+    }
+    let there = |id: ObjectId| live(&copy.state, id) && copy.state.obj(id).zone.is(ZoneKind::Battlefield);
+    if cx.s().battlefield().iter().any(|&id| id != source && !there(id)) {
+        return None;
+    }
+    Some(!there(source))
+}
+
+/// A copy of the position to run something on, its last frame given these `answers` to what is asked.
+fn copy_to_run(cx: &Cx, answers: &[Answer]) -> crate::Game {
+    let mut copy = advice_game(cx.g);
+    copy.later_boards = 0;
+    copy.hypothetical_chance = Some(HypotheticalChance::new(Vec::new()));
+    copy.state.frame_push(cantrip_state::Frame::new(cantrip_state::FrameKind::Settle));
+    let frame = copy.state.agenda.len() - 1;
+    copy.state.update_frame(frame, |f| f.answers = answers.iter().cloned().map(|a| (None, a)).collect());
+    copy
 }
 
 /// Whether `a` and `b` are alike for all a payment could ask (two Treasures): taking the one or the other leaves the same.
@@ -408,18 +488,14 @@ fn view<'a>(cx: &Cx, game: &'a mut crate::Game) -> Cx<'a> {
 /// The boards `taken` (each permanent with how) could leave, `tapped` tapped for the same cost first: one for each way the
 /// questions asked as they go can be answered (which permanent an Aura returns attached to, CR 303.4f). None of them where the
 /// first stays on the battlefield after all. `None` where not every board could be told: too many, one that turns on chance, or
-/// one that a card hidden from the player would tell of (`hidden_met`).
-fn boards_after(cx: &Cx, player: PlayerId, taken: &[(ObjectId, Taken)], tapped: Option<ObjectId>, left: &mut u32) -> Option<Vec<crate::Game>> {
+/// one that a card hidden from `viewer` would tell of (`hidden_met`).
+fn boards_after(cx: &Cx, player: PlayerId, viewer: PlayerId, taken: &[(ObjectId, Taken)], tapped: Option<ObjectId>, left: &mut u32) -> Option<Vec<crate::Game>> {
     let mut boards = Vec::new();
     let mut waiting: Vec<Vec<Answer>> = vec![Vec::new()];
     while let Some(answers) = waiting.pop() {
         *left = left.checked_sub(1)?;
-        let mut copy = advice_game(cx.g);
-        copy.later_board = true;
-        copy.hypothetical_chance = Some(HypotheticalChance::new(Vec::new()));
-        copy.state.frame_push(cantrip_state::Frame::new(cantrip_state::FrameKind::Settle));
+        let mut copy = copy_to_run(cx, &answers);
         let frame = copy.state.agenda.len() - 1;
-        copy.state.update_frame(frame, |f| f.answers = answers.iter().cloned().map(|a| (None, a)).collect());
         let mut run = Cx { frame, cursor: 0, mana_source: None, doer: None, ..view(cx, &mut copy) };
         run.acting_as(player, |run| {
             if let Some(id) = tapped {
@@ -435,7 +511,7 @@ fn boards_after(cx: &Cx, player: PlayerId, taken: &[(ObjectId, Taken)], tapped: 
             }
         });
         let chance = copy.hypothetical_chance.take().is_some_and(|c| c.chosen_len() > 0);
-        if chance || hidden_met(cx, &copy, player) {
+        if chance || hidden_met(cx, &copy, viewer) {
             return None;
         }
         if let Some(request) = copy.state.agenda[frame].pending.clone() {
@@ -466,13 +542,31 @@ struct Asked {
     skip: Option<ObjectId>,
     window: ManaWindow,
     work_out: bool,
-    hand: bool,
+    /// Who is told the answer: nothing hidden from them is read (CR 400.2).
+    viewer: PlayerId,
+    /// The player whose spell `player` assists with (CR 702.132a), who activates their own mana abilities after: what holds their
+    /// mana back is worth taking too.
+    caster: Option<PlayerId>,
+}
+
+impl Asked {
+    /// The same of the player whose spell is assisted with (`caster`).
+    fn of_caster(self) -> Asked {
+        Asked { player: self.caster.unwrap_or(self.player), viewer: self.caster.unwrap_or(self.viewer), caster: None, ..self }
+    }
+}
+
+/// Whether the player whose spell is assisted with could do something on this board that they could not on the one they could do
+/// `before` on: none where no spell is (`Asked::caster`), `None` where it can't be told.
+fn adds_to_caster(cx: &Cx, asked: Asked, before: Option<&Seen>) -> Option<bool> {
+    let Some(before) = before else { return Some(false) };
+    Some(sources(cx, asked.of_caster())?.adds_to(std::slice::from_ref(before)))
 }
 
 /// What each source of the player's could do on the board `cx` is of (`Seen`): `None` where some ability's mana can't be told.
 fn sources(cx: &Cx, asked: Asked) -> Option<Seen> {
     let mut seen = None;
-    available_on(cx, asked.player, asked.skip, asked.window, true, None, asked.work_out, &[], asked.hand, View::Sources(&mut seen));
+    available_on(cx, asked.player, asked.skip, asked.window, true, None, asked.work_out, &[], asked.viewer, View::Sources(&mut seen));
     seen
 }
 
@@ -484,19 +578,34 @@ type Visit<'a> = &'a mut dyn FnMut(&Cx, &[Seen], bool) -> bool;
 /// mana back, each board before those beyond it. False where some board could not be judged, or `visit` said so.
 fn explore(cx: &Cx, asked: Asked, path: &[Seen], left: &mut u32, visit: Visit) -> bool {
     let Some(seen) = path.last() else { return true };
+    // What the caster could do here, whose spell the player assists with.
+    let casting = match asked.caster {
+        Some(_) => match sources(cx, asked.of_caster()) {
+            Some(seen) => Some(seen),
+            None => return false,
+        },
+        None => None,
+    };
+    // What they could take after lets more be held back than can be told from here.
+    let casts_on = casting.as_ref().is_some_and(|c| c.takes());
+    let unmet = seen.unmet || casts_on || casting.as_ref().is_some_and(|c| c.unmet);
     let lasting = lasted_for(cx);
     let read = graveyards_read(cx);
     let takeable: Vec<ObjectId> = cx.permanents_of(asked.player).into_iter().filter(|&id| asked.skip != Some(id) && seen.takeable(id)).collect();
-    let lends = |id: ObjectId| seen.sacrificeable(id) && may_lend(cx, id, seen.unmet, read);
+    let lends = |id: ObjectId| seen.sacrificeable(id) && may_lend(cx, asked.viewer, id, unmet, || read);
     let moves = !lasting.is_empty() || takeable.iter().any(|&id| lends(id));
+    let holds = |id: ObjectId| casts_on && may_hold_back(cx, id) || [Some(asked.player), asked.caster].into_iter().flatten().any(|p| holds_back(cx, p, id, &lasting, unmet, moves));
     let mut holders: Vec<ObjectId> = Vec::new();
     // Those that only their cards in a graveyard could free anything by.
     let mut lending: Vec<ObjectId> = Vec::new();
     for id in takeable {
-        let list = if holds_back(cx, asked.player, id, &lasting, seen.unmet, moves) {
+        let list = if holds(id) {
             &mut holders
         } else if lends(id) {
-            &mut lending
+            if crate::hidden_from(cx.s(), asked.viewer, id) {
+                return false;
+            }
+            if casts_on { &mut holders } else { &mut lending }
         } else {
             continue;
         };
@@ -512,10 +621,11 @@ fn explore(cx: &Cx, asked: Asked, path: &[Seen], left: &mut u32, visit: Visit) -
         let mut copy = with_cards_in_graveyards(cx, &lending);
         let board = view(cx, &mut copy);
         let Some(there) = sources(&board, asked) else { return false };
-        if there.adds_to(path) {
+        let Some(casts_more) = adds_to_caster(&board, asked, casting.as_ref()) else { return false };
+        if there.adds_to(path) || casts_more {
             let mut enough = Vec::new();
             for &id in &lending {
-                match taken_adds(cx, asked, path, id, left) {
+                match taken_adds(cx, asked, path, casting.as_ref(), id, left) {
                     None => return false,
                     Some(true) => enough.push(id),
                     Some(false) => {}
@@ -540,7 +650,7 @@ fn explore(cx: &Cx, asked: Asked, path: &[Seen], left: &mut u32, visit: Visit) -
     for id in holders {
         for way in ways(cx, path, id, &lasting) {
             let Some(way) = way else { return false };
-            let Some(mut boards) = boards_after(cx, asked.player, &way.taken, way.tapped, left) else { return false };
+            let Some(mut boards) = boards_after(cx, asked.player, asked.viewer, &way.taken, way.tapped, left) else { return false };
             for board in &mut boards {
                 let board = view(cx, board);
                 let Some(after) = sources(&board, asked) else { return false };
@@ -558,14 +668,15 @@ fn explore(cx: &Cx, asked: Asked, path: &[Seen], left: &mut u32, visit: Visit) -
 }
 
 /// Whether some board reached by taking `id` alone lets something be done that none of `path` did: `None` where not judged.
-fn taken_adds(cx: &Cx, asked: Asked, path: &[Seen], id: ObjectId, left: &mut u32) -> Option<bool> {
+fn taken_adds(cx: &Cx, asked: Asked, path: &[Seen], casting: Option<&Seen>, id: ObjectId, left: &mut u32) -> Option<bool> {
     for way in ways(cx, path, id, &[]) {
         let way = way?;
-        for mut board in boards_after(cx, asked.player, &way.taken, way.tapped, left)? {
-            let after = sources(&view(cx, &mut board), asked)?;
+        for mut board in boards_after(cx, asked.player, asked.viewer, &way.taken, way.tapped, left)? {
+            let board = view(cx, &mut board);
+            let after = sources(&board, asked)?;
             let mut on = path.to_vec();
             way.restrict(&mut on);
-            if after.adds_to(&on) {
+            if after.adds_to(&on) || adds_to_caster(&board, asked, casting)? {
                 return Some(true);
             }
         }
@@ -576,7 +687,7 @@ fn taken_adds(cx: &Cx, asked: Asked, path: &[Seen], id: ObjectId, left: &mut u32
 /// A copy of the position with a card like each of `ids` in its owner's graveyard besides.
 fn with_cards_in_graveyards(cx: &Cx, ids: &[ObjectId]) -> crate::Game {
     let mut copy = advice_game(cx.g);
-    copy.later_board = true;
+    copy.later_boards = 0;
     for &id in ids {
         let o = cx.s().obj(id);
         let zone = Zone::graveyard(o.owner);
@@ -664,14 +775,23 @@ impl Way {
     }
 }
 
+/// A board the player who assists with a spell could leave its caster with (`assisting`).
+struct Helped {
+    /// The position, which the caster pays from as from any: what it lets them take in turn is looked for from it
+    /// (`Game::later_boards`).
+    game: crate::Game,
+    /// What the helper could pay with by then.
+    by: Available,
+}
+
 /// Visits each board reached (`explore`) from the one `cx` is of, judged from a copy of it so that nothing asked on the way
 /// looks for boards again. False where some could not be judged.
 fn every_board(cx: &Cx, asked: Asked, visit: Visit) -> bool {
     let mut copy = advice_game(cx.g);
-    copy.later_board = true;
+    copy.later_boards = 0;
     let here = view(cx, &mut copy);
     let Some(seen) = sources(&here, asked) else { return false };
-    explore(&here, asked, &[seen], &mut { MOST_BOARDS }, visit)
+    explore(&here, asked, &[seen], &mut { cx.g.later_boards }, visit)
 }
 
 /// What the player would have to pay with on each board reached that lets more mana be made, or, where permanents may be tapped
@@ -679,21 +799,31 @@ fn every_board(cx: &Cx, asked: Asked, visit: Visit) -> bool {
 #[allow(clippy::too_many_arguments)]
 #[cold]
 #[inline(never)]
-pub(super) fn availables(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaWindow, tap: Option<TapFor>, work_out: bool, claims: &[Claim], hand: bool) -> Option<Vec<Available>> {
+pub(super) fn availables(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaWindow, tap: Option<TapFor>, work_out: bool, claims: &[Claim], viewer: PlayerId) -> Option<Vec<Available>> {
+    let asked = Asked { player, skip, window, work_out, viewer, caster: None };
     let mut found = Vec::new();
     let taps = tap.is_some() || !claims.is_empty();
-    let judged = every_board(cx, Asked { player, skip, window, work_out, hand }, &mut |board, path, adds| {
+    let judged = every_board(cx, asked, &mut |board, path, adds| {
         let Some((_, before)) = path.split_last().filter(|_| adds || taps) else { return true };
         // What the cost taps is tapped last of all (CR 601.2h): it is there on the last board, or nothing is paid with it.
         if claims.iter().any(|claim| claim.eligible(board, player, skip).len() < claim.p.count as usize) {
             return true;
         }
-        let a = available_on(board, player, skip, window, true, tap, work_out, claims, hand, View::After(before));
+        let a = available_on(board, player, skip, window, true, tap, work_out, claims, viewer, View::After(before));
         let told = !a.unknown;
         found.push(a);
         told
     });
     judged.then_some(found)
+}
+
+/// Whether some mana ability of `player`'s is one that a permanent's leaving may let be activated, or make more by (`Taking::unmet`):
+/// it has a condition, is paid for from a graveyard, or makes as much as a power.
+fn some_unmet(cx: &Cx, player: PlayerId) -> bool {
+    let may_be = |def: &ActivatedDef| {
+        def.is_mana_ability() && (def.condition.is_some() || pays_from_graveyard(def, &def.cost) || matches!(def.mana_capability, Some(ManaCapability::CurrentPowerOneColor)))
+    };
+    cx.permanents_of(player).into_iter().any(|id| cx.chars(id).abilities().filter_map(|a| activated(cx, a)).any(may_be))
 }
 
 /// Asks `visit` of each board reached while `player` pays a cost, where the mana abilities may take permanents: false where some
@@ -702,10 +832,83 @@ pub(super) fn availables(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wind
 #[cold]
 #[inline(never)]
 pub(super) fn while_paying(cx: &Cx, player: PlayerId, visit: &mut dyn FnMut(&Cx, usize) -> bool) -> bool {
-    let conditional = |def: &ActivatedDef| def.is_mana_ability() && (def.condition.is_some() || def.cost.exile_from_graveyard > 0);
-    let unmet = cx.permanents_of(player).into_iter().any(|id| cx.chars(id).abilities().filter_map(|a| activated(cx, a)).any(conditional));
-    if !may_free(cx, player, None, &Taking { outlet: true, themselves: Vec::new(), unmet }) {
+    if !may_free(cx, player, player, None, &Taking { outlet: true, unmet: some_unmet(cx, player), ..Default::default() }) {
         return true;
     }
-    every_board(cx, Asked { player, skip: None, window: ManaWindow::Payment, work_out: false, hand: true }, &mut |board, path, _| visit(board, path.len() - 1))
+    every_board(cx, Asked { player, skip: None, window: ManaWindow::Payment, work_out: false, viewer: player, caster: None }, &mut |board, path, _| visit(board, path.len() - 1))
+}
+
+/// Whether a mana ability of `player`'s, who has `a` to pay with, may take a permanent off the battlefield.
+pub(super) fn may_take(cx: &Cx, player: PlayerId, a: &Available) -> bool {
+    if a.unknown { may_take_some(cx, player) } else { a.takes }
+}
+
+/// `may_take` by the abilities alone, whether or not they could be activated now, or would sacrifice their source now.
+fn may_take_some(cx: &Cx, player: PlayerId) -> bool {
+    let takes = |ability: AbilityRef| {
+        activated(cx, ability).is_some_and(|def| def.is_mana_ability() && (activation_takes_a_permanent(def) || cx.cards().mana_effect_sacrifices[ability.card.0 as usize]))
+    };
+    imposed_any(cx) || cx.permanents_of(player).into_iter().any(|id| cx.chars(id).abilities().any(takes))
+}
+
+/// Asks `visit` of each board `helper` could leave the spell's `caster` with, taking permanents for the mana they assist with, and of
+/// what each of them could pay with by then, the helper and the caster (CR 702.132a: once the one activates no more mana abilities,
+/// the other has a chance to): the ban of a Collector Ouphe of the helper's is over for both. The caster's is `like` what they have
+/// as the board is (`Available::again`). As the caster may be told it. False where `visit` said so or some board could not be judged;
+/// nothing is asked where nothing the helper has holds anything back.
+///
+/// Each is a position the caster pays from as from any (`Helped`): all that is asked of it there - what there is to pay with, the
+/// creatures convoke taps, what a mana ability puts into the graveyard for delve - comes to the boards the caster's own sacrifices
+/// reach after. What the spell is by then, which mana may be limited by (CR 106.6), is judged there too (`SpellsAsCast`): an Arcane
+/// Adaptation that the helper's Deputy of Detention had exiled is back. No more boards are made for one such question, from all of
+/// the helper's together, than for one payment.
+#[cold]
+#[inline(never)]
+pub(super) fn assisting(cx: &Cx, caster: PlayerId, helper: PlayerId, like: &Available, visit: &mut dyn FnMut(&Cx, &Available, &Available) -> bool) -> bool {
+    let both = [helper, caster];
+    let casts_on = may_take_some(cx, caster);
+    let frees = frees(cx, &both, caster, casts_on || both.into_iter().any(|p| some_unmet(cx, p)));
+    if !cx.permanents_of(helper).into_iter().any(|id| frees(id) || casts_on && may_hold_back(cx, id)) {
+        return true;
+    }
+    let mut boards = helped(cx, caster, helper);
+    let skip = (like.skip != ObjectId::NONE).then_some(like.skip);
+    let way = cx.g.spells_as_cast.borrow().way;
+    boards.as_mut().is_some_and(|boards| {
+        boards.iter_mut().all(|Helped { game, by }| {
+            game.spells_as_cast.get_mut().way = way;
+            let mut board = view(cx, game);
+            // Asked again where a spell turns out other than the card there, as an offer is (`priority_options`).
+            loop {
+                let more = visit(&board, by, &like.again(&board, caster, skip));
+                if !judge_spells_as_cast(&mut board) {
+                    break more;
+                }
+            }
+        })
+    })
+}
+
+/// Each board `helper` could leave `caster` with (`assisting`): `None` where not every one could be judged.
+fn helped(cx: &Cx, caster: PlayerId, helper: PlayerId) -> Option<Vec<Helped>> {
+    let asked = Asked { player: helper, skip: None, window: ManaWindow::Payment, work_out: false, viewer: caster, caster: Some(caster) };
+    let offering = cx.g.spells_as_cast.borrow().open;
+    let mut boards = Vec::new();
+    let told = every_board(cx, asked, &mut |board, path, _| {
+        if let Some((_, before)) = path.split_last() {
+            let by = available_on(board, helper, None, ManaWindow::Payment, true, None, false, &[], caster, View::After(before));
+            let game = advice_game(board.g);
+            if offering {
+                game.spells_as_cast.replace(SpellsAsCast::open(board, caster));
+            }
+            boards.push(Helped { game, by });
+        }
+        true
+    });
+    // At least one each: every board here took one of those this position may have.
+    let each = cx.g.later_boards / count_u32(boards.len()).max(1);
+    for board in &mut boards {
+        board.game.later_boards = each;
+    }
+    told.then_some(boards)
 }
