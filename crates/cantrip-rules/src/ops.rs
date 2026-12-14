@@ -2605,7 +2605,7 @@ pub fn put_onto_battlefield_and_into_hand(
 
 fn put_onto_battlefield_into(
     cx: &mut Cx,
-    mut moves: Vec<Moving>,
+    moves: Vec<Moving>,
     objects: &[(ObjectId, PlayerId, bool)],
     reason: ZoneReason,
     with: &[(CounterKind, i32)],
@@ -2614,6 +2614,23 @@ fn put_onto_battlefield_into(
     attacking: &[(ObjectId, Target)],
     putters: &[(ObjectId, PutBy)],
 ) -> R<Vec<ObjectId>> {
+    cx.one_event(|cx| {
+        let moves = cx.working_out(|cx| entries_into(cx, moves, objects, with, becomes, counters_if, attacking, putters))?;
+        Ok(move_together(cx, &moves, reason))
+    })
+}
+
+/// The moves of `put_onto_battlefield_into`, each entry prepared: `moves`, then those of `objects` that can enter.
+fn entries_into(
+    cx: &mut Cx,
+    mut moves: Vec<Moving>,
+    objects: &[(ObjectId, PlayerId, bool)],
+    with: &[(CounterKind, i32)],
+    becomes: Option<Becomes>,
+    counters_if: Option<CountersIf>,
+    attacking: &[(ObjectId, Target)],
+    putters: &[(ObjectId, PutBy)],
+) -> R<Vec<Moving>> {
     // What leaves the battlefield in this move is gone as each entering permanent is judged (CR 101.4, 614.12), and nothing
     // that moves in it can be chosen to change zones by what modifies how one enters (CR 614.13a).
     let moving: Vec<ObjectId> =
@@ -2633,7 +2650,7 @@ fn put_onto_battlefield_into(
         }
     }
     crate::attach::choose_aura_hosts(cx, &mut moves)?;
-    Ok(move_together(cx, &moves, reason))
+    Ok(moves)
 }
 
 /// Whether `id` would enter the battlefield as an instant or sorcery card, which can't (CR 304.4, 307.4, 110.4, 400.4a): if
@@ -2724,17 +2741,20 @@ pub fn put_onto_battlefield_as(
     if transformed && cx.cards().backs[cx.s().obj(id).card.0 as usize].is_none() {
         return Ok(id);
     }
-    // Nor does one a static ability keeps from entering (CR 101.2, 101.3), nor an instant or sorcery face (CR 304.4, 307.4).
-    if crate::static_rules::cant_enter(cx, id) || instant_or_sorcery_entering(cx, id, transformed) {
-        return Ok(id);
-    }
-    let mut entering = Entering { tapped, counters: entry_counters(with), transformed, ..Entering::new(id, controller) };
-    prepare_entry(cx, &mut entering)?;
-    // Turned over by its own daybound as it would enter (CR 702.145b), it is judged as that face (CR 304.4, 307.4).
-    if entering.transformed && !transformed && instant_or_sorcery_entering(cx, id, true) {
-        return Ok(id);
-    }
-    Ok(move_together(cx, &[Moving { entering: Some(entering), ..Moving::to(id, Zone::BATTLEFIELD) }], reason).first().copied().unwrap_or(id))
+    cx.one_event(|cx| {
+        // It may have left with a player who left the game at one of its questions (CR 800.4a). Nor does one a static ability keeps
+        // from entering (CR 101.2, 101.3), nor an instant or sorcery face (CR 304.4, 307.4).
+        if !live(cx.s(), id) || crate::static_rules::cant_enter(cx, id) || instant_or_sorcery_entering(cx, id, transformed) {
+            return Ok(id);
+        }
+        let mut entering = Entering { tapped, counters: entry_counters(with), transformed, ..Entering::new(id, controller) };
+        cx.working_out(|cx| prepare_entry(cx, &mut entering))?;
+        // Turned over by its own daybound as it would enter (CR 702.145b), it is judged as that face (CR 304.4, 307.4).
+        if entering.transformed && !transformed && instant_or_sorcery_entering(cx, id, true) {
+            return Ok(id);
+        }
+        Ok(move_together(cx, &[Moving { entering: Some(entering), ..Moving::to(id, Zone::BATTLEFIELD) }], reason).first().copied().unwrap_or(id))
+    })
 }
 
 /// Meld (CR 701.42a, 713.6): puts `first` and `second`, the two cards of a meld pair, onto the battlefield under
@@ -2744,6 +2764,10 @@ pub fn put_onto_battlefield_as(
 /// copy of a card, or two cards that are no pair stay where they are (CR 701.42b-c), as do the two where a static ability
 /// keeps the permanent from entering (CR 101.2). The melded permanent, if they melded.
 pub fn meld(cx: &mut Cx, first: ObjectId, second: ObjectId, controller: PlayerId) -> R<Option<ObjectId>> {
+    cx.one_event(|cx| meld_as_one_event(cx, first, second, controller))
+}
+
+fn meld_as_one_event(cx: &mut Cx, first: ObjectId, second: ObjectId, controller: PlayerId) -> R<Option<ObjectId>> {
     if first == second || !live(cx.s(), first) || !live(cx.s(), second) {
         return Ok(None);
     }
@@ -2756,7 +2780,7 @@ pub fn meld(cx: &mut Cx, first: ObjectId, second: ObjectId, controller: PlayerId
         return Ok(None);
     }
     let mut entering = Entering { copy: Some(Copiable::of(into)), melded: Some(second), ..Entering::new(first, controller) };
-    prepare_entry(cx, &mut entering)?;
+    cx.working_out(|cx| prepare_entry(cx, &mut entering))?;
     let entered = move_together(cx, &[Moving { entering: Some(entering), ..Moving::to(first, Zone::BATTLEFIELD) }], ZoneReason::Other);
     Ok(entered.first().copied().filter(|&id| cx.s().obj(id).zone.is(ZoneKind::Battlefield) && cx.s().merge_of(id).is_some()))
 }
@@ -2868,6 +2892,10 @@ pub fn put_onto_battlefield_attached(cx: &mut Cx, id: ObjectId, controller: Play
 /// 101.3), as does an instant or sorcery card (CR 304.4, 307.4). For each object in order, the permanent, or None if it did not
 /// enter.
 pub fn put_all_onto_battlefield_attached(cx: &mut Cx, objects: &[(ObjectId, PlayerId, ObjectId)]) -> R<Vec<Option<ObjectId>>> {
+    cx.one_event(|cx| put_attached_as_one_event(cx, objects))
+}
+
+fn put_attached_as_one_event(cx: &mut Cx, objects: &[(ObjectId, PlayerId, ObjectId)]) -> R<Vec<Option<ObjectId>>> {
     let bans = crate::static_rules::enter_bans(cx);
     let mut prepared: Vec<(usize, Entering)> = Vec::with_capacity(objects.len());
     for (i, &(id, controller, host)) in objects.iter().enumerate() {
@@ -2876,7 +2904,7 @@ pub fn put_all_onto_battlefield_attached(cx: &mut Cx, objects: &[(ObjectId, Play
             continue;
         }
         let Some(mut entering) = entering_attached(cx, &bans, id, controller, host) else { continue };
-        prepare_entry(cx, &mut entering)?;
+        cx.working_out(|cx| prepare_entry(cx, &mut entering))?;
         if entering.transformed && instant_or_sorcery_entering(cx, id, true) {
             continue;
         }
@@ -3613,7 +3641,7 @@ fn create_tokens_onto(
     // The replacement effects that apply to the tokens' entry with more of their modified events to do once they are
     // created (CR 614.6), done at the end; none where the creation stops on a question.
     let outer = replace::afterward_scope(cx);
-    let created = create_tokens_entering(cx, tokens, tapped, copies, with, words, spell, hosts, defender);
+    let created = cx.one_event(|cx| create_tokens_entering(cx, tokens, tapped, copies, with, words, spell, hosts, defender));
     let rest = replace::afterward_done(cx, outer);
     if created.is_ok() {
         replace::rest_of_replacements(cx, rest);
@@ -3649,7 +3677,9 @@ fn create_tokens_entering(
     // Which token asked for each one made is one of "those tokens" for, if any (`replace::token_batch`).
     let stands_for = |place: usize| replaced.as_ref().map_or(Some(place), |(_, stands)| stands[place]).map(|place| asked[place]);
     let before: Vec<ObjectId> = cx.s().battlefield().to_vec();
-    let mut arriving = token_entries(cx, tokens, tapped, with, spell, hosts, &stands_for)?;
+    // Every question of it is answered before any of it happens, as a move's is (`move_together_entering_moves`).
+    let mut arriving = cx.working_out(|cx| token_entries(cx, tokens, tapped, with, spell, hosts, &stands_for))?;
+    cx.event_happens();
     // A player who conceded at a question a later token's entry asked (CR 104.3a) has left the game before any of them enters.
     arriving.retain(|token| cx.s().in_game(token.entering.controller));
     // The copy of a permanent spell becomes one token (CR 707.10f, 608.3f), linked as it was made (above), so that its entry,
@@ -5925,11 +5955,11 @@ pub fn pay_bottom_cost(cx: &mut Cx, payer: PlayerId, parts: &[Vec<ObjectId>]) ->
         if !cx.s().in_game(payer) || !parts.iter().flatten().all(|&card| live(cx.s(), card)) {
             return false;
         }
-        cx.g.one_event.planning += 1;
-        for part in parts {
-            put_into_library(cx, part, LibraryPlace::Bottom);
-        }
-        cx.g.one_event.planning -= 1;
+        cx.working_out(|cx| {
+            for part in parts {
+                put_into_library(cx, part, LibraryPlace::Bottom);
+            }
+        });
         true
     })
 }

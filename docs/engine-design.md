@@ -2139,7 +2139,8 @@ who makes the choice too):
 - which turn or step is skipped, what unspent mana becomes (106.4), the cards over the maximum hand size.
 
 **What happens at one time is worked out on one game** (`Cx::one_event`): a batch of moves, sacrifices, damage, life or tapping, a
-check of state-based actions (704.3), the untap step's untapping (502.3), each with what its questions settle - which replacement
+check of state-based actions (704.3), the untap step's untapping (502.3), the creation of tokens, and a permanent's entry from
+the first thing chosen for it (what a Clone copies, the player who protects a battle, what an Aura enchants), each with what its questions settle - which replacement
 effect applies first (616.1), what is paid as a permanent enters (614.12). Who sacrifices what, the controllers who choose, the
 last-known information and what looks back on it (603.10a) are all facts of the game before the event, none of which has happened
 while it asks. So a player who concedes at one of those questions leaves before the event, and not before that question: the answers

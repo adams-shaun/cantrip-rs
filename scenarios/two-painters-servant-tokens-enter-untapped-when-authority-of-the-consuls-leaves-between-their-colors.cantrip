@@ -1,0 +1,55 @@
+# CR 614.12, 800.4a: with Doubling Season, Rite of Replication makes two token copies of Painter's Servant, which enter at one
+# time. Bot2, whose Authority of the Consuls has creatures of their opponents enter tapped, concedes as the second one's color is
+# asked: before either has entered, so their entry is worked out again without the Authority. The first one's color is
+# asked again, and both tokens enter untapped.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Doubling Season
+Painter's Servant
+Rite of Replication
+Mox Sapphire
+Gleemox
+Island x20
+
+[Bot2 Deck]
+Mox Pearl
+Authority of the Consuls
+Plains x20
+
+[Bot3 Deck]
+Plains x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Hand.Doubling Season.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Authority of the Consuls.Cast
+[T4 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Hand.Painter's Servant.Cast
+Bot1.Colors(Blue)
+[T7 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Rite of Replication.Cast(Bot1.Battlefield.Painter's Servant)
+Bot1.Colors(Red)
+Bot2.Concede
+Bot1.Colors(Black)
+Bot1.Colors(Green)
+
+[Expect]
+Bot1.Battlefield.Painter's Servant#1.Tapped = false
+Bot1.Battlefield.Painter's Servant#2.Tapped = false
+Bot1.Battlefield.Painter's Servant#3.Tapped = false
+Bot2.LostTo = Conceded

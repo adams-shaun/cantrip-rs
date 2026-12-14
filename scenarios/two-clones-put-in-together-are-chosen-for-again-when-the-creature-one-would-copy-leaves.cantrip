@@ -1,0 +1,39 @@
+# CR 614.12, 800.4a: Bot1 and Bot3 each put a Clone onto the battlefield with Bot1's Show and Tell. Bot1's is to enter as a copy of
+# Bot2's Memnite, and Bot2 concedes as Bot3 is asked what theirs copies: before either Clone has entered, so their entry is
+# worked out again without the Memnite. Bot1 is asked again, and their Clone enters as a copy of the Ornithopter that is left.
+
+[Bot1 Deck]
+Black Lotus
+Show and Tell
+Clone
+Ornithopter
+Island x16
+
+[Bot2 Deck]
+Memnite
+Island x19
+
+[Bot3 Deck]
+Clone
+Island x19
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Show and Tell.Cast
+Bot1.Choose(Clone)
+Bot3.Choose(Clone)
+Bot1.Accept
+Bot1.Target(Bot2.Battlefield.Memnite)
+Bot2.Concede
+Bot1.Accept
+Bot3.Accept
+
+[Expect]
+Bot2.LostTo = Conceded
+Bot1.Battlefield = Ornithopter; Ornithopter
+Bot3.Battlefield = Ornithopter

@@ -883,53 +883,57 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
                 if let Some(values) = cx.s().obj(item.object).face_down_values() {
                     cx.st().update_obj(item.object, |o| o.copy = Some(Copiable::of(values)));
                 }
-                // A permanent spell becomes a permanent (CR 608.3), its entering replacements applied first, while it
-                // is still on the stack (CR 614.12).
-                let mut entering = Entering {
-                    tapped: attacking,
-                    // A bestowed spell is the Aura it was cast as, until it ceases to be bestowed (CR 702.103b); a prototyped
-                    // spell becomes a permanent with the same prototyped characteristics (CR 719.3b), which are its copiable
-                    // values (CR 719.2a) until it leaves the battlefield (CR 719.4).
-                    copy: if item.way == WAY_BESTOW || item.way == WAY_PROTOTYPE { cx.s().obj(item.object).copy } else { None },
-                    // An Aura spell enters attached to what it targeted (CR 303.4f, 608.3b).
-                    attach: if def.enchant.is_some() { item.target(0).object() } else { None },
-                    attach_player: if def.enchant.is_some() { item.target(0).player() } else { None },
-                    x: item.x,
-                    // It enters with the face up that was face up on the stack (CR 712.10): cast as its back face, or
-                    // transformed, that one (CR 712.8a-b).
-                    transformed: cx.s().obj(item.object).transformed,
-                    ..Entering::new(item.object, item.controller)
-                };
-                ops::prepare_entry(cx, &mut entering)?;
-                // CR 303.4i, 608.3c: an Aura spell whose target is still legal, but which as it would exist on the
-                // battlefield (CR 614.12) can't legally enchant it, doesn't enter, and is put into its owner's graveyard
-                // instead - what its target check doesn't ask: "can't be enchanted by other Auras" (CR 303.4), an Aura that
-                // would be a creature (CR 303.4d). Protection from the Aura made its target illegal, so it didn't resolve
-                // (CR 702.16b, 608.3b).
-                let cant_enchant = (entering.attach.is_some() || entering.attach_player.is_some())
-                    && ops::attached_entry(cx, &entering, &[item.object]) == ops::AttachedEntry::Stays;
-                if let Some(at) = on_stack(cx) {
-                    cx.st().stack_remove(at);
-                }
-                // CR 701.27j: one that would enter with an instant or sorcery face up - turned over as it enters, by its
-                // daybound at night (CR 702.145b) - doesn't enter, and is put into its owner's graveyard instead (CR 304.4,
-                // 307.4).
-                if cant_enchant || ops::instant_or_sorcery_entering(cx, item.object, entering.transformed) {
-                    leave_stack(cx, std::slice::from_ref(&item), ZoneReason::Resolve);
-                    let card = cx.s().obj(item.object).card;
-                    let resolved = record_resolved(cx, &item, AbilityRef::spell(card));
-                    resolution_triggers(cx, resolved);
-                    return Ok(Flow::Done);
-                }
-                ops::move_together(
-                    cx,
-                    &[ops::Moving {
-                        entering: Some(entering),
-                        attacking: attacking.then_some(item.subject),
-                        ..ops::Moving::to(item.object, Zone::BATTLEFIELD)
-                    }],
-                    ZoneReason::Resolve,
-                );
+                cx.one_event(|cx| -> R<()> {
+                    // It leaves with its owner, who may have left the game at one of these questions (CR 800.4a).
+                    if !live(cx.s(), item.object) {
+                        return Ok(());
+                    }
+                    // A permanent spell becomes a permanent (CR 608.3), its entering replacements applied first, while it
+                    // is still on the stack (CR 614.12).
+                    let mut entering = Entering {
+                        tapped: attacking,
+                        // A bestowed spell is the Aura it was cast as, until it ceases to be bestowed (CR 702.103b); a prototyped
+                        // spell becomes a permanent with the same prototyped characteristics (CR 719.3b), which are its copiable
+                        // values (CR 719.2a) until it leaves the battlefield (CR 719.4).
+                        copy: if item.way == WAY_BESTOW || item.way == WAY_PROTOTYPE { cx.s().obj(item.object).copy } else { None },
+                        // An Aura spell enters attached to what it targeted (CR 303.4f, 608.3b).
+                        attach: if def.enchant.is_some() { item.target(0).object() } else { None },
+                        attach_player: if def.enchant.is_some() { item.target(0).player() } else { None },
+                        x: item.x,
+                        // It enters with the face up that was face up on the stack (CR 712.10): cast as its back face, or
+                        // transformed, that one (CR 712.8a-b).
+                        transformed: cx.s().obj(item.object).transformed,
+                        ..Entering::new(item.object, item.controller)
+                    };
+                    cx.working_out(|cx| ops::prepare_entry(cx, &mut entering))?;
+                    // CR 303.4i, 608.3c: an Aura spell whose target is still legal, but which as it would exist on the
+                    // battlefield (CR 614.12) can't legally enchant it, doesn't enter, and is put into its owner's graveyard
+                    // instead - what its target check doesn't ask: "can't be enchanted by other Auras" (CR 303.4), an Aura that
+                    // would be a creature (CR 303.4d). Protection from the Aura made its target illegal, so it didn't resolve
+                    // (CR 702.16b, 608.3b).
+                    let cant_enchant = (entering.attach.is_some() || entering.attach_player.is_some())
+                        && ops::attached_entry(cx, &entering, &[item.object]) == ops::AttachedEntry::Stays;
+                    if let Some(at) = on_stack(cx) {
+                        cx.st().stack_remove(at);
+                    }
+                    // CR 701.27j: one that would enter with an instant or sorcery face up - turned over as it enters, by its
+                    // daybound at night (CR 702.145b) - doesn't enter, and is put into its owner's graveyard instead (CR 304.4,
+                    // 307.4).
+                    if cant_enchant || ops::instant_or_sorcery_entering(cx, item.object, entering.transformed) {
+                        leave_stack(cx, std::slice::from_ref(&item), ZoneReason::Resolve);
+                        return Ok(());
+                    }
+                    ops::move_together(
+                        cx,
+                        &[ops::Moving {
+                            entering: Some(entering),
+                            attacking: attacking.then_some(item.subject),
+                            ..ops::Moving::to(item.object, Zone::BATTLEFIELD)
+                        }],
+                        ZoneReason::Resolve,
+                    );
+                    Ok(())
+                })?;
                 // CR 608.3e: one a static ability keeps from entering, as it would exist there with what the replacement
                 // effects made of its entry (CR 614.17c-d), was not put onto the battlefield: its controller puts it into its
                 // owner's graveyard - the example of CR 608.3e, a Clone entering as a copy of Dryad Arbor under Worms of the

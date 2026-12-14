@@ -601,8 +601,9 @@ pub(crate) struct OneEvent {
     pub began: Option<(u32, u32)>,
     /// Where the history stood there.
     pub log: usize,
-    /// How many moves are being planned, one within another (`ops::move_together`), and costs being paid part by part
-    /// (`ops::pay_bottom_cost`): an event within the planning of another, or a part of such a cost, is no end of it.
+    /// How many moves are being planned, one within another (`ops::move_together`), entries worked out before their move or
+    /// the tokens' creation (`Cx::working_out`), and costs being paid part by part (`ops::pay_bottom_cost`): an event within the
+    /// planning of another, or a part of such a cost, is no end of it.
     pub planning: u32,
 }
 
@@ -1921,6 +1922,15 @@ impl<'a> Cx<'a> {
         self.g.one_event.log = self.g.log.len();
         let result = f(self);
         self.event_happens();
+        result
+    }
+
+    /// Carries out `f`, which works out a part of the event under way: an event within it is no end of that one
+    /// (`OneEvent::planning`).
+    pub(crate) fn working_out<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+        self.g.one_event.planning += 1;
+        let result = f(self);
+        self.g.one_event.planning -= 1;
         result
     }
 
