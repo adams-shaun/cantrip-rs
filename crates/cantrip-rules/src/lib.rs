@@ -590,8 +590,8 @@ pub(crate) struct OneEvent {
     pub began: Option<(u32, u32)>,
     /// Where the history stood there.
     pub log: usize,
-    /// How many moves are being planned, one within another (`ops::move_together`): an event within the planning of another is
-    /// no end of it.
+    /// How many moves are being planned, one within another (`ops::move_together`), and costs being paid part by part
+    /// (`ops::pay_bottom_cost`): an event within the planning of another, or a part of such a cost, is no end of it.
     pub planning: u32,
 }
 
@@ -4338,6 +4338,10 @@ impl cantrip_api::Game for Cx<'_> {
 
     fn pay_counter_cost(&mut self, payer: PlayerId, puts: &[(ObjectId, CounterKind, i32)]) -> bool {
         counters::pay_cost(self, payer, puts)
+    }
+
+    fn pay_bottom_cost(&mut self, payer: PlayerId, parts: &[Vec<ObjectId>]) -> bool {
+        ops::pay_bottom_cost(self, payer, parts)
     }
 
     fn add_counters_together_by(&mut self, puts: &[(PlayerId, ObjectId, CounterKind, i32)]) {

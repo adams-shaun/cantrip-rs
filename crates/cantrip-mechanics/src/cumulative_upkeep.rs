@@ -199,11 +199,12 @@ fn pay(g: &mut dyn Game, item: &StackItem, payment: Payment, age: u32) -> Result
                 return Ok(false);
             }
             // As above: the cards chosen of a player who leaves the game leave with them, and others are chosen.
-            let mut cards: Vec<ObjectId> = Vec::new();
+            let mut parts: Vec<Vec<ObjectId>> = Vec::new();
             let there = |g: &dyn Game, card: ObjectId| g.state().zone(Zone::graveyard(g.obj(card).owner)).contains(&card);
             while g.state().in_game(payer) {
-                cards.retain(|&card| there(g, card));
-                if cards.len() < 2 * age as usize {
+                parts.retain(|part| part.iter().all(|&card| there(g, card)));
+                if parts.len() < age as usize {
+                    let cards = parts.concat();
                     let owners: Vec<PlayerId> = g.state().seats().filter(|&p| graveyard_but(g, p, &cards).len() >= 2).collect();
                     let owner = match owners.as_slice() {
                         [only] => Some(*only),
@@ -212,17 +213,14 @@ fn pay(g: &mut dyn Game, item: &StackItem, payment: Payment, age: u32) -> Result
                     let Some(owner) = owner else { return Ok(false) };
                     let shown = graveyard_but(g, owner, &cards);
                     let chosen = choose::select(g, payer, this, Purpose::PutOnBottom, shown, select::cards(select::exactly(2)))?;
-                    cards.extend(library::ask_library_order(g, owner, this, &chosen, DestinationKind::LibraryBottom)?);
+                    // None, where the graveyard's owner left the game as they were chosen.
+                    if !chosen.is_empty() {
+                        parts.push(library::ask_library_order(g, owner, this, &chosen, DestinationKind::LibraryBottom)?);
+                    }
                     continue;
                 }
-                let mut paid = false;
-                g.one_event(&mut |g| {
-                    paid = cards.iter().all(|&card| there(g, card));
-                    if paid {
-                        g.put_into_library(&cards, LibraryPlace::Bottom);
-                    }
-                });
-                if paid {
+                // Each part is paid in turn, in the order chosen (CR 702.24a).
+                if g.pay_bottom_cost(payer, &parts) {
                     return Ok(true);
                 }
             }

@@ -1,0 +1,52 @@
+# CR 702.24a, 603.2c: the cost of Jötun Grunt's second age counter is paid apart from the first's - a set of costs paid in turn (the Herald
+# of Leshrac ruling: "midway through paying the cost") - so the two pairs leave Bot1's graveyard one after the other, and Attuned Hunter
+# ("whenever one or more cards leave your graveyard during your turn") triggers twice.
+
+[Bot1 Deck]
+Jötun Grunt
+Lotus Petal
+Lotus Petal
+Lotus Petal
+Lotus Petal
+Black Lotus
+Attuned Hunter
+Lotus Petal
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Lotus Petal.Cast
+Bot1.Pass
+Bot1.Hand.Lotus Petal.Cast
+Bot1.Pass
+Bot1.Battlefield.Lotus Petal#1.Activate(Color: White)
+Bot1.Battlefield.Lotus Petal#1.Activate(Color: White)
+Bot1.Hand.Jötun Grunt.Cast
+[T3 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+[T3 Bot1.Main1]
+? Bot1.Graveyard.Count = 0
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Attuned Hunter.Cast
+Bot1.Hand.Lotus Petal.Cast
+Bot1.Hand.Lotus Petal.Cast
+Bot1.Hand.Lotus Petal.Cast
+Bot1.Battlefield.Lotus Petal#1.Activate(Color: White)
+Bot1.Battlefield.Lotus Petal#1.Activate(Color: White)
+Bot1.Battlefield.Lotus Petal#1.Activate(Color: White)
+? Bot1.Graveyard.Count = 4
+[T5 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Choose(Lotus Petal; Lotus Petal)
+[T5 Bot1.Main1]
+
+[Expect]
+Bot1.Graveyard.Count = 0
+Bot1.Battlefield.Attuned Hunter.Counters.PlusOnePlusOne = 2

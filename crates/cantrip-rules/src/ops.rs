@@ -5919,6 +5919,24 @@ pub fn put_into_library(cx: &mut Cx, ids: &[ObjectId], place: LibraryPlace) -> V
     as_one_instruction(cx, |cx| put_into_library_ordered(cx, ids, place))
 }
 
+/// Pays a cost whose `parts` each put cards on the bottom of their owners' libraries (CR 118.3), chosen already. They are paid one
+/// after another in their order, as a cumulative upkeep's are, one for each age counter (CR 702.24a, 601.2h; the Herald of Leshrac
+/// ruling: "midway through paying the cost"), so what sees cards leave a graveyard sees each; but whole or not at all, so a player
+/// who leaves the game at a question of any part leaves before the first (`Cx::one_event`, CR 800.4a). Whether it was paid.
+pub fn pay_bottom_cost(cx: &mut Cx, payer: PlayerId, parts: &[Vec<ObjectId>]) -> bool {
+    cx.one_event(|cx| {
+        if !cx.s().in_game(payer) || !parts.iter().flatten().all(|&card| live(cx.s(), card)) {
+            return false;
+        }
+        cx.g.one_event.planning += 1;
+        for part in parts {
+            put_into_library(cx, part, LibraryPlace::Bottom);
+        }
+        cx.g.one_event.planning -= 1;
+        true
+    })
+}
+
 fn put_into_library_ordered(cx: &mut Cx, ids: &[ObjectId], place: LibraryPlace) -> Vec<ObjectId> {
     // Shuffling specific objects is a separate instruction from moving them. CR 701.24c requires the referenced
     // owners' libraries to be shuffled even when an object has left, or a replacement prevents it from arriving.

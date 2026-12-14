@@ -2231,8 +2231,8 @@ pub trait Game: Query {
     /// Carries out `event`, which judges what can be done and does it as one event, such as a cost paid whole or not at all (CR
     /// 118.3): both see the same game. A player may leave the game at a question of what it does, which of two replacement
     /// effects applies first (CR 104.3a, 616.1), and take an object of it along (CR 800.4a) before any of it has happened; `event` is
-    /// then carried out from its start, without them. Scavenger's Talent's three permanents; cumulative upkeep's two cards for
-    /// each age counter.
+    /// then carried out from its start, without them. Scavenger's Talent's three permanents; Wall of Shards's life for each age
+    /// counter.
     fn one_event(&mut self, event: &mut dyn FnMut(&mut dyn Game));
     /// One instruction whose sacrifices, discards, changes of life and damage happen at once (CR 101.4): each sacrifice judged
     /// as `sacrifice_each` judges it, each discard as `discard_together`, each change of life its own occurrence, never added
@@ -2325,6 +2325,11 @@ pub trait Game: Query {
     /// Zero amounts do nothing. Replacements apply as to a cost, and a replacement leaving no counters still pays it.
     /// This is not the blight keyword action. Whether the cost was paid, independently of its final counter quantities.
     fn pay_counter_cost(&mut self, payer: PlayerId, puts: &[(ObjectId, CounterKind, i32)]) -> bool;
+    /// Pays a resolving cost of several parts, each putting cards already chosen on the bottom of their owners' libraries (CR
+    /// 118.3, 702.24a): one after another in the order given, each a move of its own whose cards go there in their order. All of it
+    /// or none: nothing is paid where a card is no longer where it was, also where it left with a player who leaves the game as a part
+    /// is paid (CR 800.4a). Whether it was paid. Jötun Grunt's cumulative upkeep.
+    fn pay_bottom_cost(&mut self, payer: PlayerId, parts: &[Vec<ObjectId>]) -> bool;
     /// `add_counters_together` where each entry names the player who puts its counters (CR 122.6, 101.4): "each player puts
     /// ...", "each opponent blights 1". One simultaneous event; entries for one object by one player are one placement on it.
     fn add_counters_together_by(&mut self, counters: &[(PlayerId, ObjectId, CounterKind, i32)]);
