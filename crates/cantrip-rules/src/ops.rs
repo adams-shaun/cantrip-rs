@@ -1658,6 +1658,9 @@ pub fn move_to_for(cx: &mut Cx, id: ObjectId, to: Zone, reason: ZoneReason) -> O
 ///
 /// The object that will become the permanent is one nothing here may choose to move (CR 614.13a, `GameState::moving_together`),
 /// with any others of its move its caller has listed.
+///
+/// Each is read in its own text, the permanent's: not in that of an ability of the card that puts it there (CR 612.3), which may
+/// be another's (the unearth Sedris, the Traitor King gives a Phantasmal Image).
 pub fn prepare_entry(cx: &mut Cx, entering: &mut Entering) -> R<()> {
     let listed = cx.s().moving_together.borrow().len();
     for id in [Some(entering.object), entering.melded].into_iter().flatten() {
@@ -1665,7 +1668,7 @@ pub fn prepare_entry(cx: &mut Cx, entering: &mut Entering) -> R<()> {
             cx.s().moving_together.borrow_mut().push(id);
         }
     }
-    let prepared = prepare_own_entry(cx, entering);
+    let prepared = cx.own_text(false, |cx| prepare_own_entry(cx, entering));
     cx.s().moving_together.borrow_mut().truncate(listed);
     prepared
 }
@@ -1948,7 +1951,7 @@ pub(crate) fn apply_own_entering(cx: &mut Cx, entering: &mut Entering, controlle
     entering.controller = controller;
     entering.tapped = tapped;
     let before = *entering;
-    let _ = enters(cx, entering);
+    let _ = cx.own_text(false, |cx| enters(cx, entering));
     if layers::verifying()
         && let Some(fault) = enters_tier_fault(&before, entering)
     {

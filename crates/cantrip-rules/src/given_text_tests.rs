@@ -1379,3 +1379,33 @@ fn every_static_rule_asked_while_an_ability_of_its_object_is_read_is_its_own_tex
     kinds.dedup();
     assert_eq!(kinds.len(), 59, "every rule was asked: {kinds:?}");
 }
+
+/// "As this enters" and "you may have this enter as a copy" of the object itself, each telling what its text calls a Goblin.
+static ENTERING: CardDef = CardDef {
+    name: "Given Text Entering",
+    enters_as_copy: Some(|g, entering| {
+        hear(g, entering.object, "enters as a copy", Ok(()))
+    }),
+    enters: Some(|g, entering| {
+        hear(g, entering.object, "enters", Ok(()))
+    }),
+    ..TEXT
+};
+
+/// What modifies how a permanent enters is of its own text, though an ability of the card that another text gave it is what puts it
+/// onto the battlefield (CR 612.3, 614.12): the unearth Sedris, the Traitor King gives a Phantasmal Image has Sedris's words, not
+/// the "Illusion" the Image is as a copy.
+#[test]
+fn a_permanent_put_onto_the_battlefield_by_an_ability_it_was_given_enters_by_its_own_text() {
+    let mut g = game_with(&[&ENTERING]);
+    let giver = put(&mut g, &FILLER);
+    change(&mut g, giver, Subtype::Goblin, Subtype::Elf);
+    let giving = cantrip_api::words(g.cards, &g.state, giver);
+    let card = put_in(&mut g, &ENTERING, Zone::graveyard(YOU));
+    HEARD.take();
+    cx(&mut g).as_ability(card, giving, |cx| {
+        assert_eq!(cx.words(card).subtype(Subtype::Goblin), Subtype::Elf, "the ability's own text");
+        assert!(cantrip_api::Game::put_onto_battlefield(cx, card, YOU, false).is_ok());
+    });
+    assert_eq!(HEARD.take(), [("enters as a copy", Subtype::Goblin), ("enters", Subtype::Goblin)]);
+}
