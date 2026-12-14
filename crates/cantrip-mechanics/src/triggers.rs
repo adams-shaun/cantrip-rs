@@ -378,6 +378,15 @@ pub fn landfall(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     }
 }
 
+/// Landfall carrying the entering land as the subject (CR 207.2c, 603.6a), for an ability that asks about "that land" as it
+/// resolves: its last known characteristics (CR 608.2h) if it has left by then. Koth, the Geomancer and Emeria Shepherd print it.
+pub fn landfall_about_that_land(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
+    match (landfall(q, me, event), event) {
+        (Some(_), Event::ZoneChange { new, .. }) => Fired::about(Target::Object(*new)),
+        _ => None,
+    }
+}
+
 /// "When you unlock this door" on the Room's right half (CR 709.5h): the Room permanent was given that half's unlocked
 /// designation by its controller, whether as it entered because the half was cast (CR 709.5d) or after (CR 709.5e-f).
 /// Ritual Chamber, Awakening Hall and Cadaver Lab print it.
@@ -3438,6 +3447,7 @@ pub const YOU_TAP_AN_UNTAPPED_CREATURE_AN_OPPONENT_CONTROLS: Trigger =
     when_asked(EventMask::TAPPED, you_tap_an_untapped_creature_an_opponent_controls);
 pub const THIS_ENTERS_IF_IT_WAS_CAST: Trigger = when(EventMask::ZONE_CHANGE, this_enters_if_it_was_cast);
 pub const LANDFALL: Trigger = when_asked(EventMask::ZONE_CHANGE, landfall);
+pub const LANDFALL_ABOUT_THAT_LAND: Trigger = when_asked(EventMask::ZONE_CHANGE, landfall_about_that_land);
 pub const YOU_UNLOCK_THIS_RIGHT_DOOR: Trigger = when(EventMask::DOOR_UNLOCKED, you_unlock_this_right_door);
 pub const YOU_UNLOCK_THIS_LEFT_DOOR: Trigger = when(EventMask::DOOR_UNLOCKED, you_unlock_this_left_door);
 pub const EERIE: Trigger = when_asked(EventMask(EventMask::ZONE_CHANGE.0 | EventMask::DOOR_UNLOCKED.0), eerie);

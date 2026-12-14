@@ -1,19 +1,7 @@
 use cantrip_api::*;
 use cantrip_mechanics::effects;
+use cantrip_mechanics::triggers::LANDFALL_ABOUT_THAT_LAND;
 use cantrip_oracle as oracle;
-
-/// "Whenever a land you control enters" carrying the entering land as the subject, so the resolve can ask whether it is a
-/// Mountain (CR 603.6a).
-fn a_land_you_control_enters(q: &dyn Query, source: ObjectId, event: &Event) -> Option<Fired> {
-    match event {
-        Event::ZoneChange { new, to, .. }
-            if to.is(ZoneKind::Battlefield) && q.controller(*new) == q.controller(source) && q.chars(*new).is(CardType::Land) =>
-        {
-            Fired::about(Target::Object(*new))
-        }
-        _ => None,
-    }
-}
 
 /// "Koth deals 1 damage to each opponent. If that land is a Mountain, add {R}." The damage is dealt whether or not the
 /// land has left; its last known characteristics determine whether it was a Mountain (CR 608.2h), the word read through
@@ -30,7 +18,7 @@ fn landfall(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 
 pub static CARD: CardDef = CardDef {
     abilities: &[triggered(
-        when(EventMask::ZONE_CHANGE, a_land_you_control_enters),
+        LANDFALL_ABOUT_THAT_LAND,
         landfall,
         "Landfall \u{2014} Whenever a land you control enters, Koth deals 1 damage to each opponent. If that land is a Mountain, add {R}.",
     ).produces_mana()],
