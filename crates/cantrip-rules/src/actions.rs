@@ -1244,9 +1244,12 @@ fn can_pay_other_judged(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &
                 let def = cx.card(obj.card);
                 spell_takes(cx, controller, source, def) || def.ways.iter().any(|way| takes_a_permanent(&way.cost)) || granted_takes(cx, source, controller)
             }
-            // For an ability, `cost` may be the total of its cost and a way of paying it chosen beside it, which keeps no
-            // permanents (`add_extra_totals`): each activated ability of the source is read, an upper bound.
-            || judged != Judged::Cast && (imposed_any(cx) || cx.chars(source).abilities().filter_map(|a| activated(cx, a)).any(activation_takes_a_permanent))
+            // An ability's `cost` is the whole of it, and another ability of its source takes nothing for it (Horizon Canopy's
+            // sacrifice, beside "Pay 1 life") - but the total of a cost and a way of paying it chosen beside it keeps no
+            // permanents (`add_extra_totals`): each ability of the source with such a choice is read, an upper bound.
+            || judged != Judged::Cast
+                && (imposed_any(cx)
+                    || cx.chars(source).abilities().filter_map(|a| activated(cx, a)).any(|def| !def.cost_choice.is_empty() && activation_takes_a_permanent(def)))
     };
     if !life_paid && (cx.s().player(controller).energy() < cost.energy && !fed().opaque || cost.life > 0 && !life_payable_fed(cx, controller, cost.life, paid, takes, &fed)) {
         return false;

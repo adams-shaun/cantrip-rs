@@ -134,13 +134,18 @@ fn setup(ban: Option<&str>) -> Vec<(ActionKind, &'static str, u8)> {
 
 /// Plays Bot1's turn 1: each (kind, name, index of the cast or ability) in order, as it is offered; everything else passes.
 /// A cost's choice of permanents takes the first, a payment asked as an ability resolves is paid, and Phyrexian symbols are
-/// paid with life where they may be. The game.
+/// announced to be paid with life where they may be. The game.
 fn play(steps: &[(ActionKind, &str, u8)]) -> Game {
-    play_holding(steps, None)
+    play_announcing(steps, None, true)
 }
 
 /// `play`, with `held` in the opening hand as well, never cast.
 fn play_holding(steps: &[(ActionKind, &str, u8)], held: Option<&str>) -> Game {
+    play_announcing(steps, held, true)
+}
+
+/// `play_holding`, every Phyrexian symbol announced to be paid with life where it may be, or with its color unless `life`.
+fn play_announcing(steps: &[(ActionKind, &str, u8)], held: Option<&str>, life: bool) -> Game {
     let filler = table().find("Filler").unwrap();
     // The opening hand: each card a step plays or casts, in order, and the card held.
     let mut deck: Vec<CardId> = held.map(|n| table().find(n).unwrap()).into_iter().collect();
@@ -182,8 +187,8 @@ fn play_holding(steps: &[(ActionKind, &str, u8)], held: Option<&str>) -> Game {
                 let eligible = rule.among.clone().unwrap_or_else(|| cards.clone());
                 Answer::Cards(eligible.into_iter().take(1).collect())
             }
-            // Every Phyrexian symbol it may is paid with life.
-            RequestKind::ChooseModes { eligible, at_most, .. } => Answer::Modes(eligible.iter().copied().take(usize::from(*at_most)).collect()),
+            // Every Phyrexian symbol it may is announced to be paid with life, or none.
+            RequestKind::ChooseModes { eligible, at_most, .. } => Answer::Modes(eligible.iter().copied().take(if life { usize::from(*at_most) } else { 0 }).collect()),
             // Mana is paid from the pool, or by tapping for it.
             RequestKind::PayCosts { options, .. } => match options.iter().find(|o| o.kind == ActionKind::AssignMana).or_else(|| options.iter().find(|o| o.kind == ActionKind::ActivateAbility)) {
                 Some(pay) => Answer::Act(Action::of(pay)),
@@ -299,15 +304,28 @@ fn a_ban_refuses_a_variable_sacrifice() {
     assert!(!cast_offered(&mut game, "Probe Offering"));
 }
 
-/// CR 107.4f, 601.2b by way of 602.2b: under the ban, an ability's {U/P} with blue mana there to pay it is paid with the
-/// blue, never 2 life - the announcement of life offers none.
+/// CR 107.4f, 601.2b and 601.2h by way of 602.2b: under the ban, an ability's {U/P} with blue mana there to pay it is paid
+/// with the blue, never 2 life. The life may be announced all the same - that is only what its payer intends, and a mana
+/// ability activated before the costs are paid (CR 601.2g) could take the ban away - but it can't be paid, so the activation
+/// is taken back (CR 734.1): nothing was paid, and no ability is on the stack or resolved.
 #[test]
 fn a_phyrexian_symbol_of_an_ability_is_paid_with_mana_under_the_ban() {
     let mut steps = setup(Some("Probe Ban"));
     steps.push((ActionKind::CastSpell, "Probe Blue", 0));
+    let events = play(&steps).log.len();
     steps.push((ActionKind::ActivateAbility, "Probe Costs", 5));
-    let game = play(&steps);
-    assert_eq!(game.state.player(PlayerId(0)).life, 20);
-    let blue = game.state.battlefield().iter().copied().find(|&id| game.name(id) == "Probe Blue").expect("Probe Blue");
-    assert!(game.state.obj(blue).tapped, "the {{U}} was paid with Probe Blue's mana");
+    let blue_tapped = |game: &Game| {
+        let blue = game.state.battlefield().iter().copied().find(|&id| game.name(id) == "Probe Blue").expect("Probe Blue");
+        game.state.obj(blue).tapped
+    };
+    let paid = play_announcing(&steps, None, false);
+    assert_eq!(paid.state.player(PlayerId(0)).life, 20);
+    assert!(blue_tapped(&paid), "the {{U}} was paid with Probe Blue's mana");
+    assert!(paid.log.len() > events, "the ability was activated");
+
+    let mut refused = play_announcing(&steps, None, true);
+    assert_eq!(refused.state.player(PlayerId(0)).life, 20);
+    assert!(!blue_tapped(&refused));
+    assert_eq!(refused.log.len(), events, "the activation was taken back whole");
+    assert_eq!(offered(&mut refused, "Probe Costs"), vec![2, 4, 5], "and with blue mana there it can still be activated");
 }

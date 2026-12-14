@@ -858,8 +858,9 @@ refused as the life is paid, the action taken back whole (display only):
   (`can_pay_other_judged`: a spell's additional cost, an ability's cost totalled with a way of paying it, whose total keeps
   no permanents), what the rest may take is counted as it might be: for a spell, every way it could be cast by and every
   alternative cost, way or permission another object gives (`granted_takes`); for an ability, every activated ability of
-  its source; and any additional cost a static ability applies (`imposed_any`). The X a spell may announce is judged with
-  the way it is cast by (`StackItem::way`) and, as the spell records no other, every one another object gives.
+  its source whose cost names a choice among ways of paying it (`ActivatedDef::cost_choice`); and any additional cost a static
+  ability applies (`imposed_any`). The X a spell may announce is judged with the way it is cast by (`StackItem::way`) and, as
+  the spell records no other, every one another object gives.
 - Every Phyrexian symbol may be announced for life before a mana abilities' window, whatever life may be paid then
   (`announce_life_for`; its advice never counts more than may be paid then), so at 1 life, or under Yasharn, the choice is
   still asked (not under `life_fixed`). A cost paid as a spell resolves, whose window is over, is announced within the life left.

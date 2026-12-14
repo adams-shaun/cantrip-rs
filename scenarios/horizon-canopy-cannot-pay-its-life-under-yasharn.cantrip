@@ -1,0 +1,44 @@
+# Yasharn, Implacable Earth: "Players can't pay life or sacrifice nonland permanents to cast spells or activate abilities"
+# (CR 101.2, 118.3, 602.2b). Horizon Canopy's "{T}, Pay 1 life: Add {G} or {W}" can't be activated, so it is not offered,
+# nor is Savannah Lions, which only its {W} could pay for. That its other ability sacrifices it takes nothing away for this
+# one; and that ability, whose sacrifice is a land's, is activated with a Mox Jet's mana and draws a card.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Yasharn, Implacable Earth
+Island x4
+Island x10
+
+[Bot2 Deck]
+Horizon Canopy
+Savannah Lions
+Mox Jet
+Island x4
+Swamp
+Forest
+Island x10
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Yasharn, Implacable Earth.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Search()
+[T2 Bot2.Main1]
+Bot2.Hand.Horizon Canopy.Play
+! Bot2.Battlefield.Horizon Canopy.Activate(Ability: Pay 1 life)
+! Bot2.Hand.Savannah Lions.Cast(Mana: short)
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Horizon Canopy.Activate(Ability: Sacrifice)
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Bot2.Life = 20
+Bot2.Graveyard = Horizon Canopy
+Bot2.Hand = Savannah Lions; Island; Island; Island; Island; Swamp; Forest
