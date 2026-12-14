@@ -71,10 +71,9 @@ static CHOSEN_WARD: CardDef = aura(
     )],
 );
 
-/// Spectra Ward's "protection from each color. This effect doesn't remove Auras.", each color a word of its text.
-fn from_each_color_not_removing_auras(view: &dyn LayerQuery, source: ObjectId, chars: &mut Chars) {
-    let words = view.words(source);
-    let colors = Color::ALL.into_iter().fold(ColorSet::NONE, |set, c| set.with(words.color(c)));
+/// Spectra Ward's "protection from each color. This effect doesn't remove Auras.", which prints no color word (CR 612.2).
+fn from_each_color_not_removing_auras(_: &dyn LayerQuery, _: ObjectId, chars: &mut Chars) {
+    let colors = Color::ALL.into_iter().fold(ColorSet::NONE, ColorSet::with);
     chars.protect_sparing(colors, TypeSet::NONE, Spares::Auras);
 }
 

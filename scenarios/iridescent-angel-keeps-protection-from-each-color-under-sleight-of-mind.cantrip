@@ -1,0 +1,59 @@
+# "Protection from each color" prints no color word, so a text-changing effect has nothing in it to change (CR 612.2; Sleight
+# of Mind's ruling: it only changes what is printed on the card). Bot1 casts Iridescent Angel and, with it on the stack, Sleight
+# of Mind on it, red to blue: the Angel enters with protection from all five colors still (CR 702.16h). Bot2's red Lightning
+# Bolt can't target it on turn 6, and goes to Bot1's unprotected Ornithopter instead (the control). A card that does print a
+# color word is changed: sleight-of-mind-on-white-knight-turns-protection-from-black-into-protection-from-red.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Sapphire
+Mox Ruby
+Mox Emerald
+Iridescent Angel
+Sleight of Mind
+Island
+Ornithopter
+Island x12
+
+[Bot2 Deck]
+Mox Ruby
+Lightning Bolt
+Island x18
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Iridescent Angel.Cast
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Sleight of Mind.Cast(Stack.Iridescent Angel)
+Bot1.Pass
+Bot2.Pass
+Bot1.Colors(Red)
+Bot1.Colors(Blue)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Iridescent Angel.ProtectionFrom = Black; Blue; Green; Red; White
+[T5 Bot1.Main1]
+Bot1.Hand.Ornithopter.Cast
+[T6 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mox Ruby.Activate
+! Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Iridescent Angel)
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Ornithopter)
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Bot1.Battlefield.Iridescent Angel.ProtectionFrom = Black; Blue; Green; Red; White
+Bot1.Battlefield.Ornithopter = (absent)

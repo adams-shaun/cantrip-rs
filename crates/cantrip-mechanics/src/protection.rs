@@ -75,16 +75,14 @@ pub const fn from_subtype<const SUBTYPE: u16>(text: &'static str) -> StaticDef {
     static_ability(Layer::Ability, itself, from_subtype_apply::<SUBTYPE>, text)
 }
 
-/// "Protection from each color" (CR 702.16a, layer 6) as a static ability's `StaticDef::apply`: protection from white, blue,
-/// black, red and green at once, each a color word of the permanent's own text (CR 612.2). It is protection from the colors and
-/// not from colorless (CR 105.2c). Iridescent Angel prints it.
-pub fn from_each_color_apply(view: &dyn LayerQuery, source: ObjectId, chars: &mut Chars) {
-    for color in Color::ALL {
-        chars.protection = chars.protection.with(view.words(source).color(color));
-    }
+/// "Protection from each color" (CR 702.16h, layer 6) as a static ability's `StaticDef::apply`: protection from white, blue,
+/// black, red and green at once. The phrase prints no color word, so a text-changing effect changes none of the five (CR 612.2).
+/// It is protection from the colors and not from colorless (CR 105.2c). Iridescent Angel prints it.
+pub fn from_each_color_apply(_: &dyn LayerQuery, _: ObjectId, chars: &mut Chars) {
+    chars.protection = Color::ALL.into_iter().fold(chars.protection, ColorSet::with);
 }
 
-/// The permanent's own "protection from each color" (CR 702.16a): Iridescent Angel's.
+/// The permanent's own "protection from each color" (CR 702.16h): Iridescent Angel's.
 pub const fn from_each_color(text: &'static str) -> StaticDef {
     static_ability(Layer::Ability, itself, from_each_color_apply, text)
 }
