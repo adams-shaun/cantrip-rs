@@ -1,0 +1,84 @@
+# Witch's Clinic: "{2}, {T}: Target commander gains lifelink until end of turn." The text names no zone, no card type and no
+# controller (CR 115.2, 903.3). Bot1's commander is Sol Ring, an artifact and no creature (fixture only: the harness does not
+# check commander eligibility). On turn 1, with {2} in the pool, the Sol Ring spell on the stack is no legal target; once it
+# has resolved it is, for the same mana. On turn 3 Bot2 controls its own commander, Raging Goblin, and a Clone that copies it -
+# no commander (CR 903.3's example, 707.2) - and Bot1 a noncommander creature, Ornithopter: only the Goblin Bot2 cast first
+# can be targeted and gets lifelink. The Clinic is paid exactly {2} each time.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Sol Ring
+
+[Bot1 Deck]
+Witch's Clinic
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Ornithopter
+Island x30
+
+[Bot2 Commander]
+Raging Goblin
+
+[Bot2 Deck]
+Mountain
+Black Lotus
+Mox Sapphire
+Clone
+Island x30
+
+[Actions]
+Bot1.Hand.Witch's Clinic.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Command.Sol Ring.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+? Stack = Sol Ring
+? Bot1.Mana = {U}{B}
+! Bot1.Battlefield.Witch's Clinic.Activate(Bot1.Stack.Sol Ring; Ability: {2})
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Witch's Clinic.Activate(Bot1.Battlefield.Sol Ring; Ability: {2})
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Sol Ring.Keywords = Lifelink
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mountain.Activate
+Bot2.Command.Raging Goblin.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Clone.Cast
+Bot2.Accept
+[T3 Bot1.Main1]
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Sol Ring.Activate
+? Bot1.Mana = {C}{C}
+? Bot2.Battlefield = Mountain; Mox Sapphire; Raging Goblin; Raging Goblin
+! Bot1.Battlefield.Witch's Clinic.Activate(Bot1.Battlefield.Ornithopter; Ability: {2})
+! Bot1.Battlefield.Witch's Clinic.Activate(Bot2.Battlefield.Raging Goblin#2; Ability: {2})
+Bot1.Battlefield.Witch's Clinic.Activate(Bot2.Battlefield.Raging Goblin#1; Ability: {2})
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot2.Battlefield.Raging Goblin#1.Keywords = Haste; Lifelink
+Bot2.Battlefield.Raging Goblin#2.Keywords = Haste
+Bot1.Battlefield.Ornithopter.Keywords = Flying

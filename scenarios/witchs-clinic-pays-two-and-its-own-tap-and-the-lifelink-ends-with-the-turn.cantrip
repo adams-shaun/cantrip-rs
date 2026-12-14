@@ -1,0 +1,65 @@
+# Witch's Clinic: "{2}, {T}: Target commander gains lifelink until end of turn." Bot1's commander is Raging Goblin (haste).
+# Turn 1: with the Goblin still in the command zone the ability has no target (CR 115.2: only a permanent is a legal one);
+# with one mana in the pool and the Clinic its only other source, {2} is not payable - the Clinic's own {T} for mana can't
+# pay for its ability (CR 118.3) - and with the Clinic tapped for mana it is refused with {2} in the pool. The Goblin
+# attacks with no lifelink. Turn 3 pays exactly {2}, the Goblin attacks with lifelink (Bot1 gains the 1 it deals). On turn 4
+# it is gone, and on turn 5 the Goblin's damage gains nothing (CR 611.2a, 514.2).
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Raging Goblin
+
+[Bot1 Deck]
+Witch's Clinic
+Mox Ruby
+Mox Pearl
+Island x30
+
+[Bot2 Deck]
+Island x35
+
+[Actions]
+Bot1.Hand.Witch's Clinic.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Witch's Clinic.Types = Land
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+? Bot1.Mana = {W}{R}
+! Bot1.Battlefield.Witch's Clinic.Activate(Ability: {2})
+Bot1.Command.Raging Goblin.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana = {W}
+! Bot1.Battlefield.Witch's Clinic.Activate(Bot1.Battlefield.Raging Goblin; Ability: {2}; Mana: short)
+Bot1.Battlefield.Witch's Clinic.Activate(Ability: Add)
+? Bot1.Mana = {W}{C}
+! Bot1.Battlefield.Witch's Clinic.Activate(Bot1.Battlefield.Raging Goblin; Ability: {2})
+Bot1.Attack(Raging Goblin > Bot2)
+[T2 Bot2.Main1]
+? Bot1.Life = 40
+? Bot2.Life = 39
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Witch's Clinic.Activate(Bot1.Battlefield.Raging Goblin; Ability: {2})
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Raging Goblin.Keywords = Haste; Lifelink
+Bot1.Attack(Raging Goblin > Bot2)
+[T4 Bot2.Main1]
+? Bot1.Life = 41
+? Bot2.Life = 38
+? Bot1.Battlefield.Raging Goblin.Keywords = Haste
+[T5 Bot1.Main1]
+Bot1.Attack(Raging Goblin > Bot2)
+[T5 Bot1.Main2]
+
+[Expect]
+Bot1.Life = 41
+Bot2.Life = 37

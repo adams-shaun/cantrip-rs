@@ -1,0 +1,62 @@
+# Witch's Clinic: "Target commander" names no controller, and the designation is the card's own, not a characteristic (CR
+# 903.3). Bot1 casts its commander, Ainok Tracker, face down by its morph (fixture only: the harness does not check commander
+# eligibility), and Bot2 takes it with Control Magic: a nameless 2/2 Bot2 controls, it is still a commander (CR 903.3's
+# example) and a legal target. The ability is paid exactly {2}.
+
+[Format]
+Commander
+
+[Bot1 Commander]
+Ainok Tracker
+
+[Bot1 Deck]
+Witch's Clinic
+Mox Ruby
+Mox Pearl
+Mox Jet
+Island x30
+
+[Bot2 Deck]
+Black Lotus
+Mox Sapphire
+Control Magic
+Island x30
+
+[Actions]
+Bot1.Hand.Witch's Clinic.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Command.Ainok Tracker.Cast(Ability: Morph)
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Control Magic.Cast(Bot1.Battlefield.#1)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield..FaceDownName = Ainok Tracker
+? Bot2.Battlefield..Keywords = (absent)
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Witch's Clinic.Activate(Bot2.Battlefield.#1; Ability: {2})
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot2.Battlefield..FaceDown = true
+Bot2.Battlefield..Keywords = Lifelink

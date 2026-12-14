@@ -1,0 +1,5 @@
+{
+  "name": "Witch's Clinic",
+  "type": "Land",
+  "oracleText": "{T}: Add {C}.\n{2}, {T}: Target commander gains lifelink until end of turn."
+}
