@@ -1,0 +1,61 @@
+# The other half of the pair mutated: Cubwarden goes under Bruna, the Fading Light, so the merged creature is still named Bruna
+# (CR 731.2a), and Gisela's ability finds it. Gisela, Bruna and Cubwarden are exiled; the two cards of the meld pair meld (CR
+# 701.42b) and Cubwarden stays in exile (CR 701.42c).
+
+[Bot1 Deck]
+Bruna, the Fading Light
+Cubwarden
+Black Lotus
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Plains
+Plains
+Plains
+Gisela, the Broken Blade
+Island x12
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Battlefield.Plains#2.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Bruna, the Fading Light.Cast
+[T5 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Battlefield.Plains#2.Activate
+Bot1.Battlefield.Plains#3.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Cubwarden.Cast(Bruna, the Fading Light; Ability: Mutate)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(2)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield = Bruna, the Fading Light; Cat Token; Cat Token; Mox Jet; Mox Pearl; Mox Sapphire; Plains; Plains; Plains
+[T7 Bot1.Main1]
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Battlefield.Plains#2.Activate
+Bot1.Battlefield.Plains#3.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Gisela, the Broken Blade.Cast
+[T7 Bot1.End]
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Exile = Cubwarden
+Bot1.Battlefield = Brisela, Voice of Nightmares; Cat Token; Cat Token; Mox Jet; Mox Pearl; Mox Sapphire; Plains; Plains; Plains

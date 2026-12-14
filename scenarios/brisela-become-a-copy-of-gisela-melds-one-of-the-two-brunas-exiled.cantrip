@@ -1,0 +1,83 @@
+# Brisela, Voice of Nightmares made a copy of Bot2's Gisela until end of turn (Fleeting Reflection) has Gisela's "exile them, then
+# meld them", and Bot1 controls a second Bruna. At its end step three cards are exiled - Gisela and Bruna, the two cards Brisela was
+# (CR 713.8), and the second Bruna - and only two cards belonging to a meld pair can be melded (CR 701.42b): Bot1 chooses which
+# Bruna, and the other stays in exile (CR 701.42c).
+
+[Bot1 Deck]
+Gisela, the Broken Blade
+Bruna, the Fading Light
+Black Lotus
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Plains
+Plains
+Plains
+Fleeting Reflection
+Black Lotus
+Bruna, the Fading Light
+Island x10
+
+[Bot2 Deck]
+Plains
+Black Lotus
+Gisela, the Broken Blade
+Island x18
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Gisela, the Broken Blade.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Plains.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Battlefield.Plains.Activate
+Bot2.Hand.Gisela, the Broken Blade.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Battlefield.Plains#2.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Bruna, the Fading Light.Cast
+[T5 Bot1.Main1]
+? Bot1.Battlefield = Brisela, Voice of Nightmares; Mox Jet; Mox Pearl; Mox Sapphire; Plains; Plains
+Bot1.Hand.Plains.Play
+[T9 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+[T11 Bot1.Main1]
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Battlefield.Plains#2.Activate
+Bot1.Battlefield.Plains#3.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Bruna, the Fading Light.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Fleeting Reflection.Cast
+Bot1.Target(Brisela, Voice of Nightmares)
+Bot1.Target(Bot2.Battlefield.Gisela, the Broken Blade)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield = Bruna, the Fading Light; Gisela, the Broken Blade; Mox Jet; Mox Pearl; Mox Sapphire; Plains; Plains; Plains
+[T11 Bot1.End]
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Bruna, the Fading Light#2)
+
+[Expect]
+Exile = Bruna, the Fading Light
+Bot1.Battlefield = Brisela, Voice of Nightmares; Mox Jet; Mox Pearl; Mox Sapphire; Plains; Plains; Plains
+Bot2.Battlefield.Gisela, the Broken Blade.Power = 4

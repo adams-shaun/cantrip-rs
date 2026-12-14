@@ -1,0 +1,61 @@
+# Cubwarden is mutated over Gisela, the Broken Blade, so the creature has Gisela's "exile them, then meld them" (CR 702.140e). At
+# Bot1's end step three cards are exiled: both cards the merged permanent was (CR 731.3) and Bruna. Gisela and Bruna are the two
+# cards of a meld pair and meld (CR 701.42b); Cubwarden can't be melded and stays in exile (CR 701.42c).
+
+[Bot1 Deck]
+Gisela, the Broken Blade
+Cubwarden
+Black Lotus
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Plains
+Plains
+Bruna, the Fading Light
+Island x12
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Gisela, the Broken Blade.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Battlefield.Plains#2.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Cubwarden.Cast(Gisela, the Broken Blade; Ability: Mutate)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(1)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield = Black Lotus; Cat Token; Cat Token; Cubwarden; Mox Jet; Mox Pearl; Mox Sapphire; Plains; Plains
+[T5 Bot1.Main1]
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Battlefield.Plains#2.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Bruna, the Fading Light.Cast
+[T5 Bot1.End]
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Exile = Cubwarden
+Bot1.Battlefield = Brisela, Voice of Nightmares; Cat Token; Cat Token; Mox Jet; Mox Pearl; Mox Sapphire; Plains; Plains
+Bot1.Battlefield.Brisela, Voice of Nightmares.Power = 9
+Bot1.Battlefield.Brisela, Voice of Nightmares.Toughness = 10
+Bot1.Battlefield.Brisela, Voice of Nightmares.ManaValue = 11

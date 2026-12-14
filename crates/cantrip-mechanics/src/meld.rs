@@ -27,10 +27,10 @@ pub fn own_and_control_both(q: &dyn Query, asker: &Asker, name: &str) -> bool {
 /// "Exile them, then meld them into [the combined back face]" (CR 701.42a, 713.1a, 608.2c), for the ability `item` of the
 /// meld card that names its counterpart `name`: with more than one creature named `name` that its controller owns and
 /// controls the one exiled is chosen, with one it is that one (Vanille's rulings). The two are exiled together, by one
-/// instruction, and "them" are those of the two now in exile; only the two cards of one meld pair are melded, so a token or
-/// a copy named `name`, or a card exiled with nothing to meld with, stays where it is (CR 701.42c). With no counterpart left
-/// by then (one sacrificed to pay a cost on the way), the source is still exiled alone: "exile them" exiles what it can
-/// (CR 609.3).
+/// instruction, and "them" are what they became in exile, every card of a merged permanent included (CR 731.3c). Of those only the
+/// two cards of the meld pair are melded (CR 701.42b): a card mutated onto one of them, a token or a copy named `name`, or a card
+/// exiled with nothing to meld with, stays where it is (CR 701.42c). With no counterpart left by then (one sacrificed to pay a
+/// cost on the way), the source is still exiled alone: "exile them" exiles what it can (CR 609.3).
 pub fn exile_then_meld(g: &mut dyn Game, item: &StackItem, name: &str) -> Result<(), Suspend> {
     let you = item.controller;
     let named = counterparts(g, you, name);
@@ -38,7 +38,23 @@ pub fn exile_then_meld(g: &mut dyn Game, item: &StackItem, name: &str) -> Result
     let them: Vec<ObjectId> = std::iter::once(item.object).chain(chosen.first().copied()).collect();
     let exiled: Vec<ObjectId> = g.exile_all(&them).into_iter().filter(|&c| g.obj(c).zone.is(ZoneKind::Exile)).collect();
     g.end_sentence();
-    let [first, second] = exiled[..] else { return Ok(()) };
+    // The two halves by the card each is, not by a name it had: a token or a copy of a card is neither (CR 701.42b).
+    let half = |g: &dyn Game, is: &dyn Fn(&CardDef) -> bool| -> Vec<ObjectId> {
+        exiled.iter().copied().filter(|&c| !g.obj(c).token && !g.obj(c).card_copy && is(g.card(g.obj(c).card))).collect()
+    };
+    let firsts = half(g, &|card| card.meld.is_some_and(|m| m.with == name));
+    let seconds = half(g, &|card| card.name == name);
+    let (Some(first), Some(second)) = (one_half(g, item, firsts)?, one_half(g, item, seconds)?) else { return Ok(()) };
     g.meld(first, second, you)?;
     Ok(())
+}
+
+/// The one of `cards`, each the same half of a meld pair, that is melded: more than one is exiled only where a permanent exiled
+/// was both cards of the pair (a melded permanent that had become a copy of one of them), and two cards alone can be melded
+/// (CR 701.42b), so the ability's controller says which (CR 608.2d).
+fn one_half(g: &mut dyn Game, item: &StackItem, cards: Vec<ObjectId>) -> Result<Option<ObjectId>, Suspend> {
+    if cards.len() < 2 {
+        return Ok(cards.first().copied());
+    }
+    Ok(choose::select(g, item.controller, item.object, Purpose::PutOntoBattlefield, cards, select::CARD)?.first().copied())
 }

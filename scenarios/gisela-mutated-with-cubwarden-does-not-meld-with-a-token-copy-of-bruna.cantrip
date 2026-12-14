@@ -1,0 +1,77 @@
+# CR 701.42b-c and its example: a token can't be melded. Bot1 controls Gisela with Cubwarden mutated over her and a token that's a
+# copy of Bot2's Bruna (Relm's Sketching), which Bot1 owns (CR 111.2) and which is named Bruna, the Fading Light. At its end step all
+# of it is exiled and nothing melds: Gisela and Cubwarden stay in exile, the token ceases to exist (CR 111.7).
+
+[Bot1 Deck]
+Gisela, the Broken Blade
+Cubwarden
+Relm's Sketching
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Plains
+Plains
+Island
+Island x12
+
+[Bot2 Deck]
+Black Lotus
+Mox Pearl
+Mox Ruby
+Mox Emerald
+Mox Jet
+Bruna, the Fading Light
+Plains
+Island x15
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Gisela, the Broken Blade.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Bruna, the Fading Light.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Battlefield.Plains#2.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Cubwarden.Cast(Gisela, the Broken Blade; Ability: Mutate)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(1)
+[T5 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Relm's Sketching.Cast(Bot2.Battlefield.Bruna, the Fading Light)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield = Bruna, the Fading Light; Cat Token; Cat Token; Cubwarden; Island; Mox Jet; Mox Pearl; Mox Sapphire; Plains; Plains
+[T5 Bot1.End]
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Exile = Cubwarden; Gisela, the Broken Blade
+Bot1.Battlefield = Cat Token; Cat Token; Island; Mox Jet; Mox Pearl; Mox Sapphire; Plains; Plains
+Bot2.Battlefield = Bruna, the Fading Light; Mox Emerald; Mox Jet; Mox Pearl; Mox Ruby
