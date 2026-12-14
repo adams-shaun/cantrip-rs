@@ -1,0 +1,51 @@
+# Kaito, Bane of Nightmares, put onto the battlefield by ninjutsu on his controller's turn: with his loyalty counters (CR 306.5b)
+# he would be a Ninja creature, so Bot1's Metallic Mimic naming Ninja gives him a +1/+1 counter and Bot2's Containment Priest
+# exiles him instead (CR 614.12, 616.1f). Metallic Mimic's effect first: he never entered (CR 614.6), so he is in exile with no
+# counter of either kind.
+[Bot1 Deck]
+Gleemox x4
+Metallic Mimic
+Memnite
+Kaito, Bane of Nightmares
+Island x20
+[Bot2 Deck]
+Gleemox x2
+Containment Priest
+Island x20
+[Actions]
+Bot1.Hand.Memnite.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Pass
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Hand.Metallic Mimic.Cast
+Bot1.Pass
+Bot1.Modes(Ninja)
+[T2 Bot2.Main1]
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Pass
+Bot2.Battlefield.Gleemox#1.Activate(Color: White)
+Bot2.Battlefield.Gleemox#2.Activate(Color: White)
+Bot2.Hand.Containment Priest.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Attack(Memnite)
+[T3 Bot1.Blockers]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Black)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Black)
+Bot1.Hand.Kaito, Bane of Nightmares.Activate(Ability: Ninjutsu)
+Bot1.Choose(Memnite)
+Bot1.Pass
+Bot2.Pass
+Bot1.Replace(Metallic Mimic)
+[T3 Bot1.Main2]
+[Expect]
+Turn = 3
+Exile = Kaito, Bane of Nightmares
+Bot1.Exile.Kaito, Bane of Nightmares.Counters.Loyalty = (absent)
+Bot1.Exile.Kaito, Bane of Nightmares.Counters.PlusOnePlusOne = (absent)

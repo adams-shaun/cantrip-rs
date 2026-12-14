@@ -654,6 +654,10 @@ searches only the values those players have. An activated ability's defined X is
   (`replace::intrinsic_order_matters`, which works out both orders with nothing done): never for a planeswalker beside "enters
   tapped" or an additional loyalty counter. Counters the copy effect it enters by or the instruction putting it there gives it are
   no effect ordered with them, and don't take them (`ops::apply_intrinsic_past_given`: Spark Double's ruling).
+  An effect that sends it elsewhere instead replaces the entry, which never happens (CR 614.6), with all the effects before it made
+  of it: its `Entering` is dropped (`ops::move_together`), and of `ZoneChange::counters`, which are those it arrives with at `to`,
+  only the ones that effect itself gives stay (`replace::drop_replaced_arrival`) - Dauthi Voidwalker's void counter, not the
+  +1/+1 counter Deanna Troi's gave the entry.
 
 - **An Aura or Equipment put onto the battlefield attached to a named object (303.4f, 303.4i, 301.5e)**:
   `Game::put_onto_battlefield_attached(card, controller, host)` ("return this card from your graveyard to the battlefield attached
@@ -1984,7 +1988,7 @@ linked ability, the cards its own text exiled, nor a creature the cards an abili
 Cauldron). A replacement
 effect that exiles links what it exiles the same way when its card has an ability that refers to them (607.2b:
 `ZoneChange::exiled_with`, set by `replacements::exile_instead_linked_apply`); only its direct result is linked, so an effect
-that applies afterwards and sends the card elsewhere leaves it unlinked (`replace::unlink_if_sent_elsewhere`).
+that applies afterwards and sends the card elsewhere leaves it unlinked (`replace::drop_replaced_arrival`).
 
 `ops::return_until_left` carries both out (`ops::returns_due`: `return_exiled`, `phasing::phase_in_returning`), and is
 called by whatever can make a permanent leave: `move_together`, after the move's events and their triggers (so "leaves"

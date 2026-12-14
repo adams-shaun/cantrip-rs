@@ -34,8 +34,10 @@ pub struct ZoneChange {
     /// of an arrival on the battlefield, by the move that puts it there (`ops::move_together`) and by a token's creation: a
     /// move to any other zone ignores it.
     pub attacking: bool,
-    /// The counters an effect gives it as it arrives, whatever the zone (CR 122.6, 614.1c): the void counter a card
-    /// exiled in place of a graveyard carries. Not those a permanent enters with of its own (`Entering`).
+    /// The counters the effects applied so far give it as it arrives at `to`, whatever the zone (CR 122.6, 614.1c): the void
+    /// counter a card exiled in place of a graveyard carries. An effect adds its own to them. They are that arrival's: one
+    /// that changes `to` replaces it (CR 614.6), and the core leaves only those it adds itself. Not those a permanent enters
+    /// with of its own (`Entering`).
     pub counters: [i32; CounterKind::COUNT],
     /// The player who puts `counters` on it (CR 122.6a): the player it arrives under, for a permanent entering with them
     /// unless the effect names another; the controller of the replacement effect that gives them to a card arriving in any

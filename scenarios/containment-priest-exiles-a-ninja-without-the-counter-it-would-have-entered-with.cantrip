@@ -1,0 +1,49 @@
+# Biting-Palm Ninja, put onto the battlefield by ninjutsu, would enter under Bot1's Deanna Troi with a +1/+1 counter, and Bot2's
+# Containment Priest exiles it instead. Bot1 applies Deanna Troi's effect first (CR 616.1): the entry it modified is replaced and
+# never happens (CR 614.6), so the Ninja is in exile with no counter - neither hers nor its own menace counter.
+[Bot1 Deck]
+Gleemox x4
+Deanna Troi, Psychic Counsel
+Memnite
+Biting-Palm Ninja
+Island x20
+[Bot2 Deck]
+Gleemox x2
+Containment Priest
+Island x20
+[Actions]
+Bot1.Hand.Memnite.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Pass
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Hand.Deanna Troi, Psychic Counsel.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Pass
+Bot2.Battlefield.Gleemox#1.Activate(Color: White)
+Bot2.Battlefield.Gleemox#2.Activate(Color: White)
+Bot2.Hand.Containment Priest.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Attack(Memnite)
+[T3 Bot1.Blockers]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Black)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Black)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Black)
+Bot1.Hand.Biting-Palm Ninja.Activate(Ability: Ninjutsu)
+Bot1.Choose(Memnite)
+Bot1.Pass
+Bot2.Pass
+Bot1.Replace(Deanna Troi, Psychic Counsel)
+[T3 Bot1.Main2]
+[Expect]
+Turn = 3
+Exile = Biting-Palm Ninja
+Bot1.Exile.Biting-Palm Ninja.Counters.PlusOnePlusOne = (absent)
+Bot1.Exile.Biting-Palm Ninja.Counters.Menace = (absent)

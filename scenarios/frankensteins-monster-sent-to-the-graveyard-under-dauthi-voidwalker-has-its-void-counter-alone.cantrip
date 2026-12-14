@@ -1,0 +1,46 @@
+# Frankenstein's Monster would enter under Bot1's Deanna Troi with a +1/+1 counter. Her effect applied first (CR 616.1), its own
+# finds no creature card to exile and puts it into its owner's graveyard instead, and Bot2's Dauthi Voidwalker then exiles it
+# with a void counter instead of that. The entry never happened (CR 614.6), so her counter is gone; the void counter is part of
+# the exile that does happen, and is on the card.
+[Bot1 Deck]
+Gleemox x5
+Deanna Troi, Psychic Counsel
+Frankenstein's Monster
+Island x20
+[Bot2 Deck]
+Gleemox x2
+Dauthi Voidwalker
+Island x20
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Pass
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Hand.Deanna Troi, Psychic Counsel.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Gleemox.Cast
+Bot2.Hand.Gleemox.Cast
+Bot2.Pass
+Bot2.Battlefield.Gleemox#1.Activate(Color: Black)
+Bot2.Battlefield.Gleemox#2.Activate(Color: Black)
+Bot2.Hand.Dauthi Voidwalker.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Black)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Black)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Black)
+Bot1.Hand.Frankenstein's Monster.Cast(X: 1)
+Bot1.Pass
+Bot2.Pass
+Bot1.Replace(Deanna Troi, Psychic Counsel)
+[Expect]
+Turn = 3
+Bot1.Graveyard =
+Exile = Frankenstein's Monster
+Bot1.Exile.Frankenstein's Monster.Counters.Void = 1
+Bot1.Exile.Frankenstein's Monster.Counters.PlusOnePlusOne = (absent)

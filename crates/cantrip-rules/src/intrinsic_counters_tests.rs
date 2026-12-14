@@ -257,6 +257,19 @@ static TROI: CardDef = CardDef {
     replacements: &[replacement(ReplacementKind::ZoneChange, a_creature_enters, one_more::<PLUS_ONE>, "an additional +1/+1 counter")],
     ..CardDef::BLANK
 };
+fn exiled(q: &dyn Query, _: &Asker, p: &mut Proposal) {
+    if let Proposal::ZoneChange(z) = p {
+        z.to = Zone::exile(q.obj(z.object).owner);
+    }
+}
+
+/// "If another permanent would enter, exile it instead."
+static EXILER: CardDef = CardDef {
+    name: "Intrinsic Test Exiler",
+    types: TypeSet::of(&[CardType::Enchantment]),
+    replacements: &[replacement(ReplacementKind::ZoneChange, a_permanent_enters, exiled, "exiled instead")],
+    ..CardDef::BLANK
+};
 /// "Other creatures enter untapped."
 static UNTAPPER: CardDef = CardDef {
     name: "Intrinsic Test Untapper",
@@ -291,7 +304,7 @@ fn return_it(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Susp
 static RETURNER: CardDef =
     CardDef { name: "Intrinsic Test Returner", types: TypeSet::of(&[CardType::Instant]), spell: spell(&[], return_it), ..CardDef::BLANK };
 
-/// How a permanent entered: its loyalty, defense, lore and +1/+1 counters, whether it's tapped, and the hints of each order of
+/// How a permanent entered, or is in exile where it was exiled instead: its loyalty, defense, lore and +1/+1 counters, whether it's tapped, and the hints of each order of
 /// replacement effects its controller was asked for.
 #[derive(Debug, PartialEq)]
 struct Way {
@@ -306,7 +319,7 @@ struct Way {
 fn cast(board: &[&'static CardDef], cast: &'static CardDef, back: Option<&'static CardDef>, first: &str) -> Way {
     use cantrip_state::{Frame, FrameKind};
     let table: &'static CardTable = Box::leak(Box::new(CardTable::new([
-        &WALKER, &SIEGE, &SAGA, &SAGA_SPELL, &NINJA, &KAITO, &TAPPED_WALKER, &TAPPER, &TROI, &UNTAPPER, &OATH, &FREEZER, &DRESS_DOWN, &RETURNER, &MOON,
+        &WALKER, &SIEGE, &SAGA, &SAGA_SPELL, &NINJA, &KAITO, &TAPPED_WALKER, &TAPPER, &TROI, &UNTAPPER, &OATH, &FREEZER, &DRESS_DOWN, &RETURNER, &MOON, &EXILER,
     ])));
     let deck = || vec![table.id_of(&SAGA); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
@@ -330,7 +343,7 @@ fn cast(board: &[&'static CardDef], cast: &'static CardDef, back: Option<&'stati
     for _ in 0..60 {
         g.run();
         let moved = returning.or_else(|| g.state.obj(card).became.filter(|_| cast.spell.is_none())).unwrap_or(card);
-        if let Some(new) = g.state.obj(moved).became.filter(|&new| g.state.obj(new).zone.is(ZoneKind::Battlefield)) {
+        if let Some(new) = g.state.obj(moved).became.filter(|&new| matches!(g.state.obj(new).zone.kind(), ZoneKind::Battlefield | ZoneKind::Exile)) {
             let o = g.state.obj(new);
             let n = |kind| o.counters(kind);
             let counters = (n(CounterKind::Loyalty), n(CounterKind::Defense), n(CounterKind::Lore), n(CounterKind::PlusOne));
@@ -417,6 +430,13 @@ fn an_effect_its_loyalty_lets_apply_applies_after_it_unasked() {
     let way = |tapped| Way { counters: (4, 0, 0, 1), tapped, asked: Vec::new() };
     assert_eq!(cast(&[&TROI], &KAITO, None, ""), way(false));
     assert_eq!(cast(&[&TROI, &TAPPER], &KAITO, None, ""), way(true));
+}
+
+/// CR 614.6: an effect that exiles it instead leaves nothing of how it would have entered, so where its loyalty comes among that
+/// effect and the one it lets apply makes no difference, and nobody is asked.
+#[test]
+fn its_loyalty_is_not_ordered_where_it_is_exiled_instead() {
+    assert_eq!(cast(&[&EXILER, &TROI], &KAITO, None, ""), Way { counters: (0, 0, 0, 0), tapped: false, asked: Vec::new() });
 }
 
 /// "Creatures enter untapped", which its loyalty lets apply, beside "permanents enter tapped": with its loyalty first it can be

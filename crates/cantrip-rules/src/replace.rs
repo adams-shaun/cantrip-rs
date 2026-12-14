@@ -1104,7 +1104,7 @@ fn stackable_probe(cx: &Cx, parts: &[Proposal], c: Candidate) -> Option<Vec<Prop
         }
         note_counters_by(&before, &mut after, asker.controller);
         note_put_by(&before, &mut after, asker.controller);
-        unlink_if_sent_elsewhere(&before, &mut after);
+        drop_replaced_arrival(&before, &mut after);
         note_sent_by(&before, &mut after, c.source);
         out.push(after);
     }
@@ -1281,6 +1281,7 @@ fn outcomes(cx: &mut Cx, (z, e): &Entry, c: Candidate) -> Option<Vec<Entry>> {
         Origin::Enters(_) if !own_decides_what_it_is(cx, (z, e)) => entry.own = None,
         _ => return None,
     }
+    drop_replaced_arrival(&before, &mut after);
     let Proposal::ZoneChange(after) = after else { unreachable!("an effect cannot change the kind of the event") };
     Some(if optional { vec![(after, entry), (*z, entry)] } else { vec![(after, entry)] })
 }
@@ -1906,7 +1907,7 @@ fn apply_each(cx: &mut Cx, proposal: &mut Proposal, mut entry: Option<&mut Enter
             let spent = if origin == Origin::Prevention && matches!(printed_prevention(cx, source, index).0.amount, PreventionAmount::Specific(_)) { before.amount - after.amount.min(before.amount) } else { 0 };
             if spent > 0 && let Some(context) = cx.damage.as_mut() { context.applied((source, index, origin), DamageScope::of(&before), spent); }
         }
-        unlink_if_sent_elsewhere(&start, proposal);
+        drop_replaced_arrival(&start, proposal);
         note_sent_by(&start, proposal, source);
         if let Proposal::ZoneChange(z) = &mut *proposal {
             for declined in commander_declined_to.iter_mut() {
@@ -2415,14 +2416,21 @@ fn note_sent_by(before: &Proposal, after: &mut Proposal, source: ObjectId) {
     }
 }
 
-/// A card is exiled with a replacement effect's source only as the direct result of that effect (CR 607.2b): an effect that
-/// applies afterwards and changes where it goes, without linking it to a source of its own, leaves it linked to none.
-fn unlink_if_sent_elsewhere(before: &Proposal, after: &mut Proposal) {
+/// An effect that sends an object elsewhere replaces its arrival where it was going, which never happens (CR 614.6): what the
+/// effects before it made of that arrival goes with it, and only what this one gives the new arrival is left. The counters it
+/// would have entered the battlefield with (Deanna Troi's, then exiled by Containment Priest) are not on the card in exile, and
+/// the void counter Dauthi Voidwalker exiles it with is. So is a card exiled with a replacement effect's source only as the
+/// direct result of that effect (CR 607.2b).
+fn drop_replaced_arrival(before: &Proposal, after: &mut Proposal) {
     if let (Proposal::ZoneChange(b), Proposal::ZoneChange(a)) = (before, after)
         && a.to != b.to
-        && a.exiled_with == b.exiled_with
     {
-        a.exiled_with = None;
+        if a.exiled_with == b.exiled_with {
+            a.exiled_with = None;
+        }
+        for (n, replaced) in a.counters.iter_mut().zip(b.counters) {
+            *n -= replaced;
+        }
     }
 }
 
@@ -4569,11 +4577,17 @@ mod tests {
         assert!(outcomes.iter().any(|m| m.mana.get(Mana::R) == 1));
     }
 
-    /// A card is exiled with a replacement effect's source only as that effect's direct result (CR 607.2b): an effect that
-    /// applies afterwards and sends it elsewhere leaves it unlinked; one that changes something else, or that is the one
-    /// linking it, keeps the link.
+    /// What the effects before it made of an arrival goes with it where an effect sends the card elsewhere (CR 614.6): the source
+    /// it would have been exiled with (CR 607.2b) and the counters it would have arrived with. An effect that changes something
+    /// else keeps them, and what the one sending it gives it stays, be it a counter of the same kind.
     #[test]
-    fn a_later_effect_that_sends_the_card_elsewhere_unlinks_it() {
+    fn a_later_effect_that_sends_the_card_elsewhere_replaces_its_arrival() {
+        let with = |n: i32, void: i32| {
+            let mut counters = [0; CounterKind::COUNT];
+            counters[CounterKind::PlusOne as usize] = n;
+            counters[CounterKind::Void as usize] = void;
+            counters
+        };
         let linked = Linked { object: ObjectId(5), text: CardId(3), acquired: Acquired::OWN };
         let exiling = ZoneChange {
             put_by: None,
@@ -4584,7 +4598,7 @@ mod tests {
             controller: ME,
             tapped: false,
             attacking: false,
-            counters: [0; CounterKind::COUNT],
+            counters: with(2, 0),
             counters_by: ME,
             reveal: false,
             shuffle: false,
@@ -4610,20 +4624,26 @@ mod tests {
             shielded: false,
             replaced: false,
         };
-        let link = |p: Proposal| match p {
-            Proposal::ZoneChange(z) => z.exiled_with,
+        let z = |p: Proposal| match p {
+            Proposal::ZoneChange(z) => z,
             _ => unreachable!(),
         };
+        let link = |p: Proposal| z(p).exiled_with;
         let before = Proposal::ZoneChange(exiling);
         let mut elsewhere = Proposal::ZoneChange(ZoneChange { to: Zone::library(ME), ..exiling });
-        unlink_if_sent_elsewhere(&before, &mut elsewhere);
+        drop_replaced_arrival(&before, &mut elsewhere);
         assert_eq!(link(elsewhere), None, "sent on to a library, it is exiled with nothing");
+        assert_eq!(z(elsewhere).counters, with(0, 0), "nor does it have the counters");
+        let mut given = Proposal::ZoneChange(ZoneChange { to: Zone::library(ME), counters: with(3, 1), ..exiling });
+        drop_replaced_arrival(&before, &mut given);
+        assert_eq!(z(given).counters, with(1, 1), "only those the effect sending it there gives it");
         let mut revealed = Proposal::ZoneChange(ZoneChange { reveal: true, ..exiling });
-        unlink_if_sent_elsewhere(&before, &mut revealed);
+        drop_replaced_arrival(&before, &mut revealed);
         assert_eq!(link(revealed), Some(linked), "still exiled, it stays linked");
+        assert_eq!(z(revealed).counters, with(2, 0), "and has its counters");
         let to_graveyard = Proposal::ZoneChange(ZoneChange { to: Zone::graveyard(ME), exiled_with: None, ..exiling });
         let mut exiled = before;
-        unlink_if_sent_elsewhere(&to_graveyard, &mut exiled);
+        drop_replaced_arrival(&to_graveyard, &mut exiled);
         assert_eq!(link(exiled), Some(linked), "the effect exiling it links it");
     }
 }
