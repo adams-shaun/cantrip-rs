@@ -1,0 +1,63 @@
+# Emeria Shepherd: "If that land is a Plains" is asked as the ability resolves, and a land that has left is asked as it last existed
+# (CR 608.2h). Bot1 plays a Plains, and in response Crop Rotation sacrifices it and fetches an Island: two Emeria Shepherd triggers wait
+# at once, both for the Black Lotus in the graveyard. The Island's (on top) offers the hand and nothing only, and Bot1 declines; the
+# Plains' trigger, resolving with its land gone, still offers the battlefield, and the Lotus returns untapped. The Plains card in the
+# graveyard (a land card) is never a target.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Emerald
+Black Lotus
+Emeria Shepherd
+Crop Rotation
+Plains
+Island x20
+
+[Bot2 Deck]
+Island x30
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Emeria Shepherd.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+? Stack.Count = 1
+Bot1.Hand.Crop Rotation.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Search(Island)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+! Bot1.Modes(Return it to the battlefield instead)
+Bot1.Modes(Don't return it)
+? Bot1.Graveyard = Crop Rotation; Plains; Black Lotus
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Return it to the battlefield instead)
+
+[Expect]
+Bot1.Graveyard = Crop Rotation; Plains
+Bot1.Battlefield.Black Lotus.Tapped = false
+Stack.Count = 0
+Bot1.Battlefield.Emeria Shepherd.Types = Creature
+Bot1.Battlefield.Emeria Shepherd.Subtypes = Angel
+Bot1.Battlefield.Emeria Shepherd.Power = 4
+Bot1.Battlefield.Emeria Shepherd.Toughness = 4
+Bot1.Battlefield.Emeria Shepherd.Keywords = Flying

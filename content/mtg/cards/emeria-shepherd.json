@@ -1,0 +1,11 @@
+{
+  "name": "Emeria Shepherd",
+  "manaCost": "{5}{W}{W}",
+  "type": "Creature — Angel",
+  "power": 4,
+  "toughness": 4,
+  "oracleText": "Flying\nLandfall — Whenever a land you control enters, you may return target nonland permanent card from your graveyard to your hand. If that land is a Plains, you may return that nonland permanent card to the battlefield instead.",
+  "keywords": [
+    "Flying"
+  ]
+}

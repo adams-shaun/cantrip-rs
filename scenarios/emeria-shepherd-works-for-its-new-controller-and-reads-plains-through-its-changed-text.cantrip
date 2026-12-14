@@ -1,0 +1,89 @@
+# Emeria Shepherd, taken by Bot2 with Control Magic: "a land you control" and "your graveyard" are Bot2's (CR 108.4, 603.2), and "Plains" is
+# read through the Shepherd's own text (CR 612): Magical Hack changes Plains to Island, so Bot2's Island is "a Plains" for it and offers the
+# battlefield, bringing back Bot2's own Black Lotus (it sacrificed it for mana), not Bot1's, which sits in Bot1's graveyard beside it.
+# Bot1's Plains entering later makes nothing trigger (an opponent's land). On Bot2's next turn the changed Shepherd lets a real Plains
+# offer only the hand and nothing: the Lotus, sacrificed again, goes to its hand.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Emerald
+Black Lotus
+Emeria Shepherd
+Plains
+Island x20
+
+[Bot2 Deck]
+Mox Sapphire
+Mox Jet
+Black Lotus
+Control Magic
+Magical Hack
+Island
+Island
+Plains
+Island
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Emeria Shepherd.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Control Magic.Cast(Bot1.Battlefield.Emeria Shepherd)
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Magical Hack.Cast(Bot2.Battlefield.Emeria Shepherd)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Pass
+Bot1.Pass
+Bot2.Modes(Plains)
+Bot2.Modes(Island)
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Island.Play
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Pass
+Bot2.Modes(Return it to the battlefield instead)
+? Bot2.Battlefield.Black Lotus.Tapped = false
+? Bot1.Graveyard = Black Lotus
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+[T4 Bot2.Main1]
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Hand.Plains.Play
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Pass
+! Bot2.Modes(Return it to the battlefield instead)
+Bot2.Modes(Return it to your hand)
+
+[Expect]
+Bot2.Hand = Black Lotus; Island; Island
+Bot1.Graveyard = Black Lotus
+Bot2.Graveyard = Magical Hack
+Stack.Count = 0

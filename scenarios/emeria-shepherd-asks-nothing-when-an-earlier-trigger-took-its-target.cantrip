@@ -1,0 +1,55 @@
+# Emeria Shepherd: the target is judged again as the ability resolves (CR 608.2b). Bot1 plays a Plains, and in response Crop Rotation sacrifices
+# it and fetches a second Plains: two triggers wait, both for the Black Lotus. The second Plains' trigger (on top) returns the Lotus to the hand;
+# the first one's target is gone from the graveyard, so it does nothing and asks nothing, and the Lotus stays in the hand.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Emerald
+Black Lotus
+Emeria Shepherd
+Crop Rotation
+Plains
+Plains x20
+
+[Bot2 Deck]
+Island x30
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Emeria Shepherd.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Crop Rotation.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Search(Plains)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Return it to your hand)
+Bot1.Pass
+Bot2.Pass
+! Bot1.Modes
+? Stack.Count = 0
+? Bot1.Hand = Black Lotus
+
+[Expect]
+Bot1.Graveyard = Crop Rotation; Plains
+Bot1.Hand = Black Lotus
+Stack.Count = 0

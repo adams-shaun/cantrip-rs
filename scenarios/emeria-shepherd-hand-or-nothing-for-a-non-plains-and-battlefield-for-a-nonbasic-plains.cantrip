@@ -1,0 +1,91 @@
+# Emeria Shepherd: "Whenever a land you control enters, you may return target nonland permanent card from your graveyard to your hand.
+# If that land is a Plains, you may return that nonland permanent card to the battlefield instead." Bot1's graveyard holds Black Lotus
+# (sacrificed for the Shepherd), Ornithopter (bolted) and a Plains (destroyed): the land card is no target, and neither is Bot2's Lightning
+# Bolt or Stone Rain. Bot2's own land entering triggers nothing (CR 207.2c). An Island offers the hand and nothing (the battlefield option is
+# refused); a Tundra, a nonbasic land with the type Plains, adds the battlefield, and the Lotus comes back untapped, not to the hand.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Ruby
+Black Lotus
+Emeria Shepherd
+Plains
+Ornithopter
+Island
+Tundra
+Island x20
+
+[Bot2 Deck]
+Mox Ruby
+Mox Pearl
+Mox Jet
+Mountain
+Stone Rain
+Lightning Bolt
+Island
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Plains.Play
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Emeria Shepherd.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mountain.Play
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Ornithopter)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Stone Rain.Cast(Bot1.Battlefield.Plains)
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mountain.Activate
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+? Bot1.Graveyard = Plains; Ornithopter; Black Lotus
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+! Bot1.Target(Plains)
+! Bot1.Target(Bot2.Graveyard.Lightning Bolt)
+Bot1.Target(Ornithopter)
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+! Bot1.Modes(Return it to the battlefield instead)
+Bot1.Modes(Return it to your hand)
+? Bot1.Hand = Ornithopter
+? Bot1.Graveyard = Plains; Black Lotus
+[T5 Bot1.Main1]
+Bot1.Hand.Tundra.Play
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Return it to the battlefield instead)
+? Bot1.Battlefield.Black Lotus.Tapped = false
+
+[Expect]
+Bot1.Graveyard = Plains
+Bot1.Hand = Ornithopter
+Bot1.Battlefield.Black Lotus.Tapped = false
+Bot2.Graveyard = Stone Rain; Lightning Bolt
+Stack.Count = 0

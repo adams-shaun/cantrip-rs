@@ -1,0 +1,104 @@
+# Emeria Shepherd: "that land" is the land each trigger is about, and what it is is asked as the ability resolves (CR 608.2h). An Island that
+# Magical Hack makes a Plains in response (CR 612) offers the battlefield, and the Black Lotus returns there. Later Harrow puts a Plains and
+# an Island onto the battlefield together: two triggers (CR 603.2c), both for Utopia Sprawl (its Forest was sacrificed). The Island's, on
+# top, doesn't offer the battlefield; the Plains' does, and with no Forest to enchant the Aura stays in the graveyard (its ruling, CR 303.4g).
+# The Shepherd itself is refused with seven mana of which one is white, and Memnite can't block it (flying, CR 702.9b).
+
+[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Mox Emerald
+Mox Jet
+Black Lotus
+Emeria Shepherd
+Plains
+Ancestral Recall
+Magical Hack
+Island
+Utopia Sprawl
+Forest
+Harrow
+Plains x5
+Island x5
+
+[Bot2 Deck]
+Memnite
+Swamp x30
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+! Bot1.Hand.Emeria Shepherd.Cast(Mana: short)
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Emeria Shepherd.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Ancestral Recall.Cast(Bot1)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Attack(Emeria Shepherd)
+! Bot2.Block(Memnite > Emeria Shepherd)
+[T3 Bot1.Main2]
+? Bot2.Life = 16
+[T5 Bot1.Main1]
+Bot1.Hand.Island.Play
+? Stack.Count = 1
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Magical Hack.Cast(Bot1.Battlefield.Island)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Island)
+Bot1.Modes(Plains)
+? Stack.Count = 1
+? Bot1.Battlefield.Island.Subtypes = Plains
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Return it to the battlefield instead)
+? Bot1.Battlefield.Black Lotus.Tapped = false
+[T7 Bot1.Main1]
+Bot1.Hand.Forest.Play
+? Stack.Count = 0
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Utopia Sprawl.Cast(Bot1.Battlefield.Forest)
+Bot1.Pass
+Bot2.Pass
+Bot1.Colors(Red)
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Harrow.Cast
+Bot1.Choose(Forest)
+? Bot1.Graveyard = Utopia Sprawl; Forest; Magical Hack; Ancestral Recall
+Bot1.Pass
+Bot2.Pass
+Bot1.Search(Plains; Island)
+Bot1.Triggers(Emeria Shepherd; Emeria Shepherd)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+! Bot1.Modes(Return it to the battlefield instead)
+Bot1.Modes(Don't return it)
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Return it to the battlefield instead)
+
+[Expect]
+Stack.Count = 0
+Bot1.Graveyard = Harrow; Utopia Sprawl; Forest; Magical Hack; Ancestral Recall
+Bot1.Hand.Count = 0
+Bot1.Battlefield = Black Lotus; Emeria Shepherd; Island; Island; Mox Emerald; Mox Jet; Mox Pearl; Mox Sapphire; Plains; Plains
