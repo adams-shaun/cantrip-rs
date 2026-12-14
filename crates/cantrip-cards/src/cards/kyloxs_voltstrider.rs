@@ -1,6 +1,6 @@
 use cantrip_api::*;
 use cantrip_mechanics::crew::{becomes_a_creature, crew};
-use cantrip_mechanics::{choose, triggers};
+use cantrip_mechanics::{choose, collect_evidence, triggers};
 use cantrip_oracle as oracle;
 
 /// "Whenever this Vehicle attacks, you may cast an instant or sorcery spell from among cards exiled with it. If that spell would
@@ -30,7 +30,7 @@ fn cast_from_among_the_evidence(g: &mut dyn Game, item: &StackItem) -> Result<()
 
 pub static CARD: CardDef = CardDef {
     abilities: &[
-        ability(Cost { collect_evidence: 6, ..Cost::NONE }, becomes_a_creature, "Collect evidence 6: This Vehicle becomes an artifact creature until end of turn."),
+        ability(collect_evidence::cost(6), becomes_a_creature, "Collect evidence 6: This Vehicle becomes an artifact creature until end of turn."),
         triggered(
             triggers::THIS_ATTACKS,
             cast_from_among_the_evidence,

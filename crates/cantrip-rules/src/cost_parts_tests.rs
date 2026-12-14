@@ -284,7 +284,7 @@ static EVIDENCE_CARD: CardDef = CardDef {
 static SPELL_WITH_MANA_AND_EVIDENCE: CardDef = CardDef {
     name: "Cost Test Mana And Evidence", types: TypeSet::of(&[CardType::Sorcery]), has_cost: true,
     cost: ManaCost { generic: 1, ..ManaCost::ZERO }, spell: spell(&[], gain_three),
-    additional_cost: Some(Cost { collect_evidence: 3, ..Cost::NONE }), ..CardDef::BLANK
+    additional_cost: Some(cantrip_mechanics::collect_evidence::cost(3)), ..CardDef::BLANK
 };
 fn target_defined_exile(_: &dyn Query, _: &Asker, targets: &[Target]) -> Cost {
     Cost { exile_from_graveyard: targets.len() as u32, ..Cost::NONE }
@@ -2411,7 +2411,7 @@ fn harmonize_creature_is_not_tapped_until_after_the_mana_window() {
     let cast = option_of(&g, &r, spell).expect("harmonize is offered");
     answer(&mut g, &r, Answer::Act(Action::of(&cast)));
     let r = next(&mut g);
-    assert!(matches!(r.kind, RequestKind::TapForPower { .. }));
+    assert!(matches!(r.kind, RequestKind::TapToReduce { .. }));
     answer(&mut g, &r, Answer::Cards(vec![bear]));
     let r = next(&mut g);
     assert!(!g.state.obj(bear).tapped, "the harmonize tap is a cost, paid after mana abilities");
@@ -3193,13 +3193,13 @@ fn teamwork_can_tap_a_creature_before_another_cost_sacrifices_it() {
     answer(&mut g, &r, Answer::Modes(vec![1]));
     let r = next(&mut g);
     let r = pay_first(&mut g, r, |choices| choices.iter().position(|c| c.kind == CostPaymentKind::Tap));
-    assert!(matches!(r.kind, RequestKind::TapForPower { .. }));
+    assert!(matches!(r.kind, RequestKind::ChooseCards { .. }));
     answer(&mut g, &r, Answer::Cards(vec![bear]));
     let r = next(&mut g);
     answer(&mut g, &r, Answer::Cards(vec![bear]));
     next(&mut g);
     let cast = g.state.stack.last().expect("the spell was cast").object;
-    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::Optional, 0, CostPart::TapCreatures).collect::<Vec<_>>(), vec![bear]);
+    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::Optional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
     assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Permanents).collect::<Vec<_>>(), vec![bear]);
     assert!(g.events().iter().any(|r| matches!(r.event, Event::TappedForTeamwork { creature, spell } if creature == bear && spell == cast)));
 }

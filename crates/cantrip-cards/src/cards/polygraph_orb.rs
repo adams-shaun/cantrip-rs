@@ -1,4 +1,5 @@
 use cantrip_api::*;
+use cantrip_mechanics::collect_evidence;
 use cantrip_mechanics::library::look_at_top_take_some_rest_to_graveyard;
 use cantrip_mechanics::players;
 use cantrip_mechanics::targets::filters::creature;
@@ -23,7 +24,7 @@ pub static CARD: CardDef = CardDef {
     abilities: &[
         triggered(THIS_ENTERS, look_at_four_and_lose_two_life, "When this artifact enters, look at the top four cards of your library. Put two of them into your hand and the rest into your graveyard. You lose 2 life."),
         ability(
-            cost("{2}, {T}").and(Cost { collect_evidence: 3, ..Cost::NONE }),
+            cost("{2}, {T}").and(collect_evidence::cost(3)),
             punish_each_opponent,
             "{2}, {T}, Collect evidence 3: Each opponent loses 3 life unless they discard a card or sacrifice a creature.",
         ),

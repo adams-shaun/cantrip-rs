@@ -64,6 +64,7 @@ pub mod craft;
 pub mod meld;
 pub mod crew;
 pub mod collect_evidence;
+pub mod tap_for_power;
 pub mod coven;
 pub mod devoid;
 pub mod double;

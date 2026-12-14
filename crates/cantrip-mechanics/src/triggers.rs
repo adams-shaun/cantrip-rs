@@ -1465,7 +1465,7 @@ fn ward_collect_evidence_effect<const N: u32>(g: &mut dyn Game, item: &StackItem
     // The payer chooses the cards as they pay (CR 701.59a); one with too few cards to reach N can't choose to (CR 701.59b),
     // is not asked, and the spell or ability is countered.
     let wording = Wording::chosen(&WARD_COLLECT_EVIDENCE.countered, item.subject, ward_collect_evidence_words);
-    if !g.may_pay_worded(payer, item.object, ward_targeted_by(item), Cost { collect_evidence: N, ..Cost::NONE }, wording)? {
+    if !g.may_pay_worded(payer, item.object, ward_targeted_by(item), crate::collect_evidence::cost(N), wording)? {
         ward_counter(g, item);
     }
     Ok(())

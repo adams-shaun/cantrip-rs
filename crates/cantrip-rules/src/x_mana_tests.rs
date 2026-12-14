@@ -216,7 +216,7 @@ static DRAIN_SACRIFICING: CardDef = CardDef { name: "X Mana Test Drain Sacrifici
 /// 601.2h, `order_matters`).
 static DRAIN_SACRIFICING_AND_TAPPING: CardDef = CardDef {
     name: "X Mana Test Drain Sacrificing And Tapping",
-    additional_cost: Some(Cost { tap_creatures: Some(TapCreatures { power: 1, greater_with: None }), ..sacrifice(1, a_creature) }),
+    additional_cost: Some(sacrifice(1, a_creature).and(part(&cantrip_mechanics::tap_for_power::TEAMWORK, 1))),
     ..DRAIN
 };
 
@@ -689,7 +689,7 @@ fn harmonize(g: &mut Game, spell: ObjectId, creature: ObjectId) -> Request {
     let option = options.iter().find(|o| o.source == Some(spell)).expect("harmonize offered").clone();
     g.answer(r.id, r.player, Answer::Act(Action::of(&option))).unwrap();
     let r = next(g);
-    assert!(matches!(r.kind, RequestKind::TapForPower { .. }), "expected the creature to tap, got {:?}", r.kind);
+    assert!(matches!(r.kind, RequestKind::TapToReduce { .. }), "expected the creature to tap, got {:?}", r.kind);
     g.answer(r.id, r.player, Answer::Cards(vec![creature])).unwrap();
     let r = next(g);
     assert!(matches!(r.kind, RequestKind::PayCosts { announcing: true, .. }), "expected the announcement of X, got {:?}", r.kind);

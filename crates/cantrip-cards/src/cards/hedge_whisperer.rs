@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::{animate, targets, Animation};
+use cantrip_mechanics::{animate, collect_evidence, targets, Animation};
 use cantrip_oracle as oracle;
 
 /// "Target land you control becomes a 5/5 green Plant Boar creature with haste for as long as this creature remains tapped. It's
@@ -32,7 +32,7 @@ fn animate_land(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 
 pub static CARD: CardDef = CardDef {
     abilities: &[ability(
-        cost("{3}{G}, {T}").and(Cost { collect_evidence: 4, ..Cost::NONE }),
+        cost("{3}{G}, {T}").and(collect_evidence::cost(4)),
         animate_land,
         "{3}{G}, {T}, Collect evidence 4: Target land you control becomes a 5/5 green Plant Boar creature with haste for as long as this creature remains tapped. It's still a land. Activate only as a sorcery.",
     )

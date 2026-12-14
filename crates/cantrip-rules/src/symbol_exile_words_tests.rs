@@ -1,15 +1,28 @@
-//! A cost exiling cards with N or more mana symbols of a color (`Cost::exile_symbols`, Baron Helmut Zemo's boast) names its
+//! A cost exiling cards with N or more mana symbols of a color (Baron Helmut Zemo's boast, a part of its own) names its
 //! color in words of its source's text, twice - the cards it may exile and the symbols they count - and a text-changing
 //! effect on the source changes both (CR 612.1, 612.2): the cost is judged and paid with the color the words say now
-//! (`symbol_cost`), not the printed one.
+//! (`Query::words`), not the printed one.
 use super::*;
+use cantrip_api::pay::{Act, Does, PayRule, Payment, Take, Zones};
+use crate::pay::executor::choose_part;
 use crate::pay::offer::{can_pay_other_fed, Judged};
 use crate::Game as RulesGame;
 use cantrip_state::{Frame, FrameKind};
 use std::sync::OnceLock;
 const YOU: PlayerId = PlayerId(0);
 /// "Exile any number of black cards from your graveyard with three or more black mana symbols among their mana costs".
-const BLACK_SYMBOLS: Cost = exile_from_graveyard_with_symbols(Color::Black, 3);
+static SYMBOLS: PayRule = PayRule {
+    does: Does::new(Act::Remove, Zones::GRAVEYARD, Zones::EXILE),
+    takes: |q, p| {
+        let black = q.words(p.asker.source).color(Color::Black);
+        let mut cards = p.graveyard(q);
+        cards.retain(|&c| q.chars(c).colors.has(black));
+        Take::adding_up(cards, "mana symbols", p.n, |c| q.mana_symbols(c, black) as i32)
+    },
+    pay: |g, p, chosen| Ok(Some(p.exile(g, chosen))),
+    ..PayRule::NOTHING
+};
+const BLACK_SYMBOLS: Cost = part(&SYMBOLS, 3);
 static SOURCE: CardDef = CardDef { name: "Symbol exile source", types: TypeSet::of(&[CardType::Artifact]), ..CardDef::BLANK };
 const fn three_of(name: &'static str, mana: Mana, color: Color) -> CardDef {
     let mut cost = ManaCost::ZERO;
@@ -54,7 +67,6 @@ fn the_cost_is_judged_with_the_color_its_sources_words_name() {
     let mut cx = context(&mut g);
     assert!(payable(&cx, source), "printed: three black symbols on a black card pay it");
     change(&mut cx, source, Color::Black, Color::Red);
-    assert_eq!(symbol_cost(&cx, source, &BLACK_SYMBOLS), Some((Color::Red, 3)));
     assert!(!payable(&cx, source), "\"black\" became \"red\": a black card is no longer one it may exile");
 
     let (mut g, source, _) = position(&[&RED]);
@@ -69,7 +81,6 @@ fn a_change_of_another_color_word_leaves_the_cost_as_printed() {
     let (mut g, source, _) = position(&[&BLACK]);
     let mut cx = context(&mut g);
     change(&mut cx, source, Color::Red, Color::Blue);
-    assert_eq!(symbol_cost(&cx, source, &BLACK_SYMBOLS), Some((Color::Black, 3)));
     assert!(payable(&cx, source));
 }
 
@@ -78,7 +89,10 @@ fn paying_it_offers_the_cards_and_counts_the_symbols_of_the_changed_color() {
     let (mut g, source, cards) = position(&[&BLACK, &RED]);
     let mut cx = context(&mut g);
     change(&mut cx, source, Color::Black, Color::Red);
-    assert_eq!(choose_exiles(&mut cx, YOU, source, &BLACK_SYMBOLS, &[]), Err(crate::Stop::Suspend));
-    let RequestKind::CollectEvidence { cards: offered, values, minimum, symbols, .. } = &g.pending().unwrap().kind else { panic!("the cards are asked") };
-    assert_eq!((offered.clone(), values.clone(), *minimum, *symbols), (vec![cards[1]], vec![3], 3, Some(Color::Red)), "the red card, its red symbols counted");
+    let one = BLACK_SYMBOLS.parts.iter().next().unwrap();
+    let asker = Asker { instance: None, source, controller: YOU, by: None, spell: false };
+    assert_eq!(choose_part(&mut cx, &Payment::new(asker, None, one.n, &[]), &one), Err(crate::Stop::Suspend));
+    let RequestKind::ChooseCards { cards: offered, rule, .. } = &g.pending().unwrap().kind else { panic!("the cards are asked") };
+    let goal = rule.goal.clone().unwrap();
+    assert_eq!((offered.clone(), goal.worth, goal.least), (vec![cards[1]], vec![3], 3), "the red card, its red symbols counted");
 }

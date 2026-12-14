@@ -356,48 +356,6 @@ pub(crate) fn pay_counters_among(cx: &mut Cx, taken: &[(ObjectId, CounterKind, u
     }
 }
 
-/// The creatures that could be tapped for crew or saddle (CR 702.122a, 702.171a): the controller's other untapped
-/// creatures, summoning sick or not, each with what it counts as towards the total power (CR 702.122b).
-pub(super) fn tap_candidates(cx: &Cx, source: ObjectId, controller: PlayerId, t: &TapCreatures) -> (Vec<ObjectId>, Vec<i32>) {
-    let mut cards = Vec::new();
-    let mut powers = Vec::new();
-    for id in cx.permanents_of(controller) {
-        if id == source || cx.s().obj(id).tapped {
-            continue;
-        }
-        let c = cx.chars(id);
-        if !c.is(CardType::Creature) {
-            continue;
-        }
-        // "As though its power were 2 greater": the power it counts with is 2 more than its power, a negative one too. A
-        // power still negative counts as it is (CR 107.1b: "If a calculation or comparison needs to use a negative value,
-        // it does so"), so tapping it takes from the total.
-        let bonus = if t.greater_with.is_some_and(|k| c.has(k)) { 2 } else { 0 };
-        cards.push(id);
-        // "... as though its power were tripled": what the creature counts as for this cost (CR 702.122b).
-        powers.push(crate::static_rules::tapped_power(cx, id, c.power.unwrap_or(0).saturating_add(bonus), source));
-    }
-    (cards, powers)
-}
-
-/// Chooses the creatures a crew, saddle or teamwork cost taps (CR 601.2h), always asked, even when the choice is forced.
-/// Chosen once the mana abilities have been activated (CR 601.2g), which may have tapped a creature the cost was to tap
-/// (one that taps for mana): with too little power left untapped the cost can't be paid (CR 601.2h), and the spell or
-/// ability is taken back (CR 734.1) - not asked, since no answer would do.
-pub(crate) fn choose_tappers(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost) -> R<Vec<ObjectId>> {
-    let Some(t) = cost.tap_creatures else { return Ok(Vec::new()) };
-    let (cards, powers) = tap_candidates(cx, source, player, &t);
-    // As `can_pay_other` judges it: a negative power only takes from the total (CR 107.1b).
-    if powers.iter().map(|&p| p.max(0) as u32).sum::<u32>() < t.power as u32 {
-        return Err(Stop::Cancel);
-    }
-    let ask = RequestKind::TapForPower { source, purpose: Purpose::TapToPay, cards, powers, minimum: t.power, up_to: false };
-    match cx.ask_core(player, ask, true)? {
-        Answer::Cards(cards) => Ok(cards),
-        _ => Err(Stop::Cancel),
-    }
-}
-
 /// Pays `{T}` on a cost's source (CR 602.2b, 601.2h): tapped now, before any other part of the cost moves it. When the cost also
 /// taps other permanents (`cost.tap_permanents`, or `others`: the creatures of a tap-creatures cost) they are tapped at once,
 /// so its `Event::Tapped` waits to be announced in their batch (CR 603.2c) and the source is returned as pending; otherwise it is
@@ -562,47 +520,6 @@ pub(super) fn choose_hand_exiles(cx: &mut Cx, player: PlayerId, source: ObjectId
     }
 }
 
-/// Collect evidence N (CR 701.59a): the cards, with total mana value N or more, that a cost exiles from the graveyard;
-/// always asked. None of `taken`, the cards another cost of the same payment exiles, is among them (CR 601.2h, 118.3).
-fn choose_evidence(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, taken: &[ObjectId]) -> R<Vec<ObjectId>> {
-    let (cards, values, minimum, symbols) = if let Some((color, n)) = symbol_cost(cx, source, cost) {
-        let cards: Vec<ObjectId> = symbol_exiles(cx, player, source, color).into_iter().filter(|c| !taken.contains(c)).collect();
-        let values: Vec<u32> = cards.iter().map(|&c| cx.mana_symbols(c, color)).collect();
-        (cards, values, u32::from(n), Some(color))
-    } else if cost.collect_evidence > 0 {
-        let cards: Vec<ObjectId> = cx.s().zone(Zone::graveyard(player)).iter().copied().filter(|&c| c != source && !taken.contains(&c)).collect();
-        let values: Vec<u32> = cards.iter().map(|&c| cx.mana_value(c)).collect();
-        (cards, values, cost.collect_evidence, None)
-    } else {
-        return Ok(Vec::new());
-    };
-    // Too little to exile is a cost that can't be paid (CR 601.2h, 701.59a): the cast or activation is taken back.
-    if values.iter().sum::<u32>() < minimum {
-        return Err(Stop::Cancel);
-    }
-    let ask = RequestKind::CollectEvidence { source, cards, values, minimum, symbols };
-    match cx.ask_core(player, ask, true)? {
-        Answer::Cards(cards) => Ok(cards),
-        _ => Err(Stop::Cancel),
-    }
-}
-
-/// What a cost exiling cards with N or more mana symbols of a color among their mana costs asks (`Cost::exile_symbols`): the
-/// color as the words of `source`'s text have it now, and N. The cost's two color words - which cards it may exile and which
-/// of their symbols count - are words of that text, which a text-changing effect changes (CR 612.1, 612.2): Sleight of Mind
-/// changing "black" to "red" on Baron Helmut Zemo makes it "any number of red cards ... fifteen or more red mana symbols". Read
-/// through `Query::words` of the source, as a cost's filter reads a color it names (`Asker::source`), wherever the cost is
-/// judged or paid.
-pub(super) fn symbol_cost(cx: &Cx, source: ObjectId, cost: &Cost) -> Option<(Color, u8)> {
-    cost.exile_symbols.map(|(printed, n)| (Query::words(cx, source).color(printed), n))
-}
-
-/// The cards of `player`'s graveyard a cost counting mana symbols of `color` may exile: those of that color, the source apart
-/// (Baron Helmut Zemo's "any number of black cards"). `color` is the cost's as its source's words have it (`symbol_cost`).
-pub(super) fn symbol_exiles(cx: &Cx, player: PlayerId, source: ObjectId, color: Color) -> Vec<ObjectId> {
-    cx.s().zone(Zone::graveyard(player)).iter().copied().filter(|&c| c != source && cx.chars(c).colors.has(color)).collect()
-}
-
 /// The graveyards a cost exiles cards from: `player`'s, or every player's for one "from a single graveyard"
 /// (`Cost::exile_from_a_graveyard`).
 fn exile_graveyards(cx: &Cx, player: PlayerId, cost: &Cost) -> Vec<PlayerId> {
@@ -642,9 +559,8 @@ fn of_one_graveyard(q: &dyn Query, choice: &Choice, _: u32) -> Verdict {
 
 const OF_ONE_GRAVEYARD: Part = select::part(&(of_one_graveyard as SelectFn), 0, "from a single graveyard");
 
-/// Chooses the cards a cost exiles from the graveyard (CR 601.2h), always asked, even when the choice is forced: a number of
-/// them (escape's), then the cards collect evidence or a count of mana symbols takes. One card pays one cost (CR 118.3): none
-/// another part of the same payment took (`taken`, and the first part's for the second) may be chosen.
+/// Chooses the number of cards a cost exiles from the graveyard (escape's; CR 601.2h), always asked, even when the choice is
+/// forced. One card pays one cost (CR 118.3): none another part of the same payment took (`taken`) may be chosen.
 pub(crate) fn choose_exiles(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, taken: &[ObjectId]) -> R<Vec<ObjectId>> {
     choose_exiles_by(cx, player, source, cost, taken, None)
 }
@@ -676,10 +592,6 @@ pub(super) fn choose_exiles_by(cx: &mut Cx, player: PlayerId, source: ObjectId, 
             Answer::Cards(cards) => out = cards,
             _ => return Err(Stop::Cancel),
         }
-    }
-    if cost.collect_evidence > 0 || cost.exile_symbols.is_some() {
-        let apart: Vec<ObjectId> = taken.iter().chain(&out).copied().collect();
-        out.extend(choose_evidence(cx, player, source, cost, &apart)?);
     }
     Ok(out)
 }
@@ -1082,7 +994,7 @@ pub(crate) fn measured_most_fed(cx: &Cx, player: PlayerId, measured: MeasuredCos
 /// may do anything (`ManaFeed::opaque`) could put into that graveyard.
 fn graveyard_reach(cx: &Cx, player: PlayerId) -> u32 {
     let zones = [Zone::hand(player), Zone::exile(player), Zone::BATTLEFIELD, Zone::PHASED_OUT, Zone::STACK, Zone::COMMAND];
-    zones.iter().flat_map(|&zone| cx.s().zone(zone).iter().copied()).map(|id| cards_represented(cx, player, id).0).sum()
+    zones.iter().flat_map(|&zone| cx.s().zone(zone).iter().copied()).map(|id| cards_represented(cx, player, id)).sum()
 }
 
 /// Whether some X could pay a measured cost: X may be 0 for a count (CR 107.3a), but a mana value or a total of X needs an
@@ -1421,7 +1333,7 @@ pub(crate) fn choose_reducer(cx: &mut Cx, player: PlayerId, source: ObjectId, co
         .iter()
         .map(|&c| (if up_to { reduction_of(cx, c) } else { reduction_of(cx, c).min(most) }) as i32)
         .collect();
-    let ask = RequestKind::TapForPower { source, purpose: Purpose::TapToReduce, cards: eligible, powers, minimum: 0, up_to };
+    let ask = RequestKind::TapToReduce { source, cards: eligible, powers, up_to };
     match cx.ask_core(player, ask, true)? {
         Answer::Cards(cards) => Ok(cards.first().copied()),
         _ => Err(Stop::Cancel),

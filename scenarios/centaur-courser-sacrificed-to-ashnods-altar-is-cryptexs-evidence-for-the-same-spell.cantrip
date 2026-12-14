@@ -39,4 +39,4 @@ Bot2.Pass
 [Expect]
 Turn = 3
 Bot1.Battlefield.Cryptex.Counters.Unlock = 1
-Exile.Count = 4
+Exile = Centaur Courser

@@ -3147,6 +3147,10 @@ impl Query for Cx<'_> {
         layers::enchanting_forbidden(self.g.cards, &self.g.state, &self.g.log, host, aura, attaching)
     }
 
+    fn tapped_power(&self, creature: ObjectId, permanent: ObjectId, more: i32) -> i32 {
+        static_rules::tapped_power(self, creature, self.chars(creature).power.unwrap_or(0).saturating_add(more), permanent)
+    }
+
     fn ability_giver(&self, asker: &Asker) -> Option<ObjectId> {
         layers::ability_giver(self.g.cards, &self.g.state, &self.g.log, asker.by?)
     }
@@ -4342,10 +4346,6 @@ impl cantrip_api::Game for Cx<'_> {
 
     fn stations_using_toughness(&self, creature: ObjectId) -> bool {
         static_rules::stations_by_toughness(self, creature)
-    }
-
-    fn tapped_power(&self, creature: ObjectId, permanent: ObjectId) -> i32 {
-        static_rules::tapped_power(self, creature, self.chars(creature).power.unwrap_or(0), permanent)
     }
 
     fn payable_resolution_life(&self, player: PlayerId) -> u32 {

@@ -552,6 +552,15 @@ pub trait Query {
     /// its source's own text says (CR 612.3, 113.7a): the engine answers so wherever it reads an ability, and a view that
     /// changes one thing of the game passes the question on (no default, so that none forgets to).
     fn words(&self, id: ObjectId) -> Words;
+    /// What `creature` counts as when it is tapped for a cost of `permanent` that counts power (station, CR 702.184a-b; crew,
+    /// 702.122b; saddle, 702.171c): its power, `more` greater where it counts "as though its power were 2 greater", or what a
+    /// static ability of its own makes it count as ("Sulu stations Spacecraft ... as though his power were tripled",
+    /// `CardDef::tap_power`). A creature that has left the battlefield counts as the power it last had. The engine answers for
+    /// the static abilities; a view of the game that is not asked for a cost needs no answer of its own.
+    fn tapped_power(&self, creature: ObjectId, permanent: ObjectId, more: i32) -> i32 {
+        let _ = permanent;
+        self.chars(creature).power.unwrap_or(0).saturating_add(more)
+    }
 
     /// Until the guard drops, `words` of any object are its own text's, not those of an ability of it being read: what the
     /// engine asks a static ability, a replacement effect or any other ability through, in the middle of another one.
@@ -585,8 +594,8 @@ pub trait Query {
     /// The permanents an activated ability's cost chose and tapped, sacrificed or returned (CR 601.2h by way of 602.2b),
     /// in the order chosen: "Put a number of charge counters on this permanent equal to the tapped creature's power"
     /// (station, CR 702.184a), "deals damage equal to the tapped creature's power" (Unerring Sling), "where X is the power of
-    /// the creature tapped this way" (Keldon Battlewagon, Impelled Giant). A crew or saddle cost's creatures are among
-    /// them, and after them any card the cost revealed from a hand (behold, CR 701.4a). Each is the object as it was chosen:
+    /// the creature tapped this way" (Keldon Battlewagon, Impelled Giant). What a part of the cost that is a rule of its own took
+    /// comes after them (`PayRule::pay`: a crew or saddle cost's creatures, a card it exiled as it is in exile), and any card the cost revealed from a hand (behold, CR 701.4a). Each is the object as it was chosen:
     /// read its characteristics with `chars`, which gives those it last had on the battlefield once it has left (CR 608.2h).
     /// For a spell, the object its cost chose (`Cost::choose`: "the chosen creature or card", Close Encounter), the object as
     /// it was chosen, and after it any card the cost revealed from a hand; a copy of the spell has the same (CR 707.10).
@@ -672,7 +681,7 @@ pub trait Query {
 
     /// Mana symbols of `color` in an object's mana cost (CR 700.5, 202.2): hybrid ({U/R}, {2/U}) and Phyrexian symbols of the
     /// color each count once, numeric and other colors' symbols not. A copy counts the cost it copies (CR 707.2, 700.5a),
-    /// none if it has none (CR 707.9b). Devotion's measure, and a cost's that counts them (`Cost::exile_symbols`).
+    /// none if it has none (CR 707.9b). Devotion's measure, and a cost's that counts them (Baron Helmut Zemo's).
     fn mana_symbols(&self, id: ObjectId, color: Color) -> u32 {
         // The mana cost the object has now: a copy's is the one it copies, none if it has none (CR 707.9b), and a Room
         // permanent's is its unlocked doors' alone (CR 709.5).
@@ -2250,11 +2259,6 @@ pub trait Game: Query {
     /// Whether `creature` stations permanents using its toughness rather than its power (CR 702.184c), by a static ability
     /// on the battlefield now (`CardDef::stations_by_toughness`); asked of the creature as it last existed if it has left.
     fn stations_using_toughness(&self, creature: ObjectId) -> bool;
-    /// What `creature` counts as when it is tapped to station `permanent` (CR 702.184a-b): its power, or what a static
-    /// ability of its own makes it count as (Sulu, Heroic Helmsman's "Sulu stations Spacecraft ... as though his power were
-    /// tripled", `CardDef::tap_power`). A creature that has left the battlefield counts as the power it last had.
-    fn tapped_power(&self, creature: ObjectId, permanent: ObjectId) -> i32;
-
     /// The life available for a cost paid as an effect resolves (CR 118.12, 119.4), accounting for prohibitions.
     fn payable_resolution_life(&self, player: PlayerId) -> u32;
     /// "Destroy [each of `permanents`] unless any player pays [life]" (Cleansing): the life costs chosen for it, each a

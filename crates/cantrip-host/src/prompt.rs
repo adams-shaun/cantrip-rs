@@ -11,7 +11,7 @@
 //! | `ActivateManaAbility`  | `ActivateManaAbilityPromptMessage`                                                 |
 //! | `ChooseCards`          | `ChooseCardsPromptMessage`                                                         |
 //! | `ChooseCards`          | `ChooseTargetPromptMessage` for an unrestricted `SeparatePiles` or `SeparateFaceDown` choice (`pile_selection`): untargeted, any number |
-//! | `TapForPower`          | `ChooseCardsPromptMessage` (purpose `TapToPay`, `Powers`, `MinimumPower`; harmonize's: `TapToReduce`, up to one, `PowersUpTo`) |
+//! | `TapToReduce`          | `ChooseCardsPromptMessage` (purpose `TapToReduce`, up to one, `Powers`, `PowersUpTo`) |
 //! | `Craft`                | `ChooseCardsPromptMessage` (purpose `Craft`, the quality as `Kind`, `Minimum` for "one or more")               |
 //! | `ChooseTarget`         | `ChooseTargetPromptMessage`                                                        |
 //! | `ChooseModes`          | `ChooseModesPromptMessage`                                                         |
@@ -1317,6 +1317,29 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
                 ..Default::default()
             })
         }
+        // What a part of a cost takes, with a total to come to (crew's power, the mana value of evidence): what each counts for, a
+        // negative power taking from it (CR 107.1b).
+        RequestKind::ChooseCards { source, purpose, cards, rule } if let Some(goal) = &rule.goal => {
+            let power = goal.of == "power";
+            let (least, worth) = (wire(goal.least), goal.worth.clone());
+            PromptPayload::ChooseCardsPromptMessage(ChooseCardsPrompt {
+                player,
+                owner: player,
+                source: source_handle(game, handles, *source),
+                purpose: purpose_view(*purpose, opening),
+                cards: cards.iter().map(|&id| offered_handle(game, handles, id)).collect(),
+                verdict: verdict_view(game, request, handles),
+                count: cards.len() as i32,
+                count_kind: CountKindView::UpTo,
+                minimum_power: if power { least } else { 0 },
+                powers: if power { worth.clone() } else { Vec::new() },
+                // Anything but mana value is named for the caption ("black mana symbols").
+                kind: if power || goal.of == "mana value" { String::new() } else { goal.of.into() },
+                minimum_mana_value: if power { 0 } else { least },
+                mana_values: if power { Vec::new() } else { worth },
+                ..Default::default()
+            })
+        }
         RequestKind::ChooseCards { source, purpose, cards, rule } => {
             let kind = &rule.kind;
             let verdict = verdict_view(game, request, handles);
@@ -1380,42 +1403,21 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
                 ..Default::default()
             })
         }
-        RequestKind::TapForPower { source, purpose, cards, powers, minimum, up_to } => {
-            // Harmonize's creature (CR 702.180a) is up to one, and `powers` is what tapping each takes off the cost: exactly, or
-            // with `up_to` the most it could, the total not settled yet (CR 702.180b, 601.2b).
-            let reduce = *purpose == Purpose::TapToReduce;
+        // Harmonize's creature (CR 702.180a) is up to one, and `powers` is what tapping each takes off the cost: exactly, or with
+        // `up_to` the most it could, the total not settled yet (CR 702.180b, 601.2b).
+        RequestKind::TapToReduce { source, cards, powers, up_to } => {
             PromptPayload::ChooseCardsPromptMessage(ChooseCardsPrompt {
                 player,
                 owner: player,
                 source: source_handle(game, handles, *source),
-                purpose: if reduce { CardChoicePurposeView::TapToReduce } else { CardChoicePurposeView::TapToPay },
+                purpose: CardChoicePurposeView::TapToReduce,
                 cards: handles_of(handles, cards),
                 verdict: verdict_view(game, request, handles),
-                count: if reduce { 1 } else { cards.len() as i32 },
-                kind: if reduce { "creature".into() } else { String::new() },
+                count: 1,
+                kind: "creature".into(),
                 count_kind: CountKindView::UpTo,
-                minimum_power: i32::from(*minimum),
-                // Signed: a negative power takes from the total (CR 107.1b).
-                powers: powers.iter().map(|&p| i32::from(p)).collect(),
+                powers: powers.clone(),
                 powers_up_to: *up_to,
-                ..Default::default()
-            })
-        }
-        RequestKind::CollectEvidence { source, cards, values, minimum, symbols } => {
-            PromptPayload::ChooseCardsPromptMessage(ChooseCardsPrompt {
-                player,
-                owner: player,
-                source: source_handle(game, handles, *source),
-                purpose: CardChoicePurposeView::ExileToPay,
-                cards: handles_of(handles, cards),
-                verdict: verdict_view(game, request, handles),
-                count: cards.len() as i32,
-                count_kind: CountKindView::UpTo,
-                // The total is mana value, or, for a cost counting a color's mana symbols (CR 700.5), those, which `kind` names
-                // for the caption ("black mana symbols"); empty for mana value.
-                kind: symbols.map_or_else(String::new, |color| format!("{} mana symbols", color.name().to_lowercase())),
-                minimum_mana_value: wire(*minimum),
-                mana_values: values.iter().map(|&v| wire(v)).collect(),
                 ..Default::default()
             })
         }

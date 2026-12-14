@@ -2697,14 +2697,13 @@ targets", Urgent Necropsy) is `CardDef::cost_of_targets`, asked once the targets
 however many times it is named (`move_together`), by the first of its moves (a later one to another zone is dropped): a
 permanent a spell targets in two slots is destroyed once.
 
-A cost that exiles graveyard cards by a total other than mana value is `Cost::exile_symbols` ("exile any number of black cards
-from your graveyard with fifteen or more black mana symbols among their mana costs", Baron Helmut Zemo's boast): the same
-`CollectEvidence` choice, offered the graveyard's cards of the color with each one's symbols of it (`Query::mana_symbols`, as
-devotion counts them, CR 700.5) as its values; the prompt's `kind` names what is counted. The cards it exiled, as they are in
-exile, are the activated ability's `Query::cost_objects`. The color is a word of its source's text, used twice (the cards it
-may exile, the symbols they count): wherever the cost is judged or paid it is read through the source's words
-(`pay::parts::symbol_cost`, `Query::words`), as a cost's filter reads a color it names, so Sleight of Mind turning "black" to
-"green" on Zemo makes both green (CR 612.1, 612.2).
+A cost that exiles graveyard cards by a total other than mana value is a part of the card's own (`PayRule`,
+`docs/payment-design.md`): "exile any number of black cards from your graveyard with fifteen or more black mana symbols among
+their mana costs" (Baron Helmut Zemo's boast) offers the graveyard's cards of the color with each one's symbols of it
+(`Query::mana_symbols`, as devotion counts them, CR 700.5) as what each is worth towards the total (`Goal`). The cards it
+exiled, as they are in exile, are the activated ability's `Query::cost_objects`. The color is a word of its source's text, used
+twice (the cards it may exile, the symbols they count): the rule reads it through the source's words (`Query::words`), as a
+cost's filter reads a color it names, so Sleight of Mind turning "black" to "green" on Zemo makes both green (CR 612.1, 612.2).
 
 ### Actions: the source's own option, and what made it possible
 
@@ -3288,8 +3287,8 @@ boast ability): the cast path does not keep its chosen permanents yet.
 
 ### Crewing and saddling as though power were greater
 
-Crew and saddle (CR 702.122a, 702.171a) are the core's `Cost::tap_creatures`, a `TapCreatures` with the total `power` and
-`greater_with`, the keyword with which a creature tapped for it counts as though its power were 2 greater:
+Crew and saddle (CR 702.122a, 702.171a) are parts of a cost (`PayRule`) in `mechanics::tap_for_power`, with teamwork, each with
+its total power as the number and the keyword with which a creature tapped for it counts as though its power were 2 greater:
 `Keyword::CrewsAsThoughPowerTwoGreater` for crew (`mechanics::crew`), `SaddlesAsThoughPowerTwoGreater` for saddle
 (`mechanics::saddle`), none for teamwork. "This creature saddles Mounts and crews Vehicles as though its power were 2
 greater" is both keywords (`tokens::PILOT_SADDLES_AND_CREWS`); a printed one is a JSON `keywords` entry, a granted one a
@@ -3298,7 +3297,7 @@ prompt's powers are signed: a creature whose power is still negative takes from 
 or comparison needs to use a negative value, it does so"), so the validation sums them as they are and the cost is
 payable while the creatures with positive power are enough.
 
-A creature tapped to pay a spell's teamwork cost (CR 702.194a) becomes tapped to pay it: `cast::cast` emits
+A creature tapped to pay a spell's teamwork cost (CR 702.194a) becomes tapped to pay it: the part reports
 `Event::TappedForTeamwork { creature, spell }` for each, right after its `Tapped`, so "whenever [this] becomes tapped to pay a
 teamwork cost" (Agent Maria Hill) triggers once the cast is complete. A creature tapped for mana or convoke is none, and a crew or
 saddle cost is no teamwork cost.

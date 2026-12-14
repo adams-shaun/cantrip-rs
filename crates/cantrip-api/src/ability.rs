@@ -152,12 +152,10 @@ pub const fn exile_from_a_graveyard_of(n: u32, filter: ObjectFilter) -> Cost {
     Cost { exile_from_graveyard: n, exile_from_graveyard_of: Some(filter), exile_from_a_graveyard: true, ..Cost::NONE }
 }
 
-/// "Exile any number of [color] cards from your graveyard with N or more [color] mana symbols among their mana costs": the
-/// graveyard's cards of the color, other than the source, chosen as the cost is chosen (CR 601.2h by way of 602.2b), whose
-/// symbols of the color (CR 700.5) add up to N or more. The exiled cards are the ability's `Query::cost_objects`. Baron
-/// Helmut Zemo's boast.
-pub const fn exile_from_graveyard_with_symbols(color: Color, n: u8) -> Cost {
-    Cost { exile_symbols: Some((color, n)), ..Cost::NONE }
+/// The part `rule` with its number `n` as a cost (`cantrip_api::pay`): "Crew 3" is `part(&CREW, 3)`. A payment one card
+/// alone prints is a `PayRule` in that card's file.
+pub const fn part(rule: &'static crate::pay::PayRule, n: u32) -> Cost {
+    Cost { parts: crate::pay::PayParts::one(rule, n), ..Cost::NONE }
 }
 
 /// A cost written in mana symbols as printed: `cost("{2}{G}")`, `cost("{X}{R}")`, `cost("{W/U}")`, `cost("{G/P}")`,
@@ -1674,9 +1672,7 @@ pub const fn multikicker_cost(cost: Cost) -> Option<Kicker> {
             && !cost.reveal_secret_type
             && !cost.exert
             && !cost.discard_hand
-            && cost.collect_evidence == 0
-            && !cost.collect_evidence_x
-            && cost.exile_symbols.is_none()
+            && cost.parts.is_empty()
             && cost.variable.is_none()
             && cost.loyalty.is_none()
             && cost.mana.x == 0

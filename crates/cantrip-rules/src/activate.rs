@@ -927,15 +927,15 @@ fn activate_worded(
     let mut extra: Vec<_> = chosen_cost.into_iter().map(|part| (CostOrigin::CastingWay, part)).collect();
     extra.extend(imposed);
     let extra_chosen = vec![Vec::new(); extra.len()];
-    let (chosen, symbol_exiles, attacking, _, _, _, _, _, _) = pay_scheduled_costs(cx, player, source, scope, &base, &[], &extra, &extra_chosen, &[], &[], &[], &[], None, life, x_life, mana, &helpers, None, u32::from(item.x), 0, false, &[], &mut later)?;
+    let (chosen, attacking, _, _, _, _, _, _) = pay_scheduled_costs(cx, player, source, scope, &base, &[], &extra, &extra_chosen, &[], &[], &[], &[], None, life, x_life, mana, &helpers, None, u32::from(item.x), 0, &[], &mut later)?;
     // The activation is committed (CR 602.2b, 601.2h-i).
     commit(cx, &mut later)?;
 
     let at = cx.s().stack.len() - 1;
     let mut with = cx.s().stack[at];
     if let Some(target) = attacking { with.subject = target; }
-    if !chosen.is_empty() || !symbol_exiles.is_empty() {
-        let objects: Vec<ObjectId> = chosen.into_iter().chain(cx.s().members(with.members).iter().copied()).chain(symbol_exiles).collect();
+    if !chosen.is_empty() {
+        let objects: Vec<ObjectId> = chosen.into_iter().chain(cx.s().members(with.members).iter().copied()).collect();
         with.members = cx.st().members_push(&objects);
     }
     cx.st().stack_set(at, with);

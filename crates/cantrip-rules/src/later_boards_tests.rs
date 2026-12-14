@@ -258,7 +258,7 @@ static GROWING: CardDef = CardDef {
 static COLLECTING: CardDef = card(
     "Later Collecting",
     ENCHANTMENT,
-    &[mana_ability(Cost { collect_evidence: 1, ..TAP }, add(Mana::U), "{T}, Collect evidence 1: Add {U}. (Exile cards with total mana value 1 or greater from your graveyard.)")],
+    &[mana_ability(TAP.and(cantrip_mechanics::collect_evidence::cost(1)), add(Mana::U), "{T}, Collect evidence 1: Add {U}. (Exile cards with total mana value 1 or greater from your graveyard.)")],
 );
 static FORAGING: CardDef = card(
     "Later Foraging",

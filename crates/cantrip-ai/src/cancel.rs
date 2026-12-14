@@ -129,8 +129,7 @@ fn request_source(request: &Request) -> Option<ObjectId> {
         | RequestKind::ChooseNumber { source, .. }
         | RequestKind::May { source, .. }
         | RequestKind::ChoosePlayer { source, .. }
-        | RequestKind::TapForPower { source, .. }
-        | RequestKind::CollectEvidence { source, .. }
+        | RequestKind::TapToReduce { source, .. }
         | RequestKind::Craft { source, .. } => Some(*source),
         _ => None,
     }

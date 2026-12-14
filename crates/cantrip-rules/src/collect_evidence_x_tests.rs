@@ -1,12 +1,12 @@
-//! "You may collect evidence X" paid as a spell or ability resolves (`Cost::collect_evidence_x`, CR 701.59a-b, 107.3f): X is
+//! "You may collect evidence X" paid as a spell or ability resolves (`PayParts::one_x`, CR 701.59a-b, 107.3f): X is
 //! chosen in the payment's own question, raised only while the graveyard could pay it, and the cards are chosen as collect
-//! evidence chooses them when it is paid. Collecting evidence 0 exiles nothing and is still collecting evidence.
+//! evidence chooses them when it is paid. Collecting evidence 0 exiles any number, none too, and is still collecting evidence.
 use super::*;
 use crate::Game as RulesGame;
 use cantrip_state::{Frame, FrameKind};
 use std::sync::OnceLock;
 const YOU: PlayerId = PlayerId(0);
-const EVIDENCE_X: Cost = Cost { collect_evidence_x: true, ..Cost::NONE };
+const EVIDENCE_X: Cost = Cost { parts: cantrip_api::pay::PayParts::one_x(&cantrip_mechanics::collect_evidence::EVIDENCE), ..Cost::NONE };
 const ASK: Question = Question::new("CollectEvidence", "collect evidence?", "", "Collect", "Decline");
 static SOURCE: CardDef = CardDef { name: "Evidence X source", types: TypeSet::of(&[CardType::Artifact]), ..CardDef::BLANK };
 const fn card_of_value(name: &'static str, generic: u32) -> CardDef {
@@ -93,16 +93,25 @@ fn collect_evidence_x_exiles_cards_with_that_total_or_more_and_is_collecting_evi
 fn the_cards_are_chosen_as_collect_evidence_of_the_x_chosen() {
     let (mut g, source, cards) = position(&[1, 2, 3], vec![action(ActionKind::IncreaseX), action(ActionKind::IncreaseX), action(ActionKind::PayCost)]);
     assert_eq!(may_pay_x(&mut cx(&mut g), YOU, source, source, &EVIDENCE_X, PayX::ANY, &ASK),Err(crate::Stop::Suspend));
-    let RequestKind::CollectEvidence { cards: offered, minimum, .. } = &g.pending().unwrap().kind else { panic!("collect evidence asks its cards") };
-    assert_eq!((offered.clone(), *minimum), (cards, 2));
+    let RequestKind::ChooseCards { cards: offered, rule, .. } = &g.pending().unwrap().kind else { panic!("collect evidence asks its cards") };
+    assert_eq!((offered.clone(), rule.goal.as_ref().unwrap().least), (cards, 2));
 }
 
+/// "Exile any number of cards from your graveyard with total mana value N or greater" (CR 701.59a): for 0, none is an answer and
+/// so is any other number, and either is collecting evidence.
 #[test]
-fn collect_evidence_zero_exiles_nothing_and_is_still_collecting_evidence() {
-    let (mut g, source, cards) = position(&[1, 2], vec![action(ActionKind::PayCost)]);
-    assert_eq!(may_pay_x(&mut cx(&mut g), YOU, source, source, &EVIDENCE_X, PayX::ANY, &ASK),Ok(Some(0)));
-    assert!(cards.iter().all(|&c| g.state.obj(c).became.is_none()));
-    assert_eq!(collected(&g), 1);
+fn collect_evidence_zero_exiles_any_number_and_is_still_collecting_evidence() {
+    let pay_for_none = |g: &mut RulesGame, source| may_pay_x(&mut cx(g), YOU, source, source, &EVIDENCE_X, PayX::ANY, &ASK);
+    for take in [0, 1] {
+        let (mut g, source, cards) = position(&[1, 2], vec![action(ActionKind::PayCost), Answer::Cards(Vec::new())]);
+        if take == 1 {
+            let chosen = vec![cards[1]];
+            (g, _, _) = position(&[1, 2], vec![action(ActionKind::PayCost), Answer::Cards(chosen)]);
+        }
+        assert_eq!(pay_for_none(&mut g, source), Ok(Some(0)));
+        assert_eq!(cards.iter().filter(|&&c| g.state.obj(c).became.is_some()).count(), take);
+        assert_eq!(collected(&g), 1);
+    }
 }
 
 #[test]

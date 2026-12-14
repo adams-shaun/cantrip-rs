@@ -506,8 +506,8 @@ fn activate_mana_worded(
         mana_activation_window(cx, player, source, mana, &helpers, 0)?;
     }
     helpers.abilities_closed = true;
-    let payment = pay_scheduled_costs(cx, player, source, scope, &def.cost, &chosen, &imposed, &vec![Vec::new(); imposed.len()], &[], &[], &[], &[], None, life, 0, mana, &helpers, None, u32::from(x.unwrap_or(0)), 0, false, &[], &mut Deferred::default());
-    let (_, _, _, _, _, _, _, _, pending_color) = payment?;
+    let payment = pay_scheduled_costs(cx, player, source, scope, &def.cost, &chosen, &imposed, &vec![Vec::new(); imposed.len()], &[], &[], &[], &[], None, life, 0, mana, &helpers, None, u32::from(x.unwrap_or(0)), 0, &[], &mut Deferred::default());
+    let (_, _, _, _, _, _, _, pending_color) = payment?;
     if let Some(value) = pending_color { adds_nothing = value; }
 
     // A mana ability is activated (CR 605.3) as any ability is, once its costs are paid (CR 602.2b, 601.2i, 605.3a), and the

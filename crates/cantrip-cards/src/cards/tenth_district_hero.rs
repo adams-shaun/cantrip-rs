@@ -1,4 +1,5 @@
 use cantrip_api::*;
+use cantrip_mechanics::collect_evidence;
 use cantrip_mechanics::statics::{have_indestructible, other_creatures_you_control};
 use cantrip_oracle as oracle;
 
@@ -51,12 +52,12 @@ fn become_mileva(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 pub static CARD: CardDef = CardDef {
     abilities: &[
         ability(
-            cost("{1}{W}").and(Cost { collect_evidence: 2, ..Cost::NONE }),
+            cost("{1}{W}").and(collect_evidence::cost(2)),
             become_a_human_detective,
             "{1}{W}, Collect evidence 2: This creature becomes a Human Detective with base power and toughness 4/4 and gains vigilance.",
         ),
         ability(
-            cost("{2}{W}").and(Cost { collect_evidence: 4, ..Cost::NONE }),
+            cost("{2}{W}").and(collect_evidence::cost(4)),
             become_mileva,
             "{2}{W}, Collect evidence 4: If this creature is a Detective, it becomes a legendary creature named Mileva, the Stalwart, it has base power and toughness 5/5, and it gains \"Other creatures you control have indestructible.\"",
         ),

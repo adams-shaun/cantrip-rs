@@ -741,7 +741,7 @@ fn resolve(game: &mut RulesGame) {
                 Answer::Modes(vec![picked.or(eligible.first().copied()).expect("a mode")])
             }
             // The creature a harmonize cost taps (CR 702.180a, 601.2b): the first.
-            RequestKind::TapForPower { cards, .. } => Answer::Cards(vec![cards[0]]),
+            RequestKind::TapToReduce { cards, .. } => Answer::Cards(vec![cards[0]]),
             RequestKind::PayCosts { options, .. } => {
                 let confirm = options
                     .iter()

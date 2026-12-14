@@ -508,5 +508,5 @@ fn a_dungeon_is_told_from_an_emblem() {
     g.state.update_obj(commander, |o| o.commander = true);
     g.state.zone_push(Zone::COMMAND, commander);
     let counted = [mine, emblem, commander].map(|id| crate::pay::offer::cards_represented(&cx(&mut g), A, id));
-    assert_eq!(counted, [(0, 0), (0, 0), (1, 0)]);
+    assert_eq!(counted, [0, 0, 1]);
 }

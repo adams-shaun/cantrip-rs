@@ -898,7 +898,6 @@ pub(crate) fn cast(
     };
     let extra_selected: Vec<Vec<ObjectId>> = vec![Vec::new(); extra_parts.len()];
     let option_chosen: Vec<Vec<ObjectId>> = vec![Vec::new(); option_costs.len()];
-    let teamwork = item.paid > 0 && def.optional_cost.is_some_and(|o| o.cost.tap_creatures.is_some());
     // "Spend only black mana on X" applies as the spell's text says it when the mana is paid (CR 611.3a, 601.2h; the
     // owner's ruling of 2026-12-05, #3450): read as each unit is spent (`x_mana_as_paid`), and the mana spent on X checked
     // against it again as the cast is committed (`x_spent_as_the_text_says`), since a part of the cost paid after the mana -
@@ -920,7 +919,7 @@ pub(crate) fn cast(
             chosen = choose_permanents(cx, player, spell, &cost, Some(CostFor::Spell), None)?;
         }
         later = Deferred::default();
-        let paid = pay_scheduled_costs(cx, player, spell, PaymentScope::Spell, &cost, &chosen, &extra_parts, &extra_selected, &option_costs, &option_chosen, &option_origins, &paid_options, by.by, life, u32::from(x_life), owed, &helpers, reducer, u32::from(item.x), sacrificed_any_number, teamwork, &[], &mut later)?;
+        let paid = pay_scheduled_costs(cx, player, spell, PaymentScope::Spell, &cost, &chosen, &extra_parts, &extra_selected, &option_costs, &option_chosen, &option_origins, &paid_options, by.by, life, u32::from(x_life), owed, &helpers, reducer, u32::from(item.x), sacrificed_any_number, &[], &mut later)?;
         let Some((mark, log_mark, since, asked)) = begun else { break paid };
         if x_spent_as_the_text_says(cx, player, spell, &helpers, log_mark) {
             crate::takeback::action_over(cx.g, since);
@@ -935,7 +934,7 @@ pub(crate) fn cast(
     };
     // A player who left as it was paid for (CR 104.3a) took the spell with them: nothing of it is left to write down.
     cx.still_casting()?;
-    let (_way_paid, _exiled, way_attacking, mut spent, mut restrictions, taken, variable_paid, beheld_type, _) = paid;
+    let (_way_paid, way_attacking, mut spent, mut restrictions, taken, variable_paid, beheld_type, _) = paid;
     if let Some(announced) = beheld_type { item.choice = StackItem::announce_type(announced); }
     // The mana the assisting player spent was spent to cast it too (CR 601.2h, 106.6).
     if let Some(a) = assisted {

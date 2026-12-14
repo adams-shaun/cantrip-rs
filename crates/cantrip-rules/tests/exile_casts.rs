@@ -24,7 +24,7 @@ static EVIDENCE_PROBE: CardDef = CardDef {
     name: "Exile Cast Evidence Probe",
     oracle: true,
     types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { collect_evidence: 2, ..Cost::NONE }, sacrifice_this, "Collect evidence 2: Sacrifice this.")],
+    abilities: &[ability(cantrip_mechanics::collect_evidence::cost(2), sacrifice_this, "Collect evidence 2: Sacrifice this.")],
     ..CardDef::BLANK
 };
 
@@ -136,7 +136,7 @@ fn the_cards_an_ability_collects_as_evidence_are_exiled_with_its_source() {
     game.run();
     activate(&mut game, probe);
     match request(&game).kind {
-        RequestKind::CollectEvidence { .. } => answer(&mut game, Answer::Cards(vec![fodder])),
+        RequestKind::ChooseCards { .. } => answer(&mut game, Answer::Cards(vec![fodder])),
         other => panic!("expected the evidence to collect, got {other:?}"),
     }
     let exiled = game.state.zone(Zone::exile(ME)).to_vec();

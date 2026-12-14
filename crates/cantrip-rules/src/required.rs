@@ -228,6 +228,12 @@ fn each_answer(kind: &RequestKind, f: &mut dyn FnMut(Answer) -> bool) -> Option<
         RequestKind::ChooseTarget { candidates, least, count, .. } => {
             each_choice(candidates.len(), *least as usize, *count as usize, false, &mut |at| f(Answer::Targets(at.iter().map(|&i| candidates[i]).collect())))
         }
+        // What a part of a cost takes, "with total [of] N or more": the sets that come to it.
+        RequestKind::ChooseCards { cards, rule, .. } if rule.goal.is_some() && rule.count == Count::AnyNumber => {
+            let goal = rule.goal.as_ref().expect("a goal");
+            let weights: Vec<i64> = goal.worth.iter().map(|&w| i64::from(w)).collect();
+            each_reaching(&weights, i64::from(goal.least), &mut |at| f(Answer::Cards(at.iter().map(|&i| cards[i]).collect())))
+        }
         RequestKind::ChooseCards { cards, rule, .. } => {
             let most = rule.count.most().map_or(cards.len(), |n| (n as usize).min(cards.len()));
             let least = match rule.count {
@@ -237,16 +243,8 @@ fn each_answer(kind: &RequestKind, f: &mut dyn FnMut(Answer) -> bool) -> Option<
             each_choice(cards.len(), least, most, false, &mut |at| f(Answer::Cards(at.iter().map(|&i| cards[i]).collect())))
         }
         // Up to one creature tapped to reduce a cost (harmonize).
-        RequestKind::TapForPower { purpose: Purpose::TapToReduce, cards, .. } => {
+        RequestKind::TapToReduce { cards, .. } => {
             each_choice(cards.len(), 0, 1, false, &mut |at| f(Answer::Cards(at.iter().map(|&i| cards[i]).collect())))
-        }
-        RequestKind::TapForPower { cards, powers, minimum, .. } => {
-            let weights: Vec<i64> = powers.iter().map(|&p| i64::from(p)).collect();
-            each_reaching(&weights, i64::from(*minimum), &mut |at| f(Answer::Cards(at.iter().map(|&i| cards[i]).collect())))
-        }
-        RequestKind::CollectEvidence { cards, values, minimum, .. } => {
-            let weights: Vec<i64> = values.iter().map(|&v| i64::from(v)).collect();
-            each_reaching(&weights, i64::from(*minimum), &mut |at| f(Answer::Cards(at.iter().map(|&i| cards[i]).collect())))
         }
         RequestKind::Craft { cards, minimum, maximum, .. } => {
             each_choice(cards.len(), *minimum as usize, *maximum as usize, false, &mut |at| f(Answer::Cards(at.iter().map(|&i| cards[i]).collect())))

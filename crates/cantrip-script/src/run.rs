@@ -505,7 +505,7 @@ fn answers(verb: ScriptVerb, kind: &RequestKind) -> bool {
         V::PayCost => matches!(kind, RequestKind::PayCosts { .. }),
         V::Undo => matches!(kind, RequestKind::Priority { .. } | RequestKind::PayCosts { .. }),
         V::Accept | V::Decline => matches!(kind, RequestKind::May { .. } | RequestKind::UnlessPays { .. }),
-        V::Choose => matches!(kind, RequestKind::ChooseCostPayment { .. } | RequestKind::ChooseCards { .. } | RequestKind::TapForPower { .. } | RequestKind::CollectEvidence { .. } | RequestKind::Craft { .. }),
+        V::Choose => matches!(kind, RequestKind::ChooseCostPayment { .. } | RequestKind::ChooseCards { .. } | RequestKind::TapToReduce { .. } | RequestKind::Craft { .. }),
         V::ChoosePlayer => matches!(kind, RequestKind::ChoosePlayer { .. }),
         V::Discard => matches!(kind, RequestKind::DiscardToHandSize { .. }),
         V::Attack => matches!(kind, RequestKind::DeclareAttackers { .. }),
@@ -541,8 +541,7 @@ fn kind_name(kind: &RequestKind) -> &'static str {
         RequestKind::ChooseColors { .. } => "ChooseColors",
         RequestKind::May { .. } => "May",
         RequestKind::ChoosePlayer { .. } => "ChoosePlayer",
-        RequestKind::TapForPower { .. } => "TapForPower",
-        RequestKind::CollectEvidence { .. } => "CollectEvidence",
+        RequestKind::TapToReduce { .. } => "TapToReduce",
         RequestKind::Craft { .. } => "Craft",
         RequestKind::RemoveCounters { .. } => "RemoveCounters",
         RequestKind::DeclareAttackers { .. } => "DeclareAttackers",
@@ -2165,35 +2164,9 @@ impl<'s> Run<'s> {
             }
             RequestKind::May { .. } => Answer::No,
             RequestKind::ChoosePlayer { candidates, .. } => Answer::Player(candidates[0]),
-            // The first creatures offered with positive power, until their power is enough.
-            RequestKind::TapForPower { cards, powers, minimum, .. } => {
-                let mut total = 0u32;
-                let mut chosen = Vec::new();
-                for (&card, &power) in cards.iter().zip(powers) {
-                    if total >= *minimum as u32 {
-                        break;
-                    }
-                    if power <= 0 {
-                        continue;
-                    }
-                    total += power as u32;
-                    chosen.push(card);
-                }
-                Answer::Cards(chosen)
-            }
-            // The first cards offered, until their mana value is enough.
-            RequestKind::CollectEvidence { cards, values, minimum, .. } => {
-                let mut total = 0u32;
-                let mut chosen = Vec::new();
-                for (&card, &value) in cards.iter().zip(values) {
-                    if total >= *minimum {
-                        break;
-                    }
-                    total += value;
-                    chosen.push(card);
-                }
-                Answer::Cards(chosen)
-            }
+            // What a part of a cost takes, with a total to come to: the first offered that do.
+            RequestKind::TapToReduce { .. } => Answer::Cards(Vec::new()),
+            RequestKind::ChooseCards { cards, rule, .. } if let Some(goal) = &rule.goal => Answer::Cards(goal.first(cards)),
             // Craft's materials (CR 702.167a): the fewest it takes, the first offered - the permanents before the graveyard.
             RequestKind::Craft { cards, minimum, .. } => Answer::Cards(cards.iter().take(*minimum as usize).copied().collect()),
             RequestKind::DiscardToHandSize { count, hand } => Answer::Cards(hand[hand.len() - *count as usize..].to_vec()),
@@ -2364,9 +2337,7 @@ impl<'s> Run<'s> {
             }
             (V::Choose, RequestKind::ChooseCards { .. }) => Some(self.pick_by_rule(step, request)?),
             // Harmonize's creature is up to one (CR 702.180a): unless the script taps one, none is.
-            (V::Choose, RequestKind::TapForPower { purpose: Purpose::TapToReduce, cards, .. }) => Some(self.pick(step, cards, 1, false)?),
-            (V::Choose, RequestKind::TapForPower { cards, .. }) => Some(self.pick(step, cards, cards.len(), false)?),
-            (V::Choose, RequestKind::CollectEvidence { cards, .. }) => Some(self.pick(step, cards, cards.len(), false)?),
+            (V::Choose, RequestKind::TapToReduce { cards, .. }) => Some(self.pick(step, cards, 1, false)?),
             (V::Choose, RequestKind::Craft { cards, maximum, .. }) => Some(self.pick(step, cards, *maximum as usize, false)?),
             (V::ChoosePlayer, RequestKind::ChoosePlayer { candidates, .. }) => {
                 let Some(spec) = step.positional().next() else {
@@ -3057,10 +3028,10 @@ impl<'s> Run<'s> {
                     }
                 }
             }
-            // `! Bot1.Choose(A; B)` for collecting evidence or exiling cards for their mana symbols: the cards named are one answer
-            // the question must refuse - their total short of the least (CR 701.59a) - or a card it does not offer (a card the cost
-            // cannot take: another colour, another graveyard) that is in the game.
-            RequestKind::CollectEvidence { cards, .. } if action.positional().next().is_some() => {
+            // `! Bot1.Choose(A; B)` for a part of a cost with a total to come to (collect evidence, crew): the cards named are one
+            // answer the question must refuse - their total short of the least, a negative power taking from it - or a card it does
+            // not offer (one the cost cannot take: another colour, another graveyard) that is in the game.
+            RequestKind::ChooseCards { cards, rule, .. } if rule.goal.is_some() && action.positional().next().is_some() => {
                 let everything: Vec<ObjectId> = (0..self.game.state.objects.len() as u32).map(ObjectId).collect();
                 let mut chosen: Vec<ObjectId> = Vec::new();
                 for spec in action.positional() {
@@ -3092,17 +3063,13 @@ impl<'s> Run<'s> {
                     return fail(format!("line {line} says {text} must not be an answer the question accepts, but it is"));
                 }
             }
-            RequestKind::ChooseCards { .. } | RequestKind::TapForPower { .. } | RequestKind::Craft { .. } => {
+            RequestKind::ChooseCards { .. } | RequestKind::TapToReduce { .. } | RequestKind::Craft { .. } => {
                 // What may be chosen at all: the cards its rule lets be picked first.
                 let eligible = &first_choices(&self.game, request);
                 let everything: Vec<ObjectId> = (0..self.game.state.objects.len() as u32).map(ObjectId).collect();
                 // Several names that are all eligible are one answer, which the question must refuse: more cards than it takes
-                // (`! Bot1.Choose(A; B; C)` for "up to two"), as for targets; or creatures whose total power falls short
-                // (`! Bot1.Choose(A; B)` for crew, a negative power taking from it; a lone `! Bot1.Choose(A)` too, for teamwork 2
-                // and a creature of power 1).
-                if (matches!(request.kind, RequestKind::ChooseCards { .. }) && action.positional().count() > 1)
-                    || (matches!(request.kind, RequestKind::TapForPower { .. }) && action.positional().count() > 0)
-                {
+                // (`! Bot1.Choose(A; B; C)` for "up to two"), as for targets.
+                if matches!(request.kind, RequestKind::ChooseCards { .. }) && action.positional().count() > 1 {
                     let mut named: Vec<ObjectId> = Vec::new();
                     for spec in action.positional() {
                         match self.objects(action, spec.trim(), eligible)?.into_iter().find(|id| !named.contains(id)) {

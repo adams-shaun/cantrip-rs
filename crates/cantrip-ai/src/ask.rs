@@ -522,6 +522,34 @@ pub(crate) fn ask_of(
                 x_most,
             }
         }
+        // What a part of a cost takes, with a total to come to: the two kinds the observation has had for it, power tapped and
+        // anything else counted.
+        RequestKind::ChooseCards {
+            source: s,
+            purpose,
+            cards,
+            rule,
+        } if let Some(goal) = &rule.goal => {
+            source = r(*s);
+            let cards = cards.iter().map(|&id| r(id)).collect();
+            if *purpose == Purpose::TapToPay {
+                let (cards, powers) = sorted_with(cards, &goal.worth);
+                AskKind::TapForPower {
+                    purpose: purpose_name(purpose),
+                    cards,
+                    powers,
+                    minimum: goal.least as u8,
+                }
+            } else {
+                let values: Vec<u32> = goal.worth.iter().map(|&w| w.max(0) as u32).collect();
+                let (cards, values) = sorted_with(cards, &values);
+                AskKind::CollectEvidence {
+                    cards,
+                    values,
+                    minimum: goal.least,
+                }
+            }
+        }
         RequestKind::ChooseCards {
             source: s,
             purpose,
@@ -674,36 +702,16 @@ pub(crate) fn ask_of(
                 amount: *amount,
             }
         }
-        RequestKind::TapForPower {
-            source: s,
-            purpose,
-            cards,
-            powers,
-            minimum,
-            ..
+        RequestKind::TapToReduce {
+            source: s, cards, powers, ..
         } => {
             source = r(*s);
             let (cards, powers) = sorted_with(cards.iter().map(|&id| r(id)).collect(), powers);
             AskKind::TapForPower {
-                purpose: purpose_name(purpose),
+                purpose: purpose_name(&Purpose::TapToReduce),
                 cards,
                 powers,
-                minimum: *minimum,
-            }
-        }
-        RequestKind::CollectEvidence {
-            source: s,
-            cards,
-            values,
-            minimum,
-            ..
-        } => {
-            source = r(*s);
-            let (cards, values) = sorted_with(cards.iter().map(|&id| r(id)).collect(), values);
-            AskKind::CollectEvidence {
-                cards,
-                values,
-                minimum: *minimum,
+                minimum: 0,
             }
         }
         RequestKind::Craft {

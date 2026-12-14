@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::statics;
+use cantrip_mechanics::{collect_evidence, statics};
 use cantrip_oracle as oracle;
 
 /// "You may collect evidence 10 rather than pay the mana cost for spells you cast" (CR 118.9, 601.2b, 701.59a): an alternative cost a
@@ -12,7 +12,7 @@ pub static CARD: CardDef = CardDef {
     spell_alternatives: &[SpellAlternative {
         text: "Collect evidence 10",
         applies: statics::spells_you_cast,
-        cost: InsteadOfManaCost::Cost(Cost { collect_evidence: 10, ..Cost::NONE }),
+        cost: InsteadOfManaCost::Cost(collect_evidence::cost(10)),
         flash: false,
         kind: WayKind::Other,
     }],

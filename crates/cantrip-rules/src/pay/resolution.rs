@@ -204,11 +204,13 @@ fn pay_during_resolution_inner(
     // Whether the payer has not been asked yet.
     let mut first = true;
     loop {
-        // "Collect evidence X" (CR 701.59a, 107.3f) is collect evidence of the X chosen so far.
-        let evidence;
-        let cost = if cost.collect_evidence_x {
-            evidence = Cost { collect_evidence: x.unwrap_or(0), ..*cost };
-            &evidence
+        // A part whose number is X ("collect evidence X", CR 107.3f) is that part with the X chosen so far.
+        let part_x = cost.parts.has_x();
+        let at_x = |x: u32| Cost { parts: cost.parts.at_x(x), ..*cost };
+        let now;
+        let cost = if part_x {
+            now = at_x(x.unwrap_or(0));
+            &now
         } else {
             cost
         };
@@ -297,8 +299,8 @@ fn pay_during_resolution_inner(
             let more = x_most.is_none_or(|most| n < most) && match counter_limit {
                 Some(Some(limit)) => n < limit,
                 Some(None) => false,
-                // Collect evidence X no further than the graveyard could pay (CR 701.59b), counted as collect evidence is.
-                None if cost.collect_evidence_x => resolution_rest_payable(cx, payer, source, with, &Cost { collect_evidence: n + 1, ..*cost }, n + 1, false),
+                // The X of a part of its own no further than that part could be paid for ("collect evidence X", CR 701.59b).
+                None if part_x => resolution_rest_payable(cx, payer, source, with, &at_x(n + 1), n + 1, false),
                 // X paid in life no further than the life there is to pay it with (CR 119.4), and X paid in mana as far as
                 // an X announced for a cast goes (`most_x`): no bound play can reach, the mana abilities activated while
                 // paying making what the pool lacks (CR 605.3a).
@@ -317,7 +319,7 @@ fn pay_during_resolution_inner(
         // A counter count is X's when the X removes counters from the source: the payer reads what X removes, not mana.
         let removes = match cost.variable { Some(VariableCost::RemoveAnyNumberOfCounters(kind)) if shown_x.is_some() => Some(kind), _ => None };
         // A collect evidence X is X's too: the payer reads the evidence X collects, not mana.
-        let evidence = cost.collect_evidence_x && shown_x.is_some();
+        let evidence = part_x && shown_x.is_some();
         let shown_most = x_most.filter(|_| x_chosen && times.is_none());
         // The words as they stand now: a mana ability activated since the last ask may have changed what declining does
         // (`Wording`); the payment stays the one it is.
@@ -417,9 +419,9 @@ pub(super) fn pay_resolution_cost(cx: &mut Cx, payer: PlayerId, source: ObjectId
     } else { None };
     cx.record(Event::ResolutionPaymentBegan { payment, source, payer, resolving });
     let mut later = Deferred::default();
-    let (_, _, _, _, _, _, variable_paid, _, _) = pay_scheduled_costs(
+    let (_, _, _, _, _, variable_paid, _, _) = pay_scheduled_costs(
         cx, payer, source, PaymentScope::Resolution { payment, payer }, cost, &[], &[], &[], &[], &[], &[], &[], None,
-        extra_life, 0, total, &helpers, None, u32::from(x), 0, false, &[], &mut later,
+        extra_life, 0, total, &helpers, None, u32::from(x), 0, &[], &mut later,
     )?;
     // The payment is committed: what it chose from a hidden zone is carried out now.
     commit(cx, &mut later)?;
@@ -462,7 +464,6 @@ fn resolution_parts(cost: &Cost) -> bool {
         exile_from_graveyard_of: _,
         exile_from_a_graveyard: _,
         exert,
-        tap_creatures: _,
         emerge,
         exile_from_hand: _,
         exile_from_hand_for_less: _,
@@ -473,9 +474,7 @@ fn resolution_parts(cost: &Cost) -> bool {
         put_self_into_library,
         variable: _,
         discard_hand: _,
-        collect_evidence: _,
-        collect_evidence_x: _,
-        exile_symbols: _,
+        parts: _,
         behold: _,
         behold_exile: _,
         behold_type: _,

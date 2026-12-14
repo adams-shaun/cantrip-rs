@@ -882,15 +882,16 @@ impl Asker {
         Asker { instance: None, source, controller, by: None, spell: false }
     }
 
-    /// The spell `source`, controlled by `controller`, asking (`spell`): being cast, or on the stack.
+    /// The spell `source`, controlled by `controller`, asking (`spell`): being cast, or on the stack. This and `ability` are the
+    /// only ways a payment's asker is made (`pay::Payment`), so that a part of a cost always knows whose it is.
     pub const fn spell(source: ObjectId, controller: PlayerId) -> Asker {
         Asker { instance: None, source, controller, by: None, spell: true }
     }
 
-    /// The ability `by` of `by.object`, controlled by `controller`, asking: as linked abilities know it, where that differs
-    /// from the text the object has (`by`).
-    pub const fn ability(controller: PlayerId, by: Linked) -> Asker {
-        Asker { instance: None, source: by.object, controller, by: Some(by), spell: false }
+    /// The ability `instance` of `source`, controlled by `controller`, asking; `by` as linked abilities know it, where that
+    /// differs from the text `source` has.
+    pub const fn ability(source: ObjectId, controller: PlayerId, instance: AbilityInstance, by: Option<Linked>) -> Asker {
+        Asker { instance: Some(instance), source, controller, by, spell: false }
     }
 
     /// Which spell or ability this is, as it targets (`TargetingForbid`, `Targeter`): a spell, the face of its card it is
@@ -1107,9 +1108,6 @@ pub struct Cost {
     pub exile_from_a_graveyard: bool,
     /// Exert this permanent (CR 701.43a): it won't untap during its controller's next untap step.
     pub exert: bool,
-    /// Tap any number of untapped creatures you control, other than the source, with total power N or more
-    /// (CR 702.122a crew, CR 702.171a saddle).
-    pub tap_creatures: Option<TapCreatures>,
     /// Emerge (CR 702.119a): the mana in this cost comes down by the mana value of the permanents it sacrifices
     /// (`permanents`), a cost reduction that takes generic mana only (CR 118.7).
     pub emerge: bool,
@@ -1141,18 +1139,9 @@ pub struct Cost {
     pub variable: Option<VariableCost>,
     /// Discard your hand (CR 701.9): every card in it, with no choice to make and payable with an empty hand.
     pub discard_hand: bool,
-    /// Collect evidence N (CR 701.59a): exile cards with total mana value N or more from your graveyard, other than the
-    /// source, chosen as the cost is chosen.
-    pub collect_evidence: u32,
-    /// "Collect evidence X" as a resolving payment asks it (CR 701.59a, 107.3f: "you may collect evidence X", `Game::may_pay_x`):
-    /// collect evidence of the X the payer chooses as they pay, `collect_evidence` then that X. Collecting evidence 0 exiles
-    /// nothing and is still collecting evidence (Incinerator of the Guilty's ruling). Not a spell's or an activated ability's.
-    pub collect_evidence_x: bool,
-    /// "Exile any number of [color] cards from your graveyard with N or more [color] mana symbols among their mana costs"
-    /// (Baron Helmut Zemo's boast): cards of the color, other than the source, chosen as the cost is chosen (CR 601.2h by way
-    /// of 602.2b), their symbols counted as devotion counts them (CR 700.5). The same choice as collect evidence, whose total
-    /// is mana value; the exiled cards are the ability's `Query::cost_objects`.
-    pub exile_symbols: Option<(Color, u8)>,
+    /// Its parts that are rules of their own (`cantrip_api::pay`): each kind of cost is to become one
+    /// (docs/payment-design.md).
+    pub parts: crate::pay::PayParts,
     /// Behold N (CR 701.4a): for each, choose a permanent you control or reveal a card from your hand that passes the
     /// filter ("behold a Dragon"), chosen as the cost is chosen. Nothing moves unless `behold_exile`: a permanent is only chosen, a hand card
     /// is revealed as the cost is paid (CR 601.2h). Payable only with that many to choose among. Dispelling Exhale,
@@ -1384,17 +1373,6 @@ impl VariableCost {
     }
 }
 
-/// The cost of crew (CR 702.122a) and saddle (CR 702.171a): tap other untapped creatures with total power `power` or
-/// more. Summoning sickness does not matter, since it is not their own {T} (CR 302.6).
-#[derive(Clone, Copy)]
-pub struct TapCreatures {
-    pub power: u8,
-    /// The keyword with which a creature tapped for this cost counts as though its power were 2 greater: crew's
-    /// `CrewsAsThoughPowerTwoGreater` (CR 702.122b), saddle's `SaddlesAsThoughPowerTwoGreater` (CR 702.171c). None for a
-    /// cost that is neither (teamwork).
-    pub greater_with: Option<Keyword>,
-}
-
 /// What a permanents cost does with the permanents it chose (`PermanentCost::action`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PermanentAction {
@@ -1493,7 +1471,6 @@ impl Cost {
             exile_from_graveyard_of,
             exile_from_a_graveyard,
             exert,
-            tap_creatures,
             emerge,
             exile_from_hand,
             exile_from_hand_for_less,
@@ -1504,9 +1481,7 @@ impl Cost {
             put_self_into_library,
             variable,
             discard_hand,
-            collect_evidence,
-            collect_evidence_x,
-            exile_symbols,
+            parts,
             behold,
             behold_exile,
             behold_type,
@@ -1540,7 +1515,6 @@ impl Cost {
             && exile_from_graveyard_of.is_none()
             && !exile_from_a_graveyard
             && !exert
-            && tap_creatures.is_none()
             && !emerge
             && exile_from_hand.is_none()
             && exile_from_hand_for_less.is_none()
@@ -1551,9 +1525,7 @@ impl Cost {
             && put_self_into_library.is_none()
             && variable.is_none()
             && !discard_hand
-            && collect_evidence == 0
-            && !collect_evidence_x
-            && exile_symbols.is_none()
+            && parts.is_empty()
             && behold.is_none()
             && !behold_exile
             && !behold_type
@@ -1581,6 +1553,7 @@ impl Cost {
         c.blight = self.blight * n;
         c.remove_counters_among = self.remove_counters_among.map(|r| CountersAmong { count: r.count * n, ..r }).filter(|_| n > 0);
         c.exile_from_hand = self.exile_from_hand.map(|(k, f)| (k * n, f)).filter(|_| n > 0);
+        debug_assert!(n == 1 || self.parts.is_empty(), "a part of its own is paid once");
         c.discard = self.discard.times(n);
         c.discard_at_random = self.discard_at_random * n;
         c.permanents = self.permanents.map(|p| PermanentCost { count: p.count * n, ..p }).filter(|_| n > 0);
@@ -1692,9 +1665,6 @@ impl Cost {
             (None, b) => b,
             (a, None) => a,
         };
-        if c.tap_creatures.is_none() {
-            c.tap_creatures = other.tap_creatures;
-        }
         c.exert |= other.exert;
         c.forage |= other.forage;
         c.unattach_self |= other.unattach_self;
@@ -1704,16 +1674,7 @@ impl Cost {
             c.variable = other.variable;
         }
         c.discard_hand |= other.discard_hand;
-        c.collect_evidence += other.collect_evidence;
-        c.collect_evidence_x |= other.collect_evidence_x;
-        c.exile_symbols = match (self.exile_symbols, other.exile_symbols) {
-            (Some((a, n)), Some((b, m))) => {
-                assert!(a as u8 == b as u8, "two exiles counting symbols of different colors can't be combined");
-                Some((a, n + m))
-            }
-            (None, b) => b,
-            (a, None) => a,
-        };
+        c.parts = self.parts.and(other.parts);
         // Two beholds add only when they ask for the same quality (CR 701.4a): one filter can't stand for two.
         c.behold = match (self.behold, other.behold) {
             (Some((a, f, name)), Some((b, _, other_name))) => {
@@ -1765,7 +1726,6 @@ impl Cost {
             exile_from_graveyard_of: None,
             exile_from_a_graveyard: false,
             exert: false,
-            tap_creatures: None,
             emerge: false,
             exile_from_hand: None,
             exile_from_hand_for_less: None,
@@ -1777,9 +1737,7 @@ impl Cost {
             put_self_into_library: None,
             variable: None,
             discard_hand: false,
-            collect_evidence: 0,
-            collect_evidence_x: false,
-            exile_symbols: None,
+            parts: crate::pay::PayParts::NONE,
             behold: None,
             behold_exile: false,
             behold_type: false,

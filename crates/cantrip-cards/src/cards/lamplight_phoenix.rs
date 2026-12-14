@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::triggers::THIS_DIES;
+use cantrip_mechanics::{collect_evidence, triggers::THIS_DIES};
 use cantrip_oracle as oracle;
 
 const EXILE_AND_COLLECT: Question =
@@ -14,7 +14,7 @@ const EXILE_AND_COLLECT: Question =
 fn exile_it_and_collect_evidence_to_return_it(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let found = g.found_all_after_move(item.object);
     let Some((&card, with)) = found.split_first() else { return Ok(()) };
-    if !g.may_pay_exiling(item.controller, card, with, Cost { collect_evidence: 4, ..EXILE_THIS }, &EXILE_AND_COLLECT)? {
+    if !g.may_pay_exiling(item.controller, card, with, EXILE_THIS.and(collect_evidence::cost(4)), &EXILE_AND_COLLECT)? {
         return Ok(());
     }
     g.end_sentence();

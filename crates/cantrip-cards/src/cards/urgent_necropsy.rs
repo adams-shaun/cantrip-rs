@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::targets;
+use cantrip_mechanics::{collect_evidence, targets};
 use cantrip_oracle as oracle;
 
 /// "As an additional cost to cast this spell, collect evidence X, where X is the total mana value of the permanents this
@@ -10,7 +10,7 @@ fn collect_evidence_of_the_targets(q: &dyn Query, _: &Asker, chosen: &[Target]) 
     permanents.sort_unstable();
     permanents.dedup();
     let total: u32 = permanents.iter().map(|&id| q.mana_value(id)).sum();
-    Cost { collect_evidence: total, ..Cost::NONE }
+    collect_evidence::cost(total)
 }
 
 /// "Destroy up to one target artifact, up to one target creature, up to one target enchantment, and up to one target

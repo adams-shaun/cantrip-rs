@@ -23,7 +23,7 @@ fn put_charge_counters(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend
         chars.toughness.unwrap_or(0)
     } else {
         // "... stations Spacecraft as though his power were tripled" (Sulu, Heroic Helmsman): what it counts as, not its power.
-        g.tapped_power(tapped, item.object)
+        g.tapped_power(tapped, item.object, 0)
     };
     if amount > 0 {
         g.add_counters(item.object, CounterKind::Charge, amount);

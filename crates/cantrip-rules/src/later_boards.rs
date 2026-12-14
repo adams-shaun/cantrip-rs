@@ -107,7 +107,7 @@ pub(super) fn pays_from_graveyard(def: &ActivatedDef, cost: &Cost) -> bool {
     std::iter::once(cost)
         .chain(def.cost_choice.iter().map(|way| &way.cost))
         .flat_map(parts_of)
-        .any(|p| p.exile_from_graveyard > 0 || p.collect_evidence > 0 || p.collect_evidence_x || p.exile_symbols.is_some())
+        .any(|p| p.exile_from_graveyard > 0 || p.parts.iter().any(|part| part.rule.does.from.meets(pay::Zones::GRAVEYARD)))
 }
 
 /// What a permanent, or a card in the player's hand, could be used for on one board: one tap of it, and taken once, as
@@ -900,14 +900,19 @@ fn taken_adds(cx: &Cx, asked: Asked, path: &[Seen], casting: Option<&Seen>, id: 
 /// A copy of the position with a card like each of `ids` in its owner's graveyard besides; and, for a cast that must be made, one in
 /// exile, where it may go instead (Rest in Peace).
 fn with_cards_in_graveyards(cx: &Cx, ids: &[ObjectId], work_out: Untold) -> crate::Game {
+    let cards = || ids.iter().map(|&id| cx.s().obj(id)).map(|o| (o.card, o.owner));
+    with_cards(cx, cards().flat_map(|card| std::iter::once((card, ZoneKind::Graveyard)).chain((work_out == Untold::AtMost).then_some((card, ZoneKind::Exile)))))
+}
+
+/// A copy of the position with each of `cards` besides, in that zone of its owner's: what could be there once the mana
+/// abilities a payment begins with have been activated. No later board is looked for from it.
+pub(crate) fn with_cards(cx: &Cx, cards: impl Iterator<Item = ((CardId, PlayerId), ZoneKind)>) -> crate::Game {
     let mut copy = advice_game(cx.g);
     copy.later_boards = 0;
-    for &id in ids {
-        let o = cx.s().obj(id);
-        for zone in std::iter::once(Zone::graveyard(o.owner)).chain((work_out == Untold::AtMost).then_some(Zone::exile(o.owner))) {
-            let card = copy.state.push_obj(cantrip_state::Obj::new(o.card, o.owner, zone));
-            copy.state.zone_push(zone, card);
-        }
+    for ((card, owner), kind) in cards {
+        let zone = if kind == ZoneKind::Exile { Zone::exile(owner) } else { Zone::graveyard(owner) };
+        let card = copy.state.push_obj(cantrip_state::Obj::new(card, owner, zone));
+        copy.state.zone_push(zone, card);
     }
     copy
 }

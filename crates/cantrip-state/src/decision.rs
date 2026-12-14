@@ -645,7 +645,7 @@ pub enum RequestKind {
     /// (`VariableCost::RemoveAnyNumberOfCounters`, CR 118.3) rather than mana - paying removes X of them, and `total` has no
     /// part of it. `None` for any other cost.
     ///
-    /// `evidence` is set when the X is "collect evidence X" (`Cost::collect_evidence_x`, CR 701.59a, 107.3f) rather than mana:
+    /// `evidence` is set when the X is "collect evidence X" (a part of the cost with X as its number, CR 701.59a, 107.3f) rather than mana:
     /// paying exiles cards with total mana value X or more from the payer's graveyard, and `total` has no part of it.
     UnlessPays {
         source: ObjectId,
@@ -730,19 +730,10 @@ pub enum RequestKind {
     /// chosen player will do, as hint text; `subject` is the object the choice is for, when it is one of several the effect
     /// treats one at a time (Dack Fayden, Helping Hand's "for each of those permanents, choose a different opponent").
     ChoosePlayer { source: ObjectId, candidates: Vec<PlayerId>, verb: &'static str, amount: u32, subject: Option<ObjectId> },
-    /// Tap any number of untapped creatures with total power `minimum` or more (CR 702.122a crew, CR 702.171a saddle):
-    /// any subset of `cards` whose `powers` (what each counts as towards the total, CR 702.122b) add up to it. A negative
-    /// power is added as it is (CR 107.1b), taking from the total.
-    ///
-    /// Harmonize's creature (`Purpose::TapToReduce`, CR 702.180a) is up to one, and `powers` is what tapping each takes off the
-    /// generic mana of the total cost: exactly, or, with `up_to`, the most it could take, the total not yet settled as the
-    /// creature is chosen (CR 702.180b, 601.2b: X, a kicker and the targets come after it).
-    TapForPower { source: ObjectId, purpose: Purpose, cards: Vec<ObjectId>, powers: Vec<i32>, minimum: u8, up_to: bool },
-    /// Collect evidence N (CR 701.59a): exile any subset of `cards` (the player's graveyard) whose `values` (their mana
-    /// values) add up to `minimum` or more. With `symbols`, the `values` are instead the mana symbols of that color among
-    /// each card's mana cost (CR 700.5): Baron Helmut Zemo's "exile any number of black cards ... with fifteen or more
-    /// black mana symbols among their mana costs".
-    CollectEvidence { source: ObjectId, cards: Vec<ObjectId>, values: Vec<u32>, minimum: u32, symbols: Option<Color> },
+    /// Harmonize's creature (CR 702.180a), up to one of `cards`: `powers` is what tapping each takes off the generic mana of the
+    /// total cost, exactly, or, with `up_to`, the most it could take, the total not yet settled as the creature is chosen (CR
+    /// 702.180b, 601.2b: X, a kicker and the targets come after it).
+    TapToReduce { source: ObjectId, cards: Vec<ObjectId>, powers: Vec<i32>, up_to: bool },
     /// Craft's materials (CR 702.167a): exile `minimum` to `maximum` of `cards`, which are permanents the player controls
     /// and cards in their graveyard, each one of what `quality` names ("artifact", "creature"). An exact number of
     /// materials has `minimum == maximum`; "one or more" has `maximum` of every card offered.
@@ -901,8 +892,7 @@ impl RequestKind {
             | K::ChooseNumber { source, .. }
             | K::May { source, .. }
             | K::ChoosePlayer { source, .. }
-            | K::TapForPower { source, .. }
-            | K::CollectEvidence { source, .. }
+            | K::TapToReduce { source, .. }
             | K::Craft { source, .. }
             | K::RemoveCounters { source, .. }
             | K::ChooseDividedTargets { source, .. }
@@ -922,18 +912,17 @@ impl RequestKind {
     }
 
     /// Whether the question is the paying of a cost, or whether to pay one (CR 118, 800.4f): the costs of a spell or ability
-    /// being paid, a cost paid as one resolves ("unless [a player] pays", "[a player] may pay"), and a cost's tapping for
-    /// power, collecting evidence and crafting.
+    /// being paid, a cost paid as one resolves ("unless [a player] pays", "[a player] may pay"), what a part of a cost takes
+    /// (`Selection::pays`), and a cost's tapping for less and crafting.
     pub fn is_cost(&self) -> bool {
         matches!(
             self,
             RequestKind::ChooseCostPayment { .. }
                 | RequestKind::PayCosts { .. }
                 | RequestKind::UnlessPays { .. }
-                | RequestKind::TapForPower { .. }
-                | RequestKind::CollectEvidence { .. }
+                | RequestKind::TapToReduce { .. }
                 | RequestKind::Craft { .. }
-        )
+        ) || matches!(self, RequestKind::ChooseCards { rule, .. } if rule.pays.is_some())
     }
 
     /// Every object the request names, which its player must be able to see while it is outstanding: a library being
@@ -999,7 +988,7 @@ impl RequestKind {
                 add(&[*source]);
                 add(looked_at);
             }
-            RequestKind::TapForPower { source, cards, .. } | RequestKind::CollectEvidence { source, cards, .. } | RequestKind::Craft { source, cards, .. } => {
+            RequestKind::TapToReduce { source, cards, .. } | RequestKind::Craft { source, cards, .. } => {
                 add(&[*source]);
                 add(cards);
             }
@@ -1158,7 +1147,13 @@ pub fn without_departed(state: &crate::GameState, mut kind: RequestKind, may_can
             }
         }
         RequestKind::ChooseCards { cards, rule, .. } | RequestKind::SearchLibrary { library: cards, rule, .. } => {
-            cards.retain(|&c| !gone(c));
+            match &mut rule.goal {
+                Some(goal) => keep(cards, &mut goal.worth, gone),
+                None => cards.retain(|&c| !gone(c)),
+            }
+            if !rule.goal_reachable() {
+                return short;
+            }
             if let Some(among) = &mut rule.among {
                 among.retain(|&c| !gone(c));
             }
@@ -1205,18 +1200,7 @@ pub fn without_departed(state: &crate::GameState, mut kind: RequestKind, may_can
                 return Err(Answer::Pass);
             }
         }
-        RequestKind::TapForPower { cards, powers, minimum, .. } => {
-            keep(cards, powers, gone);
-            if powers.iter().map(|&p| i64::from(p.max(0))).sum::<i64>() < i64::from(*minimum) {
-                return short;
-            }
-        }
-        RequestKind::CollectEvidence { cards, values, minimum, .. } => {
-            keep(cards, values, gone);
-            if values.iter().map(|&v| u64::from(v)).sum::<u64>() < u64::from(*minimum) {
-                return short;
-            }
-        }
+        RequestKind::TapToReduce { cards, powers, .. } => keep(cards, powers, gone),
         RequestKind::Craft { cards, minimum, .. } => {
             cards.retain(|&c| !gone(c));
             if cards.len() < *minimum as usize {
@@ -1752,12 +1736,43 @@ pub struct Selection {
     /// choose, all of them are. Any other exact count is done whole or not at all (CR 118.3, 608.2d: "you may tap two untapped
     /// creatures you control. If you do"), and then none is chosen (`without_departed`).
     pub or_fewer: bool,
+    /// What the cards chosen must add up to at least ("with total power N or more"), if anything. Not a part: those are
+    /// downward-closed (`Part`), and a total of at least N is the opposite. A rule that has one has no parts.
+    pub goal: Option<Goal>,
+    /// For the question of what a part of a cost takes (`cantrip_api::pay`), that part in its own words ("Collect evidence 4"):
+    /// what is being paid. The answer pays a cost (`RequestKind::is_cost`).
+    pub pays: Option<String>,
+}
+
+/// A total the cards chosen must come to between them (`Selection::goal`): what each of the question's cards counts for, in
+/// their order. A card that counts for less than nothing takes from it (CR 107.1b).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Goal {
+    pub least: u32,
+    /// What is counted ("power", "mana value", "black mana symbols").
+    pub of: &'static str,
+    pub worth: Vec<i32>,
+}
+
+impl Goal {
+    /// What the cards of `among`, the question's, that `chosen` picks come to.
+    pub fn total(&self, among: &[ObjectId], chosen: &[ObjectId]) -> i64 {
+        among.iter().zip(&self.worth).filter(|(c, _)| chosen.contains(c)).map(|(_, &w)| i64::from(w)).sum()
+    }
+
+    /// The first of `among` that come to enough, those that add nothing left out: the answer of a player who takes the first
+    /// offered.
+    pub fn first(&self, among: &[ObjectId]) -> Vec<ObjectId> {
+        let mut total = 0i64;
+        let adding = among.iter().zip(&self.worth).filter(|&(_, &w)| w > 0);
+        adding.take_while(|&(_, &w)| { let more = total < i64::from(self.least); total += i64::from(w); more }).map(|(&c, _)| c).collect()
+    }
 }
 
 impl Selection {
     /// `count` cards, any of the question's.
     pub const fn new(count: Count) -> Selection {
-        Selection { count, kind: "", parts: Parts::Static(&[]), among: None, by_rule: false, or_fewer: false }
+        Selection { count, kind: "", parts: Parts::Static(&[]), among: None, by_rule: false, or_fewer: false, goal: None, pays: None }
     }
 
     /// `count` of `eligible`, from among `cards`: a question asked with its eligible cards listed. An `eligible` that is
@@ -1778,7 +1793,7 @@ impl Selection {
     /// `count` cards with exactly `parts`: how a rule is built in a constant (`&[BASIC_LAND]` is kept for the whole
     /// program).
     pub const fn of(count: Count, parts: &'static [Part]) -> Selection {
-        Selection { count, kind: "", parts: Parts::Static(parts), among: None, by_rule: false, or_fewer: false }
+        Selection { count, kind: "", parts: Parts::Static(parts), among: None, by_rule: false, or_fewer: false, goal: None, pays: None }
     }
 
     /// The same rule, its cards called `kind` ("basic land").
@@ -1810,6 +1825,19 @@ impl Selection {
     pub const fn taking(mut self, count: Count) -> Selection {
         self.count = count;
         self
+    }
+
+    /// Whether some of the question's cards come to its `goal`, as many as its count takes at most: those that add the most,
+    /// and none that takes from the total (CR 107.1b). Nothing to come to is reached.
+    pub fn goal_reachable(&self) -> bool {
+        let Some(goal) = &self.goal else { return true };
+        debug_assert!(self.parts.is_empty() && self.among.is_none(), "a total is judged of all the question's cards: {self:?}");
+        let mut adding: Vec<i64> = goal.worth.iter().map(|&w| i64::from(w)).filter(|&w| w > 0).collect();
+        if let Some(most) = self.count.most().map(|n| n as usize).filter(|&n| n < adding.len()) {
+            adding.sort_unstable_by(|a, b| b.cmp(a));
+            adding.truncate(most);
+        }
+        adding.iter().sum::<i64>() >= i64::from(goal.least)
     }
 
     /// The parts it has.

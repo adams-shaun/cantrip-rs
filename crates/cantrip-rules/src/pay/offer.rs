@@ -2,6 +2,7 @@
 //! to pay its mana have been.
 
 use cantrip_api::*;
+use cantrip_api::pay::{Act, Payment, PayPart, PayParts, PayRule, Zones};
 
 use crate::{Cx, later_boards as later, static_rules};
 use crate::activate::activated;
@@ -13,7 +14,7 @@ use crate::pay::parts::{
     atomic_costs, behold_candidates, behold_types, blight_candidates, can_pay_life_for, choose_candidates,
     counters_among_payable, discard_instructions_payable, graveyard_exiles, group_allows, life_fixed, life_restricted,
     material_candidates, may_sacrifice_for, most_in_one_graveyard, parts_of, payable_life_for, pays_permanents,
-    permanent_allowed, secret_type_of, symbol_cost, symbol_exiles, tap_candidates, variable_candidates,
+    permanent_allowed, secret_type_of, variable_candidates,
     variable_payable,
 };
 use crate::pay::window::{mana_ability_options_as, ManaWindow};
@@ -151,7 +152,7 @@ fn payable_by_then(cx: &Cx, source: ObjectId, controller: PlayerId, costs: &[&Co
         return false;
     }
     let parts = || costs.iter().flat_map(|cost| parts_of(cost));
-    let chooses = |p: &Cost| p.permanents.is_some() || p.choose.is_some() || p.behold.is_some() || p.tap_creatures.is_some() || p.blight > 0
+    let chooses = |p: &Cost| p.permanents.is_some() || p.choose.is_some() || p.behold.is_some() || !p.parts.is_empty() || p.blight > 0
         || p.remove_counters_among.is_some() || p.variable.is_some() || p.materials.is_some();
     // An ability's cost is its own here, which a static ability may yet add mana to (CR 601.2f by way of 602.2b).
     let no_mana = judged == Judged::Activation && costs.iter().all(|c| c.mana.is_zero()) && (paid != Some(CostFor::Ability) || cost_change_sources(cx).is_empty());
@@ -208,7 +209,7 @@ fn payable_after_life(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &Co
         return false;
     }
     let chooses = parts_of(cost).any(|p| {
-        p.permanents.is_some() || p.choose.is_some() || p.behold.is_some() || p.tap_creatures.is_some() || p.materials.is_some()
+        p.permanents.is_some() || p.choose.is_some() || p.behold.is_some() || !p.parts.is_empty() || p.materials.is_some()
             || p.blight > 0 || !p.discard.is_none() || p.discard_at_random > 0 || p.exile_from_hand.is_some() || p.variable.is_some()
             || p.exile_from_graveyard > 0 || p.remove_counters_among.is_some()
     });
@@ -480,22 +481,6 @@ fn can_pay_other_judged(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &
             return false;
         }
     }
-    // Collect evidence N (CR 701.59a): payable only if the graveyard's cards, the source apart, add up to N - or a mana
-    // ability could put more there.
-    if cost.collect_evidence > 0 {
-        let total: u32 = cx.s().zone(Zone::graveyard(controller)).iter().filter(|&&c| c != source).map(|&c| cx.mana_value(c)).sum();
-        if total < cost.collect_evidence && !fed().evidence_covers(total, cost.collect_evidence) {
-            return false;
-        }
-    }
-    // Exiling cards with N or more mana symbols of a color among their costs: payable only if the graveyard's cards of that
-    // color, the source apart, have that many between them - or a mana ability could put more there.
-    if let Some((color, n)) = symbol_cost(cx, source, cost) {
-        let total: u32 = symbol_exiles(cx, controller, source, color).iter().map(|&c| cx.mana_symbols(c, color)).sum();
-        if total < n as u32 && !fed().graveyard_may_grow() {
-            return false;
-        }
-    }
     if !cost.components.is_empty() && !permanent_components_payable(cx, source, controller, cost, judged, paid, by) {
         return false;
     }
@@ -548,12 +533,8 @@ fn can_pay_other_judged(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &
     if !counters_among_payable(cx, source, controller, cost) {
         return false;
     }
-    if let Some(t) = cost.tap_creatures {
-        let (_, powers) = tap_candidates(cx, source, controller, &t);
-        // Enough if the creatures with positive power are: a negative one only takes from the total (CR 107.1b).
-        if powers.iter().map(|&p| p.max(0) as u32).sum::<u32>() < t.power as u32 {
-            return false;
-        }
+    if !cost.parts.is_empty() && !parts_payable(cx, &asker_of(source, controller, judged, by), &cost.parts, &fed) {
+        return false;
     }
     if let Some(m) = cost.materials {
         let candidates = material_candidates(cx, source, controller, m, by);
@@ -562,6 +543,71 @@ fn can_pay_other_judged(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &
         }
     }
     true
+}
+
+/// Whether the parts of a cost that are rules of their own (`cantrip_api::pay`) could be paid, by what each says it takes: as the
+/// board stands, or, where one takes cards of a graveyard, once the mana abilities activated before it is paid have put more
+/// there (CR 601.2g-h, `ManaFeed`).
+fn parts_payable(cx: &Cx, asker: &Asker, parts: &PayParts, fed: &dyn Fn() -> ManaFeed) -> bool {
+    parts.iter().enumerate().all(|(i, part)| {
+        // Two parts of one rule take their objects apart (CR 118.3): judged once, for what they ask between them.
+        let alike = |p: &PayPart| std::ptr::eq(p.rule, part.rule);
+        if parts.iter().take(i).any(|p| alike(&p)) {
+            return true;
+        }
+        let together: Vec<u32> = parts.iter().filter(alike).map(|p| p.n).collect();
+        let payable = |cx: &Cx| payable_between(cx, asker, part.rule, &together);
+        if payable(cx) {
+            return true;
+        }
+        if !part.rule.does.from.meets(Zones::GRAVEYARD) || !fed().graveyard_may_grow() {
+            return false;
+        }
+        // Judged with the cards there that the abilities of this board could put there. An ability whose effect is not worked
+        // out, and those there are only once another has taken a permanent, leave it to the payment.
+        let (here, graveyard, hand) = mana_feed_here(cx, asker.controller);
+        if fed().opaque || fed() != counted_feed(&here, &[(&graveyard, &hand)]) {
+            return true;
+        }
+        let cards = graveyard.iter().flat_map(|&(id, _)| cards_of(cx, asker.controller, id)).map(|card| ((card, asker.controller), ZoneKind::Graveyard));
+        let mut copy = later::with_cards(cx, cards);
+        payable(&Cx { g: &mut copy, frame: cx.frame, cursor: cx.cursor, mana_source: cx.mana_source, entering: cx.entering,
+            lineage: Vec::new(), damage: None, asked_at: cx.asked_at, doer: cx.doer, producing: None, reached: None })
+    })
+}
+
+/// Whether parts of one rule, with the numbers `each`, could all be paid as the board stands: each alone, and, for one that
+/// keeps its objects from the others, what they need between them.
+fn payable_between(cx: &Cx, asker: &Asker, rule: &'static PayRule, each: &[u32]) -> bool {
+    let one = |n: u32| Payment::new(*asker, asker.by, n, &[]);
+    if !each.iter().all(|&n| one(n).payable(cx, rule)) {
+        return false;
+    }
+    if each.len() == 1 || !matches!(rule.does.act, Act::Tap | Act::Remove) {
+        return true;
+    }
+    let (mut least, mut count, mut worth, mut from) = (0u64, 0usize, 0u64, Vec::new());
+    for take in each.iter().map(|&n| (rule.takes)(cx, &one(n))) {
+        if let Some(goal) = &take.rule.goal {
+            least += u64::from(goal.least);
+            worth = worth.max(goal.worth.iter().map(|&w| w.max(0) as u64).sum());
+        }
+        if let Count::Exactly(n) = take.rule.count {
+            count += n as usize;
+        }
+        from.extend(take.from);
+    }
+    from.sort_unstable();
+    from.dedup();
+    worth >= least && from.len() >= count
+}
+
+/// What a cost of `source`'s paid by `controller` is asked as: a spell's, or that of an ability linked as `by`.
+fn asker_of(source: ObjectId, controller: PlayerId, judged: Judged, by: Option<Linked>) -> Asker {
+    match judged {
+        Judged::Cast => Asker::spell(source, controller),
+        _ => Asker { instance: None, source, controller, by, spell: false },
+    }
 }
 
 /// Whether materials named one by one can each be a separate object of the candidates (the Throne of the Grim Captain
@@ -626,8 +672,6 @@ pub(crate) fn tappable_for_mana(cx: &Cx, player: PlayerId) -> Vec<ObjectId> {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct ManaFeed {
     pub(crate) graveyard: u32,
-    /// The most mana value those cards could have between them in the graveyard (collect evidence's measure, CR 701.59a).
-    evidence: u32,
     hand: u32,
     /// The most life those mana abilities could have their controller pay between them (Mana Confluence's "Pay 1 life"):
     /// `u32::MAX` where one of them could be activated again and again.
@@ -641,7 +685,7 @@ pub(crate) struct ManaFeed {
 impl ManaFeed {
     /// Nothing a mana ability could do changes a cost: what a cost with no mana payment before it (CR 601.2g) - a mana
     /// ability's that includes no mana - is judged with.
-    pub(super) const NONE: ManaFeed = ManaFeed { graveyard: 0, evidence: 0, hand: 0, life: 0, opaque: false, leaves: false };
+    pub(super) const NONE: ManaFeed = ManaFeed { graveyard: 0, hand: 0, life: 0, opaque: false, leaves: false };
 
     fn graveyard_may_grow(&self) -> bool {
         self.opaque || self.graveyard > 0
@@ -654,11 +698,6 @@ impl ManaFeed {
     /// Whether `have` cards in the graveyard and what the mana abilities could add could come to `need`.
     fn graveyard_covers(&self, have: usize, need: usize) -> bool {
         self.opaque || self.graveyard > 0 && have + self.graveyard as usize >= need
-    }
-
-    /// Whether `have` mana value among the graveyard's cards and what the mana abilities could add could come to `need`.
-    fn evidence_covers(&self, have: u32, need: u32) -> bool {
-        self.opaque || self.evidence > 0 && have + self.evidence >= need
     }
 
     /// Whether `have` cards in the hand and what the mana abilities could add could come to `need`.
@@ -698,7 +737,6 @@ pub(crate) fn mana_feed(cx: &Cx, player: PlayerId) -> ManaFeed {
         let there = counted_feed(&all, &lists);
         most = ManaFeed {
             graveyard: most.graveyard.max(there.graveyard),
-            evidence: most.evidence.max(there.evidence),
             hand: most.hand.max(there.hand),
             life: most.life.max(there.life),
             opaque: most.opaque || there.opaque,
@@ -711,9 +749,8 @@ pub(crate) fn mana_feed(cx: &Cx, player: PlayerId) -> ManaFeed {
     most
 }
 
-/// The cards a cost could put into a zone, each with how many cards it is and the most mana value they could have there
-/// (`cards_represented`).
-type FedCards = Vec<(ObjectId, (u32, u32))>;
+/// The objects a cost could put into a zone, each with how many cards it is (`cards_represented`).
+type FedCards = Vec<(ObjectId, u32)>;
 
 /// `feed` with the cards of `lists` - those each board passed on the way could put into the graveyard, and into the hand -
 /// counted, each once.
@@ -721,11 +758,11 @@ fn counted_feed(feed: &ManaFeed, lists: &[(&FedCards, &FedCards)]) -> ManaFeed {
     let once = |mut all: FedCards| {
         all.sort_unstable();
         all.dedup_by_key(|(id, _)| *id);
-        all.iter().fold((0, 0), |(cards, value), &(_, (c, v))| (cards + c, value + v))
+        all.iter().map(|&(_, cards)| cards).sum()
     };
-    let (graveyard, evidence) = once(lists.iter().flat_map(|(graveyard, _)| graveyard.iter().copied()).collect());
-    let (hand, _) = once(lists.iter().flat_map(|(_, hand)| hand.iter().copied()).collect());
-    ManaFeed { graveyard, evidence, hand, ..*feed }
+    let graveyard = once(lists.iter().flat_map(|(graveyard, _)| graveyard.iter().copied()).collect());
+    let hand = once(lists.iter().flat_map(|(_, hand)| hand.iter().copied()).collect());
+    ManaFeed { graveyard, hand, ..*feed }
 }
 
 /// `mana_feed` of the board as it stands, its cards not yet counted: those for the graveyard, and those for the hand.
@@ -927,29 +964,25 @@ fn mana_may_gain_life(cx: &Cx, player: PlayerId) -> bool {
     })
 }
 
-/// How many cards an object of `player`'s would put into their graveyard or hand as it leaves, and the most mana value they
-/// could have there between them: none for a token (a token is no card, CR 108.2b, 111.1), or for a card another player owns,
-/// which goes to its owner's zone (CR 400.3), or for what stays in the command zone - an emblem, which is no card (CR 114.5), a
-/// dungeon (CR 309.2c); every component of a merged permanent (CR 731.3), so a card mutated onto a token is still one. A
-/// card's mana value in a graveyard is its card's, which a permanent's may differ from (a copy, a transformed face, CR 202.3b):
-/// both are counted, as an upper bound.
-pub(crate) fn cards_represented(cx: &Cx, player: PlayerId, id: ObjectId) -> (u32, u32) {
+/// How many cards an object of `player`'s would put into their graveyard or hand as it leaves (`cards_of`).
+pub(crate) fn cards_represented(cx: &Cx, player: PlayerId, id: ObjectId) -> u32 {
+    count_u32(cards_of(cx, player, id).count())
+}
+
+/// The cards an object of `player`'s would put into their graveyard or hand as it leaves, each as it is printed (CR 400.7): none
+/// for a token (a token is no card, CR 108.2b, 111.1), or for a card another player owns, which goes to its owner's zone (CR
+/// 400.3), or for what stays in the command zone - an emblem, which is no card (CR 114.5), a dungeon (CR 309.2c); every
+/// component of a merged permanent (CR 731.3), so a card mutated onto a token is still one. A component's owner is not kept apart
+/// from the permanent's: each nontoken one is given, as an upper bound.
+fn cards_of<'c>(cx: &'c Cx, player: PlayerId, id: ObjectId) -> impl Iterator<Item = CardId> + 'c {
     let o = cx.s().obj(id);
-    let printed = |card: CardId| cx.card(card).cost.mana_value();
-    let Some(merge) = cx.s().merge_of(id) else {
-        return if o.token || o.owner != player || (o.zone.is(ZoneKind::Command) && !o.commander) { (0, 0) } else { (1, cx.mana_value(id).max(printed(o.card))) };
+    let merge = cx.s().merge_of(id);
+    let own = o.owner == player && match merge {
+        None => !o.token && (!o.zone.is(ZoneKind::Command) || o.commander),
+        Some(merge) => !merge.own_token,
     };
-    let (mut cards, mut value) = (0, cx.mana_value(id));
-    if !merge.own_token && o.owner == player {
-        cards += 1;
-        value += printed(o.card);
-    }
-    // A component's owner is not kept apart from the permanent's: each nontoken one is counted, as an upper bound.
-    for part in merge.parts.iter().filter(|p| !p.token) {
-        cards += 1;
-        value += printed(part.card);
-    }
-    (cards, value)
+    let parts = merge.into_iter().flat_map(|merge| merge.parts.iter().filter(|p| !p.token).map(|p| p.card));
+    own.then_some(o.card).into_iter().chain(parts)
 }
 
 /// Whether even emerge's permanents would be chosen once the mana is paid (CR 601.2h), as every other cost's are

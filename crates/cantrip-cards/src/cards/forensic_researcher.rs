@@ -1,10 +1,10 @@
 use cantrip_api::*;
-use cantrip_mechanics::{effects, targets};
+use cantrip_mechanics::{collect_evidence, effects, targets};
 use cantrip_oracle as oracle;
 
 /// "{T}, Collect evidence 3" (CR 701.59a, 602.2): tapping it and exiling cards with total mana value 3 or more from the graveyard
 /// are paid together as the ability is activated, so with too few cards (CR 701.59b) it cannot be activated at all.
-const TAP_AND_COLLECT_EVIDENCE_3: Cost = Cost { tap: true, collect_evidence: 3, ..Cost::NONE };
+const TAP_AND_COLLECT_EVIDENCE_3: Cost = TAP.and(collect_evidence::cost(3));
 
 pub static CARD: CardDef = CardDef {
     abilities: &[

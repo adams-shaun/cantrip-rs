@@ -151,7 +151,7 @@ fn refusal(game: &Game, rule: &Selection, n: usize) -> String {
 /// selection against as its player picks (the host's `Check`): a choice of cards and a library search judge by their rule
 /// (`Selection`, the same check `check` makes of an answer), a target slot whose targets together are judged by the rule
 /// of its targets together (`TargetSpec::together`, its objects the cards: a player chosen is no card to check), and a
-/// cost's tapping for power, collecting evidence and crafting by theirs. `None` for any other question.
+/// cost's tapping for less and crafting by theirs. `None` for any other question.
 pub fn selection_verdict(game: &Game, request: &Request, selected: &[ObjectId]) -> Option<(Vec<ObjectId>, Verdict)> {
     let unchosen = |cards: &[ObjectId]| Bits::of(cards.len(), |i| !selected.contains(&cards[i]));
     let among = |cards: &[ObjectId]| distinct(selected) && selected.iter().all(|c| cards.contains(c));
@@ -175,21 +175,9 @@ pub fn selection_verdict(game: &Game, request: &Request, selected: &[ObjectId]) 
             (objects, Verdict { complete, addable })
         }
         // Harmonize's creature is up to one (CR 702.180a).
-        RequestKind::TapForPower { purpose: Purpose::TapToReduce, cards, .. } => {
+        RequestKind::TapToReduce { cards, .. } => {
             let addable = if selected.is_empty() { unchosen(cards) } else { Bits::new(cards.len(), false) };
             (cards.clone(), Verdict { complete: among(cards) && selected.len() <= 1, addable })
-        }
-        // Crew and saddle (CR 702.122a, 702.171a): any of them, with total power `minimum` or more; signed, a negative power
-        // taking from it (CR 107.1b).
-        RequestKind::TapForPower { cards, powers, minimum, .. } => {
-            let total: i32 = selected.iter().filter_map(|c| cards.iter().position(|x| x == c)).map(|i| i32::from(powers[i])).sum();
-            (cards.clone(), Verdict { complete: among(cards) && total >= i32::from(*minimum), addable: unchosen(cards) })
-        }
-        // Collect evidence (CR 701.59a): total mana value `minimum` or more; or total mana symbols of a color, as Baron Helmut
-        // Zemo's cost counts them.
-        RequestKind::CollectEvidence { cards, values, minimum, .. } => {
-            let total: u32 = selected.iter().filter_map(|c| cards.iter().position(|x| x == c)).map(|i| values[i]).sum();
-            (cards.clone(), Verdict { complete: among(cards) && total >= *minimum, addable: unchosen(cards) })
         }
         // Craft's materials (CR 702.167a): `minimum` to `maximum` of them.
         RequestKind::Craft { cards, minimum, maximum, .. } => {
@@ -300,16 +288,11 @@ pub fn check(game: &Game, request: &Request, answer: &Answer) -> Result<(), Reje
                 Ok(())
             }
         }
-        (RequestKind::TapForPower { purpose: Purpose::TapToReduce, .. }, Answer::Cards(chosen)) if chosen.len() > 1 => {
-            no("up to one creature may be tapped (CR 702.180a)")
-        }
-        (RequestKind::TapForPower { cards, powers, minimum, .. }, Answer::Cards(chosen)) => {
-            // Signed: a creature with negative power takes from the total (CR 107.1b).
-            let total: i32 = chosen.iter().filter_map(|c| cards.iter().position(|x| x == c)).map(|i| i32::from(powers[i])).sum();
-            if !distinct(chosen) || !chosen.iter().all(|c| cards.contains(c)) {
+        (RequestKind::TapToReduce { cards, .. }, Answer::Cards(chosen)) => {
+            if chosen.len() > 1 {
+                no("up to one creature may be tapped (CR 702.180a)")
+            } else if !chosen.iter().all(|c| cards.contains(c)) {
                 no("not among the creatures that may be tapped")
-            } else if total < i32::from(*minimum) {
-                no(format!("total power {total}, {minimum} needed"))
             } else {
                 Ok(())
             }
@@ -343,16 +326,6 @@ pub fn check(game: &Game, request: &Request, answer: &Answer) -> Result<(), Reje
                 if sum > *total { no(format!("{sum} counters removed, up to {total} allowed")) } else { Ok(()) }
             } else if sum != *total {
                 no(format!("{sum} counters removed, {total} wanted (CR 118.3)"))
-            } else {
-                Ok(())
-            }
-        }
-        (RequestKind::CollectEvidence { cards, values, minimum, .. }, Answer::Cards(chosen)) => {
-            let total: u32 = chosen.iter().filter_map(|c| cards.iter().position(|x| x == c)).map(|i| values[i]).sum();
-            if !distinct(chosen) || !chosen.iter().all(|c| cards.contains(c)) {
-                no("not among the cards that may be exiled")
-            } else if total < *minimum {
-                no(format!("total {total}, {minimum} needed"))
             } else {
                 Ok(())
             }

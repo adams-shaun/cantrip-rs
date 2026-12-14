@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::{attach::attached_object, bestow};
+use cantrip_mechanics::{attach::attached_object, bestow, collect_evidence};
 use cantrip_oracle as oracle;
 
 const STATICS: &[StaticDef] = &[
@@ -11,7 +11,7 @@ const STATICS: &[StaticDef] = &[
 /// creature", not a creature, with the card's mana cost (CR 702.103b); the bestow cost is the card's `bestow_cost`. The
 /// evidence is an additional cost of casting it that way.
 pub static BESTOWED: CardDef = bestow::bestowed(CardDef {
-        additional_cost: Some(Cost { collect_evidence: 6, ..Cost::NONE }),
+        additional_cost: Some(collect_evidence::cost(6)),
         statics: STATICS,
         ..oracle::DETECTIVES_PHOENIX
 });

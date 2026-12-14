@@ -185,6 +185,9 @@ pub fn judge(q: &dyn Query, rule: &Selection, choice: &Choice) -> Verdict {
     }
     let more = addable.any();
     complete &= rule.count.complete(choice.selected.len(), more);
+    if let Some(goal) = &rule.goal {
+        complete &= goal.total(candidates, choice.selected) >= i64::from(goal.least);
+    }
     if !rule.count.room(choice.selected.len()) {
         addable = Bits::new(candidates.len(), false);
     }
@@ -230,6 +233,19 @@ pub fn can_answer(q: &dyn Query, rule: &Selection, chooser: PlayerId, source: Ob
             })
     }
     from(q, rule, &Choice { chooser, source, candidates, selected: &[] }, 0, rule.count.most().unwrap_or(0) as usize)
+}
+
+/// Whether `rule` has an answer at all, whatever its count and with its `goal` if it has one: what makes a part of a cost one
+/// that can be paid (`pay::Payment::payable`).
+pub fn reachable(q: &dyn Query, rule: &Selection, chooser: PlayerId, source: ObjectId, candidates: &[ObjectId]) -> bool {
+    rule.goal_reachable()
+        && match rule.count {
+            // With nothing but a number asked, that many of the cards that may be chosen.
+            Count::Exactly(n) if rule.parts.is_empty() => rule.among.as_ref().map_or(candidates.len(), Vec::len) >= n as usize,
+            Count::Exactly(_) => can_answer(q, rule, chooser, source, candidates),
+            // None, or as many as can be, is an answer.
+            Count::UpTo(_) | Count::AnyNumber | Count::AsManyAsCan(_) => true,
+        }
 }
 
 /// The object a target is, if it is one.

@@ -17,7 +17,7 @@ use crate::pay::mana::{Helpers, pay_mana, pay_mana_with, Paying, payment_for};
 use crate::pay::offer::{can_pay_other_as, Judged};
 use crate::pay::parts::{
     behold_candidates, blight_candidates, can_pay_life, choose_behold, choose_blight, choose_counter_kind,
-    choose_counters_among, choose_discards, choose_discards_mode, choose_exiles, choose_permanents, choose_tappers,
+    choose_counters_among, choose_discards, choose_discards_mode, choose_exiles, choose_permanents,
     life_paid, may_sacrifice_for, pay_behold, pay_blight, pay_counters_among, pay_discards, pay_exert_and_tappers,
     pay_exiles, pay_life_and_counters, pay_permanents, rest_payable, tap_source,
 };
@@ -225,7 +225,6 @@ pub(crate) fn special_action(cx: &mut Cx, player: PlayerId, source: ObjectId, ab
     // creatures to tap, which a mana ability activated while paying (CR 601.2g) may have tapped or sacrificed, and the cards
     // to discard or exile, which one may have put in the hand or graveyard (`activate`).
     let chosen = choose_permanents(cx, player, source, &whole, None, None)?;
-    let tappers = choose_tappers(cx, player, source, &whole)?;
     let discards = choose_discards(cx, player, source, &whole, None)?;
     let exiles = choose_exiles(cx, player, source, &whole, &[])?;
     if whole.blight > 0 && blight_candidates(cx, player).is_empty() {
@@ -244,7 +243,7 @@ pub(crate) fn special_action(cx: &mut Cx, player: PlayerId, source: ObjectId, ab
     // Everything is chosen: the rest is paid at once, with nothing more asked (CR 601.2h by way of 602.2b). The one payment
     // that may yet fail, the permanents', goes before the life, which a replacement effect may make an exile of the top
     // of the library (Ashiok, Wicked Manipulator; CR 119.4, 614.1a) that no take-back may show and then hide again.
-    let mut tapped = tap_source(cx, player, source, &whole, !tappers.is_empty());
+    let mut tapped = tap_source(cx, player, source, &whole, false);
     pay_blight(cx, player, &whole, blighted, 0);
     pay_counters_among(cx, &removed);
     if pay_permanents(cx, player, &whole, &chosen, None, &mut tapped).len() != chosen.len() { return Err(Stop::Cancel); }
@@ -263,7 +262,7 @@ pub(crate) fn special_action(cx: &mut Cx, player: PlayerId, source: ObjectId, ab
         if let Some(kind) = counter {
             counters::remove(cx, source, kind, 1);
         }
-        pay_exert_and_tappers(cx, player, source, &whole, &tappers, &mut tapped);
+        pay_exert_and_tappers(cx, player, source, &whole, &[], &mut tapped);
         ops::tap_together_with(cx, &mut tapped, &[], player);
         if whole.sacrifice_self {
             ops::sacrifice(cx, player, &[source]);

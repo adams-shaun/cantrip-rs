@@ -569,8 +569,8 @@ fn hypothetical_modes(cx: &mut Cx, asker: &Asker, ability: AbilityRef, modal: &M
 /// declining; raising and lowering its X; an announcement of X), and each mana ability an effect has a player activate (CR
 /// 605.3a, Drain Power); which cost to pay next; a creature type; every card name
 /// the question allows (CR 201.3); where each card looked at goes, in every order where an order is kept (a library's top
-/// and bottom, a graveyard's); the counters removed from among permanents; and the cards of a cost's tapping for power,
-/// evidence or crafting as a set. A question no resolution asks - priority, combat, mulligans, the order of triggers - is
+/// and bottom, a graveyard's); the counters removed from among permanents; and the cards of a cost's tapping for less
+/// or crafting as a set. A question no resolution asks - priority, combat, mulligans, the order of triggers - is
 /// one it does not try. Every answer is still checked against its question before it is given (`validate::check`).
 ///
 /// The answers come in one order, the same for every `budget`: a smaller budget lists the first of what a larger one does,
@@ -659,7 +659,7 @@ pub(crate) fn answers_to_try(cards: &CardTable, kind: &RequestKind, ordered: boo
             let all = removals(pools, *total as u32, *up_to, 0, &mut Vec::new(), budget, &mut out);
             Ok((out, all))
         }
-        RequestKind::TapForPower { cards: offered, .. } | RequestKind::CollectEvidence { cards: offered, .. } | RequestKind::Craft { cards: offered, .. } => {
+        RequestKind::TapToReduce { cards: offered, .. } | RequestKind::Craft { cards: offered, .. } => {
             let mut sets = Vec::new();
             let all = choices(offered.len(), 0, offered.len(), false, budget, &mut sets);
             Ok((sets.into_iter().map(|set| Answer::Cards(set.into_iter().map(|i| offered[i]).collect())).collect(), all))

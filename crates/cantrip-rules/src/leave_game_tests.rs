@@ -701,14 +701,15 @@ fn every_kind_of_question_listed_before_a_concession_loses_what_left() {
     assert_eq!(filter(RequestKind::ChoosePlayer { source, candidates: vec![P3], verb: "", amount: 0, subject: None }).err(), Some(Answer::Pass));
     // What is paid or done whole or not at all isn't offered once too little is left for it (CR 118.3).
     let cost = |kind: RequestKind| cantrip_state::without_departed(s, kind, true);
-    let power = |minimum| RequestKind::TapForPower { source, purpose: Purpose::Choose, cards: vec![theirs, mine], powers: vec![5, 2], minimum, up_to: false };
-    let Ok(RequestKind::TapForPower { cards, powers, .. }) = cost(power(2)) else { panic!() };
-    assert_eq!((cards, powers), (vec![mine], vec![2]));
-    assert_eq!((cost(power(3)).err(), filter(power(3)).err()), (Some(Answer::Cancel), Some(Answer::Pass)));
-    let evidence = |minimum| RequestKind::CollectEvidence { source, cards: vec![mine, theirs], values: vec![1, 3], minimum, symbols: None };
-    let Ok(RequestKind::CollectEvidence { cards, values, .. }) = cost(evidence(1)) else { panic!() };
-    assert_eq!((cards, values), (vec![mine], vec![1]));
-    assert_eq!((cost(evidence(2)).err(), filter(evidence(2)).err()), (Some(Answer::Cancel), Some(Answer::Pass)));
+    for (cards, worth, left) in [(vec![theirs, mine], vec![5, 2], 2), (vec![mine, theirs], vec![1, 3], 1)] {
+        let asked = |least| {
+            let rule = Selection { goal: Some(cantrip_state::Goal { least, of: "power", worth: worth.clone() }), ..Selection::new(Count::AnyNumber) };
+            RequestKind::ChooseCards { source, purpose: Purpose::Choose, cards: cards.clone(), rule: Box::new(rule) }
+        };
+        let Ok(RequestKind::ChooseCards { cards, rule, .. }) = cost(asked(left)) else { panic!() };
+        assert_eq!((cards, rule.goal.unwrap().worth), (vec![mine], vec![left as i32]));
+        assert_eq!((cost(asked(left + 1)).err(), filter(asked(left + 1)).err()), (Some(Answer::Cancel), Some(Answer::Pass)));
+    }
     let craft = |minimum| RequestKind::Craft { source, cards: both.clone(), minimum, maximum: 2, quality: "" };
     let Ok(RequestKind::Craft { cards, .. }) = cost(craft(1)) else { panic!() };
     assert_eq!(cards, vec![mine]);

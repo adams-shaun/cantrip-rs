@@ -651,8 +651,8 @@ pub enum Event {
     /// payment is made, for "whenever you forage".
     Foraged { player: PlayerId, by: ObjectId },
     /// `player` collected evidence (CR 701.59a): paid a cost that exiles cards from their graveyard with total mana value N or
-    /// greater (`Cost::collect_evidence`), as a cost of a spell or an ability or as a resolving one asks (CR 118.12), by `by`, the
-    /// spell or ability's source. Recorded once the whole payment is made, for "whenever you collect evidence".
+    /// greater (`cantrip_mechanics::collect_evidence`), as a cost of a spell or an ability or as a resolving one asks (CR 118.12), by `by`, the
+    /// spell or ability's source. Recorded as that part of the cost is paid, for "whenever you collect evidence".
     CollectedEvidence { player: PlayerId, by: ObjectId },
     /// `player`'s speed became `speed` (CR 702.179): set to 1 by the state-based action (CR 704.5aa), or increased
     /// (CR 702.179c-d). Never for an increase that changed nothing.

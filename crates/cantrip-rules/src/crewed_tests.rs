@@ -21,7 +21,7 @@ static VAN: CardDef = CardDef {
     power: Some(4),
     toughness: Some(4),
     abilities: &[ability(
-        Cost { tap_creatures: Some(TapCreatures { power: 1, greater_with: Some(Keyword::CrewsAsThoughPowerTwoGreater) }), ..Cost::NONE },
+        part(&cantrip_mechanics::tap_for_power::CREW, 1),
         nothing,
         "Crew 1",
     )],
@@ -30,7 +30,7 @@ static VAN: CardDef = CardDef {
 static DRUM: CardDef = CardDef {
     name: "Crewed Test Drum",
     types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { tap_creatures: Some(TapCreatures { power: 1, greater_with: None }), ..Cost::NONE }, nothing, "Tap a creature.")],
+    abilities: &[ability(part(&cantrip_mechanics::tap_for_power::TEAMWORK, 1), nothing, "Tap a creature.")],
     ..CardDef::BLANK
 };
 /// A Mount with "Saddle 1" as the core reads it.
@@ -40,7 +40,7 @@ static HORSE: CardDef = CardDef {
     power: Some(2),
     toughness: Some(2),
     abilities: &[ability(
-        Cost { tap_creatures: Some(TapCreatures { power: 1, greater_with: Some(Keyword::SaddlesAsThoughPowerTwoGreater) }), ..Cost::NONE },
+        part(&cantrip_mechanics::tap_for_power::SADDLE, 1),
         nothing,
         "Saddle 1",
     )],
@@ -101,7 +101,7 @@ fn activate(game: &mut Game, source: ObjectId, creatures: &[ObjectId]) {
     game.answer(r.id, r.player, Answer::Act(Action::of(&option))).unwrap();
     game.run();
     let r = game.pending().cloned().expect("a question");
-    assert!(matches!(r.kind, RequestKind::TapForPower { .. }), "unexpected {:?}", r.kind);
+    assert!(matches!(r.kind, RequestKind::ChooseCards { purpose: Purpose::TapToPay, .. }), "unexpected {:?}", r.kind);
     game.answer(r.id, r.player, Answer::Cards(creatures.to_vec())).unwrap();
     game.run();
     while !game.state.stack.is_empty() {

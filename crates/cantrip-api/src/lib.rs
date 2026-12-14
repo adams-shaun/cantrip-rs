@@ -19,6 +19,7 @@ pub mod footprint;
 mod game;
 pub mod history;
 pub mod intrinsic;
+pub mod pay;
 pub mod select;
 mod replace;
 pub mod rules_text;
