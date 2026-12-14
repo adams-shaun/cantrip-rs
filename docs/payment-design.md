@@ -318,8 +318,16 @@ systems for one job.
 
 Each lands alone with every test passing. Behavior changes only by stage 3's offers, the issues settled below, and a
 special action's parts being paid in the order the player chooses (stage 2). Every stage runs the corpus, the rules
-crate's tests and the benchmark in alternating pairs; "engine answering" must be no worse than before it. Sizes are
-estimates unless counted.
+crate's tests and the benchmark in alternating pairs. Sizes are estimates unless counted.
+
+**Speed:** the owner accepts slightly slower execution if the new shape really makes payments easier to implement
+(2026-12-14). That is read as about 5% more "engine answering" time for the whole redesign, against main just before
+stage 1, not 5% a stage. Each stage reports its pairs and the running total; one that takes the total past 5% stops
+and asks the owner. A cost that is cheap to avoid is still avoided.
+
+**What it has to buy:** a new cost goes in its card's file, or in one shared part, with no change to the executor, the
+offer or another card. After stage 4 that is checked on the payment cards and bugs that cost the most before it, by the
+files and lines each needs, and reported beside the speed.
 
 **0. First:** #4173 and #4128 (with #4214 and #4215) and #4228 land; #4189, #4200 and #4220 have. The measurement above
 is repeated with them in.
@@ -350,8 +358,8 @@ join the executor; payments' askers are named; the host sends the parts' `words`
    - a. `Seen`, `position()`, and the `Query` methods `Cx` overrides, each starting as "everything". About 20 core files,
      no card's. It decides nothing, so nothing changes. Can be done beside 2.
    - b. `judge`, the three acts with `arriving`, the function over `CardDef`, the effects as data: the holes above close.
-     `later_boards.rs` goes (964 lines, more with #4173's). About 49 scenarios change. It doesn't land slower than what
-     it replaces.
+     `later_boards.rs` goes (964 lines, more with #4173's). About 49 scenarios change. Its speed
+     counts toward the total above.
    - c. Any time after: the reads the counter shows matter are placed, each alone.
 
 **4. The families**, one after another, since each removes its arms of the executor and the offer; their rules and unit
@@ -418,9 +426,9 @@ crate's tests (3, whose question the prototype renamed by mistake, were correcte
 128`, six alternating pairs, us per decision, before / with it: 24.5/25.2, 25.8/26.8, 27.5/28.5, 34.6/25.2, 32.1/28.7,
 25.8/26.1.
 
-**The speed is the open risk.** The quiet pairs are 1 to 4% worse, with the parts added to a `Cost` that still has 43
+**The speed is accepted within a limit** ("The stages"). The quiet pairs are 1 to 4% worse, with the parts added to a `Cost` that still has 43
 fields (776 bytes; mana and four parts are under 300). Whether the smaller `Cost` wins it back isn't measured. Stage 2
-doesn't land until it is no worse, and 4b, where `takes` fills a list for each sacrifice offered, is measured first.
+may land at that, within the total the stages allow; 4b, where `takes` fills a list for each sacrifice offered, is measured first.
 
 **Not proved:** the five tangled rules compile and aren't wired: `less`, `for_mana`, `announces` and `most` have no
 caller yet. The offer's spike tells the known effects by their text, takes any replacement of a zone change to send
