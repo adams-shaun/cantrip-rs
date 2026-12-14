@@ -1,0 +1,51 @@
+# Word of Command (CR 608.2g, 106.12b): "the player plays that card if able". Under Infernal Darkness a land tapped for mana
+# produces {B} instead of any other type, what it makes being worked out only as it resolves or not: Gaea's Cradle, with one
+# creature, pays for the forced Dark Ritual.
+
+[Bot1 Deck]
+Black Lotus
+Word of Command
+Swamp x18
+
+[Bot2 Deck]
+Black Lotus
+Mox Jet
+Infernal Darkness
+Gaea's Cradle
+Ornithopter
+Dark Ritual
+Plains x15
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Gaea's Cradle.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Infernal Darkness.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Dark Ritual)
+Bot2.Battlefield.Gaea's Cradle.Activate
+? Stack = Dark Ritual
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main2]
+
+[Expect]
+Bot2.Graveyard = Dark Ritual; Black Lotus

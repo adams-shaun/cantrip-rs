@@ -1,0 +1,67 @@
+# Word of Command (CR 608.2g, 107.3a): Wizard's Rockets, a land through Toph, makes X mana for {X}, so it makes no more than
+# Bot2's Forest, Island and Mox Pearl put into it. Repeal's one target is Toph, of mana value 4, and X 4 can't be paid for: no
+# X is asked for, Repeal stays in Bot2's hand and the game goes on.
+
+[Bot1 Deck]
+Black Lotus
+Word of Command
+Swamp x18
+
+[Bot2 Deck]
+Forest
+Black Lotus
+Mox Pearl
+Toph, the First Metalbender
+Island
+Wizard's Rockets
+Repeal
+Swamp x13
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Toph, the First Metalbender.Cast
+Bot2.Pass
+Bot1.Pass
+[T2 Bot2.End]
+Bot2.Target(Forest)
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Wizard's Rockets.Cast
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.End]
+Bot2.Target(Island)
+Bot2.Pass
+Bot1.Pass
+[T6 Bot2.End]
+Bot2.Target(Mox Pearl)
+Bot2.Pass
+Bot1.Pass
+[T7 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Repeal)
+? Stack =
+[T7 Bot1.Main2]
+
+[Expect]
+Bot2.Hand.Repeal.Colors = Blue
+Bot2.Graveyard = Black Lotus

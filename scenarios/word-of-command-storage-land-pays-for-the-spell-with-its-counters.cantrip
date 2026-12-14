@@ -1,0 +1,44 @@
+# Word of Command (CR 608.2g, 107.3k, 118.3): Hollow Trees makes {G} for each storage counter removed, as many as it has. With four
+# of them it pays for the forced Giant Spider alone: the cast can be made, so it is.
+
+[Bot1 Deck]
+Black Lotus
+Word of Command
+Swamp x18
+
+[Bot2 Deck]
+Hollow Trees
+Giant Spider
+Swamp x18
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Hollow Trees.Play
+Bot2.Decline
+[T4 Bot2.Main1]
+Bot2.Decline
+[T6 Bot2.Main1]
+Bot2.Decline
+[T8 Bot2.Main1]
+Bot2.Decline
+[T10 Bot2.Main1]
+Bot2.Accept
+[T12 Bot2.Main1]
+? Bot2.Battlefield.Hollow Trees.Counters.Storage = 4
+[T13 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Giant Spider)
+Bot2.Battlefield.Hollow Trees.Activate
+Bot2.PayCost(X: 4)
+? Stack = Giant Spider
+Bot1.Pass
+Bot2.Pass
+[T13 Bot1.Main2]
+
+[Expect]
+Bot2.Battlefield = Giant Spider; Hollow Trees

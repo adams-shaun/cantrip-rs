@@ -1,47 +1,57 @@
-# Word of Command (CR 724.2, 107.3a, 734.1-2): Bot2 is made to cast Earthquake with one Mountain. Bot1 announces X 1, which the
-# Mountain can't pay: reversed (`Bot2.Cancel` at the dead end). Each remake with X 1 then ends one question earlier by itself,
-# the engine seeing that question's every answer dead - the red mana's assignment, then the Mountain's tap, then X 1's own
-# question. Now X 1 is dead, but the X question can't leave out one number between live ones: announced, it is
-# refused (`~`), and the question is asked again. X 0 is cast with the Mountain.
+# Word of Command (CR 724.2, 107.3a, 734.1-2): Bot2 is made to cast Repeal, which returns a nonland permanent of mana value X, with
+# three Islands. Bot1's Ornithopter is one of X 0 and Bot2's Mind Stone one of X 2, the most the Islands pay for, so X is asked
+# for from 0 to 2. Nothing has mana value 1: the cast with X 1 is reversed and made again, and now X 1 is dead, but the X question
+# can't leave out one number between live ones: announced, it is refused (`~`), and the question is asked again. X 2 is cast.
 
 [Bot1 Deck]
 Black Lotus
 Word of Command
-Swamp x18
+Ornithopter
+Swamp x17
 
 [Bot2 Deck]
-Mountain
-Earthquake
+Mind Stone
+Repeal
 Island x18
 
 [Actions]
+[T1 Bot1.Main1]
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
 [T2 Bot2.Main1]
-Bot2.Hand.Mountain.Play
-[T3 Bot1.Main1]
+Bot2.Hand.Island.Play
+[T4 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Hand.Mind Stone.Cast
+Bot2.Battlefield.Island#1.Activate
+Bot2.Battlefield.Island#2.Activate
+Bot2.Pass
+Bot1.Pass
+[T6 Bot2.Main1]
+Bot2.Hand.Island.Play
+[T7 Bot1.Main1]
 Bot1.Hand.Black Lotus.Cast
 Bot1.Pass
 Bot1.Battlefield.Black Lotus.Activate(Color: Black)
 Bot1.Hand.Word of Command.Cast(Bot2)
 Bot1.Pass
 Bot2.Pass
-Bot1.Choose(Earthquake)
-Bot2.PayCost(X: 1)
-Bot2.Battlefield.Mountain.Activate
-Bot2.Cancel
-Bot2.PayCost(X: 1)
-Bot2.Battlefield.Mountain.Activate
-Bot2.PayCost(X: 1)
-Bot2.Battlefield.Mountain.Activate
+Bot1.Choose(Repeal)
+! Bot2.PayCost(X: 3)
 Bot2.PayCost(X: 1)
 ~ Bot2.PayCost(X: 1)
-Bot2.PayCost(X: 0)
-Bot2.Battlefield.Mountain.Activate
-? Stack = Earthquake
+Bot2.PayCost(X: 2)
+Bot2.Target(Bot2.Battlefield.Mind Stone)
+Bot2.Battlefield.Island#1.Activate
+Bot2.Battlefield.Island#2.Activate
+Bot2.Battlefield.Island#3.Activate
+? Stack = Repeal
 Bot1.Pass
 Bot2.Pass
-[T3 Bot1.Main2]
+[T7 Bot1.Main2]
 
 [Expect]
-Bot2.Graveyard = Earthquake
-Bot1.Life = 20
-Bot2.Life = 20
+Bot1.Battlefield.Ornithopter.Tapped = false
+Bot2.Battlefield = Island; Island; Island
+Bot2.Graveyard = Repeal

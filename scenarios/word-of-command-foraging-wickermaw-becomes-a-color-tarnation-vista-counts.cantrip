@@ -1,0 +1,87 @@
+# Word of Command (CR 601.2g): Tarnation Vista adds one mana for each color among Bot2's monocolored permanents, green alone
+# with Grizzly Bears. Foraging Wickermaw, a land through Toph, turns {W} into {R} and is red until end of turn, so the Vista
+# adds {G}{R} for the {G} put into it: with the Mountain, enough for the forced Hill Giant.
+
+[Bot1 Deck]
+Black Lotus
+Word of Command
+Swamp x18
+
+[Bot2 Deck]
+Forest
+Black Lotus
+Mox Pearl
+Toph, the First Metalbender
+Foraging Wickermaw
+Mountain
+Grizzly Bears
+Tarnation Vista
+Hill Giant
+Swamp x11
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Toph, the First Metalbender.Cast
+Bot2.Pass
+Bot1.Pass
+[T2 Bot2.End]
+Bot2.Target(Forest)
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Foraging Wickermaw.Cast
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.End]
+Bot2.Target(Mountain)
+Bot2.Pass
+Bot1.Pass
+[T6 Bot2.Main1]
+Bot2.Hand.Tarnation Vista.Play
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Grizzly Bears.Cast
+Bot2.Pass
+Bot1.Pass
+[T6 Bot2.End]
+Bot2.Target(Mox Pearl)
+Bot2.Pass
+Bot1.Pass
+[T8 Bot2.End]
+Bot2.Target(Forest)
+Bot2.Pass
+Bot1.Pass
+[T9 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Hill Giant)
+Bot2.Battlefield.Foraging Wickermaw.Activate(Ability: {1}; Color: Red)
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Tarnation Vista.Activate(Ability: {1}, {T})
+Bot2.Battlefield.Forest.Activate
+Bot2.Battlefield.Mountain.Activate
+? Stack = Hill Giant
+Bot1.Pass
+Bot2.Pass
+[T9 Bot1.Main2]
+
+[Expect]
+Bot2.Battlefield.Hill Giant.Power = 3

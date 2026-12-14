@@ -1,0 +1,54 @@
+# Word of Command (CR 608.2g, 107.3a, 107.4e): while Bot2 controls K'rrik the {B/R} of Graven Cairns may be paid with 2 life, so what
+# the Cairns costs isn't told before it is paid. It still makes no more than two mana: the forced Disintegrate's X is asked for up
+# to 1 and no further. Bot2 pays the life, and {R}{R} for X 1 at Bot1.
+
+[Bot1 Deck]
+Black Lotus
+Word of Command
+Swamp x18
+
+[Bot2 Deck]
+Black Lotus
+Mox Jet
+K'rrik, Son of Yawgmoth
+Graven Cairns
+Disintegrate
+Swamp x15
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.K'rrik, Son of Yawgmoth.Cast
+Bot2.Modes(1; 2; 3)
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Graven Cairns.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Disintegrate)
+! Bot2.PayCost(X: 2)
+Bot2.PayCost(X: 1)
+Bot2.Target(Bot1)
+Bot2.Battlefield.Graven Cairns.Activate(Ability: {B/R}, {T})
+Bot2.Modes(Pay 2 life for {B/R})
+Bot2.Colors(Red; Red)
+? Stack = Disintegrate
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main2]
+
+[Expect]
+Bot1.Life = 19
+Bot2.Life = 12

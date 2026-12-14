@@ -112,6 +112,7 @@ own judgement is pri-3: the engine is right, and the bot only plays less well.
 | [KI-184](#ki-184-a-permanent-whose-own-text-says-protection-from-doesnt-show-protection-another-permanent-gives-it) | A permanent whose own text says "protection from" doesn't show protection another permanent gives it | Pri-2 | Open |
 | [KI-185](#ki-185-the-order-of-two-replacements-of-a-mill-is-asked-without-saying-what-is-replaced) | The order of two replacements of a mill is asked without saying what is replaced | Pri-2 | Open |
 | [KI-188](#ki-188-the-prompt-that-orders-triggers-and-the-summarys-waiting-effects-show-an-abilitys-printed-words) | The prompt that orders triggers, and the summary's waiting effects, show an ability's printed words | Pri-2 | Open |
+| [KI-189](#ki-189-a-cast-that-must-be-made-counts-at-most-40-boards-and-mana-that-cant-be-told) | A cast that must be made counts at most 40 boards, and mana that can't be told without a bound | Pri-3 | Won't fix: beyond practical scale |
 
 ## Issues
 
@@ -986,6 +987,31 @@ attackers again (CR 508.1, 734.1) - correctly, but the page starts the declarati
 should say the enlisted creature was tapped.
 
 **Scenarios.** None: display.
+
+### KI-189: A cast that must be made counts at most 40 boards, and mana that can't be told without a bound
+
+| Priority | Status | Area | Found |
+| --- | --- | --- | --- |
+| Pri-3 | Won't fix: beyond practical scale | engine | 2026-12-14, review of the forced cast's X (#4228) |
+
+**Notes.** Word of Command's "plays that card if able" (CR 608.2g) is judged with what its caster has to pay with counted at the
+most it could be (`actions::Untold::AtMost`), so that X has a bound and a cast that can't be paid for ends at once. Two
+limits are left.
+
+- The boards that taking permanents for mana could leave are judged up to 40 (`later_boards::MOST_BOARDS`). Past them a payment
+  is taken to be payable, so the search tries its orders and still ends; but X is asked for only up to the most mana of the boards
+  that were judged, which could be less than one not judged makes. It takes more than five permanents at once that each hold
+  mana back or lend some from the graveyard, and that mana abilities of *lands* could each sacrifice. Boards with three
+  Phyrexian Towers, Gaea's Cradle, Nykthos and nine different creatures, or with Krark-Clan Ironworks and Phyrexian Altar as lands
+  through Toph beside Trinisphere and four Damping Spheres, stay within it.
+- Mana hidden from the player or left to chance, and a mana ability that can be activated again with a cost that can't be told,
+  have no bound: an X is then asked for up to the most a number holds, and a cast that can't be completed is tried with each. No
+  implemented mana ability makes such mana: none reveals a card, rolls or flips, and those that are repeatable cost generic mana,
+  counters or permanents.
+  **A card that adds one (Selvala, Explorer Returned's parley) has to bound it** where that ability can be on a land (Toph, the
+  First Metalbender; Agatha's Soul Cauldron; Life and Limb).
+
+**Scenarios.** None reaches either.
 
 ### KI-124: What a permanent could produce is judged for at most 4,096 answers to its ability's questions
 

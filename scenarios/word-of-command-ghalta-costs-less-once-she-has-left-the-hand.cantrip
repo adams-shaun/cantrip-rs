@@ -1,0 +1,67 @@
+# Word of Command (CR 601.2a, 601.2f): Ghalta costs {X} less, X being the total power of Bot2's creatures. With two cards in
+# hand that is 8 and she costs {2}{G}{G}, more than two Forests make. The total is determined with her on the stack: one card
+# is left in hand, Carnage Interpreter has +2/+2, and she costs {G}{G}.
+
+[Life]
+Bot1: 40
+
+[Bot1 Deck]
+Black Lotus
+Word of Command
+Swamp x18
+
+[Bot2 Deck]
+Forest
+Black Lotus
+Juggernaut
+Forest
+Black Lotus
+Carnage Interpreter
+Swamp
+Swamp
+Swamp
+Ghalta, Primal Hunger
+Swamp x10
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Juggernaut.Cast
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Carnage Interpreter.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+[T9 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot2.Hand = Ghalta, Primal Hunger; Swamp
+? Bot2.Battlefield.Carnage Interpreter.Power = 3
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Ghalta, Primal Hunger)
+Bot2.Battlefield.Forest#1.Activate
+Bot2.Battlefield.Forest#2.Activate
+? Stack = Ghalta, Primal Hunger
+Bot1.Pass
+Bot2.Pass
+[T9 Bot1.Main2]
+
+[Expect]
+Bot2.Hand = Swamp

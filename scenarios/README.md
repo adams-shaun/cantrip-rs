@@ -326,7 +326,7 @@ A cast an effect makes as it resolves — cascade's, Etali's — has no `Cast` l
 announced with X of 0 and unkicked, and paid out of the pool; its other questions (a target, teamwork's creatures)
 are answered by lines as usual. Where a "you may" makes the cast, `Bot1.Accept(X: 5)` announces that X (a miracle cost
 that includes {X}, CR 107.3a), and where an effect requires it with no "you may" (Word of Command's "the player plays that
-card if able"), `Bot2.PayCost(X: 1)` does.
+card if able"), `Bot2.PayCost(X: 1)` does, and `! Bot2.PayCost(X: 2)` before it says X can't be announced as 2 there.
 
 A **refusal**, `! Bot1.Graveyard.Embereth Shieldbreaker.Cast`, says what must *not* be offered; see [Refusals](#refusals).
 
@@ -399,6 +399,7 @@ be tried. Follow it with `Bot1.Cancel`, which takes the cast back (CR 734.1). At
 | `Bot1.Choose(Assign mana)` | explicitly assign the next planned mana unit once the mana window is closed |
 | `Bot1.Choose(Confirm X)` | finish the cast's planned X announcement before a following check |
 | `Bot1.Choose(Burst Lightning; Kicked: 1)` | the card chosen to be cast as an effect resolves ("you may cast a spell from your hand without paying its mana cost", Buster Sword) announces that X or those kicks, paid from the pool like any cast's additional cost (CR 118.9d); unsaid, X is 0 and it is unkicked |
+| `Bot1.Choose(Conclave Tribunal; Convoke: Savannah Lions)` | the card chosen for a player to play (Word of Command) is cast with those creatures and artifacts of that player's tapped for it, as `Cast(Convoke: ...)` does |
 | `Bot1.Choose(Dragonhawk, Fate's Tempest)` | "a source of your choice" (CR 609.7a) may be an object that has since become another (a permanent that died while its delayed ability waits): named by its name when no object of that name now in play may be chosen |
 | `Bot1.Choose(Graveyard.Black Lotus)` | craft's materials (CR 702.167a), permanents and graveyard cards in one question: qualify the zone where a name is in both (default: the fewest it takes, the first offered); a refusal `! Bot1.Choose(Ornithopter)` holds when no such material may be chosen, and one naming only choosable materials holds when that is no answer the question accepts (one of "two creatures") |
 | `Bot1.Choose(Doomsday Excruciator; Pox Plague; Griselbrand)` | the cards exiled to collect evidence (CR 701.59a), or for a cost that totals their mana symbols (Baron Helmut Zemo's boast); `! Bot1.Choose(A; B)` holds when those cards are not an answer (their total falls short) or one of them is not offered |

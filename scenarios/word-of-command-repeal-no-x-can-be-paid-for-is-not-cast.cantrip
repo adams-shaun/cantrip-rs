@@ -1,0 +1,41 @@
+# Word of Command (CR 608.2g, 601.2b-c, 601.2h, 107.3a): "the player plays that card if able". Repeal returns a nonland permanent
+# of mana value X, and the only one is Bot2's Sol Ring, so it can be cast only with X 1 - which Bot2's one Island can't pay for.
+# The card can't be cast: no X is asked for, Repeal stays in Bot2's hand and the game goes on. Bot1's Tolarian Academy, what it
+# makes being worked out only as it resolves, pays for nothing of Bot2's and leaves the search no longer.
+
+[Bot1 Deck]
+Black Lotus
+Word of Command
+Tolarian Academy
+Swamp x17
+
+[Bot2 Deck]
+Sol Ring
+Repeal
+Island x18
+
+[Actions]
+[T1 Bot1.Main1]
+Bot1.Hand.Tolarian Academy.Play
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Hand.Sol Ring.Cast
+Bot2.Battlefield.Island.Activate
+Bot2.Pass
+Bot1.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Repeal)
+? Stack =
+? Bot2.Battlefield.Island.Tapped = false
+[T5 Bot1.Main2]
+
+[Expect]
+Bot2.Battlefield = Sol Ring; Island
+Bot2.Graveyard =
+Bot1.Graveyard = Word of Command; Black Lotus

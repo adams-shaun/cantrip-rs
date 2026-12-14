@@ -1,0 +1,124 @@
+# Word of Command (CR 601.2g, 602.5b, 614.6): Cosmogoyf's power is the three cards Bot2 owns in exile. Lotus Petal, a land
+# through Toph, sacrificed for mana is exiled by Rest in Peace instead of going to the graveyard: the power is 4, Mox Pearl's
+# ferocious ability (Fanatic of Rhonas's, through Agatha's Soul Cauldron) may be activated, and the forced Craw Wurm can be
+# cast.
+
+[Bot1 Deck]
+Swamp
+Thoughtseize
+Black Lotus
+Word of Command
+Swamp x16
+
+[Bot2 Deck]
+Forest
+Black Lotus
+Mox Pearl
+Toph, the First Metalbender
+Fanatic of Rhonas
+Agatha's Soul Cauldron
+Swamp
+Lotus Petal
+Rest in Peace
+Cosmogoyf
+Lotus Petal
+Craw Wurm
+Swamp x8
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Toph, the First Metalbender.Cast
+Bot2.Pass
+Bot1.Pass
+[T2 Bot2.End]
+Bot2.Target(Mox Pearl)
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Thoughtseize.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Fanatic of Rhonas)
+[T4 Bot2.Main1]
+Bot2.Hand.Swamp.Play
+Bot2.Battlefield.Swamp.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Agatha's Soul Cauldron.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Agatha's Soul Cauldron.Activate(Bot2.Graveyard.Fanatic of Rhonas)
+Bot2.Pass
+Bot1.Pass
+Bot2.Target(Mox Pearl)
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Lotus Petal.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Lotus Petal.Activate(Color: Green)
+[T4 Bot2.End]
+Bot2.Target(Swamp)
+Bot2.Pass
+Bot1.Pass
+[T6 Bot2.Main1]
+Bot2.Battlefield.Mox Pearl.Activate(Ability: {W})
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Rest in Peace.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+[T6 Bot2.End]
+Bot2.Target(Agatha's Soul Cauldron)
+Bot2.Pass
+Bot1.Pass
+[T8 Bot2.Main1]
+Bot2.Battlefield.Swamp.Activate(Ability: {B})
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Cosmogoyf.Cast
+Bot2.Pass
+Bot1.Pass
+[T8 Bot2.End]
+Bot2.Target(Forest)
+Bot2.Pass
+Bot1.Pass
+[T10 Bot2.Main1]
+Bot2.Hand.Lotus Petal.Cast
+Bot2.Pass
+Bot1.Pass
+[T10 Bot2.End]
+Bot2.Target(Swamp)
+Bot2.Pass
+Bot1.Pass
+[T11 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield.Cosmogoyf.Power = 3
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Craw Wurm)
+Bot2.Battlefield.Lotus Petal.Activate(Ability: Sacrifice; Color: Green)
+Bot2.Battlefield.Mox Pearl.Activate(Ability: Ferocious)
+Bot2.Battlefield.Swamp.Activate(Ability: {B})
+? Stack = Craw Wurm
+Bot1.Pass
+Bot2.Pass
+[T11 Bot1.Main2]
+
+[Expect]
+Bot2.Hand.Count = 0

@@ -1,0 +1,105 @@
+# Word of Command (CR 608.2g, 601.2g, 602.5b): Bot2's Forest, earthbent, has Fanatic of Rhonas's abilities through Agatha's
+# Soul Cauldron, and no creature of Bot2's has power 4. The Last Ride is 3/3 at 10 life: tapping Llanowar Wastes for {G} deals
+# 1 damage, so it is 4/4 and the ferocious ability may be activated. The forced Craw Wurm can be cast.
+
+[Life]
+Bot2: 12
+
+[Bot1 Deck]
+Black Lotus
+Word of Command
+Swamp x18
+
+[Bot2 Deck]
+Forest
+Black Lotus
+Mox Ruby
+Toph, the First Metalbender
+Entomb
+Agatha's Soul Cauldron
+The Last Ride
+Craw Wurm
+Llanowar Wastes
+Swamp x10
+Fanatic of Rhonas
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Toph, the First Metalbender.Cast
+Bot2.Pass
+Bot1.Pass
+[T2 Bot2.End]
+Bot2.Target(Forest)
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Llanowar Wastes.Play
+Bot2.Battlefield.Llanowar Wastes.Activate(Ability: {B} or {G}; Color: Black)
+Bot2.Hand.Entomb.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Search(Fanatic of Rhonas)
+Bot2.Battlefield.Forest.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Agatha's Soul Cauldron.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Agatha's Soul Cauldron.Activate(Bot2.Graveyard.Fanatic of Rhonas)
+Bot2.Pass
+Bot1.Pass
+Bot2.Target(Forest)
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.End]
+Bot2.Target(Llanowar Wastes)
+Bot2.Pass
+Bot1.Pass
+[T6 Bot2.Main1]
+Bot2.Battlefield.Llanowar Wastes.Activate(Ability: {B} or {G}; Color: Black)
+Bot2.Hand.The Last Ride.Cast
+Bot2.Pass
+Bot1.Pass
+[T6 Bot2.End]
+Bot2.Target(Mox Ruby)
+Bot2.Pass
+Bot1.Pass
+[T8 Bot2.End]
+Bot2.Target(Agatha's Soul Cauldron)
+Bot2.Pass
+Bot1.Pass
+[T9 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Battlefield.The Last Ride.Activate(Ability: Crew 2)
+Bot2.Choose(Toph, the First Metalbender)
+Bot2.Pass
+Bot1.Pass
+? Bot2.Battlefield.The Last Ride.Power = 3
+? Bot2.Battlefield.Forest.Power = 3
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Craw Wurm)
+Bot2.Battlefield.Llanowar Wastes.Activate(Ability: {B} or {G}; Color: Green)
+Bot2.Battlefield.Forest.Activate(Ability: Ferocious)
+Bot2.Battlefield.Mox Ruby.Activate(Ability: {R})
+? Stack = Craw Wurm
+Bot1.Pass
+Bot2.Pass
+[T9 Bot1.Main2]
+
+[Expect]
+Bot2.Life = 9

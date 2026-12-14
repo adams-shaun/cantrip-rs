@@ -1090,6 +1090,20 @@ impl<'s> Run<'s> {
                 continue;
             }
 
+            // `! Bot2.PayCost(X: 3)` where the X of a cast is announced: it is outside what may be announced.
+            if let Some(ScriptStep::Refused { action, line, text }) = self.current()
+                && matches!(action.verb, ScriptVerb::PayCost)
+                && let Some(n) = action.named("X").and_then(|x| x.parse::<u32>().ok())
+                && request.player == player_of(action.bot)
+                && let RequestKind::PayCosts { announcing: true, assist: AssistStep::None, least, most, .. } = &request.kind
+            {
+                if (*least..=*most).contains(&n) {
+                    return fail(format!("line {line} says {text} must not be offered, but X may be announced from {least} to {most}"));
+                }
+                self.next();
+                continue;
+            }
+
             // A `! Bot1.PayCost` of an "unless pays" question - bare, `X:` or `Times:` - that meets the payment of a cast, an
             // activation or a cost to attack or block first would judge nothing there: that payment offers no `PayCost` to
             // refuse, so the refusal would hold whatever the rules say. It fails, saying which form says what it means.
@@ -1736,6 +1750,18 @@ impl<'s> Run<'s> {
             (RequestKind::ChooseCards { purpose: Purpose::CastFree, .. }, None) if step.named("X").or_else(|| step.named("Kicked")).is_some() => {
                 self.end_casting()?;
                 self.casting = Some(Casting::of(step, request.player, x_of(step)?, spend_of(step)?, began));
+            }
+            // `Bot1.Choose(Conclave Tribunal; Convoke: Savannah Lions)`: the card chosen for the player whose hand it is in to
+            // play (Word of Command's) is cast with those creatures and artifacts of theirs tapped for it (CR 702.51a).
+            (RequestKind::ChooseCards { purpose: Purpose::Play, .. }, None) if step.named("Convoke").is_some() => {
+                self.end_casting()?;
+                let caster = match &answer {
+                    Answer::Cards(cards) => cards.first().map_or(request.player, |&card| self.holder(card)),
+                    _ => request.player,
+                };
+                let mut casting = Casting::of(step, caster, None, VecDeque::new(), began);
+                casting.convoke = names_of(step, "Convoke");
+                self.casting = Some(casting);
             }
             // `Bot2.PayCost(X: 2; Spend: G)`: the player assisting with a spell pays that much of its generic mana (CR
             // 702.132a), with that pool mana.

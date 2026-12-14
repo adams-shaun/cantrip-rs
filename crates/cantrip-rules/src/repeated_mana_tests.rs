@@ -144,7 +144,7 @@ fn game() -> Game {
         &LEAFCALLER, &PARENTS, &MACHINIST, &KEPT, &LOCUS, &TWO, &NOUGHT, &IGNUS,
         &WORKHORSE, &RAMOS, &HENGE, &SPRING, &PAINFUL, &CONFLUENCE, &FORBIDDING, &ALTAR, &LORD,
         &LESS, &ROOTS, &PHIAL, &RECLAIMER, &TAKER, &GROVE,
-        &SELVALA, &DRAWING, &MILLING, &PEEKING, &SCRYING, &SEARCHING, &SPYING, &GAMBLING, &METALWORKER, &PARLEY, &UNSTATED,
+        &SELVALA, &DRAWING, &MILLING, &PEEKING, &SCRYING, &SEARCHING, &SPYING, &GAMBLING, &METALWORKER, &PARLEY, &UNSTATED, &SIXTEEN,
     ])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
@@ -840,6 +840,9 @@ static PARLEY: CardDef = mox("Repeated Mana Parley", &[mana_ability(TAP, add_by(
     green_and_a_life_if(g, asker, nonland)
 }), "{T}: Reveal the top card of your library. If it's a nonland card, add {G} and you gain 1 life.")]);
 static UNSTATED: CardDef = mox("Repeated Mana Unstated", &[mana_ability(TAP, add_by(green_and_two_life), "{T}: Add {G}. You gain 2 life.")]);
+static SIXTEEN: CardDef = mox("Repeated Mana Sixteen", &[mana_ability(TAP, add_by(|g, asker, _| {
+    g.add_mana_in_any_combination(asker, ColorSet(0b11111), 16)
+}), "{T}: Add sixteen mana in any combination of colors.")]);
 static DRAWING: CardDef = mox("Repeated Mana Drawing", &[mana_ability(TAP, add(Mana::G).by(|g, asker, _| {
     let (_, nonland) = top(g, asker);
     g.draw(asker.controller, 1);
@@ -1021,6 +1024,19 @@ fn a_worked_out_offer_tells_nothing_of_a_hidden_card() {
         assert_eq!(judged(&PARLEY, top), [None, None], "{}", top.name);
         assert_eq!(judged(&UNSTATED, top), [Some(true), Some(false)], "{}", top.name);
     }
+}
+
+/// Sixteen mana in any combination of colors (Axebane Guardian with as many defenders) is more ways than are run (`MOST_RUNS`), and
+/// is worked out all the same: sixteen of any colors, no more.
+#[test]
+fn a_great_many_mana_in_any_combination_is_worked_out() {
+    let (mut g, _) = board(&[&SIXTEEN]);
+    let a = crate::actions::available_worked_out(&cx(&mut g), YOU);
+    let pays = |g: &mut Game, cost| attack_total_payable(&cx(g), &a, YOU, &mana(cost), false);
+    assert_ne!(pays(&mut g, "{W}{U}{B}{R}{G}{11}"), Some(false));
+    assert_eq!(pays(&mut g, "{W}{U}"), Some(true));
+    assert_eq!(pays(&mut g, "{G}{16}"), Some(false));
+    assert_eq!(pays(&mut g, "{C}"), Some(false));
 }
 
 /// Scale: what nothing stops is not added up for each permanent that has it, so as many as tokens come to (Farrelite Priest's,

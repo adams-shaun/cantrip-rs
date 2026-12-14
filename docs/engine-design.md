@@ -1934,7 +1934,15 @@ live one), so no seat is ever left with only answers that will be refused. A lan
 from paying for the card (Mishra's Workshop for a spell that is no artifact) is not offered either. The tree is finite - an X has as many answers
 as the rules let it be announced: paid in life up to the life there is, paid in mana up to all that could pay for it
 (`x_bound`) - so the search ends: with the cast, or with every first choice dead, when the card can't be
-cast. A failure that asked nothing ends it at once. `Game::cast_ways_during_resolution_as` gives the ways such a cast may be
+cast. It is also short. While the cast is made, what its caster has to pay with is counted at the most it could be
+(`Untold::AtMost`: a yield not stated is worked out, and a cost paid with life or mana counts as no mana), so what it doesn't
+cover can't be paid. Paying changes what is there to pay with, so that is counted on every board it could leave as well
+(`later_boards`): at each life total the mana abilities' damage and costs could come to (Llanowar Wastes turns The Last Ride 4/4 for
+Fanatic of Rhonas), after whatever else one does (Foraging Wickermaw becomes a color), and once permanents were taken for mana; and
+whether the card can be cast at all is judged with it on the stack too, its hand one card fewer (`could_pay_cast`). X is asked for only from the first to the last it could be cast with, each judged with its targets
+(`required_x`: Repeal's X is a target's mana value), and a payment that no mana abilities could complete is reversed at once and
+not after every order of tapping the lands (`mana_activation_window`). Where X has no bound even so (a yield hidden or left to
+chance, which no implemented card has; KI-189) the search has no practical end. A failure that asked nothing ends it at once. `Game::cast_ways_during_resolution_as` gives the ways such a cast may be
 made by.
 
 "While doing so, the player can activate mana abilities only if they're from lands that player controls and only if mana

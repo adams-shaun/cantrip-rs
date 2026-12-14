@@ -1,0 +1,104 @@
+# Word of Command (CR 601.2a, 601.2g, 602.5b): with two cards in hand Bot2's Carnage Interpreter is 3/3, and no creature lets
+# Forest's ferocious ability (Fanatic of Rhonas's, through Agatha's Soul Cauldron) be activated. The forced Craw Wurm is put
+# on the stack as it is announced: one card is left, the Interpreter is 5/5, and the Wurm can be paid for.
+
+[Bot1 Deck]
+Black Lotus
+Word of Command
+Swamp x18
+
+[Bot2 Deck]
+Forest
+Black Lotus
+Mox Ruby
+Mox Sapphire
+Toph, the First Metalbender
+Mountain
+Carnage Interpreter
+Fanatic of Rhonas
+Swamp
+Agatha's Soul Cauldron
+Craw Wurm
+Swamp x9
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Toph, the First Metalbender.Cast
+Bot2.Pass
+Bot1.Pass
+[T2 Bot2.End]
+Bot2.Target(Forest)
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mountain.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Carnage Interpreter.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.End]
+Bot2.Target(Mountain)
+Bot2.Pass
+Bot1.Pass
+[T6 Bot2.Main1]
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Agatha's Soul Cauldron.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Agatha's Soul Cauldron.Activate(Bot2.Graveyard.Fanatic of Rhonas)
+Bot2.Pass
+Bot1.Pass
+Bot2.Target(Forest)
+Bot2.Pass
+Bot1.Pass
+[T6 Bot2.End]
+Bot2.Target(Mox Ruby)
+Bot2.Pass
+Bot1.Pass
+[T8 Bot2.End]
+Bot2.Target(Mox Sapphire)
+Bot2.Pass
+Bot1.Pass
+[T10 Bot2.End]
+Bot2.Target(Agatha's Soul Cauldron)
+Bot2.Pass
+Bot1.Pass
+[T11 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot2.Hand = Craw Wurm; Swamp
+? Bot2.Battlefield.Carnage Interpreter.Power = 3
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Craw Wurm)
+Bot2.Battlefield.Forest.Activate(Ability: Ferocious)
+Bot2.Battlefield.Mountain.Activate(Ability: {R})
+Bot2.Battlefield.Mox Ruby.Activate(Ability: {R})
+? Stack = Craw Wurm
+Bot1.Pass
+Bot2.Pass
+[T11 Bot1.Main2]
+
+[Expect]
+Bot2.Hand = Swamp

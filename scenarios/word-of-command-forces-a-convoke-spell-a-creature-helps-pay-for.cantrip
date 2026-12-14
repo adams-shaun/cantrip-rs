@@ -1,0 +1,55 @@
+# Word of Command (CR 608.2g, 702.51a, 723.7): while the card is played only lands' mana abilities may be activated, but tapping a
+# creature for convoke is no mana ability: Bot2's Savannah Lions pays the {W} of the forced Conclave Tribunal, its Islands the
+# rest, and Bot2's Mox Pearl stays untapped.
+
+[Bot1 Deck]
+Black Lotus
+Word of Command
+Ornithopter
+Swamp x17
+
+[Bot2 Deck]
+Mox Pearl
+Savannah Lions
+Conclave Tribunal
+Island x17
+
+[Actions]
+[T1 Bot1.Main1]
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Savannah Lions.Cast
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Island.Play
+[T6 Bot2.Main1]
+Bot2.Hand.Island.Play
+[T7 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Conclave Tribunal; Convoke: Savannah Lions)
+Bot2.Battlefield.Island#1.Activate
+Bot2.Battlefield.Island#2.Activate
+Bot2.Battlefield.Island#3.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield =
+Bot2.Battlefield.Savannah Lions.Tapped = true
+Bot2.Battlefield.Mox Pearl.Tapped = false

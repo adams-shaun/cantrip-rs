@@ -1,0 +1,53 @@
+# Word of Command (CR 608.2g, 700.5): Nykthos adds as much mana as Bot2's devotion to the color chosen, not the one mana its
+# text could be taken to list. With Lich's {B}{B}{B}{B} and two Swamps it pays for the forced Juggernaut, which nothing else
+# of Bot2's could.
+
+[Bot1 Deck]
+Black Lotus
+Word of Command
+Swamp x18
+
+[Bot2 Deck]
+Black Lotus
+Mox Jet
+Lich
+Nykthos, Shrine to Nyx
+Juggernaut
+Swamp x15
+
+[Actions]
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Lich.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Nykthos, Shrine to Nyx.Play
+[T4 Bot2.Main1]
+Bot2.Hand.Swamp.Play
+[T6 Bot2.Main1]
+Bot2.Hand.Swamp.Play
+[T7 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Juggernaut)
+Bot2.Battlefield.Nykthos, Shrine to Nyx.Activate(Ability: {2}, {T}; Color: Black)
+Bot2.Battlefield.Swamp#1.Activate
+Bot2.Battlefield.Swamp#2.Activate
+? Stack = Juggernaut
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main2]
+
+[Expect]
+Bot2.Battlefield.Count = 6
