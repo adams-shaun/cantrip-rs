@@ -1,0 +1,81 @@
+# Darksteel Monolith: "a colorless spell" is the spell as it would be cast (CR 601.3e, 719.3a-b). Phyrexian Fleshgorger is a
+# colorless card in the hand and cast as itself, so the Monolith's {0} pays for that 7/5; prototyped it would be a black spell,
+# and that cast is refused the {0} though prototype is no alternative cost. On turn 5 Painter's Servant, colorless, is cast for
+# {0} and chooses blue: on turn 7 Sol Ring, colorless as printed, is a blue card in the hand and a blue spell (CR 105.3), so
+# it is refused the {0}, the turn's use unspent, and is cast for {1}.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Darksteel Monolith
+Phyrexian Fleshgorger
+Painter's Servant
+Sol Ring
+Island x20
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Darksteel Monolith.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+? Bot1.Hand = Phyrexian Fleshgorger
+! Bot1.Hand.Phyrexian Fleshgorger.Cast(Ability: 3/3: Once each turn)
+Bot1.Hand.Phyrexian Fleshgorger.Cast(Ability: Once each turn)
+? Stack.Phyrexian Fleshgorger.Prototyped = (absent)
+? Stack.Phyrexian Fleshgorger.ManaValue = 7
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Phyrexian Fleshgorger.Power = 7
+[T5 Bot1.Main1]
+? Bot1.Hand = Painter's Servant
+Bot1.Hand.Painter's Servant.Cast(Ability: Once each turn)
+Bot1.Pass
+Bot2.Pass
+Bot1.Colors(Blue)
+[T7 Bot1.Main1]
+? Bot1.Hand = Sol Ring
+? Bot1.Hand.Sol Ring.Colors = Blue
+! Bot1.Hand.Sol Ring.Cast(Ability: Once each turn)
+Bot1.Hand.Sol Ring.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 7
+Bot1.Battlefield.Sol Ring.Tapped = false
+Bot1.Battlefield.Mox Pearl.Tapped = true
+Bot1.Battlefield.Mox Jet.Tapped = false

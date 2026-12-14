@@ -1,0 +1,77 @@
+# Darksteel Monolith: "a colorless spell you cast from your hand" (CR 601.2a). Charred Foyer exiles Mind Stone, a colorless
+# card, at Bot1's turn-5 upkeep and lets Bot1 play it: cast from exile it is refused the Monolith's {0} and costs its {2}.
+# Sol Ring, drawn that turn and cast from the hand, is cast for {0} - the refused exile cast used up nothing.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Darksteel Monolith
+Charred Foyer // Warped Space
+Mind Stone
+Sol Ring
+Island x20
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Darksteel Monolith.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Charred Foyer // Warped Space.Cast(Ability: Charred Foyer)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+? Bot1.Exile.Mind Stone.Power = (absent)
+? Bot1.Hand = Sol Ring
+! Bot1.Exile.Mind Stone.Cast(Ability: Once each turn)
+Bot1.Hand.Sol Ring.Cast(Ability: Once each turn)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot1.Exile.Mind Stone.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Mind Stone.Tapped = false
+Bot1.Battlefield.Mox Ruby.Tapped = false
+Bot1.Battlefield.Mox Pearl.Tapped = true
+Bot1.Battlefield.Mox Jet.Tapped = true
+Exile =

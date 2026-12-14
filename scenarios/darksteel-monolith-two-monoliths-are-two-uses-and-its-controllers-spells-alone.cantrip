@@ -1,0 +1,88 @@
+# Darksteel Monolith: "Once each turn" is each Monolith's own (CR 118.9), and "a colorless spell you cast from your hand" is its
+# controller's alone. Turn 2: Bot2, who controls no Monolith, can't cast Sol Ring for {0} (Bot1's Monolith gives nothing to
+# Bot2's spells) and pays {1}. Turn 3: Bot1 casts the second Monolith (colorless, {8}) for {0} with the first, as one use of that
+# turn. Turn 9: with two Monoliths Bot1 casts Sol Ring and Mind Stone for {0}; Energybending, a third colorless spell, is
+# refused the way and is cast for {2}.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Darksteel Monolith
+Darksteel Monolith
+Sol Ring
+Mind Stone
+Energybending
+Island x20
+
+[Bot2 Deck]
+Sol Ring
+Island x25
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Darksteel Monolith.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+! Bot2.Hand.Sol Ring.Cast(Ability: Once each turn)
+Bot2.Hand.Sol Ring.Cast
+Bot2.Battlefield.Island.Activate
+? Bot2.Mana =
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+? Bot1.Hand = Darksteel Monolith
+Bot1.Hand.Darksteel Monolith.Cast(Ability: Once each turn)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Darksteel Monolith#2.Tapped = false
+[T9 Bot1.Main1]
+? Bot1.Hand = Energybending; Mind Stone; Sol Ring
+Bot1.Hand.Sol Ring.Cast(Ability: Once each turn)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mind Stone.Cast(Ability: Once each turn)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+! Bot1.Hand.Energybending.Cast(Ability: Once each turn)
+Bot1.Hand.Energybending.Cast
+Bot1.Battlefield.Sol Ring.Activate
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Hand.Count = 1
+Bot1.Battlefield.Mox Ruby.Tapped = false
+Bot1.Battlefield.Sol Ring.Tapped = true

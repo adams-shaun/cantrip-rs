@@ -1,0 +1,106 @@
+# Darksteel Monolith (CR 118.9). Turn 7: Bot1 casts Energybending (a colorless instant) with Zaffai and the Tempests' own free
+# cast: another cost, so the Monolith's use is untouched and Mind Stone is then cast for {0} with it. Turn 11: Bot1 casts the
+# second Mind Stone with the Monolith, then Harmless Offering gives the Monolith to Bot2. The once-each-turn belongs to the
+# permanent, not to a controller (the ruling of Assemble the Players: each one has a permission "that may be used once each
+# turn"): Bot2, its controller now, is refused Energybending for {0} that turn (the use is spent) but casts it for {0} on its
+# own turn 12 - a new turn, and "you" is the Monolith's controller.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Darksteel Monolith
+Sol Ring
+Zaffai and the Tempests
+Energybending
+Mind Stone
+Harmless Offering
+Mind Stone
+Island x20
+
+[Bot2 Deck]
+Energybending
+Island x25
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Darksteel Monolith.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+? Bot1.Hand = Sol Ring
+Bot1.Hand.Sol Ring.Cast(Ability: Once each turn)
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+? Bot1.Hand = Zaffai and the Tempests
+Bot1.Hand.Zaffai and the Tempests.Cast
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main1]
+? Bot1.Hand = Energybending
+Bot1.Hand.Energybending.Cast(Ability: Once during each of your turns)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand = Mind Stone
+Bot1.Hand.Mind Stone.Cast(Ability: Once each turn)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[T11 Bot1.Main1]
+? Bot1.Hand = Harmless Offering; Mind Stone
+Bot1.Hand.Mind Stone.Cast(Ability: Once each turn)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Harmless Offering.Cast
+Bot1.Target(Bot2)
+Bot1.Target(Darksteel Monolith)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Pass
+Bot2.Pass
+! Bot2.Hand.Energybending.Cast(Ability: Once each turn)
+[T12 Bot2.Main1]
+Bot2.Hand.Energybending.Cast(Ability: Once each turn)
+? Bot2.Mana =
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Bot2.Battlefield.Darksteel Monolith.Tapped = false
+Bot2.Hand.Count = 8
+Bot1.Battlefield.Darksteel Monolith = (absent)

@@ -1,0 +1,90 @@
+# Darksteel Monolith: "Once each turn, you may pay {0} rather than pay the mana cost for a colorless spell you cast from your hand"
+# (CR 118.9). Cast for the mana on turn 1 (Lotus and five Moxen), it is the only free cast of each of Bot1's turns. On turn 7
+# Bot1 holds Sol Ring, Mind Stone (both colorless) and Lightning Bolt: Bolt is colored, so the Monolith way is refused for it
+# and it is cast for {R}; Sol Ring is cast for {0} (the pool and the Moxen untouched); Mind Stone is then refused the way (used
+# up) and is cast for {2}. On turn 9 the once is back: Culling Drone, a colored card made colorless by devoid, is cast for {0}
+# though its mana cost is {1}{B}.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Darksteel Monolith
+Sol Ring
+Lightning Bolt
+Mind Stone
+Culling Drone
+Island x20
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+! Bot1.Hand.Darksteel Monolith.Cast(Mana: short)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Darksteel Monolith.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Darksteel Monolith.Types = Artifact
+[T7 Bot1.Main1]
+? Bot1.Hand = Lightning Bolt; Mind Stone; Sol Ring
+! Bot1.Hand.Lightning Bolt.Cast(Bot2; Ability: Once each turn)
+Bot1.Hand.Sol Ring.Cast(Ability: Once each turn)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Sol Ring.Tapped = false
+? Bot1.Battlefield.Mox Ruby.Tapped = false
+! Bot1.Hand.Mind Stone.Cast(Ability: Once each turn)
+Bot1.Hand.Mind Stone.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Battlefield.Mox Ruby.Activate
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot2.Life = 17
+[T9 Bot1.Draw]
+? Bot1.Hand = Culling Drone
+! Bot1.Hand.Culling Drone.Cast(Ability: Once each turn)
+[T9 Bot1.Main1]
+Bot1.Hand.Culling Drone.Cast(Ability: Once each turn)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Culling Drone.Colors = (absent)
+Bot1.Battlefield.Mind Stone.Tapped = false
+Bot1.Battlefield.Sol Ring.Tapped = false
+Bot1.Graveyard = Lightning Bolt; Black Lotus

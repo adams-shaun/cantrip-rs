@@ -1,0 +1,87 @@
+# Darksteel Monolith: "Once each turn" is that permanent's (CR 118.9, 400.7). Turn 7: Bot1 casts Sol Ring for {0}; Bot2
+# counters it with Counterspell - the use is spent all the same, so Mind Stone is refused the way. Ghostly Flicker (cast for
+# its own mana: it is blue) exiles the Monolith and a Mox and returns them as new objects, and the new Monolith has a use of
+# its own: Mind Stone is now cast for {0}.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Darksteel Monolith
+Sol Ring
+Mind Stone
+Ghostly Flicker
+Island x20
+
+[Bot2 Deck]
+Mox Sapphire
+Mox Sapphire
+Counterspell
+Island x25
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Darksteel Monolith.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+[T7 Bot1.Main1]
+? Bot1.Hand = Ghostly Flicker; Mind Stone; Sol Ring
+Bot1.Hand.Sol Ring.Cast(Ability: Once each turn)
+Bot1.Pass
+Bot2.Hand.Counterspell.Cast(Stack.Sol Ring)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Pass
+Bot1.Pass
+? Bot1.Graveyard = Sol Ring; Black Lotus
+! Bot1.Hand.Mind Stone.Cast(Ability: Once each turn)
+Bot1.Hand.Ghostly Flicker.Cast
+Bot1.Target(Bot1.Battlefield.Darksteel Monolith; Bot1.Battlefield.Mox Ruby)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mind Stone.Cast(Ability: Once each turn)
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Mind Stone.Tapped = false
+Bot1.Battlefield.Mox Emerald.Tapped = false
+Bot1.Battlefield.Darksteel Monolith.Keywords = Indestructible
+Bot1.Hand.Count = 0
