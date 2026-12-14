@@ -21,7 +21,7 @@ decisions reviewers keep finding unshown.
    `CANTRIP_VERIFY=1`. One that creates a token and then does something to "that token" has a token doubler in one scenario:
    with a single token that run can't see a missing instruction boundary.
 5. One commit, `Card: CARD`, ending `Closes #N` and `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; a
-   `Mechanics:` commit before it if shared code changed. No push. Then `card-issues.py log N committed --commit <sha>`
+   `Mechanics:` commit before it if shared code changed, holding that alone (`git show --stat` on each). No push. Then `card-issues.py log N committed --commit <sha>`
    and leave the worktree.
 
 **The core is closed** (`cantrip-state`, `cantrip-rules`, `cantrip-api`). A card that can't be exact without a core
@@ -234,6 +234,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   public callers take: a `fn(&dyn Query, ObjectId) -> bool` can ask about the whole group ("the greatest among ..."). `card-dupes` naming another card is not a
   reason to share: a filter plus a shared helper stays in both cards. Share a keyword, or a body holding a rules
   subtlety (reading last-known information, such as a departed Aura's `attached_to`, is one), and name the subtlety in the commit message; then run every caller's scenarios.
+- "If its [keyword] cost was paid" names the keyword's way (`WayKind`), never the way's number: a copy card cast for another
+  alternative cost (Chameleon, Master of Disguise for mayhem) has a first way too.
 
 ## Report
 
