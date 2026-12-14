@@ -172,6 +172,9 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - "That many" after a move counts every object moved, one a replacement sent elsewhere too (Rest in Peace, a commander to the
   command zone: the rulings of Settle the Wreckage, Glimpse of Tomorrow); so does "returned this way" with no zone named (Flood of
   Tears). A condition that names the zone ("put into your hand this way") asks what arrived there (Puppet Master, Dread Summons).
+- "May draw": a player who can't draw isn't asked (CR 121.2b, 121.3; `effects::may_draw`, or `cant_draw` before the question).
+- "Each player who [drew, discarded ...] this way" is asked of every player and of what happened, not of who said yes: a player
+  who declined and drew another's card through Notion Thief did draw this way (Cut a Deal's rulings).
 - "All" is one simultaneous event; "exile them, then return them" is two, and a land that checks for other lands shows it.
 - "You may X. If you do, Y" asks whether the player chose to, not what happened (CR 118.12; read it).
 - A linked "the exiled card" reads every card exiled (Panharmonicon), never the first.
