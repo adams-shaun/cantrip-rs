@@ -16,19 +16,18 @@ pub fn enter_as_copy(
     g: &mut dyn Game,
     entry: &mut Entering,
     eligible: fn(&Chars) -> bool,
-    exception: fn(&dyn Query, Copiable) -> Copiable,
+    exception: impl FnOnce(&dyn Query, Copiable) -> Copiable,
 ) -> Result<(), Suspend> {
     enter_as_copy_asking(g, entry, eligible, exception, &COPY_AS_ENTERS)
 }
 
 /// `enter_as_copy`, asked in the card's own words, for a card whose copy does something more as it enters that the question
-/// must say. Whether it enters as a copy is `entry.copy` afterwards. (Lands that "enter tapped as a copy" use
-/// `enter_tapped_as_copy_of_one_of`.)
+/// must say. (Lands that "enter tapped as a copy" use `enter_tapped_as_copy_of_one_of`.)
 pub fn enter_as_copy_asking(
     g: &mut dyn Game,
     entry: &mut Entering,
     eligible: fn(&Chars) -> bool,
-    exception: fn(&dyn Query, Copiable) -> Copiable,
+    exception: impl FnOnce(&dyn Query, Copiable) -> Copiable,
     question: &'static Question,
 ) -> Result<(), Suspend> {
     let entering = entry.object;
@@ -46,36 +45,56 @@ pub fn enter_as_copy_asking(
 /// battlefield" is narrowed by something the entering permanent knows (Mockingbird's mana value no greater than the mana
 /// spent to cast it), which a `fn(&Chars)` filter cannot see. `candidates` must not hold the entering permanent. It is the body of
 /// `enter_as_copy_asking`, so every `enter_as_copy` card goes through it (Clone, Evil Twin, Phantasmal Image, Phyrexian Metamorph,
-/// Omni-Changeling); Mockingbird calls it directly, and Vesuva and Echoing Deeps through `enter_tapped_as_copy_of_one_of`.
+/// Omni-Changeling); Mockingbird and Voq call it directly.
 pub fn enter_as_copy_of_one_of(
     g: &mut dyn Game,
     entry: &mut Entering,
     candidates: &[ObjectId],
-    exception: fn(&dyn Query, Copiable) -> Copiable,
+    exception: impl FnOnce(&dyn Query, Copiable) -> Copiable,
     question: &'static Question,
 ) -> Result<(), Suspend> {
-    let Some(chosen) = choose_copy_of_one_of(g, entry, candidates, question)? else { return Ok(()) };
+    enter_as_copy_and(g, entry, candidates, exception, CopyAlso::NONE, question).map(|_| ())
+}
+
+/// The body of every "you may have this enter as a copy of ..." here: `enter_as_copy_of_one_of`, with what the copy effect does
+/// besides giving copiable values (`also`, CR 707.9e, 707.9g: Spark Double's additional counters, Superior Spider-Man's "When
+/// you do"), which the engine does once no other copy effect is applied after it. The answer is what it enters as a copy of by this
+/// effect, None where this effect made no copy - declined, or nothing to copy - whatever an earlier one made of it (a Clone
+/// copying this card, CR 707.9a). A card whose effect says more in a sentence of its own ("enter tapped as a copy"; Dominion
+/// Saboteur's "If you do, it enters with ...") does it on that answer, never on `Entering::copy`, which is an earlier copy
+/// effect's as well.
+pub fn enter_as_copy_and(
+    g: &mut dyn Game,
+    entry: &mut Entering,
+    candidates: &[ObjectId],
+    exception: impl FnOnce(&dyn Query, Copiable) -> Copiable,
+    also: CopyAlso,
+    question: &'static Question,
+) -> Result<Option<ObjectId>, Suspend> {
+    let Some(chosen) = choose_copy_of_one_of(g, entry, candidates, question)? else { return Ok(None) };
     // The copied object's copiable values, its own copy effect's exceptions included (CR 707.2, 707.9b), and this copy's
     // exception on top.
     let values = g.copiable_values(chosen);
-    entry.copy = Some(exception(g, values));
-    Ok(())
+    let values = exception(g, values);
+    entry.enter_as_copy_of(chosen, values, also);
+    Ok(Some(chosen))
 }
 
 /// "You may have this [permanent] enter as a copy of a [permanent that passes `eligible`] you control, except [`exception`]"
 /// (CR 614.1c, 707.2, 707.9): a choice, not a target (CR 608.2d). "You" is the player it enters under (CR 110.2, 614.12), not its
 /// owner, and an opponent's permanent is not offered. With nothing to copy nothing is asked. It is the body of
 /// `enter_as_copy_of_creature_you_control`; Spark Double (a creature or planeswalker) and Waxen Shapethief (an artifact or a
-/// creature) print it with their own filters.
+/// creature) print it with their own filters. `also` is what the copy effect does besides (`enter_as_copy_and`).
 pub fn enter_as_copy_of_one_you_control(
     g: &mut dyn Game,
     entry: &mut Entering,
     eligible: fn(&Chars) -> bool,
-    exception: fn(&dyn Query, Copiable) -> Copiable,
+    exception: impl FnOnce(&dyn Query, Copiable) -> Copiable,
+    also: CopyAlso,
 ) -> Result<(), Suspend> {
     let candidates: Vec<ObjectId> =
         g.permanents_of(entry.controller).into_iter().filter(|&id| id != entry.object && eligible(&g.chars(id))).collect();
-    enter_as_copy_of_one_of(g, entry, &candidates, exception, &COPY_AS_ENTERS)
+    enter_as_copy_and(g, entry, &candidates, exception, also, &COPY_AS_ENTERS).map(|_| ())
 }
 
 /// "You may have this creature enter as a copy of a creature you control, except [`exception`]" (CR 614.1c, 707.2, 707.9): a
@@ -85,9 +104,9 @@ pub fn enter_as_copy_of_one_you_control(
 pub fn enter_as_copy_of_creature_you_control(
     g: &mut dyn Game,
     entry: &mut Entering,
-    exception: fn(&dyn Query, Copiable) -> Copiable,
+    exception: impl FnOnce(&dyn Query, Copiable) -> Copiable,
 ) -> Result<(), Suspend> {
-    enter_as_copy_of_one_you_control(g, entry, |c| c.is(CardType::Creature), exception)
+    enter_as_copy_of_one_you_control(g, entry, |c| c.is(CardType::Creature), exception, CopyAlso::NONE)
 }
 
 /// "You may have this creature enter as a copy of a creature you control, except it's a Shapeshifter Rogue in addition to its
@@ -108,17 +127,17 @@ const ENTER_TAPPED_AS_A_COPY: Question = Question::new(
 );
 
 /// "You may have this land enter tapped as a copy of [one of `candidates`], except [`exception`]" (CR 614.1c, 707.2, 707.9):
-/// `enter_as_copy_of_one_of` asked in these words, and the land enters tapped only if it copies something; if it copies
-/// nothing it enters untapped as itself (the rulings). Vesuva (lands on the battlefield) and Echoing Deeps (land cards in
+/// `enter_as_copy_and` asked in these words, and the land enters tapped only if this effect has it copy something; if it copies
+/// nothing it enters untapped as itself (the rulings). "Tapped" is how the effect has it enter and no exception to the copying
+/// (CR 707.9e), so it stays tapped whatever copy effect is applied next. Vesuva (lands on the battlefield) and Echoing Deeps (land cards in
 /// graveyards) print it.
 pub fn enter_tapped_as_copy_of_one_of(
     g: &mut dyn Game,
     entry: &mut Entering,
     candidates: &[ObjectId],
-    exception: fn(&dyn Query, Copiable) -> Copiable,
+    exception: impl FnOnce(&dyn Query, Copiable) -> Copiable,
 ) -> Result<(), Suspend> {
-    enter_as_copy_of_one_of(g, entry, candidates, exception, &ENTER_TAPPED_AS_A_COPY)?;
-    if entry.copy.is_some() {
+    if enter_as_copy_and(g, entry, candidates, exception, CopyAlso::NONE, &ENTER_TAPPED_AS_A_COPY)?.is_some() {
         entry.tapped = true;
     }
     Ok(())
@@ -126,10 +145,8 @@ pub fn enter_tapped_as_copy_of_one_of(
 
 /// Ask whether the entering permanent will copy one of `candidates`, and which one (CR 707.2). The player who will control
 /// it as it enters chooses (CR 614.12), not its owner: a Clone reanimated from an opponent's graveyard is its reanimator's
-/// choice. This shared choice is used by Dominion Saboteur and Superior Spider-Man (Mind Swap) directly, and by Mockingbird
-/// through `enter_as_copy_of_one_of` (as are Clone and other copy permanents). Returns the chosen object so a card that also
-/// refers to the copied permanent as it enters can apply its own additional instructions.
-pub fn choose_copy_of_one_of(
+/// choice. The question of `enter_as_copy_and`.
+fn choose_copy_of_one_of(
     g: &mut dyn Game,
     entry: &Entering,
     candidates: &[ObjectId],

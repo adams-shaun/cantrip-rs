@@ -12,10 +12,8 @@ fn enter_tapped_as_copy(g: &mut dyn Game, entry: &mut Entering) -> Result<(), Su
     let cards: Vec<ObjectId> = graveyards::cards_in_graveyards(g.state())
         .filter(|&id| g.chars(id).is(CardType::Land))
         .collect();
-    copy::enter_tapped_as_copy_of_one_of(g, entry, &cards, |_, copy| copy)?;
-    let cave = g.words(entry.object).subtype(Subtype::Cave);
-    entry.copy = entry.copy.map(|copy| copy.with_subtype(cave));
-    Ok(())
+    let entering = entry.object;
+    copy::enter_tapped_as_copy_of_one_of(g, entry, &cards, |q, copy| copy.with_subtype(q.words(entering).subtype(Subtype::Cave)))
 }
 
 pub static CARD: CardDef = CardDef {

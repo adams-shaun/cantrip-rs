@@ -1,0 +1,42 @@
+# Reanimated beside Containment Priest, Superior Spider-Man would enter as a copy of the Memnite card, but the Priest has him
+# exiled instead: he never entered (CR 614.6), so "When you do, exile that card" doesn't trigger (CR 603.11) and the Memnite card stays.
+[Bot1 Deck]
+Gleemox x4
+Entomb x2
+Containment Priest
+Reanimate
+Island x10
+Superior Spider-Man
+Memnite
+Island x10
+[Bot2 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Pass
+Bot1.Battlefield.Gleemox#1.Activate(Color: Black)
+Bot1.Hand.Entomb.Cast
+Bot1.Pass
+Bot1.Search(Superior Spider-Man)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Black)
+Bot1.Hand.Entomb.Cast
+Bot1.Pass
+Bot1.Search(Memnite)
+Bot1.Battlefield.Gleemox#3.Activate(Color: White)
+Bot1.Battlefield.Gleemox#4.Activate(Color: White)
+Bot1.Hand.Containment Priest.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Black)
+Bot1.Hand.Reanimate.Cast(Bot1.Graveyard.Superior Spider-Man)
+Bot1.Pass
+Bot1.Accept
+Bot1.Target(Memnite)
+[T3 Bot1.Main2]
+[Expect]
+Turn = 3
+Exile = Superior Spider-Man
+Bot1.Graveyard = Reanimate; Entomb; Memnite; Entomb

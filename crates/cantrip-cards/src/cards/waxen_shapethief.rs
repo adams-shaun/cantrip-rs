@@ -8,7 +8,7 @@ use cantrip_oracle as oracle;
 /// yours to copy nothing is asked, and declining or having nothing leaves it the printed 0/0 that state-based actions put
 /// into the graveyard (CR 704.5f). It copies with no exception.
 fn enter_as_copy(g: &mut dyn Game, entry: &mut Entering) -> Result<(), Suspend> {
-    copy::enter_as_copy_of_one_you_control(g, entry, |c| c.is(CardType::Artifact) || c.is(CardType::Creature), |_, copy| copy)
+    copy::enter_as_copy_of_one_you_control(g, entry, |c| c.is(CardType::Artifact) || c.is(CardType::Creature), |_, copy| copy, CopyAlso::NONE)
 }
 
 pub static CARD: CardDef = CardDef {

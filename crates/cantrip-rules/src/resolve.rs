@@ -895,6 +895,7 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
                     // values (CR 719.2a) until it leaves the battlefield (CR 719.4).
                     copy: if item.way == WAY_BESTOW || item.way == WAY_PROTOTYPE { cx.s().obj(item.object).copy } else { None },
                     copy_counters: [0; CounterKind::COUNT],
+                    copied: None,
                     prepared: false,
                     chosen_color: None,
                     chosen_subtype: None, chosen_subtype_pair: None,

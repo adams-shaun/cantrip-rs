@@ -1,0 +1,59 @@
+# Three copy effects, one after another, each by the ability of what the one before it copied (CR 616.1f, 707.9a): Spark Double
+# enters as a copy of a Clone that copied nothing, by its ability as a copy of a Spark Double that copied nothing, and by that
+# one's as a copy of Memnite. The additional counter of the first doesn't happen, as another copy effect was applied after it,
+# and the third's does (CR 707.9e): one counter beside Deanna Troi's.
+[Bot1 Deck]
+Gleemox x4
+Deanna Troi, Psychic Counsel
+Clone
+Spark Double
+Memnite
+Spark Double
+Island x20
+[Bot2 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Pass
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Hand.Deanna Troi, Psychic Counsel.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Blue)
+Bot1.Hand.Clone.Cast
+Bot1.Pass
+Bot1.Decline
+[T5 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Blue)
+Bot1.Hand.Spark Double.Cast
+Bot1.Pass
+Bot1.Decline
+[T7 Bot1.Main1]
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Blue)
+Bot1.Hand.Spark Double.Cast
+Bot1.Pass
+Bot1.Accept
+Bot1.Target(Clone)
+Bot1.Accept
+Bot1.Target(Spark Double)
+Bot1.Accept
+Bot1.Target(Memnite)
+[Expect]
+Turn = 7
+Bot1.Battlefield.Memnite#2.Counters.PlusOnePlusOne = 2
+Bot1.Battlefield.Spark Double.Counters.PlusOnePlusOne = 1

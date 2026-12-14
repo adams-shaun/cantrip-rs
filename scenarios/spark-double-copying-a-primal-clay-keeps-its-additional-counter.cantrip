@@ -1,0 +1,35 @@
+# Primal Clay's "as this creature enters, it becomes your choice of ..." sets its own copiable values and copies nothing (CR
+# 707.2), so it is no other copy effect applied after Spark Double's: the copy has its choice and the additional counter (CR 707.9e).
+[Bot1 Deck]
+Gleemox x4
+Primal Clay
+Spark Double
+Island x20
+[Bot2 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Pass
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Blue)
+Bot1.Hand.Primal Clay.Cast
+Bot1.Pass
+Bot1.Modes(2/2 artifact creature with flying)
+[T3 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Blue)
+Bot1.Hand.Spark Double.Cast
+Bot1.Pass
+Bot1.Accept
+Bot1.Modes(3/3 artifact creature)
+[Expect]
+Turn = 3
+Bot1.Battlefield.Primal Clay#2.Counters.PlusOnePlusOne = 1
+Bot1.Battlefield.Primal Clay#2.Power = 4

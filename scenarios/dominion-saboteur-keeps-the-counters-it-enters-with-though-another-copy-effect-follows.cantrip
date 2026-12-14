@@ -1,0 +1,53 @@
+# "If you do, it enters with additional counters on it ..." is a sentence of its own: neither an exception to the copying (CR
+# 707.9e) nor a linked triggered ability (CR 707.9g), so a copy effect applied next doesn't take the counters. Dominion Saboteur
+# copies a Saboteur with Deanna Troi's counter that copied nothing (one counter), by its ability - a new one, so it may choose
+# the same creature (CR 616.1f) - that Saboteur again (one more), and by the ability it has then Deanna Troi, with none: with
+# Deanna Troi's own, three.
+[Bot1 Deck]
+Gleemox x4
+Deanna Troi, Psychic Counsel
+Dominion Saboteur
+Island
+Dominion Saboteur
+Island x20
+[Bot2 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Pass
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Hand.Deanna Troi, Psychic Counsel.Cast
+Bot1.Pass
+Bot1.Hand.Island.Play
+[T3 Bot1.Main1]
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Blue)
+Bot1.Hand.Dominion Saboteur.Cast
+Bot1.Pass
+Bot1.Decline
+? Bot1.Battlefield.Dominion Saboteur.Counters.PlusOnePlusOne = 1
+[T5 Bot1.Main1]
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Blue)
+Bot1.Hand.Dominion Saboteur.Cast
+Bot1.Pass
+Bot1.Accept
+Bot1.Target(Dominion Saboteur)
+Bot1.Accept
+Bot1.Target(Dominion Saboteur)
+Bot1.Accept
+Bot1.Target(Deanna Troi, Psychic Counsel)
+[Expect]
+Turn = 5
+Bot1.Battlefield.Deanna Troi, Psychic Counsel#2.Counters.PlusOnePlusOne = 3
+Bot1.Battlefield.Deanna Troi, Psychic Counsel#1.Supertypes = Legendary

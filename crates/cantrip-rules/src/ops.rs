@@ -824,6 +824,7 @@ fn move_together_entering_moves(
         }
         if entering && let Some(e) = &m.entering {
             emblem_as_it_arrives(cx, e, new_id);
+            copy_effects_trigger(cx, e, new_id);
         }
         // Each other component of a merged permanent goes there too, a new object of its own (CR 731.3), arriving from no zone
         // as a component, not as a permanent that left: what triggers on a card put into a zone sees it, and what triggers on
@@ -1697,70 +1698,51 @@ fn prepare_own_entry(cx: &mut Cx, entering: &mut Entering) -> R<()> {
         (may_lose || spell_changed(cx, entering, |k| matches!(k, EffectKind::LoseAllAbilities | EffectKind::SetLandType(_))))
             && as_it_would_exist(cx, entering).lost
     };
-    // A token made as a copy, its copy values over its card (a copy of a Clone, of Glasspool Mimic copying a creature):
-    // what it enters as is that copy's, not its card's. (A bestowed Aura spell's copy values are its own card's Aura face.)
-    let copied = cx.s().obj(entering.object).token && copy_over(cx, entering);
-    // CR 616.1c: a replacement that has it enter as a copy applies first - its face's own (Clone's, `CardDef::enters_as_copy`),
-    // the face that would be up as nothing has turned it over yet - unless a copy effect is over it already.
+    // CR 616.1c, 616.1f: the replacements that have it enter as a copy apply first, one after another: that of the text it would
+    // have - its face's own (Clone's, `CardDef::enters_as_copy`), the face that would be up as nothing has turned it over yet,
+    // or its copy's, where it is made as one (a token copy of a Clone) - and then that of what it has become a copy of (CR
+    // 707.9a), judged on it as that copy (CR 614.12: "taking into account replacement effects that have already modified how it
+    // enters"). Each copy effect brings it a replacement effect of its own, so another Clone's is a new one, even of a Clone
+    // already copied: what has had its one opportunity (CR 614.5) is gone with the text it was part of. It ends with the one that
+    // makes no copy - declined, with nothing to copy, or not a copy effect at all (Primal Clay's).
     let face = cx.cards().face(cx.s().obj(entering.object).card, entering.transformed);
-    let mut copied_by = None;
-    if !copy_over(cx, entering)
-        && let Some(enters_as_copy) = cx.cards().get(face).enters_as_copy
+    while let Some(enters_as_copy) = cx.cards().get(entering_card(cx, entering)).enters_as_copy
         && !lost(cx, entering)
     {
-        apply_entering_as_copy(cx, entering, enters_as_copy)?;
-        copied_by = Some(face);
+        let before = entering.copy.filter(|_| copy_over(cx, entering));
+        if !apply_entering_as_copy(cx, entering, enters_as_copy)? {
+            break;
+        }
+        if let Some(before) = before {
+            entering_keeps_colors(cx, entering, before, face);
+        }
+        // Judged again on what it has become a copy of (CR 614.17d: a Clone entering as a copy of Dryad Arbor under Worms of
+        // the Earth), which may have a copy replacement of its own still to come.
+        if entry_forbidden(cx, entering) {
+            return Ok(());
+        }
     }
+    copy_effects_counters(cx, entering);
     // CR 616.1d, 702.145b: then, at night, daybound has a permanent represented by a double-faced card enter transformed -
-    // judged on the copy it now enters as, if any. Daybound only ever turns it over: a face an instruction or CR 707.8a gave
-    // it stays.
+    // judged on the copy it now enters as, if any (the example under CR 701.27j: a double-faced card entering at night as a
+    // copy of a daybound creature enters transformed). Daybound only ever turns it over: a face an instruction or CR 707.8a
+    // gave it stays.
     if !entering.transformed && enters_by_daybound(cx, entering, may_lose) {
         entering.transformed = true;
-    }
-    // Judged again on what those made of it (CR 614.17d: a Clone entering as a copy of Dryad Arbor under Worms of the Earth).
-    if (copied_by.is_some() || entering.transformed) && entry_forbidden(cx, entering) {
-        return Ok(());
+        // Judged again as that face (CR 614.17d).
+        if entry_forbidden(cx, entering) {
+            return Ok(());
+        }
     }
     choose_protector(cx, entering)?;
-    // Its face's other replacements (CR 616.1e) - none where a copy effect is over it (its copy replacement made it a copy, it
-    // was made as one, or it is a bestowed Aura, CR 702.103b), as its copy's apply instead, below. Applied with the other
-    // replacements that modify how it enters, in the order its controller chooses (CR 616.1, `entry_replacements`).
-    let card = cx.cards().face(cx.s().obj(entering.object).card, entering.transformed);
-    if !copy_over(cx, entering)
-        && cx.cards().get(card).enters.is_some()
-        && !lost(cx, entering)
-    {
+    // The other replacements of the one text it enters with (CR 616.1e): its face's, or, where a copy effect is over it (its
+    // copy replacement made it a copy, it was made as one, or it is a bestowed Aura, CR 702.103b), its copy's (CR 707.9a) - a
+    // copy of a kicked permanent was never kicked itself (CR 702.33d). A double-faced token's own copy values are its faces,
+    // whose own replacements are the face's (CR 707.8a). Applied with the other replacements that modify how it enters, in
+    // the order its controller chooses (CR 616.1, `entry_replacements`).
+    let card = entering_card(cx, entering);
+    if cx.cards().get(card).enters.is_some() && !lost(cx, entering) {
         own_to_apply(entering, card);
-    }
-    // CR 707.9a: what it entered as a copy of has its own "enters with" and "enters tapped" to apply, as the copy
-    // enters - its copy replacement too, which has nothing more to do unless it is another card's (a Clone copying a Clone
-    // that entered as itself) - and a copy of a kicked permanent was never kicked itself (CR 702.33d). They are judged on
-    // it as that copy (CR 614.12: "taking into account replacement effects that have already modified how it enters"). A
-    // double-faced token's own copy values are its faces, whose own replacements are the face's, above (CR 707.8a).
-    if copy_over(cx, entering)
-        && let Some(copy) = entering.copy
-        && (copied || Some(copy.card) != copied_by)
-        && !lost(cx, entering)
-    {
-        let def = cx.cards().get(copy.card);
-        if let Some(enters_as_copy) = def.enters_as_copy {
-            apply_entering_as_copy(cx, entering, enters_as_copy)?;
-            entering_keeps_colors(cx, entering, copy, face);
-            // Judged again on the copy it now enters as (CR 614.17d).
-            if entry_forbidden(cx, entering) {
-                return Ok(());
-            }
-        }
-        let card = entering.copy.map_or(copy.card, |c| c.card);
-        if cx.cards().get(card).enters.is_some() {
-            own_to_apply(entering, card);
-        }
-    }
-    // CR 702.145b: the daybound of a permanent that its own replacement made a copy (a Clone-like double-faced card) is the
-    // copy's - the example under CR 701.27j: a double-faced card entering at night as a copy of a daybound creature enters
-    // transformed. Only ever turned over, never back.
-    if !copied && !entering.transformed && copy_over(cx, entering) && enters_by_daybound(cx, entering, may_lose) {
-        entering.transformed = true;
     }
     // Read ahead's choice is judged on what it now enters as: its face, or the copy it enters as. Riot's is not made here:
     // its replacement is ordered with the others that modify how it enters (`entry_replacements`, `apply_riot`).
@@ -1768,14 +1750,38 @@ fn prepare_own_entry(cx: &mut Cx, entering: &mut Entering) -> R<()> {
 }
 
 /// Applies a copy replacement to the entry (CR 616.1c, `CardDef::enters_as_copy`), noting the counters it gives it
-/// (`Entering::copy_counters`).
-fn apply_entering_as_copy(cx: &mut Cx, entering: &mut Entering, enters_as_copy: Enters) -> R<()> {
-    let before = entering.counters;
+/// (`Entering::copy_counters`), and says whether it was a copy effect that made it a copy (`Entering::enter_as_copy_of`). One that
+/// was takes the place of what an earlier one does besides giving copiable values (CR 707.9e, 707.9g); one that was not -
+/// declined, or no copy effect (Primal Clay's own "it becomes your choice of ...") - leaves that to happen.
+fn apply_entering_as_copy(cx: &mut Cx, entering: &mut Entering, enters_as_copy: Enters) -> R<bool> {
+    let text = entering_card(cx, entering);
+    let counters = entering.counters;
+    let earlier = entering.copied.take();
     enters_as_copy(cx, entering)?;
-    for ((copys, now), before) in entering.copy_counters.iter_mut().zip(entering.counters).zip(before) {
+    for ((copys, now), before) in entering.copy_counters.iter_mut().zip(entering.counters).zip(counters) {
         *copys += now - before;
     }
-    Ok(())
+    if entering.copied.is_some() {
+        return Ok(true);
+    }
+    entering.copied = earlier;
+    // A copy the engine isn't told of would leave an earlier one's additional effects standing.
+    if layers::verifying() && entering_card(cx, entering) != text {
+        panic!("{}'s `CardDef::enters_as_copy` made it a copy without `Entering::enter_as_copy_of`", cx.cards().get(text).name);
+    }
+    Ok(false)
+}
+
+/// The additional counters the copy effect it enters by gives it (`CopyAlso::counters`, Spark Double's "except it enters with an
+/// additional +1/+1 counter on it if it's a creature"), of the last one applied alone: an earlier one's don't happen (CR
+/// 707.9e). Judged on it as it would exist as that copy (CR 707.9f, 614.12).
+fn copy_effects_counters(cx: &mut Cx, entering: &mut Entering) {
+    let Some(counters) = entering.copied.and_then(|copied| copied.also.counters) else { return };
+    let counts = counters.counters(&as_it_would_exist(cx, entering).chars);
+    add_counters(entering, &counts);
+    for (copys, count) in entering.copy_counters.iter_mut().zip(counts) {
+        *copys += count;
+    }
 }
 
 /// Read ahead (CR 702.155b, 715.3b): "As this Saga enters, choose a number between one and this Saga's final chapter
@@ -2070,7 +2076,7 @@ fn apply_intrinsic_past_copy(cx: &mut Cx, entering: &mut Entering) -> bool {
 }
 
 /// A copy replacement that doesn't copy color (CR 707.9c, `Copiable::uncopied_color`), applied over the copy an earlier copy
-/// replacement or the token's creation made it (CR 614.12, 707.9e: a Clone copying a Vesuvan Doppelganger that copies nothing,
+/// replacement or the token's creation made it (CR 614.12, 616.1f: a Clone copying a Vesuvan Doppelganger that copies nothing,
 /// Ardyn's black Demon token of a Doppelganger card): those copy effects never end, so its colors are theirs, `before`'s,
 /// fixed (CR 613.2a). Over its own face alone, the layers read its own colors beneath (`GameState::copy_beneath`).
 fn entering_keeps_colors(cx: &Cx, entering: &mut Entering, before: Copiable, face: CardId) {
@@ -2595,7 +2601,7 @@ fn prepare_entries(
             continue;
         }
         let mut entering =
-            Entering { object: id, controller, tapped, counters: entry_counters(with), copy: None, copy_counters: [0; CounterKind::COUNT], prepared: false, chosen_color: None, chosen_subtype: None, chosen_subtype_pair: None, chosen_player: None, chosen_card: None, chosen_option: None, chosen_number: None, chosen_object: None, emblem: None, attach: None, attach_player: None, x: 0 , transformed: false, protector: None, read_ahead: None, riot_haste: false, instead: None, becomes, own: None, melded: None, counters_if };
+            Entering { object: id, controller, tapped, counters: entry_counters(with), copy: None, copy_counters: [0; CounterKind::COUNT], copied: None, prepared: false, chosen_color: None, chosen_subtype: None, chosen_subtype_pair: None, chosen_player: None, chosen_card: None, chosen_option: None, chosen_number: None, chosen_object: None, emblem: None, attach: None, attach_player: None, x: 0 , transformed: false, protector: None, read_ahead: None, riot_haste: false, instead: None, becomes, own: None, melded: None, counters_if };
         prepare_entry(cx, &mut entering)?;
         // One its own daybound turned over as it would enter (CR 702.145b) is judged as that face (CR 304.4, 307.4).
         if entering.transformed && instant_or_sorcery_entering(cx, id, true) {
@@ -2650,6 +2656,7 @@ pub fn put_onto_battlefield_as(
         counters: entry_counters(with),
         copy: None,
         copy_counters: [0; CounterKind::COUNT],
+        copied: None,
         prepared: false,
         chosen_color: None,
         chosen_subtype: None, chosen_subtype_pair: None,
@@ -2701,6 +2708,7 @@ pub fn meld(cx: &mut Cx, first: ObjectId, second: ObjectId, controller: PlayerId
         counters: [0; CounterKind::COUNT],
         copy: Some(Copiable::of(into)),
         copy_counters: [0; CounterKind::COUNT],
+        copied: None,
         prepared: false,
         chosen_color: None,
         chosen_subtype: None, chosen_subtype_pair: None,
@@ -2897,6 +2905,7 @@ fn entering_attached(cx: &Cx, bans: &[(ObjectId, PlayerId, &'static CardDef, Opt
         counters: [0; CounterKind::COUNT],
         copy: None,
         copy_counters: [0; CounterKind::COUNT],
+        copied: None,
         prepared: false,
         chosen_color: None,
         chosen_subtype: None, chosen_subtype_pair: None,
@@ -3081,6 +3090,16 @@ fn emblem_as_it_arrives(cx: &mut Cx, entering: &Entering, permanent: ObjectId) {
     let words = Query::words(&*cx, permanent);
     let player = cx.s().obj(permanent).controller;
     emblem_with_words(cx, def, player, words, None, Some(maker));
+}
+
+/// "When you do, ..." of the copy effect `entering` entered by (`CopyAlso::when_you_do`, CR 603.11, 603.12) triggers as it arrives as
+/// `permanent`: only now has its controller had it enter as that copy - not where the entry was replaced (CR 614.6) or can't
+/// happen - and only of the last copy effect applied to it (CR 707.9g).
+fn copy_effects_trigger(cx: &mut Cx, entering: &Entering, permanent: ObjectId) {
+    let Some(copied) = entering.copied else { return };
+    let Some(ability) = copied.also.when_you_do else { return };
+    let controller = cx.s().obj(permanent).controller;
+    cx.reflexive(permanent, controller, ability, Target::Object(copied.original), None, &[]);
 }
 
 fn emblem_with_words(cx: &mut Cx, def: CardId, player: PlayerId, words: Words, subtype: Option<Subtype>, maker: Option<Linked>) -> Option<ObjectId> {
@@ -3696,7 +3715,7 @@ fn create_tokens_entering(
             cx.st().update_obj(spell.object, |o| o.became = Some(id));
         }
         let aura = spell.filter(|_| cx.card(current).enchant.is_some());
-        let mut entering = Entering { object: id, controller, tapped, counters: entry_counters(with), copy, copy_counters: [0; CounterKind::COUNT], prepared: false, chosen_color: None, chosen_subtype: None, chosen_subtype_pair: None, chosen_player: None, chosen_card: None, chosen_option: None, chosen_number: None, chosen_object: None, emblem: None, attach: aura.and_then(|i| i.target(0).object()), attach_player: aura.and_then(|i| i.target(0).player()), x: spell.map_or(0, |s| s.x), transformed: back_up, protector: None, read_ahead: None, riot_haste: false, instead: None, becomes: None, own: None, melded: None, counters_if: None };
+        let mut entering = Entering { object: id, controller, tapped, counters: entry_counters(with), copy, copy_counters: [0; CounterKind::COUNT], copied: None, prepared: false, chosen_color: None, chosen_subtype: None, chosen_subtype_pair: None, chosen_player: None, chosen_card: None, chosen_option: None, chosen_number: None, chosen_object: None, emblem: None, attach: aura.and_then(|i| i.target(0).object()), attach_player: aura.and_then(|i| i.target(0).player()), x: spell.map_or(0, |s| s.x), transformed: back_up, protector: None, read_ahead: None, riot_haste: false, instead: None, becomes: None, own: None, melded: None, counters_if: None };
         prepare_entry(cx, &mut entering)?;
         // A token that would be a copy of an instant or sorcery card is not created (CR 111.5), nor one with such a face up
         // (CR 701.27j: a copy of a double-faced permanent spell turned over as it would enter).
@@ -3861,6 +3880,7 @@ fn create_tokens_entering(
         note_statics(cx, id);
         cx.st().zone_push(Zone::BATTLEFIELD, id);
         emblem_as_it_arrives(cx, &entering, id);
+        copy_effects_trigger(cx, &entering, id);
         events.push(match spell {
             Some(spell) => Event::ZoneChange { old: spell.object, new: id, from: Zone::STACK, to: Zone::BATTLEFIELD, part: false, reason: ZoneReason::Resolve, put_by, enchanted_left: None, from_revealed_hand: false, to_revealed_hand: false, shuffled_in: false, arranged: false, arranged_first: false, sent_by: ObjectId::NONE },
             None => Event::ZoneChange { old: id, new: id, from: Zone::GONE, to: Zone::BATTLEFIELD, part: false, reason: ZoneReason::Created, put_by, enchanted_left: None, from_revealed_hand: false, to_revealed_hand: false, shuffled_in: false, arranged: false, arranged_first: false, sent_by: ObjectId::NONE },
@@ -7578,6 +7598,7 @@ mod tests {
             counters: [0; CounterKind::COUNT],
             copy: None,
             copy_counters: [0; CounterKind::COUNT],
+            copied: None,
             prepared: false,
             chosen_color: None,
             chosen_subtype: None, chosen_subtype_pair: None,

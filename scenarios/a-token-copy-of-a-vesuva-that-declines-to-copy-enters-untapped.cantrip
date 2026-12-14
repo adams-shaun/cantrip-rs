@@ -1,0 +1,27 @@
+# The token Applied Geometry makes of a Vesuva that copied nothing has Vesuva's ability, and is a copy already when that applies.
+# Declined, that ability has it copy nothing, so it doesn't enter tapped (CR 614.1c; Vesuva's ruling).
+[Bot1 Deck]
+Vesuva
+Gleemox x4
+Applied Geometry
+Island x20
+[Bot2 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Vesuva.Play
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Pass
+Bot1.Battlefield.Gleemox#1.Activate(Color: Green)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Blue)
+Bot1.Hand.Applied Geometry.Cast(Bot1.Battlefield.Vesuva)
+Bot1.Pass
+Bot1.Decline
+[Expect]
+Turn = 1
+Bot1.Battlefield.Vesuva#2.Tapped = false
+Bot1.Battlefield.Vesuva#2.Counters.PlusOnePlusOne = 6

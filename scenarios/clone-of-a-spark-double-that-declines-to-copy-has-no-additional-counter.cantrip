@@ -1,0 +1,46 @@
+# Clone enters as a copy of a Spark Double that copied nothing (alive by Deanna Troi's counter), and its controller declines the
+# ability it copied. Only a Spark Double that enters as a copy has the additional +1/+1 counter, an exception of that copy effect
+# (CR 707.9e), so the Clone has Deanna Troi's counter alone.
+[Bot1 Deck]
+Gleemox x4
+Deanna Troi, Psychic Counsel
+Spark Double
+Clone
+Memnite
+Island x20
+[Bot2 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Pass
+Bot1.Battlefield.Gleemox#1.Activate(Color: White)
+Bot1.Battlefield.Gleemox#2.Activate(Color: White)
+Bot1.Hand.Deanna Troi, Psychic Counsel.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Blue)
+Bot1.Hand.Spark Double.Cast
+Bot1.Pass
+Bot1.Decline
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+? Bot1.Battlefield.Spark Double.Counters.PlusOnePlusOne = 1
+[T5 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Blue)
+Bot1.Hand.Clone.Cast
+Bot1.Pass
+Bot1.Accept
+Bot1.Target(Spark Double)
+Bot1.Decline
+[Expect]
+Turn = 5
+Bot1.Battlefield.Spark Double#2.Counters.PlusOnePlusOne = 1

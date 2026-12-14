@@ -422,6 +422,7 @@ fn an_aura_with_no_enchant_ability_may_enchant_anything() {
         counters: [0; CounterKind::COUNT],
         copy: None,
         copy_counters: [0; CounterKind::COUNT],
+        copied: None,
         prepared: false,
         chosen_color: None,
         chosen_subtype: None, chosen_subtype_pair: None,

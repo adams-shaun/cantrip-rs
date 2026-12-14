@@ -631,10 +631,9 @@ searches only the values those players have. An activated ability's defined X is
   all once one sends it elsewhere (`ops::rejudge_entering`), its own replacements read off what it enters as - so `Query::chars` and `Query::lost_all_abilities` of the entering object answer as it would be
   there ("creatures your opponents control enter tapped" taps a Forest Life and Limb would make a creature; Containment
   Priest exiles a card entering transformed into a creature) - asked only where a replacement effect could apply
-  (`replace::possible`) or a counter ban could limit its counters. A card's own replacement that must judge it so while it
-  applies - a copy replacement's exception, decided on the copy it has just chosen (CR 616.1c, 707.9b: Spark Double's "an
-  additional +1/+1 counter on it if it's a creature", a copy of Sol Ring under March of the Machines getting it) - asks
-  `Game::entering_chars(&Entering)`, the same `as_it_would_exist` over the entry as it stands. The copiable values a copy
+  (`replace::possible`) or a counter ban could limit its counters. A copy effect's additional counters (`CopyAlso::counters`,
+  CR 707.9e-f: Spark Double's "an additional +1/+1 counter on it if it's a creature", a copy of Sol Ring under March of the
+  Machines getting it) are judged by it too, on the copy it enters as. The copiable values a copy
   effect gave a land whose subtype is set, other than abilities, stay: CR 305.7 lists copiable effects among the sources of
   the abilities it loses, against the abilities other effects granted, which it keeps.
 - **Ordered subtype choices (CR 614.12a, 607.2d)**: an entering permanent can choose a typed pair of subtypes.
@@ -653,8 +652,16 @@ searches only the values those players have. An activated ability's defined X is
   first, then one that has it enter back face up (daybound at night, judged on the copy, `ops::enters_by_daybound`), then
   the rest. A card's own copy replacement is its typed `CardDef::enters_as_copy` (built with
   `cantrip_mechanics::copy::enter_as_copy*`), which `ops::prepare_entry` runs first; a plain `CardDef::enters` that makes it a
-  copy stops a verifying run (`ops::verify_no_copy_in_enters`), so the engine, not a card, decides what is a copy
-  replacement. Copy replacements from other sources - Essence of the Wild's "creatures you control enter as a copy",
+  copy stops a verifying run (`ops::enters_tier_fault`), so the engine, not a card, decides what is a copy
+  replacement. What it becomes a copy of may have one too (a Clone that copied nothing, CR 707.9a): that is applied next, a new
+  effect each time, until one makes no copy (CR 616.1f). What a copy effect does besides giving copiable values is data given with
+  the copy (`CopyAlso`, by `Entering::enter_as_copy_of`): an exception that is an additional effect ("except it enters with an
+  additional +1/+1 counter on it if it's a creature") and a linked "When you do". `Entering::copied` holds the last copy effect's
+  alone, so an earlier one's never happens (CR 707.9e, 707.9g): `ops::prepare_entry` gives the counters once no copy replacement
+  is left to apply, and the trigger is made as the permanent arrives, so an entry sent elsewhere makes none. Dominion Saboteur's
+  "If you do, it enters with ..." and Vesuva's "enter tapped" are neither: the card does them as its effect applies, on
+  what `copy::enter_as_copy_and` answers, and they stay. Primal Clay's "it becomes your choice of ..." is applied in the same
+  place but copies nothing (CR 707.2), so it is no other copy effect. Copy replacements from other sources - Essence of the Wild's "creatures you control enter as a copy",
   Mystic Reflection's - are not built yet; when one is, it must take the same place, before the back-face-up one.
   Daybound only ever turns an entry over: a face an instruction or CR 707.8a gave it stays. The rest (CR 616.1e) - its own
   `CardDef::enters` and those of what it enters as a copy of (CR 707.9a), which `prepare_entry` only notes as still to apply

@@ -1,0 +1,36 @@
+# Vesuvan Doppelganger enters as a copy of Voq, Torchbearer, who copied nothing, without his color. The ability it copied then has
+# nothing to copy and makes no copy, so its color is still its own (CR 707.9c, 613.2a): blue, not Voq's black.
+[Bot1 Deck]
+Gleemox x4
+Voq, Torchbearer
+Vesuvan Doppelganger
+Island x20
+[Bot2 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Pass
+Bot1.Battlefield.Gleemox#1.Activate(Color: Black)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Black)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Black)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Black)
+Bot1.Hand.Voq, Torchbearer.Cast
+Bot1.Pass
+Bot1.Hand.Island.Play
+[T3 Bot1.Main1]
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Blue)
+Bot1.Hand.Vesuvan Doppelganger.Cast
+Bot1.Pass
+Bot1.Accept
+Bot1.Choose(Voq, Torchbearer#2)
+[Expect]
+Turn = 3
+Bot1.Battlefield.Voq, Torchbearer.Colors = Blue
+Bot1.Graveyard = Voq, Torchbearer

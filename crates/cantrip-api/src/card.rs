@@ -97,6 +97,11 @@ pub struct Entering {
     /// or lore counters the copy enters with, so they don't count in judging whether it has those
     /// (`ops::apply_intrinsic_past_copy`). A card never reads or sets it.
     pub copy_counters: [i32; CounterKind::COUNT],
+    /// The last copy effect applied to it as it enters, and what that effect does besides giving it its copiable values
+    /// (`Entering::enter_as_copy_of`). None where none was applied: its own characteristics, or those its maker gave it (a token
+    /// copy's, a bestowed or prototyped spell's). A card never reads or sets it: whether its own effect made a copy is what
+    /// `cantrip_mechanics::copy::enter_as_copy_and` answers.
+    pub copied: Option<CopyMade>,
     /// It enters prepared (CR 723.2).
     pub prepared: bool,
     /// The color or type chosen as it enters (CR 614.12), kept on the permanent.
@@ -160,6 +165,45 @@ pub struct Entering {
     pub counters_if: Option<CountersIf>,
 }
 
+impl Entering {
+    /// Has it enter as a copy of `original` (CR 707.5), with the copiable `values` the copy effect gives it - the original's, as its
+    /// exceptions change them (CR 707.9a-d) - and with what that effect does besides (`also`). Every copy replacement applies
+    /// its copy through this (`cantrip_mechanics::copy::enter_as_copy_and` does): a later one takes the place of what an earlier
+    /// one gave, its additional effect included (CR 707.9e, 707.9g).
+    pub fn enter_as_copy_of(&mut self, original: ObjectId, values: Copiable, also: CopyAlso) {
+        self.copy = Some(values);
+        self.copied = Some(CopyMade { original, also });
+    }
+}
+
+/// A copy effect applied to a permanent as it enters (`Entering::copied`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CopyMade {
+    /// What it enters as a copy of: "that card" of `CopyAlso::when_you_do`.
+    pub original: ObjectId,
+    pub also: CopyAlso,
+}
+
+/// What a copy replacement does besides giving the permanent copiable values. If another copy effect is applied to the permanent
+/// after it, none of this happens (CR 707.9e, 707.9g), so the card only says what it is and the engine does it once the last copy
+/// effect has been applied: the counters then (`ops::prepare_entry`), the trigger as the permanent arrives. A sentence of
+/// its own that is neither an exception nor a triggered ability ("If you do, it enters with ...": Dominion Saboteur) is part of
+/// how the effect has it enter, which no later copy effect undoes, and is not given here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CopyAlso {
+    /// "Except it enters with an additional [kind] counter on it if it's a [quality]" (CR 707.9e): judged on the permanent as it
+    /// would exist as that copy (CR 707.9f, 614.12). Spark Double prints it.
+    pub counters: Option<CountersIf>,
+    /// "When you do, ..." (CR 603.11, 603.12, 707.9g): the linked ability, which triggers as the permanent enters, about what it
+    /// copied (`StackItem::subject`). Superior Spider-Man prints it.
+    pub when_you_do: Option<AbilityRef>,
+}
+
+impl CopyAlso {
+    /// The copy effect gives copiable values and nothing more.
+    pub const NONE: CopyAlso = CopyAlso { counters: None, when_you_do: None };
+}
+
 /// What an entering permanent is asked to be by `CountersIf`: "if it's a creature", "if it's a Spacecraft".
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EnteringIs {
@@ -183,7 +227,7 @@ impl EnteringIs {
 /// counters of its kind. Chief Montgomery Scott ("X additional +1/+1 counters on it if it's a creature and X additional
 /// charge counters on it if it's a Spacecraft"), What Must Be Done ("two additional +1/+1 counters on it if it's a
 /// creature") and Semester's End ("an additional +1/+1 counter on it if it's a creature and an additional loyalty counter on
-/// it if it's a planeswalker") print it.
+/// it if it's a planeswalker") print it. A copy effect's exception is one too (`CopyAlso::counters`: Spark Double).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CountersIf {
     pub amount: i32,
@@ -4558,7 +4602,10 @@ pub struct CardDef {
     pub enters: Option<Enters>,
     /// Its replacement that has it enter as a copy (CR 707.9): "you may have this creature enter as a copy of ..." (Clone,
     /// Glasspool Mimic; built with `cantrip_mechanics::copy::enter_as_copy*`). Applied before every other replacement of how
-    /// it enters, a back face up included, which is then judged on the copy (CR 616.1c, 616.1d, 702.145b).
+    /// it enters, a back face up included, which is then judged on the copy (CR 616.1c, 616.1d, 702.145b). The one of what it
+    /// became a copy of is applied next, and so on until one makes no copy (CR 616.1f). One that changes the permanent's own
+    /// copiable values and copies nothing (CR 707.2: Primal Clay's "it becomes your choice of ...") goes here too: it is no copy
+    /// effect, so it sets `Entering::copy` itself, and what an earlier copy effect does besides still happens.
     pub enters_as_copy: Option<Enters>,
     /// Its "as this transforms into [this face]" ability (CR 701.27i), on the face it is printed on: applied as the permanent
     /// turns over to this face. See `AsTransforms`.

@@ -1,0 +1,44 @@
+# The token Applied Geometry makes of a Superior Spider-Man who copied nothing has Mind Swap, by which it enters as a copy of the Memnite
+# card in the graveyard: its "When you do, exile that card" triggers as the token is created (CR 111.1, 603.11, 707.9a).
+[Bot1 Deck]
+Gleemox x4
+Superior Spider-Man
+Entomb
+Applied Geometry
+Island x10
+Memnite
+Island x10
+[Bot2 Deck]
+Island x20
+[Actions]
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Pass
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Black)
+Bot1.Hand.Superior Spider-Man.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Black)
+Bot1.Hand.Entomb.Cast
+Bot1.Pass
+Bot1.Search(Memnite)
+[T5 Bot1.Main1]
+Bot1.Battlefield.Gleemox#1.Activate(Color: Green)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Blue)
+Bot1.Hand.Applied Geometry.Cast(Bot1.Battlefield.Superior Spider-Man)
+Bot1.Pass
+Bot1.Accept
+? Stack.Count = 1
+Bot1.Pass
+[T5 Bot1.Main2]
+[Expect]
+Turn = 5
+Exile = Memnite
+Bot1.Battlefield.Superior Spider-Man#2.Power = 10

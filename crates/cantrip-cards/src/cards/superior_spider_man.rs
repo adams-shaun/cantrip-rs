@@ -20,24 +20,21 @@ fn copyable(g: &dyn Game) -> Vec<ObjectId> {
 /// Spider-Man and he's a 4/4 Spider Human Hero in addition to his other types. When you do, exile that card." A copy as he
 /// enters (CR 614.1c, 707.1); the exceptions are part of the copy's own copiable values (CR 707.9b), and the stated power and
 /// toughness mean a defining ability of the copied card is not copied (CR 707.9d). Nothing is asked when no graveyard has a
-/// creature card. "When you do" is a reflexive trigger (CR 603.12) that exile that card.
+/// creature card. "When you do" is a linked reflexive trigger (CR 603.11, 603.12) that exiles that card; it doesn't trigger if another
+/// copy effect is applied to him next (a Clone card's, CR 707.9g).
 fn mind_swap(g: &mut dyn Game, entry: &mut Entering) -> Result<(), Suspend> {
     let entering = entry.object;
-    let controller = entry.controller;
     let cards = copyable(g);
-    let Some(chosen) = copy::choose_copy_of_one_of(g, entry, &cards, &ASK)? else { return Ok(()) };
-    let words = g.words(entering);
-    entry.copy = Some(
-        g.copiable_values(chosen)
-            .named("Superior Spider-Man")
+    let exception = |q: &dyn Query, copy: Copiable| {
+        let words = q.words(entering);
+        copy.named("Superior Spider-Man")
             .sized(4, 4)
             .with_subtype(words.subtype(Subtype::Spider))
             .with_subtype(words.subtype(Subtype::Human))
-            .with_subtype(words.subtype(Subtype::Hero)),
-    );
-    let me = g.card_id(&CARD);
-    g.reflexive_trigger(entering, controller, AbilityRef::delayed(me, 0), Target::Object(chosen));
-    Ok(())
+            .with_subtype(words.subtype(Subtype::Hero))
+    };
+    let when_you_do = CopyAlso { when_you_do: Some(AbilityRef::delayed(g.card_id(&CARD), 0)), ..CopyAlso::NONE };
+    copy::enter_as_copy_and(g, entry, &cards, exception, when_you_do, &ASK).map(|_| ())
 }
 
 /// When you do, exile that card: nothing if it has left the graveyard by now, being a new object (CR 400.7).

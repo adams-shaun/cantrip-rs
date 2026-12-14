@@ -451,8 +451,10 @@ fn its_loyalty_is_ordered_where_it_lets_an_effect_apply_before_another() {
 
 fn as_the_first_there(g: &mut dyn cantrip_api::Game, entering: &mut Entering) -> Result<(), Suspend> {
     let first = g.state().battlefield()[0];
-    entering.copy = Some(g.copiable_values(first));
-    entering.counters[LOYALTY] += 1;
+    // Whichever of the two it is.
+    let parts = &[(CounterKind::Loyalty, EnteringIs::Type(CardType::Planeswalker)), (CounterKind::Loyalty, EnteringIs::Type(CardType::Creature))];
+    let counters = CountersIf { amount: 1, parts };
+    entering.enter_as_copy_of(first, g.copiable_values(first), CopyAlso { counters: Some(counters), ..CopyAlso::NONE });
     Ok(())
 }
 

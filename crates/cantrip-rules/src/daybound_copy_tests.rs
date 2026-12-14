@@ -28,7 +28,7 @@ static ADMIRER_ID: std::sync::OnceLock<CardId> = std::sync::OnceLock::new();
 /// "Enters as a copy of the Admirer" (Mystic Reflection's replacement, in the example).
 fn as_the_admirer(g: &mut dyn cantrip_api::Game, entering: &mut Entering) -> Result<(), Suspend> {
     let _ = g;
-    entering.copy = Some(Copiable::of(*ADMIRER_ID.get().expect("the table is built")));
+    entering.enter_as_copy_of(ObjectId::NONE, Copiable::of(*ADMIRER_ID.get().expect("the table is built")), CopyAlso::NONE);
     Ok(())
 }
 
@@ -86,7 +86,7 @@ static PLAIN_ID: std::sync::OnceLock<CardId> = std::sync::OnceLock::new();
 
 /// "You may have this creature enter as a copy of the Plain" (a Clone's replacement, CR 707.9).
 fn as_the_plain(_: &mut dyn cantrip_api::Game, entering: &mut Entering) -> Result<(), Suspend> {
-    entering.copy = Some(Copiable::of(*PLAIN_ID.get().expect("the table is built")));
+    entering.enter_as_copy_of(ObjectId::NONE, Copiable::of(*PLAIN_ID.get().expect("the table is built")), CopyAlso::NONE);
     Ok(())
 }
 

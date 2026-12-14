@@ -3784,10 +3784,6 @@ impl cantrip_api::Game for Cx<'_> {
         static_rules::cant_gain_control(self, self.cards(), permanent, player)
     }
 
-    fn entering_chars(&mut self, entering: &Entering) -> Chars {
-        ops::as_it_would_exist(self, entering).chars
-    }
-
     fn put_onto_battlefield_with_counters(&mut self, object: ObjectId, controller: PlayerId, tapped: bool, counters: &[(CounterKind, i32)]) -> Result<ObjectId, Suspend> {
         ops::put_onto_battlefield_with(self, &[(object, controller, tapped)], ZoneReason::Other, counters)
             .map(|v| v.first().copied().unwrap_or(object))

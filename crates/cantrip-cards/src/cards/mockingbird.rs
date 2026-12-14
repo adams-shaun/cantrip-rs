@@ -26,10 +26,8 @@ fn enter_as_copy(g: &mut dyn Game, entry: &mut Entering) -> Result<(), Suspend> 
         .copied()
         .filter(|&id| id != entering && g.chars(id).is(CardType::Creature) && g.mana_value(id) <= spent)
         .collect();
-    copy::enter_as_copy_of_one_of(g, entry, &candidates, |_, copy| copy.with_keyword(Keyword::Flying), &ASK)?;
-    let bird = g.words(entering).subtype(Subtype::Bird);
-    entry.copy = entry.copy.map(|copy| copy.with_subtype(bird));
-    Ok(())
+    let exception = |q: &dyn Query, copy: Copiable| copy.with_keyword(Keyword::Flying).with_subtype(q.words(entering).subtype(Subtype::Bird));
+    copy::enter_as_copy_of_one_of(g, entry, &candidates, exception, &ASK)
 }
 
 pub static CARD: CardDef = CardDef { enters_as_copy: Some(enter_as_copy), ..oracle::MOCKINGBIRD };

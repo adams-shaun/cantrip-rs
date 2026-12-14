@@ -95,12 +95,12 @@ static ARBOR: CardDef = CardDef {
 static WASTE: CardDef = CardDef { name: "Entry Ban Test Waste", has_cost: false, types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
 
 fn as_a_bear(g: &mut dyn cantrip_api::Game, entering: &mut Entering) -> Result<(), Suspend> {
-    entering.copy = Some(Copiable::of(g.card_id(&BEAR)));
+    entering.enter_as_copy_of(ObjectId::NONE, Copiable::of(g.card_id(&BEAR)), CopyAlso::NONE);
     Ok(())
 }
 
 fn as_a_waste(g: &mut dyn cantrip_api::Game, entering: &mut Entering) -> Result<(), Suspend> {
-    entering.copy = Some(Copiable::of(g.card_id(&WASTE)));
+    entering.enter_as_copy_of(ObjectId::NONE, Copiable::of(g.card_id(&WASTE)), CopyAlso::NONE);
     Ok(())
 }
 
@@ -118,7 +118,7 @@ fn shift_as_a_bear(g: &mut dyn cantrip_api::Game, entering: &mut Entering) -> Re
 }
 
 fn as_the_shifting_land(g: &mut dyn cantrip_api::Game, entering: &mut Entering) -> Result<(), Suspend> {
-    entering.copy = Some(Copiable::of(g.card_id(&SHIFTING_LAND)));
+    entering.enter_as_copy_of(ObjectId::NONE, Copiable::of(g.card_id(&SHIFTING_LAND)), CopyAlso::NONE);
     Ok(())
 }
 
@@ -258,6 +258,7 @@ const ENTERING: Entering = Entering {
     counters: [0; CounterKind::COUNT],
     copy: None,
     copy_counters: [0; CounterKind::COUNT],
+    copied: None,
     prepared: false,
     chosen_color: None,
     chosen_subtype: None,

@@ -52,7 +52,7 @@ fn clay_entry(g: &mut dyn Rules, entry: &mut Entering) -> Result<(), Suspend> {
 fn elf_copy(g: &mut dyn Rules, entry: &mut Entering) -> Result<(), Suspend> {
     let mut copy = Copiable::of(g.card_id(&CLAY));
     copy.words = Words::NONE.changed(Word::Subtype(Subtype::Wall), Word::Subtype(Subtype::Elf));
-    entry.copy = Some(copy);
+    entry.enter_as_copy_of(ObjectId::NONE, copy, CopyAlso::NONE);
     Ok(())
 }
 static WALKER: CardDef = CardDef {
@@ -351,6 +351,7 @@ fn entry(id: ObjectId, copy: Option<Copiable>) -> Entering {
         counters: [0; CounterKind::COUNT],
         copy,
         copy_counters: [0; CounterKind::COUNT],
+        copied: None,
         prepared: false,
         riot_haste: false,
         chosen_color: None,

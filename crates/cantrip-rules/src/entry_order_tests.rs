@@ -535,6 +535,7 @@ fn an_own_enters_out_of_its_tier_stops_a_verifying_run() {
             counters: [0; CounterKind::COUNT],
             copy: None,
             copy_counters: [0; CounterKind::COUNT],
+            copied: None,
             prepared: false,
             chosen_color: None,
             chosen_subtype: None, chosen_subtype_pair: None,
@@ -569,6 +570,28 @@ fn an_own_enters_out_of_its_tier_stops_a_verifying_run() {
             assert_eq!(crate::ops::enters_tier_fault(&before, &after).is_some(), out_of_tier, "{}", def.name);
         }
     }
+}
+
+/// A copy replacement that makes it a copy of the first permanent there and doesn't say so (`Entering::enter_as_copy_of`).
+fn an_untold_copy(g: &mut dyn cantrip_api::Game, entering: &mut Entering) -> Result<(), Suspend> {
+    let first = g.state().battlefield()[0];
+    entering.copy = Some(g.copiable_values(first));
+    Ok(())
+}
+
+static UNTOLD: CardDef = CardDef { name: "Entry Order Untold Copy", enters_as_copy: Some(an_untold_copy), ..TAPLAND };
+
+/// The engine drops an earlier copy effect's additional effects for a later one's (CR 707.9e, 707.9g), so it has to be told of
+/// each: a `CardDef::enters_as_copy` that makes a copy without `Entering::enter_as_copy_of` stops a verifying run.
+#[test]
+fn a_copy_replacement_that_does_not_say_it_made_a_copy_stops_a_verifying_run() {
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &TAPLAND, &UNTOLD])));
+    let mut g = Game::new(table, &Setup { decks: vec![vec![table.id_of(&FILLER); 5]; 2], ..Default::default() });
+    put(&mut g, &TAPLAND, YOU, Zone::BATTLEFIELD);
+    let id = put(&mut g, &UNTOLD, YOU, Zone::hand(YOU));
+    let mut c = crate::Cx { g: &mut g, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
+    let entered = std::panic::AssertUnwindSafe(|| crate::ops::put_onto_battlefield_with(&mut c, &[(id, YOU, false)], ZoneReason::Other, &[]).is_ok());
+    assert_eq!(std::panic::catch_unwind(entered).is_err(), crate::layers::verifying());
 }
 
 /// The line offered for a permanent's own entering replacement: its static ability's, not reminder text's nor a triggered
