@@ -1,5 +1,6 @@
-//! Model CR 903.9b's optional commander-to-command-zone replacement as a deterministic effect:
-//! one card headed from hand to library goes elsewhere, so it was not put on the library.
+//! Model CR 903.9b's optional commander-to-command-zone replacement as a deterministic effect: one card headed from hand to
+//! library goes elsewhere. "That many cards" counts every card the instruction moved, that one too, wherever it ended up (the
+//! rulings of Glimpse of Tomorrow, 2021-06-18, and Settle the Wreckage, 2026-06-29).
 use std::sync::OnceLock;
 use cantrip_engine::*;
 use cantrip_script::{GameScript, run_on};
@@ -21,7 +22,7 @@ fn table() -> &'static CardTable {
     TABLE.get_or_init(|| CardTable::new(cantrip_cards::all().into_iter().chain([&REROUTER])))
 }
 #[test]
-fn mask_counts_only_cards_put_on_library() {
+fn mask_counts_every_card_moved_wherever_it_ended_up() {
     let script = GameScript::parse(r#"
 [Bot1 Deck]
 Probe Commander Replacement
@@ -56,10 +57,11 @@ Bot1.Battlefield.Jester's Mask.Activate(Bot2)
 Bot1.Pass
 Bot2.Pass
 Bot2.Arrange(Memnite; Mountain#1; Mountain#2; Mountain#3; Mountain#4; Mountain#5; Mountain#6)
-! Bot1.Search(Mountain; Forest; Forest; Forest; Forest; Forest; Forest)
-Bot1.Search(Mountain; Forest; Forest; Forest; Forest; Forest)
+? Bot2.Library.Count = 25
+! Bot1.Search(Mountain; Forest; Forest; Forest; Forest; Forest)
+Bot1.Search(Mountain; Forest; Forest; Forest; Forest; Forest; Forest)
 [Expect]
-Bot2.Hand.Count = 6
+Bot2.Hand.Count = 7
 Bot2.Shuffles = 1
 "#, "mask-redirect").unwrap();
     let result = run_on(&script, table());
