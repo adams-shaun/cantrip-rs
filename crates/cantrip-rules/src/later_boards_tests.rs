@@ -3,7 +3,7 @@
 //! the graveyard lends something; and the mana of a card in the hand. Over test cards, each case by name and then every small
 //! board of them held to the game itself: every order of every activation, played.
 
-use crate::actions::{attack_total_payable, available, can_afford, priority_options};
+use crate::actions::{attack_total_payable, available, can_afford, priority_options, x_bound};
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind, Linked};
@@ -45,6 +45,7 @@ static ELVES: CardDef = creature("Later Elves", &[mana_ability(TAP, add(Mana::G)
 static BEAR: CardDef = creature("Later Bear", &[]);
 /// Ashnod's Altar, an enchantment so that Collector Ouphe leaves it be; Krark-Clan Ironworks; Phyrexian Tower.
 static ALTAR: CardDef = card("Later Altar", ENCHANTMENT, &[mana_ability(Cost::sacrifice(1, is_creature), add_n(Mana::C, 2), "Sacrifice a creature: Add {C}{C}.")]);
+static ARTIFACT_ALTAR: CardDef = CardDef { name: "Later Artifact Altar", types: ARTIFACT, ..ALTAR };
 static IRONWORKS: CardDef = card("Later Ironworks", ENCHANTMENT, &[mana_ability(Cost::sacrifice(1, is_artifact), add_n(Mana::C, 2), "Sacrifice an artifact: Add {C}{C}.")]);
 static TOWER: CardDef = card(
     "Later Tower",
@@ -131,6 +132,8 @@ static OOZE: CardDef = CardDef {
     delayed: &[mana_ability(TAP, add(Mana::W), "{T}: Add {W}.")],
     ..creature("Later Ooze", &[])
 };
+/// The same of an enchantment.
+static STILL_OOZE: CardDef = CardDef { name: "Later Still Ooze", types: ENCHANTMENT, power: None, toughness: None, ..OOZE };
 /// Pinnacle Starcage, a creature too, and an artifact that holds nothing: what they hold is put in exile by the test (`hold`).
 static CAGE: CardDef = CardDef { types: TypeSet::of(&[CardType::Artifact, CardType::Creature]), ..creature("Later Cage", &[]) };
 /// Elvish Spirit Guide, and Simian Spirit Guide.
@@ -261,9 +264,91 @@ static FORAGING: CardDef = card(
 );
 const EXILE_TWO: ExtraCost = ExtraCost { text: "Exile two cards from your graveyard", cost: exile_from_graveyard(2) };
 const EAT: ExtraCost = ExtraCost { text: "Sacrifice an artifact", cost: Cost::sacrifice(1, is_artifact) };
+/// Gemstone Mine, on the battlefield with its last mining counter (`put`); Crime Novelist's second ability, for a land; and an
+/// ability that sacrifices a Bear of its controller's as it resolves, as none printed does.
+static MINE: CardDef = card(
+    "Later Mine",
+    LAND,
+    &[mana_ability(
+        TAP.and(remove_counters(CounterKind::Mining, 1)),
+        add_any_color(1).by(|g, asker, color| {
+            g.add_mana(asker.controller, color.unwrap_or(Color::White).mana(), 1);
+            if g.obj(asker.source).counters(CounterKind::Mining) == 0 {
+                g.sacrifice(asker.controller, &[asker.source]);
+            }
+            Ok(())
+        }),
+        "{T}, Remove a mining counter from this land: Add one mana of any color. If there are no mining counters on this land, sacrifice it.",
+    )],
+);
+static NOVELIST: CardDef = card(
+    "Later Novelist",
+    ENCHANTMENT,
+    &[triggered(
+        when_asked(EventMask::ZONE_CHANGE, |q, me, event| match *event {
+            Event::ZoneChange { old, reason: ZoneReason::Sacrifice, .. } if q.controller(old) == me.controller && q.chars(old).is(CardType::Land) => Fired::about(Target::Object(old)),
+            _ => None,
+        }),
+        |g, item| {
+            g.add_mana(item.controller, Mana::R, 1);
+            Ok(())
+        },
+        "Whenever you sacrifice a land, add {R}.",
+    )
+    .mana_ability(TriggeredMana::One(Mana::R))],
+);
+/// Rampaging Ferocidon; Dauthi Voidwalker, but for whose graveyard; and Control Magic, an artifact as under Mycosynth Lattice.
+static UNGAINING: CardDef = CardDef { cant_gain_life: &[|_, _, _| true], ..creature("Later Ungaining", &[]) };
+static VOIDING: CardDef = CardDef { replacements: RESTING.replacements, ..creature("Later Voiding", &[]) };
+static STEALING: CardDef = CardDef {
+    statics: &[control_changing(|q, source, id, _| q.state().obj(source).attached_to == Some(id), "You control enchanted permanent.")],
+    ..card("Later Stealing", ARTIFACT, &[])
+};
+static FEEDING: CardDef = card(
+    "Later Feeding",
+    LAND,
+    &[mana_ability(
+        TAP,
+        add(Mana::B).by(|g, asker, _| {
+            g.add_mana(asker.controller, Mana::B, 1);
+            let bears: Vec<ObjectId> = g.state().battlefield().iter().copied().filter(|&id| g.chars(id).name == "Later Bear").collect();
+            g.sacrifice(asker.controller, &bears);
+            Ok(())
+        }),
+        "{T}: Add {B}. Then sacrifice each Later Bear.",
+    )],
+);
 const SORCERY: TypeSet = TypeSet::of(&[CardType::Sorcery]);
 static CONVOKING: CardDef = CardDef { cost: mana("{2}{W}"), pay_with: PayWith { convoke: true, ..PayWith::NONE }, ..card("Later Convoking", SORCERY, &[]) };
 static ASSISTED: CardDef = CardDef { cost: mana("{3}"), pay_with: PayWith { assist: true, ..PayWith::NONE }, ..card("Later Assisted", SORCERY, &[]) };
+/// One of {7}, and one of {7} with delve.
+static GREAT: CardDef = CardDef { cost: mana("{7}"), ..card("Later Great", SORCERY, &[]) };
+static DELVING: CardDef = CardDef { pay_with: PayWith { delve: true, ..PayWith::NONE }, name: "Later Delving", ..GREAT };
+static ASSISTED_FIVE: CardDef = CardDef { name: "Later Assisted Five", cost: mana("{5}"), ..ASSISTED };
+static ASSISTED_SIX: CardDef = CardDef { name: "Later Assisted Six", cost: mana("{6}"), ..ASSISTED };
+static ASSISTED_EIGHT: CardDef = CardDef { name: "Later Assisted Eight", cost: mana("{8}"), ..ASSISTED };
+/// Those the caster pays for with more than mana: creatures tapped, cards exiled from their graveyard, artifacts tapped.
+const CONVOKED: PayWith = PayWith { assist: true, convoke: true, ..PayWith::NONE };
+const DELVED: PayWith = PayWith { assist: true, delve: true, ..PayWith::NONE };
+static CONVOKED_FIVE: CardDef = CardDef { name: "Later Convoked Five", pay_with: CONVOKED, ..ASSISTED_FIVE };
+static CONVOKED_SEVEN: CardDef = CardDef { name: "Later Convoked Seven", cost: mana("{7}"), ..CONVOKED_FIVE };
+static CONVOKED_NINE: CardDef = CardDef { name: "Later Convoked Nine", cost: mana("{9}"), ..CONVOKED_FIVE };
+static DELVED_SIX: CardDef = CardDef { name: "Later Delved Six", pay_with: DELVED, ..ASSISTED_SIX };
+static DELVED_EIGHT: CardDef = CardDef { name: "Later Delved Eight", cost: mana("{8}"), ..DELVED_SIX };
+static DELVED_TEN: CardDef = CardDef { name: "Later Delved Ten", cost: mana("{10}"), ..DELVED_SIX };
+static IMPROVISED_SEVEN: CardDef = CardDef { name: "Later Improvised Seven", pay_with: PayWith { assist: true, improvise: true, ..PayWith::NONE }, ..CONVOKED_SEVEN };
+static ASSISTED_RED: CardDef = CardDef { name: "Later Assisted Red", cost: mana("{2}{R}"), ..ASSISTED };
+static ASSISTED_X: CardDef = CardDef { name: "Later Assisted X", cost: mana("{X}{R}"), ..ASSISTED };
+/// "Add {R}. Spend this mana only to cast spells with mana value 5 or greater", of an artifact; and a ban on those of 14 or less.
+/// A creature spell of {2}{R}; Pillar of Origins with Spirit named; and Arcane Adaptation, of spells.
+static ASSISTED_CREATURE: CardDef = CardDef { name: "Later Assisted Creature", types: CREATURE, power: Some(1), toughness: Some(1), ..ASSISTED_RED };
+static PILLAR: CardDef = card("Later Pillar", ARTIFACT, &[mana_ability(TAP, add(Mana::R).only_for(ManaRestriction::Subtypes(SubtypeSpells::of(Subtype::Spirit))), "{T}: Add {R}. Spend this mana only to cast a Spirit spell.")]);
+static ADAPTING: CardDef = CardDef {
+    statics: &[static_ability(Layer::Type, |q, _, id, _| q.state().obj(id).zone.is(ZoneKind::Stack), |_, _, chars| chars.subtypes = chars.subtypes.with(Subtype::Spirit), "Spells are Spirits.").everywhere()],
+    ..card("Later Adapting", ENCHANTMENT, &[])
+};
+static GRAND: CardDef = card("Later Grand", ARTIFACT, &[mana_ability(TAP, add(Mana::R).only_for(ManaRestriction::mana_value_at_least(5)), "{T}: Add {R}. Spend this mana only to cast spells with mana value 5 or greater.")]);
+static GREAT_ONLY: CardDef = CardDef { spell_rules: &[|q, _, _, spell| q.mana_value(spell) >= 15], ..card("Later Great Only", ENCHANTMENT, &[]) };
 static WHITE_OUPHE: CardDef = CardDef { name: "Later White Ouphe", cost: mana("{W}"), ..OUPHE };
 static STUDYING: CardDef = creature("Later Studying", &[ability(cost("{3}, {T}"), nothing, "{3}, {T}: Do nothing.")]);
 static KNIGHT: CardDef = CardDef { cost: mana("{W}"), ..creature("Later Knight", &[]) };
@@ -271,9 +356,11 @@ static KNIGHT: CardDef = CardDef { cost: mana("{W}"), ..creature("Later Knight",
 fn game() -> Game {
     let table: &'static CardTable = Box::leak(Box::new(CardTable::new([
         &FILLER, &FOREST, &RING, &PETAL, &ELVES, &BEAR, &ALTAR, &IRONWORKS, &TOWER, &EXILING, &TAKING, &RETURNING, &PAIR, &DRUM, &OUPHE, &TAXING, &CHEAPER, &SILENCING, &GIVING,
-        &DIGNITARY, &OOZE, &CAGE, &GUIDE, &COSTLY_GUIDE, &SIMIAN, &ENTERING_TAPPED, &RESTING, &PRIEST, &HENGE, &CONFLUENCE, &EATING, &WORKING,
+        &DIGNITARY, &OOZE, &STILL_OOZE, &CAGE, &GUIDE, &COSTLY_GUIDE, &SIMIAN, &ENTERING_TAPPED, &RESTING, &PRIEST, &HENGE, &CONFLUENCE, &EATING, &WORKING,
         &JOINING, &DIGGING, &CONVOKING, &ASSISTED, &KNIGHT, &WHITE_OUPHE, &STUDYING, &ENCHANTING, &HASTENING, &WEAKENING, &MIGHTY, &TENDER,
-        &WEAVING, &GROWING, &COLLECTING, &FORAGING,
+        &WEAVING, &GROWING, &COLLECTING, &FORAGING, &MINE, &NOVELIST, &FEEDING, &UNGAINING, &VOIDING, &STEALING,
+        &ASSISTED_FIVE, &ASSISTED_SIX, &ASSISTED_EIGHT, &ASSISTED_RED, &ASSISTED_X, &GRAND, &GREAT_ONLY, &DELVING, &GREAT, &ARTIFACT_ALTAR,
+        &CONVOKED_FIVE, &CONVOKED_SEVEN, &CONVOKED_NINE, &DELVED_SIX, &DELVED_EIGHT, &DELVED_TEN, &IMPROVISED_SEVEN, &ASSISTED_CREATURE, &PILLAR, &ADAPTING,
     ])));
     let deck = || vec![table.id_of(&FILLER); 10];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
@@ -304,12 +391,23 @@ fn put_in(g: &mut Game, def: &'static CardDef, zone: Zone) -> ObjectId {
 }
 
 fn put(g: &mut Game, def: &'static CardDef) -> ObjectId {
-    let id = g.state.push_obj(Obj::new(g.cards.id_of(def), YOU, Zone::BATTLEFIELD));
+    put_for(g, def, YOU)
+}
+
+fn put_for(g: &mut Game, def: &'static CardDef, player: PlayerId) -> ObjectId {
+    let id = g.state.push_obj(Obj::new(g.cards.id_of(def), player, Zone::BATTLEFIELD));
     let timestamp = g.state.timestamp();
     g.state.update_obj(id, |o| o.timestamp = timestamp);
     g.state.zone_push(Zone::BATTLEFIELD, id);
     g.state.see_statics();
+    if def.name == MINE.name {
+        mining_counter(g, id);
+    }
     id
+}
+
+fn mining_counter(g: &mut Game, id: ObjectId) {
+    cantrip_api::Game::add_counters_by(&mut cx(g), YOU, id, CounterKind::Mining, 1);
 }
 
 /// `def` of `owner`'s, exiled until `by` leaves the battlefield (CR 610.3).
@@ -530,6 +628,33 @@ fn a_card_sacrificed_pays_for_a_mana_ability_from_the_graveyard() {
     }
 }
 
+/// CR 605.3b, 701.21a: a mana ability's own effect may sacrifice its source, as Gemstone Mine's last one does: its card is in the
+/// graveyard for the next one to be paid with, and what waits on a sacrifice adds its mana. One with counters left stays.
+#[test]
+fn a_permanent_sacrificed_by_its_own_effect_has_left_too() {
+    judged(&[&MINE, &TENDER], &[], &["{W}{G}", "{G}{G}"], &["{W}{W}", "{W}{G}{1}"]);
+    judged(&[&MINE, &TENDER, &RESTING], &[], &["{W}"], &["{W}{1}"]);
+    judged(&[&MINE, &COLLECTING], &[], &["{W}"], &["{W}{1}"]);
+    judged(&[&MINE, &NOVELIST], &[], &["{W}{R}"], &["{W}{W}", "{W}{R}{1}"]);
+    judged(&[&MINE, &NOVELIST, &TENDER], &[], &["{W}{R}{G}"], &["{W}{R}{G}{1}"]);
+    for def in [&TENDER, &COLLECTING, &NOVELIST] {
+        let (mut g, source) = board(&[&MINE, def], &[]);
+        let mine = g.state.battlefield().iter().copied().find(|&id| g.cards.get(g.state.obj(id).card).name == MINE.name).expect("the Mine");
+        mining_counter(&mut g, mine);
+        judge(&mut g, source, &["{W}"], &["{W}{1}"]);
+    }
+    // Beside one that takes it, or what something else took: the Bear pays for the Tender, or the Mine does.
+    judged(&[&MINE, &TENDER, &BEAR, &ALTAR], &[], &["{W}{G}{2}"], &["{W}{G}{3}"]);
+    judged(&[&MINE, &TENDER, &TENDER, &PETAL], &[], &["{W}{G}{G}{R}"], &["{W}{G}{G}{R}{1}"]);
+    // What takes another permanent as it resolves is not worked out, wherever that could matter.
+    let unknown = |defs: &[&'static CardDef]| {
+        let a = available(&cx(&mut board(defs, &[]).0), YOU);
+        a.covers(&mana("{20}"))
+    };
+    assert!(unknown(&[&FEEDING, &BEAR, &TENDER]));
+    assert!(!unknown(&[&FEEDING, &ELVES, &TENDER]));
+}
+
 /// More boards than are worth making, a cost that takes several at once, and a card its controller can't see (CR 400.2) leave it
 /// open: anything may be payable, whatever the card is.
 #[test]
@@ -655,20 +780,256 @@ fn what_another_player_could_assist_with_tells_nothing_of_their_hand() {
     }
 }
 
+/// Whether `spell` is offered to you, with `yours` and `theirs` on the battlefield and, under a Cage of theirs, the cards `held`.
+fn assisted(spell: &'static CardDef, yours: &[&'static CardDef], theirs: &[&'static CardDef], held: &[&'static CardDef]) -> bool {
+    let (mut g, _) = board(yours, &[]);
+    for &def in theirs {
+        put_for(&mut g, def, THEM);
+    }
+    for &def in held {
+        let cage = put_for(&mut g, &CAGE, THEM);
+        hold(&mut g, cage, def, YOU);
+    }
+    let spell = put_in(&mut g, spell, Zone::hand(YOU));
+    priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(spell) && o.kind == ActionKind::CastSpell)
+}
+
+/// CR 702.132a: the player who assists activates their mana abilities before the caster does: what they sacrifice holds the caster's
+/// mana back no more. What the caster sacrifices comes too late for them.
+#[test]
+fn what_the_assisting_player_sacrifices_frees_the_casters_mana() {
+    assert!(assisted(&ASSISTED, &[&RING], &[&OUPHE, &ALTAR], &[]));
+    assert!(!assisted(&ASSISTED, &[&RING], &[&OUPHE], &[]));
+    assert!(!assisted(&ASSISTED, &[&RING], &[&BEAR, &TAXING, &TAXING], &[]));
+    assert!(!assisted(&ASSISTED_FIVE, &[&RING], &[&OUPHE, &ALTAR], &[]), "two each");
+    assert!(assisted(&ASSISTED_RED, &[&PETAL], &[&OUPHE, &ALTAR], &[]), "their {{C}}{{C}}, your {{R}}");
+    assert!(!assisted(&ASSISTED_RED, &[&RING], &[&OUPHE, &ALTAR, &PETAL], &[]), "generic mana is all they pay");
+    // A card of yours is back, or in a graveyard of yours: an ability is there.
+    assert!(assisted(&ASSISTED, &[], &[&ALTAR], &[&RING]));
+    assert!(!assisted(&ASSISTED_FIVE, &[], &[&ALTAR], &[&RING]));
+    assert!(assisted(&ASSISTED_FIVE, &[&OOZE, &FOREST, &FOREST], &[&ELVES, &TOWER], &[]), "the Ooze's {{W}}");
+    assert!(!assisted(&ASSISTED_SIX, &[&OOZE, &FOREST, &FOREST], &[&ELVES, &TOWER], &[]), "a Tower taps once, the Elves before it");
+    // A condition of yours that theirs held unmet.
+    assert!(assisted(&ASSISTED, &[&MIGHTY], &[&WEAKENING, &TOWER], &[]));
+    assert!(!assisted(&ASSISTED, &[&MIGHTY], &[&WEAKENING, &FOREST], &[]));
+    // Two bans, one of each player's: theirs goes first, yours after.
+    assert!(assisted(&ASSISTED_SIX, &[&OUPHE, &RING, &ALTAR], &[&OUPHE, &ALTAR], &[]));
+    assert!(!assisted(&ASSISTED_SIX, &[&OUPHE, &RING, &ALTAR], &[&OUPHE, &FOREST], &[]));
+    // What reads the card they leave in their graveyard is yours only once your Cage has gone after.
+    for (left, payable) in [(&ELVES, true), (&BEAR, false)] {
+        let (mut g, _) = board(&[&ALTAR], &[&STILL_OOZE]);
+        for def in [left, &TOWER] {
+            put_for(&mut g, def, THEM);
+        }
+        let spell = put_in(&mut g, &ASSISTED_FIVE, Zone::hand(YOU));
+        let offered = priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(spell) && o.kind == ActionKind::CastSpell);
+        assert_eq!(offered, payable, "{}: two of theirs, the Altar's two and the Ooze's {{W}}", left.name);
+    }
+    // What you could take after is not told: a card face down that nobody has looked at comes back.
+    for (theirs, payable) in [(&TOWER, true), (&FOREST, false)] {
+        let (mut g, _) = board(&[&ARTIFACT_ALTAR], &[]);
+        for def in [&OUPHE, theirs] {
+            put_for(&mut g, def, THEM);
+        }
+        let cage = put_for(&mut g, &CAGE, YOU);
+        let id = hold(&mut g, cage, &RING, YOU);
+        g.state.update_obj(id, |o| o.face_down = true);
+        let spell = put_in(&mut g, &ASSISTED_EIGHT, Zone::hand(YOU));
+        let offered = priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(spell) && o.kind == ActionKind::CastSpell);
+        assert_eq!(offered, payable, "{}", theirs.name);
+    }
+    // Yours alone: their window is over.
+    assert!(!assisted(&ASSISTED, &[&OUPHE, &ALTAR], &[&RING], &[]));
+    assert!(assisted(&ASSISTED, &[&OUPHE, &ALTAR, &RING], &[], &[]));
+}
+
+/// CR 702.132a: the same of what holds the caster's mana back by what it does to a card that moves, to life or to control.
+#[test]
+fn what_the_assisting_player_sacrifices_held_back_by_other_rules() {
+    let offered = |g: &mut Game, spell: &'static CardDef| {
+        let spell = put_in(g, spell, Zone::hand(YOU));
+        priority_options(&mut cx(g), YOU).into_iter().any(|o| o.source == Some(spell) && o.kind == ActionKind::CastSpell)
+    };
+    // The Mine is exiled as it goes, and the Tender has no card to exile, while the Voiding is there - a token, as the Altar is.
+    for (outlet, payable) in [(&ALTAR, true), (&RING, false)] {
+        let (mut g, _) = board(&[&MINE, &TENDER, &FOREST], &[]);
+        for def in [&VOIDING, outlet] {
+            let id = put_for(&mut g, def, THEM);
+            g.state.update_obj(id, |o| o.token = true);
+        }
+        assert_eq!(offered(&mut g, &ASSISTED_FIVE), payable, "{}", outlet.name);
+    }
+    // The Henge's 2 life pay for the Confluence, once they can be gained (CR 119.7).
+    for (outlet, payable) in [(&ALTAR, true), (&RING, false)] {
+        let (mut g, _) = board(&[&HENGE, &CONFLUENCE, &FOREST], &[]);
+        g.state.update_player(YOU, |p| p.life = 1);
+        for def in [&UNGAINING, outlet] {
+            put_for(&mut g, def, THEM);
+        }
+        assert_eq!(offered(&mut g, &ASSISTED_FIVE), payable, "{}", outlet.name);
+    }
+    // The Petal is its owner's again as the Stealing goes (CR 611.3a, 613.1b): theirs could make no red mana for the spell.
+    for (outlet, payable) in [(&IRONWORKS, true), (&RING, false)] {
+        let (mut g, _) = board(&[&FOREST], &[]);
+        put_for(&mut g, outlet, THEM);
+        let petal = put(&mut g, &PETAL);
+        let by = put_for(&mut g, &STEALING, THEM);
+        g.state.update_obj(by, |o| o.attached_to = Some(petal));
+        assert!(crate::ops::settle_control(&mut cx(&mut g)));
+        assert_eq!(offered(&mut g, &ASSISTED_RED), payable, "{}", outlet.name);
+    }
+}
+
+/// CR 702.51a, 702.66a, 702.126a, 702.132a: so where the caster pays with more than mana, and takes permanents of their own after: their
+/// Ouphe goes to an Altar of theirs, and yours to your Tower.
+#[test]
+fn what_the_assisting_player_sacrifices_frees_a_spell_that_is_convoked_delved_or_improvised() {
+    let yours: &[&'static CardDef] = &[&OUPHE, &TOWER, &RING, &BEAR];
+    assert!(assisted(&CONVOKED_SEVEN, yours, &[&OUPHE, &ALTAR], &[]), "two each, the Ring's two, and the Bear tapped");
+    assert!(!assisted(&CONVOKED_NINE, yours, &[&OUPHE, &ALTAR], &[]));
+    assert!(!assisted(&CONVOKED_SEVEN, yours, &[&OUPHE, &FOREST], &[]), "the Ring is forbidden still");
+    assert!(assisted(&IMPROVISED_SEVEN, &[&OUPHE, &TOWER, &RING, &CAGE], &[&OUPHE, &ALTAR], &[]), "two each, the Ring's two, and the Cage tapped");
+    assert!(!assisted(&IMPROVISED_SEVEN, &[&OUPHE, &TOWER, &RING], &[&OUPHE, &ALTAR], &[]), "the Ring is tapped once");
+    // With more to look at than is looked at, it is offered, whatever could be told comes to.
+    assert!(assisted(&CONVOKED_NINE, &[&ALTAR, &TENDER], &[&ALTAR, &OUPHE, &WEAKENING], &[&ELVES]));
+    // What your Cage held is back for mana, and it and the Cage in your graveyard.
+    for (outlet, payable) in [(&ALTAR, true), (&BEAR, false)] {
+        let (mut g, _) = board(&[&TOWER], &[&PETAL]);
+        for def in [&OUPHE, outlet] {
+            put_for(&mut g, def, THEM);
+        }
+        let [six, eight] = [&DELVED_SIX, &DELVED_EIGHT].map(|def| put_in(&mut g, def, Zone::hand(YOU)));
+        let options = priority_options(&mut cx(&mut g), YOU);
+        let offered = |card| options.iter().any(|o| o.source == Some(card) && o.kind == ActionKind::CastSpell);
+        assert_eq!((offered(six), offered(eight)), (payable, false), "{}: two of theirs, three of yours and two cards", outlet.name);
+    }
+}
+
+/// CR 106.6, 601.2a: the mana freed is judged as paying for the spell it would be, there as it is here: with what makes it a Spirit.
+#[test]
+fn mana_the_assisting_player_frees_pays_for_the_spell_the_card_would_be() {
+    let theirs: &[&'static CardDef] = &[&OUPHE, &ALTAR];
+    assert!(assisted(&ASSISTED_CREATURE, &[&PILLAR, &ADAPTING], theirs, &[]));
+    assert!(!assisted(&ASSISTED_CREATURE, &[&PILLAR], theirs, &[]), "it is no Spirit");
+    assert!(!assisted(&ASSISTED_CREATURE, &[&PILLAR, &ADAPTING], &[&OUPHE, &FOREST], &[]), "the Pillar is forbidden still");
+    // It is judged as the spell it is by then: what makes it one is back as their Cage goes.
+    assert!(assisted(&ASSISTED_CREATURE, &[&PILLAR], &[&ALTAR], &[&ADAPTING]));
+    assert!(!assisted(&ASSISTED_CREATURE, &[&PILLAR], &[&FOREST], &[&ADAPTING]));
+}
+
+/// CR 107.3a, 202.3e, 702.132a: with an X to choose, the X that such mana could pay for is judged: one that a ban on lesser spells
+/// allows (CR 601.3a), and one that mana for greater spells alone pays (CR 106.6).
+#[test]
+fn what_the_assisting_player_sacrifices_pays_for_x() {
+    assert!(assisted(&ASSISTED_X, &[&PETAL], &[&OUPHE, &ALTAR], &[]), "X 1: with X 0 there is nothing to assist with");
+    assert!(!assisted(&ASSISTED_X, &[&PETAL], &[&OUPHE], &[]));
+    // Six Rings and the Altar's two: X 14, more than all that could be spent as the board is (`x_bound`).
+    assert!(assisted(&ASSISTED_X, &[&GREAT_ONLY, &PETAL, &RING, &RING, &RING, &RING, &RING, &RING], &[&OUPHE, &ALTAR], &[]), "X 14");
+    assert!(!assisted(&ASSISTED_X, &[&GREAT_ONLY, &PETAL, &RING, &RING, &RING, &RING, &RING, &RING], &[&OUPHE], &[]));
+    // Where their boards are too many to look at, nothing bounds it.
+    for (held, bounded) in [(&[&RING][..], true), (&[&RING, &ELVES, &PETAL, &HENGE, &BEAR], false)] {
+        let (mut g, _) = board(&[&PETAL, &RING], &[]);
+        put_for(&mut g, &ALTAR, THEM);
+        for def in held {
+            let cage = put_for(&mut g, &CAGE, THEM);
+            hold(&mut g, cage, def, YOU);
+        }
+        let spell = put_in(&mut g, &ASSISTED_X, Zone::hand(YOU));
+        assert_eq!(x_bound(&cx(&mut g), YOU, spell, mana("{R}"), 1, &[], 0).is_some(), bounded);
+    }
+    // The red of a spell of mana value 5: X 4, two of it theirs.
+    assert!(assisted(&ASSISTED_X, &[&GRAND, &RING], &[&OUPHE, &ALTAR], &[]), "X 4");
+    assert!(!assisted(&ASSISTED_X, &[&GRAND], &[&OUPHE, &ALTAR], &[]), "X 2 is mana value 3");
+}
+
+/// CR 400.2, 708.5: what another player could assist with tells nothing of a card of theirs that is face down: whatever it is, the
+/// same is offered.
+#[test]
+fn what_another_player_could_assist_with_tells_nothing_of_their_face_down_cards() {
+    let offered = |def: &'static CardDef, outlet: Option<&'static CardDef>| {
+        let (mut g, _) = board(&[], &[]);
+        for other in [&OOZE].into_iter().chain(outlet) {
+            put_for(&mut g, other, THEM);
+        }
+        let id = put_for(&mut g, def, THEM);
+        let as_card = g.cards.face_down;
+        g.state.update_obj(id, |o| {
+            o.face_down = true;
+            o.marks.face_down_as = Some(as_card);
+        });
+        let spell = put_in(&mut g, &ASSISTED_FIVE, Zone::hand(YOU));
+        priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(spell) && o.kind == ActionKind::CastSpell)
+    };
+    for def in [&ELVES, &BEAR, &HASTENING, &OUPHE] {
+        assert!(offered(def, Some(&ALTAR)), "{}: {{2}} for each, and the Ooze's {{W}} where the card is the Elves", def.name);
+        assert!(!offered(def, None), "{}", def.name);
+    }
+    // Nor of a card of theirs in exile face down, which returns as its Cage is sacrificed.
+    let returned = |def: &'static CardDef, owner: PlayerId, spell: &'static CardDef| {
+        let (mut g, _) = board(&[], &[]);
+        put_for(&mut g, &ALTAR, THEM);
+        let cage = put_for(&mut g, &CAGE, THEM);
+        let id = hold(&mut g, cage, def, owner);
+        g.state.update_obj(id, |o| {
+            o.face_down = true;
+            o.seen_by = 1 << THEM.0;
+        });
+        let spell = put_in(&mut g, spell, Zone::hand(YOU));
+        priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(spell) && o.kind == ActionKind::CastSpell)
+    };
+    for def in [&RING, &ELVES, &FILLER] {
+        assert!(returned(def, THEM, &ASSISTED), "{}", def.name);
+    }
+    // Nor of one of yours there that they alone have looked at: the red mana of a Petal, or of none.
+    for def in [&PETAL, &ELVES, &FILLER] {
+        assert!(returned(def, YOU, &ASSISTED_RED), "{}", def.name);
+    }
+}
+
+/// The cards of a hand share what the boards reached came to, where they ask the same of them: each is offered as it is alone.
+#[test]
+fn the_cards_of_a_hand_are_offered_as_each_is_alone() {
+    let offered = |defs: &[&'static CardDef], theirs: &[&'static CardDef], hand: &[&'static CardDef]| {
+        let (mut g, _) = board(defs, &[]);
+        for &def in theirs {
+            put_for(&mut g, def, THEM);
+        }
+        let cards: Vec<ObjectId> = hand.iter().map(|&def| put_in(&mut g, def, Zone::hand(YOU))).collect();
+        let options = priority_options(&mut cx(&mut g), YOU);
+        cards.into_iter().map(|card| options.iter().any(|o| o.source == Some(card) && o.kind == ActionKind::CastSpell)).collect::<Vec<bool>>()
+    };
+    let hand: [&'static CardDef; 10] = [&GREAT, &CONVOKING, &DELVING, &ASSISTED, &ASSISTED_SIX, &ASSISTED_EIGHT, &CONVOKING, &ASSISTED_RED, &CONVOKED_SEVEN, &DELVED_EIGHT];
+    let (mut yes, mut no) = (0, 0);
+    for defs in [&[][..], &[&OUPHE, &RING, &ALTAR], &[&OUPHE, &RING, &ALTAR, &FOREST], &[&ALTAR, &WHITE_OUPHE, &RING, &KNIGHT], &[&OUPHE, &TAXING, &RING, &PETAL, &TOWER, &IRONWORKS]] {
+        for theirs in [&[][..], &[&OUPHE, &ALTAR], &[&OUPHE, &RING, &TOWER]] {
+            let together = offered(defs, theirs, &hand);
+            for (i, &def) in hand.iter().enumerate() {
+                assert_eq!(offered(defs, theirs, &[def]), [together[i]], "{}", def.name);
+                if together[i] { yes += 1 } else { no += 1 }
+            }
+        }
+    }
+    assert!(yes > 10 && no > 10, "{yes} and {no}");
+}
+
 /// Every small board held to the game itself: every order of every mana ability offered, each permanent it could take, played
 /// out on copies of the game, and what each leaves in the pool.
 mod played {
     use super::*;
 
     /// What tells one position of the search from another: the pool, and each object in the zones that matter.
-    fn key(g: &Game) -> (ManaPool, Vec<(u32, bool, u8)>) {
+    fn key(g: &Game, player: PlayerId) -> (ManaPool, Vec<(u32, bool, u8)>) {
         let s = &g.state;
-        let mut objects: Vec<(u32, bool, u8)> = s.battlefield().iter().map(|&id| (s.obj(id).card.0.into(), s.obj(id).tapped, u8::from(s.obj(id).controlled_since > 0))).collect();
-        for (n, zone) in [Zone::graveyard(YOU), Zone::exile(YOU), Zone::hand(YOU)].into_iter().enumerate() {
-            objects.extend(s.zone(zone).iter().map(|&id| (s.obj(id).card.0.into(), false, 2 + n as u8)));
+        let mut objects: Vec<(u32, bool, u8)> = s
+            .battlefield()
+            .iter()
+            .map(|&id| (s.obj(id).card.0.into(), s.obj(id).tapped, u8::from(s.obj(id).controlled_since > 0) + 2 * s.obj(id).controller.0))
+            .collect();
+        for (n, zone) in [Zone::graveyard(YOU), Zone::exile(YOU), Zone::hand(YOU), Zone::graveyard(THEM), Zone::exile(THEM)].into_iter().enumerate() {
+            objects.extend(s.zone(zone).iter().map(|&id| (s.obj(id).card.0.into(), false, 4 + n as u8)));
         }
         objects.sort_unstable();
-        (s.player(YOU).pool, objects)
+        (s.player(player).pool, objects)
     }
 
     /// Every answer a question asked while a mana ability is activated may be given, its nested activations apart: those are made
@@ -679,9 +1040,10 @@ mod played {
                 .iter()
                 .filter(|o| o.kind == ActionKind::ActivateAbility)
                 .flat_map(|o| {
+                    let colors: Vec<Option<Color>> = if o.color_choices.is_empty() { vec![None] } else { Color::ALL.into_iter().filter(|&c| o.color_choices.has(c)).map(Some).collect() };
                     let targets: Vec<Vec<Target>> =
                         if o.target_candidates.is_empty() { vec![Vec::new()] } else { o.target_candidates.iter().map(|&t| vec![t]).collect() };
-                    targets.into_iter().map(|targets| Answer::Act(Action { targets, ..Action::of(o) }))
+                    targets.into_iter().flat_map(move |targets| colors.clone().into_iter().map(move |color| Answer::Act(Action { targets: targets.clone(), color, ..Action::of(o) })))
                 })
                 .collect(),
             RequestKind::PayCosts { options, .. } => {
@@ -696,17 +1058,28 @@ mod played {
         }
     }
 
-    /// Every pool the player could have, by any mana abilities in any order.
+    /// Every pool you could have, by any mana abilities in any order.
     pub fn pools(g: Game) -> BTreeSet<[u32; 6]> {
-        let (mut seen, mut found, mut waiting) = (HashSet::new(), BTreeSet::new(), vec![g]);
+        positions(g, YOU).iter().map(|g| g.state.player(YOU).pool.0).collect()
+    }
+
+    /// Every position `player` could leave by their mana abilities, in any order, from one in which neither has been asked anything.
+    pub fn positions(mut g: Game, player: PlayerId) -> Vec<Game> {
+        while !g.state.agenda.is_empty() {
+            g.state.frame_remove(0);
+        }
+        g.state.update_turn(|t| t.priority = player);
+        g.state.frame_push(Frame::new(FrameKind::Priority));
+        let (mut seen, mut found, mut waiting) = (HashSet::new(), Vec::new(), vec![g]);
         while let Some(mut g) = waiting.pop() {
             g.run();
             let r = g.pending().cloned().expect("a question");
             if matches!(r.kind, RequestKind::Priority { .. }) {
-                if !seen.insert(key(&g)) {
+                if !seen.insert(key(&g, player)) {
                     continue;
                 }
-                found.insert(g.state.player(YOU).pool.0);
+                found.push(g.clone());
+                assert!(found.len() < 5_000, "a board this small has fewer orders");
             }
             for answer in answers(&r) {
                 let mut next = g.clone();
@@ -728,7 +1101,8 @@ mod played {
 #[test]
 fn every_small_board_is_judged_as_it_plays() {
     let outlets: [&'static CardDef; 5] = [&ALTAR, &IRONWORKS, &TOWER, &TAKING, &RETURNING];
-    let others: [&'static CardDef; 13] = [&RING, &PETAL, &ELVES, &BEAR, &DRUM, &OUPHE, &TAXING, &SILENCING, &GIVING, &DIGNITARY, &OOZE, &TOWER, &ALTAR];
+    let others: [&'static CardDef; 16] =
+        [&RING, &PETAL, &ELVES, &BEAR, &DRUM, &OUPHE, &TAXING, &SILENCING, &GIVING, &DIGNITARY, &OOZE, &TOWER, &ALTAR, &MINE, &TENDER, &NOVELIST];
     let costs: Vec<ManaCost> = {
         let mut costs = Vec::new();
         for colored in ["", "{W}", "{U}", "{B}", "{R}", "{G}", "{W}{W}", "{B}{B}", "{G}{G}", "{G}{W}", "{W}{B}{B}", "{G}{G}{W}", "{U}{G}", "{C}{C}"] {
@@ -756,7 +1130,9 @@ fn every_small_board_is_judged_as_it_plays() {
                     // all either costs, and one tapped for a cost's mana and then sacrificed may pay that cost with the sacrifice's.
                     let are = |of: &[&CardDef]| defs.iter().filter(|d| of.iter().any(|o| o.name == d.name)).count();
                     let shared = are(&[&TOWER, &TAKING, &RETURNING]) > 0 && are(&[&ALTAR, &IRONWORKS, &TOWER, &TAKING, &RETURNING]) > 1
-                        || are(&[&TAXING]) > 0 && are(&[&IRONWORKS]) > 0;
+                        || are(&[&TAXING]) > 0 && are(&[&IRONWORKS]) > 0
+                        // And two abilities paid for from a graveyard may share a card (#4128).
+                        || are(&[&TENDER]) > 1;
                     let (mut g, source) = board(&defs, held);
                     let pools = played::pools(g.clone());
                     boards += 1;
@@ -776,4 +1152,82 @@ fn every_small_board_is_judged_as_it_plays() {
     }
     assert!(over.is_empty(), "{} offered that can't be paid, the first {:#?}", over.len(), &over[..over.len().min(40)]);
     assert!(boards > 500 && payable_costs > 10_000, "{boards} boards, {payable_costs} payable");
+}
+
+/// The same of a spell with assist (CR 702.132a): every order of the other player's mana abilities, and then every order of yours.
+#[test]
+fn every_small_board_of_two_players_is_judged_as_it_plays() {
+    let outlets: [&'static CardDef; 4] = [&ALTAR, &IRONWORKS, &TOWER, &TAKING];
+    let theirs: [&'static CardDef; 8] = [&OUPHE, &SILENCING, &TAXING, &RING, &PETAL, &ELVES, &MINE, &TENDER];
+    let yours: [&[&'static CardDef]; 12] = [
+        &[&RING],
+        &[&PETAL],
+        &[&RING, &PETAL],
+        &[&OOZE],
+        &[&DIGNITARY, &PETAL],
+        &[&OUPHE, &ALTAR],
+        &[&OUPHE, &ALTAR, &RING],
+        &[&OUPHE, &RING],
+        &[&SILENCING, &TOWER, &PETAL],
+        &[&MINE, &TENDER],
+        &[&RING, &IRONWORKS],
+        &[&FOREST],
+    ];
+    let spells: [&'static CardDef; 11] = [
+        &ASSISTED, &ASSISTED_RED, &ASSISTED_FIVE, &ASSISTED_SIX, &ASSISTED_EIGHT, &CONVOKED_FIVE, &CONVOKED_SEVEN, &CONVOKED_NINE, &DELVED_SIX, &DELVED_EIGHT, &DELVED_TEN,
+    ];
+    let (mut payable, mut boards, mut over) = (0, 0, Vec::new());
+    for (o, &outlet) in outlets.iter().enumerate() {
+        for (i, &their) in theirs.iter().enumerate() {
+            for (j, yours) in yours.iter().enumerate() {
+                for held in [None, Some(&RING), Some(&PETAL)] {
+                    // A third of the boards with a card of yours under a Cage of theirs.
+                    if held.is_some() && (o + i + j) % 3 != 0 {
+                        continue;
+                    }
+                    let (mut g, _) = board(yours, &[]);
+                    for def in [outlet, their] {
+                        put_for(&mut g, def, THEM);
+                    }
+                    if let Some(def) = held {
+                        let cage = put_for(&mut g, &CAGE, THEM);
+                        hold(&mut g, cage, def, YOU);
+                    }
+                    // Their mana, yours, and the untapped creatures you would have by then and the cards in your graveyard.
+                    let mut played: BTreeSet<(u32, [u32; 6], [u32; 2])> = BTreeSet::new();
+                    for g in played::positions(g.clone(), THEM) {
+                        let theirs = g.state.player(THEM).pool.0.iter().sum();
+                        played.extend(played::positions(g, YOU).iter().map(|g| {
+                            let creatures = g.state.battlefield().iter().filter(|&&id| g.state.obj(id).controller == YOU && !g.state.obj(id).tapped && g.chars(id).is(CardType::Creature)).count();
+                            (theirs, g.state.player(YOU).pool.0, [creatures as u32, g.state.zone(Zone::graveyard(YOU)).len() as u32])
+                        }));
+                    }
+                    boards += 1;
+                    for spell in spells {
+                        let mut g = g.clone();
+                        let cast = put_in(&mut g, spell, Zone::hand(YOU));
+                        let judged = priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(cast) && o.kind == ActionKind::CastSpell);
+                        let pays = played.iter().any(|&(theirs, ref pool, [creatures, cards])| {
+                            let besides = u32::from(spell.pay_with.convoke) * creatures + u32::from(spell.pay_with.delve) * cards;
+                            played::pays(pool, &ManaCost { generic: spell.cost.generic.saturating_sub(theirs + besides), ..spell.cost })
+                        });
+                        let names = || [outlet, their].iter().chain(yours.iter()).chain(held.iter()).map(|d| d.name).collect::<Vec<_>>();
+                        assert!(judged || !pays, "{:?}: {} can be paid, and is refused", names(), spell.name);
+                        payable += usize::from(pays);
+                        // Tapped for a cost's mana and then sacrificed, a Ring may pay that cost (KI-108).
+                        let taxed = their.name == TAXING.name && yours.iter().any(|d| d.name == IRONWORKS.name);
+                        // So may a creature sacrificed to a Tower of yours and then tapped for convoke, and a Mine, whose effect is
+                        // anything, pay for all that delve could (KI-108).
+                        let has = |def: &CardDef| yours.iter().any(|d| d.name == def.name);
+                        let shared = spell.pay_with.convoke && has(&TOWER) || spell.pay_with.delve && has(&MINE);
+                        if judged && !pays && !taxed && !shared {
+                            over.push(format!("{:?}: {}", names(), spell.name));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(over.is_empty(), "{} offered that can't be paid, the first {:#?}", over.len(), &over[..over.len().min(40)]);
+    assert!(boards > 500 && payable > 500, "{boards} boards, {payable} payable");
 }

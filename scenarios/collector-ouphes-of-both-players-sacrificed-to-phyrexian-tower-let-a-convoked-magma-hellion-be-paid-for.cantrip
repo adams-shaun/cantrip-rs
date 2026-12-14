@@ -1,0 +1,63 @@
+# Assist and convoke (CR 702.132a, 702.51a): Bot2's Phyrexian Tower takes their Collector Ouphe, Bot1's Phyrexian Tower takes Bot1's own, and
+# Mox Ruby, the Forest and Eirdu tapped by convoke pay the rest of Magma Hellion ({6}{R}): 2 + 2 + 1 + 1 + 1.
+
+[Bot1 Deck]
+Phyrexian Tower
+Black Lotus
+Mox Ruby
+Eirdu, Carrier of Dawn
+Forest
+Collector Ouphe
+Magma Hellion
+Island x20
+
+[Bot2 Deck]
+Phyrexian Tower
+Black Lotus
+Collector Ouphe
+Island x20
+
+[Actions]
+Bot1.Hand.Phyrexian Tower.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Phyrexian Tower.Activate(Ability: #1)
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Eirdu, Carrier of Dawn.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Phyrexian Tower.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Collector Ouphe.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Pass
+Bot2.Pass
+Bot1.Decline
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Phyrexian Tower.Activate(Ability: #1)
+Bot1.Hand.Collector Ouphe.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Pass
+Bot2.Pass
+Bot1.Decline
+Bot1.Hand.Magma Hellion.Cast(Convoke: Eirdu, Carrier of Dawn)
+Bot1.Accept
+Bot2.Battlefield.Phyrexian Tower.Activate(Ability: #2; Sacrifice: Collector Ouphe)
+Bot1.Battlefield.Phyrexian Tower.Activate(Ability: #2; Sacrifice: Collector Ouphe)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Forest.Activate
+Bot2.PayCost(X: 2)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 5
+Bot1.Battlefield.Magma Hellion.Power = 5

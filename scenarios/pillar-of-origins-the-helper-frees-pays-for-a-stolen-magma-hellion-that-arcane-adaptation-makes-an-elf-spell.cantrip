@@ -1,0 +1,64 @@
+# Assist (CR 702.132a) and mana for a creature spell of the chosen type alone (CR 106.6): the Magma Hellion that Ragavan exiled is
+# Bot2's card, so Bot1's Arcane Adaptation makes it an Elf only as the spell Bot1 controls (CR 601.2a). Bot2's Phyrexian Tower takes
+# their Collector Ouphe, and Pillar of Origins, the Black Lotus and the Treasure make the rest of {6}{R}: 2 + 1 + 3 + 1.
+
+[Bot1 Deck]
+Mountain
+Black Lotus x3
+Arcane Adaptation
+Pillar of Origins
+Ragavan, Nimble Pilferer
+Island x20
+
+[Bot2 Deck]
+Phyrexian Tower
+Black Lotus
+Collector Ouphe
+Island x5
+Magma Hellion
+Island x20
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Arcane Adaptation.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Elf)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Pillar of Origins.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Elf)
+Bot1.Hand.Ragavan, Nimble Pilferer.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Phyrexian Tower.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Collector Ouphe.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Attack(Ragavan, Nimble Pilferer > Bot2)
+[T3 Bot1.Main2]
+Bot1.Battlefield.Mountain.Activate
+Bot1.Exile.Magma Hellion.Cast
+Bot1.Accept
+Bot2.Battlefield.Phyrexian Tower.Activate(Ability: #2; Sacrifice: Collector Ouphe)
+Bot1.Battlefield.Pillar of Origins.Activate(Color: Red)
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Treasure Token.Activate(Color: Red)
+Bot2.PayCost(X: 2)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Magma Hellion.Power = 5

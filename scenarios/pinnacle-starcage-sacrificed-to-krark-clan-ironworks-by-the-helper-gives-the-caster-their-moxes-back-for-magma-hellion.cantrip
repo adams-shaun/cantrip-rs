@@ -1,0 +1,60 @@
+# Assist (CR 702.132a): Bot2's Pinnacle Starcage holds Bot1's Moxes and Sol Ring. Bot2 activates their mana abilities first, and
+# sacrifices the Starcage to Krark-Clan Ironworks: they are back at once under their owner's control (CR 610.3, 610.3c), and pay for
+# the rest of Bot1's Magma Hellion ({6}{R}), which is offered (CR 601.2g).
+
+[Bot1 Deck]
+Island
+Sol Ring
+Mox Ruby
+Mox Jet
+Magma Hellion
+Island x20
+
+[Bot2 Deck]
+Plains
+Black Lotus x2
+Krark-Clan Ironworks
+Pinnacle Starcage
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Sol Ring.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Plains.Play
+Bot2.Battlefield.Plains.Activate
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Hand.Krark-Clan Ironworks.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Hand.Pinnacle Starcage.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+? Exile.Count = 3
+[T3 Bot1.Main1]
+Bot1.Hand.Magma Hellion.Cast
+Bot1.Accept
+Bot2.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Pinnacle Starcage)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Island.Activate
+Bot2.PayCost(X: 2)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Magma Hellion.Power = 5
+Bot2.Graveyard = Pinnacle Starcage; Black Lotus; Black Lotus
+Exile =

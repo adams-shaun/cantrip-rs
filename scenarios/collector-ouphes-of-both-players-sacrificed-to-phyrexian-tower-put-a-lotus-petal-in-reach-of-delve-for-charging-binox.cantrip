@@ -1,0 +1,65 @@
+# Assist and delve (CR 702.132a, 702.66a; Teval, Arbiter of Virtue gives your spells delve): Bot2's Phyrexian Tower takes their Collector
+# Ouphe ({B}{B}), Bot1's takes Bot1's own ({B}{B}), the Lotus Petal makes {G}, and the Ouphe, the Petal and a Black Lotus are exiled from
+# the graveyard for the last {3} of Charging Binox ({7}{G}): offered, with nothing to spare.
+
+[Bot1 Deck]
+Phyrexian Tower
+Island
+Forest
+Black Lotus
+Lotus Petal
+Teval, Arbiter of Virtue
+Collector Ouphe
+Charging Binox
+Island x20
+
+[Bot2 Deck]
+Phyrexian Tower
+Black Lotus
+Collector Ouphe
+Island x20
+
+[Actions]
+Bot1.Hand.Phyrexian Tower.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+[T5 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Lotus Petal.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Teval, Arbiter of Virtue.Cast
+Bot1.Pass
+Bot2.Pass
+[T6 Bot2.Main1]
+Bot2.Hand.Phyrexian Tower.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Collector Ouphe.Cast
+Bot2.Pass
+Bot1.Pass
+[T7 Bot1.Main1]
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Collector Ouphe.Cast(Delve: 0)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Charging Binox.Cast(Delve: 3)
+Bot1.Accept
+Bot2.Battlefield.Phyrexian Tower.Activate(Ability: #2; Sacrifice: Collector Ouphe)
+Bot1.Battlefield.Phyrexian Tower.Activate(Ability: #2; Sacrifice: Collector Ouphe)
+Bot1.Battlefield.Lotus Petal.Activate(Color: Green)
+Bot2.PayCost(X: 2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 7
+Bot1.Battlefield.Charging Binox.Power = 7
+Bot1.Graveyard =
