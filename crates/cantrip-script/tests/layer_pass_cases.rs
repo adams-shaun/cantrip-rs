@@ -448,14 +448,6 @@ const INERT: &[(&str, &str)] = &[
         "its effect counts the land cards in its controller's graveyard, and the synthetic graveyards hold only creature cards; a scenario of the card shows the +1/+1 for each",
     ),
     (
-        "Kinbinding",
-        "its effect counts the creatures the event history says entered under its controller's control this turn, and a synthetic state has no history; a scenario of the card shows the +X/+X",
-    ),
-    (
-        "Aspect of Wolf",
-        "its effect counts the Forests its controller controls, and the synthetic boards hold none; its scenarios show +X/+Y for odd and even counts, nonbasic Forests, a Forest that stops being one, and an opponent's creature",
-    ),
-    (
         "Samut, the Driving Force",
         "its effect adds its controller's speed to the power, and the synthetic players have none (speed starts when a player's engine starts); its scenarios show the +X/+0 at speed 1 and 2 for its controller and for the opponent when Samut is theirs",
     ),
@@ -474,14 +466,6 @@ const INERT: &[(&str, &str)] = &[
     (
         "Drana and Linvala",
         "its effect copies the activated abilities of the creatures its controller's opponents control, and the synthetic boards hold no creature with an activated ability; its scenarios show the lent ability of an opposing creature, none of its controller's own creatures and none of an opposing noncreature artifact",
-    ),
-    (
-        "Coat of Arms",
-        "its effect counts the other creatures that share a creature type with the affected one, and the synthetic boards hold no two creatures that share one (a Grizzly Bears beside a Bloodghast and a White Knight); its scenarios show three Bears of both players at +2/+2, a lone Ape at nothing, two Human Soldiers counted once, a changeling, a creature with no creature types, a Kindred noncreature, and the count following a creature that leaves or becomes a Frog",
-    ),
-    (
-        "Moraug, Fury of Akoum",
-        "its effect counts the declarations of attackers the event history holds this turn for the affected creature, and a synthetic state has no history; its scenarios show +1/+0 after one attack and +2/+0 after two in one turn, an attack made before Moraug entered counted, none for a creature that did not attack or an opponent's attacker, and none on the next turn",
     ),
     (
         "Serra's Emissary",

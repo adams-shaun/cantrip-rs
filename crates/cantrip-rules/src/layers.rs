@@ -3159,12 +3159,17 @@ fn contract_pairs(base: Chars, ability: AbilityRef) -> Vec<(Chars, Chars)> {
 /// The raw state a static ability's effect may check before it does anything, varied: the source attached to the object or
 /// not, a counter of every kind on both, the source at its highest class level and with choices made (a creature type, a
 /// color, a player, and two ordered basic land types), the object under the other player's control, and life totals high; a crowded game (another of the
-/// source's card, an artifact, a black and a white permanent, two Forests, a snow land, a Mountain/Forest, an Equipment
-/// attached to the source, creature cards and an instant card in the graveyards and cards in hand); and the source in a hand.
+/// source's card, another of the object's - for a creature, one that shares its creature types - an artifact, a black and a
+/// white permanent, a Goblin, two Forests, a snow land, a Mountain/Forest, an Equipment attached to the source, creature cards
+/// and an instant card in the graveyards and cards in hand), with a history; and the source in a hand.
+///
+/// The crowded game's history is of this turn: the source, the object and the other of its card entered, and then the creatures
+/// among them were declared as attackers. The other scenes have none.
 const SCENES: usize = 7;
 
-fn contract_scene(cards: &CardTable, card: CardId, target: CardId, scene: usize) -> (GameState, ObjectId, ObjectId) {
+fn contract_scene(cards: &'static CardTable, card: CardId, target: CardId, scene: usize) -> (GameState, Vec<Record>, ObjectId, ObjectId) {
     let mut state = GameState::new(2, 0);
+    let mut log = Vec::new();
     let mut source = Obj::new(card, PlayerId(0), Zone::BATTLEFIELD);
     source.timestamp = 1;
     let mut object = Obj::new(target, PlayerId(if scene == 3 { 1 } else { 0 }), Zone::BATTLEFIELD);
@@ -3196,16 +3201,21 @@ fn contract_scene(cards: &CardTable, card: CardId, target: CardId, scene: usize)
     }
     if scene == 5 {
         let mut put = |name_or: Option<CardId>, zone: Zone, attached: Option<ObjectId>| {
-            if let Some(c) = name_or {
+            name_or.map(|c| {
                 let mut o = Obj::new(c, PlayerId(0), zone);
                 o.timestamp = 3;
                 o.attached_to = attached;
                 let id = state.push_obj(o);
                 state.zone_push(zone, id);
-            }
+                id
+            })
         };
         put(Some(card), Zone::BATTLEFIELD, None);
-        for name in ["Sol Ring", "Bloodghast", "White Knight", "Forest", "Forest", "Snow-Covered Forest", "Taiga"] {
+        let another = put(Some(target), Zone::BATTLEFIELD, None);
+        // Mons's Goblin Raiders: what a copy made a Goblin beside its own types (`contract_pairs`) shares a type with and the object
+        // doesn't, so a count of the creatures that share one (Coat of Arms) is 1 for the object and 2 for the copy. With the
+        // other Bear alone it would be 1 and 0, and an effect that does nothing to one of two objects passes for a guard.
+        for name in ["Sol Ring", "Bloodghast", "White Knight", "Mons's Goblin Raiders", "Forest", "Forest", "Snow-Covered Forest", "Taiga"] {
             put(cards.find(name), Zone::BATTLEFIELD, None);
         }
         put(cards.find("Colossus Hammer"), Zone::BATTLEFIELD, Some(source));
@@ -3223,6 +3233,8 @@ fn contract_scene(cards: &CardTable, card: CardId, target: CardId, scene: usize)
                 put(Some(target), Zone::hand(p), None);
             }
         }
+        state.see_statics();
+        (state, log) = contract_history(cards, state, &[Some(source), Some(object), another]);
     }
     if scene == 6 {
         state.zone_remove(Zone::BATTLEFIELD, source);
@@ -3230,7 +3242,32 @@ fn contract_scene(cards: &CardTable, card: CardId, target: CardId, scene: usize)
         state.zone_push(Zone::hand(PlayerId(0)), source);
     }
     state.see_statics();
-    (state, source, object)
+    (state, log, source, object)
+}
+
+/// `state` with the history of a turn in which `permanents` entered and then those that are creatures attacked the other
+/// player: each event with the last-known row it names, made as the game makes it (`ops::entered_event`, the declaration of
+/// attackers).
+fn contract_history(cards: &'static CardTable, state: GameState, permanents: &[Option<ObjectId>]) -> (GameState, Vec<Record>) {
+    let mut game = crate::Game::new(cards, &crate::Setup { decks: vec![Vec::new(); 2], ..Default::default() });
+    game.state = state;
+    let mut cx = crate::Cx { g: &mut game, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
+    // Every row first, as the game makes a batch's rows before it records any of the batch.
+    let ids: Vec<ObjectId> = permanents.iter().flatten().copied().collect();
+    let mut events: Vec<Event> = ids.iter().map(|&id| crate::ops::entered_event(&mut cx, id)).collect();
+    for &id in &ids {
+        let chars = cx.chars(id);
+        if chars.is(CardType::Creature) {
+            let row = crate::ops::last_known_from(&mut cx, id, &chars);
+            let defending = PlayerId(1 - row.controller.0);
+            let known = cx.st().last_known_push(row);
+            events.push(Event::Attacks { attacker: id, defender: Target::Player(defending), known, defending });
+        }
+    }
+    for event in events {
+        cx.record(event);
+    }
+    (game.state, game.log)
 }
 
 /// What the contract check of every static ability in a card table found (`apply_contract_check`).
@@ -3267,8 +3304,8 @@ pub fn apply_contract_check(cards: &'static CardTable) -> ApplyContract {
             // held, its answer must not move.
             if st.layer == Layer::Control {
                 for scene in 0..SCENES {
-                    let (mut state, source, object) = contract_scene(cards, card, objects.first().copied().unwrap_or(card), scene);
-                    let first = chars_before(cards, &state, &[], object, Layer::Control);
+                    let (mut state, log, source, object) = contract_scene(cards, card, objects.first().copied().unwrap_or(card), scene);
+                    let first = chars_before(cards, &state, &log, object, Layer::Control);
                     // Every permanent of the scene is in the held map - the source and the object
                     // under different players, any other under its own - and each one's stored
                     // controller is flipped in turn: a reach that reads a third permanent's
@@ -3280,7 +3317,7 @@ pub fn apply_contract_check(cards: &'static CardTable) -> ApplyContract {
                         .chain([(source, PlayerId(0)), (object, PlayerId(1))])
                         .collect();
                     let ask = |state: &GameState| {
-                        let view = View { controllers: Some(&held), ..View::new(cards, state, &[], Layer::Control) };
+                        let view = View { controllers: Some(&held), ..View::new(cards, state, &log, Layer::Control) };
                         (st.affects)(&view, source, object, &first)
                     };
                     let before = ask(&state);
@@ -3314,8 +3351,8 @@ pub fn apply_contract_check(cards: &'static CardTable) -> ApplyContract {
             let mut broke = None;
             'scenes: for scene in 0..SCENES {
                 for &target in objects.iter().take(1) {
-                    let (state, source, object) = contract_scene(cards, card, target, scene);
-                    let view = View::new(cards, &state, &[], st.layer);
+                    let (state, log, source, object) = contract_scene(cards, card, target, scene);
+                    let view = View::new(cards, &state, &log, st.layer);
                     let id = if st.own { source } else { object };
                     let apply = |c: &Chars| {
                         let mut c = *c;

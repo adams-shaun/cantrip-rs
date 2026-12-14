@@ -3325,7 +3325,7 @@ fn departure_known_from(cx: &mut Cx, id: ObjectId, chars: &Chars) -> LastKnown {
 /// The history's record of `permanent` as it entered (CR 603.6a, 614.12), asked once every permanent entering with it is
 /// there: its controller and characteristics then, kept in a last-known row (`Event::Entered::known`) so
 /// `history::Entered::chars` says them however it changes after, as an attack's row does for the attacker.
-fn entered_event(cx: &mut Cx, permanent: ObjectId) -> Event {
+pub(crate) fn entered_event(cx: &mut Cx, permanent: ObjectId) -> Event {
     let chars = cx.chars(permanent);
     let row = last_known_from(cx, permanent, &chars);
     let (controller, types) = (row.controller, row.types);
