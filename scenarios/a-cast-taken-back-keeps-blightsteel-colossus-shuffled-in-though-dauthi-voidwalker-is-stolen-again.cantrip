@@ -1,0 +1,57 @@
+# CR 734.1, 611.2b: Bot1's Seasinger has Bot2's Dauthi Voidwalker. While Trained Armodon is paid for, Phyrexian Altar
+# sacrifices Seasinger, so the Voidwalker is Bot2's again, and then Blightsteel Colossus: both its own replacement and the
+# Voidwalker's apply, and Bot1 has it shuffled into the library. The cast is taken back: the first sacrifice is reversed, and
+# with it the Voidwalker's return, but the second may not be - the Colossus stays in the library and its {G} in the pool.
+
+[Variant]
+Bot1: hand 9
+
+[Bot1 Deck]
+Blightsteel Colossus
+Show and Tell
+Phyrexian Altar
+Seasinger
+Black Lotus
+Black Lotus
+Black Lotus
+Island
+Trained Armodon
+Island x10
+
+[Bot2 Deck]
+Island
+Dauthi Voidwalker
+Island x15
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Show and Tell.Cast
+Bot1.Choose(Blightsteel Colossus)
+Bot2.Choose(Dauthi Voidwalker)
+Bot1.Hand.Island.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Phyrexian Altar.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Seasinger.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+[T3 Bot1.Main1]
+Bot1.Battlefield.Seasinger.Activate(Bot2.Battlefield.Dauthi Voidwalker)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Dauthi Voidwalker.Power = 3
+Bot1.Hand.Trained Armodon.Cast
+Bot1.Battlefield.Phyrexian Altar.Activate(Sacrifice: Seasinger; Color: Green)
+? Bot2.Battlefield.Dauthi Voidwalker.Power = 3
+Bot1.Battlefield.Phyrexian Altar.Activate(Sacrifice: Blightsteel Colossus; Color: Green)
+Bot1.Replace(Blightsteel Colossus)
+Bot1.Cancel
+? Bot1.Mana = {G}
+? Bot1.Battlefield.Dauthi Voidwalker.Power = 3
+
+[Expect]
+Stack.Count = 0
+Bot1.Hand = Island; Trained Armodon

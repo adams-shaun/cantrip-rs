@@ -1,5 +1,7 @@
 //! The rows the state is made of. Every one is `Copy`: plain data that names everything else by id.
 
+mod carry;
+
 use crate::vocab::*;
 
 /// Whether a token, or a copy of a card or spell, is double-faced (CR 707.8a, 707.10g, 712.1), fixed as it is created,
@@ -3266,7 +3268,8 @@ impl ManaPart {
 }
 
 /// Some mana spent out of a pool (`GameState::spend_mana`): how much of one type, the source that produced it and what that
-/// was then (CR 106.3), and the delayed ability that rode it (`ManaFrom::rider`).
+/// was then (CR 106.3), and the delayed ability that rode it (`ManaFrom::rider`); its restriction (CR 106.6) and how long it
+/// would have lasted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ManaTaken {
     pub source: ObjectId,
@@ -3274,6 +3277,8 @@ pub struct ManaTaken {
     pub n: u32,
     pub kinds: SourceKinds,
     pub rider: u32,
+    pub restriction: Option<ManaRestriction>,
+    pub lasts: ManaLasts,
 }
 
 /// Which mana of a kind a spending takes, by its source (CR 106.3) and the delayed ability that rides it.

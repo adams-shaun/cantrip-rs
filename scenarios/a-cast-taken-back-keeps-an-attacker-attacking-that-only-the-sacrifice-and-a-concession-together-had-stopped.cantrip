@@ -1,0 +1,69 @@
+# CR 734.1, 506.4, 104.3a, 800.4a: Bot1 attacks Bot3 with Sol Ring, a 1/1 creature by Bot1's March of the Machines and by Bot2's. While
+# Fact or Fiction is paid for, Phyrexian Altar sacrifices Bot1's March of the Machines (a creature by Opalescence): Sol Ring is a creature
+# still. Then Bot2 concedes, and it isn't one; then Elvish Spirit Guide is exiled for {G}. The cast is taken back: the sacrifice is
+# reversed, so Sol Ring never stopped being a creature, and is attacking.
+
+[Variant]
+Bot1: hand 12
+
+[Bot1 Deck]
+Black Lotus x4
+Opalescence
+March of the Machines
+Phyrexian Altar
+Sol Ring
+Elvish Spirit Guide
+Fact or Fiction
+Island x12
+
+[Bot2 Deck]
+March of the Machines
+Island x20
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Sol Ring.Cast(Spend: U)
+Bot1.Hand.Opalescence.Cast(Spend: W, W, W, U)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Phyrexian Altar.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.March of the Machines.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+[T5 Bot2.Main1]
+Bot2.Hand.Island.Play
+[T8 Bot2.Main1]
+Bot2.Hand.Island.Play
+[T11 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Battlefield.Island#1.Activate
+Bot2.Battlefield.Island#2.Activate
+Bot2.Battlefield.Island#3.Activate
+Bot2.Battlefield.Island#4.Activate
+Bot2.Hand.March of the Machines.Cast
+[T13 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Attack(Sol Ring > Bot3)
+? Combat.Attackers = Sol Ring > Bot3
+Bot1.Hand.Fact or Fiction.Cast
+Bot1.Battlefield.Phyrexian Altar.Activate(Sacrifice: Bot1.March of the Machines; Color: Green)
+? Combat.Attackers = Sol Ring > Bot3
+Bot2.Concede
+? Combat.Attackers =
+Bot1.Hand.Elvish Spirit Guide.Activate
+Bot1.Cancel
+? Bot1.Mana = {G}
+? Combat.Attackers = Sol Ring > Bot3
+[T13 Bot1.Main2]
+
+[Expect]
+Bot3.Life = 19

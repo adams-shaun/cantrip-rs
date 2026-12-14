@@ -1,0 +1,59 @@
+# CR 734.1, 104.3a, 800.4a: while Trained Armodon is being paid for, Phyrexian Altar sacrifices Bot2's Memnite, which Bot1 controls by Control
+# Magic, then Blightsteel Colossus, and Bot2 concedes as Bot1 is asked whether Bot2's Rest in Peace or the Colossus's own ability
+# replaces its going to the graveyard. Bot1 takes the cast back: the Memnite's sacrifice is reversed, but Bot2 has left the game, and
+# the Memnite with them. The Colossus stays shuffled in, its {G} in the pool.
+
+[Variant]
+Bot1: hand 12
+
+[Bot1 Deck]
+Blightsteel Colossus
+Show and Tell
+Phyrexian Altar
+Black Lotus x3
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Control Magic
+Trained Armodon
+Island x12
+
+[Bot2 Deck]
+Rest in Peace
+Memnite
+Island x14
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Show and Tell.Cast
+Bot1.Choose(Blightsteel Colossus)
+Bot2.Choose(Rest in Peace)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Phyrexian Altar.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Control Magic.Cast(Bot2.Battlefield.Memnite)
+Bot1.Hand.Trained Armodon.Cast
+Bot1.Battlefield.Phyrexian Altar.Activate(Sacrifice: Memnite; Color: Green)
+Bot1.Battlefield.Phyrexian Altar.Activate(Sacrifice: Blightsteel Colossus; Color: Green)
+Bot2.Concede
+Bot1.Cancel
+? Bot1.Mana = {G}
+
+[Expect]
+Bot2.LostTo = Conceded
+Stack.Count = 0
+Bot1.Battlefield = Mox Jet; Mox Ruby; Mox Sapphire; Phyrexian Altar

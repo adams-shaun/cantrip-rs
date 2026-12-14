@@ -5,6 +5,7 @@ use cantrip_api::*;
 use cantrip_state::{ChoiceRecord, Choices, Entered, Kept, PendingTrigger, TokenFaces};
 
 use crate::layers::{self, live};
+use crate::takeback::{self, Rule};
 use crate::{Cx, R, counters, replace, settle};
 
 /// A player commits a crime (CR 700.13) as they cast a spell, activate an ability or put a triggered ability on the stack
@@ -438,7 +439,7 @@ fn move_together_entering_moves(
     // is before any of them moves - so objects entering together do not see one another on the battlefield (a creature
     // entering with Gev gets none of his counters) and those leaving together still see one another - and only then do
     // they all move. The last-known information of each permanent leaving is taken before any of them leaves (CR 603.10a).
-    crate::hand_visibility::sync(cx);
+    takeback::settled(cx, Rule::Hands, crate::hand_visibility::sync);
     let hands_before = crate::hand_visibility::mask(cx, cx.cards());
     let cards_before = crate::hand_visibility::cards(cx, cx.cards());
     let mut plans: Vec<Plan> = Vec::with_capacity(moves.len());
@@ -954,8 +955,8 @@ fn move_together_entering_moves(
     }
     let start = cx.emit_batch_at(&events, Some(crate::settle::Before { battlefield: &before, then: &then, seen_by_all: &seen }));
     // Each shuffle names the move it happened with, whose cards on the library's ends kept their place (CR 701.24g): by how
-    // many records before it the move's begin, never by a place in the history, so the same action records the same events
-    // wherever it is recorded (a mana ability replayed through a take-back, `takeback::same_events`).
+    // many records before it the move's begin, never by a place in the history, so the event says the same wherever the two
+    // come to stand (what a mana ability did, carried over a take-back, `takeback::placed_event`).
     for player in shuffled {
         let back = (cx.g.log.len() - start) as u32;
         cx.record(Event::Shuffled { player, with_move: Some(back) });
@@ -4200,7 +4201,7 @@ fn retarget(cx: &mut Cx, mut item: StackItem, asked_about: ObjectId, chooser: Pl
                     let ask = RequestKind::ChooseTarget { replacing: Some(replacing), label, slot_player, source: asked_about,
                         purpose: Purpose::Targets, candidates, optional: true, least: 0, count: 1,
                         any_number: false, together: None, ability };
-                    match cx.ask_anew(chooser, ask)? {
+                    match cx.ask_anew(chooser, ask, false)? {
                         Some(Answer::Targets(chosen)) => targets[index] = chosen.first().copied().unwrap_or(current),
                         Some(_) => {}
                         None if left_with_a_player(cx.s(), &item) => return Ok(item),
@@ -4346,7 +4347,7 @@ pub fn change_target(cx: &mut Cx, of: Target, chooser: PlayerId, new: Option<fn(
                     count: 1,
                     any_number: false,
                 };
-                match cx.ask_anew(chooser, ask)? {
+                match cx.ask_anew(chooser, ask, false)? {
                     None => continue 'anew,
                     Some(Answer::Targets(chosen)) if chosen.len() == 1 && others.contains(&chosen[0]) => chosen[0],
                     Some(_) => others[0],
@@ -4431,7 +4432,7 @@ pub fn change_a_target_to(cx: &mut Cx, of: Target, to: ObjectId, chooser: Player
                 .collect();
             let eligible = (0..modes.len() as u8).collect();
             let ask = RequestKind::ChooseModes { source: to, modes, eligible, count: 1, at_most: 0, affordable: Vec::new(), additional_cost: false, repeat: false, pawprints: Vec::new() };
-            match cx.ask_anew(chooser, ask)? {
+            match cx.ask_anew(chooser, ask, false)? {
                 None => return change_a_target_to(cx, of, to, chooser),
                 Some(Answer::Modes(chosen)) => changeable[chosen.first().map_or(0, |&m| m as usize).min(changeable.len() - 1)],
                 Some(_) => changeable[0],
@@ -4450,7 +4451,7 @@ pub fn change_a_target_to(cx: &mut Cx, of: Target, to: ObjectId, chooser: Player
                 count: 1,
                 any_number: false,
             };
-            match cx.ask_anew(chooser, ask)? {
+            match cx.ask_anew(chooser, ask, false)? {
                 // What can be changed is worked out again, as in `change_target`.
                 None => return change_a_target_to(cx, of, to, chooser),
                 Some(Answer::Targets(chosen)) if chosen.len() == 1 => changeable[candidates.iter().position(|&t| t == chosen[0]).unwrap_or(0)],
@@ -6101,6 +6102,10 @@ pub fn end_lapsed_durations(cx: &mut Cx, id: ObjectId) {
         // A simultaneous instruction settles every conditional duration after all its changes.
         return;
     }
+    takeback::settled(cx, Rule::Durations(id), |cx| durations_lapse(cx, id));
+}
+
+fn durations_lapse(cx: &mut Cx, id: ObjectId) {
     let obj = *cx.s().obj(id);
     if cx.s().effects.iter().any(|e| e.affected == id && !e.duration.holds_for(&obj)) {
         let control = cx.s().effects.iter().any(|e| e.affected == id && !e.duration.holds_for(&obj) && matches!(e.kind, EffectKind::Control(_)));
@@ -6913,7 +6918,7 @@ pub fn settle_at_once(cx: &mut Cx) {
 /// The effects "for as long as [their source] remains on the battlefield" whose source has gone end first: no change of
 /// control moves a permanent, so they end once.
 pub fn settle_lasting_and_control(cx: &mut Cx) -> bool {
-    lasting_and_control_rounds(cx, settle_control)
+    takeback::settled(cx, Rule::Lasting, |cx| lasting_and_control_rounds(cx, settle_control))
 }
 
 /// The rounds of `settle_lasting_and_control`, control settled each round by `control` (`settle_control`, or a player's
@@ -7028,6 +7033,11 @@ pub fn settle_control(cx: &mut Cx) -> bool {
     if !control_may_change(cx) {
         return false;
     }
+    takeback::settled(cx, Rule::Control, control_settles)
+}
+
+/// `settle_control`, where a controller may change.
+fn control_settles(cx: &mut Cx) -> bool {
     let start = cx.g.log.len();
     let (changed, before) = settle_control_recorded(cx, true);
     if changed {
@@ -7500,7 +7510,7 @@ pub(crate) fn leave_game(cx: &mut Cx, players: &[PlayerId], before: Option<crate
     }
     // Their permanents that left with them leave what they exiled or phased out "until" they left to come back
     // (CR 610.3, 610.4).
-    return_until_left(cx);
+    takeback::returns(cx);
 }
 
 #[cfg(test)]

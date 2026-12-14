@@ -1,0 +1,76 @@
+# CR 734.1, 611.2b, 707.2, 610.3: Assimilation Aegis has exiled Bot2's Memnite and made the Ornithopter it equips a copy of it. While
+# Trained Armodon is paid for, Krark-Clan Ironworks sacrifices the Aegis, so the Ornithopter is itself again and the Memnite comes back,
+# and Phyrexian Altar sacrifices Blightsteel Colossus, which is shuffled into the library. The cast is taken back, and the first
+# sacrifice with it: the Ornithopter is a Memnite again, and the Memnite exiled. The second stands.
+
+[Variant]
+Bot1: hand 14
+Bot2: hand 7
+
+[Bot1 Deck]
+Blightsteel Colossus
+Show and Tell
+Phyrexian Altar
+Black Lotus x5
+Krark-Clan Ironworks
+Mox Sapphire
+Mox Ruby
+Assimilation Aegis
+Ornithopter
+Trained Armodon
+Island x14
+
+[Bot2 Deck]
+Memnite
+Island x16
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Show and Tell.Cast
+Bot1.Choose(Blightsteel Colossus)
+Bot2.Choose(Memnite)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Assimilation Aegis.Cast
+Bot1.Target(Memnite)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Exile = Memnite
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Krark-Clan Ironworks.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Phyrexian Altar.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Assimilation Aegis.Activate(Ornithopter)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Memnite.Power = 1
+[Bot1.Main2]
+Bot1.Hand.Trained Armodon.Cast
+Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Assimilation Aegis)
+? Bot1.Battlefield.Ornithopter.Power = 0
+? Bot2.Battlefield = Memnite
+Bot1.Battlefield.Phyrexian Altar.Activate(Sacrifice: Blightsteel Colossus; Color: Green)
+Bot1.Cancel
+? Bot1.Mana = {G}
+
+[Expect]
+Stack.Count = 0
+Exile = Memnite
+Bot1.Battlefield.Memnite.Power = 1
+Bot1.Battlefield.Assimilation Aegis.AttachedTo = Memnite
+Bot2.Battlefield =

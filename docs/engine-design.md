@@ -2110,7 +2110,12 @@ Someone who concedes while they announce or pay for a cast a resolution has them
 does when they concede in an action of their own (`Game::concede`). Where it is the card's owner who leaves while another player
 casts it (Robber of the Rich), there is nothing left to cast: the cast can't be completed and is taken back (601.2, 734.1). A
 concession is never undone with the action it came in the middle of: `takeback::take_back` winds the position back and then has
-the conceded leave again.
+the conceded leave again - or, where a mana ability that stays was activated after they left, keeps their leaving as it keeps
+that ability, in its place before it.
+
+What a payment's question offers is worked out again where another player leaves the game as it is asked (`Cx::ask_paying`):
+their leaving may give the payer more to pay with, as where a permanent of theirs had exiled a creature until it left, and not
+only take options away.
 
 A choice a player who has left was to make is made by whom the rules say (`cantrip_state::stand_in`, `another_chooser`,
 800.4f-h). A cost is not paid. A choice a rule asks is the next player's in turn order. A choice an object asks is made by
@@ -2260,26 +2265,57 @@ or face-down exile (Elvish Spirit Guide's exile, a discarded hand), a card moved
 a card a question showed, a shuffle, a scry - is not reversed; one that only moved a card into a hidden zone (returned to a
 hand) is. Nor is one whose result was random - a die rolled (Vexing Puzzlebox's d20), a coin flipped, a choice at random:
 reversing a mana ability is the player's option, the same game as activating it again only where it would do the same
-again, and a random one would not, so it is always kept (RX-9, the owner's ruling of 2026-12-05); the generator is
-journalled, so its replay draws what it drew. Every place that takes an action back goes through `takeback::take_back`: the Act frame's cancel in `Game::run`,
+again, and a random one would not, so it is always kept (RX-9, the owner's ruling of 2026-12-05), and the
+generator as it left it. Every place that takes an action back goes through `takeback::take_back`: the Act frame's cancel in `Game::run`,
 a cast during a resolution, a mana ability given up while an "unless pays" cost is paid, and a declaration of attackers
 whose cost is not paid.
 
-The journal undoes in order only, so the action cannot be taken out from under a mana ability that stays. Instead the
-action is reverted whole, as any run is, and each mana ability that stays is activated again exactly as it was: the
-same ability of the same source, with the answers its player gave it then, and paid with exactly the mana it was paid with
-- its payment of its own mana cost is replayed step by step (`takeback::Step`: the mana abilities activated for it, the
-mana spent, by source and restriction), asking nothing. While it is, the cards the action itself had moved out of their
-zones (the spell, from the hand or the top of a library) are set aside and then put back where they were, so a draw draws
-the card it drew from under a spell cast from a library, and a discarded hand is the hand it was. Everything the replay
-does is the game's, journalled as any run's writes are: its events in the history (the `Drew`, the `AbilityActivated`),
-the triggers it caused waiting to be put on the stack (CR 603.3), its mana in the pool (CR 106.4) and its costs paid (the
-Sphere sacrificed). So the game-log tree moves through it as through anything else, a search included.
+The journal undoes in order only, so the action cannot be taken out from under a mana ability that stays; and the ability
+cannot be activated again on the game as it was before the action, for that is not the game it was activated in. What it did
+depends on the board as it then stood - who controlled what, what was attacking, which replacement effects applied, what it
+triggered - and of that board anything may have been the doing of a part that is reversed. So the action is reverted whole, as
+any run is, and what each ability that stays did is done to the game again, in order (`takeback::again`). One line divides it:
+
+- **What was done once stands**, whatever the board is now: what the ability moved, the mana it added, the damage it dealt, the
+  effects it made, the shield it used, its events, what those triggered, what it rolled, what its player answered. It is carried
+  over and never judged again. The journal gives the game as it stood before and after, and `GameState::carry` does the
+  difference between the two to the game: a thing changed has its new value; an amount - life, damage, counters, mana, what a
+  prevention shield has left - changes by as much as it did; what was put in or taken out of a zone, the stack or the effects is
+  put in or taken out.
+- **What the rules say of the board is said of the board as it now is**: who controls a permanent, what is attacking and paired,
+  what still lasts, whose hand is public, which library's top is revealed, who has the city's blessing or bears the Ring, which
+  state triggers trigger. Two things may have made it so together, one reversed and one kept, so nothing is carried of what the
+  rules said then: with two March of the Machines, one sacrificed (reversed) and the other gone with the player who conceded, Sol
+  Ring is a creature still and never left combat. The rules are asked again where they were asked then, with the events and
+  triggers of what does change here and none of what doesn't.
+
+The line is drawn where the rules are asked. Every function that settles the game runs through `takeback::settled` with the `Rule`
+it says, which notes when it did while a mana ability is under way; the ability's own doing is the stretches between those steps.
+A new function that settles something goes through it too. `carry` names every field of the state, of an object, a player, the
+turn, a stack item, a waiting trigger and a delayed one with no rest pattern, so one added doesn't compile until it says which of
+the two it is (`object::carry`: `set`, `mark`, `bits`, `count` and `signed`, or `board`); a field of the board that a part changed
+outside a step is an assertion. A bare number can't be `set`: it says whether it is an amount. What is carried names its
+places in the history by where they now are (`takeback::Redo::place`), and the objects and the rows of the append-only arenas keep their
+ids, room for them made first (`GameState::make_room`). Every write is journalled as any run's are, so the game-log tree moves
+through it as through anything else, a search included.
+
+In the checked build every part is first done again to the very game it was done in (`takeback::does_it_again`), which must give
+the state and the events it gave: a change left out, or a rule settled that nothing noted, fails the first scenario that takes a
+cast back over it. `takeback_differential_tests` holds the whole to the rule: orders of a set of mana abilities and a
+concession, taken back, are the game in which only those that stay were activated, on a board where most things are kept so by
+two others.
+
+A player who conceded before a mana ability that stays was activated had left the game it was activated in. Their leaving is a step
+like any other (`Rule::Left`), in its place before the ability: they leave the game as it is without what is reversed, so what
+they had as they left (CR 800.4i) is the same whether or not anything was kept after it. What their leaving brought back from exile
+(CR 610.3) was done once, with the answers given as it entered, and is carried over. The rules are settled once more as the
+take-back ends (`Rule::All`).
 
 Which stay is read from what happened, never from a card: each frame's run keeps a trail of the mana abilities activated
-in it (`takeback::Trail`: what each was asked, its span of the history, the answers it took, its payments and the sources
-whose mana it added), cleared as each run begins. One stays when its own events reveal; one whose mana paid for one that
-stays (a Mountain's {R} for the Sphere's {1}), or that made an object one that stays went on to move, stays with it; a
+in it (`takeback::Trail`: its span of the journal and of the history, the mana it was paid with and the mana it added),
+cleared as each run begins. One stays when its own events reveal; one whose mana paid for one that
+stays (a Mountain's {R} for the Sphere's {1}; as many activations as it took of that very mana, by all a pool keeps mana apart
+by), or that made an object one that stays went on to change (moved it, tapped it for its cost), stays with it; a
 mana ability still under way when the action was given up is part of the action, and goes. CR 734.1's "may" reverse is the
 engine's to take for the player: what stays is what may not be reversed, and the player may activate again any of the rest.
 The table's courtesy undo of a mana ability (`cantrip_engine::undo`) was already offered only for one that showed nothing.
@@ -3727,9 +3763,8 @@ from all other mana, the same source's included, and told apart for its payer fr
 other mana and every other rider, its source's too: two riders are two abilities, each with the words its source had and
 created at its own moment (Pyromancer's Goggles' "red" rewritten between two activations), so which pays is the payer's
 choice (CR 601.2h; `static_rules::mana_told_apart`'s `ManaPart` of source and rider, an `AssignMana` option's and an
-answer's `rider`, the view's `RestrictedManaView::rider`, `Spend: W Riding from ...`). A take-back replays a kept mana
-ability's payment with the very rider it spent, and a rider a kept ability made is made again under its number
-(`takeback::rider`), as the objects it made keep their ids; then a
+answer's `rider`, the view's `RestrictedManaView::rider`, `Spend: W Riding from ...`). A rider that a mana ability a take-back keeps had
+made has its number still (`GameState::carry`); then a
 `DelayedWhen::ThatMana(rider)` ability is created, its source the mana ability's, its controller the activator (CR
 603.7e). Each `Event::ManaSpent` names the rider of the mana it records. On a `SpellCast` the ability triggers once for
 each mana of its rider spent to cast that spell, when its own matcher accepts the spell as cast - wherever the source has
@@ -3797,8 +3832,7 @@ Desert). `SourceKinds::of_source` alone decides what each means: a noun by itsel
 a source in any zone. `Cx::mana_source_kinds` reads the type line as the mana is added, last known for a source that has left
 (CR 608.2h); a replacement's mana keeps the ability's source (CR 106.12b), a triggered mana ability's is its own. A card
 reads it with `History::mana_from_spent_to_cast(spell, kind)`, the amount. Mana one source made as two kinds of thing is two
-entries and two records. A take-back's replay gives the mana of a mana ability it keeps the kinds it had
-(`takeback::source_kinds`), and Drain Power's "you add the mana lost this way" is `Game::give_unspent_mana`: the same mana,
+entries and two records. Drain Power's "you add the mana lost this way" is `Game::give_unspent_mana`: the same mana,
 its sources, kinds, restrictions and riders unchanged (CR 106.13).
 
 The player chooses which mana pays a cost (CR 601.2h, 118.3a), and mana that some ability could ask about by its source is a

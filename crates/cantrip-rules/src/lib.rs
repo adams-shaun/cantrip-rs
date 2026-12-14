@@ -1022,7 +1022,6 @@ impl Game {
             }
             let before = if self.verifying(mark.0) { Some(self.state.clone()) } else { None };
             self.takeback.reset();
-            let objects_mark = self.state.objects.len();
 
             let kind = self.state.agenda[at].kind;
             // No instruction is open as a frame begins, even after a host caught a panic in one (`effect_scope`), and no
@@ -1147,7 +1146,7 @@ impl Game {
                     // (`takeback`), and the frame goes.
                     let cursor = self.state.agenda[at].answers.len();
                     let mut cx = Cx { g: self, frame: at, cursor, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
-                    takeback::take_back(&mut cx, mark, log_mark as usize, takeback::Since::frame(objects_mark));
+                    takeback::take_back(&mut cx, mark, log_mark as usize, takeback::Since::default());
                     self.state.frame_remove(at);
                 }
             }
@@ -1888,18 +1887,16 @@ impl<'a> Cx<'a> {
         while !self.g.state.is_over() {
             let conceding = self.conceding_here().next();
             let Some(player) = conceding else { break };
-            ops::concede(self, player);
+            takeback::leave(self, player);
             changed = true;
         }
         changed
     }
 
-    /// The players who conceded by this point of the run and are still in the game: whom `concessions_here` has leave it. As a mana
-    /// ability is activated again because a take-back keeps it, only who left during it then, where they did
-    /// (`takeback::leaves_again`).
+    /// The players who conceded by this point of the run and are still in the game: whom `concessions_here` has leave it.
     pub(crate) fn conceding_here(&self) -> impl Iterator<Item = PlayerId> + '_ {
         self.g.state.agenda.get(self.frame).map_or(&[][..], |f| &*f.conceded).iter()
-            .filter(|&&(at, events, p)| at as usize <= self.cursor && events <= self.g.one_event.count && !self.g.state.player(p).lost && takeback::leaves_again(self.g, p))
+            .filter(|&&(at, events, p)| at as usize <= self.cursor && events <= self.g.one_event.count && !self.g.state.player(p).lost)
             .map(|&(_, _, p)| p)
     }
 
@@ -1960,10 +1957,6 @@ impl<'a> Cx<'a> {
     /// left the game, whether before or as it is asked (a concession at this point of the run), for the action ends with them
     /// and no one makes it (CR 800.4a, 800.4d, 800.4j). The procedure goes on as the player's leaving requires.
     pub(crate) fn ask_rule(&mut self, player: PlayerId, kind: RequestKind) -> R<Option<Answer>> {
-        // A mana ability activated again as a take-back keeps it (`takeback`) is answered as it was.
-        if takeback::replaying(self.g) {
-            return self.ask_core(player, kind, false).map(Some);
-        }
         self.concessions_here();
         if self.g.state.player(player).lost {
             return Ok(None);
@@ -1974,11 +1967,19 @@ impl<'a> Cx<'a> {
     /// `ask_core` for a procedure whose question follows from more than what it lists - what is on the stack, what each of several
     /// answers would leave legal: none, and the question not put, where a player leaves the game as it would be, or as it is asked
     /// who makes it for one who has left (CR 104.3a, 800.4g-h). The procedure then reads the game again and asks anew.
-    pub(crate) fn ask_anew(&mut self, player: PlayerId, kind: RequestKind) -> R<Option<Answer>> {
+    pub(crate) fn ask_anew(&mut self, player: PlayerId, kind: RequestKind, may_cancel: bool) -> R<Option<Answer>> {
         self.g.asking_anew = Some(false);
-        let answer = self.ask_core(player, kind, false);
+        let answer = self.ask_core(player, kind, may_cancel);
         let left = self.g.asking_anew.take();
         answer.map(|answer| (left != Some(true)).then_some(answer))
+    }
+
+    /// `ask_anew` for a question of a payment (CR 601.2g-h): what it offers is worked out again where another player leaves the
+    /// game as it is asked, who may leave the payer with more to pay with (what comes back as a permanent of theirs leaves), not
+    /// only with less (CR 800.4a). A payer who leaves pays nothing (CR 800.4f).
+    pub(crate) fn ask_paying(&mut self, payer: PlayerId, kind: RequestKind, may_cancel: bool) -> R<Option<Answer>> {
+        let answer = self.ask_anew(payer, kind, may_cancel)?;
+        Ok(answer.or_else(|| (!self.g.state.in_game(payer)).then_some(Answer::Pass)))
     }
 
     /// How much of the history the question this run is about to put leaves beyond any answer, cancel or take-back to cut
@@ -2024,16 +2025,6 @@ impl<'a> Cx<'a> {
     /// `ask_core` without a required cast's narrowing: its body, in `ask_core` itself on the ordinary path.
     #[inline(always)]
     fn ask_core_free(&mut self, player: PlayerId, kind: RequestKind, may_cancel: bool, text: Option<Words>) -> R<Answer> {
-        // A mana ability activated again as a take-back keeps it (`takeback`, CR 734.1): the answer it was given then.
-        if let Ok(scripted) = takeback::scripted_answer(self.g) {
-            loops::asked(&mut self.g.state, &kind);
-            let Some(answer) = scripted else { return Err(Stop::Cancel) };
-            takeback::asked(self.g, &answer);
-            if Self::shows(&kind) {
-                self.shown(player, &kind);
-            }
-            return Ok(answer);
-        }
         // An action whose payment has made hidden information known may not be taken back (`takeback::may_take_back`, CR
         // 734.1): its player is offered no cancel.
         let announced = may_cancel;
@@ -2112,7 +2103,6 @@ impl<'a> Cx<'a> {
         loops::asked(&mut self.g.state, &kind);
         if let Some(answer) = replay {
             self.cursor += 1;
-            takeback::asked(self.g, &answer);
             if Self::shows(&kind) {
                 self.shown(player, &kind);
             }
@@ -2393,6 +2383,10 @@ impl<'a> Cx<'a> {
     /// are asked now (CR 603.8), or, inside an instruction the card performs as several calls (`Game::one_instruction`), once
     /// it is done - an exchange of control is not judged with one permanent given and the other not yet taken.
     pub(crate) fn state_changed(&mut self) {
+        takeback::settled(self, takeback::Rule::Changed, |cx| cx.settle_change());
+    }
+
+    fn settle_change(&mut self) {
         library_visibility::sync(self);
         // An attacking or blocking creature that is no longer a creature, and a planeswalker or battle being attacked that is
         // no longer one, leave combat as they stop being one (CR 506.4), not when an event next settles the game; inside an
@@ -2500,8 +2494,13 @@ impl<'a> Cx<'a> {
 
     /// An action the rules make a point of the game is done (a draw, CR 121.2): what it changed with no event is judged now.
     pub(crate) fn judge_if_due(&mut self) {
+        if takeback::leaves_again(self.g) {
+            return;
+        }
         if self.g.check.due {
             settle::state_triggers_now(self);
+        } else {
+            takeback::nothing_to_judge(self);
         }
     }
 
@@ -2529,9 +2528,9 @@ impl<'a> Cx<'a> {
         check.depth = check.depth.saturating_sub(1);
         if check.resolving.is_some() && check.depth == 1 && std::mem::take(&mut check.open) {
             check.done = true;
-        } else if check.depth == 0 && check.due && done(&result) {
+        } else if check.depth == 0 && done(&result) {
             // A run that suspended is redone with its answer, and judged then.
-            settle::state_triggers_now(self);
+            self.judge_if_due();
         }
         result
     }
@@ -4349,13 +4348,12 @@ impl cantrip_api::Game for Cx<'_> {
     }
 
     fn add_mana_with(&mut self, player: PlayerId, mana: Mana, amount: u32, restriction: Option<ManaRestriction>, lasts: ManaLasts) {
-        let kinds = takeback::source_kinds(self.g, self.mana_source_kinds());
+        let kinds = self.mana_source_kinds();
         if self.hold(Produced { to: player, mana, amount, restriction, lasts, kinds }) {
             return;
         }
         let source = self.mana_source();
-        takeback::produced(self.g, source);
-        self.g.state.add_mana_riding(player, mana, amount, source, restriction, lasts, kinds, self.g.mana_rider);
+        takeback::add_mana(self, player, mana, amount, source, restriction, lasts, kinds);
     }
 
     fn add_mana_in_any_combination(&mut self, asker: &Asker, colors: ColorSet, count: u32) -> Result<(), Suspend> {

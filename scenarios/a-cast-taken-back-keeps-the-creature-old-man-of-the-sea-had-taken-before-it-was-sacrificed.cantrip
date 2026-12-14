@@ -1,0 +1,48 @@
+# CR 734.1, 611.2b: Bot1's Old Man of the Sea has Bot2's Memnite for as long as it remains tapped. While Trained Armodon is paid for,
+# Phyrexian Altar sacrifices the Old Man, so the Memnite is Bot2's again, and then Blightsteel Colossus, which is shuffled into the
+# library. The cast is taken back, and the first sacrifice with it: the Memnite is Bot1's as it was. The second stands.
+
+[Variant]
+Bot1: hand 12
+
+[Bot1 Deck]
+Blightsteel Colossus
+Show and Tell
+Phyrexian Altar
+Black Lotus x3
+Old Man of the Sea
+Trained Armodon
+Island x14
+
+[Bot2 Deck]
+Memnite
+Island x16
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Old Man of the Sea.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Show and Tell.Cast
+Bot1.Choose(Blightsteel Colossus)
+Bot2.Choose(Memnite)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Phyrexian Altar.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Old Man of the Sea.Activate(Memnite)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Memnite.Power = 1
+Bot1.Hand.Trained Armodon.Cast
+Bot1.Battlefield.Phyrexian Altar.Activate(Sacrifice: Old Man of the Sea; Color: Green)
+? Bot2.Battlefield.Memnite.Power = 1
+Bot1.Battlefield.Phyrexian Altar.Activate(Sacrifice: Blightsteel Colossus; Color: Green)
+Bot1.Cancel
+? Bot1.Mana = {G}
+
+[Expect]
+Stack.Count = 0
+Bot1.Battlefield = Memnite; Old Man of the Sea; Phyrexian Altar
+Bot2.Battlefield =

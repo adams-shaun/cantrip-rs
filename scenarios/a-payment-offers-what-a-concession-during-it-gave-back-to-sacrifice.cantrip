@@ -1,0 +1,53 @@
+# CR 601.2g, 104.3a, 800.4a: Bot2's Brutal Cathar has exiled Bot1's Blightsteel Colossus until it leaves. While Hill Giant is paid for,
+# Bot2 concedes as Bot1 is asked for mana, and the Colossus comes back: at that same question Phyrexian Altar may sacrifice it.
+
+[Variant]
+Bot1: hand 10
+
+[Bot1 Deck]
+Blightsteel Colossus
+Show and Tell
+Phyrexian Altar
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Hill Giant
+Island x12
+
+[Bot2 Deck]
+Brutal Cathar
+Plains x15
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Show and Tell.Cast
+Bot1.Choose(Blightsteel Colossus)
+Bot2.Choose(Brutal Cathar)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Phyrexian Altar.Cast
+[T4 Bot1.Main1]
+? Exile = Blightsteel Colossus
+Bot1.Hand.Hill Giant.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot2.Concede
+Bot1.Battlefield.Phyrexian Altar.Activate(Sacrifice: Blightsteel Colossus; Color: Red)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Pass
+Bot3.Pass
+
+[Expect]
+Bot2.LostTo = Conceded
+Exile =
+Bot1.Battlefield = Hill Giant; Island; Mox Jet; Mox Ruby; Mox Sapphire; Phyrexian Altar

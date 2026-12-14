@@ -305,6 +305,10 @@ pub fn remove_finished_dungeons(cx: &mut Cx) -> Vec<PlayerId> {
 /// keyword and, a nameless 2/2 with no supertypes, counts toward a story only if an effect makes it an artifact.
 /// Whether anyone got one.
 pub fn keyword_designations(cx: &mut Cx) -> bool {
+    crate::takeback::settled(cx, crate::takeback::Rule::Designations, designations_given)
+}
+
+fn designations_given(cx: &mut Cx) -> bool {
     // Bit `p` of each: player `p` controls a permanent with the keyword and does not have its designation.
     let (mut blessing, mut story) = (0u32, 0u32);
     for &id in cx.s().battlefield() {

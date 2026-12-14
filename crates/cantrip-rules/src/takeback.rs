@@ -11,17 +11,35 @@
 //! whose result was random - a die rolled, a coin flipped, a choice at random: reversing it is the same game as activating
 //! it again only where it would do the same again, and it would not (`reveals`).
 //!
-//! Every write of the action is in the journal, and the journal undoes in order only: it cannot take the action out from
-//! under a mana ability that stays. So the action is reverted whole (`GameState::revert`), as before, and each mana ability
-//! that stays is activated again, as it was: the same ability of the same source, with the answers its player gave it then
-//! and paid with exactly the mana it was paid with (`Step`), while the cards the action itself had moved out of their zones
-//! (the spell, from the hand or the top of a library) are set aside, so that a draw draws the card it drew and a discard of
-//! the hand discards the cards it discarded. What it did is then the game's again: the events in the history, the triggers
-//! waiting, the mana in the pool, all of it journalled as any run's writes are, so the game-log tree moves through it as
-//! through anything else.
+//! Every write of the action is in the journal, so the game as it stood when a mana ability's activation began, and as it
+//! stood when it was done, is the journal rolled back to each. What the ability did is the difference between the two. So the
+//! action is reverted whole (`GameState::revert`), and what each mana ability that stays did is done to the game again, in
+//! order (`again`). One line divides it:
+//!
+//! - **What was done once stands**, whatever the board is now: each object the ability moved, mana it added, damage it dealt,
+//!   effect it made and shield it used, each event of it in the history, what that triggered, what it rolled and what its
+//!   player answered. It is carried over as it was (`GameState::carry`), and never judged again on a board it was not done on.
+//! - **What the rules say of the board is said of the board as it now is**, at each moment they were asked as the ability ran: who
+//!   controls a permanent, what is still attacking and paired, what still lasts, whose hand is public, who has the city's
+//!   blessing, which state triggers trigger - and what a player who conceded leaves the game with. Two things may have made it
+//!   so together, one reversed and the other kept, so nothing is carried of what they said then: each is said again (`Rule`),
+//!   with the events and triggers of what does change here, and none of what doesn't.
+//!
+//! The line is drawn where the rules are asked: every function that settles the game runs through `settled`, which notes when it
+//! did while a mana ability runs (`Trail::steps`). All else the ability wrote was done by it, and each field of the state says
+//! which of the two it is (`GameState::carry`). With debug assertions each part kept is first done again to the game as it
+//! stood before it, and has to make the game that it made (`does_it_again`).
+//!
+//! All of it is journalled as any run's writes are, so the game-log tree moves through it as through anything else.
+//!
+//! A player who conceded while the action was under way has left the game (CR 104.3a, 800.4a), whatever is taken back: they
+//! leave the game as it is without what is reversed, in the place among the mana abilities that stay that they left in
+//! (`Rule::Left`), or after them. So what they had as they left (CR 800.4i) is what they have with the action taken back,
+//! wherever in it they left. What their leaving brought back from exile (CR 610.3) is done once, and carried over: what came
+//! after may be about it.
 //!
 //! Which mana abilities stay is read from what they did, never from the card: each activation's events in the history
-//! (`reveals`), and the mana that paid for the ones that stay (`Step::Spend`).
+//! (`reveals`), and the mana that paid for the ones that stay (`Run::spent`).
 //!
 //! The action's own payment never gets here with anything hidden shown: by the owner's ruling of 2026-11-21 a part of it
 //! that would make hidden information known - a card discarded, exiled or revealed from a hand, a card put into a library,
@@ -31,80 +49,139 @@
 //! the action is past taking back: its player is offered no cancel after it (`may_take_back`, `paid`). The rest of the
 //! action can't be undone from under that part (the journal undoes in order only), so the player goes on and completes it.
 
-use std::collections::VecDeque;
-
 use cantrip_api::*;
-use cantrip_state::{ManaPick, ManaTaken, Mark};
+use cantrip_state::{ManaFrom, ManaPick, ManaTaken, Mark, Undo};
 
-use crate::{Cx, Game};
+use crate::{Cx, Game, StateCheck, ops};
 
-/// One activation of a mana ability: what `actions::activate_mana` was asked.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Activation {
-    pub player: PlayerId,
-    pub source: ObjectId,
-    pub index: u8,
-    pub color: Option<Color>,
-    pub colorless: bool,
-    pub targets: Vec<Target>,
-    /// The player-granting effect as it was selected, not its transient position among a player's grants.
-    pub player_grant: Option<ContinuousEffect>,
+/// A moment of a run: where the journal and the history stood.
+type At = (Mark, usize);
+
+fn now(g: &Game) -> At {
+    (g.state.mark(), g.log.len())
 }
 
-/// One thing a mana ability's payment of its own mana cost did (CR 605.3a, 601.2g-h), in order.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum Step {
-    /// Another mana ability was activated to pay it.
-    Activate(Activation),
-    /// Mana of the pool was spent on it: `n` of `mana` that `source` produced as it was `kinds`, of this restriction or none.
-    Spend { restriction: Option<ManaRestriction>, mana: Mana, n: u32, source: ObjectId, kinds: SourceKinds, rider: u32 },
+/// The part of a run from one moment to another.
+#[derive(Clone, Copy, Debug)]
+struct Part {
+    from: At,
+    to: At,
+    /// The objects made during it: the ids from the first to the one past the last.
+    objects: (usize, usize),
+    /// What the rules settled during it: the first of `Trail::steps` to the one past the last.
+    steps: (usize, usize),
+}
+
+impl Part {
+    fn begins(g: &Game) -> Part {
+        let (at, objects, steps) = (now(g), g.state.objects.len(), g.takeback.trail.steps.len());
+        Part { from: at, to: at, objects: (objects, objects), steps: (steps, steps) }
+    }
+
+    fn ends(&mut self, g: &Game) {
+        let end = Part::begins(g);
+        (self.to, self.objects.1, self.steps.1) = (end.to, end.objects.1, end.steps.1);
+    }
+
+    fn holds(&self, other: &Part) -> bool {
+        self.from.0 <= other.from.0 && other.to.0 <= self.to.0
+    }
+
+    /// What of it was done once: the stretches before, between and after what the rules settled, of the trail's `steps`.
+    fn done<'a>(self, steps: &'a [Step]) -> impl Iterator<Item = (At, At)> + use<'a> {
+        let (mut at, end) = (self.from, self.to);
+        steps[self.steps.0..self.steps.1].iter().map(Some).chain([None]).map(move |step| {
+            let stretch = (at, step.map_or(end, |s| s.from));
+            at = step.map_or(end, |s| s.to);
+            stretch
+        })
+    }
+}
+
+/// What the rules say of the board, by what says it: each is asked again, of the board as it then is, where a take-back does
+/// again what was done around it (`settle_again`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Rule {
+    /// What lasts, who controls what and what is in combat (`ops::settle_lasting_and_control`).
+    Lasting,
+    /// What is in combat, and more, after a change with no event (`Cx::state_changed`).
+    Changed,
+    /// Who controls what (`ops::settle_control`).
+    Control,
+    /// What lasts of the effects on an object (`ops::end_lapsed_durations`).
+    Durations(ObjectId),
+    /// Which permanents are world permanents, and since when (`world::sync`).
+    World,
+    /// Which libraries' top cards are revealed (`library_visibility::sync`).
+    Library,
+    /// Whose hands are public (`hand_visibility::sync`).
+    Hands,
+    /// Who has a designation that a keyword gives (`designations::keyword_designations`).
+    Designations,
+    /// The state triggers trigger (`settle::state_triggers_now`), or would have had anything they hadn't judged changed, as an
+    /// event's triggers are found among others (`settle::collect_batch`).
+    StateTriggers,
+    /// The player, who conceded, leaves the game (`ops::concede`), up to the returns their leaving makes due.
+    Left(PlayerId),
+    /// What something a take-back did again leaves behind (`left_behind`).
+    LeftBehind,
+    /// All of it, as a take-back ends (`undo`).
+    All,
+}
+
+/// One time the rules settled the game.
+#[derive(Clone, Copy, Debug)]
+struct Step {
+    rule: Rule,
+    from: At,
+    to: At,
+    /// What instruction it was in, as it began.
+    check: StateCheck,
 }
 
 /// A mana ability's activation as the run made it.
 #[derive(Clone, Debug)]
 struct Run {
-    act: Activation,
+    source: ObjectId,
     /// The activation under way when it began: the mana ability it was activated to pay for.
     parent: Option<usize>,
-    /// Its events: the history from its start to its end.
+    /// What it did, or, where a take-back did it again, the part of the action it was done again in.
+    part: Part,
+    /// Its own place in the history, from and to.
     log: (usize, usize),
-    /// The answers it was given (`Trail::asks`).
-    asks: (usize, usize),
-    /// The payments of its own mana cost and of those of the mana abilities activated within it (`Trail::pays`).
-    pays: (usize, usize),
-    /// The objects made while it was under way: the ids from the first to the one past the last.
-    objects: (usize, usize),
-    /// The "when that mana is spent" riders made while it was under way (`Trail::riders`).
-    riders: (usize, usize),
-    /// What the sources of the mana added while it was under way were (`Trail::kinds`).
-    kinds: (usize, usize),
-    /// The sources of the mana added while it was the innermost activation (CR 106.3): its own, and that of the triggered
-    /// mana abilities it triggered (CR 605.1b, 605.4a).
-    produced: Vec<ObjectId>,
+    /// The mana its own mana cost was paid with, by all a pool keeps it apart by (`ManaFrom`, with no amount): its source, its
+    /// restriction, what rides it.
+    spent: Vec<(ManaFrom, Mana, u32)>,
+    /// The mana added while it was the innermost activation, in the same way: its own, and that of the triggered mana
+    /// abilities it triggered (CR 605.1b, 605.4a).
+    made: Vec<(ManaFrom, Mana, u32)>,
     /// It was activated; one still under way when the action was given up is part of what is given up.
     done: bool,
 }
 
-/// What a frame's run has done with mana abilities, for taking it back: every activation, the answers given while one was
-/// under way, and the payments of their own mana costs. Bookkeeping of a run, not of the game: cleared as each run begins,
-/// never part of a position.
+/// What a frame's run has done with mana abilities, for taking it back: every activation, and the leavings among them.
+/// Bookkeeping of a run, not of the game: cleared as each run begins, never part of a position.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Trail {
     runs: Vec<Run>,
-    /// Each answer taken while a mana ability was being activated, and whether a payment's own question took it.
-    asks: Vec<(Answer, bool)>,
-    /// Each mana ability's payment of its own mana cost, in the order begun.
-    pays: Vec<Vec<Step>>,
-    /// The number of each "when that mana is spent" delayed ability a mana ability made while one was under way
-    /// (`DelayedWhen::ThatMana`, `ManaFrom::rider`), in the order made.
-    riders: Vec<u32>,
-    /// What the source of each mana added while a mana ability was under way was as it produced it (`ManaFrom::kinds`), in the
-    /// order added.
-    kinds: Vec<SourceKinds>,
+    /// What the rules did between the activations that no take-back undoes for good, in order: a player's leaving the game as
+    /// they conceded (`leave`), and what a take-back within the action settled once it was done (`undo`).
+    leaves: Vec<Part>,
     /// The activations under way, innermost last.
     open: Vec<usize>,
-    /// The payments under way, innermost last.
-    paying: Vec<usize>,
+    /// What the rules settled while an activation was under way, in order (`settled`).
+    steps: Vec<Step>,
+    /// They are settling it: what that settles in turn is part of it.
+    settling: bool,
+    /// What isn't an activation's, but is noted as one's is: a player's leaving (`leave`), a take-back (`undo`).
+    noting: bool,
+    /// The leaving under way, until its returns (`returns`).
+    leaving: Option<Step>,
+    /// A leaving is being done again (`settle_again`): what followed from its returns on is done again after it.
+    leaves_again: bool,
+    /// The cards of a library that became a new object with no change of zones (CR 701.20d, `library_visibility::renew`): what
+    /// each was and what it became.
+    renewed: Vec<(ObjectId, ObjectId)>,
     /// The positions in the history of the events a step of an action's own payment made that no undo may hide again
     /// (`reveals`, `paid`), in the order made.
     fixed: Vec<usize>,
@@ -121,49 +198,22 @@ pub(crate) struct Trail {
     actions: Vec<(u32, usize)>,
 }
 
-/// Where the trail stood: what an action begun then has added since.
+/// Where the trail stood: what an action begun then has added since. A frame's run begins with it empty.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Since {
     runs: usize,
-    asks: usize,
-    pays: usize,
-    riders: usize,
-    kinds: usize,
+    leaves: usize,
+    steps: usize,
+    renewed: usize,
     fixed: usize,
-    /// How many objects the game had.
-    objects: usize,
     /// How many actions were under way (`Trail::actions`).
     actions: usize,
 }
 
-impl Since {
-    /// A frame's run beginning, with the trail cleared and the game holding this many objects.
-    pub(crate) fn frame(objects: usize) -> Since {
-        Since { objects, ..Since::default() }
-    }
-}
-
-/// What a replay of the mana abilities that stay is given: their answers that were not a payment's own, and their payments.
-#[derive(Clone, Debug, Default)]
-pub(crate) struct Script {
-    asks: VecDeque<Answer>,
-    pays: VecDeque<Vec<Step>>,
-    /// The numbers of the riders they made, made again under the same numbers (`rider`): the mana they paid with is named
-    /// by them (`Step::Spend`), as the objects they made keep their ids.
-    riders: VecDeque<u32>,
-    /// What the sources of the mana they added were (`source_kinds`).
-    kinds: VecDeque<SourceKinds>,
-    /// The players who conceded during the ability being activated again, each with where the history stands as they leave.
-    leaves: Vec<(usize, PlayerId)>,
-    /// The replay asked something the script has no answer to, or could not spend what it says.
-    failed: bool,
-}
-
-/// The game's take-back bookkeeping (`Game::takeback`): the trail of the run under way, and the script while a replay runs.
+/// The game's take-back bookkeeping (`Game::takeback`): the trail of the run under way.
 #[derive(Debug, Default)]
 pub(crate) struct Takeback {
     trail: Trail,
-    script: Option<Script>,
     /// The searches of the required casts under way (`required`), innermost last.
     pub(crate) search: Vec<crate::required::Search>,
     /// Whether the run has made a control of a player that lasts until a resolution is over (`Duration::UntilResolved`):
@@ -183,12 +233,11 @@ impl Takeback {
     pub(crate) fn reset(&mut self) {
         let t = &mut self.trail;
         t.runs.clear();
-        t.asks.clear();
-        t.pays.clear();
-        t.riders.clear();
-        t.kinds.clear();
+        t.leaves.clear();
         t.open.clear();
-        t.paying.clear();
+        t.steps.clear();
+        (t.settling, t.noting, t.leaving, t.leaves_again) = (false, false, None, false);
+        t.renewed.clear();
         t.fixed.clear();
         t.committing = false;
         t.required = 0;
@@ -210,7 +259,7 @@ impl Takeback {
 /// Where the trail stands now.
 fn since(g: &Game) -> Since {
     let t = &g.takeback.trail;
-    Since { runs: t.runs.len(), asks: t.asks.len(), pays: t.pays.len(), riders: t.riders.len(), kinds: t.kinds.len(), fixed: t.fixed.len(), objects: g.state.objects.len(), actions: t.actions.len() }
+    Since { runs: t.runs.len(), leaves: t.leaves.len(), steps: t.steps.len(), renewed: t.renewed.len(), fixed: t.fixed.len(), actions: t.actions.len() }
 }
 
 /// An action begins that a take-back may wind back to where the journal stands now (CR 734.1): where the trail stands, for
@@ -289,174 +338,131 @@ pub(crate) fn finished(g: &mut Game, since: Since) {
 }
 
 /// A mana ability's activation begins.
-pub(crate) fn begin(g: &mut Game, act: Activation) -> usize {
-    let (log, objects) = (g.log.len(), g.state.objects.len());
+pub(crate) fn begin(g: &mut Game, source: ObjectId) -> usize {
+    let part = Part::begins(g);
     let t = &mut g.takeback.trail;
     let run = t.runs.len();
-    t.runs.push(Run {
-        act,
-        parent: t.open.last().copied(),
-        log: (log, log),
-        asks: (t.asks.len(), t.asks.len()),
-        pays: (t.pays.len(), t.pays.len()),
-        objects: (objects, objects),
-        riders: (t.riders.len(), t.riders.len()),
-        kinds: (t.kinds.len(), t.kinds.len()),
-        produced: Vec::new(),
-        done: false,
-    });
+    t.runs.push(Run { source, parent: t.open.last().copied(), part, log: (part.from.1, part.to.1), spent: Vec::new(), made: Vec::new(), done: false });
     t.open.push(run);
     run
 }
 
 /// It ended: activated, or given up.
 pub(crate) fn end(g: &mut Game, run: usize, done: bool) {
-    let (log, objects) = (g.log.len(), g.state.objects.len());
+    let now = Part::begins(g);
     let t = &mut g.takeback.trail;
     if let Some(at) = t.open.iter().rposition(|&r| r == run) {
         t.open.truncate(at);
     }
-    let (asks, pays, riders, kinds) = (t.asks.len(), t.pays.len(), t.riders.len(), t.kinds.len());
     if let Some(r) = t.runs.get_mut(run) {
-        r.log.1 = log;
-        r.asks.1 = asks;
-        r.pays.1 = pays;
-        r.riders.1 = riders;
-        r.kinds.1 = kinds;
-        r.objects.1 = objects;
+        r.part = Part { from: r.part.from, to: now.to, objects: (r.part.objects.0, now.objects.1), steps: (r.part.steps.0, now.steps.1) };
+        r.log = (r.part.from.1, r.part.to.1);
         r.done = done;
     }
 }
 
-/// An answer was taken: kept while a mana ability is being activated.
-pub(crate) fn asked(g: &mut Game, answer: &Answer) {
-    let t = &mut g.takeback.trail;
-    if !t.open.is_empty() {
-        t.asks.push((answer.clone(), false));
+/// The rules settle what `rule` says of the board, by `settle`: every function that does runs through here, so that what a mana
+/// ability did is told from what the rules said of the board meanwhile. Free while none is being activated.
+#[inline]
+pub(crate) fn settled<T>(cx: &mut Cx, rule: Rule, settle: impl FnOnce(&mut Cx) -> T) -> T {
+    if !cx.g.takeback.trail.notes() {
+        return settle(cx);
+    }
+    let step = opened(cx, rule);
+    let done = settle(cx);
+    closed(cx, step);
+    done
+}
+
+impl Trail {
+    /// Whether what the rules settle now is to be noted.
+    #[inline]
+    fn notes(&self) -> bool {
+        (self.noting || !self.open.is_empty()) && !self.settling
     }
 }
 
-/// The answer just taken was a mana ability's payment's own question, which the replay does not ask (`Step`).
-pub(crate) fn asked_paying(g: &mut Game) {
-    let t = &mut g.takeback.trail;
-    if !t.open.is_empty()
-        && let Some(last) = t.asks.last_mut()
-    {
-        last.1 = true;
+fn opened(cx: &mut Cx, rule: Rule) -> Step {
+    let at = now(cx.g);
+    let t = &mut cx.g.takeback.trail;
+    t.settling = true;
+    Step { rule, from: at, to: at, check: cx.g.check }
+}
+
+fn closed(cx: &mut Cx, mut step: Step) {
+    step.to = now(cx.g);
+    let t = &mut cx.g.takeback.trail;
+    t.settling = false;
+    t.steps.push(step);
+}
+
+/// A moment for the state triggers at which nothing they haven't judged had changed (`Rule::StateTriggers`).
+#[inline]
+pub(crate) fn nothing_to_judge(cx: &mut Cx) {
+    settled(cx, Rule::StateTriggers, |_| ());
+}
+
+/// Whether a leaving is being done again: the state triggers judge it where they did, after its returns (`Cx::judge_if_due`).
+pub(crate) fn leaves_again(g: &Game) -> bool {
+    g.takeback.trail.leaves_again
+}
+
+/// `player`, who conceded by this point of the run, leaves the game here (`Cx::concessions_here`).
+pub(crate) fn leave(cx: &mut Cx, player: PlayerId) {
+    let mut part = Part::begins(cx.g);
+    let noting = std::mem::replace(&mut cx.g.takeback.trail.noting, true);
+    left(cx, player);
+    cx.g.takeback.trail.noting = noting;
+    part.ends(cx.g);
+    cx.g.takeback.trail.leaves.push(part);
+}
+
+/// The player's leaving itself (`Rule::Left`), which is over where it comes to its returns (`returns`), or with the game.
+fn left(cx: &mut Cx, player: PlayerId) {
+    let step = opened(cx, Rule::Left(player));
+    let outer = cx.g.takeback.trail.leaving.replace(step);
+    ops::concede(cx, player);
+    if let Some(step) = cx.g.takeback.trail.leaving.take() {
+        closed(cx, step);
+    }
+    cx.g.takeback.trail.leaving = outer;
+}
+
+/// What was exiled or phased out until something left that has gone with a player who left comes back (CR 610.3, 610.4), the
+/// last thing their leaving does (`ops::leave_game`). It is done once, with what its permanents' controllers answered as they
+/// entered: a leaving done again goes without it, as the returns it made are carried over after it, and any it makes due
+/// only here are made last (`undo`).
+pub(crate) fn returns(cx: &mut Cx) {
+    let Some(step) = cx.g.takeback.trail.leaving.take() else { return ops::return_until_left(cx) };
+    closed(cx, step);
+    if !leaves_again(cx.g) {
+        ops::return_until_left(cx);
     }
 }
 
-/// Mana `source` produced was added (CR 106.3).
-pub(crate) fn produced(g: &mut Game, source: ObjectId) {
+/// A card of a library became a new object where it is (`library_visibility::renew`).
+pub(crate) fn renewed(g: &mut Game, old: ObjectId, new: ObjectId) {
     let t = &mut g.takeback.trail;
+    if t.noting || !t.actions.is_empty() || !t.open.is_empty() {
+        t.renewed.push((old, new));
+    }
+}
+
+/// The first object the card of a library `id` was, `renewed` saying what each was and what it became, in order.
+fn first_of(renewed: &[(ObjectId, ObjectId)], id: ObjectId) -> ObjectId {
+    renewed.iter().rev().fold(id, |id, &(old, new)| if new == id { old } else { id })
+}
+
+/// Adds mana `source` produced to `player`'s pool (CR 106.3), as `GameState::add_mana_riding` does, what rides it the rider of
+/// the mana ability resolving (`Game::mana_rider`); a mana ability's is kept (`Run::made`).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn add_mana(cx: &mut Cx, player: PlayerId, mana: Mana, n: u32, source: ObjectId, restriction: Option<ManaRestriction>, lasts: ManaLasts, kinds: SourceKinds) {
+    let rider = cx.g.mana_rider;
+    cx.st().add_mana_riding(player, mana, n, source, restriction, lasts, kinds, rider);
+    let t = &mut cx.g.takeback.trail;
     if let Some(&run) = t.open.last() {
-        let produced = &mut t.runs[run].produced;
-        if !produced.contains(&source) {
-            produced.push(source);
-        }
+        t.runs[run].made.push((ManaFrom { player, restriction, source, kinds, lasts, rider, pool: ManaPool::default() }, mana, n));
     }
-}
-
-/// The number of the "when that mana is spent" delayed ability a mana ability being activated makes (`DelayedWhen::ThatMana`,
-/// `ManaFrom::rider`): one no waiting delayed ability or mana in a pool has (`GameState::new_mana_rider`), kept for a take-back
-/// of the action it is activated during. While a replay runs, the number the activation it replays made, so that what the
-/// replay spends names the same mana (`Step::Spend`); one the script lacks, or that is taken, means the replay went off it.
-pub(crate) fn rider(g: &mut Game) -> u32 {
-    let scripted = g.takeback.script.as_mut().map(|s| s.riders.pop_front());
-    let rider = match scripted {
-        Some(Some(n)) if n != 0 && !g.state.mana_rider_used(n) => n,
-        Some(_) => {
-            script_failed(g);
-            g.state.new_mana_rider()
-        }
-        None => g.state.new_mana_rider(),
-    };
-    let t = &mut g.takeback.trail;
-    if !t.open.is_empty() {
-        t.riders.push(rider);
-    }
-    rider
-}
-
-/// What the source of mana being added is, `kinds` (`ManaFrom::kinds`), kept for a take-back of the action it is added during.
-/// While a replay runs, what it was as the activation it replays added the mana, which a mana ability that was reversed may have
-/// changed first: that activation stands (CR 734.1), so its mana is what it was, and what it paid for is paid with it
-/// (`Step::Spend`).
-pub(crate) fn source_kinds(g: &mut Game, kinds: SourceKinds) -> SourceKinds {
-    let scripted = g.takeback.script.as_mut().map(|s| s.kinds.pop_front());
-    let kinds = match scripted {
-        Some(Some(was)) => was,
-        Some(None) => {
-            script_failed(g);
-            kinds
-        }
-        None => kinds,
-    };
-    let t = &mut g.takeback.trail;
-    if !t.open.is_empty() {
-        t.kinds.push(kinds);
-    }
-    kinds
-}
-
-/// A mana ability's payment of its own mana cost begins.
-pub(crate) fn begin_paying(g: &mut Game) {
-    let t = &mut g.takeback.trail;
-    t.paying.push(t.pays.len());
-    t.pays.push(Vec::new());
-}
-
-pub(crate) fn end_paying(g: &mut Game) {
-    g.takeback.trail.paying.pop();
-}
-
-/// The payment under way did this.
-pub(crate) fn step(g: &mut Game, step: Step) {
-    let t = &mut g.takeback.trail;
-    if let Some(&pay) = t.paying.last() {
-        t.pays[pay].push(step);
-    }
-}
-
-/// While a replay runs: the answer to the next question it asks, or None where the script has none (the replay has gone
-/// off what it replays). Outside one, `Err(())`.
-pub(crate) fn scripted_answer(g: &mut Game) -> Result<Option<Answer>, ()> {
-    let Some(script) = g.takeback.script.as_mut() else { return Err(()) };
-    let next = script.asks.pop_front();
-    if next.is_none() {
-        script.failed = true;
-    }
-    Ok(next)
-}
-
-/// While a replay runs: the steps of the next mana ability payment, or None where the script has none. Outside one,
-/// `Err(())`.
-pub(crate) fn scripted_payment(g: &mut Game) -> Result<Option<Vec<Step>>, ()> {
-    let Some(script) = g.takeback.script.as_mut() else { return Err(()) };
-    let next = script.pays.pop_front();
-    if next.is_none() {
-        script.failed = true;
-    }
-    Ok(next)
-}
-
-/// A replay could not do what its script says.
-pub(crate) fn script_failed(g: &mut Game) {
-    if let Some(script) = g.takeback.script.as_mut() {
-        script.failed = true;
-    }
-}
-
-/// Whether a replay is running.
-pub(crate) fn replaying(g: &Game) -> bool {
-    g.takeback.script.is_some()
-}
-
-/// Whether `player`, who conceded by this point of the run, leaves the game at it (`Cx::conceding_here`). A mana ability activated
-/// again does what it did then (CR 734.1), so one who left during it leaves at the same place of it, and one who left after it only
-/// once it is done (`take_back`).
-pub(crate) fn leaves_again(g: &Game, player: PlayerId) -> bool {
-    g.takeback.script.as_ref().is_none_or(|s| s.leaves.iter().any(|&(at, p)| p == player && at <= g.log.len()))
 }
 
 /// Whether an event made hidden information known, which no undo may hide again (the owner's ruling beside CR 734.1): a card
@@ -470,8 +476,7 @@ pub(crate) fn leaves_again(g: &Game, player: PlayerId) -> bool {
 /// reversing it would take from its player the result they may keep (Vexing Puzzlebox's d20, and the charge counters it
 /// puts) and let a cancel draw it anew. These, with the shuffle and the random placing in a library above, are every random
 /// draw a card makes (`Game::roll_die`, `flip_coins`, `choose_at_random`, `shuffle`, a random order on the bottom of a
-/// library). The generator is journalled and reverted with the action, and every draw made in a mana ability keeps it, so
-/// the replay of the kept ones draws again, in order, what they drew.
+/// library). So whatever drew from the generator is kept, and the generator with it (`GameState::carry`).
 fn reveals(g: &Game, event: &Event) -> bool {
     match *event {
         Event::ZoneChange { old, from, to, .. } => {
@@ -496,111 +501,111 @@ fn reveals(g: &Game, event: &Event) -> bool {
     }
 }
 
-/// What a take-back keeps (CR 734.1): the mana abilities activated since `since` that are not reversed, the outermost of them
-/// in the order activated, and the cards the action had moved out of their zones before the last of them, to set aside while
-/// they are activated again. Read before the action is reverted.
-fn kept(g: &Game, log_mark: usize, since: Since) -> (Vec<usize>, Vec<ObjectId>) {
+/// What a take-back keeps (CR 734.1), in order: the mana abilities activated since `since` that are not reversed, the outermost
+/// of them, each with the activations it is (its own and those within it), and the leavings of players who conceded that the
+/// last of them came after, with none. `pool` is how much of some mana there was as the action began. Read before
+/// the action is reverted.
+fn kept(g: &Game, log_mark: usize, since: Since, pool: impl Fn(ManaFrom, Mana) -> u32) -> Vec<(Part, Vec<usize>)> {
     let t = &g.takeback.trail;
     let runs = &t.runs;
     let first = since.runs;
     if runs.len() <= first {
-        return (Vec::new(), Vec::new());
+        return Vec::new();
     }
+    let leaves = &t.leaves[since.leaves..];
     let end = g.log.len();
-    // Each event's innermost activation among the action's: the one begun last whose span holds it. Activations nest, and
-    // are in the order begun.
+    // Each event's innermost activation among the action's: the one begun last whose part holds it. Activations nest, and
+    // are in the order begun. A leaving's are no activation's.
     let mut owners: Vec<Option<usize>> = vec![None; end.saturating_sub(log_mark)];
-    for (r, run) in runs.iter().enumerate().skip(first) {
-        let (from, to) = run.log;
+    for (r, (from, to)) in runs.iter().enumerate().skip(first).map(|(r, run)| (Some(r), run.log)).chain(leaves.iter().map(|l| (None, (l.from.1, l.to.1)))) {
         for slot in owners.iter_mut().take(to.min(end).saturating_sub(log_mark)).skip(from.saturating_sub(log_mark)) {
-            *slot = Some(r);
+            *slot = r;
         }
     }
-    let owner = &owners;
-    let own = |r: usize| (log_mark..end).filter(move |&i| owner[i - log_mark] == Some(r));
-    let mut keep: Vec<bool> = (0..runs.len()).map(|r| r >= first && runs[r].done && own(r).any(|i| reveals(g, &g.log[i].event))).collect();
+    let mut keep: Vec<bool> = vec![false; runs.len()];
+    for (i, owner) in owners.iter().enumerate() {
+        if let Some(r) = *owner && runs[r].done && reveals(g, &g.log[log_mark + i].event) {
+            keep[r] = true;
+        }
+    }
     if !keep.iter().any(|&k| k) {
-        return (Vec::new(), Vec::new());
+        return Vec::new();
     }
-    loop {
-        let mut changed = false;
-        for r in first..runs.len() {
-            if !keep[r] {
-                continue;
-            }
-            // What was activated within it is part of it, activated again with it: its spans hold theirs. The mana abilities
-            // whose mana paid for it, or for one activated within it, are not reversed either.
-            for steps in &t.pays[runs[r].pays.0..runs[r].pays.1] {
-                for step in steps {
-                    let Step::Spend { source, .. } = *step else { continue };
-                    for x in first..r {
-                        if !keep[x] && runs[x].done && (runs[x].act.source == source || runs[x].produced.contains(&source)) {
-                            keep[x] = true;
-                            changed = true;
-                        }
-                    }
-                }
-            }
-            // Nor one that made an object it, or one within it, went on to move: what it moved is that ability's doing.
-            for i in runs[r].log.0.max(log_mark)..runs[r].log.1.min(end) {
-                let Event::ZoneChange { old, .. } = g.log[i].event else { continue };
-                for x in first..r {
-                    if keep[x] || !runs[x].done {
-                        continue;
-                    }
-                    if own(x).any(|j| matches!(g.log[j].event, Event::ZoneChange { new, .. } if new == old)) {
-                        keep[x] = true;
-                        changed = true;
-                    }
-                }
-            }
-        }
-        if !changed {
-            break;
-        }
-    }
-    // The kept ones nothing kept is around: one within a kept one, however deep and whatever is between, is activated again
-    // as part of it (its steps hold every activation within it), so never again on its own.
-    let under_kept = |r: usize| {
-        let mut at = runs[r].parent;
-        while let Some(p) = at.filter(|&p| p >= first) {
-            if keep[p] {
-                return true;
-            }
-            at = runs[p].parent;
-        }
-        false
+    // The innermost activation that made the object, if one of the action's did. A card of a library that became a new object where
+    // it is, as its top is no longer revealed (CR 401.6), is the card it was, which none made.
+    let maker = |id: ObjectId| {
+        let id = first_of(&t.renewed[since.renewed..], id);
+        (first..runs.len()).rev().find(|&r| runs[r].done && (runs[r].part.objects.0..runs[r].part.objects.1).contains(&id.index()))
     };
-    let outermost: Vec<usize> = (first..runs.len()).filter(|&r| keep[r] && !under_kept(r)).collect();
-    // The cards the action itself moved before the last mana ability kept began: the spell from where it was cast, say.
-    let last = outermost.last().map_or(end, |&r| runs[r].log.0);
-    let aside: Vec<ObjectId> = (log_mark..last)
-        .filter(|&i| owner[i - log_mark].is_none_or(|r| !runs[r].done))
-        .filter_map(|i| match g.log[i].event {
+    // What was moved from where it was: by the part itself, not by what the rules said of the board meanwhile (`Rule`).
+    let moved = |part: Part| {
+        part.done(&t.steps).flat_map(move |(from, to)| &g.log[from.1.clamp(log_mark, end)..to.1.clamp(log_mark, end)]).filter_map(|r| match r.event {
             Event::ZoneChange { old, .. } => Some(old),
             _ => None,
         })
-        .collect();
-    (outermost, aside)
-}
-
-/// The answers and payments the outermost kept activations replay, theirs and those within them, in order.
-fn script(t: &Trail, outermost: &[usize]) -> Script {
-    let mut script = Script::default();
-    for &r in outermost {
-        let run = &t.runs[r];
-        script.asks.extend(t.asks[run.asks.0..run.asks.1].iter().filter(|(_, paying)| !paying).map(|(a, _)| a.clone()));
-        script.pays.extend(t.pays[run.pays.0..run.pays.1].iter().cloned());
-        script.riders.extend(t.riders[run.riders.0..run.riders.1].iter().copied());
-        script.kinds.extend(t.kinds[run.kinds.0..run.kinds.1].iter().copied());
+    };
+    // What it changed where it is: a creature tapped for its cost (Springleaf Drum).
+    let changed = |part: Part| {
+        let base = g.state.journal.base;
+        part.done(&t.steps).flat_map(|(from, to)| from.0.0..to.0.0).filter_map(move |at| match g.state.journal.entries[(at - base) as usize] {
+            Undo::Object(id, _) => Some(id),
+            _ => None,
+        })
+    };
+    loop {
+        // What was activated within one that stays is part of it.
+        for r in first..runs.len() {
+            if runs[r].parent.is_some_and(|p| p >= first && keep[p]) {
+                keep[r] = true;
+            }
+        }
+        let last = (first..runs.len()).rev().find(|&r| keep[r]).expect("one is kept");
+        let mut more: Option<usize> = None;
+        for r in (first..runs.len()).filter(|&r| keep[r]) {
+            // The mana abilities whose mana paid for it are not reversed either: as many as it takes, of that very mana,
+            // beside what was there before the action and what others that stay made.
+            for &(from, mana, _) in &runs[r].spent {
+                let of = |list: &[(ManaFrom, Mana, u32)]| list.iter().filter(|&&(f, m, _)| (f, m) == (from, mana)).map(|&(_, _, n)| n).sum::<u32>();
+                let spent: u32 = (first..=r).filter(|&x| keep[x]).map(|x| of(&runs[x].spent)).sum();
+                let made: u32 = (first..runs.len()).filter(|&x| keep[x] && runs[x].part.from.0 < runs[r].part.to.0).map(|x| of(&runs[x].made)).sum();
+                if spent > pool(from, mana) + made {
+                    more = more.or_else(|| (first..runs.len()).find(|&x| !keep[x] && runs[x].done && runs[x].part.to.0 <= runs[r].part.to.0 && of(&runs[x].made) > 0));
+                }
+            }
+            // Nor one that made an object it moved or changed, or is an ability of: what it did is done to that ability's doing.
+            more = more.or_else(|| moved(runs[r].part).chain(changed(runs[r].part)).chain([runs[r].source]).filter_map(maker).find(|&x| !keep[x]));
+        }
+        // Nor one that made what a player's leaving before one of them brought back.
+        for &leaving in leaves.iter().filter(|l| l.from.0 < runs[last].part.from.0) {
+            more = more.or_else(|| moved(leaving).filter_map(maker).find(|&x| !keep[x]));
+        }
+        let Some(x) = more else { break };
+        keep[x] = true;
     }
-    script
+    let mut parts: Vec<(Part, Vec<usize>)> = Vec::new();
+    for r in (first..runs.len()).filter(|&r| keep[r]) {
+        match parts.last_mut() {
+            Some((part, within)) if part.holds(&runs[r].part) => within.push(r),
+            _ => parts.push((runs[r].part, vec![r])),
+        }
+    }
+    let last = parts.last().expect("one is kept").0;
+    // One in the middle of another's returns is part of that one, which ended after it.
+    let before: Vec<(Part, Vec<usize>)> = leaves
+        .iter()
+        .enumerate()
+        .filter(|&(at, l)| l.from.0 < last.from.0 && !parts.iter().any(|(p, _)| p.holds(l)) && !leaves[at + 1..].iter().any(|outer| outer.holds(l)))
+        .map(|(_, &l)| (l, Vec::new()))
+        .collect();
+    parts.extend(before);
+    parts.sort_by_key(|(part, _)| part.from.0);
+    parts
 }
 
 /// Takes back the action begun at `mark` (the journal), `log_mark` (the history) and `since` (the trail): reverts everything
-/// it did (CR 734.1), then activates again each mana ability activated during it that may not be reversed, with what it was
-/// given and paid then. Every write is journalled. A player who conceded while it was under way has left the game all the
-/// same (CR 104.3a, 800.4a): no action given up brings them back, so they leave it again once it is taken back.
+/// it did (CR 734.1) but what each mana ability activated during it did that may not be reversed. Every write is journalled. A
+/// player who conceded while it was under way has left the game all the same (CR 104.3a, 800.4a): no action given up brings
+/// them back, so one whose leaving went with it leaves again once it is taken back.
 pub(crate) fn take_back(cx: &mut Cx, mark: Mark, log_mark: usize, since: Since) {
     undo(cx, mark, log_mark, since);
     if cx.s().agenda.get(cx.frame).is_some() {
@@ -608,151 +613,363 @@ pub(crate) fn take_back(cx: &mut Cx, mark: Mark, log_mark: usize, since: Since) 
     }
 }
 
-/// `take_back`, but for the players who conceded meanwhile.
+/// `take_back`, but for the players whose leaving was reverted.
 fn undo(cx: &mut Cx, mark: Mark, log_mark: usize, since: Since) {
-    let (outermost, aside) = kept(cx.g, log_mark, since);
-    let script = if outermost.is_empty() { None } else { Some(script(&cx.g.takeback.trail, &outermost)) };
-    let runs: Vec<(Activation, (usize, usize))> = outermost.iter().map(|&r| (cx.g.takeback.trail.runs[r].act.clone(), cx.g.takeback.trail.runs[r].objects)).collect();
-    // What each did, event by event, for the replay to be held to.
-    let original_receipts = if outermost.is_empty() { Vec::new() } else { cx.s().cost_receipts.clone() };
-    let did: Vec<Vec<Event>> = outermost
-        .iter()
-        .map(|&r| {
-            let (from, to) = cx.g.takeback.trail.runs[r].log;
-            cx.g.log[from.min(cx.g.log.len())..to.min(cx.g.log.len())].iter().map(|rec| rec.event).collect()
-        })
-        .collect();
-    // The objects the action made before each kept ability did, by card and owner: they stand in, gone, for what the action
-    // made, so that the replay makes each object under the id it had (what a later kept ability names - a card drawn, then
-    // exiled from the hand for its own mana - is the same object).
-    let made: Vec<(CardId, PlayerId)> = cx.s().objects[since.objects.min(cx.s().objects.len())..].iter().map(|o| (o.card, o.owner)).collect();
+    if cx.g.takeback.trail.runs.len() == since.runs {
+        cx.st().revert(mark);
+        cx.g.log.truncate(log_mark);
+        return truncate(cx.g, since);
+    }
+    let start = std::cell::OnceCell::new();
+    let pool = |from: ManaFrom, mana: Mana| {
+        let start = start.get_or_init(|| {
+            let mut start = cx.s().clone_with_journal_from(mark);
+            start.rollback(mark);
+            start
+        });
+        start.mana_from.iter().filter(|m| ManaFrom { pool: ManaPool::default(), ..**m } == from).map(|m| m.pool.get(mana)).sum()
+    };
+    let parts = kept(cx.g, log_mark, since, pool);
+    let runs = cx.g.takeback.trail.runs.split_off(since.runs);
+    let was = (!parts.is_empty()).then(|| Was::of(cx, mark, log_mark, &parts));
     cx.st().revert(mark);
     cx.g.log.truncate(log_mark);
     truncate(cx.g, since);
-    let Some(script) = script else { return };
-    let replay_mark = cx.s().mark();
-    // The cards the action moved out of their zones are out of them again while the kept abilities are activated, each where
-    // it was: the spell cast from the top of a library is not the card a draw then draws, nor a card in the hand discarded.
-    let mut set_aside: Vec<(Zone, usize, ObjectId)> = Vec::new();
-    for id in aside {
-        if id.index() >= cx.s().objects.len() || set_aside.iter().any(|&(_, _, o)| o == id) {
+    let Some(was) = was else { return };
+    #[cfg(debug_assertions)]
+    for (part, _) in &parts {
+        does_it_again(cx, &was, part);
+    }
+    #[cfg(debug_assertions)]
+    let held = cards(cx.s());
+    let said = cx.g.check;
+    let noting = std::mem::replace(&mut cx.g.takeback.trail.noting, true);
+    let tops = cx.s().agenda.get(cx.frame).and_then(|f| f.library_tops.clone());
+    cx.st().make_room(was.last());
+    let mut redo = Redo { was: &was, places: Vec::new(), due: said.due };
+    for (part, within) in &parts {
+        let mut done = Part::begins(cx.g);
+        again(cx, &mut redo, part);
+        done.ends(cx.g);
+        // It is one of the activations of an action this one was part of, and stays through a take-back of that one too.
+        let t = &mut cx.g.takeback.trail;
+        if within.is_empty() {
+            t.leaves.push(done);
+        }
+        let base = t.runs.len();
+        for &r in within {
+            let run = &runs[r - since.runs];
+            let parent = within.iter().position(|&x| Some(x) == run.parent).map(|at| base + at).or(t.open.last().copied());
+            let log = (redo.begins(run.log.0), redo.place(run.log.1 as u32) as usize);
+            t.runs.push(Run { parent, part: Part { objects: run.part.objects, ..done }, log, ..run.clone() });
+        }
+    }
+    holds(cx, &tops);
+    // What is left to settle of the whole. What was exiled until something that left with a part kept, and had come back only
+    // with one reversed, comes back (CR 610.3).
+    let mut rest = Part::begins(cx.g);
+    settle_again(cx, &mut redo, Rule::All);
+    ops::return_until_left(cx);
+    rest.ends(cx.g);
+    let t = &mut cx.g.takeback.trail;
+    if rest.from != rest.to {
+        t.leaves.push(rest);
+    }
+    t.noting = noting;
+    // It was no instruction of a spell or ability resolving meanwhile (`StateCheck`), and is judged with what comes next.
+    cx.g.check = StateCheck { due: redo.due, ..said };
+    #[cfg(debug_assertions)]
+    assert!(
+        cards(cx.s()).iter().eq(held.iter().filter(|(owner, _)| cx.s().in_game(*owner))),
+        "a card is somewhere else too, or nowhere, after a take-back (CR 734.1)"
+    );
+    #[cfg(debug_assertions)]
+    for p in cx.s().seats() {
+        let of_sources = cx.s().mana_from_of(p).fold(ManaPool::default(), |sum, m| ManaPool(std::array::from_fn(|i| sum.0[i] + m.pool.0[i])));
+        let held = cx.s().restricted_of(p).fold(cx.s().player(p).pool, |sum, (_, pool)| ManaPool(std::array::from_fn(|i| sum.0[i] + pool.0[i])));
+        assert_eq!(of_sources, held, "the mana in {p:?}'s pool is not that of its sources after a take-back (CR 106.3)");
+    }
+}
+
+/// An action as it was made, read before it is reverted.
+struct Was {
+    /// Where its part of the history began, and that part.
+    log_mark: usize,
+    log: Vec<Record>,
+    steps: Vec<Step>,
+    renewed: Vec<(ObjectId, ObjectId)>,
+    /// The game as it stood at each moment something kept was done from or to, by where the journal was.
+    stood: Vec<(Mark, GameState)>,
+}
+
+impl Was {
+    fn of(cx: &Cx, mark: Mark, log_mark: usize, parts: &[(Part, Vec<usize>)]) -> Was {
+        let t = &cx.g.takeback.trail;
+        let mut at: Vec<Mark> = parts.iter().flat_map(|(part, _)| part.done(&t.steps)).flat_map(|(from, to)| [from.0, to.0]).collect();
+        at.sort_unstable();
+        at.dedup();
+        let mut back = cx.s().clone_with_journal_from(mark);
+        let mut stood: Vec<(Mark, GameState)> = Vec::with_capacity(at.len());
+        for &mark in at.iter().rev() {
+            back.rollback(mark);
+            stood.push((mark, back.clone()));
+        }
+        stood.reverse();
+        Was { log_mark, log: cx.g.log[log_mark..].to_vec(), steps: t.steps.clone(), renewed: t.renewed.clone(), stood }
+    }
+
+    fn stood(&self, at: Mark) -> &GameState {
+        &self.stood[self.stood.binary_search_by_key(&at, |&(mark, _)| mark).expect("a moment something kept was done from or to")].1
+    }
+
+    /// The last of them.
+    fn last(&self) -> &GameState {
+        &self.stood.last().expect("something is kept").1
+    }
+}
+
+/// The doing again of what stays of an action.
+struct Redo<'a> {
+    was: &'a Was,
+    /// Where each stretch of the history done again was, from and to, and where it begins now.
+    places: Vec<(usize, usize, usize)>,
+    /// A change with no event that the state triggers haven't judged (`StateCheck::due`).
+    due: bool,
+}
+
+impl Redo<'_> {
+    /// Where the place `at` in the history now is. One in none of what is done again is where the next of it begins.
+    fn place(&self, at: u32) -> u32 {
+        let was = at as usize;
+        if was <= self.was.log_mark {
+            return at;
+        }
+        let of = self.places.iter().rev().find(|&&(from, to, _)| from <= was && was <= to);
+        let of = of.or_else(|| self.places.iter().find(|&&(from, ..)| from > was)).or(self.places.last());
+        let &(from, to, now) = of.expect("the stretch being done again");
+        (now + was.clamp(from, to) - from) as u32
+    }
+
+    /// The same of where something began: before what the rules say again there.
+    fn begins(&self, at: usize) -> usize {
+        self.places.iter().find(|&&(from, to, _)| from <= at && at <= to).map_or(self.place(at as u32) as usize, |&(from, _, now)| now + at - from)
+    }
+}
+
+/// Does `part` of an action to the game again: what it did once as it was, and what the rules said meanwhile as they say it now.
+fn again(cx: &mut Cx, redo: &mut Redo, part: &Part) {
+    let was = redo.was;
+    let steps = &was.steps[part.steps.0..part.steps.1];
+    for (at, (from, to)) in part.done(&was.steps).enumerate() {
+        carry(cx, redo, from, to);
+        let Some(step) = steps.get(at) else { continue };
+        // A new top card waits for the spell or ability being announced then (CR 401.5), whatever became of that.
+        holds(cx, &was.stood(step.from.0).agenda.get(cx.frame).and_then(|f| f.library_tops.clone()));
+        let check = cx.g.check;
+        cx.g.check = StateCheck { open: false, done: false, ..step.check };
+        settle_again(cx, redo, step.rule);
+        cx.g.check = check;
+    }
+}
+
+/// The top cards announcing holds (`library_visibility::hold`) are `tops`.
+fn holds(cx: &mut Cx, tops: &Option<Box<[Option<ObjectId>]>>) {
+    let frame = cx.frame;
+    if cx.s().agenda.get(frame).is_some_and(|f| f.library_tops != *tops) {
+        cx.st().update_frame(frame, |f| f.library_tops = tops.clone());
+    }
+}
+
+/// Carries over what was done once between two moments of an action: its changes to the game, and its events.
+fn carry(cx: &mut Cx, redo: &mut Redo, from: At, to: At) {
+    if from == to {
+        return;
+    }
+    let was = redo.was;
+    let begins = cx.g.log.len();
+    let waiting = cx.s().triggers.clone();
+    redo.places.push((from.1, to.1, begins));
+    let place = |at: u32| redo.place(at);
+    let records = &was.log[from.1 - was.log_mark..to.1 - was.log_mark];
+    debug_assert!(
+        !records.iter().any(|r| matches!(r.event, Event::ControlChanged { .. })),
+        "control was changed but by settling the game (`Rule`)"
+    );
+    cx.g.log.extend(records.iter().enumerate().map(|(i, r)| Record { serial: (begins + i) as u32, event: placed_event(r.event, &place), ..*r }));
+    if from.0 != to.0 {
+        let (from, to) = (was.stood(from.0), was.stood(to.0));
+        same_cards(cx, was, from, to);
+        cx.st().carry(from, to, &place);
+        let there = |s: &GameState, id: ObjectId| s.objects.get(id.index()).is_some_and(|o| !o.zone.is(ZoneKind::Gone));
+        let renewed = was.renewed.iter().filter(|&&(old, new)| there(from, old) && !there(to, old) && !there(from, new));
+        cx.g.takeback.trail.renewed.extend(renewed);
+    }
+    settled(cx, Rule::LeftBehind, |cx| {
+        // A state trigger that triggered as an event was judged does only where its state is so, and it isn't waiting already
+        // (CR 603.8). One that was waiting here stays, whatever became of its state since.
+        for at in (0..cx.s().triggers.len()).rev() {
+            let t = cx.s().triggers[at];
+            if !waiting.contains(&t) && crate::settle::state_not_met_anew(cx, &t, &waiting) {
+                cx.st().trigger_remove(at);
+            }
+        }
+        left_behind(cx, records);
+    });
+}
+
+/// What the rules say of what left the battlefield in the part that made `records`, where the part itself doesn't: there may be
+/// something here that a reversed part had taken from it first. It is in no combat (CR 506.4), and what is attached to it
+/// becomes unattached (CR 701.3d).
+fn left_behind(cx: &mut Cx, records: &[Record]) {
+    let s = cx.s();
+    let combat = s.attackers.iter().flat_map(|a| [Some(a.id), a.target.object()]).flatten();
+    let combat = combat.chain(s.blockers.iter().copied()).chain(s.blocks.iter().flat_map(|b| [b.blocker, b.attacker]));
+    let left: Vec<ObjectId> = combat.filter(|&id| !s.obj(id).zone.is(ZoneKind::Battlefield)).collect();
+    ops::remove_from_combat(cx, &left);
+    let said = |id: ObjectId, host: ObjectId| records.iter().any(|r| r.event == Event::Unattached { attachment: id, from: host });
+    for r in records {
+        let Event::ZoneChange { old: host, from, part: false, .. } = r.event else { continue };
+        if !from.is(ZoneKind::Battlefield) {
             continue;
         }
-        let zone = cx.s().obj(id).zone;
-        if let Some(at) = cx.s().zone(zone).iter().position(|&o| o == id) {
-            cx.st().zone_remove(zone, id);
-            set_aside.push((zone, at, id));
+        let attached = |&id: &ObjectId| cx.s().obj(id).attached_to == Some(host) && !said(id, host);
+        let attached: Vec<ObjectId> = cx.s().battlefield().iter().copied().filter(attached).collect();
+        for attachment in attached {
+            cx.emit(Event::Unattached { attachment, from: host });
         }
-    }
-    cx.g.takeback.script = Some(script);
-    let mut ok = true;
-    for ((act, objects), did) in runs.iter().zip(&did) {
-        while cx.s().objects.len() < objects.0 {
-            let Some(&(card, owner)) = made.get(cx.s().objects.len() - since.objects) else { break };
-            cx.st().push_obj(Obj::new(card, owner, Zone::GONE));
-        }
-        let from = cx.g.log.len();
-        let leaves = did.iter().enumerate().filter_map(|(i, e)| match *e {
-            Event::GameLost { player, reason: LossReason::Conceded, .. } => Some((from + i, player)),
-            _ => None,
-        });
-        cx.g.takeback.script.as_mut().expect("the script is there while it replays").leaves = leaves.collect();
-        ok = cx.s().objects.len() == objects.0
-            && crate::actions::activate_recorded_mana(cx, act).is_ok()
-            && cx.s().objects.len() == objects.1
-            && same_events(&cx.g.log[from..], did, &cx.s().cost_receipts, &original_receipts);
-        if !ok {
-            break;
-        }
-    }
-    let script = cx.g.takeback.script.take().unwrap_or_default();
-    ok &= !script.failed && script.asks.is_empty() && script.pays.is_empty() && script.riders.is_empty() && script.kinds.is_empty();
-    for (zone, at, id) in set_aside.into_iter().rev() {
-        let at = at.min(cx.s().zone(zone).len());
-        cx.st().zone_insert(zone, at, id);
-    }
-    // The replay goes off what it replays - another card drawn, another card moved, or nothing done - only where a kept
-    // mana ability reads something of the action other than where the cards it moved were (the stack, a choice made for the
-    // spell), and no printed mana ability that reveals anything reads such a thing: each draws, discards or exiles from a
-    // hidden zone (Chromatic Sphere, the Spirit Guides) whatever the stack holds. Were one to, no outcome would reveal
-    // nothing: what the replay did differs from what was seen, and reverting whole puts seen cards back. The action is then
-    // reverted whole, as the rules have it with no mana ability kept, rather than left with a replay that did something no
-    // one did; the assertion makes the tests and the corpus fail on it.
-    debug_assert!(ok, "a mana ability kept through a take-back (CR 734.1) did not activate again as it had");
-    if !ok {
-        cx.st().revert(replay_mark);
-        cx.g.log.truncate(log_mark);
-        truncate(cx.g, since);
     }
 }
 
-/// Whether a replay did what the activation did, event by event: the same objects (the ids are the same, `take_back`'s
-/// stand-ins see to it), the same cards drawn, moved, revealed. A last-known row's place (`Entered::known`,
-/// `Attacks::known`) is not what happened, and the action's own rows came before it.
-fn same_events(replayed: &[Record], did: &[Event], new_receipts: &[cantrip_state::CostReceiptDetails], old_receipts: &[cantrip_state::CostReceiptDetails]) -> bool {
-    fn plain(e: Event) -> Event {
-        match e {
-            Event::Entered { permanent, controller, types, .. } => Event::Entered { permanent, controller, types, known: 0 },
-            Event::Attacks { attacker, defender, defending, .. } => Event::Attacks { attacker, defender, defending, known: 0 },
-            e => e,
+/// A card of a library that a part takes from it, or puts in another order there, is the object the part did it to: it may be
+/// another here, where the library's top was revealed for longer or for less long (CR 401.6, `library_visibility::renew`).
+fn same_cards(cx: &mut Cx, was: &Was, from: &GameState, to: &GameState) {
+    for player in cx.s().seats().collect::<Vec<_>>() {
+        let library = Zone::library(player);
+        if from.zone(library) == to.zone(library) {
+            continue;
+        }
+        for &card in from.zone(library) {
+            if cx.s().obj(card).zone == library {
+                continue;
+            }
+            let first = first_of(&was.renewed, card);
+            let here = cx.s().zone(library).iter().copied().find(|&id| first_of(&cx.g.takeback.trail.renewed, id) == first);
+            if let Some(here) = here {
+                crate::library_visibility::renew_as(cx, player, here, card);
+            }
         }
     }
-    if replayed.len() != did.len() { return false; }
-    // Resolution payment ids are journal positions: removing an earlier reversible activation shifts them on replay.
-    // Match each new id to its original and check all of its receipts against the same mapping.
-    let mut payments = Vec::new();
-    replayed.iter().zip(did).all(|(r, &e)| match (r.event, e) {
-        (Event::ResolutionPaymentBegan { payment: new, source: a, payer: b, resolving: ra }, Event::ResolutionPaymentBegan { payment: old, source: c, payer: d, resolving: rb }) => {
-            if a != c || b != d || ra != rb || payments.iter().any(|&(n, o)| n == new || o == old) { return false; }
-            payments.push((new, old));
-            true
-        }
-        (Event::ResolutionCostObjectPaid { payment: new, source: a, payer: b, object: c, receipt: d },
-         Event::ResolutionCostObjectPaid { payment: old, source: f, payer: g, object: h, receipt: i }) => {
-            payments.contains(&(new, old)) && (a, b, c) == (f, g, h)
-                && new_receipts.get(d as usize).zip(old_receipts.get(i as usize)).is_some_and(|(x, y)| x == y)
-        }
-        (Event::CostObjectPaid { spell: a, object: b, receipt: c }, Event::CostObjectPaid { spell: d, object: e, receipt: f }) => {
-            (a, b) == (d, e) && new_receipts.get(c as usize).zip(old_receipts.get(f as usize)).is_some_and(|(x, y)| x == y)
-        }
-        (Event::AbilityCostObjectPaid { serial: a, object: b, receipt: c }, Event::AbilityCostObjectPaid { serial: d, object: e, receipt: f }) => {
-            (a, b) == (d, e) && new_receipts.get(c as usize).zip(old_receipts.get(f as usize)).is_some_and(|(x, y)| x == y)
-        }
-        (new, old) => plain(new) == plain(old),
-    })
 }
 
-#[cfg(test)]
-mod receipt_rebinding_tests {
-    use super::*;
-
-    #[test]
-    fn replay_compares_receipt_values_when_arena_indices_change() {
-        let detail = cantrip_state::CostReceiptDetails { origin: Some(CostOrigin::AdditionalChoice(700)), component: 900, part: CostPart::Discard(1000) };
-        let different = cantrip_state::CostReceiptDetails { part: CostPart::Discard(1001), ..detail };
-        let event = Event::CostObjectPaid { spell: ObjectId(1), object: ObjectId(2), receipt: 0 };
-        let record = Record { serial: 0, turn: 1, step: cantrip_state::Step::Upkeep, active: PlayerId(0), cause: cantrip_api::Cause::Rules,
-            event: Event::CostObjectPaid { spell: ObjectId(1), object: ObjectId(2), receipt: 1 } };
-        assert!(same_events(&[record], &[event], &[different, detail], &[detail]));
-        assert!(!same_events(&[record], &[event], &[detail, different], &[detail]));
+/// The rules say what `rule` is of the board again, as it is now.
+fn settle_again(cx: &mut Cx, redo: &mut Redo, rule: Rule) {
+    cx.g.check.due = redo.due;
+    match rule {
+        Rule::Lasting => {
+            ops::settle_lasting_and_control(cx);
+        }
+        Rule::Changed => cx.state_changed(),
+        Rule::Control => {
+            ops::settle_control(cx);
+        }
+        Rule::Durations(id) => ops::end_lapsed_durations(cx, id),
+        Rule::World => crate::world::sync(cx),
+        Rule::Library => crate::library_visibility::sync(cx),
+        Rule::Hands => crate::hand_visibility::sync(cx),
+        Rule::Designations => {
+            crate::designations::keyword_designations(cx);
+        }
+        Rule::StateTriggers => crate::settle::state_triggers_now(cx),
+        Rule::Left(player) => {
+            let outer = std::mem::replace(&mut cx.g.takeback.trail.leaves_again, true);
+            left(cx, player);
+            cx.g.takeback.trail.leaves_again = outer;
+        }
+        // Said with what is carried (`carry`).
+        Rule::LeftBehind => {}
+        Rule::All => settled(cx, Rule::All, |cx| {
+            left_behind(cx, &[]);
+            cx.state_changed();
+            ops::settle_lasting_and_control(cx);
+            crate::library_visibility::sync(cx);
+            crate::designations::keyword_designations(cx);
+        }),
     }
+    redo.due = cx.g.check.due;
+}
+
+/// `event` with each place in the history it names where that now is.
+fn placed_event(event: Event, place: &dyn Fn(u32) -> u32) -> Event {
+    match event {
+        Event::ResolutionPaymentBegan { payment, source, payer, resolving } => Event::ResolutionPaymentBegan { payment: place(payment), source, payer, resolving },
+        Event::ResolutionCostObjectPaid { payment, source, payer, object, receipt } => {
+            Event::ResolutionCostObjectPaid { payment: place(payment), source, payer, object, receipt }
+        }
+        Event::CombatPaymentBegan { payment, payer } => Event::CombatPaymentBegan { payment: place(payment), payer },
+        Event::CombatCostObjectPaid { payment, source, attacker, payer, object, receipt } => {
+            Event::CombatCostObjectPaid { payment: place(payment), source, attacker, payer, object, receipt }
+        }
+        _ => event,
+    }
+}
+
+/// `part`, done again to the game as it stood before it, makes the game as it stood after it, in every field and every event:
+/// where it doesn't, it changed something that `GameState::carry` leaves out or carries over as something else, or the rules
+/// settled the game where nothing noted it (`settled`).
+#[cfg(debug_assertions)]
+fn does_it_again(cx: &Cx, was: &Was, part: &Part) {
+    let mut g = cx.g.hypothetical();
+    g.state = was.stood(part.from.0).clone();
+    g.log.extend_from_slice(&was.log[..part.from.1 - was.log_mark]);
+    g.takeback.trail.noting = true;
+    g.takeback.trail.renewed.clone_from(&was.renewed);
+    let mut cx = Cx {
+        g: &mut g,
+        frame: cx.frame,
+        cursor: cx.cursor,
+        mana_source: None,
+        entering: None,
+        lineage: Vec::new(),
+        damage: None,
+        asked_at: None,
+        doer: None,
+        producing: None,
+        reached: None,
+    };
+    let mut redo = Redo { was, places: Vec::new(), due: false };
+    again(&mut cx, &mut redo, part);
+    let to = was.stood(part.to.0);
+    // The frames are the run's: only the mana ability under way is noted in one (`Frame::mana_abilities`).
+    g.state.agenda.clone_from(&to.agenda);
+    g.state.unsettled = to.unsettled;
+    let what = "what a mana ability kept through a take-back (CR 734.1) did was not done again whole";
+    assert!(g.log[was.log_mark..] == was.log[..part.to.1 - was.log_mark], "{what}: its events");
+    assert!(g.state == *to, "{what}");
+}
+
+/// The cards of the players in the game, each where it is: however a take-back moves them, there are as many of each. Those of a
+/// player who has left have left with them (CR 800.4a).
+#[cfg(debug_assertions)]
+fn cards(s: &GameState) -> Vec<(PlayerId, CardId)> {
+    let mut cards: Vec<(PlayerId, CardId)> =
+        s.zones.iter().flatten().map(|&id| s.obj(id)).filter(|o| !o.token && !o.card_copy).map(|o| (o.owner, o.card)).collect();
+    cards.sort_unstable_by_key(|(owner, card)| (owner.0, card.0));
+    cards
 }
 
 fn truncate(g: &mut Game, since: Since) {
     let t = &mut g.takeback.trail;
     t.runs.truncate(since.runs);
-    t.asks.truncate(since.asks);
-    t.pays.truncate(since.pays);
-    t.riders.truncate(since.riders);
-    t.kinds.truncate(since.kinds);
+    t.leaves.truncate(since.leaves);
+    t.steps.truncate(since.steps);
+    t.renewed.truncate(since.renewed);
     t.fixed.truncate(since.fixed);
     t.open.retain(|&r| r < since.runs);
-    t.paying.retain(|&p| p < since.pays);
     t.actions.truncate(since.actions);
 }
 
-/// Spends mana from `player`'s pool for a mana ability's payment of its own mana cost, as `GameState::spend_mana` does,
-/// recording what it took (`Step::Spend`).
+/// Spends mana from `player`'s pool, as `GameState::spend_mana` does; for a mana ability's payment of its own mana cost
+/// (`of_mana_ability`), what it took is kept (`Run::spent`).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn spend(
     cx: &mut Cx,
@@ -762,14 +979,14 @@ pub(crate) fn spend(
     n: u32,
     pick: ManaPick,
     taken: &mut Vec<ManaTaken>,
-    record: bool,
+    of_mana_ability: bool,
 ) -> u32 {
     let from = taken.len();
     let got = cx.st().spend_mana(player, restriction, mana, n, pick, taken);
-    if record {
-        for &ManaTaken { source, mana, n, kinds, rider } in &taken[from..] {
-            step(cx.g, Step::Spend { restriction, mana, n, source, kinds, rider });
-        }
+    let t = &mut cx.g.takeback.trail;
+    if of_mana_ability && let Some(&run) = t.open.last() {
+        let of = |t: &ManaTaken| ManaFrom { player, restriction: t.restriction, source: t.source, kinds: t.kinds, lasts: t.lasts, rider: t.rider, pool: ManaPool::default() };
+        t.runs[run].spent.extend(taken[from..].iter().map(|t| (of(t), t.mana, t.n)));
     }
     got
 }

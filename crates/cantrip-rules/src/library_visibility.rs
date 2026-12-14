@@ -4,7 +4,7 @@
 //! (`PlayRule::PlayersRevealLibraryTop`). The API rule grants visibility; the core owns its timing and object identity.
 
 use cantrip_api::*;
-use crate::{actions, layers::live, ops, Cx, Game};
+use crate::{actions, layers::live, ops, takeback, Cx, Game};
 
 /// What `controller`'s play rules reveal: (their own library's top, every player's).
 fn rules_of(game: &Game, controller: PlayerId) -> (bool, bool) {
@@ -81,6 +81,10 @@ pub(crate) fn sync(cx: &mut Cx) {
     if cx.s().settle_held.get() > 0 {
         return;
     }
+    takeback::settled(cx, takeback::Rule::Library, show_tops);
+}
+
+fn show_tops(cx: &mut Cx) {
     // Guard on the objects and effects in this game, never on the full card registry.
     fn has_reveal(rules: &[PlayRule]) -> bool {
         rules.iter().any(|r| match r {
@@ -137,6 +141,19 @@ fn set_top(cx: &mut Cx, player: PlayerId, mut new: Option<ObjectId>) {
 
 /// A revealed library card reordered or concealed becomes a new object without changing zones (CR 701.20d, 401.6).
 pub(crate) fn renew(cx: &mut Cx, player: PlayerId, old: ObjectId) -> Option<ObjectId> {
+    become_new(cx, player, old, None)
+}
+
+/// `old` is the object `id`, which is in no zone, from here on: what it became where a mana ability did something to it that a
+/// take-back does again (`takeback::same_cards`).
+pub(crate) fn renew_as(cx: &mut Cx, player: PlayerId, old: ObjectId, id: ObjectId) {
+    become_new(cx, player, old, Some(id));
+    if cx.s().player(player).revealed_library_top == Some(old) {
+        cx.st().update_player(player, |p| p.revealed_library_top = Some(id));
+    }
+}
+
+fn become_new(cx: &mut Cx, player: PlayerId, old: ObjectId, id: Option<ObjectId>) -> Option<ObjectId> {
     let zone = Zone::library(player);
     if !live(cx.s(), old) || cx.s().obj(old).zone != zone { return None; }
     let last = ops::last_known_of(cx, old);
@@ -147,9 +164,16 @@ pub(crate) fn renew(cx: &mut Cx, player: PlayerId, old: ObjectId) -> Option<Obje
     renewed.token = obj.token;
     renewed.card_copy = obj.card_copy;
     renewed.timestamp = cx.st().timestamp();
-    let id = cx.st().push_obj(renewed);
+    let id = match id {
+        Some(id) => {
+            cx.st().update_obj(id, |o| *o = renewed);
+            id
+        }
+        None => cx.st().push_obj(renewed),
+    };
     cx.st().zone_remove(zone, old);
     cx.st().zone_insert(zone, at, id);
     cx.st().update_obj(old, |o| { o.zone = Zone::GONE; o.last_known = Some(row); });
+    takeback::renewed(cx.g, old, id);
     Some(id)
 }

@@ -1,0 +1,50 @@
+# CR 734.1, 506.4: Bot1 attacks with Sol Ring, a 1/1 creature by March of the Machines (itself a creature by Opalescence). While
+# Fact or Fiction is paid for, Phyrexian Altar sacrifices March of the Machines, so Sol Ring stops being a creature and leaves
+# combat, and then Elvish Spirit Guide is exiled for {G}. The cast is taken back: the sacrifice is reversed, and with it what it did
+# - Sol Ring is attacking, as it was - while the Spirit Guide stays exiled, its {G} in the pool. Sol Ring deals its 1 damage.
+
+[Variant]
+Bot1: hand 12
+
+[Bot1 Deck]
+Black Lotus x4
+Opalescence
+March of the Machines
+Phyrexian Altar
+Sol Ring
+Elvish Spirit Guide
+Fact or Fiction
+Island x12
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Sol Ring.Cast(Spend: U)
+Bot1.Hand.Opalescence.Cast(Spend: W, W, W, U)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Phyrexian Altar.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.March of the Machines.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Attack(Sol Ring)
+? Combat.Attackers = Sol Ring > Bot2
+Bot1.Hand.Fact or Fiction.Cast
+Bot1.Battlefield.Phyrexian Altar.Activate(Sacrifice: March of the Machines; Color: Green)
+? Combat.Attackers =
+Bot1.Hand.Elvish Spirit Guide.Activate
+Bot1.Cancel
+? Bot1.Mana = {G}
+? Combat.Attackers = Sol Ring > Bot2
+[T3 Bot1.Main2]
+
+[Expect]
+Bot2.Life = 19

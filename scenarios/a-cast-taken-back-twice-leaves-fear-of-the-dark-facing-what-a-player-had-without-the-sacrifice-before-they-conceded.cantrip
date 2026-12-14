@@ -1,0 +1,74 @@
+# CR 734.1, 800.4i, 508.5: Fear of the Dark attacks Bot2, whose one Glimmer creature Bot1 has with Old Man of the Sea, and its ability waits
+# on the stack. Twice Bot1 casts Fact or Fiction and takes it back, having sacrificed Old Man of the Sea to Phyrexian Altar, which gave
+# Enduring Innocence back, and exiled a Spirit Guide, which stays; the second time Bot2 concedes between the two. With the
+# sacrifices reversed Bot2 left controlling no Glimmer creature, so Fear of the Dark gains menace and deathtouch.
+
+[Variant]
+Bot1: hand 12
+
+[Bot1 Deck]
+Black Lotus x4
+Fear of the Dark
+Old Man of the Sea
+Phyrexian Altar
+Elvish Spirit Guide
+Simian Spirit Guide
+Fact or Fiction
+Island x12
+
+[Bot2 Deck]
+Black Lotus
+Enduring Innocence
+Plains x20
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Old Man of the Sea.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Phyrexian Altar.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Fear of the Dark.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Hand.Enduring Innocence.Cast
+[T4 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Old Man of the Sea.Activate(Bot2.Battlefield.Enduring Innocence)
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+? Bot1.Battlefield.Enduring Innocence.Power = 2
+Bot1.Attack(Fear of the Dark > Bot2)
+? Stack.Count = 1
+Bot1.Hand.Fact or Fiction.Cast
+Bot1.Battlefield.Phyrexian Altar.Activate(Sacrifice: Bot1.Old Man of the Sea; Color: Blue)
+? Bot2.Battlefield.Enduring Innocence.Power = 2
+Bot1.Hand.Elvish Spirit Guide.Activate
+Bot1.Cancel
+? Bot1.Mana = {G}
+? Bot1.Battlefield.Enduring Innocence.Power = 2
+Bot1.Hand.Fact or Fiction.Cast
+Bot1.Battlefield.Phyrexian Altar.Activate(Sacrifice: Bot1.Old Man of the Sea; Color: Blue)
+Bot2.Concede
+Bot1.Hand.Simian Spirit Guide.Activate
+Bot1.Cancel
+? Bot1.Mana = {R}{G}
+? Bot1.Battlefield.Old Man of the Sea.Tapped = true
+? Stack.Count = 1
+Bot1.Pass
+Bot3.Pass
+? Bot1.Battlefield.Fear of the Dark.Keywords = Deathtouch; Menace
+[T4 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield.Old Man of the Sea.Tapped = true

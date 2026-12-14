@@ -4,7 +4,7 @@
 //! tapped, its "red" rewritten to "blue" (Sleight of Mind), untapped and tapped again holds two riders of one source that
 //! do different things; here one source's two abilities stand in for them: one rider gains a life, the other loses one.
 //! The choice is offered, each answer spends the rider it names, the game-log tree undoes it, and a take-back (CR 734.1)
-//! replays a kept mana ability's payment with the very rider it spent.
+//! leaves a kept mana ability's payment made with the very rider it spent.
 
 use crate::{Game, Setup};
 use cantrip_api::*;
@@ -287,7 +287,7 @@ fn mana_an_effect_adds_under_its_abilitys_restriction_keeps_the_rider() {
 }
 
 /// CR 734.1: a cast given up with a mana ability that drew kept, whose {1} the payer paid with one of two riders, is taken
-/// back, and the kept ability, activated again, pays with that same rider: the other one stays in the pool.
+/// back, and the kept ability has been paid for with that same rider: the other one stays in the pool.
 #[test]
 fn a_take_back_pays_a_kept_mana_ability_with_the_rider_it_chose() {
     for first in [true, false] {
@@ -313,12 +313,12 @@ fn a_take_back_pays_a_kept_mana_ability_with_the_rider_it_chose() {
         assert!(g.state.zone(Zone::hand(YOU)).contains(&brute), "the Brute is back in the hand");
         let mut want = vec![(probe, kept, 1), (sphere, 0, 1)];
         want.sort();
-        assert_eq!(riders(&g), want, "replayed, the Sphere spent the rider chosen; the other floats beside the Sphere's {{R}}");
+        assert_eq!(riders(&g), want, "the Sphere spent the rider chosen; the other floats beside the Sphere's {{R}}");
     }
 }
 
-/// CR 734.1: a rider made during a cast that is taken back, by a mana ability that is kept, is made again under its number
-/// as the kept ability is activated again, though a reversed one made a rider before it: the kept payment it paid names it.
+/// CR 734.1: a rider made during a cast that is taken back, by a mana ability that is kept, keeps its
+/// number, though a reversed one made a rider before it: the kept payment it paid names it.
 #[test]
 fn a_rider_made_by_a_kept_mana_ability_keeps_its_number_through_a_take_back() {
     let mut g = game();
@@ -345,6 +345,33 @@ fn a_rider_made_by_a_kept_mana_ability_keeps_its_number_through_a_take_back() {
     assert_eq!(riders(&g), vec![(sphere, 0, 1)], "the kept Probe's rider paid the Sphere again; the reversed one's is gone");
     assert!(
         g.state.delayed.iter().any(|d| d.when == DelayedWhen::ThatMana(rider) && d.source == kept),
-        "the kept Probe's ability was made again under its number"
+        "the kept Probe's ability keeps its number"
     );
+}
+
+/// CR 734.1, 106.3: a source's mana in the pool from before a cast, and more of it added during the cast that rides another
+/// delayed ability: the mana ability that added what paid for a kept one stays, however much other mana of that source there was.
+#[test]
+fn the_mana_ability_whose_rider_paid_for_a_kept_one_stays_beside_the_same_sources_mana_from_before() {
+    let mut g = game();
+    let probe = put(&mut g, &PROBE, Zone::BATTLEFIELD);
+    let sphere = put(&mut g, &SPHERE, Zone::BATTLEFIELD);
+    let brute = put(&mut g, &BRUTE, Zone::hand(YOU));
+    activate(&mut g, probe, 0);
+    next(&mut g);
+    let before = riders(&g)[0].1;
+    let life = g.state.player(YOU).life;
+    choose(&mut g, |o| o.kind == ActionKind::CastSpell && o.source == Some(brute), "the cast");
+    activate(&mut g, probe, 1);
+    activate(&mut g, sphere, 0);
+    let r = assignment(&mut g);
+    let chosen = options(&r).into_iter().find(|o| o.kind == ActionKind::AssignMana && o.rider != before).expect("the new rider is offered");
+    g.answer(r.id, r.player, Answer::Act(Action::of(&chosen))).expect("a legal answer");
+    choose(&mut g, |o| o.kind == ActionKind::CancelCasting, "taking the cast back");
+    assert!(matches!(next(&mut g).kind, RequestKind::Priority { .. }), "priority again once the cast is taken back");
+    let mut want = vec![(probe, before, 1), (sphere, 0, 1)];
+    want.sort();
+    assert_eq!(riders(&g), want, "the mana from before, and the Sphere's");
+    assert_eq!(g.state.player(YOU).pool.get(Mana::R), 2, "the pool is the mana of its sources");
+    assert_eq!(g.state.player(YOU).life, life - 1, "the activation that paid for the Sphere stays");
 }

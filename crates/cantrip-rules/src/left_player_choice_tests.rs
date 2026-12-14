@@ -247,7 +247,7 @@ fn a_concession_at_the_question_who_chooses_is_told_to_who_asks_anew() {
     let (mut g, trinket, at) = game(4);
     let choice = choose_of_cs(&mut g, trinket);
     g.state.update_frame(at, |f| f.conceded.push((0, 0, A)));
-    assert_eq!(cx(&mut g, at).ask_anew(B, choice).ok(), Some(None));
+    assert_eq!(cx(&mut g, at).ask_anew(B, choice, false).ok(), Some(None));
     assert!(g.state.agenda[at].pending.is_none());
 }
 

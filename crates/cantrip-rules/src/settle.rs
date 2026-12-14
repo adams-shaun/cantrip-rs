@@ -1221,10 +1221,28 @@ fn state_triggers(cx: &mut Cx) {
     push_state_triggers(cx, found);
 }
 
-/// The state triggers of `source` whose states are true, added to `found`: each asked, and put on the stack, in the words of its
-/// own text, the giving text's for one an effect gave `source` (`layers::granted_words_at`, CR 612.3: Koh, the Face Stealer
-/// with the chosen Dandân's "when you control no Islands").
+/// The state triggers of `source` whose states are true, added to `found`, but for those waiting already.
 fn state_triggers_of(cx: &Cx, source: ObjectId, found: &mut Found) {
+    for entry in states_true(cx, source) {
+        if !state_trigger_waiting(cx, source, entry.0.ability, found, None) {
+            found.push(entry);
+        }
+    }
+}
+
+/// Whether `trigger` is a state trigger that wouldn't trigger now with `waiting` waiting (CR 603.8): it is among them, or its
+/// state is not true.
+pub(crate) fn state_not_met_anew(cx: &Cx, trigger: &PendingTrigger, waiting: &[PendingTrigger]) -> bool {
+    let this = |t: &PendingTrigger| t.source == trigger.source && t.ability == trigger.ability;
+    matches!(cx.cards().ability(trigger.ability), AbilityDef::Triggered(t) if t.state.is_some())
+        && (waiting.iter().any(this) || !states_true(cx, trigger.source).iter().any(|(t, _, _)| this(t)))
+}
+
+/// The state triggers of `source` whose states are true: each asked, and put on the stack, in the words of its own text, the
+/// giving text's for one an effect gave `source` (`layers::granted_words_at`, CR 612.3: Koh, the Face Stealer with the
+/// chosen Dandân's "when you control no Islands").
+fn states_true(cx: &Cx, source: ObjectId) -> Found {
+    let mut found: Found = Vec::new();
     let chars = layers::chars(cx.cards(), cx.s(), &cx.g.log, source);
     let command_card = command_card(cx, source);
     let controller = if command_card { cx.s().obj(source).owner } else { cx.s().obj(source).controller };
@@ -1238,12 +1256,13 @@ fn state_triggers_of(cx: &Cx, source: ObjectId, found: &mut Found) {
             let asker = cx.triggered_asker(source, controller, &chars, nth, ability);
             let given_text = crate::resolve::Given::worded(cx, words.map(|w| (source, w)));
             let own: &dyn Query = if words.is_some() { &given_text } else { cx };
-            if state(own, &asker) && !state_trigger_waiting(cx, source, ability, found, None) {
+            if state(own, &asker) {
                 let acquired = layers::acquired_instance(cx.cards(), cx.s(), &cx.g.log, source, &chars, slot);
                 found.push((state_trigger(source, ability, controller, acquired, words), t, Again::new()));
             }
         }
     }
+    found
 }
 
 /// Puts the state triggers found by `state_triggers` or `state_triggers_now` among the pending triggers, each with the
@@ -1271,6 +1290,10 @@ fn push_state_triggers(cx: &mut Cx, found: Found) {
 /// copy effect's exception or a resolved effect gives an ability that is one - and every one of them while a static ability
 /// that gives objects abilities is on the board, as what it gives is its own to say.
 pub(crate) fn state_triggers_now(cx: &mut Cx) {
+    crate::takeback::settled(cx, crate::takeback::Rule::StateTriggers, judge_states);
+}
+
+fn judge_states(cx: &mut Cx) {
     let is_state = |cx: &Cx, a: AbilityRef| matches!(cx.cards().ability(a), AbilityDef::Triggered(t) if t.state.is_some());
     let all = layers::ability_grants_present(cx.cards(), cx.s());
     let may_have = |cx: &Cx, id: ObjectId| {
@@ -2357,12 +2380,21 @@ pub fn collect_batch(cx: &mut Cx, events: &[Event], before: Option<Before>, star
         Err(panic) => std::panic::resume_unwind(panic),
     };
     // An event any ability listens for has had the state triggers judge the game as it is (`consider`).
-    if events.iter().any(|e| EventMask::of(e).0 != 0) {
+    let judged = events.iter().any(|e| EventMask::of(e).0 != 0);
+    if judged {
         cx.state_judged();
     }
-    if found.is_empty() {
-        return;
+    if !found.is_empty() {
+        all_triggered(cx, found, &delayed_found);
     }
+    if judged {
+        crate::takeback::nothing_to_judge(cx);
+    }
+}
+
+/// Puts the abilities a batch of events triggered (`collect_batch`), as `found`, in order, among the pending triggers: each with
+/// what the whole batch makes of it. `delayed_found` says which of them a delayed ability made, by its place.
+fn all_triggered(cx: &mut Cx, found: Found, delayed_found: &[(usize, cantrip_state::Delayed)]) {
 
     // One trigger per "one or more" ability and source for the batch, keeping the first; the rest add their subjects, and the
     // static abilities that make it trigger again for their events (CR 603.2d). An ability two effects grant one object is two

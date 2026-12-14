@@ -4082,7 +4082,7 @@ fn move_self(cx: &mut Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope
 /// Pays the parts of a total cost in the order the payer chooses (CR 601.2h): every kind of cost a spell's, an ability's or
 /// a resolving payment's total holds is one step, its mana one step paid from the pool once the mana abilities have had
 /// their window (CR 601.2g), and the order is asked only where it could matter (`order_matters`).
-fn pay_scheduled_costs(cx: &mut Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, cost: &Cost, chosen: &[ObjectId], extra: &[(CostOrigin, Cost)], extra_chosen: &[Vec<ObjectId>], options: &[Cost], option_chosen: &[Vec<ObjectId>], option_origins: &[CostOrigin], paid_options: &[(AbilityRef, ObjectId)], permission: Option<Grant>, phyrexian_life: u32, x_life: u32, owed: ManaCost, helpers: &Helpers, reducer: Option<ObjectId>, x: u32, sacrificed_any_number: u32, teamwork: bool, mut mana_script: Option<Option<Vec<crate::takeback::Step>>>, combat: &[static_rules::LockedAttackPayment], later: &mut Deferred) -> R<(Vec<ObjectId>, Vec<ObjectId>, Option<Target>, ManaPool, u8, Vec<ObjectId>, Option<u32>, Option<Subtype>, Option<bool>)> {
+fn pay_scheduled_costs(cx: &mut Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, cost: &Cost, chosen: &[ObjectId], extra: &[(CostOrigin, Cost)], extra_chosen: &[Vec<ObjectId>], options: &[Cost], option_chosen: &[Vec<ObjectId>], option_origins: &[CostOrigin], paid_options: &[(AbilityRef, ObjectId)], permission: Option<Grant>, phyrexian_life: u32, x_life: u32, owed: ManaCost, helpers: &Helpers, reducer: Option<ObjectId>, x: u32, sacrificed_any_number: u32, teamwork: bool, combat: &[static_rules::LockedAttackPayment], later: &mut Deferred) -> R<(Vec<ObjectId>, Vec<ObjectId>, Option<Target>, ManaPool, u8, Vec<ObjectId>, Option<u32>, Option<Subtype>, Option<bool>)> {
     let mut remaining = Vec::new();
     let crafting = cost.materials.is_some();
     append_fixed_payments(&mut remaining, CostOrigin::CastingWay, cost, chosen, SourceText::Own, x, sacrificed_any_number, scope, spell, crafting, 0);
@@ -4737,7 +4737,7 @@ fn pay_scheduled_costs(cx: &mut Cx, player: PlayerId, spell: ObjectId, scope: Pa
         crate::takeback::paid(cx.g, from);
         if mana {
             if remaining.is_empty() {
-                (spent, restrictions) = pay_mana_used_scheduled(cx, player, spell, owed, helpers, scope, None, mana_script.take())?;
+                (spent, restrictions) = pay_mana_used_scheduled(cx, player, spell, owed, helpers, scope, None)?;
             } else {
                 let mut checkpoint = |cx: &mut Cx, tapped: &mut Vec<Event>, helper_receipts: &mut Vec<(ObjectId, CostPart)>, delved: &mut Vec<ObjectId>| -> R<bool> {
                     if !tapped.is_empty() || !delved.is_empty() {
@@ -4764,7 +4764,7 @@ fn pay_scheduled_costs(cx: &mut Cx, player: PlayerId, spell: ObjectId, scope: Pa
                     }
                     Ok(!remaining.is_empty())
                 };
-                (spent, restrictions) = pay_mana_used_scheduled(cx, player, spell, owed, helpers, scope, Some(&mut checkpoint), mana_script.take())?;
+                (spent, restrictions) = pay_mana_used_scheduled(cx, player, spell, owed, helpers, scope, Some(&mut checkpoint))?;
             }
             crate::takeback::paid(cx.g, from);
         }
@@ -16420,14 +16420,14 @@ fn cast(
         helpers.abilities_closed = closed;
         // Mana abilities precede payment (CR 601.2g-h); the reducer's tap is an operation after this window.
         if !helpers.abilities_closed && !owed.is_zero() {
-            mana_activation_window(cx, player, spell, owed, &helpers, 0, false)?;
+            mana_activation_window(cx, player, spell, owed, &helpers, 0)?;
             helpers.abilities_closed = true;
         }
         if late && cost.emerge {
             chosen = choose_permanents(cx, player, spell, &cost, Some(CostFor::Spell), None)?;
         }
         later = Deferred::default();
-        let paid = pay_scheduled_costs(cx, player, spell, PaymentScope::Spell, &cost, &chosen, &extra_parts, &extra_selected, &option_costs, &option_chosen, &option_origins, &paid_options, by.by, life, u32::from(x_life), owed, &helpers, reducer, u32::from(item.x), sacrificed_any_number, teamwork, None, &[], &mut later)?;
+        let paid = pay_scheduled_costs(cx, player, spell, PaymentScope::Spell, &cost, &chosen, &extra_parts, &extra_selected, &option_costs, &option_chosen, &option_origins, &paid_options, by.by, life, u32::from(x_life), owed, &helpers, reducer, u32::from(item.x), sacrificed_any_number, teamwork, &[], &mut later)?;
         let Some((mark, log_mark, since, asked)) = begun else { break paid };
         if x_spent_as_the_text_says(cx, player, spell, &helpers, log_mark) {
             crate::takeback::action_over(cx.g, since);
@@ -19282,7 +19282,7 @@ fn activate_worded(
         ..Helpers::NONE
     };
     if !mana.is_zero() {
-        mana_activation_window(cx, player, source, mana, &helpers, 0, false)?;
+        mana_activation_window(cx, player, source, mana, &helpers, 0)?;
         helpers.abilities_closed = true;
     }
     let Some(serial) = cx.s().stack.last().map(|item| item.serial) else { return Err(Stop::Cancel) };
@@ -19290,7 +19290,7 @@ fn activate_worded(
     let mut extra: Vec<_> = chosen_cost.into_iter().map(|part| (CostOrigin::CastingWay, part)).collect();
     extra.extend(imposed);
     let extra_chosen = vec![Vec::new(); extra.len()];
-    let (chosen, symbol_exiles, attacking, _, _, _, _, _, _) = pay_scheduled_costs(cx, player, source, scope, &base, &[], &extra, &extra_chosen, &[], &[], &[], &[], None, life, x_life, mana, &helpers, None, u32::from(item.x), 0, false, None, &[], &mut later)?;
+    let (chosen, symbol_exiles, attacking, _, _, _, _, _, _) = pay_scheduled_costs(cx, player, source, scope, &base, &[], &extra, &extra_chosen, &[], &[], &[], &[], None, life, x_life, mana, &helpers, None, u32::from(item.x), 0, false, &[], &mut later)?;
     // The activation is committed (CR 602.2b, 601.2h-i).
     commit(cx, &mut later)?;
 
@@ -19687,29 +19687,6 @@ fn player_special_action(cx: &mut Cx, player: PlayerId, n: u8) -> R<()> {
     Ok(())
 }
 
-fn mana_activation_record(cx: &Cx, player: PlayerId, source: ObjectId, index: u8, color: Option<Color>, colorless: bool, targets: Vec<Target>) -> crate::takeback::Activation {
-    let player_grant = mana_special_action(cx.s(), player, index).and_then(|a| a.effect);
-    crate::takeback::Activation { player, source, index, color, colorless, targets, player_grant }
-}
-
-/// Replay the particular player grant even if another grant disappeared or returned before it.
-pub(crate) fn activate_recorded_mana(cx: &mut Cx, act: &crate::takeback::Activation) -> R<()> {
-    let index = if let Some(grant) = act.player_grant {
-        let EffectKind::PlayerSpecialAction { ability, timing: SpecialActionTiming::ManaAbility, .. } = grant.kind else { return Err(Stop::Cancel) };
-        let position = granted_special_actions(cx.s(), act.player).take(SPECIAL_ACTION_LIMIT).position(|a| a.effect == Some(grant));
-        let Some(position) = position else {
-            // A reversible action may have created the grant, while the mana it supplied cannot be reversed.
-            let run = crate::takeback::begin(cx.g, act.clone());
-            let done = cx.with_mana_interval(act.source, |cx| cx.own_text(false, |cx| take_mana_special_action(cx, act.player, grant.source, ability, false)));
-            crate::takeback::end(cx.g, run, done.is_ok());
-            return done;
-        };
-        // Fewer than `SPECIAL_ACTION_LIMIT`, so below `PLAYER_SPECIAL_ACTION_END`.
-        PLAYER_SPECIAL_ACTION + position as u8
-    } else { act.index };
-    activate_mana(cx, act.player, act.source, index, act.color, act.colorless, &act.targets)
-}
-
 /// Activating a mana ability (CR 605.3): its costs, then its effect, at once.
 pub fn activate_mana(
     cx: &mut Cx,
@@ -19727,8 +19704,7 @@ pub fn activate_mana(
     // restriction, its costs and its effect.
     let by = if index < PLAYER_SPECIAL_ACTION { cx.link_of_nth(source, index as usize) } else { None };
     // Recorded for a take-back of the action it is activated during, which may not reverse it (`takeback`, CR 734.1).
-    let act = mana_activation_record(cx, player, source, index, color, colorless, sacrifice.to_vec());
-    let run = crate::takeback::begin(cx.g, act);
+    let run = crate::takeback::begin(cx.g, source);
     // A mana ability activated while an ability resolves (paying a cost it asks for) is its own text, its source's now, as are
     // the triggered mana abilities it triggers (`Cx::own_text`).
     // How many mana abilities the frame has under way (`Frame::mana_abilities`): this one is recorded as it begins, and is no
@@ -19958,29 +19934,11 @@ fn activate_mana_worded(
     // than mana (K'rrik's), chosen before the window of the mana abilities that pay its mana, and paid with that mana.
     let symbol_life = announce_symbol_life(cx, player, source, &mut mana, Paying::Activating(paying, instance), paid, life_owed, true)?;
     let mut helpers = Helpers { purpose: Paying::Activating(paying, instance), mana_ability: true, life: life_owed + symbol_life.life, symbol_life, ..Helpers::NONE };
-    if !mana.is_zero() { crate::takeback::begin_paying(cx.g); }
-    let payment = (|| -> R<_> {
-        let mut script = if !mana.is_zero() && crate::takeback::replaying(cx.g) { crate::takeback::scripted_payment(cx.g).ok() } else { None };
-        if let Some(Some(steps)) = &mut script {
-            let mut spends = Vec::new();
-            for step in std::mem::take(steps) {
-                match step {
-                    crate::takeback::Step::Activate(a) => {
-                        crate::takeback::step(cx.g, crate::takeback::Step::Activate(a.clone()));
-                        activate_recorded_mana(cx, &a)?;
-                    }
-                    spend @ crate::takeback::Step::Spend { .. } => spends.push(spend),
-                }
-            }
-            *steps = spends;
-        } else if !mana.is_zero() && !crate::takeback::replaying(cx.g) {
-            mana_activation_window(cx, player, source, mana, &helpers, 0, true)?;
-        }
-
-        helpers.abilities_closed = true;
-        pay_scheduled_costs(cx, player, source, scope, &def.cost, &chosen, &imposed, &vec![Vec::new(); imposed.len()], &[], &[], &[], &[], None, life, 0, mana, &helpers, None, u32::from(x.unwrap_or(0)), 0, false, script, &[], &mut Deferred::default())
-    })();
-    if !mana.is_zero() { crate::takeback::end_paying(cx.g); }
+    if !mana.is_zero() {
+        mana_activation_window(cx, player, source, mana, &helpers, 0)?;
+    }
+    helpers.abilities_closed = true;
+    let payment = pay_scheduled_costs(cx, player, source, scope, &def.cost, &chosen, &imposed, &vec![Vec::new(); imposed.len()], &[], &[], &[], &[], None, life, 0, mana, &helpers, None, u32::from(x.unwrap_or(0)), 0, false, &[], &mut Deferred::default());
     let (_, _, _, _, _, _, _, _, pending_color) = payment?;
     if let Some(value) = pending_color { adds_nothing = value; }
 
@@ -20005,7 +19963,7 @@ fn activate_mana_worded(
     let replaceable = def.cost.tap && !adds_nothing && crate::replace::mana_may_be_replaced(cx);
     let mut replaced = None;
     // The mana it produces carries its delayed ability (`Adds::when_spent`), whatever replacement effects make of it.
-    let rider = if def.mana_rider.is_some() && !adds_nothing { crate::takeback::rider(cx.g) } else { 0 };
+    let rider = if def.mana_rider.is_some() && !adds_nothing { cx.s().new_mana_rider() } else { 0 };
     let outer_rider = std::mem::replace(&mut cx.g.mana_rider, rider);
     if !adds_nothing {
         // The mana is produced by the ability's source (CR 106.3), whatever has become of it paying the cost.
@@ -20054,10 +20012,8 @@ fn activate_mana_worded(
                 replaced = Some(produce(cx, player, source, &held));
             } else if own_restriction.is_some() {
                 // Re-added as the effect added it, the ability's "when that mana is spent" rider with it (`Adds::when_spent`).
-                let rider = cx.g.mana_rider;
                 for h in &held {
-                    crate::takeback::produced(cx.g, source);
-                    cx.st().add_mana_riding(h.to, h.mana, h.amount, source, h.restriction, h.lasts, h.kinds, rider);
+                    crate::takeback::add_mana(cx, h.to, h.mana, h.amount, source, h.restriction, h.lasts, h.kinds);
                 }
             }
         }
@@ -20148,9 +20104,7 @@ fn produce(cx: &mut Cx, player: PlayerId, source: ObjectId, held: &[crate::Produ
         for m in Mana::ALL {
             let n = result.mana.get(m);
             if n > 0 {
-                crate::takeback::produced(cx.g, source);
-                let rider = cx.g.mana_rider;
-                cx.st().add_mana_riding(result.to, m, n, source, result.restriction, result.lasts, kinds, rider);
+                crate::takeback::add_mana(cx, result.to, m, n, source, result.restriction, result.lasts, kinds);
                 produced.0[m as usize] += n;
             }
         }
@@ -22187,7 +22141,7 @@ pub(crate) struct Helpers<'a> {
     /// Which step of a payment with assist this is (CR 702.132a), for the question to say.
     pub assist: AssistStep,
     /// A mana ability's payment of its own mana cost (CR 605.3a): what it does is recorded, step by step, for a take-back
-    /// that keeps the ability to pay it again as it was (`takeback::Step`).
+    /// that keeps the mana abilities it was paid with (`takeback::Run`).
     pub mana_ability: bool,
     /// The other objects a resolution's "exile it" (`Cost::exile_self`) exiles with its source: every object a merged
     /// permanent became (CR 731.3c). They are exiled together with it, and none of them pays another part (CR 118.3).
@@ -22420,14 +22374,14 @@ pub(crate) fn pay_attack_costs(cx: &mut Cx, player: PlayerId, source: ObjectId, 
     // (K'rrik's), chosen before the mana abilities' window and paid with the mana.
     let symbol_life = announce_symbol_life(cx, player, source, &mut total, purpose, None, life, true)?;
     let helpers = Helpers { attackers, purpose, life: symbol_life.life, symbol_life, ..Helpers::NONE };
-    if !total.is_zero() { mana_activation_window(cx, player, source, total, &helpers, life, false)?; }
+    if !total.is_zero() { mana_activation_window(cx, player, source, total, &helpers, life)?; }
     let helpers = Helpers { abilities_closed: true, ..helpers };
     let payment = cx.g.log.len() as u32;
     cx.record(Event::CombatPaymentBegan { payment, payer: player });
     let mut later = Deferred::default();
     pay_scheduled_costs(cx, player, source,
         PaymentScope::Combat { payment, payer: player, attacker: ObjectId::NONE, by: None },
-        &Cost::NONE, &[], &[], &[], &[], &[], &[], &[], None, life, 0, total, &helpers, None, 0, 0, false, None, fixed, &mut later)?;
+        &Cost::NONE, &[], &[], &[], &[], &[], &[], &[], None, life, 0, total, &helpers, None, 0, 0, false, fixed, &mut later)?;
     // The declaration's payment is committed (CR 508.1j).
     commit(cx, &mut later)
 }
@@ -22442,19 +22396,12 @@ pub(crate) fn pay_block_costs(cx: &mut Cx, player: PlayerId, source: ObjectId, t
 
 /// `pay_mana_with`, and what the mana spent does to what it paid for (`ManaRestriction::effects`, CR 106.6).
 pub(crate) fn pay_mana_used(cx: &mut Cx, player: PlayerId, source: ObjectId, total: ManaCost, helpers: &Helpers) -> R<(ManaPool, u8)> {
-    if !helpers.mana_ability {
-        return pay_mana_inner(cx, player, source, total, helpers, None, None, None);
-    }
-    // A mana ability's payment of its own mana cost is recorded step by step, for a take-back that keeps it (`takeback`).
-    crate::takeback::begin_paying(cx.g);
-    let paid = pay_mana_inner(cx, player, source, total, helpers, None, None, None);
-    crate::takeback::end_paying(cx.g);
-    paid
+    pay_mana_inner(cx, player, source, total, helpers, None, None)
 }
 
 /// Pays scheduled mana while allowing the other cost operations to run between pool units.
-fn pay_mana_used_scheduled(cx: &mut Cx, player: PlayerId, source: ObjectId, total: ManaCost, helpers: &Helpers, scope: PaymentScope, checkpoint: Option<&mut dyn FnMut(&mut Cx, &mut Vec<Event>, &mut Vec<(ObjectId, CostPart)>, &mut Vec<ObjectId>) -> R<bool>>, script: Option<Option<Vec<crate::takeback::Step>>>) -> R<(ManaPool, u8)> {
-    pay_mana_inner(cx, player, source, total, helpers, Some(scope), checkpoint, script)
+fn pay_mana_used_scheduled(cx: &mut Cx, player: PlayerId, source: ObjectId, total: ManaCost, helpers: &Helpers, scope: PaymentScope, checkpoint: Option<&mut dyn FnMut(&mut Cx, &mut Vec<Event>, &mut Vec<(ObjectId, CostPart)>, &mut Vec<ObjectId>) -> R<bool>>) -> R<(ManaPool, u8)> {
+    pay_mana_inner(cx, player, source, total, helpers, Some(scope), checkpoint)
 }
 
 /// Commit the selected helper taps and delve exiles as their simultaneous groups, and retain the old objects paid.
@@ -22577,7 +22524,7 @@ fn spend_any_now(cx: &Cx, player: PlayerId, source: ObjectId, helpers: &Helpers)
 }
 
 /// The chance to activate mana abilities before any payment (CR 601.2g).
-fn mana_activation_window(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: ManaCost, helpers: &Helpers, life: u32, record: bool) -> R<()> {
+fn mana_activation_window(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: ManaCost, helpers: &Helpers, life: u32) -> R<()> {
     loop {
         // What pays X as the spell's text says it now: a mana ability activated in the window may have changed it.
         x_mana_as_paid(cx, source, helpers, &mut total);
@@ -22620,17 +22567,12 @@ fn mana_activation_window(cx: &mut Cx, player: PlayerId, source: ObjectId, mut t
             options.push(ActionOption::simple(ActionKind::CancelCasting));
         }
         let ask = RequestKind::PayCosts { source, total, remaining, options, mana_abilities: true, announcing: false, x: 0, most: 0, least: 0, loyalty: false, attackers: helpers.attackers.to_vec(), blockers: helpers.blockers_asked(), life: helpers.life + u32::from(life), governs: "", assist: helpers.assist, x_cost: None };
-        let answer = cx.ask_core(player, ask, true)?;
-        if record { crate::takeback::asked_paying(cx.g); }
+        let Some(answer) = cx.ask_paying(player, ask, true)? else { continue };
         match answer {
             Answer::Act(action) if action.kind == ActionKind::ConfirmCasting => return Ok(()),
             Answer::Act(action) if action.kind == ActionKind::ActivateAbility => {
                 let from = action.source.expect("source");
                 let (index, color, colorless) = (action.index, action.color, action.color.is_none() && action.mana == Some(Mana::C));
-                if record {
-                    let act = mana_activation_record(cx, player, from, index, color, colorless, action.targets.clone());
-                    crate::takeback::step(cx.g, crate::takeback::Step::Activate(act));
-                }
                 activate_mana(cx, player, from, index, color, colorless, &action.targets)?;
                 // A land's mana ability none of whose mana can go to what is owed may not have been activated while a card is
                 // played with the mana of lands alone (owner ruling 2026-11-27): one whose yield showed only now is an illegal
@@ -22672,7 +22614,7 @@ fn uncovered_helps(after: &ManaCost, before: &ManaCost, as_though: &[u8; 6]) -> 
     if *as_though == [0; 6] { after != before } else { after.mana_value() < before.mana_value() }
 }
 
-fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: ManaCost, helpers: &Helpers, scope: Option<PaymentScope>, mut checkpoint: Option<&mut dyn FnMut(&mut Cx, &mut Vec<Event>, &mut Vec<(ObjectId, CostPart)>, &mut Vec<ObjectId>) -> R<bool>>, script_override: Option<Option<Vec<crate::takeback::Step>>>) -> R<(ManaPool, u8)> {
+fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: ManaCost, helpers: &Helpers, scope: Option<PaymentScope>, mut checkpoint: Option<&mut dyn FnMut(&mut Cx, &mut Vec<Event>, &mut Vec<(ObjectId, CostPart)>, &mut Vec<ObjectId>) -> R<bool>>) -> R<(ManaPool, u8)> {
     // A Phyrexian symbol not yet announced is announced now, each paid with its color or 2 life (CR 107.4f), before any mana
     // ability is activated to pay it, and its life is paid with the mana. A cost to attack is the one that gets here so
     // (CR 508.1h-j: the total is determined, then mana abilities are activated, then all of it is paid): a spell's or an
@@ -22689,7 +22631,7 @@ fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: Ma
     // mana abilities' window as a payment with its window still to come begins (`announce_symbol_life`); a cast's, an
     // activation's, a cost to attack's and a resolution's are announced before their own windows and come here in `helpers`.
     let own;
-    let helpers = if !helpers.abilities_closed && helpers.symbol_life.life == 0 && script_override.is_none() {
+    let helpers = if !helpers.abilities_closed && helpers.symbol_life.life == 0 {
         let paid = paid_for_purpose(helpers.purpose, helpers.mana_ability);
         let symbol_life = announce_symbol_life(cx, player, source, &mut total, helpers.purpose, paid, helpers.life + life, true)?;
         own = Helpers { symbol_life, life: helpers.life + symbol_life.life, ..*helpers };
@@ -22744,45 +22686,12 @@ fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: Ma
     // The mana of each type spent on X's part, where only some mana may pay it (CR 107.3, 601.2h: `Event::SpentOnX`).
     let mut on_x = [0u32; 6];
     let record = helpers.mana_ability;
-    // A mana ability activated again as a take-back keeps it (`takeback`, CR 734.1) pays as it paid then: the same mana
-    // abilities activated, the same mana spent, and nothing asked.
-    let scripted = script_override.or_else(|| if record { crate::takeback::scripted_payment(cx.g).ok() } else { None });
-    if let Some(steps) = &scripted {
-        let steps = steps.clone().unwrap_or_default();
-        let count = steps.len();
-        for (index, step) in steps.into_iter().enumerate() {
-            match step {
-                crate::takeback::Step::Activate(a) => {
-                    crate::takeback::step(cx.g, crate::takeback::Step::Activate(a.clone()));
-                    activate_recorded_mana(cx, &a)?;
-                }
-                // The very mana it spent then: of that source, of all it was, and of that rider (`ManaPart`). Mana of two riders
-                // is never alike (CR 603.7, 601.2h); a rider made during the action is made again under its number
-                // (`takeback::rider`).
-                crate::takeback::Step::Spend { restriction, mana, n, source: from, kinds, rider } => {
-                    let part = ManaPart::of(from, kinds, rider, SourceKinds::ALL, true);
-                    let got = crate::takeback::spend(cx, player, restriction, mana, n, cantrip_state::ManaPick::From(part), &mut taken, true);
-                    if got < n {
-                        crate::takeback::script_failed(cx.g);
-                        return Err(Stop::Cancel);
-                    }
-                    if let Some(r) = restriction {
-                        used |= spent_effects(cx, player, source, helpers.purpose, r);
-                    }
-                    paid.0[mana as usize] += got;
-                    if index + 1 < count {
-                        read_any |= checkpoint_mana(cx, player, source, helpers.purpose, &mut taken, &mut tapped_to_pay, &mut helper_receipts, &mut delved, &mut checkpoint)?;
-                    }
-                }
-            }
-        }
-    }
     // CR 601.2g: all mana abilities precede every payment, even when the pool can already pay. Closing this window
     // is a separate choice from spending mana or using convoke, delve, improvise, or waterbend (CR 601.2h).
-    if scripted.is_none() && !helpers.abilities_closed && !total.is_zero() {
-        mana_activation_window(cx, player, source, total, helpers, life, record)?;
+    if !helpers.abilities_closed && !total.is_zero() {
+        mana_activation_window(cx, player, source, total, helpers, life)?;
     }
-    while scripted.is_none() {
+    loop {
         // What may pay X is what the spell's text says as each unit is spent (CR 611.3a), not as X was announced: the mana
         // abilities' window, a part of the cost paid between units or a permanent tapped to pay may have changed the text.
         x_mana_as_paid(cx, source, helpers, &mut owed);
@@ -22924,10 +22833,10 @@ fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: Ma
         };
         let ask = RequestKind::PayCosts { source, total: shown, remaining: due, options, mana_abilities: false, announcing: false, x: 0, most: 0, least: 0, loyalty: false, attackers: helpers.attackers.to_vec(), blockers: helpers.blockers_asked(), life: helpers.life + u32::from(life), governs: "", assist: helpers.assist, x_cost: None };
         // The player assisting pays for a spell that is not theirs to take back (CR 702.132a).
-        let answer = cx.ask_core(player, ask, helpers.assist != AssistStep::HelperPays)?;
-        if record {
-            crate::takeback::asked_paying(cx.g);
-        }
+        let Some(answer) = cx.ask_paying(player, ask, helpers.assist != AssistStep::HelperPays)? else {
+            read_any = true;
+            continue;
+        };
         match answer {
             Answer::Act(action) => match action.kind {
                 ActionKind::AssignMana => {
@@ -23502,7 +23411,7 @@ fn pay_during_resolution_inner(
             source, subject, total, remaining, life, life_payable, question, payment: wording.question, options,
             x: shown_x, x_most: shown_most, times, removes, evidence,
         };
-        let answer = cx.ask_core(payer, ask, false)?;
+        let Some(answer) = cx.ask_paying(payer, ask, false)? else { continue };
         let Answer::Act(action) = answer else { return Ok(None) };
         match action.kind {
             ActionKind::ActivateAbility => {
@@ -23576,7 +23485,7 @@ pub fn activate_mana_ability_of(cx: &mut Cx, player: PlayerId, source: ObjectId,
         if options.is_empty() {
             return Ok(None);
         }
-        let answer = cx.ask_core(player, RequestKind::ActivateManaAbility { source, options: options.clone() }, false)?;
+        let Some(answer) = cx.ask_paying(player, RequestKind::ActivateManaAbility { source, options: options.clone() }, false)? else { continue };
         let Answer::Act(action) = answer else { return Ok(None) };
         let from = action.source.expect("source");
         let (mark, log_mark, since, asked) = (cx.s().mark(), cx.g.log.len(), crate::takeback::action_begins(cx.g), cx.cursor);
@@ -23734,7 +23643,7 @@ fn pay_resolution_cost(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[O
     let mut later = Deferred::default();
     let (_, _, _, _, _, _, variable_paid, _, _) = pay_scheduled_costs(
         cx, payer, source, PaymentScope::Resolution { payment, payer }, cost, &[], &[], &[], &[], &[], &[], &[], None,
-        extra_life, 0, total, &helpers, None, u32::from(x), 0, false, None, &[], &mut later,
+        extra_life, 0, total, &helpers, None, u32::from(x), 0, false, &[], &mut later,
     )?;
     // The payment is committed: what it chose from a hidden zone is carried out now.
     commit(cx, &mut later)?;

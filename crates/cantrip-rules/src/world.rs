@@ -7,6 +7,10 @@ use cantrip_api::*;
 /// characteristics. New intervals share one clock value; remaining a World does not refresh that value.
 /// Phased-out permanents preserve their interval (CR 702.26), and are not considered by the world rule.
 pub fn sync(cx: &mut Cx) {
+    crate::takeback::settled(cx, crate::takeback::Rule::World, synchronize);
+}
+
+fn synchronize(cx: &mut Cx) {
     // Only where a World could be involved: a permanent (or emblem) with a World interval, one whose text is a World
     // card's, or one with a static ability that can make something a World (`StaticDef::makes_world`). Guarded on the
     // objects of this game, never on the card registry, and read as asked rather than kept: it is asked after every

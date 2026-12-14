@@ -1,0 +1,58 @@
+# CR 734.1, 104.3a, 800.4a, 610.3: Bot2's Brutal Cathar has exiled Bot1's Blightsteel Colossus until it leaves. While Hill Giant is paid
+# for, after Mox Jet, Bot2 concedes: the Cathar leaves with them and the Colossus comes back. Mox Ruby is tapped, and Phyrexian
+# Altar sacrifices the Colossus for {R}, which is shuffled into Bot1's library. The cast is taken back, and the Moxen with it,
+# but not the sacrifice, nor the concession it came after: the Colossus stays in the library and its {R} in the pool.
+
+[Variant]
+Bot1: hand 10
+
+[Bot1 Deck]
+Blightsteel Colossus
+Show and Tell
+Phyrexian Altar
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Hill Giant
+Island x12
+
+[Bot2 Deck]
+Brutal Cathar
+Plains x15
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Show and Tell.Cast
+Bot1.Choose(Blightsteel Colossus)
+Bot2.Choose(Brutal Cathar)
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Phyrexian Altar.Cast
+[T4 Bot1.Main1]
+? Exile = Blightsteel Colossus
+Bot1.Hand.Hill Giant.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot2.Concede
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Phyrexian Altar.Activate(Sacrifice: Blightsteel Colossus; Color: Red)
+Bot1.Cancel
+? Bot1.Mana = {R}
+
+[Expect]
+Bot2.LostTo = Conceded
+Stack.Count = 0
+Exile =
+Bot1.Battlefield = Island; Mox Jet; Mox Ruby; Mox Sapphire; Phyrexian Altar
+Bot1.Battlefield.Mox Jet.Tapped = False
+Bot1.Battlefield.Mox Ruby.Tapped = False
+Bot1.Shuffles = 1

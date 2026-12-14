@@ -6,6 +6,8 @@ use crate::decision::*;
 use crate::object::*;
 use crate::vocab::*;
 
+mod carry;
+
 /// Everything a game is. Plain data: cloning it is a handful of buffer copies, and nothing in it points anywhere.
 ///
 /// Read freely; write only through the methods below. A field written directly is a write the journal does not
@@ -555,7 +557,7 @@ impl Undo {
 }
 
 /// A point in the journal to come back to.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Mark(pub u32);
 
 impl GameState {
@@ -899,7 +901,7 @@ impl GameState {
                 if e.player == player && e.restriction == restriction && e.lasts == lasts && e.pool.0[m] > 0 && pick.takes(&e) {
                     let take = e.pool.0[m].min(left);
                     left -= take;
-                    taken.push(ManaTaken { source: e.source, mana, n: take, kinds: e.kinds, rider: e.rider });
+                    taken.push(ManaTaken { source: e.source, mana, n: take, kinds: e.kinds, rider: e.rider, restriction: e.restriction, lasts: e.lasts });
                     let mut after = e;
                     after.pool.0[m] -= take;
                     if after.pool.is_empty() {

@@ -1,0 +1,45 @@
+# CR 734.1, 702.95e: Tandem Lookout is paired with Ornithopter. While Trained Armodon is paid for, Phyrexian Altar sacrifices
+# Ornithopter, which ends the pair, and then Blightsteel Colossus, which is shuffled into the library. The cast is taken back, and the
+# first sacrifice with it: the two are paired as they were. The second stands, its {G} in the pool.
+
+[Variant]
+Bot1: hand 12
+
+[Bot1 Deck]
+Blightsteel Colossus
+Show and Tell
+Phyrexian Altar
+Black Lotus x3
+Ornithopter
+Tandem Lookout
+Trained Armodon
+Island x12
+
+[Bot2 Deck]
+Island x16
+
+[Actions]
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Tandem Lookout.Cast
+Bot1.Choose(Ornithopter)
+? Bot1.Battlefield.Tandem Lookout.PairedWith = Ornithopter
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Show and Tell.Cast
+Bot1.Choose(Blightsteel Colossus)
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Phyrexian Altar.Cast
+Bot1.Hand.Trained Armodon.Cast
+Bot1.Battlefield.Phyrexian Altar.Activate(Sacrifice: Ornithopter; Color: Green)
+Bot1.Battlefield.Phyrexian Altar.Activate(Sacrifice: Blightsteel Colossus; Color: Green)
+Bot1.Cancel
+? Bot1.Mana = {G}
+
+[Expect]
+Stack.Count = 0
+Bot1.Battlefield = Ornithopter; Phyrexian Altar; Tandem Lookout
+Bot1.Battlefield.Tandem Lookout.PairedWith = Ornithopter
+Bot1.Battlefield.Ornithopter.PairedWith = Tandem Lookout

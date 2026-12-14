@@ -63,7 +63,7 @@ fn of(g: &Game, frame: usize) -> Option<&Search> {
 /// Whether a question asked in `frame` is one of a required cast's.
 #[inline]
 pub(crate) fn searching(g: &Game, frame: usize) -> bool {
-    of(g, frame).is_some() && !crate::takeback::replaying(g)
+    of(g, frame).is_some()
 }
 
 /// The answer as the search compares it: what was chosen, in no order where the choice has none (targets, modes, cards),

@@ -7,6 +7,9 @@ use crate::{Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
 
+#[path = "takeback_differential_tests.rs"]
+mod differential;
+
 const YOU: PlayerId = PlayerId(0);
 
 static FILLER: CardDef = CardDef { name: "Takeback Test Filler", has_cost: false, types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
@@ -110,7 +113,7 @@ fn red_and_draw_or_mill(g: &mut dyn cantrip_api::Game, asker: &Asker, _: Option<
 }
 
 /// "{T}, Sacrifice this artifact: Add {R}. If a spell is on the stack, draw a card; otherwise mill a card." No printed mana
-/// ability reads the stack: this one is made to, so that its replay, with the spell taken back, does something else.
+/// ability reads the stack: this one is made to, so that what it did isn't what it would do with the spell taken back.
 static FICKLE_SPHERE: CardDef = CardDef {
     name: "Takeback Test Fickle Sphere",
     types: TypeSet::of(&[CardType::Artifact]),
@@ -269,17 +272,176 @@ static DISCARDING_OGRE: CardDef = CardDef {
     labels: &["Without optional cost", "Sacrifice a giant"], ..CardDef::BLANK
 };
 
+/// "Sacrifice a creature: Add {C}." (Ashnod's Altar's shape, for one mana.)
+static ALTAR: CardDef = CardDef {
+    name: "Takeback Test Altar",
+    types: TypeSet::of(&[CardType::Artifact]),
+    abilities: &[mana_ability(Cost::sacrifice(1, any_creature), add(Mana::C), "Sacrifice a creature: Add {C}.")],
+    ..CardDef::BLANK
+};
+
+/// A creature that is only its abilities: one to sacrifice.
+const BODY: CardDef = CardDef { types: TypeSet::of(&[CardType::Creature]), power: Some(2), toughness: Some(2), ..CardDef::BLANK };
+
+fn an_artifact_tapped_for_mana(q: &dyn Query, _: ObjectId, event: &Event) -> Option<Fired> {
+    matches!(*event, Event::TappedForMana { permanent, .. } if q.chars(permanent).is(CardType::Artifact)).then(Fired::default)
+}
+
+fn green(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+    g.add_mana(item.controller, Mana::G, 1);
+    Ok(())
+}
+
+/// "Whenever you tap an artifact for mana, add an additional {G}." (Kinnan, Bonder Prodigy's shape, of one color.)
+static KIN: CardDef = CardDef {
+    name: "Takeback Test Kin",
+    abilities: &[triggered(when(EventMask::TAPPED, an_artifact_tapped_for_mana), green, "Whenever you tap an artifact for mana, add an additional {G}.")
+        .mana_ability(TriggeredMana::One(Mana::G))],
+    ..BODY
+};
+
+fn you_tap_for_mana(_: &dyn Query, asker: &Asker, p: &Proposal) -> bool {
+    matches!(p, Proposal::ManaProduction(m) if m.player == asker.controller)
+}
+
+fn three_times_as_much(_: &dyn Query, _: &Asker, p: &mut Proposal) {
+    if let Proposal::ManaProduction(m) = p {
+        m.mana = ManaPool(m.mana.0.map(|n| n * 3));
+    }
+}
+
+/// "If you tap a permanent for mana, it produces three times as much of that mana instead." (Nyxbloom Ancient's.)
+static ANCIENT: CardDef = CardDef {
+    name: "Takeback Test Ancient",
+    replacements: &[replacement(ReplacementKind::ManaProduction, you_tap_for_mana, three_times_as_much, "produces three times as much instead")],
+    ..BODY
+};
+
+fn a_die_rolled(_: &dyn Query, _: ObjectId, event: &Event) -> Option<Fired> {
+    matches!(*event, Event::DieRolled { .. }).then(Fired::default)
+}
+
+fn gain_one(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+    g.gain_life(item.controller, 1);
+    Ok(())
+}
+
+/// "Whenever you roll a die, you gain 1 life.", and, as a delayed ability, "When you next roll a die this turn, you gain 1
+/// life."
+static GAMBLER: CardDef = CardDef {
+    name: "Takeback Test Gambler",
+    abilities: &[triggered(when(EventMask::DIE_ROLLED, a_die_rolled), gain_one, "Whenever you roll a die, you gain 1 life.")],
+    delayed: &[triggered(when(EventMask::DIE_ROLLED, a_die_rolled), gain_one, "When you next roll a die this turn, you gain 1 life.")],
+    ..BODY
+};
+
+/// "Whenever you tap an artifact for mana, you gain 1 life. This ability triggers only once each turn."
+static MISER: CardDef = CardDef {
+    name: "Takeback Test Miser",
+    abilities: &[triggered(
+        when(EventMask::TAPPED_FOR_MANA, an_artifact_tapped_for_mana),
+        gain_one,
+        "Whenever you tap an artifact for mana, you gain 1 life. This ability triggers only once each turn.",
+    )
+    .triggers_each_turn(1)],
+    ..BODY
+};
+
+/// "{T}: Add {R}.", an artifact's.
+static ROCK: CardDef = CardDef {
+    name: "Takeback Test Rock",
+    types: TypeSet::of(&[CardType::Artifact]),
+    abilities: &[mana_ability(TAP, add(Mana::R), "{T}: Add {R}.")],
+    ..CardDef::BLANK
+};
+
+fn red_for_each_tapped_land_and_roll(g: &mut dyn cantrip_api::Game, asker: &Asker, _: Option<Color>) -> Result<(), Suspend> {
+    let lands = g.state().battlefield().iter().filter(|&&id| g.chars(id).is(CardType::Land) && g.obj(id).tapped).count();
+    g.add_mana(asker.controller, Mana::R, lands as u32);
+    g.roll_die(asker.controller, 20);
+    Ok(())
+}
+
+fn you_have_a_tapped_land(q: &dyn Query, _: &Asker) -> bool {
+    q.state().battlefield().iter().any(|&id| q.chars(id).is(CardType::Land) && q.obj(id).tapped)
+}
+
+/// "{T}: Add {R} for each tapped land you control. Roll a d20. Activate only if you control a tapped land."
+static TALLY: CardDef = CardDef {
+    name: "Takeback Test Tally",
+    types: TypeSet::of(&[CardType::Artifact]),
+    abilities: &[mana_ability(
+        TAP,
+        add(Mana::R).by(red_for_each_tapped_land_and_roll),
+        "{T}: Add {R} for each tapped land you control. Roll a d20. Activate only if you control a tapped land.",
+    )
+    .condition(you_have_a_tapped_land)],
+    ..CardDef::BLANK
+};
+
+/// "Whenever you tap an artifact for mana, if you control a tapped land, add an additional {G}."
+static WARDEN: CardDef = CardDef {
+    name: "Takeback Test Warden",
+    abilities: &[triggered(
+        when(EventMask::TAPPED, an_artifact_tapped_for_mana),
+        green,
+        "Whenever you tap an artifact for mana, if you control a tapped land, add an additional {G}.",
+    )
+    .condition(you_have_a_tapped_land)
+    .mana_ability(TriggeredMana::One(Mana::G))],
+    ..BODY
+};
+
+fn one_colorless_instead(_: &dyn Query, _: &Asker, p: &mut Proposal) {
+    if let Proposal::ManaProduction(m) = p {
+        m.mana = ManaPool::default();
+        m.mana.0[Mana::C as usize] = 1;
+    }
+}
+
+fn you_tap_an_artifact_for_mana(q: &dyn Query, asker: &Asker, p: &Proposal) -> bool {
+    matches!(p, Proposal::ManaProduction(m) if m.player == asker.controller && q.chars(m.permanent).is(CardType::Artifact))
+}
+
+/// "If you tap an artifact for mana, it produces {C} instead of any other type and amount."
+static BLANKET: CardDef = CardDef {
+    name: "Takeback Test Blanket",
+    replacements: &[replacement(ReplacementKind::ManaProduction, you_tap_an_artifact_for_mana, one_colorless_instead, "produces {C} instead")],
+    ..BODY
+};
+
+/// "You control each Takeback Test Giant."
+static USURPER: CardDef = CardDef {
+    name: "Takeback Test Usurper",
+    statics: &[control_changing(|_, _, _, chars| chars.name == "Takeback Test Giant", "You control each Takeback Test Giant.")],
+    ..BODY
+};
+
+fn you_would_draw(_: &dyn Query, asker: &Asker, p: &Proposal) -> bool {
+    matches!(p, Proposal::Draw(d) if d.player == asker.controller)
+}
+
+/// "If you would draw a card, draw two cards instead." (Alhammarret's Archive's.)
+static ARCHIVE: CardDef = CardDef {
+    name: "Takeback Test Archive",
+    replacements: &[replacement(ReplacementKind::Draw, you_would_draw, |_, _, _| {}, "draws two cards instead").draws(2)],
+    ..BODY
+};
+
 fn game() -> Game {
     let table: &'static CardTable =
-        Box::leak(Box::new(CardTable::new([&FILLER, &MOUNTAIN, &FOREST, &OGRE, &COSTED_OGRE, &CONVOKE_OGRE, &OVERLAP_OGRE, &SPHERE, &LIFE_SPHERE, &PAID_SPHERE, &BOUNCER, &DIAMOND, &GUIDE, &SIGHT, &GIANT, &DEAR_SPHERE, &FILTER, &TITAN, &FICKLE_SPHERE, &DISCARDING_OGRE, &DIE, &COIN, &LOT, &SHUFFLING_SPHERE])));
-    let deck = || vec![table.id_of(&FILLER); 20];
-    let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
+        Box::leak(Box::new(CardTable::new([&WARDEN, &BLANKET, &USURPER, &ARCHIVE,&ALTAR, &KIN,&ANCIENT, &GAMBLER, &MISER, &ROCK, &TALLY, &FILLER,&MOUNTAIN, &FOREST, &OGRE, &COSTED_OGRE, &CONVOKE_OGRE, &OVERLAP_OGRE, &SPHERE, &LIFE_SPHERE, &PAID_SPHERE, &BOUNCER, &DIAMOND, &GUIDE, &SIGHT, &GIANT, &DEAR_SPHERE, &FILTER, &TITAN, &FICKLE_SPHERE, &DISCARDING_OGRE, &DIE, &COIN, &LOT, &SHUFFLING_SPHERE, &DRUM])));
+    game_of(table, 2)
+}
+
+fn game_of(table: &'static CardTable, players: usize) -> Game {
+    let mut g = Game::new(table, &Setup { decks: vec![vec![table.id_of(&FILLER); 20]; players], ..Default::default() });
     g.verify = true;
     while !g.state.agenda.is_empty() {
         g.state.frame_remove(0);
     }
     // The opening hands go back to the libraries' bottoms: each test deals its own.
-    for p in [YOU, PlayerId(1)] {
+    for p in (0..players as u8).map(PlayerId) {
         for id in g.state.zone(Zone::hand(p)).to_vec() {
             g.state.zone_remove(Zone::hand(p), id);
             g.state.update_obj(id, |o| o.zone = Zone::library(p));
@@ -498,7 +660,7 @@ fn a_card_exiled_from_the_hand_for_mana_stays_exiled() {
 }
 
 /// A spell cast from the top of a library goes back there, and the card the mana ability drew from under it stays drawn:
-/// the draw is replayed with the spell set aside, so it draws the card it drew.
+/// the draw took the card it took, though the spell lies over it again.
 #[test]
 fn a_spell_cast_from_the_library_goes_back_on_top_of_it_and_the_card_drawn_from_under_it_stays_drawn() {
     let mut g = game();
@@ -543,7 +705,7 @@ fn a_mana_ability_activated_within_a_kept_one_is_kept_with_it() {
 }
 
 /// A mana ability given up part way is part of the action given up, and reversed; one that stays, activated to pay for it,
-/// is activated again alone. The Guide's {R} went towards the Dear Sphere's {2}, then the cast was taken back from inside
+/// stays alone. The Guide's {R} went towards the Dear Sphere's {2}, then the cast was taken back from inside
 /// that payment: the Sphere is back, untapped, nothing drawn; the Guide stays exiled, its {R} in the pool.
 #[test]
 fn a_kept_mana_ability_inside_one_given_up_stays_alone() {
@@ -612,20 +774,22 @@ fn a_card_drawn_by_a_kept_mana_ability_then_exiled_for_mana_stays_exiled() {
 }
 
 
-/// A replay is held to what it replays: a mana ability that reads the stack draws while the spell is there, and would mill
-/// once the spell is taken back. The replay is refused - which no printed card can bring about (`take_back`) - and the
-/// checked build says so.
+/// What a kept mana ability did is not judged again: one that reads the stack drew a card while the spell was there, and would
+/// have milled one without it. The card it drew stays drawn, and nothing is milled.
 #[test]
-#[cfg(debug_assertions)]
-#[should_panic(expected = "did not activate again as it had")]
-fn a_replay_that_does_something_else_is_refused() {
+fn what_a_kept_mana_ability_did_stands_though_the_spell_it_read_is_taken_back() {
     let mut g = game();
     let ogre = put(&mut g, &OGRE, Zone::hand(YOU));
     let sphere = put(&mut g, &FICKLE_SPHERE, Zone::BATTLEFIELD);
     put(&mut g, &MOUNTAIN, Zone::BATTLEFIELD);
+    let library = g.state.zone(Zone::library(YOU)).len();
     cast(&mut g, ogre);
     tap(&mut g, sphere);
-    choose(&mut g, |o| o.kind == ActionKind::CancelCasting, "taking the cast back");
+    cancel(&mut g);
+    assert_eq!(g.state.zone(Zone::library(YOU)).len(), library - 1);
+    assert_eq!(g.state.zone(Zone::hand(YOU)).len(), 2, "the Ogre and the card drawn");
+    assert_eq!(in_zone(&g, &FILLER, Zone::graveyard(YOU)), 0, "nothing milled");
+    assert_eq!(pool(&g, Mana::R), 1);
 }
 
 
@@ -829,9 +993,9 @@ fn a_mana_ability_that_rolled_a_die_is_not_taken_back_with_the_cast() {
 }
 
 /// A mana ability whose sacrifice a replacement turns into a shuffle into the library (Blightsteel Colossus sacrificed to
-/// Phyrexian Altar) shuffled a library, a random draw: it stays through the take-back, its replay recording what it recorded
-/// - the shuffle names the move it happened with relative to itself, so the replay's events are the original's wherever in
-/// the history they fall (`takeback::same_events`). The Mountains tapped before and after it are reversed.
+/// Phyrexian Altar) shuffled a library, a random draw: it stays through the take-back with the events it made - the shuffle
+/// names the move it happened with relative to itself, so it says the same wherever in the history it comes to stand. The
+/// Mountains tapped before and after it are reversed.
 #[test]
 fn a_mana_ability_whose_move_shuffled_a_library_is_not_taken_back_with_the_cast() {
     let mut g = game();
@@ -859,8 +1023,196 @@ fn a_mana_ability_whose_move_shuffled_a_library_is_not_taken_back_with_the_cast(
     assert_eq!(shuffles(&g), 1, "the shuffle stays, once");
 }
 
-/// A coin flipped and a choice made at random for mana stay as they were, drawn again from the generator as the replay
-/// redoes them: the same results, once each.
+/// Sacrifices `creature` to `altar` for mana while paying.
+fn sacrifice(g: &mut Game, altar: ObjectId, creature: ObjectId) {
+    let r = next(g);
+    let option = options(&r).into_iter().find(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(altar)).expect("the Altar's ability");
+    g.answer(r.id, r.player, Answer::Act(Action { targets: vec![Target::Object(creature)], ..Action::of(&option) })).expect("a creature to sacrifice");
+    next(g);
+    assert!(!g.state.zone(Zone::BATTLEFIELD).contains(&creature), "it is sacrificed");
+}
+
+/// The table for a cast taken back: a Titan to cast and the Mountains that pay for it.
+fn casting() -> (Game, ObjectId) {
+    let mut g = game();
+    let titan = put(&mut g, &TITAN, Zone::hand(YOU));
+    for _ in 0..5 {
+        put(&mut g, &MOUNTAIN, Zone::BATTLEFIELD);
+    }
+    (g, titan)
+}
+
+/// CR 734.1: the mana ability kept did what it did, with the triggered mana abilities that resolved with it then and
+/// no others (CR 605.4a): the Kin sacrificed for mana that is reversed was gone as the Die was tapped, and adds nothing to it
+/// though it is back; the Kin that was there adds its {G}, once.
+#[test]
+fn a_kept_mana_ability_triggers_no_mana_ability_of_a_permanent_that_had_gone() {
+    let (mut g, titan) = casting();
+    let altar = put(&mut g, &ALTAR, Zone::BATTLEFIELD);
+    let gone = put(&mut g, &KIN, Zone::BATTLEFIELD);
+    let stays = put(&mut g, &KIN, Zone::BATTLEFIELD);
+    let die = put(&mut g, &DIE, Zone::BATTLEFIELD);
+    let battlefield = g.state.battlefield().to_vec();
+    cast(&mut g, titan);
+    sacrifice(&mut g, altar, gone);
+    tap(&mut g, die);
+    cancel(&mut g);
+    assert_eq!(g.state.battlefield(), battlefield, "the sacrifice is reversed, the Kin where it was");
+    assert!(g.state.obj(die).tapped, "the Die is not");
+    assert_eq!((pool(&g, Mana::R), pool(&g, Mana::G), pool(&g, Mana::C)), (1, 1, 0), "the Die's {{R}} and the one Kin's {{G}}");
+    let sources: Vec<ObjectId> = g.state.mana_from.iter().filter(|e| e.pool.get(Mana::G) > 0).map(|e| e.source).collect();
+    assert_eq!(sources, [stays]);
+}
+
+/// The same of what would change what it does (CR 614.12, 734.1): the Ancient sacrificed first triples no mana of the Die's
+/// as it stays tapped, and the Archive sacrificed first doubles no draw of the Sphere's.
+#[test]
+fn a_kept_mana_ability_is_not_replaced_by_a_permanent_that_had_gone() {
+    let (mut g, titan) = casting();
+    let altar = put(&mut g, &ALTAR, Zone::BATTLEFIELD);
+    let ancient = put(&mut g, &ANCIENT, Zone::BATTLEFIELD);
+    let archive = put(&mut g, &ARCHIVE, Zone::BATTLEFIELD);
+    let die = put(&mut g, &DIE, Zone::BATTLEFIELD);
+    let sphere = put(&mut g, &SPHERE, Zone::BATTLEFIELD);
+    cast(&mut g, titan);
+    sacrifice(&mut g, altar, ancient);
+    tap(&mut g, die);
+    sacrifice(&mut g, altar, archive);
+    tap(&mut g, sphere);
+    cancel(&mut g);
+    assert!([ancient, archive].iter().all(|id| g.state.battlefield().contains(id)), "the sacrifices are reversed");
+    assert_eq!((pool(&g, Mana::R), pool(&g, Mana::C)), (2, 0), "one {{R}} from each");
+    assert_eq!(g.state.zone(Zone::hand(YOU)).len(), 2, "the Titan, and the one card drawn");
+}
+
+/// The mana it adds is the mana it added, though its effect would count another board: a Mountain was tapped as the Tally was
+/// and is untapped again. Nor could the Tally be activated now, and the Warden, which asks the same as it triggers and as it
+/// resolves (CR 603.4), would add nothing.
+#[test]
+fn a_kept_mana_ability_adds_the_mana_it_added() {
+    let (mut g, titan) = casting();
+    let mountain = g.state.battlefield()[0];
+    put(&mut g, &WARDEN, Zone::BATTLEFIELD);
+    let tally = put(&mut g, &TALLY, Zone::BATTLEFIELD);
+    cast(&mut g, titan);
+    tap(&mut g, mountain);
+    tap(&mut g, tally);
+    cancel(&mut g);
+    assert!(!g.state.obj(mountain).tapped, "the Mountain is reversed");
+    assert_eq!((pool(&g, Mana::R), pool(&g, Mana::G)), (1, 1));
+}
+
+/// The order its player applied the replacement effects in (CR 616.1) is not asked again: the Die's {R}, made {C} and then
+/// three of it.
+#[test]
+fn a_kept_mana_ability_adds_what_the_replacement_effects_left() {
+    let (mut g, titan) = casting();
+    let blanket = put(&mut g, &BLANKET, Zone::BATTLEFIELD);
+    put(&mut g, &ANCIENT, Zone::BATTLEFIELD);
+    let die = put(&mut g, &DIE, Zone::BATTLEFIELD);
+    cast(&mut g, titan);
+    tap(&mut g, die);
+    let r = next(&mut g);
+    let RequestKind::ChooseReplacement { sources, .. } = &r.kind else { panic!("the effects to order, not {:?}", r.kind) };
+    let first = sources.iter().position(|&s| s == blanket).expect("the Blanket's effect");
+    g.answer(r.id, r.player, Answer::Index(first as u8)).expect("a legal order");
+    cancel(&mut g);
+    assert_eq!((pool(&g, Mana::R), pool(&g, Mana::C)), (0, 3));
+}
+
+/// A permanent that gives control of another, sacrificed and back (CR 613.1b): what it controls stays as it is.
+#[test]
+fn control_a_reversed_sacrifice_had_ended_does_not_change() {
+    let (mut g, titan) = casting();
+    let altar = put(&mut g, &ALTAR, Zone::BATTLEFIELD);
+    let usurper = put(&mut g, &USURPER, Zone::BATTLEFIELD);
+    let giant = put(&mut g, &GIANT, Zone::BATTLEFIELD);
+    g.state.update_obj(giant, |o| {
+        o.owner = PlayerId(1);
+        o.marks.control_base = Some(PlayerId(1));
+    });
+    let die = put(&mut g, &DIE, Zone::BATTLEFIELD);
+    g.state.statics_seen = true;
+    cast(&mut g, titan);
+    let (yours, since) = (*g.state.obj(giant), g.log.len());
+    sacrifice(&mut g, altar, usurper);
+    assert_eq!((yours.controller, g.state.obj(giant).controller), (YOU, PlayerId(1)), "yours until the Usurper goes");
+    tap(&mut g, die);
+    cancel(&mut g);
+    assert_eq!(*g.state.obj(giant), yours, "as if nothing had happened to it");
+    assert!(!g.log[since..].iter().any(|r| matches!(r.event, Event::ControlChanged { .. })));
+}
+
+/// An ability its events triggered for the stack (CR 603.3) has triggered, and no other: the Gambler that saw the roll gains
+/// the life, the one sacrificed before it doesn't; and an ability waiting for the next roll is used up (CR 603.7b).
+#[test]
+fn a_kept_mana_ability_leaves_waiting_what_it_triggered_and_nothing_else() {
+    let (mut g, titan) = casting();
+    let altar = put(&mut g, &ALTAR, Zone::BATTLEFIELD);
+    let gone = put(&mut g, &GAMBLER, Zone::BATTLEFIELD);
+    let stays = put(&mut g, &GAMBLER, Zone::BATTLEFIELD);
+    let waiting = put(&mut g, &FILLER, Zone::graveyard(YOU));
+    g.state.delayed_push(cantrip_state::Delayed {
+        when: DelayedWhen::NextThisTurn,
+        source: waiting,
+        controller: YOU,
+        ability: AbilityRef::delayed(g.cards.id_of(&GAMBLER), 0),
+        subject: Target::None,
+        members: Default::default(),
+        since: g.log.len() as u32,
+        acquired: Acquired::OWN,
+        words: None,
+        unless: None,
+        chosen: None,
+    });
+    let die = put(&mut g, &DIE, Zone::BATTLEFIELD);
+    cast(&mut g, titan);
+    sacrifice(&mut g, altar, gone);
+    tap(&mut g, die);
+    choose(&mut g, |o| o.kind == ActionKind::CancelCasting, "taking the cast back");
+    // Their controller is asked what order they go on the stack in.
+    let RequestKind::OrderTriggers { sources: mut triggered, .. } = next(&mut g).kind else { panic!("two triggered abilities to order") };
+    triggered.sort();
+    assert_eq!(triggered, [stays, waiting], "the Gambler that was there, and the ability waiting for the next roll");
+    assert!(g.state.delayed.is_empty(), "which is used up");
+}
+
+/// "This ability triggers only once each turn": it had triggered on the Rock tapped first, so not on the Die. The Rock is
+/// reversed, its triggering with it; the Die still triggered nothing, and the next artifact tapped does.
+#[test]
+fn a_limited_trigger_a_reversed_mana_ability_used_is_not_the_kept_ones() {
+    let (mut g, titan) = casting();
+    put(&mut g, &MISER, Zone::BATTLEFIELD);
+    let rock = put(&mut g, &ROCK, Zone::BATTLEFIELD);
+    let die = put(&mut g, &DIE, Zone::BATTLEFIELD);
+    cast(&mut g, titan);
+    tap(&mut g, rock);
+    tap(&mut g, die);
+    cancel(&mut g);
+    assert!(!g.state.obj(rock).tapped && g.state.obj(die).tapped);
+    assert!(g.state.stack.is_empty() && g.state.triggers.is_empty(), "nothing the Die triggered");
+    cast(&mut g, titan);
+    tap(&mut g, rock);
+    assert_eq!(g.state.triggers.len(), 1, "it has not triggered this turn");
+}
+
+/// And one the kept ability used is used: it triggered on the Die, which stays, and counts.
+#[test]
+fn a_limited_trigger_a_kept_mana_ability_used_stays_used() {
+    let (mut g, titan) = casting();
+    put(&mut g, &MISER, Zone::BATTLEFIELD);
+    let die = put(&mut g, &DIE, Zone::BATTLEFIELD);
+    let rock = put(&mut g, &ROCK, Zone::BATTLEFIELD);
+    cast(&mut g, titan);
+    tap(&mut g, die);
+    tap(&mut g, rock);
+    cancel(&mut g);
+    assert_eq!(g.state.stack.len(), 1, "what the Die triggered");
+    assert_eq!(g.log.iter().filter(|r| matches!(r.event, Event::Triggered { .. })).count(), 1);
+}
+
+/// A coin flipped and a choice made at random for mana stay as they were: the same results, once each, and the generator past
+/// them.
 #[test]
 fn mana_abilities_that_flipped_a_coin_or_chose_at_random_are_not_taken_back_with_the_cast() {
     let mut g = game();
@@ -882,4 +1234,55 @@ fn mana_abilities_that_flipped_a_coin_or_chose_at_random_are_not_taken_back_with
     assert!(!g.state.obj(mountain).tapped, "the Mountain between them is");
     assert_eq!(pool(&g, Mana::R), 2, "their {{R}}{{R}} stays in the pool");
     assert_eq!(random_results(&g), drawn, "the flip and the choice stay what they were, once each");
+}
+
+/// CR 734.1 keeps the mana abilities whose mana was spent on one that stays, and no more of one source than were: of the two
+/// creatures sacrificed to the Altar, one {C} paid the Sphere's {1}. The other comes back and its {C} goes.
+#[test]
+fn of_two_mana_abilities_of_one_source_only_the_one_whose_mana_was_spent_stays() {
+    let (mut g, titan) = casting();
+    let altar = put(&mut g, &ALTAR, Zone::BATTLEFIELD);
+    let [first, second] = [&KIN, &GAMBLER].map(|card| put(&mut g, card, Zone::BATTLEFIELD));
+    let sphere = put(&mut g, &PAID_SPHERE, Zone::BATTLEFIELD);
+    cast(&mut g, titan);
+    sacrifice(&mut g, altar, first);
+    sacrifice(&mut g, altar, second);
+    tap(&mut g, sphere);
+    cancel(&mut g);
+    assert_eq!(in_zone(&g, &PAID_SPHERE, Zone::graveyard(YOU)), 1, "the Sphere drew a card");
+    assert_eq!((in_zone(&g, &KIN, Zone::graveyard(YOU)), in_zone(&g, &GAMBLER, Zone::BATTLEFIELD)), (1, 1), "one creature is back");
+    assert_eq!((pool(&g, Mana::C), pool(&g, Mana::R)), (0, 1), "the {{C}} spent, the other reversed, the Sphere's {{R}}");
+}
+
+/// "Tap an untapped creature you control: Add {R}. Roll a d20." (Springleaf Drum's cost.)
+static DRUM: CardDef = CardDef {
+    name: "Takeback Test Drum",
+    types: TypeSet::of(&[CardType::Artifact]),
+    abilities: &[mana_ability(cantrip_mechanics::TAP_AN_UNTAPPED_CREATURE, add(Mana::R).by(red_and_roll), "Tap an untapped creature you control: Add {R}. Roll a d20.")],
+    ..CardDef::BLANK
+};
+
+/// CR 734.1: a mana ability that made an object a kept one changed stays with it, though the object only paid by being tapped: a
+/// creature sacrificed had exiled another until it left, and the creature that came back was tapped for the Drum's mana.
+#[test]
+fn the_mana_ability_that_made_the_creature_tapped_for_a_kept_one_is_kept() {
+    let (mut g, titan) = casting();
+    let altar = put(&mut g, &ALTAR, Zone::BATTLEFIELD);
+    let hunter = put(&mut g, &OGRE, Zone::BATTLEFIELD);
+    let drum = put(&mut g, &DRUM, Zone::BATTLEFIELD);
+    let exiled = put(&mut g, &KIN, Zone::exile(YOU));
+    let text = g.state.obj(hunter).card;
+    let link = cantrip_state::ExileLink::new(Linked { object: hunter, text, acquired: Acquired::OWN }, Zone::BATTLEFIELD, true);
+    g.state.update_obj(exiled, |o| o.exiled = Some(link));
+    cast(&mut g, titan);
+    sacrifice(&mut g, altar, hunter);
+    let back = *g.state.battlefield().last().expect("the Kin");
+    let r = next(&mut g);
+    let option = options(&r).into_iter().find(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(drum)).expect("the Drum's ability");
+    g.answer(r.id, r.player, Answer::Act(Action { targets: vec![Target::Object(back)], ..Action::of(&option) })).expect("a creature to tap");
+    next(&mut g);
+    cancel(&mut g);
+    assert!(g.state.battlefield().contains(&back) && g.state.obj(back).tapped, "the Kin that paid is there, tapped");
+    assert_eq!((in_zone(&g, &OGRE, Zone::graveyard(YOU)), in_zone(&g, &KIN, Zone::exile(YOU))), (1, 0));
+    assert_eq!((pool(&g, Mana::R), pool(&g, Mana::C)), (1, 1));
 }
