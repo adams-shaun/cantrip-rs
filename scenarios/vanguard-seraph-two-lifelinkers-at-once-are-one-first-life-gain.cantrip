@@ -1,0 +1,62 @@
+# Vanguard Seraph: "Whenever you gain life for the first time each turn, surveil 1." Two Healer's Hawks deal combat damage
+# together on turn 3: two gains of 1 life (CR 119.9, 702.15e) at one time, with none before them. Nothing is the first time
+# twice in one turn - "triggers just once for your first life-gaining event on each turn, no matter how much life you gain" (its
+# ruling) - so one trigger goes on the stack, not two. A Healing Salve in the second main phase is a later gain and triggers
+# nothing.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Sapphire
+Vanguard Seraph
+Healer's Hawk
+Healer's Hawk
+Plains
+Healing Salve
+Plains x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Vanguard Seraph.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Healer's Hawk.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Healer's Hawk.Cast
+[T3 Bot1.DeclareAttackers]
+Bot1.Attack(Healer's Hawk#1 > Bot2; Healer's Hawk#2 > Bot2)
+[T3 Bot1.CombatDamage]
+? Bot1.Life = 22
+? Bot2.Life = 18
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+Bot1.Arrange( | Plains)
+? Stack.Count = 0
+? Bot1.Graveyard = Plains; Black Lotus
+[T3 Bot1.Main2]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Healing Salve.Cast
+Bot1.Modes(1)
+Bot1.Target(Bot1)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+? Bot1.Life = 25
+? Stack.Count = 0
+[T3 Bot1.End]
+
+[Expect]
+Bot1.Life = 25
+Bot1.Graveyard = Healing Salve; Plains; Black Lotus

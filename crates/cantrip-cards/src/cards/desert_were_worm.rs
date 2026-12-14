@@ -41,7 +41,7 @@ fn untap_attackers_and_extra_combat(g: &mut dyn Game, _: &StackItem) -> Result<(
 pub static CARD: CardDef = CardDef {
     statics: &[static_ability(Layer::PtModify, itself, lands::plus_per_subtype_you_control::<{ lands::sub(Subtype::Mountain) }, false, 2, 0>, "This creature gets +2/+0 for each Mountain you control.")],
     abilities: &[triggered(
-        when_asked(EventMask::ATTACKERS_DECLARED, attack_with_total_power_for_the_first_time_each_turn),
+        when_asked(EventMask::ATTACKERS_DECLARED, attack_with_total_power_for_the_first_time_each_turn).for_the_first_time(),
         untap_attackers_and_extra_combat,
         "Whenever you attack with creatures with total power 12 or greater for the first time each turn, untap all attacking creatures. After this phase, there is an additional combat phase.",
     )],

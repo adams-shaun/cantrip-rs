@@ -61,7 +61,7 @@ pub static CARD: CardDef = CardDef {
         chapter(4, chapter_four, "IV \u{2014} Look at the top card of each player's library."),
     ],
     delayed: &[triggered(
-        when_asked(EventMask::SPELL_CAST, first_named_spell_you_cast),
+        when_asked(EventMask::SPELL_CAST, first_named_spell_you_cast).for_the_first_time(),
         |g, item| effects::draw(g, item, 2),
         "When you cast a spell with the chosen name for the first time this turn, draw two cards.",
     )],

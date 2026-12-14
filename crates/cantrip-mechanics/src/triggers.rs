@@ -125,7 +125,8 @@ pub fn this_attacks_for_the_first_time_each_turn(q: &dyn Query, me: &Asker, even
 }
 
 /// `this_attacks_for_the_first_time_each_turn` as a trigger condition.
-pub const THIS_ATTACKS_FOR_THE_FIRST_TIME_EACH_TURN: Trigger = when_asked(EventMask::ATTACKS, this_attacks_for_the_first_time_each_turn);
+pub const THIS_ATTACKS_FOR_THE_FIRST_TIME_EACH_TURN: Trigger =
+    when_asked(EventMask::ATTACKS, this_attacks_for_the_first_time_each_turn).for_the_first_time();
 
 /// "Whenever a creature you control becomes the target of a spell or ability an opponent controls" (CR 115.1, 603.2c): each
 /// creature you control that becomes a target is its own event, so a spell naming two of them triggers it twice; the
@@ -166,7 +167,7 @@ pub fn valiant(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
 }
 
 /// Valiant as a trigger condition: `triggered(VALIANT, ..)`.
-pub const VALIANT: Trigger = when_asked(EventMask::BECAME_TARGET, valiant);
+pub const VALIANT: Trigger = when_asked(EventMask::BECAME_TARGET, valiant).for_the_first_time();
 
 /// An intervening "if this [permanent] is tapped" (CR 603.4), checked as the ability triggers and again as it resolves; a
 /// permanent that has left the battlefield is judged by the status it last had there (CR 608.2h). Mana Vault and Kona, Rescue
@@ -1103,15 +1104,21 @@ pub fn you_attack_with_total_power_at_least<const N: i32>(q: &dyn Query, me: &As
 }
 
 /// "Whenever you gain life for the first time each turn" (CR 119.3, 603.2): life was gained, and none was before it this turn -
-/// the history is as it was just before this event, so it holds the earlier gains only. A turn's later gains don't trigger it
-/// (CR 603.2: the trigger event is the first gain itself, not a limit on how often it triggers). Leech Collector and Vanguard
-/// Seraph print it.
+/// the history is as it was just before the events of this time, so it holds the earlier gains only. A turn's later gains don't
+/// trigger it (CR 603.2: the trigger event is the first gain itself, not a limit on how often it triggers). Several gains at one
+/// time - two creatures with lifelink dealing combat damage together (CR 702.15e) - are each a match and one first time: the
+/// trigger condition is `YOU_GAIN_LIFE_FOR_THE_FIRST_TIME_EACH_TURN`, or another made of this with `Trigger::for_the_first_time`
+/// (Cat Collector's "during each of your turns").
 pub fn you_gain_life_for_the_first_time_each_turn(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     match event {
         Event::LifeChange { player, delta } if *delta > 0 && *player == me.controller && q.history().life_gained(me.controller) == 0 => Fired::PLAIN,
         _ => None,
     }
 }
+
+/// `you_gain_life_for_the_first_time_each_turn` as a trigger condition. Leech Collector and Vanguard Seraph print it.
+pub const YOU_GAIN_LIFE_FOR_THE_FIRST_TIME_EACH_TURN: Trigger =
+    when_asked(EventMask::LIFE_CHANGE, you_gain_life_for_the_first_time_each_turn).for_the_first_time();
 
 /// "Whenever you attack with `N` or more creatures" (CR 508.1, 603.2): one trigger for the declaration of attackers, whose count
 /// is the creatures declared together, so a creature put onto the battlefield attacking afterwards (CR 508.4) is not in it.

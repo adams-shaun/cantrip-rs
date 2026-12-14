@@ -1,0 +1,68 @@
+# Cat Collector ("Whenever you gain life for the first time during each of your turns, create a 1/1 white Cat creature token")
+# and Leech Collector ("Whenever you gain life for the first time each turn, this creature becomes prepared"): two Healer's Hawks
+# deal combat damage together on turn 5, two gains at one time with none before them, and each ability triggers once (Cat
+# Collector's ruling: "triggers just once and creates just one Cat token for the first life-gaining event on each of your
+# turns"). Two triggers, not four; one Cat, not two. The Food eaten in the second main phase is a later gain and triggers neither.
+
+[Bot1 Deck]
+Plains
+Mox Pearl
+Mox Jet
+Cat Collector
+Leech Collector
+Healer's Hawk
+Healer's Hawk
+Plains
+Plains
+Plains x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Cat Collector.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains#1.Activate
+Bot1.Hand.Healer's Hawk.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Plains#2.Activate
+Bot1.Hand.Healer's Hawk.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Leech Collector.Cast
+[T5 Bot1.Main1]
+Bot1.Hand.Plains.Play
+[T5 Bot1.DeclareAttackers]
+Bot1.Attack(Healer's Hawk#1 > Bot2; Healer's Hawk#2 > Bot2)
+[T5 Bot1.CombatDamage]
+? Bot1.Life = 22
+Bot1.Triggers(Cat Collector; Leech Collector)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+[T5 Bot1.Main2]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Food Token.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+? Bot1.Life = 25
+? Stack.Count = 0
+[T5 Bot1.End]
+
+[Expect]
+Bot1.Battlefield = Cat Collector; Cat Token; Healer's Hawk; Healer's Hawk; Leech Collector; Mox Jet; Mox Pearl; Plains; Plains; Plains

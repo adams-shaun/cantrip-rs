@@ -27,7 +27,7 @@ pub static CARD: CardDef = CardDef {
     abilities: &[
         // The exiled card may be played this turn by its controller.
         triggered(
-            when_asked(EventMask::COUNTERS, first_charge_counters_this_turn),
+            when_asked(EventMask::COUNTERS, first_charge_counters_this_turn).for_the_first_time(),
             library::exile_top_card_play_this_turn,
             "Whenever one or more charge counters are put on U.S.S. Enterprise-D for the first time each turn, exile the top card of your library. You may play that card this turn.",
         ),

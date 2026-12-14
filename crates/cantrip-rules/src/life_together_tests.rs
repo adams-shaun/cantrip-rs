@@ -187,6 +187,19 @@ static PRIDEMATE: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
+/// Vanguard Seraph's trigger condition, printed on it and, as `delayed` lists it, to be given to another creature.
+const FIRST_GAIN: AbilityDef = triggered(cantrip_mechanics::triggers::YOU_GAIN_LIFE_FOR_THE_FIRST_TIME_EACH_TURN, nothing,
+    "Whenever you gain life for the first time each turn, surveil 1.");
+
+static SERAPH: CardDef = CardDef {
+    name: "First Gain Vanguard Seraph",
+    types: TypeSet::of(&[CardType::Creature]),
+    power: Some(3), toughness: Some(3),
+    abilities: &[FIRST_GAIN],
+    delayed: &[FIRST_GAIN],
+    ..CardDef::BLANK
+};
+
 fn own_gain(_: &dyn Query, me: &Asker, proposal: &Proposal) -> bool {
     matches!(proposal, Proposal::LifeChange(l) if l.player == me.controller && l.amount > 0)
 }
@@ -483,7 +496,7 @@ static REVIEW_THRUMMINGBIRD: CardDef = CardDef {
 
 fn game() -> Game {
     let table = Box::leak(Box::new(CardTable::new([
-        &WATCHER, &DOUBLER, &EMPERION, &REMEDY, &DRAIN, &PYROHEMIA, &LIFELINKER, &PRIDEMATE, &ANGEL, &DARIEN,
+        &WATCHER, &SERAPH, &DOUBLER, &EMPERION, &REMEDY, &DRAIN, &PYROHEMIA, &LIFELINKER, &PRIDEMATE, &ANGEL, &DARIEN,
         &HAWK, &INFECT, &TOXIC, &ARMOR, &REVIEW_DARIEN, &REVIEW_SEASON, &REVIEW_STINGER,
         &RESULT_HISTORY_WATCHER, &TALENT, &MELIRA, &RED_TERROR, &HAPATRA, &REVIEW_WORDSMITH, &REVIEW_SONIC,
         &REVIEW_TALENT, &REVIEW_CLASP, &REVIEW_ENGINE, &REVIEW_THRUMMINGBIRD,
@@ -685,6 +698,32 @@ fn combat_damage_combines_a_players_losses_but_not_sources_lifelink() {
     assert_eq!(trigger_count(&g, watcher, 0), 0);
     assert_eq!(trigger_count(&g, watcher, 1), 1);
     assert_eq!(trigger_count(&g, pridemate, 0), 2, "CR 702.15e: one gain per source, not per controller");
+}
+
+/// Two lifelink gains at one time are one first time (CR 603.2, 603.2c; Vanguard Seraph's ruling): the ability triggers once
+/// for them, and not at all for a later gain that turn. A creature two effects give the ability has two abilities, each
+/// triggering once (CR 113.2c).
+#[test]
+fn gains_at_one_time_are_one_first_time_for_each_instance_of_the_ability() {
+    let mut g = game();
+    g.state.update_turn(|t| t.number = 1);
+    let seraph = put(&mut g, &SERAPH, ACTIVE);
+    let given = put(&mut g, &LIFELINKER, ACTIVE);
+    let other = put(&mut g, &LIFELINKER, ACTIVE);
+    for source in [seraph, other] {
+        let timestamp = g.state.timestamp();
+        let ability = EffectKind::AddAbility(AbilityRef::delayed(g.cards.id_of(&SERAPH), 0));
+        g.state.effect_push(ContinuousEffect { source, controller: ACTIVE, timestamp, affected: given, kind: ability, duration: Duration::EndOfTurn, words: Words::NONE });
+    }
+    let triggers = |g: &Game, source: ObjectId| g.state.triggers.iter().filter(|t| t.source == source).count();
+    let hits = [(given, Target::Player(FIRST), 1), (other, Target::Player(FIRST), 1)];
+    cantrip_api::Game::damage_together(&mut cx(&mut g), &hits);
+    assert_eq!(changes(&g), vec![(ACTIVE, 1), (ACTIVE, 1), (FIRST, -2)], "two gains at one time");
+    assert_eq!(triggers(&g, seraph), 1, "they are the first time once");
+    assert_eq!(triggers(&g, given), 2, "two instances, each once");
+    cantrip_api::Game::damage_together(&mut cx(&mut g), &hits);
+    assert_eq!(changes(&g).len(), 6);
+    assert_eq!((triggers(&g, seraph), triggers(&g, given)), (1, 2), "later gains are not the first time");
 }
 
 #[test]

@@ -2332,7 +2332,8 @@ pub struct TriggeredDef {
     pub only_if: Option<TriggerCondition>,
     /// A "one or more" ability (CR 603.2c): the events of one simultaneous batch that it matches trigger it once.
     /// `matches` is asked of each event and the subject objects of those that match are the batch's members, which
-    /// the resolving ability reads with `Query::event_objects`.
+    /// the resolving ability reads with `Query::event_objects`. So is a "for the first time" ability, of the events that are
+    /// the first at one time (`Trigger::for_the_first_time`).
     pub once_per_batch: bool,
     /// Its trigger event is one counter's being put on or removed from something (CR 603.2c: "it can trigger repeatedly if
     /// one event contains multiple occurrences"): "whenever a +1/+1 counter is put on this creature" triggers once for each

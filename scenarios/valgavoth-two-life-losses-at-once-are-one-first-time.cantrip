@@ -1,0 +1,75 @@
+# Valgavoth, Harrower of Souls: "Whenever an opponent loses life for the first time during each of their turns, put a +1/+1 counter
+# on Valgavoth and draw a card." Bot2 attacks with two Healer's Hawks on its own turn 4 while Bot1 controls Tainted Remedy: each of
+# the two lifelink gains (CR 702.15e) is a loss of 1 life instead, two losses at one time with none before them that turn. Nothing
+# is the first time twice in one turn, so Valgavoth's ability triggers once: one counter, one card. A Lightning Bolt later that turn
+# is a later loss and triggers nothing.
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Valgavoth, Harrower of Souls
+Tainted Remedy
+Lightning Bolt
+Swamp x14
+
+[Bot2 Deck]
+Plains
+Mox Pearl
+Healer's Hawk
+Healer's Hawk
+Island x17
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Valgavoth, Harrower of Souls.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Tainted Remedy.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Plains.Play
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Battlefield.Plains.Activate
+Bot2.Hand.Healer's Hawk.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Healer's Hawk.Cast
+[T4 Bot2.DeclareAttackers]
+? Bot1.Hand.Count = 1
+Bot2.Attack(Healer's Hawk#1 > Bot1; Healer's Hawk#2 > Bot1)
+[T4 Bot2.CombatDamage]
+Bot2.Pass
+? Bot1.Life = 18
+? Bot2.Life = 18
+? Stack.Count = 1
+Bot1.Pass
+? Stack.Count = 0
+? Bot1.Battlefield.Valgavoth, Harrower of Souls.Power = 5
+? Bot1.Hand.Count = 2
+[T4 Bot2.Main2]
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot2.Pass
+? Bot2.Life = 15
+? Stack.Count = 0
+[T4 Bot2.End]
+
+[Expect]
+Bot1.Battlefield.Valgavoth, Harrower of Souls.Power = 5
+Bot1.Battlefield.Valgavoth, Harrower of Souls.Toughness = 5
+Bot1.Hand.Count = 1

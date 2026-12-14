@@ -350,12 +350,15 @@ pub struct Trigger {
     pub dealt: Option<DealtDamageFilter>,
     /// Its trigger event is a single counter (`Trigger::each_counter`, `TriggeredDef::each_counter`).
     pub each_counter: bool,
+    /// The events of one time that it matches trigger it once (`TriggeredDef::once_per_batch`), set by its wording:
+    /// `Trigger::for_the_first_time`. A "one or more" ability says so on the ability (`AbilityDef::once_per_batch`).
+    pub once_per_batch: bool,
 }
 
 /// The trigger of a triggered ability: `when(EventMask::ZONE_CHANGE, this_enters)`. It functions on the battlefield (CR 113.6).
 /// Never for "is dealt damage", which is `when_dealt_damage`.
 pub const fn when(listens: EventMask, matches: TriggerMatch) -> Trigger {
-    Trigger { listens, matches, asked: None, functions: ON_THE_BATTLEFIELD, dealt: None, each_counter: false }
+    Trigger { listens, matches, asked: None, functions: ON_THE_BATTLEFIELD, dealt: None, each_counter: false, once_per_batch: false }
 }
 
 /// "Whenever [a creature or player] is dealt damage" - "this creature is dealt damage", "you're dealt damage", "enchanted
@@ -368,7 +371,7 @@ pub const fn when(listens: EventMask, matches: TriggerMatch) -> Trigger {
 /// ability triggers only once"; CR 510.2), where "whenever a source deals damage to ..." (`when`) is one for each source.
 /// The rules decide that from the words, so no card states it; two recipients dealt damage at once are two events.
 pub const fn when_dealt_damage(filter: DealtDamageFilter) -> Trigger {
-    Trigger { listens: EventMask::DAMAGE, matches: crate::card::no_match, asked: None, functions: ON_THE_BATTLEFIELD, dealt: Some(filter), each_counter: false }
+    Trigger { listens: EventMask::DAMAGE, matches: crate::card::no_match, asked: None, functions: ON_THE_BATTLEFIELD, dealt: Some(filter), each_counter: false, once_per_batch: false }
 }
 
 /// "When you cast this spell" (CR 601.2i, 603.2): the trigger of the spell's own casting, which `matches` is asked of (the
@@ -377,7 +380,7 @@ pub const fn when_dealt_damage(filter: DealtDamageFilter) -> Trigger {
 /// is made here, so none can be left functioning where its spell never is. Storm, cascade, replicate, ripple and casualty
 /// (CR 702.40a, 702.85a, 702.56a, 702.60a, 702.153a) and Emrakul, the Promised End's "When you cast this spell" use it.
 pub const fn when_this_spell_is_cast(matches: TriggerMatch) -> Trigger {
-    Trigger { listens: EventMask::SPELL_CAST, matches, asked: None, functions: ON_THE_STACK, dealt: None, each_counter: false }
+    Trigger { listens: EventMask::SPELL_CAST, matches, asked: None, functions: ON_THE_STACK, dealt: None, each_counter: false, once_per_batch: false }
 }
 
 /// Where a triggered ability functions unless its trigger condition or its text says otherwise (CR 113.6).
@@ -421,17 +424,34 @@ impl Trigger {
     /// sibling, which does not; `listens` must be counters' alone.
     pub const fn each_counter(self) -> Trigger {
         assert!(
-            self.dealt.is_none() && self.listens.0 & !(EventMask::COUNTERS.0 | EventMask::PLAYER_COUNTERS.0) == 0,
-            "each_counter is a trigger on counters put or removed alone"
+            self.dealt.is_none() && !self.once_per_batch && self.listens.0 & !(EventMask::COUNTERS.0 | EventMask::PLAYER_COUNTERS.0) == 0,
+            "each_counter is a trigger on counters put or removed alone, never for the first time"
         );
         Trigger { each_counter: true, ..self }
+    }
+
+    /// "Whenever [something happens] for the first time each turn" (CR 603.2, 603.2c): nothing happens for the first time twice in
+    /// one turn, so the events of one time that are the first trigger it once, however many there are (Vanguard Seraph's and Cat
+    /// Collector's rulings: "triggers just once for your first life-gaining event on each turn"). What came before is the matcher's
+    /// question, of the event history: no such event this turn. The history it sees ends just before the events of the time being
+    /// judged, so each of several at once finds none before it; this makes them the one first time they are. The trigger is
+    /// about the first of them in the order they happened. Every "for the first time" trigger condition is made with it
+    /// (`cantrip-cards/tests/first_time_matches_text.rs`); it is a trigger condition and no limit on how often the ability triggers, so what
+    /// makes it trigger an additional time (CR 603.2d) still does. "If it's the first time [it happened to] that creature" is one
+    /// first time for each creature instead, and is no "for the first time".
+    pub const fn for_the_first_time(self) -> Trigger {
+        assert!(
+            self.dealt.is_none() && !self.each_counter,
+            "\"for the first time\" is one trigger for the events of one time: never each counter, nor \"is dealt damage\", which adds up by recipient"
+        );
+        Trigger { once_per_batch: true, ..self }
     }
 }
 
 /// The trigger of a triggered ability whose trigger event says "you": `matches` is told the ability's controller
 /// (`AskedMatch`), which a delayed triggered ability keeps from the spell or ability that created it (CR 603.7d-e).
 pub const fn when_asked(listens: EventMask, matches: AskedMatch) -> Trigger {
-    Trigger { listens, matches: crate::card::no_match, asked: Some(matches), functions: ON_THE_BATTLEFIELD, dealt: None, each_counter: false }
+    Trigger { listens, matches: crate::card::no_match, asked: Some(matches), functions: ON_THE_BATTLEFIELD, dealt: None, each_counter: false, once_per_batch: false }
 }
 
 /// A triggered ability (CR 603): when `trigger` triggers, `effect` as it resolves.
@@ -444,6 +464,7 @@ pub const fn triggered(trigger: Trigger, effect: Effect, text: &'static str) -> 
         functions: trigger.functions,
         dealt: trigger.dealt,
         each_counter: trigger.each_counter,
+        once_per_batch: trigger.once_per_batch,
         effect,
         ..TriggeredDef::BLANK
     })
@@ -457,7 +478,8 @@ pub const fn triggered_mana_combination(trigger: Trigger,
     prepare: fn(&mut dyn Game, &StackItem) -> Result<u32, Suspend>, colors: ColorSet, text: &'static str) -> AbilityDef {
     assert!(colors.0 > 0 && colors.0 & !0b11111 == 0, "a combination needs at least one color");
     AbilityDef::Triggered(TriggeredDef { text, listens: trigger.listens, matches: trigger.matches,
-        asked: trigger.asked, functions: trigger.functions, dealt: trigger.dealt, each_counter: trigger.each_counter, produces_mana: true,
+        asked: trigger.asked, functions: trigger.functions, dealt: trigger.dealt, each_counter: trigger.each_counter,
+        once_per_batch: trigger.once_per_batch, produces_mana: true,
         mana_combination: Some(ManaCombinationEffect { prepare, colors }), ..TriggeredDef::BLANK })
 }
 
@@ -492,6 +514,7 @@ pub const fn modal_triggered(trigger: Trigger, modes: &'static ModalDef, text: &
         asked: trigger.asked,
         dealt: trigger.dealt,
         each_counter: trigger.each_counter,
+        once_per_batch: trigger.once_per_batch,
         modal: Some(modes),
         ..TriggeredDef::BLANK
     })

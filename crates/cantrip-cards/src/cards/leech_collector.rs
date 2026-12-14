@@ -16,7 +16,7 @@ pub static BLOODLETTING: CardDef = CardDef {
 
 pub static CARD: CardDef = CardDef {
     abilities: &[triggered(
-        when_asked(EventMask::LIFE_CHANGE, triggers::you_gain_life_for_the_first_time_each_turn),
+        triggers::YOU_GAIN_LIFE_FOR_THE_FIRST_TIME_EACH_TURN,
         become_prepared,
         "Whenever you gain life for the first time each turn, this creature becomes prepared.",
     )],

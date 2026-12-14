@@ -17,7 +17,7 @@ fn this_becomes_saddled_for_the_first_time_each_turn(q: &dyn Query, me: &Asker, 
 }
 
 const THIS_BECOMES_SADDLED_FOR_THE_FIRST_TIME_EACH_TURN: Trigger =
-    when_asked(EventMask::BECAME_SADDLED, this_becomes_saddled_for_the_first_time_each_turn);
+    when_asked(EventMask::BECAME_SADDLED, this_becomes_saddled_for_the_first_time_each_turn).for_the_first_time();
 
 /// "Mill two cards, then this creature gets +X/+X until end of turn, where X is the number of creature cards in your graveyard" (CR 701.17a,
 /// 608.2c, 611.2a): the milled cards are in the graveyard before X is counted, as the ability resolves, and the bonus is one

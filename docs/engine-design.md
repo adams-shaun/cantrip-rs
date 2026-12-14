@@ -1231,6 +1231,13 @@ both, so the words decide, and the constructor is the only way to write them: `.
 build, and `card-lint.py` flags a damage condition written by hand whose text says "is", "are" or "you're dealt".
 `Trigger::or_when` adds other events to one ("becomes tapped or is dealt damage"), each its own trigger event.
 
+"Whenever [something happens] for the first time each turn" is two questions, and `Trigger::for_the_first_time` is the half a
+matcher can't ask. The matcher asks the event history whether it happened before this turn, and the history it sees ends just
+before the events of the time being judged (`Game::history_end`), so two gains of life at once (two creatures with lifelink)
+each find none before them; `for_the_first_time` makes them the one first time they are, one trigger for each instance of the
+ability (CR 603.2c, 113.2c; `TriggeredDef::once_per_batch`). `cantrip-cards/tests/first_time_matches_text.rs` holds every ability with the
+words to it.
+
 Objects that move together (`ops::move_together`, and the tokens of one `create_tokens_worded`) are planned before any of
 them moves (CR 614.12, 101.4): each one's copy and face (`prepare_entry`, done by the callers first), its own "as enters" choices and its zone-change
 and entering-counter replacements and the last-known information of a permanent leaving are all worked out against the
