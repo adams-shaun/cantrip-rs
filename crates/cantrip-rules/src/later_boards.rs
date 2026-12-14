@@ -536,7 +536,7 @@ fn boards_after(cx: &Cx, player: PlayerId, viewer: PlayerId, taken: &[(ObjectId,
 }
 
 /// What the judgment is asked of, the same on every board.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 struct Asked {
     player: PlayerId,
     skip: Option<ObjectId>,
@@ -775,6 +775,19 @@ impl Way {
     }
 }
 
+/// What the boards reached from one position came to, kept for the length of one offer of a player's actions
+/// (`SpellsAsCast`, `priority_options`), whose cards and abilities ask the same of them: worked out once, not for each card of a
+/// hand. Of the position at `epoch` (`GameState::epoch`) alone, and of nothing a part of the cost judged taps (`Claim`).
+#[derive(Default)]
+pub(super) struct Shared {
+    epoch: u64,
+    availables: Vec<(Asked, Option<TapFor>, Option<Vec<Available>>)>,
+    feeds: Vec<(PlayerId, ManaFeed)>,
+    /// The boards each caster and helper come to together (`assisting`), each with what is kept of it in turn: `None` where not
+    /// every one could be judged.
+    helped: Vec<(PlayerId, PlayerId, Option<Vec<Helped>>)>,
+}
+
 /// A board the player who assists with a spell could leave its caster with (`assisting`).
 struct Helped {
     /// The position, which the caster pays from as from any: what it lets them take in turn is looked for from it
@@ -782,6 +795,28 @@ struct Helped {
     game: crate::Game,
     /// What the helper could pay with by then.
     by: Available,
+}
+
+impl Shared {
+    pub(super) fn feed_of(&mut self, player: PlayerId) -> Option<ManaFeed> {
+        self.feeds.iter().find(|(p, _)| *p == player).map(|&(_, feed)| feed)
+    }
+
+    pub(super) fn keep_feed(&mut self, player: PlayerId, feed: ManaFeed) {
+        self.feeds.push((player, feed));
+    }
+}
+
+/// What `of` answers from what is kept of the position as it is: `None` where no offer is being made.
+pub(super) fn shared<T>(cx: &Cx, of: impl FnOnce(&mut Shared) -> T) -> Option<T> {
+    let offer = &mut *cx.g.spells_as_cast.borrow_mut();
+    if !offer.open {
+        return None;
+    }
+    if offer.later.epoch != cx.s().epoch {
+        offer.later = Shared { epoch: cx.s().epoch, ..Shared::default() };
+    }
+    Some(of(&mut offer.later))
 }
 
 /// Visits each board reached (`explore`) from the one `cx` is of, judged from a copy of it so that nothing asked on the way
@@ -801,6 +836,11 @@ fn every_board(cx: &Cx, asked: Asked, visit: Visit) -> bool {
 #[inline(never)]
 pub(super) fn availables(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaWindow, tap: Option<TapFor>, work_out: bool, claims: &[Claim], viewer: PlayerId) -> Option<Vec<Available>> {
     let asked = Asked { player, skip, window, work_out, viewer, caster: None };
+    if claims.is_empty()
+        && let Some(kept) = shared(cx, |shared| shared.availables.iter().find(|(a, t, _)| (*a, *t) == (asked, tap)).map(|(.., found)| found.clone())).flatten()
+    {
+        return kept;
+    }
     let mut found = Vec::new();
     let taps = tap.is_some() || !claims.is_empty();
     let judged = every_board(cx, asked, &mut |board, path, adds| {
@@ -814,7 +854,11 @@ pub(super) fn availables(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wind
         found.push(a);
         told
     });
-    judged.then_some(found)
+    let found = judged.then_some(found);
+    if claims.is_empty() {
+        shared(cx, |shared| shared.availables.push((asked, tap, found.clone())));
+    }
+    found
 }
 
 /// Whether some mana ability of `player`'s is one that a permanent's leaving may let be activated, or make more by (`Taking::unmet`):
@@ -871,10 +915,14 @@ pub(super) fn assisting(cx: &Cx, caster: PlayerId, helper: PlayerId, like: &Avai
     if !cx.permanents_of(helper).into_iter().any(|id| frees(id) || casts_on && may_hold_back(cx, id)) {
         return true;
     }
-    let mut boards = helped(cx, caster, helper);
+    let kept = shared(cx, |shared| {
+        let at = shared.helped.iter().position(|&(c, h, _)| (c, h) == (caster, helper))?;
+        Some(shared.helped.swap_remove(at).2)
+    });
+    let mut boards = kept.flatten().unwrap_or_else(|| helped(cx, caster, helper));
     let skip = (like.skip != ObjectId::NONE).then_some(like.skip);
     let way = cx.g.spells_as_cast.borrow().way;
-    boards.as_mut().is_some_and(|boards| {
+    let told = boards.as_mut().is_some_and(|boards| {
         boards.iter_mut().all(|Helped { game, by }| {
             game.spells_as_cast.get_mut().way = way;
             let mut board = view(cx, game);
@@ -886,7 +934,9 @@ pub(super) fn assisting(cx: &Cx, caster: PlayerId, helper: PlayerId, like: &Avai
                 }
             }
         })
-    })
+    });
+    shared(cx, |shared| shared.helped.push((caster, helper, boards)));
+    told
 }
 
 /// Each board `helper` could leave `caster` with (`assisting`): `None` where not every one could be judged.

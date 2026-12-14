@@ -104,6 +104,8 @@ pub(crate) struct SpellsAsCast {
     /// Those the offer asked about that are not judged yet.
     asked_flash: Vec<SpellFace>,
     asked_chars: Vec<SpellFace>,
+    /// What the boards reached by taking a permanent for mana came to, which every card of the offer asks alike.
+    later: later::Shared,
 }
 
 /// A card, the face it would be cast as (`None`: the card itself) and the way giving the spell layer effects it would be
@@ -2287,6 +2289,9 @@ fn mana_feed(cx: &Cx, player: PlayerId) -> ManaFeed {
     if !feed.leaves {
         return most;
     }
+    if let Some(found) = later::shared(cx, |shared| shared.feed_of(player)).flatten() {
+        return found;
+    }
     // The boards on the way to the one asked of, each before those beyond it.
     let mut on = vec![(feed, graveyard, hand)];
     let judged = later::while_paying(cx, player, &mut |board, passed| {
@@ -2311,6 +2316,7 @@ fn mana_feed(cx: &Cx, player: PlayerId) -> ManaFeed {
         true
     });
     most.opaque |= !judged;
+    later::shared(cx, |shared| shared.keep_feed(player, most));
     most
 }
 
@@ -8475,6 +8481,7 @@ fn affordable_with(cx: &Cx, a: &Available, player: PlayerId, source: ObjectId, c
 }
 
 /// The mana a player has to pay with: the pool and what their mana abilities add, summed once for every cost judged.
+#[derive(Clone)]
 pub struct Available {
     /// Supplies with captured snow quality; ordinary games allocate nothing for this vector.
     snow: Vec<Supply>,
@@ -8540,7 +8547,7 @@ pub struct Available {
 }
 
 /// What `Available` holds besides on a board that has it, kept out of its inline layout.
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct More {
     /// The mana abilities whose costs tap other permanents that some `complex` source may be spent for (`Join`), each a
     /// group of the search whose size its choices decide (`Search::group`). Empty on nearly every board: one whose
@@ -8912,7 +8919,7 @@ impl Available {
 /// how it is judged (`payer`). A permanent tapped or sacrificed for mana can't then be tapped for it, mana abilities being
 /// activated before the cost is paid (CR 601.2g-h): one that could make mana is judged with being tapped for it as one more
 /// of its alternatives (`available_as`).
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 struct TapFor {
     artifacts: bool,
     creatures: bool,

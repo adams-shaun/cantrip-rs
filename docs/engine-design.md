@@ -3412,6 +3412,9 @@ for those beyond them, and none from a board reached, so they never nest; past i
 player could pay is judged as the caster may be told it (CR 400.2): a face-down permanent of theirs that a mana ability could
 take leaves it unknown, whatever its card is.
 
+The boards are the same for every card and ability of one offer, so what they came to is kept for its length (`later::Shared`, in
+`SpellsAsCast`), of the position at one `GameState::epoch`.
+
 The mana abilities of the cards in a player's hand (Elvish Spirit Guide) are sources as permanents are (`hand_sources`), each
 used once, and not for that card itself being cast, which has left the hand (CR 601.2a). Another player's are told to nobody
 (CR 400.2): where one could pay with assist, each card of their hand counts as a mana, whatever it is (`assist_could_pay`).
