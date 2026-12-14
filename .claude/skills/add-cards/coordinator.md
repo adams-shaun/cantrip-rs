@@ -19,6 +19,8 @@ core-feature agents and review agents run on Opus. Agents read only what their w
      single-use, dead if unused for as long as the token's output says (ten minutes) - pasted into its prompt as the token's output says; the agent's first command is
      `join`. That includes an agent resumed with SendMessage to work in the slot again: the message carries a fresh
      token, since an agent that stopped has left.
+     A resumed agent's session still stands in the slot it left: keep that lease while the agent may be needed again. In a
+     slot nobody holds every command of the agent is refused, `join` of another slot included.
    - **One member at a time**: the next token is made only once the member has left (`leave`, or its agent stopping -
      the SubagentStop hook makes it leave). A long-running agent keeps its slot until then; nothing is ever started
      beside it. `evict` only a member whose agent you know has ended.
