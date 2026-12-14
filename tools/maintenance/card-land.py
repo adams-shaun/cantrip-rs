@@ -12,6 +12,8 @@ slot, while main stays free:
 - always: the scenarios the change adds or edits are played at a hosted table too, every answer given in the seat's own
   handles (`scenarios_at_a_table`): the runner above never goes through the host, so a question a player could not
   answer - or that gave another card than the one clicked - passed every landing (#4132);
+- the test files of the harness (`crates/cantrip-script/tests`) that name a landed card, and with `--workspace` the broad
+  ones besides (`BROAD_TESTS`): they are no scenarios, so six of them were red on main for days (#4224);
 - `--workspace` (shared mechanics, the harness, the core, the host): `cargo check --profile checked --workspace
   --tests` first, so everything that compiles against the change still type-checks. Building and running every test
   is the once-per-chunk run's (`tools/test.cmd`), not a landing's: the full test build took four to thirteen minutes
@@ -312,6 +314,7 @@ def gate(args, slot, wide):
             raise SystemExit(f"GATE FAILED: the cards crate's checks\n{(p.stdout + p.stderr)[-4000:]}")
         step(f"the cards crate's checks: {sum(int(a) for a, _ in tallies)} passed in {len(tallies)} test binaries", t)
         at_a_table(slot, env)
+    harness_tests(args, slot, env)
     for command in args.also:
         t = time.time()
         p = subprocess.run(command, cwd=slot, env=env, shell=True, capture_output=True, text=True, encoding="utf-8",
@@ -324,6 +327,47 @@ def gate(args, slot, wide):
                  f"{len(tallies)} test binaries" if tallies else (p.stdout.strip().splitlines() or ["ok"])[-1][:120])
         step(f"{command}: {shown}", t)
 
+
+
+# The harness's test files a `--workspace` landing always runs: the broadest of those that are no card's alone. Half a minute.
+BROAD_TESTS = ("cost_bans", "real_cards")
+# More files than this naming the landed cards are the chunk run's: each is a binary to link.
+MOST_NAMED_TESTS = 10
+
+
+def harness_tests(args, slot, env):
+    """The test files of cantrip-script that name a landed card, and with `--workspace` the broad ones too. They aren't
+    scenarios, so nothing else of the gate runs them: six of them were red on main for up to six days (#4224)."""
+    folder = os.path.join(slot, "crates", "cantrip-script", "tests")
+    files = {}
+    for where, _, names in os.walk(folder):
+        for name in names:
+            if name.endswith(".rs"):
+                path = os.path.join(where, name)
+                binary = os.path.relpath(path, folder).split(os.sep)[0].removesuffix(".rs")
+                with open(path, encoding="utf-8") as f:
+                    files[binary] = files.get(binary, "") + f.read()
+    # A folder is a test of its own only with a `main.rs`; the others are modules the tests share.
+    files = {b: text for b, text in files.items()
+             if any(os.path.exists(os.path.join(folder, at)) for at in (f"{b}.rs", os.path.join(b, "main.rs")))}
+    # Those called after a card first: the others may only have it in a deck.
+    slugs = [re.sub(r"[^a-z0-9]+", "_", card.lower().replace("'", "")) for card in args.card or ()]
+    named = sorted((b for b, text in files.items() if any(card in text for card in args.card or ())),
+                   key=lambda b: (not any(b.startswith(slug) for slug in slugs), b))
+    if len(named) > MOST_NAMED_TESTS:
+        print(f"  {len(named)} test files name these cards; the first {MOST_NAMED_TESTS} are run, not: "
+              + ", ".join(named[MOST_NAMED_TESTS:]), flush=True)
+        named = named[:MOST_NAMED_TESTS]
+    wanted = sorted({*named, *(b for b in BROAD_TESTS if args.workspace and b in files)})
+    if not wanted:
+        return
+    t = time.time()
+    p = run(["cargo", "test", "--profile", "cards", "-p", "cantrip-script", "--no-fail-fast",
+             *(part for b in wanted for part in ("--test", b))], slot, env)
+    tallies = re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed", p.stdout)
+    if p.returncode or len(tallies) != len(wanted):
+        raise SystemExit(f"GATE FAILED: the harness's tests ({', '.join(wanted)})\n{(p.stdout + p.stderr)[-4000:]}")
+    step(f"the harness's tests ({', '.join(wanted)}): {sum(int(a) for a, _ in tallies)} passed", t)
 
 
 # Windows holds an environment variable to about 32,000 characters.
