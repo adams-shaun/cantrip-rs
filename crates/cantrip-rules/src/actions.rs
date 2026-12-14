@@ -15361,11 +15361,12 @@ pub fn act(cx: &mut Cx, player: PlayerId) -> R<Flow> {
             } else {
                 ops::put_onto_battlefield(cx, &[(source, player, false)], ZoneReason::PlayLand)?.first().copied()
             };
-            // What it was played by is recorded with it, as the object it became wherever that is (a replacement may have
-            // sent it elsewhere, CR 614.1; it was still played and the permission used): "once during each of your turns"
-            // asks (Serra Paragon).
+            // The play is an event of its own, beside the land's entering, which abilities trigger on ("whenever you play a
+            // land", CR 305.1, 603.2). It names the land as the object it became wherever that is (a replacement may have sent
+            // it elsewhere, CR 614.1; it was still played and the permission used), and what it was played by: "once during
+            // each of your turns" asks (Serra Paragon).
             if let Some(land) = land.filter(|&land| land != source) {
-                cx.record(Event::LandPlayed { land, player, way: action.index, granted_by: Grant::of(action.granted_by) });
+                cx.emit(Event::LandPlayed { land, player, way: action.index, granted_by: Grant::of(action.granted_by) });
             }
             if let Some(land) = land.filter(|&land| cx.s().obj(land).zone.is(ZoneKind::Battlefield)) {
                 // "If you do, it gains ...": what the way grants is the land's from the moment it is on the battlefield.
@@ -16937,7 +16938,7 @@ fn play_land_during_resolution_inner(cx: &mut Cx, card: ObjectId, player: Player
     };
     let land = land.filter(|&land| land != card);
     if let Some(land) = land {
-        cx.record(Event::LandPlayed { land, player, way, granted_by: Grant::NONE });
+        cx.emit(Event::LandPlayed { land, player, way, granted_by: Grant::NONE });
     }
     Ok(land)
 }

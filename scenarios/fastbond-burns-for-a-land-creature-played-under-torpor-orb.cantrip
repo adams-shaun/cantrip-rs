@@ -1,0 +1,38 @@
+# Torpor Orb stops the abilities a creature entering causes to trigger (CR 603.2, 603.6a); "whenever you play a land" is caused by
+# the play (CR 305.1, 116.2a), so Fastbond still triggers for Dryad Arbor, Bot1's second land of the turn, which enters.
+
+[Bot1 Deck]
+Mox Emerald
+Mox Ruby
+Mox Jet
+Fastbond
+Torpor Orb
+Forest
+Dryad Arbor
+Island x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Fastbond.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Torpor Orb.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Forest.Play
+Bot1.Hand.Dryad Arbor.Play
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 1
+Bot1.Life = 19
+Bot1.Battlefield = Dryad Arbor; Fastbond; Forest; Mox Emerald; Mox Jet; Mox Ruby; Torpor Orb

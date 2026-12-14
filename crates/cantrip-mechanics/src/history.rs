@@ -248,6 +248,17 @@ pub fn cast_from_graveyard_as_it_entered<'a>(history: History<'a>, permanent: Ob
         .and_then(|spell| cast_from_graveyard(history, spell))
 }
 
+/// The zone a land was played from (CR 305.1, 400.7), `land` the object `Event::LandPlayed` names: what the play moved it out of,
+/// whatever zone it reached (a replacement may have sent it elsewhere than the battlefield, CR 614.1) and wherever it has gone
+/// since. None for a land that wasn't played. Whose hand or graveyard it was is the zone's player (CR 400.3). Ghost-Spider ("from
+/// exile"), Shadow of the Goblin and Spider-Man 2099 ("from anywhere other than your hand") ask it.
+pub fn land_played_from(q: &dyn Query, land: ObjectId) -> Option<Zone> {
+    q.history().select(EventQuery::kind(EventMask::ZONE_CHANGE).reason(ZoneReason::PlayLand).object(land)).rev().find_map(|r| match r.event {
+        Event::ZoneChange { new, from, .. } if new == land => Some(from),
+        _ => None,
+    })
+}
+
 /// "If one or more cards were put into exile this turn" (CR 603.4): asked of the history, by anyone, from any zone. A token is not a
 /// card (CR 108.2, 111.1). Ennis, Debate Moderator and Ashiok, Wicked Manipulator's Nightmare tokens print it, each checked as the
 /// ability would trigger and again as it resolves.

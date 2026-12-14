@@ -2594,6 +2594,11 @@ grants are part of the option), and `act` reads back what the `Grant` names - th
 to `cast` (`CastBy`: the grant, a way's cost and riders, what the permission adds, life for mana value, the alternative's
 cost). Nothing is re-derived and no permission is searched for again, so what the menu said is what is paid.
 
+**Playing a land is an event of its own** (CR 305.1, 116.2a), `Event::LandPlayed`, emitted just after the land's zone change by
+the special action and by a land played as an effect resolves alike (CR 608.2g): "whenever you play a land" triggers on it
+(`cantrip_mechanics::triggers::land_played_by` and the matchers on it), never on the zone change, which a replacement may have
+sent elsewhere or under another player's control, and which is what Torpor Orb stops and Ancient Greenwarden doubles.
+
 **The history records provenance.** `Cast::by` (read with `Cast::granted_by()`) and `Event::LandPlayed { land, player, way, granted_by }` keep what
 each cast and land play was made by, so "once during each of your turns" is a history question
 (`cantrip_mechanics::history::permission_used_this_turn`, which Lurrus and Serra Paragon share) and "if you cast it this

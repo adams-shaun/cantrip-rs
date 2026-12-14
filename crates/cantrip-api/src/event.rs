@@ -505,9 +505,11 @@ pub enum Event {
     /// 712.9), and `granted_by` what let it be played from where it was, if anything beyond the rules did
     /// (`ActionOption::granted_by`: Serra Paragon's "once during each of your turns, you may play a land from your
     /// graveyard", Crucible of Worlds' rule; `Grant::NONE` for nothing, and for a land a resolving effect plays, CR 608.2g;
-    /// `Grant::some` reads it). Recorded only, as it moved: `land` may be elsewhere than the battlefield where a
-    /// replacement sent it (CR 614.1: Containment Priest's exile), still a land played; its zone change says where it
-    /// came from.
+    /// `Grant::some` reads it). The event "whenever you play a land" triggers on (CR 603.2,
+    /// `cantrip_mechanics::triggers::land_played_by`), emitted just after the land's zone change, which is an event of its own:
+    /// `land` may be elsewhere than the battlefield where a replacement sent it (CR 614.1: Containment Priest's exile), or
+    /// under another player's control (Gather Specimens), still a land `player` played; its zone change says where it came
+    /// from.
     LandPlayed { land: ObjectId, player: PlayerId, way: u8, granted_by: Grant },
     /// A door of a Room was unlocked (CR 709.5f, 709.5h): the permanent was given the unlocked designation of that half
     /// (`DOOR_LEFT` or `DOOR_RIGHT`) by `player`, whether as it entered because the half was cast (CR 709.5d), by the
@@ -1024,7 +1026,7 @@ impl EventMask {
     pub const GAME_OVER: EventMask = EventMask(1 << 47);
     /// An Aura, Equipment or Fortification became attached to something (CR 701.3a).
     pub const ATTACHED: EventMask = EventMask(1 << 48);
-    /// A land was played (CR 305.1): recorded only, for the history.
+    /// A land was played (CR 305.1).
     pub const LAND_PLAYED: EventMask = EventMask(1 << 49);
     pub const TOOK_INITIATIVE: EventMask = EventMask(1 << 50);
     /// A turn began (CR 502): recorded only, for the history.
@@ -1105,7 +1107,6 @@ impl EventMask {
             Event::EffectRevealScope { .. } | Event::TokenCreatedByAbility { .. } | Event::ActivatedAs { .. } | Event::TriggeredAs { .. } => EventMask(0),
             // The alternative cost a cast was paid with, and the Phyrexian symbols paid with life, are part of the cast's record.
             Event::Cast(_) | Event::PaidAlternative { .. } | Event::PaidRepeatedly { .. } | Event::PaidPhyrexianLife { .. } => EventMask::CAST,
-            Event::LandPlayed { .. } => EventMask::LAND_PLAYED,
             Event::Triggered { .. } => EventMask::TRIGGERED,
             Event::TriggerOnStack { .. } => EventMask::TRIGGER_ON_STACK,
             Event::ModesChosen { .. } => EventMask::MODES_CHOSEN,
@@ -1147,6 +1148,7 @@ impl EventMask {
     pub fn of(event: &Event) -> EventMask {
         match event {
             Event::SpellCast { .. } => EventMask::SPELL_CAST,
+            Event::LandPlayed { .. } => EventMask::LAND_PLAYED,
             Event::BecameTarget { .. } => EventMask::BECAME_TARGET,
             Event::ZoneChange { .. } => EventMask::ZONE_CHANGE,
             Event::ControlChanged { .. } => EventMask::CONTROL_CHANGED,

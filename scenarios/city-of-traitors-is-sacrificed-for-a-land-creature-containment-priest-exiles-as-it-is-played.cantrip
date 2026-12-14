@@ -1,0 +1,32 @@
+# "When you play another land": the play is the trigger event (CR 305.1, 116.2a, 603.2), whether the land gets onto the battlefield
+# or not. On turn 3 Bot1 plays Dryad Arbor, Containment Priest exiles it instead (CR 614.1a), and City of Traitors is sacrificed.
+
+[Bot1 Deck]
+City of Traitors
+Mox Pearl
+Containment Priest
+Dryad Arbor
+Island x16
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.City of Traitors.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.City of Traitors.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Containment Priest.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+? Bot1.Battlefield = City of Traitors; Containment Priest; Mox Pearl
+Bot1.Hand.Dryad Arbor.Play
+? Exile = Dryad Arbor
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Bot1.Battlefield = Containment Priest; Mox Pearl
+Bot1.Graveyard = City of Traitors

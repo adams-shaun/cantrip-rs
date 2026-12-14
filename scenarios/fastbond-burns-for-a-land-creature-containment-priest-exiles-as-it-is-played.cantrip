@@ -1,0 +1,41 @@
+# Playing a land is the trigger event, not the land entering (CR 305.1, 116.2a, 603.2; Ancient Greenwarden's ruling tells the two
+# apart), so a land whose entering is replaced (CR 614.1a) was still played: Bot1 plays Dryad Arbor as its second land of the turn,
+# Containment Priest exiles it instead, and Fastbond deals its 1 damage. The Forest, the turn's first land, dealt none.
+
+[Bot1 Deck]
+Mox Emerald
+Mox Pearl
+Mox Ruby
+Fastbond
+Containment Priest
+Forest
+Dryad Arbor
+Island x13
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Fastbond.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Containment Priest.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Forest.Play
+Bot1.Hand.Dryad Arbor.Play
+? Exile = Dryad Arbor
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 1
+Bot1.Life = 19
+Bot1.LandsPlayed = 2
+Bot1.Battlefield = Containment Priest; Fastbond; Forest; Mox Emerald; Mox Pearl; Mox Ruby

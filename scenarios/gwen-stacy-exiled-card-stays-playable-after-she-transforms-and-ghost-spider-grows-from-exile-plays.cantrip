@@ -2,8 +2,8 @@
 # controls her. Turn 3: Bot1 transforms her into Ghost-Spider (4/4 flying, vigilance, haste) - the same permanent, so the
 # permission stays (CR 701.27g). Turn 5: Bot1 plays that Island from exile (a land played from exile: +1/+1 counter), puts
 # a second +1/+1 counter on Ghost-Spider with Revitalizing Repast, then removes both counters (the cost) to exile the top card
-# of its library (Mox Emerald) and casts it from exile this turn (a spell from exile: one more counter). It ends with one
-# counter, a 5/5, and Mox Emerald on the battlefield.
+# of its library (Mox Emerald) and casts it from exile this turn (a spell from exile: one more counter). Turn 7: an Island
+# played from the hand adds none. It ends with one counter, a 5/5, and Mox Emerald on the battlefield.
 
 [Bot1 Deck]
 Mox Ruby
@@ -58,8 +58,15 @@ Bot1.Exile.Mox Emerald.Cast
 Bot1.Pass
 Bot2.Pass
 [T5 Bot1.Main2]
+? Bot1.Battlefield.Ghost-Spider.Counters.PlusOnePlusOne = 1
+[T7 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main2]
 
 [Expect]
+Bot1.LandsPlayed = 1
 Bot1.Battlefield.Ghost-Spider.Counters.PlusOnePlusOne = 1
 Bot1.Battlefield.Ghost-Spider.Power = 5
 Bot1.Battlefield.Mox Emerald.Types = Artifact

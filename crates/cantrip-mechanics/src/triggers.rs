@@ -1750,6 +1750,53 @@ pub fn you_cast_a_spell(_: &dyn Query, me: &Asker, event: &Event) -> Option<Fire
     }
 }
 
+/// "Whenever [a player] plays [a land]" (CR 305.1, 116.2a, 603.2): the land `player` played, for the card to judge what it names
+/// of it - where it was played from (`history::land_played_from`), what it is (`Query::chars`). The trigger event is the play
+/// (`Event::LandPlayed`), never the land entering (a `ZoneChange`), which is another event and may come out otherwise:
+/// - a land whose entering was replaced was played (CR 614.1a, 614.6: only the entering is replaced): Dryad Arbor exiled by
+///   Containment Priest. No ruling of a card that prints it speaks of one; the like is a card discarded though a replacement
+///   exiles it instead of putting it into the graveyard (CR 702.35a; Rest in Peace's 2018-03-16 ruling). The land is then the
+///   object it became there (CR 400.7), not a permanent;
+/// - who played it is the player of the event, not who controls the land now: it may enter under another player's control
+///   (Gather Specimens);
+/// - what stops or multiplies the abilities a permanent entering causes to trigger has no say: "an ability that triggers
+///   whenever you play a land won't trigger an additional time" (Ancient Greenwarden's 2020-09-25 ruling), nor does Torpor Orb
+///   stop it.
+/// A land played as an effect resolves ("you may play that card", CR 608.2g, 305.2a) is played; one an effect puts onto the
+/// battlefield is not (CR 305.4). It goes on the stack together with what the land entering triggered (CR 603.3b), and the
+/// land is already among its player's `lands_played` this turn (Fastbond). City of Traitors ("another land"), Ghost-Spider and
+/// Shadow of the Goblin (from where) ask it for themselves. The `listens` mask is `EventMask::LAND_PLAYED`.
+pub fn land_played_by(player: PlayerId, event: &Event) -> Option<ObjectId> {
+    match *event {
+        Event::LandPlayed { land, player: by, .. } if by == player => Some(land),
+        _ => None,
+    }
+}
+
+/// "Whenever you play a land" (`land_played_by`): played by the ability's controller. Fastbond, The Endstone, Infernal Sovereign
+/// and Hidden Stag print it.
+pub fn you_play_a_land(_: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
+    land_played_by(me.controller, event).and(Fired::PLAIN)
+}
+
+/// "Whenever an opponent plays a land" (`land_played_by`; CR 102.2): played by an opponent of the ability's controller. The
+/// trigger is about the player who played it (`StackItem::subject`). Burgeoning, Dirtcowl Wurm and Hidden Stag print it.
+pub fn an_opponent_plays_a_land(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
+    match event {
+        Event::LandPlayed { player, .. } if q.state().opponents(me.controller).any(|o| o == *player) => Fired::about(Target::Player(*player)),
+        _ => None,
+    }
+}
+
+/// "Whenever a player plays a land" (`land_played_by`): any player, the ability's controller included. The trigger is about the
+/// player who played it ("that player", `StackItem::subject`). Horn of Greed and Pangosaur print it.
+pub fn a_player_plays_a_land(_: &dyn Query, _: &Asker, event: &Event) -> Option<Fired> {
+    match event {
+        Event::LandPlayed { player, .. } => Fired::about(Target::Player(*player)),
+        _ => None,
+    }
+}
+
 /// "Whenever an opponent casts a spell" (CR 603.2, 601.2i): a spell cast, not one copied (CR 707.10), by an opponent of the
 /// ability's controller (CR 102.2, so a teammate is not one). The trigger is about the player who cast it ("that player",
 /// `StackItem::subject`). Painful Quandary and Taurean Mauler print it.
@@ -3578,6 +3625,9 @@ pub const YOU_ATTACK_A_PLAYER: Trigger = when_asked(EventMask::ATTACKS, you_atta
 pub const YOU_ATTACK: Trigger = when_asked(EventMask::ATTACKERS_DECLARED, you_attack);
 pub const INSTANT_OR_SORCERY_YOU_CAST: Trigger = when_asked(EventMask::SPELL_CAST, you_cast_instant_or_sorcery);
 pub const YOU_CAST_A_SPELL: Trigger = when_asked(EventMask::SPELL_CAST, you_cast_a_spell);
+pub const YOU_PLAY_A_LAND: Trigger = when_asked(EventMask::LAND_PLAYED, you_play_a_land);
+pub const AN_OPPONENT_PLAYS_A_LAND: Trigger = when_asked(EventMask::LAND_PLAYED, an_opponent_plays_a_land);
+pub const A_PLAYER_PLAYS_A_LAND: Trigger = when_asked(EventMask::LAND_PLAYED, a_player_plays_a_land);
 
 /// "Whenever you cast a spell you don't own" (CR 603.2, 108.3): the spell's owner is not the player who cast it, whatever zone it
 /// was cast from or how it came to be theirs to cast. Nita, Forum Conciliator and Vaan, Street Thief print it.

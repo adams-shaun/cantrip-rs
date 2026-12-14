@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::history::{from_the_future, from_your_hand};
+use cantrip_mechanics::history::{from_the_future, from_your_hand, land_played_from};
 use cantrip_mechanics::triggers::YOUR_END_STEP;
 use cantrip_mechanics::{damage_target, targets};
 use cantrip_oracle as oracle;
@@ -12,8 +12,8 @@ fn played_or_cast_from_outside_your_hand(q: &dyn Query, asker: &Asker) -> bool {
     let you = asker.controller;
     let history = q.history();
     history.casts_by(you).any(|cast| !from_your_hand(q, cast, you))
-        || history.select(EventQuery::kind(EventMask::ZONE_CHANGE).this_turn().reason(ZoneReason::PlayLand)).any(|moved| {
-            matches!(moved.event, Event::ZoneChange { new, from, .. } if from != Zone::hand(you) && history.any(EventQuery::kind(EventMask::LAND_PLAYED).this_turn().player(you).object(new)))
+        || history.select(EventQuery::kind(EventMask::LAND_PLAYED).this_turn().player(you)).any(|played| {
+            matches!(played.event, Event::LandPlayed { land, .. } if land_played_from(q, land).is_some_and(|from| from != Zone::hand(you)))
         })
 }
 

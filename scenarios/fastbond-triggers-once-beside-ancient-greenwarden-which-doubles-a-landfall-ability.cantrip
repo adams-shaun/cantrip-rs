@@ -1,0 +1,73 @@
+# "An ability that triggers whenever you play a land won't trigger an additional time" (Ancient Greenwarden's 2020-09-25 ruling):
+# the land entering doesn't cause it, the play does (CR 305.1, 603.2d). On turn 7 Bot1 plays two Forests: each has Attercop's
+# landfall trigger twice (+2/+2 in all, so 6/5 after both), and the second has Fastbond trigger once, for 1 damage. The play and
+# the entering trigger for the same next priority, so their controller orders them together (CR 603.3b): Fastbond's goes first
+# and resolves last.
+
+[Bot1 Deck]
+Mox Emerald
+Mox Ruby
+Black Lotus
+Sol Ring
+Ancient Greenwarden
+Fastbond
+Forest
+Attercop
+Forest
+Forest
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Fastbond.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Ancient Greenwarden.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Attercop.Cast
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Triggers(Attercop; Attercop)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Attercop.Power = 4
+Bot1.Hand.Forest.Play
+Bot1.Triggers(Fastbond; Attercop; Attercop)
+? Stack.Count = 3
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Attercop.Power = 6
+? Bot1.Life = 20
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Life = 19
+
+[Expect]
+Turn = 7
+Bot1.Life = 19
