@@ -330,6 +330,31 @@ fn mana_value_with_x(card: &dyn Fn(CardId) -> &'static CardDef, obj: &Obj, c: &C
     cost.mana_value() + cost.x as u32 * x
 }
 
+/// Reads the text objects have of their own while it lives (`Query::others_text`), and puts back what was read before - one
+/// ability's - as it drops. For a view that reads no ability's text there is nothing to put back (`NONE`).
+pub struct OthersText<'a> {
+    own: Option<&'a std::cell::Cell<bool>>,
+}
+
+impl<'a> OthersText<'a> {
+    pub const NONE: OthersText<'static> = OthersText { own: None };
+
+    /// Turns `own`, which says that one ability's text is being read, off while it lives.
+    #[inline]
+    pub fn of(own: &'a std::cell::Cell<bool>) -> OthersText<'a> {
+        OthersText { own: own.replace(false).then_some(own) }
+    }
+}
+
+impl Drop for OthersText<'_> {
+    #[inline]
+    fn drop(&mut self) {
+        if let Some(own) = self.own {
+            own.set(true);
+        }
+    }
+}
+
 /// Reading the game.
 pub trait Query {
     fn state(&self) -> &GameState;
@@ -522,10 +547,14 @@ pub trait Query {
 
     /// The words an object's text has now (CR 612): every color word, basic land type and creature type its rules text
     /// names is read through these, `words(source).subtype(Subtype::Goblin)` for "Goblin", so a text-changing effect
-    /// changes what the card does.
-    fn words(&self, id: ObjectId) -> Words {
-        crate::words(self.card_table(), self.state(), id)
-    }
+    /// changes what the card does. Of the ability being asked, its source's are the words of the text that gave it, whatever
+    /// its source's own text says (CR 612.3, 113.7a): the engine answers so wherever it reads an ability, and a view that
+    /// changes one thing of the game passes the question on (no default, so that none forgets to).
+    fn words(&self, id: ObjectId) -> Words;
+
+    /// Until the guard drops, `words` of any object are its own text's, not those of an ability of it being read: what the
+    /// engine asks a static ability, a replacement effect or any other ability through, in the middle of another one.
+    fn others_text(&self) -> OthersText<'_>;
 
     /// The words of a prospective entering permanent (CR 614.12, 707.5),
     /// including `Entering::copy`, and only the old-zone changes that carry

@@ -8,16 +8,16 @@ use cantrip_api::*;
 use cantrip_mechanics::lands;
 use cantrip_state::{Frame, FrameKind};
 
-const YOU: PlayerId = PlayerId(0);
+pub(crate) const YOU: PlayerId = PlayerId(0);
 
 /// One life where the ability's text says "Goblin", as printed; 100 where it has been changed to "Elf".
-fn tell_word(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
+pub(crate) fn tell_word(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
     let changed = g.words(item.object).subtype(Subtype::Goblin) == Subtype::Elf;
     g.gain_life(item.controller, if changed { 100 } else { 1 });
     Ok(())
 }
 
-fn nothing(_: &mut dyn cantrip_api::Game, _: &StackItem) -> Result<(), Suspend> {
+pub(crate) fn nothing(_: &mut dyn cantrip_api::Game, _: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
@@ -33,8 +33,8 @@ fn another_dies(_: &dyn Query, source: ObjectId, event: &Event) -> Option<Fired>
     matches!(event, Event::ZoneChange { old, from, to, .. } if *old != source && from.is(ZoneKind::Battlefield) && to.is(ZoneKind::Graveyard)).then_some(Fired::default())
 }
 
-static FILLER: CardDef = CardDef { name: "Given Words Filler", types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
-static BEAR: CardDef = CardDef { name: "Given Words Bear", types: TypeSet::of(&[CardType::Creature]), power: Some(2), toughness: Some(2), ..CardDef::BLANK };
+pub(crate) static FILLER: CardDef = CardDef { name: "Given Words Filler", types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
+pub(crate) static BEAR: CardDef = CardDef { name: "Given Words Bear", types: TypeSet::of(&[CardType::Creature]), power: Some(2), toughness: Some(2), ..CardDef::BLANK };
 static OTHER: CardDef = CardDef { name: "Given Words Other", ..BEAR };
 /// "Bears have 'When this creature dies, [something about Goblins].'"
 static LORD: CardDef = CardDef {
@@ -88,9 +88,15 @@ static DIVER: CardDef = CardDef { name: "Given Words Diver", abilities: &[state_
 static ISLAND: CardDef = CardDef { name: "Island", subtypes: SubtypeSet::of(&[Subtype::Island]), ..SWAMP };
 
 fn game() -> Game {
+    game_with(&[])
+}
+
+/// A game of every card, the test cards and `more`, its main phase reached.
+pub(crate) fn game_with(more: &[&'static CardDef]) -> Game {
     let cards: &'static CardTable = Box::leak(Box::new(CardTable::new(
         cantrip_cards::all().into_iter().filter(|c| c.name != SWAMP.name && c.name != ISLAND.name)
-            .chain([&FILLER, &BEAR, &OTHER, &LORD, &MOURNER, &TRAINER, &TEACHER, &SWAMP, &GHAST, &DIVER, &ISLAND, &MARTYR]),
+            .chain([&FILLER, &BEAR, &OTHER, &LORD, &MOURNER, &TRAINER, &TEACHER, &SWAMP, &GHAST, &DIVER, &ISLAND, &MARTYR])
+            .chain(more.iter().copied()),
     )));
     let deck = || vec![cards.id_of(&FILLER); 20];
     let mut g = Game::new(cards, &Setup { decks: vec![deck(), deck()], ..Default::default() });
@@ -108,15 +114,15 @@ fn game() -> Game {
     g
 }
 
-fn cx(g: &mut Game) -> Cx<'_> {
+pub(crate) fn cx(g: &mut Game) -> Cx<'_> {
     Cx { g, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: Some(YOU), producing: None, reached: None }
 }
 
-fn real(g: &Game, name: &str) -> &'static CardDef {
+pub(crate) fn real(g: &Game, name: &str) -> &'static CardDef {
     g.cards.get(g.cards.find(name).expect("the card"))
 }
 
-fn put_in(g: &mut Game, def: &'static CardDef, zone: Zone) -> ObjectId {
+pub(crate) fn put_in(g: &mut Game, def: &'static CardDef, zone: Zone) -> ObjectId {
     let mut obj = Obj::new(g.cards.id_of(def), YOU, zone);
     obj.timestamp = g.state.timestamp();
     let id = g.state.push_obj(obj);
@@ -127,17 +133,17 @@ fn put_in(g: &mut Game, def: &'static CardDef, zone: Zone) -> ObjectId {
     id
 }
 
-fn put(g: &mut Game, def: &'static CardDef) -> ObjectId {
+pub(crate) fn put(g: &mut Game, def: &'static CardDef) -> ObjectId {
     put_in(g, def, Zone::BATTLEFIELD)
 }
 
 /// Replaces all instances of one word of `id`'s text with another (Artificial Evolution, Magical Hack).
-fn change(g: &mut Game, id: ObjectId, from: Subtype, to: Subtype) {
+pub(crate) fn change(g: &mut Game, id: ObjectId, from: Subtype, to: Subtype) {
     cantrip_mechanics::text_change::change(&mut cx(g), id, id, (Word::Subtype(from), Word::Subtype(to)), Duration::Indefinite);
 }
 
 /// Koh, the Face Stealer with `def` exiled with it and chosen, and the card in exile.
-fn koh_with(g: &mut Game, def: &'static CardDef) -> (ObjectId, ObjectId) {
+pub(crate) fn koh_with(g: &mut Game, def: &'static CardDef) -> (ObjectId, ObjectId) {
     let koh = real(g, "Koh, the Face Stealer");
     let koh = put(g, koh);
     let card = put(g, def);
@@ -154,7 +160,7 @@ fn choose_for(g: &mut Game, koh: ObjectId, card: ObjectId) -> ObjectId {
 }
 
 /// Passes until a player may act with nothing waiting to be put on the stack.
-fn to_priority(g: &mut Game) {
+pub(crate) fn to_priority(g: &mut Game) {
     loop {
         g.run();
         let r = g.pending().cloned().expect("a question");
@@ -175,7 +181,7 @@ fn resolve_all(g: &mut Game) {
     }
 }
 
-fn life_gained(g: &Game) -> i32 {
+pub(crate) fn life_gained(g: &Game) -> i32 {
     i32::from(g.state.player(YOU).life) - 20
 }
 

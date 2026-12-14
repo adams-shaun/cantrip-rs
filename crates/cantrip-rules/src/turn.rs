@@ -1613,6 +1613,8 @@ pub(crate) fn can_block(cx: &Cx, blocker: ObjectId, attacker: ObjectId, rule_sou
     if cx.s().effects.iter().any(|e| e.affected == attacker && e.kind == EffectKind::CantBeBlocked) {
         return false;
     }
+    // Each rule is read in its own text, though the ability resolving is one of its source's.
+    let _others = cx.others_text();
     // A resolved restriction on who may block whom ("it can't be blocked this turn except by creatures with haste"): an
     // effect too, so it holds whatever abilities its source or the creature have lost since (CR 113.1a, 611.2c, 613.1f).
     for e in &cx.s().effects {
@@ -1694,8 +1696,9 @@ pub(crate) fn can_block(cx: &Cx, blocker: ObjectId, attacker: ObjectId, rule_sou
 /// (`Chars::maximum_blockers`), and each limit a static ability of a permanent among `rule_sources` puts on it
 /// (`CardDef::blocker_limits`: Meltstrider's Resolve's on the creature it enchants, which is no ability of the creature and
 /// so outlasts its losing them, CR 113.1a, 613.1f). The restrictions are cumulative: the smallest holds.
-fn maximum_blockers(cx: &Cx, attacker: ObjectId, rule_sources: &[ObjectId]) -> usize {
+pub(crate) fn maximum_blockers(cx: &Cx, attacker: ObjectId, rule_sources: &[ObjectId]) -> usize {
     let mut most = cx.chars(attacker).maximum_blockers();
+    let _others = cx.others_text();
     for &id in rule_sources {
         let limits: Vec<_> = cx.cards().texts(cx.s(), cx.s().obj(id)).flat_map(|card| cx.card(card).blocker_limits.iter().copied()).collect();
         for limit in limits {
@@ -1710,7 +1713,8 @@ fn maximum_blockers(cx: &Cx, attacker: ObjectId, rule_sources: &[ObjectId]) -> u
 /// How many attackers `blocker` can block (CR 509.1a): one, and what each resolved "can block any number of creatures this
 /// turn" or "an additional creature" on it (`EffectKind::BlockCapacity`) and each static ability of a permanent among
 /// `rule_sources` (`CardDef::block_capacities`, its own among them) adds (`BlockCapacity::total`); `u32::MAX` for any number.
-fn block_capacity(cx: &Cx, blocker: ObjectId, rule_sources: &[ObjectId]) -> u32 {
+pub(crate) fn block_capacity(cx: &Cx, blocker: ObjectId, rule_sources: &[ObjectId]) -> u32 {
+    let _others = cx.others_text();
     let resolved = cx.s().effects.iter().filter(|e| e.affected == blocker).filter_map(|e| match e.kind {
         EffectKind::BlockCapacity(c) => Some(c),
         _ => None,
@@ -1721,10 +1725,14 @@ fn block_capacity(cx: &Cx, blocker: ObjectId, rule_sources: &[ObjectId]) -> u32 
             .flat_map(move |card| cx.card(card).block_capacities.iter().filter_map(move |rule| rule(cx, id, blocker)))
     });
     let chars = cx.chars(blocker);
-    let abilities = chars.abilities().filter_map(|ability| {
-        if let AbilityDef::BlockAllowance(def) = cx.cards().ability(ability) {
+    let abilities = chars.abilities.iter().enumerate().filter_map(|(slot, ability)| {
+        if let AbilityDef::BlockAllowance(def) = cx.cards().ability((*ability)?) {
             let asker = Asker::new(blocker, cx.controller(blocker));
-            Some(BlockCapacity::Additional(def.additional_by.map_or(def.additional, |amount| amount(cx, &asker))))
+            // A given one in the words of the text that gave it (CR 612.3).
+            let amount = |amount: fn(&dyn Query, &Asker) -> u32| {
+                amount(&crate::resolve::Given::worded(cx, crate::static_rules::granted_text(cx, cx.cards(), blocker, &chars, slot)), &asker)
+            };
+            Some(BlockCapacity::Additional(def.additional_by.map_or(def.additional, amount)))
         } else { None }
     });
     let generated = rule_sources.iter().flat_map(|&source| {
@@ -1736,7 +1744,8 @@ fn block_capacity(cx: &Cx, blocker: ObjectId, rule_sources: &[ObjectId]) -> u32 
         let EffectKind::LastingRule { card, index, about } = effect.kind else { return None };
         let rule = cx.card(card).lasting_rules.get(index as usize)?;
         let LastingRuleKind::AdditionalBlocks(amount) = rule.rule else { return None };
-        (rule.applies)(cx, &Asker::new(effect.source, effect.controller), about, blocker).then_some(BlockCapacity::Additional(amount))
+        let reads = actions::WithWords::effect(cx, effect);
+        (rule.applies)(&reads, &Asker::new(effect.source, effect.controller), about, blocker).then_some(BlockCapacity::Additional(amount))
     });
     BlockCapacity::total(resolved.chain(statics).chain(abilities).chain(generated).chain(lasting))
 }

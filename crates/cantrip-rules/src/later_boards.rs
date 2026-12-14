@@ -148,12 +148,15 @@ impl Taker {
                 parts.push((Cost { tap: part.tap || cost.tap, ..*part }, p, id, by));
             }
         }
+        let own = parts.len();
         parts.extend(imposed.iter().map(|&(source, p)| (Cost { permanents: Some(p), ..Cost::NONE }, p, source, None)));
         let whole = |f: fn(&Cost) -> bool| parts_of(cost).any(f);
         let source_goes = whole(|c| c.sacrifice_self);
         let one = alone && def.cost_choice.is_empty() && parts.iter().map(|(_, p, ..)| p.count).sum::<u32>() <= 1;
         let mut targets = Vec::new();
-        for (cost, p, source, by) in &parts {
+        for (n, (cost, p, source, by)) in parts.iter().enumerate() {
+            // One a static ability applies is asked in that ability's text.
+            let _others = (n >= own).then(|| cx.others_text());
             let asker = Asker { instance: None, source: *source, controller: player, by: *by, spell: false };
             let how = match p.action {
                 PermanentAction::Sacrifice => Taken::Sacrificed,

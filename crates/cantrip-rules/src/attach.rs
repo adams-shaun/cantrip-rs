@@ -106,6 +106,8 @@ fn enchants<'a>(q: &'a dyn Query, chars: &'a Chars) -> impl Iterator<Item = Targ
 /// abilities allows it, as each restricts what it can enchant (CR 702.5c). One that has lost its enchant abilities is
 /// restricted by none: what it is attached to is not illegal on that ground.
 fn enchants_allow(q: &dyn Query, chars: &Chars, asker: &Asker, what: Target) -> bool {
+    // An enchant ability reads its Aura's own text, not that of another ability of it being read.
+    let _others = q.others_text();
     enchants(q, chars).all(|spec| (spec.filter)(q, asker, what))
 }
 

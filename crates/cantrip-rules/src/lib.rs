@@ -340,6 +340,8 @@ mod own_text_tests;
 #[cfg(test)]
 mod given_words_tests;
 #[cfg(test)]
+mod given_text_tests;
+#[cfg(test)]
 mod token_plus_tests;
 #[cfg(test)]
 mod token_capacity_tests;
@@ -520,14 +522,18 @@ pub struct Game {
     /// What the offer of the actions a player may take asks of the spells cards would be (`actions::SpellsAsCast`), while
     /// `actions::priority_options` answers. Bookkeeping of a call, not of the game.
     pub(crate) spells_as_cast: std::cell::RefCell<actions::SpellsAsCast>,
-    /// The resolving ability's own text is being read (`Cx::own_text`): its condition, its targets and its instructions,
-    /// where `Query::words` of its source answers the words the ability was put on the stack with (`StackItem::words`, CR
-    /// 113.7a). Off while the engine asks other abilities - triggers, replacement effects, state triggers, durations -
-    /// in the middle of them: those are their own text, the source's now. Bookkeeping of a call, not of the game.
+    /// One ability's own text is being read: the one taken up (`Cx::ability_text`, `Cx::as_ability`, with its words in
+    /// `effect_words`), or else the resolving one (`Cx::own_text`) - its condition, its targets and its instructions, where
+    /// `Query::words` of its source answers the words the ability was put on the stack with (`StackItem::words`, CR
+    /// 113.7a). Off while the engine asks other abilities - triggers, replacement effects, state triggers, durations, every
+    /// static ability (`Query::others_text`) - in the middle of them: those are their own text, the source's now.
+    /// Bookkeeping of a call, not of the game.
     pub(crate) own_text: std::cell::Cell<bool>,
-    /// The resolved replacement/prevention whose follow-up instructions are running: its source, the words it was made with,
-    /// and the number it fixed as it was made (`EffectKind::Replacement`'s `value`, `Query::replacement_value`). Bookkeeping
-    /// of a call only; other abilities asked during it read their own text, as with a resolving stack ability.
+    /// The text being read where it is not the resolving ability's: its source, its words, and the number a resolved
+    /// replacement or prevention effect fixed as it was made (`EffectKind::Replacement`'s `value`,
+    /// `Query::replacement_value`), whose follow-up instructions are running; or an ability taken up from its source
+    /// (`Cx::ability_text`) - offered, announced, paid for, resolving without the stack - in the words of the text that gave
+    /// it. Bookkeeping of a call only; other abilities asked during it read their own text, as with a resolving stack ability.
     pub(crate) effect_words: std::cell::Cell<Option<(ObjectId, Words, u32)>>,
     /// The replacement effects that applied to the zone changes being worked out, with more to do once those have happened
     /// (`ReplacementDef::afterward`, CR 614.6), in the order they applied. Each move or creation keeps its own and does them
@@ -700,7 +706,8 @@ impl Clone for Game {
 
 impl Game {
     /// A copy of the game to ask "what if" of and throw away: its state (no journal to roll back with), its history and
-    /// nothing of the search tree or of a call under way. Nothing done to it reaches the game.
+    /// nothing of the search tree or of a call under way - but the ability whose own text is being read is being read still
+    /// (`Cx::ability_text`): what is asked of the copy is asked in the middle of it. Nothing done to it reaches the game.
     pub(crate) fn hypothetical(&self) -> Game {
         Game {
             state: self.state.clone(),
@@ -713,8 +720,8 @@ impl Game {
             history_end: self.history_end,
             check: StateCheck::NONE,
             spells_as_cast: Default::default(),
-            own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None,
-            effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None,
+            own_text: self.own_text.clone(), producible_path: Default::default(), hypothetical_chance: None,
+            effect_words: self.effect_words.clone(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None,
             takeback: Default::default(),
             effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE, later_board: self.later_board,
         }
@@ -1014,8 +1021,11 @@ impl Game {
             let objects_mark = self.state.objects.len();
 
             let kind = self.state.agenda[at].kind;
-            // No instruction is open as a frame begins, even after a host caught a panic in one (`effect_scope`).
+            // No instruction is open as a frame begins, even after a host caught a panic in one (`effect_scope`), and no
+            // ability's text is being read (`Cx::own_text`, `Cx::ability_text`).
             self.effect_scope = None;
+            self.own_text.set(false);
+            self.effect_words.set(None);
             self.choices_announced = false;
             self.casting = None;
             self.one_event = OneEvent::NONE;
@@ -1057,6 +1067,9 @@ impl Game {
                 };
                 (flow, cx.asked_at)
             };
+            // Whoever read one ability's text gave it back, however the frame ended - done, refused or stopped at a question,
+            // which its answer redoes from the start: between frames, where the game is copied, searched and shown, none is read.
+            debug_assert!(!self.own_text.get() && self.effect_words.get().is_none(), "an ability's text is still being read after {kind:?}");
 
             loops::after_frame(&mut self.state);
             // A question was asked and the run went on regardless: its work is thrown away and redone when it is answered.
@@ -1536,6 +1549,15 @@ impl Game {
     }
 
     /// An object's characteristics.
+    /// The words of the text the `index`th ability `source` has (numbered as its options are) is, for what a player is shown of
+    /// it: the ability's own, where an effect gave or lent it (CR 612.3), and not its object's (`actions::ability_words`).
+    pub fn ability_words(&self, source: ObjectId, index: usize) -> Words {
+        if !self.state.text_changed {
+            return Words::NONE;
+        }
+        layers::nth_ability_words(self.cards, &self.state, &self.log, source, &self.chars(source), index)
+    }
+
     pub fn chars(&self, id: ObjectId) -> Chars {
         layers::chars(self.cards, &self.state, &self.log, id)
     }
@@ -2832,6 +2854,36 @@ impl<'a> Cx<'a> {
         result
     }
 
+    /// Reads `source`'s text as an ability of it that is taken up has it, until the guard drops: every function of the ability
+    /// - its condition, its costs, its targets and what its effect names - asks `Query::words` of its source, and reads
+    /// `words`, the words of the text that gave the ability (CR 612.3: a text change on an object changes no ability an effect
+    /// gave it; `actions::ability_words`), or its source's where the ability is its source's own. One scope is set where the
+    /// ability is taken up - as it is offered, as it is announced, as its forecast is made - so no question asked of it has to
+    /// name them, and a card's file never does. What the engine asks of other abilities meanwhile is their text
+    /// (`Query::others_text`). Nothing in a game no text change has touched: `words` isn't worked out, and no text reads
+    /// anything but its printed words.
+    #[inline]
+    pub(crate) fn ability_text(&self, source: ObjectId, words: impl FnOnce() -> Words) -> AbilityText<'_> {
+        let mut scope = AbilityText { own: &self.g.own_text, text: &self.g.effect_words, outer: None };
+        if self.g.state.text_changed {
+            let words = words();
+            scope.outer = Some((self.g.own_text.replace(true), self.g.effect_words.replace(Some((source, words, 0)))));
+        }
+        scope
+    }
+
+    /// `ability_text` around a run that changes the game: `f` announces, pays for or carries out the ability of `source` whose
+    /// text is `words`, kept as the ability was taken up, whatever becomes of the source or its text meanwhile (CR 113.7a).
+    pub(crate) fn as_ability<T>(&mut self, source: ObjectId, words: Words, f: impl FnOnce(&mut Self) -> T) -> T {
+        if !self.g.state.text_changed && words.is_printed() {
+            return f(self);
+        }
+        self.own_text(true, |cx| {
+            cx.g.effect_words.set(Some((source, words, 0)));
+            f(cx)
+        })
+    }
+
     /// Execute the remaining instructions of a resolved effect using its creation text.
     pub(crate) fn effect_text<T>(&mut self, effect: &ContinuousEffect, f: impl FnOnce(&mut Self) -> T) -> T {
         self.own_text(true, |cx| {
@@ -2842,7 +2894,8 @@ impl<'a> Cx<'a> {
 
     /// The creation text retained by a granted ability, replacement, prevention or lasting rule (CR 611.2c, 113.7a).
     pub(crate) fn granting_words(&self, source: ObjectId, kind: EffectKind) -> Words {
-        if matches!(kind, EffectKind::AddAbility(_) | EffectKind::Replacement { .. } | EffectKind::ReplacementRule { .. } | EffectKind::Prevention { .. } | EffectKind::LastingRule { .. } | EffectKind::BlockRestriction { .. }) {
+        if matches!(kind, EffectKind::AddAbility(_) | EffectKind::Replacement { .. } | EffectKind::ReplacementRule { .. } | EffectKind::Prevention { .. } | EffectKind::LastingRule { .. }
+            | EffectKind::BlockRestriction { .. } | EffectKind::SpellCostChange { .. }) {
             Query::words(self, source)
         } else { Words::NONE }
     }
@@ -2870,34 +2923,51 @@ impl<'a> Cx<'a> {
         let words = match text {
             Some(text) => text,
             // A choice of modes or of the ways of paying a cost its text names is asked as a spell is announced or an ability
-            // activated (CR 601.2b, 602.2b), in the source's own text now - never in that of an ability of it resolving
-            // meanwhile, which `Query::words` reads while its own text is (`own_text`): a mana ability activated as that
-            // ability's cost is paid. A triggered ability's modes are asked in its words (`text`, `settle::announce_trigger`).
-            None if matches!(kind, RequestKind::ChooseModes { .. }) => cantrip_api::words(self.g.cards, &self.g.state, source),
+            // activated (CR 601.2b, 602.2b): in the words of the ability being announced (`ability_text`), or the spell's own
+            // text now - never in that of an ability of it resolving meanwhile, which `Query::words` reads while its own text
+            // is (`own_text`). A triggered ability's modes are asked in its words (`text`, `settle::announce_trigger`).
+            None if matches!(kind, RequestKind::ChooseModes { .. }) && !self.g.effect_words.get().is_some_and(|(of, ..)| of == source) => {
+                cantrip_api::words(self.g.cards, &self.g.state, source)
+            }
             None => Query::words(self, source),
         };
         (!words.is_printed()).then(|| Box::new(words))
     }
 
-    /// `own_text(false, ..)` for a question asked of a shared `Cx`: the other abilities' text is read until the guard drops.
+    /// `own_text(false, ..)` for a question asked of a shared `Cx`: the other abilities' text is read until the guard drops
+    /// (`Query::others_text`).
+    #[inline]
     pub(crate) fn others_text(&self) -> OthersText<'_> {
-        OthersText { own: &self.g.own_text, outer: self.g.own_text.replace(false) }
+        OthersText::of(&self.g.own_text)
     }
 }
 
-/// Reads other abilities' text while it lives (`Cx::others_text`), and puts back what was read before as it drops.
-pub(crate) struct OthersText<'a> {
+/// Reads one ability's text while it lives (`Cx::ability_text`), and puts back what was read before as it drops.
+pub(crate) struct AbilityText<'a> {
     own: &'a std::cell::Cell<bool>,
-    outer: bool,
+    text: &'a std::cell::Cell<Option<(ObjectId, Words, u32)>>,
+    outer: Option<(bool, Option<(ObjectId, Words, u32)>)>,
 }
 
-impl Drop for OthersText<'_> {
+impl Drop for AbilityText<'_> {
+    #[inline]
     fn drop(&mut self) {
-        self.own.set(self.outer);
+        if let Some((own, text)) = self.outer {
+            self.own.set(own);
+            self.text.set(text);
+        }
     }
 }
 
 impl Query for Game {
+    fn words(&self, id: ObjectId) -> Words {
+        cantrip_api::words(self.cards, &self.state, id)
+    }
+
+    fn others_text(&self) -> OthersText<'_> {
+        OthersText::of(&self.own_text)
+    }
+
     fn activation_under_way(&self) -> Option<ActivationUnderWay> {
         self.activation
     }
@@ -3137,24 +3207,30 @@ impl Query for Cx<'_> {
         layers::can_target(self.g.cards, &self.g.state, &self.g.log, asker, target)
     }
 
-    /// The words of `id`'s text (CR 612) - but, while a resolving ability's own text is read (`Cx::own_text`), its source's are
-    /// the ability's: the words it was put on the stack with (`StackItem::words`), whatever has changed the source's text since
-    /// (CR 113.7a, 612.1). A spell reads its own, which a text change on the stack does change.
+    /// The words of `id`'s text (CR 612) - but, while one ability's own text is read, its source's are the ability's: for one
+    /// taken up (`Cx::ability_text`) or a resolved effect (`Cx::effect_text`) the words it was given in or made with, and for
+    /// the resolving one (`Cx::own_text`) the words it was put on the stack with (`StackItem::words`), whatever has changed the
+    /// source's text since (CR 113.7a, 612.1). A spell reads its own, which a text change on the stack does change.
     fn words(&self, id: ObjectId) -> Words {
-        if self.g.own_text.get()
-            && let Some((source, words, _)) = self.g.effect_words.get()
-            && source == id
-        {
-            return words;
-        }
-        if self.g.own_text.get()
-            && let Some(item) = self.resolving()
-            && item.kind != StackKind::Spell
-            && item.object == id
-        {
-            return item.words;
+        if self.g.own_text.get() {
+            match self.g.effect_words.get() {
+                Some((source, words, _)) if source == id => return words,
+                Some(_) => {}
+                None => {
+                    if let Some(item) = self.resolving()
+                        && item.kind != StackKind::Spell
+                        && item.object == id
+                    {
+                        return item.words;
+                    }
+                }
+            }
         }
         cantrip_api::words(self.g.cards, &self.g.state, id)
+    }
+
+    fn others_text(&self) -> OthersText<'_> {
+        Cx::others_text(self)
     }
 }
 

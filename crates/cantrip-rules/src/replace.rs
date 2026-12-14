@@ -2614,7 +2614,6 @@ pub(crate) fn shields(cx: &Cx, d: &DamageEvent) -> Option<(ObjectId, u32)> {
         return None;
     }
     let mut found: Option<(ObjectId, u32)> = None;
-    let _others = cx.others_text();
     for e in &cx.s().effects {
         let EffectKind::Prevention { card, index, to, shield: Shield::Next(left) } = e.kind else { continue };
         if !(to == Target::None || to == d.target) || (to.object().is_some() && !live(cx.s(), e.affected)) {

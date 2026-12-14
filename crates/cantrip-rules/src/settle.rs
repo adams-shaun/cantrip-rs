@@ -5,7 +5,7 @@ use cantrip_api::*;
 use cantrip_state::{Had, PendingTrigger, Span};
 
 use crate::layers::{self, live};
-use crate::{Cx, Flow, R, counters, ops};
+use crate::{Cx, Flow, R, counters, ops, resolve::Given, static_rules::StaticAsker};
 
 /// Whether a permanent is a bestowed Aura (CR 702.103b): the Aura face its card has while it is bestowed is what its copy
 /// effect says it is, until it ceases to be bestowed (CR 702.103f).
@@ -791,11 +791,16 @@ pub(crate) fn announce_trigger(cx: &mut Cx, trigger: PendingTrigger, by: Option<
     if left_the_game(cx, trigger.controller) {
         return Ok(None);
     }
-    let def = triggered(cx, trigger.ability);
     // Its text as it is put on the stack (CR 603.3, 113.7a): its source's words now, or last, if it has left. A reflexive or
-    // delayed ability's are those of the text that made it (`PendingTrigger::words`). Worked out once, for the question a
-    // divided total asks and for the item alike.
+    // delayed ability's are those of the text that made it, and a given one's those of the text that gave it
+    // (`PendingTrigger::words`). Worked out once, for everything asked of it as it is announced and for the item alike.
     let words = trigger.words.unwrap_or_else(|| cantrip_api::words(cx.cards(), cx.s(), trigger.source));
+    cx.as_ability(trigger.source, words, |cx| announce_trigger_in(cx, trigger, by, words))
+}
+
+/// `announce_trigger`, the ability's text read in `words`.
+fn announce_trigger_in(cx: &mut Cx, trigger: PendingTrigger, by: Option<Linked>, words: Words) -> R<Option<Vec<Target>>> {
+    let def = triggered(cx, trigger.ability);
     // Asked as the ability it is (CR 607.5): one an effect gave its source reads only its own links.
     let asker = Asker { instance: Some(AbilityInstance::triggered(trigger.ability)), source: trigger.source, controller: trigger.controller, by: layers::given_link(cx.cards(), cx.s(), trigger.source, trigger.ability, trigger.acquired), spell: false };
     let mut targets = Vec::new();
@@ -1397,7 +1402,7 @@ impl<'a> TriggerStatics<'a> {
         self.sources(cx, triggering).iter().any(|&id| {
             let obj = cx.s().obj(id);
             cx.cards().texts_linked(cx.s(), id).any(|(c, by)| {
-                let asker = Asker { instance: None, source: id, controller: obj.controller, by, spell: false };
+                let asker = StaticAsker::new(cx, id, obj.controller, by);
                 cx.card(c).trigger_rules.iter().any(|rule| rule(cx, &asker, event, triggering))
             })
         })
@@ -1411,7 +1416,7 @@ impl<'a> TriggerStatics<'a> {
             // Numbered across the definitions it has rules from (CR 702.140e), each rule its own, asked as its own card's.
             let rules = cx.cards().texts_linked(cx.s(), id).flat_map(|(c, by)| cx.card(c).additional_triggers.iter().map(move |r| (r, by)));
             for (n, (rule, by)) in rules.enumerate() {
-                let asker = Asker { instance: None, source: id, controller: obj.controller, by, spell: false };
+                let asker = StaticAsker::new(cx, id, obj.controller, by);
                 if rule(cx, &asker, event, triggering) && !again.contains(&AdditionalTrigger::Static(id, n as u8)) {
                     again.push(AdditionalTrigger::Static(id, n as u8));
                 }
@@ -1433,11 +1438,17 @@ impl<'a> TriggerStatics<'a> {
                     Some(&(_, chars, controller, _)) => (chars, controller),
                     None => (cx.chars(id), cx.s().obj(id).controller),
                 };
-                for (n, ability) in chars.abilities.into_iter().flatten().filter(|a| a.is_delayed()).enumerate() {
+                let given = chars.abilities.iter().enumerate().filter_map(|(slot, a)| a.filter(|a| a.is_delayed()).map(|a| (slot, a)));
+                for (n, (slot, ability)) in given.enumerate() {
                     if let AbilityDef::TriggersAgain(given) = cx.cards().ability(ability) {
-                        let asker = Asker { instance: None, source: id, controller, by: None, spell: false };
+                        let asker = StaticAsker::new(cx, id, controller, None);
                         let key = AdditionalTrigger::Static(id, GIVEN + n as u8);
-                        if (given.rule)(cx, &asker, event, triggering) && !again.contains(&key) {
+                        // In the words of the text that gave it (CR 612.3), as it was before the event for an ability that looks back.
+                        let text = match then {
+                            Some(then) => then.rule_words.iter().find(|r| r.0 == id && r.1 == slot).map(|r| (id, r.2)),
+                            None => crate::static_rules::granted_text(cx, cx.cards(), id, &chars, slot),
+                        };
+                        if (given.rule)(&Given::worded(cx, text), &asker, event, triggering) && !again.contains(&key) {
                             again.push(key);
                         }
                     }
@@ -1503,6 +1514,9 @@ pub struct Then {
     /// Whether a permanent could have had a rule it was given that makes abilities trigger again then
     /// (`layers::trigger_rules_given_possible`): the guard of the look for one on the board then.
     rules_given: bool,
+    /// The words each such rule was read in then, by its object and its place among its abilities, where they are not the
+    /// object's own (`layers::granted_words`, CR 612.3). Empty while no text has been changed.
+    rule_words: Vec<(ObjectId, usize, Words)>,
     /// Resolved trigger multipliers before the event, including ones whose source leaves with it (CR 603.10a).
     trigger_effects: Vec<ContinuousEffect>,
     /// By object, for `of`.
@@ -1558,7 +1572,7 @@ impl Then {
 
     /// Nothing taken: the look-back pass judges the permanents as they are now.
     pub(crate) fn none() -> Then {
-        Then { taken: false, rules_given: false, trigger_effects: Vec::new(), objects: Vec::new(), acquired: Vec::new(), board: Vec::new(), battlefield: Vec::new() }
+        Then { taken: false, rules_given: false, rule_words: Vec::new(), trigger_effects: Vec::new(), objects: Vec::new(), acquired: Vec::new(), board: Vec::new(), battlefield: Vec::new() }
     }
 
     /// The whole battlefield as it is now, and which of its permanents could look back: called just before the events.
@@ -1589,16 +1603,26 @@ impl Then {
         };
         let trigger_effects = s.effects.iter().filter(|e| e.kind == EffectKind::TriggersAgainWhileSourceTapped).copied().collect();
         let rules_given = layers::trigger_rules_given_possible(cards, s);
-        Then { taken: true, rules_given, trigger_effects, objects, acquired, board, battlefield }
+        let rule_words = if rules_given && s.text_changed {
+            let rule = |a: &AbilityRef| a.is_delayed() && matches!(cards.ability(*a), AbilityDef::TriggersAgain(_));
+            board
+                .iter()
+                .flat_map(|(id, chars, ..)| chars.abilities.iter().enumerate().filter(|(_, a)| a.as_ref().is_some_and(rule)).map(move |(slot, _)| (*id, chars, slot)))
+                .filter_map(|(id, chars, slot)| crate::static_rules::granted_text(cx, cards, id, chars, slot).map(|(_, words)| (id, slot, words)))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        Then { taken: true, rules_given, rule_words, trigger_effects, objects, acquired, board, battlefield }
     }
 }
 
 /// The game as a look-back ability asks it (CR 603.10a: "the game state before the event"): the permanents on the
 /// battlefield just before the events (`Then::board`) - what is on it, with each one's characteristics, controller and
 /// attachment then - and everything else as `q` has it.
-struct BoardThen<'a> {
-    q: &'a dyn Query,
-    then: &'a Then,
+pub(crate) struct BoardThen<'a> {
+    pub(crate) q: &'a dyn Query,
+    pub(crate) then: &'a Then,
 }
 
 impl Query for BoardThen<'_> {
@@ -1719,6 +1743,10 @@ impl Query for BoardThen<'_> {
 
     fn words(&self, id: ObjectId) -> Words {
         self.q.words(id)
+    }
+
+    fn others_text(&self) -> OthersText<'_> {
+        self.q.others_text()
     }
 
     fn obj(&self, id: ObjectId) -> &Obj {
@@ -2226,14 +2254,24 @@ pub fn collect_batch(cx: &mut Cx, events: &[Event], before: Option<Before>, star
                 let zone = cx.s().obj(id).zone.kind();
                 for (nth, ability) in chars.abilities().enumerate() {
                     let by = || cx.link_nth(id, &chars, nth);
+                    // One an effect gave the spell or card reads the giving text (CR 612.3), as a permanent's does (`consider`).
+                    let words = if cx.s().text_changed { layers::granted_words_at(cx.cards(), cx.s(), &cx.g.log, id, &chars, slot_of(&chars, nth)) } else { None };
+                    let given_text;
+                    let own: &dyn Query = match words {
+                        Some(words) => {
+                            given_text = Given::worded(cx, Some((id, words)));
+                            &given_text
+                        }
+                        None => &*cx,
+                    };
                     // One that looks back is asked of the game as it was just before the events (CR 603.10a, `BoardThen`).
                     let board_then;
                     let own: &dyn Query = match board {
                         Some(then) if cx.cards().looks_back(ability, event, seen) => {
-                            board_then = BoardThen { q: &*cx, then };
+                            board_then = BoardThen { q: own, then };
                             &board_then
                         }
-                        _ => &*cx,
+                        _ => own,
                     };
                     if let AbilityDef::Triggered(t) = cx.cards().ability(ability)
                         && t.functions.contains(zone)
@@ -2297,7 +2335,7 @@ pub fn collect_batch(cx: &mut Cx, events: &[Event], before: Option<Before>, star
                                     since: None,
                                     acquired,
                                     instance,
-                                    words: None,
+                                    words,
                                 },
                                 t,
                                 again,

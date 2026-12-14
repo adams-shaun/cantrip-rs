@@ -363,7 +363,7 @@ impl<'a> Given<'a> {
 
 impl Query for Given<'_> {
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
-        crate::attach::host_allows(self, attachment, host, true)
+        self.q.can_attach_to(attachment, host)
     }
 
     fn enchanting_forbidden(&self, host: ObjectId, aura: ObjectId, attaching: bool) -> bool {
@@ -509,6 +509,10 @@ impl Query for Given<'_> {
         }
     }
 
+    fn others_text(&self) -> OthersText<'_> {
+        self.q.others_text()
+    }
+
     /// As the game it wraps has it: a spell judged as announced has the X and kicker announced (`actions::Announcing`).
     fn obj(&self, id: ObjectId) -> &Obj {
         self.q.obj(id)
@@ -523,6 +527,14 @@ pub struct Reader<'a> {
 }
 
 impl Query for Reader<'_> {
+    fn words(&self, id: ObjectId) -> Words {
+        cantrip_api::words(self.cards, self.state, id)
+    }
+
+    fn others_text(&self) -> OthersText<'_> {
+        OthersText::NONE
+    }
+
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
         crate::attach::host_allows(self, attachment, host, true)
     }

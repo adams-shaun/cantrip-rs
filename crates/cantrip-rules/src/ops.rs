@@ -1472,7 +1472,8 @@ pub fn turn_face_up_as(cx: &mut Cx, id: ObjectId, player: PlayerId, megamorph: b
             // action or effect turns it up.
             let controller = cx.s().obj(id).controller;
             let doer = cx.doer.replace(controller);
-            as_turned_face_up(cx, &Asker { instance: None, source: id, controller, by, spell: false });
+            // Its own text as it is now, though an ability of the permanent's turns it up.
+            cx.own_text(false, |cx| as_turned_face_up(cx, &Asker { instance: None, source: id, controller, by, spell: false }));
             cx.doer = doer;
         }
     }
@@ -3043,7 +3044,8 @@ pub fn turn_over(cx: &mut Cx, id: ObjectId) -> R<bool> {
             && !cx.lost_all_abilities(id)
         {
             let controller = cx.s().obj(id).controller;
-            as_transforms(cx, &Asker { instance: None, source: id, controller, by, spell: false })?;
+            // Its own text as it is now, though an ability of the permanent's transforms it.
+            cx.own_text(false, |cx| as_transforms(cx, &Asker { instance: None, source: id, controller, by, spell: false }))?;
         }
     }
     cx.emit(Event::Transformed { object: id });

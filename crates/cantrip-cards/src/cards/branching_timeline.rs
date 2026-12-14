@@ -57,6 +57,8 @@ mod tests {
     }
 
     impl Query for QueryWithRoomLands {
+        fn words(&self, _: ObjectId) -> Words { unreachable!() }
+        fn others_text(&self) -> OthersText<'_> { OthersText::NONE }
         fn can_attach_to(&self, _: ObjectId, _: ObjectId) -> bool { unreachable!() }
         fn enchanting_forbidden(&self, _: ObjectId, _: ObjectId, _: bool) -> bool { unreachable!() }
         fn ability_giver(&self, _: &Asker) -> Option<ObjectId> { unreachable!() }

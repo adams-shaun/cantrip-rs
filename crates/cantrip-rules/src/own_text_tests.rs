@@ -51,7 +51,7 @@ fn members(q: &dyn Query, _: Target) -> Vec<ObjectId> {
 
 fn state(q: &dyn Query, asker: &Asker) -> bool {
     note("state", q, asker.source);
-    false
+    true
 }
 
 fn tapped(q: &dyn Query, source: ObjectId, _: &Event) -> Option<Fired> {
@@ -104,7 +104,7 @@ static SOURCE: CardDef = CardDef {
         triggered(when(EventMask::TAPPED, tapped), nothing, "Whenever this is tapped for mana, if Goblin, add {G}.").mana_ability(TriggeredMana::One(Mana::G)),
         triggered(when(EventMask::SPELL_CAST, a_spell_cast), nothing, "Whenever a Goblin spell is cast, do nothing."),
         triggered(when(EventMask::SPELL_CAST, always_on_a_spell), nothing, "Whenever a spell is cast, do nothing for each Goblin.").members_of(members),
-        state_triggered(state, nothing, "When you control a Goblin, do nothing."),
+        state_triggered(state, nothing, "When you control a Goblin, do nothing.").members_of(members),
     ],
     replacements: &[
         replacement(ReplacementKind::LifeChange, always, life_apply, "Goblin life"),
@@ -203,6 +203,7 @@ fn a_state_trigger_is_asked_of_the_text_now() {
     let mut cx = own(&mut g, frame);
     crate::settle::state_triggers_now(&mut cx);
     assert_eq!(seen("state"), Some(Subtype::Elf));
+    assert_eq!(seen("members"), Some(Subtype::Elf), "and what it is about");
     reads_its_own_text(&cx, id);
 }
 

@@ -295,6 +295,14 @@ pub(crate) struct AsText<'a> {
 }
 
 impl Query for AsText<'_> {
+    fn words(&self, id: ObjectId) -> Words {
+        self.q.words(id)
+    }
+
+    fn others_text(&self) -> OthersText<'_> {
+        self.q.others_text()
+    }
+
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
         crate::attach::host_allows(self, attachment, host, true)
     }

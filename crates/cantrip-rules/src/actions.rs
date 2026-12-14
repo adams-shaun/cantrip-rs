@@ -261,6 +261,14 @@ struct AsSpell<'a> {
 }
 
 impl Query for AsSpell<'_> {
+    fn words(&self, id: ObjectId) -> Words {
+        if id == self.spell { cantrip_api::words(self.card_table(), self.state(), id) } else { self.q.words(id) }
+    }
+
+    fn others_text(&self) -> OthersText<'_> {
+        self.q.others_text()
+    }
+
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
         crate::attach::host_allows(self, attachment, host, true)
     }
@@ -422,7 +430,7 @@ impl Query for WithWords<'_> {
     }
 
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
-        crate::attach::host_allows(self, attachment, host, true)
+        self.q.can_attach_to(attachment, host)
     }
 
     fn enchanting_forbidden(&self, host: ObjectId, aura: ObjectId, attaching: bool) -> bool {
@@ -467,6 +475,10 @@ impl Query for WithWords<'_> {
 
     fn words(&self, id: ObjectId) -> Words {
         if id == self.source { self.words } else { self.q.words(id) }
+    }
+
+    fn others_text(&self) -> OthersText<'_> {
+        self.q.others_text()
     }
 
     fn linked_card(&self, card: CardId) -> CardId {
@@ -3311,6 +3323,12 @@ impl SpellPayment<'_> {
         }
     }
 
+    /// Until the guard drops, what is asked of it reads its own text: the permanent's whose static ability applied it, where
+    /// it is such an additional cost (`asked_as`), and nothing changes for any other part.
+    fn text<'c>(&self, cx: &'c Cx) -> Option<OthersText<'c>> {
+        matches!(self, Self::Permanent { origin: CostOrigin::Imposed(_), .. }).then(|| cx.others_text())
+    }
+
     /// Which part of the total cost it comes from, for its label (`source_label`).
     fn source_text(&self) -> SourceText {
         match self {
@@ -3577,6 +3595,7 @@ fn life_footprint(cx: &Cx, player: PlayerId, paid: Option<CostFor>, mut objects:
 fn footprint(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, taken: &[ObjectId], step: &SpellPayment<'_>) -> Footprint {
     let (spell, scope) = step.context(spell, scope);
     let (asked_as, by) = step.asked_as(spell, scope);
+    let _text = step.text(cx);
     let asker = Asker { instance: None, source: asked_as, controller: player, by, spell: matches!(scope, PaymentScope::Spell) && asked_as == spell };
     let hand = || -> Vec<ObjectId> { cx.s().zone(Zone::hand(player)).iter().copied().filter(|&id| id != spell && !taken.contains(&id)).collect() };
     let graveyard = || -> Vec<ObjectId> { cx.s().zone(Zone::graveyard(player)).iter().copied().filter(|&id| id != spell && !taken.contains(&id)).collect() };
@@ -4120,6 +4139,7 @@ fn pay_scheduled_costs(cx: &mut Cx, player: PlayerId, spell: ObjectId, scope: Pa
             let source_usable = || live(cx.s(), spell) && cx.s().obj(spell).zone.is(ZoneKind::Battlefield)
                 && (controls(spell) || matches!(scope, PaymentScope::Ability { .. } | PaymentScope::ManaAbility { .. }));
             let (asked_as, by) = step.asked_as(spell, scope);
+            let _text = step.text(cx);
             let asker = Asker { instance: None, source: asked_as, controller: player, by, spell: matches!(scope, PaymentScope::Spell) && asked_as == spell };
             match step {
             SpellPayment::Life { amount, .. } => can_pay_life_for(cx, player, *amount, scope.paid_for()).then_some(i),
@@ -4654,7 +4674,9 @@ fn pay_scheduled_costs(cx: &mut Cx, player: PlayerId, spell: ObjectId, scope: Pa
             SpellPayment::Permanent { origin, component, cost, objects, combat_attackers, .. } => {
                 let selected = if objects.is_empty() {
                     let (asker, by) = asked_as(origin, spell, scope);
-                    choose_permanents_apart(cx, player, asker, cost, scope.paid_for(), by, &reserved)?
+                    let choose = |cx: &mut Cx| choose_permanents_apart(cx, player, asker, cost, scope.paid_for(), by, &reserved);
+                    // One a static ability applied is chosen in that ability's text (`asked_as`).
+                    if matches!(origin, CostOrigin::Imposed(_)) { cx.own_text(false, choose)? } else { choose(cx)? }
                 } else { objects.to_vec() };
                 if let PaymentScope::ManaAbility { colors: Some((which, color, colorless)), .. } = scope && which == component
                     && !cost.tap_permanents && cost.permanents.is_some_and(|p| p.action == PermanentAction::Sacrifice) {
@@ -4791,6 +4813,7 @@ fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWindow, option
             {
                 continue;
             }
+            let _text = ability_text(cx, id, index);
             let costed = Costed::Ability(id, ability, by);
             let cost = mana_activation_cost(cx, &changers, player, costed, def);
             if !mana_ability_payable(cx, id, player, def, &cost, judged, by) {
@@ -5225,6 +5248,14 @@ struct Announcing<'a> {
 }
 
 impl Query for Announcing<'_> {
+    fn words(&self, id: ObjectId) -> Words {
+        self.q.words(id)
+    }
+
+    fn others_text(&self) -> OthersText<'_> {
+        self.q.others_text()
+    }
+
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
         crate::attach::host_allows(self, attachment, host, true)
     }
@@ -5384,6 +5415,15 @@ impl Watch<'_> {
 }
 
 impl Query for Watch<'_> {
+    fn words(&self, id: ObjectId) -> Words {
+        self.note(id);
+        self.q.words(id)
+    }
+
+    fn others_text(&self) -> OthersText<'_> {
+        self.q.others_text()
+    }
+
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
         crate::attach::host_allows(self, attachment, host, true)
     }
@@ -6233,6 +6273,7 @@ fn cost_addition_sources(cx: &Cx) -> Vec<ObjectId> {
 /// holding every one that has `cost_additions`), each with the permanent that applies it, asked through `q`: the game, or the
 /// spell as it would be cast (`AsFace`).
 fn cost_additions_as(cx: &Cx, sources: &[ObjectId], q: &dyn Query, player: PlayerId, costed: Costed) -> Vec<(ObjectId, PermanentCost)> {
+    let _others = (!sources.is_empty()).then(|| cx.others_text());
     let mut added = Vec::new();
     for &source in sources.iter().filter(|&&source| changes_cost_of(source, costed)) {
         // A merged permanent's other components' are its own (CR 702.140e), each read as its own card's.
@@ -6255,6 +6296,8 @@ fn cost_additions_as(cx: &Cx, sources: &[ObjectId], q: &dyn Query, player: Playe
 /// it, so this refuses only what could never be paid; one that passes is judged again as it is paid.
 fn imposed_payable(cx: &Cx, sources: &[ObjectId], q: &dyn Query, player: PlayerId, costed: Costed, paid: Option<CostFor>) -> bool {
     cost_additions_as(cx, sources, q, player, costed).into_iter().all(|(by, p)| {
+        // What may pay it is the static ability's filter's to say, in its own text.
+        let _others = cx.others_text();
         let cost = Cost { permanents: Some(p), ..Cost::NONE };
         let asker = Asker { instance: None, source: by, controller: player, by: None, spell: false };
         cx.permanents_of(player).into_iter().filter(|&id| pays_permanents(cx, &cost, &p, &asker, id, paid)).count() >= p.count as usize
@@ -6276,6 +6319,14 @@ struct AsFace<'a> {
 }
 
 impl Query for AsFace<'_> {
+    fn words(&self, id: ObjectId) -> Words {
+        if id == self.spell { cantrip_api::words(self.card_table(), self.state(), id) } else { Query::words(self.cx, id) }
+    }
+
+    fn others_text(&self) -> OthersText<'_> {
+        self.cx.others_text()
+    }
+
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
         crate::attach::host_allows(self, attachment, host, true)
     }
@@ -6414,6 +6465,7 @@ pub fn activation_costs(advice: &Advice, player: PlayerId, source: ObjectId, ind
         return Vec::new();
     }
     advice.with(|cx| {
+        let _text = ability_text(cx, source, index as usize);
         let row = ActivationRow::of(cx, advice, player, source, index, ability, def, base);
         if candidates.is_empty() { vec![row.total(&[])] } else { candidates.iter().map(|&t| row.total(&[t])).collect() }
     })
@@ -6455,7 +6507,7 @@ impl<'a> ActivationRow<'a> {
     fn of(cx: &'a Cx<'a>, advice: &'a Advice, player: PlayerId, source: ObjectId, index: u8, ability: AbilityRef, def: &'a ActivatedDef, base: ManaCost) -> Self {
         let by = cx.link_of_nth(source, index as usize);
         let asker = Asker { instance: None, source, controller: player, by, spell: false };
-        let x_mana = x_mana(def.x_mana, || activated_words(cx, source, index as usize));
+        let x_mana = x_mana(def.x_mana, || Query::words(cx, source));
         ActivationRow { cx, sources: advice.sources(), player, costed: Costed::Ability(source, ability, by), asker, def, x_mana, base }
     }
 
@@ -6615,6 +6667,7 @@ fn activation_option_costs(advice: &Advice, player: PlayerId, option: &ActionOpt
     // Each total with the cost's own life and what the changes add: the life the activation pays.
     let whole_life = |(mana, added): (ManaCost, u32)| (mana, own + added);
     costs.life = advice.with(|cx| {
+        let _text = ability_text(cx, source, usize::from(option.index));
         let row = ActivationRow::of(cx, advice, player, source, option.index, ability, def, base);
         if announced {
             let each: Vec<(ManaCost, u32)> = option
@@ -6897,6 +6950,7 @@ pub fn replaced_mana_yields(advice: &Advice, player: PlayerId, source: ObjectId,
 }
 
 fn replaced_mana_yields_in(cx: &Cx, player: PlayerId, source: ObjectId, index: u8, def: &ActivatedDef) -> Option<Vec<(Option<Mana>, Vec<ManaPool>)>> {
+    let _text = ability_text(cx, source, index as usize);
     // Asked as the ability it is (CR 607.5): one an effect gave the source reads only its own links.
     let by = cx.link_of_nth(source, index as usize);
     if let Some(ManaCapability::FiniteBundles(bundles, _)) = def.mana_capability {
@@ -6973,9 +7027,10 @@ pub fn advice_copies() -> u64 {
 }
 
 /// A copy of the position (no tree) to ask the rules of, through a frame's view, for a menu row's advice.
+/// The ability whose own text is being read is being read on it too (`Cx::ability_text`), as on `Game::hypothetical`.
 fn advice_game(game: &crate::Game) -> crate::Game {
     ADVICE_COPIES.with(|n| n.set(n.get() + 1));
-    crate::Game { state: game.state.clone(), log: game.log.clone(), tree: crate::tree::Tree::new(), at: crate::tree::NodeId::ROOT, cards: game.cards, verify: false, max_events: game.max_events, history_end: None, check: crate::StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: game.producible_path.clone(), hypothetical_chance: None, effect_words: Default::default(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: crate::OneEvent::NONE, later_board: game.later_board }
+    crate::Game { state: game.state.clone(), log: game.log.clone(), tree: crate::tree::Tree::new(), at: crate::tree::NodeId::ROOT, cards: game.cards, verify: false, max_events: game.max_events, history_end: None, check: crate::StateCheck::NONE, spells_as_cast: Default::default(), own_text: game.own_text.clone(), producible_path: game.producible_path.clone(), hypothetical_chance: None, effect_words: game.effect_words.clone(), afterward: Vec::new(), mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: crate::OneEvent::NONE, later_board: game.later_board }
 }
 
 /// What `player` would be offered at this priority with a thousand mana of every type in their pool: what a script's refusal
@@ -7045,7 +7100,19 @@ pub fn most_affordable_x(advice: &Advice, player: PlayerId, source: ObjectId, pa
     if paid.per == 0 {
         return None;
     }
-    advice.with(|cx| most_affordable_x_in(cx, player, source, paid, least, most))
+    advice.with(|cx| {
+        // An ability's own words, where the announcement waits for its X: the menu's copy of the game is not that run, which
+        // reads them (`activate`).
+        let _text = match paid.costed {
+            XCosted::Ability(instance, _) => Some(cx.ability_text(source, || {
+                let chars = cx.chars(source);
+                let nth = chars.abilities().enumerate().position(|(nth, a)| a == instance.ability && instance_nth(cx, source, &chars, nth) == instance.acquisition);
+                nth.map_or_else(|| Query::words(cx, source), |nth| ability_words(cx, source, nth))
+            })),
+            XCosted::Spell | XCosted::SpecialAction(_) => None,
+        };
+        most_affordable_x_in(cx, player, source, paid, least, most)
+    })
 }
 
 fn most_affordable_x_in(cx: &Cx, player: PlayerId, source: ObjectId, paid: &XCost, least: u32, most: u32) -> Option<u32> {
@@ -7725,6 +7792,8 @@ fn deltas_each(
     if let Some((change, by)) = ability_own {
         add(change(q, &Asker { instance: None, source: id, controller: player, by, spell: false }, costed, targets));
     }
+    // Every other static ability's change, read in its own text (`Query::others_text`).
+    let _others = (!sources.is_empty() || lasting).then(|| cx.others_text());
     for &source in sources.iter().filter(|&&source| changes_cost_of(source, costed)) {
         // A merged permanent's other components' cost changes are its own (CR 702.140e), each read as its own card's.
         for (card, link) in cx.cards().texts_linked(cx.s(), source).filter(|&(card, _)| cost_changes_function(cx, source, card)) {
@@ -7750,13 +7819,10 @@ fn deltas_each(
                 {
                     continue;
                 }
-                // A number the effect fixed as it was made (Rowan, Scion of War, CR 608.2h) is read through `Query::replacement_value`.
-                if value > 0 {
-                    let reads = WithWords { q, source: e.source, words: e.words, into: Target::None, value, player: None };
-                    add((def.change)(&reads, e.source, player, costed, targets));
-                } else {
-                    add((def.change)(q, e.source, player, costed, targets));
-                }
+                // In the words it was made with (CR 611.2c, 612.1), and a number it fixed then (Rowan, Scion of War, CR 608.2h)
+                // read through `Query::replacement_value`.
+                let reads = WithWords { q, source: e.source, words: e.words, into: Target::None, value, player: None };
+                add((def.change)(&reads, e.source, player, costed, targets));
             }
         }
     }
@@ -9360,8 +9426,8 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
     let mut alternatives: Vec<Alternative> = Vec::new();
     // The mana abilities without {T} that may be activated again for as long as their cost can be paid (CR 602.2, 605):
     // each with the source and what one activation spends (`Repeat`).
-    // Each with the ability as it is asked (`Asker::by`).
-    let mut repeatable: Vec<(Alternative, ObjectId, Repeat, Option<Linked>)> = Vec::new();
+    // Each with the ability as it is asked (`Asker::by`) and the words of its text (`ability_words`).
+    let mut repeatable: Vec<(Alternative, ObjectId, Repeat, Option<Linked>, WordsKey)> = Vec::new();
     // Each source's own mana abilities, kept until the repeatable ones that could tap it are known (`Repeat::Tap`).
     // Kept in one list, each source's a run of it: no list of its own for each source.
     let mut kept: Vec<Alternative> = Vec::new();
@@ -9428,6 +9494,7 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
             {
                 continue;
             }
+            let _text = ability_text(cx, id, index);
             let costed = Costed::Ability(id, ability, by);
             let cost = mana_activation_cost(cx, &changers, player, costed, def);
             let payable = |cost: &Cost| mana_ability_payable(cx, id, player, def, cost, Judged::Activation, by);
@@ -9541,6 +9608,8 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
             // A cost that taps other permanents (`Gang`): what one activation makes is worked out as a source's alternatives
             // are, apart from the source's own, and is the gang's; the source's own {T}, where it has one, is its alternative.
             let gang = gang_shape(&cost);
+            // What the later questions of it below read (`Repeat`).
+            let words = if cx.s().text_changed { Query::words(cx, id).key() } else { WordsKey::PRINTED };
             if gang.is_some() && !defer {
                 return available_on(cx, player, skip, window, true, tap, work_out, claims, hand, view);
             }
@@ -9583,7 +9652,7 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
                             if !defer {
                                 return available_on(cx, player, skip, window, true, tap, work_out, claims, hand, view);
                             }
-                            repeatable.push((each, id, repeat, by));
+                            repeatable.push((each, id, repeat, by, words));
                         } else if !alternatives.contains(&each) {
                             alternatives.push(each);
                         }
@@ -9642,7 +9711,7 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
                 if !defer {
                     return available_on(cx, player, skip, window, true, tap, work_out, claims, hand, view);
                 }
-                repeatable.push((alternative, id, repeat, by));
+                repeatable.push((alternative, id, repeat, by, words));
                 break 'yields;
             }
             alternatives.push(alternative);
@@ -9713,10 +9782,10 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
     // is a source whose alternatives are its own {T} mana abilities and those that could tap it - one of them, never both -
     // each then followed by one that sacrifices it (`source_units`). Its mana abilities that neither tap nor sacrifice it are
     // a source apart; one with only such abilities has the tap counted on its own.
-    let taps: Vec<(Alternative, ObjectId, Cost, PermanentCost, Option<Linked>)> = repeatable
+    let taps: Vec<(Alternative, ObjectId, Cost, PermanentCost, Option<Linked>, WordsKey)> = repeatable
         .iter()
-        .filter_map(|&(a, source, repeat, by)| match repeat {
-            Repeat::Tap(cost, p) => Some((a, source, cost, p, by)),
+        .filter_map(|&(a, source, repeat, by, words)| match repeat {
+            Repeat::Tap(cost, p) => Some((a, source, cost, p, by, words)),
             _ => None,
         })
         .collect();
@@ -9725,7 +9794,10 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
             return Vec::new();
         }
         taps.iter()
-            .filter(|(_, source, cost, p, by)| pays_permanents(cx, cost, p, &Asker { instance: None, source: *source, controller: player, by: *by, spell: false }, target, Some(CostFor::ManaAbility)))
+            .filter(|(_, source, cost, p, by, words)| {
+                let _text = cx.ability_text(*source, || words.words());
+                pays_permanents(cx, cost, p, &Asker { instance: None, source: *source, controller: player, by: *by, spell: false }, target, Some(CostFor::ManaAbility))
+            })
             .map(|&(a, ..)| a)
             .collect()
     };
@@ -9749,8 +9821,11 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
         let mut triggered = None;
         repeatable
             .iter()
-            .filter_map(|&(a, source, repeat, by)| match repeat {
-                Repeat::Sacrifice(cost, p, from_it) if pays_permanents(cx, &cost, &p, &Asker { instance: None, source, controller: player, by, spell: false }, target, Some(CostFor::ManaAbility)) => {
+            .filter_map(|&(a, source, repeat, by, words)| match repeat {
+                Repeat::Sacrifice(cost, p, from_it) if {
+                    let _text = cx.ability_text(source, || words.words());
+                    pays_permanents(cx, &cost, &p, &Asker { instance: None, source, controller: player, by, spell: false }, target, Some(CostFor::ManaAbility))
+                } => {
                     let a = if waiting.is_empty() {
                         a
                     } else {
@@ -9772,7 +9847,7 @@ fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
             })
             .collect()
     };
-    let sacrifices = repeatable.iter().any(|&(_, _, repeat, _)| matches!(repeat, Repeat::Sacrifice(..)));
+    let sacrifices = repeatable.iter().any(|&(_, _, repeat, ..)| matches!(repeat, Repeat::Sacrifice(..)));
     // A source with a mana ability that taps or sacrifices it has the abilities that could tap or sacrifice it otherwise
     // among the same alternatives (`source_units`): its tap is spent once and its sacrifice once, and a sacrifice may follow
     // any tap but convoke's.
@@ -10394,8 +10469,9 @@ fn mana_trigger_holders(cx: &Cx) -> Vec<ObjectId> {
 
 /// The triggered mana abilities that a permanent's being tapped for mana could trigger (CR 605.1b): those of the permanents
 /// that could have one (`mana_trigger_holders`), and the delayed ones (High Tide's). Empty, and unallocated, while there are none.
-/// Each asked as the ability it is, where an effect gave it (CR 607.5, `Cx::link_nth`).
-type WaitingManaTrigger = (Asker, &'static TriggeredDef, ObjectId, Option<cantrip_state::Delayed>);
+/// Each asked as the ability it is, where an effect gave it (CR 607.5, `Cx::link_nth`), in the words of its text
+/// (`ability_words`; a delayed one's are its own, `Delayed::words`).
+type WaitingManaTrigger = (Asker, &'static TriggeredDef, ObjectId, Option<cantrip_state::Delayed>, WordsKey);
 
 fn waiting_mana_triggers(cx: &Cx) -> Vec<WaitingManaTrigger> {
     let mut waiting = Vec::new();
@@ -10407,7 +10483,7 @@ fn waiting_mana_triggers(cx: &Cx) -> Vec<WaitingManaTrigger> {
             if let AbilityDef::Triggered(t) = cards.ability(ability)
                 && t.mana_ability
             {
-                waiting.push((Asker { instance: Some(AbilityInstance::triggered(ability)), source: id, controller, by: cx.link_nth(id, &chars, nth), spell: false }, t, id, None));
+                waiting.push((Asker { instance: Some(AbilityInstance::triggered(ability)), source: id, controller, by: cx.link_nth(id, &chars, nth), spell: false }, t, id, None, ability_words(cx, id, nth).key()));
             }
         }
     }
@@ -10416,7 +10492,7 @@ fn waiting_mana_triggers(cx: &Cx) -> Vec<WaitingManaTrigger> {
             && t.mana_ability
         {
             let by = layers::given_link(cards, cx.s(), d.source, d.ability, d.acquired);
-            waiting.push((Asker { instance: Some(AbilityInstance::triggered(d.ability)), source: d.watched(), controller: d.controller, by, spell: false }, t, d.source, Some(*d)));
+            waiting.push((Asker { instance: Some(AbilityInstance::triggered(d.ability)), source: d.watched(), controller: d.controller, by, spell: false }, t, d.source, Some(*d), WordsKey::PRINTED));
         }
     }
     waiting
@@ -10543,7 +10619,7 @@ fn sacrificed_alternatives(
 /// produced", which is a type the activation produced (CR 106.12a) - the type it chose, where it chose one; and how many add
 /// one mana of any color (CR 106.1a). Mana a snow source's ability adds is snow (CR 106.3, 107.4h), kept apart.
 fn triggered_mana(cx: &Cx, waiting: &[WaitingManaTrigger], statics: &std::cell::RefCell<crate::settle::TriggerStatics<'_>>, event: &Event, a: &mut Alternative) {
-    for (asker, t, source, delayed) in waiting {
+    for (asker, t, source, delayed, words) in waiting {
         let times = match delayed {
             Some(d) => {
                 if crate::settle::delayed_fires(cx, d, t, asker, event).is_none() {
@@ -10558,11 +10634,13 @@ fn triggered_mana(cx: &Cx, waiting: &[WaitingManaTrigger], statics: &std::cell::
                 1
             }
             None => {
-                if t.fires(cx, asker, event).is_none() || t.condition.is_some_and(|c| !c(cx, asker)) {
+                let given_text = crate::resolve::Given::worded(cx, cx.s().text_changed.then(|| (*source, words.words())));
+                let own: &dyn Query = if given_text.text.is_some() { &given_text } else { cx };
+                if t.fires(own, asker, event).is_none() || t.condition.is_some_and(|c| !c(own, asker)) {
                     continue;
                 }
                 // The board asked is the one just before the event: a look-back reads the same one (CR 603.10a).
-                let condition = |e: &Event| t.fires(cx, asker, e).is_some();
+                let condition = |e: &Event| t.fires(own, asker, e).is_some();
                 let triggering = Triggering { source: *source, controller: asker.controller, def: t, permanent: true, looks_back: false, condition: Some(&condition) };
                 let mut statics = statics.borrow_mut();
                 if statics.stop(cx, event, &triggering) {
@@ -11896,10 +11974,13 @@ fn activation_permitted(cx: &Cx, id: ObjectId, player: PlayerId, ability: Abilit
     // A card in the command zone has no controller (CR 109.4): its owner is asked instead (CR 602.2).
     let obj = cx.s().obj(id);
     let controller = if obj.zone.is(ZoneKind::Command) { obj.owner } else { obj.controller };
-    def.activators.map_or(controller == player, |allows| allows(cx, &Asker {
-        instance: Some(AbilityInstance { ability, acquisition: instance_nth(cx, id, &cx.chars(id), index) }),
-        source: id, controller, by, spell: false,
-    }, player))
+    def.activators.map_or(controller == player, |allows| {
+        let _text = ability_text(cx, id, index);
+        allows(cx, &Asker {
+            instance: Some(AbilityInstance { ability, acquisition: instance_nth(cx, id, &cx.chars(id), index) }),
+            source: id, controller, by, spell: false,
+        }, player)
+    })
 }
 
 /// The activated abilities `player` may activate now, judged with the mana `available` could pay.
@@ -12003,9 +12084,10 @@ fn activated_options(cx: &Cx, player: PlayerId, available: &std::cell::OnceCell<
             if def.cost.loyalty.is_some() && !loyalty_available(cx, id) {
                 continue;
             }
+            let _text = ability_text(cx, id, index);
             let asker = Asker { instance: None, source: id, controller: player, by, spell: false };
             // What may pay its X, as its text says it now (CR 612.1).
-            let x_mana = x_mana(def.x_mana, || activated_words(cx, id, index));
+            let x_mana = x_mana(def.x_mana, || Query::words(cx, id));
             // Which instance of the ability it is (CR 113.2c) is worked out only for a condition that may ask it.
             if let Some(condition) = def.condition
                 && !condition(cx, &Asker { instance: Some(AbilityInstance { ability, acquisition: instance_nth(cx, id, &chars, index) }), ..asker })
@@ -12432,6 +12514,8 @@ pub fn each_play_rule_named(q: &dyn Query, cards: &CardTable, player: PlayerId, 
             }
         }
     }
+    // Each rule's own text, whatever ability is being asked or resolved meanwhile.
+    let _others = q.others_text();
     let s = q.state();
     if cards.any_play_rules {
         // Of the command zone, the emblems alone: a commander's play rules function on the battlefield (CR 113.6).
@@ -12713,7 +12797,7 @@ fn land_plays(cx: &Cx, player: PlayerId, options: &mut Vec<ActionOption>) {
                 continue;
             }
             for c in exile_casts.get_or_insert_with(|| exile_casts_of(cx.cards(), cx.s(), &cx.g.log)).iter() {
-                if c.what.lands && (c.what.allows)(cx, &c.asker(), id, player) {
+                if c.what.lands && c.allows(cx, id, player) {
                     offer(id, Some(c.grant), options);
                 }
             }
@@ -12725,7 +12809,7 @@ fn land_plays(cx: &Cx, player: PlayerId, options: &mut Vec<ActionOption>) {
     for zone in cx.s().seats().map(Zone::exile).chain([Zone::graveyard(player)]) {
         for &id in cx.s().zone(zone) {
             for c in own_zone_casts(cx.cards(), cx.s(), &cx.g.log, id, player).iter() {
-                if c.what.lands && (c.what.allows)(cx, &c.asker(), id, player) {
+                if c.what.lands && c.allows(cx, id, player) {
                     offer(id, Some(c.grant), options);
                 }
             }
@@ -12878,6 +12962,15 @@ impl<T> Given<T> {
     }
 }
 
+impl Given<ExileCast> {
+    /// Whether the permission lets `player` play `card` (`ExileCast::allows`), asked in its own text whatever ability is being
+    /// asked or resolved meanwhile.
+    fn allows(&self, q: &dyn Query, card: ObjectId, player: PlayerId) -> bool {
+        let _others = q.others_text();
+        (self.what.allows)(q, &self.asker(), card, player)
+    }
+}
+
 /// Every one of a kind of listed static ability the permanents on the battlefield and the emblems in the command zone have
 /// now (CR 114.4: an emblem's abilities function there, Tamiyo, Field Researcher's "You may cast spells from your hand
 /// without paying their mana costs"), those of a permanent that has lost its abilities left out (CR 613.1f). Nothing is
@@ -12912,6 +13005,7 @@ fn given<T>(
 /// The cost `player` may cast `card` for by a way a permanent gives it now (CR 118.9, 601.3): its cost, where its condition
 /// holds (`GrantedWay::condition`: mayhem for a card discarded this turn, sneak in the declare blockers step).
 fn usable_cost(way: &GrantedWay, q: &dyn Query, asker: &Asker, card: ObjectId, player: PlayerId) -> Option<Cost> {
+    let _others = q.others_text();
     if way.condition.is_some_and(|holds| !holds(q, asker, card, player)) {
         return None;
     }
@@ -12924,6 +13018,7 @@ fn usable_cost(way: &GrantedWay, q: &dyn Query, asker: &Asker, card: ObjectId, p
 pub(crate) fn has_granted_way(q: &dyn Query, cards: &CardTable, card: ObjectId) -> bool {
     let obj = q.state().obj(card);
     let zone = obj.zone.kind();
+    let _others = q.others_text();
     granted_ways_of(cards, q.state(), q.events())
         .iter()
         .any(|w| !w.what.permission && w.what.from == zone && (w.what.cost)(q, &w.asker(), card, obj.owner).is_some())
@@ -13161,7 +13256,7 @@ pub fn exile_cast_texts(game: &crate::Game, card: ObjectId) -> Vec<(PlayerId, &'
     exile_casts_of(cards, s, log)
         .into_iter()
         .chain(own_zone_casts(cards, s, log, card, s.obj(card).controller))
-        .filter(|c| (c.what.allows)(q, &c.asker(), card, c.controller))
+        .filter(|c| c.allows(q, card, c.controller))
         .map(|c| (c.controller, c.what.text))
         .collect()
 }
@@ -13311,6 +13406,14 @@ struct QueryAsFace<'a> {
 }
 
 impl Query for QueryAsFace<'_> {
+    fn words(&self, id: ObjectId) -> Words {
+        if id == self.spell { cantrip_api::words(self.card_table(), self.state(), id) } else { self.q.words(id) }
+    }
+
+    fn others_text(&self) -> OthersText<'_> {
+        self.q.others_text()
+    }
+
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
         crate::attach::host_allows(self, attachment, host, true)
     }
@@ -13444,6 +13547,7 @@ fn alternatives_for(
     if all.is_empty() {
         return Vec::new();
     }
+    let _others = q.others_text();
     let view = (!whole).then(|| QueryAsFace { q, cards, spell: card, face: cards.id_of(face) });
     let at_face: &dyn Query = match &view {
         Some(view) => view,
@@ -13493,6 +13597,7 @@ enum Allows {
 
 impl Allows {
     fn face(&self, q: &dyn Query, card: ObjectId, player: PlayerId) -> bool {
+        let _others = q.others_text();
         match *self {
             Allows::Any => true,
             Allows::Exile(asker, c) => (c.allows)(q, &asker, card, player),
@@ -13538,6 +13643,14 @@ struct WithX<'a> {
 }
 
 impl Query for WithX<'_> {
+    fn words(&self, id: ObjectId) -> Words {
+        self.q.words(id)
+    }
+
+    fn others_text(&self) -> OthersText<'_> {
+        self.q.others_text()
+    }
+
     fn can_attach_to(&self, attachment: ObjectId, host: ObjectId) -> bool {
         crate::attach::host_allows(self, attachment, host, true)
     }
@@ -14611,6 +14724,8 @@ fn pay_with(cx: &Cx, grantors: &[ObjectId], player: PlayerId, spell: ObjectId, d
     if grantors.is_empty() {
         return with;
     }
+    // Each permanent's own text, though an ability of it is having the spell cast (`Query::others_text`).
+    let _others = cx.others_text();
     let view;
     let q: &dyn Query = match face {
         Some(face) => {
@@ -18505,13 +18620,24 @@ fn x_spent_as_the_text_says(cx: &Cx, player: PlayerId, spell: ObjectId, helpers:
     })
 }
 
-/// The words of the text the activated ability `index` of `source` (numbered as its options are) is (CR 612.1): the
-/// granting text's for one an effect granted (`layers::granted_words_at`, CR 611.2c, 612.3), else `source`'s now - what its
-/// stack item keeps as it is put on the stack (CR 602.2, 113.7a; `StackItem::words`).
-fn activated_words(cx: &Cx, source: ObjectId, index: usize) -> Words {
-    let chars = cx.chars(source);
-    let slot = chars.abilities.iter().enumerate().filter(|(_, a)| a.is_some()).nth(index).map_or(0, |(slot, _)| slot);
-    layers::granted_words_at(cx.cards(), cx.s(), &cx.g.log, source, &chars, slot).unwrap_or_else(|| cantrip_api::words(cx.cards(), cx.s(),source))
+/// The words of the text the `index`th ability of `source` (numbered as its options are) is (CR 612.1): the granting text's
+/// for one an effect granted (`layers::granted_words_at`, CR 611.2c, 612.3), else `source`'s now. What it is asked in from the
+/// menu of actions on (`ability_text`), and what its stack item keeps as it is put on the stack (CR 602.2, 113.7a;
+/// `StackItem::words`).
+pub(crate) fn ability_words(cx: &Cx, source: ObjectId, index: usize) -> Words {
+    // Nothing is worked out until a text has been changed (`GameState::text_changed`).
+    if !cx.s().text_changed {
+        return Words::NONE;
+    }
+    layers::nth_ability_words(cx.cards(), cx.s(), &cx.g.log, source, &cx.chars(source), index)
+}
+
+/// The `index`th ability of `source` taken up to be judged: what is asked of it - its condition, its costs, its targets, what
+/// its mana may be spent on - reads `source`'s words as that ability's text has them (`ability_words`) until the guard drops
+/// (`Cx::ability_text`).
+#[inline]
+pub(crate) fn ability_text<'a>(cx: &'a Cx, source: ObjectId, index: usize) -> crate::AbilityText<'a> {
+    cx.ability_text(source, || ability_words(cx, source, index))
 }
 
 /// `cost` as the least it could be announced to come to: each {X} as the least X may be (`least_x`), in generic mana.
@@ -18638,6 +18764,26 @@ fn activate(
     paid_by: Option<Grant>,
     by: Option<Linked>,
 ) -> R<()> {
+    // Its text is fixed as it is announced (CR 602.2, 113.7a), and everything asked of it from here on - its modes, its
+    // targets, its costs - is asked in its words.
+    let words = ability_words(cx, source, index as usize);
+    cx.as_ability(source, words, |cx| activate_worded(cx, player, source, ability, index, targets, granted, paid_by, by, words))
+}
+
+/// `activate`, the ability's text read in `words` (`ability_words`).
+#[allow(clippy::too_many_arguments)]
+fn activate_worded(
+    cx: &mut Cx,
+    player: PlayerId,
+    source: ObjectId,
+    ability: AbilityRef,
+    index: u8,
+    targets: &[Target],
+    granted: Option<Grant>,
+    paid_by: Option<Grant>,
+    by: Option<Linked>,
+    words: Words,
+) -> R<()> {
     let def = activated(cx, ability).expect("activated");
     if !activation_permitted(cx, source, player, ability, index as usize, def, by) { return Err(Stop::Cancel); }
     let paid = activating(def);
@@ -18661,8 +18807,8 @@ fn activate(
     item.instance = instance_nth(cx, source, &cx.chars(source), index as usize);
     // Its text is fixed as it is announced (CR 602.2, 113.7a): the source's words now, which nothing that changes the
     // source's text later changes.
-    // One an effect granted is the granting text's, with its words (`ContinuousEffect::words`, CR 611.2c).
-    item.words = activated_words(cx, source, index as usize);
+    // One an effect granted is the granting text's, with its words (`ability_words`, CR 611.2c).
+    item.words = words;
     // The activation cost: the ability's own, its mana and the whole of it. CR 118.9, 602.2b: a static ability may let the
     // player pay another cost rather than the ability's activation cost - an activated ability's analog of a mana cost (CR
     // 602.2b) - so rather than all of it, its parts other than mana and any choice among ways of paying it with them: Forge
@@ -19393,6 +19539,26 @@ fn activate_mana_as(
     }
     // Where the history of this activation begins (`activation_triggers`): its interval's (`activate_mana`), which begins here.
     let since = cx.g.mana_interval.as_ref().map_or(cx.g.log.len() as u32, |i| i.since);
+    // Its text is fixed as it is announced (CR 605.3, 602.2, 113.7a): its costs, what its mana may be spent on and what it does
+    // are read in its words (`ability_words`), whatever paying for it does to its source. What it triggers is another text.
+    let words = ability_words(cx, source, index as usize);
+    cx.as_ability(source, words, |cx| activate_mana_worded(cx, player, source, index, color, colorless, sacrifice, by, held))?;
+    activation_triggers(cx, since)
+}
+
+/// `activate_mana_as` of a mana ability but for what it triggers, the ability's text read in its words (`ability_words`).
+#[allow(clippy::too_many_arguments)]
+fn activate_mana_worded(
+    cx: &mut Cx,
+    player: PlayerId,
+    source: ObjectId,
+    index: u8,
+    color: Option<Color>,
+    colorless: bool,
+    sacrifice: &[Target],
+    by: Option<Linked>,
+    held: bool,
+) -> R<()> {
     let ability = cx.chars(source).abilities().nth(index as usize).expect("ability");
     // Which instance of it this is (CR 113.2c, 602.5c), read before any cost moves the source.
     let instance = AbilityInstance { ability, acquisition: instance_nth(cx, source, &cx.chars(source), index as usize) };
@@ -19466,7 +19632,7 @@ fn activate_mana_as(
         }
         _ => None,
     };
-    let paid_x = untargeted_x(mana.with_x_mana(x_mana(def.x_mana, || activated_words(cx, source, index as usize))), XCosted::Ability(instance, by));
+    let paid_x = untargeted_x(mana.with_x_mana(x_mana(def.x_mana, || Query::words(&*cx, source))), XCosted::Ability(instance, by));
     let x = if let Some((_, n)) = removes {
         Some(n)
     } else if mana.x > 0 {
@@ -19654,7 +19820,7 @@ fn activate_mana_as(
         };
         tapped_for_mana(cx, player, source, produced)?;
     }
-    activation_triggers(cx, since)
+    Ok(())
 }
 
 /// Adds every unit of a color combination (CR 106.4, 608.2d), its full quantity in one question, in the order of the
@@ -19836,6 +20002,7 @@ pub(crate) fn producible_types(cx: &Cx, land: ObjectId) -> (ColorSet, bool) {
         if (!def.is_mana_ability() && !def.produces_mana) || def.from != ZoneKind::Battlefield {
             continue;
         }
+        let _text = ability_text(cx, land, nth);
         // A shared recipe can describe its entire unbounded-X output family. This proves all types
         // without selecting guessed X values or using affordability (CR 106.7). Opaque quantity-dependent
         // replacement callbacks still require a symbolic contract, rather than sampling their guards. Power in one named
@@ -20086,9 +20253,7 @@ fn effect_productions_as(cx: &Cx, id: ObjectId, player: PlayerId, definition: &A
     };
     let acquired = acquired_nth(cx, id, nth);
     let chars = cx.chars(id);
-    let slot = chars.abilities.iter().enumerate().filter(|(_, a)| a.is_some()).nth(nth).map_or(0, |(slot, _)| slot);
-    let words = layers::granted_words_at(cx.cards(), cx.s(), &cx.g.log, id, &chars, slot)
-        .unwrap_or_else(|| cantrip_api::words(cx.cards(), cx.s(),id));
+    let words = ability_words(cx, id, nth);
     // Only real, still-pending trigger instances supply event context. No matcher is called on an invented event,
     // and a historical triggering that has finished is not treated as pending now (CR 603.3, 608.2h, 106.7).
     let mut contexts: Vec<cantrip_state::PendingTrigger> = if trigger.is_some() {
@@ -20163,7 +20328,7 @@ fn effect_productions_as(cx: &Cx, id: ObjectId, player: PlayerId, definition: &A
                                 // recipes read the announced X through `mana_ability_x()`.
                                 run.g.mana_activation_x = Some(x);
                             }
-                            effect(run, &asker, color)?;
+                            run.as_ability(id, words, |run| effect(run, &asker, color))?;
                         } else {
                             // Reuse the actual announcement procedures, without paying costs or testing activation restrictions.
                             if let Some(def) = def {
@@ -20173,20 +20338,23 @@ fn effect_productions_as(cx: &Cx, id: ObjectId, player: PlayerId, definition: &A
                                 item.words = words;
                                 item.x = x;
                                 item.counted = x;
-                                if let Some(modal) = def.modal {
-                                    item.modes = hypothetical_modes(run, &asker, ability, modal, x)?;
-                                }
-                                run.st().stack_push(item);
-                                if let Some(modal) = def.modal {
-                                    let (targets, of) = choose_slots(run, player, id, Some(AbilityInstance { ability, acquisition: item.instance }), &mode_specs(modal, item.modes),
-                                        x, 0, announced_x(&item), by)?;
-                                    set_item_targets(run, &targets, &of);
-                                } else if let Some(divide) = def.divide.filter(|_| !def.targets.is_empty()) {
-                                    announce_divided(run, player, id, false, divide, def.targets, &item, x, by)?;
-                                } else {
-                                    let (targets, of) = choose_slots(run, player, id, Some(AbilityInstance { ability, acquisition: item.instance }), def.targets, x, 0, announced_x(&item), by)?;
-                                    set_item_targets(run, &targets, &of);
-                                }
+                                run.as_ability(id, words, |run| -> R<()> {
+                                    if let Some(modal) = def.modal {
+                                        item.modes = hypothetical_modes(run, &asker, ability, modal, x)?;
+                                    }
+                                    run.st().stack_push(item);
+                                    if let Some(modal) = def.modal {
+                                        let (targets, of) = choose_slots(run, player, id, Some(AbilityInstance { ability, acquisition: item.instance }), &mode_specs(modal, item.modes),
+                                            x, 0, announced_x(&item), by)?;
+                                        set_item_targets(run, &targets, &of);
+                                    } else if let Some(divide) = def.divide.filter(|_| !def.targets.is_empty()) {
+                                        announce_divided(run, player, id, false, divide, def.targets, &item, x, by)?;
+                                    } else {
+                                        let (targets, of) = choose_slots(run, player, id, Some(AbilityInstance { ability, acquisition: item.instance }), def.targets, x, 0, announced_x(&item), by)?;
+                                        set_item_targets(run, &targets, &of);
+                                    }
+                                    Ok(())
+                                })?;
                             } else {
                                 let before = run.s().stack.len();
                                 crate::settle::announce_trigger(run, *context, by)?;
@@ -20643,9 +20811,7 @@ fn activation_triggers(cx: &mut Cx, since: u32) -> R<()> {
             item.members = trigger.members;
             item.event_amount = trigger.event_amount;
             item.acquired = trigger.acquired;
-            if let Some(words) = trigger.words {
-                item.words = words;
-            }
+            item.words = trigger.words.unwrap_or_else(|| cantrip_api::words(cx.cards(), cx.s(), trigger.source));
             resolve_mana_trigger(cx, &item, t, 0)?;
         }
         if at >= cx.g.log.len() {
@@ -20701,9 +20867,7 @@ fn activation_triggers(cx: &mut Cx, since: u32) -> R<()> {
                     item.subject = fired.subject;
                     item.data = fired.data;
                     item.acquired = acquired;
-                    if let Some(words) = words {
-                        item.words = words;
-                    }
+                    item.words = words.unwrap_or_else(|| cantrip_api::words(cx.cards(), cx.s(), id));
                     // Once for each occurrence the event contains (CR 603.2c, `TriggeredDef::occurrences`), each again for
                     // what makes it trigger an additional time.
                     for _ in 0..t.occurrences(&event) {
@@ -20721,17 +20885,20 @@ fn activation_triggers(cx: &mut Cx, since: u32) -> R<()> {
 
 /// A triggered mana ability resolves at once (CR 605.4a), and once more for each static ability that made it trigger again
 /// (`again`, CR 603.2d), as a mana ability of its own source, which produces its mana (CR 106.3): Mana Flare's additional
-/// mana is Mana Flare's, not the land's.
+/// mana is Mana Flare's, not the land's. Its condition and its effect read the words it triggered with (`StackItem::words`:
+/// its source's as it triggered, or those of the text that gave it, CR 612.3, 113.7a).
 fn resolve_mana_trigger(cx: &mut Cx, item: &StackItem, t: &'static TriggeredDef, again: usize) -> R<()> {
     let outer = cx.mana_source.replace(item.object);
     let mut added = Ok(());
     for _ in 0..=again {
         // An intervening "if" no longer true as it resolves: it does nothing (CR 603.4), as one on the stack does. Asked as
         // its effect reads the game, which nothing is resolving it from.
-        if !crate::settle::still_holds(cx, item) {
+        if !cx.as_ability(item.object, item.words, |cx| crate::settle::still_holds(cx, item)) {
             continue;
         }
-        added = cx.with_mana_interval(item.object, |cx| cx.acting_as(item.controller, |cx| crate::resolve::triggered_effect(cx, item, t, false)));
+        added = cx.with_mana_interval(item.object, |cx| {
+            cx.acting_as(item.controller, |cx| cx.as_ability(item.object, item.words, |cx| crate::resolve::triggered_effect(cx, item, t, false)))
+        });
         if added.is_err() {
             break;
         }
@@ -20790,8 +20957,12 @@ fn delayed_mana_abilities(cx: &mut Cx, event: &Event, statics: &mut crate::settl
         item.subject = if d.when == DelayedWhen::WhenEvent { d.subject } else if d.when.watching() && fired.subject == Target::None { Target::Object(d.watched()) } else { fired.subject };
         item.data = fired.data;
         item.acquired = d.acquired;
+        // In the words of the text that created it (CR 603.7, 113.7a), as `delayed_fires` asked it.
+        item.words = d.words.unwrap_or_else(|| cantrip_api::words(cx.cards(), cx.s(), d.source));
         let outer = cx.mana_source.replace(d.source);
-        let added = cx.with_mana_interval(d.source, |cx| cx.acting_as(d.controller, |cx| crate::resolve::triggered_effect(cx, &item, t, false)));
+        let added = cx.with_mana_interval(d.source, |cx| {
+            cx.acting_as(d.controller, |cx| cx.as_ability(d.source, item.words, |cx| crate::resolve::triggered_effect(cx, &item, t, false)))
+        });
         cx.mana_source = outer;
         added?;
     }
@@ -21610,13 +21781,13 @@ fn cast_card(cx: &Cx, payer: PlayerId, spell: ObjectId) -> ObjectId {
         .unwrap_or(ObjectId::NONE)
 }
 
-/// The restriction a mana ability of `source` puts on the mana it adds (CR 106.6): a subtype its text names is read
-/// through the source's words (CR 612: Artificial Evolution makes Maelstrom of the Spirit Dragon's mana for Elf spells),
+/// The restriction a mana ability of `source` puts on the mana it adds (CR 106.6), asked while the ability's text is read
+/// (`ability_text`): a subtype its text names is read through its words (CR 612: Artificial Evolution makes Maelstrom of the Spirit Dragon's mana for Elf spells),
 /// and "the chosen type" is the creature type chosen for it as it entered (CR 607.2a, 614.12a), or none if none was.
 pub fn restriction_from(cx: &Cx, source: ObjectId, restriction: ManaRestriction, by: Option<Linked>) -> ManaRestriction {
     // "If that mana is spent on a Dragon creature spell" (Carnelian Orb of Dragonkind): its subtypes read the same way.
     if let ManaRestriction::SubtypeGainsHaste(subtypes) = restriction {
-        let words = cantrip_api::words(cx.cards(), cx.s(),source);
+        let words = Query::words(cx, source);
         return ManaRestriction::SubtypeGainsHaste(subtypes.iter().fold(SubtypeSet::NONE, |set, t| set.with(words.subtype(t))));
     }
     let ManaRestriction::Subtypes(mut s) = restriction else { return restriction };
@@ -21625,7 +21796,7 @@ pub fn restriction_from(cx: &Cx, source: ObjectId, restriction: ManaRestriction,
         s.subtypes = chosen.map_or(SubtypeSet::NONE, |t| SubtypeSet::of(&[t]));
         s.chosen = false;
     } else {
-        let words = cantrip_api::words(cx.cards(), cx.s(),source);
+        let words = Query::words(cx, source);
         s.subtypes = s.subtypes.iter().fold(SubtypeSet::NONE, |set, t| set.with(words.subtype(t)));
     }
     ManaRestriction::Subtypes(s)
@@ -24582,7 +24753,7 @@ mod delayed_watched_mana_tests {
         g.state.delayed_push(group); g.state.delayed_push(ordinary);
         let mut c = Cx { g: &mut g, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: vec![], damage: None, asked_at: None, doer: None, producing: None, reached: None };
         let waiting = waiting_mana_triggers(&c);
-        assert_eq!(waiting.iter().filter(|(_, _, _, d)| d.is_some()).count(), 1);
+        assert_eq!(waiting.iter().filter(|(_, _, _, d, _)| d.is_some()).count(), 1);
         let mut a = Alternative::tapping(Tap::Bends);
         tap_triggers(&c, &waiting, &std::cell::RefCell::new(crate::settle::TriggerStatics::new(None)), source, you, 1 << Mana::G as usize, &mut a);
         assert_eq!(a.extra_snow[Mana::G as usize], 1);
@@ -24646,3 +24817,49 @@ mod symbol_exile_words_tests;
 #[cfg(test)]
 #[path = "resolution_x_tests.rs"]
 mod resolution_x_tests;
+
+#[cfg(test)]
+mod view_text_tests {
+    use super::*;
+    use crate::given_words_tests::*;
+
+    /// Every view over the game as one ability of an object is read says that ability's words, and the object's own for as long as
+    /// another ability is asked through it (`Query::others_text`).
+    #[test]
+    fn a_view_reads_one_abilitys_text_and_the_others() {
+        let mut g = game_with(&[]);
+        let (source, spell) = (put(&mut g, &FILLER), put_in(&mut g, &BEAR, Zone::hand(YOU)));
+        change(&mut g, source, Subtype::Goblin, Subtype::Elf);
+        let face = g.cards.id_of(&BEAR);
+        let mut c = cx(&mut g);
+        c.own_text(true, |cx| {
+            cx.g.effect_words.set(Some((source, Words::NONE, 0)));
+            let cx: &Cx = cx;
+            let watching = Watching { alike: Default::default(), told: Default::default(), reads_x: Default::default() };
+            let link = Linked { object: source, text: face, acquired: Acquired::OWN };
+            let then = crate::settle::Then::none();
+            let views: [(&str, &dyn Query); 11] = [
+                ("the game", cx),
+                ("as a spell", &AsSpell { q: cx, spell, chars: cx.chars(spell) }),
+                ("with another's words", &WithWords { q: cx, source: spell, words: Words::NONE, into: Target::None, value: 0, player: None }),
+                ("announcing", &Announcing { q: cx, spell, obj: *cx.s().obj(spell) }),
+                ("watched", &Watch { q: cx, w: &watching, spell: None }),
+                ("as a face", &AsFace { cx, spell, face }),
+                ("as a face, of a view", &QueryAsFace { q: cx, cards: cx.cards(), spell, face }),
+                ("with an X", &WithX { q: cx, spell, more: 1, read: Default::default() }),
+                ("as a component", &crate::merge::AsText { q: cx, source, link }),
+                ("given", &crate::resolve::Given::worded(cx, None)),
+                ("as it was", &crate::settle::BoardThen { q: cx, then: &then }),
+            ];
+            for (name, view) in views {
+                let goblin = || view.words(source).subtype(Subtype::Goblin);
+                assert_eq!(goblin(), Subtype::Goblin, "{name}: the ability's");
+                {
+                    let _others = view.others_text();
+                    assert_eq!(goblin(), Subtype::Elf, "{name}: its own");
+                }
+                assert_eq!(goblin(), Subtype::Goblin, "{name}: the ability's again");
+            }
+        });
+    }
+}
