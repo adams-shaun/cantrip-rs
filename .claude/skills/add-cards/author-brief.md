@@ -150,6 +150,8 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
   source's abilities, so it never begins to apply, whichever is the later one.
 - An ability that untaps its own source, beside a mana ability of that source, owes a line where the source's own mana pays for the
   untap, and `? Stack.Count = 1` right after the activation: that tells it from a mana ability.
+- A target made optional (`between(0, 1)`) is caught where no legal target is left: for "target opponent" a two-player game after
+  Dawn's Truce, with a second copy in hand and its mana in the pool.
 - "No cheap scenario exists" is written after a `git grep` of the effect's words over `content/mtg/cards` ("-1/-1 counter on each
   creature"), and names it. A condition on one kind of counter is also broken to any counter, with a creature that has another kind.
 - "Target creature card" with no "another" is broken to its `ANOTHER_` sibling: the card itself may be the target.
