@@ -847,13 +847,14 @@ public sealed class DecisionTests
                 Remaining = "{0}",
                 ChoosingX = true,
                 X = 0,
-                XCollectsEvidence = true,
+                Parts = ["Collect evidence 0"],
+                XOfPart = true,
                 Options = [new() { Kind = ActionKindView.PayCost }, new() { Kind = ActionKindView.IncreaseX }, new() { Kind = ActionKindView.DeclineCost }],
             });
 
         Assert.Equal(ActionKindView.IncreaseX, Assert.IsType<TakeActionAnswer>(answer).Kind);
-        Assert.Contains("total mana value X or more from your graveyard, whose cards add up to 3", chooser.Asked[0].Heading, StringComparison.Ordinal);
-        Assert.Equal(["Don't collect evidence.", "Collect evidence X = 0.", "Collect evidence X = 1.", "Collect evidence X = 2.", "Collect evidence X = 3."], chooser.Asked[0].Choices);
+        Assert.Contains("at X = 0, paying is to collect evidence 0. The cards of your graveyard have total mana value 3.", chooser.Asked[0].Heading, StringComparison.Ordinal);
+        Assert.Equal(["Don't pay.", "Pay with X = 0.", "Pay with X = 1.", "Pay with X = 2.", "Pay with X = 3."], chooser.Asked[0].Choices);
     }
 
     [Fact]

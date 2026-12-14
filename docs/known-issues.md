@@ -371,8 +371,8 @@ is right; the harness should either honour the key or reject it.
 
 **Notes.** `effects::sacrifice_this_unless_pay` asks "pay {cost}?", and the client's `CostText` renders a cost with no mana
 part (such as Hecatomb's "tap an untapped Swamp you control") as "{0}", so the question reads "pay {0}?". The engine
-pays the right cost; the caption should name the tap. Public Thoroughfare asks its own question for this reason. Related:
-KI-116.
+pays the right cost; the caption should name the tap. Public Thoroughfare asks its own question for this reason. Settled with
+KI-116: once the tap is a part of its own (`docs/payment-design.md`, stage 4b), its words are in the question.
 
 **Scenarios.**
 - none checks the caption; Hecatomb's scenarios cover the engine side.
@@ -913,8 +913,9 @@ refused and taken back.
 **Notes.** A wrong display of a right game state. The engine now pays every part of a cost a resolving spell or ability
 asks for (`pay_during_resolution`, KI-113's fix): permanents, discard, exile, counters, behold and the rest. But the
 client's `{cost}` text in the `UnlessPays` question is built from the mana and life parts alone (`Messages.cs`,
-`CostText`), so a card whose cost has other parts must spell them out in its own question text. A fix sends the cost's
-other parts with the prompt and has the client write them.
+`CostText`), so a card whose cost has other parts must spell them out in its own question text. The prompt now sends the parts
+that are rules of their own (`UnlessPays::parts`: collect evidence), and the client writes them; every other part
+is sent once it is one too, with its family (`docs/payment-design.md`, stage 4).
 
 Spelling a part out in the card's own text also fixes its wording: Mold Demon's "sacrifice two Swamps, or sacrifice
 {subject}?" (`mold_demon.rs`, PR #2597) still says Swamps after a text-changing effect makes its filter read Islands. The

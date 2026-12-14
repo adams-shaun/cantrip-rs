@@ -219,7 +219,7 @@ public sealed class PromptPresentationTests
         int[] cards = [.. prompt.Verdict.Addable.Select(handle => handle.Value)];
 
         CardChoicePresentation none = CardChoicePresentation.Describe(client, prompt, []);
-        Assert.Contains("choose cards with total mana value 6 or more to exile to pay for it", none.Title);
+        Assert.Contains("collect evidence 6 - choose cards with total mana value 6 or more to exile to pay for it", none.Title);
         Assert.DoesNotContain("power", none.Title);
         Assert.False(none.CanSubmit);
 

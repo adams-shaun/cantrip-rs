@@ -316,10 +316,16 @@ changed, so no new version.
 [kind] counters from" the source (Tetravus, CR 118.3) rather than mana has `XCounter`, the counters' kind as the table names
 them ("+1/+1"): paying removes `X` of them, and `Total` is `{0}`, the payment having no mana. Empty for any other payment.
 The web client captions the X with it ("X = 2, so remove 2 +1/+1 counters from Tetravus"). Version 235.
-`XCollectsEvidence` is set where the X is "collect evidence X" (Incinerator of the Guilty, CR 701.59a, 107.3f): paying exiles
-cards with total mana value `X` or more from the payer's graveyard, chosen next with a collect-evidence `ChooseCardsPromptMessage`,
-and `Total` is `{0}`. The web client captions it "X = 3, so collect evidence 3", and the language-model client asks X as mana
-value up to what the graveyard's cards add up to. False for any other payment. Version 246.
+
+**A part of a cost says what it is.** A part of a cost that is a rule of its own (`PayRule`, `docs/payment-design.md`) goes out in
+that rule's words, with its number and its X put in and the words of its source's text as they are now (CR 612): "Collect evidence
+4", "Tap creatures with total power 3 or greater". `ChooseCardsPromptMessage.Pays` (key 26) has them where the cards chosen pay
+such a part, and is empty for every other choice. `UnlessPaysPromptMessage.Parts` (key 25) lists them for a payment asked as
+something resolves, and `CostText` puts them after the mana and the life ("{2} and collect evidence 4"); `XOfPart` (key 26) says
+that `X` is the number of one of them and no mana (Incinerator of the Guilty's "collect evidence X", CR 701.59a, 107.3f). The web
+client captions that "X = 3, so collect evidence 3"; the language-model client asks for X up to what the graveyard's cards add up
+to. `XCollectsEvidence` (key 23), which said it for evidence alone, is gone. Parts that are still fields of `Cost` (a sacrifice, a
+tap) are not in `Parts` until they are rules too. Version 264.
 
 **Checking a declaration of blockers.** A declaration of blockers (`DeclareBlockersPromptMessage`) is judged by one validator
 in the engine (`BlockRequirements::judge`, `crates/cantrip-state/src/blocks.rs`) against every restriction, requirement and

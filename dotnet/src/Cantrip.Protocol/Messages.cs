@@ -1449,6 +1449,13 @@ public sealed class ChooseCardsPromptMessage : PromptPayload, ISelectionPrompt
     [Key(22)]
     public CountKindView CountKind { get; set; }
 
+    /// <summary>
+    /// What the choice pays, where it is a part of a cost: what the player does, in the part's own words ("Collect evidence 4",
+    /// "Tap creatures with total power 3 or greater"). Empty for any other choice.
+    /// </summary>
+    [Key(26)]
+    public string Pays { get; set; } = string.Empty;
+
     /// <summary>What the question's rule asks of the cards beyond their noun, each in the words a caption puts after it ("with total mana value 6 or less", "with different names").</summary>
     [Key(23)]
     public List<string> Words { get; set; } = [];
@@ -2420,12 +2427,16 @@ public sealed class UnlessPaysPromptMessage : PromptPayload
     [Key(20)]
     public int MostTimes { get; set; }
 
-    /// <summary>The whole cost in words: "{W}{B} and 2 life", "{3}", "2 life".</summary>
+    /// <summary>The whole cost in words: "{W}{B} and 2 life", "{3}", "2 life", "{2} and collect evidence 4".</summary>
     public string CostText()
     {
-        bool mana = Total.Length > 0 && Total != "{0}";
-        return Life <= 0 ? (mana ? Total : "{0}") : mana ? $"{Total} and {Life} life" : $"{Life} life";
+        string[] costs = [Total == "{0}" ? string.Empty : Total, Life > 0 ? $"{Life} life" : string.Empty, PartsText()];
+        string text = string.Join(" and ", costs.Where(cost => cost.Length > 0));
+        return text.Length > 0 ? text : "{0}";
     }
+
+    /// <summary><see cref="Parts"/> as a clause: "collect evidence 4".</summary>
+    public string PartsText() => string.Join(" and ", Parts.Select(part => char.ToLowerInvariant(part[0]) + part[1..]));
 
     /// <summary>One of the card's texts with the cost and the subject's name put in.</summary>
     public string Words(string text, string subject) =>
@@ -2444,12 +2455,18 @@ public sealed class UnlessPaysPromptMessage : PromptPayload
     public string XCounter { get; set; } = string.Empty;
 
     /// <summary>
-    /// For an <see cref="X"/> that is "collect evidence X" (CR 701.59a, 107.3f), as Incinerator of the Guilty's: paying exiles
-    /// cards with total mana value X or more from the payer's graveyard, and <see cref="Total"/> has no part of it. False for
-    /// any other payment.
+    /// What the payment asks beside its mana and life, each part of it in its own words, with the <see cref="X"/> so far put in
+    /// ("Collect evidence 4"). <see cref="Total"/> has no part of it.
     /// </summary>
-    [Key(23)]
-    public bool XCollectsEvidence { get; set; }
+    [Key(25)]
+    public List<string> Parts { get; set; } = [];
+
+    /// <summary>
+    /// The <see cref="X"/> is the number of one of <see cref="Parts"/> (CR 107.3f), as Incinerator of the Guilty's "collect
+    /// evidence X", and no mana.
+    /// </summary>
+    [Key(26)]
+    public bool XOfPart { get; set; }
 
     /// <summary>
     /// While <see cref="ChoosingX"/>, the most X may be where the card's text bounds it ("X can't be greater than the amount

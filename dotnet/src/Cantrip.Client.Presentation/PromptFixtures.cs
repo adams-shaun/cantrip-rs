@@ -2556,6 +2556,7 @@ public static class PromptFixtures
                 List<ViewHandle> creatures = [new ViewHandle(MyLurker), new ViewHandle(MyBrute)];
                 ChooseCardsPromptMessage saddle = Choose(CardChoicePurposeView.TapToPay, Viewer, creatures, count: 2, upTo: true);
                 saddle.MinimumPower = 3;
+                saddle.Pays = "Tap creatures with total power 3 or greater";
                 saddle.Verdict.Complete = false;
                 saddle.Powers = [.. creatures.Select(creature => Object(view, creature.Value).Power ?? 0)];
                 return saddle;
@@ -2567,6 +2568,7 @@ public static class PromptFixtures
                 List<ViewHandle> evidenceCards = Graveyard(view, 4);
                 ChooseCardsPromptMessage evidence = Choose(CardChoicePurposeView.ExileToPay, Viewer, evidenceCards, count: 4, upTo: true);
                 evidence.MinimumManaValue = 6;
+                evidence.Pays = "Collect evidence 6";
                 evidence.Verdict.Complete = false;
                 evidence.ManaValues = [3, 0, 4, 1];
                 return evidence;

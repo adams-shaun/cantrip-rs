@@ -100,6 +100,10 @@ public sealed record CardChoicePresentation(string Title, string Detail, string 
                 : prompt.Count == 1 && prompt.Kind.Length > 0 && !cardsOnly
                     ? $"{source}: craft - choose {article} {prompt.Kind} you control or {article} {prompt.Kind} card from your graveyard to exile"
                     : $"{source}: craft - choose {prompt.Count} from among {materials} to exile"
+            // A part of a cost says what it is in its own words; a keyword action's ("collect evidence 4") with what it takes.
+            : prompt.Pays.Length > 0
+            ? $"{source}: {char.ToLowerInvariant(prompt.Pays[0])}{prompt.Pays[1..]}"
+                + (prompt.MinimumManaValue > 0 && prompt.Kind.Length == 0 ? $" - choose cards with total {total} {prompt.MinimumManaValue} or more to {verb}" : string.Empty)
             : prompt.MinimumPower > 0
             ? $"{source}: choose creatures with total power {prompt.MinimumPower} or more to tap"
             : prompt.MinimumManaValue > 0

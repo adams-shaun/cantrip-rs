@@ -52,7 +52,7 @@ fn bounded(g: &mut dyn Rules, item: &StackItem) -> Result<(), Suspend> {
         if x > 0 { options.push(ActionOption::simple(ActionKind::DecreaseX)); }
         let answer = g.ask(item.controller, RequestKind::UnlessPays {
             source: item.object, subject: item.object, total: ManaCost::ZERO, remaining: ManaCost::ZERO,
-            life: 0, life_payable: true, question: &ASK, payment: &ASK, options, x: Some(x), x_most: Some(2), times: None, removes: None, evidence: false,
+            life: 0, life_payable: true, question: &ASK, payment: &ASK, options, x: Some(x), x_most: Some(2), times: None, removes: None, parts: Box::default(), x_of_part: false,
         })?;
         match answer {
             Answer::Act(action) if action.kind == ActionKind::IncreaseX => x += 1,

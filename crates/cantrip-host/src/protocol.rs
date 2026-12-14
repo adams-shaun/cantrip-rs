@@ -1470,6 +1470,10 @@ pub struct ChooseCardsPrompt {
     pub count_kind: CountKindView,
     /// What the rule's parts ask, each in the words a caption puts after the noun ("with total mana value 6 or less").
     pub words: Vec<String>,
+    /// What the choice pays, where it is a part of a cost: what the player does, in the part's own words ("Collect evidence 4").
+    /// Empty for any other choice.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub pays: String,
     /// The rule's verdict on choosing nothing yet: whether that is an answer, and which cards may be picked first. Every pick
     /// after is asked of the host (`Check`).
     pub verdict: SelectionVerdictView,
@@ -1550,10 +1554,13 @@ pub struct UnlessPaysPrompt {
     /// removes `X` of them, and `Total` has no part of it. Empty for an X of mana, and for any other cost.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub x_counter: String,
-    /// For an X that is "collect evidence X" (CR 701.59a, 107.3f): paying exiles cards with total mana value `X` or more from
-    /// the payer's graveyard, and `Total` has no part of it. False for any other payment.
+    /// What the payment asks beside its mana and life, each part of it in its own words, with the X so far put in ("Collect
+    /// evidence 4"). `Total` has no part of it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<String>,
+    /// The X is the number of one of `parts` (CR 107.3f), as "collect evidence X", and no mana.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub x_collects_evidence: bool,
+    pub x_of_part: bool,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]

@@ -645,8 +645,9 @@ pub enum RequestKind {
     /// (`VariableCost::RemoveAnyNumberOfCounters`, CR 118.3) rather than mana - paying removes X of them, and `total` has no
     /// part of it. `None` for any other cost.
     ///
-    /// `evidence` is set when the X is "collect evidence X" (a part of the cost with X as its number, CR 701.59a, 107.3f) rather than mana:
-    /// paying exiles cards with total mana value X or more from the payer's graveyard, and `total` has no part of it.
+    /// `parts` is what the cost asks by rules of its own (`Cost::parts`), each in its words with the X so far put in ("Collect
+    /// evidence 4"), and `x_of_part` is set when the X is the number of one of them (CR 107.3f) rather than mana. `total` has no
+    /// part of them.
     UnlessPays {
         source: ObjectId,
         subject: ObjectId,
@@ -661,7 +662,8 @@ pub enum RequestKind {
         x_most: Option<u32>,
         times: Option<u32>,
         removes: Option<CounterKind>,
-        evidence: bool,
+        parts: Box<[String]>,
+        x_of_part: bool,
     },
     /// A mana ability to activate because the resolving `source` says to (CR 117.2e, 605.3a): "target player activates a mana
     /// ability of each land they control" (Drain Power). `options` are the mana abilities of the permanents it names that the

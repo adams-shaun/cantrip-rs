@@ -1,5 +1,6 @@
 //! A cost paid as a spell or ability resolves (CR 118.12): "may pay", "unless [player] pays".
 
+use cantrip_api::pay::Payment;
 use cantrip_api::*;
 
 use crate::{Cx, R, static_rules, Stop};
@@ -315,15 +316,16 @@ fn pay_during_resolution_inner(
         let shown_x = x.filter(|_| x_chosen);
         // A counter count is X's when the X removes counters from the source: the payer reads what X removes, not mana.
         let removes = match cost.variable { Some(VariableCost::RemoveAnyNumberOfCounters(kind)) if shown_x.is_some() => Some(kind), _ => None };
-        // A collect evidence X is X's too: the payer reads the evidence X collects, not mana.
-        let evidence = part_x && shown_x.is_some();
+        // What a part of its own asks, in its words: an X that is its number is no mana.
+        let asker = asking(cx, payer, source);
+        let parts = cost.parts.iter().map(|part| (part.rule.words)(cx, &Payment::new(asker, None, part.n, &[]))).collect();
         let shown_most = x_most.filter(|_| x_chosen && times.is_none());
         // The words as they stand now: a mana ability activated since the last ask may have changed what declining does
         // (`Wording`); the payment stays the one it is.
         let question = wording.words(cx);
         let ask = RequestKind::UnlessPays {
             source, subject, total, remaining, life, life_payable, question, payment: wording.question, options,
-            x: shown_x, x_most: shown_most, times, removes, evidence,
+            x: shown_x, x_most: shown_most, times, removes, parts, x_of_part: part_x && shown_x.is_some(),
         };
         let Some(answer) = cx.ask_paying(payer, ask, false)? else { continue };
         let Answer::Act(action) = answer else { return Ok(None) };

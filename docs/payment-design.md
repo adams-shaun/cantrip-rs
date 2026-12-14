@@ -399,6 +399,9 @@ and the resolution's list are in the executor; payments' askers are named. What 
 - The offer's question for a part is asked on a copy of the board without what may be gone by then, as the old fields' are, so
   a part needs nothing of the offer (`payable_between`). It goes with the offer's payability (the owner's decision above), and
   `Payment::arriving` isn't built.
+- A part's `words` go out where its objects are chosen (`Selection::pays`, the prompt's `Pays`) and in the question whether to pay
+  it as something resolves (`UnlessPays::parts`), with whether the X there is a part's number (`x_of_part`, which replaced a flag
+  for evidence alone).
 
 **3. The offer**, before the families so they don't carry the exploration with them.
    - a. `Seen`, `position()`, and the `Query` methods `Cx` overrides, each starting as "everything". About 20 core files,

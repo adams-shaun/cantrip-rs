@@ -654,16 +654,16 @@ public sealed class Decisions
                 _paying = picked > 0;
                 _xWanted = Math.Max(0, picked - 1);
             }
-            else if (prompt.ChoosingX && prompt.XCollectsEvidence)
+            else if (prompt.ChoosingX && prompt.XOfPart)
             {
-                // "You may collect evidence X" (CR 701.59a): X is the total mana value of the cards exiled from your graveyard,
-                // up to what its cards other than the source add up to - not mana.
+                // "You may collect evidence X" (CR 701.59a, 107.3f): X is the number of a part of the cost, not mana. Each part
+                // printed with one is paid from your graveyard, so X goes up to what its cards other than the source add up to.
                 int most = client.Zone(ZoneKindView.Graveyard, client.Seat).Where(card => card.Handle != prompt.Source).Sum(card => Math.Max(0, card.ManaValue));
                 int picked = One(new Question
                 {
                     Heading = $"{source}: {question}{(detail.Length > 0 ? $" ({detail}.)" : string.Empty)}{no} "
-                        + $"X is yours to choose: collecting evidence X exiles cards with total mana value X or more from your graveyard, whose cards add up to {most}. How much X do you collect?",
-                    Choices = ["Don't collect evidence.", .. Enumerable.Range(0, most + 1).Select(x => $"Collect evidence X = {x}.")],
+                        + $"X is yours to choose, and is no mana: at X = {prompt.X}, paying is to {prompt.PartsText()}. The cards of your graveyard have total mana value {most}. What is X?",
+                    Choices = ["Don't pay.", .. Enumerable.Range(0, most + 1).Select(x => $"Pay with X = {x}.")],
                 });
                 _paying = picked > 0;
                 _xWanted = Math.Max(0, picked - 1);
@@ -1633,6 +1633,12 @@ public sealed class Decisions
         string budget = prompt.MaximumManaValue > 0 || prompt.Purpose == CardChoicePurposeView.CastCopyFreeWithin
             ? $" The spells you cast this way have a total mana value of at most {prompt.MaximumManaValue} left."
             : string.Empty;
+
+        // A part of a cost says in its own words what paying it is.
+        if (prompt.Pays.Length > 0)
+        {
+            return $"{source}: {char.ToLowerInvariant(prompt.Pays[0])}{prompt.Pays[1..]}, to pay its cost.";
+        }
 
         return prompt.Purpose switch
         {

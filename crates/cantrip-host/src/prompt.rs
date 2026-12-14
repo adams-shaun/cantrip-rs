@@ -1264,7 +1264,7 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
                 ..Default::default()
             })
         }
-        RequestKind::UnlessPays { source, subject, total, remaining, life, life_payable, question, options, x, x_most, times, removes, evidence, .. } => PromptPayload::UnlessPaysPromptMessage(UnlessPaysPrompt {
+        RequestKind::UnlessPays { source, subject, total, remaining, life, life_payable, question, options, x, x_most, times, removes, parts, x_of_part, .. } => PromptPayload::UnlessPaysPromptMessage(UnlessPaysPrompt {
             remaining_snow: remaining.snow,
             player,
             source: source_handle(game, handles, *source),
@@ -1296,8 +1296,10 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
             },
             // An X that is a number of counters removed from the source (Tetravus), named as the counters on the table are.
             x_counter: removes.map_or_else(String::new, |kind| kind.name().to_string()),
-            // An X that is collect evidence X (Incinerator of the Guilty): paying exiles cards with total mana value X or more.
-            x_collects_evidence: *evidence,
+            // What the cost asks by rules of its own, in their words, and whether X is the number of one (Incinerator of the Guilty's
+            // "collect evidence X").
+            parts: parts.to_vec(),
+            x_of_part: *x_of_part,
         }),
         // The protocol already shows an unrestricted, non-targeted set choice. Keep that presentation for pile
         // separation while the engine asks and validates it through its selection rule.
@@ -1334,6 +1336,7 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
                 minimum_power: if power { least } else { 0 },
                 powers: if power { worth.clone() } else { Vec::new() },
                 // Anything but mana value is named for the caption ("black mana symbols").
+                pays: rule.pays.clone().unwrap_or_default(),
                 kind: if power || goal.of == "mana value" { String::new() } else { goal.of.into() },
                 minimum_mana_value: if power { 0 } else { least },
                 mana_values: if power { Vec::new() } else { worth },
@@ -1360,6 +1363,7 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
                 count: count_shown(rule.count, &verdict),
                 count_kind: count_kind_view(rule.count),
                 words: rule_words(game, *source, request.words(), rule.parts()),
+                pays: rule.pays.clone().unwrap_or_default(),
                 mana_values: if tally.is_some() { cards.iter().map(|&c| wire(game.mana_value(c))).collect() } else { Vec::new() },
                 maximum_total_mana_value: tally.map(wire),
                 // Blight (CR 701.68a) is a creature you control; behold (CR 701.4a) names its quality ("Dragon"): the
@@ -2687,7 +2691,7 @@ mod tests {
         let unless = |x: Option<u32>, x_most: Option<u32>, total: u32| Request { id: 1, player: PlayerId(0), may_cancel: false, words: None,
             kind: RequestKind::UnlessPays { source: hand[0], subject: hand[0], total: ManaCost { generic: total, ..ManaCost::ZERO },
                 remaining: ManaCost::ZERO, life: 0, life_payable: true, question: &ASK, payment: &ASK, options: Vec::new(), x, x_most, times: None,
-                removes: None, evidence: false } };
+                removes: None, parts: Box::default(), x_of_part: false } };
         let (payload, _) = prompt(&game, &unless(Some(2), Some(3), 2), &mut HandleSpace::new()).unwrap();
         let PromptPayload::UnlessPaysPromptMessage(p) = payload else { panic!("a payment") };
         assert!(p.choosing_x);
@@ -2699,6 +2703,32 @@ mod tests {
         assert_eq!((p.most_x, p.total.as_str()), (None, "{2}"));
         assert!(!serde_json::to_string(&p).unwrap().contains("MostX"));
     }
+    /// A part of a cost says what it is in its own words: where its objects are chosen, with the total they must come to, and in the
+    /// question whether to pay it as something resolves, where an X that is its number is said to be.
+    #[test]
+    fn a_part_of_a_cost_goes_out_in_its_own_words() {
+        static ASK: Question = Question::new("Pay", "pay {cost}?", "", "Pay {cost}", "Don't pay");
+        let (game, hand) = game_with(&["Forest", "Forest"]);
+        let request = |kind| Request { id: 1, player: PlayerId(0), may_cancel: false, words: None, kind };
+        let choose = |of: &'static str, words: &str| {
+            let rule = Selection { goal: Some(cantrip_state::Goal { least: 3, of, worth: vec![2, 1] }), pays: Some(words.into()), ..Selection::new(Count::AnyNumber) };
+            let ask = request(RequestKind::ChooseCards { source: hand[0], purpose: Purpose::ExileToPay, cards: hand.clone(), rule: Box::new(rule) });
+            let (payload, _) = prompt(&game, &ask, &mut HandleSpace::new()).unwrap();
+            let PromptPayload::ChooseCardsPromptMessage(p) = payload else { panic!("a choice of cards") };
+            assert!(!p.verdict.complete, "none comes to 3");
+            (p.pays, p.kind, p.minimum_power, p.powers, p.minimum_mana_value, p.mana_values)
+        };
+        assert_eq!(choose("power", "Tap creatures"), ("Tap creatures".into(), "".into(), 3, vec![2, 1], 0, vec![]));
+        assert_eq!(choose("mana value", "Collect evidence 3"), ("Collect evidence 3".into(), "".into(), 0, vec![], 3, vec![2, 1]));
+        assert_eq!(choose("black mana symbols", "Exile cards"), ("Exile cards".into(), "black mana symbols".into(), 0, vec![], 3, vec![2, 1]));
+
+        let ask = request(RequestKind::UnlessPays { source: hand[0], subject: hand[0], total: ManaCost::ZERO, remaining: ManaCost::ZERO, life: 0, life_payable: true,
+            question: &ASK, payment: &ASK, options: Vec::new(), x: Some(3), x_most: None, times: None, removes: None, parts: Box::new(["Collect evidence 3".into()]), x_of_part: true });
+        let (payload, _) = prompt(&game, &ask, &mut HandleSpace::new()).unwrap();
+        let json = serde_json::to_value(payload).unwrap();
+        assert_eq!((&json["Parts"], &json["XOfPart"]), (&serde_json::json!(["Collect evidence 3"]), &serde_json::json!(true)));
+    }
+
     /// Under Sphere of Safety, "unless their controller pays {X} for each of those creatures" (CR 107.3c), each attack's cost
     /// goes out saying it contains {X} though its text is the mana it comes to, and the advice on the mana for a total says
     /// Rosheen Meanderer's four, "only on costs that contain {X}", pay a total with it and none without (CR 106.6, 508.1h):
@@ -3877,7 +3907,7 @@ mod tests {
             let request = Request { id: 1, player: PlayerId(0), may_cancel: false, words: Some(Box::new(words)),
                 kind: RequestKind::UnlessPays { source: elves, subject: elves, total: ManaCost { generic: 1, ..ManaCost::ZERO },
                     remaining: ManaCost::ZERO, life: 0, life_payable: true, question: &PAY, payment: &PAY, options: Vec::new(), x: None, x_most: None,
-                    times: None, removes: None, evidence: false } };
+                    times: None, removes: None, parts: Box::default(), x_of_part: false } };
             let PromptPayload::UnlessPaysPromptMessage(p) = prompt(&game, &request, &mut HandleSpace::new()).expect("a prompt").0 else { panic!("a payment") };
             p.question
         };
