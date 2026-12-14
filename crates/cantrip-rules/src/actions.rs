@@ -80,6 +80,9 @@ pub(crate) fn spell_chars_as_cast(cx: &mut Cx, card: ObjectId, way: u8, player: 
 /// stack for the moment (`ops::as_cast`), and only for the card, face and way the offer asks about, once each. An answer
 /// not yet judged is taken as the card where it is, and the question is asked again once it is judged, if it turns out
 /// otherwise (`judge_spells_as_cast`).
+///
+/// The ability given to the card by which it would be cast (CR 400.7g) is the one thing known of the spell with nothing put on
+/// the stack: what is asked while the casts of a card are judged (`casting`) is answered of them (`has_granted_way_as_cast`).
 #[derive(Default)]
 pub(crate) struct SpellsAsCast {
     open: bool,
@@ -87,8 +90,10 @@ pub(crate) struct SpellsAsCast {
     /// A static ability that functions outside the battlefield exists, or one that gives spells abilities as they are cast
     /// (`spells_changed`).
     everywhere: bool,
-    /// The way the casts the offer judges now are by, where it gives the spell layer effects (`way_with_spell_effects`), set
-    /// for the length of those casts (`Offer::by_way`); none otherwise.
+    /// The card whose casts are being judged now, and the way they are by where the spell has something of it (`way_of_spell`),
+    /// for the length of `judging_cast`: what is asked of that card then is asked of the spell it would be
+    /// (`has_granted_way_as_cast`). Set as well while an effect that resolves has a card cast, with the offer closed.
+    casting: Option<ObjectId>,
     way: Option<Grant>,
     /// The question is asked with sorcery timing (CR 307.5): whether a cast is as though it had flash changes only which
     /// pass of the offer makes it, so it is not judged.
@@ -108,8 +113,8 @@ pub(crate) struct SpellsAsCast {
     later: later::Shared,
 }
 
-/// A card, the face it would be cast as (`None`: the card itself) and the way giving the spell layer effects it would be
-/// cast by (`SpellsAsCast::way`), as `SpellsAsCast` keeps what it judges of them.
+/// A card, the face it would be cast as (`None`: the card itself) and the way it would be cast by where the spell has
+/// something of it (`SpellsAsCast::way`), as `SpellsAsCast` keeps what it judges of them.
 type SpellFace = (ObjectId, Option<CardId>, Option<Grant>);
 
 impl SpellsAsCast {
@@ -125,9 +130,10 @@ impl SpellsAsCast {
         }
     }
 
-    /// Whether the spell `card` would be may differ from the card where it is: see the type.
+    /// Whether the spell `card` would be may differ from the card where it is: see the type. The ability the way itself is
+    /// (CR 400.7g) is none of its characteristics the layers give: `has_granted_way_as_cast` says it.
     fn judged(&self, cx: &Cx, card: ObjectId) -> bool {
-        self.everywhere || self.way.is_some() || own_characteristic_defining(cx, card)
+        self.everywhere || self.way.is_some_and(|g| way_changes_spell(cx.s(), cx.cards(), g, self.player)) || own_characteristic_defining(cx, card)
     }
 }
 
@@ -576,7 +582,7 @@ fn casts_forbidden_on_the_stack(cx: &mut Cx, player: PlayerId, options: &mut Vec
     for o in std::mem::take(options) {
         let cast = match (o.kind, o.source) {
             (ActionKind::CastSpell, Some(card)) => Some((
-                (card, cast_face_id(cx, card, o.index), way_with_spell_effects(cx.s(), cx.cards(), o.granted_by, player)),
+                (card, cast_face_id(cx, card, o.index), way_of_spell(cx.s(), cx.cards(), o.granted_by, player)),
                 cast_announces_x(cx, player, &o, card),
             )),
             (ActionKind::ActivateAbility, Some(card)) if suspends(cx, card, o.index) => Some(((card, None, None), false)),
@@ -625,7 +631,7 @@ fn forbidden_as_cast(cx: &mut Cx, bans: &static_rules::SpellBans, card: ObjectId
         return false;
     }
     if bans.legendary_only_and_local()
-        && by.is_none()
+        && by.is_none_or(|g| !way_changes_spell(cx.s(), cx.cards(), g, player))
         && !own_characteristic_defining(cx, card)
         && !cx.s().effects.iter().any(|e| e.affected == card)
     {
@@ -729,7 +735,7 @@ fn casts_judged_on_the_stack(cx: &mut Cx, player: PlayerId, options: &mut Vec<Ac
                 kept.push(o);
                 continue;
             }
-            let by = way_with_spell_effects(cx.s(), cx.cards(), o.granted_by, player);
+            let by = way_of_spell(cx.s(), cx.cards(), o.granted_by, player);
             let (legal, candidates) = ops::as_cast(cx, card, face_id, by, player, |cx| {
                 let mut there = ActionOption::on(ActionKind::CastSpell, card, way);
                 let legal = offer_spell(cx, &Asker::spell(card, player), face, &mut there);
@@ -6359,7 +6365,8 @@ impl Query for AsFace<'_> {
     }
 
     fn has_granted_way(&self, card: ObjectId) -> bool {
-        self.cx.has_granted_way(card)
+        let as_cast = (card == self.spell).then(|| has_granted_way_as_cast(self.cx, card, Some(self.face))).flatten();
+        as_cast.unwrap_or_else(|| self.cx.has_granted_way(card))
     }
 
     fn mana_could_pay(&self, mana: &[(Mana, u32, bool)], at_most: u32, cost: &ManaCost) -> bool {
@@ -13084,14 +13091,67 @@ fn usable_cost(way: &GrantedWay, q: &dyn Query, asker: &Asker, card: ObjectId, p
 
 /// `Query::has_granted_way`: a way a permanent or an emblem gives `card` that is no permission (`GrantedWay::permission`),
 /// from the zone the card is in, whose cost the card has there - asked with its owner as the one who would cast it, as "your
-/// graveyard" and "your hand" are its owner's (CR 404.1, 402.1).
+/// graveyard" and "your hand" are its owner's (CR 404.1, 402.1). Of a spell, the one it was cast by (CR 400.7g,
+/// `EffectKind::GivenWay`), or an alternative cost given to it as the spell its caster cast (`spell_has_given_alternative`).
 pub(crate) fn has_granted_way(q: &dyn Query, cards: &CardTable, card: ObjectId) -> bool {
     let obj = q.state().obj(card);
     let zone = obj.zone.kind();
+    if zone == ZoneKind::Stack {
+        // A copy was cast by nobody (CR 707.10), and from no zone.
+        return q.state().effects.iter().any(|e| e.affected == card && matches!(e.kind, EffectKind::GivenWay(_)))
+            || obj.cast_from.is_some() && {
+                let caster = q.history().cast_of(card).map_or(obj.controller, |c| c.player);
+                spell_has_given_alternative(q, cards, card, None, caster, None)
+            };
+    }
     let _others = q.others_text();
     granted_ways_of(cards, q.state(), q.events())
         .iter()
         .any(|w| !w.what.permission && w.what.from == zone && (w.what.cost)(q, &w.asker(), card, obj.owner).is_some())
+}
+
+/// `Query::has_granted_way` of `card` while a cast of it is judged (`judging_cast`), before it is made: as the spell it would
+/// be, which has the ability given to its card that it is cast by and none other the card has where it is (CR 400.7g), so a
+/// card Underworld Breach gives escape is judged without it where Yawgmoth's Will has it cast. `face`: the face it would be
+/// cast as (`None`: the card itself), which what is given to spells is judged on (CR 601.3e): a legendary card cast face down
+/// is no legendary spell Amazing Spider-Man gives web-slinging. `None` at any other time.
+pub(crate) fn has_granted_way_as_cast(cx: &Cx, card: ObjectId, face: Option<CardId>) -> Option<bool> {
+    let (way, player) = {
+        let t = cx.g.spells_as_cast.borrow();
+        if t.casting != Some(card) {
+            return None;
+        }
+        (t.way, t.player)
+    };
+    Some(given_way_cast_by(cx, way, player, card).is_some() || spell_has_given_alternative(cx, cx.cards(), card, face, player, spell_chars(cx, card, face)))
+}
+
+/// Whether a permanent gives `card`, as the spell `caster` casts, an alternative cost that is an ability of the spell's: "each
+/// legendary spell you cast that's one or more colors has web-slinging {G}{W}{U}" (Amazing Spider-Man; CR 702.188a, 113.6d).
+/// One a permanent lets its controller pay ("you may cast spells ... without paying their mana costs", Omniscience) is the
+/// permanent's ability (`WayKind::Other`). `face`, `spell`: the face it would be cast as (`None`: as it is) and the
+/// characteristics the spell would have, as `alternatives_for` reads them.
+fn spell_has_given_alternative(q: &dyn Query, cards: &CardTable, card: ObjectId, face: Option<CardId>, caster: PlayerId, spell: Option<Chars>) -> bool {
+    let mut given = spell_alternatives_of(cards, q.state(), q.events());
+    given.retain(|a| a.what.kind != WayKind::Other);
+    let judged = cards.get(face.unwrap_or(q.state().obj(card).card));
+    !given.is_empty() && !alternatives_for(q, cards, &given, caster, card, judged, face.is_none(), spell).is_empty()
+}
+
+/// Runs `f`, which judges casts `player` may make of `card` by the way `by` names (`None`: by the rules, a permission of the
+/// rules' or the effect that has it cast), with what it asks of the card asked of the spell it would be cast that way: the
+/// layer effects the way gives it as it is cast (`GrantedWay::spell_effects`, Herald's Horn's "creature spells you cast of the
+/// chosen type", CR 601.2f), and the ability the way is (CR 400.7g) - as the cast puts them on it (`give_way_spell_effects`).
+fn judging_cast<T>(cx: &Cx, card: ObjectId, by: Option<Grant>, player: PlayerId, f: impl FnOnce() -> T) -> T {
+    let way = way_of_spell(cx.s(), cx.cards(), by, player);
+    let set = |casting, way, player| {
+        let mut t = cx.g.spells_as_cast.borrow_mut();
+        (std::mem::replace(&mut t.casting, casting), std::mem::replace(&mut t.way, way), std::mem::replace(&mut t.player, player))
+    };
+    let (casting, outer, asked) = set(Some(card), way, player);
+    let done = f();
+    set(casting, outer, asked);
+    done
 }
 
 /// The ways the permanents on the battlefield give cards in graveyards and hands to be cast (CR 604, 118.9): those their
@@ -13208,10 +13268,42 @@ fn named_way(s: &GameState, cards: &CardTable, g: Grant, player: PlayerId) -> Op
     named(s, cards, g, |d| d.granted_ways, g.ability.as_granted_way())
 }
 
-/// The way `by` names that `player` casts by, where it makes the spell more than the card (`GrantedWay::spell_effects`, `gains`):
-/// `by` itself, as `SpellsAsCast` tells the spells it judges apart. `None` for any other way and for a cast by none.
-fn way_with_spell_effects(s: &GameState, cards: &CardTable, by: Option<Grant>, player: PlayerId) -> Option<Grant> {
-    by.filter(|&g| named_way(s, cards, g, player).is_some_and(|w| !w.what.spell_effects.is_empty() || w.what.gains.is_some()))
+/// Whether the way `g` names that `player` casts by puts layer effects on the spell (`GrantedWay::spell_effects`, `gains`).
+fn way_changes_spell(s: &GameState, cards: &CardTable, g: Grant, player: PlayerId) -> bool {
+    named_way(s, cards, g, player).is_some_and(|w| !w.what.spell_effects.is_empty() || w.what.gains.is_some())
+}
+
+/// Whether the way `g` names that `player` casts a card by is an ability the card was given (CR 400.7g): a way a permanent or
+/// an effect gives that is no permission (`GrantedWay::permission`), and a retrace the card does not print (Wrenn and Six).
+fn way_given_to_card(s: &GameState, cards: &CardTable, g: Grant, player: PlayerId) -> bool {
+    if g.ability.is_retrace() {
+        return !cards.get(g.ability.card).printed_keywords().has(Keyword::Retrace);
+    }
+    named_way(s, cards, g, player).is_some_and(|w| !w.what.permission)
+}
+
+/// The way `by` names that `player` casts by, where the spell has something of it: what it makes the spell
+/// (`way_changes_spell`) or the ability it is (`way_given_to_card`). `by` itself, as `SpellsAsCast` tells the spells it judges
+/// apart. `None` for any other way and for a cast by none.
+fn way_of_spell(s: &GameState, cards: &CardTable, by: Option<Grant>, player: PlayerId) -> Option<Grant> {
+    by.filter(|&g| way_changes_spell(s, cards, g, player) || way_given_to_card(s, cards, g, player))
+}
+
+/// The ability given to `card` that `player` casts it by (CR 400.7g): the way `by` names (`way_given_to_card`), or the one
+/// whose own instruction has the card cast as it resolves - the miracle a permanent gave it (CR 702.94a: Molecule Man) or the
+/// suspend an effect did (CR 702.62a: Taigam, Master Opportunist). An ability the card prints is in the spell's text.
+fn given_way_cast_by(cx: &Cx, by: Option<Grant>, player: PlayerId, card: ObjectId) -> Option<AbilityRef> {
+    if let Some(g) = by {
+        return way_given_to_card(cx.s(), cx.cards(), g, player).then_some(g.ability);
+    }
+    let item = cx.instructing().filter(|i| i.kind == StackKind::Triggered && i.object == card)?;
+    let suspend = AbilityRef { card: cx.cards().intrinsic, index: cantrip_api::intrinsic::SUSPEND_CAST };
+    let given = if item.ability.is_miracle() {
+        Miracle::of_data(cx, card, item.data).is_some_and(|m| m.granter.is_some())
+    } else {
+        item.ability == suspend && cx.card(cx.s().obj(card).card).suspend.is_none()
+    };
+    given.then_some(item.ability)
 }
 
 /// "If you cast a spell this way, it is a [subtype] in addition to its other types" (`GrantedWay::spell_effects`, CR 613.1d,
@@ -13221,16 +13313,25 @@ fn way_with_spell_effects(s: &GameState, cards: &CardTable, by: Option<Grant>, p
 /// as it is cast (`cast`), and on the spell it would be as it is judged before (`ops::as_cast`), so the offer, the cost
 /// changes it reads (CR 601.2f: Herald's Horn) and the spell cast agree. Whether there were any.
 ///
+/// And the ability itself by which it is cast, where its card (`card`, which became `spell`) was given one (CR 400.7g,
+/// `given_way_cast_by`, `EffectKind::GivenWay`).
+///
 /// Each names the words of the text that gives the way (CR 612.1, 612.2, `EffectKind::worded`): a way a resolved ability
 /// gave, that ability's as it resolved (`Given::words`: a text change on the Tomb of Aclazotz before it is activated
 /// changes the Vampire it names, one after changes nothing the ability did, CR 113.7a, 611.2c); a static ability's, its
 /// source's as the spell is cast. Made as it is cast, the effect then names the type it names for good. An ability it gives
 /// keeps those words with it (`ContinuousEffect::words`).
-pub(crate) fn give_way_spell_effects(cx: &mut Cx, by: Option<Grant>, player: PlayerId, spell: ObjectId) -> bool {
-    let Some(g) = by else { return false };
-    let Some(way) = named_way(cx.s(), cx.cards(), g, player) else { return false };
+pub(crate) fn give_way_spell_effects(cx: &mut Cx, by: Option<Grant>, player: PlayerId, card: ObjectId, spell: ObjectId) -> bool {
+    let given = given_way_cast_by(cx, by, player, card);
+    if let Some(ability) = given {
+        let (source, timestamp) = (by.map_or(card, |g| g.object), cx.st().timestamp());
+        let kind = EffectKind::GivenWay(ability);
+        cx.st().effect_push(ContinuousEffect { source, controller: player, timestamp, affected: spell, kind, duration: Duration::Indefinite, words: Words::NONE });
+    }
+    let Some(g) = by else { return given.is_some() };
+    let Some(way) = named_way(cx.s(), cx.cards(), g, player) else { return given.is_some() };
     if way.what.spell_effects.is_empty() && way.what.gains.is_none() {
-        return false;
+        return given.is_some();
     }
     let words = way_words(cx, &way);
     let timestamp = way_timestamp(cx, &way);
@@ -14008,18 +14109,6 @@ impl<'a> Offer<'a> {
         Speed { cx: self.cx, card, player: self.player }
     }
 
-    /// Runs `f`, the casts it judges being by the way `by` names (`None`: by the rules or a permission alone): where that way
-    /// gives the spell layer effects as it is cast (`GrantedWay::spell_effects`), what reads the spell - its total cost (CR
-    /// 601.2f: Herald's Horn's "creature spells you cast of the chosen type"), its speed - reads it with them
-    /// (`SpellsAsCast::way`), as the cast puts them on it (`give_way_spell_effects`).
-    fn by_way<T>(&self, by: Option<Grant>, f: impl FnOnce() -> T) -> T {
-        let way = way_with_spell_effects(self.cx.s(), self.cx.cards(), by, self.player);
-        let outer = std::mem::replace(&mut self.cx.g.spells_as_cast.borrow_mut().way, way);
-        let done = f();
-        self.cx.g.spells_as_cast.borrow_mut().way = outer;
-        done
-    }
-
     fn asker(&self, card: ObjectId) -> Asker {
         Asker { instance: None, source: card, controller: self.player, by: None, spell: true }
     }
@@ -14276,7 +14365,7 @@ impl<'a> Offer<'a> {
             _ => {}
         }
         for route in self.routes(card, zone, def) {
-            self.by_way(route.by, || self.by_route(card, def, &route, |way| way.from == ZoneKind::Hand && !way.only_from, options));
+            judging_cast(cx, card, route.by, player, || self.by_route(card, def, &route, |way| way.from == ZoneKind::Hand && !way.only_from, options));
         }
         if own && matches!(zone.kind(), ZoneKind::Graveyard | ZoneKind::Hand | ZoneKind::Sideboard) {
             self.granted_ways(card, def, zone, options);
@@ -14447,8 +14536,8 @@ impl<'a> Offer<'a> {
                 if way.what.flashback && !instant_or_sorcery(face) {
                     continue;
                 }
-                // The spell it would be is the one this way casts (`by_way`): its speed and its total cost read it.
-                self.by_way(Some(way.grant), || {
+                // The spell it would be is the one this way casts: its speed and its total cost read it.
+                judging_cast(cx, card, Some(way.grant), player, || {
                     // A way for any time an instant could be cast (sneak, CR 702.190a) is offered then, whatever the card is;
                     // the card's own "as though it had flash if you pay {2} more" goes with the instants, its cost owed below
                     // (CR 601.2b).
@@ -14507,13 +14596,13 @@ fn castable_ways(cx: &Cx, player: PlayerId, available: &std::cell::OnceCell<Avai
             if zone.is(ZoneKind::Command) && (cx.s().obj(card).owner != player || !cx.s().obj(card).commander) {
                 continue;
             }
-            offer.card(card, zone, options);
+            judging_cast(cx, card, None, player, || offer.card(card, zone, options));
         }
     }
     // The cards outside the game a way a permanent gives reaches (CR 400.11b, 604.1).
     if !barred.contains(Zone::sideboard(player)) {
         for card in outside_reached(cx, player) {
-            offer.card(card, Zone::sideboard(player), options);
+            judging_cast(cx, card, None, player, || offer.card(card, Zone::sideboard(player), options));
         }
     }
     // The top card of the library, for a player a permanent or a resolved effect lets cast spells from there (CR 601.3): for
@@ -14535,7 +14624,7 @@ fn castable_ways(cx: &Cx, player: PlayerId, available: &std::cell::OnceCell<Avai
             let def = cx.card(cx.s().obj(top).card);
             if def.can_be_cast() && cast_only_if_met(cx, def, &offer.asker(top)) {
                 for route in &routes {
-                    offer.by_route(top, def, route, |way| way.from == ZoneKind::Hand && !way.only_from, options);
+                    judging_cast(cx, top, route.by, player, || offer.by_route(top, def, route, |way| way.from == ZoneKind::Hand && !way.only_from, options));
                 }
             }
         }
@@ -15668,8 +15757,8 @@ fn cast(
         cx.state_changed();
     }
     // "If you cast a spell this way, it is a [subtype] in addition to its other types", "if you do, it gains [ability]" (Serra
-    // Paragon): as the offer judged it (`ops::as_cast`).
-    if give_way_spell_effects(cx, by.by, player, spell) {
+    // Paragon), and the ability given to its card that it is cast by (CR 400.7g): as the offer judged it (`ops::as_cast`).
+    if give_way_spell_effects(cx, by.by, player, card, spell) {
         cx.state_changed();
     }
     // A way a resolved ability gave for one card is used up by the cast (CR 611.2a), one effect of the source's at a time, and
@@ -16956,7 +17045,7 @@ fn cost_choices(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u8, terms: C
     let face_down = face_down_values_of(whole, way).is_some();
     // So is the bestow cost of one cast bestowed (CR 702.103a).
     if way == WAY_BESTOW {
-        let open = !terms.if_able || could_pay_cast(cx, card, player, face, way, whole.bestow_cost, false, terms, false);
+        let open = !terms.if_able || could_pay_cast(cx, card, player, face, way, None, whole.bestow_cost, false, terms, false);
         return if open { vec![(Label::Bestow(cx.cards().current(cx.s().obj(card))), way, CostFrom::Card)] } else { Vec::new() };
     }
     // Only its overload cost casts the card where it has no legal target (CR 702.96b, 601.2c).
@@ -17043,7 +17132,8 @@ fn cost_choices(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u8, terms: C
                 (CostFrom::Card, Label::Overload(_)) => (whole.overload.unwrap_or(face.cost), false, false),
                 _ => (face.cost, true, false),
             };
-            could_pay_cast(cx, card, player, face, *way, mana, mana_cost, terms, taking)
+            let by = if let CostFrom::Way(w) = given { Some(w.grant) } else { None };
+            could_pay_cast(cx, card, player, face, *way, by, mana, mana_cost, terms, taking)
         });
     }
     choices
@@ -17060,9 +17150,21 @@ fn cost_choices(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u8, terms: C
 /// by (`required`) ends whatever it says. `mana_cost`: whether `mana` is the face's mana cost, whose share a rule of the
 /// caster's for paying one spell's mana cost reaches as the cast keeps it apart (`mana_cost_share_judged`, CR 601.2f, 609.4b):
 /// the same share the priority offers judge (`Offer::offer`). `taking`: the cost cast for takes a permanent beside the card's
-/// own costs (`spell_takes`).
+/// own costs (`spell_takes`). `by`: the way a permanent gives it that the cost is (`CostFrom::Way`), which the spell has (CR
+/// 400.7g, `judging_cast`).
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn could_pay_cast(cx: &Cx, card: ObjectId, player: PlayerId, face: &'static CardDef, way: u8, mana: ManaCost, mana_cost: bool, terms: CastTerms, taking: bool) -> bool {
+pub(crate) fn could_pay_cast(
+    cx: &Cx,
+    card: ObjectId,
+    player: PlayerId,
+    face: &'static CardDef,
+    way: u8,
+    by: Option<Grant>,
+    mana: ManaCost,
+    mana_cost: bool,
+    terms: CastTerms,
+    taking: bool,
+) -> bool {
     if !extra_payable(cx, card, player, face) {
         return false;
     }
@@ -17077,7 +17179,7 @@ pub(crate) fn could_pay_cast(cx: &Cx, card: ObjectId, player: PlayerId, face: &'
         least_cost(cx, &a, player, card, face, base, share, targets, earlier, &|| taking, &mut |least| covers_total(cx, &a, player, card, face, least, 0, any, share, terms.instead_x && terms.instead.is_some(), earlier.x, &|| taking))
             && added_life_payable(cx, &a, player, card, face, targets, earlier, &|| taking)
     };
-    offer_costed(cx, &a, &asker, face, base.x, false, &mut option, covered)
+    judging_cast(cx, card, by, player, || offer_costed(cx, &a, &asker, face, base.x, false, &mut option, covered))
 }
 
 /// Whether a cast by `terms` is made for the card's own costs (CR 601.2b, 118.9a): neither without paying its mana cost nor for
@@ -17103,7 +17205,7 @@ fn payable_ways(cx: &mut Cx, card: ObjectId, player: PlayerId, terms: CastTerms)
             } else {
                 let face = cast_face(whole, w.way);
                 // A cost paid instead of the mana cost is no mana cost (CR 118.9); with none instead, it is the face's own.
-                could_pay_cast(cx, card, player, face, w.way, terms.instead.unwrap_or(face.cost), terms.instead.is_none(), terms, false)
+                could_pay_cast(cx, card, player, face, w.way, None, terms.instead.unwrap_or(face.cost), terms.instead.is_none(), terms, false)
             }
         });
     }

@@ -1266,12 +1266,18 @@ pub trait Query {
     /// 613.1f). A goaded creature attacks each combat if able and attacks a player other than each of them if able.
     fn goaders(&self, creature: ObjectId) -> Vec<PlayerId>;
 
-    /// Whether a permanent or an emblem gives `card`, where it is, an ability that is a way to cast it (CR 113.6, 604.1):
-    /// "each nonland card in your graveyard has escape" (Underworld Breach), flashback (Iroh, Grand Lotus; Lier, Disciple of
-    /// the Drowned), mayhem (Norman Osborn), warp, sneak, beam me up - while the card has it there, whether or not it may be
-    /// used now (`GrantedWay::condition`). A permission to cast it
-    /// ("you may cast ... from your graveyard", Lurrus of the Dream-Den) is the permanent's ability, not the card's, and is
-    /// no such ability. What "a card with no abilities" asks besides the card's own text (`targets::has_no_abilities`).
+    /// Whether `card` has, where it is, an ability given to it that is a way to cast it. A permanent or an emblem gives it to a
+    /// card (CR 113.6, 604.1): "each nonland card in your graveyard has escape" (Underworld Breach), flashback (Iroh, Grand
+    /// Lotus; Lier, Disciple of the Drowned), mayhem (Norman Osborn), warp, sneak, beam me up - while the card has it there,
+    /// whether or not it may be used now (`GrantedWay::condition`). A permission to cast it ("you may cast ... from your
+    /// graveyard", Lurrus of the Dream-Den) is the permanent's ability, not the card's, and is no such ability.
+    ///
+    /// A spell has the one it was cast by, and no other its card had (CR 400.7g, `EffectKind::GivenWay`) - not the permanent it
+    /// becomes (CR 400.7b), nor a copy of it (CR 707.2) - and an alternative cost a permanent gives spells as an ability of
+    /// theirs, whatever it was cast for (CR 113.6d: Amazing Spider-Man's web-slinging). A card a player is asked whether they
+    /// could cast is judged as the spell that cast would make.
+    ///
+    /// What "with no abilities" asks besides the card's own text (`targets::has_no_abilities`).
     fn has_granted_way(&self, card: ObjectId) -> bool;
 }
 

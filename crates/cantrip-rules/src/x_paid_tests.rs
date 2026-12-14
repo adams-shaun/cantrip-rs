@@ -651,7 +651,7 @@ fn a_cast_required_if_able_is_judged_at_its_defined_x() {
         add(&mut g, YOU, Mana::R, 4, FOUR_OR_MORE);
         let terms = CastTerms { if_able: true, ..CastTerms::default() };
         let cx = Cx { g: &mut g, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
-        let judged = crate::actions::could_pay_cast(&cx, card, YOU, &SPOILS, 0, SPOILS.cost, true, terms, false);
+        let judged = crate::actions::could_pay_cast(&cx, card, YOU, &SPOILS, 0, None, SPOILS.cost, true, terms, false);
         assert_eq!(judged, payable, "mana value {}", x + 1);
     }
 }
@@ -717,7 +717,7 @@ fn an_overload_or_bestow_cost_is_judged_at_the_x_asked_for_by_every_way_to_cast_
             assert_eq!(offered_as(&mut g, card, way), payable, "{}: X 3 with {red}, from exile", def.name);
             let terms = CastTerms { if_able: true, ..CastTerms::default() };
             let cx = Cx { g: &mut g, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
-            assert_eq!(crate::actions::could_pay_cast(&cx, card, YOU, face, way, cost, false, terms, false), payable, "{}: X 3 with {red}, as an effect resolves", def.name);
+            assert_eq!(crate::actions::could_pay_cast(&cx, card, YOU, face, way, None, cost, false, terms, false), payable, "{}: X 3 with {red}, as an effect resolves", def.name);
         }
     }
 }

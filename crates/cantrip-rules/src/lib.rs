@@ -3106,7 +3106,7 @@ impl Query for Cx<'_> {
     }
 
     fn has_granted_way(&self, card: ObjectId) -> bool {
-        actions::has_granted_way(self, self.cards(), card)
+        actions::has_granted_way_as_cast(self, card, None).unwrap_or_else(|| actions::has_granted_way(self, self.cards(), card))
     }
 
     fn mana_ability_x(&self) -> Option<u32> {

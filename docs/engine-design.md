@@ -2677,6 +2677,16 @@ until end of turn (Arena of Glory, Carnelian Orb of Dragonkind), as old as the p
 the first two (`ops::as_cast`). Evoke given so is two things: the cost, a `GrantedWay` of the giver, and the triggered
 ability, a `SpellGain` - a spell cast for its mana cost has evoke too, which "a creature with no abilities" can tell.
 
+The way itself, where it is an ability the card was given - Underworld Breach's escape, Tannuk's warp, retrace, a miracle or a
+suspend it was given, and no permission (`GrantedWay::permission`: Lurrus) - is the spell's too, cast that way (CR 400.7g): an
+effect on it (`EffectKind::GivenWay`), which no layer applies, so the permanent does not keep it (CR 400.7b) and a copy does
+not have it. `Query::has_granted_way` is the question (Jasmine Boreal of the Seven's "spells with no abilities",
+`targets::has_no_abilities`). It is true only of a spell cast that way: a card Underworld Breach gives escape, cast by
+Yawgmoth's Will, is a spell without it. So while a cast is judged before it is made (`judging_cast`, the offer's and a
+resolving effect's), the question is answered for the spell that cast would make, not for the card where it is. Web-slinging a
+permanent gives the spells its controller casts is an ability of each of them, whatever it is cast for (CR 113.6d,
+`SpellAlternative::kind`), judged on the face it is cast as: a legendary card cast face down is no legendary spell.
+
 A way a permanent is given rather than prints is a `GrantedWay` held as an ability: `AbilityDef::GrantedWay` in its card's
 `delayed` list (`granted_way`), given by a static ability or an `EffectKind::AddAbility` as any ability is, as a given play
 rule is (`AbilityDef::PlayRule`). `granted_ways_of` reads it from each permanent's abilities once layer 6 is done, so a

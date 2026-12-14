@@ -2266,8 +2266,8 @@ pub(crate) fn put_as_face(cards: &CardTable, o: &mut Obj, face: CardId) {
 /// and under its caster's control, so what may be targeted is judged on it there: with every effect that applies to it on
 /// the stack - static abilities that read the zone or the controller among them - and none of those on the card where it is
 /// (CR 400.7) - but those the spell is given as it is cast: by the way it is cast by (`by`, `GrantedWay::spell_effects`, The
-/// Tomb of Aclazotz's "is a Vampire in addition to its other types"; `GrantedWay::gains`), and by what gives spells abilities
-/// as they are cast (`CardDef::spell_gains`). Worked out by putting it there for the moment of the
+/// Tomb of Aclazotz's "is a Vampire in addition to its other types"; `GrantedWay::gains`; the ability the way itself is, CR
+/// 400.7g), and by what gives spells abilities as they are cast (`CardDef::spell_gains`). Worked out by putting it there for the moment of the
 /// question, as the cast does, and taking that back. The object is the card's own (no new object), so what `f` asks of
 /// `card` it asks of the spell.
 pub(crate) fn as_cast<T>(cx: &mut Cx, card: ObjectId, face: Option<CardId>, by: Option<Grant>, player: PlayerId, f: impl FnOnce(&mut Cx) -> T) -> T {
@@ -2293,7 +2293,7 @@ pub(crate) fn as_cast<T>(cx: &mut Cx, card: ObjectId, face: Option<CardId>, by: 
     }
     let ability = AbilityRef { card: face.unwrap_or(cx.s().obj(card).card), index: u8::MAX };
     cx.st().stack_push(crate::actions::stack_item(StackKind::Spell, card, ability, player, &[]));
-    crate::actions::give_way_spell_effects(cx, by, player, card);
+    crate::actions::give_way_spell_effects(cx, by, player, card, card);
     crate::actions::give_spell_gains(cx, player, card);
     note_statics(cx, card);
     let done = f(cx);

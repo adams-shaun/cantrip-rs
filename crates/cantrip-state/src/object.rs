@@ -2224,6 +2224,12 @@ pub enum EffectKind {
     /// neither a shield nor a static regeneration replacement saves it. This is
     /// an effect on the permanent, not an ability it loses in layer 6.
     CantBeRegenerated,
+    /// This spell has the ability by which it was cast, given to its card where the card was (CR 400.7g: "that ability will
+    /// continue to apply to the new object that card became after it moved to the stack as a result of being cast this way"):
+    /// escape Underworld Breach gave it, warp Tannuk did, retrace, miracle or suspend it was given. `Query::has_granted_way`
+    /// reads it. It is the spell's alone: an ability that functions as the card is cast is none the permanent keeps (CR 400.7b),
+    /// so no layer's, which the permanent would be carried (CR 400.7a); and a copy of the spell doesn't copy it (CR 707.2).
+    GivenWay(AbilityRef),
 }
 
 impl EffectKind {

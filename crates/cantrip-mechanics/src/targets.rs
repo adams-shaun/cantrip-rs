@@ -1807,11 +1807,12 @@ pub fn is_permanent_card(c: &Chars) -> bool {
 /// it prints none if its Oracle text is empty (flavor text is not rules text), unless it lost all
 /// abilities (CR 613.1f), and then the printed ones are gone. What it has been given where it is counts: an ability, a keyword,
 /// protection, "hexproof from", toxic, riot or an attack requirement - and a way to cast it a permanent gives it there (CR
-/// 113.6, 604.1: escape from Underworld Breach, `Query::has_granted_way`).
+/// 113.6, 604.1: escape from Underworld Breach, `Query::has_granted_way`), which a spell cast that way has too (CR 400.7g).
+/// What turns a face-down spell or permanent face up is a special action the rules give (CR 116.2b), no ability of it (CR 708.2).
 pub fn has_no_abilities(q: &dyn Query, id: ObjectId) -> bool {
     let chars = q.chars(id);
     (q.card(chars.card).text.is_empty() || q.lost_all_abilities(id))
-        && chars.ability_count() == 0
+        && chars.abilities().all(|a| q.card_table().turns_face_up(a))
         && chars.keywords == Keywords::NONE
         && !chars.has_protection()
         && chars.hexproof_from.0 == 0
