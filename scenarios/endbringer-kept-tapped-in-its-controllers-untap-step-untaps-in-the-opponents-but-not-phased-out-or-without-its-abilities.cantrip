@@ -1,0 +1,138 @@
+# Endbringer "Untap this creature during each other player's untap step" beside effects that keep it tapped in its controller's: "If an effect states that Endbringer doesn't
+# untap during your untap step, that effect won't apply during another player's untap step" (ruling 2016-01-22, CR 502.3). Turn 3: it pings Bot2's Memnite (any target: a creature),
+# and Barl's Cage says it doesn't untap during its controller's next untap step. It untaps in Bot2's on turn 4 all the same, which uses nothing up: tapped again, it stays tapped in
+# Bot1's on turn 5, untaps in Bot2's on turn 6, and on turn 7 in Bot1's too (the Cage's effect is over). Turn 7: tapped, it phases out (Talon Gates of Madara): in Bot2's untap step on
+# turn 8 it doesn't exist and stays tapped (CR 702.26b); it phases in and untaps on turn 9. Turn 10: Charmed Sleep taps it and keeps it tapped in Bot1's on turn 11, not in Bot2's on
+# turn 12. Then Kenrith's Transformation takes its abilities (CR 613.1f): having attacked on turn 13, it stays tapped in Bot2's untap step on turn 14.
+
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Black Lotus
+Sol Ring
+Wastes
+Endbringer
+Talon Gates of Madara
+Island x20
+
+[Bot2 Deck]
+Island
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Sol Ring
+Black Lotus
+Barl's Cage
+Memnite
+Charmed Sleep
+Kenrith's Transformation
+Mox Emerald
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Wastes.Play
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Wastes.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Endbringer.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Sol Ring.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Sol Ring.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Barl's Cage.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Endbringer.Activate(Ability: deals 1 damage; Bot2.Battlefield.Memnite)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield.Memnite = (absent)
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Barl's Cage.Activate(Bot1.Battlefield.Endbringer)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Endbringer.Tapped = true
+[T4 Bot2.Upkeep]
+? Bot1.Battlefield.Endbringer.Tapped = false
+Bot1.Battlefield.Endbringer.Activate(Ability: deals 1 damage; Bot2)
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+? Bot1.Battlefield.Endbringer.Tapped = true
+[T6 Bot2.Upkeep]
+? Bot1.Battlefield.Endbringer.Tapped = false
+Bot1.Battlefield.Endbringer.Activate(Ability: deals 1 damage; Bot2)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Endbringer.Tapped = true
+[T7 Bot1.Main1]
+? Bot1.Battlefield.Endbringer.Tapped = false
+Bot1.Battlefield.Endbringer.Activate(Ability: deals 1 damage; Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Talon Gates of Madara.Play
+Bot1.Target(Bot1.Battlefield.Endbringer)
+Bot1.Pass
+Bot2.Pass
+? Bot1.PhasedOut = Endbringer
+[T8 Bot2.Main1]
+? Bot1.PhasedOut.Endbringer.Tapped = true
+[T9 Bot1.Main1]
+? Bot1.Battlefield.Endbringer.Tapped = false
+[T10 Bot2.Main1]
+Bot2.Battlefield.Island.Activate
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Charmed Sleep.Cast(Bot1.Battlefield.Endbringer)
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Endbringer.Tapped = true
+[T11 Bot1.Main1]
+? Bot1.Battlefield.Endbringer.Tapped = true
+[T12 Bot2.Main1]
+? Bot1.Battlefield.Endbringer.Tapped = false
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Kenrith's Transformation.Cast(Bot1.Battlefield.Endbringer)
+Bot2.Pass
+Bot1.Pass
+[T13 Bot1.Main1]
+? Bot1.Battlefield.Endbringer.Subtypes = Elk
+Bot1.Attack(Endbringer > Bot2)
+[T14 Bot2.Main1]
+
+[Expect]
+Turn = 14
+Bot1.Battlefield.Endbringer.Tapped = true
+Bot2.Life = 14

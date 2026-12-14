@@ -1,0 +1,92 @@
+# Endbringer's "{C}, {T}: Target creature can't attack or block this turn" (CR 508.1c, 509.1b, 611.2a), paid with the Wastes' C alone (the pool is empty after). Bot2 has a
+# Memnite and an Ornithopter. Turn 4 (Bot2's turn, Endbringer untapped by its own rule): a player and a land are no target; the Memnite is targeted in the upkeep and cannot
+# attack. Turn 5: the Ornithopter is targeted, Bot1's Memnite attacks and the Ornithopter cannot block it (the Memnite connects: Bot2 at 19). Turn 6: the turn-4 restriction is
+# over, the Memnite attacks, and Endbringer targets it once declared: it stays in the combat (ruling 2016-01-22) and deals its damage (Bot1 at 19). Turn 7: the turn-5 restriction
+# is over, the Ornithopter blocks Bot1's Memnite, and targeted once it blocks it stays a blocker (the same ruling, CR 506.4a): it is dealt the Memnite's damage and Bot2 none.
+
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Pearl
+Mox Emerald
+Wastes
+Endbringer
+Memnite
+Wastes
+Island x20
+
+[Bot2 Deck]
+Memnite
+Ornithopter
+Island x25
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Wastes.Play
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Wastes.Activate
+Bot1.Hand.Endbringer.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Memnite.Cast
+[T4 Bot2.Upkeep]
+! Bot1.Battlefield.Endbringer.Activate(Ability: Target creature can't attack; Bot2)
+! Bot1.Battlefield.Endbringer.Activate(Ability: Target creature can't attack; Bot1.Battlefield.Wastes)
+Bot1.Battlefield.Endbringer.Activate(Ability: Target creature can't attack; Bot2.Battlefield.Memnite)
+Bot1.Battlefield.Wastes.Activate
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.DeclareAttackers]
+! Bot2.Attack(Memnite > Bot1)
+[T5 Bot1.Main1]
+Bot1.Hand.Wastes.Play
+Bot1.Battlefield.Endbringer.Activate(Ability: Target creature can't attack; Bot2.Battlefield.Ornithopter)
+Bot1.Battlefield.Wastes.Activate
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot1.Attack(Memnite > Bot2)
+[T5 Bot1.DeclareBlockers]
+! Bot2.Block(Ornithopter > Memnite)
+[T5 Bot1.Main2]
+? Bot2.Life = 19
+[T6 Bot2.DeclareAttackers]
+Bot2.Attack(Memnite > Bot1)
+Bot1.Battlefield.Endbringer.Activate(Ability: Target creature can't attack; Bot2.Battlefield.Memnite)
+Bot1.Battlefield.Wastes.Activate
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Combat.Attackers = Memnite > Bot1
+[T7 Bot1.Main1]
+Bot1.Attack(Memnite > Bot2)
+[T7 Bot1.DeclareBlockers]
+Bot2.Block(Ornithopter > Memnite)
+Bot1.Battlefield.Endbringer.Activate(Ability: Target creature can't attack; Bot2.Battlefield.Ornithopter)
+Bot1.Battlefield.Wastes.Activate
+Bot1.Pass
+Bot2.Pass
+? Combat.Blocks = Ornithopter > Memnite
+[T7 Bot1.Main2]
+
+[Expect]
+Bot1.Life = 19
+Bot2.Life = 19
+Bot2.Battlefield.Ornithopter.Damage = 1

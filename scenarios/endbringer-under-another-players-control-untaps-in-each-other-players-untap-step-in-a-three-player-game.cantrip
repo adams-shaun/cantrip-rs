@@ -1,0 +1,76 @@
+# Endbringer "Untap this creature during each other player's untap step" with three players (CR 502.3, 611.3a): "other" is every player but its controller, not its owner's
+# opponents. Bot1 casts it (Mox Jet, Mox Ruby, Mox Sapphire, Black Lotus, Sol Ring and Wastes pay the {5}{C}); on turn 2 Bot2 takes it with Control Magic and crews a Smuggler's
+# Copter with it, so the Endbringer, owned by Bot1, is tapped under Bot2. In Bot3's untap step on turn 3 it untaps (Bot3 is another player than its controller); Bot2 crews again
+# in Bot3's turn, and in Bot1's untap step on turn 4 it untaps again: Bot1 owns it but is another player than its controller, and it is not Bot1's to untap with its permanents.
+
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Black Lotus
+Sol Ring
+Wastes
+Endbringer
+Island x20
+
+[Bot2 Deck]
+Island
+Black Lotus
+Mox Jet
+Mox Ruby
+Smuggler's Copter
+Control Magic
+Island x14
+
+[Bot3 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot1.Hand.Wastes.Play
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Wastes.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Endbringer.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Smuggler's Copter.Cast
+Bot2.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Island.Activate
+Bot2.Hand.Control Magic.Cast(Bot1.Battlefield.Endbringer)
+Bot2.Pass
+Bot2.Battlefield.Smuggler's Copter.Activate(Ability: Crew)
+Bot2.Choose(Endbringer)
+Bot2.Pass
+? Bot2.Battlefield.Endbringer.Tapped = true
+[T3 Bot3.Main1]
+? Bot2.Battlefield.Endbringer.Tapped = false
+Bot2.Battlefield.Smuggler's Copter.Activate(Ability: Crew)
+Bot2.Choose(Endbringer)
+Bot2.Pass
+? Bot2.Battlefield.Endbringer.Tapped = true
+[T4 Bot1.Main1]
+? Bot2.Battlefield.Endbringer.Tapped = false
+[T4 Bot1.Main2]
+
+[Expect]
+Turn = 4
+Bot2.Battlefield.Endbringer.Tapped = false
+Bot2.Battlefield.Mox Jet.Tapped = true
