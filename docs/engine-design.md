@@ -3541,7 +3541,7 @@ copied), there is one board for every choice of the mana abilities that change s
 activated or not, for each color), and from each of those one for every set of the permanents that could be taken, each in every way it
 could be, or tapped. No set is left out, because two permanents may read the board in opposite directions: one wants more of the others
 gone, the other fewer, and only some number between pays. Fewer are made only where that changes nothing: of several permanents alike
-how many is all that counts, and what an ability takes with a {T} is one permanent. Where the sets are more than `MOST_VARIED`, or something
+how many is all that counts, and what an ability takes with a {T} is one permanent. Where the sets are more than `VARIED_FOR_EACH` times `MOST_BOARDS`, or something
 else is moved that is read (cards discarded, exiled from a graveyard, drawn), none are made and the cost counts as payable. Differential
 tests play small boards out to hold the offer to this.
 
@@ -3564,6 +3564,15 @@ The boards are the same for every card and ability of one offer, so what they ca
 The mana abilities of the cards in a player's hand (Elvish Spirit Guide) are sources as permanents are (`hand_sources`), each
 used once, and not for that card itself being cast, which has left the hand (CR 601.2a). Another player's are told to nobody
 (CR 400.2): where one could pay with assist, each card of their hand counts as a mana, whatever it is (`assist_could_pay`).
+
+A mana ability that takes one card and nothing else - Skirge Familiar's "Discard a card", Cadaverous Bloom's "Exile a card from your
+hand", Titans' Nest's "Exile a card from your graveyard" - is activated once for each such card (`Repeat::Card`), as Ashnod's Altar is
+for each creature: each card it could take is a source, whose one use is one of the abilities that could take it or its own. What an
+ability discards, for that cost alone or with more (Bog Witch, Overeager Apprentice), is in the graveyard for the next one (CR 601.2g),
+so a discard is one more way to another board (`later::Taken::Discarded`), looked at only where the graveyard is read: Molt Tender
+then exiles the card, Necrotic Ooze has its abilities. The hand is left without the card being cast (CR 601.2a, `apart_from`). Where
+an ability takes cards and another mills or draws one, which card that will be nobody knows, and what can be paid is unknown
+(`ManaChanges::unseen`).
 
 A cost that taps more than one untapped permanent (Supportive Parents' "Tap two untapped creatures you control", Baylen's two
 tokens), or one besides the source's own {T} (Springleaf Drum's "{T}, Tap an untapped creature you control"), is an

@@ -558,6 +558,37 @@ static HOARDER: CardDef = CardDef {
     ..creature("Later Hoarder", &[mana_ability(remove_counters(CounterKind::MinusOne, 1), add(Mana::G), "Remove a -1/-1 counter from this creature: Add {G}.")])
 };
 static SKIRGE: CardDef = card("Later Skirge", ENCHANTMENT, &[mana_ability(Cost { discard: Discards::one(1, None), ..Cost::NONE }, add(Mana::B), "Discard a card: Add {B}.")]);
+/// Cadaverous Bloom, of {B}{B}; Titans' Nest, of {G}; Bog Witch; and Overeager Apprentice.
+static BLOOM: CardDef =
+    card("Later Bloom", ENCHANTMENT, &[mana_ability(Cost { exile_from_hand: Some((1, |_, _, _| true)), ..Cost::NONE }, add_n(Mana::B, 2), "Exile a card from your hand: Add {B}{B}.")]);
+static NEST: CardDef =
+    card("Later Nest", ENCHANTMENT, &[mana_ability(Cost { exile_from_graveyard: 1, ..Cost::NONE }, add(Mana::G), "Exile a card from your graveyard: Add {G}.")]);
+static WITCH: CardDef = card(
+    "Later Witch",
+    ENCHANTMENT,
+    &[mana_ability(cost("{B}, {T}").and(Cost { discard: Discards::one(1, None), ..Cost::NONE }), add_n(Mana::B, 3), "{B}, {T}, Discard a card: Add {B}{B}{B}.")],
+);
+static APPRENTICE: CardDef = creature(
+    "Later Apprentice",
+    &[mana_ability(Cost { sacrifice_self: true, discard: Discards::one(1, None), ..Cost::NONE }, add_n(Mana::B, 3), "Discard a card, Sacrifice this creature: Add {B}{B}{B}.")],
+);
+/// What exiles only a creature card from the hand; what discards two cards; Millikin, whose cost mills; a card
+/// with cycling {2}, and one like it from the graveyard.
+static FANG: CardDef = card(
+    "Later Fang",
+    ENCHANTMENT,
+    &[mana_ability(Cost { exile_from_hand: Some((1, |q, _, id| q.chars(id).is(CardType::Creature))), ..Cost::NONE }, add(Mana::R), "Exile a creature card from your hand: Add {R}.")],
+);
+static TWO_CARDS: CardDef = card("Later Two Cards", ENCHANTMENT, &[mana_ability(Cost { discard: Discards::one(2, None), ..TAP }, add(Mana::R), "{T}, Discard two cards: Add {R}.")]);
+static MILLING: CardDef = card("Later Milling", ENCHANTMENT, &[mana_ability(TAP, add(Mana::C), "{T}, Mill a card: Add {C}.")]);
+static CYCLING: CardDef = card(
+    "Later Cycling",
+    ENCHANTMENT,
+    &[
+        ability(cost("{2}").and(Cost { discard_self: true, ..Cost::NONE }), |_, _| Ok(()), "{2}, Discard this card: Nothing.").from(ZoneKind::Hand),
+        ability(cost("{2}").and(Cost { exile_self: true, ..Cost::NONE }), |_, _| Ok(()), "{2}, Exile this card from your graveyard: Nothing.").from(ZoneKind::Graveyard),
+    ],
+);
 static TRANSMOGRANT: CardDef =
     card("Later Transmogrant", ENCHANTMENT, &[mana_ability(cost("{B}, {T}").and(Cost::sacrifice(1, is_creature)), add_n(Mana::C, 3), "{B}, {T}, Sacrifice a creature: Add {C}{C}{C}.")]);
 /// What takes only a creature with power 2 or greater, or a green one; a creature with +1/+0 while its controller has 19 or less life,
@@ -654,7 +685,7 @@ static SWAMP: CardDef = card("Later Swamp", LAND, &[mana_ability(TAP, add(Mana::
 fn game() -> Game {
     let table: &'static CardTable = Box::leak(Box::new(CardTable::new([
         &ORDER, &BARGAIN, &ORDER_OF_ONE, &TWO_OF_THEM, &MIGHT, &CHARGED, &ONE_OR_MORE, &FOR_LESS, &EMERGING, &PLAIN, &ASKING, &FREE, &TAXING_LANDS, &BOTH, &CRAFTING, &ITSELF, &SACRIFICING_X, &TAPPING_X, &MEASURING, &GREEN, &STRONG, &TURNING,
-        &CHARGING, &BASKING, &HEALTHY, &SOLITARY, &COUNTING, &BURYING, &ADVOCATE, &GRAPPLER, &GREATER_MIGHT, &INITIATE, &HOARDER, &SKIRGE, &TRANSMOGRANT, &ASKING_MANA, &STAINED, &SWAMP, &PICKY, &GREEN_ALTAR, &WOUNDED, &HELLBENT, &SPHERE, &HARUSPEX, &LONELY, &CHARGING_ALONE, &HEALING, &TWO_WAYS, &TWO_WANTS,
+        &CHARGING, &BASKING, &HEALTHY, &SOLITARY, &COUNTING, &BURYING, &ADVOCATE, &GRAPPLER, &GREATER_MIGHT, &INITIATE, &HOARDER, &SKIRGE, &TRANSMOGRANT, &ASKING_MANA, &STAINED, &SWAMP, &PICKY, &GREEN_ALTAR, &WOUNDED, &HELLBENT, &SPHERE, &HARUSPEX, &BLOOM, &NEST, &WITCH, &APPRENTICE, &FANG, &TWO_CARDS, &MILLING, &CYCLING, &LONELY, &CHARGING_ALONE, &HEALING, &TWO_WAYS, &TWO_WANTS,
         &FILLER, &FOREST, &RING, &PETAL, &ELVES, &BEAR, &ALTAR, &IRONWORKS, &TOWER, &EXILING, &TAKING, &RETURNING, &PAIR, &DRUM, &OUPHE, &TAXING, &CHEAPER, &SILENCING, &GIVING,
         &DIGNITARY, &OOZE, &STILL_OOZE, &CAGE, &GUIDE, &COSTLY_GUIDE, &SIMIAN, &ENTERING_TAPPED, &RESTING, &PRIEST, &HENGE, &CONFLUENCE, &EATING, &WORKING,
         &JOINING, &DIGGING, &CONVOKING, &ASSISTED, &KNIGHT, &WHITE_OUPHE, &STUDYING, &ENCHANTING, &HASTENING, &WEAKENING, &MIGHTY, &TENDER,
@@ -1077,6 +1108,15 @@ fn what_another_player_could_assist_with_tells_nothing_of_their_hand() {
             let offered = priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(spell) && o.kind == ActionKind::CastSpell);
             assert_eq!(offered, payable, "{cards} of {}", def.name);
         }
+    }
+    // Nor does what a card they could discard for mana would let be made from the graveyard.
+    for def in [&BEAR, &FILLER] {
+        let (mut g, _) = board(&[], &[]);
+        let spell = put_in(&mut g, &ASSISTED, Zone::hand(YOU));
+        put_for(&mut g, &SKIRGE, THEM);
+        put_for(&mut g, &DIGNITARY, THEM);
+        put_in(&mut g, def, Zone::hand(THEM));
+        assert!(priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(spell) && o.kind == ActionKind::CastSpell), "{}", def.name);
     }
 }
 
@@ -1562,6 +1602,19 @@ fn a_board_with_nothing_to_change_costs_no_copy() {
     assert_eq!(copies(&[&FOREST, &SOLITARY, &HEALTHY, &BASKING, &FOREST]), 1 + 5);
 }
 
+/// A card in the hand holds nothing back there, whatever it would do on the battlefield.
+#[test]
+fn a_card_in_the_hand_is_no_board_to_look_at() {
+    let copies = |held: &'static CardDef| {
+        let (mut g, _) = with_cards(&[&SKIRGE, &OUPHE, &RING, &ALTAR], &[held], &[]);
+        let before = crate::advice_copies();
+        available(&cx(&mut g), YOU);
+        crate::advice_copies() - before
+    };
+    assert!(copies(&FOREST) > 0);
+    assert_eq!(copies(&OUPHE), copies(&FOREST));
+}
+
 /// The cards of a hand share what the boards reached came to, where they ask the same of them: each is offered as it is alone.
 #[test]
 fn the_cards_of_a_hand_are_offered_as_each_is_alone() {
@@ -1710,7 +1763,7 @@ fn every_small_board_is_judged_as_it_plays() {
                     let are = |of: &[&CardDef]| defs.iter().filter(|d| of.iter().any(|o| o.name == d.name)).count();
                     let shared = are(&[&TOWER, &TAKING, &RETURNING]) > 0 && are(&[&ALTAR, &IRONWORKS, &TOWER, &TAKING, &RETURNING]) > 1
                         || are(&[&TAXING]) > 0 && are(&[&IRONWORKS]) > 0
-                        // And two abilities paid for from a graveyard may share a card (#4128).
+                        // And two abilities paid for from a graveyard may share a card (KI-108).
                         || are(&[&TENDER]) > 1;
                     let (mut g, source) = board(&defs, held);
                     let pools = played::pools(g.clone());
@@ -1910,4 +1963,152 @@ fn every_small_board_of_two_players_is_judged_as_it_plays() {
     }
     assert!(over.is_empty(), "{} offered that can't be paid, the first {:#?}", over.len(), &over[..over.len().min(40)]);
     assert!(boards > 500 && payable > 500, "{boards} boards, {payable} payable");
+}
+
+/// `board`, with cards in the player's hand and graveyard.
+fn with_cards(defs: &[&'static CardDef], hand: &[&'static CardDef], graveyard: &[&'static CardDef]) -> (Game, ObjectId) {
+    let (mut g, source) = board(defs, &[]);
+    for (cards, zone) in [(hand, Zone::hand(YOU)), (graveyard, Zone::graveyard(YOU))] {
+        for &def in cards {
+            put_in(&mut g, def, zone);
+        }
+    }
+    (g, source)
+}
+
+#[track_caller]
+fn judged_with(defs: &[&'static CardDef], hand: &[&'static CardDef], graveyard: &[&'static CardDef], yes: &[&str], no: &[&str]) {
+    let (mut g, source) = with_cards(defs, hand, graveyard);
+    judge(&mut g, source, yes, no);
+}
+
+/// CR 602.2, 601.2g: a mana ability without {T} that takes a card is activated once for each card there is (Skirge Familiar,
+/// Cadaverous Bloom, Titans' Nest), and each card is taken once, whichever of them takes it.
+#[test]
+fn each_card_is_one_activation_of_what_takes_it() {
+    judged_with(&[&SKIRGE], &[&BEAR, &FOREST, &BEAR], &[], &["{B}{B}{B}"], &["{B}{B}{B}{1}"]);
+    judged_with(&[&SKIRGE], &[], &[&BEAR], &[], &["{1}"]);
+    judged_with(&[&BLOOM], &[&BEAR, &FOREST], &[], &["{B}{B}{B}{B}"], &["{5}"]);
+    judged_with(&[&NEST], &[&BEAR], &[&BEAR, &FOREST], &["{G}{G}"], &["{3}"]);
+    judged_with(&[&SKIRGE, &SKIRGE], &[&BEAR, &FOREST], &[], &["{B}{B}"], &["{3}"]);
+    judged_with(&[&SKIRGE, &BLOOM], &[&BEAR, &FOREST], &[], &["{4}"], &["{5}"]);
+    judged_with(&[&FANG], &[&BEAR, &FOREST, &ELVES], &[], &["{R}{R}"], &["{3}"]);
+    // A card with a mana ability of its own is taken for that or for another's.
+    judged_with(&[&SKIRGE], &[&GUIDE], &[], &["{G}", "{B}"], &["{2}"]);
+    judged_with(&[&SKIRGE, &TENDER], &[&GUIDE], &[], &["{G}", "{B}{G}"], &["{3}", "{G}{G}"]);
+}
+
+/// CR 400.2: which card a mana ability mills or draws nobody knows, so what it could be taken for is left to the payment.
+#[test]
+fn a_card_milled_for_mana_may_be_taken_for_the_next() {
+    let unknown = |defs: &[&'static CardDef], hand: &[&'static CardDef]| {
+        let (mut g, source) = with_cards(defs, hand, &[]);
+        can_afford(&cx(&mut g), YOU, source, &mana("{9}{W}{W}"))
+    };
+    assert!(unknown(&[&MILLING, &TENDER], &[]));
+    assert!(!unknown(&[&MILLING, &FOREST, &ALTAR], &[&BEAR]));
+    // What discards several cards at once is not worked out either.
+    assert!(unknown(&[&TWO_CARDS, &TENDER], &[&BEAR, &FOREST]));
+    assert!(!unknown(&[&TWO_CARDS, &FOREST], &[&BEAR, &FOREST]));
+    judged_with(&[&TWO_CARDS], &[&BEAR, &FOREST], &[], &["{R}"], &["{2}"]);
+}
+
+/// CR 601.2a, 602.2a: the card being cast is in no hand to be discarded, and no more is one whose own ability is activated.
+#[test]
+fn the_card_being_cast_is_not_taken_for_its_mana() {
+    let offered = |defs: &[&'static CardDef], beside: &[&'static CardDef]| {
+        let (mut g, _) = with_cards(defs, beside, &[]);
+        let spell = put_in(&mut g, &PLAIN, Zone::hand(YOU));
+        priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(spell) && o.kind == ActionKind::CastSpell)
+    };
+    assert!(offered(&[&SKIRGE], &[&FOREST, &FOREST]));
+    assert!(!offered(&[&SKIRGE], &[&FOREST]));
+    assert!(offered(&[&BLOOM], &[&FOREST]));
+    assert!(!offered(&[&BLOOM], &[]));
+    assert!(!offered(&[&SKIRGE, &NEST], &[]));
+    assert!(offered(&[&SKIRGE, &NEST], &[&FOREST]));
+    assert!(offered(&[&WITCH, &SWAMP], &[&FOREST]));
+    assert!(!offered(&[&WITCH, &SWAMP], &[]));
+    let activated = |defs: &[&'static CardDef], hand: &[&'static CardDef], graveyard: &[&'static CardDef]| {
+        let (mut g, _) = with_cards(defs, hand, graveyard);
+        let cards: Vec<ObjectId> = [Zone::hand(YOU), Zone::graveyard(YOU)].iter().flat_map(|&zone| g.state.zone(zone).to_vec()).collect();
+        priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source.is_some_and(|id| cards.contains(&id)) && o.kind == ActionKind::ActivateAbility)
+    };
+    assert!(activated(&[&SKIRGE], &[&CYCLING, &FOREST, &FOREST], &[]));
+    assert!(!activated(&[&SKIRGE], &[&CYCLING, &FOREST], &[]));
+    assert!(activated(&[&NEST], &[], &[&CYCLING, &FOREST, &FOREST]));
+    assert!(!activated(&[&NEST], &[], &[&CYCLING, &FOREST]));
+}
+
+/// CR 601.2g: a card discarded for mana is in the graveyard for what exiles one, meets a condition there, or lends its abilities.
+#[test]
+fn a_card_discarded_for_mana_is_in_the_graveyard_for_the_next() {
+    judged_with(&[&SKIRGE, &TENDER], &[&BEAR], &[], &["{B}{G}"], &["{3}"]);
+    judged_with(&[&SKIRGE, &NEST], &[&BEAR, &FOREST], &[], &["{B}{B}{G}{G}"], &["{5}"]);
+    judged_with(&[&SKIRGE, &NEST], &[&BEAR, &BEAR], &[&FOREST], &["{B}{B}{G}{G}{G}"], &["{6}"]);
+    judged_with(&[&WITCH, &SWAMP, &TENDER], &[&BEAR], &[], &["{B}{B}{B}{G}"], &["{5}"]);
+    judged_with(&[&WITCH, &NEST], &[&BEAR], &[], &[], &["{B}", "{2}"]);
+    // The Apprentice and the card it discards: one for each.
+    judged_with(&[&APPRENTICE, &NEST], &[&FOREST], &[], &["{B}{B}{B}{G}{G}"], &["{6}"]);
+    // Exiled, it is not.
+    judged_with(&[&BLOOM, &TENDER], &[&BEAR], &[], &["{B}{B}"], &["{3}"]);
+    judged_with(&[&SKIRGE, &BLOOM, &TENDER], &[&BEAR], &[], &["{B}{G}", "{B}{B}"], &["{3}"]);
+    judged_with(&[&SKIRGE, &TENDER, &RESTING], &[&BEAR], &[], &["{B}"], &["{2}"]);
+    judged_with(&[&ALTAR, &NEST, &BEAR], &[], &[], &["{2}{G}"], &["{4}"]);
+}
+
+/// Each board of two of these that take cards and one other permanent, with up to three cards in the hand and two in the graveyard:
+/// what some order of the activations pays is judged payable, and nothing more but for what KI-108 tells.
+#[test]
+fn every_small_hand_is_judged_as_it_plays() {
+    let takers: [&'static CardDef; 6] = [&SKIRGE, &BLOOM, &NEST, &WITCH, &APPRENTICE, &TENDER];
+    let others: [&'static CardDef; 7] = [&SWAMP, &DIGNITARY, &OOZE, &ALTAR, &PETAL, &RESTING, &BEAR];
+    let hands: [&[&'static CardDef]; 5] = [&[], &[&BEAR], &[&FOREST, &BEAR], &[&ELVES, &BEAR], &[&BEAR, &BEAR, &FOREST]];
+    let graveyards: [&[&'static CardDef]; 3] = [&[], &[&FOREST], &[&BEAR, &FOREST]];
+    let costs: Vec<ManaCost> = ["", "{B}", "{G}", "{B}{G}", "{B}{B}", "{G}{G}", "{B}{B}{G}{G}", "{C}{C}"]
+        .iter()
+        .flat_map(|colored| (0..=9).map(move |generic| if generic == 0 { colored.to_string() } else { format!("{colored}{{{generic}}}") }))
+        .filter(|text| !text.is_empty())
+        .map(|text| mana(Box::leak(text.into_boxed_str())))
+        .collect();
+    let (mut payable, mut over) = (0, Vec::new());
+    for (i, &one) in takers.iter().enumerate() {
+        for (j, &two) in takers.iter().enumerate().skip(i) {
+            for (o, &other) in others.iter().enumerate() {
+                for (h, hand) in hands.into_iter().enumerate() {
+                    for (y, graveyard) in graveyards.into_iter().enumerate() {
+                        // Half of the boards.
+                        if (i + j + o + h + y) % 2 != 0 {
+                            continue;
+                        }
+                        let defs = [one, two, other];
+                        let (mut g, source) = with_cards(&defs, hand, graveyard);
+                        let pools = played::pools(g.clone());
+                        let names: Vec<Vec<&str>> = [&defs[..], hand, graveyard].iter().map(|cards| cards.iter().map(|d| d.name).collect()).collect();
+                        // What KI-108 says: a card is shared with an ability that asks more for its mana than that card, what its discard
+                        // lets be made is judged though that mana could not be paid, and a few cards of which none lets anything be
+                        // made alone are judged as in both zones.
+                        let are = |of: &[&CardDef]| defs.iter().filter(|d| of.iter().any(|o| o.name == d.name)).count();
+                        let shared = are(&[&WITCH, &APPRENTICE]) > 0 && are(&[&SKIRGE, &BLOOM, &WITCH, &APPRENTICE]) > 1
+                            || are(&[&TENDER]) > 0 && are(&[&TENDER, &NEST]) > 1
+                            || are(&[&WITCH]) > 0 && are(&[&SWAMP]) == 0
+                            || are(&[&RESTING]) > 0
+                            // And more than 40 boards are not looked at.
+                            || are(&[&NEST]) > 0 && are(&[&PETAL]) > 0 && (are(&[&APPRENTICE]) > 0 || hand.len() > 2);
+                        for cost in &costs {
+                            let pays = pools.iter().any(|pool| played::pays(pool, cost));
+                            let judged = can_afford(&cx(&mut g), YOU, source, cost);
+                            assert!(judged || !pays, "{names:?}: {cost:?} can be paid, and is refused");
+                            payable += usize::from(pays);
+                            if judged && !pays && !shared {
+                                over.push(format!("{names:?}: {:?} and {}", cost.symbols, cost.generic));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(over.is_empty(), "{} offered that can't be paid, the first {:#?}", over.len(), &over[..over.len().min(40)]);
+    assert!(payable > 10_000, "{payable} payable");
 }

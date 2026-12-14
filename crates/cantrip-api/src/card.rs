@@ -6256,8 +6256,8 @@ impl StaticReads {
     }
 }
 
-/// What the effects of a card's mana abilities do beside adding mana, read from the text after each one's cost: an ability with no
-/// effect of its own (`ActivatedDef::mana`) does nothing else.
+/// What a card's mana abilities do beside adding mana, read from the text of their effects: an ability with no effect of its own
+/// (`ActivatedDef::mana`) does nothing else, but for a card its cost mills.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ManaChanges {
     /// Something a cost could take may be other than it was, or there at all: a permanent becomes a color (Foraging Wickermaw),
@@ -6265,8 +6265,10 @@ pub struct ManaChanges {
     pub permanents: bool,
     /// Its controller's life total is another (The Great Henge, a painland).
     pub life: bool,
-    /// Cards are in other zones (Chromatic Sphere's draw, Charmed Pendant's mill); what costs move is not among them.
+    /// Cards are in other zones (Chromatic Sphere's draw, Charmed Pendant's mill); of what costs move only a mill is among them.
     pub cards: bool,
+    /// A card nobody has seen is in a hand or a graveyard: one of them draws or mills, as it is paid for (Millikin) or resolves.
+    pub unseen: bool,
 }
 
 impl ManaChanges {
@@ -6274,7 +6276,13 @@ impl ManaChanges {
         let mut changes = ManaChanges::default();
         for ability in card.abilities.iter().chain(card.delayed) {
             let AbilityDef::Activated(d) = ability else { continue };
-            if !d.is_mana_ability() || d.mana.is_none() {
+            if !d.is_mana_ability() {
+                continue;
+            }
+            let whole = d.text.to_lowercase();
+            changes.unseen |= ["mill ", "draw a card", "draws a card"].iter().any(|w| whole.contains(w));
+            changes.cards |= changes.unseen;
+            if d.mana.is_none() {
                 continue;
             }
             let text = d.text.split_once(": ").map_or(d.text, |(_, effect)| effect).to_lowercase();

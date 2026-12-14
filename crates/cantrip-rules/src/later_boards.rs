@@ -52,6 +52,13 @@ pub(super) struct Taking {
     /// Some mana ability could not be activated for a condition not met (CR 602.5b) or for want of cards in a graveyard, or
     /// makes as much as its source's power, which may be greater by then.
     pub(super) unmet: bool,
+    /// Some of them discard cards (Skirge Familiar's), which are in the graveyard then.
+    pub(super) discards: bool,
+}
+
+/// Whether the mana ability `def`, its cost `cost` as changed, discards cards, in one of the ways it may be paid.
+pub(super) fn discards(def: &ActivatedDef, cost: &Cost) -> bool {
+    std::iter::once(cost).chain(def.cost_choice.iter().map(|way| &way.cost)).flat_map(parts_of).any(|p| p.discard_hand || !p.discard.is_none() || p.discard_at_random > 0)
 }
 
 impl Taking {
@@ -93,8 +100,8 @@ pub(super) struct Uses {
     pub(super) id: ObjectId,
     /// Its own mana abilities, and its tap for the cost being judged.
     pub(super) own: Vec<Alternative>,
-    /// The abilities of others that could tap it, those that could sacrifice it, and the parts of the cost being judged that
-    /// could tap it.
+    /// The abilities of others that could tap it, those that could sacrifice it (that could discard it, of a card in the hand), and
+    /// the parts of the cost being judged that could tap it.
     pub(super) taps: Vec<Alternative>,
     pub(super) sacrifices: Vec<Alternative>,
     pub(super) claimed: Vec<Alternative>,
@@ -113,10 +120,11 @@ impl Uses {
     }
 }
 
-/// How a cost takes a permanent off the battlefield.
+/// How a cost takes a permanent off the battlefield, or a card from the hand.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Taken {
     Sacrificed,
+    Discarded,
     Exiled,
     Returned,
     IntoLibrary,
@@ -147,7 +155,7 @@ impl Taker {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn of(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, changers: &[ObjectId], id: ObjectId, def: &ActivatedDef, cost: &Cost, costed: Costed, by: Option<Linked>, alone: bool) -> Option<Taker> {
         let imposed = cost_additions_as(cx, changers, cx, player, costed);
-        if imposed.is_empty() && matches!(Repeat::of(cost, false), Some(Repeat::Sacrifice(..))) {
+        if imposed.is_empty() && matches!(Repeat::of(cost, false), Some(Repeat::Sacrifice(..) | Repeat::Card(_))) {
             return None;
         }
         let mut parts: Vec<(Cost, PermanentCost, ObjectId, Option<Linked>)> = Vec::new();
@@ -160,8 +168,11 @@ impl Taker {
         parts.extend(imposed.iter().map(|&(source, p)| (Cost { permanents: Some(p), ..Cost::NONE }, p, source, None)));
         let whole = |f: fn(&Cost) -> bool| parts_of(cost).any(f);
         let source_goes = whole(|c| c.sacrifice_self);
-        let one = alone && def.cost_choice.is_empty() && parts.iter().map(|(_, p, ..)| p.count).sum::<u32>() <= 1;
-        let mut targets = Vec::new();
+        // The cards of the hand it discards: any of them where not every one is told.
+        let hand: Vec<ObjectId> = if discards(def, cost) { cx.s().zone(Zone::hand(player)).iter().copied().filter(|&t| skip != Some(t)).collect() } else { Vec::new() };
+        let discarded = cards_of_hand(cost) + u32::from(whole(|c| c.discard_hand || c.discard_at_random > 0)) * 2;
+        let one = alone && def.cost_choice.is_empty() && parts.iter().map(|(_, p, ..)| p.count).sum::<u32>() + discarded <= 1;
+        let mut targets: Vec<(ObjectId, Taken, bool)> = hand.into_iter().map(|t| (t, Taken::Discarded, one)).collect();
         for (n, (cost, p, source, by)) in parts.iter().enumerate() {
             // One a static ability applies is asked in that ability's text.
             let _others = (n >= own).then(|| cx.others_text());
@@ -305,10 +316,10 @@ impl Seen {
         uses.into_iter().chain(self.takers.iter().flat_map(move |t| t.targets.iter().filter(move |&&(target, ..)| target == id).map(|&(_, how, _)| (Some((t.source, t.instance)), how))))
     }
 
-    /// Whether some ability could sacrifice `id`: put its card into a graveyard.
+    /// Whether some ability could sacrifice `id`, or discard it: put its card into a graveyard.
     fn sacrificeable(&self, id: ObjectId) -> bool {
         self.uses.iter().any(|u| u.id == id && u.sacrificed())
-            || self.takers.iter().any(|t| t.targets.iter().any(|&(target, how, _)| target == id && how == Taken::Sacrificed))
+            || self.takers.iter().any(|t| t.targets.iter().any(|&(target, how, _)| target == id && matches!(how, Taken::Sacrificed | Taken::Discarded)))
     }
 }
 
@@ -417,12 +428,21 @@ pub(super) fn may_free(cx: &Cx, player: PlayerId, viewer: PlayerId, skip: Option
     let whose = [player];
     let frees = frees(cx, &whose, viewer, takes.unmet, work_out);
     let frees = |id: ObjectId| skip != Some(id) && frees(id);
+    if takes.discards && may_lend_cards(cx, player, viewer, skip, takes.unmet, work_out) {
+        return true;
+    }
     if takes.outlet {
         cx.s().battlefield().iter().any(|&id| cx.s().obj(id).controller == player && frees(id))
     } else {
         takes.themselves.iter().any(|&id| frees(id))
             || takes.by_effect.iter().any(|(asker, def, cost)| frees(asker.source) && sacrificed_by_effect(cx, asker, def, cost) != Some(false))
     }
+}
+
+/// `may_lend` of the cards in the player's hand, for an ability that discards them.
+fn may_lend_cards(cx: &Cx, player: PlayerId, viewer: PlayerId, skip: Option<ObjectId>, unmet: bool, work_out: Untold) -> bool {
+    let read = cards_read(cx, work_out);
+    cx.s().zone(Zone::hand(player)).iter().any(|&id| skip != Some(id) && may_lend(cx, viewer, id, unmet, || read))
 }
 
 /// Whether a permanent's leaving may let one of `players` make more mana, as `viewer` may be told (`holds_back`, `may_lend`).
@@ -536,6 +556,7 @@ fn boards_after(cx: &Cx, player: PlayerId, viewer: PlayerId, taken: &[(ObjectId,
             for &(id, how) in taken {
                 match how {
                     Taken::Sacrificed => ops::sacrifice(run, player, &[id]),
+                    Taken::Discarded => ops::discard_together(run, &[id]),
                     Taken::Exiled => ops::exile_all(run, &[id]),
                     Taken::Returned => ops::return_to_hand(run, &[id]),
                     Taken::IntoLibrary => ops::put_into_library(run, &[id], LibraryPlace::Top),
@@ -735,7 +756,8 @@ fn explore(cx: &Cx, asked: Asked, path: &[Seen], left: &mut u32, visit: Visit) -
     let unmet = seen.unmet || casts_on || casting.as_ref().is_some_and(|c| c.unmet);
     let lasting = lasted_for(cx);
     let read = cards_read(cx, asked.work_out);
-    let takeable: Vec<ObjectId> = cx.permanents_of(asked.player).into_iter().filter(|&id| asked.skip != Some(id) && seen.takeable(id)).collect();
+    let hand = cx.s().zone(Zone::hand(asked.player));
+    let takeable: Vec<ObjectId> = cx.permanents_of(asked.player).into_iter().chain(hand.iter().copied()).filter(|&id| asked.skip != Some(id) && seen.takeable(id)).collect();
     let lends = |id: ObjectId| (asked.work_out == Untold::AtMost || seen.sacrificeable(id)) && may_lend(cx, asked.viewer, id, unmet, || read);
     let moves = !lasting.is_empty() || takeable.iter().any(|&id| lends(id));
     let holds = |id: ObjectId| casts_on && may_hold_back(cx, id) || [Some(asked.player), asked.caster].into_iter().flatten().any(|p| holds_back(cx, p, id, &lasting, unmet, moves));
@@ -743,7 +765,7 @@ fn explore(cx: &Cx, asked: Asked, path: &[Seen], left: &mut u32, visit: Visit) -
     // Those that only their cards in a graveyard could free anything by.
     let mut lending: Vec<ObjectId> = Vec::new();
     for id in takeable {
-        let list = if holds(id) {
+        let list = if !hand.contains(&id) && holds(id) {
             &mut holders
         } else if lends(id) {
             if crate::hidden_from(cx.s(), asked.viewer, id) {
@@ -857,7 +879,8 @@ fn ways(cx: &Cx, path: &[Seen], id: ObjectId, lasting: &[ObjectId]) -> Vec<Optio
     let mut ways = Vec::new();
     // Whichever of the abilities that sacrifice it is used, the board is the same: one of its uses that do is chosen.
     if seen.uses.iter().any(|u| u.id == id && u.sacrificed()) {
-        ways.push(Some(Way { taken: vec![(id, Taken::Sacrificed)], tapped: None, makes: None }));
+        let how = if cx.s().obj(id).zone.is(ZoneKind::Hand) { Taken::Discarded } else { Taken::Sacrificed };
+        ways.push(Some(Way { taken: vec![(id, how)], tapped: None, makes: None }));
     }
     let mut before: Vec<(ObjectId, Taken)> = Vec::new();
     for taker in &seen.takers {
@@ -898,6 +921,12 @@ impl Way {
                         }
                     }
                 }
+            }
+        }
+        // A card discarded was not used as a card of the hand.
+        for uses in path.iter_mut().flat_map(|seen| &mut seen.uses) {
+            if self.taken.contains(&(uses.id, Taken::Discarded)) {
+                uses.own.clear();
             }
         }
         // One of its `Uses`: the search chooses its sacrifice or leaves it out, and no choice without it pays for more, a sacrifice
@@ -1018,10 +1047,12 @@ pub(super) fn availables(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wind
 /// Whether some mana ability of `player`'s is one that a permanent's leaving may let be activated, or make more by (`Taking::unmet`):
 /// it has a condition, is paid for from a graveyard, or makes as much as a power.
 fn some_unmet(cx: &Cx, player: PlayerId) -> bool {
-    let may_be = |def: &ActivatedDef| {
-        def.is_mana_ability() && (def.condition.is_some() || pays_from_graveyard(def, &def.cost) || matches!(def.mana_capability, Some(ManaCapability::CurrentPowerOneColor)))
-    };
-    cx.permanents_of(player).into_iter().any(|id| cx.chars(id).abilities().filter_map(|a| activated(cx, a)).any(may_be))
+    some_mana_ability(cx, player, |def| def.condition.is_some() || pays_from_graveyard(def, &def.cost) || matches!(def.mana_capability, Some(ManaCapability::CurrentPowerOneColor)))
+}
+
+/// Whether some mana ability of a permanent of `player`'s is one that `is` so.
+fn some_mana_ability(cx: &Cx, player: PlayerId, is: impl Fn(&ActivatedDef) -> bool) -> bool {
+    cx.permanents_of(player).into_iter().any(|id| cx.chars(id).abilities().filter_map(|a| activated(cx, a)).any(|def| def.is_mana_ability() && is(def)))
 }
 
 /// Asks `visit` of each board reached while `player` pays a cost, where the mana abilities may take permanents: false where some
@@ -1065,8 +1096,12 @@ fn may_take_some(cx: &Cx, player: PlayerId) -> bool {
 pub(super) fn assisting(cx: &Cx, caster: PlayerId, helper: PlayerId, like: &Available, visit: &mut dyn FnMut(&Cx, &Available, &Available) -> bool) -> bool {
     let both = [helper, caster];
     let casts_on = may_take_some(cx, caster);
-    let frees = frees(cx, &both, caster, casts_on || both.into_iter().any(|p| some_unmet(cx, p)), work_out_by_now(cx));
-    if !cx.permanents_of(helper).into_iter().any(|id| frees(id) || casts_on && may_hold_back(cx, id)) {
+    let unmet = casts_on || both.into_iter().any(|p| some_unmet(cx, p));
+    let work_out = work_out_by_now(cx);
+    let frees = frees(cx, &both, caster, unmet, work_out);
+    if !cx.permanents_of(helper).into_iter().any(|id| frees(id) || casts_on && may_hold_back(cx, id))
+        && !(some_mana_ability(cx, helper, |def| discards(def, &def.cost)) && may_lend_cards(cx, helper, caster, None, unmet, work_out))
+    {
         return true;
     }
     let kept = shared(cx, |shared| {

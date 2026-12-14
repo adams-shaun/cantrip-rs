@@ -195,8 +195,14 @@ static HERALD: CardDef = CardDef {
     ..TEXT
 };
 
-const KINDS: usize = 21;
-static CARDS: [&CardDef; KINDS] = [&SACRIFICE, &TARGETED, &ONLY_IF, &CHEAPER, &MODAL, &FOR_EACH, &ALTAR, &TAPPER, &MOX, &CAVERN, &PATH, &FLARE, &RATS, &ANYONE, &COLORS, &CHEAPER_X, &TIDE, &EATER, &PAINED, &JOINER, &HERALD];
+static DISCARDING: CardDef = CardDef {
+    name: "Given Text Discarding",
+    abilities: &[mana_ability(Cost { discard: Discards::one(1, Some(a_goblin)), ..Cost::NONE }, add(Mana::G), "Discard a Goblin card: Add {G}.")],
+    ..TEXT
+};
+
+const KINDS: usize = 22;
+static CARDS: [&CardDef; KINDS] = [&SACRIFICE, &TARGETED, &ONLY_IF, &CHEAPER, &MODAL, &FOR_EACH, &ALTAR, &TAPPER, &MOX, &CAVERN, &PATH, &FLARE, &RATS, &ANYONE, &COLORS, &CHEAPER_X, &TIDE, &EATER, &PAINED, &JOINER, &HERALD, &DISCARDING];
 /// Where each is in `CARDS`.
 const SACRIFICE_: usize = 0;
 const TARGETED_: usize = 1;
@@ -219,6 +225,7 @@ const EATER_: usize = 17;
 const PAINED_: usize = 18;
 const JOINER_: usize = 19;
 const HERALD_: usize = 20;
+const DISCARDING_: usize = 21;
 
 fn bears(_: &dyn LayerQuery, _: ObjectId, _: ObjectId, chars: &Chars) -> bool {
     chars.name == BEAR.name
@@ -236,7 +243,7 @@ const fn giver(name: &'static str, statics: &'static [StaticDef]) -> CardDef {
 macro_rules! givers {
     ($($n:literal)*) => { [$(giver(concat!("Given Text Giver ", $n), &[static_ability(Layer::Ability, bears, give::<$n>, "Bears have the ability.")])),*] };
 }
-static GIVERS: [CardDef; KINDS] = givers!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20);
+static GIVERS: [CardDef; KINDS] = givers!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21);
 
 /// A creature of the type, a creature spell that costs {G} too; and the same with "{T}: Add {G}".
 const fn creature(name: &'static str, subtypes: SubtypeSet, cost: ManaCost) -> CardDef {
@@ -838,6 +845,29 @@ fn a_delayed_mana_ability_resolves_in_the_words_it_was_made_in() {
             let tap = options(&case.g).into_iter().find(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(tapped)).expect("its mana ability");
             case.act(&tap);
             assert_eq!(case.g.state.player(YOU).pool.get(Mana::G), if case.word == tribe { 2 } else { 1 }, "{what}");
+        });
+    }
+}
+
+/// The cards a mana ability could discard, each for another activation, are those its own text names (CR 602.2b, 601.2h).
+#[test]
+fn the_cards_a_mana_ability_discards_are_found_in_its_own_text() {
+    for &(tribe, member, _) in &TRIBES {
+        each_case(DISCARDING_, |mut case| {
+            let none = case.g.clone();
+            // With one of each besides, so that each of two abilities on one object has something to discard.
+            for mixed in [false, true] {
+                case.g = none.clone();
+                for _ in 0..3 {
+                    put_in(&mut case.g, member, Zone::hand(YOU));
+                }
+                for (_, card, _) in TRIBES.iter().filter(|(other, ..)| mixed && *other != tribe) {
+                    put_in(&mut case.g, card, Zone::hand(YOU));
+                }
+                let big = put_in(&mut case.g, &BIG, Zone::hand(YOU));
+                assert_eq!(case.row().is_some(), mixed || case.word == tribe, "{}, {tribe:?}, {mixed}", case.what);
+                assert_eq!(case.cast_row(big).is_some(), case.any_says(tribe), "{}, {tribe:?}, {mixed}", case.what);
+            }
         });
     }
 }
