@@ -1,0 +1,99 @@
+# Agatha's Soul Cauldron gives Walking Ballista, while it has a +1/+1 counter, the exiled Blazing Rootwalla's "{R}: This creature
+# gets +2/+0 until end of turn. Activate only once each turn." On turn 9 Bot1 activates it, then removes the Ballista's last
+# counters, two pings at Bot2, and the Ballista, 1/1 by Glorious Anthem, has it no more. "{4}: Put a +1/+1 counter on this
+# creature" gives it back: one lost and had again is another ability (CR 607.5 and its rulings, 113.2c, 602.5c), which can be
+# activated once this turn too. The Ballista is 0/0 with the Anthem, one counter and +4/+0.
+
+[Bot1 Deck]
+Mountain
+Mox Ruby
+Mox Pearl
+Mox Jet
+Mox Emerald
+Agatha's Soul Cauldron
+Faithless Looting
+Blazing Rootwalla
+Black Lotus
+Walking Ballista
+Glorious Anthem
+Sol Ring
+Mountain x10
+
+[Bot2 Deck]
+Swamp x20
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Agatha's Soul Cauldron.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Blazing Rootwalla; Mox Emerald)
+Bot1.Pass
+Bot2.Pass
+Bot1.Decline
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Walking Ballista.Cast(X: 1)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Agatha's Soul Cauldron.Activate(Bot1.Graveyard.Blazing Rootwalla)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Walking Ballista.Counters.PlusOnePlusOne = 2
+[T5 Bot1.Main1]
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Glorious Anthem.Cast
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot2.Pass
+[T9 Bot1.Main1]
+Bot1.Hand.Mountain.Play
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Walking Ballista.Activate(Ability: +2/+0)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Walking Ballista.Activate(Bot2; Ability: Remove)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Walking Ballista.Activate(Bot2; Ability: Remove)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Life = 18
+? Bot1.Battlefield.Walking Ballista.Power = 3
+? Bot1.Battlefield.Walking Ballista.Toughness = 1
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Mountain#2.Activate
+Bot1.Battlefield.Walking Ballista.Activate(Ability: Put)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Walking Ballista.Activate(Ability: +2/+0)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 9
+Stack.Count = 0
+Bot1.Battlefield.Walking Ballista.Counters.PlusOnePlusOne = 1
+Bot1.Battlefield.Walking Ballista.Power = 6
+Bot1.Battlefield.Walking Ballista.Toughness = 2

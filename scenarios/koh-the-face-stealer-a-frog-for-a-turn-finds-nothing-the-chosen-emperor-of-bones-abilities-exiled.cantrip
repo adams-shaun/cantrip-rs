@@ -1,0 +1,97 @@
+# Koh, the Face Stealer has the abilities of the last chosen card, Emperor of Bones: at the beginning of combat on turn 5 the lent
+# trigger exiles Llanowar Elves. Turn to Frog then takes all of Koh's abilities until end of turn. On turn 7 Koh has the Emperor's
+# again - the card is still the last one chosen and still exiled with Koh, which its own printed abilities refer to by being
+# printed on it (CR 607.1, 607.2a) - but those are others than the ones it lost: "If it loses the abilities and then regains them,
+# the link is lost" (CR 607.5; the rulings of Conspicuous Snoop and Thranduil, the Elvenking). So Koh adapts with the lent
+# "{1}{B}: Adapt 2", and the lent "put a creature card exiled with this creature onto the battlefield" finds nothing.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Emerald
+Mox Jet
+Mox Pearl
+Mox Sapphire
+Black Lotus
+Koh, the Face Stealer
+Turn to Frog
+Island x13
+
+[Bot2 Deck]
+Emperor of Bones
+Llanowar Elves
+Shock
+Mox Jet
+Mox Pearl
+Mox Emerald
+Mox Ruby
+Island x13
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Black Lotus.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Llanowar Elves.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Shock.Cast(Bot2.Battlefield.Llanowar Elves)
+Bot2.Pass
+Bot1.Pass
+[T2 Bot2.Main2]
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Emperor of Bones.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Koh, the Face Stealer.Cast
+Bot1.Pass
+Bot1.Target(Emperor of Bones)
+Bot1.Pass
+Bot2.Pass
+? Exile = Emperor of Bones
+[T5 Bot1.Main1]
+Bot1.Battlefield.Koh, the Face Stealer.Activate
+Bot1.Pass
+Bot2.Pass
+? Bot1.Life = 19
+[T5 Bot1.BeginCombat]
+Bot1.Target(Bot2.Graveyard.Llanowar Elves)
+Bot1.Pass
+Bot2.Pass
+? Exile.Count = 2
+[T5 Bot1.Main2]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Turn to Frog.Cast(Bot1.Battlefield.Koh, the Face Stealer)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Koh, the Face Stealer.Subtypes = Frog
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Koh, the Face Stealer.Activate(Ability: Adapt)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Koh, the Face Stealer.Counters.PlusOnePlusOne = 2
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 7
+Stack.Count = 0
+Exile = Emperor of Bones; Llanowar Elves
+Bot1.Battlefield = Koh, the Face Stealer; Mox Emerald; Mox Jet; Mox Pearl; Mox Ruby; Mox Sapphire

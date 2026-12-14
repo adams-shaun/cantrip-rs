@@ -578,8 +578,8 @@ searches only the values those players have. An activated ability's defined X is
   one phasing in, which the rules give none). Every effect of its static abilities reads it (613.7a, the later of it and
   a giver's), so they all move with it; keyword counters it entered with, which read it, keep the old one as their own
   (613.7c).
-  It names no ability: what the permanent's static abilities give others is told by `Obj::granting`, which stays with them
-  ("Exiled with [this]", below).
+  It names no ability: what the permanent's static abilities give others is what they gave before ("Exiled with [this]",
+  below).
   No permanent is turned face down on the battlefield yet; the instruction that does it will give one too (613.7f).
 - **Timestamps received at once (613.7m)** go through `timestamp_order::chosen`, whatever order the objects are listed in: the
   active player's first, then each other player's in turn order, and each player's in the order they choose. What enters a
@@ -2073,20 +2073,35 @@ the text the object has now; either face of a transforming card and either door 
 `CardTable::linked_card`), and how the object acquired the ability (`Acquired`: by its own text, by a copy effect applied
 to it later - the timestamp of its `EffectKind::RestoreCopy`, `GameState::copy_acquired` - or by the effect that granted it,
 which `layers::ability_givers` names), and `Query::exiled_with` answers only an ability of that same text acquired the same
-way. A static ability's grant is named by which static ability of its source it is and by what gave its source that ability:
-since when the source has had the text it is of (`Obj::granting`), or where later the copy effect that gave the text, or the
-effect that gave the static ability itself (`GEntry::giver`). It is not named by the source's timestamp, which orders it: a
-granter that is a copy and transforms, or an attachment that moves, has a new timestamp (613.7e-g) and gives what it gave. The
-giving begins anew (`GameState::begin_granting`) where the new timestamp comes with other static abilities - a permanent
-turned over to its other face's text or turned face up - and where becoming attached begins an ability ("enchanted creature
-has ...", `layers::given_by` asked before and after). An ability lost and had again is another (607.5), which is
-still missed where nothing of the above comes with it (#4235: the source or the object loses its abilities for a while, the
-object leaves the group and comes back). An ability an effect lends from another object (`Chars::grant_ability_lent`: Agatha's Soul Cauldron's and Territory
-Forge's exiled cards, Koh, the Face Stealer's last chosen card) is acquired by that lending, `Acquired::lent`: the donor
-object, and since when the effect has lent it without a break (`Lent::since`; 0 for one lent as long as that object exists,
-Koh's the timestamp its choice was made, `GameState::chosen_object_since`). So two cards of one name lent by one effect, or
-one card lent again after another was, are separate linked groups (CR 607.5); the layers note the lending per slot as they
-work out the givers (`cantrip_api::noting_lent`), so it stays the same while the lending goes on. A resolving ability's `Cause::Ability` also retains that captured `Acquired`, so a history lookup for tokens it
+way. A static ability's grant is named by which static ability of which source it is and by what gave the source that
+ability: the copy effect the source has its text by, or the effect that gave the static ability itself (`GEntry::giver`). A
+resolved effect's is named by the effect's timestamp. An ability lent from another object (`Chars::grant_ability_from`:
+Agatha's Soul Cauldron's and Territory Forge's exiled cards, Koh, the Face Stealer's last chosen card) is named by that donor
+too (`Acquired::donor`; the layers note the donor per slot as they work out the givers, `cantrip_api::noting_lent`), so two
+cards of one name lent by one effect are separate linked groups. None of it is the source's timestamp, which orders the effect
+and names nothing: a granter that transforms, or an attachment that moves, has a new one (613.7e-g) and gives what it gave.
+
+**An ability lost and had again is another** (607.5; Thranduil, the Elvenking's ruling: "If it loses the abilities and then
+regains them, the link is lost"): its links are its own, its "only once each turn" counts anew (113.2c), and a state trigger
+of the old one holds back none of it (603.8). That is kept in `GameState::given` (`GivenAbility`): for each ability an effect
+gives an object that something of the game remembers, whether the object has it, and the timestamp at which the one before
+ended, which names the one had since (`GameState::named`). It is present rules state, as a World's interval is
+(`Obj::world_since`), because nothing else says it: the layers work out what is had now, no event says an ability was lost, and
+the effect that gives it is the same before and after. An ability is listed from its first use (`given::used`: it is activated
+or triggers, exiles or chooses something, or gives a permission that is used), with the others the same effect gives out of
+that text, and one entry for those of the text the object did not have then; so a game in which no given ability has been used
+keeps nothing, and a plain mana ability (Chromatic Lantern's) is never listed. `given::sync` compares the list with the layers
+after each instruction and after each event outside one: what one instruction takes and gives back was never lost (608.2c),
+what two do was. An entry goes with its object or with the effect that gives it. While its object is phased out, what another
+object's ability gave it is lost (702.26b), and what its own ability or a resolved effect gave it is as it was (702.26d,
+702.26f). The text a copy effect gives a permanent is listed as one: it is linked as long as the permanent copies that object
+(Nascent Metamorph's ruling), so another copy effect that covers it ends it and losing all abilities does not. So is the text a
+card entered with as a copy (Clone's), from the first copy effect that covers it on (`given::covered`): what it has once that has
+ended is had by a copy effect anew. The object's own printed abilities are never listed, its other face's and a prototyped card's
+among them, nor are those a token was made with as a copy, which are that token's original characteristics (Mirrorweave's ruling):
+they are linked by being printed on it (607.1), however they are lost for a while.
+
+A resolving ability's `Cause::Ability` also retains that captured `Acquired`, so a history lookup for tokens it
 created can distinguish a later copy effect's linked abilities (Dance of Many). A stack item, a pending trigger and a delayed trigger carry how their ability was acquired (worked out as it is
 activated or triggers, `layers::acquired`, with nothing to work out unless an effect could have given it; a look-back
 trigger as it was then, `Then`). So a creature that copies another (Mirrorweave) does not see, through the copied text's

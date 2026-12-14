@@ -925,7 +925,7 @@ fn a_listener_no_object_could_be_lent_is_not_looked_for() {
 
 /// The static ability of `GIVER`, given or printed: "Bears have 'Whenever a spell or ability resolves, you gain 1 life.'"
 fn give_the_listed_listener(view: &dyn LayerQuery, _: ObjectId, chars: &mut Chars) {
-    chars.grant_ability_lent(AbilityRef::delayed(view.cards().id_of(&GIVER), 0), Lent::NONE);
+    chars.grant_ability_from(AbilityRef::delayed(view.cards().id_of(&GIVER), 0), ObjectId::NONE);
 }
 fn bears(_: &dyn LayerQuery, _: ObjectId, _: ObjectId, chars: &Chars) -> bool {
     chars.name == BEAR.name

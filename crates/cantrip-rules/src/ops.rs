@@ -615,6 +615,7 @@ fn move_together_entering_moves(
         if to.is(ZoneKind::Exile)
             && let Some(by) = change.exiled_with
         {
+            crate::given::linked(cx, by);
             new.exiled = Some(ExileLink::new(by, from, false));
         }
         // CR 708.4: a card turned face down before it is put on the stack, cast by morph or disguise (CR 702.37c, 702.168b), is a
@@ -796,6 +797,7 @@ fn move_together_entering_moves(
                 if to_c.is(ZoneKind::Exile)
                     && let Some(by) = its.exiled_with
                 {
+                    crate::given::linked(cx, by);
                     part.exiled = Some(ExileLink::new(by, from, false));
                 }
                 part.token = c.token;
@@ -1173,10 +1175,6 @@ pub fn attachable(cx: &Cx, attachment: ObjectId, host: ObjectId) -> bool {
 /// Attaches an Aura or Equipment to a permanent (CR 701.3a). Nothing happens when it could not be attached there
 /// (CR 701.3b) or already is (`attachable`). Attaching reassigns its timestamp (CR 701.3c, 613.7e), and it has become
 /// attached (`Event::Attached`), what this returns.
-///
-/// An ability it gives what it is attached to ("enchanted creature has ...") begins with that, and is another than the one it gave
-/// that object before it was moved away (CR 607.5: lost and had again, it is linked to nothing of the first; Thranduil, the
-/// Elvenking's ruling of 2026-06-29). One it gives whatever it is attached to ("creatures you control have ...") goes on.
 pub fn attach(cx: &mut Cx, attachment: ObjectId, host: ObjectId) -> bool {
     if !attachable(cx, attachment, host) {
         return false;
@@ -1188,14 +1186,8 @@ pub fn attach(cx: &mut Cx, attachment: ObjectId, host: ObjectId) -> bool {
     {
         cx.emit(Event::Unattached { attachment, from: old });
     }
-    let grants = cx.cards().texts(cx.s(), cx.s().obj(attachment)).any(|card| cx.cards().ability_grants[card.0 as usize]);
-    let given = |cx: &Cx| [host, attachment].map(|id| layers::given_by(cx.cards(), cx.s(), &cx.g.log, attachment, id));
-    let before = grants.then(|| given(cx));
     cx.st().update_obj(attachment, |o| o.attached_to = Some(host));
     cx.st().give_new_timestamp(attachment);
-    if before.is_some_and(|before| before.iter().zip(given(cx)).any(|(was, now)| now.iter().any(|one| !was.contains(one)))) {
-        cx.st().begin_granting(attachment);
-    }
     cx.emit(Event::Attached { attachment, to: Target::Object(host) });
     true
 }
@@ -1237,6 +1229,7 @@ pub fn exile_with(cx: &mut Cx, cards: &[ObjectId], by: Linked, until_leaves: boo
     if until_leaves && !crate::phasing::still_on_battlefield(cx.s(), by.object) {
         return Vec::new();
     }
+    crate::given::linked(cx, by);
     // Only what is still the object it was is exiled (CR 400.7), so each new object is read with the zone it came from.
     let return_by = cx.acting_player();
     let cards = live_ones(cx, cards);
@@ -1257,6 +1250,7 @@ pub fn exile_with(cx: &mut Cx, cards: &[ObjectId], by: Linked, until_leaves: boo
 /// Links cards already in exile to `by` (CR 607.2a): `Game::link_exiled`, for the exiled cards used to craft a permanent
 /// (CR 702.167c). Each keeps the zone it came from; none is "until" anything.
 pub fn link_exiled(cx: &mut Cx, cards: &[ObjectId], by: Linked) {
+    crate::given::linked(cx, by);
     for &c in cards {
         if live(cx.s(), c) && cx.s().obj(c).zone.is(ZoneKind::Exile) {
             let from = cx.s().obj(c).exiled.map_or(cx.s().obj(c).zone, |l| l.from);
@@ -1405,9 +1399,7 @@ pub fn turn_face_up_as(cx: &mut Cx, id: ObjectId, player: PlayerId, megamorph: b
         o.face_down = false;
         o.marks.face_down_as = None;
     });
-    // The static abilities it has face up it did not have face down: what they give begins now.
     cx.st().give_new_timestamp(id);
-    cx.st().begin_granting(id);
     note_statics(cx, id);
     // CR 708.11: "As this permanent is turned face up" abilities it would have face up are applied while it is turned up. Read
     // from the permanent as it is now (the card it is, or what a copy effect makes it, CR 708.8), unless it has lost all its
@@ -1485,6 +1477,7 @@ pub fn lock_door(cx: &mut Cx, id: ObjectId, door: u8) {
         return;
     }
     cx.st().update_obj(id, |o| o.marks.doors &= !door);
+    crate::given::sync(cx);
 }
 
 /// A card name, an object or a player chosen for a permanent as an ability of it resolves, or as it transforms (CR 607.2d,
@@ -1496,13 +1489,12 @@ pub fn remember_chosen(cx: &mut Cx, by: Linked, value: Kept) {
         return;
     }
     // Kept with the ability that chose it (CR 607.2d): only abilities linked to that one refer to it.
+    crate::given::linked(cx, by);
     let mut choices = cx.s().obj(id).marks.choices;
-    // An object chosen anew is chosen from now (`Chosen::since`, read by `GameState::chosen_object_since`); one that still
-    // stands keeps its own.
-    let fresh = matches!(value, Kept::Object(_)) && !choices.holds(by, value);
-    let stamp = if fresh { cx.st().timestamp() } else { 0 };
-    if choices.keep_at(by, value, stamp) {
+    if choices.keep(by, value) {
         cx.st().update_obj(id, |o| o.marks.choices = choices);
+        // What it chose may say what it has ("Koh has all activated and triggered abilities of the last chosen card").
+        crate::given::sync(cx);
     }
 }
 
@@ -3132,16 +3124,11 @@ pub fn turn_over(cx: &mut Cx, id: ObjectId) -> R<bool> {
         {
             return Ok(false);
         }
-        let was = cx.cards().current(obj);
         cx.st().update_obj(id, |o| o.transformed = !o.transformed);
         // A double-faced permanent that transforms or converts has a new timestamp, and so do the effects of its static
         // abilities (CR 613.7g, 613.7a). A merged permanent is no double-faced permanent (CR 731.2i): turning its
-        // components over gives it none. What its static abilities give begins anew with the other face's text; one that is a copy of
-        // something else has the text it had (CR 707.2), and gives what it gave.
+        // components over gives it none.
         cx.st().give_new_timestamp(id);
-        if cx.cards().current(cx.s().obj(id)) != was {
-            cx.st().begin_granting(id);
-        }
     }
     note_statics(cx, id);
     // The face now up, or what a copy effect makes it (CR 707.2), and a merged permanent's other components' faces (CR
@@ -7008,6 +6995,7 @@ fn lasting_and_control_rounds(cx: &mut Cx, mut control: impl FnMut(&mut Cx) -> b
     crate::pairing::settle(cx);
     crate::hand_visibility::sync(cx);
     crate::world::sync(cx);
+    crate::given::sync(cx);
     changed
 }
 
@@ -7230,6 +7218,7 @@ fn become_copy_of(cx: &mut Cx, source: ObjectId, id: ObjectId, values: Copiable,
     if !duration_begins(cx, &effect) {
         return;
     }
+    crate::given::covered(cx, id);
     cx.st().update_obj(id, |o| o.copy = Some(values));
     cx.st().effect_push(effect);
     note_statics(cx, id);

@@ -1,0 +1,85 @@
+# Nadu, Winged Wisdom gives Ornithopter "Whenever this creature becomes the target of a spell or ability, reveal the top card of
+# your library ... This ability triggers only twice each turn." Two Twiddles aimed at Ornithopter on turn 3 use it up. Dress Down
+# then takes every creature's abilities, Nadu's included, and is sacrificed as the end step begins: Nadu gives the ability again,
+# and one lost and had again is another ability (CR 607.5 and its rulings, 113.2c), with a limit of its own. A third Twiddle
+# aimed at Ornithopter in that same end step triggers it: the Island on top is put onto the battlefield.
+
+[Bot1 Deck]
+Island
+Mox Emerald
+Mox Sapphire
+Nadu, Winged Wisdom
+Ornithopter
+Twiddle
+Dress Down
+Black Lotus
+Twiddle
+Island
+Twiddle
+Island x20
+
+[Bot2 Deck]
+Swamp x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Island.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Nadu, Winged Wisdom.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Twiddle.Cast(Bot1.Battlefield.Ornithopter)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Untap)
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Twiddle.Cast(Bot1.Battlefield.Ornithopter)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Untap)
+? Bot1.Hand = Dress Down
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Dress Down.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand = Twiddle
+? Bot1.Battlefield.Nadu, Winged Wisdom.Keywords = (absent)
+[T3 Bot1.End]
+Bot1.Pass
+Bot2.Pass
+? Bot1.Graveyard = Dress Down; Black Lotus; Twiddle; Twiddle
+? Bot1.Battlefield.Nadu, Winged Wisdom.Keywords = Flying
+Bot1.Battlefield.Island#2.Activate
+Bot1.Hand.Twiddle.Cast(Bot1.Battlefield.Ornithopter)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Untap)
+
+[Expect]
+Turn = 3
+Stack.Count = 0
+Bot1.Hand =
+# Island, Mox Emerald, Mox Sapphire, Nadu, Ornithopter, and the two Islands the second and third triggers revealed.
+Bot1.Battlefield.Count = 7

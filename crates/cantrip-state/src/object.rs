@@ -53,9 +53,6 @@ pub struct Obj {
     any_counters: bool,
     /// When it entered its zone (CR 613.7d), for ordering and for layer timestamps.
     pub timestamp: u32,
-    /// Since when its static abilities have given what they give, where that is not its timestamp, else zero (`granting`): the
-    /// timestamp it had when a new one left it the same abilities (`GameState::give_new_timestamp`).
-    pub granting_since: u32,
     /// The start of its current uninterrupted interval as a World permanent (CR 704.5k), zero while it is not one.
     /// Unlike its layer timestamp this is not reset by attaching, turning face up, or changing copies while still a World.
     /// Simultaneous acquisitions share a clock value, independently of their APNAP layer timestamp order.
@@ -350,25 +347,22 @@ pub trait ChoiceRecord {
     /// `value` chosen by `by`, an ability of the permanent, as it resolved or as the permanent transformed: replacing that
     /// ability's earlier choice of the same kind. Every place taken (`CHOSEN_KEPT`), it is kept no more (beyond practical
     /// scale, docs/known-issues.md KI-135). Whether it was kept.
-    fn keep(&mut self, by: Linked, value: Kept) -> bool {
-        self.keep_at(by, value, 0)
-    }
-    /// `keep`, at the timestamp `stamp` (`Chosen::since`): a value the ability chose before and still has keeps its own.
-    fn keep_at(&mut self, by: Linked, value: Kept, stamp: u32) -> bool;
-    /// Whether `by` has chosen `value` and it still stands, so choosing it again changes nothing (`Chosen::since`).
-    fn holds(&self, by: Linked, value: Kept) -> bool;
+    fn keep(&mut self, by: Linked, value: Kept) -> bool;
     /// What was chosen, with no ability asking: the scenario dump's and the loop watch's.
     fn entered_raw(&self) -> (Option<CardId>, Entered);
     /// Every object it names: chosen as it entered, then chosen as its abilities resolved or (an emblem) what made it (the
     /// loop watch's).
     fn objects_raw(&self) -> [Option<ObjectId>; 1 + CHOSEN_KEPT];
-    /// The same choices with no object chosen (the loop watch's, which hashes the objects by their canonical names).
+    /// How the permanent had the ability that made each choice it keeps (the loop watch's).
+    fn acquired_raw(&self) -> [Option<Acquired>; CHOSEN_KEPT];
+    /// The same choices with no object chosen, and none told apart by the ability that made it (the loop watch's, which hashes
+    /// the objects and the acquisitions by their canonical names).
     fn without_objects(&self) -> Choices;
 }
 
 impl ChoiceRecord for Choices {
     fn entered(text: CardId, made: Entered) -> Choices {
-        let own = |value| Chosen { value, text, acquired: Acquired::OWN, since: 0 };
+        let own = |value| Chosen { value, text, acquired: Acquired::OWN };
         Choices {
             by: made.any().then_some(text),
             color: made.color,
@@ -381,11 +375,7 @@ impl ChoiceRecord for Choices {
         }
     }
 
-    fn holds(&self, by: Linked, value: Kept) -> bool {
-        self.kept.iter().flatten().any(|c| c.text == by.text && c.acquired == by.acquired && c.value == value)
-    }
-
-    fn keep_at(&mut self, by: Linked, value: Kept, stamp: u32) -> bool {
+    fn keep(&mut self, by: Linked, value: Kept) -> bool {
         // A reselected entry choice uses its existing carrier, without taking another kept slot.
         if by.acquired == Acquired::OWN && self.by == Some(by.text) {
             match value {
@@ -400,8 +390,7 @@ impl ChoiceRecord for Choices {
         let slot = self.kept.iter().position(mine).or_else(|| self.kept.iter().position(Option::is_none));
         match slot {
             Some(at) => {
-                let since = self.kept[at].filter(|c| c.value == value).map_or(stamp, |c| c.since);
-                self.kept[at] = Some(Chosen { value, text: by.text, acquired: by.acquired, since });
+                self.kept[at] = Some(Chosen { value, text: by.text, acquired: by.acquired });
                 true
             }
             None => false,
@@ -431,9 +420,16 @@ impl ChoiceRecord for Choices {
         all
     }
 
+    fn acquired_raw(&self) -> [Option<Acquired>; CHOSEN_KEPT] {
+        self.kept.map(|k| k.map(|c| c.acquired))
+    }
+
     fn without_objects(&self) -> Choices {
         let mut kept = self.kept;
         for k in &mut kept {
+            if let Some(chosen) = k {
+                chosen.acquired = Acquired::OWN;
+            }
             if let Some(Chosen { value: Kept::Object(id) | Kept::Maker(id), .. }) = k {
                 *id = ObjectId::NONE;
             }
@@ -501,17 +497,6 @@ impl Choices {
         })
     }
 
-    /// The object `by` chose as an ability of it resolved, and since when it has been the one chosen (`Chosen::since`); one
-    /// chosen as the permanent entered, since then (0).
-    pub fn object_since(&self, by: Linked) -> Option<(ObjectId, u32)> {
-        self.entered_to(by).and_then(|c| c.object).map(|id| (id, 0)).or_else(|| {
-            self.kept.iter().flatten().find_map(|c| match c.value {
-                Kept::Object(id) if c.to(by).is_some() => Some((id, c.since)),
-                _ => None,
-            })
-        })
-    }
-
     /// The card name `by` chose (`Chosen::to`): as the permanent entered, or as `by` resolved.
     pub fn card(&self, by: Linked) -> Option<CardId> {
         self.kept_to(by, |k| match k {
@@ -556,9 +541,6 @@ pub struct Chosen<T> {
     pub text: CardId,
     /// How the permanent had the ability that made it (`Linked::acquired`).
     pub acquired: Acquired,
-    /// The timestamp at which that ability made this choice, kept while it chooses the same again (0 for one made as the
-    /// permanent entered): since when "the last chosen card" has been that card (Koh, the Face Stealer, `Lent::since`).
-    pub since: u32,
 }
 
 impl<T: Copy> Chosen<T> {
@@ -589,45 +571,28 @@ pub struct Phased {
 
 /// How an object came to have an ability, as linked abilities know it (CR 607.1, 607.5): by its own text - what is printed
 /// on it, or the copiable values it entered the battlefield with - or by an effect that gave it the ability later: a copy
-/// effect (CR 707.2), named by the timestamp of the `EffectKind::RestoreCopy` it left, or an effect that granted the ability
-/// (CR 613.1f), and, for an ability that effect lends from another object (Koh, the Face Stealer's "the last chosen card",
-/// Agatha's Soul Cauldron's exiled cards), the lending (`Lent`). A resolved effect is named by its timestamp; a static ability's
-/// by which of its source's static abilities it is and by what gave its source that ability: the source's own text
-/// (`Obj::granting`), a copy effect, or an effect that granted it. Not by the timestamp that orders the static ability's effect
-/// (CR 613.7a): a new one (CR 613.7e-g) makes the ability it gives no other. Abilities an object acquired by one effect are linked only to one
-/// another (CR 607.5).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
+/// effect (CR 707.2), or an effect that granted the ability (CR 613.1f), a resolved one or a static ability's. Abilities an
+/// object acquired by one effect are linked only to one another (CR 607.5), and those it lost and has again are others
+/// (`GivenAbility`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Acquired {
     pub by: AcquiredBy,
-    pub stamp: u32,
+    /// Which of its source's static abilities the effect is, so two are two effects.
     pub part: u8,
-    pub lent: Lent,
-}
-
-/// One lending of another object's abilities by an effect (CR 607.5): the donor, the particular object whose abilities
-/// are lent (`Chars::grant_ability_lent`), and since when that effect has lent them to it without a break (`since`, a
-/// timestamp; 0 for an effect that lends a donor's abilities for as long as that object exists). The abilities of one
-/// lending are a linked pair of their own: two cards of one name lent by one effect, or one card lent again after the
-/// effect lent another, are each another acquisition, linked to nothing the other's abilities did ("regardless of what
-/// other abilities the object may currently have or may have had in the past"). `Lent::NONE` for an ability no donor lent.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
-pub struct Lent {
+    /// Which effect it is, or since when it has given the ability. A resolved effect and a copy effect are named by their
+    /// timestamp (a copy effect's is the `EffectKind::RestoreCopy`'s it left); a static ability by that of the effect that gave
+    /// its source the ability - a copy effect, or one that granted it - and 0 for one its source's own text has. Not by the
+    /// timestamp that orders the static ability's effect (CR 613.7a): a new one (CR 613.7e-g) makes the ability it gives no
+    /// other. For an ability lost and had again it is the timestamp at which the one before ended (`GameState::named`), which
+    /// no effect has.
+    pub stamp: u32,
+    /// The object whose static ability gives it: two granters of one name give two abilities. `ObjectId::NONE` for a
+    /// resolved effect's, which its timestamp names.
+    pub source: ObjectId,
+    /// The object whose ability the effect lends (Koh, the Face Stealer's last chosen card, each card exiled with Agatha's
+    /// Soul Cauldron; `Chars::grant_ability_from`): two cards of one name lent by one effect are two acquisitions.
+    /// `ObjectId::NONE` for an ability no other object lent.
     pub donor: ObjectId,
-    pub since: u32,
-}
-
-impl Lent {
-    pub const NONE: Lent = Lent { donor: ObjectId::NONE, since: 0 };
-
-    /// `donor`, lent for as long as it is that object.
-    pub const fn of(donor: ObjectId) -> Lent {
-        Lent { donor, since: 0 }
-    }
-
-    /// Whether a donor lent it.
-    pub fn is_some(self) -> bool {
-        self.donor != ObjectId::NONE
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
@@ -641,8 +606,14 @@ pub enum AcquiredBy {
     Grant,
 }
 
+impl Default for Acquired {
+    fn default() -> Acquired {
+        Acquired::OWN
+    }
+}
+
 impl Acquired {
-    pub const OWN: Acquired = Acquired { by: AcquiredBy::Own, stamp: 0, part: 0, lent: Lent::NONE };
+    pub const OWN: Acquired = Acquired { by: AcquiredBy::Own, part: 0, stamp: 0, source: ObjectId::NONE, donor: ObjectId::NONE };
 }
 
 /// An individual ability's acquisition (CR 113.2c, 602.5c), independent of its current offered slot.
@@ -772,7 +743,6 @@ impl Obj {
             counters: _,
             any_counters: _,
             timestamp: _,
-            granting_since: _,
             world_since: _,
             copy: _,
             bestowed: _,
@@ -857,7 +827,6 @@ impl Obj {
             counters: [0; CounterKind::COUNT],
             any_counters: false,
             timestamp: 0,
-            granting_since: 0,
             world_since: 0,
             copy: None,
             bestowed: false,
@@ -890,13 +859,6 @@ impl Obj {
             seen_by: 0,
         }
     }
-
-    /// The timestamp that names what its static abilities give (`Acquired::stamp`): since when it has had them and they have given
-    /// it. A new timestamp that only orders its effects (CR 613.7e-g) leaves it as it is.
-    pub fn granting(&self) -> u32 {
-        if self.granting_since != 0 { self.granting_since } else { self.timestamp }
-    }
-
     pub fn counters(&self, kind: CounterKind) -> i32 {
         self.counters[kind as usize]
     }
@@ -4458,7 +4420,7 @@ mod tests {
     /// acquired by a copy effect or a grant since, even of the same card, refers to nothing.
     #[test]
     fn a_choice_is_read_only_by_an_ability_linked_to_the_one_that_made_it() {
-        let chosen = Chosen { value: ObjectId(9), text: CardId(4), acquired: Acquired::OWN, since: 0 };
+        let chosen = Chosen { value: ObjectId(9), text: CardId(4), acquired: Acquired::OWN };
         let by = |text, acquired| Linked { object: ObjectId(2), text, acquired };
         let copy = Acquired { by: AcquiredBy::Copy, stamp: 7, part: 0, ..Acquired::OWN };
         assert_eq!(chosen.to(by(CardId(4), Acquired::OWN)), Some(ObjectId(9)));
@@ -4466,7 +4428,7 @@ mod tests {
         assert_eq!(chosen.to(by(CardId(4), copy)), None);
         assert_eq!(chosen.to(by(CardId(4), Acquired { by: AcquiredBy::Grant, stamp: 7, part: 1, ..Acquired::OWN })), None);
         // A choice an ability a copy effect gave it made is read by that copy effect's abilities alone (CR 607.5).
-        let by_copy = Chosen { value: CardId(6), text: CardId(4), acquired: copy, since: 0 };
+        let by_copy = Chosen { value: CardId(6), text: CardId(4), acquired: copy };
         assert_eq!(by_copy.to(by(CardId(4), copy)), Some(CardId(6)));
         assert_eq!(by_copy.to(by(CardId(4), Acquired::OWN)), None);
     }
@@ -4474,7 +4436,7 @@ mod tests {
     #[test]
     fn ordered_subtypes_are_typed_linked_and_do_not_enlarge_choices() {
         assert_eq!(std::mem::size_of::<Kept>(), 8);
-        assert_eq!(std::mem::size_of::<Choices>(), 96);
+        assert_eq!(std::mem::size_of::<Choices>(), 88);
         assert_eq!(std::mem::size_of::<Obj>(), 1008);
         let text = CardId(4);
         let own = Linked { object: ObjectId(2), text, acquired: Acquired::OWN };
@@ -4551,26 +4513,6 @@ mod tests {
         let mut both = entered;
         assert!(both.keep(own, Kept::Object(ObjectId(9))));
         assert_eq!((both.object(own), both.player(own)), (Some(ObjectId(7)), Some(PlayerId(0))));
-    }
-
-    /// An object chosen anew is chosen from its timestamp; choosing the one that still stands keeps when it was first chosen,
-    /// and choosing another, then the first again, starts again (Koh, the Face Stealer's "the last chosen card", `Lent::since`).
-    #[test]
-    fn a_kept_object_remembers_since_when_it_has_been_chosen() {
-        let own = Linked { object: ObjectId(2), text: CardId(4), acquired: Acquired::OWN };
-        let (a, c) = (Kept::Object(ObjectId(9)), Kept::Object(ObjectId(10)));
-        let mut choices = Choices::default();
-        assert!(!choices.holds(own, a));
-        assert!(choices.keep_at(own, a, 5));
-        assert!(choices.holds(own, a));
-        assert!(choices.keep_at(own, a, 6));
-        assert_eq!(choices.object_since(own), Some((ObjectId(9), 5)), "still the one chosen at 5");
-        assert!(choices.keep_at(own, c, 7));
-        assert!(choices.keep_at(own, a, 8));
-        assert_eq!(choices.object_since(own), Some((ObjectId(9), 8)), "chosen again after another");
-        assert_eq!(choices.object_since(Linked { text: CardId(5), ..own }), None);
-        let entered = <Choices as ChoiceRecord>::entered(CardId(4), Entered { object: Some(ObjectId(7)), ..Default::default() });
-        assert_eq!(entered.object_since(own), Some((ObjectId(7), 0)), "chosen as it entered");
     }
 
     #[test]

@@ -113,6 +113,7 @@ mod hand_visibility;
 #[cfg(test)]
 mod hand_visibility_tests;
 mod world;
+mod given;
 mod loops;
 mod merge;
 #[cfg(test)]
@@ -2419,6 +2420,7 @@ impl<'a> Cx<'a> {
             hand_visibility::sync(self);
             world::sync(self);
         }
+        given::sync(self);
         let check = &mut self.g.check;
         if check.depth == 0 {
             settle::state_triggers_now(self);
@@ -2545,8 +2547,9 @@ impl<'a> Cx<'a> {
         if outermost {
             self.g.effect_scope = None;
         }
+        self.g.check.depth = self.g.check.depth.saturating_sub(1);
+        given::sync(self);
         let check = &mut self.g.check;
-        check.depth = check.depth.saturating_sub(1);
         if check.resolving.is_some() && check.depth == 1 && std::mem::take(&mut check.open) {
             check.done = true;
         } else if check.depth == 0 && done(&result) {
@@ -2598,6 +2601,13 @@ impl<'a> Cx<'a> {
         self.record(event);
         if instance != AbilityAcquisition::OWN {
             self.record(Event::ByInstance { instance });
+            // A permission or an alternative cost an ability gives, used: an activation is kept as it begins.
+            let grant = match event {
+                Event::PaidAlternative { by, .. } | Event::LandPlayed { granted_by: by, .. } => by,
+                Event::Cast(cast) => cast.by,
+                _ => return,
+            };
+            given::used(self, grant.object, self.g.cards.linked_card(grant.ability.card), instance.acquired);
         }
     }
 
@@ -2639,6 +2649,7 @@ impl<'a> Cx<'a> {
             self.record_only(event);
         }
         if self.s().settle_held.get() == 0 { world::sync(self); }
+        given::sync(self);
         start
     }
 
@@ -2671,6 +2682,7 @@ impl<'a> Cx<'a> {
     pub fn record(&mut self, event: Event) {
         self.record_only(event);
         if self.s().settle_held.get() == 0 { world::sync(self); }
+        given::sync(self);
     }
 
     /// A batch appends all its events before history-dependent characteristics are synchronized.

@@ -149,7 +149,7 @@ struct Board {
 fn table() -> &'static CardTable {
     static TABLE: std::sync::OnceLock<CardTable> = std::sync::OnceLock::new();
     TABLE.get_or_init(|| {
-        CardTable::new([&FILLER, &BURST, &LASH, &SCALD, &SPHERE, &ALTAR, &COLOSSUS, &SALVE, &CART, &MARCHER, &USURPER, &GIANT, &SEIZER, &THRALL, &MIMIC, &TWIN, &CAPTIVE, &OGRE, &TITAN, &DRAY, &WAGON, &HERALD, &WATCHER, &GRIEVER, &ROPE, &SEER, &ASCENDER, &CASTER, &ROLLING_CASTER, &BRAND, &ROLLING_BRAND, &WARREN])
+        CardTable::new([&FILLER, &BURST, &LASH, &SCALD, &SPHERE, &ALTAR, &COLOSSUS, &SALVE, &CART, &MARCHER, &USURPER, &GIANT, &SEIZER, &THRALL, &MIMIC, &TWIN, &CAPTIVE, &OGRE, &TITAN, &DRAY, &WAGON, &HERALD, &WATCHER, &GRIEVER, &ROPE, &SEER, &ASCENDER, &CASTER, &ROLLING_CASTER, &BRAND, &ROLLING_BRAND, &WARREN, &TUTOR])
     })
 }
 
@@ -722,6 +722,52 @@ fn the_damage_a_kept_mana_ability_dealt_a_creature_is_its_own() {
 
 /// A Colossus nothing waits for: sacrificing it may not be reversed either.
 static WARREN: CardDef = CardDef { name: "Takeback Test Warren", replacements: COLOSSUS.replacements, ..BODY };
+
+/// "Creatures you control have '{0}: Add {R}. Roll a d20. Activate only once each turn.'"
+static TUTOR: CardDef = CardDef {
+    name: "Takeback Test Tutor",
+    types: TypeSet::of(&[CardType::Enchantment]),
+    statics: &[static_ability(Layer::Ability, cantrip_mechanics::statics::your_creatures, cantrip_mechanics::statics::has_delayed_ability::<0>, "Creatures you control have a mana ability.")],
+    delayed: &[mana_ability(Cost::NONE, add(Mana::R).by(red_and_roll_and_hurt), "{0}: Add {R}. Roll a d20. This deals 2 damage to you. Activate only once each turn.").once_each_turn()],
+    ..CardDef::BLANK
+};
+
+/// Which instance of the ability the Tutor gives it `id` has, or had last.
+fn instance(g: &Game, id: ObjectId) -> Acquired {
+    let chars = g.chars(id);
+    let slot = chars.abilities.iter().rposition(Option::is_some).expect("the Tutor's");
+    crate::layers::acquired_instance(g.cards, &g.state, &g.log, id, &chars, slot).1
+}
+
+/// An ability lost only as a reversed ability and a kept one both took what gave it was never lost (CR 607.5, 734.1): two Thralls of
+/// theirs are yours by the Seizer and the Colossus, and the Tutor gives each an ability. And one a mana ability that stays was is
+/// remembered as used: lost and had again, it is another.
+#[test]
+fn an_ability_lost_only_with_what_is_reversed_was_never_lost() {
+    let mut b = board(2);
+    let tutor = put(&mut b.g, &TUTOR, Zone::BATTLEFIELD);
+    let thrall = b.g.state.effects.iter().filter(|e| matches!(e.kind, EffectKind::Control(_))).map(|e| e.affected).find(|&id| {
+        b.g.state.effects.iter().filter(|e| e.affected == id && matches!(e.kind, EffectKind::Control(_))).count() == 2 && b.g.state.obj(id).owner == THEM
+    });
+    let thrall = thrall.expect("the one they both have");
+    cast(&mut b.g, b.burst);
+    tap(&mut b.g, thrall);
+    let first = instance(&b.g, thrall);
+    assert!(b.g.state.given.iter().any(|g| g.holder == thrall && g.had));
+    b.activate(Move::Seizer);
+    b.activate(Move::Colossus);
+    assert!(b.g.state.obj(thrall).controller == THEM && b.g.state.given.iter().all(|g| !g.had));
+    cancel(&mut b.g);
+    next(&mut b.g);
+    assert_eq!(b.g.state.obj(thrall).controller, YOU, "the Seizer is there");
+    assert!(b.g.state.given.iter().any(|g| g.holder == thrall && g.had), "its use stays");
+    assert_eq!(instance(&b.g, thrall), first);
+    for player in [THEM, YOU] {
+        b.g.state.update_obj(tutor, |o| o.controller = player);
+        cx(&mut b.g).state_changed();
+    }
+    assert_ne!(instance(&b.g, thrall), first);
+}
 
 /// CR 603.8: the Watcher triggers as there is neither a Seizer nor a Colossus, and stays triggered though a Seizer comes next. A Twin,
 /// whose sacrifice is reversed, had let a Seizer back, so there was one as the Colossus was sacrificed; without it there was none, and

@@ -232,7 +232,7 @@ fn bears(_: &dyn LayerQuery, _: ObjectId, _: ObjectId, chars: &Chars) -> bool {
 }
 
 fn give<const N: usize>(view: &dyn LayerQuery, _: ObjectId, chars: &mut Chars) {
-    chars.grant_ability_lent(AbilityRef { card: view.cards().id_of(CARDS[N]), index: 0 }, Lent::NONE);
+    chars.grant_ability_from(AbilityRef { card: view.cards().id_of(CARDS[N]), index: 0 }, ObjectId::NONE);
 }
 
 const fn giver(name: &'static str, statics: &'static [StaticDef]) -> CardDef {
@@ -994,11 +994,11 @@ fn plus_ten_if_changed(view: &dyn LayerQuery, id: ObjectId, chars: &mut Chars) {
 }
 
 fn give_sacrifice(view: &dyn LayerQuery, _: ObjectId, chars: &mut Chars) {
-    chars.grant_ability_lent(AbilityRef { card: view.cards().id_of(&SACRIFICE), index: 0 }, Lent::NONE);
+    chars.grant_ability_from(AbilityRef { card: view.cards().id_of(&SACRIFICE), index: 0 }, ObjectId::NONE);
 }
 
 fn give_lord<const N: u8>(view: &dyn LayerQuery, _: ObjectId, chars: &mut Chars) {
-    chars.grant_ability_lent(AbilityRef::delayed(view.cards().id_of(&LORD), N), Lent::NONE);
+    chars.grant_ability_from(AbilityRef::delayed(view.cards().id_of(&LORD), N), ObjectId::NONE);
 }
 
 /// Gives Bears static abilities: one that affects others, one that affects its object alone, and one that gives others an ability it
@@ -1068,7 +1068,7 @@ fn a_spell(_: &dyn LayerQuery, _: ObjectId, _: ObjectId, chars: &Chars) -> bool 
 }
 
 fn give_patron(view: &dyn LayerQuery, _: ObjectId, chars: &mut Chars) {
-    chars.grant_ability_lent(AbilityRef::delayed(view.cards().id_of(&PATRON), 0), Lent::NONE);
+    chars.grant_ability_from(AbilityRef::delayed(view.cards().id_of(&PATRON), 0), ObjectId::NONE);
 }
 
 fn this_goblin_spell(q: &dyn Query, source: ObjectId, event: &Event) -> Option<Fired> {

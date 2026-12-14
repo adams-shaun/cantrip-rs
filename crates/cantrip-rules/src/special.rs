@@ -281,7 +281,7 @@ pub(crate) fn special_action(cx: &mut Cx, player: PlayerId, source: ObjectId, ab
     }
     let mut item = stack_item(StackKind::Activated, source, ability, player, about);
     // How the source acquired the ability (CR 607.5): what its effect is linked by.
-    item.acquired = by.map_or_else(|| cx.s().copy_acquired(source), |by| by.acquired);
+    item.acquired = by.map_or_else(|| cx.s().copy_acquired(source, cx.cards().linked_card(ability.card)), |by| by.acquired);
     // A special action's effect is done at once; a question it asked would have nowhere to be answered.
     let _ = (def.effect)(cx, &item);
     Ok(())

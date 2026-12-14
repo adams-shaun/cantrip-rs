@@ -1277,6 +1277,7 @@ fn push_state_triggers(cx: &mut Cx, found: Found) {
             };
             trigger.members = cx.st().members_push(&objects);
         }
+        remember(cx, &trigger);
         cx.st().trigger_push(trigger);
     }
 }
@@ -1619,7 +1620,7 @@ impl Then {
         }
         // How each had acquired its abilities (CR 607.5), where anything could have given one: else all are its own.
         let acquired = if layers::acquisition_possible(cards, s) {
-            objects.iter().map(|(id, chars, _)| (s.copy_acquired(*id), layers::acquisitions(cards, s, &cx.g.log, *id, chars))).collect()
+            objects.iter().map(|(id, chars, _)| (cards.linked_to(s, *id).acquired, layers::acquisitions(cards, s, &cx.g.log, *id, chars))).collect()
         } else {
             Vec::new()
         };
@@ -2472,6 +2473,7 @@ fn all_triggered(cx: &mut Cx, found: Found, delayed_found: &[(usize, cantrip_sta
         // copy effect gave, or a granter has by one, is not the one the next copy effect gives (Lazav, the Multifarious's
         // ruling).
         let instance = trigger.instance;
+        remember(cx, &trigger);
         for n in 0..=again.len() {
             if def.triggers_each_turn > 0 {
                 let limit = def.triggers_each_turn as usize;
@@ -2504,6 +2506,11 @@ fn all_triggered(cx: &mut Cx, found: Found, delayed_found: &[(usize, cantrip_sta
             cx.st().trigger_push(trigger);
         }
     }
+}
+
+/// The game remembers `trigger`'s ability (`given::used`): what limits it, holds it back and is linked to it.
+fn remember(cx: &mut Cx, trigger: &PendingTrigger) {
+    crate::given::used(cx, trigger.source, cx.g.cards.linked_card(trigger.ability.card), trigger.instance);
 }
 
 /// Records that `trigger`'s ability triggered (`Event::Triggered`), and, for an instance not of its source's own text, which

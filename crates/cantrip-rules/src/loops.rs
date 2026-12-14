@@ -290,11 +290,19 @@ impl<'a> Canon<'a> {
         stamps.clear();
         stamps.extend(s.zones.iter().flatten().map(|&id| s.obj(id).timestamp));
         stamps.extend(s.zones.iter().flatten().filter_map(|&id| (s.obj(id).world_since != 0).then_some(s.obj(id).world_since)));
-        stamps.extend(s.zones.iter().flatten().map(|&id| s.obj(id).granting_since).filter(|&since| since != 0));
         stamps.extend(s.effects.iter().map(|e| e.timestamp));
         stamps.extend(s.counter_stamps.iter().map(|c| c.timestamp));
         // An activation retains its acquisition even when paying its cost removed that grant.
-        stamps.extend(s.stack.iter().filter_map(|i| (i.instance.acquired.by != AcquiredBy::Own).then_some(i.instance.acquired.stamp)));
+        stamps.extend(s.stack.iter().flat_map(|i| [i.instance.acquired, i.acquired]).filter(|a| a.by != AcquiredBy::Own).map(|a| a.stamp));
+        // So does what waits, though its object has that ability no more (CR 607.5). A link only to one that nothing has or asks for
+        // any more has no place in the order, as all such are alike.
+        let permitted = s.permissions.iter().filter_map(|p| match p.what {
+            Playable::ExiledWith { by, .. } => Some(by.acquired),
+            Playable::Card(_) => None,
+        });
+        let waiting = s.delayed.iter().map(|d| d.acquired).chain(s.triggers.iter().flat_map(|t| [t.acquired, t.instance]));
+        stamps.extend(waiting.chain(permitted).filter(|a| a.by != AcquiredBy::Own).map(|a| a.stamp));
+        stamps.extend(s.given.iter().flat_map(|g| [g.by.stamp, g.since]));
         stamps.sort_unstable();
         stamps.dedup();
         Canon { s, number, stamps }
@@ -304,6 +312,13 @@ impl<'a> Canon<'a> {
     /// never counted with.
     fn rank(&self, t: u32) -> Option<usize> {
         self.stamps.binary_search(&t).ok()
+    }
+
+    /// How an object has an ability, by the order of its timestamp and by where what gives it is. No timestamp is not one outside the
+    /// order, which is of an ability nothing has or asks for any more.
+    fn acquired(&self, a: Acquired) -> (AcquiredBy, u8, Option<Option<usize>>, Name<'_>, Name<'_>) {
+        let stamp = (a.stamp != 0).then(|| self.rank(a.stamp));
+        (a.by, a.part, stamp, self.id(a.source), self.id(a.donor))
     }
 
     fn id(&self, id: ObjectId) -> Name<'_> {
@@ -346,8 +361,6 @@ impl Hash for Name<'_> {
             // Since when it was a World is asked only of permanents on the battlefield (CR 704.5k: `settle`, `world::sync`).
             // That it was one is in its last-known information.
             o.world_since = 0;
-            // Since when its static abilities gave what they gave is asked only while they do (`Obj::granting`).
-            o.granting_since = 0;
             o.became = None;
             o.last_known = None;
             o.attached_to = None;
@@ -486,6 +499,10 @@ fn write_position<H: Hasher>(s: &GameState, canon: &Canon, h: &mut H, hashed: bo
     for c in &s.counter_stamps {
         (canon.id(c.object), c.kind, canon.rank(c.timestamp)).hash(h);
     }
+    s.given.len().hash(h);
+    for g in &s.given {
+        (canon.id(g.holder), g.text, canon.acquired(g.by), g.ability, (g.since != 0).then(|| canon.rank(g.since)), g.had).hash(h);
+    }
     s.zones.len().hash(h);
     for zone in &s.zones {
         zone.len().hash(h);
@@ -496,16 +513,15 @@ fn write_position<H: Hasher>(s: &GameState, canon: &Canon, h: &mut H, hashed: bo
                 o.attached_to.map(|id| canon.id(id)),
                 o.entered_with.map(|id| canon.id(id)),
                 o.prepared_from.map(|id| canon.id(id)),
-                o.exiled.map(|e| (canon.id(e.by), e.text, e.from, e.until_leaves, e.encoded)),
+                o.exiled.map(|e| (canon.id(e.by), e.text, canon.acquired(e.acquired), e.from, e.until_leaves, e.encoded)),
                 o.marks.choices.objects_raw().map(|c| c.map(|c| canon.id(c))),
+                o.marks.choices.acquired_raw().map(|a| a.map(|a| canon.acquired(a))),
                 stamp,
                 (o.world_since != 0).then(|| canon.rank(o.world_since)),
-                (o.granting_since != 0).then(|| canon.rank(o.granting_since)),
                 s.phased_last_known(id).map(|last| LastKnown { id: ObjectId::NONE, blocked_creatures: Default::default(), blocking_creatures: Default::default(), banded_creatures: Default::default(), attacked: Target::None, ..*last }),
             )
                 .hash(h);
             o.timestamp = 0;
-            o.granting_since = 0;
             o.world_since = 0;
             o.became = None;
             o.attached_to = None;
@@ -545,9 +561,9 @@ fn write_position<H: Hasher>(s: &GameState, canon: &Canon, h: &mut H, hashed: bo
         i.since = 0;
         i.tapped_since = 0;
         let key = i.instance;
-        (key.acquired.by, (key.acquired.by != AcquiredBy::Own).then(|| canon.rank(key.acquired.stamp)),
-            key.acquired.part, canon.id(key.origin), canon.id(key.granter), key.ordinal, key.static_grant).hash(h);
+        (canon.acquired(key.acquired), canon.id(key.origin), canon.id(key.granter), key.ordinal, key.static_grant, canon.acquired(i.acquired)).hash(h);
         i.instance = AbilityAcquisition::OWN;
+        i.acquired = Acquired::OWN;
         i.hash(h);
     }
     s.effects.len().hash(h);
@@ -566,17 +582,17 @@ fn write_position<H: Hasher>(s: &GameState, canon: &Canon, h: &mut H, hashed: bo
         let grant = PlayGrant { expiry, ..p.grant };
         match p.what {
             Playable::Card(card) => (0u8, canon.id(card)).hash(h),
-            Playable::ExiledWith { by, one } => (1u8, canon.id(by.object), by.text, by.acquired, one).hash(h),
+            Playable::ExiledWith { by, one } => (1u8, canon.id(by.object), by.text, canon.acquired(by.acquired), one).hash(h),
         }
         (p.player, grant, source, p.turn).hash(h);
     }
     s.triggers.len().hash(h);
     for t in &s.triggers {
-        (canon.id(t.source), t.ability, t.controller, canon.target(t.subject), t.data, canon.members(t.members), t.count).hash(h);
+        (canon.id(t.source), t.ability, t.controller, canon.target(t.subject), t.data, canon.members(t.members), t.count, canon.acquired(t.acquired), canon.acquired(t.instance)).hash(h);
     }
     s.delayed.len().hash(h);
     for d in &s.delayed {
-        (d.when, canon.id(d.source), d.controller, d.ability, canon.target(d.subject), canon.members(d.members)).hash(h);
+        (d.when, canon.id(d.source), d.controller, d.ability, canon.target(d.subject), canon.members(d.members), canon.acquired(d.acquired)).hash(h);
     }
     s.attackers.len().hash(h);
     for a in &s.attackers {
@@ -722,37 +738,86 @@ mod tests {
         assert_ne!(position([second, 0, third], true), shared, "only one World is still there");
     }
 
-    /// CR 104.4b: since when a permanent has given what it gives (`Obj::granting`) is told by its order while it is there - two that
-    /// differ in it may come to tell an ability from another - and is nothing of one that has left: an Aura that is attached anew and
-    /// leaves each round of a loop (Animate Dead) has another each time.
+    /// CR 104.4b: an ability lost and had again each round of a loop is another each time (`GameState::given`), and the position is the
+    /// same: which came first is told, not when, and what gives it and holds it by where they are. An ability on the stack is told
+    /// apart the same way.
     #[test]
-    fn since_when_a_permanent_gives_abilities_is_of_the_position_only_while_it_is_there() {
+    fn an_ability_lost_and_had_again_each_round_is_the_same_position() {
         let mut game = game();
         let left = game.state.battlefield()[0];
         flicker(&mut game);
-        let stays = game.state.battlefield()[0];
-        let other = game.state.push_obj(Obj::new(game.state.obj(stays).card, PlayerId(1), Zone::BATTLEFIELD));
-        game.state.zone_push(Zone::BATTLEFIELD, other);
+        let holder = game.state.battlefield()[0];
+        let ability = AbilityRef { card: game.state.obj(holder).card, index: 0 };
         let since: [u32; 3] = std::array::from_fn(|_| game.state.timestamp());
-        for id in [stays, other] {
-            let timestamp = game.state.timestamp();
-            game.state.update_obj(id, |o| o.timestamp = timestamp);
-        }
-        let position = |of_left: u32, of_stays: u32, of_other: u32| {
+        let item = game.state.stack.last().copied();
+        let position = |source: ObjectId, one: u32, other: u32, had: bool| {
             let mut g = game.clone();
-            for (id, since) in [(left, of_left), (stays, of_stays), (other, of_other)] {
-                g.state.update_obj(id, |o| o.granting_since = since);
+            let by = Acquired { by: AcquiredBy::Grant, source, ..Acquired::OWN };
+            let of = cantrip_state::GivenAbility { holder, text: ability.card, by, ability: Some(ability), since: one, had };
+            g.state.set_given(vec![of, cantrip_state::GivenAbility { ability: None, since: other, ..of }]);
+            if let Some(item) = item {
+                let acquired = Acquired { stamp: one, ..by };
+                let instance = AbilityAcquisition { acquired, ..item.instance };
+                g.state.stack_set(g.state.stack.len() - 1, StackItem { acquired, instance, ..item });
             }
             let canon = Canon::new(&g.state);
             (fingerprint(&g.state, &canon), words(&g.state, &canon))
         };
         let [first, second, third] = since;
-        let shared = position(0, first, second);
-        assert_eq!(position(first, first, second), shared, "of one that left");
-        assert_eq!(position(third, first, second), shared, "of one that left, later");
-        assert_eq!(position(0, second, third), shared, "later moments in the same order");
-        assert_ne!(position(0, second, first), shared, "the other gave first");
-        assert_ne!(position(0, 0, second), shared, "one that gives since its timestamp");
+        let shared = position(holder, first, second, true);
+        assert_eq!(position(holder, second, third, true), shared, "later moments in the same order");
+        assert_ne!(position(holder, second, first, true), shared, "the other ended first");
+        assert_ne!(position(holder, 0, second, true), shared, "one never lost");
+        assert_ne!(position(holder, first, second, false), shared, "one its object does not have");
+        assert_ne!(position(left, first, second, true), shared, "one another object gives");
+    }
+
+    /// What an ability exiled or chose is of the position with which ability it was (CR 607.5): one its object has no more finds
+    /// nothing, unless what waits asks for that very one.
+    #[test]
+    fn a_link_to_an_ability_lost_is_not_one_to_the_ability_had_again() {
+        let mut game = game();
+        let holder = game.state.battlefield()[0];
+        let text = game.state.obj(holder).card;
+        let since: [u32; 3] = std::array::from_fn(|_| game.state.timestamp());
+        let exiled = game.state.push_obj(Obj::new(text, PlayerId(0), Zone::exile(PlayerId(0))));
+        game.state.zone_push(Zone::exile(PlayerId(0)), exiled);
+        let position = |chosen: bool, link: u32, now: u32, asks: Option<(bool, u32)>| {
+            let mut g = game.clone();
+            let linked = |stamp: u32| Linked { object: holder, text, acquired: Acquired { by: AcquiredBy::Grant, source: holder, stamp, ..Acquired::OWN } };
+            let of = cantrip_state::GivenAbility { holder, text, by: linked(0).acquired, ability: Some(AbilityRef { card: text, index: 0 }), since: now, had: true };
+            g.state.set_given(vec![of]);
+            if chosen {
+                g.state.update_obj(holder, |o| assert!(ChoiceRecord::keep(&mut o.marks.choices, linked(link), cantrip_state::Kept::Object(exiled))));
+            } else {
+                g.state.update_obj(exiled, |o| o.exiled = Some(cantrip_state::ExileLink::new(linked(link), Zone::BATTLEFIELD, false)));
+            }
+            if let Some((true, asks)) = asks {
+                let (acquired, ability) = (linked(asks).acquired, AbilityRef { card: text, index: 0 });
+                let (when, members) = (cantrip_state::DelayedWhen::ThisTurn, cantrip_state::Span::default());
+                g.state.delayed_push(cantrip_state::Delayed { when, source: holder, controller: PlayerId(0), ability, subject: Target::None, members, since: 0, acquired, words: None, unless: None, chosen: None });
+            } else if let Some((_, asks)) = asks {
+                let what = Playable::ExiledWith { by: linked(asks), one: false };
+                g.state.permission_push(cantrip_state::PlayPermission { what, player: PlayerId(0), grant: cantrip_state::PlayGrant::CAST, by: Grant::NONE, turn: 0 });
+            }
+            let canon = Canon::new(&g.state);
+            (fingerprint(&g.state, &canon), words(&g.state, &canon))
+        };
+        for chosen in [false, true] {
+            let shared = position(chosen, since[0], since[0], None);
+            assert_eq!(position(chosen, since[1], since[1], None), shared, "a later moment, chosen: {chosen}");
+            let lost = position(chosen, since[0], since[1], None);
+            assert_ne!(lost, shared, "one it has no more, chosen: {chosen}");
+            assert_eq!(position(chosen, since[1], since[2], None), lost, "the next round, chosen: {chosen}");
+            for delayed in [false, true] {
+                for (asks, others) in [(since[0], [0, since[1]]), (0, [since[0], since[1]])] {
+                    let asked = position(chosen, asks, since[2], Some((delayed, asks)));
+                    for other in others {
+                        assert_ne!(position(chosen, other, since[2], Some((delayed, asks))), asked, "asked for, chosen: {chosen}, delayed: {delayed}");
+                    }
+                }
+            }
+        }
     }
 
     /// CR 104.4b: a question with one legal answer is no choice; one with more is.

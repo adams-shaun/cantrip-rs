@@ -1119,8 +1119,7 @@ fn stackable_probe(cx: &Cx, parts: &[Proposal], c: Candidate) -> Option<Vec<Prop
 /// definition, and asked with the same link, CR 607.1), with the same "you" (CR 109.5), of sources alike in every
 /// characteristic (CR 613), in the words their text has (CR 612) and in everything else the permanents carry - counters,
 /// choices made as they entered, the X and costs they were cast with, damage, tapped, attachments, designations - but what
-/// only tells two objects apart: which object it is, its timestamp and since when it has given what it gives (`Obj::granting`,
-/// which names the abilities it gives and nothing a replacement effect reads), whether it is a card or a token and what it copies
+/// only tells two objects apart: which object it is, its timestamp, whether it is a card or a token and what it copies
 /// (its characteristics and its text are compared instead), when it came under its controller's control (summoning
 /// sickness, CR 302.6) and the mana spent to cast it. Nor is anything of the sources kept outside their rows compared:
 /// whether they are attacking or blocking, what is attached to them or exiled with them, the history of them. No
@@ -1139,7 +1138,6 @@ fn same_effect(cx: &Cx, parts: &[Proposal], a: Candidate, b: Candidate) -> bool 
     y.copy = x.copy;
     y.token = x.token;
     y.timestamp = x.timestamp;
-    y.granting_since = x.granting_since;
     y.controlled_since = x.controlled_since;
     y.spent = x.spent;
     x == y && cx.chars(a.source) == cx.chars(b.source) && cx.words(a.source) == cx.words(b.source)

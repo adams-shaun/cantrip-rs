@@ -709,6 +709,7 @@ fn activate_worded(
     // How the source acquired the ability (CR 607.5), read before any cost moves it: what it is linked by.
     item.acquired = acquired_nth(cx, source, index as usize);
     item.instance = instance_nth(cx, source, &cx.chars(source), index as usize);
+    crate::given::used(cx, source, cx.g.cards.linked_card(ability.card), item.instance.acquired);
     // Its text is fixed as it is announced (CR 602.2, 113.7a): the source's words now, which nothing that changes the
     // source's text later changes.
     // One an effect granted is the granting text's, with its words (`ability_words`, CR 611.2c).

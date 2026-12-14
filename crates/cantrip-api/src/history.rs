@@ -868,11 +868,11 @@ mod triggering_instance_tests {
     }
 
     fn grant(stamp: u32) -> Acquired {
-        Acquired { by: AcquiredBy::Grant, stamp, part: 0, lent: Lent::NONE }
+        Acquired { by: AcquiredBy::Grant, stamp, part: 0, ..Acquired::OWN }
     }
 
     fn copy(stamp: u32) -> Acquired {
-        Acquired { by: AcquiredBy::Copy, stamp, part: 0, lent: Lent::NONE }
+        Acquired { by: AcquiredBy::Copy, stamp, part: 0, ..Acquired::OWN }
     }
 
     /// Each instance of an ability on one object is counted on its own (CR 113.2c): its own printed text's, each copy

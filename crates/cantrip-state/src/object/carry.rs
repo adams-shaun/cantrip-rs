@@ -86,7 +86,7 @@ impl Obj {
                 exile_on_leave, gift, prepared, card_copy, token_faces, prepared_from, on_adventure, cast_from, attached_to,
                 attached_player, entered_with, transformed, exiled, face_down;
             // What was spent to cast it is the mana of one payment, set once.
-            mark: spent, timestamp, granting_since, loyalty_turn, last_known, kicked, paid, cast_way, class_level, x;
+            mark: spent, timestamp, loyalty_turn, last_known, kicked, paid, cast_way, class_level, x;
             bits: seen_by;
             count: damage;
             board: controller, controlled_since, world_since;

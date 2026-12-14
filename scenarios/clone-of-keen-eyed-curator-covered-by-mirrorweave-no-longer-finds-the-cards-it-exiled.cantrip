@@ -1,0 +1,76 @@
+# A card that entered as a copy copies that object no more while another copy effect covers it, and when it does again "the link is
+# lost" (CR 607.5; Nascent Metamorph's and Crystalline Resonance's rulings of 2020-04-17). Bot1's Clone enters on turn 3 as a copy of
+# Keen-Eyed Curator and exiles an Island, an Ornithopter and a Lightning Bolt with it, four card types: it is a 7/7 trampler. Then
+# Mirrorweave makes each other creature a copy of Bot1's Memnite until end of turn. On turn 8 the Clone is Keen-Eyed Curator
+# again, and a 3/3: the cards still in exile were exiled with an ability it has no more.
+
+[Bot1 Deck]
+Forest
+Mox Emerald
+Keen-Eyed Curator
+Black Lotus
+Black Lotus
+Clone
+Mirrorweave
+Memnite
+Forest x16
+
+[Bot2 Deck]
+Island x7
+Island
+Ornithopter
+Lightning Bolt
+Island x10
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Keen-Eyed Curator.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Clone.Cast
+Bot1.Accept
+Bot1.Target(Keen-Eyed Curator)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Keen-Eyed Curator#2.Activate(Bot2.Graveyard.Island)
+[T5 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest#1.Activate
+Bot1.Battlefield.Keen-Eyed Curator#2.Activate(Bot2.Graveyard.Ornithopter)
+[T7 Bot1.Main1]
+Bot1.Battlefield.Forest#1.Activate
+Bot1.Battlefield.Keen-Eyed Curator#2.Activate(Bot2.Graveyard.Lightning Bolt)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Keen-Eyed Curator#1.Power = 3
+? Bot1.Battlefield.Keen-Eyed Curator#2.Power = 7
+? Bot1.Battlefield.Keen-Eyed Curator#2.Keywords = Trample
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Forest#2.Activate
+Bot1.Hand.Mirrorweave.Cast(Memnite)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield = Forest; Forest; Memnite; Memnite; Memnite; Mox Emerald
+[T8 Bot2.Main1]
+
+[Expect]
+Stack.Count = 0
+Bot1.Battlefield = Forest; Forest; Keen-Eyed Curator; Keen-Eyed Curator; Memnite; Mox Emerald
+Bot1.Battlefield.Keen-Eyed Curator#2.Power = 3
+Bot1.Battlefield.Keen-Eyed Curator#2.Toughness = 3
+Bot1.Battlefield.Keen-Eyed Curator#2.Keywords = (absent)
+Exile.Count = 3

@@ -26,7 +26,7 @@ fn bears(_: &dyn LayerQuery, _: ObjectId, _: ObjectId, chars: &Chars) -> bool {
 }
 
 fn give<const N: usize>(view: &dyn LayerQuery, _: ObjectId, chars: &mut Chars) {
-    chars.grant_ability_lent(AbilityRef::delayed(view.cards().id_of([&LORD, &MOURNER, &TRAINER][N]), 0), Lent::NONE);
+    chars.grant_ability_from(AbilityRef::delayed(view.cards().id_of([&LORD, &MOURNER, &TRAINER][N]), 0), ObjectId::NONE);
 }
 
 fn another_dies(_: &dyn Query, source: ObjectId, event: &Event) -> Option<Fired> {

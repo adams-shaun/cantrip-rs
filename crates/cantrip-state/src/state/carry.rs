@@ -59,6 +59,7 @@ impl GameState {
             restricted_mana,
             mana_from,
             counter_stamps,
+            given,
             objects,
             zones,
             stack,
@@ -118,6 +119,7 @@ impl GameState {
             returning: _,
             layer_pass: _,
             hand_visibility_interest: _,
+            given_checked: _,
         } = to;
 
         self.make_room(from);
@@ -204,6 +206,9 @@ impl GameState {
         }
         if let Some(new) = carried_list(&from.counter_stamps, counter_stamps, &self.counter_stamps, |c| (c.object, c.kind), |c| *c) {
             self.write(Undo::CounterStampsSet(new));
+        }
+        if let Some(new) = carried_list(&from.given, given, &self.given, |g| (g.holder, g.text, g.by, g.ability), |g| *g) {
+            self.write(Undo::GivenSet(new));
         }
         if let Some(new) = carried_list(&from.merged_objects, merged_objects, &self.merged_objects, |m| m.0, |m| *m) {
             self.write(Undo::MergedObjectsSet(new));

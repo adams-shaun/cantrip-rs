@@ -7103,7 +7103,8 @@ impl CardTable {
     /// count every ability of an object's copiable values (`cantrip_rules::layers::acquired`), so what one of its abilities
     /// links as it resolves is what its static abilities and replacement effects read.
     pub fn component_link(&self, s: &GameState, id: ObjectId, card: CardId) -> Linked {
-        Linked { object: id, text: self.linked_card(card), acquired: s.copy_acquired(id) }
+        let text = self.linked_card(card);
+        Linked { object: id, text, acquired: s.copy_acquired(id, text) }
     }
 
     /// The link an ability printed on `card`, one of `id`'s texts (`texts`), is asked with: `None` for the text the object has,
@@ -7127,7 +7128,8 @@ impl CardTable {
     /// the definition it has (`current`: a copy's, the face up), read as a whole card (`linked_card`), acquired with that
     /// text (`GameState::copy_acquired`).
     pub fn linked_to(&self, s: &GameState, source: ObjectId) -> Linked {
-        Linked { object: source, text: self.linked_card(self.current(s.obj(source))), acquired: s.copy_acquired(source) }
+        let text = self.linked_card(self.current(s.obj(source)));
+        Linked { object: source, text, acquired: s.copy_acquired(source, text) }
     }
 
     /// The face of a card that shows when it is transformed (CR 712.6d), or the card itself when it has no back.

@@ -17,7 +17,7 @@ fn triggered_abilities_of_the_exiled_cards(view: &dyn LayerQuery, source: Object
         let card = view.state().obj(donor).card;
         for (index, ability) in view.cards().get(card).abilities.iter().enumerate() {
             if matches!(ability, AbilityDef::Triggered(_)) {
-                chars.grant_ability_lent(AbilityRef { card, index: index as u8 }, Lent::of(donor));
+                chars.grant_ability_from(AbilityRef { card, index: index as u8 }, donor);
             }
         }
     }
@@ -54,7 +54,7 @@ fn borrower() -> (Game, ObjectId, ObjectId) {
 
 /// The donors whose state triggers `source` has on the stack, from the bottom: each a different instance.
 fn on_the_stack(g: &Game, source: ObjectId) -> Vec<ObjectId> {
-    g.state.stack.iter().inspect(|i| assert_eq!(i.object, source)).map(|i| i.instance.acquired.lent.donor).collect()
+    g.state.stack.iter().inspect(|i| assert_eq!(i.object, source)).map(|i| i.instance.acquired.donor).collect()
 }
 
 /// Both trigger, as the event that makes the state true is judged and as a player would receive priority after a change with no
@@ -86,6 +86,37 @@ fn each_instance_of_a_state_trigger_triggers_and_waits_by_itself() {
     }
 }
 
+/// A state trigger waiting holds back its own ability alone: one lost and had again is another (CR 603.8, 607.5), and triggers though
+/// the one before has not left the stack, whether an event made the state true or a change with none, judged as it happened or as a
+/// player would receive priority.
+#[test]
+fn a_waiting_state_trigger_does_not_hold_back_the_ability_had_again() {
+    for (event, at_once) in [(true, false), (false, false), (false, true)] {
+        let mut g = game_with(&[&WATCHER, &ISLE]);
+        let isle = put(&mut g, &ISLE);
+        let (koh, _) = koh_with(&mut g, &WATCHER);
+        to_priority(&mut g);
+        if event {
+            cantrip_api::Game::return_to_hand(&mut cx(&mut g), &[isle]);
+        } else {
+            g.state.update_obj(isle, |o| o.controller = PlayerId(1));
+            if at_once {
+                cx(&mut g).state_changed();
+                assert_eq!(g.state.triggers.len(), 1);
+            }
+        }
+        priority_anew(&mut g);
+        assert_eq!(on_the_stack(&g, koh).len(), 1);
+        cantrip_api::Game::add_effect(&mut cx(&mut g), koh, koh, EffectKind::LoseAllAbilities, Duration::EndOfTurn);
+        g.state.effects_retain(|e| e.duration != Duration::EndOfTurn);
+        crate::ops::settle_lasting_and_control(&mut cx(&mut g));
+        for _ in 0..2 {
+            priority_anew(&mut g);
+            assert_eq!(on_the_stack(&g, koh).len(), 2, "event: {event}, and it waits as the first does");
+        }
+    }
+}
+
 /// A copy of one instance's trigger, the trigger itself gone, holds back neither (CR 707.10: it was not triggered).
 #[test]
 fn a_copy_of_one_instances_state_trigger_holds_back_neither() {
@@ -97,7 +128,7 @@ fn a_copy_of_one_instances_state_trigger_holds_back_neither() {
     assert!(matches!(cantrip_api::Game::copy_ability(&mut cx(&mut g), Target::Ability(serial), YOU, false), Ok(Some(_))));
     cantrip_api::Game::counter_item(&mut cx(&mut g), borrower, 1);
     priority_anew(&mut g);
-    let now: Vec<_> = g.state.stack.iter().map(|i| (i.instance.acquired.lent.donor, i.copied)).collect();
+    let now: Vec<_> = g.state.stack.iter().map(|i| (i.instance.acquired.donor, i.copied)).collect();
     assert_eq!(now, [(both[0], false), (both[1], true), (both[1], false)]);
 }
 

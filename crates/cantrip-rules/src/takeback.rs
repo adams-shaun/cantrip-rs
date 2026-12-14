@@ -112,6 +112,8 @@ pub(crate) enum Rule {
     Durations(ObjectId),
     /// Which permanents are world permanents, and since when (`world::sync`).
     World,
+    /// Which abilities objects were given they have lost (`given::sync`).
+    Given,
     /// Which libraries' top cards are revealed (`library_visibility::sync`).
     Library,
     /// Whose hands are public (`hand_visibility::sync`).
@@ -874,6 +876,7 @@ fn settle_again(cx: &mut Cx, redo: &mut Redo, rule: Rule) {
         }
         Rule::Durations(id) => ops::end_lapsed_durations(cx, id),
         Rule::World => crate::world::sync(cx),
+        Rule::Given => crate::given::sync(cx),
         Rule::Library => crate::library_visibility::sync(cx),
         Rule::Hands => crate::hand_visibility::sync(cx),
         Rule::Designations => {

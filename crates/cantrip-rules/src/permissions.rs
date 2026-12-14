@@ -402,7 +402,7 @@ impl<T> Given<T> {
 pub(crate) fn grant_acquired(q: &dyn Query, cards: &CardTable, g: Grant) -> Acquired {
     let (s, a) = (q.state(), g.ability);
     if a.as_granted_way().or(a.as_exile_cast()).or(a.as_spell_alternative()).or(a.as_play_rule()).is_some() {
-        return s.copy_acquired(g.object);
+        return s.copy_acquired(g.object, cards.linked_card(a.card));
     }
     if !a.is_delayed() {
         return Acquired::OWN;
@@ -446,7 +446,7 @@ fn given<T>(
             if items.is_empty() || crate::layers::lost_all_abilities(cards, s, log, id) {
                 continue;
             }
-            let acquired = s.copy_acquired(id);
+            let acquired = s.copy_acquired(id, cards.linked_card(card));
             for (k, what) in items.iter().enumerate() {
                 all.push(Given { source: id, controller: obj.controller, grant: Grant { object: id, ability: name(card, k) }, acquired, what, by, words: None });
             }
@@ -600,7 +600,7 @@ pub(crate) fn own_zone_casts(cards: &CardTable, s: &GameState, log: &[Record], c
         .iter()
         .enumerate()
         .filter(|(_, what)| what.from == zone)
-        .map(|(k, what)| Given { source: card, controller: obj.controller, grant: Grant { object: card, ability: AbilityRef::exile_cast(printed, k) }, acquired: s.copy_acquired(card), what, by: None, words: None })
+        .map(|(k, what)| Given { source: card, controller: obj.controller, grant: Grant { object: card, ability: AbilityRef::exile_cast(printed, k) }, acquired: s.copy_acquired(card, cards.linked_card(printed)), what, by: None, words: None })
         .collect()
 }
 

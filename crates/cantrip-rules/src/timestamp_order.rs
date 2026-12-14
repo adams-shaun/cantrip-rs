@@ -218,7 +218,6 @@ fn around(cx: &Cx, receiving: &[Receiving]) -> Around {
 fn alike(a: &Receiving, b: &Receiving) -> bool {
     let (x, mut y) = (a.row, b.row);
     y.timestamp = x.timestamp;
-    y.granting_since = x.granting_since;
     y.controlled_since = x.controlled_since;
     y.spent = x.spent;
     y.zone = x.zone;

@@ -393,6 +393,9 @@ fn activate_mana_worded(
     reveal_if_hidden(cx, player, source);
     // How the source acquired the ability (CR 607.5), read before any cost moves it: what it is linked by.
     let acquired = acquired_nth(cx, source, index as usize);
+    if crate::given::remembered(cx, source, def) {
+        crate::given::used(cx, source, cx.g.cards.linked_card(ability.card), instance.acquisition.acquired);
+    }
     // What restricts its mana, read from the source as it is activated, before a cost may take it away (CR 106.6).
     let restricted = def.restricted.map(|r| restriction_from(cx, source, r, by));
     // "When that mana is spent" (CR 603.7a): the delayed ability its mana will carry has the words of the ability as it

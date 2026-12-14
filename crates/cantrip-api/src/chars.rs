@@ -292,20 +292,20 @@ pub fn token_values(def: &CardDef, card: CardId, words: Words) -> Option<Copiabl
 
 thread_local! {
     /// While the layers work out which object put each ability of one object's there (`noting_lent`): the abilities a
-    /// physical donor lent it (`Chars::grant_ability_lent`), by the characteristics they went into, their slot and the
-    /// lending.
-    static LENT: std::cell::RefCell<Option<Vec<(usize, usize, Lent)>>> = const { std::cell::RefCell::new(None) };
+    /// physical donor lent it (`Chars::grant_ability_from`), by the characteristics they went into, their slot and the
+    /// donor.
+    static LENT: std::cell::RefCell<Option<Vec<(usize, usize, ObjectId)>>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Runs `f`, noting which slots of the characteristics at `chars` (an address) an ability lent by a physical donor filled
-/// (`Chars::grant_ability_lent`), with the lending: what the layers keep in the acquisition of an ability another object
-/// lent (`Acquired::lent`, CR 607.5: Agatha's Soul Cauldron, Koh, the Face Stealer), read only while they work it out, so
+/// (`Chars::grant_ability_from`), with the donor: what the layers keep in the acquisition of an ability another object
+/// lent (`Acquired::donor`, CR 607.5: Agatha's Soul Cauldron, Koh, the Face Stealer), read only while they work it out, so
 /// no characteristics carry it.
-pub fn noting_lent(chars: usize, f: impl FnOnce()) -> Vec<(usize, Lent)> {
+pub fn noting_lent(chars: usize, f: impl FnOnce()) -> Vec<(usize, ObjectId)> {
     let outer = LENT.with(|l| l.replace(Some(Vec::new())));
     f();
     let lent = LENT.with(|l| l.replace(outer)).unwrap_or_default();
-    lent.into_iter().filter(|&(at, _, _)| at == chars).map(|(_, slot, lent)| (slot, lent)).collect()
+    lent.into_iter().filter(|&(at, _, _)| at == chars).map(|(_, slot, donor)| (slot, donor)).collect()
 }
 
 impl Chars {
@@ -343,22 +343,17 @@ impl Chars {
         text_lost: false,
     };
 
-    /// Gives one ability with its physical donor, lent for as long as that object exists (`Lent::of`), preserving equal
-    /// definitions as independent instances.
-    pub fn grant_ability_from(&mut self, ability: AbilityRef, origin: ObjectId) {
-        self.grant_ability_lent(ability, Lent::of(origin));
-    }
-
-    /// Gives one ability another object lends (`Lent`): an instance of its own (CR 113.2c), and with the other abilities of
-    /// the same lending, a linked group of its own (CR 607.5). With every slot taken it is given no more.
-    pub fn grant_ability_lent(&mut self, ability: AbilityRef, lent: Lent) {
+    /// Gives one ability the object `donor` lends, an instance of its own (CR 113.2c): with the others the same effect lends
+    /// from that object, a linked group of its own (CR 607.5). `ObjectId::NONE` for one no object lends. With every slot taken
+    /// it is given no more.
+    pub fn grant_ability_from(&mut self, ability: AbilityRef, donor: ObjectId) {
         if let Some(slot) = self.abilities.iter().position(Option::is_none) {
             self.abilities[slot] = Some(ability);
-            if lent.is_some() {
+            if donor != ObjectId::NONE {
                 let at = self as *const Chars as usize;
                 LENT.with(|l| {
                     if let Some(noted) = l.borrow_mut().as_mut() {
-                        noted.push((at, slot, lent));
+                        noted.push((at, slot, donor));
                     }
                 });
             }

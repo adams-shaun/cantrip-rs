@@ -7,6 +7,9 @@ use crate::object::*;
 use crate::vocab::*;
 
 mod carry;
+mod given;
+
+pub use given::GivenAbility;
 
 /// Everything a game is. Plain data: cloning it is a handful of buffer copies, and nothing in it points anywhere.
 ///
@@ -29,6 +32,10 @@ pub struct GameState {
     /// that of the latest counter of the kind, which every counter of the kind shares. A kind with no entry is as old as the
     /// permanent (it entered with them). Empty in nearly every game; rows of objects that have left are dropped as it is written.
     pub counter_stamps: Vec<CounterStamp>,
+    /// The abilities effects have given objects that something of the game remembers, each with whether its object has it and
+    /// since when it has been another than the effect's first (CR 607.5, `GivenAbility`). Kept by `cantrip_rules::given`; empty in
+    /// a game where no given ability has been used. Read by `named`.
+    pub given: Vec<GivenAbility>,
     pub objects: Vec<Obj>,
     /// Ordered object lists, one per zone slot (`Zone::slot`). Libraries are top first; the others in the order
     /// objects arrived.
@@ -163,6 +170,9 @@ pub struct GameState {
     pub layer_pass: LayerCache,
     /// Conservative live-source interest in continuous hand visibility, derived for one position epoch.
     pub hand_visibility_interest: std::cell::Cell<Option<(u64, bool)>>,
+    /// The position (`chars_epoch`), and the length of the history where the layers asked it, at which `given` was last found to
+    /// say which abilities their objects have (`cantrip_rules::given::sync`). Derived; none once a write of `given` is undone or redone.
+    pub given_checked: std::cell::Cell<Option<(u64, Option<usize>)>>,
 }
 
 /// The layers' cache (`GameState::layer_pass`): passes the rules crate made, each for its own position and history.
@@ -321,7 +331,7 @@ impl GameState {
     fn position(
         &self,
     ) -> (
-        (&Vec<Player>, &Vec<RestrictedMana>, &Vec<CounterStamp>, &Vec<ManaFrom>),
+        (&Vec<Player>, &Vec<RestrictedMana>, &Vec<CounterStamp>, &Vec<GivenAbility>, &Vec<ManaFrom>),
         &Vec<Obj>,
         &Vec<Vec<ObjectId>>,
         &Vec<StackItem>,
@@ -333,7 +343,7 @@ impl GameState {
         (&Rng, u32, &Outcome, (bool, u8), &Vec<ObjectId>, &Vec<StackItem>, (&Vec<Target>, &Vec<u8>, &Vec<u32>), (&Vec<Merge>, &Vec<Vec<Copiable>>, &Vec<(ObjectId, u32)>)),
     ) {
         (
-            (&self.players, &self.restricted_mana, &self.counter_stamps, &self.mana_from),
+            (&self.players, &self.restricted_mana, &self.counter_stamps, &self.given, &self.mana_from),
             &self.objects,
             &self.zones,
             &self.stack,
@@ -432,6 +442,7 @@ pub enum Undo {
     ManaFromInserted(u32),
     ManaFromAll(Vec<ManaFrom>),
     CounterStampsSet(Vec<CounterStamp>),
+    GivenSet(Vec<GivenAbility>),
     Turn(Box<Turn>),
     ZoneInserted { slot: u32, at: u32 },
     ZoneRemoved { slot: u32, at: u32, id: ObjectId },
@@ -544,6 +555,8 @@ impl Undo {
                 | Undo::Unsettled(_)
                 | Undo::ShownHands(_)
                 | Undo::TextChanged(_)
+                // Which ability an object has changes only as it loses one, which is a write of its own: never of one it has.
+                | Undo::GivenSet(_)
                 | Undo::ManaFromPushed
                 | Undo::ManaFromSet(..)
                 | Undo::ManaFromRemoved(..)
@@ -571,6 +584,7 @@ impl GameState {
             restricted_mana: Vec::new(),
             mana_from: Vec::new(),
             counter_stamps: Vec::new(),
+            given: Vec::new(),
             objects: Vec::with_capacity(128),
             zones: vec![Vec::new(); Zone::slots(players)],
             stack: Vec::new(),
@@ -621,6 +635,7 @@ impl GameState {
             returning: std::cell::Cell::new(false),
             layer_pass: LayerCache::default(),
             hand_visibility_interest: std::cell::Cell::new(None),
+            given_checked: std::cell::Cell::new(None),
         }
     }
 
@@ -1329,27 +1344,9 @@ impl GameState {
         self.obj(by.object).marks.choices.object(by)
     }
 
-    /// `chosen_object`, with since when it has been the one chosen (`Chosen::since`): the start of a lending of that object's
-    /// abilities that lasts while it stays chosen (`Lent::since`, Koh, the Face Stealer's "the last chosen card").
-    pub fn chosen_object_since(&self, by: Linked) -> Option<(ObjectId, u32)> {
-        self.obj(by.object).marks.choices.object_since(by)
-    }
-
     /// The ability that made the emblem `id` (`Choices::maker`), for one whose text names that object (`Query::made_by`).
     pub fn made_by(&self, id: ObjectId) -> Option<Linked> {
         self.obj(id).marks.choices.maker()
-    }
-
-    /// How `id` has the abilities of the text it has now (CR 607.5, 707.2): by the latest copy effect still on it, which
-    /// made its copiable values what they are (`EffectKind::RestoreCopy`), or as its own. What an ability of that text is
-    /// linked by (`Linked::acquired`); an ability an effect granted it is not of that text.
-    pub fn copy_acquired(&self, id: ObjectId) -> Acquired {
-        self.effects
-            .iter()
-            .filter(|e| e.affected == id && matches!(e.kind, EffectKind::RestoreCopy(_)))
-            .map(|e| e.timestamp)
-            .max()
-            .map_or(Acquired::OWN, |stamp| Acquired { by: AcquiredBy::Copy, stamp, part: 0, lent: Lent::NONE })
     }
 
     pub fn permission_push(&mut self, permission: PlayPermission) {
@@ -1839,7 +1836,7 @@ impl GameState {
     /// (`counter_stamp`), are given that one as their own first. Journalled, and a layer input.
     ///
     /// It orders effects and no more: the permanent is the same object, and the abilities its static abilities give are those
-    /// they gave before (CR 607.5, 113.2c, `Obj::granting`), unless they begin anew with it (`begin_granting`).
+    /// they gave before (CR 607.5, 113.2c, `Acquired::stamp`).
     pub fn give_new_timestamp(&mut self, id: ObjectId) {
         let obj = self.objects[id.index()];
         let entered_with = |kind: CounterKind| obj.counters(kind) > 0 && !self.counter_stamps.iter().any(|s| s.object == id && s.kind == kind);
@@ -1857,17 +1854,7 @@ impl GameState {
                 self.effect_set(at, ContinuousEffect { timestamp, ..e });
             }
         }
-        self.update_obj(id, |o| {
-            o.granting_since = o.granting();
-            o.timestamp = timestamp;
-        });
-    }
-
-    /// The abilities the static abilities of `id` give are given anew from its timestamp on, given its new one: it has other static
-    /// abilities than before it - the other face's, a face-up permanent's - or the objects they apply to begin to have what they give as
-    /// it becomes attached. One that had such an ability before lost it, and what it has now is another (CR 607.5).
-    pub fn begin_granting(&mut self, id: ObjectId) {
-        self.update_obj(id, |o| o.granting_since = 0);
+        self.update_obj(id, |o| o.timestamp = timestamp);
     }
 
     /// Notes that a text-changing effect has been made (`text_changed`).
@@ -2416,6 +2403,11 @@ impl GameState {
                 swap(&mut self.counter_stamps, &mut old);
                 Undo::CounterStampsSet(old)
             }
+            Undo::GivenSet(mut old) => {
+                swap(&mut self.given, &mut old);
+                self.given_checked.set(None);
+                Undo::GivenSet(old)
+            }
             Undo::ZoneInserted { slot, at } => {
                 let id = self.zones[slot as usize].remove(at as usize);
                 Undo::ZoneRemoved { slot, at, id }
@@ -2656,6 +2648,10 @@ impl GameState {
             }
             Undo::ManaFromAll(old) => self.mana_from = old,
             Undo::CounterStampsSet(old) => self.counter_stamps = old,
+            Undo::GivenSet(old) => {
+                self.given = old;
+                self.given_checked.set(None);
+            }
             Undo::ZoneInserted { slot, at } => {
                 self.zones[slot as usize].remove(at as usize);
             }
@@ -2798,6 +2794,7 @@ impl GameState {
             Undo::ManaFromInserted(at) => Undo::ManaFromRemoved(*at, Box::new(self.mana_from[*at as usize])),
             Undo::ManaFromAll(_) => Undo::ManaFromAll(self.mana_from.clone()),
             Undo::CounterStampsSet(_) => Undo::CounterStampsSet(self.counter_stamps.clone()),
+            Undo::GivenSet(_) => Undo::GivenSet(self.given.clone()),
             Undo::ZoneInserted { slot, at } => {
                 Undo::ZoneRemoved { slot: *slot, at: *at, id: self.zones[*slot as usize][*at as usize] }
             }

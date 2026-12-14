@@ -19,7 +19,10 @@ fn rules<'a>(q: &'a dyn Query, cards: Option<&'a CardTable>, player: PlayerId) -
         let doors = cards.map_or([None, None], |cards| cards.unlocked_door_ids(obj, current));
         let first = 1 + doors.iter().flatten().count();
         CardTable::texts_with_doors(q.state(), obj, current, doors).enumerate().flat_map(move |(i, card)| {
-            let by = (i >= first && i < first + components).then(|| Linked { object: source, text: q.linked_card(card), acquired: q.state().copy_acquired(source) });
+            let by = (i >= first && i < first + components).then(|| {
+                let text = q.linked_card(card);
+                Linked { object: source, text, acquired: q.state().copy_acquired(source, text) }
+            });
             let asker = Asker { source, controller: obj.controller, by, spell: false, instance: None };
             q.card(card).untap_limits.iter().filter(move |r| !q.lost_all_abilities(source) && (r.applies)(q, &asker, player)).map(move |r| (asker, r))
         })
