@@ -1,0 +1,63 @@
+# Essence Warden: {G} Elf Shaman 1/1, "Whenever another creature enters, you gain 1 life." Turn 1, Bot1: a Mox Ruby's {R} cannot
+# pay the {G} (Mana: short), the Forest then pays it exactly (pool checked: only the Mox's {R} is left). Warden's own entering
+# gains nothing ("another"), nor does Black Lotus, a noncreature, after it. Dragon Fodder's two Goblin tokens enter at
+# once: one trigger for each (CR 603.2c, tokens count as creatures), Bot1 20 -> 22. Turn 2: Bot2's Memnite enters and the life
+# goes to Warden's controller, Bot1 (CR 109.5), never to Bot2.
+
+[Bot1 Deck]
+Mox Ruby
+Forest
+Essence Warden
+Black Lotus
+Dragon Fodder
+Forest
+Forest
+Forest x20
+
+[Bot2 Deck]
+Memnite
+Island x25
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+! Bot1.Hand.Essence Warden.Cast(Mana: short)
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Essence Warden.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Mana = {R}
+? Stack.Count = 0
+? Bot1.Life = 20
+? Bot1.Battlefield.Essence Warden.Power = 1
+? Bot1.Battlefield.Essence Warden.Toughness = 1
+? Bot1.Battlefield.Essence Warden.Subtypes = Elf; Shaman
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: R)
+Bot1.Hand.Dragon Fodder.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+? Bot1.Life = 21
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Life = 22
+[T2 Bot2.Main1]
+Bot2.Hand.Memnite.Cast
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Stack.Count = 0
+Bot1.Life = 23
+Bot2.Life = 20

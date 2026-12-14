@@ -1,0 +1,8 @@
+{
+  "name": "Essence Warden",
+  "manaCost": "{G}",
+  "type": "Creature — Elf Shaman",
+  "power": 1,
+  "toughness": 1,
+  "oracleText": "Whenever another creature enters, you gain 1 life."
+}

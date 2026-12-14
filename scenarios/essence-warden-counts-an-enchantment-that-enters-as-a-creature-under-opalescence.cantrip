@@ -1,0 +1,56 @@
+# Essence Warden's "another creature enters" judges what the permanent is as it enters (CR 603.6a, 611.3c), through the layers.
+# Turn 1: Warden, then Opalescence (Bot1 pays {2}{W}{W} with Black Lotus and Mox Pearl): Opalescence itself is an enchantment
+# only ("each other"), so entering gains nothing. Turn 3: Concordant Crossroads, a plain enchantment, enters as a 1/1 creature
+# under Opalescence (base P/T = its mana value) and Bot1 gains 1. The first life check shows Opalescence's own entering and
+# the Warden's gained nothing; the Crossroads' trigger is the only one.
+
+[Bot1 Deck]
+Forest
+Essence Warden
+Mox Pearl
+Black Lotus
+Opalescence
+Concordant Crossroads
+Forest
+Forest x20
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Essence Warden.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Opalescence.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Life = 20
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Concordant Crossroads.Cast
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+? Bot1.Battlefield.Concordant Crossroads.Types = Enchantment; Creature
+? Bot1.Battlefield.Concordant Crossroads.Power = 1
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Bot1.Life = 21
+Bot2.Life = 20

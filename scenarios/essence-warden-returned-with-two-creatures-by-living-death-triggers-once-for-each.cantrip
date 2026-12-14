@@ -1,0 +1,76 @@
+# Essence Warden entering at the same time as other creatures (the 2025-01-24 ruling): the newcomers are checked for enters
+# triggers too (CR 603.6a), so it triggers for each other creature entering with it, once per creature (CR 603.2c), but not for
+# itself ("another"). Bot1 Entombs Essence Warden and Grizzly Bears on turn 1, Bot2 Entombs Llanowar Elves on turn 2. On turn 3
+# Living Death sacrifices Bot1's Ornithopter (leaving triggers nothing) and returns Essence Warden, Grizzly Bears and Bot2's
+# Llanowar Elves in one event: two triggers go on the stack and Bot1 gains 2.
+
+[Bot1 Deck]
+Swamp
+Mox Jet
+Entomb
+Entomb
+Living Death
+Black Lotus
+Ornithopter
+Essence Warden
+Grizzly Bears
+Swamp x10
+
+[Bot2 Deck]
+Mox Jet
+Entomb
+Island
+Island
+Island
+Island
+Island
+Island
+Llanowar Elves
+Island x10
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Entomb.Cast
+Bot1.Search(Essence Warden)
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Entomb.Cast
+Bot1.Search(Grizzly Bears)
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Jet.Cast
+Bot2.Pass
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Entomb.Cast
+Bot2.Search(Llanowar Elves)
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Swamp.Activate
+Bot1.Hand.Living Death.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Triggers(Essence Warden; Essence Warden)
+? Stack.Count = 2
+? Bot1.Life = 20
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+? Bot1.Life = 21
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Bot1.Life = 22
+Bot2.Life = 20
+Bot1.Battlefield.Essence Warden.Tapped = false
+Bot1.Battlefield.Grizzly Bears.Tapped = false
+Bot2.Battlefield.Llanowar Elves.Tapped = false
+Bot1.Graveyard = Living Death; Ornithopter; Black Lotus; Entomb; Entomb
