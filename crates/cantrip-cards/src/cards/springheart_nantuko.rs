@@ -10,8 +10,6 @@ const COPY: Question = Question::new(
     "Make an Insect",
 );
 
-const STATICS: &[StaticDef] = &[static_ability(Layer::PtModify, attached_object, cantrip_mechanics::statics::plus_pt::<1, 1>, "Enchanted creature gets +1/+1.")];
-
 /// "You may pay {1}{G} if this permanent is attached to a creature you control. If you do, create a token that's a copy
 /// of that creature. If you didn't create a token this way, create a 1/1 green Insect creature token." Read the CR 608.2h
 /// way: this permanent and the creature as they are, or as they last were if they have left. The payment is asked only
@@ -34,19 +32,14 @@ fn landfall_effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
 
-const ABILITIES: &[AbilityDef] = &[triggered(LANDFALL, landfall_effect, "Landfall \u{2014} Whenever a land you control enters, you may pay {1}{G} if this permanent is attached to a creature you control. If you do, create a token that's a copy of that creature. If you didn't create a token this way, create a 1/1 green Insect creature token.")];
+const LANDFALL_ABILITY: AbilityDef = triggered(LANDFALL, landfall_effect, "Landfall \u{2014} Whenever a land you control enters, you may pay {1}{G} if this permanent is attached to a creature you control. If you do, create a token that's a copy of that creature. If you didn't create a token this way, create a 1/1 green Insect creature token.");
 
-/// Bestow {1}{G} (CR 702.103): while it is bestowed it is an Aura enchantment with "enchant creature", not a creature,
-/// and has the same abilities.
-pub static BESTOWED: CardDef = bestow::bestowed(CardDef {
-        abilities: ABILITIES,
-        statics: STATICS,
-        ..oracle::SPRINGHEART_NANTUKO
-});
+/// Bestow {1}{G} (CR 702.103).
+pub static BESTOWED: CardDef = bestow::bestowed(oracle::SPRINGHEART_NANTUKO);
 
 pub static CARD: CardDef = CardDef {
-    abilities: ABILITIES,
-    statics: STATICS,
+    abilities: &[LANDFALL_ABILITY],
+    statics: &[static_ability(Layer::PtModify, attached_object, cantrip_mechanics::statics::plus_pt::<1, 1>, "Enchanted creature gets +1/+1.")],
     bestow: Some(&BESTOWED),
     bestow_cost: mana("{1}{G}"),
     ..oracle::SPRINGHEART_NANTUKO

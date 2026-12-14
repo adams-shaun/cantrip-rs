@@ -38,7 +38,7 @@ static SPOILS: CardDef = CardDef { name: "X Paid Test Spoils", x_rule: Some(XRul
 
 /// Your precombat main phase with priority, nothing anywhere but the libraries.
 fn game() -> Game {
-    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BLAST, &VOID_BLAST, &KICKED_BLAST, &SPOILS, &CONVOKED, &BEAR, &DELVED, &ASSISTED, &BENT, &ASSISTED_SPOILS, &BREACH, &STAR, &CHEAPER, &HELM, &AIMED, &OVERLOADED, &CAPPED, &RED_LIFE, &LIFE_BAN, &SACRIFICED, &MODAL, &SNOW_LAND, &EITHER, &PEAKS, &WITCH, &BURN, &AIMED_BURN, &SEARING, &OWN_BURN, &HUSHED, &LEAST_ONE, &LEAST_ONE_AIMED, &LEAST_ONE_OVERLOADED, &GREAT_WITCH, &SMALL_BAN, &BESTOWER, &BESTOWED])));
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&FILLER, &BLAST, &VOID_BLAST, &KICKED_BLAST, &SPOILS, &CONVOKED, &BEAR, &DELVED, &ASSISTED, &BENT, &ASSISTED_SPOILS, &BREACH, &STAR, &CHEAPER, &HELM, &AIMED, &OVERLOADED, &CAPPED, &RED_LIFE, &LIFE_BAN, &SACRIFICED, &MODAL, &SNOW_LAND, &EITHER, &PEAKS, &WITCH, &BURN, &AIMED_BURN, &SEARING, &OWN_BURN, &HUSHED, &LEAST_ONE, &LEAST_ONE_AIMED, &LEAST_ONE_OVERLOADED, &GREAT_WITCH, &SMALL_BAN, &BESTOWER, &BESTOWED, &LESS_BESTOWER, &LESS_BESTOWED])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     while !g.state.agenda.is_empty() {
@@ -81,12 +81,13 @@ fn next(g: &mut Game) -> Request {
     g.pending().cloned().expect("a question")
 }
 
-/// Begins casting `card` by the way `index`, and gives back what is asked first.
+/// Begins casting `card` by the way `index`, bestowed on the first permanent there is, and gives back what is asked first.
 fn begin(g: &mut Game, card: ObjectId, index: u8) -> Request {
     let r = next(g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
     let option = options.iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.index == index).expect("it is offered").clone();
-    g.answer(r.id, r.player, Answer::Act(Action::of(&option))).expect("a legal answer");
+    let targets = if index == crate::WAY_BESTOW { vec![Target::Object(g.state.battlefield()[0])] } else { Vec::new() };
+    g.answer(r.id, r.player, Answer::Act(Action { targets, ..Action::of(&option) })).expect("a legal answer");
     next(g)
 }
 
@@ -719,6 +720,23 @@ fn an_overload_or_bestow_cost_is_judged_at_the_x_asked_for_by_every_way_to_cast_
             let cx = Cx { g: &mut g, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
             assert_eq!(crate::cast::payable::could_pay_cast(&cx, card, YOU, face, way, None, cost, false, terms, false), payable, "{}: X 3 with {red}, as an effect resolves", def.name);
         }
+    }
+}
+
+/// {X}{R}, bestow {X}{R}: bestowed it costs {2} less if it targets a creature.
+static LESS_BESTOWER: CardDef = CardDef { name: "X Paid Test Less Bestower", bestow: Some(&LESS_BESTOWED), ..BESTOWER };
+static LESS_BESTOWED: CardDef = CardDef { name: "X Paid Test Less Bestower", own_cost_changes: &[less_for_a_creature], ..BESTOWED };
+
+/// CR 702.103b, 601.2b-c, 601.2f: the most X of a spell being cast bestowed is judged on the Aura it is cast as: what it may target, and
+/// what its cost changes take off for that.
+#[test]
+fn the_most_x_of_a_bestowed_spell_counts_what_its_target_takes_off() {
+    for (way, most) in [(crate::WAY_BESTOW, 3), (0, 1)] {
+        let mut g = game();
+        put(&mut g, &BEAR, THEM, Zone::BATTLEFIELD);
+        let card = put(&mut g, &LESS_BESTOWER, YOU, Zone::hand(YOU));
+        add(&mut g, YOU, Mana::R, 2, None);
+        assert_eq!(most_x(&mut g, card, way), Some(most));
     }
 }
 

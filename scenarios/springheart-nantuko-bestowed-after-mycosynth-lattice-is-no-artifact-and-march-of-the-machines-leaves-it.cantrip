@@ -1,0 +1,63 @@
+# CR 702.103b, 205.1a, 613.1d, 613.7a: a spell cast bestowed "becomes an Aura enchantment", which sets its card types, an effect of layer 4
+# with the timestamp of the Aura. Mycosynth Lattice's "all permanents are artifacts in addition to their other types" is in that layer too,
+# and neither depends on the other, so the earlier applies first: the Lattice is older, and Springheart Nantuko, bestowed on Bot2's Llanowar
+# Elves, is an enchantment and no artifact. March of the Machines then makes it no creature, and it stays attached.
+
+[Bot1 Deck]
+Plains
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Sol Ring
+Mycosynth Lattice
+Springheart Nantuko
+March of the Machines
+Plains x15
+
+[Bot2 Deck]
+Llanowar Elves
+Forest
+Forest x30
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Sol Ring.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Mycosynth Lattice.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Llanowar Elves.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.Springheart Nantuko.Cast(Bot2.Battlefield.Llanowar Elves; Ability: Bestow)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield.Llanowar Elves.Types = Creature; Artifact
+? Bot1.Battlefield.Springheart Nantuko.Types = Enchantment
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.March of the Machines.Cast
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Springheart Nantuko.Types = Enchantment
+Bot1.Battlefield.Springheart Nantuko.Subtypes = Aura
+Bot1.Battlefield.Springheart Nantuko.AttachedTo = Llanowar Elves
+Bot2.Battlefield.Llanowar Elves.Power = 2

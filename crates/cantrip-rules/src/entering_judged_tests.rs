@@ -73,14 +73,12 @@ static HUMBLE: CardDef = CardDef {
     ..CardDef::BLANK
 };
 static GROWN: CardDef = CardDef { name: "Judged Grown", statics: &[], ..HUMBLE };
-/// The Aura face of a creature with bestow, which has its "enters with two +1/+1 counters" as well (CR 702.103b).
+/// The Aura a creature with bestow is cast as (CR 702.103b), which says only what that is: "enters with two +1/+1 counters" is the card's.
 static BESTOWED: CardDef = CardDef {
     name: "Judged Bestowed",
     types: TypeSet::of(&[CardType::Enchantment]),
     subtypes: SubtypeSet::of(&[Subtype::Aura]),
-    power: None,
-    toughness: None,
-    ..GROWN
+    ..CardDef::BLANK
 };
 static BESTOWER: CardDef = CardDef { name: "Judged Bestower", bestow: Some(&BESTOWED), ..GROWN };
 
@@ -418,9 +416,8 @@ fn it_is_judged_with_its_cast_door_and_its_protector() {
     assert!(!ops::as_it_would_exist(&mut cx, &entering(relic, P0, false)).chars.is(CardType::Creature));
 }
 
-/// A bestowed Aura enters as its card's Aura face (CR 702.103b): its "enters with two +1/+1 counters" is the Aura face's, applied
-/// once - never its creature face's as well. One an effect puts onto the battlefield is a new object, and its creature face (CR
-/// 400.7).
+/// A bestowed spell becomes an Aura (CR 702.103b) that keeps what its card says: "enters with two +1/+1 counters" is the card's, applied
+/// once. One an effect puts onto the battlefield is a new object, and a creature (CR 400.7).
 #[test]
 fn a_bestowed_aura_applies_its_enters_with_once() {
     let (mut game, table) = game();
@@ -430,8 +427,8 @@ fn a_bestowed_aura_applies_its_enters_with_once() {
     game.state.stack_push(crate::actions::stack_item(StackKind::Spell, bestower, AbilityRef::spell(aura), P0, &[]));
     let mut e = entering(bestower, P0, false);
     ops::prepare_entry(&mut cx(&mut game), &mut e).expect("nothing is asked");
-    assert_eq!(e.own, Some(table.id_of(&BESTOWER)), "no resolution of its own puts it there: the creature face's alone");
-    assert!(ops::may_differ_there(&cx(&mut game), &e), "it is no Aura there, as it is on the stack");
+    assert_eq!(e.own, Some(table.id_of(&BESTOWER)), "its card's");
+    assert!(ops::may_differ_there(&cx(&mut game), &e), "no resolution of its own puts it there: it is no Aura there, as it is on the stack");
     assert!(ops::as_it_would_exist(&mut cx(&mut game), &e).chars.is(CardType::Creature));
 
     let serial = game.state.stack.last().expect("the spell").serial;
@@ -439,7 +436,7 @@ fn a_bestowed_aura_applies_its_enters_with_once() {
     let mut cx = cx(&mut game);
     let mut e = entering(bestower, P0, false);
     ops::prepare_entry(&mut cx, &mut e).expect("nothing is asked");
-    assert_eq!(e.own, Some(aura), "the Aura face's alone");
+    assert_eq!(e.own, Some(table.id_of(&BESTOWER)), "its card's still");
     assert!(ops::as_it_would_exist(&mut cx, &e).chars.has_subtype(Subtype::Aura));
     ops::apply_own_entering(&mut cx, &mut e, P0, false);
     assert_eq!(e.counters[CounterKind::PlusOne as usize], 2);

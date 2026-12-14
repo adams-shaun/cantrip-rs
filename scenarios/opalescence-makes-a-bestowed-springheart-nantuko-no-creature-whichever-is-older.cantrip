@@ -1,0 +1,52 @@
+# CR 613.8a: Opalescence's "each other non-Aura enchantment is a creature in addition to its other types and has base power and base
+# toughness each equal to its mana value" depends on bestow's effect, which changes what it applies to, so it waits for it although it is
+# the older. Springheart Nantuko, bestowed on Bot2's Llanowar Elves, is an Aura and no creature, and stays attached. Once the Elves are
+# exiled it is bestowed no more (CR 702.103f), and Opalescence makes it 2/2, its mana value.
+
+[Bot1 Deck]
+Plains
+Mox Emerald
+Mox Pearl
+Sol Ring
+Opalescence
+Springheart Nantuko
+Swords to Plowshares
+Plains x15
+
+[Bot2 Deck]
+Llanowar Elves
+Forest
+Forest x30
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.Opalescence.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Llanowar Elves.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.Springheart Nantuko.Cast(Bot2.Battlefield.Llanowar Elves; Ability: Bestow)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Springheart Nantuko.AttachedTo = Llanowar Elves
+? Bot1.Battlefield.Springheart Nantuko.Types = Enchantment
+? Bot2.Battlefield.Llanowar Elves.Power = 2
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Swords to Plowshares.Cast(Bot2.Battlefield.Llanowar Elves)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Springheart Nantuko.Types = Enchantment; Creature
+Bot1.Battlefield.Springheart Nantuko.Power = 2
+Bot1.Battlefield.Springheart Nantuko.Toughness = 2

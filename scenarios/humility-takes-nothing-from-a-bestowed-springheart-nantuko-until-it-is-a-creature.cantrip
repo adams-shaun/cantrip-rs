@@ -1,0 +1,68 @@
+# CR 613.1d, 613.1f, 702.103b: bestow's effect makes Springheart Nantuko no creature in layer 4, before Humility's "all creatures lose all
+# abilities" applies in layer 6, whichever of the two is older. One is bestowed on Bot2's Llanowar Elves before Humility enters and one
+# after it: both keep "enchant creature" and their +1/+1, and the Elves, 1/1 with no abilities, are 3/3. Once the Elves are exiled both
+# are creatures again (CR 702.103f), 1/1 and without their abilities: the Plains played then makes no Insect.
+
+[Bot1 Deck]
+Plains
+Mox Emerald
+Mox Pearl
+Sol Ring
+Springheart Nantuko
+Humility
+Forest
+Springheart Nantuko
+Swords to Plowshares
+Plains
+Plains x15
+
+[Bot2 Deck]
+Llanowar Elves
+Forest
+Forest x30
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Sol Ring.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Llanowar Elves.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Springheart Nantuko.Cast(Bot2.Battlefield.Llanowar Elves; Ability: Bestow)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Hand.Humility.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield.Llanowar Elves.Power = 2
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Springheart Nantuko.Cast(Bot2.Battlefield.Llanowar Elves; Ability: Bestow)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Springheart Nantuko#1.AttachedTo = Llanowar Elves
+? Bot1.Battlefield.Springheart Nantuko#2.AttachedTo = Llanowar Elves
+? Bot2.Battlefield.Llanowar Elves.Power = 3
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Swords to Plowshares.Cast(Bot2.Battlefield.Llanowar Elves)
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main1]
+Bot1.Hand.Plains.Play
+
+[Expect]
+Bot1.Battlefield = Forest; Humility; Mox Emerald; Mox Pearl; Plains; Plains; Sol Ring; Springheart Nantuko; Springheart Nantuko
+Bot1.Battlefield.Springheart Nantuko#1.Types = Enchantment; Creature
+Bot1.Battlefield.Springheart Nantuko#2.Types = Enchantment; Creature
+Stack.Count = 0

@@ -1664,11 +1664,10 @@ fn prepare_own_entry(cx: &mut Cx, entering: &mut Entering) -> R<()> {
         }
     }
     choose_protector(cx, entering)?;
-    // The other replacements of the one text it enters with (CR 616.1e): its face's (the Aura's of a bestowed spell, CR 702.103b),
-    // or, where a copy effect is over it (its copy replacement made it a copy, or it was made as one), its copy's (CR 707.9a) - a
-    // copy of a kicked permanent was never kicked itself (CR 702.33d). A double-faced token's own copy values are its faces,
-    // whose own replacements are the face's (CR 707.8a). Applied with the other replacements that modify how it enters, in
-    // the order its controller chooses (CR 616.1, `entry_replacements`).
+    // The other replacements of the one text it enters with (CR 616.1e): its face's, or, where a copy effect is over it (its copy
+    // replacement made it a copy, or it was made as one), its copy's (CR 707.9a) - a copy of a kicked permanent was never kicked itself
+    // (CR 702.33d). A double-faced token's own copy values are its faces, whose own replacements are the face's (CR 707.8a). Applied with
+    // the other replacements that modify how it enters, in the order its controller chooses (CR 616.1, `entry_replacements`).
     let card = entering_card(cx, entering);
     if cx.cards().get(card).enters.is_some() && !lost(cx, entering) {
         own_to_apply(entering, card);
@@ -2038,16 +2037,14 @@ fn copy_over(cx: &Cx, entering: &Entering) -> bool {
 
 /// The definition `entering` would have as it enters: its face-down values where it was turned face down before it enters (CR
 /// 708.3), the card a copy effect over it copies, else the face it enters with (a double-faced token's own copy values are
-/// its faces', CR 707.8a) - the Aura of it, for what a bestowed spell becomes (CR 702.103b). One an effect puts onto the
-/// battlefield from the stack (Desertion) is a new object, bestowed no more (CR 400.7).
+/// its faces', CR 707.8a).
 pub(crate) fn entering_card(cx: &Cx, entering: &Entering) -> CardId {
     let obj = cx.s().obj(entering.object);
-    let card = match (turned_face_down(cx, obj), entering.copy) {
-        (Some(values), _) => return values,
+    match (turned_face_down(cx, obj), entering.copy) {
+        (Some(values), _) => values,
         (None, Some(c)) if !obj.own_faces(&c) => c.card,
         _ => cx.cards().face(obj.card, entering.transformed),
-    };
-    if obj.bestowed && cantrip_api::enters_as_spell(cx.s(), entering.object) { cx.cards().bestowed_as(obj, card) } else { card }
+    }
 }
 
 /// The face-down values of an object turned face down before it enters the battlefield or is put on the stack (CR 708.3,
@@ -2382,8 +2379,11 @@ pub(crate) fn as_cast<T>(cx: &mut Cx, card: ObjectId, face: Option<CardId>, by: 
     let from = cx.s().obj(card).zone;
     cx.st().zone_remove(from, card);
     let cards = cx.cards();
+    // The timestamp a spell receives as it is put there (CR 613.7d).
+    let timestamp = cx.st().timestamp();
     cx.st().update_obj(card, |o| {
         o.zone = Zone::STACK;
+        o.timestamp = timestamp;
         o.controller = player;
         o.cast_from = Some(from.kind());
         o.face_down = false;
@@ -3858,8 +3858,8 @@ fn token_entries(
         if let Some(spell) = spell {
             HandedOn::of(cx.cards(), cx.s().obj(spell.object)).give(&mut token);
         }
-        // The definition it has (CR 712.6d): a double-faced token's face that is up, a bestowed spell's Aura.
-        let current = cx.cards().current(&token);
+        // What it was cast as (CR 712.6d): a double-faced token's face that is up, a bestowed spell's Aura.
+        let cast_as = cx.cards().cast_as(&token);
         let id = cx.st().push_obj(token);
         // The token a copy of a permanent spell becomes is "the permanent that spell becomes" (CR 608.3f, 707.10f): the
         // effects of spells and abilities that changed the copy on the stack go on applying to it (CR 400.7a), and it is
@@ -3872,7 +3872,7 @@ fn token_entries(
             carry_effects(cx, spell.object, id);
             cx.st().update_obj(spell.object, |o| o.became = Some(id));
         }
-        let aura = spell.filter(|_| cx.card(current).enchant.is_some());
+        let aura = spell.filter(|_| cx.card(cast_as).enchant.is_some());
         let mut entering = Entering {
             tapped,
             counters: entry_counters(with),

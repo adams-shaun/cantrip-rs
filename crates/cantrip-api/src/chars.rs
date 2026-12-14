@@ -273,7 +273,6 @@ pub fn words_for_entry(cards: &CardTable, state: &GameState, entering: &crate::E
         (None, Some(c)) if !obj.own_faces(&c) => c.card,
         _ => cards.face(obj.card, obj.transformed),
     };
-    let card = if obj.bestowed { cards.bestowed_as(obj, card) } else { card };
     after(base, text_changes(cards, state, entering.object, card, copy.as_ref()))
 }
 

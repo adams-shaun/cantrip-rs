@@ -5,10 +5,10 @@ use cantrip_api::*;
 use crate::layers::{self, live};
 use crate::{Cx, Flow, R, ops};
 
-/// The card whose characteristics a spell on the stack has: its Adventure's or Omen's while it is cast as one (CR 716.3b,
-/// 721.3b), a double-faced spell's face that is up (CR 712.6b, 712.6e).
+/// The card a spell on the stack was cast as: its Adventure's or Omen's while it is cast as one (CR 716.3b, 721.3b), a
+/// double-faced spell's face that is up (CR 712.6b, 712.6e), a bestowed one's Aura (CR 702.103b).
 fn face(cards: &CardTable, state: &GameState, spell: ObjectId) -> CardId {
-    cards.current(state.obj(spell))
+    cards.cast_as(state.obj(spell))
 }
 
 /// The delayed abilities the static abilities of the permanent spell `item` create as the permanent it becomes is put onto

@@ -1120,7 +1120,7 @@ pub(crate) fn x_bound(cx: &Cx, player: PlayerId, spell: ObjectId, base: ManaCost
     // Another's hand is hidden (CR 400.2): each card of it may make a mana (`assist_could_pay`).
     let makes = |cx: &Cx, p: PlayerId, a: &Available| Some(a.most()? + if p == player { 0 } else { count_u32(cx.s().zone(Zone::hand(p)).len()) });
     let obj = cx.s().obj(spell);
-    let def = cx.card(cx.cards().current(obj));
+    let def = cx.card(cx.cards().cast_as(obj));
     let assist = pay_with(cx, &pay_with_grantors(cx), player, spell, def, face_of(cx, spell, def)).assist;
     let mut mana = 0u32;
     let mut takers = Vec::new();
@@ -1156,7 +1156,7 @@ fn x_bound_with(cx: &Cx, player: PlayerId, spell: ObjectId, base: ManaCost, per:
     // What the cost changes could take off a cost as large as all of that and they together (CR 601.2f, 118.7), at whichever X
     // they take the most.
     let obj = cx.s().obj(spell);
-    let def = cx.card(cx.cards().current(obj));
+    let def = cx.card(cx.cards().cast_as(obj));
     let off = deltas_by_x(cx, &cost_change_sources(cx), player, spell, def, targets)
         .into_iter()
         .map(|(_, d)| {

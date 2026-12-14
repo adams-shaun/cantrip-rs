@@ -343,7 +343,7 @@ fn commander_taxed(game: &crate::Game, card: ObjectId) -> bool {
 /// (`deltas_watched`), which is never a merged permanent.
 fn own_cost_changes(cx: &Cx, id: ObjectId) -> &'static [CostChange] {
     let obj = cx.s().obj(id);
-    cx.card(cx.cards().current(obj)).own_cost_changes
+    cx.card(cx.cards().cast_as(obj)).own_cost_changes
 }
 
 pub(crate) fn change_with(

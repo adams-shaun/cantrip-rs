@@ -3425,9 +3425,14 @@ What bestow makes of an object is no copiable value either: effects on it make i
 until it ceases to be bestowed (CR 702.103b). It is `Obj::bestowed`, set as the spell is cast (`ops::put_as_face`), handed on to
 the permanent, the copy of the spell (CR 702.103c) and that copy's token, and cleared when its target is illegal (CR 702.103e),
 as it becomes unattached (`ops::unattach`, the state-based action; CR 702.103f) and as it phases in unattached (CR 702.103g).
-`CardTable::current` gives such an object its card's Aura face (`CardDef::bestow`). A bestowed permanent that becomes a copy of
-something is that, still an Aura enchantment with "enchant creature" (`layers::bestowed_copy`), and all of it once unattached; a
-copy of a bestowed permanent or of its spell onto a permanent is the creature.
+The effects are the layers' (`GKind::Bestow`): in layer 4 they set its card types and subtypes (CR 613.1d, 205.1a), in layer 6 they
+add its enchant ability (CR 613.1f), at the object's timestamp, as bestow is a static ability of it (CR 702.103a, 613.7a): what it
+gets as the permanent enters and each time the Aura becomes attached (CR 613.7d-e). So a Mycosynth Lattice that enters later makes it
+an artifact and an earlier one doesn't, "each other non-Aura enchantment" (Opalescence) depends on them and waits (CR 613.8a), and a
+later "loses all abilities" takes "enchant creature". The definition such an object has (`CardTable::current`) is its card's, or the
+one it copied; the Aura face (`CardDef::bestow`) is what the spell is cast as, with its costs and its target (`CardTable::cast_as`),
+and where the effects read what they give. A bestowed permanent that becomes a copy of something is that, still an Aura enchantment
+with "enchant creature", and all of it once unattached; a copy of a bestowed permanent or of its spell onto a permanent is the creature.
 
 Three kinds of values in `Obj::copy` are still no copy effect's, and no reader can take them for one's:
 - A double-faced token's or copy's own exceptions (CR 707.8a, 707.10g) are marked as such, and every reader that has to tell asks

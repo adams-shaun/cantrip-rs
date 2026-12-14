@@ -1,0 +1,71 @@
+# CR 613.7, 702.103f, 303.4d: Mycosynth Lattice enters after Springheart Nantuko was bestowed on Bot2's Llanowar Elves, so what it does in
+# layer 4 applies after bestow's effect: the Aura is an artifact too. March of the Machines makes that noncreature artifact a creature, an
+# Aura that is a creature can't enchant anything, and it becomes unattached and ceases to be bestowed: the 1/1 enchantment creature, not
+# the 2/2 March would make of a noncreature artifact of mana value 2. Bestowed before the Lattice or after it is the only difference from
+# springheart-nantuko-bestowed-after-mycosynth-lattice-is-no-artifact-and-march-of-the-machines-leaves-it.
+
+[Bot1 Deck]
+Forest
+Mox Pearl
+Mox Jet
+Mox Emerald
+Mox Sapphire
+Sol Ring
+Springheart Nantuko
+Forest
+Mycosynth Lattice
+March of the Machines
+Forest x15
+
+[Bot2 Deck]
+Llanowar Elves
+Forest
+Forest x30
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Sol Ring.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Llanowar Elves.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Forest#2.Activate
+Bot1.Hand.Springheart Nantuko.Cast(Bot2.Battlefield.Llanowar Elves; Ability: Bestow)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Springheart Nantuko.Types = Enchantment
+[T5 Bot1.Main1]
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Mycosynth Lattice.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Springheart Nantuko.Types = Enchantment; Artifact
+? Bot1.Battlefield.Springheart Nantuko.Subtypes = Aura
+? Bot1.Battlefield.Springheart Nantuko.AttachedTo = Llanowar Elves
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.March of the Machines.Cast
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Springheart Nantuko.Types = Enchantment; Creature; Artifact
+Bot1.Battlefield.Springheart Nantuko.Subtypes = Insect; Monk
+Bot1.Battlefield.Springheart Nantuko.AttachedTo = (absent)
+Bot1.Battlefield.Springheart Nantuko.Power = 1
+Bot2.Battlefield.Llanowar Elves.Power = 1

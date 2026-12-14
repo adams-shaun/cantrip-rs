@@ -70,7 +70,7 @@ pub struct Obj {
     /// with "enchant creature" until it ceases to be bestowed (CR 702.103e-g). A copy of the spell is bestowed too (CR 702.103c).
     /// The effects that make it one are on this object and are no copiable values (CR 707.2), so they are kept apart from
     /// `copy`: a copy of the permanent has none of them, and a bestowed permanent that becomes a copy of something keeps them
-    /// over the copied values. What an object with this has is `cantrip_api::CardTable::current`, and the layers.
+    /// over the copied values. The layers apply them (CR 613.1d, 613.1f), at this object's timestamp.
     pub bestowed: bool,
     /// The turn a loyalty ability of it was last activated (CR 606.3), zero for never.
     pub loyalty_turn: u32,

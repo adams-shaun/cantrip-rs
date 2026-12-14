@@ -859,25 +859,21 @@ impl ObjCtx<'_> {
         if !self.sources.is_empty() {
             merged_abilities(cards, self.sources, self.copy.map_or(CdaExclusions::NONE, Copiable::merged_excluded_cdas), &mut chars);
         }
-        if self.obj.bestowed && self.copy.is_some() {
-            bestowed_copy(cards, self.obj, self.card, &mut chars);
-        }
         chars
     }
 }
 
-/// What bestow makes of a permanent a copy effect is on (CR 702.103b): "it becomes an Aura enchantment and gains enchant creature",
-/// lasting until it ceases to be bestowed, over the values it copied - an Aura enchantment alone, whatever card types and
-/// subtypes those give it (CR 205.1a), with the rest of what it copied. `card` is the definition it has: a card with
-/// bestow's Aura face (`CardTable::bestowed_as`) has "enchant creature" already.
-fn bestowed_copy(cards: &CardTable, obj: &Obj, card: CardId, chars: &mut Chars) {
-    chars.types = TypeSet::of(&[CardType::Enchantment]);
-    chars.subtypes = SubtypeSet::of(&[Subtype::Aura]);
-    let aura = cards.auras[obj.card.0 as usize].expect("only a card with bestow is bestowed");
-    if cards.part_of[card.0 as usize].is_none_or(|whole| cards.auras[whole.0 as usize] != Some(card)) {
-        if let Some(slot) = chars.abilities.iter_mut().find(|a| a.is_none()) {
-            *slot = Some(AbilityRef::enchant(aura));
-        }
+/// The Aura bestow's effects make `id` (CR 702.103b): a bestowed spell or permanent (`CardTable::bestowed_aura`), or a card judged
+/// as the bestowed spell it would be cast as (`chars_as_face`, CR 702.103d).
+fn bestowed_aura(cards: &CardTable, state: &GameState, id: ObjectId) -> Option<CardId> {
+    aura_judged(cards, state.obj(id), state.judged_as.get().filter(|&(card, _)| card == id).map(|(_, face)| face))
+}
+
+/// `bestowed_aura` of `obj`, judged as the face `judged_as` where it is.
+fn aura_judged(cards: &CardTable, obj: &Obj, judged_as: Option<CardId>) -> Option<CardId> {
+    match judged_as {
+        Some(face) => Some(face).filter(|_| cards.auras[obj.card.0 as usize] == Some(face)),
+        None => cards.bestowed_aura(obj),
     }
 }
 
@@ -917,6 +913,7 @@ fn object<'a>(cards: &CardTable, state: &'a GameState, id: ObjectId) -> Object<'
     }
     // A card judged as the face it would be cast as (`chars_as_face`): a spell with that face's values.
     let judged_as = state.judged_as.get().filter(|&(card, _)| card == id).map(|(_, face)| face);
+    let bestowed = aura_judged(cards, obj, judged_as);
     let spell = obj.zone.is(ZoneKind::Stack) || judged_as.is_some();
     // The copiable values (CR 707.2): a copy effect's (layer 1a) under a face-down permanent's face-down values (layer 1b,
     // CR 613.2b), or the face of the card that is up (CR 711.2).
@@ -927,13 +924,13 @@ fn object<'a>(cards: &CardTable, state: &'a GameState, id: ObjectId) -> Object<'
     let copy: Option<&Copiable> = if face_down_as.is_some() || judged_as.is_some() { None } else { obj.copy.as_ref() };
     // A double-faced token's own copy values (CR 707.8a) are its card's faces, the one up, under its exceptions.
     let card = match (judged_as, face_down_as, copy) {
+        // Judged as it would be cast bestowed, it is the card, with bestow's effects on it (CR 702.103b).
+        (Some(_), _, _) if bestowed.is_some() => obj.card,
         (Some(face), _, _) => face,
         (None, Some(values), _) => values,
         (None, None, Some(c)) if !obj.own_faces(c) => c.card,
         (None, None, _) => cards.face(obj.card, obj.transformed),
     };
-    // What a bestow cast is judged as, and what it is, is the Aura (CR 702.103b).
-    let card = if obj.bestowed && judged_as.is_none() { cards.bestowed_as(obj, card) } else { card };
     let def = cards.get(card);
     // A Room on the battlefield (CR 709.5): the name, mana cost and abilities of its unlocked doors alone, which no
     // card-only cache can hold, as they are the object's. In every other zone the card has both halves (CR 709.4).
@@ -972,7 +969,7 @@ fn object<'a>(cards: &CardTable, state: &'a GameState, id: ObjectId) -> Object<'
     } else {
         (false, false)
     };
-    if !has_effects && !has_counters && !has_own && !any_sources && !has_hone {
+    if !has_effects && !has_counters && !has_own && !any_sources && !has_hone && bestowed.is_none() {
         if copy.is_none() && !spell && !room {
             return Object::Bare(card, false);
         }
@@ -1009,6 +1006,8 @@ struct Pass {
     building: std::cell::Cell<u16>,
     /// The layers some entry could be in, by index, once found (`layers_with_entries`).
     occupied: std::cell::Cell<Option<u16>>,
+    /// The bestowed objects and the Aura each is (`bestowed_aura`), found with `occupied`.
+    bestowed: std::cell::RefCell<Vec<(ObjectId, CardId)>>,
     /// Whether anything could take an object's abilities, once found (`strips`).
     strips: std::cell::Cell<Option<bool>>,
     /// Characteristics worked out: (object, layer index, step, entry applied beyond the step) to what they are there, and
@@ -1065,6 +1064,7 @@ impl Pass {
             plans: std::cell::RefCell::new(Default::default()),
             building: std::cell::Cell::new(0),
             occupied: std::cell::Cell::new(None),
+            bestowed: std::cell::RefCell::new(Vec::new()),
             strips: std::cell::Cell::new(None),
             memo: std::cell::RefCell::new(std::collections::HashMap::default()),
             furthest: std::cell::RefCell::new(std::collections::HashMap::default()),
@@ -1977,6 +1977,9 @@ enum GKind {
     /// A static ability `holder` was granted that applies to it alone (CR 613.7a), with it as its source; `ability` and
     /// `words` as for `Given`.
     Granted { holder: ObjectId, st: &'static StaticDef, ability: Option<AbilityRef>, by: Linked, since: u32, words: Option<WordsKey> },
+    /// What bestow makes of `object` while it is bestowed (CR 702.103b): the card types and subtypes of `aura`, in place of its own
+    /// (CR 205.1a, layer 4), and its enchant ability (layer 6).
+    Bestow { object: ObjectId, aura: CardId },
 }
 
 /// Where the parts of one resolved effect in a layer are among the game's effects (`GameState::effects`): from index `at`
@@ -2103,6 +2106,7 @@ impl GEntry {
         match self.kind {
             GKind::Static { st, .. } | GKind::Given { st, .. } | GKind::Granted { st, .. } | GKind::Retained { st, .. } => st.text,
             GKind::Effect(..) => "a resolved effect",
+            GKind::Bestow { .. } => "bestow",
         }
     }
 
@@ -2134,6 +2138,8 @@ impl GEntry {
             }
             GKind::Given { holder, st, since, words, .. } | GKind::Granted { holder, st, since, words, .. } => Giver { words: words.unwrap_or(WordsKey::PRINTED), worded: words.is_some(), static_grant: true, ..Giver::entry(holder, grant(holder, since, part_of(holder, st)), self.timestamp) },
             GKind::Effect(e, _) => Giver::entry(e.source, grant(ObjectId::NONE, self.timestamp, 0), self.timestamp),
+            // "Enchant creature" is its own: its bestow ability's.
+            GKind::Bestow { .. } => Giver::NONE,
         }
     }
 
@@ -2151,6 +2157,7 @@ impl GEntry {
             // A later part applies to the set its first part did (CR 613.6), but what it does may still depend on others.
             GKind::Static { .. } | GKind::Given { .. } | GKind::Granted { .. } | GKind::Retained { .. } => true,
             GKind::Effect(e, parts) => if parts.n > 1 { parts.guarded } else { guarded(&e.kind) },
+            GKind::Bestow { .. } => false,
         }
     }
 }
@@ -2219,8 +2226,28 @@ fn layers_with_entries(cx: &Ctx) -> u16 {
             mask |= bit(layer);
         }
     }
-    if state.battlefield().iter().chain(state.zone(Zone::PHASED_OUT)).any(|&id| state.obj(id).has_counters()) {
+    let mut bestowed = cx.pass.bestowed.borrow_mut();
+    bestowed.clear();
+    let mut note = |id: ObjectId| bestowed.extend(bestowed_aura(cards, state, id).map(|aura| (id, aura)));
+    let mut counters = false;
+    // A card judged as a spell is noted below, wherever it is.
+    let judged = state.judged_as.get().map(|(id, _)| id);
+    for &id in state.battlefield().iter().chain(state.zone(Zone::PHASED_OUT)) {
+        let obj = state.obj(id);
+        counters |= obj.has_counters();
+        if obj.bestowed && judged != Some(id) {
+            note(id);
+        }
+    }
+    state.zone(Zone::STACK).iter().for_each(|&id| note(id));
+    if let Some((id, _)) = state.judged_as.get().filter(|&(id, _)| !state.obj(id).zone.is(ZoneKind::Stack)) {
+        note(id);
+    }
+    if counters {
         mask |= bit(Layer::Ability);
+    }
+    if !bestowed.is_empty() {
+        mask |= bit(Layer::Type) | bit(Layer::Ability);
     }
     cx.pass.occupied.set(Some(mask));
     mask
@@ -2305,6 +2332,15 @@ fn collect_entries(cx: &Ctx, li: usize) -> Vec<GEntry> {
             && st.layer == layer
         {
             entries.push(GEntry { kind: GKind::Retained { effect: *e, st, first, binding }, timestamp: e.timestamp, seq: 0 });
+        }
+    }
+    // What bestow makes of an object is the effect of a static ability of its own (CR 702.103a), so it has the timestamp the object
+    // has (CR 613.7a), and a new one with it: as the permanent enters (CR 613.7d) and each time the Aura becomes attached (CR
+    // 613.7e). A card judged as the spell it would be has the one it would get as that is put on the stack, later than any.
+    if matches!(layer, Layer::Type | Layer::Ability) {
+        for &(object, aura) in cx.pass.bestowed.borrow().iter() {
+            let timestamp = if state.judged_as.get().is_some_and(|(card, _)| card == object) { u32::MAX } else { state.obj(object).timestamp };
+            entries.push(GEntry { kind: GKind::Bestow { object, aura }, timestamp, seq: 0 });
         }
     }
     // CR 122.1b, 613.1f, 613.7c: the ability a keyword counter gives applies in layer 6 at the timestamp of its counters, in
@@ -2434,6 +2470,7 @@ fn applies(view: &View, o: &ObjCtx, entry: &GEntry, snap: &Snap) -> bool {
         // (`apply_parts`), and the dependency system asks of every part (`parts_apply_differently`).
         GKind::Effect(e, parts) => e.affected == id && (o.on_battlefield || o.spell || (o.in_exile_or_graveyard && parts.off)),
         GKind::Granted { holder, ability, .. } => holder == id && ability.is_none_or(|a| snap.chars.abilities.contains(&Some(a))),
+        GKind::Bestow { object, .. } => object == id,
     }
 }
 
@@ -2573,6 +2610,16 @@ fn apply_written(view: &View, layer: Layer, o: &ObjCtx, entry: &GEntry, chars: &
         // Every part of one effect in this layer, together (CR 613.6).
         GKind::Effect(e, parts) => apply_parts(view.cards, view.state, o, e, parts, layer, chars),
         GKind::Granted { st, by, words, .. } => (st.apply)(&view.as_given(by, words), id, chars),
+        GKind::Bestow { aura, .. } if layer == Layer::Type => {
+            let aura = view.cards.get(aura);
+            (chars.types, chars.subtypes) = (aura.types, aura.subtypes);
+        }
+        // An object with as many abilities as it can hold is given no more.
+        GKind::Bestow { aura, .. } => {
+            if let Some(slot) = chars.abilities.iter_mut().find(|a| a.is_none()) {
+                *slot = Some(AbilityRef::enchant(aura));
+            }
+        }
     }
 }
 
@@ -2627,6 +2674,7 @@ fn candidates(cx: &Ctx, entry: &GEntry) -> Vec<ObjectId> {
         GKind::Static { .. } | GKind::Given { .. } | GKind::Retained { .. } => state.battlefield().to_vec(),
         GKind::Effect(e, _) => vec![e.affected],
         GKind::Granted { holder, .. } => vec![holder],
+        GKind::Bestow { object, .. } => vec![object],
     }
 }
 

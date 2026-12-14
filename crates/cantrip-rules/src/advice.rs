@@ -460,7 +460,7 @@ pub fn payment_mana_options_with_mana_to_spare(game: &crate::Game, player: Playe
 pub fn sacrifices_for_reduction(advice: &Advice, spell: ObjectId, player: PlayerId) -> Option<(u8, usize)> {
     let game = advice.game;
     let obj = game.state.obj(spell);
-    let def = game.cards.get(game.cards.current(obj));
+    let def = game.cards.get(game.cards.cast_as(obj));
     let Some(variable @ VariableCost::SacrificeAnyNumber { less_each, .. }) = def.additional_cost.and_then(|c| c.variable) else { return None };
     Some((less_each, advice.with(|cx| variable_most(cx, spell, player, variable, Some(CostFor::Spell), None)) as usize))
 }
@@ -511,7 +511,7 @@ fn most_affordable_x_in(cx: &Cx, player: PlayerId, source: ObjectId, paid: &XCos
     let raised = match (&once, paid.costed) {
         (Some(a), XCosted::Spell) => {
             let obj = cx.s().obj(source);
-            raised_x(cx, a, player, source, cx.card(cx.cards().current(obj)), paid.base.x)
+            raised_x(cx, a, player, source, cx.card(cx.cards().cast_as(obj)), paid.base.x)
         }
         _ => Vec::new(),
     };

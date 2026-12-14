@@ -1,0 +1,87 @@
+# CR 702.103a, 613.7a, 613.7d-e: bestow is a static ability, so its effect has the timestamp of the Aura, a new one as the permanent enters
+# and each time it becomes attached. With Shimmer Myr, Bot1 casts Mycosynth Lattice in response to its own Springheart Nantuko, cast
+# bestowed on Bot2's Llanowar Elves: the Lattice enters first, and the Aura that enters after it is no artifact. A second Nantuko is already
+# attached as the Lattice enters, and is one, until Enchantment Alteration attaches it to Bot2's Grizzly Bears and its timestamp is the
+# later.
+
+[Bot1 Deck]
+Forest
+Mox Pearl
+Mox Jet
+Mox Emerald
+Mox Sapphire
+Sol Ring
+Shimmer Myr
+Springheart Nantuko
+Forest
+Springheart Nantuko
+Mycosynth Lattice
+Enchantment Alteration
+Forest x15
+
+[Bot2 Deck]
+Llanowar Elves
+Forest
+Forest
+Grizzly Bears
+Forest x30
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Shimmer Myr.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Llanowar Elves.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Springheart Nantuko.Cast(Bot2.Battlefield.Llanowar Elves; Ability: Bestow)
+[T4 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Forest.Activate
+Bot2.Battlefield.Forest#2.Activate
+Bot2.Hand.Grizzly Bears.Cast
+[T5 Bot1.Main1]
+Bot1.Hand.Forest.Play
+[T9 Bot1.Main1]
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Forest#2.Activate
+Bot1.Hand.Springheart Nantuko.Cast(Bot2.Battlefield.Llanowar Elves; Ability: Bestow)
+? Stack.Springheart Nantuko.Subtypes = Aura
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Mycosynth Lattice.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Springheart Nantuko.Types = Enchantment; Artifact
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Springheart Nantuko#1.AttachedTo = Llanowar Elves
+? Bot1.Battlefield.Springheart Nantuko#2.AttachedTo = Llanowar Elves
+? Bot1.Battlefield.Springheart Nantuko#1.Types = Enchantment; Artifact
+? Bot1.Battlefield.Springheart Nantuko#2.Types = Enchantment
+[T11 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Enchantment Alteration.Cast(Bot1.Battlefield.Springheart Nantuko#1)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Bot2.Battlefield.Grizzly Bears)
+
+[Expect]
+Bot1.Battlefield.Springheart Nantuko#1.AttachedTo = Grizzly Bears
+Bot1.Battlefield.Springheart Nantuko#1.Types = Enchantment
+Bot1.Battlefield.Springheart Nantuko#2.Types = Enchantment
+Bot2.Battlefield.Grizzly Bears.Power = 3
+Bot2.Battlefield.Llanowar Elves.Power = 2

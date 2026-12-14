@@ -895,13 +895,13 @@ impl Asker {
     }
 
     /// Which spell or ability this is, as it targets (`TargetingForbid`, `Targeter`): a spell, the face of its card it is
-    /// on the stack as (`CardTable::current`: the half or Adventure cast, the card a copy of a spell copies, CR 707.10,
+    /// on the stack as (`CardTable::cast_as`: the half or Adventure cast, a bestowed Aura, the card a copy of a spell copies, CR 707.10,
     /// 709.3, 716.3) as `AbilityRef::spell`; an ability, the ability itself (`instance`), whatever object has it or had it.
     /// The engine names it on every asker it judges targets with; `None` for an ability asked without it (a card's own
     /// question of what its source could target).
     pub fn targeting(&self, cards: &CardTable, state: &GameState) -> Option<AbilityRef> {
         if self.spell {
-            return Some(AbilityRef::spell(cards.current(state.obj(self.source))));
+            return Some(AbilityRef::spell(cards.cast_as(state.obj(self.source))));
         }
         self.instance.map(|i| i.ability)
     }
@@ -4652,11 +4652,12 @@ pub struct CardDef {
     /// 721.3), the only ones it has on the stack (CR 721.3b), and shuffled into its owner's library as it resolves (CR
     /// 721.3d). The definition must be in the card table (listed in the card's `EXTRA`).
     pub omen: Option<&'static CardDef>,
-    /// Bestow (CR 702.103): the Aura it is while it is bestowed, an Aura enchantment with "enchant creature" and the card's
-    /// own mana cost (CR 702.103b: it keeps its other characteristics), which it is on the stack and on the battlefield until
-    /// it ceases to be bestowed (CR 702.103e-f). The definition must be in the card table (listed in the card's `EXTRA`),
-    /// and gives the Aura everything it has that the creature does: its other abilities as well as "enchanted creature gets
-    /// ...". It is cast for `bestow_cost`.
+    /// Bestow (CR 702.103): the card as it is cast bestowed, for `bestow_cost` - an Aura enchantment with "enchant creature", and
+    /// the rest as the card has it, with what that cast costs besides (`additional_cost`). Whether it may be cast, its costs and its
+    /// target are judged on it (CR 702.103b, 702.103d). The bestowed spell and permanent are the card's own definition still
+    /// (`CardTable::current`): bestow's effects on them, which the layers apply (CR 613.1d, 613.1f), give them this one's card types,
+    /// subtypes and enchant ability, and nothing else of it is read. The definition must be in the card table (listed in the card's
+    /// `EXTRA`).
     pub bestow: Option<&'static CardDef>,
     /// The bestow cost (CR 702.103a), with `bestow`: an alternative cost (CR 118.9), paid rather than the mana cost, so the
     /// bestowed spell's mana value is still its mana cost's (CR 202.3).
@@ -5785,7 +5786,7 @@ pub struct CardTable {
     /// The card a face's abilities are printed on as linked abilities know it (CR 607.1b), by the face's id: a transforming
     /// double-faced card's back face is that card, and so is a Room's door. None for a card that is its own.
     pub wholes: Vec<Option<CardId>>,
-    /// The Aura a card with bestow is while it is bestowed (`CardDef::bestow`, CR 702.103b), by the card's id.
+    /// The Aura a card with bestow is cast as bestowed (`CardDef::bestow`, CR 702.103b), by the card's id.
     pub auras: Vec<Option<CardId>>,
     /// The card a definition is printed on as a part of it, by the part's id, for a part that is no card by itself: a split
     /// card's half or a Room's door (CR 709.1, 709.5), an adventurer card's Adventure (CR 716.2c), an omen card's Omen (CR
@@ -6907,21 +6908,21 @@ impl CardTable {
     }
 
     /// The definition an object currently has: a face-down permanent's face-down values, a copy's, else the face showing
-    /// (CR 707.2, 708.2a, 712.6d), as the Aura it is while it is bestowed (`bestowed_as`). The printed card of a transformed
-    /// permanent is its front.
+    /// (CR 707.2, 708.2a, 712.6d). The printed card of a transformed permanent is its front. What effects make of it is the layers'
+    /// to say, the Aura enchantment bestow makes of it among them (CR 702.103b).
     pub fn current(&self, obj: &Obj) -> CardId {
-        let card = obj.copied_card().unwrap_or_else(|| self.face(obj.card, obj.transformed));
-        if obj.bestowed { self.bestowed_as(obj, card) } else { card }
+        obj.copied_card().unwrap_or_else(|| self.face(obj.card, obj.transformed))
     }
 
-    /// The definition the bestowed `obj` has where its copiable values name `card` (CR 702.103b): the Aura `card` is while it is
-    /// bestowed, or `card` itself for one without bestow, which the object became a copy of - the Aura enchantment with
-    /// "enchant creature" that bestow still makes of it is the layers' to say. Nothing is bestowed under face-down values.
-    pub fn bestowed_as(&self, obj: &Obj, card: CardId) -> CardId {
-        match self.auras.get(card.0 as usize).copied().flatten() {
-            Some(aura) if obj.face_down_values().is_none() => aura,
-            _ => card,
-        }
+    /// The definition the spell `obj` was cast as: what it costs and what it targets. The one it has (`current`), but for a bestowed
+    /// spell the Aura its card is cast as, whose enchant ability says what it targets (CR 702.103b).
+    pub fn cast_as(&self, obj: &Obj) -> CardId {
+        self.bestowed_aura(obj).unwrap_or_else(|| self.current(obj))
+    }
+
+    /// What bestow's effects on `obj`, while it is bestowed, make it (CR 702.103b): the Aura its card is cast as (`CardDef::bestow`).
+    pub fn bestowed_aura(&self, obj: &Obj) -> Option<CardId> {
+        if obj.bestowed { self.auras[obj.card.0 as usize] } else { None }
     }
 
     /// Whether `obj` is an emblem (CR 114): an object in the command zone with no types (CR 114.3), all of whose abilities

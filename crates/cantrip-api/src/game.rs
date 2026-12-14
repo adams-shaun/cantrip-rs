@@ -722,7 +722,6 @@ pub trait Query {
             Some(c) if obj.own_faces(&c) => (Copiable { card: self.chars(id).card, ..c }, false),
             Some(c) if self.cast_as_a_door(obj, &c) => (Copiable { card: obj.card, ..c }, false),
             Some(c) => (c, true),
-            None if obj.bestowed => (Copiable::of(obj.card), false),
             None => (Copiable::of(self.chars(id).card), false),
         };
         // A copy effect that didn't copy color left the colors beneath it (CR 707.9c): a copy of this copies the colors that

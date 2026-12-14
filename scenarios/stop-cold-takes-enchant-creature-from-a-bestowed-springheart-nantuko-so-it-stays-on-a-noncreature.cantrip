@@ -1,0 +1,82 @@
+# CR 613.1f, 613.7, 702.5a, 303.4c: "enchant creature" is an ability bestow's effect adds in layer 6, at the Aura's timestamp, and a later
+# "loses all abilities" takes it. Mycosynth Lattice, entering after two Springheart Nantukos were bestowed on Bot2's Llanowar Elves, makes
+# both artifacts, and Stop Cold takes the abilities of the first: it gives the Elves nothing, and stays attached. Imprisoned in the Moon
+# then makes the Elves a land and no creature. The second Nantuko can't enchant that: it becomes unattached and is a creature again (CR
+# 702.103f). The first has no enchant ability that says what it can enchant, so what it is attached to is not illegal, and it stays.
+
+[Bot1 Deck]
+Island
+Mox Emerald
+Mox Jet
+Mox Sapphire
+Sol Ring
+Springheart Nantuko
+Springheart Nantuko
+Forest
+Mycosynth Lattice
+Stop Cold
+Imprisoned in the Moon
+Island x15
+
+[Bot2 Deck]
+Llanowar Elves
+Forest
+Forest x30
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Sol Ring.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Llanowar Elves.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Springheart Nantuko.Cast(Bot2.Battlefield.Llanowar Elves; Ability: Bestow)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Springheart Nantuko.Cast(Bot2.Battlefield.Llanowar Elves; Ability: Bestow)
+[T5 Bot1.Main1]
+? Bot2.Battlefield.Llanowar Elves.Power = 3
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Mycosynth Lattice.Cast
+[T7 Bot1.Main1]
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Stop Cold.Cast(Bot1.Battlefield.Springheart Nantuko)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Springheart Nantuko#1.AttachedTo = Llanowar Elves
+? Bot1.Battlefield.Springheart Nantuko#2.AttachedTo = Llanowar Elves
+? Bot1.Battlefield.Stop Cold.AttachedTo = Springheart Nantuko
+? Bot2.Battlefield.Llanowar Elves.Power = 2
+[T9 Bot1.Main1]
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Imprisoned in the Moon.Cast(Bot2.Battlefield.Llanowar Elves)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Springheart Nantuko#1.AttachedTo = Llanowar Elves
+Bot1.Battlefield.Springheart Nantuko#2.AttachedTo = (absent)
+Bot1.Battlefield.Stop Cold.AttachedTo = Springheart Nantuko
+Bot2.Battlefield.Llanowar Elves.Types = Land
+Bot1.Battlefield.Springheart Nantuko#1.Subtypes = Aura
+Bot1.Battlefield.Springheart Nantuko#2.Types = Enchantment; Creature; Artifact
+Bot1.Battlefield.Springheart Nantuko#2.Power = 1

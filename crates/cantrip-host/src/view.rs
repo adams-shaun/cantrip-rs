@@ -1474,8 +1474,9 @@ impl<'a> Projector<'a> {
                 || copy.is_some_and(|copy| copy.adds_ability(ability))
         };
         for (nth, ability) in c.abilities.iter().flatten().copied().enumerate() {
-            // What bestow gives a permanent that became a copy of something (CR 702.103b) is in no text the copy shows.
-            if self.game.state.obj(id).bestowed && ability.card != c.card && ability == AbilityRef::enchant(ability.card) {
+            // What bestow gives a permanent that became a copy of something (CR 702.103b) is in no text the copy shows, but another
+            // card's with bestow.
+            if def.bestow.is_none() && cards.bestowed_aura(self.game.state.obj(id)).is_some_and(|aura| ability == AbilityRef::enchant(aura)) {
                 view.granted_abilities.push(AbilityTextView { text: "Enchant creature".to_string(), spent: false });
             }
             // An enchant ability (CR 702.5a) is on the card's text, or in the words of the effect that gave it.
@@ -1728,8 +1729,8 @@ impl<'a> Projector<'a> {
 
         let effect = |kind: EffectKind| s.effects.iter().any(|e| e.affected == id && e.kind == kind);
         // A noncreature permanent has no power or toughness (CR 208.3), but its face still prints the box (a Vehicle's): drawn
-        // as printed. Never for a face-down permanent, whose face is hidden (CR 708.2a).
-        let printed_pt = printed_box(on_battlefield && !obj.face_down && !c.is(CardType::Creature), def);
+        // as printed. Never for a face-down permanent, whose face is hidden (CR 708.2a), nor for a bestowed Aura.
+        let printed_pt = printed_box(on_battlefield && !obj.face_down && !obj.bestowed && !c.is(CardType::Creature), def);
         let mut view = ObjectView {
             handle,
             // An object that has become another is a former one (CR 400.7), whatever zone it is recorded in.
@@ -2657,6 +2658,7 @@ mod tests {
             let view = projector.describe(id, handle, None, &mut handles);
             assert_eq!(view.granted_abilities.iter().map(|a| a.text.as_str()).collect::<Vec<_>>(), granted, "{copied:?}");
             assert!(view.lost_abilities.is_empty(), "{copied:?}: {:?}", view.lost_abilities);
+            assert_eq!((view.power, view.printed_power), (None, None), "{copied:?}: an Aura, with no power and no box to show one (CR 208.3)");
         }
     }
 

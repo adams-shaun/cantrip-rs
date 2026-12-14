@@ -1019,7 +1019,7 @@ pub(crate) fn x_payable(cx: &Cx, a: &Available, player: PlayerId, source: Object
     };
     let asker = Asker { instance: None, source, controller: player, by, spell };
     let obj = *cx.s().obj(source);
-    let card = spell.then(|| cx.card(cx.cards().current(&obj)));
+    let card = spell.then(|| cx.card(cx.cards().cast_as(&obj)));
     // The spell as it is once X is announced (`cast`), for the changes and the targets to read.
     let mut announced = obj;
     if spell {
