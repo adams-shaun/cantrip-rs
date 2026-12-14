@@ -1,0 +1,52 @@
+# The words a permanent's entry choice offers are those of the text it enters with (CR 614.12, 400.7a): Copy Artifact, changed on the
+# stack from Goblin to Dragon and then from Elf to Goblin, enters as a copy of Dawn-Blessed Pennant. The Pennant's text names both, so the
+# earlier change depends on the later one (CR 613.8a) and both words become Dragon: Goblin is not among the types offered.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Sapphire
+Black Lotus
+Dawn-Blessed Pennant
+Copy Artifact
+Artificial Evolution
+Artificial Evolution
+Island x13
+
+[Bot2 Deck]
+Swamp x20
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Dawn-Blessed Pennant.Cast
+Bot1.Modes(Kithkin)
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Copy Artifact.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Artificial Evolution.Cast(Stack.Copy Artifact)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Goblin)
+Bot1.Modes(Dragon)
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Artificial Evolution.Cast(Stack.Copy Artifact)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Elf)
+Bot1.Modes(Goblin)
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Target(Dawn-Blessed Pennant)
+! Bot1.Modes(Goblin)
+Bot1.Modes(Dragon)
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Dawn-Blessed Pennant#1.ChosenSubtype = Kithkin
+Bot1.Battlefield.Dawn-Blessed Pennant#2.ChosenSubtype = Dragon

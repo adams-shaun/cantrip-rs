@@ -27,7 +27,8 @@ const ELEMENTAL_ELF_FAERIE_GIANT_GOBLIN_KITHKIN_MERFOLK_TREEFOLK: [Subtype; 8] =
 /// `enters`: one of the eight, asked of its controller as it enters and kept on it (CR 607.2a). Eclipsed Realms and
 /// Dawn-Blessed Pennant print it.
 pub fn enters_choosing_elemental_elf_faerie_giant_goblin_kithkin_merfolk_or_treefolk(g: &mut dyn Game, entering: &mut Entering) -> Result<(), Suspend> {
-    let words = g.words(entering.object);
+    // The words of the text it enters with, a copy's included (CR 614.12, 400.7a).
+    let words = g.words_as_enters(entering);
     let choices = ELEMENTAL_ELF_FAERIE_GIANT_GOBLIN_KITHKIN_MERFOLK_TREEFOLK.iter().map(|&t| words.subtype(t)).collect();
     choose_type_among(g, entering, choices)?;
     Ok(())
