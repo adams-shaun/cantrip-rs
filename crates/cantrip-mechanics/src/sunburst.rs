@@ -21,7 +21,8 @@ pub fn colors_spent(q: &dyn Query, object: ObjectId) -> i32 {
 /// ignored), charge counters otherwise.
 pub fn enters(g: &mut dyn Game, entering: &mut Entering) -> Result<(), Suspend> {
     let colors = colors_spent(g, entering.object);
-    let card = g.obj(entering.object).card;
+    // The card it enters as a copy of, else its own (CR 707.2, 707.5): Copy Artifact copying Suntouched Myr enters as a creature.
+    let card = entering.copy.map_or_else(|| g.obj(entering.object).card, |c| c.card);
     let kind = if g.token_chars(card, entering.copy).is(CardType::Creature) { CounterKind::PlusOne } else { CounterKind::Charge };
     entering.counters[kind as usize] += colors;
     Ok(())

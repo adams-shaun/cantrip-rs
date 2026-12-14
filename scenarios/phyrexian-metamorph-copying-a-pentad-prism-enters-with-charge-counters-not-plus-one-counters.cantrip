@@ -1,0 +1,62 @@
+# Sunburst is judged on what the permanent enters as (CR 702.44a, 707.5): Phyrexian Metamorph is a creature card, but it
+# enters as a copy of Bot2's Pentad Prism, which is no creature (the Metamorph's exception only adds artifact), so it
+# enters with charge counters, never +1/+1 counters from its own card's type. Cast with Mox Ruby, Mox Pearl, Mox Sapphire
+# and an Island (blue twice): three colors, three charge counters; Bot2's Prism, cast with two colors, keeps its two.
+
+[Bot1 Deck]
+Mox Ruby
+Mox Pearl
+Mox Sapphire
+Phyrexian Metamorph
+Island
+Island
+Island
+Island x13
+
+[Bot2 Deck]
+Mox Emerald
+Mox Ruby
+Pentad Prism
+Swamp
+Swamp
+Swamp
+Swamp
+Swamp x13
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Pentad Prism.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Island.Activate
+? Bot2.Battlefield.Pentad Prism.Counters.Charge = 2
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Phyrexian Metamorph.Cast
+Bot1.Accept
+Bot1.Target(Pentad Prism)
+[Bot1.Main2]
+
+[Expect]
+Turn = 3
+Bot1.Battlefield = Island; Mox Pearl; Mox Ruby; Mox Sapphire; Pentad Prism
+Bot1.Battlefield.Pentad Prism.Types = Artifact
+Bot1.Battlefield.Pentad Prism.Counters.Charge = 3
+Bot2.Battlefield.Pentad Prism.Counters.Charge = 2
