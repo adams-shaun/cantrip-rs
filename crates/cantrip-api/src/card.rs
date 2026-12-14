@@ -2495,6 +2495,9 @@ pub enum WayKind {
     Disguise,
     /// Surge (CR 702.117a): "cast for its surge cost" asks it.
     Surge,
+    /// Evoke (CR 702.74a), the card's own or one a permanent gives it (`GrantedWay::kind`): "if its evoke cost was paid" asks
+    /// which of them it was.
+    Evoke,
     /// Freerunning (CR 702.173a): "cast for its freerunning cost" asks it.
     Freerunning,
     /// Sneak (CR 702.190a): "if his sneak cost was paid" asks it of the permanent the spell became.
