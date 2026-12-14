@@ -336,7 +336,7 @@ impl Query for AsText<'_> {
     }
 
     fn mana_could_pay(&self, mana: &[(Mana, u32, bool)], at_most: u32, cost: &ManaCost) -> bool {
-        crate::actions::mana_could_pay(mana, at_most, cost)
+        crate::mana::search::mana_could_pay(mana, at_most, cost)
     }
 
     fn producible_types(&self, permanent: ObjectId) -> (ColorSet, bool) {

@@ -5,6 +5,16 @@
 
 pub mod tree;
 mod actions;
+mod activate;
+mod advice;
+mod cast;
+mod lands;
+mod later_boards;
+mod mana;
+mod pay;
+mod permissions;
+mod special;
+mod targets;
 mod x_rules;
 #[cfg(test)]
 mod computed_x_tests;
@@ -502,7 +512,9 @@ mod validate;
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind, Mark, Rng};
 
-pub use actions::{mana_special_action, own_special_actions, own_special_action_cost, OwnSpecialAction, activation_alternative, activation_costs, revealed_companion, cast_face_of, cast_total, describe, exile_cast_texts, granted_cast_cost, life_for_cast, option_costs, OptionCosts, Advice, advice_copies, special_action_costs, sacrifices_for_reduction, most_affordable_x, replaced_mana_yields, worked_out_mana_yields, options_with_mana_to_spare, payment_mana_options_with_mana_to_spare, spend_as_though_now};
+pub use advice::{activation_alternative, activation_costs, cast_face_of, cast_total, describe, granted_cast_cost, life_for_cast, option_costs, OptionCosts, Advice, advice_copies, sacrifices_for_reduction, most_affordable_x, replaced_mana_yields, worked_out_mana_yields, options_with_mana_to_spare, payment_mana_options_with_mana_to_spare, spend_as_though_now};
+pub use permissions::exile_cast_texts;
+pub use special::{mana_special_action, own_special_actions, own_special_action_cost, OwnSpecialAction, revealed_companion, special_action_costs};
 pub use validate::{as_asked, check as check_answer, default_name, distribution_problem, name_problem, nameable, selection_verdict, first_choices, attack_targets};
 pub use turn::{counted_mulligans, eligible_companions};
 pub use layers::{ApplyContract, apply_contract_check, chars, control_order, live, summoning_sick};
@@ -528,9 +540,9 @@ pub struct Game {
     pub(crate) history_end: Option<usize>,
     /// Where the state triggers stand in the run of a resolution (`StateCheck`). Bookkeeping of a call, not of the game.
     pub(crate) check: StateCheck,
-    /// What the offer of the actions a player may take asks of the spells cards would be (`actions::SpellsAsCast`), while
+    /// What the offer of the actions a player may take asks of the spells cards would be (`cast::as_cast::SpellsAsCast`), while
     /// `actions::priority_options` answers. Bookkeeping of a call, not of the game.
-    pub(crate) spells_as_cast: std::cell::RefCell<actions::SpellsAsCast>,
+    pub(crate) spells_as_cast: std::cell::RefCell<cast::as_cast::SpellsAsCast>,
     /// One ability's own text is being read: the one taken up (`Cx::ability_text`, `Cx::as_ability`, with its words in
     /// `effect_words`), or else the resolving one (`Cx::own_text`) - its condition, its targets and its instructions, where
     /// `Query::words` of its source answers the words the ability was put on the stack with (`StackItem::words`, CR
@@ -564,7 +576,7 @@ pub struct Game {
     /// a dependency with no independently defined output supplies no type (CR 106.5).
     pub(crate) producible_path: std::cell::RefCell<Vec<ObjectId>>,
     /// Chance outcomes tried by a CR 106.7 advice run, independent of the real game's random generator.
-    pub(crate) hypothetical_chance: Option<actions::HypotheticalChance>,
+    pub(crate) hypothetical_chance: Option<mana::yields::HypotheticalChance>,
     /// What the run under way has done with mana abilities, for taking an action back without reversing the ones that may
     /// not be (`takeback`, CR 734.1). Bookkeeping of a run, not of the game.
     pub(crate) takeback: takeback::Takeback,
@@ -580,7 +592,7 @@ pub struct Game {
     /// done together (CR 101.4), each told to every player as it is made (CR 101.4b, `Event::Chose`): set only inside
     /// `Game::choosing_in_turn`, which restores it as it returns, and cleared as each frame begins. Bookkeeping of a call.
     pub(crate) choices_announced: bool,
-    /// The spell being cast (`actions::cast`), from when it is put on the stack until it has become cast (CR 601.2a-i): the cast
+    /// The spell being cast (`cast::cast`), from when it is put on the stack until it has become cast (CR 601.2a-i): the cast
     /// goes no further once its caster or the spell leaves the game (`Cx::still_casting`). Cleared as each frame
     /// begins. Bookkeeping of a call.
     pub(crate) casting: Option<Casting>,
@@ -590,8 +602,8 @@ pub struct Game {
     /// The event being worked out whole before any of it happens (`Cx::one_event`). Bookkeeping of a run, cleared as each
     /// frame begins.
     pub(crate) one_event: OneEvent,
-    /// How many copies `actions::later` may make to judge one payment from this position, by what a player could have once a
-    /// permanent of theirs has left (`actions::MOST_BOARDS`). None on one it made, which is judged as it stands: every such board
+    /// How many copies `later_boards` may make to judge one payment from this position, by what a player could have once a
+    /// permanent of theirs has left (`later_boards::MOST_BOARDS`). None on one it made, which is judged as it stands: every such board
     /// is reached from the first. Bookkeeping of a judgment, not of the game.
     pub(crate) later_boards: u32,
 }
@@ -635,12 +647,12 @@ struct ManaInterval {
     resolution: u32,
     cost_objects: Vec<(usize, cantrip_api::CostPart, ObjectId)>,
     /// The spans of the history the mana abilities done within this one took up (CR 605.3b), whose events their own ends
-    /// looked at for triggered mana abilities (`actions::activation_triggers`): not looked at again as this one ends.
+    /// looked at for triggered mana abilities (`pay::window::activation_triggers`): not looked at again as this one ends.
     nested: Vec<(u32, u32)>,
     /// The triggered mana abilities that events of this one which look back in time triggered (CR 603.10a: a sacrifice that
     /// paid its cost), found as any triggered ability is (`settle::collect_batch`, the permanents as they were just before
     /// each event), each with the history's head as it was found: they resolve as it ends (CR 605.4a,
-    /// `actions::activation_triggers`), never on the stack.
+    /// `pay::window::activation_triggers`), never on the stack.
     found: Vec<(u32, cantrip_state::PendingTrigger)>,
 }
 
@@ -710,7 +722,7 @@ impl Clone for Game {
             spells_as_cast: Default::default(),
             own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: None, mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None,
             takeback: Default::default(),
-            effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE, later_boards: actions::MOST_BOARDS,
+            effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE, later_boards: later_boards::MOST_BOARDS,
         }
     }
 }
@@ -920,7 +932,7 @@ impl Game {
             t.priority = chooser;
         });
 
-        let mut game = Game { state, log: Vec::new(), tree: tree::Tree::new(), at: tree::NodeId::ROOT, cards, verify: false, max_events: MAX_GAME_EVENTS, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: None, mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE, later_boards: actions::MOST_BOARDS };
+        let mut game = Game { state, log: Vec::new(), tree: tree::Tree::new(), at: tree::NodeId::ROOT, cards, verify: false, max_events: MAX_GAME_EVENTS, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: None, mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE, later_boards: later_boards::MOST_BOARDS };
         // CR 103.2b: the companion chosen as the deck was built is revealed once the starting player is known, if the starting
         // deck - the library as dealt - fulfils its condition; one that doesn't is a sideboard card, and nothing is said of it.
         for (p, id) in companions {
@@ -973,7 +985,7 @@ impl Game {
     /// Pool assignments that leave a complete payment in the pool, for shared scripted payment. This is advice:
     /// the payer's other offered assignments remain legal, and the native AI can choose each of them directly.
     pub fn viable_pool_assignments(&self, player: PlayerId, remaining: &ManaCost, options: &[ActionOption]) -> Vec<usize> {
-        actions::viable_pool_assignments(&self.state, player, remaining, options, &self.mana_told_apart(player))
+        pay::mana::viable_pool_assignments(&self.state, player, remaining, options, &self.mana_told_apart(player))
     }
 
     pub fn pending(&self) -> Option<&Request> {
@@ -1421,7 +1433,7 @@ impl Game {
         let state = self.state.clone_with_journal_from(floor);
         let root = self.tree.next();
         let tree = tree::Tree::rooted(root, (state.mark(), self.log.len()));
-        Game { state, log: self.log.clone(), tree, at: root, cards: self.cards, verify: self.verify, max_events: self.max_events, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: None, mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE, later_boards: actions::MOST_BOARDS }
+        Game { state, log: self.log.clone(), tree, at: root, cards: self.cards, verify: self.verify, max_events: self.max_events, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: None, mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE, later_boards: later_boards::MOST_BOARDS }
     }
 
     /// Gives the game's generator another seed (`GameState::reseed`): a fork for search that must not shuffle or roll
@@ -1560,7 +1572,7 @@ impl Game {
 
     /// An object's characteristics.
     /// The words of the text the `index`th ability `source` has (numbered as its options are) is, for what a player is shown of
-    /// it: the ability's own, where an effect gave or lent it (CR 612.3), and not its object's (`actions::ability_words`).
+    /// it: the ability's own, where an effect gave or lent it (CR 612.3), and not its object's (`activate::ability_words`).
     pub fn ability_words(&self, source: ObjectId, index: usize) -> Words {
         if !self.state.text_changed {
             return Words::NONE;
@@ -1587,7 +1599,7 @@ impl Game {
             if rule.rule.about_spells() && !self.state.obj(id).zone.is(ZoneKind::Stack) {
                 return false;
             }
-            let reads = actions::WithWords::effect(self, effect);
+            let reads = cast::as_cast::WithWords::effect(self, effect);
             (rule.applies)(&reads, &Asker::new(effect.source, effect.controller), about, id)
         })
     }
@@ -1694,13 +1706,13 @@ impl Game {
 
     /// Whether `player` may look at the top card of their library any time (CR 401.2), as a permanent they control says.
     pub fn may_look_at_library_top(&self, player: PlayerId) -> bool {
-        actions::may_look_at_library_top(self, self.cards, player)
+        permissions::may_look_at_library_top(self, self.cards, player)
     }
 
     /// Whether `player` may look at `id`, a face-down permanent on the battlefield, as a rule says (CR 708.5): Found Footage,
     /// Lumbering Laundry's ability. Their own they see anyway (`visibility::knows_face`).
     pub fn may_look_at_face_down(&self, player: PlayerId, id: ObjectId) -> bool {
-        actions::may_look_at_face_down(self, self.cards, player, id)
+        permissions::may_look_at_face_down(self, self.cards, player, id)
     }
 
     /// The top eligible for an authorized look/reveal, unless CR 401.5 keeps it hidden.
@@ -1753,7 +1765,7 @@ pub(crate) struct Cx<'a> {
     /// over the frame's. None outside one.
     pub doer: Option<PlayerId>,
     /// The mana a permanent tapped for mana is producing (CR 106.12b), held while its mana ability's effect runs so that the
-    /// replacement effects on the production meet all of it before any is added (`actions::activate_mana`): each addition,
+    /// replacement effects on the production meet all of it before any is added (`pay::window::activate_mana`): each addition,
     /// to whichever player's pool (Spectral Searchlight's "that player adds"). None outside such an ability, and while nothing
     /// could replace its mana.
     pub producing: Option<Vec<Produced>>,
@@ -1788,7 +1800,7 @@ fn who_makes_it(source: ObjectId, candidates: Vec<PlayerId>) -> RequestKind {
 /// published are where looked-at cards go (`DistributeCards`: hidden), a color, a card name and a creature type (no effect
 /// has players choose one in turn before acting together), and a "you may" about a card in a hidden zone, whose answer would
 /// say what the card is (CR 101.4a); a question among the turns whose meaning rests on a hidden card is asked unannounced
-/// (`cantrip_mechanics::players::unannounced`). A payment is published by the payment (`actions::pay_during_resolution`).
+/// (`cantrip_mechanics::players::unannounced`). A payment is published by the payment (`pay::resolution::pay_during_resolution`).
 pub(crate) struct Publishes {
     source: ObjectId,
     to: ChosenTo,
@@ -1948,7 +1960,7 @@ impl<'a> Cx<'a> {
 
     /// Stops a cast (`Game::casting`) that a player leaving the game (CR 104.3a) has ended. Where its caster left, the spell left
     /// with them or was exiled (CR 800.4a), so nobody goes on announcing or paying for it, and what they did stands: it stops
-    /// with no question waiting, which only `actions::cast_as_it_resolves` sees, and the resolution goes on from there (one who
+    /// with no question waiting, which only `cast::cast_as_it_resolves` sees, and the resolution goes on from there (one who
     /// leaves as they cast with priority ends their action whole, `Game::concede`). Where the spell left with its owner, its
     /// caster can't complete the cast, and it is taken back as any other that can't be (CR 601.2, 734.1).
     pub(crate) fn still_casting(&self) -> R<()> {
@@ -2648,7 +2660,7 @@ impl<'a> Cx<'a> {
         }
     }
 
-    /// A chance operation's outcome in a hypothetical run (`actions::HypotheticalChance`), one of `count`.
+    /// A chance operation's outcome in a hypothetical run (`mana::yields::HypotheticalChance`), one of `count`.
     fn chance(&mut self, count: u32) -> u32 {
         let run = speculate::Run::of(self);
         let cursor = self.cursor;
@@ -2895,7 +2907,7 @@ impl<'a> Cx<'a> {
     /// Reads `source`'s text as an ability of it that is taken up has it, until the guard drops: every function of the ability
     /// - its condition, its costs, its targets and what its effect names - asks `Query::words` of its source, and reads
     /// `words`, the words of the text that gave the ability (CR 612.3: a text change on an object changes no ability an effect
-    /// gave it; `actions::ability_words`), or its source's where the ability is its source's own. One scope is set where the
+    /// gave it; `activate::ability_words`), or its source's where the ability is its source's own. One scope is set where the
     /// ability is taken up - as it is offered, as it is announced, as its forecast is made - so no question asked of it has to
     /// name them, and a card's file never does. What the engine asks of other abilities meanwhile is their text
     /// (`Query::others_text`). Nothing in a game no text change has touched: `words` isn't worked out, and no text reads
@@ -3035,15 +3047,15 @@ impl Query for Game {
     }
 
     fn has_granted_way(&self, card: ObjectId) -> bool {
-        actions::has_granted_way(self, self.cards, card)
+        permissions::has_granted_way(self, self.cards, card)
     }
 
     fn mana_could_pay(&self, mana: &[(Mana, u32, bool)], at_most: u32, cost: &ManaCost) -> bool {
-        crate::actions::mana_could_pay(mana, at_most, cost)
+        crate::mana::search::mana_could_pay(mana, at_most, cost)
     }
 
     fn producible_types(&self, permanent: ObjectId) -> (ColorSet, bool) {
-        actions::producible_types_in(self, permanent)
+        mana::yields::producible_types_in(self, permanent)
     }
 
     fn speculate_resolution(&self, item: Target, settled: &dyn Fn(&cantrip_api::Speculated<'_>) -> bool, visit: &mut dyn FnMut(&cantrip_api::Speculated<'_>) -> std::ops::ControlFlow<()>) -> cantrip_api::Speculation<()> {
@@ -3143,7 +3155,7 @@ impl Query for Cx<'_> {
     }
 
     fn has_granted_way(&self, card: ObjectId) -> bool {
-        actions::has_granted_way_as_cast(self, card, None).unwrap_or_else(|| actions::has_granted_way(self, self.cards(), card))
+        permissions::has_granted_way_as_cast(self, card, None).unwrap_or_else(|| permissions::has_granted_way(self, self.cards(), card))
     }
 
     fn mana_ability_x(&self) -> Option<u32> {
@@ -3163,11 +3175,11 @@ impl Query for Cx<'_> {
     }
 
     fn mana_could_pay(&self, mana: &[(Mana, u32, bool)], at_most: u32, cost: &ManaCost) -> bool {
-        crate::actions::mana_could_pay(mana, at_most, cost)
+        crate::mana::search::mana_could_pay(mana, at_most, cost)
     }
 
     fn producible_types(&self, permanent: ObjectId) -> (ColorSet, bool) {
-        actions::producible_types(self, permanent)
+        mana::yields::producible_types(self, permanent)
     }
 
     fn speculate_resolution(&self, item: Target, settled: &dyn Fn(&cantrip_api::Speculated<'_>) -> bool, visit: &mut dyn FnMut(&cantrip_api::Speculated<'_>) -> std::ops::ControlFlow<()>) -> cantrip_api::Speculation<()> {
@@ -4323,7 +4335,7 @@ impl cantrip_api::Game for Cx<'_> {
     }
 
     fn payable_resolution_life(&self, player: PlayerId) -> u32 {
-        actions::payable_life(self, player).max(0) as u32
+        pay::parts::payable_life(self, player).max(0) as u32
     }
 
     fn pay_life_with_permanents(&mut self, source: ObjectId, permanents: &[ObjectId], payments: &[(PlayerId, u32, ObjectId)]) {
@@ -4368,7 +4380,7 @@ impl cantrip_api::Game for Cx<'_> {
     }
 
     fn add_mana_in_any_combination(&mut self, asker: &Asker, colors: ColorSet, count: u32) -> Result<(), Suspend> {
-        actions::add_in_any_combination(self, asker, colors, count, None, ManaLasts::Step)
+        pay::window::add_in_any_combination(self, asker, colors, count, None, ManaLasts::Step)
     }
 
     fn add_mana_in_any_combination_with(
@@ -4379,7 +4391,7 @@ impl cantrip_api::Game for Cx<'_> {
         restriction: Option<ManaRestriction>,
         lasts: ManaLasts,
     ) -> Result<(), Suspend> {
-        actions::add_in_any_combination(self, asker, colors, count, restriction, lasts)
+        pay::window::add_in_any_combination(self, asker, colors, count, restriction, lasts)
     }
 
     fn empty_mana_pool(&mut self, player: PlayerId) -> ManaPool {
@@ -4421,7 +4433,7 @@ impl cantrip_api::Game for Cx<'_> {
     }
 
     fn activate_a_mana_ability_of(&mut self, player: PlayerId, source: ObjectId, of: &[ObjectId]) -> Result<Option<ObjectId>, Suspend> {
-        actions::activate_mana_ability_of(self, player, source, of).map_err(|_| Suspend)
+        pay::window::activate_mana_ability_of(self, player, source, of).map_err(|_| Suspend)
     }
 
     fn become_day(&mut self) -> Result<(), Suspend> {
@@ -4629,85 +4641,85 @@ impl cantrip_api::Game for Cx<'_> {
     }
 
     fn may_pay(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: Cost, question: &'static Question) -> Result<bool, Suspend> {
-        actions::may_pay(self, payer, source, subject, &cost, question).map_err(|_| Suspend)
+        pay::resolution::may_pay(self, payer, source, subject, &cost, question).map_err(|_| Suspend)
     }
 
     fn may_pay_worded(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: Cost, wording: cantrip_api::Wording) -> Result<bool, Suspend> {
-        actions::may_pay(self, payer, source, subject, &cost, wording).map_err(|_| Suspend)
+        pay::resolution::may_pay(self, payer, source, subject, &cost, wording).map_err(|_| Suspend)
     }
 
     fn may_pay_x_worded(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: Cost, x: PayX, wording: cantrip_api::Wording) -> Result<Option<u32>, Suspend> {
-        actions::may_pay_x(self, payer, source, subject, &cost, x, wording).map_err(|_| Suspend)
+        pay::resolution::may_pay_x(self, payer, source, subject, &cost, x, wording).map_err(|_| Suspend)
     }
 
     fn may_pay_exiling(&mut self, payer: PlayerId, source: ObjectId, with: &[ObjectId], cost: Cost, question: &'static Question) -> Result<bool, Suspend> {
-        actions::may_pay_exiling(self, payer, source, with, &cost, question).map_err(|_| Suspend)
+        pay::resolution::may_pay_exiling(self, payer, source, with, &cost, question).map_err(|_| Suspend)
     }
 
     fn may_pay_cumulative_upkeep(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: Cost, question: &'static Question) -> Result<bool, Suspend> {
-        actions::may_pay_cumulative_upkeep(self, payer, source, subject, &cost, question).map_err(|_| Suspend)
+        pay::resolution::may_pay_cumulative_upkeep(self, payer, source, subject, &cost, question).map_err(|_| Suspend)
     }
 
     fn may_pay_x(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: Cost, x: PayX, question: &'static Question) -> Result<Option<u32>, Suspend> {
-        actions::may_pay_x(self, payer, source, subject, &cost, x, question).map_err(|_| Suspend)
+        pay::resolution::may_pay_x(self, payer, source, subject, &cost, x, question).map_err(|_| Suspend)
     }
 
     fn may_pay_counted(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: Cost, question: &'static Question) -> Result<Option<u32>, Suspend> {
-        actions::may_pay_counted(self, payer, source, subject, &cost, question).map_err(|_| Suspend)
+        pay::resolution::may_pay_counted(self, payer, source, subject, &cost, question).map_err(|_| Suspend)
     }
 
     fn may_pay_times(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, mana: ManaCost, most: u32, question: &'static Question) -> Result<u32, Suspend> {
-        actions::may_pay_times(self, payer, source, subject, mana, most, question).map_err(|_| Suspend)
+        pay::resolution::may_pay_times(self, payer, source, subject, mana, most, question).map_err(|_| Suspend)
     }
 
     fn could_cast_during_resolution(&mut self, card: ObjectId) -> bool {
         let Some(player) = self.resolving().map(|i| i.controller) else { return false };
-        actions::could_cast_during_resolution(self, card, player, false)
+        cast::ways::could_cast_during_resolution(self, card, player, false)
     }
 
     fn could_cast_during_resolution_by(&mut self, card: ObjectId, player: PlayerId) -> bool {
-        actions::could_cast_during_resolution(self, card, player, false)
+        cast::ways::could_cast_during_resolution(self, card, player, false)
     }
 
     fn could_play_land_during_resolution(&self, card: ObjectId) -> bool {
-        actions::could_play_land_during_resolution(self, card)
+        lands::could_play_land_during_resolution(self, card)
     }
 
     fn play_land_during_resolution(&mut self, card: ObjectId) -> Result<Option<ObjectId>, Suspend> {
-        actions::play_land_during_resolution(self, card).map_err(|_| Suspend)
+        lands::play_land_during_resolution(self, card).map_err(|_| Suspend)
     }
 
     fn land_ways_during_resolution_by(&self, card: ObjectId, player: PlayerId) -> Vec<u8> {
-        actions::land_ways_during_resolution(self, card, player)
+        lands::land_ways_during_resolution(self, card, player)
     }
 
     fn play_land_during_resolution_by(&mut self, card: ObjectId, player: PlayerId, way: u8) -> Result<Option<ObjectId>, Suspend> {
-        actions::play_land_during_resolution_by(self, card, player, way).map_err(|_| Suspend)
+        lands::play_land_during_resolution_by(self, card, player, way).map_err(|_| Suspend)
     }
 
     fn cast_during_resolution(&mut self, card: ObjectId, instead: Option<ManaCost>) -> Result<bool, Suspend> {
-        actions::cast_during_resolution(self, card, CastTerms { instead, ..Default::default() }).map_err(|_| Suspend)
+        cast::cast_during_resolution(self, card, CastTerms { instead, ..Default::default() }).map_err(|_| Suspend)
     }
 
     fn cast_ways_during_resolution(&mut self, card: ObjectId) -> Vec<CastWay> {
         let Some(player) = self.resolving().map(|i| i.controller) else { return Vec::new() };
-        actions::cast_ways_during_resolution(self, card, player, false)
+        cast::ways::cast_ways_during_resolution(self, card, player, false)
     }
 
     fn cast_ways_during_resolution_by(&mut self, card: ObjectId, player: PlayerId) -> Vec<CastWay> {
-        actions::cast_ways_during_resolution(self, card, player, false)
+        cast::ways::cast_ways_during_resolution(self, card, player, false)
     }
 
     fn cast_ways_during_resolution_as(&mut self, card: ObjectId, terms: CastTerms) -> Vec<CastWay> {
-        actions::cast_ways_as(self, card, terms)
+        cast::ways::cast_ways_as(self, card, terms)
     }
 
     fn chars_as_cast(&mut self, card: ObjectId, way: u8, player: PlayerId) -> Chars {
-        actions::spell_chars_as_cast(self, card, way, player)
+        cast::as_cast::spell_chars_as_cast(self, card, way, player)
     }
 
     fn cast_during_resolution_as(&mut self, card: ObjectId, terms: CastTerms) -> Result<bool, Suspend> {
-        actions::cast_during_resolution(self, card, terms).map_err(|_| Suspend)
+        cast::cast_during_resolution(self, card, terms).map_err(|_| Suspend)
     }
 
     fn create_copy_in_exile(&mut self, of: ObjectId, player: PlayerId) -> Option<ObjectId> {
@@ -4732,19 +4744,19 @@ impl cantrip_api::Game for Cx<'_> {
     }
 
     fn could_cast_transformed_during_resolution(&mut self, card: ObjectId) -> bool {
-        actions::could_cast_transformed_during_resolution(self, card)
+        cast::ways::could_cast_transformed_during_resolution(self, card)
     }
 
     fn cast_transformed_during_resolution(&mut self, card: ObjectId) -> Result<bool, Suspend> {
-        actions::cast_transformed_during_resolution(self, card).map_err(|_| Suspend)
+        cast::cast_transformed_during_resolution(self, card).map_err(|_| Suspend)
     }
 
     fn could_cast_face_down_during_resolution(&mut self, card: ObjectId) -> bool {
-        actions::could_cast_face_down_during_resolution(self, card)
+        cast::ways::could_cast_face_down_during_resolution(self, card)
     }
 
     fn cast_face_down_during_resolution(&mut self, card: ObjectId) -> Result<Option<ObjectId>, Suspend> {
-        actions::cast_face_down_during_resolution(self, card).map_err(|_| Suspend)
+        cast::cast_face_down_during_resolution(self, card).map_err(|_| Suspend)
     }
 
     fn become_monarch(&mut self, player: PlayerId) {
@@ -4774,7 +4786,7 @@ impl cantrip_api::Game for Cx<'_> {
 
     fn allow_extra_loyalty_activations(&mut self, permanent: ObjectId, times: u8) {
         let player = self.g.state.obj(permanent).controller;
-        let ability = AbilityRef { card: self.g.state.obj(permanent).card, index: actions::EXTRA_LOYALTY_ALLOWED };
+        let ability = AbilityRef { card: self.g.state.obj(permanent).card, index: activate::EXTRA_LOYALTY_ALLOWED };
         for _ in 0..times {
             self.record(Event::AbilityActivated { source: permanent, ability, player, by: Grant::NONE });
         }

@@ -319,7 +319,7 @@ fn ways_during_resolution(g: &mut Game, card: ObjectId) -> Vec<(u8, u32)> {
     g.state.frame_push(Frame::new(FrameKind::Resolve { serial }));
     let frame = g.state.agenda.len() - 1;
     let mut resolving = Cx { g, frame, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
-    crate::actions::cast_ways_during_resolution(&mut resolving, card, YOU, false).iter().map(|w| (w.way, w.mana_value)).collect()
+    crate::cast::ways::cast_ways_during_resolution(&mut resolving, card, YOU, false).iter().map(|w| (w.way, w.mana_value)).collect()
 }
 
 /// CR 719.3, 719.3b, 608.2g: an effect that casts the card as it resolves may cast it as itself (mana value 7) or prototyped

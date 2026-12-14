@@ -4,7 +4,7 @@
 //! abilities. Before you begin to pay the total cost of the spell, the player you chose may pay for any amount of the
 //! generic mana in the spell's total cost." Charging Binox and Magma Hellion print it.
 //!
-//! Assist changes how a spell's cost is paid (CR 601.2g-h), so it is the core's (`actions::assist`): a card has it by its
+//! Assist changes how a spell's cost is paid (CR 601.2g-h), so it is the core's (`cast::assist`): a card has it by its
 //! content's `"assist": true` (`PayWith::assist`, as convoke, delve and improvise are), which `new-card.py` drafts from the
 //! keyword. The cast is offered where the caster's mana and the most another player could pay of the generic mana cover
 //! it; the caster is asked whether to choose a player (`Purpose::Assist`), then that player and the caster each get a window

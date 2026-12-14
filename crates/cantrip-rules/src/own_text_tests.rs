@@ -305,7 +305,7 @@ fn a_delayed_ability_keeps_the_text_that_created_it() {
 fn a_mana_ability_activated_mid_resolution_is_its_own_text_now() {
     let (mut g, id, frame) = resolving();
     let mut cx = own(&mut g, frame);
-    crate::actions::activate_mana(&mut cx, YOU, id, 0, None, false, &[]).expect("activated");
+    crate::pay::window::activate_mana(&mut cx, YOU, id, 0, None, false, &[]).expect("activated");
     assert_eq!(seen("mana"), Some(Subtype::Elf), "the triggered mana ability it triggers");
     reads_its_own_text(&cx, id);
 }

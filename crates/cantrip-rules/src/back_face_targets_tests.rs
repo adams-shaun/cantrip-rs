@@ -3,7 +3,8 @@
 //! it alone when it is a sorcery behind a creature front. No printed castable back face in the engine has a target or is a
 //! noncreature behind a creature (Jennifer Walters', Gwen Stacy's, King T'Challa's and Norman Osborn's are creatures).
 
-use crate::actions::{cast_ways_during_resolution, priority_options, stack_item};
+use crate::actions::{priority_options, stack_item};
+use crate::cast::ways::cast_ways_during_resolution;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 
@@ -138,7 +139,7 @@ fn offered_on_their_turn(flasher: bool) -> Vec<u8> {
 }
 
 /// CR 601.3e, 712.6a: a flash permission for noncreature spells is judged on each face as it would be cast - the sorcery back
-/// face may be cast on the opponent's turn, the creature front face may not (`actions::Speed::face`).
+/// face may be cast on the opponent's turn, the creature front face may not (`permissions::Speed::face`).
 #[test]
 fn a_flash_permission_for_noncreature_spells_reaches_a_sorcery_back_face_and_not_its_creature_front() {
     assert_eq!(offered_on_their_turn(false), Vec::<u8>::new(), "a face is offered on the opponent's turn with no permission");

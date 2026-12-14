@@ -4,7 +4,7 @@
 //! control", once for each Drum. Each creature is spent once - tapped for such a cost, or for its own {T} mana ability - so
 //! the count is exact both ways: never a mana that can't be made, never one left out. Over test cards.
 
-use crate::actions::{available, can_afford};
+use crate::mana::available::{available, can_afford};
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
@@ -500,7 +500,7 @@ fn the_permanents_a_cost_taps_are_kept_for_it_out_of_its_mana() {
     let two = Cost::tap_untapped(2, creature);
     let covers = |defs: &[&'static CardDef], cost: &Cost, mana_cost: &str, convoke: bool| {
         let (mut g, source) = board(defs);
-        crate::actions::claimed_covers(&cx(&mut g), YOU, source, cost, &mana(mana_cost), convoke)
+        crate::mana::available::claimed_covers(&cx(&mut g), YOU, source, cost, &mana(mana_cost), convoke)
     };
     assert!(covers(&[&BODY, &BODY, &PLAINS], &one, "{2}", true));
     assert!(!covers(&[&BODY, &BODY, &PLAINS], &one, "{3}", true), "a body tapped for the cost and to convoke both");
@@ -549,7 +549,7 @@ fn altars_share_what_they_sacrifice_with_every_other_use_of_it() {
 /// kept only with it, the pair dominating it (`source_units`).
 #[test]
 fn large_boards_of_taps_and_sacrifices_are_judged_without_a_guess() {
-    use crate::actions::attack_total_payable;
+    use crate::mana::available::attack_total_payable;
     let costs = ["{1}", "{5}", "{G}{G}{W}", "{W}{U}{B}{R}{G}", "{10}", "{G}{G}{G}{G}{G}{G}{W}{U}", "{15}", "{20}", "{25}", "{30}", "{40}", "{W}{W}{W}{W}{W}{W}{U}{U}{U}{U}"];
     let boards: [(&[&'static CardDef], usize); 6] = [
         (&[&ALTAR], 12),
@@ -590,8 +590,8 @@ fn a_cost_taps_creatures_cast_this_turn_and_one_whose_mana_does_not_tap_it() {
         let id = put(&mut g, &BODY);
         g.state.update_obj(id, |o| o.controlled_since = 5);
     }
-    assert!(crate::actions::claimed_covers(&cx(&mut g), YOU, source, &Cost::tap_untapped(4, creature), &mana("{W}"), false));
+    assert!(crate::mana::available::claimed_covers(&cx(&mut g), YOU, source, &Cost::tap_untapped(4, creature), &mana("{W}"), false));
     let (mut g, source) = board(&[&FREE, &PLAINS]);
-    assert!(crate::actions::claimed_covers(&cx(&mut g), YOU, source, &Cost::tap_untapped(1, creature), &mana("{B}"), false));
-    assert!(!crate::actions::claimed_covers(&cx(&mut g), YOU, source, &Cost::tap_untapped(1, creature), &mana("{B}{1}"), false));
+    assert!(crate::mana::available::claimed_covers(&cx(&mut g), YOU, source, &Cost::tap_untapped(1, creature), &mana("{B}"), false));
+    assert!(!crate::mana::available::claimed_covers(&cx(&mut g), YOU, source, &Cost::tap_untapped(1, creature), &mana("{B}{1}"), false));
 }

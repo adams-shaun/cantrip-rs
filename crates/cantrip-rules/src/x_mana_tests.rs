@@ -5,7 +5,10 @@
 //! Life's ruling), a cost increase is not X's (Atalya's ruling); and "Spend only colored mana on X. No more than one mana
 //! of each color may be spent this way" (Emblazoned Golem) takes one of each color at most.
 
-use crate::actions::{can_afford, most_affordable_x, spell_x_mana, ways, Ways};
+use crate::advice::most_affordable_x;
+use crate::cast::announce::spell_x_mana;
+use crate::mana::available::can_afford;
+use crate::pay::mana::{ways, Ways};
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
@@ -308,7 +311,7 @@ fn spend(g: &mut Game, r: &Request, mana: Mana) -> Request {
 /// The most X the announcement `r` says the mana at hand could pay for (`most_affordable_x`), as the host sends it.
 fn most_x(g: &Game, r: &Request) -> Option<u32> {
     let RequestKind::PayCosts { source, x_cost, least, most, .. } = &r.kind else { panic!("expected the announcement, got {:?}", r.kind) };
-    most_affordable_x(&crate::actions::Advice::new(g), YOU, *source, x_cost.as_deref().expect("an X paid in mana"), *least, *most)
+    most_affordable_x(&crate::advice::Advice::new(g), YOU, *source, x_cost.as_deref().expect("an X paid in mana"), *least, *most)
 }
 
 /// Drain's cost with X announced as `x`.

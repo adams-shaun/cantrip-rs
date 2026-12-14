@@ -4,7 +4,8 @@
 //! land played as the back face of a modal double-faced card is judged as that face (CR 712.9). A permanent that has lost
 //! its abilities forbids nothing (CR 613.1f). The scenarios show the rest with Tomik, Distinguished Advokist itself.
 
-use crate::actions::{could_play_land_during_resolution, priority_options, stack_item};
+use crate::actions::{priority_options, stack_item};
+use crate::lands::could_play_land_during_resolution;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 

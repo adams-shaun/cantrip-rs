@@ -1,9 +1,12 @@
 //! What a player has to pay with (`available`, advice for CR 601.2g-h) where a mana ability takes a permanent off the battlefield
-//! and its leaving lets more mana be made (`actions::later`): a ban ends, a permanent it had exiled is back (CR 610.3), its card in
+//! and its leaving lets more mana be made (`later_boards`): a ban ends, a permanent it had exiled is back (CR 610.3), its card in
 //! the graveyard lends something; and the mana of a card in the hand. Over test cards, each case by name and then every small
 //! board of them held to the game itself: every order of every activation, played.
 
-use crate::actions::{Advice, attack_total_payable, available, can_afford, most_affordable_x, priority_options, x_bound};
+use crate::actions::priority_options;
+use crate::advice::{Advice, most_affordable_x};
+use crate::cast::announce::x_bound;
+use crate::mana::available::{attack_total_payable, available, can_afford};
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind, Linked};

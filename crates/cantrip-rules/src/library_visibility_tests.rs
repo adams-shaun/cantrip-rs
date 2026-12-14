@@ -555,7 +555,7 @@ fn a_land_play_during_resolution_hides_its_changed_top_until_the_special_action_
     cx.frame = frame;
     assert_eq!(cx.g.revealed_in_hidden_zones(), [land]);
     let from = cx.g.log.len();
-    let moved = crate::actions::play_land_during_resolution(&mut cx, land).unwrap().expect("land played");
+    let moved = crate::lands::play_land_during_resolution(&mut cx, land).unwrap().expect("land played");
     assert_eq!(cx.s().obj(moved).zone, Zone::BATTLEFIELD);
     assert_eq!(cx.s().player(YOU).lands_played, 1);
     let top = cx.s().zone(Zone::library(YOU))[0];

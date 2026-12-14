@@ -164,10 +164,10 @@ difference.
 remains revealed from the time the spell or ability is announced until the time it leaves the stack" (CR 701.20a).
 
 **What the engine does instead, and why.** The reveal is one atomic event, made once by the activation (`Event::Revealed`,
-by the activator; `reveal_if_hidden` in `cantrip-rules/src/actions.rs`): a mana ability's card as the ability is announced,
+by the activator; `reveal_if_hidden` in `cantrip-rules/src/activate.rs`): a mana ability's card as the ability is announced,
 before its costs are paid; any other ability's card as the activation is committed - once its costs are chosen and it can
 no longer be cancelled, first of what its payment makes known, before a cost that discards or exiles the card (cycling,
-channel, a Spirit Guide's) is carried out (`actions::Later::Reveal`; RX-9). The card is not treated as seen by every player afterwards while the ability waits on the
+channel, a Spirit Guide's) is carried out (`pay::executor::Later::Reveal`; RX-9). The card is not treated as seen by every player afterwards while the ability waits on the
 stack: not by the look-back rule (CR 603.10a, `ops::seen_by_all`) and not by what a seat is shown
 (`cantrip-engine/src/visibility.rs`). Keeping the card revealed is a logistical aid for paper games, so players can track
 what is on the stack: nothing triggers on it, and everything that must be public is made public by the event, which every
@@ -220,10 +220,10 @@ discarded, exiled or beheld from a hand, a card put into a library, a face-down 
 activated from in a hand or a library (CR 602.2a), a creature type chosen in secret and revealed as a cost, life paid that a
 replacement effect makes another event (Ashiok, Wicked Manipulator's exile of the top of the library) - is chosen as the
 player pays it, with the choice fixed then, and carried out at the commit, after the last question of the payment, all of
-them in the order they were paid (`actions::Later`, `actions::commit`). Until then the player may cancel, and nothing hidden
+them in the order they were paid (`pay::executor::Later`, `pay::executor::commit`). Until then the player may cancel, and nothing hidden
 has moved or been shown to anyone; once the commit begins, no question it raises offers a cancel
 (`takeback::committing`). The deferral uses CR 601.2h's own freedom of order, and only where no step paid after the part
-could tell the difference (`actions::blocks`); where one could (a later cost that exiles from the graveyard the discarded
+could tell the difference (`pay::executor::blocks`); where one could (a later cost that exiles from the graveyard the discarded
 card would reach, Cosmogoyf counted by Fling, a cost that reads the library Ashiok's exile changes), the part is carried
 out at once and the action is past cancelling from then on (`takeback::paid`): the player completes it. A special action
 chooses every part of its cost before paying any and pays them with no question offering a cancel. A mana ability's own

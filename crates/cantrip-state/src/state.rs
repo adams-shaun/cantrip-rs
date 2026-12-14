@@ -1833,7 +1833,7 @@ impl GameState {
     /// Fortification that becomes attached (CR 613.7e), a permanent that turns face up or face down (CR 613.7f) and a
     /// double-faced permanent that transforms or converts (CR 613.7g). The continuous effects of its static abilities read
     /// it, the later of it and their givers' where they were given (CR 613.7a, the layers' `collect_entries`); one such an
-    /// ability put on a spell or a land, kept with the timestamp the permanent had (`actions::way_timestamp`, CR 611.3d: what
+    /// ability put on a spell or a land, kept with the timestamp the permanent had (`permissions::way_timestamp`, CR 611.3d: what
     /// Serra Paragon gives), gets the new one too. No other effect has a permanent's timestamp. Its counters
     /// keep theirs (CR 613.7c): keyword counters it entered with, which read the permanent's own timestamp
     /// (`counter_stamp`), are given that one as their own first. Journalled, and a layer input.

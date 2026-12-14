@@ -5,7 +5,8 @@
 //! one whose cards it never covers (CR 400.7); it ends in the cleanup step (CR 514.2); and "a card" is used up by the first
 //! card played by it.
 
-use crate::actions::{permissions_for, priority_options};
+use crate::actions::priority_options;
+use crate::permissions::permissions_for;
 use crate::{Cx, Game, Setup, ops};
 use cantrip_api::*;
 

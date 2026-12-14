@@ -64,7 +64,7 @@ fn any_card(_: &dyn Query, _: &Asker, _: ObjectId) -> bool {
 }
 
 /// "Exile a card from your hand: Sacrifice this." The cost exiles from a hand, which is carried out as the activation is
-/// committed (`actions::Later`, the owner's ruling of 2026-11-21).
+/// committed (`pay::executor::Later`, the owner's ruling of 2026-11-21).
 static HAND_PROBE: CardDef = CardDef {
     name: "Exile Cast Hand Probe",
     oracle: true,

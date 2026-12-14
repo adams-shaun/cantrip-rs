@@ -104,7 +104,7 @@ fn put(game: &mut Game, def: &'static CardDef, player: PlayerId, zone: Zone) -> 
 /// What `YOU` casting `spell` costs, every cost change and the commander tax applied (CR 601.2f, 903.8).
 fn total(game: &mut Game, spell: ObjectId) -> ManaCost {
     let printed = game.cards.get(game.state.obj(spell).card).cost;
-    crate::actions::apply_cost_changes_total(&cx(game), YOU, Costed::Spell(spell), printed, &[]).0
+    crate::cast::cost::apply_cost_changes_total(&cx(game), YOU, Costed::Spell(spell), printed, &[]).0
 }
 
 fn give(game: &mut Game, mana: &[(Mana, u32)]) {
@@ -188,7 +188,7 @@ fn the_menu_row_shows_the_reduced_total() {
     let dragon = put(&mut g, &DRAGON, YOU, Zone::hand(YOU));
     give(&mut g, &[(Mana::R, 2)]);
     let option = options(&mut g).into_iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(dragon)).expect("offered");
-    assert_eq!(crate::actions::cast_total(&crate::actions::Advice::new(&g), YOU, &option), Some((mana("{2}{R}"), mana("{1}{R}"), 0)));
+    assert_eq!(crate::advice::cast_total(&crate::advice::Advice::new(&g), YOU, &option), Some((mana("{2}{R}"), mana("{1}{R}"), 0)));
 }
 
 /// From the battlefield too, and once: the commander, cast, functions there alone, not from the command zone as well.
@@ -282,7 +282,7 @@ fn an_opponents_eminent_commander_does_not_reduce_your_dragons() {
     let dragon = put(&mut g, &DRAGON, YOU, Zone::hand(YOU));
     assert_eq!(total(&mut g, dragon), mana("{2}{R}"));
     let theirs = put(&mut g, &DRAGON, THEM, Zone::hand(THEM));
-    let (cost, _) = crate::actions::apply_cost_changes_total(&cx(&mut g), THEM, Costed::Spell(theirs), mana("{2}{R}"), &[]);
+    let (cost, _) = crate::cast::cost::apply_cost_changes_total(&cx(&mut g), THEM, Costed::Spell(theirs), mana("{2}{R}"), &[]);
     assert_eq!(cost, mana("{1}{R}"), "its owner's are");
 }
 
@@ -352,7 +352,7 @@ fn the_reduction_applies_to_the_total_with_the_commander_tax() {
     // The menu row of its cast from the command zone says the same total (`cast_total`, CR 903.8).
     give(&mut g, &[(Mana::R, 3)]);
     let option = options(&mut g).into_iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(red)).expect("offered");
-    assert_eq!(crate::actions::cast_total(&crate::actions::Advice::new(&g), YOU, &option), Some((mana("{R}{R}"), mana("{1}{R}{R}"), 0)));
+    assert_eq!(crate::advice::cast_total(&crate::advice::Advice::new(&g), YOU, &option), Some((mana("{R}{R}"), mana("{1}{R}{R}"), 0)));
 }
 
 /// A commander cast from the command zone before: its menu row says the total with the commander tax (CR 903.8), the total
@@ -364,7 +364,7 @@ fn the_menu_row_of_a_recast_commander_shows_the_tax() {
     let red = commanders[0];
     give(&mut g, &[(Mana::R, 4)]);
     let option = options(&mut g).into_iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(red)).expect("offered");
-    assert_eq!(crate::actions::cast_total(&crate::actions::Advice::new(&g), YOU, &option), None, "no tax yet, and nothing else changes it");
+    assert_eq!(crate::advice::cast_total(&crate::advice::Advice::new(&g), YOU, &option), None, "no tax yet, and nothing else changes it");
     g.log.push(Record {
         serial: 0,
         turn: 1,
@@ -374,7 +374,7 @@ fn the_menu_row_of_a_recast_commander_shows_the_tax() {
         event: Event::Cast(Cast { spell: red, player: YOU, types: TypeSet::of(&[CardType::Creature]), from: ZoneKind::Command, way: 0, by: Grant::NONE, fact: 0 }),
     });
     let option = options(&mut g).into_iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(red)).expect("offered");
-    assert_eq!(crate::actions::cast_total(&crate::actions::Advice::new(&g), YOU, &option), Some((mana("{R}{R}"), mana("{2}{R}{R}"), 0)));
+    assert_eq!(crate::advice::cast_total(&crate::advice::Advice::new(&g), YOU, &option), Some((mana("{R}{R}"), mana("{2}{R}{R}"), 0)));
     assert_eq!(total(&mut g, red), mana("{2}{R}{R}"), "the total the cast pays");
 }
 

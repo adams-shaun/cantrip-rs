@@ -1,5 +1,5 @@
 //! Roaring Furnace // Steaming Sauna, a Room (CR 709.5): each door is only what its text does; the engine gives the Room
-//! the abilities and play rules of its unlocked doors (`layers::doors`, `actions::each_play_rule`).
+//! the abilities and play rules of its unlocked doors (`layers::doors`, `permissions::each_play_rule`).
 
 use cantrip_api::*;
 use cantrip_mechanics::triggers::{self, YOUR_END_STEP};

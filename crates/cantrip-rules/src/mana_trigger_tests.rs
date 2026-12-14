@@ -176,7 +176,7 @@ fn a_triggered_mana_abilitys_intervening_if_is_asked_as_it_triggers() {
         let mut g = game();
         let hopeful = put(&mut g, &HOPEFUL);
         g.state.update_player(YOU, |p| p.life = life);
-        assert_eq!(crate::actions::available(&cx(&mut g), YOU).most_unrestricted(), green);
+        assert_eq!(crate::mana::available::available(&cx(&mut g), YOU).most_unrestricted(), green);
         assert_eq!(tap_for_green(&mut g, hopeful), green);
     }
 }

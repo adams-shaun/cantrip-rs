@@ -1,6 +1,10 @@
 //! CR 304.5/602.5e: explicit instant-only mana abilities require priority, not a mana-payment window.
 
 use super::*;
+use crate::actions::priority_options;
+use crate::mana::available::can_afford;
+use crate::pay::mana::pay_mana_with;
+use crate::pay::resolution::{may_pay, may_pay_x};
 use crate::Game as RulesGame;
 use cantrip_state::{Frame, FrameKind};
 use std::sync::OnceLock;

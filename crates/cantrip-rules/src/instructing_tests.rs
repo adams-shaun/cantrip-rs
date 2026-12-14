@@ -6,7 +6,8 @@
 //! "prevent the next damage that would be dealt to you; if damage is prevented this way, [this] deals that much damage to
 //! [that creature]" (Comeuppance's kind).
 
-use crate::actions::{stack_item, WithWords};
+use crate::actions::stack_item;
+use crate::cast::as_cast::WithWords;
 use crate::{Cx, Game, Setup, StateCheck};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};

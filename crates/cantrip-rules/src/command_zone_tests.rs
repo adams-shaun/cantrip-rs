@@ -350,7 +350,7 @@ static UNBOUNDED: CardDef = CardDef { name: "Command Zone Unbounded", abilities:
 #[test]
 fn a_battlefield_play_rule_does_not_apply_from_the_command_zone() {
     let (mut game, _) = setup(&UNBOUNDED, YOU);
-    assert_eq!(crate::actions::maximum_hand_size(&cx(&mut game), YOU), Some(7));
+    assert_eq!(crate::permissions::maximum_hand_size(&cx(&mut game), YOU), Some(7));
     put(&mut game, &UNBOUNDED, YOU, Zone::BATTLEFIELD);
-    assert_eq!(crate::actions::maximum_hand_size(&cx(&mut game), YOU), None);
+    assert_eq!(crate::permissions::maximum_hand_size(&cx(&mut game), YOU), None);
 }

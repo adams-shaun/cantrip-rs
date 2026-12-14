@@ -8,9 +8,9 @@
 //! a question no one answers, so the copy's run stops once the resolution is done - before state-based actions and before
 //! any triggered ability is put on the stack (CR 704.3, 603.3), which is where the resolution ends - and never goes on to
 //! the rest of the game. Every question the resolution asks branches the search: each legal answer
-//! (`actions::answers_to_try`, each checked by `validate::check`) is a branch, the answers given so far replayed the way
+//! (`mana::yields::answers_to_try`, each checked by `validate::check`) is a branch, the answers given so far replayed the way
 //! the engine replays a frame's run. Every chance event branches it too: a die, a coin, a random choice gives each outcome
-//! in turn (`actions::HypotheticalChance`, which the mana-capability judge shares), and a shuffle gives each order that what
+//! in turn (`mana::yields::HypotheticalChance`, which the mana-capability judge shares), and a shuffle gives each order that what
 //! the resolution goes on to do could tell apart (`shuffle`). Each branch played to the end of the resolution is an
 //! outcome, handed to the visitor; its `Break` ends the search.
 //!
@@ -28,7 +28,7 @@ use std::ops::ControlFlow;
 use cantrip_api::{Event, Speculated, Speculation};
 use cantrip_state::*;
 
-use crate::actions::{answers_to_try, HypotheticalChance};
+use crate::mana::yields::{answers_to_try, HypotheticalChance};
 use crate::{Cx, Game};
 
 /// More work than this is not done (KI-179): a run of the resolution and each answer it is given count one, as each answer

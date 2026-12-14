@@ -2,7 +2,7 @@
 //! on: a "loses all abilities" effect older than the grant leaves it and one newer takes it (CR 613.7), as for any ability -
 //! where a way the card prints (`CardDef::granted_ways`) is taken by any such effect. Over test cards.
 
-use crate::actions::has_granted_way;
+use crate::permissions::has_granted_way;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 

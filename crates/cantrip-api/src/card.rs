@@ -2454,7 +2454,7 @@ pub enum AbilityDef {
     /// one of a card's `delayed` list (`granted_play_rule`). An effect gives it with `EffectKind::AddAbility`, or a static
     /// ability gives it as it gives any ability; the object has it among its abilities from layer 6 on, so a later "loses all
     /// abilities" takes it (CR 613.7) and it ends with the effect. While the object has it on the battlefield, the rule applies
-    /// to its controller as a printed one would (`actions::each_play_rule`), named by this `AbilityRef::delayed` (`Grant`).
+    /// to its controller as a printed one would (`permissions::each_play_rule`), named by this `AbilityRef::delayed` (`Grant`).
     PlayRule(PlayRuleDef),
     /// A static regeneration prohibition an effect grants, named through the
     /// granting card's `delayed` table. It functions while the holder has this
@@ -2478,7 +2478,7 @@ pub enum AbilityDef {
     /// costs" (CR 722.2b). An effect gives it with `EffectKind::AddAbility`, or a static ability gives it as it gives any
     /// ability; the object has it among its abilities from layer 6 on, so a later "loses all abilities" takes it and one
     /// older leaves it (CR 613.7, 613.6), and it ends with the effect. While a permanent has it, it gives the way as a printed
-    /// one does (`actions::granted_ways_of`), named by this `AbilityRef::delayed` (`Grant`); the indices it holds
+    /// one does (`permissions::granted_ways_of`), named by this `AbilityRef::delayed` (`Grant`); the indices it holds
     /// (`gains`, `end_step_rider`, `spell_replacement`) are of the same card's lists.
     GrantedWay(GrantedWay),
 }

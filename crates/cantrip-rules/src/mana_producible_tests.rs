@@ -992,7 +992,7 @@ fn activate_rockets(g: &mut Game, source: ObjectId, x: u32) {
         answers.push(Answer::Colors((0..x).map(|i| if i < 255 { Color::Blue } else { Color::Red }).collect()));
     }
     in_frame(g, cantrip_state::FrameKind::Settle, answers, |cx| {
-        cx.acting_as(PlayerId(1), |cx| crate::actions::activate_mana(cx, PlayerId(1), source, 0, None, false, &[]))
+        cx.acting_as(PlayerId(1), |cx| crate::pay::window::activate_mana(cx, PlayerId(1), source, 0, None, false, &[]))
     }).unwrap();
     assert!(g.state.obj(source).became.is_some(), "the actual sacrifice cost is paid");
     assert_eq!(g.state.obj(source).x, own_x, "the activation's X is local and leaves the source's own X alone (CR 107.3a)");
@@ -1048,7 +1048,7 @@ fn actual_damping_sphere_uses_total_threshold_nonland_refusal_and_sacrificed_lan
     let tomb = printed(&g, "Ancient Tomb");
     let source = put(&mut g, tomb, 1);
     in_frame(&mut g, cantrip_state::FrameKind::Settle, vec![], |cx|
-        cx.acting_as(PlayerId(1), |cx| crate::actions::activate_mana(cx, PlayerId(1), source, 0, None, false, &[]))).unwrap();
+        cx.acting_as(PlayerId(1), |cx| crate::pay::window::activate_mana(cx, PlayerId(1), source, 0, None, false, &[]))).unwrap();
     assert_eq!(g.state.player(PlayerId(1)).pool, ManaPool([0, 0, 0, 0, 0, 1]));
     assert_eq!(g.state.player(PlayerId(1)).life, 18, "Ancient Tomb's nonmana effect is preserved");
 }
@@ -1251,7 +1251,7 @@ fn actual_damping_and_a_second_fixed_replacement_apply_in_each_chosen_order_afte
         g.state.add_mana(PlayerId(1), Mana::C, 2, ObjectId::NONE, None, ManaLasts::Step, false);
         in_frame(&mut g, cantrip_state::FrameKind::Settle,
             vec![Answer::Announce(2), Answer::Colors(vec![Color::Red, Color::Red]), Answer::Index(first)], |cx|
-            cx.acting_as(PlayerId(1), |cx| crate::actions::activate_mana(cx, PlayerId(1), source, 0, None, false, &[]))).unwrap();
+            cx.acting_as(PlayerId(1), |cx| crate::pay::window::activate_mana(cx, PlayerId(1), source, 0, None, false, &[]))).unwrap();
         assert_eq!(g.state.player(PlayerId(1)).pool,
             if first == 0 { ManaPool([2, 0, 0, 0, 0, 0]) } else { ManaPool([0, 0, 0, 0, 0, 1]) },
             "each effect applies only once; later guards inspect the reshaped quantity");

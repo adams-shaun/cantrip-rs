@@ -1,7 +1,7 @@
 //! A mana ability part way through its activation is part of the position (`Frame::mana_abilities`, CR 605.3a, 602.2): what is
 //! offered at a question asked while it is paid, and what the rules are asked of a copy of that position, stay exact as the
 //! game-log tree moves away from it and back, and are gone at a position where nothing is being activated.
-use crate::actions::payment_mana_options_with_mana_to_spare;
+use crate::advice::payment_mana_options_with_mana_to_spare;
 use crate::{Game, Setup};
 use cantrip_api::*;
 

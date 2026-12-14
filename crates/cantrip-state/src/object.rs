@@ -3128,7 +3128,7 @@ pub struct Player {
     /// may set it otherwise (CR 103.5a, 902.5), up to `Player::MOST_STARTING_HAND_SIZE`.
     pub starting_hand_size: u8,
     /// The player's maximum hand size before any effect sets it (CR 402.2): normally seven; a variant may set it otherwise
-    /// (CR 902.5b). What an effect says replaces it (`actions::maximum_hand_size`).
+    /// (CR 902.5b). What an effect says replaces it (`permissions::maximum_hand_size`).
     pub maximum_hand_size: u32,
     pub pool: ManaPool,
     /// How much of each kind in the pool lasts past the end of the step (`ManaLasts`; CR 106.4, 500.5a): firebending's mana

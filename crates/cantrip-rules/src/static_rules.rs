@@ -5,7 +5,8 @@
 use cantrip_api::*;
 use cantrip_state::{BlockCost, ManaPart};
 
-use crate::{Cx, R, actions::WithWords, resolve::Given};
+use crate::{Cx, R, resolve::Given};
+use crate::cast::as_cast::WithWords;
 
 /// Who asks a static ability's rule, reading the text its source has of its own for as long as it asks: an ability of the same
 /// source may be being announced, paid for or resolved meanwhile, in the words of the text that gave it or that it went on the
@@ -93,7 +94,7 @@ pub fn exhaust_as_though_unactivated(cx: &Cx, player: PlayerId) -> bool {
     }
     let exhaust = |ability: AbilityRef| matches!(cx.cards().ability(ability), AbilityDef::Activated(a) if a.exhaust);
     let on_the_stack = cx.s().stack.last().is_some_and(|item| item.kind == StackKind::Activated && item.controller == player && exhaust(item.ability));
-    let under_way = || crate::actions::mana_abilities_under_way(cx.s()).any(|(p, _, ability)| p == player && exhaust(ability.ability));
+    let under_way = || crate::pay::window::mana_abilities_under_way(cx.s()).any(|(p, _, ability)| p == player && exhaust(ability.ability));
     !on_the_stack
         && !under_way()
         && !cx
@@ -376,7 +377,7 @@ pub struct SpellBans {
     /// The player controls no legendary creature and no legendary planeswalker (CR 205.4e).
     legendless: bool,
     /// A static ability that functions outside the battlefield exists (`layers::statics_everywhere`), so that a spell may be
-    /// other than the card where it is (`actions::SpellsAsCast`). Asked only where CR 205.4e is all that could forbid.
+    /// other than the card where it is (`cast::as_cast::SpellsAsCast`). Asked only where CR 205.4e is all that could forbid.
     everywhere: bool,
 }
 
@@ -749,7 +750,7 @@ pub fn attack_costs(cx: &Cx, eligible: &[ObjectId], targets: &[Target]) -> Vec<A
             }
             if let Some(source) = first {
                 // What it comes to: an {X} its text defines is in the generic mana already (`ManaCost::defined_x`), and
-                // whether it was one is the payment's to know (`lock_attack_costs`, `actions::pay_attack_costs`) and the
+                // whether it was one is the payment's to know (`lock_attack_costs`, `pay::executor::pay_attack_costs`) and the
                 // advice's (`AttackCost::contains_x`: mana for "costs that contain {X}" may pay a total with it, CR 106.6).
                 out.push(AttackCost { attacker, target, cost: ManaCost { x: 0, ..total }, source, contains_x: total.x > 0 });
             }
@@ -863,7 +864,7 @@ pub(crate) fn lock_attack_costs(cx: &Cx, attacks: &[(ObjectId, Target)]) -> Lock
 /// The permanents each attack of `eligible` on `targets` would cost the active player (CR 508.1h), one entry for each rule
 /// that asks some (`CardDef::attack_cost_rules`, each a mana cost and one sacrifice), with the permanents that could pay it
 /// now: what `AttackRules::unpaid` judges a declaration payable by (CR 508.1j, 118.3). Each rule's candidates are found
-/// once, by the filter the payment chooses them with (`actions::sacrifice_candidates`), from that rule's source.
+/// once, by the filter the payment chooses them with (`pay::parts::sacrifice_candidates`), from that rule's source.
 pub(crate) fn attack_sacrifices(cx: &Cx, eligible: &[ObjectId], targets: &[Target]) -> Vec<cantrip_state::AttackSacrifice> {
     let active = cx.s().turn.active;
     let mut out = Vec::new();
@@ -878,7 +879,7 @@ pub(crate) fn attack_sacrifices(cx: &Cx, eligible: &[ObjectId], targets: &[Targe
             for &attacker in eligible {
                 for &target in targets {
                     if (rule.applies)(cx, &asker, attacker, target) {
-                        let candidates = candidates.get_or_insert_with(|| crate::actions::sacrifice_candidates(cx, active, source, by, &rule.cost)).clone();
+                        let candidates = candidates.get_or_insert_with(|| crate::pay::parts::sacrifice_candidates(cx, active, source, by, &rule.cost)).clone();
                         out.push(cantrip_state::AttackSacrifice { attacker, target, source, count: p.count, candidates, one: rule.one, many: rule.many, words });
                     }
                 }
@@ -1043,7 +1044,7 @@ pub fn spell_gainers<'a>(cx: &'a Cx) -> impl Iterator<Item = (ObjectId, PlayerId
 }
 
 /// Whether one of the `granters` (from `flash_granters`) lets `player` cast `spell` as though it had flash (CR 307.5, 601.3b,
-/// 702.8), asked of the spell it would be on the stack under `player` (CR 601.3e, `actions::SpellsAsCast`).
+/// 702.8), asked of the spell it would be on the stack under `player` (CR 601.3e, `cast::as_cast::SpellsAsCast`).
 pub fn grants_flash(q: &dyn Query, granters: &[(ObjectId, PlayerId, &'static CardDef, Option<Linked>)], player: PlayerId, spell: ObjectId) -> bool {
     granters.iter().any(|&(id, controller, def, by)| {
         let asker = StaticAsker::new(q, id, controller, by);
@@ -1175,7 +1176,7 @@ pub(crate) fn land_of(cx: &Cx, source: ObjectId, player: PlayerId) -> bool {
 /// mana abilities they have of their own (CR 605.1a, 611.2a) are no land's, and may not be activated meanwhile.
 #[inline]
 pub fn land_mana_only(cx: &Cx, player: PlayerId) -> bool {
-    // Only a resolution makes such a play: `actions::cast_during_resolution` makes the effect and ends it within its frame, so
+    // Only a resolution makes such a play: `cast::cast_during_resolution` makes the effect and ends it within its frame, so
     // while any other frame runs there is none to look for - the priority offers' advice among it. Asked outside a run (a
     // question waiting: the resolution's own), it is looked for.
     let in_frame = cx.s().agenda.get(cx.frame).map(|f| f.kind);
@@ -1362,7 +1363,7 @@ pub fn block_requirements(cx: &Cx, allowed: &[(ObjectId, ObjectId)]) -> Vec<Requ
 /// Asked only when the rules need the answer: losing or winning, damage, or counters about to be put.
 fn any_static<R: Copy + 'static>(q: &dyn Query, cards: &CardTable, rules: fn(&CardDef) -> &'static [R], test: impl Fn(R, &Asker) -> bool) -> bool {
     let s = q.state();
-    // As in `actions::given`, commanders have no functioning abilities here (CR 113.6): the emblems alone.
+    // As in `permissions::given`, commanders have no functioning abilities here (CR 113.6): the emblems alone.
     let emblems = s.zone(Zone::COMMAND).iter().filter(|&&id| cards.is_emblem(s.obj(id)));
     s.battlefield().iter().chain(emblems).any(|&id| {
         let obj = s.obj(id);
@@ -1550,7 +1551,7 @@ pub fn symbol_life(cx: &Cx, player: PlayerId) -> SymbolLife {
 
 /// The permanents whose static abilities let `player` pay life rather than the mana of a colored symbol (`symbol_life`): what
 /// a payment that pays some symbol so needs to stay where it is until that symbol is paid, for the order of a payment's steps
-/// (CR 601.2h, `actions::order_matters`).
+/// (CR 601.2h, `pay::executor::order_matters`).
 pub fn symbol_life_sources(cx: &Cx, player: PlayerId) -> Vec<ObjectId> {
     let mut out: Vec<ObjectId> = Vec::new();
     for (id, controller, def, by) in sources(cx, |d| !d.life_for_symbols.is_empty()) {

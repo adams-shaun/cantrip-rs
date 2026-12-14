@@ -127,7 +127,7 @@ with a break that makes that line fail - a line, not a scenario of its own. Skip
 - "Nothing is asked" is `? Stack.Count = 0` at the very next decision, before any further pass: an unanswered "any number" or
   "you may" question is answered "none" by the next pass, and a line after that passes either way.
 - A type filter is shown with an object of that type alone: an artifact creature doesn't tell "creature" from "artifact".
-- "Target X" offers the stack, graveyards and exile too (`candidates` in `actions.rs`; CR 115.2 rules them out): a filter of your
+- "Target X" offers the stack, graveyards and exile too (`candidates` in `targets.rs`; CR 115.2 rules them out): a filter of your
   own keeps `targets::permanent`, and the break without it is caught with an X spell on the stack.
 - **An official ruling beats your reading of the rules.** The card's own ruling decides for the card; if it has none on the point, the
   newest ruling of a card with the same wording; then the rules. Follow it, name it in the comment, and go on: it is no question

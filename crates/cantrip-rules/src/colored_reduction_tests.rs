@@ -2,7 +2,7 @@
 //! (Morophon, the Boundless; Bard Class, Edgewalker, Ragemonger, the Defiler cycle): `CostDelta::less_colored`, CR 601.2f,
 //! 118.7. Whether the cast is offered (the advice) and what it takes from the pool once cast, for each kind of symbol the
 //! player announces before the total cost is determined (CR 601.2b), beside increases and other reductions.
-use crate::{Game, Setup, actions};
+use crate::{Game, Setup, advice};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
 const YOU: PlayerId = PlayerId(0);
@@ -165,7 +165,7 @@ fn generic_mana_is_never_reduced() {
     let spell = put(&mut g, &WHITE, Zone::hand(YOU));
     pool(&mut g, Mana::C, 3);
     let option = options(&mut g).into_iter().find(|o| o.source == Some(spell)).expect("offered");
-    assert_eq!(actions::cast_total(&actions::Advice::new(&g), YOU, &option).map(|(_, total, _)| total), Some(mana("{3}")));
+    assert_eq!(advice::cast_total(&advice::Advice::new(&g), YOU, &option).map(|(_, total, _)| total), Some(mana("{3}")));
 }
 
 /// One of each color off five colors: free; two reducers take two of each (cumulative), never the generic.

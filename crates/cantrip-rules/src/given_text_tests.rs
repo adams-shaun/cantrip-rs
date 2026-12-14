@@ -586,11 +586,11 @@ fn an_activated_ability_is_offered_paid_for_and_resolved_in_its_own_text() {
                 assert_eq!(row.is_some(), case.word == tribe, "{what}");
                 if n == CHEAPER_ {
                     // What its row says it costs.
-                    let advice = crate::actions::Advice::new(&case.g);
+                    let advice = crate::advice::Advice::new(&case.g);
                     let total = (if case.word == tribe { ManaCost::ZERO } else { mana("{3}") }, 0);
                     let option = ActionOption::on(ActionKind::ActivateAbility, case.holder, case.index as u8);
-                    assert_eq!(crate::actions::option_costs(&advice, YOU, &option).total, Some(total), "{what}");
-                    assert_eq!(crate::actions::activation_costs(&advice, YOU, case.holder, case.index as u8, &[], None), [total], "{what}");
+                    assert_eq!(crate::advice::option_costs(&advice, YOU, &option).total, Some(total), "{what}");
+                    assert_eq!(crate::advice::activation_costs(&advice, YOU, case.holder, case.index as u8, &[], None), [total], "{what}");
                 }
                 let Some(row) = row else { return };
                 if n == TARGETED_ {
@@ -680,7 +680,7 @@ fn a_mana_ability_is_counted_offered_and_activated_in_its_own_text() {
                 let reads = case.word == tribe;
                 if n == FOR_EACH_ {
                     // How much it would add is worked out only where it is asked (KI-108).
-                    let yields = crate::actions::worked_out_mana_yields(&case.g, YOU, case.holder, case.index as u8);
+                    let yields = crate::advice::worked_out_mana_yields(&case.g, YOU, case.holder, case.index as u8);
                     assert_eq!(yields, Some(vec![ManaPool([0, 0, 0, 0, if reads { 3 } else { 0 }, 0])]), "{what}");
                 } else {
                     assert_eq!(case.cast_row(big).is_some(), case.any_says(tribe), "{what}");
@@ -774,7 +774,7 @@ fn what_pays_x_is_said_by_the_abilitys_own_text() {
         case.g.run();
         let r = case.g.pending().cloned().expect("a question");
         let RequestKind::PayCosts { source, least, most, announcing: true, x_cost, .. } = &r.kind else { panic!("expected X, got {:?}", r.kind) };
-        let most = crate::actions::most_affordable_x(&crate::actions::Advice::new(&case.g), YOU, *source, x_cost.as_deref().expect("paid in mana"), *least, *most);
+        let most = crate::advice::most_affordable_x(&crate::advice::Advice::new(&case.g), YOU, *source, x_cost.as_deref().expect("paid in mana"), *least, *most);
         assert_eq!(most, Some(if given { 2 } else { 1 }), "{had:?}");
         case.g.answer(r.id, r.player, Answer::Announce(1)).expect("a legal answer");
         settle(&mut case.g);
@@ -797,7 +797,7 @@ fn the_colors_of_its_mana_are_said_by_the_abilitys_own_text() {
             assert_eq!(case.cast_row(spell).is_some(), case.any_says(tribe), "{what}");
             let green = if case.any_says(tribe) { ColorSet::of(Color::Green) } else { ColorSet::NONE };
             assert_eq!(case.g.producible_types(case.holder), (green, false), "{what}");
-            let yields = crate::actions::replaced_mana_yields(&crate::actions::Advice::new(&case.g), YOU, case.holder, case.index as u8);
+            let yields = crate::advice::replaced_mana_yields(&crate::advice::Advice::new(&case.g), YOU, case.holder, case.index as u8);
             assert_eq!(yields, (case.word == tribe).then(|| vec![(Some(Mana::G), vec![ManaPool([0, 0, 0, 0, 2, 0])])]), "{what}");
         });
     }
@@ -819,7 +819,7 @@ fn the_most_x_is_advised_at_what_the_abilitys_own_text_makes_it_cost() {
             case.g.run();
             let r = case.g.pending().cloned().expect("a question");
             let RequestKind::PayCosts { source, least, most, announcing: true, x_cost, .. } = &r.kind else { panic!("expected X, got {:?}", r.kind) };
-            let most = crate::actions::most_affordable_x(&crate::actions::Advice::new(&case.g), YOU, *source, x_cost.as_deref().expect("paid in mana"), *least, *most);
+            let most = crate::advice::most_affordable_x(&crate::advice::Advice::new(&case.g), YOU, *source, x_cost.as_deref().expect("paid in mana"), *least, *most);
             assert_eq!(most, Some(if case.word == tribe { 4 } else { 1 }), "{what}");
         });
     }
@@ -1197,7 +1197,7 @@ fn kohs_activated_abilities_are_offered_in_the_chosen_cards_words() {
         let offered = options(&g).iter().any(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(koh) && usize::from(o.index) == index);
         assert!(offered, "{name}, Koh's text changed: {changed}");
         if name == "Elvish Archdruid" {
-            assert_eq!(crate::actions::worked_out_mana_yields(&g, YOU, koh, index as u8), Some(vec![ManaPool([0, 0, 0, 0, 5, 0])]), "Koh's text changed: {changed}");
+            assert_eq!(crate::advice::worked_out_mana_yields(&g, YOU, koh, index as u8), Some(vec![ManaPool([0, 0, 0, 0, 5, 0])]), "Koh's text changed: {changed}");
         }
     }
 }
@@ -1346,8 +1346,8 @@ fn every_static_rule_asked_while_an_ability_of_its_object_is_read_is_its_own_tex
     crate::actions::priority_options(&mut cx(&mut g), YOU);
     cx(&mut g).as_ability(source, Words::NONE, |cx| {
         crate::actions::priority_options(cx, YOU);
-        crate::actions::maximum_hand_size(cx, YOU);
-        crate::actions::has_granted_way(cx, cards, dead);
+        crate::permissions::maximum_hand_size(cx, YOU);
+        crate::permissions::has_granted_way(cx, cards, dead);
         let opponent = Target::Player(PlayerId(1));
         let item = crate::actions::stack_item(StackKind::Triggered, source, AbilityRef { card: cards.id_of(&ANY_TAP), index: 0 }, YOU, &[]);
         rules::cast_barred(cx, YOU);

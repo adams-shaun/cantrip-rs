@@ -79,7 +79,7 @@ fn offered(oath: bool) -> Vec<u8> {
 }
 
 /// CR 609.4b, 712.8c: the permission is asked of each face as the spell it would be - the planeswalker back face may be cast
-/// with green mana, the creature front face may not (`actions::casts_with_any_color`).
+/// with green mana, the creature front face may not (`cast::payable::casts_with_any_mana`).
 #[test]
 fn a_permission_for_planeswalker_spells_reaches_a_planeswalker_back_face_and_not_its_creature_front() {
     assert_eq!(offered(false), Vec::<u8>::new(), "a face is offered for {{U}} with only {{G}} and no permission");

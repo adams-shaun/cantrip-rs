@@ -2766,7 +2766,7 @@ mod tests {
     /// A yield a mana ability doesn't state is worked out for a checked declaration (Gaea's Cradle's "Add {G} for each creature
     /// you control": 2 with two Memnites, tapped by attacking or not), so under Propaganda ({2} an attack) one Memnite's {2} is
     /// judged payable and both Memnites' {4} not - though the prompt's own reading before anything attacks is not known
-    /// (`actions::attack_total_payable`'s own test has a reading that can't be judged said so, never payable).
+    /// (`mana::available::attack_total_payable`'s own test has a reading that can't be judged said so, never payable).
     #[test]
     fn a_checked_declaration_works_out_an_unstated_yield() {
         let text = include_str!("../../../scenarios/attack-cost-advice-works-out-gaeas-cradles-mana-for-each-declaration.cantrip");

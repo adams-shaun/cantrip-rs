@@ -3,6 +3,7 @@
 //! rather than once" and Wonder Man, Hollywood Hero's "Each power-up ability of permanents you control can be activated an
 //! additional time", on test-only cards.
 use super::*;
+use crate::actions::priority_options;
 use crate::Game as RulesGame;
 use cantrip_state::{Frame, FrameKind};
 use std::sync::OnceLock;

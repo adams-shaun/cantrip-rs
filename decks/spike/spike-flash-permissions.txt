@@ -1,6 +1,6 @@
 # UW flash permissions for the native engine's benchmark: Valley Floodcaller, Rattlechains and Sigarda's Aid let spells be
 # cast as though they had flash, and Arcane Adaptation and Painter's Servant change the spells cards would be, so the
-# offer judges casts as the spells they would be on the stack (`actions::SpellsAsCast`). Kept fixed so benchmark numbers
+# offer judges casts as the spells they would be on the stack (`cast::as_cast::SpellsAsCast`). Kept fixed so benchmark numbers
 # compare across commits. Not a deck anyone would build.
 
 4 Valley Floodcaller

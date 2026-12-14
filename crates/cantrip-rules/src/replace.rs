@@ -13,7 +13,7 @@
 use cantrip_api::*;
 
 use crate::layers::live;
-use crate::actions::WithWords;
+use crate::cast::as_cast::WithWords;
 use crate::Cx;
 
 /// Where a replacement effect is defined.
@@ -2607,7 +2607,7 @@ pub(crate) fn mana_production(cx: &mut Cx, production: ManaProduction) -> ManaPr
 /// (CR 616.1f), and each "you may" taken or declined - `production` itself where none applies. "Taking into account any
 /// applicable replacement effects in any possible order" is what a permanent could produce (CR 106.7). Judged on the board as
 /// it is, as `mana_production` would judge it, and doing nothing: an effect's `then` is not run. What the player has to pay
-/// with (`actions::available`), the types a permanent could produce, and what a mana ability's row says it adds are read from
+/// with (`mana::available::available`), the types a permanent could produce, and what a mana ability's row says it adds are read from
 /// it, so they agree with the mana the tap produces.
 pub(crate) fn mana_outcomes(cx: &Cx, production: ManaProduction) -> Vec<ManaProduction> {
     fn walk(cx: &Cx, proposal: Proposal, applied: &mut Vec<Applied>, seen: &mut Vec<(Vec<Applied>, Proposal)>, out: &mut Vec<ManaProduction>) {

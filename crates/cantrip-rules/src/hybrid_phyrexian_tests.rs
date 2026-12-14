@@ -369,7 +369,7 @@ fn a_colored_reduction_meets_it_as_announced() {
 /// any color paying it as its colors.
 #[test]
 fn the_pool_pays_it_with_either_color_or_the_life_room() {
-    use crate::actions::pool_pays;
+    use crate::pay::mana::pool_pays;
     let one = mana("{G/U/P}");
     let two = mana("{G/U/P}{G/U/P}");
     let blue = ManaPool([0, 1, 0, 0, 0, 0]);

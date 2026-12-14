@@ -264,7 +264,7 @@ static OVERLAP_OGRE: CardDef = CardDef {
 };
 
 /// The Overlap Ogre with a card to discard as well, of its additional cost: the discard is a part of the payment that would
-/// make hidden information known, which waits for the commit unless it can't (`actions::Later`).
+/// make hidden information known, which waits for the commit unless it can't (`pay::executor::Later`).
 static DISCARDING_OGRE: CardDef = CardDef {
     name: "Takeback Test Discarding Ogre", cost: mana("{R}"), types: TypeSet::of(&[CardType::Creature]),
     power: Some(2), toughness: Some(2), additional_cost: Some(Cost { discard: Discards::one(1, None), ..Cost::sacrifice(1, any_creature) }),

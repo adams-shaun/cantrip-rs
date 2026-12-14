@@ -648,7 +648,7 @@ fn choose_trigger_targets_after(
         let spec = &spec.when_paid(kicked);
         let before = targets.len();
         'slot: loop {
-            let candidates = crate::actions::target_candidates_with_text(
+            let candidates = crate::targets::target_candidates_with_text(
                 cx,
                 &asker,
                 spec,
@@ -660,9 +660,9 @@ fn choose_trigger_targets_after(
             );
             let counted = u32::from(trigger_counted(cx, trigger));
             let own = crate::resolve::Given { q: &*cx, earlier: &[], subject: Target::None, slot_player: None, gift: false, x: None, data: [u32::MAX; 2], text, chosen: None };
-            let (candidates, together) = crate::actions::within_together(&own, &asker, spec, counted, candidates);
+            let (candidates, together) = crate::targets::within_together(&own, &asker, spec, counted, candidates);
             let (least, most) = spec.bounds(counted);
-            if !crate::actions::enough_together(&own, &asker, &together, &candidates, least) {
+            if !crate::targets::enough_together(&own, &asker, &together, &candidates, least) {
                 // Fewer legal targets than the slot's minimum: it is removed from the stack (CR 603.3d, 601.2c).
                 return Ok(false);
             }
@@ -813,7 +813,7 @@ fn announce_trigger_in(cx: &mut Cx, trigger: PendingTrigger, by: Option<Linked>,
         // too few left the ability is removed. As many eligible modes as it chooses is no choice, and is not asked.
         // "Choose up to that many" (`ModalDef::COUNTED`, CR 603.12a): as many as the ability's count, read now.
         let most = modal.most(cx, &asker, trigger_counted(cx, &trigger));
-        let eligible = crate::actions::eligible_modes(cx, &asker, modal);
+        let eligible = crate::targets::eligible_modes(cx, &asker, modal);
         if eligible.len() < modal.min.max(1) as usize || most == 0 {
             return Ok(None);
         }
@@ -870,13 +870,13 @@ fn announce_trigger_in(cx: &mut Cx, trigger: PendingTrigger, by: Option<Linked>,
         if left_the_game(cx, trigger.controller) {
             return Ok(None);
         }
-        match crate::actions::ask_divided(cx, trigger.controller, trigger.source, Some(trigger.asked()), spec, total, None, false, by, Some((trigger.ability, words)))? {
-            crate::actions::Divided::Chosen(chosen, given) => {
+        match crate::targets::ask_divided(cx, trigger.controller, trigger.source, Some(trigger.asked()), spec, total, None, false, by, Some((trigger.ability, words)))? {
+            crate::targets::Divided::Chosen(chosen, given) => {
                 targets = chosen;
                 shares = given;
             }
-            crate::actions::Divided::Skipped => {}
-            crate::actions::Divided::Impossible => return Ok(None),
+            crate::targets::Divided::Skipped => {}
+            crate::targets::Divided::Impossible => return Ok(None),
         }
         of.resize(targets.len(), 0);
         if !choose_trigger_targets_after(cx, &trigger, &def.targets[1..], false, &mut targets, &mut of, 1, true)? {
@@ -1005,7 +1005,7 @@ fn consider(
             continue;
         }
         // A triggered mana ability whose event arises from a mana ability resolves as that ends (CR 605.1b, 605.4a,
-        // `actions::activation_triggers`), regardless of which event mask its matcher uses; its event arising elsewhere (a
+        // `pay::window::activation_triggers`), regardless of which event mask its matcher uses; its event arising elsewhere (a
         // Treasure's sacrifice is a mana ability's cost, a Clue's is not) it is no mana ability and waits on the stack. One
         // that may look back on the event (CR 603.10a: "whenever you sacrifice an artifact", Crime Novelist sacrificed itself)
         // is found here, among the permanents as they were just before it, and kept for the mana ability's end
@@ -1656,7 +1656,7 @@ pub(crate) struct BoardThen<'a> {
 
 impl Query for BoardThen<'_> {
     fn mana_could_pay(&self, mana: &[(Mana, u32, bool)], at_most: u32, cost: &ManaCost) -> bool {
-        crate::actions::mana_could_pay(mana, at_most, cost)
+        crate::mana::search::mana_could_pay(mana, at_most, cost)
     }
 
     fn producible_types(&self, permanent: ObjectId) -> (ColorSet, bool) {

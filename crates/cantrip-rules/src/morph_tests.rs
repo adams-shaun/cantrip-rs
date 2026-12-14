@@ -912,10 +912,10 @@ fn a_cast_as_an_effect_resolves_has_the_face_down_way_apart_and_only_for_the_car
         add(&mut g, Mana::C, mana);
         let card = put(&mut g, def, Zone::exile(YOU));
         let mut resolving = resolving(&mut g);
-        let ways = crate::actions::cast_ways_as(&mut resolving, card, terms);
+        let ways = crate::cast::ways::cast_ways_as(&mut resolving, card, terms);
         assert_eq!(ways.iter().map(|w| (w.way, w.mana_value)).collect::<Vec<_>>(), expected, "{}, {mana} mana", def.name);
         if ways.iter().any(|w| w.way == 1) {
-            let spell = crate::actions::spell_chars_as_cast(&mut resolving, card, 1, YOU);
+            let spell = crate::cast::as_cast::spell_chars_as_cast(&mut resolving, card, 1, YOU);
             assert_eq!((spell.name, spell.power, spell.is(CardType::Creature), spell.is(CardType::Land)), ("", Some(2), true, false), "{}", def.name);
         }
     }
@@ -931,7 +931,7 @@ fn a_card_cast_face_down_by_an_effect_is_cast_for_no_other_alternative_cost() {
         put(&mut g, &PRAYERS, Zone::BATTLEFIELD);
         add(&mut g, Mana::C, mana);
         let card = put(&mut g, def, Zone::exile(YOU));
-        let ways = crate::actions::cast_ways_as(&mut resolving(&mut g), card, CastTerms { if_able: true, ..CastTerms::default() });
+        let ways = crate::cast::ways::cast_ways_as(&mut resolving(&mut g), card, CastTerms { if_able: true, ..CastTerms::default() });
         assert_eq!(ways.iter().map(|w| w.way).collect::<Vec<_>>(), expected, "{}, {mana} mana", def.name);
     }
 }
@@ -948,7 +948,7 @@ fn split_second_under_a_resolving_effect_keeps_a_card_from_being_cast_face_down(
             let ability = AbilityRef { card: g.cards.id_of(&HUSH), index: 0 };
             g.state.stack_push(crate::actions::stack_item(StackKind::Spell, hush, ability, THEM, &[]));
         }
-        let ways = crate::actions::cast_ways_as(&mut resolving(&mut g), card, CastTerms::default());
+        let ways = crate::cast::ways::cast_ways_as(&mut resolving(&mut g), card, CastTerms::default());
         assert_eq!(ways.iter().map(|w| w.way).collect::<Vec<_>>(), expected, "split second: {hushed}");
     }
 }
@@ -975,7 +975,7 @@ fn a_ban_judges_the_face_down_spell_apart_during_resolution() {
             put(&mut g, ban, Zone::BATTLEFIELD);
         }
         let card = put(&mut g, &SKYWARDEN, Zone::hand(YOU));
-        let ways = crate::actions::cast_ways_as(&mut resolving(&mut g), card, CastTerms::default());
+        let ways = crate::cast::ways::cast_ways_as(&mut resolving(&mut g), card, CastTerms::default());
         assert_eq!(ways.iter().map(|w| w.way).collect::<Vec<_>>(), castable, "{:?}", bans.iter().map(|b| b.name).collect::<Vec<_>>());
     }
 }

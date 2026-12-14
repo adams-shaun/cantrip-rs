@@ -48,7 +48,7 @@ fn ordinary_tapping_and_artifact_mana_do_not_trigger_a_land_observer() {
 fn zero_production_triggers_neither_ordinary_observers_nor_additional_mana_triggers() {
     // CR 106.12a: a "tapped for mana" trigger needs the mana ability to produce mana.
     let mut g=board();put(&mut g,&BARBS,Zone::BATTLEFIELD);put(&mut g,&EXTRA,Zone::BATTLEFIELD);put(&mut g,&ZERO,Zone::BATTLEFIELD);let land=put(&mut g,&LAND,Zone::BATTLEFIELD);
-    crate::actions::activate_mana(&mut cx(&mut g),YOU,land,0,None,false,&[]).unwrap();g.run();
+    crate::pay::window::activate_mana(&mut cx(&mut g),YOU,land,0,None,false,&[]).unwrap();g.run();
     assert!(g.state.obj(land).tapped);assert!(g.state.player(YOU).pool.is_empty());assert!(g.state.stack.is_empty());
     assert_eq!(g.state.player(YOU).life,20);
 }

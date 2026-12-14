@@ -181,7 +181,7 @@ fn payable_on_the_stack(def: &'static CardDef, static_def: Option<&'static CardD
     }
     float(&mut g, &[]);
     let cx = crate::Cx { g: &mut g, frame: 0, cursor: 0, mana_source: None, entering: None, lineage: vec![], damage: None, asked_at: None, doer: None, producing: None, reached: None };
-    crate::actions::can_afford(&cx, YOU, spell, &mana("{2}"))
+    crate::mana::available::can_afford(&cx, YOU, spell, &mana("{2}"))
 }
 
 /// CR 106.6, 105.2c: a colorless Eldrazi spell is cast with the mana, and the mana is spent on it.

@@ -333,7 +333,7 @@ fn a_payment_of_many_equal_parts_judges_their_order_once_a_step() {
     let (mut g, spell) = kicker_game(&FOUR_EACH, 90, 0, &[]);
     let (most, _, r) = kicks_offered(&mut g, spell);
     assert_eq!(most, 90 / 4);
-    crate::actions::FOOTPRINT_MEETINGS.with(|n| n.set(0));
+    crate::pay::executor::FOOTPRINT_MEETINGS.with(|n| n.set(0));
     g.answer(r.id, r.player, Answer::Announce(KICKS)).expect("twenty kicks");
     let mut chosen = 0;
     loop {
@@ -355,7 +355,7 @@ fn a_payment_of_many_equal_parts_judges_their_order_once_a_step() {
     assert_eq!(chosen, KICKS, "each kick's cards are chosen");
     assert_eq!(g.state.stack.last().expect("the spell is cast").kicked, KICKS);
     assert_eq!(g.state.zone(Zone::graveyard(YOU)).len(), 90 - 4 * KICKS as usize);
-    let judged = crate::actions::FOOTPRINT_MEETINGS.with(|n| n.get());
+    let judged = crate::pay::executor::FOOTPRINT_MEETINGS.with(|n| n.get());
     let steps = (KICKS as usize + 1) * (KICKS as usize + 2) / 2;
     assert!(judged <= steps, "{judged} judgements of two steps' order for at most {steps} steps run");
 }

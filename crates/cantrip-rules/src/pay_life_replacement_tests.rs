@@ -1,6 +1,7 @@
 //! CR 119.4, 614.1a: a replacement of life being paid ("If you would pay life, ...") sees a cost's or a resolving payment's
 //! life as one (`LifeChange::paid`), and no other loss. Ashiok, Wicked Manipulator prints the replacement.
 use super::*;
+use crate::activate::activate;
 use crate::Game as RulesGame;
 use cantrip_state::{Frame, FrameKind};
 use std::sync::OnceLock;

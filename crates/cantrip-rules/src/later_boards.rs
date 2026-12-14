@@ -18,7 +18,23 @@
 //! or takes none that holds something back, pays nothing but the question. More boards than `MOST_BOARDS`, or one that can't be
 //! told without a card hidden from the player (CR 400.2), leave what can be paid unknown: offered, for the payment to judge.
 
-use super::*;
+use cantrip_api::*;
+use crate::{Cx, ops, static_rules};
+use crate::activate::{ability_text, activated, instance_nth};
+use crate::advice::advice_game;
+use crate::cast::as_cast::{judge_spells_as_cast, spells_changed, SpellsAsCast};
+use crate::cast::cost::{cost_additions_as, cost_change_sources, mana_activation_cost};
+use crate::cast::payable::pay_with_grantors;
+use crate::layers::{self, live, summoning_sick};
+use crate::mana::available::{
+    Alternative, Available, available_on, cards_of_hand, Claim, Gang, Join, Joined, Repeat, Repeated, TapFor, Untold,
+};
+use crate::mana::yields::{answers_to_try, hidden_met, HypotheticalChance};
+use crate::pay::offer::{
+    activation_takes_a_permanent, imposed_any, imposed_takes, Judged, ManaFeed, takes_a_permanent, tappable_for_mana,
+};
+use crate::pay::parts::{life_paid, parts_of, pay_life_and_counters, pays_permanents};
+use crate::pay::window::{mana_ability_options_as, ManaWindow};
 use std::sync::{Arc, Mutex, PoisonError};
 
 /// How many boards are made for one payment (`Game::later_boards`). Two permanents that each hold mana back make four, three

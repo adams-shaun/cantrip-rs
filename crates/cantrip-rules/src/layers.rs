@@ -1436,7 +1436,7 @@ fn granted_statics(cards: &CardTable, object_timestamp: u32, fx: &[ContinuousEff
 /// timestamp its effect has (CR 613.7a: the later of the object's, `object_timestamp`, and the granting effect's) and the
 /// effect as its giver. A grant of the same ability twice is two. What a static ability took is not looked at: the caller
 /// asks the object's abilities for that. The granted static abilities the layers apply (`granted_statics`,
-/// `granted_to_others`) and a given play rule's or way's timestamp (`actions::rule_timestamp`) are read from here.
+/// `granted_to_others`) and a given play rule's or way's timestamp (`permissions::rule_timestamp`) are read from here.
 pub(crate) fn effect_grants<'a>(
     object_timestamp: u32,
     fx: impl Iterator<Item = &'a ContinuousEffect>,
@@ -3447,7 +3447,7 @@ pub fn apply_contract_check(cards: &'static CardTable) -> ApplyContract {
 }
 
 /// Whether an object could now have a play rule it was given (`AbilityDef::PlayRule`, CR 613.1f). The guard of
-/// `actions::each_play_rule`'s look at what each permanent has: with none, only printed play rules are read.
+/// `permissions::each_play_rule`'s look at what each permanent has: with none, only printed play rules are read.
 pub(crate) fn play_rules_given_possible(cards: &CardTable, state: &GameState) -> bool {
     cards.any_granted_play_rules && given_possible(cards, state, &cards.grants_play_rules, |a| matches!(a, AbilityDef::PlayRule(_)))
 }
@@ -3463,7 +3463,7 @@ pub(crate) fn trigger_rules_given_possible(cards: &CardTable, state: &GameState)
 }
 
 /// Whether an object could now have a way of casting cards it was given (`AbilityDef::GrantedWay`, CR 613.1f). The guard of
-/// `actions::granted_ways_of`'s look at what each permanent has: with none, only printed ways are read.
+/// `permissions::granted_ways_of`'s look at what each permanent has: with none, only printed ways are read.
 pub(crate) fn ways_given_possible(cards: &CardTable, state: &GameState) -> bool {
     cards.any_granted_ways && given_possible(cards, state, &cards.grants_ways, |a| matches!(a, AbilityDef::GrantedWay(_)))
 }

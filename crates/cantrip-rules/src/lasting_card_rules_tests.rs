@@ -4,7 +4,9 @@
 //! "plays with [that card] revealed in their hand" (CR 701.20a), which makes the card public while it is in a hand, as a hand
 //! a static ability reveals is (`hand_visibility`). Firestorm Phoenix's, over test cards.
 
-use crate::actions::{cast_ways_as, cast_ways_during_resolution, could_play_land_during_resolution, priority_options, stack_item};
+use crate::actions::{priority_options, stack_item};
+use crate::cast::ways::{cast_ways_as, cast_ways_during_resolution};
+use crate::lands::could_play_land_during_resolution;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 

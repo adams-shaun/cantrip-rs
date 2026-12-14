@@ -2,7 +2,8 @@
 //! only ..." restriction of that face among it (CR 601.3), over test cards: no printed double-faced card in the engine has
 //! a back face with such a restriction.
 
-use crate::actions::{could_cast_transformed_during_resolution, stack_item};
+use crate::actions::stack_item;
+use crate::cast::ways::could_cast_transformed_during_resolution;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 
@@ -119,7 +120,7 @@ fn squire_game(warden: bool) -> (Game, ObjectId) {
 fn a_back_face_cast_transformed_is_judged_by_its_front_faces_mana_value_before_the_cast() {
     let (mut game, card) = squire_game(true);
     assert!(!could_cast_transformed_during_resolution(&mut cx(&mut game), card), "the cast is offered under the Warden");
-    let cast = crate::actions::cast_transformed_during_resolution(&mut cx(&mut game), card).ok();
+    let cast = crate::cast::cast_transformed_during_resolution(&mut cx(&mut game), card).ok();
     assert_eq!(cast, Some(false), "the spell of mana value 4 was cast");
     assert!(game.state.obj(card).zone.is(ZoneKind::Exile), "the card left exile");
     assert_eq!(game.state.stack.len(), 1);
@@ -130,7 +131,7 @@ fn a_back_face_cast_transformed_is_judged_by_its_front_faces_mana_value_before_t
 #[test]
 fn a_back_face_cast_transformed_is_recorded_with_its_front_faces_mana_value() {
     let (mut game, card) = squire_game(false);
-    assert_eq!(crate::actions::cast_transformed_during_resolution(&mut cx(&mut game), card).ok(), Some(true));
+    assert_eq!(crate::cast::cast_transformed_during_resolution(&mut cx(&mut game), card).ok(), Some(true));
     let spell = game.state.stack.last().expect("the spell").object;
     assert_eq!(cantrip_api::Query::mana_value(&game, spell), 4);
     let recorded: Vec<u32> = game.log.iter().filter_map(|r| match r.event {
@@ -204,7 +205,7 @@ fn a_card_judged_as_cast_transformed_is_its_front_face_again() {
 fn a_copy_of_a_spell_cast_transformed_is_double_faced_and_so_is_its_token() {
     for (named, twice) in [(None, false), (Some("Copycat"), false), (Some("Copycat"), true)] {
         let (mut game, card) = squire_game(false);
-        assert_eq!(crate::actions::cast_transformed_during_resolution(&mut cx(&mut game), card).ok(), Some(true));
+        assert_eq!(crate::cast::cast_transformed_during_resolution(&mut cx(&mut game), card).ok(), Some(true));
         let spell = game.state.stack.last().expect("the spell").object;
         let cx = &mut cx(&mut game);
         let values = cantrip_api::Query::copiable_values(cx, spell);

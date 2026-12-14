@@ -1,6 +1,8 @@
 # Payments as parts
 
-Status 2026-12-14: designed and proved by a prototype, not built. This replaces how a cost is represented, offered and
+Status 2026-12-14: designed and proved by a prototype. Stage 1 is done, the rest isn't built.
+
+This replaces how a cost is represented, offered and
 paid. The goal is the owner's: "make the payments and validations thereof match the targeting and search validation code
 shape. it should allow for fully custom payments backed by one-off code whenever it makes sense, and for shared, narrow,
 siloed code when it's a common payment mechanism", and complicated payments properly encapsulated, however many cards
@@ -332,22 +334,27 @@ files and lines each needs, and reported beside the speed.
 **0. First:** #4173 and #4128 (with #4214 and #4215) and #4228 land; #4189, #4200 and #4220 have. The measurement above
 is repeated with them in.
 
-**1. Cut `actions.rs`** (25,000 lines moved, none changed; one agent, with nobody else in the file).
+**1. Cut `actions.rs`: done**, its code moved and not changed. What this file says of `actions.rs`, and the counts of
+its functions, are of the file before the cut; its code is now in `cantrip-rules/src`:
 
-| Module | From `actions.rs` at cd6c7fe3e3, about |
+| Module | Holds |
 | --- | --- |
-| `pay/offer.rs` | 800-1640 |
-| `pay/parts.rs` (empties in stage 4) | 1640-3200 |
-| `pay/executor.rs` | 3200-4780 |
-| `pay/window.rs` (mana abilities) | 4787-5017, 19440-21335 |
-| `pay/mana.rs` | 21335-23155 |
-| `pay/resolution.rs` | 23155-24500 |
-| `mana/available.rs`, `mana/search.rs` | 8923-12380 |
-| `cast/cost.rs` | 5588-8900 |
-| `cast/ways.rs` | 13947-14719, 16600-17230 |
-| `cast/announce.rs` | 17461-18890 |
-| `cast/mod.rs`, `activate.rs`, `special.rs` | 15539-16600, 18890-19340, 19340-19440 |
-| `targets.rs`, `permissions.rs` | 5017-5588, 12380-13947 |
+| `pay/offer.rs` | whether a cost's parts could be paid, and what the mana abilities could feed them |
+| `pay/parts.rs` (empties in stage 4) | each part: what may pay it, choosing it, paying it; life |
+| `pay/executor.rs` | `pay_scheduled_costs`, the order, `Later` and the commit, the costs to attack and block |
+| `pay/window.rs` | mana abilities: those offered, the window of CR 601.2g, activating one, its triggers |
+| `pay/mana.rs` | what each unit may pay, and spending it |
+| `pay/resolution.rs` | `may_pay` and its kin |
+| `mana/yields.rs` | what a mana ability would make (`producible_types`, `effect_productions`) |
+| `mana/available.rs`, `mana/search.rs` | all there is to pay with, and whether it covers a cost |
+| `cast/cost.rs` | a spell's or an ability's total: the costs of a way, the cost changes |
+| `cast/payable.rs` | whether some announcement could be paid for, and what covers a spell's total |
+| `cast/as_cast.rs` | a card read as the spell it would be: its face, and the views (`AsSpell`, `AsFace`, `WithX`, ..) |
+| `cast/ways.rs` | `Route`, `Offer`, `castable_ways`, the ways in a resolution, `cost_choices` |
+| `cast/announce.rs` | modes, X, symbols, optional and additional costs |
+| `cast/mod.rs`, `activate.rs`, `special.rs`, `lands.rs` | casting, activating, special actions, playing a land |
+| `targets.rs`, `permissions.rs` | targets; what lets a card be played, and what forbids it |
+| `advice.rs` | what a prompt's rows say: costs, words, the most X |
 | `actions.rs` | the priority loop |
 
 **2. The part and the one executor** (about 45 files, 1,500 lines). `pay.rs`, `Goal`, `SpellPayment::Part`; crew,

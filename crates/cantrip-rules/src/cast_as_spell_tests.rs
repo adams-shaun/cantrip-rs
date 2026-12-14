@@ -3,7 +3,8 @@
 //! works on spells alone ("creature spells you control are Spirits", the spell clause of Arcane Adaptation, Conspiracy and
 //! Maskwood Nexus) makes a creature card in a hand a Spirit spell once it would be cast, though not where it is.
 
-use crate::actions::{cast_ways_during_resolution, priority_options, stack_item};
+use crate::actions::{priority_options, stack_item};
+use crate::cast::ways::cast_ways_during_resolution;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 

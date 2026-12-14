@@ -5,7 +5,9 @@
 //! mana ability's row adds are judged through the same effects. Over test cards: Damping Sphere's, Mana Reflection's and
 //! Contamination's effects, and Mana Flare's trigger.
 
-use crate::actions::{can_afford, priority_options, replaced_mana_yields};
+use crate::actions::priority_options;
+use crate::advice::replaced_mana_yields;
+use crate::mana::available::can_afford;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
@@ -394,13 +396,13 @@ fn a_mana_abilitys_row_is_told_the_replaced_mana() {
     let mut g = game();
     let tomb = put(&mut g, &TOMB);
     let tower = put(&mut g, &TOWER);
-    assert_eq!(replaced_mana_yields(&crate::actions::Advice::new(&g), YOU, tomb, 0), None);
+    assert_eq!(replaced_mana_yields(&crate::advice::Advice::new(&g), YOU, tomb, 0), None);
     put(&mut g, &SPHERE);
     put(&mut g, &REFLECTION);
-    let mut outcomes = replaced_mana_yields(&crate::actions::Advice::new(&g), YOU, tomb, 0).expect("changed").remove(0).1;
+    let mut outcomes = replaced_mana_yields(&crate::advice::Advice::new(&g), YOU, tomb, 0).expect("changed").remove(0).1;
     outcomes.sort_by_key(|p| p.total());
     assert_eq!(outcomes, vec![pool(&[(Mana::C, 1)]), pool(&[(Mana::C, 2)])]);
-    let yields = replaced_mana_yields(&crate::actions::Advice::new(&g), YOU, tower, 0).expect("changed");
+    let yields = replaced_mana_yields(&crate::advice::Advice::new(&g), YOU, tower, 0).expect("changed");
     assert_eq!(yields.len(), 5, "one for each color it may name");
     assert!(yields.iter().all(|(_, o)| o == &vec![pool(&[(Mana::C, 1)])]), "{yields:?}");
     // Offered still, and named a color as before.
@@ -478,7 +480,7 @@ fn a_question_asked_in_the_middle_of_a_production_is_replayed_and_the_whole_prod
 /// {B}; under the Sphere, whose two mana become {C}, only {C}.
 #[test]
 fn the_types_a_permanent_could_produce_count_its_effects_mana_through_the_replacements() {
-    use crate::actions::producible_types;
+    use crate::mana::yields::producible_types;
     let blue_black = ColorSet(ColorSet::of(Color::Blue).0 | ColorSet::of(Color::Black).0);
     let mut g = game();
     let ruins = put(&mut g, &RUINS);
@@ -511,7 +513,7 @@ fn one_mana_replacement_exposes_each_choice_to_planning() {
     let tomb = put(&mut g, &TOMB);
     put(&mut g, &OUTPUT_CHOICE);
     put(&mut g, &REFLECTION);
-    let yields = replaced_mana_yields(&crate::actions::Advice::new(&g), YOU, tomb, 0).unwrap();
+    let yields = replaced_mana_yields(&crate::advice::Advice::new(&g), YOU, tomb, 0).unwrap();
     let outputs = &yields[0].1;
     assert!(outputs.contains(&pool(&[(Mana::R, 4)])));
     assert!(outputs.contains(&pool(&[(Mana::G, 4)])));
@@ -629,7 +631,7 @@ fn bundle_choice_is_one_ability_and_replacement_preview_lists_every_bundle() {
         let mut g = game();
         let source = put(&mut g, &CHOICE);
         put(&mut g, &REFLECTION);
-        let outcomes = &replaced_mana_yields(&crate::actions::Advice::new(&g), YOU, source, 0).unwrap()[0].1;
+        let outcomes = &replaced_mana_yields(&crate::advice::Advice::new(&g), YOU, source, 0).unwrap()[0].1;
         assert!(outcomes.contains(&pool(&[(Mana::U, 2)])));
         assert!(outcomes.contains(&pool(&[(Mana::C, 2), (Mana::U, 2)])));
         assert_eq!(g.producible_types(source), (ColorSet::of(Color::Blue), true));
@@ -658,8 +660,8 @@ fn restricted_bundle_choice_does_not_pay_an_ordinary_cast() {
     assert!(!can_afford(&cx(&mut g), YOU, spell, &ManaCost { symbols, ..ManaCost::ZERO }));
     symbols[Mana::C as usize] = 1;
     let both = ManaCost { symbols, ..ManaCost::ZERO };
-    assert!(crate::actions::available(&cx(&mut g), YOU).covers_for(&both, &ManaPayment::CumulativeUpkeep));
-    assert!(!crate::actions::available(&cx(&mut g), YOU).covers_for(&both, &ManaPayment::OTHER));
+    assert!(crate::mana::available::available(&cx(&mut g), YOU).covers_for(&both, &ManaPayment::CumulativeUpkeep));
+    assert!(!crate::mana::available::available(&cx(&mut g), YOU).covers_for(&both, &ManaPayment::OTHER));
 }
 
 #[test]
@@ -696,7 +698,7 @@ fn bundle_alternatives_cannot_be_spent_together() {
     symbols[Mana::U as usize] = 1;
     symbols[Mana::C as usize] = 1;
     let cost = ManaCost { symbols, ..ManaCost::ZERO };
-    assert!(!crate::actions::available(&cx(&mut g), YOU).covers_for(&cost, &ManaPayment::OTHER));
+    assert!(!crate::mana::available::available(&cx(&mut g), YOU).covers_for(&cost, &ManaPayment::OTHER));
 }
 
 /// A bundle ability with {T} in its cost taps its source (CR 107.5): the same creature cannot also be tapped for an ability

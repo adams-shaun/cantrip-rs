@@ -75,7 +75,7 @@ pub(crate) fn choose(
                     n >= minimum
                         && n <= cap
                         && paid.is_none_or(|paid| {
-                            crate::actions::defined_x_payable(
+                            crate::cast::payable::defined_x_payable(
                                 cx,
                                 asker.controller,
                                 asker.source,

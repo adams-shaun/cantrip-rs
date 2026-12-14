@@ -2,7 +2,7 @@
 //! permanent's timestamp and that of the effect that gave it (CR 613.7a): a given "You have no maximum hand size" (Nerd
 //! Rage's kind) is judged against the other maximum-hand-size effects in that order (CR 613.11, 613.7). Over test cards.
 
-use crate::actions::maximum_hand_size;
+use crate::permissions::maximum_hand_size;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 

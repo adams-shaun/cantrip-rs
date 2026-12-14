@@ -1,5 +1,6 @@
 //! Copying and choosing new targets (CR 707.10c, 115.7d-e).
-use crate::{actions::stack_item, ops, Cx, Game, Setup};
+use crate::{ops, Cx, Game, Setup};
+use crate::actions::stack_item;
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
 
@@ -486,7 +487,7 @@ fn an_ability_whose_source_has_left_the_battlefield_may_still_get_new_targets() 
 // Glyph of Delusion and Goblin Welder need the same ordered target-availability check as retargeting.
 fn has_targets(g: &mut Game, specs: &[TargetSpec]) -> bool {
     let source = put(g, &DEPENDENT_TARGETS, YOU, Zone::hand(YOU));
-    crate::actions::slots_satisfiable(&cx(g), &Asker { source, controller: YOU, by: None, spell: true, instance: None }, specs)
+    crate::targets::slots_satisfiable(&cx(g), &Asker { source, controller: YOU, by: None, spell: true, instance: None }, specs)
 }
 
 #[test]

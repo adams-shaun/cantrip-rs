@@ -5,7 +5,7 @@
 //! controller's alone, several abilities one choice, too little life or a ban on paying it refusing it, and the advice that
 //! offers a cast agreeing with all of it. Over test cards: no printed card is added here.
 
-use crate::{Cx, Game, Setup, actions, static_rules};
+use crate::{Cx, Game, Setup, pay, static_rules};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
 
@@ -362,7 +362,7 @@ fn the_rules_reach_colored_and_hybrid_symbols_only() {
     assert_eq!(static_rules::symbol_life(&cx(&mut g), THEM), static_rules::SymbolLife::NONE);
     // With room for one symbol of three, each kind tried: {B} paid with life leaves {1}{B/R}, {B/R} paid leaves {1}{B}.
     let mut left = Vec::new();
-    actions::symbols_paid_with_life(&mana("{1}{B}{B/R}"), &rules, 3, &mut |rest, used| {
+    pay::mana::symbols_paid_with_life(&mana("{1}{B}{B/R}"), &rules, 3, &mut |rest, used| {
         left.push((rest.to_string(), used));
         false
     });
@@ -371,7 +371,7 @@ fn the_rules_reach_colored_and_hybrid_symbols_only() {
     assert!(rules.reaches(&mana("{2/B}")) && !rules.reaches(&mana("{2/R}")));
     assert_eq!(rules.most(&mana("{2/B}{2/R}")), 2);
     let mut left = Vec::new();
-    actions::symbols_paid_with_life(&mana("{2/B}"), &rules, 2, &mut |rest, used| {
+    pay::mana::symbols_paid_with_life(&mana("{2/B}"), &rules, 2, &mut |rest, used| {
         left.push((rest.mana_value(), used));
         false
     });

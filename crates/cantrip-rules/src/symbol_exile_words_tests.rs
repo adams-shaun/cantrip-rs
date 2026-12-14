@@ -3,6 +3,7 @@
 //! effect on the source changes both (CR 612.1, 612.2): the cost is judged and paid with the color the words say now
 //! (`symbol_cost`), not the printed one.
 use super::*;
+use crate::pay::offer::{can_pay_other_fed, Judged};
 use crate::Game as RulesGame;
 use cantrip_state::{Frame, FrameKind};
 use std::sync::OnceLock;

@@ -1,7 +1,8 @@
 //! "You may play that card for as long as you control [this permanent]" (`Expiry::WhileControls`, CR 611.2b): Gwen Stacy's
 //! and Lightning, Security Sergeant's permission, over test cards, since neither printed card is built yet.
 
-use crate::actions::{permissions_for, priority_options};
+use crate::actions::priority_options;
+use crate::permissions::permissions_for;
 use crate::layers::live;
 use crate::{Cx, Game, Setup, ops, phasing};
 use cantrip_api::*;

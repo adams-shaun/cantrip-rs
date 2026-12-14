@@ -3,7 +3,7 @@
 //! "{2}: Add one mana of any color", Manaforge Cinder's three times each turn, Blood Celebrant's "{B}, Pay 1 life". Each cost a
 //! board can pay is judged payable, and one mana more or a color it can't make is not. Over test cards.
 
-use crate::actions::{attack_total_payable, available, can_afford};
+use crate::mana::available::{attack_total_payable, available, can_afford};
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
@@ -215,9 +215,9 @@ fn an_ability_that_costs_one_mana_turns_every_mana_there_is() {
     judged(&[&LEAFCALLER, &LOTUS], &["{W}{U}{B}"], &["{W}{U}{B}{1}"]);
     // It makes no {W} of a permanent that would be tapped to pay rather than for mana.
     let (mut g, source) = board(&[&PRIEST, &GREEN]);
-    assert!(crate::actions::claimed_covers(&cx(&mut g), YOU, source, &Cost::NONE, &mana("{1}{W}"), true), "the Priest convoking for {{1}} or {{W}}, the Mox's {{G}} turned");
-    assert!(!crate::actions::claimed_covers(&cx(&mut g), YOU, source, &Cost::NONE, &mana("{W}{W}{1}"), true));
-    assert!(!crate::actions::claimed_covers(&cx(&mut g), YOU, source, &Cost::NONE, &mana("{W}{W}"), true), "the colorless Priest tapped for a {{W}}");
+    assert!(crate::mana::available::claimed_covers(&cx(&mut g), YOU, source, &Cost::NONE, &mana("{1}{W}"), true), "the Priest convoking for {{1}} or {{W}}, the Mox's {{G}} turned");
+    assert!(!crate::mana::available::claimed_covers(&cx(&mut g), YOU, source, &Cost::NONE, &mana("{W}{W}{1}"), true));
+    assert!(!crate::mana::available::claimed_covers(&cx(&mut g), YOU, source, &Cost::NONE, &mana("{W}{W}"), true), "the colorless Priest tapped for a {{W}}");
 }
 
 /// One such ability's mana pays for another's: Skyshroud Elf's {R} for Agent of Stromgald's {B}, as many times as there is
@@ -387,7 +387,7 @@ fn the_most_x_it_can_pay_for_is_told() {
         g.run();
         let r = g.pending().cloned().expect("a question");
         let RequestKind::PayCosts { x_cost: Some(paid), least, most: cap, .. } = &r.kind else { panic!("{:?}", r.kind) };
-        assert_eq!(crate::actions::most_affordable_x(&crate::actions::Advice::new(&g), YOU, source, paid, *least, *cap), Some(most), "{}", head.name);
+        assert_eq!(crate::advice::most_affordable_x(&crate::advice::Advice::new(&g), YOU, source, paid, *least, *cap), Some(most), "{}", head.name);
     }
 }
 
@@ -1003,10 +1003,10 @@ fn the_mana_worked_out_for_its_controller_tells_nothing_of_a_hidden_card() {
     for (top, types) in [(&FILLER, 0), (&PRIEST, 1 << Mana::G as u8)] {
         let id = g.state.push_obj(Obj::new(g.cards.id_of(top), YOU, Zone::library(YOU)));
         g.state.zone_insert(Zone::library(YOU), 0, id);
-        assert_eq!(crate::actions::worked_out_mana_yields(&g, YOU, unstated[0], 0), None, "{}", top.name);
-        assert_eq!(crate::actions::producible_types_in(&g, unstated[0]).0.0, types, "{}", top.name);
+        assert_eq!(crate::advice::worked_out_mana_yields(&g, YOU, unstated[0], 0), None, "{}", top.name);
+        assert_eq!(crate::mana::yields::producible_types_in(&g, unstated[0]).0.0, types, "{}", top.name);
     }
-    assert_eq!(crate::actions::worked_out_mana_yields(&g, YOU, unstated[1], 0), Some(vec![ManaPool([0, 0, 0, 0, 1, 0])]));
+    assert_eq!(crate::advice::worked_out_mana_yields(&g, YOU, unstated[1], 0), Some(vec![ManaPool([0, 0, 0, 0, 1, 0])]));
 }
 
 /// The same of what is offered where such an ability's mana is worked out (`available_worked_out`): whatever the card is, not
@@ -1017,7 +1017,7 @@ fn a_worked_out_offer_tells_nothing_of_a_hidden_card() {
         let (mut g, _) = board(&[def]);
         let id = g.state.push_obj(Obj::new(g.cards.id_of(top), YOU, Zone::library(YOU)));
         g.state.zone_insert(Zone::library(YOU), 0, id);
-        let a = crate::actions::available_worked_out(&cx(&mut g), YOU);
+        let a = crate::mana::available::available_worked_out(&cx(&mut g), YOU);
         ["{G}", "{G}{G}"].map(|cost| attack_total_payable(&cx(&mut g), &a, YOU, &mana(cost), false))
     };
     for top in [&FILLER, &PRIEST] {
@@ -1031,7 +1031,7 @@ fn a_worked_out_offer_tells_nothing_of_a_hidden_card() {
 #[test]
 fn a_great_many_mana_in_any_combination_is_worked_out() {
     let (mut g, _) = board(&[&SIXTEEN]);
-    let a = crate::actions::available_worked_out(&cx(&mut g), YOU);
+    let a = crate::mana::available::available_worked_out(&cx(&mut g), YOU);
     let pays = |g: &mut Game, cost| attack_total_payable(&cx(g), &a, YOU, &mana(cost), false);
     assert_ne!(pays(&mut g, "{W}{U}{B}{R}{G}{11}"), Some(false));
     assert_eq!(pays(&mut g, "{W}{U}"), Some(true));

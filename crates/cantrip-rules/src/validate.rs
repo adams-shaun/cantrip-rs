@@ -127,7 +127,7 @@ pub fn as_asked<T>(game: &Game, request: &Request, f: impl FnOnce(&dyn Query) ->
     // No text has read anything but its printed words in a game no text-changing effect has touched: the game as it is.
     match request.kind.worded_by() {
         Some(source) if game.state.text_changed => {
-            f(&crate::actions::WithWords { q: game, source, words: request.words(), into: Target::None, value: 0, player: None })
+            f(&crate::cast::as_cast::WithWords { q: game, source, words: request.words(), into: Target::None, value: 0, player: None })
         }
         _ => f(game),
     }

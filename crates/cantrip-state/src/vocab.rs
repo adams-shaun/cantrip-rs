@@ -2977,7 +2977,7 @@ impl AbilityRef {
     pub const LASTING_SPELL_ALTERNATIVE: u8 = 112;
     const BAND: u8 = 8;
     const PLAY_RULES: u8 = 8;
-    /// The history's marker of extra loyalty activations allowed this turn (`actions::EXTRA_LOYALTY_ALLOWED`).
+    /// The history's marker of extra loyalty activations allowed this turn (`activate::EXTRA_LOYALTY_ALLOWED`).
     pub const EXTRA_LOYALTY_ALLOWED: u8 = 123;
     /// A spell itself, in the history's record that it resolved (`Event::Resolved`, CR 608.2): no ability of the card.
     pub const SPELL: u8 = 122;

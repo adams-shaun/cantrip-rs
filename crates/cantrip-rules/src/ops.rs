@@ -2418,8 +2418,8 @@ pub(crate) fn as_cast<T>(cx: &mut Cx, card: ObjectId, face: Option<CardId>, by: 
     }
     let ability = AbilityRef { card: face.unwrap_or(cx.s().obj(card).card), index: u8::MAX };
     cx.st().stack_push(crate::actions::stack_item(StackKind::Spell, card, ability, player, &[]));
-    crate::actions::give_way_spell_effects(cx, by, player, card, card);
-    crate::actions::give_spell_gains(cx, player, card);
+    crate::permissions::give_way_spell_effects(cx, by, player, card, card);
+    crate::permissions::give_spell_gains(cx, player, card);
     note_statics(cx, card);
     let done = f(cx);
     cx.st().revert(mark);
@@ -4258,7 +4258,7 @@ fn retarget(cx: &mut Cx, mut item: StackItem, asked_about: ObjectId, chooser: Pl
                     let current = original[index];
                     if current == Target::None { continue; }
                     let earlier = if item.target_count > 1 { &targets[..run.start] } else { &[][..] };
-                    let mut candidates = crate::actions::item_target_candidates(cx, &asker, &spec, earlier, &item, slot_player);
+                    let mut candidates = crate::targets::item_target_candidates(cx, &asker, &spec, earlier, &item, slot_player);
                     candidates.retain(|candidate| *candidate != current && !targets[run.start..index].contains(candidate));
                     if candidates.is_empty() { continue; }
                     let label = match (retry, copy) {
@@ -4384,7 +4384,7 @@ pub fn change_target(cx: &mut Cx, of: Target, chooser: PlayerId, new: Option<fn(
             }
             let Some((spec, slot_player)) = crate::resolve::slot_spec(cx.cards(), cx.s(), &item, slot) else { return Ok(()) };
             let others: Vec<Target> =
-                crate::actions::item_target_candidates(cx, &asker, &spec, &all[..slot], &item, slot_player)
+                crate::targets::item_target_candidates(cx, &asker, &spec, &all[..slot], &item, slot_player)
                     .into_iter()
                     .filter(|&t| t != all[slot] && new.is_none_or(|new| new(&*cx, t)) && fits_together(cx, &item, &all, slot, &spec, t))
                     .collect();
@@ -4458,7 +4458,7 @@ pub fn change_a_target_to(cx: &mut Cx, of: Target, to: ObjectId, chooser: Player
     // before it.
     let legal = |cx: &Cx, list: &[Target], slot: usize| -> bool {
         let Some((spec, slot_player)) = crate::resolve::slot_spec(cx.cards(), cx.s(), &item, slot) else { return false };
-        crate::actions::item_target_candidates(cx, &asker, &spec, &list[..slot], &item, slot_player).contains(&list[slot])
+        crate::targets::item_target_candidates(cx, &asker, &spec, &list[..slot], &item, slot_player).contains(&list[slot])
             && fits_together(cx, &item, list, slot, &spec, list[slot])
     };
     let changeable: Vec<usize> = (0..count)
@@ -5583,7 +5583,7 @@ fn pay_life_with_permanents_at_once(cx: &mut Cx, source: ObjectId, permanents: &
         if !cx.s().in_game(payer) { continue; }
         let i = match left.iter().position(|&(p, _)| p == payer) {
             Some(i) => i,
-            None => { left.push((payer, crate::actions::payable_life(cx, payer).max(0) as u32)); left.len() - 1 }
+            None => { left.push((payer, crate::pay::parts::payable_life(cx, payer).max(0) as u32)); left.len() - 1 }
         };
         let Some(rest) = left[i].1.checked_sub(amount) else { continue };
         left[i].1 = rest;
@@ -5757,7 +5757,7 @@ pub fn change_life(cx: &mut Cx, player: PlayerId, delta: impl Into<i64>) {
 
 /// `player` pays `amount` life (CR 119.4, 118.3): losing it (CR 119.4), as `change_life` does, but a change the effects that
 /// replace "paying life" can see (`LifeChange::paid`), and one an effect that leaves nothing of it pays in full - the cost is paid
-/// (Ashiok, Wicked Manipulator). Whether it can be paid is judged before it is made (`actions::can_pay_life`).
+/// (Ashiok, Wicked Manipulator). Whether it can be paid is judged before it is made (`pay::parts::can_pay_life`).
 pub fn pay_life(cx: &mut Cx, player: PlayerId, amount: i32) {
     change_life_as(cx, player, -i64::from(amount), true);
 }

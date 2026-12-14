@@ -146,7 +146,7 @@ fn recorded_spec(state: &GameState, item: &StackItem, specs: &[TargetSpec], slot
 /// in printed order (CR 700.2c, 601.2c).
 pub(crate) fn slot_spec(cards: &CardTable, state: &GameState, item: &StackItem, slot: usize) -> Option<(TargetSpec, Option<PlayerId>)> {
     if let Some(modal) = modal_of(cards, state, item) {
-        return recorded_spec(state, item, &crate::actions::mode_specs(modal, item.modes), slot);
+        return recorded_spec(state, item, &crate::targets::mode_specs(modal, item.modes), slot);
     }
     let specs = target_specs(cards, state, item);
     // CR 702.47c: the slots of spliced text follow the spell's own, in the order the cards were spliced, and are numbered on
@@ -391,7 +391,7 @@ impl Query for Given<'_> {
     }
 
     fn mana_could_pay(&self, mana: &[(Mana, u32, bool)], at_most: u32, cost: &ManaCost) -> bool {
-        crate::actions::mana_could_pay(mana, at_most, cost)
+        crate::mana::search::mana_could_pay(mana, at_most, cost)
     }
 
     fn producible_types(&self, permanent: ObjectId) -> (ColorSet, bool) {
@@ -513,7 +513,7 @@ impl Query for Given<'_> {
         self.q.others_text()
     }
 
-    /// As the game it wraps has it: a spell judged as announced has the X and kicker announced (`actions::Announcing`).
+    /// As the game it wraps has it: a spell judged as announced has the X and kicker announced (`cast::payable::Announcing`).
     fn obj(&self, id: ObjectId) -> &Obj {
         self.q.obj(id)
     }
@@ -560,15 +560,15 @@ impl Query for Reader<'_> {
     }
 
     fn has_granted_way(&self, card: ObjectId) -> bool {
-        crate::actions::has_granted_way(self, self.cards, card)
+        crate::permissions::has_granted_way(self, self.cards, card)
     }
 
     fn mana_could_pay(&self, mana: &[(Mana, u32, bool)], at_most: u32, cost: &ManaCost) -> bool {
-        crate::actions::mana_could_pay(mana, at_most, cost)
+        crate::mana::search::mana_could_pay(mana, at_most, cost)
     }
 
     fn producible_types(&self, permanent: ObjectId) -> (ColorSet, bool) {
-        crate::actions::producible_types_on(self.cards, self.state, self.events, permanent)
+        crate::mana::yields::producible_types_on(self.cards, self.state, self.events, permanent)
     }
 
     fn linked_card(&self, card: CardId) -> CardId {

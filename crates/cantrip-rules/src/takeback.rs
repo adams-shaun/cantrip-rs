@@ -44,7 +44,7 @@
 //! The action's own payment never gets here with anything hidden shown: by the owner's ruling of 2026-11-21 a part of it
 //! that would make hidden information known - a card discarded, exiled or revealed from a hand, a card put into a library,
 //! the cards Ashiok, Wicked Manipulator exiles from the top of a library in place of the life a cost pays - is chosen as it
-//! is paid and carried out only as the action is committed, when nothing more may give it up (`actions::Later`,
+//! is paid and carried out only as the action is committed, when nothing more may give it up (`pay::executor::Later`,
 //! `committing`). A part that can't wait, because a step paid after it reads what it does, is carried out at once, and then
 //! the action is past taking back: its player is offered no cancel after it (`may_take_back`, `paid`). The rest of the
 //! action can't be undone from under that part (the journal undoes in order only), so the player goes on and completes it.
@@ -186,7 +186,7 @@ pub(crate) struct Trail {
     /// (`reveals`, `paid`), in the order made.
     fixed: Vec<usize>,
     /// The parts of an action's payment chosen to be carried out as it is committed are being carried out
-    /// (`actions::commit`): nothing asked meanwhile may give the action up (`may_take_back`).
+    /// (`pay::executor::commit`): nothing asked meanwhile may give the action up (`may_take_back`).
     committing: bool,
     /// How many casts an effect requires are being made (`CastTerms::if_able`): nothing asked meanwhile may give them up
     /// (`may_take_back`).
@@ -319,7 +319,7 @@ pub(crate) fn require(g: &mut Game, on: bool) {
 }
 
 /// The parts of an action's payment chosen to be carried out as it is committed begin, or end, being carried out
-/// (`actions::commit`): while they are, the action may not be given up (`may_take_back`).
+/// (`pay::executor::commit`): while they are, the action may not be given up (`may_take_back`).
 pub(crate) fn committing(g: &mut Game, on: bool) {
     g.takeback.trail.committing = on;
 }

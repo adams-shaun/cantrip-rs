@@ -986,7 +986,7 @@ fn an_immediate_mana_ability_keeps_its_own_interval_through_real_nested_cost_pay
         let mut cx = cx(&mut g);
         cx.frame = 0;
         cx.mana_source = Some(outer);
-        let result = crate::actions::activate_mana(&mut cx, YOU, source, 0, None, false, &[]);
+        let result = crate::pay::window::activate_mana(&mut cx, YOU, source, 0, None, false, &[]);
         if !restart {
             assert!(matches!(result, Err(crate::Stop::Cancel)), "the inner retap leaves the outer tap cost unpayable");
             assert_eq!(cx.mana_source, Some(outer));
@@ -1043,7 +1043,7 @@ fn nested_mana_suspension_and_cancellation_restore_the_enclosing_interval_and_x(
         let mut cx = cx(&mut g);
         cx.frame = 0;
         cx.mana_source = Some(outer);
-        let result = crate::actions::activate_mana(&mut cx, YOU, source, 0, None, false, &[]);
+        let result = crate::pay::window::activate_mana(&mut cx, YOU, source, 0, None, false, &[]);
         assert_eq!(
             result,
             Err(if cancel {

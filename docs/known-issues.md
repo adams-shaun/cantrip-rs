@@ -379,7 +379,7 @@ to. The engine is right; the caption should name every card the exile takes.
 
 | Priority | Status | Area | Found |
 | --- | --- | --- | --- |
-| Pri-3 | Won't fix: beyond practical scale | engine (`crates/cantrip-rules/src/actions.rs`, `allowed_with_some_x`, `allowed_with_some_x_as_cast`, `MOST_MANA_VALUE_TRIED`) | 2026-11-18, review of PR #3155 (Glarb, Calamity's Augur); the bans 2026-12-07 (Gisela, the Broken Blade, #4049) |
+| Pri-3 | Won't fix: beyond practical scale | engine (`crates/cantrip-rules/src/permissions.rs`, `allowed_with_some_x`, `MOST_MANA_VALUE_TRIED`, and `cast/as_cast.rs`, `allowed_with_some_x_as_cast`) | 2026-11-18, review of PR #3155 (Glarb, Calamity's Augur); the bans 2026-12-07 (Gisela, the Broken Blade, #4049) |
 
 **Notes.** A `PlayRule::LibraryTopSpells` filter that reads mana value lets an {X} card on top be begun to be cast where some
 X would give it what the filter asks (Glarb's ruling, CR 601.3a by analogy). The X values tried stop once the mana value
@@ -439,7 +439,7 @@ Display only.
 
 | Priority | Status | Area | Found |
 | --- | --- | --- | --- |
-| Pri-3 | Won't fix: beyond practical scale | engine (`crates/cantrip-rules/src/actions.rs`, `player_special_action_options`) | 2026-11-14, Guardian Angel |
+| Pri-3 | Won't fix: beyond practical scale | engine (`crates/cantrip-rules/src/special.rs`, `player_special_action_options`) | 2026-11-14, Guardian Angel |
 
 **Notes.** An action an effect lets a player take at a later time (CR 116.2c, `EffectKind::PlayerSpecialAction`) is offered
 as an `ActivateAbility` option numbered `PLAYER_SPECIAL_ACTION + n`, below `PLAYER_SPECIAL_ACTION_END`: 136 of them. A player
@@ -454,7 +454,7 @@ reach.
 
 | Priority | Status | Area | Found |
 | --- | --- | --- | --- |
-| Pri-3 | Won't fix: beyond practical scale | engine (`crates/cantrip-rules/src/actions.rs`, `most_x`) | 2026-11-14, review of PR #3021 (Balduvian Hydra) |
+| Pri-3 | Won't fix: beyond practical scale | engine (`crates/cantrip-rules/src/cast/announce.rs`, `most_x`) | 2026-11-14, review of PR #3021 (Balduvian Hydra) |
 
 **Notes.** Where nothing else bounds it, an X paid in mana (a spell's, an activation's, a morph or disguise cost's, or
 one chosen as it is paid while a spell or ability resolves, "you may pay {X}"), a multikicker's count and a "{1} less for each" sacrifice count are announced up to `i32::MAX` less the rest of the cost's
@@ -495,7 +495,7 @@ every duration; a fix lists `SetLandType` effects with it.
 
 | Priority | Status | Area | Found |
 | --- | --- | --- | --- |
-| Pri-3 | Won't fix: beyond practical scale | engine (`crates/cantrip-rules/src/actions.rs`, `repeatable_payments`) | 2026-11-12, review of PR #2855 |
+| Pri-3 | Won't fix: beyond practical scale | engine (`crates/cantrip-rules/src/cast/announce.rs`, `repeatable_payments`) | 2026-11-12, review of PR #2855 |
 
 **Notes.** A cost a spell may pay any number of times (CR 702.56a: the replicate Hugh, First of Many gives) is announced
 as a count up to `u32::MAX / 64` divided by the largest number of any one symbol in a single payment - 33,554,431 payments
@@ -647,7 +647,7 @@ no printed card can reach it.
 
 | Path | Covered instead by | Why no scenario |
 | --- | --- | --- |
-| A fused split spell no longer allowed once its proposal is complete (CR 601.6: `actions::cast` asks `CardDef::spell_rules` again of the spell on the stack), its mana value the sum of its halves' | the check before the cast (every Gaddock Teeg scenario); a back face cast transformed, whose spell has its front face's mana value (CR 712.6b), in a Rust test (`transformed_cast_tests.rs`) | Fuse is built (Turn // Burn): a scenario casting it fused under Gaddock Teeg-style rule now covers this, queued. |
+| A fused split spell no longer allowed once its proposal is complete (CR 601.6: `cast::cast` asks `CardDef::spell_rules` again of the spell on the stack), its mana value the sum of its halves' | the check before the cast (every Gaddock Teeg scenario); a back face cast transformed, whose spell has its front face's mana value (CR 712.6b), in a Rust test (`transformed_cast_tests.rs`) | Fuse is built (Turn // Burn): a scenario casting it fused under Gaddock Teeg-style rule now covers this, queued. |
 
 **Scenarios.** None, by definition.
 
@@ -773,9 +773,9 @@ Mana Confluences at 1 or 2 life count as three mana, so Raffine is offered. So i
 whose cost is more than that one sacrifice - {T}, mana, or more than one permanent ("{T}, Sacrifice a creature: Add ...",
 Phyrexian Tower): it is not shared with the permanent's own uses; and where such a cost sacrifices more than one, the
 triggered mana their sacrifice brings (Crime Novelist's) is counted for each as the most any one could bring
-(`actions::sacrificed_alternatives`). One sacrificed by an ability whose cost is that sacrifice alone (Ashnod's Altar, Krark-Clan
+(`mana::available::sacrificed_alternatives`). One sacrificed by an ability whose cost is that sacrifice alone (Ashnod's Altar, Krark-Clan
 Ironworks, Skirk Prospector) is: sacrificed once, for its own mana or to one of them, and tapped first if it may be
-(`actions::source_units`). And the search's time budget
+(`mana::available::source_units`). And the search's time budget
 falls back to offering the cast where the mana is hard to judge (about 1 ms of search: several Caverns of Souls and
 Chromatic Stars under two Mana Flares with a Black Lotus), as the walk over the target announcements a cost change could
 read does past `ANNOUNCEMENT_BUDGET` (`some_cast`): only where a cost change tells apart the candidates of a slot of many
@@ -784,7 +784,7 @@ candidates no change tells apart are judged by how many of them there are (Fireb
 or optional cost's parts other than mana are left out of that judgment, which may offer a kicked announcement whose
 life or other cost then can't be paid. The permanents a cast's or activation's own cost taps - an alternative cost's
 (Sephara's fliers), an additional cost's (Fear of Exposure's), an ability's ("{1}, {T}, Tap another untapped creature you
-control") - are kept for it out of what pays its mana (`actions::Claim`), one use each; but not: the permanents a cost
+control") - are kept for it out of what pays its mana (`mana::available::Claim`), one use each; but not: the permanents a cost
 sacrifices or returns (each judged apart from the mana, as before), a tap of X permanents, the creature a harmonize cost
 taps to reduce it, and an optional cost's taps (conspire's question is asked when its creatures are there, not whether they
 and the mana could both be paid). Each of those may still offer a payment that then fails.
@@ -801,7 +801,7 @@ A permanent that lets a cost be paid (mana spent as though it were of any color,
 counts as there beside the mana of its own sacrifice, which takes it away before the cost is paid: the artifact that says so under
 Krark-Clan Ironworks is offered as both.
 
-What a permanent taken for mana lets be made by leaving (`actions::later`: Collector Ouphe's ban, Pinnacle Starcage's Sol Ring) is
+What a permanent taken for mana lets be made by leaving (`later_boards`: Collector Ouphe's ban, Pinnacle Starcage's Sol Ring) is
 judged exactly but for what is said above of a permanent two abilities could take, and: where more than 40 boards would have to be
 looked at, one turns on chance, a hidden card or a cost that takes several permanents at once, every cost counts as payable; more
 than three cards that could lend something from the graveyard, or several of which none does alone, are judged as there and on the
@@ -1010,7 +1010,7 @@ should say the enlisted creature was tapped.
 | Pri-3 | Won't fix: beyond practical scale | engine | 2026-12-14, review of the forced cast's X (#4228) |
 
 **Notes.** Word of Command's "plays that card if able" (CR 608.2g) is judged with what its caster has to pay with counted at the
-most it could be (`actions::Untold::AtMost`), so that X has a bound and a cast that can't be paid for ends at once. Two
+most it could be (`mana::available::Untold::AtMost`), so that X has a bound and a cast that can't be paid for ends at once. Two
 limits are left.
 
 - The boards that taking permanents for mana could leave are judged up to 40 (`later_boards::MOST_BOARDS`). Past them a payment
@@ -1034,7 +1034,7 @@ limits are left.
 | --- | --- | --- | --- |
 | Pri-3 | Won't fix: beyond practical scale | engine | 2026-10-22, review of the CR 106.7 effect-decided yields; brought up to date 2026-11-10, review of PR #2649 |
 
-**Notes.** The types a permanent could produce (CR 106.7, `actions::producible_types`) count an ability whose mana is its
+**Notes.** The types a permanent could produce (CR 106.7, `mana::yields::producible_types`) count an ability whose mana is its
 own effect's - a mana ability's, or a stack ability's that produces mana (Deathrite Shaman, Lotus Cobra's landfall,
 Quintorius Kand's -6) - by running the effect on a copy of the position for every answer that can make a difference to
 it (`effect_productions`): each color the activation may name, each set of targets for a slot, each set of cards, each

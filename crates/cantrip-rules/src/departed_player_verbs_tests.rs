@@ -2,7 +2,8 @@
 //! battlefield or is put onto the stack under their control (CR 800.4b), and nothing they would own is created (CR 800.4d),
 //! whichever verb would do it, and whether they left before it began or at a question it asks. Over test cards.
 
-use crate::{actions::stack_item, ops, Cx, Game, Setup};
+use crate::{ops, Cx, Game, Setup};
+use crate::actions::stack_item;
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
 

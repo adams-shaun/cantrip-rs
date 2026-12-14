@@ -4,7 +4,7 @@ use cantrip_api::*;
 use cantrip_state::{FixedShuffle, Frame, FrameKind, Turn};
 
 use crate::layers::{self, live, summoning_sick};
-use crate::{Cx, Flow, Game, R, Stop, actions, ops};
+use crate::{Cx, Flow, Game, R, Stop, actions, cast, mana, pay, ops};
 
 #[cfg(test)]
 #[path = "lasting_block_text_tests.rs"]
@@ -1196,17 +1196,17 @@ fn taps_to_attack(cx: &Cx, id: ObjectId) -> bool {
 }
 
 /// The mana `player` has for a total cost to attack in `a` (CR 508.1h-j): the most that may pay a total without {X} and with
-/// it, a total being paid as `ManaPayment::Other` (`actions::pay_attack_costs`).
-fn attack_mana(a: &actions::Available) -> AttackMana {
+/// it, a total being paid as `ManaPayment::Other` (`pay::executor::pay_attack_costs`).
+fn attack_mana(a: &mana::available::Available) -> AttackMana {
     AttackMana { without_x: a.most_for(&ManaPayment::OTHER), with_x: a.most_for(&ManaPayment::Other { x_cost: true }) }
 }
 
 /// What the mana `active` has comes to for declaring `attacks`, a declaration of attackers whose attacks cost `costs` (CR
 /// 508.1h-j): the most that may pay a total without {X} and with it, and whether the declaration's own total could be paid
-/// (`actions::attack_total_payable`, the engine's own question of a cost) - None where that could not be judged. Read as the
+/// (`mana::available::attack_total_payable`, the engine's own question of a cost) - None where that could not be judged. Read as the
 /// total is paid: with the attackers that attacking taps tapped (`taps_to_attack`, judged before any is, CR 508.1f) - tapped
 /// in the state for the moment of the reading and taken back by the journal, so nothing is changed - and a yield a mana
-/// ability does not state worked out (`actions::available_worked_out`: Gaea's Cradle's).
+/// ability does not state worked out (`mana::available::available_worked_out`: Gaea's Cradle's).
 fn declaration_payment(cx: &mut Cx, active: PlayerId, attacks: &[(ObjectId, Target)], costs: &[AttackCost]) -> (AttackMana, Option<bool>) {
     let total = AttackCost::total(costs, attacks);
     let x_cost = attacks.iter().any(|&(attacker, target)| costs.iter().any(|c| c.attacker == attacker && c.target == target && c.contains_x()));
@@ -1215,8 +1215,8 @@ fn declaration_payment(cx: &mut Cx, active: PlayerId, attacks: &[(ObjectId, Targ
     for &id in &tapping {
         cx.st().update_obj(id, |o| o.tapped = true);
     }
-    let a = actions::available_worked_out(cx, active);
-    let answer = (attack_mana(&a), actions::attack_total_payable(cx, &a, active, &total, x_cost));
+    let a = mana::available::available_worked_out(cx, active);
+    let answer = (attack_mana(&a), mana::available::attack_total_payable(cx, &a, active, &total, x_cost));
     cx.st().rollback(mark);
     answer
 }
@@ -1339,7 +1339,7 @@ fn attackers_to_declare(cx: &mut Cx, active: PlayerId) -> Option<(RequestKind, V
     let (can_pay, can_pay_total) = if costs.is_empty() {
         (0, AttackMana::default())
     } else {
-        let a = actions::available(cx, active);
+        let a = mana::available::available(cx, active);
         (a.most_unrestricted(), attack_mana(&a))
     };
     Some((RequestKind::DeclareAttackers { eligible, players, planeswalkers, battles, requirements, costs, can_pay, can_pay_total }, could))
@@ -1402,7 +1402,7 @@ fn declare_attackers(cx: &mut Cx) -> R<()> {
         let total = locked.mana;
         if !total.is_zero() || !fixed.is_empty() {
             let source = locked.source.expect("a cost to attack has a source");
-            match actions::pay_attack_costs(cx, active, source, total, &fixed, &locked.attackers) {
+            match pay::executor::pay_attack_costs(cx, active, source, total, &fixed, &locked.attackers) {
                 Ok(_) => crate::takeback::finished(cx.g, since),
                 Err(Stop::Cancel) => {
                     crate::takeback::take_back(cx, mark, log_mark, since);
@@ -1623,7 +1623,7 @@ pub(crate) fn can_block(cx: &Cx, blocker: ObjectId, attacker: ObjectId, rule_sou
                 // This callback's source argument names the affected attacker,
                 // not the object which created the rule. Read its rule words
                 // through that argument, while characteristics remain live.
-                let reads = actions::WithWords { q: cx, source: e.affected, words: e.words, into: Target::None, value: 0, player: None };
+                let reads = cast::as_cast::WithWords { q: cx, source: e.affected, words: e.words, into: Target::None, value: 0, player: None };
                 !(r.allows)(&reads, e.affected, blocker, attacker)
             })
         {
@@ -1744,7 +1744,7 @@ pub(crate) fn block_capacity(cx: &Cx, blocker: ObjectId, rule_sources: &[ObjectI
         let EffectKind::LastingRule { card, index, about } = effect.kind else { return None };
         let rule = cx.card(card).lasting_rules.get(index as usize)?;
         let LastingRuleKind::AdditionalBlocks(amount) = rule.rule else { return None };
-        let reads = actions::WithWords::effect(cx, effect);
+        let reads = cast::as_cast::WithWords::effect(cx, effect);
         (rule.applies)(&reads, &Asker::new(effect.source, effect.controller), about, blocker).then_some(BlockCapacity::Additional(amount))
     });
     BlockCapacity::total(resolved.chain(statics).chain(abilities).chain(generated).chain(lasting))
@@ -2137,7 +2137,7 @@ fn declare_paid_blocks(
             }
         }
     }
-    match actions::pay_block_costs(cx, defender, source, total, &blockers) {
+    match pay::executor::pay_block_costs(cx, defender, source, total, &blockers) {
         Ok(()) => {
             crate::takeback::finished(cx.g, since);
             Ok(Asked::Declared(blocks))
@@ -2725,7 +2725,7 @@ mod removed_from_combat_tests;
 /// How many cards `player` has in hand beyond their maximum hand size (CR 402.2, 514.1), and the hand: none where it is not over.
 fn over_maximum_hand_size(cx: &Cx, player: PlayerId) -> Option<(u32, Vec<ObjectId>)> {
     let hand = cx.s().zone(Zone::hand(player));
-    let maximum = crate::actions::maximum_hand_size(cx, player).filter(|&m| hand.len() > m as usize)?;
+    let maximum = crate::permissions::maximum_hand_size(cx, player).filter(|&m| hand.len() > m as usize)?;
     Some((count_u32(hand.len() - maximum as usize), hand.to_vec()))
 }
 

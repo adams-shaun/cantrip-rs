@@ -260,7 +260,7 @@ fn a_triggered_ability_given_by_an_effect_reads_no_choice_the_permanents_own_tex
 #[test]
 fn a_mana_ability_given_by_an_effect_reads_no_choice_the_permanents_own_text_made() {
     let (mut game, source) = given_by_another(1);
-    let (colors, colorless) = crate::actions::producible_types(&cx(&mut game), source);
+    let (colors, colorless) = crate::mana::yields::producible_types(&cx(&mut game), source);
     assert_eq!((colors, colorless), (ColorSet::NONE, false), "no color was chosen for the given mana ability");
 }
 
@@ -334,7 +334,7 @@ fn a_given_mana_abilitys_effect_reads_no_choice_the_permanents_own_text_made() {
     let mut game = Game::new(t, &Setup { decks: vec![Vec::new(); 2], ..Default::default() });
     let source = chooser(t, &mut game, &EFFECT_CHOOSER);
     lend(&mut game, &EXILED, source, AbilityRef::delayed(t.id_of(&EFFECT_CHOOSER), 0));
-    let (colors, colorless) = crate::actions::producible_types(&cx(&mut game), source);
+    let (colors, colorless) = crate::mana::yields::producible_types(&cx(&mut game), source);
     assert_eq!((colors, colorless), (ColorSet::NONE, false), "the given ability made no choice, so its effect adds nothing");
 }
 
@@ -377,12 +377,12 @@ fn a_permanents_own_cost_change_reads_its_own_choice_while_a_given_ability_is_ac
     let given = AbilityRef { card: t.id_of(&LENDER), index: 0 };
     lend(&mut game, &LENDER, source, given);
     let nth = game.chars(source).abilities().position(|a| a == given).expect("given");
-    let shown = crate::actions::activation_costs(&crate::actions::Advice::new(&game), me, source, nth as u8, &[Target::None], None);
+    let shown = crate::advice::activation_costs(&crate::advice::Advice::new(&game), me, source, nth as u8, &[Target::None], None);
     assert_eq!(shown.first().map(|(c, _)| c.mana_value()), Some(3), "the menu shows the tax");
     let cx = cx(&mut game);
     let by = cx.link_of_nth(source, nth);
     assert!(by.is_some(), "the ability is the effect's");
-    let paid = crate::actions::apply_cost_changes_total(&cx, me, Costed::Ability(source, given, by), ManaCost { generic: 1, ..Default::default() }, &[]).0;
+    let paid = crate::cast::cost::apply_cost_changes_total(&cx, me, Costed::Ability(source, given, by), ManaCost { generic: 1, ..Default::default() }, &[]).0;
     assert_eq!(paid.mana_value(), 3, "the activation pays it");
 }
 

@@ -2,7 +2,7 @@
 # its name Petty Theft, so Bot2's Petty Theft is not a "spell with the chosen name" and costs its printed {1}{U}.
 # Bot2 floats {U}{U}{B}{R}, more than the Adventure would cost if it were taxed; only two mana is spent and two remain
 # (a Brazen Borrower cast as the creature would owe {2} more). Bot2 holds the surplus because the engine's advice for
-# whether an Adventure is affordable still judges its cost against the card in hand (`least_cost` in actions.rs), so
+# whether an Adventure is affordable still judges its cost against the card in hand (`least_cost` in cast/cost.rs), so
 # with exactly {1}{U} Petty Theft is not offered; the cast itself, shown here, is right.
 
 [Bot1 Deck]

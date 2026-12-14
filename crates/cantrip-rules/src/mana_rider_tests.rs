@@ -68,7 +68,7 @@ fn red(g: &mut dyn cantrip_api::Game, asker: &Asker, _: Option<Color>) -> Result
 
 /// A mana ability whose own effect adds the mana, restricted by the ability ("Spend this mana only to cast creature spells")
 /// and ridden by its "when that mana is spent": the effect's mana is held and re-added with the restriction
-/// (`actions::activate_mana_as`), and keeps the rider through that.
+/// (`pay::window::activate_mana_as`), and keeps the rider through that.
 static RESTRICTED_PROBE: CardDef = CardDef {
     name: "Rider Test Restricted Probe",
     types: TypeSet::of(&[CardType::Artifact]),

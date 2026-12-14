@@ -3,7 +3,8 @@
 //! ruling), whichever way it is put there, and a land card that can't enter can't be played as an effect resolves either
 //! (CR 305.1). The scenarios show the rest with Grafdigger's Cage itself.
 
-use crate::actions::{could_play_land_during_resolution, stack_item};
+use crate::actions::stack_item;
+use crate::lands::could_play_land_during_resolution;
 use crate::ops;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;

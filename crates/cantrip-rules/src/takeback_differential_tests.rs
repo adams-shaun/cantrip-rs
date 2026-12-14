@@ -412,7 +412,7 @@ fn here(cx: &mut Cx) -> (cantrip_state::Mark, usize, crate::takeback::Since) {
 }
 
 fn sacrificed(cx: &mut Cx, altar: ObjectId, creature: ObjectId) {
-    assert!(crate::actions::activate_mana(cx, YOU, altar, 0, None, false, &[Target::Object(creature)]).is_ok(), "{creature:?} sacrificed");
+    assert!(crate::pay::window::activate_mana(cx, YOU, altar, 0, None, false, &[Target::Object(creature)]).is_ok(), "{creature:?} sacrificed");
 }
 
 /// And where an action within the action is taken back first, and then the whole: the mana abilities `from..to` of `moves` are
@@ -430,7 +430,7 @@ fn taken_back_twice(moves: &[Move], inner: std::ops::Range<usize>) -> Board {
         }
         let id = of[MOVES.iter().position(|x| x == m).expect("one of them")];
         match m {
-            Move::Lash | Move::Scald | Move::Sphere => assert!(crate::actions::activate_mana(&mut cx, YOU, id, 0, None, false, &[]).is_ok()),
+            Move::Lash | Move::Scald | Move::Sphere => assert!(crate::pay::window::activate_mana(&mut cx, YOU, id, 0, None, false, &[]).is_ok()),
             _ => sacrificed(&mut cx, altar, id),
         }
         if i + 1 == inner.end {
@@ -475,7 +475,7 @@ fn what_came_back_as_an_inner_action_was_taken_back_is_there_for_the_outer_one()
     let inner = here(&mut cx);
     sacrificed(&mut cx, altar, thrall);
     crate::takeback::leave(&mut cx, THEM);
-    assert!(crate::actions::activate_mana(&mut cx, YOU, scald, 0, None, false, &[]).is_ok());
+    assert!(crate::pay::window::activate_mana(&mut cx, YOU, scald, 0, None, false, &[]).is_ok());
     crate::takeback::take_back(&mut cx, inner.0, inner.1, inner.2);
     let back = *cx.s().battlefield().last().expect("the Colossus");
     assert_eq!(cx.s().obj(back).card, cx.s().obj(colossus).card, "back as the Thrall leaves with its owner");

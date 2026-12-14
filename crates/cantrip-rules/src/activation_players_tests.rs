@@ -1,6 +1,9 @@
 //! CR 602.2, 113.8, 605.3 and 302.6: explicit activators change permission, not the source's controller or costs.
 //! Printed users: Armageddon Clock, Clergy of the Holy Nimbus, Personal Incarnation and Land's Edge.
 use super::*;
+use crate::actions::priority_options;
+use crate::mana::available::available_as;
+use crate::pay::window::{activate_mana, mana_options_while_paying};
 use crate::Game as RulesGame;
 use cantrip_state::{Frame, FrameKind};
 use std::sync::OnceLock;

@@ -11,12 +11,12 @@
 //! on from it was, or nothing the caster has could complete it.
 //!
 //! Finite is not short: an X has billions of numbers, and lands can be tapped in any order. What keeps it short is judged with
-//! what the caster has to pay with counted at the most it could be (`actions::Untold::AtMost`), on the board as it is and on those
-//! that paying could leave, and the card judged both where it is and announced (`actions::could_pay_cast`), so that a no is certain. The X
+//! what the caster has to pay with counted at the most it could be (`mana::available::Untold::AtMost`), on the board as it is and on those
+//! that paying could leave, and the card judged both where it is and announced (`cast::payable::could_pay_cast`), so that a no is certain. The X
 //! asked for runs from the first to the last it could be cast with, and with none the cast is reversed unasked
-//! (`actions::required_x`); a payment that no mana abilities could complete is reversed at once, not after each order of
-//! activating them (`actions::mana_activation_window`). An X that nothing bounds (`narrow`) has no practical end. The advice
-//! that narrows what a required cast offers first (`actions::cost_choices`) keeps the search short too.
+//! (`cast::announce::required_x`); a payment that no mana abilities could complete is reversed at once, not after each order of
+//! activating them (`pay::window::mana_activation_window`). An X that nothing bounds (`narrow`) has no practical end. The advice
+//! that narrows what a required cast offers first (`cast::ways::cost_choices`) keeps the search short too.
 //!
 //! The search is bookkeeping of a run (`Takeback::search`), redone with the run's answers on every re-run, and read by
 //! `Game::answer` to refuse a dead answer the question could not leave out.
@@ -343,12 +343,12 @@ fn dead_here(s: &Search) -> Vec<&Answer> {
 /// path marked dead, so the question above it loses that answer - and so on up to the first question, when the card can't be
 /// cast. Every reversed attempt marks a path no attempt took before, the answers of every question are finitely many, so the
 /// tree is finite and the search ends. An X has as many answers as the rules let it be announced, never fewer: one paid in
-/// life up to the life there is, one of permanents up to those there are (the announcement's own bounds, `actions::cast`),
-/// one paid in mana up to all that could pay for it (`actions::x_bound`: the caster's mana, every player's with assist, the
+/// life up to the life there is, one of permanents up to those there are (the announcement's own bounds, `cast::cast`),
+/// one paid in mana up to all that could pay for it (`cast::announce::x_bound`: the caster's mana, every player's with assist, the
 /// permanents and cards that could pay instead, the creatures' power, and what the cost changes take off), and one no payment
 /// bounds up to the most its count holds: a power read as the cost is paid (casualty X, which may be declined), or mana that can't
 /// be told though it is counted at the most it could be - a yield that is hidden or left to chance, or that takes more than
-/// `actions::MOST_RUNS` answers to work out; an ability that may be activated again whose cost isn't told. No ability
+/// `mana::yields::MOST_RUNS` answers to work out; an ability that may be activated again whose cost isn't told. No ability
 /// implemented makes such mana (KI-189).
 ///
 /// **What deciding costs.** `each_answer` hands on, for every kind, only candidates of the question's own shape - targets of

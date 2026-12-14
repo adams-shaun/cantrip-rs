@@ -61,7 +61,7 @@ pub const SPEED_UP: u8 = 16;
 /// triggered ability `CardDef::untimely_cleanup_rider` creates (Necromancy's cycle).
 pub const UNTIMELY_SACRIFICE: u8 = 17;
 /// Plot (CR 702.170a, 116.2k) as a rule gives it to a card in a library (`PlayRule::LibraryTopPlot`): a special action whose
-/// cost is the card's mana cost, read off the card by the rules (`actions::special_action_printed_cost`).
+/// cost is the card's mana cost, read off the card by the rules (`special::special_action_printed_cost`).
 pub const PLOT_FROM_LIBRARY: u8 = 18;
 /// The triggered ability associated with rad counters (CR 729.1): no source, controlled by the active player, whose
 /// precombat main phase it is.
@@ -121,7 +121,7 @@ fn untimely_sacrifice(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend>
 
 /// "A player who controls a permanent that has one or more locked halves may pay the mana cost of a locked half of that
 /// permanent to give that permanent the appropriate unlocked designation" (CR 709.5e). The cost is the door's own, which
-/// the rules read off the permanent (`actions::special_action`), not off this ability.
+/// the rules read off the permanent (`special::special_action`), not off this ability.
 fn unlock_left(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     g.unlock_door(item.object, DOOR_LEFT, item.controller);
     Ok(())
@@ -346,7 +346,7 @@ pub const RIOT_HASTE: u8 = 1;
 
 /// "Turn it face up" (CR 701.40b, 701.58b, 708.7): a face-down permanent that is a creature card may be turned face up any
 /// time its controller has priority, by paying its mana cost. A special action (CR 116.2): no stack. The cost is the card's
-/// own, which the rules read off the permanent (`actions::special_action`), not off this ability.
+/// own, which the rules read off the permanent (`special::special_action`), not off this ability.
 fn turn_face_up(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     g.turn_face_up(item.object, item.controller);
     Ok(())
@@ -363,7 +363,7 @@ fn can_turn_face_up(q: &dyn Query, asker: &Asker) -> bool {
 /// "Turn it face up for its morph cost" (CR 702.37e, 116.2b): the special action any face-down permanent its controller would
 /// have a morph ability on if it were face up may be turned up by - cast face down by morph, or manifested, cloaked or turned
 /// face down otherwise (CR 701.40c, 701.58c). The cost is the morph cost it would have face up (`Query::turn_up_way`),
-/// which the rules read off the permanent (`actions::special_action`). A megamorph cost is a morph cost; turned up for it, the
+/// which the rules read off the permanent (`special::special_action`). A megamorph cost is a morph cost; turned up for it, the
 /// permanent gets a +1/+1 counter as it is turned face up (CR 702.37b, 708.11).
 fn turn_face_up_for_morph(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let megamorph = g.turn_up_way(item.object, TurnUp::Morph).is_some_and(|w| w.kind == WayKind::Megamorph);

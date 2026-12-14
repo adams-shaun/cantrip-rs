@@ -294,7 +294,7 @@ fn each_instance_of_an_ability_is_judged_as_the_one_it_is() {
         assert_eq!(g.state.player(YOU).pool.total(), 0, "{{W}}{{W}} paid {{R}}{{R}}");
 
         mana(&mut g, Mana::R, 2);
-        assert_eq!(crate::actions::options_with_mana_to_spare(&g, YOU).iter().filter(|o| o.source == Some(hunter)).count(), 3, "red mana pays for each");
+        assert_eq!(crate::advice::options_with_mana_to_spare(&g, YOU).iter().filter(|o| o.source == Some(hunter)).count(), 3, "red mana pays for each");
     }
 }
 
@@ -367,7 +367,7 @@ fn the_advice_of_x_reads_what_may_pay_for_the_ability() {
     let act = Answer::Act(Action::of(activations(&r, hunter).first().expect("X may be 0")));
     let r = answer(&mut g, &r, act);
     let RequestKind::PayCosts { source, x_cost, least, most, .. } = &r.kind else { panic!("X is announced: {:?}", r.kind) };
-    let advised = crate::actions::most_affordable_x(&crate::actions::Advice::new(&g), YOU, *source, x_cost.as_deref().expect("an X paid in mana"), *least, *most);
+    let advised = crate::advice::most_affordable_x(&crate::advice::Advice::new(&g), YOU, *source, x_cost.as_deref().expect("an X paid in mana"), *least, *most);
     assert_eq!(advised, Some(2));
 }
 

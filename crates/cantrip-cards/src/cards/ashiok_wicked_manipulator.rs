@@ -6,7 +6,7 @@ use cantrip_oracle as oracle;
 /// "If you would pay life while your library has at least that many cards in it" (CR 119.4, 614.1a): a payment of life by
 /// Ashiok's controller - a cost's or a resolving instruction's, not any other loss - of an amount their library holds as many
 /// cards as. With fewer cards the life is paid as normal (the 2023-09-01 ruling). An amount above their life total is no
-/// payment to replace: it can't be paid at all (`actions::can_pay_life`), so no one asks.
+/// payment to replace: it can't be paid at all (`pay::parts::can_pay_life`), so no one asks.
 fn you_pay_life_with_that_many_cards_in_your_library(q: &dyn Query, asker: &Asker, proposal: &Proposal) -> bool {
     let Proposal::LifeChange(l) = proposal else { return false };
     l.paid && l.player == asker.controller && l.amount < 0 && q.state().zone(Zone::library(l.player)).len() as i64 >= -i64::from(l.amount)

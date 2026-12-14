@@ -204,24 +204,24 @@ fn paying_three_times_may_choose_every_mode() {
 fn the_pool_pays_a_cost_of_symbols_paid_more_than_one_way_only_with_enough_of_some_way() {
     let pool = |c: u32, g: u32| ManaPool([0, 0, 0, 0, g, c]);
     let twice = mana("{2/G}").times(2).expect("fits");
-    assert!(crate::actions::pool_pays(&pool(4, 0), &twice, 0, cantrip_api::AnyMana::No), "{{2}}{{2}}");
-    assert!(crate::actions::pool_pays(&pool(2, 1), &twice, 0, cantrip_api::AnyMana::No), "{{G}}{{2}}");
-    assert!(crate::actions::pool_pays(&pool(0, 2), &twice, 0, cantrip_api::AnyMana::No), "{{G}}{{G}}");
-    assert!(!crate::actions::pool_pays(&pool(3, 0), &twice, 0, cantrip_api::AnyMana::No), "three colorless pay neither way");
-    assert!(!crate::actions::pool_pays(&pool(1, 0), &mana("{G/P}"), 1, cantrip_api::AnyMana::No), "no {{G}} and no 2 life");
-    assert!(crate::actions::pool_pays(&pool(0, 0), &mana("{G/P}"), 2, cantrip_api::AnyMana::No), "2 life");
-    assert!(crate::actions::pool_pays(&pool(0, 1), &mana("{G/P}"), 0, cantrip_api::AnyMana::No), "{{G}}");
+    assert!(crate::pay::mana::pool_pays(&pool(4, 0), &twice, 0, cantrip_api::AnyMana::No), "{{2}}{{2}}");
+    assert!(crate::pay::mana::pool_pays(&pool(2, 1), &twice, 0, cantrip_api::AnyMana::No), "{{G}}{{2}}");
+    assert!(crate::pay::mana::pool_pays(&pool(0, 2), &twice, 0, cantrip_api::AnyMana::No), "{{G}}{{G}}");
+    assert!(!crate::pay::mana::pool_pays(&pool(3, 0), &twice, 0, cantrip_api::AnyMana::No), "three colorless pay neither way");
+    assert!(!crate::pay::mana::pool_pays(&pool(1, 0), &mana("{G/P}"), 1, cantrip_api::AnyMana::No), "no {{G}} and no 2 life");
+    assert!(crate::pay::mana::pool_pays(&pool(0, 0), &mana("{G/P}"), 2, cantrip_api::AnyMana::No), "2 life");
+    assert!(crate::pay::mana::pool_pays(&pool(0, 1), &mana("{G/P}"), 0, cantrip_api::AnyMana::No), "{{G}}");
     // Mana spent as though it were mana of any color (CR 609.4b): colorless pays a {G}, and a {G/P} announced as its {G}.
-    assert!(crate::actions::pool_pays(&pool(1, 0), &mana("{G}"), 0, cantrip_api::AnyMana::Color), "colorless as {{G}}");
-    assert!(crate::actions::pool_pays(&pool(1, 0), &mana("{G/P}"), 1, cantrip_api::AnyMana::Color), "colorless as the {{G}} of {{G/P}}");
-    assert!(!crate::actions::pool_pays(&pool(1, 0), &mana("{G}{G}"), 0, cantrip_api::AnyMana::Color), "one mana for two symbols");
+    assert!(crate::pay::mana::pool_pays(&pool(1, 0), &mana("{G}"), 0, cantrip_api::AnyMana::Color), "colorless as {{G}}");
+    assert!(crate::pay::mana::pool_pays(&pool(1, 0), &mana("{G/P}"), 1, cantrip_api::AnyMana::Color), "colorless as the {{G}} of {{G/P}}");
+    assert!(!crate::pay::mana::pool_pays(&pool(1, 0), &mana("{G}{G}"), 0, cantrip_api::AnyMana::Color), "one mana for two symbols");
 }
 
 /// How the pool pays a cost with a symbol nobody has said how to pay (CR 107.4e, 107.4f): never as if it were free. A {W/P}
 /// is paid by mana only with {W}, and a {2/G} with {G} or {2}, which is the payer's choice.
 #[test]
 fn the_pool_never_pays_an_unannounced_phyrexian_or_monocolored_hybrid_symbol_for_nothing() {
-    use crate::actions::{ways, Ways};
+    use crate::pay::mana::{ways, Ways};
     let pool = |w: u32, g: u32, c: u32| ManaPool([w, 0, 0, 0, g, c]);
     assert!(matches!(ways(&pool(0, 0, 0), &mana("{W/P}")), Ways::None), "an empty pool pays no {{W/P}}");
     assert!(matches!(ways(&pool(0, 0, 3), &mana("{1}{W/P}")), Ways::None), "colorless pays no {{W/P}}");

@@ -2,7 +2,7 @@
 //! single cards of a hand a resolved rule keeps revealed (Firestorm Phoenix).
 //! A visibility rule is not a reveal action. History records what seats were
 //! shown, and moves record visibility on each side of their simultaneous batch.
-use crate::{Cx, actions, layers};
+use crate::{Cx, permissions, layers};
 use cantrip_api::*;
 
 pub(crate) fn mask(q: &dyn Query, cards: &CardTable) -> u8 {
@@ -30,7 +30,7 @@ pub(crate) fn mask(q: &dyn Query, cards: &CardTable) -> u8 {
     }
     let mut mask = 0;
     for controller in s.apnap() {
-        actions::each_play_rule(q, cards, controller, false, |source, rule| {
+        permissions::each_play_rule(q, cards, controller, false, |source, rule| {
             if let PlayRule::HandRevealed(applies) = rule {
                 let asker = Asker::new(source, controller);
                 for player in s.apnap() {

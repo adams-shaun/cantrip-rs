@@ -3,7 +3,8 @@
 //! either, as the type that way names, so each row of its own alternative cost names the way, not only the permanent. Over
 //! test cards.
 
-use crate::actions::{describe, priority_options};
+use crate::actions::priority_options;
+use crate::advice::describe;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 

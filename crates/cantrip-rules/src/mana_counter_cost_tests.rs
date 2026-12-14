@@ -263,7 +263,7 @@ fn could_produce_ignores_counter_cost_payability_and_includes_the_two_mana_repla
     game.state.update_obj(source, |o| o.remove_counters(CounterKind::Charge, 5));
     let types = |game: &mut Game| {
         let cx = Cx { g: game, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
-        crate::actions::producible_types(&cx, source)
+        crate::mana::yields::producible_types(&cx, source)
     };
     assert_eq!(types(&mut game), (ColorSet::of(Color::Green), false));
     put(&mut game, &SPHERE, Zone::BATTLEFIELD);
