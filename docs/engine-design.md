@@ -2639,6 +2639,20 @@ cast. An emblem gives ways and alternative costs as a permanent does (CR 114.4: 
 zone), so Tamiyo, Field Researcher's "You may cast spells from your hand without paying their mana costs" is a
 `SpellAlternative` on its emblem; nothing else in the command zone gives any (CR 113.6).
 
+What a spell gains as it is cast is an effect on the spell (`EffectKind::AddAbility`, `AddKeywords`), made as it is put
+on the stack or as its mana is spent (CR 601.2a, 611.3d, 106.6), and nothing else: the spell has it on the stack, and
+the permanent it becomes has it as it enters, by the same effect at the same timestamp (CR 400.7a-b,
+`ops::carry_effects`) - so an enters trigger it gained triggers (CR 603.6a), a "loses all abilities" newer than the
+effect takes it and an older one leaves it (CR 613.7), a copy has none of it (CR 707.2), and whether what gave it is
+still there makes no difference. Three things make one: a way's "if you do, it gains ..." (`GrantedWay::gains`, Serra
+Paragon), for a spell cast that way, a continuous effect from a static ability and so as old as the permanent that has
+that ability, with a new timestamp when it gets one (CR 611.3d, 613.7a, `GameState::give_new_timestamp`); a static ability's "[such] spells you cast gain ... as you cast them"
+(`CardDef::spell_gains`: Ashling, the Limitless's evoke, Zinnia, Valley's Voice's offspring), whatever the spell is cast
+for, a one-shot effect and so as old as the cast (CR 610.5); and mana that gives the creature spell it is spent on haste
+until end of turn (Arena of Glory, Carnelian Orb of Dragonkind), as old as the payment. An offer judges the spell with
+the first two (`ops::as_cast`). Evoke given so is two things: the cost, a `GrantedWay` of the giver, and the triggered
+ability, a `SpellGain` - a spell cast for its mana cost has evoke too, which "a creature with no abilities" can tell.
+
 A way a permanent is given rather than prints is a `GrantedWay` held as an ability: `AbilityDef::GrantedWay` in its card's
 `delayed` list (`granted_way`), given by a static ability or an `EffectKind::AddAbility` as any ability is, as a given play
 rule is (`AbilityDef::PlayRule`). `granted_ways_of` reads it from each permanent's abilities once layer 6 is done, so a
@@ -2649,8 +2663,8 @@ every printed static ability, is gone to any such effect (CR 613.1f) - looked fo
 so (CR 722.2b): the striation's effect began in layer 4, so it still gives the way under an older Dress Down (CR 613.6).
 
 "If you cast a spell this way, ..." (CR 614.1a, 614.1c) is the way's `spell_replacement`: the index of one of the granting
-card's `granted_replacements`, which the core makes as the spell is put on the stack (`actions.rs`, beside the way's
-`gains`) - an `EffectKind::Replacement` about the spell, from the granting permanent, controlled by its controller then,
+card's `granted_replacements`, which the core makes as the spell is put on the stack (`actions.rs`, as the way's `gains`,
+above) - an `EffectKind::Replacement` about the spell, from the granting permanent, controlled by its controller then,
 lasting as long as the spell does (`Duration::Indefinite`). It is the lasting-effect machinery a resolving spell's "that
 creature enters with an additional +1/+1 counter" uses (`next_creature_counter`), not an ability of the permanent, so it
 applies whether or not the permanent is still there or still what it was (the rulings on Kess, Dissident Mage and Lier,

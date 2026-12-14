@@ -74,15 +74,17 @@ pub(crate) fn spell_chars_as_cast(cx: &mut Cx, card: ObjectId, way: u8, player: 
 /// a static ability that functions outside the battlefield exists (`layers::statics_everywhere`: Arcane Adaptation's
 /// "creature spells you control" reads the controller and the zone), or the card has a characteristic-defining ability of
 /// its own, which could read its zone or controller (CR 604.3), or the cast judged is by a way that gives the spell layer
-/// effects as it is cast (`way`, `GrantedWay::spell_effects`: The Tomb of Aclazotz's "is a Vampire"): only then is anything
-/// put on the stack for the moment (`ops::as_cast`), and only for the card, face and way the offer asks about, once each. An
-/// answer not yet judged is taken as the card where it is, and the question is asked again once it is judged, if it turns
-/// out otherwise (`judge_spells_as_cast`).
+/// effects as it is cast (`way`, `GrantedWay::spell_effects`: The Tomb of Aclazotz's "is a Vampire"; `GrantedWay::gains`), or
+/// a permanent gives spells abilities as they are cast (`CardDef::spell_gains`, CR 610.5): only then is anything put on the
+/// stack for the moment (`ops::as_cast`), and only for the card, face and way the offer asks about, once each. An answer
+/// not yet judged is taken as the card where it is, and the question is asked again once it is judged, if it turns out
+/// otherwise (`judge_spells_as_cast`).
 #[derive(Default)]
 pub(crate) struct SpellsAsCast {
     open: bool,
     player: PlayerId,
-    /// A static ability that functions outside the battlefield exists.
+    /// A static ability that functions outside the battlefield exists, or one that gives spells abilities as they are cast
+    /// (`spells_changed`).
     everywhere: bool,
     /// The way the casts the offer judges now are by, where it gives the spell layer effects (`way_with_spell_effects`), set
     /// for the length of those casts (`Offer::by_way`); none otherwise.
@@ -112,7 +114,7 @@ impl SpellsAsCast {
         SpellsAsCast {
             open: true,
             player,
-            everywhere: layers::statics_everywhere(cx.cards(), cx.s()),
+            everywhere: spells_changed(cx),
             sorcery: sorcery_timing(cx, player),
             flash_types: static_rules::flash_types(cx, player),
             granters: static_rules::flash_granters(cx),
@@ -124,6 +126,13 @@ impl SpellsAsCast {
     fn judged(&self, cx: &Cx, card: ObjectId) -> bool {
         self.everywhere || self.way.is_some() || own_characteristic_defining(cx, card)
     }
+}
+
+/// Whether something on the battlefield could make a spell other than its card is where it is: a static ability that functions
+/// outside the battlefield (`layers::statics_everywhere`), or one that gives spells abilities as they are cast
+/// (`CardDef::spell_gains`, CR 610.5).
+fn spells_changed(cx: &Cx) -> bool {
+    layers::statics_everywhere(cx.cards(), cx.s()) || static_rules::spell_gainers(cx).next().is_some()
 }
 
 /// Whether `card`'s card has a characteristic-defining ability (CR 604.3), which functions in every zone and could read the
@@ -220,7 +229,7 @@ fn judge_spells_as_cast(cx: &mut Cx) -> bool {
 /// `chars_as_cast` where it could be other than the card where it is (`SpellsAsCast`), for a cast an effect makes as it
 /// resolves (by no way a permanent or an effect gives).
 fn chars_as_cast_now(cx: &mut Cx, card: ObjectId, face: Option<CardId>, player: PlayerId) -> Option<Chars> {
-    if !layers::statics_everywhere(cx.cards(), cx.s()) && !own_characteristic_defining(cx, card) {
+    if !spells_changed(cx) && !own_characteristic_defining(cx, card) {
         return None;
     }
     chars_as_cast(cx, card, face, None, player)
@@ -12462,13 +12471,13 @@ pub fn each_play_rule_named(q: &dyn Query, cards: &CardTable, player: PlayerId, 
     }
 }
 
-/// The timestamp of the effect of `source`'s play rule `ability` (CR 613.7a): its permanent's, or for one it was given
-/// (`AbilityDef::PlayRule`), the later of that and the timestamp of what gave it - the latest, where it was given twice. A
+/// The timestamp of the effect of `source`'s play rule or way `ability` (CR 613.7a): its permanent's, or for one it was given
+/// (`AbilityDef::PlayRule`, `AbilityDef::GrantedWay`), the later of that and the timestamp of what gave it - the latest, where it was given twice. A
 /// resolved effect's grant is the layers' (`layers::effect_grants`), those a later "loses all abilities" effect took left out
 /// (CR 613.7): the giver linked abilities know (`layers::ability_givers`) is none for a grant by the permanent's
 /// own effect printed in its own text (CR 607.1a, Nog's), whose timestamp is still the effect's. A static ability's grant
 /// is its giver's.
-fn play_rule_timestamp(cx: &Cx, source: ObjectId, ability: AbilityRef) -> u32 {
+fn rule_timestamp(cx: &Cx, source: ObjectId, ability: AbilityRef) -> u32 {
     let own = cx.s().obj(source).timestamp;
     if !ability.is_delayed() {
         return own;
@@ -12602,7 +12611,7 @@ pub fn maximum_hand_size(cx: &Cx, player: PlayerId) -> Option<u32> {
                 }
                 _ => return,
             };
-            says(play_rule_timestamp(cx, source, ability), maximum);
+            says(rule_timestamp(cx, source, ability), maximum);
         });
     }
     // With nothing saying otherwise, the player's own: seven, or what a variant set (CR 402.2, 902.5b).
@@ -13034,35 +13043,92 @@ fn named_way(s: &GameState, cards: &CardTable, g: Grant, player: PlayerId) -> Op
     named(s, cards, g, |d| d.granted_ways, g.ability.as_granted_way())
 }
 
-/// The way `by` names that `player` casts by, where it makes the spell more than the card (`GrantedWay::spell_effects`):
+/// The way `by` names that `player` casts by, where it makes the spell more than the card (`GrantedWay::spell_effects`, `gains`):
 /// `by` itself, as `SpellsAsCast` tells the spells it judges apart. `None` for any other way and for a cast by none.
 fn way_with_spell_effects(s: &GameState, cards: &CardTable, by: Option<Grant>, player: PlayerId) -> Option<Grant> {
-    by.filter(|&g| named_way(s, cards, g, player).is_some_and(|w| !w.what.spell_effects.is_empty()))
+    by.filter(|&g| named_way(s, cards, g, player).is_some_and(|w| !w.what.spell_effects.is_empty() || w.what.gains.is_some()))
 }
 
 /// "If you cast a spell this way, it is a [subtype] in addition to its other types" (`GrantedWay::spell_effects`, CR 613.1d,
-/// 611.2a): puts the layer effects the way `by` names gives the spell on `spell`, cast by `player` - a permanent spell's
-/// carried to the permanent it becomes (CR 400.7a), whether or not the permanent that gave the way is still there. Put on
-/// it as it is cast (`cast`), and on the spell it would be as it is judged before (`ops::as_cast`), so the offer, the cost
+/// 611.2a) and "if you do, it gains [ability]" (`GrantedWay::gains`, CR 611.3d): puts the layer effects the way `by` names
+/// gives the spell on `spell`, cast by `player` - a permanent spell's carried to the permanent it becomes (CR 400.7a-b),
+/// whether or not the permanent that gave the way is still there. One effect, of one timestamp (`way_timestamp`). Put on it
+/// as it is cast (`cast`), and on the spell it would be as it is judged before (`ops::as_cast`), so the offer, the cost
 /// changes it reads (CR 601.2f: Herald's Horn) and the spell cast agree. Whether there were any.
 ///
 /// Each names the words of the text that gives the way (CR 612.1, 612.2, `EffectKind::worded`): a way a resolved ability
 /// gave, that ability's as it resolved (`Given::words`: a text change on the Tomb of Aclazotz before it is activated
 /// changes the Vampire it names, one after changes nothing the ability did, CR 113.7a, 611.2c); a static ability's, its
-/// source's as the spell is cast. Made as it is cast, the effect then names the type it names for good.
+/// source's as the spell is cast. Made as it is cast, the effect then names the type it names for good. An ability it gives
+/// keeps those words with it (`ContinuousEffect::words`).
 pub(crate) fn give_way_spell_effects(cx: &mut Cx, by: Option<Grant>, player: PlayerId, spell: ObjectId) -> bool {
     let Some(g) = by else { return false };
     let Some(way) = named_way(cx.s(), cx.cards(), g, player) else { return false };
-    if way.what.spell_effects.is_empty() {
+    if way.what.spell_effects.is_empty() && way.what.gains.is_none() {
         return false;
     }
-    let words = way.words.unwrap_or_else(|| cantrip_api::words(cx.cards(), cx.s(),g.object));
+    let words = way_words(cx, &way);
+    let timestamp = way_timestamp(cx, &way);
     for &kind in way.what.spell_effects {
-        let timestamp = cx.st().timestamp();
         let kind = kind.worded(words);
         cx.st().effect_push(ContinuousEffect { source: g.object, controller: player, timestamp, affected: spell, kind, duration: Duration::Indefinite, words: Words::NONE });
     }
-    !way.what.spell_effects.is_empty()
+    if let Some(n) = way.what.gains {
+        give_ability(cx, g.object, player, spell, AbilityRef::delayed(g.ability.card, n), timestamp, words);
+    }
+    true
+}
+
+/// The words of the text that gives `way`: a resolved ability's as it resolved, a static ability's source's now.
+fn way_words(cx: &Cx, way: &Given<GrantedWay>) -> Words {
+    way.words.unwrap_or_else(|| cantrip_api::words(cx.cards(), cx.s(), way.source))
+}
+
+/// The timestamp of what `way` does to a spell cast or a land played by it. A static ability's is a continuous effect from
+/// that ability (CR 611.3d), so it has that ability's timestamp (CR 613.7a, `rule_timestamp`), and a new one with it
+/// (`GameState::give_new_timestamp`) - Titania's Song newer than Serra Paragon takes the ability from a Mox cast by it.
+/// A resolved ability's begins as the spell is put on the stack (CR 611.2f, 601.2a).
+fn way_timestamp(cx: &mut Cx, way: &Given<GrantedWay>) -> u32 {
+    if way.words.is_some() {
+        return cx.st().timestamp();
+    }
+    rule_timestamp(cx, way.source, way.grant.ability)
+}
+
+/// "[Such] spells you cast gain [ability] as you cast them" (`CardDef::spell_gains`, CR 610.5, 601.2a): `spell`, put on the
+/// stack by `player` as the face it is cast as, gains each such ability a permanent gives it now - before its modes, costs
+/// and targets are announced, and whatever it is then cast for. It keeps them, and so does the permanent it becomes (CR
+/// 400.7a-b, `ops::carry_effects`), whether or not what gave them is still there. Given as it is cast (`cast`), and to the
+/// spell it would be as it is judged before (`ops::as_cast`). One-shot effects (CR 610.5), so they are as old as the cast, not
+/// as what made them. Whether there were any.
+pub(crate) fn give_spell_gains(cx: &mut Cx, player: PlayerId, spell: ObjectId) -> bool {
+    let gained: Vec<(ObjectId, PlayerId, AbilityRef)> = static_rules::spell_gainers(cx)
+        .flat_map(|(source, controller, def, by)| {
+            let asker = Asker { instance: None, source, controller, by, spell: false };
+            let cx = &*cx;
+            def.spell_gains
+                .iter()
+                .filter(move |gain| (gain.gains)(cx, &asker, spell, player))
+                .map(move |gain| (source, controller, AbilityRef::delayed(cx.card_id(def), gain.ability)))
+        })
+        .collect();
+    for &(source, controller, ability) in &gained {
+        let words = cantrip_api::words(cx.cards(), cx.s(), source);
+        let timestamp = cx.st().timestamp();
+        give_ability(cx, source, controller, spell, ability, timestamp, words);
+    }
+    !gained.is_empty()
+}
+
+/// `affected`, a spell being cast or a land played, gains `ability` from `source`, controlled by `controller`, whose text has
+/// `words`: with no duration stated, it lasts for the rest of the game (CR 611.3d), on a spell and the permanent it becomes.
+fn give_ability(cx: &mut Cx, source: ObjectId, controller: PlayerId, affected: ObjectId, ability: AbilityRef, timestamp: u32, words: Words) {
+    let kind = EffectKind::AddAbility(ability);
+    cx.st().effect_push(ContinuousEffect { source, controller, timestamp, affected, kind, duration: Duration::Indefinite, words });
+    // A static ability given to it that affects other objects makes it, as a permanent, a source of static abilities.
+    if matches!(cx.cards().ability(ability), AbilityDef::Static(s) if !s.own) {
+        cx.st().see_statics();
+    }
 }
 
 fn named_exile_cast(s: &GameState, cards: &CardTable, g: Grant) -> Option<Given<ExileCast>> {
@@ -14996,8 +15062,9 @@ pub fn act(cx: &mut Cx, player: PlayerId) -> R<Flow> {
                 if let Some(way) = way
                     && let Some(n) = way.what.gains
                 {
-                    let ability = AbilityRef::delayed(way.grant.ability.card, n);
-                    Game::add_effect(cx, land, land, EffectKind::AddAbility(ability), Duration::Indefinite);
+                    let (timestamp, words) = (way_timestamp(cx, &way), way_words(cx, &way));
+                    give_ability(cx, way.source, player, land, AbilityRef::delayed(way.grant.ability.card, n), timestamp, words);
+                    cx.state_changed();
                 }
             }
         }
@@ -15368,14 +15435,6 @@ fn cast(
         let by_own = other_permissions.is_empty() || choose_own_flash(cx, player, spell, &other_permissions)?;
         cx.st().update_obj(spell, |o| o.marks.untimely_by_own_flash = by_own);
     }
-    // "If you do, it gains ...": the spell carries it to the permanent it becomes, from the way a permanent gives it was cast
-    // by (Serra Paragon's, its permission or its cost).
-    if let Some(g) = by.by
-        && let Some(n) = named_way(cx.s(), cx.cards(), g, player).and_then(|w| w.what.gains)
-    {
-        let ability = AbilityRef::delayed(g.ability.card, n);
-        cx.st().update_obj(spell, |o| o.marks.gains = Some(ability));
-    }
     // "If you cast a spell this way, ...": the replacement effect the way's static ability makes about the spell
     // (`GrantedWay::spell_replacement`, CR 614.1) or an exile permission's (`ExileCast::spell_replacement`), or the
     // top-of-library rule's (`PlayRule::LibraryTopSpells`, whose permission is its caster's), named with the card whose way
@@ -15387,7 +15446,8 @@ fn cast(
         cx.st().effect_push(ContinuousEffect { source: g.object, controller, timestamp, affected: spell, kind, duration: Duration::Indefinite, words: Words::NONE });
         cx.state_changed();
     }
-    // "If you cast a spell this way, it is a [subtype] in addition to its other types": as the offer judged it (`ops::as_cast`).
+    // "If you cast a spell this way, it is a [subtype] in addition to its other types", "if you do, it gains [ability]" (Serra
+    // Paragon): as the offer judged it (`ops::as_cast`).
     if give_way_spell_effects(cx, by.by, player, spell) {
         cx.state_changed();
     }
@@ -15415,6 +15475,10 @@ fn cast(
     if inset.is_some() || back.is_some() || bestow.is_some() || half.is_some() || prototyped.is_some() || mutating.is_some() {
         let cards = cx.cards();
         cx.st().update_obj(spell, |o| ops::put_as_face(cards, o, face));
+    }
+    // "[Such] spells you cast gain [ability] as you cast them" (CR 610.5): the spell is on the stack as what it is cast as.
+    if give_spell_gains(cx, player, spell) {
+        cx.state_changed();
     }
     let mut item = stack_item(StackKind::Spell, spell, AbilityRef { card: face, index: u8::MAX }, player, targets);
     item.way = way;
@@ -16033,10 +16097,14 @@ fn cast(
         }
         restrictions |= a.restrictions;
     }
-    // CR 106.6: a creature spell paid for with mana that gives it haste has haste once it resolves; a spell paid for with
-    // mana that makes it uncounterable can't be countered.
+    // CR 106.6: a creature spell paid for with mana that gives it haste gains haste until end of turn, and so has the
+    // permanent it becomes (CR 400.7a; Arena of Glory's ruling: "each of those spells (and resulting creatures)"); a spell
+    // paid for with mana that makes it uncounterable can't be countered.
     if restrictions & MANA_GIVES_HASTE != 0 && cx.chars(spell).is(CardType::Creature) {
-        cx.st().update_obj(spell, |o| o.marks.gains_haste = true);
+        let timestamp = cx.st().timestamp();
+        let kind = EffectKind::AddKeywords(Keywords::of(&[Keyword::Haste]));
+        cx.st().effect_push(ContinuousEffect { source: spell, controller: player, timestamp, affected: spell, kind, duration: Duration::EndOfTurn, words: Words::NONE });
+        cx.state_changed();
     }
     if restrictions & MANA_MAKES_UNCOUNTERABLE != 0 {
         cx.st().update_obj(spell, |o| o.marks.cant_be_countered = true);

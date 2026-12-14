@@ -860,7 +860,6 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
                     if cx.s().obj(item.object).became.is_some_and(|token| cx.s().obj(token).zone.is(ZoneKind::Battlefield)) {
                         end_step_riders(cx, &item);
                     }
-                    gained_as_cast(cx, item.object);
                 }
             } else {
                 // A permanent spell whose sneak cost was paid enters tapped and attacking what the creature returned to
@@ -971,7 +970,6 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
                         });
                     }
                 }
-                gained_as_cast(cx, item.object);
             }
             // It has resolved (CR 608.2, 608.3), for the history: paradigm's "the first time a spell you control with this
             // spell's name has resolved this game" (CR 702.192a).
@@ -1008,25 +1006,6 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
         }
     }
     Ok(Flow::Done)
-}
-
-/// What a permanent spell gained as it was cast, the permanent it became has (CR 400.7a): a card's, or a token's, of a copy that
-/// was cast (CR 707.12).
-fn gained_as_cast(cx: &mut Cx, spell: ObjectId) {
-    // A creature spell paid for with mana that gives it haste has it until end of turn (CR 106.6).
-    if cx.s().obj(spell).marks.gains_haste
-        && let Some(new) = cx.s().obj(spell).became
-        && cx.s().obj(new).zone.is(ZoneKind::Battlefield)
-    {
-        Game::add_effect(cx, new, new, EffectKind::AddKeywords(Keywords::of(&[Keyword::Haste])), Duration::EndOfTurn);
-    }
-    // A granted way's "if you do, it gains ...": the permanent has the ability from then on.
-    if let Some(ability) = cx.s().obj(spell).marks.gains
-        && let Some(new) = cx.s().obj(spell).became
-        && cx.s().obj(new).zone.is(ZoneKind::Battlefield)
-    {
-        Game::add_effect(cx, new, new, EffectKind::AddAbility(ability), Duration::Indefinite);
-    }
 }
 
 /// Records that `item` has resolved (CR 608.2n, 608.3), as the last thing it did, with it as the record's cause; where in the

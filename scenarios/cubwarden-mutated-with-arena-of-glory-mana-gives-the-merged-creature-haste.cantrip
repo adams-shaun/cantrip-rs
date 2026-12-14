@@ -1,0 +1,40 @@
+# A mutating creature spell paid for with Arena of Glory's mana gains haste until end of turn (CR 106.6), and the permanent it
+# merges with has it: the effects on the spell apply to the permanent it becomes (CR 400.7a, 702.140c). Ornithopter was cast this
+# turn; with Cubwarden on top of it the merged creature has haste, and is not summoning sick.
+
+[Bot1 Deck]
+Mountain
+Arena of Glory
+Mox Pearl
+Mox Pearl
+Ornithopter
+Cubwarden
+Island x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mountain.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Arena of Glory.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Ornithopter.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Pearl#1.Activate
+Bot1.Battlefield.Mox Pearl#2.Activate
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Arena of Glory.Activate(Ability: Exert)
+Bot1.Hand.Cubwarden.Cast(Ornithopter; Ability: Mutate)
+Bot1.Pass
+Bot1.Modes(1)
+Bot1.Pass
+[T3 Bot1.Main2]
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Cubwarden.SummoningSick = false
+Bot1.Battlefield.Cubwarden.Keywords = Flying; Haste; Lifelink; Mutate

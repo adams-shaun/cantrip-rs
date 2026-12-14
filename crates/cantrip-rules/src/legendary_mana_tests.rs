@@ -105,7 +105,7 @@ fn cast_with(restriction: ManaRestriction) -> (Game, ObjectId) {
 #[test]
 fn it_casts_a_legendary_spell_and_does_nothing_to_it() {
     let (g, spell) = cast_with(ManaRestriction::LegendarySpells);
-    assert!(!g.state.obj(spell).marks.cant_be_countered && !g.state.obj(spell).marks.gains_haste);
+    assert!(!g.state.obj(spell).marks.cant_be_countered && !g.state.effects.iter().any(|e| e.affected == spell));
 }
 
 /// The positive control: the same payment with Delighted Halfling's mana is what makes a spell uncounterable.

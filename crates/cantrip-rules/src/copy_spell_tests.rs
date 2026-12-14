@@ -26,10 +26,10 @@ fn a_copy_of_a_spell_made_uncounterable_and_hasty_by_its_mana_is_neither() {
     let mut game = Game::new(table, &Setup { decks: vec![Vec::new(), Vec::new()], ..Default::default() });
     let spell = game.state.push_obj(Obj::new(table.id_of(&BEAST), YOU, Zone::STACK));
     game.state.zone_push(Zone::STACK, spell);
-    game.state.update_obj(spell, |o| {
-        o.marks.cant_be_countered = true;
-        o.marks.gains_haste = true;
-    });
+    game.state.update_obj(spell, |o| o.marks.cant_be_countered = true);
+    let haste = EffectKind::AddKeywords(Keywords::of(&[Keyword::Haste]));
+    let timestamp = game.state.timestamp();
+    game.state.effect_push(ContinuousEffect { source: spell, controller: YOU, timestamp, affected: spell, kind: haste, duration: Duration::EndOfTurn, words: Words::NONE });
     game.state.stack_push(stack_item(StackKind::Spell, spell, AbilityRef { card: table.id_of(&BEAST), index: 0 }, YOU, &[]));
     game.state.update_turn(|t| {
         t.active = YOU;
@@ -39,8 +39,9 @@ fn a_copy_of_a_spell_made_uncounterable_and_hasty_by_its_mana_is_neither() {
     let copy = ops::copy_spell(&mut cx(&mut game), spell, YOU, false).ok().flatten().expect("the spell is copied");
     assert_ne!(copy, spell);
     let (original, copied) = (game.state.obj(spell).marks, game.state.obj(copy).marks);
-    assert!(original.cant_be_countered && original.gains_haste, "the original keeps what its mana gave it");
-    assert!(!copied.cant_be_countered && !copied.gains_haste, "the copy keeps what only the original's mana gave it");
+    let hasty = |id| crate::layers::chars(game.cards, &game.state, &game.log, id).has(Keyword::Haste);
+    assert!(original.cant_be_countered && hasty(spell), "the original keeps what its mana gave it");
+    assert!(!copied.cant_be_countered && !hasty(copy), "the copy keeps what only the original's mana gave it");
     assert_eq!(game.state.stack.len(), 2);
 }
 

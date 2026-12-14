@@ -125,12 +125,6 @@ pub(crate) fn merge(cx: &mut Cx, item: &StackItem, target: ObjectId) -> R<()> {
     cx.instruction(
         |cx| {
             ops::carry_effects(cx, spell, target);
-            if card.marks.gains_haste {
-                Game::add_effect(cx, target, target, EffectKind::AddKeywords(Keywords::of(&[Keyword::Haste])), Duration::EndOfTurn);
-            }
-            if let Some(ability) = card.marks.gains {
-                Game::add_effect(cx, target, target, EffectKind::AddAbility(ability), Duration::Indefinite);
-            }
             cx.state_changed();
         },
         |_| true,

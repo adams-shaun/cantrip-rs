@@ -1,0 +1,52 @@
+# Serra Paragon's "If you do, it gains 'When this permanent is put into a graveyard from the battlefield, exile it and you gain 2
+# life'" is a continuous effect from its static ability (CR 611.3d), with Serra Paragon's timestamp (CR 613.7a). Titania's Song
+# ("Each noncreature artifact loses all abilities and becomes an artifact creature with power and toughness each equal to its
+# mana value") came after it, so it takes that ability from a Mox Pearl cast this way (CR 613.7): the 0/0 goes to the graveyard
+# (CR 704.5f) and stays there, and Bot1 gains no life. So does Seat of the Synod, a land played this way two turns later.
+
+[Bot1 Deck]
+Seat of the Synod
+Black Lotus
+Serra Paragon
+Mox Pearl
+Forest
+Black Lotus
+Titania's Song
+Forest x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Seat of the Synod.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Seat of the Synod.Activate
+Bot1.Hand.Serra Paragon.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Titania's Song.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Graveyard = Mox Pearl; Seat of the Synod; Black Lotus; Black Lotus
+Bot1.Graveyard.Mox Pearl.Cast(Ability: Once during each of your turns)
+Bot1.Pass
+[T3 Bot1.Main2]
+? Bot1.Graveyard = Mox Pearl; Seat of the Synod; Black Lotus; Black Lotus
+[T5 Bot1.Main1]
+Bot1.Graveyard.Seat of the Synod.Play(Ability: Once during each of your turns)
+[T5 Bot1.Main2]
+
+[Expect]
+Turn = 5
+Bot1.Life = 20
+Bot1.Graveyard = Seat of the Synod; Mox Pearl; Black Lotus; Black Lotus
+Bot1.Battlefield = Forest; Serra Paragon; Titania's Song

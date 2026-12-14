@@ -2813,8 +2813,10 @@ pub struct GrantedWay {
     /// card too, and any `Some` allows the play (the land has no cost). It uses the land drop, and the history marks the
     /// use as it marks a cast's, so "once during each of your turns" is shared between the play and the casts. Serra Paragon.
     pub lands: bool,
-    /// "If you do, it gains [ability]": the index in the granting card's `delayed` abilities of the ability the permanent
-    /// resulting from the play or the cast has from then on (CR 400.7a, 113.6). Serra Paragon's exile-and-gain-2-life.
+    /// "If you do, it gains [ability]": the index in the granting card's `delayed` abilities of the ability the spell cast or
+    /// the land played this way has from then on (CR 611.3d): the spell gains it as it is put on the stack (CR 601.2a), and the
+    /// permanent it becomes has it as it enters (CR 400.7a-b), whether or not the permanent that gave the way is still there.
+    /// Serra Paragon's exile-and-gain-2-life. An ability the spell gains whatever it is cast for is a `SpellGain`.
     pub gains: Option<u8>,
     /// The way is flashback the permanent gives the card ("each instant and sorcery card in your graveyard has flashback",
     /// CR 702.34a): a spell cast this way is exiled instead of put anywhere else any time it would leave the stack, whether
@@ -2897,6 +2899,22 @@ impl GrantedWay {
         additional_choice: &[],
         spell_effects: &[],
     };
+}
+
+/// A static ability by which spells gain an ability as they are cast (CR 610.5, 601.2a): "Elemental permanent spells you cast
+/// from your hand gain evoke {4} as you cast them" (Ashling, the Limitless: evoke's triggered ability, its cost a `GrantedWay`),
+/// "creature spells you cast gain offspring {2} as you cast them" (Zinnia, Valley's Voice). It is a one-shot effect, made once as
+/// the spell is put on the stack, whatever the spell is then cast for: the spell has the ability there, and the permanent it
+/// becomes has it as it enters (CR 400.7a-b, 611.3d), though the permanent that gave it has left or lost its abilities since. A
+/// copy of the spell has not (CR 707.2). "Spells you cast have [ability]" is a `StaticDef` instead, which lasts only while it
+/// applies.
+#[derive(Clone, Copy)]
+pub struct SpellGain {
+    /// Whether the spell, on the stack as the face it is cast as, gains the ability, cast by this player: "Elemental permanent
+    /// spells you cast from your hand" (`cantrip_mechanics::cast_from_your_hand`; not `Obj::cast_from`, which is any hand).
+    pub gains: fn(&dyn Query, &Asker, ObjectId, PlayerId) -> bool,
+    /// The ability: its index in the card's `delayed` abilities.
+    pub ability: u8,
 }
 
 /// What a static ability lets a spell be cast for rather than its mana cost (CR 118.9, `SpellAlternative::cost`).
@@ -4688,6 +4706,9 @@ pub struct CardDef {
     pub ability_alternatives: &'static [AbilityAlternative],
     /// Ways it gives cards in graveyards to be cast, while it is on the battlefield (CR 604, 118.9).
     pub granted_ways: &'static [GrantedWay],
+    /// Abilities it gives spells as they are cast, while it is on the battlefield with its abilities (CR 610.5): "Elemental
+    /// permanent spells you cast from your hand gain evoke {4} as you cast them".
+    pub spell_gains: &'static [SpellGain],
     /// Alternative costs it gives the spells a player casts, from wherever they are cast, while it is on the battlefield
     /// with its abilities (CR 118.9, 601.2b): Dracogenesis's "you may cast Dragon spells without paying their mana costs".
     pub spell_alternatives: &'static [SpellAlternative],
@@ -5124,6 +5145,7 @@ impl CardDef {
         grants_pay_with: &[],
         ability_alternatives: &[],
         granted_ways: &[],
+        spell_gains: &[],
         spell_alternatives: &[],
         lasting_spell_alternatives: &[],
         lasting_ways: &[],

@@ -1389,7 +1389,7 @@ fn granted_statics(cards: &CardTable, object_timestamp: u32, fx: &[ContinuousEff
 /// timestamp its effect has (CR 613.7a: the later of the object's, `object_timestamp`, and the granting effect's) and the
 /// effect as its giver. A grant of the same ability twice is two. What a static ability took is not looked at: the caller
 /// asks the object's abilities for that. The granted static abilities the layers apply (`granted_statics`,
-/// `granted_to_others`) and a given play rule's timestamp (`actions::play_rule_timestamp`) are read from here.
+/// `granted_to_others`) and a given play rule's or way's timestamp (`actions::rule_timestamp`) are read from here.
 pub(crate) fn effect_grants<'a>(
     object_timestamp: u32,
     fx: impl Iterator<Item = &'a ContinuousEffect>,

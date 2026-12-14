@@ -2244,8 +2244,9 @@ pub(crate) fn put_as_face(cards: &CardTable, o: &mut Obj, face: CardId) {
 /// it is cast as alone (CR 709.3 a split card's half, 716.3 an Adventure, 712.6 a double-faced card's back, 721.3 an Omen)
 /// and under its caster's control, so what may be targeted is judged on it there: with every effect that applies to it on
 /// the stack - static abilities that read the zone or the controller among them - and none of those on the card where it is
-/// (CR 400.7) - but those the way it is cast by (`by`) gives the spell as it is cast (`GrantedWay::spell_effects`, The Tomb
-/// of Aclazotz's "is a Vampire in addition to its other types"). Worked out by putting it there for the moment of the
+/// (CR 400.7) - but those the spell is given as it is cast: by the way it is cast by (`by`, `GrantedWay::spell_effects`, The
+/// Tomb of Aclazotz's "is a Vampire in addition to its other types"; `GrantedWay::gains`), and by what gives spells abilities
+/// as they are cast (`CardDef::spell_gains`). Worked out by putting it there for the moment of the
 /// question, as the cast does, and taking that back. The object is the card's own (no new object), so what `f` asks of
 /// `card` it asks of the spell.
 pub(crate) fn as_cast<T>(cx: &mut Cx, card: ObjectId, face: Option<CardId>, by: Option<Grant>, player: PlayerId, f: impl FnOnce(&mut Cx) -> T) -> T {
@@ -2272,6 +2273,7 @@ pub(crate) fn as_cast<T>(cx: &mut Cx, card: ObjectId, face: Option<CardId>, by: 
     let ability = AbilityRef { card: face.unwrap_or(cx.s().obj(card).card), index: u8::MAX };
     cx.st().stack_push(crate::actions::stack_item(StackKind::Spell, card, ability, player, &[]));
     crate::actions::give_way_spell_effects(cx, by, player, card);
+    crate::actions::give_spell_gains(cx, player, card);
     note_statics(cx, card);
     let done = f(cx);
     cx.st().revert(mark);
@@ -4029,16 +4031,17 @@ pub fn copy_spell_as(cx: &mut Cx, spell: ObjectId, copier: PlayerId, new_targets
     obj.commander_id = None;
     obj.commander_return_pending = false;
     // A copy was paid for by no one: no mana spent (CR 707.10), so none of what mana does to the spell it pays for
-    // (CR 106.6: Cavern of Souls' "can't be countered", Arena of Glory's haste) is the copy's.
+    // (CR 106.6: Cavern of Souls' "can't be countered") is the copy's. What the original gained as it was cast (Arena of
+    // Glory's haste, Serra Paragon's ability) is an effect on the original alone, and no copiable value (CR 707.2).
     obj.spent = ManaPool::default();
     // Nor was it cast (CR 707.10): it was cast from no zone (Sevinne's Reclamation's copy, not cast from a graveyard,
     // does not copy itself), at no time (Necromancy's "if you cast it any time a sorcery couldn't have been cast"),
-    // and by no way a permanent gave, so it gains nothing such a way gives (Serra Paragon's). What was chosen and
+    // and by no way a permanent gave. What was chosen and
     // paid as the original was cast is the copy's too: X, kicks, other additional costs, gift and the alternative
     // cost (`x`, `kicked`, `paid`, `gift`, `cast_way`), with its copiable values (`card`, `copy`, CR 707.2) and the
     // face it is (`transformed`, `face_down`). Its object was never cast, so the history has no cast of it either.
     obj.cast_from = None;
-    obj.marks = Marks { cant_be_countered: false, gains_haste: false, untimely_by_own_flash: false, gains: None, ..original.marks };
+    obj.marks = Marks { cant_be_countered: false, untimely_by_own_flash: false, ..original.marks };
     (obj.card_copy, obj.prepared_from, obj.prepared, obj.became) = (true, None, false, None);
     // A new object, with no counters (CR 707.2: counters are not copied).
     obj.clear_counters();

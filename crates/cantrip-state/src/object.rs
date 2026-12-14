@@ -222,12 +222,6 @@ pub struct Marks {
     /// The player protecting a battle (CR 310.9): chosen as it entered (CR 310.9a), the defending player of what
     /// attacks it (CR 310.9d) and the only one who may block that.
     pub protector: Option<PlayerId>,
-    /// A creature spell paid for with mana that makes it gain haste (CR 106.6): the permanent it becomes has haste
-    /// until end of turn.
-    pub gains_haste: bool,
-    /// An ability the permanent a spell becomes gains (a granted way's "if you do, it gains ...", Serra Paragon): a delayed
-    /// ability of the card that gave the way, added as the spell resolves.
-    pub gains: Option<AbilityRef>,
     /// A spell cast at a time a sorcery could not have been cast (CR 307.1, 117.1a) by its card's own "you may cast this spell
     /// as though it had flash" (`CardDef::cast_as_though_flash`) - not by another permission its caster chose (CR 601.3), nor by
     /// an effect as it resolves: what Necromancy's "if you cast it any time a sorcery couldn't have been cast" asks
@@ -800,8 +794,6 @@ impl Obj {
             solved: _,
             ring_bearer: _,
             protector: _,
-            gains_haste: _,
-            gains: _,
             untimely_by_own_flash: _,
             cant_be_countered: _,
             saddled_turn: _,

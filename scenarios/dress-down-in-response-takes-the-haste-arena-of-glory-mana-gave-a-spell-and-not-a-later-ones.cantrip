@@ -1,0 +1,51 @@
+# Arena of Glory: "If that mana is spent on a creature spell, it gains haste until end of turn." The spell gains it as it is
+# cast (CR 106.6, 601.2h), and the creature it becomes has it by the same effect (CR 400.7a), as old as that. Bot2
+# casts Dress Down ("Creatures lose all abilities") with the first Orcish Lumberjack on the stack: its effect is the newer (CR 613.7), so that
+# Lumberjack enters without haste. The second is cast for the Arena's other {R} with Dress Down there: its haste is the
+# newer, and it has it.
+
+[Bot1 Deck]
+Mountain
+Arena of Glory
+Orcish Lumberjack
+Orcish Lumberjack
+Island x16
+
+[Bot2 Deck]
+Island
+Mox Sapphire
+Dress Down
+Island x17
+
+[Actions]
+Bot1.Hand.Mountain.Play
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Hand.Mox Sapphire.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Arena of Glory.Play
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Arena of Glory.Activate(Ability: Exert)
+Bot1.Hand.Orcish Lumberjack.Cast
+Bot1.Pass
+Bot2.Battlefield.Island.Activate
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Dress Down.Cast
+Bot2.Pass
+Bot1.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield = Dress Down; Island; Mox Sapphire
+? Bot1.Battlefield.Orcish Lumberjack.SummoningSick = true
+Bot1.Hand.Orcish Lumberjack.Cast
+Bot1.Pass
+[T3 Bot1.Main2]
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Orcish Lumberjack#1.SummoningSick = true
+Bot1.Battlefield.Orcish Lumberjack#1.Keywords = (absent)
+Bot1.Battlefield.Orcish Lumberjack#2.SummoningSick = false
+Bot1.Battlefield.Orcish Lumberjack#2.Keywords = Haste

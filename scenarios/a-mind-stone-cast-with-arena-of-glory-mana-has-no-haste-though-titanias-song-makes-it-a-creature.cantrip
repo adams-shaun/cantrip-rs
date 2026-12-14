@@ -1,0 +1,39 @@
+# Arena of Glory's mana gives haste to the creature spell it is spent on, not to a spell that is none though it becomes a
+# creature (its ruling of 2024-06-07: "spent on a noncreature spell that becomes a creature later in the turn, that creature
+# won't have haste"): Mind Stone is an artifact spell, and only as a permanent is it Titania's Song's 2/2 creature.
+
+[Bot1 Deck]
+Mountain
+Black Lotus
+Gleemox
+Titania's Song
+Arena of Glory
+Mind Stone
+Island x14
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Gleemox.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Gleemox.Activate(Color: Green)
+Bot1.Hand.Titania's Song.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Arena of Glory.Play
+Bot1.Battlefield.Mountain.Activate
+Bot1.Battlefield.Arena of Glory.Activate(Ability: Exert)
+Bot1.Hand.Mind Stone.Cast
+Bot1.Pass
+[T3 Bot1.Main2]
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Mind Stone.Power = 2
+Bot1.Battlefield.Mind Stone.Keywords = (absent)
+Bot1.Battlefield.Mind Stone.SummoningSick = true

@@ -1,0 +1,69 @@
+# Serra Paragon: "If you do, it gains 'When this permanent is put into a graveyard from the battlefield, exile it and you gain 2
+# life.'" The spell cast gains it as it is cast, and the permanent it becomes has it by the same effect (CR 400.7a, 611.3d). Bot2
+# casts Dress Down ("Creatures lose all abilities") with that Ornithopter on the stack: the newer effect (CR 613.7) takes the
+# ability from the creature, so when Lightning Bolt kills it, it stays in the graveyard and Bot1 gains nothing.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Ruby
+Faithless Looting
+Serra Paragon
+Plains
+Plains
+Mishra's Workshop
+Ornithopter
+Plains x20
+
+[Bot2 Deck]
+Island
+Mox Sapphire
+Mox Ruby
+Dress Down
+Lightning Bolt
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot1.Choose(Mishra's Workshop; Ornithopter)
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Serra Paragon.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Island.Play
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Graveyard.Ornithopter.Cast(Ability: Once during each of your turns)
+Bot1.Pass
+Bot2.Battlefield.Island.Activate
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Dress Down.Cast
+Bot2.Pass
+Bot1.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield = Mox Pearl; Mox Ruby; Ornithopter; Serra Paragon
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Ornithopter)
+Bot2.Pass
+Bot1.Pass
+
+[Expect]
+Turn = 3
+Bot1.Life = 20
+Bot1.Graveyard = Ornithopter; Black Lotus; Faithless Looting; Mishra's Workshop

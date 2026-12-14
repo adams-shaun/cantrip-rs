@@ -1830,7 +1830,9 @@ impl GameState {
     /// Gives a permanent already on the battlefield a new timestamp, as the rules give one to an Aura, Equipment or
     /// Fortification that becomes attached (CR 613.7e), a permanent that turns face up or face down (CR 613.7f) and a
     /// double-faced permanent that transforms or converts (CR 613.7g). The continuous effects of its static abilities read
-    /// it, the later of it and their givers' where they were given (CR 613.7a, the layers' `collect_entries`). Its counters
+    /// it, the later of it and their givers' where they were given (CR 613.7a, the layers' `collect_entries`); one such an
+    /// ability put on a spell or a land, kept with the timestamp the permanent had (`actions::way_timestamp`, CR 611.3d: what
+    /// Serra Paragon gives), gets the new one too. No other effect has a permanent's timestamp. Its counters
     /// keep theirs (CR 613.7c): keyword counters it entered with, which read the permanent's own timestamp
     /// (`counter_stamp`), are given that one as their own first. Journalled, and a layer input.
     pub fn give_new_timestamp(&mut self, id: ObjectId) {
@@ -1844,6 +1846,12 @@ impl GameState {
             self.log(Undo::CounterStampsSet(old));
         }
         let timestamp = self.timestamp();
+        for at in 0..self.effects.len() {
+            let e = self.effects[at];
+            if e.source == id && e.timestamp == obj.timestamp {
+                self.effect_set(at, ContinuousEffect { timestamp, ..e });
+            }
+        }
         self.update_obj(id, |o| o.timestamp = timestamp);
     }
 

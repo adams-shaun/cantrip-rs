@@ -277,7 +277,7 @@ fn what_the_assisting_players_mana_does_to_a_spell_it_does_to_this_one() {
     pay_rest(&mut g);
     let spell = g.state.stack.last().expect("the spell").object;
     assert_eq!(g.state.player(THEM).pool.total(), 0, "their {{R}} paid {{1}}");
-    assert!(g.state.obj(spell).marks.gains_haste, "the mana they spent gives it haste");
+    assert!(crate::layers::chars(g.cards, &g.state, &g.log, spell).has(Keyword::Haste), "the mana they spent gives it haste");
 }
 
 /// CR 702.132a: the assisting player pays what they announced; the spell is not theirs to take back while they pay it.

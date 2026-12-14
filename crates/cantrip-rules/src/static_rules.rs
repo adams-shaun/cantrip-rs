@@ -972,6 +972,12 @@ pub fn flash_granters(cx: &Cx) -> Vec<(ObjectId, PlayerId, &'static CardDef, Opt
     sources(cx, |d| !d.flash_rules.is_empty()).collect()
 }
 
+/// The permanents whose static abilities give spells abilities as they are cast (`CardDef::spell_gains`, CR 610.5): found from
+/// the battlefield, as `flash_granters` are, and empty in nearly every game.
+pub fn spell_gainers<'a>(cx: &'a Cx) -> impl Iterator<Item = (ObjectId, PlayerId, &'static CardDef, Option<Linked>)> + 'a {
+    sources(cx, |d| !d.spell_gains.is_empty())
+}
+
 /// Whether one of the `granters` (from `flash_granters`) lets `player` cast `spell` as though it had flash (CR 307.5, 601.3b,
 /// 702.8), asked of the spell it would be on the stack under `player` (CR 601.3e, `actions::SpellsAsCast`).
 pub fn grants_flash(q: &dyn Query, granters: &[(ObjectId, PlayerId, &'static CardDef, Option<Linked>)], player: PlayerId, spell: ObjectId) -> bool {
