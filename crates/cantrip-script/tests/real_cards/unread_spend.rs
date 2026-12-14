@@ -1,6 +1,7 @@
 //! A `Spend:` unit no question takes - the pool pays the cost one way only, so the engine asks nothing (CR 601.2h) - must
 //! agree with the mana the payment spent, as the history records it (`Event::ManaSpent`): its type, and the source it
-//! names. The units are matched as a whole, in any order; one that disagrees fails its line once the cast is over.
+//! names. The units are matched as a whole, in any order; one that disagrees fails its line once the cast is over, saying what
+//! was spent in the words a unit is named by, what its source was as it made the mana among them (`SourceKind`, CR 106.3).
 
 use cantrip_script::{GameScript, ScriptFailure, run};
 
@@ -29,8 +30,8 @@ fn a_unit_that_disagrees_with_a_payment_made_one_way_fails_its_line() {
     let f = bears(&GREEN_AND_BLACK, "G, G").expect_err("one {G} was spent, and a {B}");
     assert!(
         f.message.contains("line 17: Bot1.Hand.Grizzly Bears.Cast(Spend: G, G) names Spend: G, G, which no question took")
-            && f.message.contains("{G} from Mox Emerald")
-            && f.message.contains("{B} from Mox Jet"),
+            && f.message.contains("{G} ArtifactSource Artifact from Mox Emerald")
+            && f.message.contains("{B} ArtifactSource Artifact from Mox Jet"),
         "{}",
         f.report
     );
@@ -65,7 +66,7 @@ fn each_line_s_units_are_matched_with_what_its_own_payment_spent() {
     );
     let f = bolt_with_bluffs("R", "R").expect_err("the Bluffs' cost was paid with {U}");
     assert!(
-        f.message.contains("line 16: ") && f.message.contains("the mana the mana cost of Cascade Bluffs's mana ability spent") && f.message.contains("it spent {U} from Island"),
+        f.message.contains("line 16: ") && f.message.contains("the mana the mana cost of Cascade Bluffs's mana ability spent") && f.message.contains("it spent {U} BasicLand from Island"),
         "{}",
         f.report
     );
