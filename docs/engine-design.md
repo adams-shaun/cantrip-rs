@@ -5178,7 +5178,8 @@ share a value. The state-based action keeps the unique newest interval, or puts
 all Worlds into their owners' graveyards if newest is tied. World age is
 preserved through phasing and refreshed after actually losing and regaining the
 supertype. The interval's relative order and ties are included in canonical loop
-identity; absolute timestamp magnitudes are not.
+identity; absolute timestamp magnitudes are not, nor is the interval of a
+permanent that has left, which no rule reads.
 
 Synchronization follows whole instructions, ungrouped characteristics changes
 and recorded event batches. History-sensitive type-layer abilities are

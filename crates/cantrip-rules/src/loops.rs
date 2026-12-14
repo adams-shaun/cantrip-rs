@@ -299,8 +299,10 @@ impl<'a> Canon<'a> {
         Canon { s, number, stamps }
     }
 
-    fn rank(&self, t: u32) -> usize {
-        self.stamps.binary_search(&t).unwrap_or(usize::MAX)
+    /// Where `t` comes among the position's timestamps; none if nothing in the position has it. It is written as it is,
+    /// never counted with.
+    fn rank(&self, t: u32) -> Option<usize> {
+        self.stamps.binary_search(&t).ok()
     }
 
     fn id(&self, id: ObjectId) -> Name<'_> {
@@ -340,7 +342,9 @@ impl Hash for Name<'_> {
         let departed = |h: &mut H| {
             let mut o = *s.obj(id);
             o.timestamp = 0;
-            o.world_since = if o.world_since == 0 { 0 } else { (canon.rank(o.world_since) + 1) as u32 };
+            // Since when it was a World is asked only of permanents on the battlefield (CR 704.5k: `settle`, `world::sync`).
+            // That it was one is in its last-known information.
+            o.world_since = 0;
             o.became = None;
             o.last_known = None;
             o.attached_to = None;
@@ -492,11 +496,12 @@ fn write_position<H: Hasher>(s: &GameState, canon: &Canon, h: &mut H, hashed: bo
                 o.exiled.map(|e| (canon.id(e.by), e.text, e.from, e.until_leaves, e.encoded)),
                 o.marks.choices.objects_raw().map(|c| c.map(|c| canon.id(c))),
                 stamp,
+                (o.world_since != 0).then(|| canon.rank(o.world_since)),
                 s.phased_last_known(id).map(|last| LastKnown { id: ObjectId::NONE, blocked_creatures: Default::default(), blocking_creatures: Default::default(), banded_creatures: Default::default(), attacked: Target::None, ..*last }),
             )
                 .hash(h);
             o.timestamp = 0;
-            o.world_since = if o.world_since == 0 { 0 } else { (canon.rank(o.world_since) + 1) as u32 };
+            o.world_since = 0;
             o.became = None;
             o.attached_to = None;
             o.entered_with = None;
@@ -535,7 +540,7 @@ fn write_position<H: Hasher>(s: &GameState, canon: &Canon, h: &mut H, hashed: bo
         i.since = 0;
         i.tapped_since = 0;
         let key = i.instance;
-        (key.acquired.by, if key.acquired.by == AcquiredBy::Own { 0 } else { canon.rank(key.acquired.stamp) },
+        (key.acquired.by, (key.acquired.by != AcquiredBy::Own).then(|| canon.rank(key.acquired.stamp)),
             key.acquired.part, canon.id(key.origin), canon.id(key.granter), key.ordinal, key.static_grant).hash(h);
         i.instance = AbilityAcquisition::OWN;
         i.hash(h);
@@ -676,6 +681,40 @@ mod tests {
         game.state.update_player(PlayerId(1), |p| p.life -= 1);
         let after = print(&game);
         assert!(after.0 != before.0 && after.1 != before.1, "a life total changed");
+    }
+
+    /// CR 704.5k: the world rule asks only the Worlds on the battlefield how long they have been Worlds. So two positions
+    /// that differ only in the interval of one that has left - one a permanent still there shares, one nothing does, or
+    /// none - are the same, while that it was a World (CR 608.2h), and the intervals of those still there, tell two apart.
+    #[test]
+    fn the_world_interval_of_a_permanent_that_left_is_no_part_of_the_position() {
+        let mut game = game();
+        let left = game.state.battlefield()[0];
+        let known = crate::ops::last_known_of(&mut cx(&mut game), left);
+        flicker(&mut game);
+        let stays = game.state.battlefield()[0];
+        let other = game.state.push_obj(Obj::new(game.state.obj(stays).card, PlayerId(1), Zone::BATTLEFIELD));
+        game.state.zone_push(Zone::BATTLEFIELD, other);
+        let (first, second, third) = (game.state.timestamp(), game.state.timestamp(), game.state.timestamp());
+        // `left`, whose ability is on the stack, `stays` and `other` as Worlds since then, and whether `left` was last known one.
+        let position = |intervals: [u32; 3], was_world: bool| {
+            let mut g = game.clone();
+            for (id, since) in [left, stays, other].into_iter().zip(intervals) {
+                g.state.update_obj(id, |o| o.world_since = since);
+            }
+            let row = g.state.last_known_push(LastKnown { supertypes: Supertypes { world: was_world, ..known.supertypes }, ..known });
+            g.state.update_obj(left, |o| o.last_known = Some(row));
+            let canon = Canon::new(&g.state);
+            (fingerprint(&g.state, &canon), words(&g.state, &canon))
+        };
+        let shared = position([second, second, third], true);
+        assert_eq!(position([third, second, third], true), shared, "shared with another permanent still there");
+        assert_eq!(position([first, second, third], true), shared, "an interval nothing still there has");
+        assert_eq!(position([0, second, third], true), shared, "no interval");
+        assert_ne!(position([second, second, third], false), shared, "it was no World");
+        assert_ne!(position([second, third, second], true), shared, "the other World is the newer");
+        assert_ne!(position([second, second, second], true), shared, "the Worlds still there tie");
+        assert_ne!(position([second, 0, third], true), shared, "only one World is still there");
     }
 
     /// CR 104.4b: a question with one legal answer is no choice; one with more is.
