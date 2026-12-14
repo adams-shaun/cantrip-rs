@@ -25,10 +25,10 @@ fn you_cast_a_spell_from_outside_your_hand_once_each_turn(q: &dyn Query, me: &As
 /// spell becomes a token as it resolves (CR 707.10f), keeping the haste it was given.
 fn copy_it(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(spell) = item.subject.object() else { return Ok(()) };
-    if g.history().done(item.object, item.ability, item.controller) || !ask_may(g, item.controller, item.object, Purpose::Ask(&ASK))? {
+    if g.history().done_by(item) || !ask_may(g, item.controller, item.object, Purpose::Ask(&ASK))? {
         return Ok(());
     }
-    g.note_done(item.object, item.ability, item.controller);
+    g.note_done(item);
     if let Some(copy) = g.copy_spell(spell, item.controller, true)?
         && is_permanent_card(&g.chars(copy))
     {

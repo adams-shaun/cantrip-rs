@@ -7,7 +7,7 @@ use cantrip_oracle as oracle;
 /// Each resolution follows its instructions in order (CR 608.2c): the damage happens every time, and the counter is added
 /// only on the second.
 fn landfall(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    let second_resolution = g.history().resolutions(item.object, item.ability) == 1;
+    let second_resolution = g.history().resolutions(item) == 1;
     effects::damage_each_opponent(g, item, 1);
     if second_resolution {
         g.add_counters(item.object, CounterKind::PlusOne, 1);

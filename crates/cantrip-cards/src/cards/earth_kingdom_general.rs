@@ -16,10 +16,10 @@ fn you_put_plus_one_counters(q: &dyn Query, me: &Asker, event: &Event) -> Option
 /// ability this turn - asked again here for a second one already on the stack - and spent only by a yes: declining leaves the
 /// next counters free to trigger it (CR 603.2h).
 fn may_gain_that_much_life(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.history().done(item.object, item.ability, item.controller) || !ask_may(g, item.controller, item.object, Purpose::Ask(&ASK))? {
+    if g.history().done_by(item) || !ask_may(g, item.controller, item.object, Purpose::Ask(&ASK))? {
         return Ok(());
     }
-    g.note_done(item.object, item.ability, item.controller);
+    g.note_done(item);
     g.gain_life(item.controller, item.data[0] as i32);
     Ok(())
 }

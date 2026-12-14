@@ -669,11 +669,12 @@ fn actual_soulbright_as_forest_reads_real_resolution_history_without_counting_a_
             |cx| crate::actions::act(cx, PlayerId(1)));
         result.unwrap();
         assert!(g.state.player(PlayerId(1)).pool.is_empty(), "only the activation cost has been paid");
-        let serial = g.state.stack.last().unwrap().serial;
-        in_frame(&mut g, cantrip_state::FrameKind::Resolve { serial }, vec![], crate::resolve::resolve).unwrap();
+        let item = *g.state.stack.last().unwrap();
+        in_frame(&mut g, cantrip_state::FrameKind::Resolve { serial: item.serial }, vec![], crate::resolve::resolve).unwrap();
         assert_eq!(g.state.player(PlayerId(1)).pool.0[Mana::R as usize], if previous == 2 { 4 } else { 0 });
+        assert_eq!((item.object, item.ability), (source, ability));
+        assert_eq!(g.history().resolutions(&item), previous + 1);
     }
-    assert_eq!(g.history().resolutions(source, ability), 3);
     assert_capability_isolated(&mut g, source, (ColorSet::of(Color::Green), false));
 }
 
@@ -864,7 +865,8 @@ fn actual_omnath_as_forest_reads_real_landfall_resolution_history() {
         assert_eq!(item.object, source);
         let before_life = g.state.player(PlayerId(1)).life;
         in_frame(&mut g, cantrip_state::FrameKind::Resolve { serial: item.serial }, vec![], crate::resolve::resolve).unwrap();
-        assert_eq!(g.history().resolutions(source, ability), previous + 1);
+        assert_eq!(item.ability, ability);
+        assert_eq!(g.history().resolutions(&item), previous + 1);
         assert_eq!(g.state.player(PlayerId(1)).life, before_life + if previous == 0 { 4 } else { 0 });
     }
     assert_capability_isolated(&mut g, source, only_green);

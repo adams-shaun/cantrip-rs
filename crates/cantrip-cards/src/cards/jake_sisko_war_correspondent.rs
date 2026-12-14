@@ -7,7 +7,7 @@ use cantrip_mechanics::{tokens, triggers};
 /// source ability and turn, not per land event; repeated triggers resolving after the second do not investigate again.
 fn landfall(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     g.gain_life(item.controller, 1);
-    if g.history().resolutions(item.object, item.ability) == 1 {
+    if g.history().resolutions(item) == 1 {
         tokens::investigate(g, item.controller)?;
     }
     Ok(())

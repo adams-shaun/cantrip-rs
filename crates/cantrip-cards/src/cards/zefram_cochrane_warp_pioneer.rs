@@ -7,10 +7,10 @@ fn artifact_spell(q: &dyn Query, _: &Asker, card: ObjectId) -> bool {
     q.chars(card).is(CardType::Artifact)
 }
 
-/// "Once during each of your turns" (CR 601.3): it is the controller's turn, and no cast made by this permanent's rule has
-/// happened this turn, asked of the history (`Cast::granted_by`) - no marker of the card's own.
+/// "Once during each of your turns" (CR 601.3): it is the controller's turn, and this ability has made no cast this turn,
+/// asked of the history (`history::permission_used_this_turn`) - no marker of the card's own.
 fn once_during_each_of_your_turns(q: &dyn Query, asker: &Asker) -> bool {
-    q.state().turn.active == asker.controller && !history::permission_used_this_turn(q, asker.source)
+    q.state().turn.active == asker.controller && !history::permission_used_this_turn(q, asker)
 }
 
 /// "Spacecraft you control enter with two additional charge counters on them" (CR 614.1c, 614.12, 122.6): a Spacecraft

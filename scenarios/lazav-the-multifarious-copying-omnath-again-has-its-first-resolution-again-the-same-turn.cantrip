@@ -1,0 +1,82 @@
+# Omnath, Locus of Creation: "you gain 4 life if this is the first time this ability has resolved this turn. If it's the second
+# time, add {R}{G}{W}{U}." Each copy effect gives Lazav, the Multifarious a new instance of the copied ability (its ruling, CR
+# 113.2c), which has not resolved. Turn 5: Lion's Eye Diamond puts Omnath into the graveyard, Lazav becomes a copy of it and a
+# Flooded Strand finds a land: 4 life. The land the second Strand finds is that instance's second: {R}{G}{W}{U}, with which Lazav
+# becomes a copy of Omnath again. The land the third Strand finds gains 4 life, the new instance's first, and deals no damage:
+# 20 - 1 + 4 - 1 - 1 + 4 = 25.
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Lazav, the Multifarious
+Black Lotus
+Lion's Eye Diamond
+Omnath, Locus of Creation
+Flooded Strand
+Flooded Strand
+Flooded Strand
+Island x20
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Lion's Eye Diamond.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Flooded Strand.Play
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Lazav, the Multifarious.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Arrange(Flooded Strand | )
+[T3 Bot1.Main1]
+Bot1.Hand.Flooded Strand.Play
+[T5 Bot1.Main1]
+Bot1.Hand.Flooded Strand.Play
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Lion's Eye Diamond.Activate(Color: Black)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Lazav, the Multifarious.Activate(X: 4)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Flooded Strand.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Search(Island)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Flooded Strand.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Search(Island)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Lazav, the Multifarious.Activate(X: 4; Spend: R, G, W, U)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Flooded Strand.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Search(Island)
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main2]
+
+[Expect]
+Turn = 5
+Bot1.Life = 25
+Bot2.Life = 20

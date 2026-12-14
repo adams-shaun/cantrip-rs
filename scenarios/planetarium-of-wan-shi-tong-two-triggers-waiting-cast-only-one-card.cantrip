@@ -1,0 +1,72 @@
+# Planetarium of Wan Shi Tong with two of its triggers waiting. "Do this only once each turn": "if multiple instances of the
+# ability are on the stack, you will be able to [do it] for only one of those instances" (Riveteers Ascendancy's ruling, of the
+# same words). Bot1 puts the Planetarium out on turn 1 (Sol Ring, Black Lotus, Mox Jet). On turn 3 Bot1 draws Consider,
+# activates the Planetarium with Mox Pearl and scries 2 (Island kept on top, Counterspell to the bottom): the first trigger goes
+# on the stack. In response Bot1 casts Consider with the Island: it surveils 1, putting an Island into the graveyard, and draws
+# the next Island, and the Planetarium triggers a second time, above the first (CR 701.25d). The second trigger resolves first:
+# Bot1 looks at Misshapen Fiend and casts it free. The first trigger then looks at Ornithopter and offers no cast.
+
+[Bot1 Deck]
+Mox Sapphire
+Sol Ring
+Mox Jet
+Black Lotus
+Mox Pearl
+Planetarium of Wan Shi Tong
+Island
+Consider
+Island
+Counterspell
+Island
+Misshapen Fiend
+Ornithopter
+Island x5
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Planetarium of Wan Shi Tong.Cast
+Bot1.Pass
+Bot1.Hand.Island.Play
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Planetarium of Wan Shi Tong.Activate
+Bot1.Pass
+Bot1.Arrange(Island | Counterspell)
+? Stack.Count = 1
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Consider.Cast
+Bot1.Pass
+Bot1.Arrange( | Island)
+? Stack.Count = 2
+Bot1.Pass
+Bot1.Accept
+Bot1.Pass
+Bot1.Pass
+! Bot1.Accept
+Bot1.Pass
+[T3 Bot1.Main2]
+
+[Expect]
+Turn = 3
+Stack.Count = 0
+Bot1.Looked = Misshapen Fiend; Ornithopter
+Bot1.Battlefield = Mox Sapphire; Sol Ring; Mox Jet; Mox Pearl; Island; Planetarium of Wan Shi Tong; Misshapen Fiend
+Bot1.Graveyard = Consider; Island; Black Lotus
+Bot1.Hand = Island
+Bot1.Library = Ornithopter; Island; Island; Island; Island; Island; Counterspell

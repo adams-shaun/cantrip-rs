@@ -8,7 +8,7 @@ use cantrip_oracle as oracle;
 fn alliance(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::this_gains_deathtouch(g, item)?;
     g.end_sentence();
-    if g.history().resolutions(item.object, item.ability) == 1 {
+    if g.history().resolutions(item) == 1 {
         effects::creatures_you_control_gain(g, item, &[Keyword::Deathtouch]);
     }
     Ok(())

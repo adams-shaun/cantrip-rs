@@ -1,0 +1,63 @@
+# Lazav, the Multifarious (the ruling: "If the copied card has an ability that can be activated only once each turn, copying that
+# card a second time will allow you to activate the new instance of that ability"), and Lurrus of the Dream-Den's "once during each
+# of your turns, you may cast ...": a permission is an ability the same way. Lion's Eye Diamond puts Lurrus into the graveyard.
+# Lazav becomes a copy of it and casts Black Lotus from there, which spends that copy's permission: Lion's Eye Diamond is refused.
+# Lazav then becomes a copy of Lurrus a second time, and casts the Diamond.
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Lazav, the Multifarious
+Black Lotus
+Lion's Eye Diamond
+Lurrus of the Dream-Den
+Island
+Island x20
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Lion's Eye Diamond.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Lazav, the Multifarious.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Arrange(Island | )
+[T3 Bot1.Main1]
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Lion's Eye Diamond.Activate(Color: Black)
+Bot1.Battlefield.Lazav, the Multifarious.Activate(X: 3)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Lazav, the Multifarious.Power = 3
+Bot1.Graveyard.Black Lotus.Cast(Ability: Once during each of your turns)
+Bot1.Pass
+Bot2.Pass
+! Bot1.Graveyard.Lion's Eye Diamond.Cast(Ability: Once during each of your turns)
+Bot1.Battlefield.Lazav, the Multifarious.Activate(X: 3)
+Bot1.Pass
+Bot2.Pass
+Bot1.Graveyard.Lion's Eye Diamond.Cast(Ability: Once during each of your turns)
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main2]
+
+[Expect]
+Turn = 3
+Bot1.Battlefield.Black Lotus.Tapped = false
+Bot1.Battlefield.Lion's Eye Diamond.Tapped = false

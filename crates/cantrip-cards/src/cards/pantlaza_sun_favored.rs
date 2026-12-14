@@ -25,10 +25,10 @@ fn pantlaza_or_another_dinosaur_enters(q: &dyn Query, me: &Asker, event: &Event)
 /// longer a creature has none, so X is 0 (CR 208.3), and a toughness below zero is zero (CR 107.1b).
 fn may_discover_its_toughness(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(creature) = item.subject else { return Ok(()) };
-    if g.history().done(item.object, item.ability, item.controller) || !ask_may(g, item.controller, item.object, Purpose::Ask(&ASK))? {
+    if g.history().done_by(item) || !ask_may(g, item.controller, item.object, Purpose::Ask(&ASK))? {
         return Ok(());
     }
-    g.note_done(item.object, item.ability, item.controller);
+    g.note_done(item);
     let x = g.chars(creature).toughness.map_or(0, |toughness| toughness.max(0) as u32);
     discover::discover(g, item.controller, x)?;
     Ok(())

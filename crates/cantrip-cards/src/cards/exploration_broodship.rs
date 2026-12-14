@@ -18,14 +18,14 @@ const PERMISSION: &str =
 /// mana cost or an alternative cost, the land owed on top (`GrantedWay::additional`, CR 601.2b, 601.2h), and at the time its
 /// own type allows (the ruling: a creature spell only in its caster's main phase with the stack empty). Only for the
 /// Spacecraft's controller, on their own turn, from their own graveyard (`GrantedWay::from`), and used up by a cast by it this
-/// turn, which the history records as made by this permanent (`Cast::by`). The face cast is judged as the spell it would
+/// turn, which the history records as made by this ability (`Cast::by`). The face cast is judged as the spell it would
 /// be (CR 709.3a, 716.3a): a permanent spell (CR 110.4b; a land is never a spell, CR 305.9).
 fn cast_a_permanent_spell(q: &dyn Query, asker: &Asker, card: ObjectId, player: PlayerId) -> Option<Cost> {
     if player != asker.controller || q.state().turn.active != player {
         return None;
     }
     let c = q.chars(card);
-    if !targets::is_permanent_card(&c) || history::permission_used_this_turn(q, asker.source) {
+    if !targets::is_permanent_card(&c) || history::permission_used_this_turn(q, asker) {
         return None;
     }
     Some(Cost::mana(q.card(c.card).cost))

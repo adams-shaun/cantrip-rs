@@ -636,7 +636,7 @@ fn choose_trigger_targets_after(
     targets: &mut Vec<Target>, of: &mut Vec<u8>, first_spec: u8, after_divided: bool,
 ) -> R<bool> {
     // Asked as the ability it is (CR 607.5): one an effect gave its source reads only its own links.
-    let asker = Asker { instance: Some(AbilityInstance::triggered(trigger.ability)), source: trigger.source, controller: trigger.controller, by: layers::given_link(cx.cards(), cx.s(), trigger.source, trigger.ability, trigger.acquired), spell: false };
+    let asker = Asker { instance: Some(trigger.asked()), source: trigger.source, controller: trigger.controller, by: layers::given_link(cx.cards(), cx.s(), trigger.source, trigger.ability, trigger.acquired), spell: false };
     let start = targets.len();
     let slots = crate::resolve::expand_specs(cx.s(), trigger.controller, specs);
     // "If [it] was kicked, instead choose ..." (CR 702.33a, 601.2c), of the source.
@@ -750,7 +750,7 @@ fn trigger_counted(cx: &Cx, trigger: &PendingTrigger) -> u32 {
     // "Up to X target ...", X read from the game now, as the ability goes on the stack (CR 603.3d, 601.2c).
     if let Some(count) = triggered(cx, trigger.ability).counted_by {
         let by = layers::given_link(cx.cards(), cx.s(), trigger.source, trigger.ability, trigger.acquired);
-        return count(cx, &Asker { instance: Some(AbilityInstance::triggered(trigger.ability)), source: trigger.source, controller: trigger.controller, by, spell: false });
+        return count(cx, &Asker { instance: Some(trigger.asked()), source: trigger.source, controller: trigger.controller, by, spell: false });
     }
     let source = cx.s().obj(trigger.source);
     trigger.count.unwrap_or(if source.x > 0 { source.x } else { source.kicked })
@@ -802,7 +802,7 @@ pub(crate) fn announce_trigger(cx: &mut Cx, trigger: PendingTrigger, by: Option<
 fn announce_trigger_in(cx: &mut Cx, trigger: PendingTrigger, by: Option<Linked>, words: Words) -> R<Option<Vec<Target>>> {
     let def = triggered(cx, trigger.ability);
     // Asked as the ability it is (CR 607.5): one an effect gave its source reads only its own links.
-    let asker = Asker { instance: Some(AbilityInstance::triggered(trigger.ability)), source: trigger.source, controller: trigger.controller, by: layers::given_link(cx.cards(), cx.s(), trigger.source, trigger.ability, trigger.acquired), spell: false };
+    let asker = Asker { instance: Some(trigger.asked()), source: trigger.source, controller: trigger.controller, by: layers::given_link(cx.cards(), cx.s(), trigger.source, trigger.ability, trigger.acquired), spell: false };
     let mut targets = Vec::new();
     let mut of: Vec<u8> = Vec::new();
     let mut shares: Vec<u32> = Vec::new();
@@ -851,7 +851,7 @@ fn announce_trigger_in(cx: &mut Cx, trigger: PendingTrigger, by: Option<Linked>,
             return Ok(None);
         }
         // Chosen as it goes on the stack: chosen even if the ability is later countered (CR 603.3c, 700.2).
-        cx.emit(Event::ModesChosen { player: trigger.controller, source: trigger.source, ability: trigger.ability, modes: mask });
+        cx.emit_by(Event::ModesChosen { player: trigger.controller, source: trigger.source, ability: trigger.ability, modes: mask }, trigger.asked().acquisition);
         let mut first_spec = 0u8;
         for (n, mode) in modal.modes.iter().enumerate() {
             for _ in 0..modal.times(mask, n) {
@@ -866,11 +866,11 @@ fn announce_trigger_in(cx: &mut Cx, trigger: PendingTrigger, by: Option<Linked>,
     {
         // CR 601.2d, 603.3d: a divided slot's targets and shares are chosen as the ability goes on the stack.
         let x = trigger.count.unwrap_or(cx.s().obj(trigger.source).x);
-        let total = divide.total_for(&*cx, &Asker { instance: Some(AbilityInstance::triggered(trigger.ability)), source: trigger.source, controller: trigger.controller, by, spell: false }, x);
+        let total = divide.total_for(&*cx, &Asker { instance: Some(trigger.asked()), source: trigger.source, controller: trigger.controller, by, spell: false }, x);
         if left_the_game(cx, trigger.controller) {
             return Ok(None);
         }
-        match crate::actions::ask_divided(cx, trigger.controller, trigger.source, Some(AbilityInstance::triggered(trigger.ability)), spec, total, None, false, by, Some((trigger.ability, words)))? {
+        match crate::actions::ask_divided(cx, trigger.controller, trigger.source, Some(trigger.asked()), spec, total, None, false, by, Some((trigger.ability, words)))? {
             crate::actions::Divided::Chosen(chosen, given) => {
                 targets = chosen;
                 shares = given;
@@ -885,7 +885,7 @@ fn announce_trigger_in(cx: &mut Cx, trigger: PendingTrigger, by: Option<Linked>,
     } else if !choose_trigger_targets(cx, &trigger, def.targets, false, &mut targets, &mut of, 0)? {
         return Ok(None);
     }
-    let mut item = StackItem { instance: AbilityAcquisition::OWN, event_amount: trigger.event_amount,
+    let mut item = StackItem { instance: trigger.asked().acquisition, event_amount: trigger.event_amount,
         kind: StackKind::Triggered,
         object: trigger.source,
         ability: trigger.ability,
@@ -989,7 +989,6 @@ fn consider(
         }),
         None => layers::acquired_instance(cx.cards(), cx.s(), &cx.g.log, source, &chars, slot_of(&chars, nth)),
     };
-    let acquired_at = |nth: usize| acquisition_at(nth).0;
     // Each ability is asked as the ability it is (CR 607.5): one an effect gave the object reads only its own links. Whether
     // any could have been given is found out once, and only for an ability that is asked.
     let given = std::cell::OnceCell::new();
@@ -1012,9 +1011,11 @@ fn consider(
         // is found here, among the permanents as they were just before it, and kept for the mana ability's end
         // (`Cx::mana_trigger_found`); `activation_triggers` asks the others of the board as the mana ability ends.
         if t.mana_ability && cx.within_mana_ability() && !cx.cards().looks_back(ability, event, true) { continue; }
-        let by = || {
+        let asker = || {
             let given = *given.get_or_init(|| taken.is_some() || possible);
-            if given { layers::given_link(cx.cards(), cx.s(), source, ability, acquired_at(nth)) } else { None }
+            let (acquired, instance) = if given { acquisition_at(nth) } else { (Acquired::OWN, Acquired::OWN) };
+            let by = if given { layers::given_link(cx.cards(), cx.s(), source, ability, acquired) } else { None };
+            Asker { instance: Some(AbilityInstance::new(ability, instance)), source, controller, by, spell: false }
         };
         let words = match &taken {
             Some((_, slots)) => slots.as_ref().and_then(|a| a[slot_of(&chars, nth)].words),
@@ -1043,7 +1044,7 @@ fn consider(
             && let Some(state) = t.state
         {
             if (later.is_some() || !look_back)
-                && state(own, &Asker { instance: Some(AbilityInstance::triggered(ability)), source, controller, by: by(), spell: false })
+                && state(own, &asker())
                 && !state_trigger_waiting(cx, source, ability, found, later.as_deref())
             {
                 found.push((state_trigger(source, ability, controller, acquisition_at(nth), words), t, Again::new()));
@@ -1062,13 +1063,13 @@ fn consider(
             } else if let Some(option) = t.cast_option {
                 paid_to_cast(cx, source, &chars, nth, option, event)
             } else if t.listens.intersects(mask) {
-                t.fires(own, &Asker { instance: Some(AbilityInstance::triggered(ability)), source, controller, by: by(), spell: false }, event)
+                t.fires(own, &asker(), event)
             } else {
                 None
             }
         {
             if let Some(condition) = t.condition
-                && !condition(own, &Asker { instance: Some(AbilityInstance::triggered(ability)), source, controller, by: by(), spell: false })
+                && !condition(own, &asker())
             {
                 continue;
             }
@@ -1079,7 +1080,7 @@ fn consider(
             let looks_back = cx.cards().looks_back(ability, event, seen);
             // Its condition asked again as it was asked here, for a rule that asks what the condition names
             // (`Triggering::on_sacrifice`); one whose event the core matches (a chapter, a paid cost) names no sacrifice.
-            let condition = |e: &Event| t.fires(own, &Asker { instance: Some(AbilityInstance::triggered(ability)), source, controller, by: by(), spell: false }, e).is_some();
+            let condition = |e: &Event| t.fires(own, &asker(), e).is_some();
             let by_condition = t.chapter == 0 && t.attack_option.is_none() && t.cast_option.is_none();
             let triggering = Triggering { source, controller, def: t, permanent, looks_back, condition: by_condition.then_some(&condition as &dyn Fn(&Event) -> bool) };
             if statics.stop(cx, event, &triggering) {
@@ -1234,7 +1235,7 @@ fn state_triggers_of(cx: &Cx, source: ObjectId, found: &mut Found) {
         {
             let slot = slot_of(&chars, nth);
             let words = layers::granted_words_at(cx.cards(), cx.s(), &cx.g.log, source, &chars, slot);
-            let asker = Asker { instance: Some(AbilityInstance::triggered(ability)), source, controller, by: cx.link_nth(source, &chars, nth), spell: false };
+            let asker = cx.triggered_asker(source, controller, &chars, nth, ability);
             let given_text = crate::resolve::Given::worded(cx, words.map(|w| (source, w)));
             let own: &dyn Query = if words.is_some() { &given_text } else { cx };
             if state(own, &asker) && !state_trigger_waiting(cx, source, ability, found, None) {
@@ -2103,7 +2104,7 @@ pub fn collect_batch(cx: &mut Cx, events: &[Event], before: Option<Before>, star
                     // "You" in its trigger event is its own controller, the player who controlled the spell or ability that
                     // created it (CR 603.7d-e), whoever controls its source now and wherever the source has gone. So is "you"
                     // in an intervening "if" (CR 603.4). Its event is asked of the object it watches (`Delayed::watched`).
-                    let asker = Asker { instance: Some(AbilityInstance::triggered(d.ability)), source: d.watched(), controller: d.controller, by: delayed_link(cx, &d), spell: false };
+                    let asker = Asker { instance: Some(AbilityInstance::new(d.ability, d.acquired)), source: d.watched(), controller: d.controller, by: delayed_link(cx, &d), spell: false };
                     // Its text is the one that created it (`Delayed::words`, CR 603.7, 113.7a), its source's now notwithstanding.
                     let given = crate::resolve::Given {
                         q: &*cx,
@@ -2253,7 +2254,7 @@ pub fn collect_batch(cx: &mut Cx, events: &[Event], before: Option<Before>, star
                 let chars = layers::chars(cx.cards(), cx.s(), &cx.g.log, id);
                 let zone = cx.s().obj(id).zone.kind();
                 for (nth, ability) in chars.abilities().enumerate() {
-                    let by = || cx.link_nth(id, &chars, nth);
+                    let asker = |controller: PlayerId| cx.triggered_asker(id, controller, &chars, nth, ability);
                     // One an effect gave the spell or card reads the giving text (CR 612.3), as a permanent's does (`consider`).
                     let words = if cx.s().text_changed { layers::granted_words_at(cx.cards(), cx.s(), &cx.g.log, id, &chars, slot_of(&chars, nth)) } else { None };
                     let given_text;
@@ -2286,7 +2287,7 @@ pub fn collect_batch(cx: &mut Cx, events: &[Event], before: Option<Before>, star
                         && let Some(fired) = if let Some(option) = t.cast_option {
                             paid_to_cast(cx, id, &chars, nth, option, event)
                         } else {
-                            t.fires(own, &Asker { instance: Some(AbilityInstance::triggered(ability)), source: id, controller: cx.s().obj(id).controller, by: by(), spell: false }, event)
+                            t.fires(own, &asker(cx.s().obj(id).controller), event)
                         }
                     {
                         // A spell is controlled by whoever cast it; a card in another zone answers to its owner.
@@ -2296,16 +2297,13 @@ pub fn collect_batch(cx: &mut Cx, events: &[Event], before: Option<Before>, star
                             cx.s().obj(id).owner
                         };
                         if let Some(condition) = t.condition
-                            && !condition(own, &Asker { instance: Some(AbilityInstance::triggered(ability)), source: id, controller, by: by(), spell: false })
+                            && !condition(own, &asker(controller))
                         {
                             continue;
                         }
                         let looks_back = cx.cards().looks_back(ability, event, seen);
                         // Its condition asked again as it was asked here (`Triggering::on_sacrifice`); a paid cost is the core's.
-                        let condition = |e: &Event| {
-                            let asker = Asker { instance: Some(AbilityInstance::triggered(ability)), source: id, controller: cx.s().obj(id).controller, by: by(), spell: false };
-                            t.fires(own, &asker, e).is_some()
-                        };
+                        let condition = |e: &Event| t.fires(own, &asker(cx.s().obj(id).controller), e).is_some();
                         let triggering = Triggering {
                             source: id,
                             controller,
@@ -2606,7 +2604,7 @@ pub fn step_began(cx: &mut Cx, step: Step) {
 pub fn still_holds(cx: &Cx, item: &StackItem) -> bool {
     match cx.cards().ability(item.ability) {
         AbilityDef::Triggered(TriggeredDef { condition: Some(condition), .. }) => {
-            condition(cx, &Asker { instance: Some(AbilityInstance::triggered(item.ability)), source: item.object, controller: item.controller, by: cx.link_of(item), spell: false })
+            condition(cx, &Asker { instance: Some(item.asked()), source: item.object, controller: item.controller, by: cx.link_of(item), spell: false })
         }
         _ => true,
     }

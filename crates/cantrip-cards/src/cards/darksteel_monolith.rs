@@ -11,7 +11,7 @@ fn once_each_turn_colorless_spell_from_hand(q: &dyn Query, asker: &Asker, spell:
     player == asker.controller
         && q.obj(spell).zone == Zone::hand(player)
         && q.chars(spell).colors.is_empty()
-        && !history::permission_used_this_turn(q, asker.source)
+        && !history::permission_used_this_turn(q, asker)
 }
 
 pub static CARD: CardDef = CardDef {

@@ -150,6 +150,8 @@ mod prototype_tests;
 #[cfg(test)]
 mod paid_alternative_tests;
 #[cfg(test)]
+mod permission_instance_tests;
+#[cfg(test)]
 mod phyrexian_life_tests;
 #[cfg(test)]
 mod symbol_life_tests;
@@ -2352,14 +2354,14 @@ impl<'a> Cx<'a> {
         // A reflexive triggered ability is an ordinary one (CR 603.12): its intervening "if" must hold for it to trigger at all
         // (CR 603.4), not only as it resolves.
         // Asked as the ability it is, acquired as the resolving one that makes it trigger was (CR 607.5).
-        let by = layers::given_link(self.g.cards, &self.g.state, source, ability, self.resolving_acquired(source));
+        let acquired = self.resolving_acquired(source);
+        let by = layers::given_link(self.g.cards, &self.g.state, source, ability, acquired);
         if let AbilityDef::Triggered(TriggeredDef { condition: Some(condition), .. }) = self.g.cards.ability(ability)
-            && !condition(&*self, &Asker { instance: Some(AbilityInstance::triggered(ability)), source, controller, by, spell: false })
+            && !condition(&*self, &Asker { instance: Some(AbilityInstance::new(ability, acquired)), source, controller, by, spell: false })
         {
             return;
         }
         let members = self.g.state.members_push(objects);
-        let acquired = self.resolving_acquired(source);
         self.g.state.trigger_push(cantrip_state::PendingTrigger { chosen: None, cause: None, event_amount: None,
             source,
             ability,
@@ -2548,6 +2550,25 @@ impl<'a> Cx<'a> {
         self.record(event);
         library_visibility::sync(self);
         settle::collect_triggers(self, &event, None, start);
+    }
+
+    /// `emit`, of an event that names an ability, and `record_by`'s word of which instance of it: in the history before anything
+    /// the event triggers is.
+    pub(crate) fn emit_by(&mut self, event: Event, instance: AbilityAcquisition) {
+        ops::settle_at_once(self);
+        let start = self.g.log.len();
+        self.record_by(event, instance);
+        library_visibility::sync(self);
+        settle::collect_triggers(self, &event, None, start);
+    }
+
+    /// Records an event that names an ability and, where that is not its source's own text, which instance of it
+    /// (`Event::ByInstance`, CR 113.2c).
+    pub(crate) fn record_by(&mut self, event: Event, instance: AbilityAcquisition) {
+        self.record(event);
+        if instance != AbilityAcquisition::OWN {
+            self.record(Event::ByInstance { instance });
+        }
     }
 
     /// Events that happened together (CR 603.2c): triggers are collected over the whole batch, so a "one or more"
@@ -3274,6 +3295,21 @@ impl Cx<'_> {
         let ability = chars.abilities[slot]?;
         let acquired = layers::acquired(self.cards(), self.s(), &self.g.log, source, chars, slot);
         layers::given_link(self.cards(), self.s(), source, ability, acquired)
+    }
+
+    /// The triggered ability `ability`, in the `nth` place of `source`'s abilities (`chars`), asked under `controller` as the
+    /// ability it is (CR 113.2c, 607.5): its instance and its link (`layers::acquired_instance`), worked out only where an
+    /// effect could have given anything an ability.
+    pub(crate) fn triggered_asker(&self, source: ObjectId, controller: PlayerId, chars: &Chars, nth: usize, ability: AbilityRef) -> Asker {
+        let (mut by, mut instance) = (None, Acquired::OWN);
+        if layers::acquisition_possible(self.cards(), self.s())
+            && let Some(slot) = chars.abilities.iter().enumerate().filter(|(_, a)| a.is_some()).nth(nth).map(|(slot, _)| slot)
+        {
+            let acquired;
+            (acquired, instance) = layers::acquired_instance(self.cards(), self.s(), &self.g.log, source, chars, slot);
+            by = layers::given_link(self.cards(), self.s(), source, ability, acquired);
+        }
+        Asker { instance: Some(AbilityInstance::new(ability, instance)), source, controller, by, spell: false }
     }
 
     /// `link_nth` of `source` as it is now, its characteristics worked out only where an effect could have given it an
@@ -4377,8 +4413,8 @@ impl cantrip_api::Game for Cx<'_> {
         day_night::become_designation(self, DayNight::Night).map_err(|_| Suspend)
     }
 
-    fn note_done(&mut self, source: ObjectId, ability: AbilityRef, player: PlayerId) {
-        self.record(Event::Done { source, ability, player });
+    fn note_done(&mut self, item: &StackItem) {
+        self.record_by(Event::Done { source: item.object, ability: item.ability, player: item.controller }, item.instance);
     }
 
     fn add_mana_until_end_of_combat(&mut self, player: PlayerId, mana: Mana, amount: u32) {

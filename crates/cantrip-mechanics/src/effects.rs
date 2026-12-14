@@ -2828,12 +2828,12 @@ const MAY_DRAW_THAT_MANY_ONCE: Question = Question::new("Draw", "draw that many 
 /// replacement took (CR 614.6, 603.2h); not offered to a player who can't draw that many (CR 121.3,
 /// 121.2b). Terrasymbiosis (counters put on a creature you control) and Chekov and McCoy (on itself) print it.
 pub fn may_draw_that_many_once_each_turn(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if item.data[0] == 0 || g.history().done(item.object, item.ability, item.controller) {
+    if item.data[0] == 0 || g.history().done_by(item) {
         return Ok(());
     }
     let before = g.history().drawn(item.controller);
     if may_draw(g, item.controller, item.object, item.data[0], &MAY_DRAW_THAT_MANY_ONCE)? && g.history().drawn(item.controller) > before {
-        g.note_done(item.object, item.ability, item.controller);
+        g.note_done(item);
     }
     Ok(())
 }

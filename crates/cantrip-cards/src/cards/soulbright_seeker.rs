@@ -9,7 +9,7 @@ fn trample_and_maybe_mana(g: &mut dyn Game, item: &StackItem) -> Result<(), Susp
     let Some(creature) = targets::object(g, item, 0) else { return Ok(()) };
     effects::gain_until_end_of_turn(g, item.object, creature, Keyword::Trample);
     g.end_sentence();
-    if g.history().resolutions(item.object, item.ability) == 2 {
+    if g.history().resolutions(item) == 2 {
         g.add_mana(item.controller, Mana::R, 4);
     }
     Ok(())

@@ -367,18 +367,19 @@ impl<'a> History<'a> {
         &self.records[start..]
     }
 
-    /// The records that answer a question, oldest first.
-    /// Which instance of its ability (CR 113.2c) an `AbilityActivated` record of this history was: the `ActivatedAs`
-    /// record after it, or the source's own text where there is none.
-    pub fn activation_instance(&self, r: &Record) -> AbilityAcquisition {
+    /// Which instance of an ability (CR 113.2c) the one a record of this history names was - activated, resolved, whose modes
+    /// were chosen, or that a land was played or a card cast by: the `ByInstance` record after it, or the source's own text
+    /// where there is none.
+    pub fn instance_of(&self, r: &Record) -> AbilityAcquisition {
         let base = self.records.first().map_or(0, |f| f.serial);
         let at = (r.serial + 1).checked_sub(base).map(|i| i as usize);
         match at.and_then(|i| self.records.get(i)).map(|n| n.event) {
-            Some(Event::ActivatedAs { instance }) => instance,
+            Some(Event::ByInstance { instance }) => instance,
             _ => AbilityAcquisition::OWN,
         }
     }
 
+    /// The records that answer a question, oldest first.
     pub fn select(&self, q: EventQuery) -> impl DoubleEndedIterator<Item = &'a Record> + 'a {
         let scope = if q.this_turn { self.this_turn() } else { self.records };
         scope.iter().filter(move |r| q.matches(r))
@@ -647,11 +648,12 @@ impl<'a> History<'a> {
         })
     }
 
-    /// How many times this ability of this object has resolved this turn (CR 608.2m).
-    pub fn resolutions(&self, source: ObjectId, ability: AbilityRef) -> usize {
+    /// How many times the ability `item` is has resolved this turn (CR 608.2n): that instance of it, each an ability of its own
+    /// (CR 113.2c).
+    pub fn resolutions(&self, item: &StackItem) -> usize {
         self.this_turn()
             .iter()
-            .filter(|r| matches!(r.event, Event::Resolved { source: s, ability: a, .. } if s == source && a == ability))
+            .filter(|r| matches!(r.event, Event::Resolved { source, ability, .. } if source == item.object && ability == item.ability) && self.instance_of(r) == item.instance)
             .count()
     }
 
@@ -683,13 +685,22 @@ impl<'a> History<'a> {
         })
     }
 
-    /// Whether `player` has done this turn what this ability of this object says may be done only once each turn (CR
+    /// Whether `player` has done this turn what `asked`, an ability of `source`, says may be done only once each turn (CR
     /// 603.2h: it "triggers only if its source's controller has not yet taken the indicated action that turn"). Asked of
-    /// the source's controller now, so a player who gains control of it after another did it may still do it once.
-    pub fn done(&self, source: ObjectId, ability: AbilityRef, player: PlayerId) -> bool {
+    /// the source's controller now, so a player who gains control of it after another did it may still do it once. "It refers
+    /// only to the ability it is attached to, not other instances of the same ability" (Riveteers Ascendancy's ruling): what
+    /// was done by an ability the object had before it became a copy is not done by the one it has now (CR 113.2c).
+    pub fn done(&self, source: ObjectId, asked: AbilityInstance, player: PlayerId) -> bool {
         self.this_turn().iter().any(|r| {
-            matches!(r.event, Event::Done { source: s, ability: a, player: p } if s == source && a == ability && p == player)
+            matches!(r.event, Event::Done { source: s, ability, player: p } if s == source && ability == asked.ability && p == player)
+                && self.instance_of(r) == asked.acquisition
         })
+    }
+
+    /// `done` of `item`, a triggered ability that is resolving: another triggering of the same ability did it first, so this one
+    /// does nothing ("other instances will do nothing as they resolve", Riveteers Ascendancy's ruling).
+    pub fn done_by(&self, item: &StackItem) -> bool {
+        self.done(item.object, item.asked(), item.controller)
     }
 
     /// How many untapped lands `player` controlled at the beginning of this turn (Power Surge), as its `Event::TurnBegan`

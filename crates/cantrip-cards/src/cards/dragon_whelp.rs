@@ -1,16 +1,14 @@
 use cantrip_api::*;
-use cantrip_mechanics::{delayed, effects};
+use cantrip_mechanics::{delayed, effects, history};
 use cantrip_oracle as oracle;
 
-/// Each resolution counts this object's activations of this ability this turn (CR 608.2c, 603.7).
+/// Each resolution counts the activations of this ability this turn (CR 608.2c, 603.7): of that instance of it (CR 113.2c), a
+/// creature that became a copy of a Dragon Whelp again having another.
 fn pump_and_schedule(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::this_gets::<1, 0>(g, item)?;
     g.end_sentence();
-    let activations = g.history().this_turn().iter().filter(|r| {
-        matches!(r.event, Event::AbilityActivated { source, ability, .. }
-            if source == item.object && ability == item.ability)
-    }).count();
-    if activations >= 4 {
+    let asker = Asker { instance: Some(item.asked()), ..Asker::new(item.object, item.controller) };
+    if history::this_ability_activations_this_turn(g, &asker) >= 4 {
         delayed::at_next_end_step(g, item, 0, Target::None);
     }
     Ok(())

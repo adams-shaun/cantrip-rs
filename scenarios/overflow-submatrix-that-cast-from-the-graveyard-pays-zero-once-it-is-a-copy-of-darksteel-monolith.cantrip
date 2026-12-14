@@ -1,0 +1,104 @@
+# "Once each turn, you may ..." is each permission's own (the ruling of Assemble the Players), a permission to cast and an
+# alternative cost alike. Turn 15: Overflow Submatrix casts Walking Ballista from the graveyard. Saheeli's -2 then makes it a copy
+# of Darksteel Monolith, whose {0} has paid for nothing: the real Monolith pays for Sol Ring and the copy for Mind Stone. Each has
+# then paid once, and neither pays for Thran Dynamo.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Darksteel Monolith
+Black Lotus
+Overflow Submatrix
+Saheeli, Sublime Artificer
+Walking Ballista
+Sol Ring
+Mind Stone
+Thran Dynamo
+Island x20
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Darksteel Monolith.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Overflow Submatrix.Cast
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Saheeli, Sublime Artificer.Cast
+Bot1.Pass
+Bot2.Pass
+[T9 Bot1.Main1]
+Bot1.Hand.Walking Ballista.Cast(X: 0)
+Bot1.Pass
+Bot2.Pass
+[T15 Bot1.Main1]
+Bot1.Graveyard.Walking Ballista.Cast(X: 0; Ability: Once during each)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Saheeli, Sublime Artificer.Activate
+Bot1.Target(Overflow Submatrix)
+Bot1.Target(Darksteel Monolith)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Overflow Submatrix = (absent)
+? Bot1.Battlefield.Darksteel Monolith#2.Types = Artifact
+Bot1.Hand.Sol Ring.Cast(Ability: Once each turn)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mind Stone.Cast(Ability: Once each turn)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+! Bot1.Hand.Thran Dynamo.Cast(Ability: Once each turn)
+[T15 Bot1.Main2]
+
+[Expect]
+Turn = 15
+Bot1.Battlefield.Mind Stone.Tapped = false

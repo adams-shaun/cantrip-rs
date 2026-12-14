@@ -20,11 +20,11 @@ fn another_villain_enters(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fi
 /// that waited while another was done finds it spent.
 fn may_connive(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Object(villain) = item.subject else { return Ok(()) };
-    if g.history().done(item.object, item.ability, item.controller) {
+    if g.history().done_by(item) {
         return Ok(());
     }
     if ask_may(g, item.controller, item.object, Purpose::Ask(&ASK))? {
-        g.note_done(item.object, item.ability, item.controller);
+        g.note_done(item);
         connive(g, villain, item.object)?;
     }
     Ok(())

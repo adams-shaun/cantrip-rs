@@ -182,7 +182,7 @@ fn acquisition_an_external_layer_six_static_grant_surviving_a_copy_keeps_its_bud
     let ability=AbilityRef::delayed(g.cards.id_of(&LENDER),0);
     cantrip_api::Game::add_effect(&mut cx(&mut g,usize::MAX),lender,id,EffectKind::AddAbility(ability),Duration::EndOfTurn);
     let available=options(&mut g,id);assert_eq!(available.len(),1);activate(&mut g,id,available[0].index);
-    let key=g.log.iter().find(|r|matches!(r.event, Event::AbilityActivated {..})).map(|r|g.history().activation_instance(r)).unwrap();
+    let key=g.log.iter().find(|r|matches!(r.event, Event::AbilityActivated {..})).map(|r|g.history().instance_of(r)).unwrap();
     let values=cx(&mut g,usize::MAX).copiable_values(source);cantrip_api::Game::become_copy(&mut cx(&mut g,usize::MAX),source,id,values,Duration::EndOfTurn);
     assert_eq!(options(&mut g,id).len(),1,"only the newly copied text's grant is fresh; the external static survives unchanged");
     let chars=crate::layers::chars(g.cards,&g.state,&g.log,id);

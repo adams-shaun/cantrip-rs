@@ -11,7 +11,7 @@ fn cast_artifact_creature(q: &dyn Query, asker: &Asker, card: ObjectId, player: 
     if !c.is(CardType::Artifact) || !c.is(CardType::Creature) {
         return None;
     }
-    (!history::permission_used_this_turn(q, asker.source)).then(|| Cost::mana(q.card(c.card).cost))
+    (!history::permission_used_this_turn(q, asker)).then(|| Cost::mana(q.card(c.card).cost))
 }
 
 pub static CARD: CardDef = CardDef {

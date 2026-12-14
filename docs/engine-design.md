@@ -1230,7 +1230,7 @@ A trigger event is asked of the ability's source and controller (`TriggeredDef::
 controller; for a delayed triggered ability it is the delayed ability's own controller, the player who controlled the spell
 or ability that created it (CR 603.7d-e), whoever controls its source afterwards and wherever the source has gone. Its
 intervening "if" is asked with the same controller as it triggers. The asker also names the ability asked
-(`Asker::instance`, `AbilityInstance::triggered`): the reference its stack item will carry, so "do this only once each
+(`Asker::instance`): the reference and the instance its stack item will carry (`StackItem::asked`), so "do this only once each
 turn" (CR 603.2h) asks the history for what that ability did (`cantrip_mechanics::history::done_this_turn`) - never for
 an ability named from the object's card, which a merged permanent's ability under its top card is not printed on (CR
 702.140e).
@@ -2602,7 +2602,15 @@ sent elsewhere or under another player's control, and which is what Torpor Orb s
 **The history records provenance.** `Cast::by` (read with `Cast::granted_by()`) and `Event::LandPlayed { land, player, way, granted_by }` keep what
 each cast and land play was made by, so "once during each of your turns" is a history question
 (`cantrip_mechanics::history::permission_used_this_turn`, which Lurrus and Serra Paragon share) and "if you cast it this
-way" can be one. A cast paid for by an alternative cost another object gives (`paid_by`, a `SpellAlternative`) has it
+way" can be one. The question is asked of the ability, not of its object (CR 113.2c): the core asks a static ability that
+lets cards be cast, or gives a cost for them, with an `Asker` whose `instance` names it, and a record of what an ability did
+(`AbilityActivated`, `Resolved`, `ModesChosen`, `Done`, `Cast`, `LandPlayed`, `PaidAlternative`) is followed by an
+`Event::ByInstance` where that was not the object's own text - an ability a copy effect or another object gave it - which
+`History::instance_of` reads. So a permanent that used its "once each turn" and became a copy of another has a new one, and
+when it stops being a copy has its own again, used; an activation's limit, a modal ability's "that hasn't been chosen", "do
+this only once each turn" and "the second time this ability has resolved this turn" are counted the same way. The entries of
+one printed sentence - ways of casting with the one text, play rules under the one `While` - are one ability
+(`CardDef::one_ability`), so a card says nothing about which it is. A cast paid for by an alternative cost another object gives (`paid_by`, a `SpellAlternative`) has it
 recorded too, as `Event::PaidAlternative { spell, by }` just before its `Cast` - an event of its own rather than a field of
 `Cast`, so the history's records stay small, and filed under `EventMask::CAST` - so the same question answers "once during
 each of your turns, you may cast ... from your hand without paying its mana cost" (Zaffai and the Tempests; Vision,

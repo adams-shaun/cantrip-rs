@@ -12,7 +12,7 @@ fn permanent_card(q: &dyn Query, asker: &Asker, card: ObjectId, player: PlayerId
     if player != asker.controller || q.state().turn.active != player {
         return None;
     }
-    if history::permission_used_this_turn(q, asker.source) {
+    if history::permission_used_this_turn(q, asker) {
         return None;
     }
     let c = q.chars(card);

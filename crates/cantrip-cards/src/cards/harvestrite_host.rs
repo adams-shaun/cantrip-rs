@@ -9,7 +9,7 @@ use cantrip_oracle as oracle;
 fn pump_and_draw_the_second_time(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::target_creature_gets::<1, 0>(g, item)?;
     g.end_sentence();
-    if g.history().resolutions(item.object, item.ability) == 1 {
+    if g.history().resolutions(item) == 1 {
         effects::draw(g, item, 1)?;
     }
     Ok(())

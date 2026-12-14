@@ -8,7 +8,7 @@ use cantrip_oracle as oracle;
 /// opponent and each planeswalker you don't control. A fourth and later resolution does nothing.
 fn landfall(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let controller = item.controller;
-    match g.history().resolutions(item.object, item.ability) {
+    match g.history().resolutions(item) {
         0 => g.gain_life(controller, 4),
         1 => {
             for mana in [Mana::R, Mana::G, Mana::W, Mana::U] {

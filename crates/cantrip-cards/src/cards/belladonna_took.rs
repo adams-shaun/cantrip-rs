@@ -6,7 +6,7 @@ use cantrip_oracle as oracle;
 /// (CR 608.2m): this turn's history counts them. First, gain 1 life. Second, draw a card. Third, a +1/+1 counter on each
 /// creature you control. A fourth and later resolution does nothing.
 fn token_enters(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    match g.history().resolutions(item.object, item.ability) {
+    match g.history().resolutions(item) {
         0 => effects::gain_life(g, item, 1)?,
         1 => effects::draw(g, item, 1)?,
         2 => {

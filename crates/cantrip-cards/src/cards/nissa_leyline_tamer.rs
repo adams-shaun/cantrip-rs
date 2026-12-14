@@ -14,7 +14,7 @@ fn is_creature(q: &dyn Query, card: ObjectId) -> bool {
 /// a library holding no creature card is revealed whole and put back in a random order (CR 701.20).
 fn landfall(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::draw(g, item, 1)?;
-    if g.history().resolutions(item.object, item.ability) != 0 {
+    if g.history().resolutions(item) != 0 {
         return Ok(());
     }
     let (found, rest) = library::reveal_until(g, item.controller, &is_creature);

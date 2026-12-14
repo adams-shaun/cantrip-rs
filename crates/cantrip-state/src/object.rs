@@ -671,10 +671,11 @@ pub struct AbilityInstance {
 }
 
 impl AbilityInstance {
-    /// The triggered ability `ability`, as its trigger event and conditions are asked (CR 603.2): what its stack item will
-    /// carry as `StackItem::ability`, with the acquisition every triggered ability's item has (`AbilityAcquisition::OWN`).
-    pub const fn triggered(ability: AbilityRef) -> AbilityInstance {
-        AbilityInstance { ability, acquisition: AbilityAcquisition::OWN }
+    /// The triggered or static ability `ability`, which the object asking has as `acquired` says: its own text, each copy
+    /// effect's anew, or the effect that gave it (CR 113.2c, `PendingTrigger::instance`). What a triggered ability's stack item
+    /// carries as `StackItem::ability` and `StackItem::instance`, and what a permission or an alternative cost is asked as.
+    pub const fn new(ability: AbilityRef, acquired: Acquired) -> AbilityInstance {
+        AbilityInstance { ability, acquisition: AbilityAcquisition { acquired, ..AbilityAcquisition::OWN } }
     }
 }
 
@@ -1681,7 +1682,8 @@ pub struct StackItem {
     /// How its source acquired the ability it is (CR 607.5): what an ability linked to it is linked by (`Query::linked`).
     /// Own for a spell.
     pub acquired: Acquired,
-    /// Exact activated-ability identity, captured before costs (CR 602.5c); copies retain it without another activation.
+    /// Which instance of the ability it is (CR 113.2c): an activated ability's captured before its costs (CR 602.5c), a
+    /// triggered ability's as it triggered (`PendingTrigger::instance`). A copy of the item keeps it. Own for a spell.
     pub instance: AbilityAcquisition,
     /// For an ability, the words of its text (CR 612) as it was put on the stack: its source's then - as activated (CR 602.2),
     /// as put there triggered (CR 603.3). The ability exists independently of its source (CR 113.7a), and a text-changing
@@ -1696,6 +1698,11 @@ pub struct StackItem {
 }
 
 impl StackItem {
+    /// The ability it is (CR 113.2c): which, and the instance of it that was activated or triggered. Nothing for a spell.
+    pub const fn asked(&self) -> AbilityInstance {
+        AbilityInstance { ability: self.ability, acquisition: self.instance }
+    }
+
     /// The damage a "that much damage" triggered ability (`TriggeredDef::damage_amount`) matched, added up over its batch
     /// (CR 603.2c); 0 where it matched none.
     pub fn matched_damage_amount(&self) -> u32 {
@@ -2797,6 +2804,14 @@ pub struct PendingTrigger {
     pub words: Option<Words>,
     /// For a delayed triggered ability, the value it carries (`Delayed::chosen`), which its stack item keeps; none for any other.
     pub chosen: Option<ChosenValue>,
+}
+
+impl PendingTrigger {
+    /// The ability that triggered, as its conditions, modes and targets are asked and as its stack item will be
+    /// (`StackItem::asked`).
+    pub const fn asked(&self) -> AbilityInstance {
+        AbilityInstance::new(self.ability, self.instance)
+    }
 }
 
 /// A run of `GameState::members`: object identities kept for a batch's triggered ability (CR 603.2c),

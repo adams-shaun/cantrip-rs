@@ -818,11 +818,13 @@ impl Discards {
 pub struct Asker {
     pub source: ObjectId,
     pub controller: PlayerId,
-    /// The exact ability being asked: the selected activated ability for its condition or mana callback, or the triggered
-    /// ability whose trigger event, intervening "if" or state is asked (`AbilityInstance::triggered`) - the same ability its
-    /// stack item carries (`StackItem::ability`), whichever card of a merged permanent or copy effect prints it (CR 702.140e,
-    /// 707.2), which is no card the object's characteristics name. None when asking as a spell, a static rule or a card's
-    /// other hook.
+    /// The exact ability being asked, and which instance of it (CR 113.2c): the selected activated ability for its condition or
+    /// mana callback; the triggered ability whose trigger event, intervening "if" or state is asked - the same ability its
+    /// stack item carries (`StackItem::asked`), whichever card of a merged permanent or copy effect prints it (CR 702.140e,
+    /// 707.2), which is no card the object's characteristics name; or the static ability that lets cards be cast or played, or
+    /// gives a cost to cast them for, as an action by it names it (`Grant::ability`) - a play rule under a `PlayRule::While`
+    /// for that condition. What "once each turn" asks the history of. None when asking as a spell, another static rule or a
+    /// card's other hook.
     pub instance: Option<AbilityInstance>,
     /// The ability whose function is asked, as linked abilities know it (CR 607.1, 607.5), where an effect gave `source`
     /// that ability: what `Query::linked_to` of this asker answers, so the function reads only that ability's links (the
@@ -852,11 +854,6 @@ impl Asker {
     /// from the text the object has (`by`).
     pub const fn ability(controller: PlayerId, by: Linked) -> Asker {
         Asker { instance: None, source: by.object, controller, by: Some(by), spell: false }
-    }
-
-    /// The ability being asked (`instance`), as the history records what it did (`Game::note_done`, CR 603.2h).
-    pub fn asked_ability(&self) -> Option<AbilityRef> {
-        self.instance.map(|i| i.ability)
     }
 
     /// Which spell or ability this is, as it targets (`TargetingForbid`, `Targeter`): a spell, the face of its card it is
@@ -5514,6 +5511,42 @@ impl CardDef {
         }
         self.granted_ways.get(ability.as_granted_way()?)
     }
+
+    /// Whether `a` and `b`, two of the static abilities of this card that let cards be cast or played (`AbilityRef`'s bands),
+    /// are entries of one printed ability, so that a use of either is a use of that ability: ways with the one text ("you may
+    /// play a permanent card you own from outside the game or from your graveyard", The Holodeck's), and play rules under the
+    /// one `PlayRule::While`.
+    pub fn one_ability(&self, a: AbilityRef, b: AbilityRef) -> bool {
+        if a == b {
+            return true;
+        }
+        if let (Some(a), Some(b)) = (self.permanent_way(a), self.permanent_way(b)) {
+            return a.text == b.text;
+        }
+        let under = |rule: AbilityRef| {
+            let k = rule.as_play_rule()?;
+            let mut first = 0;
+            for rule in self.play_rules {
+                let next = first + rule.count();
+                if k < next {
+                    return matches!(rule, PlayRule::While(..)).then_some(first);
+                }
+                first = next;
+            }
+            None
+        };
+        under(a).is_some_and(|first| under(b) == Some(first))
+    }
+}
+
+impl PlayRule {
+    /// How many of `AbilityRef::play_rule`'s numbers it takes: one, or a `While`'s rules'.
+    fn count(&self) -> usize {
+        match self {
+            PlayRule::While(_, rules) => rules.iter().map(PlayRule::count).sum(),
+            _ => 1,
+        }
+    }
 }
 
 impl CardDef {
@@ -7300,5 +7333,47 @@ mod text_walk_tests {
         check(&s, &[top, lower, lower_text]);
         s.update_obj(id, |o| o.copy = Some(Copiable { merged, ..Copiable::of(top).with_text(top_text) }));
         check(&s, &[top, lower, lower_text, top_text]);
+    }
+}
+
+#[cfg(test)]
+mod one_ability_tests {
+    use super::*;
+
+    fn always(_: &dyn Query, _: &Asker) -> bool {
+        true
+    }
+    fn no_cost(_: &dyn Query, _: &Asker, _: ObjectId, _: PlayerId) -> Option<Cost> {
+        None
+    }
+    const fn way(text: &'static str) -> GrantedWay {
+        GrantedWay { text, cost: no_cost, ..GrantedWay::CAST }
+    }
+
+    /// Play rules under one `PlayRule::While` are one printed ability, those under another are another, and one under none is its
+    /// own; ways of casting are one by their text.
+    static CARD: CardDef = CardDef {
+        name: "One Ability Test",
+        play_rules: &[
+            PlayRule::LookAtLibraryTop,
+            PlayRule::While(always, &[PlayRule::LibraryTopLands, PlayRule::LandsFromGraveyard]),
+            PlayRule::While(always, &[PlayRule::LibraryTopLands, PlayRule::LibraryTop]),
+            PlayRule::LibraryTopLands,
+        ],
+        granted_ways: &[way("a"), way("a"), way("b")],
+        ..CardDef::BLANK
+    };
+
+    fn groups(named: fn(CardId, usize) -> AbilityRef, n: usize) -> Vec<usize> {
+        let ability = |k| named(CardId(1), k);
+        (0..n).map(|k| (0..n).find(|&first| CARD.one_ability(ability(first), ability(k))).expect("each is its own")).collect()
+    }
+
+    #[test]
+    fn entries_of_one_printed_ability_are_one_ability() {
+        assert_eq!(groups(AbilityRef::play_rule, 6), [0, 1, 1, 3, 3, 5]);
+        assert_eq!(groups(AbilityRef::granted_way, 3), [0, 0, 2]);
+        assert!(!CARD.one_ability(AbilityRef::granted_way(CardId(1), 1), AbilityRef::play_rule(CardId(1), 1)));
+        assert!(!CARD.one_ability(AbilityRef::spell_alternative(CardId(1), 0), AbilityRef::spell_alternative(CardId(1), 1)));
     }
 }

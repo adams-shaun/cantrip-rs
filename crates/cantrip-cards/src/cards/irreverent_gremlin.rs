@@ -17,11 +17,11 @@ fn another_small_creature_enters_unless_done(q: &dyn Query, me: &Asker, event: &
 /// doing (a discard that happened), not by the triggering, so a "no" leaves the turn unspent, and a triggering that waited
 /// while another was done finds it spent.
 fn may_discard_to_draw_once_each_turn(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.history().done(item.object, item.ability, item.controller) {
+    if g.history().done_by(item) {
         return Ok(());
     }
     if may_discard_a_card(g, item)? {
-        g.note_done(item.object, item.ability, item.controller);
+        g.note_done(item);
         g.draw(item.controller, 1);
     }
     Ok(())

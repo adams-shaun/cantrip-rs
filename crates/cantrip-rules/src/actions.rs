@@ -133,7 +133,7 @@ impl SpellsAsCast {
     /// Whether the spell `card` would be may differ from the card where it is: see the type. The ability the way itself is
     /// (CR 400.7g) is none of its characteristics the layers give: `has_granted_way_as_cast` says it.
     fn judged(&self, cx: &Cx, card: ObjectId) -> bool {
-        self.everywhere || self.way.is_some_and(|g| way_changes_spell(cx.s(), cx.cards(), g, self.player)) || own_characteristic_defining(cx, card)
+        self.everywhere || self.way.is_some_and(|g| way_changes_spell(cx, cx.cards(), g, self.player)) || own_characteristic_defining(cx, card)
     }
 }
 
@@ -582,7 +582,7 @@ fn casts_forbidden_on_the_stack(cx: &mut Cx, player: PlayerId, options: &mut Vec
     for o in std::mem::take(options) {
         let cast = match (o.kind, o.source) {
             (ActionKind::CastSpell, Some(card)) => Some((
-                (card, cast_face_id(cx, card, o.index), way_of_spell(cx.s(), cx.cards(), o.granted_by, player)),
+                (card, cast_face_id(cx, card, o.index), way_of_spell(cx, cx.cards(), o.granted_by, player)),
                 cast_announces_x(cx, player, &o, card),
             )),
             (ActionKind::ActivateAbility, Some(card)) if suspends(cx, card, o.index) => Some(((card, None, None), false)),
@@ -631,7 +631,7 @@ fn forbidden_as_cast(cx: &mut Cx, bans: &static_rules::SpellBans, card: ObjectId
         return false;
     }
     if bans.legendary_only_and_local()
-        && by.is_none_or(|g| !way_changes_spell(cx.s(), cx.cards(), g, player))
+        && by.is_none_or(|g| !way_changes_spell(cx, cx.cards(), g, player))
         && !own_characteristic_defining(cx, card)
         && !cx.s().effects.iter().any(|e| e.affected == card)
     {
@@ -735,7 +735,7 @@ fn casts_judged_on_the_stack(cx: &mut Cx, player: PlayerId, options: &mut Vec<Ac
                 kept.push(o);
                 continue;
             }
-            let by = way_of_spell(cx.s(), cx.cards(), o.granted_by, player);
+            let by = way_of_spell(cx, cx.cards(), o.granted_by, player);
             let (legal, candidates) = ops::as_cast(cx, card, face_id, by, player, |cx| {
                 let mut there = ActionOption::on(ActionKind::CastSpell, card, way);
                 let legal = offer_spell(cx, &Asker::spell(card, player), face, &mut there);
@@ -1805,7 +1805,7 @@ fn limit_reached(cx: &Cx, id: ObjectId, chars: &Chars, index: usize, def: &Activ
         let mut activations = cx
             .history()
             .select(EventQuery::kind(EventMask::ABILITY_ACTIVATED).object(id))
-            .filter(|r| matches!(r.event, Event::AbilityActivated { ability: a, .. } if a == ability) && cx.history().activation_instance(r) == instance);
+            .filter(|r| matches!(r.event, Event::AbilityActivated { ability: a, .. } if a == ability) && cx.history().instance_of(r) == instance);
         if activations.next().is_some() {
             // A power-up ability may be activated more times where a permanent says so (CR 702.193a, 602.5b).
             if LimitedAbilities::any_includes(def) {
@@ -1835,7 +1835,7 @@ fn limit_reached(cx: &Cx, id: ObjectId, chars: &Chars, index: usize, def: &Activ
     let mut activations = cx
         .history()
         .select(EventQuery::kind(EventMask::ABILITY_ACTIVATED).object(id).this_turn())
-        .filter(|r| matches!(r.event, Event::AbilityActivated { ability: a, .. } if a == ability) && cx.history().activation_instance(r) == instance);
+        .filter(|r| matches!(r.event, Event::AbilityActivated { ability: a, .. } if a == ability) && cx.history().instance_of(r) == instance);
     if activations.next().is_none() {
         return false;
     }
@@ -1852,7 +1852,7 @@ fn activated_this_turn(cx: &Cx, id: ObjectId, chars: &Chars, index: usize) -> u3
     cantrip_state::count_u32(
         cx.history()
             .select(EventQuery::kind(EventMask::ABILITY_ACTIVATED).object(id).this_turn())
-            .filter(|r| matches!(r.event, Event::AbilityActivated { ability: a, .. } if a == ability) && cx.history().activation_instance(r) == instance)
+            .filter(|r| matches!(r.event, Event::AbilityActivated { ability: a, .. } if a == ability) && cx.history().instance_of(r) == instance)
             .count(),
     )
 }
@@ -6895,7 +6895,7 @@ fn cast_way_costs(
 #[allow(clippy::too_many_arguments)]
 fn cast_made_by(q: &dyn Query, cards: &CardTable, player: PlayerId, card: ObjectId, index: u8, granted_by: Option<Grant>, paid_by: Option<Grant>) -> Option<(CastTerms, CastBy)> {
     let through = through(q, cards, player, card, granted_by)?;
-    let paid_by = paid_by.and_then(|g| named_alternative(q.state(), cards, g));
+    let paid_by = paid_by.and_then(|g| named_alternative(q, cards, g));
     let alternative = paid_by.map(|a| a.what.cost.cost());
     let flash_alternative = paid_by.filter(|a| a.what.flash).map(|a| a.grant);
     let (route, way) = match through {
@@ -6930,8 +6930,9 @@ fn cast_made_by(q: &dyn Query, cards: &CardTable, player: PlayerId, card: Object
         additional_choice: route.choice(),
         life_for_mana_value: route.life(),
         alternative,
-        paid_by: paid_by.map(|a| a.grant),
+        paid_by: paid_by.map(|a| (a.grant, a.acquired)),
         flash_alternative,
+        acquired: granted_by.map_or(Acquired::OWN, |g| grant_acquired(q, cards, g)),
     };
     Some((terms, by))
 }
@@ -10534,7 +10535,7 @@ fn waiting_mana_triggers(cx: &Cx) -> Vec<WaitingManaTrigger> {
             if let AbilityDef::Triggered(t) = cards.ability(ability)
                 && t.mana_ability
             {
-                waiting.push((Asker { instance: Some(AbilityInstance::triggered(ability)), source: id, controller, by: cx.link_nth(id, &chars, nth), spell: false }, t, id, None, ability_words(cx, id, nth).key()));
+                waiting.push((cx.triggered_asker(id, controller, &chars, nth, ability), t, id, None, ability_words(cx, id, nth).key()));
             }
         }
     }
@@ -10543,7 +10544,7 @@ fn waiting_mana_triggers(cx: &Cx) -> Vec<WaitingManaTrigger> {
             && t.mana_ability
         {
             let by = layers::given_link(cards, cx.s(), d.source, d.ability, d.acquired);
-            waiting.push((Asker { instance: Some(AbilityInstance::triggered(d.ability)), source: d.watched(), controller: d.controller, by, spell: false }, t, d.source, Some(*d), WordsKey::PRINTED));
+            waiting.push((Asker { instance: Some(AbilityInstance::new(d.ability, d.acquired)), source: d.watched(), controller: d.controller, by, spell: false }, t, d.source, Some(*d), WordsKey::PRINTED));
         }
     }
     waiting
@@ -12575,16 +12576,19 @@ pub fn each_play_rule(q: &dyn Query, cards: &CardTable, player: PlayerId, comman
 /// door for a door's, and its place among that card's rules, those under a `While` counted whether or not it holds; a given
 /// one by its `AbilityRef::delayed`, as it is among the permanent's abilities), which a `Grant` names it by.
 pub fn each_play_rule_named(q: &dyn Query, cards: &CardTable, player: PlayerId, command: bool, mut f: impl FnMut(ObjectId, AbilityRef, &'static PlayRule)) {
-    fn walk(q: &dyn Query, asker: &Asker, card: CardId, rules: &'static [PlayRule], k: &mut usize, holds: bool, f: &mut impl FnMut(ObjectId, AbilityRef, &'static PlayRule)) {
+    #[allow(clippy::too_many_arguments)]
+    fn walk(q: &dyn Query, cards: &CardTable, player: PlayerId, source: ObjectId, card: CardId, rules: &'static [PlayRule], k: &mut usize, holds: bool, f: &mut impl FnMut(ObjectId, AbilityRef, &'static PlayRule)) {
         for rule in rules {
             match rule {
                 PlayRule::While(condition, inner) => {
-                    let holds = holds && condition(q, asker);
-                    walk(q, asker, card, inner, k, holds, f);
+                    // Asked as the ability it is the condition of: its rules', by the number the first of them has.
+                    let ability = AbilityRef::play_rule(card, *k);
+                    let holds = holds && condition(q, &play_rule_asker(q, cards, player, Grant { object: source, ability }));
+                    walk(q, cards, player, source, card, inner, k, holds, f);
                 }
                 other => {
                     if holds {
-                        f(asker.source, AbilityRef::play_rule(card, *k), other);
+                        f(source, AbilityRef::play_rule(card, *k), other);
                     }
                     *k += 1;
                 }
@@ -12602,11 +12606,10 @@ pub fn each_play_rule_named(q: &dyn Query, cards: &CardTable, player: PlayerId, 
             if obj.controller != player || !cards.texts(s, obj).any(|c| cards.play_rules[c.0 as usize]) || q.lost_all_abilities(id) {
                 continue;
             }
-            let asker = Asker { instance: None, source: id, controller: player, by: None, spell: false };
             // A merged permanent has its other components' play rules too (CR 702.140e), and a Room its unlocked doors'
             // (CR 709.5), each named by its own card.
             for card in cards.texts(s, obj) {
-                walk(q, &asker, card, cards.get(card).play_rules, &mut 0, true, &mut f);
+                walk(q, cards, player, id, card, cards.get(card).play_rules, &mut 0, true, &mut f);
             }
         }
     }
@@ -12630,6 +12633,11 @@ pub fn each_play_rule_named(q: &dyn Query, cards: &CardTable, player: PlayerId, 
             f(e.source, ability, &given.rule);
         }
     }
+}
+
+/// `player` asking as the play rule `g` names, of a permanent they control or an effect about them.
+fn play_rule_asker(q: &dyn Query, cards: &CardTable, player: PlayerId, g: Grant) -> Asker {
+    Asker { instance: Some(AbilityInstance::new(g.ability, grant_acquired(q, cards, g))), source: g.object, controller: player, by: None, spell: false }
 }
 
 /// The timestamp of the effect of `source`'s play rule or way `ability` (CR 613.7a): its permanent's, or for one it was given
@@ -13024,6 +13032,8 @@ struct Given<T: 'static> {
     source: ObjectId,
     controller: PlayerId,
     grant: Grant,
+    /// Which instance of the ability it is (CR 113.2c, `grant_acquired`): what "once each turn" is counted for.
+    acquired: Acquired,
     what: &'static T,
     /// How the ability is linked (CR 607.1), where it is one of a merged permanent's components other than the one it has
     /// now (CR 702.140e): that component's card's.
@@ -13035,7 +13045,26 @@ struct Given<T: 'static> {
 
 impl<T> Given<T> {
     fn asker(&self) -> Asker {
-        Asker { instance: None, source: self.source, controller: self.controller, by: self.by, spell: false }
+        Asker { instance: Some(AbilityInstance::new(self.grant.ability, self.acquired)), source: self.source, controller: self.controller, by: self.by, spell: false }
+    }
+}
+
+/// Which instance of the static ability `g` names its object has now (CR 113.2c), as `layers::acquired_instance` knows any
+/// other ability: one of the text the object has is that text's - its own, or each copy effect's anew (CR 707.2,
+/// `GameState::copy_acquired`) - and one it was given (`AbilityRef::is_delayed`) is the effect's that gave it. What a resolved
+/// spell or ability gave a player is no ability of the object.
+fn grant_acquired(q: &dyn Query, cards: &CardTable, g: Grant) -> Acquired {
+    let (s, a) = (q.state(), g.ability);
+    if a.as_granted_way().or(a.as_exile_cast()).or(a.as_spell_alternative()).or(a.as_play_rule()).is_some() {
+        return s.copy_acquired(g.object);
+    }
+    if !a.is_delayed() {
+        return Acquired::OWN;
+    }
+    let chars = q.chars(g.object);
+    match chars.abilities.iter().position(|&a| a == Some(g.ability)) {
+        Some(slot) => layers::acquired_instance(cards, s, q.events(), g.object, &chars, slot).1,
+        None => Acquired::OWN,
     }
 }
 
@@ -13071,8 +13100,9 @@ fn given<T>(
             if items.is_empty() || crate::layers::lost_all_abilities(cards, s, log, id) {
                 continue;
             }
+            let acquired = s.copy_acquired(id);
             for (k, what) in items.iter().enumerate() {
-                all.push(Given { source: id, controller: obj.controller, grant: Grant { object: id, ability: name(card, k) }, what, by, words: None });
+                all.push(Given { source: id, controller: obj.controller, grant: Grant { object: id, ability: name(card, k) }, acquired, what, by, words: None });
             }
         }
     }
@@ -13143,7 +13173,7 @@ fn spell_has_given_alternative(q: &dyn Query, cards: &CardTable, card: ObjectId,
 /// layer effects the way gives it as it is cast (`GrantedWay::spell_effects`, Herald's Horn's "creature spells you cast of the
 /// chosen type", CR 601.2f), and the ability the way is (CR 400.7g) - as the cast puts them on it (`give_way_spell_effects`).
 fn judging_cast<T>(cx: &Cx, card: ObjectId, by: Option<Grant>, player: PlayerId, f: impl FnOnce() -> T) -> T {
-    let way = way_of_spell(cx.s(), cx.cards(), by, player);
+    let way = way_of_spell(cx, cx.cards(), by, player);
     let set = |casting, way, player| {
         let mut t = cx.g.spells_as_cast.borrow_mut();
         (std::mem::replace(&mut t.casting, casting), std::mem::replace(&mut t.way, way), std::mem::replace(&mut t.player, player))
@@ -13164,14 +13194,16 @@ fn granted_ways_of(cards: &CardTable, s: &GameState, log: &[Record]) -> Vec<Give
     let mut all = given(cards, s, log, |d| d.granted_ways, AbilityRef::granted_way);
     if layers::ways_given_possible(cards, s) {
         for &id in s.battlefield() {
-            for ability in layers::chars(cards, s, log, id).abilities.into_iter().flatten().filter(|a| a.is_delayed()) {
+            let chars = layers::chars(cards, s, log, id);
+            for (slot, ability) in chars.abilities.iter().enumerate().filter_map(|(slot, a)| a.filter(|a| a.is_delayed()).map(|a| (slot, a))) {
                 let Some(what) = cards.get(ability.card).permanent_way(ability) else { continue };
                 let grant = Grant { object: id, ability };
                 // A way is offered once by the `Grant` that names it: the same way of the same card given to one permanent by two
                 // effects would be two instances (CR 113.2c), which no printed card makes - a way is given only by its own card's
                 // static ability to its own permanent.
                 if !all.iter().any(|w| w.grant == grant) {
-                    all.push(Given { source: id, controller: s.obj(id).controller, grant, what, by: None, words: None });
+                    let acquired = layers::acquired_instance(cards, s, log, id, &chars, slot).1;
+                    all.push(Given { source: id, controller: s.obj(id).controller, grant, acquired, what, by: None, words: None });
                 }
             }
         }
@@ -13183,7 +13215,7 @@ fn granted_ways_of(cards: &CardTable, s: &GameState, log: &[Record]) -> Vec<Give
             let grant = Grant { object: e.source, ability };
             // Each activation of an ability makes its own effect, and each is a way to cast one card: they are offered as one way.
             if !all.iter().any(|w| w.grant == grant && w.controller == player) {
-                all.push(Given { source: e.source, controller: player, grant, what, by: None, words: Some(words) });
+                all.push(Given { source: e.source, controller: player, grant, acquired: Acquired::OWN, what, by: None, words: Some(words) });
             }
         }
     }
@@ -13222,7 +13254,7 @@ fn own_zone_casts(cards: &CardTable, s: &GameState, log: &[Record], card: Object
         .iter()
         .enumerate()
         .filter(|(_, what)| what.from == zone)
-        .map(|(k, what)| Given { source: card, controller: obj.controller, grant: Grant { object: card, ability: AbilityRef::exile_cast(printed, k) }, what, by: None, words: None })
+        .map(|(k, what)| Given { source: card, controller: obj.controller, grant: Grant { object: card, ability: AbilityRef::exile_cast(printed, k) }, acquired: s.copy_acquired(card), what, by: None, words: None })
         .collect()
 }
 
@@ -13236,7 +13268,7 @@ fn spell_alternatives_of(cards: &CardTable, s: &GameState, log: &[Record]) -> Ve
             let ability = AbilityRef::lasting_spell_alternative(card, index as usize);
             let what = &cards.get(card).lasting_spell_alternatives[index as usize];
             let words = Some(words);
-            all.push(Given { source: e.source, controller: e.controller, grant: Grant { object: e.source, ability }, what, by: None, words });
+            all.push(Given { source: e.source, controller: e.controller, grant: Grant { object: e.source, ability }, acquired: Acquired::OWN, what, by: None, words });
         }
     }
     all
@@ -13244,49 +13276,51 @@ fn spell_alternatives_of(cards: &CardTable, s: &GameState, log: &[Record]) -> Ve
 
 /// The listed static ability a `Grant` names, read from its card: what an action made by it is made by, whatever else the
 /// battlefield holds. The action was offered as it stands, so it is there.
-fn named<T>(s: &GameState, cards: &CardTable, g: Grant, list: fn(&'static CardDef) -> &'static [T], k: Option<usize>) -> Option<Given<T>> {
+fn named<T>(q: &dyn Query, cards: &CardTable, g: Grant, list: fn(&'static CardDef) -> &'static [T], k: Option<usize>) -> Option<Given<T>> {
     let what = list(cards.get(g.ability.card)).get(k?)?;
-    Some(Given { source: g.object, controller: s.obj(g.object).controller, grant: g, what, by: cards.link_of_text(s, g.object, g.ability.card), words: None })
+    let s = q.state();
+    Some(Given { source: g.object, controller: s.obj(g.object).controller, grant: g, acquired: grant_acquired(q, cards, g), what, by: cards.link_of_text(s, g.object, g.ability.card), words: None })
 }
 
 /// The way `g` names that `player` casts by. One a resolved spell or ability gave is the effect's that gave it to `player`
 /// (CR 611.2a): one source can have given the way to two players (The Tomb of Aclazotz activated by each of two controllers).
-fn named_way(s: &GameState, cards: &CardTable, g: Grant, player: PlayerId) -> Option<Given<GrantedWay>> {
+fn named_way(q: &dyn Query, cards: &CardTable, g: Grant, player: PlayerId) -> Option<Given<GrantedWay>> {
+    let s = q.state();
     if let Some(k) = g.ability.as_lasting_way() {
         let what = cards.get(g.ability.card).lasting_ways.get(k)?;
         let words = s.effects.iter().find_map(|e| match e.kind {
             EffectKind::LastingWay { card, index, player: p, words, .. } if e.source == g.object && card == g.ability.card && usize::from(index) == k && p == player => Some(words),
             _ => None,
         })?;
-        return Some(Given { source: g.object, controller: player, grant: g, what, by: None, words: Some(words) });
+        return Some(Given { source: g.object, controller: player, grant: g, acquired: Acquired::OWN, what, by: None, words: Some(words) });
     }
     // One the permanent was given (`AbilityDef::GrantedWay`): of the card that lists it, linked to nothing of a component's.
     if g.ability.is_delayed() {
         let what = cards.get(g.ability.card).permanent_way(g.ability)?;
-        return Some(Given { source: g.object, controller: s.obj(g.object).controller, grant: g, what, by: None, words: None });
+        return Some(Given { source: g.object, controller: s.obj(g.object).controller, grant: g, acquired: grant_acquired(q, cards, g), what, by: None, words: None });
     }
-    named(s, cards, g, |d| d.granted_ways, g.ability.as_granted_way())
+    named(q, cards, g, |d| d.granted_ways, g.ability.as_granted_way())
 }
 
 /// Whether the way `g` names that `player` casts by puts layer effects on the spell (`GrantedWay::spell_effects`, `gains`).
-fn way_changes_spell(s: &GameState, cards: &CardTable, g: Grant, player: PlayerId) -> bool {
-    named_way(s, cards, g, player).is_some_and(|w| !w.what.spell_effects.is_empty() || w.what.gains.is_some())
+fn way_changes_spell(q: &dyn Query, cards: &CardTable, g: Grant, player: PlayerId) -> bool {
+    named_way(q, cards, g, player).is_some_and(|w| !w.what.spell_effects.is_empty() || w.what.gains.is_some())
 }
 
 /// Whether the way `g` names that `player` casts a card by is an ability the card was given (CR 400.7g): a way a permanent or
 /// an effect gives that is no permission (`GrantedWay::permission`), and a retrace the card does not print (Wrenn and Six).
-fn way_given_to_card(s: &GameState, cards: &CardTable, g: Grant, player: PlayerId) -> bool {
+fn way_given_to_card(q: &dyn Query, cards: &CardTable, g: Grant, player: PlayerId) -> bool {
     if g.ability.is_retrace() {
         return !cards.get(g.ability.card).printed_keywords().has(Keyword::Retrace);
     }
-    named_way(s, cards, g, player).is_some_and(|w| !w.what.permission)
+    named_way(q, cards, g, player).is_some_and(|w| !w.what.permission)
 }
 
 /// The way `by` names that `player` casts by, where the spell has something of it: what it makes the spell
 /// (`way_changes_spell`) or the ability it is (`way_given_to_card`). `by` itself, as `SpellsAsCast` tells the spells it judges
 /// apart. `None` for any other way and for a cast by none.
-fn way_of_spell(s: &GameState, cards: &CardTable, by: Option<Grant>, player: PlayerId) -> Option<Grant> {
-    by.filter(|&g| way_changes_spell(s, cards, g, player) || way_given_to_card(s, cards, g, player))
+fn way_of_spell(q: &dyn Query, cards: &CardTable, by: Option<Grant>, player: PlayerId) -> Option<Grant> {
+    by.filter(|&g| way_changes_spell(q, cards, g, player) || way_given_to_card(q, cards, g, player))
 }
 
 /// The ability given to `card` that `player` casts it by (CR 400.7g): the way `by` names (`way_given_to_card`), or the one
@@ -13294,7 +13328,7 @@ fn way_of_spell(s: &GameState, cards: &CardTable, by: Option<Grant>, player: Pla
 /// suspend an effect did (CR 702.62a: Taigam, Master Opportunist). An ability the card prints is in the spell's text.
 fn given_way_cast_by(cx: &Cx, by: Option<Grant>, player: PlayerId, card: ObjectId) -> Option<AbilityRef> {
     if let Some(g) = by {
-        return way_given_to_card(cx.s(), cx.cards(), g, player).then_some(g.ability);
+        return way_given_to_card(cx, cx.cards(), g, player).then_some(g.ability);
     }
     let item = cx.instructing().filter(|i| i.kind == StackKind::Triggered && i.object == card)?;
     let suspend = AbilityRef { card: cx.cards().intrinsic, index: cantrip_api::intrinsic::SUSPEND_CAST };
@@ -13329,7 +13363,7 @@ pub(crate) fn give_way_spell_effects(cx: &mut Cx, by: Option<Grant>, player: Pla
         cx.st().effect_push(ContinuousEffect { source, controller: player, timestamp, affected: spell, kind, duration: Duration::Indefinite, words: Words::NONE });
     }
     let Some(g) = by else { return given.is_some() };
-    let Some(way) = named_way(cx.s(), cx.cards(), g, player) else { return given.is_some() };
+    let Some(way) = named_way(cx, cx.cards(), g, player) else { return given.is_some() };
     if way.what.spell_effects.is_empty() && way.what.gains.is_none() {
         return given.is_some();
     }
@@ -13397,21 +13431,21 @@ fn give_ability(cx: &mut Cx, source: ObjectId, controller: PlayerId, affected: O
     }
 }
 
-fn named_exile_cast(s: &GameState, cards: &CardTable, g: Grant) -> Option<Given<ExileCast>> {
-    named(s, cards, g, |d| d.exile_casts, g.ability.as_exile_cast())
+fn named_exile_cast(q: &dyn Query, cards: &CardTable, g: Grant) -> Option<Given<ExileCast>> {
+    named(q, cards, g, |d| d.exile_casts, g.ability.as_exile_cast())
 }
 
-fn named_alternative(s: &GameState, cards: &CardTable, g: Grant) -> Option<Given<SpellAlternative>> {
+fn named_alternative(q: &dyn Query, cards: &CardTable, g: Grant) -> Option<Given<SpellAlternative>> {
     // One a resolved spell or ability gave a player's next spell is its effect's, whose controller is "you" (CR 611.2c).
     if let Some(k) = g.ability.as_lasting_spell_alternative() {
         let what = cards.get(g.ability.card).lasting_spell_alternatives.get(k)?;
-        let (e, words) = s.effects.iter().find_map(|e| match e.kind {
+        let (e, words) = q.state().effects.iter().find_map(|e| match e.kind {
             EffectKind::SpellAlternative { card, index, words, .. } if e.source == g.object && card == g.ability.card && usize::from(index) == k => Some((e, words)),
             _ => None,
         })?;
-        return Some(Given { source: g.object, controller: e.controller, grant: g, what, by: None, words: Some(words) });
+        return Some(Given { source: g.object, controller: e.controller, grant: g, acquired: Acquired::OWN, what, by: None, words: Some(words) });
     }
-    named(s, cards, g, |d| d.spell_alternatives, g.ability.as_spell_alternative())
+    named(q, cards, g, |d| d.spell_alternatives, g.ability.as_spell_alternative())
 }
 
 /// The permissions that let `card`, a card in exile, be cast as itself right now (CR 601.3): a permanent's, and the card's
@@ -14615,7 +14649,8 @@ fn castable_ways(cx: &Cx, player: PlayerId, available: &std::cell::OnceCell<Avai
             match rule {
                 PlayRule::LibraryTop => routes.push(Route::permission(by, PlayGrant { life_for_mana_value: true, ..PlayGrant::CAST })),
                 PlayRule::LibraryTopSpells(f, _) => {
-                    routes.push(Route { by, allows: Allows::Top(Asker { instance: None, source, controller: player, by: None, spell: false }, *f), ..Route::RULES })
+                    let asker = play_rule_asker(cx, cx.cards(), player, Grant { object: source, ability });
+                    routes.push(Route { by, allows: Allows::Top(asker, *f), ..Route::RULES })
                 }
                 _ => {}
             }
@@ -14691,18 +14726,18 @@ fn through(q: &dyn Query, cards: &CardTable, player: PlayerId, card: ObjectId, b
     if g.ability.is_retrace() {
         return Some(Through::Route(Route::retrace(card, g.ability.card)));
     }
-    if let Some(way) = named_way(s, cards, g, player) {
+    if let Some(way) = named_way(q, cards, g, player) {
         return Some(if way.what.permission {
             Through::Route(Route { by, additional: way.what.additional, allows: Allows::Way(way.asker(), way.what), ..Route::RULES })
         } else {
             Through::Way(way)
         });
     }
-    if let Some(c) = named_exile_cast(s, cards, g) {
+    if let Some(c) = named_exile_cast(q, cards, g) {
         return Some(Through::Route(Route::exile_cast(&c)));
     }
     if let Some(rule) = play_rule_at(cards, g.ability) {
-        let asker = Asker { instance: None, source: g.object, controller: player, by: None, spell: false };
+        let asker = play_rule_asker(q, cards, player, g);
         return match rule {
             PlayRule::LibraryTop => Some(Through::Route(Route::permission(by, PlayGrant { life_for_mana_value: true, ..PlayGrant::CAST }))),
             PlayRule::LibraryTopSpells(f, _) => Some(Through::Route(Route { by, allows: Allows::Top(asker, *f), ..Route::RULES })),
@@ -15214,7 +15249,7 @@ fn describe_cast(cards: &'static CardTable, state: &GameState, log: &[Record], o
     let permission = |g: Grant| permission_label(cards, state, g);
     // An alternative cost another object gives (CR 118.9): its own words, after the face it casts where the card has more than
     // one, as a way a permanent gives says them ("Peter Parker: Web-slinging"), then the permission it is cast by, if any.
-    if let Some(alternative) = option.paid_by.and_then(|g| named_alternative(state, cards, g)) {
+    if let Some(alternative) = option.paid_by.and_then(|g| named_alternative(&reader, cards, g)) {
         let text = of_way(alternative.what.text);
         return match option.granted_by {
             Some(g) => format!("{text} ({})", permission(g)).into(),
@@ -15354,7 +15389,9 @@ pub fn act(cx: &mut Cx, player: PlayerId) -> R<Flow> {
                 use_up_permission(cx, source, player, action.granted_by);
                 cx.st().permissions_retain(|p| p.what != Playable::Card(source) || Some(p.by) == action.granted_by);
             }
-            let way = action.granted_by.and_then(|g| named_way(cx.s(), cx.cards(), g, player));
+            let way = action.granted_by.and_then(|g| named_way(&*cx, cx.cards(), g, player));
+            let by = Grant::of(action.granted_by);
+            let instance = AbilityInstance::new(by.ability, action.granted_by.map_or(Acquired::OWN, |g| grant_acquired(&*cx, cx.cards(), g)));
             let land = if action.index == WAY_BACK_FACE {
                 // A modal double-faced card played as its back face enters as that face (CR 712.11a).
                 Some(ops::put_onto_battlefield_as(cx, source, player, false, true, ZoneReason::PlayLand, &[])?)
@@ -15366,7 +15403,7 @@ pub fn act(cx: &mut Cx, player: PlayerId) -> R<Flow> {
             // it elsewhere, CR 614.1; it was still played and the permission used), and what it was played by: "once during
             // each of your turns" asks (Serra Paragon).
             if let Some(land) = land.filter(|&land| land != source) {
-                cx.emit(Event::LandPlayed { land, player, way: action.index, granted_by: Grant::of(action.granted_by) });
+                cx.emit_by(Event::LandPlayed { land, player, way: action.index, granted_by: by }, instance.acquisition);
             }
             if let Some(land) = land.filter(|&land| cx.s().obj(land).zone.is(ZoneKind::Battlefield)) {
                 // "If you do, it gains ...": what the way grants is the land's from the moment it is on the battlefield.
@@ -15515,10 +15552,10 @@ fn apply_next_spell_effects(cx: &mut Cx, player: PlayerId, spell: ObjectId) {
 /// rule's (`PlayRule::LibraryTopSpells`), whose permission is only ever its caster's, controlled by `caster`. Read from the
 /// card table, so it is the one the cast was offered by even if the permanent has left while the spell was paid for.
 fn spell_replacement_by(cx: &Cx, g: Grant, caster: PlayerId) -> Option<(Grant, PlayerId, u8)> {
-    if let Some(way) = named_way(cx.s(), cx.cards(), g, caster) {
+    if let Some(way) = named_way(&*cx, cx.cards(), g, caster) {
         return way.what.spell_replacement.map(|index| (g, way.controller, index));
     }
-    if let Some(cast) = named_exile_cast(cx.s(), cx.cards(), g) {
+    if let Some(cast) = named_exile_cast(&*cx, cx.cards(), g) {
         return cast.what.spell_replacement.map(|index| (g, cast.controller, index));
     }
     match play_rule_at(cx.cards(), g.ability)? {
@@ -15534,6 +15571,8 @@ fn spell_replacement_by(cx: &Cx, g: Grant, caster: PlayerId) -> Option<(Grant, P
 struct CastBy {
     /// What made the cast possible (`ActionOption::granted_by`), recorded with it (`Cast::granted_by`).
     by: Option<Grant>,
+    /// Which instance of that ability it was (`grant_acquired`), recorded with the cast (`Event::ByInstance`).
+    acquired: Acquired,
     /// A way a permanent gives that is the cast's cost (CR 118.9: escape, mayhem, Iroh's flashback), and its riders.
     way: Option<Given<GrantedWay>>,
     /// What the permission adds to every cast by it (CR 118.8): a permanent's permission's, retrace's discard.
@@ -15544,8 +15583,9 @@ struct CastBy {
     life_for_mana_value: bool,
     /// What an alternative cost another object gives has paid rather than the mana cost (CR 118.9, `ActionOption::paid_by`).
     alternative: Option<Cost>,
-    /// The static ability that gave that alternative cost, recorded with the cast (`Event::PaidAlternative`).
-    paid_by: Option<Grant>,
+    /// The static ability that gave that alternative cost, and which instance of it, recorded with the cast
+    /// (`Event::PaidAlternative`, `Event::ByInstance`).
+    paid_by: Option<(Grant, Acquired)>,
     /// That alternative cost, where it lets the spell be cast as though it had flash (Primal Prayers): a permission of its own
     /// to cast it at a time a sorcery couldn't have been cast (CR 307.5).
     flash_alternative: Option<Grant>,
@@ -15553,7 +15593,7 @@ struct CastBy {
 
 impl Default for CastBy {
     fn default() -> CastBy {
-        CastBy { by: None, way: None, additional: Cost::NONE, additional_choice: &[], life_for_mana_value: false, alternative: None, paid_by: None, flash_alternative: None }
+        CastBy { by: None, acquired: Acquired::OWN, way: None, additional: Cost::NONE, additional_choice: &[], life_for_mana_value: false, alternative: None, paid_by: None, flash_alternative: None }
     }
 }
 
@@ -16203,7 +16243,7 @@ fn cast(
     // Calamity's Augur's "mana value 4 or greater", which an X could give it as it was begun, `allowed_with_some_x`).
     if let Some(g) = by.by
         && let Some(PlayRule::LibraryTopSpells(f, _)) = play_rule_at(cx.cards(), g.ability)
-        && !f(&*cx, &Asker { instance: None, source: g.object, controller: player, by: None, spell: false }, spell)
+        && !f(&*cx, &play_rule_asker(&*cx, cx.cards(), player, g), spell)
     {
         return Err(Stop::Cancel);
     }
@@ -16492,23 +16532,19 @@ fn cast(
         let item = cx.s().stack[at];
         cx.st().stack_set(at, StackItem { cast_known: known, ..item });
     }
-    if let Some(by) = by.paid_by {
-        cx.record(Event::PaidAlternative { spell, by });
+    if let Some((by, acquired)) = by.paid_by {
+        cx.record_by(Event::PaidAlternative { spell, by }, AbilityInstance::new(by.ability, acquired).acquisition);
     }
     // The Phyrexian symbols its caster chose to pay 2 life for (CR 107.4f, 601.2b), each 2 of the life `announce_life`
     // returned: what compleated reads (CR 702.150a), apart from any other life paid while casting it.
     if life > 0 {
         cx.record(Event::PaidPhyrexianLife { spell, symbols: life / 2 });
     }
-    cx.record(Event::Cast(Cast {
-        spell,
-        player,
-        types: as_cast.types,
-        from: cast_from,
-        way,
-        by: Grant::of(by.by),
-        fact,
-    }));
+    let made = Grant::of(by.by);
+    cx.record_by(
+        Event::Cast(Cast { spell, player, types: as_cast.types, from: cast_from, way, by: made, fact }),
+        AbilityInstance::new(made.ability, by.acquired).acquisition,
+    );
     // CR 723.3c, 601.2i: as-cast facts read the completed casting first; cast triggers see preparation consumed.
     if let Some(from) = prepared_from {
         ops::become_unprepared(cx, from);
@@ -17276,7 +17312,7 @@ fn cast_during_resolution_inner(cx: &mut Cx, card: ObjectId, terms: CastTerms) -
     let whole = cx.card(cx.s().obj(card).card);
     let face = cast_face(whole, way);
     let mut alternative: Option<Cost> = None;
-    let mut paid_by: Option<Grant> = None;
+    let mut paid_by: Option<(Grant, Acquired)> = None;
     let mut given_way: Option<Given<GrantedWay>> = None;
     if pays_its_own_costs(&terms) {
         let choices = cost_choices(cx, card, player, way, terms);
@@ -17306,7 +17342,7 @@ fn cast_during_resolution_inner(cx: &mut Cx, card: ObjectId, terms: CastTerms) -
         way = index;
         match given {
             CostFrom::Card => {}
-            CostFrom::Alternative(a) => (alternative, paid_by) = (Some(a.what.cost.cost()), Some(a.grant)),
+            CostFrom::Alternative(a) => (alternative, paid_by) = (Some(a.what.cost.cost()), Some((a.grant, a.acquired))),
             CostFrom::Way(w) => given_way = Some(w),
         }
     } else if pays_mana_cost && !face.has_cost {
@@ -17322,7 +17358,7 @@ fn cast_during_resolution_inner(cx: &mut Cx, card: ObjectId, terms: CastTerms) -
     }
     // Cast for a cost a permanent gives it, it is cast that way as it is with priority (`cast_made_by`): what the way makes of
     // the spell and leaves behind is read by its grant (warp's exile at the next end step, CR 702.185a).
-    let by = CastBy { alternative, paid_by, by: given_way.map(|w| w.grant), way: given_way, ..CastBy::default() };
+    let by = CastBy { alternative, paid_by, by: given_way.map(|w| w.grant), acquired: given_way.map_or(Acquired::OWN, |w| w.acquired), way: given_way, ..CastBy::default() };
     cast_as_it_resolves(cx, player, card, way, terms, by)
 }
 
@@ -17830,7 +17866,7 @@ fn choose_modes(cx: &mut Cx, player: PlayerId, source: ObjectId, acquisition: Op
     match cx.ask_core(player, ask, true)? {
         Answer::Modes(chosen) => {
             let modes = chosen.iter().fold(0u32, |mask, &i| modal.with(mask, i as usize));
-            cx.emit(Event::ModesChosen { player, source, ability, modes });
+            cx.emit_by(Event::ModesChosen { player, source, ability, modes }, acquisition.unwrap_or_default());
             Ok(modes)
         }
         _ => Err(Stop::Cancel),
@@ -19268,10 +19304,7 @@ fn activate_worded(
 
     // CR 602.2b, 601.2i: its costs paid, the ability is activated; what happens after is no longer while it is being activated.
     cx.g.activation = None;
-    cx.emit(Event::AbilityActivated { source, ability, player, by: Grant::of(granted) });
-    if item.instance != AbilityAcquisition::OWN {
-        cx.record(Event::ActivatedAs { instance: item.instance });
-    }
+    cx.emit_by(Event::AbilityActivated { source, ability, player, by: Grant::of(granted) }, item.instance);
 
     ops::became_targets(cx, targets.iter().copied(), &with);
     ops::commit_crime(cx, player, source, &targets);
@@ -19955,12 +19988,9 @@ fn activate_mana_worded(
     if held { crate::library_visibility::release(cx); }
     let activated = Event::AbilityActivated { source, ability, player, by: granted };
     if crate::settle::activation_watched(cx) {
-        cx.emit(activated);
+        cx.emit_by(activated, instance.acquisition);
     } else {
-        cx.record(activated);
-    }
-    if instance.acquisition != AbilityAcquisition::OWN {
-        cx.record(Event::ActivatedAs { instance: instance.acquisition });
+        cx.record_by(activated, instance.acquisition);
     }
     let asker = Asker { instance: Some(instance), source, controller: player, by, spell: false };
     // What the ability itself produces (CR 106.12a), told from every pool before and after it - its tapper's, and another's
@@ -20499,7 +20529,7 @@ fn effect_productions_as(cx: &Cx, id: ObjectId, player: PlayerId, definition: &A
         contexts.extend(cx.s().stack.iter()
             .filter(|t| t.kind == StackKind::Triggered && t.object == id && t.ability == ability && t.controller == player && t.acquired == acquired)
             .map(|t| cantrip_state::PendingTrigger { chosen: None, cause: None, source: id, ability, controller: player, subject: t.subject,
-                data: t.data, event_amount: t.event_amount, members: t.members, count: Some(t.x), since: Some(t.since), acquired, instance: acquired, words: Some(t.words) }));
+                data: t.data, event_amount: t.event_amount, members: t.members, count: Some(t.x), since: Some(t.since), acquired, instance: t.instance.acquired, words: Some(t.words) }));
         contexts
     } else {
         Vec::new()
@@ -20511,7 +20541,8 @@ fn effect_productions_as(cx: &Cx, id: ObjectId, player: PlayerId, definition: &A
         // No triggering is invented to fill missing references. An undetermined numerical amount is zero
         // (CR 107.2), and no object/player or batch members are supplied by an absent real triggering.
         contexts.push(cantrip_state::PendingTrigger { chosen: None, cause: None, source: id, ability, controller: player, subject: Target::None,
-            data: [0; 2], event_amount: None, members: Default::default(), count: None, since: None, acquired, instance: acquired, words: Some(words) });
+            data: [0; 2], event_amount: None, members: Default::default(), count: None, since: None, acquired,
+            instance: cx.triggered_asker(id, player, &chars, nth, ability).instance.map_or(acquired, |i| i.acquisition.acquired), words: Some(words) });
     }
     let named: Vec<Option<Color>> = if let Some(def) = def.filter(|d| d.any_color) {
         let colors = any_types(cx, id, player, def, by);
@@ -20678,7 +20709,7 @@ fn hypothetical_modes(cx: &mut Cx, asker: &Asker, ability: AbilityRef, modal: &M
         affordable: Vec::new(), additional_cost: false, repeat: modal.repeat, pawprints: modal.pawprint_weights() };
     let Answer::Modes(chosen) = cx.ask_core(asker.controller, ask, true)? else { return Err(Stop::Cancel) };
     let mask = chosen.iter().fold(0u32, |mask, &i| modal.with(mask, i as usize));
-    cx.emit(Event::ModesChosen { player: asker.controller, source: asker.source, ability, modes: mask });
+    cx.emit_by(Event::ModesChosen { player: asker.controller, source: asker.source, ability, modes: mask }, asker.instance.map_or(AbilityAcquisition::OWN, |i| i.acquisition));
     Ok(mask)
 }
 
@@ -21048,6 +21079,7 @@ fn activation_triggers(cx: &mut Cx, since: u32) -> R<()> {
             item.members = trigger.members;
             item.event_amount = trigger.event_amount;
             item.acquired = trigger.acquired;
+            item.instance = trigger.asked().acquisition;
             item.words = trigger.words.unwrap_or_else(|| cantrip_api::words(cx.cards(), cx.s(), trigger.source));
             resolve_mana_trigger(cx, &item, t, 0)?;
         }
@@ -21078,8 +21110,7 @@ fn activation_triggers(cx: &mut Cx, since: u32) -> R<()> {
                 }
                 // How it acquired the ability (CR 607.5): what the ability is linked by, and asked as.
                 let acquired = acquired_nth(cx, id, nth);
-                let by = layers::given_link(cx.cards(), cx.s(), id, ability, acquired);
-                let asker = Asker { instance: Some(AbilityInstance::triggered(ability)), source: id, controller, by, spell: false };
+                let asker = cx.triggered_asker(id, controller, &chars, nth, ability);
                 // One an effect gave it is asked in the words of the giving text (CR 612.3).
                 let slot = chars.abilities.iter().enumerate().filter(|(_, a)| a.is_some()).nth(nth).map_or(0, |(slot, _)| slot);
                 let words = layers::granted_words_at(cx.cards(), cx.s(), &cx.g.log, id, &chars, slot);
@@ -21104,6 +21135,7 @@ fn activation_triggers(cx: &mut Cx, since: u32) -> R<()> {
                     item.subject = fired.subject;
                     item.data = fired.data;
                     item.acquired = acquired;
+                    item.instance = asker.instance.unwrap_or(item.asked()).acquisition;
                     item.words = words.unwrap_or_else(|| cantrip_api::words(cx.cards(), cx.s(), id));
                     // Once for each occurrence the event contains (CR 603.2c, `TriggeredDef::occurrences`), each again for
                     // what makes it trigger an additional time.
@@ -21194,6 +21226,7 @@ fn delayed_mana_abilities(cx: &mut Cx, event: &Event, statics: &mut crate::settl
         item.subject = if d.when == DelayedWhen::WhenEvent { d.subject } else if d.when.watching() && fired.subject == Target::None { Target::Object(d.watched()) } else { fired.subject };
         item.data = fired.data;
         item.acquired = d.acquired;
+        item.instance = AbilityInstance::new(d.ability, d.acquired).acquisition;
         // In the words of the text that created it (CR 603.7, 113.7a), as `delayed_fires` asked it.
         item.words = d.words.unwrap_or_else(|| cantrip_api::words(cx.cards(), cx.s(), d.source));
         let outer = cx.mana_source.replace(d.source);

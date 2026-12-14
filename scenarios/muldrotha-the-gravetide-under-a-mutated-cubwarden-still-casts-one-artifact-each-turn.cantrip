@@ -1,0 +1,70 @@
+# Muldrotha, the Gravetide under a mutated Cubwarden (CR 702.140e) still has its own ability, named by its own card: one
+# artifact spell from the graveyard each of its controller's turns. Turn 5: Black Lotus is cast from the graveyard, and Lion's
+# Eye Diamond is then refused.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Mox Emerald
+Mox Pearl
+Mox Jet
+Lion's Eye Diamond
+Muldrotha, the Gravetide
+Cubwarden
+Mox Ruby
+Island x20
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Lion's Eye Diamond.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Muldrotha, the Gravetide.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Graveyard.Black Lotus.Cast(Ability: artifact spell)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Cubwarden.Cast(Muldrotha, the Gravetide; Ability: Mutate)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Muldrotha, the Gravetide = (absent)
+[T5 Bot1.Main1]
+Bot1.Battlefield.Lion's Eye Diamond.Activate(Color: Red)
+Bot1.Graveyard.Black Lotus.Cast(Ability: artifact spell)
+Bot1.Pass
+Bot2.Pass
+! Bot1.Graveyard.Lion's Eye Diamond.Cast(Ability: artifact spell)
+[T5 Bot1.Main2]
+
+[Expect]
+Turn = 5
+Bot1.Battlefield.Cubwarden.Power = 3
+Bot1.Battlefield.Black Lotus.Tapped = false
+Bot1.Graveyard.Lion's Eye Diamond.Colors =

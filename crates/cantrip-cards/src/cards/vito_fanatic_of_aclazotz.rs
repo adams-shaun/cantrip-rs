@@ -16,7 +16,7 @@ static VAMPIRE_DEMON: CardDef = CardDef {
 /// turn's history counts them. First, gain 2 life. Second, each opponent loses 2 life. Third, create the 4/3 Vampire Demon.
 /// A fourth and later resolution does nothing.
 fn sacrifice(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    match g.history().resolutions(item.object, item.ability) {
+    match g.history().resolutions(item) {
         0 => g.gain_life(item.controller, 2),
         1 => return effects::each_opponent_loses_2_life(g, item),
         2 => {

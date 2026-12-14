@@ -395,7 +395,7 @@ impl View<'_> {
             // Counters put on a player (`PlayerCountersPut`) are left out too: the player rows carry them, and the model was
             // trained on a window without them. So are the choices made as a spell or ability resolved (`Chose`, CR 101.4b),
             // which the model was trained without: the window stays what it was.
-            .filter(|r| !matches!(r.event, Event::Looked { .. } | Event::Shown { .. } | Event::Randomized { .. } | Event::ActivatedAs { .. } | Event::TriggeredAs { .. } | Event::CouldAttack { .. } | Event::PlayerCountersPut { .. } | Event::Chose { .. }))
+            .filter(|r| !matches!(r.event, Event::Looked { .. } | Event::Shown { .. } | Event::Randomized { .. } | Event::ByInstance { .. } | Event::TriggeredAs { .. } | Event::CouldAttack { .. } | Event::PlayerCountersPut { .. } | Event::Chose { .. }))
             .take(EVENTS)
             .map(|r| {
                 let e = &r.event;

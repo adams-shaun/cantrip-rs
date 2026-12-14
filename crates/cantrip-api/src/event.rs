@@ -256,12 +256,17 @@ pub enum Event {
     /// gave the source that ability (CR 113.2c, 613.1f: Chromatic Lantern's mana ability on a land, an Equipment's ability on
     /// the creature), with the ability, or is `Grant::NONE` for one of the source's own (`Grant::some` reads it).
     /// Which instance of the ability it was (CR 113.2c) is the record after it where that is not the source's own text
-    /// (`ActivatedAs`, `History::activation_instance`): rare, and kept out of every record's size.
+    /// (`ByInstance`, `History::instance_of`): rare, and kept out of every record's size.
     AbilityActivated { source: ObjectId, ability: AbilityRef, player: PlayerId, by: Grant },
-    /// The instance of an ability activated just before (`AbilityActivated`), captured before its costs were paid, where it
-    /// is not `AbilityAcquisition::OWN`: what tells independent identical acquisitions apart (CR 113.2c, 602.5b-c). It is no
-    /// event of its own - nothing triggers on it and no kind files it.
-    ActivatedAs { instance: AbilityAcquisition },
+    /// Which instance of an ability (CR 113.2c) the record just before this one names, where it is not the source's own text
+    /// (`AbilityAcquisition::OWN`): the ability activated (`AbilityActivated`, captured before its costs were paid), the one
+    /// that resolved (`Resolved`), whose modes were chosen (`ModesChosen`), that let its controller do something (`Done`),
+    /// that let a land be played or a card cast (`LandPlayed`, `Cast`), or whose cost was paid (`PaidAlternative`). It tells
+    /// independent identical acquisitions apart (CR 602.5b-c): a permanent that became a copy of another has that one's
+    /// abilities, none of them used. `History::instance_of` reads it. It is no event of its own - nothing triggers on it and
+    /// no kind files it - and, rare, kept out of every record's size. Recorded with the one it is about, before anything that
+    /// one triggers (`Cx::emit_by`).
+    ByInstance { instance: AbilityAcquisition },
     /// A creature was declared as an attacker (CR 508.1). `known` is the last-known row (`GameState::last_known`) that keeps
     /// its characteristics as it was declared, which "you attacked with a Rogue" asks of it once it has changed, left or
     /// changed controllers (`history::Attacked::chars`). `defending` is its defending player as it attacked (CR 508.5,
@@ -894,7 +899,7 @@ impl Event {
             Event::CombatFirstStrike { creature } | Event::CouldAttack { creature } => creature == object,
             Event::RingBearerChosen { creature, .. } => creature == object,
             Event::RingTempted { bearer, .. } => bearer == Some(object),
-            Event::EffectRevealScope { .. } | Event::TokenCreatedByAbility { .. } | Event::AbilityCopied { .. } | Event::ActivatedAs { .. } | Event::TriggeredAs { .. } => false,
+            Event::EffectRevealScope { .. } | Event::TokenCreatedByAbility { .. } | Event::AbilityCopied { .. } | Event::ByInstance { .. } | Event::TriggeredAs { .. } => false,
             Event::CombatPaymentBegan { .. } => false,
             Event::CombatCostObjectPaid { source, attacker, object: paid, .. } => source == object || attacker == object || paid == object,
             Event::PaidAlternative { spell, .. } | Event::PaidRepeatedly { spell, .. } | Event::PaidPhyrexianLife { spell, .. } => spell == object,
@@ -1104,7 +1109,7 @@ impl EventMask {
             Event::Looked { .. } => EventMask::LOOKED,
             Event::Countered { .. } => EventMask::COUNTERED,
             Event::AbilityActivated { .. } => EventMask::ABILITY_ACTIVATED,
-            Event::EffectRevealScope { .. } | Event::TokenCreatedByAbility { .. } | Event::ActivatedAs { .. } | Event::TriggeredAs { .. } => EventMask(0),
+            Event::EffectRevealScope { .. } | Event::TokenCreatedByAbility { .. } | Event::ByInstance { .. } | Event::TriggeredAs { .. } => EventMask(0),
             // The alternative cost a cast was paid with, and the Phyrexian symbols paid with life, are part of the cast's record.
             Event::Cast(_) | Event::PaidAlternative { .. } | Event::PaidRepeatedly { .. } | Event::PaidPhyrexianLife { .. } => EventMask::CAST,
             Event::Triggered { .. } => EventMask::TRIGGERED,

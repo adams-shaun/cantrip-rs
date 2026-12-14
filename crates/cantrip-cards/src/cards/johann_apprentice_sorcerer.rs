@@ -9,10 +9,10 @@ fn instant_or_sorcery_spell(q: &dyn Query, _: &Asker, card: ObjectId) -> bool {
     chars.is(CardType::Instant) || chars.is(CardType::Sorcery)
 }
 
-/// "Once each turn" (CR 601.3): no cast made by this permanent's rule has happened this turn, asked of the history
-/// (`Cast::granted_by`), on any player's turn; there is no marker of the card's own.
+/// "Once each turn" (CR 601.3): this ability has made no cast this turn, asked of the history
+/// (`history::permission_used_this_turn`), on any player's turn; there is no marker of the card's own.
 fn not_yet_this_turn(q: &dyn Query, asker: &Asker) -> bool {
-    !history::permission_used_this_turn(q, asker.source)
+    !history::permission_used_this_turn(q, asker)
 }
 
 /// The rule "you may cast an instant or sorcery spell from the top of your library", while it has not been used this turn.

@@ -7,7 +7,7 @@ use cantrip_oracle as oracle;
 /// history even when the Cub has left the battlefield.
 fn landfall(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     if let Target::Object(creature) = item.target(0) {
-        if g.history().resolutions(item.object, item.ability) == 1 {
+        if g.history().resolutions(item) == 1 {
             double::counters(g, &[creature], CounterKind::PlusOne);
         } else {
             g.add_counters(creature, CounterKind::PlusOne, 1);

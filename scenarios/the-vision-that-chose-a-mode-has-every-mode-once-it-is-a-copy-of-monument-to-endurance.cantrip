@@ -1,0 +1,96 @@
+# The Vision and Monument to Endurance each "choose one that hasn't been chosen this turn", and each ability counts its own choices
+# (the ruling of Breeches, Eager Pillager: "track which modes have been chosen each turn for each one's ability separately").
+# Turn 9: Mox Pearl triggers The Vision, which chooses its first mode (double strike). Saheeli's -2 then makes The Vision a copy of
+# the Monument, and Lion's Eye Diamond discards Bot1's Island: both Monuments choose their own first mode, so Bot1 draws two cards.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Mox Jet
+Mox Emerald
+Sol Ring
+Saheeli, Sublime Artificer
+The Vision
+Monument to Endurance
+Lion's Eye Diamond
+Mox Pearl
+Island
+Island x20
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Saheeli, Sublime Artificer.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.The Vision.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Monument to Endurance.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Lion's Eye Diamond.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T9 Bot1.Main1]
+? Bot1.Hand = Island; Mox Pearl
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Modes(Solar Beam)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Saheeli, Sublime Artificer.Activate
+Bot1.Target(The Vision)
+Bot1.Target(Monument to Endurance)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Lion's Eye Diamond.Activate(Color: Red)
+? Bot1.Hand.Count = 0
+Bot1.Modes(Draw a card)
+Bot1.Modes(Draw a card)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T9 Bot1.Main2]
+
+[Expect]
+Turn = 9
+Bot1.Hand = Island; Island
+Bot2.Life = 20

@@ -13,17 +13,17 @@ pub fn this_ability_activations_this_turn(q: &dyn Query, asker: &Asker) -> usize
     let history = q.history();
     history.select(EventQuery::kind(EventMask::ABILITY_ACTIVATED).object(asker.source).this_turn())
         .filter(|r| matches!(r.event, Event::AbilityActivated { ability, .. } if ability == instance.ability)
-            && history.activation_instance(r) == instance.acquisition)
+            && history.instance_of(r) == instance.acquisition)
         .count()
 }
 
 /// "Do this only once each turn" (CR 603.2h), asked of a triggered ability's trigger event: "This ability triggers only if
 /// its source's controller has not yet taken the indicated action that turn" - with this ability of this object, as the
-/// effect recorded it (`Game::note_done` of the stack item's ability). The ability is the one asked (`Asker::asked_ability`),
-/// never one named from the object's card, which a merged permanent's ability is not printed on (CR 702.140e). Ancient
+/// effect recorded it (`Game::note_done`). The ability is the one asked, and that instance of it (`Asker::instance`, CR
+/// 113.2c), never one named from the object's card, which a merged permanent's ability is not printed on (CR 702.140e). Ancient
 /// Cornucopia, Spider-Verse, Terrasymbiosis, Baron Strucker, Chekov and McCoy and The Sensational She-Hulk ask it.
 pub fn done_this_turn(q: &dyn Query, asker: &Asker) -> bool {
-    asker.asked_ability().is_some_and(|ability| q.history().done(asker.source, ability, asker.controller))
+    asker.instance.is_some_and(|asked| q.history().done(asker.source, asked, asker.controller))
 }
 
 /// "If you haven't cast a spell from your hand this turn" (CR 603.4, 601.2i, 400.1), the intervening "if" of a triggered ability: true
@@ -658,25 +658,32 @@ pub fn activated_an_equip_ability_this_turn(q: &dyn Query, player: PlayerId) -> 
     })
 }
 
-/// "Choose one that hasn't been chosen" (CR 700.2): whether mode `mode` of a modal ability has not been chosen before by the
-/// object that has it (`asker.source`), as its ability went on the stack. A mode chosen for an ability that was then countered
+/// Whether mode `mode` was chosen for the modal ability asked (`asker`) as `r` of `history` happened. The choices are that
+/// ability's alone (Breeches, Eager Pillager's ruling: "track which modes have been chosen each turn for each one's ability
+/// separately"), and that instance of it (CR 113.2c): a permanent that became a copy of another has an ability nothing has been
+/// chosen for.
+fn chose_mode(history: &History, r: &Record, asker: &Asker, mode: u8) -> bool {
+    matches!(r.event, Event::ModesChosen { source, ability, modes, .. }
+        if source == asker.source && modes & (1 << mode) != 0 && asker.instance == Some(AbilityInstance { ability, acquisition: history.instance_of(r) }))
+}
+
+/// "Choose one that hasn't been chosen" (CR 700.2): whether mode `mode` of a modal ability has not been chosen before for
+/// that ability of its object (`chose_mode`), as it went on the stack. A mode chosen for an ability that was then countered
 /// or fizzled stays chosen, whoever controlled the object when it was chosen, and an object that left and came back is a new one
 /// (CR 400.7) with every mode to choose again. Gollum, Riddle Master and Demonic Pact print it (`ModalDef::allowed`).
 pub fn mode_not_chosen_before(q: &dyn Query, asker: &Asker, mode: u8) -> bool {
-    !q.history().all().iter().any(|r| {
-        matches!(r.event, Event::ModesChosen { source, modes, .. } if source == asker.source && modes & (1 << mode) != 0)
-    })
+    let history = q.history();
+    !history.all().iter().any(|r| chose_mode(&history, r, asker, mode))
 }
 
-/// "Choose one that hasn't been chosen this turn" (CR 700.2): whether mode `mode` has not been chosen this turn by the object
-/// that has the ability (`asker.source`), as its ability went on the stack. A mode chosen for an ability that was then
+/// "Choose one that hasn't been chosen this turn" (CR 700.2): whether mode `mode` has not been chosen this turn for that
+/// ability of its object (`chose_mode`), as it went on the stack. A mode chosen for an ability that was then
 /// countered stays chosen, and an object that left and came back is a new one (CR 400.7) with its own. With every mode chosen
 /// the ability still triggers and is removed as it would be put on the stack (CR 603.3c). Monument to Endurance and The Vision
 /// print it (`ModalDef::allowed`).
 pub fn mode_not_chosen_this_turn(q: &dyn Query, asker: &Asker, mode: u8) -> bool {
-    !q.history().this_turn().iter().any(|r| {
-        matches!(r.event, Event::ModesChosen { source, modes, .. } if source == asker.source && modes & (1 << mode) != 0)
-    })
+    let history = q.history();
+    !history.this_turn().iter().any(|r| chose_mode(&history, r, asker, mode))
 }
 
 /// "A player faces a dilemma whenever they choose one or more modes for a spell or ability" (CR 700.17): the player who faced
@@ -775,19 +782,35 @@ pub fn scried_or_surveilled_this_turn(q: &dyn Query, player: PlayerId) -> bool {
         .any(|r| matches!(r.event, Event::Scried { player: p, .. } | Event::Surveilled { player: p, .. } if p == player))
 }
 
-/// Whether the permission or the alternative cost `source` gives has been used this turn: a spell cast or a land played by
-/// it, or a spell cast for it, as the history records what each was made by and paid with (`Cast::granted_by`,
+/// Whether the permission or the alternative cost being asked (`asker`) has been used this turn: a spell cast or a land played
+/// by it, or a spell cast for it, as the history records what each was made by and paid with (`Cast::granted_by`,
 /// `Event::LandPlayed`, `Event::PaidAlternative`). "Once during each of your turns, you may cast ... from your graveyard"
 /// (CR 601.3): Lurrus of the Dream-Den, and Serra Paragon, whose land plays share the once; "once during each of your
 /// turns, you may cast ... from your hand without paying its mana cost" (CR 118.9): Zaffai and the Tempests, Vision,
 /// Spectral Synthezoid. It is that object's own: another permanent with the same ability is another permission, and one
-/// that left and came back is a new object (CR 400.7).
-pub fn permission_used_this_turn(q: &dyn Query, source: ObjectId) -> bool {
-    q.history().this_turn().iter().any(|r| match r.event {
-        Event::Cast(c) => c.granted_by().is_some_and(|g| g.object == source),
-        Event::LandPlayed { granted_by, .. } => granted_by.some().is_some_and(|g| g.object == source),
-        Event::PaidAlternative { by, .. } => by.object == source,
-        _ => false,
+/// that left and came back is a new object (CR 400.7). And it is that ability's own ("each one has a different casting
+/// permission that may be used once each turn", Assemble the Players's ruling; CR 113.2c): which of the object's abilities, every
+/// entry of one printed ability together (`CardDef::one_ability`: The Holodeck's two zones), and which instance of it. A
+/// permanent that used its own and became a copy of another has a permission nobody has used, a new one with each copy
+/// effect (Lazav, the Multifarious's ruling); its own, once it is itself again, is the one it used. Who controls it does not
+/// matter (CR 602.5b, of an activated ability).
+pub fn permission_used_this_turn(q: &dyn Query, asker: &Asker) -> bool {
+    let Some(asked) = asker.instance else {
+        debug_assert!(false, "a permission or an alternative cost is asked as the ability it is");
+        return false;
+    };
+    let history = q.history();
+    history.this_turn().iter().any(|r| {
+        let by = match r.event {
+            Event::Cast(c) => c.by,
+            Event::LandPlayed { granted_by, .. } => granted_by,
+            Event::PaidAlternative { by, .. } => by,
+            _ => return false,
+        };
+        by.object == asker.source
+            && by.ability.card == asked.ability.card
+            && q.card(asked.ability.card).one_ability(by.ability, asked.ability)
+            && history.instance_of(r) == asked.acquisition
     })
 }
 
@@ -965,8 +988,8 @@ pub fn last_noted_mana(q: &dyn Query, by: Linked, notes: u8) -> ManaPool {
     let history = q.history();
     let records = history.all();
     // An instance the object acquired another way is another linked pair (Experiment Kraj with two animated Cauldrons'): its
-    // activation says how it was had (`History::activation_instance`).
-    let linked = |&(end, _): &(usize, bool)| history.activation_instance(&records[end]).acquired == by.acquired;
+    // activation says how it was had (`History::instance_of`).
+    let linked = |&(end, _): &(usize, bool)| history.instance_of(&records[end]).acquired == by.acquired;
     let last = records.iter().enumerate().rev().find_map(|(at, r)| match r.event {
         Event::Resolved { source, ability, serial } if source == by.object && ability.index == notes && q.linked_card(ability.card) == by.text => {
             activation_of(records, at, serial).filter(linked)

@@ -6,7 +6,7 @@ use cantrip_oracle as oracle;
 /// resolution follows its instructions in order (CR 608.2c): the damage every time, the card only on the second.
 fn ping_and_draw_the_second_time(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::damage_each_opponent(g, item, 1);
-    if g.history().resolutions(item.object, item.ability) == 1 {
+    if g.history().resolutions(item) == 1 {
         effects::draw(g, item, 1)?;
     }
     Ok(())

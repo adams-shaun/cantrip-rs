@@ -20,13 +20,13 @@ fn you_cast_a_colored_spell(q: &dyn Query, me: &Asker, event: &Event) -> Option<
 /// has not gained life with this permanent this turn, and spent only by a yes: declining leaves the next colored spell
 /// free to trigger it. The colors are the spell's as this resolves, or as it last was if it has left the stack (CR 608.2h).
 fn may_gain_life(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.history().done(item.object, item.ability, item.controller) {
+    if g.history().done_by(item) {
         return Ok(());
     }
     if !ask_may(g, item.controller, item.object, Purpose::Ask(&ASK))? {
         return Ok(());
     }
-    g.note_done(item.object, item.ability, item.controller);
+    g.note_done(item);
     let colors = triggers::colors_of_that_spell(g, item);
     g.gain_life(item.controller, colors as i32);
     Ok(())

@@ -1,0 +1,99 @@
+# Ancient Cornucopia: "'Do this only once each turn' refers only to the ability it is attached to, not other instances of the same
+# ability" (the ruling of Riveteers Ascendancy), and a card copied anew has a new instance of its ability (Lazav, the
+# Multifarious's). Turn 7: two Cornucopias each gain 1 from a Lightning Bolt. Saheeli's -2 then makes the first a copy of the
+# second: the next Lightning Bolt triggers the copied ability alone, 20 + 1 + 1 + 1 = 23, and a third triggers
+# neither (Saheeli's own trigger is there alone).
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Mox Emerald
+Mox Ruby
+Saheeli, Sublime Artificer
+Ancient Cornucopia
+Ancient Cornucopia
+Lightning Bolt
+Lightning Bolt
+Lightning Bolt
+Mountain x20
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Saheeli, Sublime Artificer.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Ancient Cornucopia.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Ancient Cornucopia.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Decline
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Life = 22
+Bot1.Battlefield.Saheeli, Sublime Artificer.Activate
+Bot1.Target(Ancient Cornucopia#1)
+Bot1.Target(Ancient Cornucopia#2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Ancient Cornucopia#1.Activate(Color: Red)
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Ancient Cornucopia#2.Activate(Color: Red)
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+? Stack = Saheeli, Sublime Artificer; Lightning Bolt
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main2]
+
+[Expect]
+Turn = 7
+Bot1.Life = 23
+Bot2.Life = 11

@@ -258,7 +258,7 @@ fn run_fused(cx: &mut Cx, item: &StackItem, left: &'static CardDef, right: &'sta
 
 /// The ability `item` is, as its targets are judged (`Asker::targeting`): none for a spell, which is its own object.
 pub(crate) fn item_instance(item: &StackItem) -> Option<AbilityInstance> {
-    (item.kind != StackKind::Spell).then_some(AbilityInstance { ability: item.ability, acquisition: item.instance })
+    (item.kind != StackKind::Spell).then(|| item.asked())
 }
 
 /// The asker `item`'s targets are changed or chosen anew with (CR 115.7, 707.10c): `Query::item_asker`, naming the ability
@@ -1025,7 +1025,7 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
 /// history, for `resolution_triggers`.
 fn record_resolved(cx: &mut Cx, item: &StackItem, ability: AbilityRef) -> usize {
     let at = cx.g.log.len();
-    cx.record(Event::Resolved { source: item.object, ability, serial: item.serial });
+    cx.record_by(Event::Resolved { source: item.object, ability, serial: item.serial }, item.instance);
     at
 }
 

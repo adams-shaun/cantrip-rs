@@ -1,0 +1,65 @@
+# Silent Hallcreeper: "choose one that hasn't been chosen" counts what that very ability chose (CR 113.2c; Lazav, the
+# Multifarious's ruling: a card copied anew has a new instance of its ability). The first Hallcreeper hits three times: counters,
+# then "becomes a copy of another target creature you control" - the second Hallcreeper - and then, with the copied ability that
+# has chosen nothing, counters again: 1/1 with four +1/+1 counters. Its fourth hit finds that mode chosen for the copied ability too,
+# and draws a card.
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Mox Pearl
+Mox Ruby
+Silent Hallcreeper
+Silent Hallcreeper
+Island x25
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Silent Hallcreeper.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Attack(Silent Hallcreeper)
+Bot1.Modes(Put two +1/+1 counters on this creature)
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main2]
+? Bot1.Battlefield.Silent Hallcreeper.Power = 3
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Silent Hallcreeper.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Attack(Silent Hallcreeper)
+! Bot1.Modes(Put two +1/+1 counters on this creature)
+Bot1.Modes(This creature becomes a copy of another target creature you control)
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main1]
+Bot1.Attack(Silent Hallcreeper)
+Bot1.Modes(Put two +1/+1 counters on this creature)
+Bot1.Pass
+Bot2.Pass
+[T9 Bot1.Main1]
+Bot1.Attack(Silent Hallcreeper)
+! Bot1.Modes(Put two +1/+1 counters on this creature)
+Bot1.Modes(Draw a card)
+Bot1.Pass
+Bot2.Pass
+[T9 Bot1.Main2]
+
+[Expect]
+Turn = 9
+Bot1.Battlefield.Silent Hallcreeper#1.Power = 5
+Bot1.Battlefield.Silent Hallcreeper#2.Power = 1

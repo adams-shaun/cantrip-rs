@@ -17,13 +17,13 @@ fn opponent_loses_life_unless_done(q: &dyn Query, me: &Asker, event: &Event) -> 
 /// or a cast that cannot be completed, leaves the turn unspent, and a triggering that waited while another was done finds it
 /// spent.
 fn may_cast_exiling_once_each_turn(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.history().done(item.object, item.ability, item.controller) {
+    if g.history().done_by(item) {
         return Ok(());
     }
     let before = g.history().casts_by(item.controller).count();
     effects::may_cast_first_target_exiling_it_paying_costs(g, item)?;
     if g.history().casts_by(item.controller).count() > before {
-        g.note_done(item.object, item.ability, item.controller);
+        g.note_done(item);
     }
     Ok(())
 }

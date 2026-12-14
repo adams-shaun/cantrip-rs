@@ -1,0 +1,94 @@
+# "Once each turn, you may ..." is each permission's own (the ruling of Assemble the Players: "each one has a different casting
+# permission that may be used once each turn"), not the permanent's. Turn 9: Darksteel Monolith pays {0} for Sol Ring. Saheeli's -2
+# then makes it a copy of Serra Paragon: the permission it has now has not been used, so it and the real Paragon each cast the
+# Black Lotus from the graveyard once that turn. Nothing is left to cast it a third time.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Mox Emerald
+Darksteel Monolith
+Black Lotus
+Serra Paragon
+Saheeli, Sublime Artificer
+Sol Ring
+Island x20
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Darksteel Monolith.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Serra Paragon.Cast
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Saheeli, Sublime Artificer.Cast
+Bot1.Pass
+Bot2.Pass
+[T9 Bot1.Main1]
+Bot1.Hand.Sol Ring.Cast(Ability: Once each turn)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Saheeli, Sublime Artificer.Activate
+Bot1.Target(Darksteel Monolith)
+Bot1.Target(Serra Paragon)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Darksteel Monolith = (absent)
+? Bot1.Battlefield.Serra Paragon#2.Power = 3
+Bot1.Graveyard.Black Lotus.Cast(Ability: Once during each)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Graveyard = Black Lotus
+Bot1.Graveyard.Black Lotus.Cast(Ability: Once during each)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 9
+Bot1.Graveyard =

@@ -18,7 +18,7 @@ fn draw_counter_and_fly(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspen
         g.add_effect(item.object, creature, EffectKind::AddKeywords(Keywords::of(&[Keyword::Flying])), Duration::EndOfTurn);
     }
     g.end_sentence();
-    if g.history().resolutions(item.object, item.ability) == 1 {
+    if g.history().resolutions(item) == 1 {
         effects::draw(g, item, 2)?;
     }
     Ok(())

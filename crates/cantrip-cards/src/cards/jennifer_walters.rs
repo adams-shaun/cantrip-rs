@@ -20,7 +20,7 @@ fn to_a_creature_you_control(q: &dyn Query, me: &Asker, dealt: &DamageDealt) -> 
 /// limit is spent by the doing, not by the triggering: a "no" leaves the turn unspent, and a triggering that waited
 /// while another was done finds it spent.
 fn retaliate(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    if g.history().done(item.object, item.ability, item.controller) || !g.target_legal(item, 0) {
+    if g.history().done_by(item) || !g.target_legal(item, 0) {
         return Ok(());
     }
     let amount = item.matched_damage_amount();
@@ -30,7 +30,7 @@ fn retaliate(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     if !cantrip_mechanics::effects::ask_may(g, item.controller, item.object, Purpose::Ask(&ASK))? {
         return Ok(());
     }
-    g.note_done(item.object, item.ability, item.controller);
+    g.note_done(item);
     g.damage(item.object, item.target(0),(amount) as u32);
     Ok(())
 }

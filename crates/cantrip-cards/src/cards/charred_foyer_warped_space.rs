@@ -2,7 +2,7 @@
 //! its unlocked doors (`layers::doors`, `CardTable::texts`).
 
 use cantrip_api::*;
-use cantrip_mechanics::{library, triggers, zone_cast_from};
+use cantrip_mechanics::{history, library, triggers, zone_cast_from};
 use cantrip_oracle as oracle;
 
 pub static CHARRED_FOYER: CardDef = CardDef {
@@ -17,12 +17,12 @@ pub static CHARRED_FOYER: CardDef = CardDef {
 /// "Once each turn, you may pay {0} rather than pay the mana cost for a spell you cast from exile" (CR 118.9, 601.2b): an
 /// alternative cost of {0} the Room gives its controller while this door is unlocked, for a spell cast from any exile zone
 /// (the card Charred Foyer exiled, an adventurer's card, a foretold card ...). It is used up by a cast paid for by it this
-/// turn (`Event::PaidAlternative` naming the Room): a card cast through Charred Foyer's own permission and paid for in
+/// turn (`history::permission_used_this_turn`): a card cast through Charred Foyer's own permission and paid for in
 /// full does not use it, so the once is this alternative's alone. Another Room, or this one come back, is another (CR 400.7).
 fn once_each_turn_cast_from_exile(q: &dyn Query, asker: &Asker, spell: ObjectId, player: PlayerId) -> bool {
     player == asker.controller
         && zone_cast_from(q, spell) == Some(ZoneKind::Exile)
-        && !q.history().this_turn().iter().any(|r| matches!(r.event, Event::PaidAlternative { by, .. } if by.object == asker.source))
+        && !history::permission_used_this_turn(q, asker)
 }
 
 pub static WARPED_SPACE: CardDef = CardDef {

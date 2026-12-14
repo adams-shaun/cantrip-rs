@@ -1,0 +1,87 @@
+# Dragon Whelp: "{R}: This creature gets +1/+0 until end of turn. If this ability has been activated four or more times this turn,
+# sacrifice this creature at the beginning of the next end step." Lazav, the Multifarious copies Dragon Whelp, activates it three
+# times, copies it again and activates the new instance of the ability twice (Lazav's ruling, CR 113.2c): neither has been
+# activated four times, and Lazav is not sacrificed.
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Lazav, the Multifarious
+Black Lotus
+Lion's Eye Diamond
+Dragon Whelp
+Mox Ruby
+Sol Ring
+Black Lotus
+Island x20
+
+[Bot2 Deck]
+Island x25
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Lion's Eye Diamond.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Lazav, the Multifarious.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Arrange(Sol Ring | )
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Sol Ring.Cast
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Lion's Eye Diamond.Activate(Color: Red)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Lazav, the Multifarious.Activate(X: 4; Spend: C, C, U, B)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Lazav, the Multifarious.Activate(Ability: +1/+0)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Lazav, the Multifarious.Activate(Ability: +1/+0)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Lazav, the Multifarious.Activate(Ability: +1/+0)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Lazav, the Multifarious.Activate(X: 4; Ability: becomes a copy; Spend: U, U, U, R)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Lazav, the Multifarious.Activate(Ability: +1/+0)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Lazav, the Multifarious.Activate(Ability: +1/+0)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Lazav, the Multifarious.Power = 7
+[T6 Bot2.Main1]
+
+[Expect]
+Turn = 6
+Bot1.Battlefield.Lazav, the Multifarious.Power = 2

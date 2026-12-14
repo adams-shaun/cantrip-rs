@@ -1,9 +1,8 @@
-# Planetarium of Wan Shi Tong: "... You may cast that card without paying its mana cost. Do this only once each turn."
-# "This ability triggers only if its source's controller has not yet taken the indicated action that turn" (CR 603.2h), and
-# the ruling: once you cast the top card, the ability won't trigger again that turn. Bot1 scries with the Planetarium and
-# casts the Mox Jet on top for free; Displacer Kitten, seeing a noncreature spell cast, blinks the Planetarium, which comes
-# back a new, untapped object (CR 400.7). Bot1 scries with it again: the top card is a castable Mox Ruby, but the
-# Planetarium does not trigger - Bot1 has already cast a card with its ability this turn.
+# Planetarium of Wan Shi Tong: "... You may cast that card without paying its mana cost. Do this only once each turn." The words
+# refer "only to the ability it is attached to, not other instances of the same ability" (Riveteers Ascendancy's ruling, of the
+# same words; CR 113.2c). Bot1 scries with the Planetarium and casts the Mox Jet on top for free; Displacer Kitten, seeing a
+# noncreature spell cast, blinks the Planetarium, which comes back a new, untapped object (CR 400.7) whose ability has cast
+# nothing. Bot1 scries with it again and casts the Mox Ruby on top too.
 
 [Bot1 Deck]
 Mox Sapphire
@@ -61,11 +60,14 @@ Bot1.Battlefield.Planetarium of Wan Shi Tong.Activate
 Bot1.Pass
 Bot2.Pass
 Bot1.Arrange(Mox Ruby; Island |)
-? Stack.Count = 0
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
 [T3 Bot1.Main2]
 
 [Expect]
-Bot1.Looked = Mox Jet
-Bot1.Library.Count = 11
+Bot1.Looked = Mox Jet; Mox Ruby
+Bot1.Library.Count = 10
 Bot1.Battlefield.Planetarium of Wan Shi Tong.Tapped = true
 Bot1.Hand.Count = 0

@@ -23,7 +23,7 @@ fn sacrifice_another_to_draw(g: &mut dyn Game, item: &StackItem) -> Result<(), S
 /// transform Sephiroth." (CR 608.2m, 701.27g.) The three earlier resolutions are in this turn's history; the transformation
 /// does nothing if Sephiroth has left or already transformed since the ability went on the stack.
 fn drain_and_maybe_transform(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    let earlier = g.history().resolutions(item.object, item.ability);
+    let earlier = g.history().resolutions(item);
     target_player_loses_1_life_you_gain_1(g, item)?;
     if earlier == 3 {
         g.transform_by(item.object, item)?;

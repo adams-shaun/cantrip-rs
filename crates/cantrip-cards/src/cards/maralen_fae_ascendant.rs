@@ -37,7 +37,7 @@ fn exile_top_two(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 /// among cards exiled with Maralen this turn without paying its mana cost": its controller ("you", CR 109.5), a card Maralen
 /// exiled (CR 607.2a) that the exile move of this turn made (CR 400.7), judged as the spell it would be (its mana value, CR
 /// 202.3), against the permanents under their control that are an Elf or a Faerie, one that is both counted once. It is used up
-/// by a cast by it this turn, which the history records as made by this permanent (`Cast::granted_by`), on any player's turn.
+/// by a cast by it this turn, which the history records as made by this ability (`Cast::by`), on any player's turn.
 fn once_each_turn(q: &dyn Query, asker: &Asker, card: ObjectId, player: PlayerId) -> bool {
     let elves_and_faeries = q
         .state()
@@ -49,7 +49,7 @@ fn once_each_turn(q: &dyn Query, asker: &Asker, card: ObjectId, player: PlayerId
         && q.exiled_with(q.linked_to(asker)).contains(&card)
         && history::arrived_this_turn(q, card)
         && q.mana_value(card) as usize <= elves_and_faeries
-        && !history::permission_used_this_turn(q, asker.source)
+        && !history::permission_used_this_turn(q, asker)
 }
 
 pub static CARD: CardDef = CardDef {

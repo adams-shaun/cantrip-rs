@@ -1769,9 +1769,9 @@ pub trait Game: Query {
     /// this transforms" ability (CR 701.27i), which may ask a question.
     fn become_day(&mut self) -> Result<(), Suspend>;
     fn become_night(&mut self) -> Result<(), Suspend>;
-    /// Records that `player`, the ability's controller, did what this ability of this object lets them do only once each
-    /// turn (CR 603.2h), for `History::done`.
-    fn note_done(&mut self, source: ObjectId, ability: AbilityRef, player: PlayerId);
+    /// Records that the controller of `item`, the triggered ability resolving, did what it lets them do only once each turn (CR
+    /// 603.2h), for `History::done`.
+    fn note_done(&mut self, item: &StackItem);
     /// Marks a permanent to be exiled instead if it would leave the battlefield, for as long as it is that object (CR 400.7):
     /// the replacement effect "if it would leave the battlefield, exile it instead of putting it anywhere else" (CR 614.1a),
     /// unearth's (CR 702.84a) and any effect's worded so - From the Catacombs' creature, Storm Herald's Auras. Applied among
