@@ -150,7 +150,8 @@ fn phase_in(cx: &mut Cx, permanents: &[ObjectId]) {
         if let Some(host) = obj.attached_to
             && !(live(cx.s(), host) && cx.s().obj(host).zone.is(ZoneKind::Battlefield))
         {
-            cx.st().update_obj(id, |o| o.attached_to = None);
+            // "If a bestowed Aura phases in unattached, it ceases to be bestowed" (CR 702.103g).
+            cx.st().update_obj(id, |o| (o.attached_to, o.bestowed) = (None, false));
         }
         if let Some(p) = obj.attached_player
             && !cx.s().in_game(p)

@@ -697,6 +697,11 @@ pub trait Query {
     /// effect over both of its faces (`Copiable::is_over_both_faces`), whichever card that is: a Delver of Secrets that became a
     /// copy of another is Delver of Secrets on both. Those of a melded permanent are the face up alone (CR 707.8). A Clone, a
     /// token made of one face, a meld card, a face-down permanent are no double-faced object.
+    ///
+    /// Neither the form a spell was cast as nor what bestow makes of an object is a copy effect on it: a bestowed spell's or
+    /// permanent's are its card's, or those it copied (CR 702.103b: effects that "last until ... [it] ceases to be bestowed"), and
+    /// a Room spell's are both halves' (CR 709.5b: "the existence of each half of an object with a shared type line is part of that
+    /// object's copiable values, even if that object is a spell on the stack"), though it has only the half it was cast as.
     fn copiable_values(&self, id: ObjectId) -> Copiable {
         let obj = self.obj(id);
         if obj.marks.face_down_as.is_some() {
@@ -706,7 +711,9 @@ pub trait Query {
         // Its own faces' (the one up, a token's under its exceptions), or a copy effect's over it.
         let (values, copied) = match obj.copiable() {
             Some(c) if obj.own_faces(&c) => (Copiable { card: self.chars(id).card, ..c }, false),
+            Some(c) if self.cast_as_a_door(obj, &c) => (Copiable { card: obj.card, ..c }, false),
             Some(c) => (c, true),
+            None if obj.bestowed => (Copiable::of(obj.card), false),
             None => (Copiable::of(self.chars(id).card), false),
         };
         // A copy effect that didn't copy color left the colors beneath it (CR 707.9c): a copy of this copies the colors that
@@ -720,6 +727,13 @@ pub trait Query {
         };
         let values = values.from_faces(front, obj.transformed);
         if front.is_some() && copied { values.over_both_faces() } else { values }
+    }
+
+    /// Whether `values`, the values `obj` has in `Obj::copy`, are those of the half it was cast as, a door of the Room it is (CR
+    /// 709.3b, 709.5): no copy effect gives an object a half's, as no object has those of one alone for copiable values (CR 709.5b).
+    fn cast_as_a_door(&self, obj: &Obj, values: &Copiable) -> bool {
+        let room = self.card(obj.card);
+        room.is_room() && room.split.is_some_and(|(left, right)| [left, right].iter().any(|door| std::ptr::eq(*door, self.card(values.card))))
     }
 
     /// The colors an object's copiable values give it in layer 1 (CR 613.2a, 707.2), before any other effect: where a copy

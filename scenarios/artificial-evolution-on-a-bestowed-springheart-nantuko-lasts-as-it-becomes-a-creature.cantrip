@@ -1,0 +1,50 @@
+# CR 612.1, 702.103b, 702.103f: a text change on a bestowed permanent is an effect on that object, which stays the same object as it ceases to
+# be bestowed. Artificial Evolution changes Insect to Goblin in Springheart Nantuko's text while it is an Aura, which has no creature type
+# to show it; once the creature it enchants is exiled it is a Goblin Monk, and its landfall makes a Goblin.
+
+[Bot1 Deck]
+Forest
+Mox Emerald
+Mox Sapphire
+Mox Pearl
+Springheart Nantuko
+Artificial Evolution
+Swords to Plowshares
+Forest x13
+
+[Bot2 Deck]
+Ornithopter
+Island x19
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Pearl.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Springheart Nantuko.Cast(Ornithopter; Ability: Bestow)
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Artificial Evolution.Cast(Springheart Nantuko)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Insect)
+Bot1.Modes(Goblin)
+? Bot1.Battlefield.Springheart Nantuko.Subtypes = Aura
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Swords to Plowshares.Cast(Ornithopter)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Springheart Nantuko.Subtypes = Goblin; Monk
+Bot1.Hand.Forest.Play
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Goblin Token.Subtypes = Goblin
+
+[Expect]
+Bot1.Battlefield.Springheart Nantuko.Types = Enchantment; Creature
+Bot1.Battlefield.Springheart Nantuko.AttachedTo = (absent)
+Bot1.Battlefield.Springheart Nantuko.Subtypes = Goblin; Monk

@@ -1,0 +1,70 @@
+# CR 702.103b, 613.1a, 613.1d: the effects that make a bestowed permanent an Aura enchantment with enchant creature "last until ... the
+# permanent ... ceases to be bestowed", and becoming a copy of something doesn't end them: the copy effect applies in layer 1 and theirs
+# after it. Springheart Nantuko is bestowed on Bot2's Grizzly Bears, and Mirrorform makes it a copy of Bot2's Ornithopter: an Ornithopter by
+# name, with flying, still an Aura enchantment attached to the Bears, no artifact and no creature. The Bears no longer get +1/+1, which is
+# Springheart Nantuko's text. Once the Bears are exiled it ceases to be bestowed (CR 702.103f) and is the 0/2 artifact creature.
+
+[Bot1 Deck]
+Black Lotus
+Mox Sapphire
+Mox Emerald
+Springheart Nantuko
+Mirrorform
+Island
+Plains
+Plains
+Swords to Plowshares
+Island x10
+
+[Bot2 Deck]
+Mox Emerald
+Forest
+Grizzly Bears
+Ornithopter
+Forest x10
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Emerald.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Grizzly Bears.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Springheart Nantuko.Cast(Bot2.Battlefield.Grizzly Bears; Ability: Bestow)
+[T5 Bot1.Main1]
+? Bot2.Battlefield.Grizzly Bears.Power = 3
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Mirrorform.Cast(Bot2.Battlefield.Ornithopter)
+Bot1.Pass
+Bot2.Pass
+? Attached = Ornithopter > Grizzly Bears
+? Bot1.Battlefield = Island; Ornithopter; Ornithopter; Ornithopter; Plains
+? Bot1.Battlefield.Ornithopter#3.Types = Enchantment
+? Bot1.Battlefield.Ornithopter#3.Subtypes = Aura
+? Bot1.Battlefield.Ornithopter#3.Keywords = Flying
+? Bot1.Battlefield.Ornithopter#3.AttachedTo = Grizzly Bears
+? Bot2.Battlefield.Grizzly Bears.Power = 2
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Swords to Plowshares.Cast(Bot2.Battlefield.Grizzly Bears)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield = Island; Ornithopter; Ornithopter; Ornithopter; Plains
+Bot1.Battlefield.Ornithopter#3.Types = Artifact; Creature
+Bot1.Battlefield.Ornithopter#3.AttachedTo = (absent)
+Bot1.Battlefield.Ornithopter#3.Toughness = 2

@@ -82,7 +82,7 @@ impl Obj {
         };
         let activated_turn = if mask == here.activated_mask { turn } else { to.activated_turn };
         carried!(Obj, from, to, here, {
-            set: card, owner, zone, token, commander, commander_id, commander_return_pending, tapped, deathtouched, copy, became,
+            set: card, owner, zone, token, commander, commander_id, commander_return_pending, tapped, deathtouched, copy, bestowed, became,
                 exile_on_leave, gift, prepared, card_copy, token_faces, prepared_from, on_adventure, cast_from, attached_to,
                 attached_player, entered_with, transformed, exiled, face_down;
             // What was spent to cast it is the mana of one payment, set once.

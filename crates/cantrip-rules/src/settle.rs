@@ -7,13 +7,6 @@ use cantrip_state::{Had, PendingTrigger, Span};
 use crate::layers::{self, live};
 use crate::{Cx, Flow, R, counters, ops, resolve::Given, static_rules::StaticAsker};
 
-/// Whether a permanent is a bestowed Aura (CR 702.103b): the Aura face its card has while it is bestowed is what its copy
-/// effect says it is, until it ceases to be bestowed (CR 702.103f).
-fn bestowed(cx: &Cx, id: ObjectId) -> bool {
-    let obj = cx.s().obj(id);
-    obj.copy.is_some_and(|c| cx.card(obj.card).bestow.is_some_and(|b| std::ptr::eq(cx.card(c.card), b)))
-}
-
 /// The verifier's watch on a settling loop (`CANTRIP_VERIFY`): every round after the first follows one that said it did
 /// something, so the position has changed since the round before (`loops::position`, which looks past object identities
 /// and timestamps). One that has not would go round for ever - an exiled card returned "until" over and over that could
@@ -303,7 +296,7 @@ fn check_once(cx: &mut Cx) -> R<bool> {
             {
                 // CR 702.103f: a bestowed Aura attached to an illegal object, or to nothing, becomes unattached and
                 // ceases to be bestowed, a creature again, instead of going to the graveyard.
-                if bestowed(&*cx, id) {
+                if obj.bestowed {
                     unbestow.push(id);
                 } else {
                     // CR 400.7f: only this unattached-Aura SBA can follow an earlier departure. An illegal Aura
@@ -354,7 +347,7 @@ fn check_once(cx: &mut Cx) -> R<bool> {
     }
     for id in unbestow {
         ops::unattach(cx, id);
-        cx.st().update_obj(id, |o| o.copy = None);
+        cx.st().update_obj(id, |o| o.bestowed = false);
         acted = true;
     }
 

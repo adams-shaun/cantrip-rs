@@ -655,7 +655,7 @@ searches only the values those players have. An activated ability's defined X is
   (`Arrival::Judged`, below), and takes the `Entering` apart naming every field, so that a fact added to it does not compile
   until it is given to all of them. An `Entering` is written as `Entering { .., ..Entering::new(object, controller) }`. What a
   permanent spell hands on to the permanent it becomes (400.7d, 709.5d: kicked, what was paid, the gift, the mana spent, how it
-  was cast, X, a Room's door) is `ops::HandedOn`, read off the spell and given in one place each, and taken apart by a merge,
+  was cast, X, a Room's door, that it is bestowed) is `ops::HandedOn`, read off the spell and given in one place each, and taken apart by a merge,
   which takes none of it (731.2c); only a spell that resolves hands it on (`enters_as_spell`), not one an effect puts onto the
   battlefield. `one_arrival_tests` has every permanent card enter each way, judges it just before, and compares the whole rows.
 - **A permanent about to enter is judged as it would exist on the battlefield (614.12)**: `ops::as_it_would_exist` puts it
@@ -805,7 +805,7 @@ searches only the values those players have. An activated ability's defined X is
   beside it, so it has every rule the card prints (719.5), and every card table registers it after its card. It is one of
   `faces_to_cast`, so it is offered wherever the card could be cast and judged as that face (719.3a), for its own mana cost or
   any alternative cost (the ruling: casting it prototyped is no alternative cost). The spell keeps the face as its copiable
-  values (`Obj::copy`) and so does the permanent it becomes (`resolve`, as a bestowed spell does), so a copy of either is
+  values (`Obj::copy`) and so does the permanent it becomes (`resolve`), so a copy of either is
   prototyped (719.2a, 719.3c-d); anywhere else, and once it leaves the stack or the battlefield, it is a new object with its
   normal characteristics (719.4, 400.7). `cantrip_mechanics::prototype::prototyped` asks whether an object is.
 - **A damage event names its source as it dealt the damage**: `Event::Damage::known`, a last-known row pushed as it is
@@ -3365,11 +3365,29 @@ face alone gained is kept for that face (`Copiable::one_face_subtypes`, an inter
 Which face of a double-faced object is up is no copiable value: it is `Obj::transformed`, on the stack as on the battlefield
 (CR 712.6b-e), so a spell cast as its back face has it set (`ops::put_as_face`) and enters as it is (CR 712.10). `Obj::copy` on a
 double-faced object is then always a copy effect over it, but for a double-faced token's or copy's own exceptions, which are
-marked (`Obj::own_faces`); any other set of characteristics a card is cast as (an Adventure, a half, a bestowed Aura, a
-prototype) is in `Obj::copy` still. A copy effect is over both faces (CR 707.8a), and the values taken of such an object say so
+marked (`Obj::own_faces`); any other set of characteristics a card is cast as (an Adventure, a half, a prototype) is in `Obj::copy`
+still, but for what bestow makes of it (below). A copy effect is over both faces (CR 707.8a), and the values taken of such an object say so
 (`Copiable::over_both_faces`, set by `Query::copiable_values` alone): the card they name can't, as a Delver of Secrets that
 Mirrorweave made a copy of another is a copy of its own front face. `ops::token_faces` makes the token from them, and the copy of
 a double-faced spell too (CR 707.10g), whose token is double-faced with the face up that the spell had.
+
+What bestow makes of an object is no copiable value either: effects on it make it an Aura enchantment with "enchant creature"
+until it ceases to be bestowed (CR 702.103b). It is `Obj::bestowed`, set as the spell is cast (`ops::put_as_face`), handed on to
+the permanent, the copy of the spell (CR 702.103c) and that copy's token, and cleared when its target is illegal (CR 702.103e),
+as it becomes unattached (`ops::unattach`, the state-based action; CR 702.103f) and as it phases in unattached (CR 702.103g).
+`CardTable::current` gives such an object its card's Aura face (`CardDef::bestow`). A bestowed permanent that becomes a copy of
+something is that, still an Aura enchantment with "enchant creature" (`layers::bestowed_copy`), and all of it once unattached; a
+copy of a bestowed permanent or of its spell onto a permanent is the creature.
+
+Three kinds of values in `Obj::copy` are still no copy effect's, and no reader can take them for one's:
+- A double-faced token's or copy's own exceptions (CR 707.8a, 707.10g) are marked as such, and every reader that has to tell asks
+  `Obj::own_faces`.
+- Face-down values are there only from the moment a card is turned face down (CR 708.3, 708.4) until it arrives, where
+  `ops::turned_face_down` reads them; on the battlefield and the stack they are `Marks::face_down_as`. Nothing asks for the
+  copiable values of a card in between.
+- The face a spell was cast as is there only while it is a spell, and no effect makes a spell a copy of something. Its values are the
+  spell's copiable values too (a prototyped spell's by CR 719.2a, whose permanent keeps them), but for a Room's door: a Room spell's
+  are both halves' (CR 709.5b), which `Query::copiable_values` gives (The Myriad Pools makes a permanent a copy of the whole Room).
 
 ### Effects that end when a card is cast from exile
 

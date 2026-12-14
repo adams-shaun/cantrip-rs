@@ -100,7 +100,7 @@ pub struct Entering {
     pub copy_counters: [i32; CounterKind::COUNT],
     /// The last copy effect applied to it as it enters, and what that effect does besides giving it its copiable values
     /// (`Entering::enter_as_copy_of`). None where none was applied: its own characteristics, or those its maker gave it (a token
-    /// copy's, a bestowed or prototyped spell's). A card never reads or sets it: whether its own effect made a copy is what
+    /// copy's, a prototyped spell's). A card never reads or sets it: whether its own effect made a copy is what
     /// `cantrip_mechanics::copy::enter_as_copy_and` answers.
     pub copied: Option<CopyMade>,
     /// It enters prepared (CR 723.3a).
@@ -5826,6 +5826,8 @@ pub struct CardTable {
     /// The card a face's abilities are printed on as linked abilities know it (CR 607.1b), by the face's id: a transforming
     /// double-faced card's back face is that card, and so is a Room's door. None for a card that is its own.
     pub wholes: Vec<Option<CardId>>,
+    /// The Aura a card with bestow is while it is bestowed (`CardDef::bestow`, CR 702.103b), by the card's id.
+    pub auras: Vec<Option<CardId>>,
     /// The card a definition is printed on as a part of it, by the part's id, for a part that is no card by itself: a split
     /// card's half or a Room's door (CR 709.1, 709.5), an adventurer card's Adventure (CR 716.2c), an omen card's Omen (CR
     /// 721.2c), a preparation card's prepare spell (CR 723.2c), a bestowed Aura face (CR 702.103), and a meld pair's combined
@@ -6764,6 +6766,7 @@ impl CardTable {
             halves: Vec::new(),
             fronts: Vec::new(),
             wholes: Vec::new(),
+            auras: Vec::new(),
             part_of: Vec::new(),
             printed: Vec::new(),
             rules_words: Vec::new(),
@@ -6821,6 +6824,7 @@ impl CardTable {
         // spell that is a printed card's own characteristics (Emeritus of Conflict's is Lightning Bolt, the card) is that card:
         // the oracle makes no definition for a prepare spell, so one of its definitions (`CardDef::oracle`) is a card's.
         table.part_of = vec![None; count];
+        table.auras = vec![None; count];
         for whole in 0..count {
             let card = table.cards[whole];
             let split = card.split.into_iter().flat_map(|(left, right)| [left, right]);
@@ -6831,6 +6835,9 @@ impl CardTable {
                 let at = table.cards[first..].iter().take_while(|c| c.name == part.name).position(|c| std::ptr::eq(*c, part));
                 if let Some(at) = at {
                     table.part_of[first + at].get_or_insert(CardId(whole as u16));
+                    if card.bestow.is_some_and(|aura| std::ptr::eq(aura, part)) {
+                        table.auras[whole] = Some(CardId((first + at) as u16));
+                    }
                 }
             }
         }
@@ -6941,9 +6948,21 @@ impl CardTable {
     }
 
     /// The definition an object currently has: a face-down permanent's face-down values, a copy's, else the face showing
-    /// (CR 707.2, 708.2a, 712.6d). The printed card of a transformed permanent is its front.
+    /// (CR 707.2, 708.2a, 712.6d), as the Aura it is while it is bestowed (`bestowed_as`). The printed card of a transformed
+    /// permanent is its front.
     pub fn current(&self, obj: &Obj) -> CardId {
-        obj.copied_card().unwrap_or_else(|| self.face(obj.card, obj.transformed))
+        let card = obj.copied_card().unwrap_or_else(|| self.face(obj.card, obj.transformed));
+        if obj.bestowed { self.bestowed_as(obj, card) } else { card }
+    }
+
+    /// The definition the bestowed `obj` has where its copiable values name `card` (CR 702.103b): the Aura `card` is while it is
+    /// bestowed, or `card` itself for one without bestow, which the object became a copy of - the Aura enchantment with
+    /// "enchant creature" that bestow still makes of it is the layers' to say. Nothing is bestowed under face-down values.
+    pub fn bestowed_as(&self, obj: &Obj, card: CardId) -> CardId {
+        match self.auras.get(card.0 as usize).copied().flatten() {
+            Some(aura) if obj.face_down_values().is_none() => aura,
+            _ => card,
+        }
     }
 
     /// Whether `obj` is an emblem (CR 114): an object in the command zone with no types (CR 114.3), all of whose abilities

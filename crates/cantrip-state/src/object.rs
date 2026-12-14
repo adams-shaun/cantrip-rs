@@ -64,10 +64,17 @@ pub struct Obj {
     /// is face down (`copiable`, layer 1b). An object about to be put onto the battlefield face down holds the face-down
     /// values here until it enters (`put_onto_battlefield_face_down`). A double-faced token or copy holds its own faces'
     /// exceptions here (`own_faces`), which are no copy effect on it. A spell cast as another set of its card's
-    /// characteristics has those (an Adventure, CR 716.3b; a half, 709.3b; a bestowed Aura, 702.103b; prototyped, 719.3b), but a
-    /// double-faced one cast as its back face has that face up (`transformed`, CR 712.6b, 712.6e) and nothing here: which face
-    /// is up is no copiable value, and a copy effect over a double-faced object is told from its own faces by this field.
+    /// characteristics has those (an Adventure, CR 716.3b; a half, 709.3b; prototyped, 719.3b), but a double-faced one cast as
+    /// its back face has that face up (`transformed`, CR 712.6b, 712.6e) and nothing here: which face is up is no copiable
+    /// value, and a copy effect over a double-faced object is told from its own faces by this field. Neither is what bestow
+    /// makes of an object, which is `bestowed`.
     pub copy: Option<Copiable>,
+    /// Bestowed (CR 702.103b): the spell was cast for its bestow cost, and it and the permanent it becomes are an Aura enchantment
+    /// with "enchant creature" until it ceases to be bestowed (CR 702.103e-g). A copy of the spell is bestowed too (CR 702.103c).
+    /// The effects that make it one are on this object and are no copiable values (CR 707.2), so they are kept apart from
+    /// `copy`: a copy of the permanent has none of them, and a bestowed permanent that becomes a copy of something keeps them
+    /// over the copied values. What an object with this has is `cantrip_api::CardTable::current`, and the layers.
+    pub bestowed: bool,
     /// The turn a loyalty ability of it was last activated (CR 606.3), zero for never.
     pub loyalty_turn: u32,
     /// The new object it became when it changed zones (CR 400.7), so that a reference to the old one can be
@@ -768,6 +775,7 @@ impl Obj {
             granting_since: _,
             world_since: _,
             copy: _,
+            bestowed: _,
             loyalty_turn: _,
             became,
             last_known: _,
@@ -852,6 +860,7 @@ impl Obj {
             granting_since: 0,
             world_since: 0,
             copy: None,
+            bestowed: false,
             loyalty_turn: 0,
             became: None,
             last_known: None,

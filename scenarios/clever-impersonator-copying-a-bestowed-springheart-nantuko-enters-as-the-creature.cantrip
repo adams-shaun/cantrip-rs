@@ -1,0 +1,47 @@
+# CR 707.2, 702.103b: what bestow makes of a permanent - an Aura enchantment with enchant creature - is no copiable value but an effect on
+# that permanent ("Other effects (including type-changing ... effects) ... are not copied"), as its ruling has it: one that enters other
+# than by being cast bestowed is an enchantment creature. Clever Impersonator enters as a copy of Springheart Nantuko, bestowed on
+# Llanowar Elves: it is the 1/1 enchantment creature, enchanting nothing, and the bestowed Nantuko stays the Aura it was.
+
+[Bot1 Deck]
+Mox Emerald
+Mox Pearl
+Forest
+Llanowar Elves
+Springheart Nantuko
+Black Lotus
+Clever Impersonator
+Forest x13
+
+[Bot2 Deck]
+Mountain x17
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Hand.Springheart Nantuko.Cast(Bot1.Battlefield.Llanowar Elves; Ability: Bestow)
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Clever Impersonator.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Target(Bot1.Battlefield.Springheart Nantuko)
+[T4 Bot2.Main1]
+
+[Expect]
+Attached = Springheart Nantuko > Llanowar Elves
+Bot1.Battlefield.Springheart Nantuko#1.Types = Enchantment
+Bot1.Battlefield.Springheart Nantuko#1.Subtypes = Aura
+Bot1.Battlefield.Springheart Nantuko#2.Types = Enchantment; Creature
+Bot1.Battlefield.Springheart Nantuko#2.Power = 1
+Bot1.Battlefield.Springheart Nantuko#2.Toughness = 1
+Bot1.Battlefield.Springheart Nantuko#2.AttachedTo = (absent)
+Bot1.Battlefield.Llanowar Elves.Power = 2

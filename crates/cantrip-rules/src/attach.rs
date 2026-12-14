@@ -175,8 +175,7 @@ pub(crate) fn aura_hosts(cx: &Cx, aura: ObjectId, aura_chars: &Chars, controller
 /// judged on it as it would exist there (`choose_aura_hosts`, CR 614.12).
 fn enters_as_aura(cx: &Cx, m: &ops::Moving) -> bool {
     let Some(e) = m.entering else { return false };
-    let card = e.copy.map(|c| c.card).unwrap_or(cx.s().obj(m.id).card);
-    cx.card(card).enchant.is_some() || e.becomes.is_some_and(|b| b.what.aura)
+    cx.card(ops::entering_card(cx, &e)).enchant.is_some() || e.becomes.is_some_and(|b| b.what.aura)
 }
 
 /// Auras entering without being cast choose what they enchant, in turn order (CR 303.4f, 101.4); a choice made for

@@ -227,6 +227,8 @@ mod protection_qualities_tests;
 #[cfg(test)]
 mod aura_sparing_protection_tests;
 #[cfg(test)]
+mod bestowed_tests;
+#[cfg(test)]
 mod no_other_auras_tests;
 #[cfg(test)]
 mod no_new_auras_tests;

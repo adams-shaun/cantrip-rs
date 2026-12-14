@@ -1,0 +1,69 @@
+# CR 707.2, 702.103b: The Myriad Pools makes a permanent "a copy of that spell", and what bestow makes of a spell is an effect on it, no
+# copiable value. Springheart Nantuko is cast bestowed on Ornithopter with its mana: Mox Ruby becomes a copy of Springheart Nantuko, the 1/1
+# enchantment creature, until end of turn, while the spell goes on to enchant the Ornithopter.
+
+[Bot1 Deck]
+Island
+Mox Sapphire
+Mox Jet
+Mox Ruby
+The Everflowing Well
+Breaking // Entering
+Springheart Nantuko
+Island
+Lightning Bolt
+Mox Emerald
+Ornithopter
+Island
+Island x7
+Lightning Bolt
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.The Everflowing Well.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Breaking // Entering.Cast(Bot1; Ability: Breaking)
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Battlefield.The Myriad Pools.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Springheart Nantuko.Cast(Ornithopter; Ability: Bestow)
+Bot1.Target(Mox Ruby)
+? Stack = The Myriad Pools; Springheart Nantuko
+Bot1.Pass
+Bot2.Pass
+? Stack = Springheart Nantuko
+? Bot1.Battlefield.Springheart Nantuko.Types = Enchantment; Creature
+? Bot1.Battlefield.Springheart Nantuko.Power = 1
+Bot1.Pass
+Bot2.Pass
+? Attached = Springheart Nantuko > Ornithopter
+? Bot1.Battlefield.Springheart Nantuko#1.Types = Enchantment; Creature
+? Bot1.Battlefield.Springheart Nantuko#2.Types = Enchantment
+[T6 Bot2.Main1]
+
+[Expect]
+Attached = Springheart Nantuko > Ornithopter
+Bot1.Battlefield.Mox Ruby.Types = Artifact

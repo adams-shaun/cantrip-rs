@@ -1,0 +1,58 @@
+# CR 702.103g, 702.26i: "If a bestowed Aura phases in unattached, it ceases to be bestowed." Springheart Nantuko, bestowed on Bot2's
+# Ornithopter, phases out with the rest of Bot1's permanents (Teferi's Protection), and Wrath of God destroys the Ornithopter. The Nantuko
+# phases in with nothing to enchant, and is the 1/1 enchantment creature: any other Aura goes to the graveyard.
+
+[Bot1 Deck]
+Plains
+Mox Pearl
+Mox Jet
+Mox Emerald
+Springheart Nantuko
+Teferi's Protection
+Mox Ruby
+Plains x10
+
+[Bot2 Deck]
+Plains
+Ornithopter
+Black Lotus
+Wrath of God
+Plains
+Plains
+Plains
+Plains x10
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Ruby.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Plains.Play
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Springheart Nantuko.Cast(Ornithopter; Ability: Bestow)
+[T4 Bot2.Main1]
+? Attached = Springheart Nantuko > Ornithopter
+Bot2.Hand.Plains.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Battlefield.Plains.Activate
+Bot2.Hand.Wrath of God.Cast
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Teferi's Protection.Cast
+[T4 Bot2.Main2]
+? Bot1.Battlefield.Count = 0
+[T5 Bot1.Main1]
+
+[Expect]
+Bot1.Battlefield = Plains; Mox Emerald; Mox Jet; Mox Pearl; Mox Ruby; Springheart Nantuko
+Bot1.Battlefield.Springheart Nantuko.Types = Enchantment; Creature
+Bot1.Battlefield.Springheart Nantuko.AttachedTo = (absent)
+Bot1.Battlefield.Springheart Nantuko.Power = 1
+Bot1.Graveyard.Count = 0

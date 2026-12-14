@@ -1474,6 +1474,10 @@ impl<'a> Projector<'a> {
                 || copy.is_some_and(|copy| copy.adds_ability(ability))
         };
         for (nth, ability) in c.abilities.iter().flatten().copied().enumerate() {
+            // What bestow gives a permanent that became a copy of something (CR 702.103b) is in no text the copy shows.
+            if self.game.state.obj(id).bestowed && ability.card != c.card && ability == AbilityRef::enchant(ability.card) {
+                view.granted_abilities.push(AbilityTextView { text: "Enchant creature".to_string(), spent: false });
+            }
             // An enchant ability (CR 702.5a) is on the card's text, or in the words of the effect that gave it.
             if ability.card != cards.intrinsic && !ability.is_enchant() && !printed(ability) {
                 // In the words of the text that gave it (CR 612.3).
@@ -2629,6 +2633,30 @@ mod tests {
             game.state.effect_push(ContinuousEffect { source: id, controller: owner, timestamp, affected: id,
                 kind: EffectKind::LoseAllAbilities, duration: Duration::Indefinite, words: Words::NONE });
             assert_eq!(lost(&game).iter().filter(|l| *l == line).count(), 1, "{name}: all lost, named once");
+        }
+    }
+
+    /// A bestowed permanent that becomes a copy of something without bestow still has "enchant creature" (CR 702.103b), which the
+    /// copied card's text doesn't say: it is named granted. On its own text, or a copied card's with bestow, nothing is.
+    #[test]
+    fn the_enchant_ability_bestow_gives_a_copy_is_named_granted() {
+        let cards = cantrip_engine::cards();
+        let owner = PlayerId(0);
+        let names = vec!["A".to_string(), "B".to_string()];
+        let faces = HashSet::new();
+        for (copied, granted) in [(None, &[][..]), (Some("Ornithopter"), &["Enchant creature"][..]), (Some("Detective's Phoenix"), &[][..])] {
+            let mut game = Game::new(cards, &Setup { decks: vec![vec![], vec![]], ..Default::default() });
+            let mut aura = Obj::new(cards.find("Springheart Nantuko").unwrap(), owner, Zone::BATTLEFIELD);
+            aura.bestowed = true;
+            aura.copy = copied.map(|name| Copiable::of(cards.find(name).unwrap()));
+            let id = game.state.push_obj(aura);
+            game.state.zone_push(Zone::BATTLEFIELD, id);
+            let projector = Projector { game: &game, viewer: owner, names: &names, conceded: &[false, false], faces: &faces };
+            let mut handles = HandleSpace::new();
+            let handle = handles.handle(id);
+            let view = projector.describe(id, handle, None, &mut handles);
+            assert_eq!(view.granted_abilities.iter().map(|a| a.text.as_str()).collect::<Vec<_>>(), granted, "{copied:?}");
+            assert!(view.lost_abilities.is_empty(), "{copied:?}: {:?}", view.lost_abilities);
         }
     }
 

@@ -1,0 +1,77 @@
+# CR 709.5b, 707.2: "The existence of each half of an object with a shared type line is part of that object's copiable values, even if that
+# object is a spell on the stack", though the spell has only the half being cast (CR 709.3b). Bottomless Pool is cast with The Myriad Pools'
+# mana: Mox Ruby becomes a copy of that spell, the Room Bottomless Pool // Locker Room with both its doors, neither of them unlocked
+# (CR 709.5c), so it has no name, and its controller may unlock either one: Bottomless Pool for {U}, which returns Ornithopter.
+
+[Bot1 Deck]
+Island
+Mox Sapphire
+Mox Jet
+Mox Ruby
+The Everflowing Well
+Breaking // Entering
+Bottomless Pool // Locker Room
+Island
+Lightning Bolt
+Mox Emerald
+Ornithopter
+Island
+Island x7
+Lightning Bolt
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.The Everflowing Well.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Breaking // Entering.Cast(Bot1; Ability: Breaking)
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Upkeep]
+Bot1.Pass
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Battlefield.The Myriad Pools.Activate
+Bot1.Hand.Bottomless Pool // Locker Room.Cast(Ability: Bottomless Pool)
+Bot1.Target(Mox Ruby)
+Bot1.Pass
+Bot2.Pass
+? Stack = Bottomless Pool
+? Bot1.Battlefield..Subtypes = Room
+? Bot1.Battlefield..Doors =
+? Bot1.Battlefield..ManaValue = 0
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Bottomless Pool.Doors = Bottomless Pool
+Bot1.Target()
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.#1.Activate(Ability: left door)
+Bot1.Target(Ornithopter)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Bottomless Pool#1.Doors = Bottomless Pool
+? Bot1.Battlefield.Bottomless Pool#2.Doors = Bottomless Pool
+
+[Expect]
+Stack.Count = 0
+Bot1.Battlefield = Bottomless Pool; Bottomless Pool; Island; Mox Emerald; Mox Jet; Mox Sapphire; The Myriad Pools

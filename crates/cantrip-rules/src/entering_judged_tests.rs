@@ -6,6 +6,7 @@
 use crate::ops::{self, Moving};
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
+use cantrip_state::{Frame, FrameKind};
 
 fn creature(_: &dyn LayerQuery, _: ObjectId, _: ObjectId, c: &Chars) -> bool {
     c.is(CardType::Creature)
@@ -417,17 +418,29 @@ fn it_is_judged_with_its_cast_door_and_its_protector() {
     assert!(!ops::as_it_would_exist(&mut cx, &entering(relic, P0, false)).chars.is(CardType::Creature));
 }
 
-/// A bestowed Aura enters as its card's Aura face (CR 702.103b), whose copy values are over its card: its "enters with two
-/// +1/+1 counters" is the Aura face's, applied once - never its creature face's as well.
+/// A bestowed Aura enters as its card's Aura face (CR 702.103b): its "enters with two +1/+1 counters" is the Aura face's, applied
+/// once - never its creature face's as well. One an effect puts onto the battlefield is a new object, and its creature face (CR
+/// 400.7).
 #[test]
 fn a_bestowed_aura_applies_its_enters_with_once() {
     let (mut game, table) = game();
-    let bestower = put(&mut game, table, &BESTOWER, Zone::hand(P0), P0);
+    let bestower = put(&mut game, table, &BESTOWER, Zone::STACK, P0);
+    game.state.update_obj(bestower, |o| o.bestowed = true);
+    let aura = table.id_of(&BESTOWED);
+    game.state.stack_push(crate::actions::stack_item(StackKind::Spell, bestower, AbilityRef::spell(aura), P0, &[]));
+    let mut e = entering(bestower, P0, false);
+    ops::prepare_entry(&mut cx(&mut game), &mut e).expect("nothing is asked");
+    assert_eq!(e.own, Some(table.id_of(&BESTOWER)), "no resolution of its own puts it there: the creature face's alone");
+    assert!(ops::may_differ_there(&cx(&mut game), &e), "it is no Aura there, as it is on the stack");
+    assert!(ops::as_it_would_exist(&mut cx(&mut game), &e).chars.is(CardType::Creature));
+
+    let serial = game.state.stack.last().expect("the spell").serial;
+    game.state.frame_push(Frame::new(FrameKind::Resolve { serial }));
     let mut cx = cx(&mut game);
     let mut e = entering(bestower, P0, false);
-    e.copy = Some(Copiable::of(table.id_of(&BESTOWED)));
     ops::prepare_entry(&mut cx, &mut e).expect("nothing is asked");
-    assert_eq!(e.own, Some(table.id_of(&BESTOWED)), "the Aura face's alone");
+    assert_eq!(e.own, Some(aura), "the Aura face's alone");
+    assert!(ops::as_it_would_exist(&mut cx, &e).chars.has_subtype(Subtype::Aura));
     ops::apply_own_entering(&mut cx, &mut e, P0, false);
     assert_eq!(e.counters[CounterKind::PlusOne as usize], 2);
 }

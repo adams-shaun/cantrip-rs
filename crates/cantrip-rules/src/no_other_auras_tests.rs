@@ -291,7 +291,7 @@ fn a_copy_of_another_aura_spell_resolving_onto_the_permanent_makes_no_token() {
 fn resolve_bestowed(g: &mut Game, host: ObjectId) -> ObjectId {
     let spell = put(g, &BESTOWER, Zone::STACK);
     let face = g.cards.id_of(&BESTOWED);
-    g.state.update_obj(spell, |o| o.copy = Some(Copiable::of(face)));
+    g.state.update_obj(spell, |o| o.bestowed = true);
     let mut item = crate::actions::stack_item(StackKind::Spell, spell, AbilityRef::spell(face), YOU, &[Target::Object(host)]);
     item.way = WAY_BESTOW;
     g.state.stack_push(item);

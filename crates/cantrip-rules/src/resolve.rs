@@ -802,8 +802,8 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
     let mut fizzles = chose_any && (0..count).all(|slot| !target_legal(cx.cards(), cx.s(), &cx.g.log, &item, slot));
     // CR 702.103e: a bestowed Aura spell whose target is illegal does not fizzle: it ceases to be bestowed and resolves as
     // the creature spell it is.
-    if fizzles && item.kind == StackKind::Spell && item.way == WAY_BESTOW {
-        cx.st().update_obj(item.object, |o| o.copy = None);
+    if fizzles && item.kind == StackKind::Spell && cx.s().obj(item.object).bestowed {
+        cx.st().update_obj(item.object, |o| o.bestowed = false);
         fizzles = false;
     }
     // CR 702.140b, 608.3b: a mutating creature spell whose target is illegal ceases to be one, and resolves as the creature
@@ -892,10 +892,9 @@ fn resolve_inner(cx: &mut Cx, summarize_terminal_mana: bool) -> R<Flow> {
                     // is still on the stack (CR 614.12).
                     let mut entering = Entering {
                         tapped: attacking,
-                        // A bestowed spell is the Aura it was cast as, until it ceases to be bestowed (CR 702.103b); a prototyped
-                        // spell becomes a permanent with the same prototyped characteristics (CR 719.3b), which are its copiable
-                        // values (CR 719.2a) until it leaves the battlefield (CR 719.4).
-                        copy: if item.way == WAY_BESTOW || item.way == WAY_PROTOTYPE { cx.s().obj(item.object).copy } else { None },
+                        // A prototyped spell becomes a permanent with the same prototyped characteristics (CR 719.3b), which are its
+                        // copiable values (CR 719.2a) until it leaves the battlefield (CR 719.4).
+                        copy: if item.way == WAY_PROTOTYPE { cx.s().obj(item.object).copy } else { None },
                         // An Aura spell enters attached to what it targeted (CR 303.4f, 608.3b).
                         attach: if def.enchant.is_some() { item.target(0).object() } else { None },
                         attach_player: if def.enchant.is_some() { item.target(0).player() } else { None },

@@ -1,0 +1,71 @@
+# CR 702.103b, 603.10a, 608.2h: a bestowed permanent leaves the battlefield as the Aura it last was there, no creature, though the card in the
+# graveyard is a creature card again (CR 400.7). Disenchant destroys Springheart Nantuko, bestowed on Ornithopter: Blood Artist sees no
+# creature die. Destroyed unattached, after the Ornithopter is exiled, a second Nantuko is a creature that dies, and Blood Artist triggers:
+# Bot2 is at 21, having gained the 1 life of the Ornithopter's power, and loses 1.
+
+[Bot1 Deck]
+Mox Emerald
+Mox Jet
+Mox Pearl
+Plains
+Springheart Nantuko
+Springheart Nantuko
+Blood Artist
+Plains
+Disenchant
+Disenchant
+Swords to Plowshares
+Plains x13
+
+[Bot2 Deck]
+Ornithopter
+Island x19
+
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Blood Artist.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Springheart Nantuko.Cast(Ornithopter; Ability: Bestow)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Disenchant.Cast(Springheart Nantuko)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Graveyard = Disenchant; Springheart Nantuko
+? Bot2.Life = 20
+[T7 Bot1.Main1]
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Springheart Nantuko.Cast(Ornithopter; Ability: Bestow)
+[T9 Bot1.Main1]
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Swords to Plowshares.Cast(Ornithopter)
+Bot1.Pass
+Bot2.Pass
+? Bot2.Life = 21
+Bot1.Battlefield.Plains#2.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Disenchant.Cast(Springheart Nantuko)
+Bot1.Pass
+Bot2.Pass
+Bot1.Target(Bot2)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot2.Life = 20
+Bot1.Life = 21

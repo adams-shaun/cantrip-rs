@@ -1,0 +1,58 @@
+# CR 702.103c, 702.103e: a copy of a bestowed Aura spell is one too, so what the rules say of a bestowed Aura spell whose target is illegal
+# is true of it: it ceases to be bestowed and goes on resolving as a creature spell. Spider-Verse copies a bestowed Detective's Phoenix;
+# with both on the stack, Bot2 exiles the Ornithopter they target with Swords to Plowshares. The token is a 2/2 creature with nothing to
+# be attached to, with the haste Spider-Verse gave the copy, and so is the card.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Gleemox
+Spider-Verse
+Ornithopter
+Detective's Phoenix
+Griselbrand
+Faithless Looting
+Mountain x14
+
+[Bot2 Deck]
+Mox Pearl
+Swords to Plowshares
+Island x13
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Hand.Spider-Verse.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Pearl.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Detective's Phoenix; Griselbrand)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Graveyard.Detective's Phoenix.Cast(Bot1.Battlefield.Ornithopter; Ability: Bestow)
+Bot1.Choose(Griselbrand)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+? Stack = Detective's Phoenix; Detective's Phoenix
+Bot1.Pass
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Swords to Plowshares.Cast(Bot1.Battlefield.Ornithopter)
+[T3 Bot1.Main2]
+
+[Expect]
+Stack.Count = 0
+Bot1.Battlefield = Detective's Phoenix; Detective's Phoenix; Gleemox; Mox Ruby; Spider-Verse
+Bot1.Battlefield.Detective's Phoenix#1.Token = true
+Bot1.Battlefield.Detective's Phoenix#1.Types = Enchantment; Creature
+Bot1.Battlefield.Detective's Phoenix#1.AttachedTo = (absent)
+Bot1.Battlefield.Detective's Phoenix#2.Types = Enchantment; Creature
+Bot1.Battlefield.Detective's Phoenix#2.AttachedTo = (absent)

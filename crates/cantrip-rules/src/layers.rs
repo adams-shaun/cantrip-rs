@@ -825,7 +825,25 @@ impl ObjCtx<'_> {
         if !self.sources.is_empty() {
             merged_abilities(cards, self.sources, self.copy.map_or(CdaExclusions::NONE, Copiable::merged_excluded_cdas), &mut chars);
         }
+        if self.obj.bestowed && self.copy.is_some() {
+            bestowed_copy(cards, self.obj, self.card, &mut chars);
+        }
         chars
+    }
+}
+
+/// What bestow makes of a permanent a copy effect is on (CR 702.103b): "it becomes an Aura enchantment and gains enchant creature",
+/// lasting until it ceases to be bestowed, over the values it copied - an Aura enchantment alone, whatever card types and
+/// subtypes those give it (CR 205.1a), with the rest of what it copied. `card` is the definition it has: a card with
+/// bestow's Aura face (`CardTable::bestowed_as`) has "enchant creature" already.
+fn bestowed_copy(cards: &CardTable, obj: &Obj, card: CardId, chars: &mut Chars) {
+    chars.types = TypeSet::of(&[CardType::Enchantment]);
+    chars.subtypes = SubtypeSet::of(&[Subtype::Aura]);
+    let aura = cards.auras[obj.card.0 as usize].expect("only a card with bestow is bestowed");
+    if cards.part_of[card.0 as usize].is_none_or(|whole| cards.auras[whole.0 as usize] != Some(card)) {
+        if let Some(slot) = chars.abilities.iter_mut().find(|a| a.is_none()) {
+            *slot = Some(AbilityRef::enchant(aura));
+        }
     }
 }
 
@@ -880,6 +898,8 @@ fn object<'a>(cards: &CardTable, state: &'a GameState, id: ObjectId) -> Object<'
         (None, None, Some(c)) if !obj.own_faces(c) => c.card,
         (None, None, _) => cards.face(obj.card, obj.transformed),
     };
+    // What a bestow cast is judged as, and what it is, is the Aura (CR 702.103b).
+    let card = if obj.bestowed && judged_as.is_none() { cards.bestowed_as(obj, card) } else { card };
     let def = cards.get(card);
     // A Room on the battlefield (CR 709.5): the name, mana cost and abilities of its unlocked doors alone, which no
     // card-only cache can hold, as they are the object's. In every other zone the card has both halves (CR 709.4).

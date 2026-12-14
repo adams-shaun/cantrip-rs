@@ -81,6 +81,8 @@ impl Receiving {
         let face_down = crate::ops::turned_face_down(cx, &row).is_some();
         row.copy = entering.copy;
         row.transformed = entering.transformed;
+        // Only what a bestowed spell becomes is bestowed (CR 702.103b, 400.7).
+        row.bestowed &= cantrip_api::enters_as_spell(cx.s(), entering.object);
         let mut one = Receiving::of(cx, entering.object, entering.controller, row, entering.attach, face_down);
         one.entering = Some(Entering { object: ObjectId::NONE, ..*entering });
         // The keyword counters it enters with have its timestamp (CR 613.7c), and hone counters act on what it is attached to

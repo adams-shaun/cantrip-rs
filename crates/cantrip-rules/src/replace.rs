@@ -354,8 +354,7 @@ fn source_card(cx: &Cx, id: ObjectId) -> CardId {
 /// The card whose definition a permanent's abilities come from: the card it copies, if it copies one, or the face that is up
 /// (CR 712.6c-e: a double-faced permanent with its back face up has only that face's abilities).
 fn card_of(cx: &Cx, id: ObjectId) -> CardId {
-    let obj = cx.s().obj(id);
-    obj.copied_card().unwrap_or_else(|| cx.cards().face(obj.card, obj.transformed))
+    cx.cards().current(cx.s().obj(id))
 }
 
 /// The definitions `id`'s printed replacement and prevention effects come from (`source_card`), and, for a merged permanent,

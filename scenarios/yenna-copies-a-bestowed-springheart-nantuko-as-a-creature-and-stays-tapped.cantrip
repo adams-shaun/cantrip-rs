@@ -1,0 +1,57 @@
+# CR 707.2, 702.103b: Yenna, Redtooth Regent's token is a copy of what is printed on the enchantment, not of "any non-copy effects that have
+# changed its ... types" (her ruling), and bestow is one. Copying Springheart Nantuko, bestowed on Bot2's Ornithopter, makes a 1/1
+# enchantment creature token, not an Aura: nothing is chosen for it to enchant, and Yenna neither untaps nor scries.
+
+[Bot1 Deck]
+Black Lotus
+Mox Emerald
+Mox Pearl
+Mox Jet
+Mox Ruby
+Yenna, Redtooth Regent
+Glorious Anthem
+Springheart Nantuko
+Forest
+Mountain
+Plains x11
+
+[Bot2 Deck]
+Ornithopter
+Island x19
+
+[Actions]
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Yenna, Redtooth Regent.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Ornithopter.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Springheart Nantuko.Cast(Bot2.Battlefield.Ornithopter; Ability: Bestow)
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Yenna, Redtooth Regent.Activate(Bot1.Battlefield.Springheart Nantuko)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Stack.Count = 0
+Attached = Springheart Nantuko > Ornithopter
+Bot1.Battlefield.Springheart Nantuko#1.Types = Enchantment
+Bot1.Battlefield.Springheart Nantuko#2.Types = Enchantment; Creature
+Bot1.Battlefield.Springheart Nantuko#2.Token = true
+Bot1.Battlefield.Springheart Nantuko#2.Power = 1
+Bot1.Battlefield.Yenna, Redtooth Regent.Tapped = true

@@ -1,0 +1,64 @@
+# CR 702.103c, 702.103f: "If a bestowed Aura spell is copied, the copy is also a bestowed Aura spell", and the token it becomes
+# (CR 707.10f) is a bestowed Aura like any other. Detective's Phoenix, cast bestowed on Ornithopter from the graveyard, is copied by
+# Spider-Verse, the copy with the same target: the Phoenix card and the Phoenix token both enchant the Ornithopter, a 4/6. Bot2 exiles
+# it with Swords to Plowshares, and both cease to be bestowed: two unattached 2/2 enchantment creatures, the token as well.
+
+[Bot1 Deck]
+Black Lotus
+Mox Ruby
+Gleemox
+Spider-Verse
+Ornithopter
+Detective's Phoenix
+Griselbrand
+Faithless Looting
+Mountain x14
+
+[Bot2 Deck]
+Mox Pearl
+Swords to Plowshares
+Island x13
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Hand.Spider-Verse.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Pearl.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Faithless Looting.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Detective's Phoenix; Griselbrand)
+Bot1.Battlefield.Gleemox.Activate(Color: Red)
+Bot1.Graveyard.Detective's Phoenix.Cast(Bot1.Battlefield.Ornithopter; Ability: Bestow)
+Bot1.Choose(Griselbrand)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+[T3 Bot1.Main2]
+? Attached = Detective's Phoenix > Ornithopter; Detective's Phoenix > Ornithopter
+? Bot1.Battlefield.Ornithopter.Power = 4
+? Bot1.Battlefield.Detective's Phoenix#1.Types = Enchantment
+? Bot1.Battlefield.Detective's Phoenix#1.Subtypes = Aura
+? Bot1.Battlefield.Detective's Phoenix#2.Types = Enchantment
+[T4 Bot2.Main1]
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Swords to Plowshares.Cast(Bot1.Battlefield.Ornithopter)
+[T4 Bot2.Main2]
+
+[Expect]
+Bot1.Battlefield = Detective's Phoenix; Detective's Phoenix; Gleemox; Mox Ruby; Spider-Verse
+Bot1.Battlefield.Detective's Phoenix#1.Types = Enchantment; Creature
+Bot1.Battlefield.Detective's Phoenix#1.AttachedTo = (absent)
+Bot1.Battlefield.Detective's Phoenix#1.Power = 2
+Bot1.Battlefield.Detective's Phoenix#1.Token = true
+Bot1.Battlefield.Detective's Phoenix#2.Types = Enchantment; Creature
+Bot1.Battlefield.Detective's Phoenix#2.AttachedTo = (absent)
+Bot1.Battlefield.Detective's Phoenix#2.Power = 2
