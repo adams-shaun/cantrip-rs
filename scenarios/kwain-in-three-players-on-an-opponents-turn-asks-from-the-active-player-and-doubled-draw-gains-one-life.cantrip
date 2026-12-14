@@ -1,0 +1,77 @@
+# Kwain, Itinerant Meddler, controlled by Bot1, activated on turn 5, Bot2's turn: "each player" is asked in turn order from the
+# active player, Bot2, then Bot3, then Bot1 (CR 101.4), not from Kwain's controller. The script answers in that order - Bot2 yes,
+# Bot3 no, Bot1 yes - and a line is matched only when its player is asked, so asking Bot1 first would let it decline by default.
+# Bot2 controls Thought Reflection ("If you would draw a card, draw two cards instead"): its draw is replaced by two draws, so it
+# did draw a card this way and gains 1 life, one life and not two. Bot3 declined: it draws nothing and gains nothing (20).
+# Turn 5 is the first opponent's turn of Bot1's on which Kwain is no longer summoning sick (CR 302.6; Bot1's turn 4 began with it
+# under its control). Library counts show who drew: in three players Bot1 also draws on turn 1 (CR 103.8a).
+
+[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Kwain, Itinerant Meddler
+Swamp x24
+
+[Bot2 Deck]
+Black Lotus
+Mox Jet
+Mox Ruby
+Mox Emerald
+Mox Pearl
+Thought Reflection
+Island
+Plains x20
+
+[Bot3 Deck]
+Plains x27
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Kwain, Itinerant Meddler.Cast
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Thought Reflection.Cast
+Bot2.Pass
+Bot3.Pass
+Bot1.Pass
+[T5 Bot2.Main1]
+? Bot1.Life = 20
+? Bot2.Library.Count = 17
+? Bot3.Library.Count = 19
+Bot1.Battlefield.Kwain, Itinerant Meddler.Activate
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot2.Accept
+Bot3.Decline
+Bot1.Accept
+? Stack.Count = 0
+
+[Expect]
+Bot1.Life = 21
+Bot2.Life = 21
+Bot3.Life = 20
+Bot1.Library.Count = 17
+Bot2.Library.Count = 15
+Bot3.Library.Count = 19

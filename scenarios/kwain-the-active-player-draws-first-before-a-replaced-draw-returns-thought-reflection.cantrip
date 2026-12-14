@@ -1,0 +1,76 @@
+# Kwain, Itinerant Meddler: the players who said yes draw one after another, the active player first (CR 121.2c). On turn 3 Bot1
+# (active) controls Kwain and Thought Reflection ("If you would draw a card, draw two cards instead"). Bot2 answers the activation
+# with Words of Wind: its next draw is replaced, each player returning a permanent. Both say yes. Bot1 draws first, two cards, and
+# only then Bot2's draw is replaced and Bot1 returns Thought Reflection. Were Bot2's draw made first, Thought Reflection would be
+# gone when Bot1 draws and Bot1 would draw one card (19 left, not 18). Bot1 gains 1 life for its two cards (21); Bot2 drew none (20).
+
+[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Mox Jet
+Black Lotus
+Island
+Kwain, Itinerant Meddler
+Thought Reflection
+Swamp x21
+
+[Bot2 Deck]
+Island
+Black Lotus
+Words of Wind
+Plains x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Kwain, Itinerant Meddler.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Hand.Words of Wind.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Island.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Thought Reflection.Cast
+Bot1.Pass
+Bot2.Pass
+? Bot1.Library.Count = 20
+Bot1.Battlefield.Kwain, Itinerant Meddler.Activate
+Bot1.Pass
+Bot2.Battlefield.Island.Activate
+Bot2.Battlefield.Words of Wind.Activate
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot2.Accept
+Bot1.Choose(Thought Reflection)
+Bot2.Choose(Island)
+? Stack.Count = 0
+
+[Expect]
+Bot1.Life = 21
+Bot2.Life = 20
+Bot1.Battlefield.Thought Reflection = (absent)
+Bot1.Library.Count = 18

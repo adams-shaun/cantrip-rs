@@ -1,0 +1,80 @@
+# Kwain, Itinerant Meddler: "Each player may draw a card, then each player who drew a card this way gains 1 life." The life is
+# gained after every draw (CR 608.2c, 121.2c), and only by a player who drew. Bot1 controls Kwain and Platinum Emperion ("Your
+# life total can't change"); Bot2 answers the activation with Words of Wind (the next time Bot2 would draw this turn, each player
+# returns a permanent they control to its owner's hand instead). Both players say yes. Bot1 draws first (the active player),
+# then Bot2's draw is replaced, Bot1 returning the Emperion and Bot2 its Island. Bot2 drew no card, so it gains no life; Bot1
+# gains 1 only because the Emperion left before any life was gained (21). Were each player's life gained right after their own
+# draw, Bot1's gain would be stopped by the Emperion (20); were it gained by everyone who said yes, Bot2 would be at 21.
+# Kwain is refused on turn 1, the turn it entered (CR 302.6), and works on turn 3.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Mishra's Workshop
+Black Lotus
+Black Lotus
+Kwain, Itinerant Meddler
+Platinum Emperion
+Swamp x20
+
+[Bot2 Deck]
+Island
+Black Lotus
+Words of Wind
+Plains x20
+
+[Actions]
+Bot1.Hand.Mishra's Workshop.Play
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Kwain, Itinerant Meddler.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mishra's Workshop.Activate
+Bot1.Hand.Platinum Emperion.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Battlefield.Kwain, Itinerant Meddler.Activate
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Hand.Words of Wind.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Island.Play
+[T3 Bot1.Main1]
+Bot1.Battlefield.Kwain, Itinerant Meddler.Activate
+Bot1.Pass
+Bot2.Battlefield.Island.Activate
+Bot2.Battlefield.Words of Wind.Activate
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 1
+? Bot1.Life = 20
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot2.Accept
+Bot1.Choose(Platinum Emperion)
+Bot2.Choose(Island)
+? Stack.Count = 0
+
+[Expect]
+Bot1.Life = 21
+Bot2.Life = 20
+Bot1.Battlefield.Platinum Emperion = (absent)
+Bot2.Battlefield = Words of Wind

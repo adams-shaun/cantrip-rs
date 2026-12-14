@@ -1,0 +1,68 @@
+# Kwain, Itinerant Meddler on turn 4, Bot1's turn, in three players. Spirit of the Labyrinth: "Each player can't draw more than
+# one card each turn." Bot1 has drawn in its draw step, so it can't choose to draw and isn't asked (CR 121.2b, 121.3): it draws no
+# card and gains no life (20). Bot2 draws its first card this turn and gains 1 (21). Bot3's library is empty (it drew its last
+# card on turn 3): it may still choose to draw (CR 121.3), draws no card, gains no life (20), and loses the game at the next
+# state-based check (CR 121.4, 704.5b) for the draw it attempted, which is after the life. Kwain's cost: {W}{U}
+# is refused with {B}{U} in the pool, none of the white sources on the battlefield, and paid exactly with a Mox Pearl's {W} and
+# the pool's {U}, leaving {B}. On turn 6 Bot1 activates Kwain again, and the refusal shows that it isn't asked.
+
+[Bot1 Deck]
+Mox Jet
+Mox Sapphire
+Mox Pearl
+Plains
+Kwain, Itinerant Meddler
+Spirit of the Labyrinth
+Swamp x22
+
+[Bot2 Deck]
+Island x20
+
+[Bot3 Deck]
+Plains x8
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+! Bot1.Hand.Kwain, Itinerant Meddler.Cast(Mana: short)
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Kwain, Itinerant Meddler.Cast
+? Bot1.Mana = {B}
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot1.Hand.Plains.Play
+Bot1.Battlefield.Plains.Activate
+Bot1.Hand.Spirit of the Labyrinth.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+[T4 Bot1.Main1]
+? Bot3.Library.Count = 0
+? Bot1.Life = 20
+Bot1.Battlefield.Kwain, Itinerant Meddler.Activate
+Bot1.Pass
+Bot2.Pass
+Bot3.Pass
+Bot2.Accept
+Bot3.Accept
+? Stack.Count = 0
+[T6 Bot1.Main1]
+Bot1.Battlefield.Kwain, Itinerant Meddler.Activate
+Bot1.Pass
+Bot2.Pass
+! Bot1.Accept
+? Stack.Count = 0
+
+[Expect]
+Bot1.Life = 20
+Bot2.Life = 21
+Bot3.Life = 20
+Bot3.Status = Lost
+Bot3.LostTo = EmptyLibrary
+Bot1.Status = (absent)
+Bot2.Status = (absent)

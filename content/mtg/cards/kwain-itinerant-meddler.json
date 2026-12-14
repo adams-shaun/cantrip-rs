@@ -1,0 +1,8 @@
+{
+  "name": "Kwain, Itinerant Meddler",
+  "manaCost": "{W}{U}",
+  "type": "Legendary Creature — Rabbit Wizard",
+  "power": 1,
+  "toughness": 3,
+  "oracleText": "{T}: Each player may draw a card, then each player who drew a card this way gains 1 life."
+}

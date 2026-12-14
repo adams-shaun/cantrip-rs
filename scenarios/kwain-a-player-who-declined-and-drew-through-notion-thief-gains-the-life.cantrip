@@ -1,0 +1,53 @@
+# Kwain, Itinerant Meddler: "each player who drew a card this way" is asked of every player and of what was drawn, not of who said
+# yes. Bot2 controls Notion Thief ("If an opponent would draw a card except the first one they draw in each of their draw steps,
+# instead that player skips that draw and you draw a card"). Bot1 says yes and Bot2 declines; Bot1's draw is replaced and Bot2
+# draws the card. A card a replacement effect has a player draw is drawn this way (CR 614.6; Cut a Deal's rulings, 2022-06-10, on
+# the same words), so Bot2 gains 1 life (21), and Bot1, who drew none, gains nothing (20).
+
+[Bot1 Deck]
+Mox Pearl
+Mox Sapphire
+Kwain, Itinerant Meddler
+Swamp x22
+
+[Bot2 Deck]
+Black Lotus
+Mox Sapphire
+Notion Thief
+Plains x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Kwain, Itinerant Meddler.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Hand.Notion Thief.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+? Bot1.Library.Count = 17
+? Bot2.Library.Count = 15
+Bot1.Battlefield.Kwain, Itinerant Meddler.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot2.Decline
+? Stack.Count = 0
+
+[Expect]
+Bot1.Library.Count = 17
+Bot2.Library.Count = 14
+Bot1.Life = 20
+Bot2.Life = 21

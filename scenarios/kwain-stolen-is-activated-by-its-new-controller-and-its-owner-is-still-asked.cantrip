@@ -1,0 +1,56 @@
+# Kwain, Itinerant Meddler, a legendary white and blue 1/3 Rabbit Wizard creature costing {W}{U}: refused with {B}{W} in the pool
+# (no blue), cast with Mox Sapphire's {U} added. On turn 2 Bot2 takes it with Act of Treason (untapped, with haste) and activates it:
+# whose permanent it is changes only who activates it. Every player is still asked, the active player Bot2 first (CR 101.4),
+# then its owner Bot1, who declines: Bot2 draws and gains 1 life (21), Bot1 draws nothing and keeps 20.
+
+[Bot1 Deck]
+Mox Pearl
+Mox Jet
+Mox Sapphire
+Kwain, Itinerant Meddler
+Swamp x24
+
+[Bot2 Deck]
+Black Lotus
+Act of Treason
+Plains x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+! Bot1.Hand.Kwain, Itinerant Meddler.Cast(Mana: short)
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Kwain, Itinerant Meddler.Cast
+? Bot1.Mana = {B}
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Kwain, Itinerant Meddler.Types = Creature
+? Bot1.Battlefield.Kwain, Itinerant Meddler.Supertypes = Legendary
+? Bot1.Battlefield.Kwain, Itinerant Meddler.Subtypes = Rabbit; Wizard
+? Bot1.Battlefield.Kwain, Itinerant Meddler.Colors = Blue; White
+? Bot1.Battlefield.Kwain, Itinerant Meddler.Power = 1
+? Bot1.Battlefield.Kwain, Itinerant Meddler.Toughness = 3
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Act of Treason.Cast(Bot1.Battlefield.Kwain, Itinerant Meddler)
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Kwain, Itinerant Meddler.Activate
+Bot2.Pass
+Bot1.Pass
+Bot2.Accept
+Bot1.Decline
+? Stack.Count = 0
+
+[Expect]
+Bot1.Life = 20
+Bot2.Life = 21
+Bot2.Battlefield.Kwain, Itinerant Meddler.Tapped = true
+Bot1.Library.Count = 21
+Bot2.Library.Count = 13
