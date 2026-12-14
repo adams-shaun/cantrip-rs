@@ -1,0 +1,68 @@
+# The token a copy of a Room spell becomes enters with the cast door unlocked (CR 709.5d, 707.10f). Spider-Verse copies
+# Fractured Realm, cast from exile. The token's Fractured Realm is there as the token enters, so Entity Tracker's eerie ability
+# triggers twice for it, and three times for the second Fractured Realm: five cards.
+
+[Bot1 Deck]
+Black Lotus
+Gleemox
+Gleemox
+Gleemox
+Spider-Verse
+Entity Tracker
+Wrenn's Resolve
+Gleemox
+Gleemox
+Mirror Room // Fractured Realm
+Island
+Black Lotus
+Island x20
+
+[Bot2 Deck]
+Island x24
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Gleemox#1.Activate(Color: Red)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Red)
+Bot1.Hand.Spider-Verse.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Hand.Entity Tracker.Cast
+Bot1.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Gleemox.Cast
+Bot1.Battlefield.Gleemox#1.Activate(Color: Red)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Red)
+Bot1.Hand.Wrenn's Resolve.Cast
+Bot1.Pass
+[T7 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#1.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#2.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#3.Activate(Color: Blue)
+Bot1.Battlefield.Gleemox#4.Activate(Color: Blue)
+? Bot1.Hand.Count = 0
+Bot1.Exile.Mirror Room // Fractured Realm.Cast(Ability: Fractured Realm)
+Bot1.Pass
+Bot2.Pass
+Bot1.Accept
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+[T7 Bot1.Main2]
+
+[Expect]
+Turn = 7
+Bot1.Hand.Count = 5

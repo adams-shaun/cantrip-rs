@@ -4882,12 +4882,13 @@ Known gaps:
   An unlocked door's rules text is the permanent's (CR 709.5): `CardTable::texts` walks each unlocked door right after
   the Room's own card, so a door's static abilities (Porcelain Gallery, Lecture Hall), its play rules (Steaming Sauna's
   "You have no maximum hand size") and every standing rule a card lists apply while it is unlocked, at the Room's
-  timestamp (CR 613.7a), and a locked door's do not. A copy of a Room spell becomes a token Room with the cast door
-  unlocked, its copiable values the whole card's with the exceptions the spell had (`resolve_copy_as_token`, CR 707.10f,
-  709.5d). Not yet: what the walk can't give a door (`CardDef::door_unsupported`: a characteristic-defining,
-  ability-removing or land-type static, replacement effects, an enters rule, among others; the card table refuses one),
-  instructions to unlock or lock a door (`Game::unlock_door` exists for the first, nothing locks), and "fully unlocks";
-  no card in content copies a Room spell, so only a Rust test (`room_copy_tests`) reaches that copy.
+  timestamp (CR 613.7a), and a locked door's do not. A Room spell's permanent enters with the cast door unlocked
+  (CR 709.5d, `ops::spell_door`), and so does the token a copy of a Room spell becomes (CR 707.10f), its copiable values the
+  whole card's with the exceptions the spell had (`resolve_copy_as_token`): the door is the token's as it is made
+  (`create_tokens_entering`), so it is judged as it enters with that door's name, mana value and abilities (CR 614.12), and
+  the unlock is recorded with its entry. A token an effect creates as a copy of a Room has both doors locked. Not yet: what
+  the walk can't give a door (`CardDef::door_unsupported`: a characteristic-defining, ability-removing or land-type static,
+  replacement effects, an enters rule, among others; the card table refuses one).
 
 ## Open questions
 

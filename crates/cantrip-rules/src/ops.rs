@@ -607,7 +607,7 @@ fn move_together_entering_moves(
         new.marks = Marks {
             // CR 709.5d: a Room enters with the unlocked designation of the half that was cast as a spell, and with
             // neither if neither was.
-            doors: if from_stack && cx.cards().get(old.card).is_room() { cast_door(old.cast_way) } else { 0 },
+            doors: if from_stack { spell_door(cx.cards(), &old) } else { 0 },
             ..Marks::default()
         };
         if from.is(ZoneKind::Graveyard) && !old.token {
@@ -1504,6 +1504,12 @@ fn cast_door(way: u8) -> u8 {
     }
 }
 
+/// The door the permanent the spell `spell` becomes enters with unlocked (CR 709.5d): of a Room spell - a card's, or a copy,
+/// which has the choice of door the original had (CR 707.10) - the half it was cast as. No other spell has one.
+fn spell_door(cards: &CardTable, spell: &Obj) -> u8 {
+    if cards.get(spell.card).is_room() { cast_door(spell.cast_way) } else { 0 }
+}
+
 /// Unlocks a door of a Room (CR 709.5f): the permanent is given the half's unlocked designation, the same object
 /// (CR 709.5c), and "when you unlock this door" triggers (CR 709.5h). Nothing if it is not a Room on the battlefield or
 /// the door is already unlocked.
@@ -2190,8 +2196,13 @@ pub(crate) fn as_it_would_exist(cx: &mut Cx, entering: &Entering) -> WouldExist 
     }
     cx.st().zone_remove(from, id);
     let timestamp = cx.st().timestamp();
-    // A Room spell enters with the door it was cast for unlocked (CR 709.5d).
-    let door = if from.is(ZoneKind::Stack) && cx.cards().get(cx.s().obj(id).card).is_room() { cast_door(cx.s().obj(id).cast_way) } else { 0 };
+    // A Room spell enters with the door it was cast for unlocked (CR 709.5d); the token a copy of one becomes was given its
+    // door as it was made (`create_tokens_entering`), and a token an effect creates has none.
+    let door = match from.kind() {
+        ZoneKind::Stack => spell_door(cx.cards(), cx.s().obj(id)),
+        ZoneKind::Gone => cx.s().obj(id).marks.doors,
+        _ => 0,
+    };
     let chosen = keep_chosen(cx, entering);
     cx.st().update_obj(id, |o| {
         o.zone = Zone::BATTLEFIELD;
@@ -3704,6 +3715,9 @@ fn create_tokens_entering(
             let spell = cx.s().obj(spell.object);
             (token.kicked, token.paid, token.gift, token.spent, token.cast_way, token.x) =
                 (spell.kicked, spell.paid, spell.gift, spell.spent, spell.cast_way, spell.x);
+            // And the door of a Room it was cast as (CR 709.5d, 707.10f): unlocked as it enters, so its entry is judged with it
+            // (CR 614.12) and what sees it enter sees the Room it is.
+            token.marks.doors = spell_door(cx.cards(), spell);
         }
         let id = cx.st().push_obj(token);
         // The token a copy of a permanent spell becomes is "the permanent that spell becomes" (CR 608.3f, 707.10f): the
@@ -3893,6 +3907,11 @@ fn create_tokens_entering(
         // CR 708.3: it entered face down, as the history keeps of a card that does (`move_together`).
         if face_down.is_some() {
             events.push(Event::EnteredFaceDown { permanent: id, controller: entering.controller });
+        }
+        // CR 709.5h: the door it entered with unlocked was unlocked, once, as a card's is (`move_together`).
+        let doors = cx.s().obj(id).marks.doors;
+        if doors != 0 {
+            events.push(Event::DoorUnlocked { permanent: id, door: doors, player: entering.controller });
         }
         events.extend(put);
         created.push(id);
@@ -4531,14 +4550,14 @@ pub fn resolve_copy_as_token(cx: &mut Cx, item: &StackItem, at: usize) -> R<()> 
     cx.st().stack_remove(at);
     cease_to_exist(cx, Zone::STACK, item.object);
     // A copy of a Room spell keeps the choice of door and the characteristics of both (CR 709.5b); the token it becomes is a
-    // Room that enters with that door unlocked (CR 709.5d, 707.10f). Its copiable values are the whole card's, with the
-    // exceptions the spell's had (CR 707.9b, 707.10): the door it was cast as is only the face it was on the stack.
-    let door = if cx.cards().get(spell.card).is_room() { cast_door(spell.cast_way) } else { 0 };
+    // Room that enters with that door unlocked (CR 709.5d, 707.10f, `create_tokens_entering`). Its copiable values are the
+    // whole card's, with the exceptions the spell's had (CR 707.9b, 707.10): the door it was cast as is only the face it was
+    // on the stack.
     // A copy of a double-faced spell is double-faced, with the face up that the spell had, and so is its token (CR 707.10g):
     // its copiable values name its faces (`Copiable::faces`), which the creation makes the token of (`token_faces`).
     let values = match spell.copy {
         _ if copiable.faces().is_some() => copiable,
-        Some(copy) if door != 0 => Copiable { card: spell.card, ..copy },
+        Some(copy) if spell_door(cx.cards(), &spell) != 0 => Copiable { card: spell.card, ..copy },
         Some(copy) => copy,
         None => Copiable::of(spell.card),
     };
@@ -4554,10 +4573,7 @@ pub fn resolve_copy_as_token(cx: &mut Cx, item: &StackItem, at: usize) -> R<()> 
     // what the copy was cast for, which a copy copies, is found through the copy's `Copied` event (`sneak::was_cast_for_sneak`).
     // What spells and abilities did to the permanent spell (Spider-Verse's haste for the copy it makes) went on to the token as
     // it was made, to judge it with as it entered (CR 400.7a, 614.12).
-    let tokens = create_tokens_worded(cx, &[(values.card, item.controller)], attacking, copy, &[], words, Some(item), attacking.then_some(item.subject))?;
-    for token in tokens.into_iter().filter(|_| door != 0) {
-        unlock_door(cx, token, door, item.controller);
-    }
+    create_tokens_worded(cx, &[(values.card, item.controller)], attacking, copy, &[], words, Some(item), attacking.then_some(item.subject))?;
     Ok(())
 }
 
