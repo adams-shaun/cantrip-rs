@@ -4847,6 +4847,8 @@ would shrink it.
 
 ## Plan
 
+**Payments** are being rebuilt as parts: the design, its stages and the open issues it settles are in `docs/payment-design.md`.
+
 1. **Measure the C# engine.** Done (the numbers above).
 2. **Spike.** Done: nineteen cards passed all 49 of their scenarios at 1.95 us per decision, 143 times faster than
    the C# engine, and the spike chose re-run-with-recorded-answers for card code.
