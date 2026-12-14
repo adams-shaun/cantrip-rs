@@ -1,0 +1,121 @@
+# Saruman, the White Hand: "Whenever you cast a noncreature spell, amass Orcs X, where X is that spell's mana value" (CR 701.47a, 202.3e).
+# Saruman's own cast (turn 1) and an Orc Army-less board: nothing triggers. A Mox Pearl (mana value 0) cast after him still triggers
+# and amasses Orcs 0, which makes the 0/0 token that dies at once (CR 704.5f; the module's own ruling, shown by Azog's 0-power scenario).
+# Bot2's Bolt at Bot1's face (turn 2) is not "you cast". Turn 3: a Lightning Bolt (1), then a Fireball with X = 2 (mana value 3 on the stack,
+# CR 202.3e): the first makes the Orc Army token, the second puts three more counters on it, four in all. Memnite, an artifact creature
+# spell (turn 5), is a creature spell and adds nothing. Turn 4: Bot2's Bolt at Saruman (an Avatar Wizard, no Goblin or Orc) is not warded
+# and deals 3, but its second Bolt at the Orc Army is countered by ward {2} - Bot2 has spent all its mana - and the Army takes no damage
+# (CR 702.21a, "Goblins and Orcs you control have ward {2}").
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Ruby
+Saruman, the White Hand
+Mox Pearl
+Fireball
+Lightning Bolt
+Memnite
+Plains x20
+
+[Bot2 Deck]
+Mountain
+Mountain
+Lightning Bolt
+Lightning Bolt
+Lightning Bolt
+Mountain
+Mountain
+Mountain
+Mountain x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Saruman, the White Hand.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Battlefield.Orc Army Token = (absent)
+Bot1.Hand.Mox Pearl.Cast
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Mox Pearl.Tapped = false
+? Bot1.Battlefield.Orc Army Token = (absent)
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1)
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Pass
+? Bot1.Life = 17
+? Bot1.Battlefield.Orc Army Token = (absent)
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Orc Army Token.Power = 1
+? Bot1.Battlefield.Orc Army Token.Subtypes = Army; Orc
+Bot1.Pass
+Bot2.Pass
+? Bot2.Life = 17
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Fireball.Cast(X: 2)
+Bot1.Choose(Confirm X)
+Bot1.Target(Bot2)
+? Stack.Count = 2
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Orc Army Token.Power = 4
+Bot1.Pass
+Bot2.Pass
+? Bot2.Life = 15
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mountain#1.Activate
+Bot2.Battlefield.Mountain#2.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Saruman, the White Hand)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Saruman, the White Hand.Damage = 3
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Orc Army Token)
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 2
+Bot2.Pass
+Bot1.Pass
+? Stack.Count = 0
+[T5 Bot1.Main1]
+Bot1.Hand.Memnite.Cast
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 5
+Stack.Count = 0
+Bot1.Battlefield.Orc Army Token.Counters.PlusOnePlusOne = 4
+Bot1.Battlefield.Orc Army Token.Damage = 0
+Bot1.Battlefield.Memnite.Power = 1
+Bot2.Graveyard.Count = 3
+Bot2.Life = 15
+Bot1.Life = 17

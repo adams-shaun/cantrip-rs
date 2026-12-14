@@ -1,0 +1,60 @@
+# Saruman, the White Hand costs {1}{U}{B}{R}: refused with four mana and no blue (turn 1: Jet, Ruby, Emerald, Pearl), no red (turn 3:
+# Ruby tapped in the upkeep, its mana gone) and no black (turn 5: Jet likewise), then cast that turn with exactly Sapphire, Swamp, Ruby
+# and Emerald: the pool is empty and Mox Pearl untapped. He is a legendary blue, black and red Avatar Wizard creature, 2/5.
+
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Emerald
+Mox Pearl
+Saruman, the White Hand
+Swamp
+Plains
+Mox Sapphire
+Plains x20
+
+[Bot2 Deck]
+Plains x20
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+! Bot1.Hand.Saruman, the White Hand.Cast(Mana: short)
+[T3 Bot1.Upkeep]
+Bot1.Battlefield.Mox Ruby.Activate
+[T3 Bot1.Main1]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Hand.Saruman, the White Hand.Cast(Mana: short)
+[T5 Bot1.Upkeep]
+Bot1.Battlefield.Mox Jet.Activate
+[T5 Bot1.Main1]
+! Bot1.Hand.Saruman, the White Hand.Cast(Mana: short)
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Saruman, the White Hand.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Mox Pearl.Tapped = false
+
+[Expect]
+Turn = 5
+Bot1.Battlefield.Saruman, the White Hand.Types = Creature
+Bot1.Battlefield.Saruman, the White Hand.Supertypes = Legendary
+Bot1.Battlefield.Saruman, the White Hand.Subtypes = Avatar; Wizard
+Bot1.Battlefield.Saruman, the White Hand.Colors = Black; Blue; Red
+Bot1.Battlefield.Saruman, the White Hand.Power = 2
+Bot1.Battlefield.Saruman, the White Hand.Toughness = 5

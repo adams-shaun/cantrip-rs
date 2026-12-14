@@ -1,0 +1,91 @@
+# Saruman's ward is read through the words of his text (CR 612.2): Artificial Evolution turns "Goblin" into "Elf" in it, so "Goblins and Orcs you
+# control have ward {2}" becomes "Elves and Orcs". Bot1's Llanowar Elves is warded, its Mons's Goblin Raiders no longer is, and the Orc Army
+# token its own Evolution's amass (X = 1, before the change resolves) made - an Orc, a word that did not change - still is. Bot2 has three
+# sources: its Bolt at the Raiders resolves and kills it; its Bolts at the Elves and at the Army find at most one source left, short of ward {2},
+# and are countered, so both take no damage (CR 702.21a).
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Emerald
+Saruman, the White Hand
+Llanowar Elves
+Mons's Goblin Raiders
+Artificial Evolution
+Plains x20
+
+[Bot2 Deck]
+Mountain
+Mountain
+Mox Ruby
+Lightning Bolt
+Lightning Bolt
+Lightning Bolt
+Mountain
+Mountain x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Saruman, the White Hand.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Artificial Evolution.Cast(Saruman, the White Hand)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Goblin)
+Bot1.Modes(Elf)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Mons's Goblin Raiders.Cast
+Bot1.Pass
+Bot2.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mountain#1.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Mons's Goblin Raiders)
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mountain#2.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Llanowar Elves)
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Orc Army Token)
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Main2]
+
+[Expect]
+Turn = 4
+Stack.Count = 0
+Bot1.Battlefield.Mons's Goblin Raiders = (absent)
+Bot1.Battlefield.Llanowar Elves.Damage = 0
+Bot1.Battlefield.Orc Army Token.Damage = 0
+Bot1.Battlefield.Orc Army Token.Power = 1
+Bot2.Graveyard.Count = 3

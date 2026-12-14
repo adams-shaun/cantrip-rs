@@ -1,0 +1,99 @@
+# Two Artificial Evolutions on Saruman. First Wizard becomes Dragon in his type line (Avatar Dragon): "Goblins and Orcs" are still the words,
+# he is neither, so he has no ward. Then Orc becomes Dragon in his text (CR 612.2): "Goblins and Dragons you control have ward {2}", and
+# he - a Dragon - has it ("if Saruman is a Goblin or an Orc, he will have ward {2}", the ruling, here by the new word) while the Orc Army
+# token, still an Orc, loses it. Bot1's Fireball with X = 1 came first: Bot2's Force of Will counters it in response to Saruman's trigger,
+# and the trigger amasses Orcs 2 all the same, the spell's mana value as it last was on the stack (CR 202.3e, 608.2h). Each Evolution
+# amasses Orcs 1 (its trigger resolves before the text changes): a 4/4 Orc Army. Bot2's two Bolts then: at the Army (no ward: 3 damage),
+# at Saruman (ward {2} that Bot2, out of mana, cannot pay: countered, no damage) (CR 702.21a).
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Saruman, the White Hand
+Artificial Evolution
+Artificial Evolution
+Fireball
+Plains x20
+
+[Bot2 Deck]
+Mountain
+Mountain
+Lightning Bolt
+Lightning Bolt
+Force of Will
+Counterspell
+Mountain x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Saruman, the White Hand.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Fireball.Cast(X: 1)
+Bot1.Choose(Confirm X)
+Bot1.Target(Bot2)
+Bot1.Pass
+Bot2.Hand.Force of Will.Cast(Stack.Fireball; Ability: exile a blue card)
+Bot2.Choose(Counterspell)
+Bot2.Pass
+Bot1.Pass
+? Stack = Saruman, the White Hand
+? Bot1.Graveyard = Fireball
+? Bot1.Battlefield.Orc Army Token = (absent)
+Bot2.Pass
+Bot1.Pass
+? Bot1.Battlefield.Orc Army Token.Power = 2
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Artificial Evolution.Cast(Saruman, the White Hand)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Wizard)
+Bot1.Modes(Dragon)
+? Bot1.Battlefield.Saruman, the White Hand.Subtypes = Avatar; Dragon
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Artificial Evolution.Cast(Saruman, the White Hand)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Orc)
+Bot1.Modes(Dragon)
+? Bot1.Battlefield.Orc Army Token.Power = 4
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mountain#1.Activate
+Bot2.Battlefield.Mountain#2.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Orc Army Token)
+Bot2.Pass
+Bot1.Pass
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Saruman, the White Hand)
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+[T4 Bot2.Main2]
+
+[Expect]
+Turn = 4
+Stack.Count = 0
+Bot1.Battlefield.Orc Army Token.Damage = 3
+Bot1.Battlefield.Saruman, the White Hand.Damage = 0
+Bot2.Graveyard.Count = 3

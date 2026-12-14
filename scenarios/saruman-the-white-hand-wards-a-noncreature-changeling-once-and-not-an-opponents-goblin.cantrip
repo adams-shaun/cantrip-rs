@@ -1,0 +1,84 @@
+# Saruman's "Goblins and Orcs you control have ward {2}" reaches a noncreature Goblin and Orc: Firdoch Core, a Kindred artifact with changeling,
+# is every creature type, so it is both a Goblin and an Orc - and has ward {2} once, not twice (the ruling: "a creature that is both a Goblin
+# and an Orc still only gets one instance of ward {2}"). Turn 4: Bot2 has exactly four mana - Shatter's {1}{R} and the ward's {2} - and pays
+# it, so Shatter resolves and destroys the Core; two instances would have asked {2} twice and countered it. Bot1's Bolt at Bot2's own Goblin
+# (turn 3) is not warded and kills it: "you control" (CR 702.21a, 613.1f).
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mox Emerald
+Saruman, the White Hand
+Firdoch Core
+Lightning Bolt
+Plains x20
+
+[Bot2 Deck]
+Mountain
+Mountain
+Mox Ruby
+Mox Ruby
+Mons's Goblin Raiders
+Shatter
+Mountain
+Mountain x20
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Saruman, the White Hand.Cast
+Bot1.Pass
+Bot2.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Battlefield.Mountain.Activate
+Bot2.Hand.Mons's Goblin Raiders.Cast
+Bot2.Pass
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Firdoch Core.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Orc Army Token.Power = 3
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Mons's Goblin Raiders)
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot2.Battlefield.Mons's Goblin Raiders = (absent)
+[T4 Bot2.Main1]
+Bot2.Hand.Mountain.Play
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mountain#1.Activate
+Bot2.Battlefield.Mountain#2.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Shatter.Cast(Bot1.Battlefield.Firdoch Core)
+Bot2.PayCost
+? Bot2.Mana =
+[T4 Bot2.Main2]
+
+[Expect]
+Turn = 4
+Stack.Count = 0
+Bot1.Battlefield.Firdoch Core = (absent)
+Bot1.Graveyard = Firdoch Core; Lightning Bolt
+Bot2.Graveyard = Shatter; Mons's Goblin Raiders
