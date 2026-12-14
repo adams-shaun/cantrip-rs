@@ -1,0 +1,86 @@
+# Ashling, the Limitless: Mulldrifter cast on turn 3 for the evoke {2}{U} it prints has one evoke ability that triggers, its own (the one Ashling gave it is for the cost she
+# gave, CR 607.5): one sacrifice, so one token. At the end step {W}{U}{B}{R}{G} can't be paid with five red mana (Black Lotus and two Mountains); Bot1 declines and the token is
+# sacrificed. Turn 5: a second Mulldrifter is cast for the {4}, and Ashling is returned to her owner's hand in response. "If Ashling leaves the battlefield after you've cast
+# an Elemental permanent spell and paid its evoke cost but before that spell resolves, the permanent that spell becomes will still have evoke" (ruling 2025-11-17, CR 400.7b):
+# it draws two cards and is sacrificed, and no token is made, Ashling being gone.
+
+[Bot1 Deck]
+Ashling, the Limitless
+Mulldrifter
+Mox Sapphire
+Mox Jet
+Mox Ruby
+Mountain
+Mountain
+Black Lotus
+Mulldrifter
+Unsummon
+Mountain x18
+
+[Bot2 Deck]
+Island x24
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Ashling, the Limitless.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Mountain.Play
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Mulldrifter.Cast(Ability: Evoke {2}{U})
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Battlefield.Mulldrifter.Token = true
+[T3 Bot1.Main2]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.End]
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mountain#1.Activate
+Bot1.Battlefield.Mountain#2.Activate
+Bot1.Pass
+! Bot1.PayCost
+Bot1.Decline
+[T5 Bot1.Main1]
+? Bot1.Battlefield = Ashling, the Limitless; Mountain; Mountain; Mox Jet; Mox Ruby; Mox Sapphire
+Bot1.Hand.Mountain.Play
+Bot1.Battlefield.Mountain#1.Activate
+Bot1.Battlefield.Mountain#2.Activate
+Bot1.Battlefield.Mountain#3.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Mulldrifter.Cast(Ability: Evoke {4})
+? Bot1.Mana =
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Unsummon.Cast(Bot1.Battlefield.Ashling, the Limitless)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand = Ashling, the Limitless; Mountain; Mountain
+? Stack.Count = 1
+[T5 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield = Mountain; Mountain; Mountain; Mox Jet; Mox Ruby; Mox Sapphire
+Bot1.Graveyard = Mulldrifter; Unsummon; Black Lotus; Mulldrifter
+Bot1.Hand.Count = 5

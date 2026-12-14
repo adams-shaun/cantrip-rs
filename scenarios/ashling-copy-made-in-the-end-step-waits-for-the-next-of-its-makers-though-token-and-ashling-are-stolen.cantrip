@@ -1,0 +1,84 @@
+# Ashling, the Limitless: Mulldrifter cast for its mana cost has the evoke she gave it, but no evoke cost was paid, so it stays (CR 702.74a). In Bot1's end step of turn 3 Bot1
+# sacrifices it to its own Diabolic Edict (chosen over Ashling, an Elemental too): the token made then waits for "your next end step", which is neither this one, already begun,
+# nor Bot2's on turn 4, but Bot1's on turn 5 (CR 603.7). On turn 4 Bot2 takes both the token and Ashling with Control Magic. Bot1, who controlled the ability that made the
+# token, is still the one asked on turn 5 (CR 603.7e), and having declined can't sacrifice what Bot2 controls (CR 701.21a): the token stays.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Ashling, the Limitless
+Mulldrifter
+Mox Ruby
+Mox Sapphire
+Mox Jet
+Diabolic Edict
+Mountain x16
+
+[Bot2 Deck]
+Black Lotus
+Mox Sapphire
+Mox Jet
+Mox Pearl
+Mox Ruby
+Control Magic
+Control Magic
+Island x17
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Ashling, the Limitless.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Mulldrifter.Cast
+[T2 Bot2.Main1]
+? Bot1.Battlefield = Ashling, the Limitless; Mox Jet; Mox Ruby; Mox Sapphire; Mulldrifter
+Bot2.Hand.Island.Play
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Ruby.Cast
+[T3 Bot1.End]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Diabolic Edict.Cast(Bot1)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Mulldrifter)
+? Stack.Count = 1
+[T4 Bot2.Main1]
+? Bot1.Battlefield.Mulldrifter.Token = true
+Bot2.Hand.Island.Play
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Hand.Control Magic.Cast(Bot1.Battlefield.Mulldrifter)
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Island#1.Activate
+Bot2.Battlefield.Island#2.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Control Magic.Cast(Bot1.Battlefield.Ashling, the Limitless)
+Bot2.Pass
+Bot1.Pass
+[T5 Bot1.End]
+Bot1.Decline
+[T6 Bot2.Main1]
+
+[Expect]
+Bot2.Battlefield = Ashling, the Limitless; Control Magic; Control Magic; Island; Island; Mox Jet; Mox Pearl; Mox Ruby; Mox Sapphire; Mulldrifter
+Bot1.Battlefield = Mox Jet; Mox Ruby; Mox Sapphire

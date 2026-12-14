@@ -1,0 +1,58 @@
+# Ashling, the Limitless under Artificial Evolution (Elemental to Goblin, CR 612.1, 612.2): the creature type her text names is
+# read through the words of her text, so Goblin permanent spells gain evoke {4} and Mulldrifter, an Elemental, no longer does;
+# and "whenever you sacrifice a nontoken Elemental" is about Goblins. Goblin Bully cast for {4} is sacrificed as it enters and
+# copied (a token with haste); Bot1 declines to pay at the end step, so the token is sacrificed too.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Ashling, the Limitless
+Artificial Evolution
+Goblin Bully
+Mulldrifter
+Mox Ruby
+Mox Sapphire
+Mountain x14
+
+[Bot2 Deck]
+Island x24
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Ashling, the Limitless.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Artificial Evolution.Cast(Bot1.Battlefield.Ashling, the Limitless)
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Elemental)
+Bot1.Modes(Goblin)
+? Bot1.Battlefield.Ashling, the Limitless.Subtypes = Goblin; Sorcerer
+! Bot1.Hand.Mulldrifter.Cast(Ability: Evoke {4})
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Goblin Bully.Cast(Ability: Evoke {4})
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield = Ashling, the Limitless; Goblin Bully; Mox Ruby; Mox Sapphire
+? Bot1.Battlefield.Goblin Bully.Keywords = Haste
+[T3 Bot1.End]
+Bot1.Decline
+[T4 Bot2.Main1]
+
+[Expect]
+Bot1.Battlefield = Ashling, the Limitless; Mox Ruby; Mox Sapphire
+Bot1.Graveyard = Goblin Bully; Artificial Evolution; Black Lotus; Black Lotus
+Bot1.Hand = Mulldrifter

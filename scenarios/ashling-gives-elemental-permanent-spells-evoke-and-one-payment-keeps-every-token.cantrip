@@ -1,0 +1,108 @@
+# Ashling, the Limitless gives Elemental permanent spells cast from the hand evoke {4} (CR 702.74a), with Anointed Procession, so each sacrifice makes two tokens.
+# Turn 1: {2}{R} can't be paid without red. Turn 7: Mulldrifter, with an evoke cost of its own, is cast for the {4} (Lotus and a Mountain); it draws two cards and is
+# sacrificed, and two token copies with haste enter and draw two each. At the end step one payment of {W}{U}{B}{R}{G} is for both: they stay, the haste gone. Turn 9:
+# Hill Giant (no Elemental) and Kindle the Inner Flame (a Kindred Elemental, but a sorcery) are refused the {4}; Firdoch Core, an artifact with changeling, is cast for
+# it, sacrificed and copied twice. Bot1 declines to pay, so both tokens are sacrificed (the rulings on Kiki-Jiki and Feldon), which triggers nothing (nontoken).
+
+[Bot1 Deck]
+Mox Sapphire
+Mox Jet
+Mox Pearl
+Mox Emerald
+Mox Ruby
+Black Lotus
+Ashling, the Limitless
+Anointed Procession
+Mountain
+Mulldrifter
+Hill Giant
+Kindle the Inner Flame
+Firdoch Core
+Island x20
+
+[Bot2 Deck]
+Island x24
+
+[Actions]
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+! Bot1.Hand.Ashling, the Limitless.Cast(Mana: short)
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Ashling, the Limitless.Cast
+? Bot1.Mana =
+[T3 Bot1.Main1]
+? Bot1.Battlefield.Ashling, the Limitless.Power = 2
+? Bot1.Battlefield.Ashling, the Limitless.Toughness = 3
+? Bot1.Battlefield.Ashling, the Limitless.Subtypes = Elemental; Sorcerer
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Anointed Procession.Cast
+[T5 Bot1.Main1]
+Bot1.Hand.Mountain.Play
+[T7 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mountain.Activate
+Bot1.Hand.Mulldrifter.Cast(Ability: Evoke {4})
+? Bot1.Mana =
+[T7 Bot1.Main2]
+? Bot1.Battlefield = Anointed Procession; Ashling, the Limitless; Mountain; Mox Emerald; Mox Jet; Mox Pearl; Mox Ruby; Mox Sapphire; Mulldrifter; Mulldrifter
+? Bot1.Battlefield.Mulldrifter#1.Keywords = Flying; Haste
+? Bot1.Battlefield.Mulldrifter#2.Keywords = Flying; Haste
+? Bot1.Graveyard = Mulldrifter; Black Lotus
+? Bot1.Hand.Count = 6
+[T7 Bot1.End]
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Pass
+Bot2.Pass
+Bot1.PayCost
+? Bot1.Mana =
+? Stack.Count = 0
+[T9 Bot1.Main1]
+? Bot1.Battlefield = Anointed Procession; Ashling, the Limitless; Mountain; Mox Emerald; Mox Jet; Mox Pearl; Mox Ruby; Mox Sapphire; Mulldrifter; Mulldrifter
+? Bot1.Battlefield.Mulldrifter#1.Keywords = Flying
+? Bot1.Battlefield.Mulldrifter#2.Keywords = Flying
+! Bot1.Hand.Hill Giant.Cast(Ability: Evoke {4})
+! Bot1.Hand.Kindle the Inner Flame.Cast(Ability: Evoke {4})
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Firdoch Core.Cast(Ability: Evoke {4})
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+? Bot1.Battlefield.Firdoch Core.Types = Kindred; Artifact
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+? Bot1.Graveyard = Firdoch Core; Mulldrifter; Black Lotus
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield = Anointed Procession; Ashling, the Limitless; Firdoch Core; Firdoch Core; Mountain; Mox Emerald; Mox Jet; Mox Pearl; Mox Ruby; Mox Sapphire; Mulldrifter; Mulldrifter
+[T9 Bot1.End]
+Bot1.Decline
+? Stack.Count = 0
+[T10 Bot2.Main1]
+
+[Expect]
+Bot1.Battlefield = Anointed Procession; Ashling, the Limitless; Mountain; Mox Emerald; Mox Jet; Mox Pearl; Mox Ruby; Mox Sapphire; Mulldrifter; Mulldrifter
+Bot1.Graveyard = Firdoch Core; Mulldrifter; Black Lotus

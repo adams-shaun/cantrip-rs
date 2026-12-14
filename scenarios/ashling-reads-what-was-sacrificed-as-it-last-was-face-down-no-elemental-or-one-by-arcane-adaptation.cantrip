@@ -1,0 +1,72 @@
+# Ashling, the Limitless reads the permanent sacrificed as it last existed on the battlefield (CR 603.10a), not as its card. Turn 5: Glacial Stalker, an Elemental, is cast
+# face down for its morph cost and sacrificed as a 2/2 with no creature type (CR 708.2a): nothing triggers. Turn 7: Memnite, no Elemental, is refused the evoke {4} with five
+# mana there. Arcane Adaptation then makes Bot1's creatures, creature spells and creature cards Elementals too, so on turn 9 Memnite is cast for the {4}, sacrificed as it
+# enters and copied.
+
+[Bot1 Deck]
+Mox Jet
+Mox Ruby
+Mox Sapphire
+Ashling, the Limitless
+Swamp
+Glacial Stalker
+Memnite
+Swamp
+Diabolic Edict
+Arcane Adaptation
+Swamp x15
+
+[Bot2 Deck]
+Island x24
+
+[Actions]
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Ashling, the Limitless.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Glacial Stalker.Cast(Ability: Morph)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+Bot1.Battlefield.Swamp#1.Activate
+Bot1.Battlefield.Swamp#2.Activate
+Bot1.Hand.Diabolic Edict.Cast(Bot1)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(#1)
+? Stack.Count = 0
+? Bot1.Graveyard = Diabolic Edict; Glacial Stalker
+[T7 Bot1.Main1]
+! Bot1.Hand.Memnite.Cast(Ability: Evoke {4})
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Arcane Adaptation.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Modes(Elemental)
+[T9 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Swamp#1.Activate
+Bot1.Hand.Memnite.Cast(Ability: Evoke {4})
+? Bot1.Mana =
+[T9 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield = Arcane Adaptation; Ashling, the Limitless; Memnite; Mox Jet; Mox Ruby; Mox Sapphire; Swamp; Swamp
+Bot1.Battlefield.Memnite.Token = true
+Bot1.Graveyard = Memnite; Diabolic Edict; Glacial Stalker

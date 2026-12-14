@@ -1,6 +1,7 @@
 //! Paths no printed card in the engine reaches, played with every card the engine has (`cantrip_cards::all()`) beside test
 //! cards made for each: one test binary, so the whole card table is linked once.
 
+mod ashling_the_limitless;
 mod combat_counts;
 mod concession;
 mod convoke_indexed;

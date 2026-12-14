@@ -1,0 +1,103 @@
+# Ashling, the Limitless triggers for "you sacrifice a nontoken Elemental" and nothing else (CR 701.21a, 603.10a). Diabolic Edict
+# from Bot2 on turn 2 has Bot1 choose Hill Giant (not an Elemental) over Ashling: nothing triggers. Bot1's own Edict on turn 3
+# has Bot2 sacrifice its Mulldrifter, a nontoken Elemental that is not Bot1's: nothing triggers (Bot1.Battlefield is unchanged and
+# nothing is on the stack). Bot2's second Edict on turn 4 has Bot1 sacrifice Ashling, an Elemental herself, as the last creature:
+# the ability she has as she leaves triggers (it looks back) and makes a legendary token copy of her with haste; at the end step
+# Bot1 declines to pay and the token is sacrificed, a token that does not trigger (nontoken) in turn.
+# Bot1's own Edict on turn 5 has Bot1 sacrifice that token before its end step; the question to pay is asked all the same.
+
+[Bot1 Deck]
+Black Lotus
+Black Lotus
+Ashling, the Limitless
+Hill Giant
+Mox Ruby
+Mox Jet
+Diabolic Edict
+Diabolic Edict
+Mountain x14
+
+[Bot2 Deck]
+Black Lotus
+Mox Pearl
+Mox Sapphire
+Mox Ruby
+Mox Jet
+Mulldrifter
+Diabolic Edict
+Diabolic Edict
+Island x14
+
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Ashling, the Limitless.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Hill Giant.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Sapphire.Cast
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Mox Jet.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot2.Battlefield.Mox Sapphire.Activate
+Bot2.Battlefield.Mox Pearl.Activate
+! Bot2.Hand.Mulldrifter.Cast(Ability: Evoke {4})
+Bot2.Hand.Mulldrifter.Cast
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Diabolic Edict.Cast(Bot1)
+Bot2.Pass
+Bot1.Choose(Hill Giant)
+? Stack.Count = 0
+? Bot1.Battlefield = Ashling, the Limitless; Mox Jet; Mox Ruby
+? Bot1.Graveyard = Hill Giant; Black Lotus; Black Lotus
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Diabolic Edict.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot2.Graveyard = Mulldrifter; Diabolic Edict; Black Lotus
+? Bot1.Battlefield = Ashling, the Limitless; Mox Jet; Mox Ruby
+[T4 Bot2.Main1]
+Bot2.Battlefield.Mox Jet.Activate
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Diabolic Edict.Cast(Bot1)
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 1
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield = Ashling, the Limitless; Mox Jet; Mox Ruby
+? Bot1.Graveyard = Ashling, the Limitless; Diabolic Edict; Hill Giant; Black Lotus; Black Lotus
+? Bot1.Battlefield.Ashling, the Limitless.Keywords = Haste
+[T5 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Diabolic Edict.Cast(Bot1)
+Bot1.Pass
+Bot2.Pass
+? Stack.Count = 0
+? Bot1.Battlefield = Mox Jet; Mox Ruby
+[T5 Bot1.End]
+Bot1.Decline
+[T6 Bot2.Main1]
+
+[Expect]
+Bot1.Battlefield = Mox Jet; Mox Ruby
