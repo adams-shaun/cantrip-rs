@@ -10,7 +10,7 @@ use cantrip_api::*;
 use cantrip_state::Span;
 
 use crate::{Cx, Flow, ops, R, Stop};
-use crate::activate::{activate, activated, activated_options};
+use crate::activate::{activate, activated, activated_options, instance_nth};
 use crate::cast::cast;
 use crate::cast::as_cast::{casts_forbidden_on_the_stack, casts_judged_on_the_stack, judge_spells_as_cast, SpellsAsCast};
 use crate::cast::cost::cast_made_by;
@@ -163,7 +163,8 @@ pub fn act(cx: &mut Cx, player: PlayerId) -> R<Flow> {
                 // costs and targets to its effect.
                 let by = cx.link_of_nth(source, action.index as usize);
                 if def.special_action {
-                    special_action(cx, player, source, ability, by, &[])?;
+                    let instance = AbilityInstance { ability, acquisition: instance_nth(cx, source, &cx.chars(source), action.index as usize) };
+                    special_action(cx, player, source, instance, by, &[])?;
                 } else {
                     // CR 602.2: under way from its being put on the stack to its costs being paid, the mana abilities
                     // activated to pay them among it (`Query::activation_under_way`), restored however it ends.

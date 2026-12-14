@@ -1035,8 +1035,8 @@ pub struct Cost {
     pub mana: ManaCost,
     /// A waterbend cost beside `mana` (CR 701.67a-b): "waterbend {5}" pays {5} as the rest of the cost's mana is paid, an untapped
     /// artifact or creature tapped for each generic mana of it, which no other mana of the cost may be paid with. Its {X} is
-    /// announced with the spell's (CR 107.3a). Part of the total cost the spell or ability asks (`Cost::total_mana`), so a
-    /// payment that cannot offer the tapping cannot pay it (`resolution_parts`). Spirit Water Revival's kicker is
+    /// announced with the spell's (CR 107.3a). Part of the total cost the spell or ability asks (`Cost::total_mana`).
+    /// Spirit Water Revival's kicker is
     /// `Kicker::waterbend`; this is a cost that must be paid: Benevolent River Spirit, Waterbending Lesson, ward--waterbend.
     pub waterbend: ManaCost,
     /// {T} (CR 107.5).

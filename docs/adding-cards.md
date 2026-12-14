@@ -81,7 +81,13 @@ abilities: &[
   `Materials` (`craft::materials(count, or_more, filter, quality)` for a card's own, `craft::materials_each(parts, ..)` for
   materials named one by one), and "the exiled cards used to craft it" (CR 702.167c) is
   `craft::exiled_cards_used_to_craft(q, permanent)` (`craft::used_to_craft(state, ..)` in a characteristic-defining
-  ability, with `LayerQuery::chars_with_defined_pt` for their power); anything rarer is a `Cost { .., ..Cost::NONE }`. A bare
+  ability, with `LayerQuery::chars_with_defined_pt` for their power); anything rarer is a `Cost { .., ..Cost::NONE }`.
+  A cost none of these is, which only this card prints ("exile any number of black cards ... with fifteen or more black mana
+  symbols"), is a `PayRule` in the card's file (`cantrip_api::pay`), used as `part(&RULE, n)`: `does`, which zones it takes
+  from and puts into; `takes`, what may be taken and the rule a choice of it must meet; `pay`; and `words`, which the
+  questions show. Nothing else is told of it: the offer, the question, the check of the answer, the order of the parts (CR
+  601.2h), what waits for the commit and the receipts all follow from the rule. `baron_helmut_zemo.rs` is one; a keyword's is
+  in `cantrip-mechanics` (`tap_for_power.rs`: crew, saddle, teamwork). A bare
   mana cost (equip, flashback, kicker, madness) is `mana("{2}{R}")`, or `generic(n)` for a number the card works out.
   What an activated ability's cost tapped, sacrificed or returned ("the tapped creature's power", "the sacrificed
   creature") is `g.cost_objects(item)`, in the order chosen, read with `chars` (last-known once gone, CR 608.2h).

@@ -5,8 +5,8 @@ use cantrip_api::*;
 use crate::{Cx, R, static_rules, Stop};
 use crate::cast::announce::{announce_life_for, announce_symbol_life, announce_twobrids_for, most_x, SymbolLifePaid};
 use crate::cast::payable::bendable;
-use crate::layers::live;
-use crate::pay::executor::{commit, Deferred, pay_scheduled_costs, PaymentScope};
+use crate::layers::{self, live};
+use crate::pay::executor::{Bill, commit, Deferred, pay_scheduled_costs, PaymentScope};
 use crate::pay::mana::{
     Helpers, Paying, pool_announcements_pay, pool_pays, quality_groups, quality_plan, quality_uncovered, spendable,
     symbols_paid_with_life, uncovered, with_as_though,
@@ -162,11 +162,8 @@ fn pay_during_resolution_inner(
     times: Option<u32>,
     purpose: Paying,
 ) -> R<Option<u32>> {
-    // A part no payment during a resolution can have - a spell's or an activated ability's own - can't be paid, and
-    // nothing is asked.
-    if !resolution_parts(cost) {
-        return Ok(None);
-    }
+    // What a spell's caster announces as it is cast (CR 601.2b) is no part of a cost paid as something resolves.
+    debug_assert!(!cost.tap_to_reduce && cost.waterbend.x == 0);
     // Where the least X may be is also the most - an X the text defines (CR 107.3c) - the payer chooses no X, and the
     // question shows none: only whether to pay the cost at it.
     let x_chosen = x.is_some() && (times.is_some() || x_most != Some(x_least));
@@ -185,7 +182,7 @@ fn pay_during_resolution_inner(
         return Ok(None);
     }
     // CR 118.13b: how a monocolored hybrid symbol is paid is chosen immediately before the cost is paid. A cost paid a number
-    // of times is announced as it is paid, that many times over (`pay_mana`). A Phyrexian symbol is announced as the payer
+    // of times is announced as it is paid, that many times over (`pay_mana_used`). A Phyrexian symbol is announced as the payer
     // pays (`pay_announced`): a spell's mana cost another player pays (Ice Cave) may have one.
     let announced;
     let cost = if cost.mana.twobrid != [0; 5] && times.is_none() {
@@ -419,87 +416,26 @@ pub(super) fn pay_resolution_cost(cx: &mut Cx, payer: PlayerId, source: ObjectId
     } else { None };
     cx.record(Event::ResolutionPaymentBegan { payment, source, payer, resolving });
     let mut later = Deferred::default();
-    let (_, _, _, _, _, variable_paid, _, _) = pay_scheduled_costs(
-        cx, payer, source, PaymentScope::Resolution { payment, payer }, cost, &[], &[], &[], &[], &[], &[], &[], None,
-        extra_life, 0, total, &helpers, None, u32::from(x), 0, &[], &mut later,
-    )?;
+    let scope = PaymentScope::Resolution { payment, asker: asking(cx, payer, source) };
+    let paid = pay_scheduled_costs(cx, &Bill { life: extra_life, x, ..Bill::of(payer, source, scope, cost, total, &helpers) }, &mut later)?;
     // The payment is committed: what it chose from a hidden zone is carried out now.
     commit(cx, &mut later)?;
     // A payer who left the game at a question of it (CR 104.3a) has not paid it (CR 800.4f).
     if !cx.s().in_game(payer) {
         return Err(Stop::Cancel);
     }
-    Ok(u32::try_from(variable_paid.unwrap_or(0)).unwrap_or(u32::MAX))
+    Ok(paid.variable.unwrap_or(0))
 }
 
-/// Whether a cost has only parts a payment during a resolution can have (CR 118.12). A loyalty cost is a loyalty
-/// ability's (CR 606.4); "sacrifice the permanent that gives this ability" a granted ability's (CR 201.5a); emerge,
-/// tapping a creature for a spell's reduction and craft's materials are a spell's or an activation's own (CR 702.119a,
-/// 702.180a, 702.167a); exerting is done as a creature attacks (CR 701.43a). None of these is a cost a resolving spell or
-/// ability asks for, so one is never paid. Every field is named, so a new kind of cost part is looked at here.
-fn resolution_parts(cost: &Cost) -> bool {
-    let Cost {
-        components,
-        mana: _,
-        waterbend,
-        life: _,
-        energy: _,
-        tap: _,
-        sacrifice_self: _,
-        sacrifice_granter,
-        exile_granter,
-        tap_granter,
-        discard_self: _,
-        permanents: _,
-        loyalty,
-        remove_counters: _,
-        put_counters: _,
-        remove_any_counter: _,
-        remove_counters_among: _,
-        exile_self: _,
-        discard: _,
-        discard_at_random: _,
-        pay_x_life: _,
-        exile_from_graveyard: _,
-        exile_from_graveyard_of: _,
-        exile_from_a_graveyard: _,
-        exert,
-        emerge,
-        exile_from_hand: _,
-        exile_from_hand_for_less: _,
-        tap_permanents: _,
-        unattach_self: _,
-        reveal_secret_type,
-        return_self: _,
-        put_self_into_library,
-        variable: _,
-        discard_hand: _,
-        parts: _,
-        behold: _,
-        behold_exile: _,
-        behold_type: _,
-        choose,
-        blight: _,
-        tap_to_reduce,
-        materials,
-        forage: _,
-    } = *cost;
-    // A waterbend cost's {X} is announced with a spell's (CR 107.3a), which a payment during a resolution has none of.
-
-    components.iter().all(resolution_parts)
-        && waterbend.x == 0
-        && choose.is_none()
-
-        && !sacrifice_granter
-        && !exile_granter
-        && !tap_granter
-        && loyalty.is_none()
-        && !exert
-        && !reveal_secret_type
-        && !emerge
-        && !tap_to_reduce
-        && materials.is_none()
-        && put_self_into_library.is_none()
+/// What a cost of `source`'s paid by `payer` as a spell or ability resolves is asked as: that spell or ability, where it is
+/// `source`'s. One asked by a rule or by a replacement effect ("as this enters, you may pay 2 life") is of no ability with a place
+/// in an ability list to name it by yet (`docs/payment-design.md`, stage 7).
+fn asking(cx: &Cx, payer: PlayerId, source: ObjectId) -> Asker {
+    match cx.resolving().filter(|item| item.object == source && cx.mana_source.is_none()) {
+        Some(item) if item.kind == StackKind::Spell => Asker::spell(source, payer),
+        Some(item) => Asker::ability(source, payer, item.asked(), layers::given_link(cx.cards(), cx.s(), source, item.ability, item.acquired)),
+        None => Asker::new(source, payer),
+    }
 }
 
 /// Whether the parts of a resolution's cost other than mana and life could be paid now (CR 118.3), `x` the X chosen: the
@@ -544,7 +480,7 @@ fn resolution_rest_payable(cx: &Cx, payer: PlayerId, source: ObjectId, with: &[O
     }
     let rest = Cost { tap: false, mana: ManaCost::ZERO, ..*cost };
     if with.is_empty() {
-        return can_pay_other_fed(cx, source, payer, &rest, Judged::Activation, None, None, feeds) || cost.tap;
+        return can_pay_other_fed(cx, &asking(cx, payer, source), &rest, Judged::Activation, None, feeds) || cost.tap;
     }
     // "Exile it" takes every object it is (CR 731.3c), and an object pays only one part of a cost (CR 118.3): each must be
     // there to exile, and the rest is judged as though they were already gone from their zones, so that no part counts them.
@@ -558,7 +494,7 @@ fn resolution_rest_payable(cx: &Cx, payer: PlayerId, source: ObjectId, with: &[O
     }
     let sim = Cx { g: &mut copy, frame: cx.frame, cursor: cx.cursor, mana_source: cx.mana_source, entering: cx.entering,
         lineage: Vec::new(), damage: None, asked_at: cx.asked_at, doer: cx.doer, producing: None, reached: None };
-    can_pay_other_fed(&sim, source, payer, &rest, Judged::Activation, None, None, feeds) || cost.tap
+    can_pay_other_fed(&sim, &asking(cx, payer, source), &rest, Judged::Activation, None, feeds) || cost.tap
 }
 
 /// Whether an object is somewhere it can be found by its id: still the same object.

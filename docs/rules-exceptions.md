@@ -225,8 +225,8 @@ has moved or been shown to anyone; once the commit begins, no question it raises
 (`takeback::committing`). The deferral uses CR 601.2h's own freedom of order, and only where no step paid after the part
 could tell the difference (`pay::executor::blocks`); where one could (a later cost that exiles from the graveyard the discarded
 card would reach, Cosmogoyf counted by Fling, a cost that reads the library Ashiok's exile changes), the part is carried
-out at once and the action is past cancelling from then on (`takeback::paid`): the player completes it. A special action
-chooses every part of its cost before paying any and pays them with no question offering a cancel. A mana ability's own
+out at once and the action is past cancelling from then on (`takeback::paid`): the player completes it. A special action's
+cost is paid the same way, with its own commit (`pay::executor::pay_bill`). A mana ability's own
 cost is not deferred: it has no commit, and one that revealed stays through a take-back (Lion's Eye Diamond). The cancel
 is a digital player's undo, not a paper rule: the ruling makes sure it never reveals information and then hides it again.
 Where the engine chose the order because it could not matter, a deferred part's cards arrive after those paid with it

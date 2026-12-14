@@ -58,7 +58,7 @@ fn change(cx: &mut Cx, source: ObjectId, from: Color, to: Color) {
     cantrip_api::Game::end_sentence(cx);
 }
 fn payable(cx: &Cx, source: ObjectId) -> bool {
-    can_pay_other_fed(cx, source, YOU, &BLACK_SYMBOLS, Judged::Activation, None, None, false)
+    can_pay_other_fed(cx, &Asker::new(source, YOU), &BLACK_SYMBOLS, Judged::Activation, None, false)
 }
 
 #[test]

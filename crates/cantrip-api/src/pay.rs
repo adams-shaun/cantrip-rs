@@ -74,8 +74,9 @@ impl Does {
 pub struct Payment<'a> {
     /// The spell or ability whose cost it is, as a filter is asked, its controller the player who pays.
     pub asker: Asker,
-    /// The ability an exile is linked to (CR 607.2a): none for a spell's cost, nor for one paid as a spell or ability resolves.
-    pub linked: Option<Linked>,
+    /// The ability what `exile` exiles is linked to (CR 607.2a): none for a spell's cost, nor for one paid as a spell or ability
+    /// resolves. Private, so that nothing a part is judged by can read what only the payment itself knows.
+    linked: Option<Linked>,
     /// The part's number (crew's power), with X put in.
     pub n: u32,
     /// What the other parts of the payment took already (CR 118.3), in order: `permanents` and `graveyard` leave it out.
@@ -105,8 +106,9 @@ impl Take {
 /// A part's functions. Each reads the game through what it is given and nothing else.
 pub struct PayRule {
     pub does: Does,
-    /// What may be taken for it now, and which choice of that pays it: from among
-    /// `Payment::permanents` or `Payment::graveyard`, which leave out what another part took.
+    /// What may be taken for it now, and which choice of that pays it: from among `Payment::permanents`, `Payment::graveyard` or
+    /// `Payment::others` of something else, which leave out what another part took. Of a library nothing is listed: what it takes
+    /// from there `pay` finds by its place ("the top two cards").
     pub takes: fn(&dyn Query, &Payment) -> Take,
     /// What else must be so for it to be paid, beside there being enough to take.
     pub able: fn(&dyn Query, &Payment) -> bool,
@@ -234,7 +236,9 @@ impl<'a> Payment<'a> {
         self.others(q.state().zone(Zone::graveyard(self.payer())).iter().copied().filter(|&c| c != source).collect())
     }
 
-    fn others(&self, mut from: Vec<ObjectId>) -> Vec<ObjectId> {
+    /// Those of `from` that no other part took (CR 118.3): what a part that takes from elsewhere than `permanents` and `graveyard`
+    /// starts from.
+    pub fn others(&self, mut from: Vec<ObjectId>) -> Vec<ObjectId> {
         if !self.taken.is_empty() {
             from.retain(|id| self.taken.binary_search(id).is_err());
         }

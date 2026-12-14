@@ -21,7 +21,7 @@ use crate::mana::available::{
     activation_covered, Available, available, available_judged, available_without, claims_of, has_mana_source, TapFor,
     Untold,
 };
-use crate::pay::executor::{commit, Deferred, Later, pay_scheduled_costs, PaymentScope};
+use crate::pay::executor::{Bill, commit, Deferred, Later, Paid, pay_scheduled_costs, PaymentScope};
 use crate::pay::mana::{ability_payment, activation_any, Helpers, Paying, payment_for};
 use crate::pay::offer::{
     activating, activation_takes, can_pay_activation, can_pay_activation_parts, imposed_payable, imposed_takes,
@@ -328,10 +328,11 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, available: &std::cell
             // Its own cost's parts other than mana could be paid (CR 602.2b, 118.3): where the cost names a choice among ways of
             // paying it (`ActivatedDef::cost_choice`), with one of them beside the rest of it - each way judged on its own
             // (`payable_ways`), as its mana is below.
+            let cost_asker = cost_asker(cx, player, id, &chars, index, ability, by, def, &whole);
             let payable_ways: Vec<bool> =
-                def.cost_choice.iter().map(|way| can_pay_activation_parts(cx, id, player, &whole, &way.cost, activating(def), by)).collect();
+                def.cost_choice.iter().map(|way| can_pay_activation_parts(cx, &cost_asker, &whole, &way.cost, activating(def))).collect();
             let own_payable =
-                if def.cost_choice.is_empty() { can_pay_activation(cx, id, player, &whole, activating(def), by) } else { payable_ways.contains(&true) };
+                if def.cost_choice.is_empty() { can_pay_activation(cx, &cost_asker, &whole, activating(def)) } else { payable_ways.contains(&true) };
             if !own_payable && (alternative_sources.is_empty() || def.special_action) {
                 continue;
             }
@@ -567,6 +568,17 @@ pub(crate) fn acquired_nth(cx: &Cx, source: ObjectId, index: usize) -> Acquired 
     layers::acquired(cx.cards(), cx.s(), &cx.g.log, source, &chars, slot)
 }
 
+/// What `whole`, a cost of the ability `ability` - the `index`th `source` has in `chars` - and the ways of paying it are asked as,
+/// as far as they can be told apart: which instance of the ability it is (CR 113.2c) is worked out only for a cost with a part
+/// that is a rule of its own (`cantrip_api::pay`), which alone can ask it. For one an effect gave, that works the source's
+/// characteristics out again (`layers::instance`), and this is asked of every ability on the table.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn cost_asker(cx: &Cx, player: PlayerId, source: ObjectId, chars: &Chars, index: usize, ability: AbilityRef, by: Option<Linked>, def: &ActivatedDef, whole: &Cost) -> Asker {
+    let asks = !whole.parts.is_empty() || def.cost_choice.iter().any(|way| !way.cost.parts.is_empty());
+    let acquisition = if asks { instance_nth(cx, source, chars, index) } else { AbilityAcquisition::OWN };
+    Asker::ability(source, player, AbilityInstance { ability, acquisition }, by)
+}
+
 pub(crate) fn instance_nth(cx: &Cx, source: ObjectId, chars: &Chars, index: usize) -> AbilityAcquisition {
     let slot = chars.abilities.iter().enumerate().filter(|(_, a)| a.is_some()).nth(index).map_or(0, |(slot, _)| slot);
     layers::instance(cx.cards(), cx.s(), &cx.g.log, source, chars, slot)
@@ -738,7 +750,7 @@ fn activate_worded(
     // where an alternative cost is paid rather than that cost (CR 118.9).
     // Its mana is part of the activation cost (CR 602.2b), so of the total determined below, which the cost changes and the
     // announcements of how its symbols are paid meet (CR 601.2f).
-    let chosen_cost = if paid_by.is_some() { None } else { choose_cost_way(cx, player, source, ability, def, mana, paid, by, any)? };
+    let chosen_cost = if paid_by.is_some() { None } else { choose_cost_way(cx, &Asker::ability(source, player, instance, by), def, mana, paid, any)? };
     let whole = chosen_cost.map_or(base, |part| add_extra_totals(base, part));
     if let Some(part) = chosen_cost { mana = mana.plus(&part.mana); }
     let granter = if whole.names_granter() {
@@ -923,11 +935,11 @@ fn activate_worded(
         helpers.abilities_closed = true;
     }
     let Some(serial) = cx.s().stack.last().map(|item| item.serial) else { return Err(Stop::Cancel) };
-    let scope = PaymentScope::Ability { serial, linked: cx.linked(&item), paid, by, granter, cycling: def.cycling };
+    let scope = PaymentScope::Ability { serial, linked: cx.linked(&item), paid, asker: Asker::ability(source, player, instance, by), granter, cycling: def.cycling };
     let mut extra: Vec<_> = chosen_cost.into_iter().map(|part| (CostOrigin::CastingWay, part)).collect();
     extra.extend(imposed);
-    let extra_chosen = vec![Vec::new(); extra.len()];
-    let (chosen, attacking, _, _, _, _, _, _) = pay_scheduled_costs(cx, player, source, scope, &base, &[], &extra, &extra_chosen, &[], &[], &[], &[], None, life, x_life, mana, &helpers, None, u32::from(item.x), 0, &[], &mut later)?;
+    let bill = Bill { extra: &extra, life, x_life, x: item.x, ..Bill::of(player, source, scope, &base, mana, &helpers) };
+    let Paid { members: chosen, attacking, .. } = pay_scheduled_costs(cx, &bill, &mut later)?;
     // The activation is committed (CR 602.2b, 601.2h-i).
     commit(cx, &mut later)?;
 

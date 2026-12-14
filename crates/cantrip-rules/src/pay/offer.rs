@@ -23,15 +23,15 @@ use crate::permissions::{exile_casts_of, granted_ways_of, own_zone_casts, spell_
 /// Whether the non-mana parts of a spell's cost could be paid (CR 601.2b, 118.3): a cast that cannot be is not offered.
 /// The card is judged where it is, before it moves to the stack, so it is not among what its own cost could choose.
 pub(crate) fn can_pay_other(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &Cost) -> bool {
-    can_pay_other_as(cx, source, controller, cost, Judged::Cast, Some(CostFor::Spell), None)
+    can_pay_other_as(cx, &Asker::spell(source, controller), cost, Judged::Cast, Some(CostFor::Spell))
 }
 
 /// Whether the non-mana parts of an activated ability's cost could be paid (CR 602.2b, 118.3): an activation that cannot
 /// be is not offered at all. Its source stays where it is as the cost is paid, so it may be what the cost chooses (a
 /// permanent that beholds itself, CR 701.4a). `paid` is what the cost is paid for (`activating`): `None` for a cost paid as
 /// a spell or ability resolves, judged as an activation's is.
-pub(crate) fn can_pay_activation(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &Cost, paid: Option<CostFor>, by: Option<Linked>) -> bool {
-    can_pay_other_as(cx, source, controller, cost, Judged::Activation, paid, by)
+pub(crate) fn can_pay_activation(cx: &Cx, asker: &Asker, cost: &Cost, paid: Option<CostFor>) -> bool {
+    can_pay_other_as(cx, asker, cost, Judged::Activation, paid)
 }
 
 /// What the cost of an ability that isn't a mana ability is paid for, as the static abilities that forbid some payments
@@ -63,24 +63,26 @@ pub(crate) enum Judged {
 /// cast or activation back if they still can't be (CR 601.2h, 734.1). A mana ability's own cost is judged so too where it
 /// includes mana, which the mana abilities pay first (CR 605.3a); one with none, and one judged for what mana abilities
 /// could tap (`Judged::Nested`), are judged as they stand.
-pub(crate) fn can_pay_other_as(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &Cost, judged: Judged, paid: Option<CostFor>, by: Option<Linked>) -> bool {
-    can_pay_other_fed(cx, source, controller, cost, judged, paid, by, true)
+///
+/// `asker` is the spell or ability whose cost it is, its controller the player who would pay.
+pub(crate) fn can_pay_other_as(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid: Option<CostFor>) -> bool {
+    can_pay_other_fed(cx, asker, cost, judged, paid, true)
 }
 
 /// Whether every separately specified permanent component can be paid by a distinct appropriate object.
-fn permanent_components_payable(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &Cost, judged: Judged, paid: Option<CostFor>, by: Option<Linked>) -> bool {
-    permanent_costs_payable(cx, source, controller, &[cost], judged, paid, by)
+fn permanent_components_payable(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid: Option<CostFor>) -> bool {
+    permanent_costs_payable(cx, asker, &[cost], judged, paid)
 }
 
 /// Match all independent runtime costs jointly, retaining every component's own filter and action.
-fn permanent_costs_payable(cx: &Cx, source: ObjectId, controller: PlayerId, costs: &[&Cost], judged: Judged, paid: Option<CostFor>, by: Option<Linked>) -> bool {
+fn permanent_costs_payable(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judged, paid: Option<CostFor>) -> bool {
+    let Asker { source, controller, by, .. } = *asker;
     let mut components = Vec::new();
     for cost in costs { atomic_costs(cost, &mut components); }
     let source_tapped = costs.iter().any(|c| c.tap);
     let source_moved = costs.iter().any(|c| c.sacrifice_self || c.return_self || c.exile_self);
     let granter_sacrificed = costs.iter().any(|c| c.sacrifice_granter);
     let objects = cx.permanents_of(controller);
-    let asker = Asker { instance: None, source, controller, by, spell: false };
     let tappable = if judged == Judged::Nested || !components.iter().any(|c| c.permanents.is_some_and(|p| p.tapped)) {
         Vec::new()
     } else { tappable_for_mana(cx, controller) };
@@ -92,9 +94,9 @@ fn permanent_costs_payable(cx: &Cx, source: ObjectId, controller: PlayerId, cost
             effective.tap |= source_tapped;
             for _ in 0..p.count {
                 let eligible: Vec<ObjectId> = objects.iter().copied().filter(|&id| {
-                    pays_permanents(cx, &effective, &p, &asker, id, paid)
+                    pays_permanents(cx, &effective, &p, asker, id, paid)
                     || p.tapped && (judged == Judged::Nested || tappable.contains(&id))
-                        && pays_permanents(cx, &effective, &PermanentCost { tapped: false, ..p }, &asker, id, paid)
+                        && pays_permanents(cx, &effective, &PermanentCost { tapped: false, ..p }, asker, id, paid)
                 }).collect();
                 if eligible.is_empty() { return false; }
                 parts.push((c.tap_permanents, eligible));
@@ -122,20 +124,18 @@ fn permanent_costs_payable(cx: &Cx, source: ObjectId, controller: PlayerId, cost
 /// `can_pay_other_as`, counting what the mana abilities could feed the cost only where `feeds`: not for a cost judged once
 /// they have had their chance (a resolution's, as the payer asks to pay it), nor for one whose payment includes no mana, which
 /// gives them none (CR 601.2g, 605.3a).
-#[allow(clippy::too_many_arguments)]
-pub(super) fn can_pay_other_fed(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &Cost, judged: Judged, paid: Option<CostFor>, by: Option<Linked>, feeds: bool) -> bool {
-    can_pay_other_known(cx, source, controller, cost, judged, paid, by, feeds, None)
+pub(super) fn can_pay_other_fed(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid: Option<CostFor>, feeds: bool) -> bool {
+    can_pay_other_known(cx, asker, cost, judged, paid, feeds, None)
 }
 
 /// `can_pay_other_fed` with what the mana abilities could feed the cost already worked out (`mana_feed` of `controller` in
 /// this position), for a question asked of many costs in one position: `None` works it out where it is needed.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn can_pay_other_known(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &Cost, judged: Judged, paid: Option<CostFor>, by: Option<Linked>, feeds: bool, known: Option<ManaFeed>) -> bool {
-    can_pay_other_judged(cx, source, controller, cost, judged, paid, by, feeds, false, known)
-        || payable_after_life(cx, source, controller, cost, judged, paid, by, feeds, known)
-        || payable_by_then(cx, source, controller, &[cost], judged, paid, feeds, |board| {
-            can_pay_other_judged(board, source, controller, cost, judged, paid, by, feeds, false, None)
-                || payable_after_life(board, source, controller, cost, judged, paid, by, feeds, None)
+pub(crate) fn can_pay_other_known(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid: Option<CostFor>, feeds: bool, known: Option<ManaFeed>) -> bool {
+    can_pay_other_judged(cx, asker, cost, judged, paid, feeds, false, known)
+        || payable_after_life(cx, asker, cost, judged, paid, feeds, known)
+        || payable_by_then(cx, asker, &[cost], judged, paid, feeds, |board| {
+            can_pay_other_judged(board, asker, cost, judged, paid, feeds, false, None)
+                || payable_after_life(board, asker, cost, judged, paid, feeds, None)
         })
 }
 
@@ -146,8 +146,8 @@ pub(crate) fn can_pay_other_known(cx: &Cx, source: ObjectId, controller: PlayerI
 /// such chance (CR 601.2g). Where the boards can't all be told, the payment is left to judge it.
 ///
 /// What emerge sacrifices is chosen with the decision to cast for it (CR 702.119c), before them: it has to be there now.
-#[allow(clippy::too_many_arguments)]
-fn payable_by_then(cx: &Cx, source: ObjectId, controller: PlayerId, costs: &[&Cost], judged: Judged, paid: Option<CostFor>, feeds: bool, mut pays: impl FnMut(&Cx) -> bool) -> bool {
+fn payable_by_then(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judged, paid: Option<CostFor>, feeds: bool, mut pays: impl FnMut(&Cx) -> bool) -> bool {
+    let (source, controller) = (asker.source, asker.controller);
     if !feeds || cx.g.later_boards == 0 || judged == Judged::Nested {
         return false;
     }
@@ -159,7 +159,7 @@ fn payable_by_then(cx: &Cx, source: ObjectId, controller: PlayerId, costs: &[&Co
     if no_mana || !parts().any(chooses) {
         return false;
     }
-    if judged == Judged::Cast && costs.iter().any(|c| c.emerge && !permanents_after_mana(c) && !permanent_costs_payable(cx, source, controller, &[c], judged, paid, None)) {
+    if judged == Judged::Cast && costs.iter().any(|c| c.emerge && !permanents_after_mana(c) && !permanent_costs_payable(cx, asker, &[c], judged, paid)) {
         return false;
     }
     let mut payable = false;
@@ -203,8 +203,8 @@ pub(crate) fn permanents_at_most(cx: &Cx) -> u32 {
 /// payment could reach: its own life, each Phyrexian symbol paid with life or not (CR 107.4f), and what the mana abilities
 /// could pay. Asked only once the cost as it stands is refused, of a cost whose parts choose objects, while a static
 /// ability could make any characteristic depend on life; each total is tried on a copy of the game, never the game itself.
-#[allow(clippy::too_many_arguments)]
-fn payable_after_life(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &Cost, judged: Judged, paid: Option<CostFor>, by: Option<Linked>, feeds: bool, known: Option<ManaFeed>) -> bool {
+fn payable_after_life(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid: Option<CostFor>, feeds: bool, known: Option<ManaFeed>) -> bool {
+    let (source, controller) = (asker.source, asker.controller);
     if judged == Judged::Nested {
         return false;
     }
@@ -289,7 +289,7 @@ fn payable_after_life(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &Co
                 }
             });
             // The position differs from the one `known` was worked out in (its life, its energy): worked out again.
-            if can_pay_other_judged(&sim, source, controller, cost, judged, paid, by, feeds, true, None) {
+            if can_pay_other_judged(&sim, asker, cost, judged, paid, feeds, true, None) {
                 return true;
             }
         }
@@ -320,7 +320,8 @@ pub(crate) fn life_payable_fed(cx: &Cx, player: PlayerId, life: u32, paid: Optio
 
 /// `can_pay_other_fed` as the cost stands, its life and energy already paid where `life_paid` (`payable_after_life`).
 #[allow(clippy::too_many_arguments)]
-fn can_pay_other_judged(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &Cost, judged: Judged, paid: Option<CostFor>, by: Option<Linked>, feeds: bool, life_paid: bool, known: Option<ManaFeed>) -> bool {
+fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid: Option<CostFor>, feeds: bool, life_paid: bool, known: Option<ManaFeed>) -> bool {
+    let Asker { source, controller, by, .. } = *asker;
     let obj = cx.s().obj(source);
     let feed = std::cell::OnceCell::new();
     if let Some(known) = known {
@@ -460,17 +461,15 @@ fn can_pay_other_judged(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &
     if parts_of(cost).any(|part| !part.discard.is_none() || part.discard_at_random > 0) {
         let instructions: Vec<_> = parts_of(cost).flat_map(|part| part.discard.parts().chain(
             (part.discard_at_random > 0).then_some((part.discard_at_random, None)))).collect();
-        let asker = Asker { instance: None, source, controller, by, spell: false };
         let hand: Vec<ObjectId> = cx.s().zone(Zone::hand(controller)).iter().copied().filter(|&c| c != source).collect();
         // A card a mana ability could put into the hand may be any card: it may pay any instruction.
         let count: usize = instructions.iter().map(|&(count, _)| count as usize).sum();
-        if !discard_instructions_payable(cx, &asker, &hand, &instructions) && !fed().hand_covers(hand.len(), count) {
+        if !discard_instructions_payable(cx, asker, &hand, &instructions) && !fed().hand_covers(hand.len(), count) {
             return false;
         }
     }
     if let Some((n, filter)) = cost.exile_from_hand {
-        let asker = Asker { instance: None, source, controller, by, spell: false };
-        let hand = cx.s().zone(Zone::hand(controller)).iter().filter(|&&c| c != source && filter(cx, &asker, c)).count();
+        let hand = cx.s().zone(Zone::hand(controller)).iter().filter(|&&c| c != source && filter(cx, asker, c)).count();
         if hand < n as usize && !fed().hand_covers(hand, n as usize) {
             return false;
         }
@@ -481,26 +480,25 @@ fn can_pay_other_judged(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &
             return false;
         }
     }
-    if !cost.components.is_empty() && !permanent_components_payable(cx, source, controller, cost, judged, paid, by) {
+    if !cost.components.is_empty() && !permanent_components_payable(cx, asker, cost, judged, paid) {
         return false;
     }
     if let Some(p) = cost.permanents.filter(|_| cost.components.is_empty()) {
-        let asker = Asker { instance: None, source, controller, by, spell: false };
-        let mut candidates = cx.permanents_of(controller).into_iter().filter(|&id| pays_permanents(cx, cost, &p, &asker, id, paid)).count();
+        let mut candidates = cx.permanents_of(controller).into_iter().filter(|&id| pays_permanents(cx, cost, &p, asker, id, paid)).count();
         // Tapped permanents are judged once the mana abilities have been activated (CR 601.2g-h): an untapped one that
         // passes the filter and one of its controller's mana abilities could tap will do.
         if p.tapped && candidates < p.count as usize && judged == Judged::Nested {
             candidates = cx
                 .permanents_of(controller)
                 .into_iter()
-                .filter(|&id| pays_permanents(cx, cost, &PermanentCost { tapped: false, ..p }, &asker, id, paid))
+                .filter(|&id| pays_permanents(cx, cost, &PermanentCost { tapped: false, ..p }, asker, id, paid))
                 .count();
         } else if p.tapped && candidates < p.count as usize {
             let tappable = tappable_for_mana(cx, controller);
             candidates += cx
                 .permanents_of(controller)
                 .into_iter()
-                .filter(|&id| !cx.s().obj(id).tapped && (p.filter)(cx, &asker, id) && permanent_allowed(cx, cost, &p, controller, id, paid) && tappable.contains(&id))
+                .filter(|&id| !cx.s().obj(id).tapped && (p.filter)(cx, asker, id) && permanent_allowed(cx, cost, &p, controller, id, paid) && tappable.contains(&id))
                 .count();
         }
         if candidates < p.count as usize {
@@ -508,7 +506,7 @@ fn can_pay_other_judged(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &
         }
         // A rule of the group (CR 601.2h): some of the permanents that could pay are a set it allows.
         if p.together.is_some() {
-            let eligible: Vec<ObjectId> = cx.permanents_of(controller).into_iter().filter(|&id| pays_permanents(cx, cost, &p, &asker, id, paid)).collect();
+            let eligible: Vec<ObjectId> = cx.permanents_of(controller).into_iter().filter(|&id| pays_permanents(cx, cost, &p, asker, id, paid)).collect();
             if !group_allows(cx, source, controller, &p, &eligible) {
                 return false;
             }
@@ -533,7 +531,7 @@ fn can_pay_other_judged(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &
     if !counters_among_payable(cx, source, controller, cost) {
         return false;
     }
-    if !cost.parts.is_empty() && !parts_payable(cx, &asker_of(source, controller, judged, by), &cost.parts, &fed) {
+    if !cost.parts.is_empty() && !parts_payable(cx, asker, &cost.parts, &fed) {
         return false;
     }
     if let Some(m) = cost.materials {
@@ -579,7 +577,7 @@ fn parts_payable(cx: &Cx, asker: &Asker, parts: &PayParts, fed: &dyn Fn() -> Man
 /// Whether parts of one rule, with the numbers `each`, could all be paid as the board stands: each alone, and, for one that
 /// keeps its objects from the others, what they need between them.
 fn payable_between(cx: &Cx, asker: &Asker, rule: &'static PayRule, each: &[u32]) -> bool {
-    let one = |n: u32| Payment::new(*asker, asker.by, n, &[]);
+    let one = |n: u32| Payment::new(*asker, None, n, &[]);
     if !each.iter().all(|&n| one(n).payable(cx, rule)) {
         return false;
     }
@@ -600,14 +598,6 @@ fn payable_between(cx: &Cx, asker: &Asker, rule: &'static PayRule, each: &[u32])
     from.sort_unstable();
     from.dedup();
     worth >= least && from.len() >= count
-}
-
-/// What a cost of `source`'s paid by `controller` is asked as: a spell's, or that of an ability linked as `by`.
-fn asker_of(source: ObjectId, controller: PlayerId, judged: Judged, by: Option<Linked>) -> Asker {
-    match judged {
-        Judged::Cast => Asker::spell(source, controller),
-        _ => Asker { instance: None, source, controller, by, spell: false },
-    }
 }
 
 /// Whether materials named one by one can each be a separate object of the candidates (the Throne of the Grim Captain
@@ -1024,39 +1014,38 @@ pub(crate) fn imposed_payable(cx: &Cx, sources: &[ObjectId], q: &dyn Query, play
 /// Whether two independent parts of one cost could both be paid (CR 601.2h, 118.3): what they ask together
 /// (`add_extra_totals`: the cards, life and the like they take between them, a discard of one feeding a graveyard exile of
 /// the other), and their permanents by distinct objects, each by its own filter.
-#[allow(clippy::too_many_arguments)]
-pub(super) fn can_pay_both(cx: &Cx, source: ObjectId, player: PlayerId, a: &Cost, b: &Cost, judged: Judged, paid: Option<CostFor>, by: Option<Linked>) -> bool {
+pub(super) fn can_pay_both(cx: &Cx, asker: &Asker, a: &Cost, b: &Cost, judged: Judged, paid: Option<CostFor>) -> bool {
     let total = add_extra_totals(*a, *b);
     // The aggregate keeps one choice (`add_extra_totals`): the other's is judged on its own.
     let both_choose = a.choose.is_some() && b.choose.is_some();
-    can_pay_other_as(cx, source, player, &total, judged, paid, by)
-        && (!both_choose || can_pay_other_as(cx, source, player, b, judged, paid, by))
-        && permanent_costs_payable(cx, source, player, &[a, b], judged, paid, by)
+    can_pay_other_as(cx, asker, &total, judged, paid)
+        && (!both_choose || can_pay_other_as(cx, asker, b, judged, paid))
+        && permanent_costs_payable(cx, asker, &[a, b], judged, paid)
         // Together on one board there could be once the mana is made, where not as things stand.
-        || payable_by_then(cx, source, player, &[a, b], judged, paid, true, |board| {
+        || payable_by_then(cx, asker, &[a, b], judged, paid, true, |board| {
             let pays = |cost: &Cost| {
-                can_pay_other_judged(board, source, player, cost, judged, paid, by, true, false, None) || payable_after_life(board, source, player, cost, judged, paid, by, true, None)
+                can_pay_other_judged(board, asker, cost, judged, paid, true, false, None) || payable_after_life(board, asker, cost, judged, paid, true, None)
             };
-            pays(&total) && (!both_choose || pays(b)) && permanent_costs_payable(board, source, player, &[a, b], judged, paid, by)
+            pays(&total) && (!both_choose || pays(b)) && permanent_costs_payable(board, asker, &[a, b], judged, paid)
         })
 }
 
 /// Whether an activation's own cost and the way of paying it chosen beside it could both be paid.
-pub(crate) fn can_pay_activation_parts(cx: &Cx, source: ObjectId, player: PlayerId, base: &Cost, chosen: &Cost, paid: Option<CostFor>, by: Option<Linked>) -> bool {
-    can_pay_both(cx, source, player, base, chosen, Judged::Activation, paid, by)
+pub(crate) fn can_pay_activation_parts(cx: &Cx, asker: &Asker, base: &Cost, chosen: &Cost, paid: Option<CostFor>) -> bool {
+    can_pay_both(cx, asker, base, chosen, Judged::Activation, paid)
 }
 
 /// Whether a mana ability's cost `cost` (its own, as changed) could be paid by `player`: with some way of paying it where it
 /// names a choice (`ActivatedDef::cost_choice`, CR 602.2b, 605.3a), which `activate_mana_as` asks.
-pub(crate) fn mana_ability_payable(cx: &Cx, source: ObjectId, player: PlayerId, def: &ActivatedDef, cost: &Cost, judged: Judged, by: Option<Linked>) -> bool {
+pub(crate) fn mana_ability_payable(cx: &Cx, asker: &Asker, def: &ActivatedDef, cost: &Cost, judged: Judged) -> bool {
     let paid = Some(CostFor::ManaAbility);
     if def.cost_choice.is_empty() {
-        return can_pay_other_as(cx, source, player, cost, judged, paid, by);
+        return can_pay_other_as(cx, asker, cost, judged, paid);
     }
-    def.cost_choice.iter().any(|way| can_pay_both(cx, source, player, cost, &way.cost, judged, paid, by))
+    def.cost_choice.iter().any(|way| can_pay_both(cx, asker, cost, &way.cost, judged, paid))
 }
 
 /// Whether a spell's way of being cast and what a permission adds to it could both be paid.
 pub(crate) fn can_pay_cast_parts(cx: &Cx, source: ObjectId, player: PlayerId, way: &Cost, permission: &Cost) -> bool {
-    can_pay_both(cx, source, player, way, permission, Judged::Cast, Some(CostFor::Spell), None)
+    can_pay_both(cx, &Asker::spell(source, player), way, permission, Judged::Cast, Some(CostFor::Spell))
 }

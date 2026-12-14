@@ -6,26 +6,13 @@ use cantrip_state::{ManaPart, ManaTaken};
 
 use crate::{Cx, ops, R, static_rules, Stop};
 use crate::cast::announce::{
-    announce_life_for, announce_symbol_life, announce_twobrids_for, SymbolLifePaid, x_mana_as_paid,
+    announce_twobrids_for, SymbolLifePaid, x_mana_as_paid,
 };
 use crate::cast::as_cast::{AsFace, face_of};
 use crate::mana::search::{Demand, Supply, transport_flow, transport_flow_as, transports};
 use crate::pay::executor::PaymentScope;
 use crate::pay::parts::{life_paid, rest_payable};
-use crate::pay::window::mana_activation_window;
 use crate::permissions::exile_casts_of;
-
-/// What a cost paid for `purpose` is paid for, as a ban on paying life reads it (`CostFor`, `payable_life_for`): casting a
-/// spell, activating a mana ability or another ability; `None` for anything else (a special action's cost, a cost to attack
-/// or block, one paid as a spell or ability resolves).
-fn paid_for_purpose(purpose: Paying, mana_ability: bool) -> Option<CostFor> {
-    match purpose {
-        Paying::Casting { .. } => Some(CostFor::Spell),
-        Paying::Activating(..) if mana_ability => Some(CostFor::ManaAbility),
-        Paying::Activating(..) => Some(CostFor::Ability),
-        _ => None,
-    }
-}
 
 // --- Paying ----------------------------------------------------------------------------------------------------------
 
@@ -1023,11 +1010,6 @@ impl Helpers<'_> {
     }
 }
 
-/// Pays a mana cost (CR 601.2g-h) with nothing but mana, for anything but casting a spell or activating an ability.
-pub fn pay_mana(cx: &mut Cx, player: PlayerId, source: ObjectId, total: ManaCost) -> R<ManaPool> {
-    pay_mana_with(cx, player, source, total, &Helpers::NONE)
-}
-
 /// The pips of a cost a creature tapped for convoke may pay (CR 702.51a): a colored symbol of a color it has, or either
 /// color of a hybrid symbol it has one of. Colorless is not a color, so never {C} (CR 105.1).
 fn convoke_pips(cost: &ManaCost) -> Vec<[Option<Mana>; 2]> {
@@ -1167,35 +1149,13 @@ fn pay_candidates(
     out
 }
 
-/// Pays a mana cost (CR 601.2g-h): silently when the pool pays it in exactly one way and nothing else could pay any of
-/// it, otherwise by asking, with the player's mana abilities, the pool's mana and whatever else may pay (convoke's
-/// creatures, delve's cards, improvise's artifacts) offered, until nothing is owed. Once one of those has paid, no
-/// mana ability is offered any more: the cost is being paid, which comes after every mana ability (CR 601.2g-h).
-pub(crate) fn pay_mana_with(cx: &mut Cx, player: PlayerId, source: ObjectId, total: ManaCost, helpers: &Helpers) -> R<ManaPool> {
-    Ok(pay_mana_used(cx, player, source, total, helpers)?.0)
-}
-
-/// `pay_mana_with`, and what the mana spent does to what it paid for (`ManaRestriction::effects`, CR 106.6).
-pub(crate) fn pay_mana_used(cx: &mut Cx, player: PlayerId, source: ObjectId, total: ManaCost, helpers: &Helpers) -> R<(ManaPool, u8)> {
-    pay_mana_inner(cx, player, source, total, helpers, None, None)
-}
-
-/// Pays scheduled mana while allowing the other cost operations to run between pool units.
-pub(super) fn pay_mana_used_scheduled(cx: &mut Cx, player: PlayerId, source: ObjectId, total: ManaCost, helpers: &Helpers, scope: PaymentScope, checkpoint: Option<&mut dyn FnMut(&mut Cx, &mut Vec<Event>, &mut Vec<(ObjectId, CostPart)>, &mut Vec<ObjectId>) -> R<bool>>) -> R<(ManaPool, u8)> {
-    pay_mana_inner(cx, player, source, total, helpers, Some(scope), checkpoint)
-}
-
 /// Commit the selected helper taps and delve exiles as their simultaneous groups, and retain the old objects paid.
-pub(super) fn commit_mana_helpers(cx: &mut Cx, source: ObjectId, scope: Option<PaymentScope>, tapped: &mut Vec<Event>, helper_receipts: &mut Vec<(ObjectId, CostPart)>, delved: &mut Vec<ObjectId>) {
+pub(super) fn commit_mana_helpers(cx: &mut Cx, source: ObjectId, scope: PaymentScope, tapped: &mut Vec<Event>, helper_receipts: &mut Vec<(ObjectId, CostPart)>, delved: &mut Vec<ObjectId>) {
     if !tapped.is_empty() { cx.emit_batch(tapped, None); tapped.clear(); }
-    if let Some(scope) = scope {
-        for (object, part) in helper_receipts.drain(..) { scope.record(cx, source, object, CostOrigin::ManaTotal, 0, part); }
-    } else { helper_receipts.clear(); }
+    for (object, part) in helper_receipts.drain(..) { scope.record(cx, source, object, CostOrigin::ManaTotal, 0, part); }
     if !delved.is_empty() {
         ops::exile_all(cx, delved);
-        if let Some(scope) = scope {
-            for &object in delved.iter() { scope.record(cx, source, object, CostOrigin::ManaTotal, 0, CostPart::Delve); }
-        }
+        for &object in delved.iter() { scope.record(cx, source, object, CostOrigin::ManaTotal, 0, CostPart::Delve); }
         delved.clear();
     }
 }
@@ -1244,31 +1204,21 @@ pub(super) fn uncovered_helps(after: &ManaCost, before: &ManaCost, as_though: &[
     if *as_though == [0; 6] { after != before } else { after.mana_value() < before.mana_value() }
 }
 
-fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: ManaCost, helpers: &Helpers, scope: Option<PaymentScope>, mut checkpoint: Option<&mut dyn FnMut(&mut Cx, &mut Vec<Event>, &mut Vec<(ObjectId, CostPart)>, &mut Vec<ObjectId>) -> R<bool>>) -> R<(ManaPool, u8)> {
-    // A Phyrexian symbol not yet announced is announced now, each paid with its color or 2 life (CR 107.4f), before any mana
-    // ability is activated to pay it, and its life is paid with the mana. A cost to attack is the one that gets here so
-    // (CR 508.1h-j: the total is determined, then mana abilities are activated, then all of it is paid): a spell's or an
-    // ability's symbols are announced as it is proposed (CR 118.13a, 601.2b), and a cost paid as one resolves announces its
-    // own (`pay_announced`, CR 118.13b). A payment that is neither for a cast nor for an activation is what reaches here
-    // with one, so no ban on paying life to cast or activate (`payable_life_for`) applies to it.
-    let life = if total.has_phyrexian() { announce_life_for(cx, player, source, &mut total, helpers.any, None, Some(helpers.purpose), !helpers.abilities_closed)? } else { 0 };
-    // A monocolored hybrid symbol not yet announced (a cost changed after the announcement) is announced now, as the cost
-    // is paid (CR 118.13b).
+/// Pays the mana of a cost (CR 601.2h), its mana abilities' window past (CR 601.2g): silently when the pool pays it in exactly one
+/// way and nothing else could pay any of it, otherwise by asking, with the pool's mana and whatever else may pay (convoke's
+/// creatures, delve's cards, improvise's artifacts) offered, until nothing is owed. What was spent, and what that does to what it
+/// paid for (`ManaRestriction::effects`, CR 106.6). `checkpoint` lets the cost's other parts be paid between units.
+///
+/// How its Phyrexian symbols are paid, and those a static ability lets be paid with life, was announced before that window, or,
+/// paid as something resolves, just before this (CR 601.2b, 118.13b). The life of the first is a part of the cost of its own; that
+/// of the second (`Helpers::symbol_life`) is paid here.
+pub(crate) fn pay_mana_used(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: ManaCost, helpers: &Helpers, scope: PaymentScope, mut checkpoint: Option<&mut dyn FnMut(&mut Cx, &mut Vec<Event>, &mut Vec<(ObjectId, CostPart)>, &mut Vec<ObjectId>) -> R<bool>>) -> R<(ManaPool, u8)> {
+    debug_assert!((helpers.abilities_closed || total.is_zero()) && !total.has_phyrexian());
+    // A monocolored hybrid symbol not yet announced (a cost changed after the announcement, or paid a number of times) is announced
+    // now, as the cost is paid (CR 118.13b).
     if total.twobrid != [0; 5] {
         announce_twobrids_for(cx, player, source, &mut total, helpers.any, Some(helpers.purpose), None)?;
     }
-    // The symbols a static ability lets the payer pay with life rather than mana (CR 601.2h, K'rrik's), announced before the
-    // mana abilities' window as a payment with its window still to come begins (`announce_symbol_life`); a cast's, an
-    // activation's, a cost to attack's and a resolution's are announced before their own windows and come here in `helpers`.
-    let own;
-    let helpers = if !helpers.abilities_closed && helpers.symbol_life.life == 0 {
-        let paid = paid_for_purpose(helpers.purpose, helpers.mana_ability);
-        let symbol_life = announce_symbol_life(cx, player, source, &mut total, helpers.purpose, paid, helpers.life + life, true)?;
-        own = Helpers { symbol_life, life: helpers.life + symbol_life.life, ..*helpers };
-        &own
-    } else {
-        helpers
-    };
     // CR 609.4b: a player who may spend mana as though it were mana of any color for this cost pays each colored symbol with
     // any mana, and one who may spend mana of any type on it every symbol; the cost is not changed, nor is what was spent.
     // What is owed keeps the cost's symbols, since what pays instead of mana pays only some of them (delve and improvise
@@ -1316,11 +1266,6 @@ fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: Ma
     // The mana of each type spent on X's part, where only some mana may pay it (CR 107.3, 601.2h: `Event::SpentOnX`).
     let mut on_x = [0u32; 6];
     let record = helpers.mana_ability;
-    // CR 601.2g: all mana abilities precede every payment, even when the pool can already pay. Closing this window
-    // is a separate choice from spending mana or using convoke, delve, improvise, or waterbend (CR 601.2h).
-    if !helpers.abilities_closed && !total.is_zero() {
-        mana_activation_window(cx, player, source, total, helpers, life)?;
-    }
     loop {
         // What may pay X is what the spell's text says as each unit is spent (CR 611.3a), not as X was announced: the mana
         // abilities' window, a part of the cost paid between units or a permanent tapped to pay may have changed the text.
@@ -1461,7 +1406,7 @@ fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: Ma
         } else {
             total
         };
-        let ask = RequestKind::PayCosts { source, total: shown, remaining: due, options, mana_abilities: false, announcing: false, x: 0, most: 0, least: 0, loyalty: false, attackers: helpers.attackers.to_vec(), blockers: helpers.blockers_asked(), life: helpers.life + u32::from(life), governs: "", assist: helpers.assist, x_cost: None };
+        let ask = RequestKind::PayCosts { source, total: shown, remaining: due, options, mana_abilities: false, announcing: false, x: 0, most: 0, least: 0, loyalty: false, attackers: helpers.attackers.to_vec(), blockers: helpers.blockers_asked(), life: helpers.life, governs: "", assist: helpers.assist, x_cost: None };
         // The player assisting pays for a spell that is not theirs to take back (CR 702.132a).
         let Some(answer) = cx.ask_paying(player, ask, helpers.assist != AssistStep::HelperPays)? else {
             read_any = true;
@@ -1581,14 +1526,12 @@ fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: Ma
     if symbol.life > 0 && static_rules::symbol_life(cx, player).life_of(&symbol.symbols) != Some(symbol.life) {
         return Err(Stop::Cancel);
     }
-    let (life, paid_for) = if symbol.life > 0 { (life + symbol.life, symbol.paid) } else { (life, None) };
-    // The life its Phyrexian symbols take, paid with the mana (CR 508.1j: all costs, no partial payment): a mana ability
-    // that cost life while paying (Mana Confluence) may have left too little, which gives the whole payment up.
-    if !rest_payable(cx, player, 0, life, paid_for) {
+    // A mana ability that cost life while paying (Mana Confluence) may have left too little, which gives the whole payment up.
+    if !rest_payable(cx, player, 0, symbol.life, symbol.paid) {
         return Err(Stop::Cancel);
     }
-    if life > 0 {
-        ops::pay_life(cx, player, life_paid(life));
+    if symbol.life > 0 {
+        ops::pay_life(cx, player, life_paid(symbol.life));
     }
     if !taken.is_empty() {
         let cast = helpers.purpose.casting() && cx.s().obj(source).zone.is(ZoneKind::Stack);
@@ -1610,7 +1553,7 @@ fn pay_mana_inner(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: Ma
 }
 
 /// Counts the mana `paid` (and `snow` of it) that `credited` does not yet count as spent under the reading `under` holds
-/// (`pay_mana_inner`'s `spent_under`).
+/// (`pay_mana_used`'s `spent_under`).
 fn credit_spent(under: &mut (ManaPool, [u32; 6]), credited: &mut (ManaPool, [u32; 6]), paid: &ManaPool, snow: &[u32; 6]) {
     for m in 0..6 {
         under.0.0[m] += paid.0[m] - credited.0.0[m];

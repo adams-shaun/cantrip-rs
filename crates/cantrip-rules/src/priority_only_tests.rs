@@ -3,7 +3,7 @@
 use super::*;
 use crate::actions::priority_options;
 use crate::mana::available::can_afford;
-use crate::pay::mana::pay_mana_with;
+use crate::pay::executor::{Bill, pay_bill, PaymentScope};
 use crate::pay::resolution::{may_pay, may_pay_x};
 use crate::Game as RulesGame;
 use cantrip_state::{Frame, FrameKind};
@@ -147,7 +147,8 @@ fn every_payment_context_uses_the_same_restricted_inventory() {
             _ => Paying::OTHER,
         };
         let helpers = Helpers { purpose, ..Helpers::NONE };
-        assert!(pay_mana_with(&mut cx, YOU, source, mana("{U}"), &helpers).is_err());
+        let scope = PaymentScope::SpecialAction { asker: Asker::new(source, YOU) };
+        assert!(pay_bill(&mut cx, &Bill::of(YOU, source, scope, &Cost::NONE, mana("{U}"), &helpers)).is_err());
         let ask = cx.s().agenda[0].pending.as_ref().unwrap();
         let RequestKind::PayCosts { options, .. } = &ask.kind else { panic!("payment question") };
         assert!(options.iter().any(|o| o.source == Some(ordinary)));

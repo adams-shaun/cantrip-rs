@@ -5,7 +5,7 @@ use cantrip_api::*;
 
 use crate::{Cx, later_boards as later, static_rules};
 use crate::activate::{
-    ability_text, ability_words, activated, activation_permitted, activation_source, activations_left, instance_nth,
+    ability_text, ability_words, activated, activation_permitted, activation_source, activations_left, cost_asker, instance_nth,
     limit_reached,
 };
 use crate::cast::cost::{at_least, change_any, cost_change_sources, mana_activation_cost, phyrexian_with_life};
@@ -25,7 +25,7 @@ use crate::pay::window::{ManaWindow, UnderWay};
 use crate::special::{granted_special_actions, SPECIAL_ACTION_LIMIT};
 
 /// Whether `player` could pay `total`, a declaration's total cost to attack (CR 508.1h-j), with `a`, what they have to pay
-/// with (advice, as a cast's cost is judged): as anything else is paid (`ManaPayment::Other`, `pay_attack_costs`), the
+/// with (advice, as a cast's cost is judged): as anything else is paid (`ManaPayment::Other`, `pay_combat_costs`), the
 /// restricted mana that may be spent on it counted - mana for costs that contain {X} where `x_cost` - and its Phyrexian
 /// symbols paid with life as the life total allows (`phyrexian_with_life`, CR 107.4f). None where it could not be judged: some
 /// mana ability's yield is not known (`Available::unknown`, which covers any cost), or the search of the choices ran out of
@@ -213,7 +213,7 @@ pub(crate) struct More {
 /// ability they could activate first might gain them life (`gains`). The life is paid after the mana abilities' window
 /// (CR 601.2g-h), so where one of them may take off the battlefield what bans it or stops their life changing (`leaves`:
 /// Phyrexian Altar sacrificing Platinum Emperion), the ban is not counted: whatever it came from, an upper bound, which the
-/// payment judges (`pay_mana_inner` refuses what is then not allowed, and the action is taken back).
+/// payment judges (`pay_mana_used` refuses what is then not allowed, and the action is taken back).
 #[derive(Clone, Copy, Default)]
 pub(super) struct SymbolBudget {
     spell: u64,
@@ -1227,7 +1227,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             let _text = ability_text(cx, id, index);
             let costed = Costed::Ability(id, ability, by);
             let cost = mana_activation_cost(cx, &changers, player, costed, def);
-            let payable = |cost: &Cost| mana_ability_payable(cx, id, player, def, cost, Judged::Activation, by);
+            let payable = |cost: &Cost| mana_ability_payable(cx, &cost_asker(cx, player, id, &chars, index, ability, by, def, cost), def, cost, Judged::Activation);
             let from_hand = takes_from_hand(&cost);
             card_takers |= from_hand || later::pays_from_graveyard(def, &cost);
             // One whose life falls short now may be activated once another has gained it (CR 601.2g: The Great Henge's).
@@ -1932,7 +1932,7 @@ fn hand_sources(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
                 continue;
             }
             let cost = mana_activation_cost(cx, changers, player, Costed::Ability(id, ability, None), def);
-            if !can_pay_other_as(cx, id, player, &cost, Judged::Nested, Some(CostFor::ManaAbility), None)
+            if !can_pay_other_as(cx, &cost_asker(cx, player, id, &chars, index, ability, None, def, &cost), &cost, Judged::Nested, Some(CostFor::ManaAbility))
                 || def.condition.is_some_and(|condition| !condition(cx, &Asker { instance: None, source: id, controller: player, by: None, spell: false }))
             {
                 continue;
@@ -2607,7 +2607,7 @@ pub(crate) fn has_mana_source(cx: &Cx, id: ObjectId, player: PlayerId) -> bool {
                 && ManaWindow::Payment.allows(def)
                 && !under_way.bars(cx, id, &chars, index, ability, def)
                 && !limit_reached(cx, id, &chars, index, def)
-                && mana_ability_payable(cx, id, player, def, &def.cost, Judged::Activation, by)
+                && mana_ability_payable(cx, &cost_asker(cx, player, id, &chars, index, ability, by, def, &def.cost), def, &def.cost, Judged::Activation)
                 && !static_rules::activation_barred(cx, &forbidders, player, id, def)
         })
     })

@@ -2337,7 +2337,9 @@ every X and every other number a cost has. So:
   602.2b).
 
 The parts of the total are paid in the order the player chooses (CR 601.2h, `pay_scheduled_costs`), each asked for as its turn
-comes. A Lotus Petal sacrificed for an escape cost's mana is a card it may exile, a Rebel Springleaf Drum tapped for the mana is
+comes: a spell's, an ability's, a mana ability's, a special action's, a cost's paid as something resolves and a cost's to attack
+or block (`PaymentScope`), all by that one executor. A part that is a rule of its own (`PayRule`, `docs/payment-design.md`) says
+what it may take, how it is paid and what it does; the rest are still fields of `Cost`. A Lotus Petal sacrificed for an escape cost's mana is a card it may exile, a Rebel Springleaf Drum tapped for the mana is
 not offered as the Rebel Otharri's return taps, nor a Lotus Petal sacrificed for the {1} as Hungering Puppetbeast's
 artifact (CR 118.3). A permanent chosen before the mana (emerge's, or a mana ability's, which comes with its activation) is
 judged again once it is paid (`chosen_still_pay`): one a mana ability sacrificed or tapped meanwhile can't pay the cost,
@@ -2475,17 +2477,15 @@ ability is activated from in a hand or a library, revealed as CR 602.2a has it (
 creature type chosen in secret, revealed as a cost (`Later::RevealSecret`, A Killer Among Us: read as it is paid, before
 the sacrifice paid after it, and told with the ability at the commit). A card an ability's cost exiles from a hand at the
 commit is exiled with the ability's object, as one exiled at once is (CR 607.2a, `ops::exile_with`). The
-commit is where nothing more may give the action up: for a cast after `confirm_hand_exiles`, the last question of
-`cast::cast`; for an activation, a resolution's payment and a declaration's cost once `pay_scheduled_costs` returns
+commit is where nothing more may give the action up: once `pay_scheduled_costs` returns
 (`pay::executor::commit`). There every part is carried out, in the order the payer paid them, once each object it acts on is
 found where it was when it was chosen (otherwise nothing is carried out and the action is taken back); no question asked
 while they are offers a cancel (`takeback::committing`). Until then the player may cancel, and the take-back has nothing
 hidden to keep: the card chosen is still in the hand, nobody has seen it, the history holds no event of it. A mana
 ability's own payment is not deferred: it is no part of the action committed, and one that reveals stays through a
-take-back as above (Lion's Eye Diamond's discarded hand). A special action chooses every part of its cost first and pays
-them together, with no question between (`special::special_action`): once the one payment that may still fail (the
-permanents') is made it is committed, and the life, the behold, the discards and the hand exiles are carried out with no
-question offering a cancel (`takeback::committing`), as a cast's deferred parts are.
+take-back as above (Lion's Eye Diamond's discarded hand). A special action's cost (`special::special_action`) is paid the
+same way, `pay::executor::pay_bill`: the window, the parts in the order the payer chooses, each asked for as its turn comes,
+and the commit, where the action is done at once.
 
 Deferring is CR 601.2h's own freedom - the costs are paid in any order - only where no step paid after the part could tell
 that it was carried out later (`pay::executor::blocks`): a step that chooses from, or reads, a zone the part changes where what it
@@ -2570,7 +2570,7 @@ Drought's "spells cost an additional 'Sacrifice a Swamp' to cast for each black 
 Suppression's "activated abilities of nontoken Rebels cost an additional 'Sacrifice a land'". It is asked of every spell
 cast and every activated ability, mana abilities included, with the rest of the total cost once the targets are announced
 (`cost_additions`, CR 601.2f), and becomes a part of the total of its own (`CostOrigin::Imposed(source)`), paid apart from
-every other part by its own filter (CR 601.2h). Its filter is asked as the permanent that applies it (`SpellPayment::asked_as`),
+every other part by its own filter (CR 601.2h). Its filter is asked as the permanent that applies it (`SpellPayment::asker`),
 so it reads the words of that permanent's text (CR 612.2: a Magical Hack on Drought makes it "Sacrifice an Island"). The
 advice offers no cast or activation whose payer controls too few permanents that could pay it (`imposed_payable`): nothing
 before payment (CR 601.2a-g) can give them more, so it refuses only what could never be paid. The mana and life a static
@@ -3191,7 +3191,7 @@ special action's total is locked in - after every increase and reduction - and b
 resolution's cost is paid (`pay_announced`), `announce_symbol_life` asks which of the symbols it reaches (each colored symbol of
 that color, and each hybrid symbol with such a half, paid so as that half; never generic mana) are paid with life, a choice of
 modes like the Phyrexian one (`Label::PayLifeFor`), takes them out of the mana owed and carries them in `Helpers::symbol_life`.
-`pay_mana_inner` pays their life with the mana, only while the abilities still let it (`SymbolLife::life_of`): a source
+`pay_mana_used` pays their life with the mana, only while the abilities still let it (`SymbolLife::life_of`): a source
 sacrificed for mana in the window, or by another part of the cost paid first (the mana step's footprint holds the sources, so
 `order_matters` asks the order), leaves the payment refused and taken back. Before a window every symbol reached may be chosen,
 whatever life may be paid then: the window may change that (a life gain, Phyrexian Altar sacrificing the player's Platinum
@@ -4358,7 +4358,7 @@ power 3 or greater unless you pay {1}"; `static_rules::block_costs`), and the ve
 each ability is paid once for each creature whose blocks it taxes (Hipparion blocking two such creatures asks {1}; Archangel
 of Tithes' "for each of those creatures" counts blocking creatures, not blocks); `most`
 counts free blocks only, since no requirement is obeyed by paying (CR 509.1c). A declaration that costs something is paid as
-a cost to attack's mana is (`turn::declare_paid_blocks`, `pay::executor::pay_block_costs`: the total locked in, mana abilities, then
+a cost to attack's mana is (`turn::declare_paid_blocks`, `pay::executor::pay_combat_costs`: the total locked in, mana abilities, then
 all of it, CR 509.1d-f), the payment naming its blockers (`RequestKind::PayCosts::blockers`); given up, it is taken back (CR
 734) and asked again with `BlockRequirements::taken_back`. Only a chosen creature still controlled by the defending player
 then becomes a blocking creature (CR 509.1g) - one a mana ability sacrificed while paying does not - and the attacker it was

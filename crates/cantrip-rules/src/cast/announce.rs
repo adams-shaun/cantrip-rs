@@ -526,7 +526,7 @@ pub(crate) fn announce_life_for(cx: &mut Cx, player: PlayerId, source: ObjectId,
 /// The symbols of a cost its payer chose to pay with life rather than their mana, as a static ability lets them (CR 601.2h,
 /// `CardDef::life_for_symbols`: K'rrik, Son of Yawgmoth's "For each {B} in a cost, you may pay 2 life rather than pay that
 /// mana"), taken out of the mana owed: the symbols, as a cost (a colored one by its type, a hybrid one as itself), the life
-/// they come to, and what the cost is paid for (`payable_life_for`). The life is paid with the mana (`pay_mana_inner`), and
+/// they come to, and what the cost is paid for (`payable_life_for`). The life is paid with the mana (`pay_mana_used`), and
 /// only while the rules still let it be (`static_rules::SymbolLife::life_of`).
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) struct SymbolLifePaid {
@@ -559,7 +559,7 @@ pub(super) fn share_within(mut share: ManaCost, owed: &ManaCost) -> ManaCost {
 /// allows you to pay life rather than pay that mana"). Never generic mana, {C}, {S} or {X}, which no such ability reaches,
 /// whatever mana may pay them (its ruling). The cost itself, and its mana value, are not changed (its ruling: "It changes
 /// only how you may pay those costs"): the symbols chosen are taken out of the mana owed and their life is paid with the
-/// mana, once the mana abilities have had their window (`pay_mana_inner`, CR 601.2g-h).
+/// mana, once the mana abilities have had their window (`pay_mana_used`, CR 601.2g-h).
 ///
 /// The choice is how the cost is paid (CR 601.2h), asked before the mana abilities' window (CR 601.2g) so that the window
 /// asks only for the mana still owed, and auto-mana pays nothing for a symbol paid with life: every way of paying is still
@@ -609,7 +609,7 @@ pub(super) fn announce_symbol_life_as(cx: &mut Cx, player: PlayerId, source: Obj
     // The life is paid after the mana abilities' window (CR 601.2g-h), and an ability activated in it may change what may be
     // paid: gain life (The Great Henge), or take away what stops it being paid (Phyrexian Altar sacrificing Platinum Emperion
     // or Yasharn). So where a window is to come every symbol reached may be chosen, and only the payment judges the life
-    // (`pay_mana_inner`), refusing what is then not allowed and taking the action back. Where none is (a cost paid as a
+    // (`pay_mana_used`), refusing what is then not allowed and taking the action back. Where none is (a cost paid as a
     // spell resolves), nothing changes between the choice and the payment: the choice is capped by what may be paid now.
     let uncapped = window_to_come;
     let least = symbols.iter().map(|&(_, life)| life).min().unwrap_or(1).max(1);
@@ -804,13 +804,14 @@ fn ask_optional(cx: &mut Cx, player: PlayerId, spell: ObjectId, face: CardId, la
 /// it (CR 601.2f), and the payment refuses mana the player cannot pay, taking the activation back (CR 601.2h, 734.1). The
 /// ways whose mana could be paid beside `base` - the mana owed so far - are the advice. The whole cost with it; the
 /// ability's own cost alone when it names no choice.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn choose_cost_way(cx: &mut Cx, player: PlayerId, source: ObjectId, ability: AbilityRef, def: &'static ActivatedDef, base: ManaCost, paid: Option<CostFor>, by: Option<Linked>, any: AnyMana) -> R<Option<Cost>> {
+/// `asker` is the ability.
+pub(crate) fn choose_cost_way(cx: &mut Cx, asker: &Asker, def: &'static ActivatedDef, base: ManaCost, paid: Option<CostFor>, any: AnyMana) -> R<Option<Cost>> {
+    let Asker { source, controller: player, instance: Some(AbilityInstance { ability, .. }), .. } = *asker else { return Err(Stop::Cancel) };
     if def.cost_choice.is_empty() {
         return Ok(None);
     }
     let payable: Vec<u8> = (0..def.cost_choice.len() as u8)
-        .filter(|&i| can_pay_activation_parts(cx, source, player, &def.cost, &def.cost_choice[i as usize].cost, paid, by))
+        .filter(|&i| can_pay_activation_parts(cx, asker, &def.cost, &def.cost_choice[i as usize].cost, paid))
         .collect();
     let Some(&first) = payable.first() else { return Err(Stop::Cancel) };
     let mut picked = first;

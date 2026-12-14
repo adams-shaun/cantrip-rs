@@ -7,7 +7,7 @@ use cantrip_state::XCosted;
 use crate::{Cx, R, static_rules, Stop};
 use crate::actions::stack_item;
 use crate::activate::{
-    ability_text, ability_words, acquired_nth, activated, activation_permitted, activation_source, granted_by,
+    ability_text, ability_words, acquired_nth, activated, activation_permitted, activation_source, cost_asker, granted_by,
     instance_nth, limit_reached, note_activation, reveal_if_hidden,
 };
 use crate::cast::announce::{
@@ -25,7 +25,7 @@ use crate::mana::available::{
 };
 use crate::mana::search::any_types;
 use crate::mana::yields::{advised_productions, producible_types};
-use crate::pay::executor::{Deferred, pay_scheduled_costs, PaymentScope};
+use crate::pay::executor::{Bill, Deferred, pay_scheduled_costs, PaymentScope};
 use crate::pay::mana::{
     ability_payment, activation_any, as_paid_on, Helpers, Paying, payment_for, quality_groups, quality_uncovered,
     restriction_from, spend_any_now, spendable, uncovered_as, uncovered_helps, with_as_though,
@@ -91,7 +91,8 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
             let _text = ability_text(cx, id, index);
             let costed = Costed::Ability(id, ability, by);
             let cost = mana_activation_cost(cx, &changers, player, costed, def);
-            if !mana_ability_payable(cx, id, player, def, &cost, judged, by) {
+            let cost_asker = cost_asker(cx, player, id, &chars, index, ability, by, def, &cost);
+            if !mana_ability_payable(cx, &cost_asker, def, &cost, judged) {
                 continue;
             }
             // The additional costs static abilities apply to it (CR 118.8, 605.3a), judged where its cost changes are.
@@ -111,7 +112,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
             // The mana of each way that could be paid, worked out as it is asked (no list kept per decision).
             let ways = || {
                 def.cost_choice.iter()
-                    .filter(|way| can_pay_both(cx, id, player, &cost, &way.cost, judged, Some(CostFor::ManaAbility), by))
+                    .filter(|way| can_pay_both(cx, &cost_asker, &cost, &way.cost, judged, Some(CostFor::ManaAbility)))
                     .map(|way| way.cost.mana)
             };
             if def.cost.mana.x == 0 && judged != Judged::Nested && (cost.mana != ManaCost::ZERO || ways().any(|m| m != ManaCost::ZERO)) {
@@ -222,7 +223,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
             }
             let costed = Costed::Ability(id, ability_ref, None);
             let cost = mana_activation_cost(cx, &changers, player, costed, a);
-            if !can_pay_other_as(cx, id, player, &cost, judged, Some(CostFor::ManaAbility), None) {
+            if !can_pay_other_as(cx, &cost_asker(cx, player, id, &cx.chars(id), index, ability_ref, None, a, &cost), &cost, judged, Some(CostFor::ManaAbility)) {
                 continue;
             }
             if cost.mana.x == 0 && cost.mana != ManaCost::ZERO && judged != Judged::Nested {
@@ -409,7 +410,7 @@ fn activate_mana_worded(
     let any = activation_any(cx, player, source, false, def.cost.mana.x > 0, instance);
     // CR 601.2b by way of 602.2b, 605.3a: the way of paying a cost that names a choice ("{T}, Forage") is chosen first, as
     // for any activated ability; its mana joins the total below and its other parts are paid with the rest of the cost.
-    let chosen_cost = choose_cost_way(cx, player, source, ability, def, def.cost.mana, Some(CostFor::ManaAbility), by, any)?;
+    let chosen_cost = choose_cost_way(cx, &Asker::ability(source, player, instance, by), def, def.cost.mana, Some(CostFor::ManaAbility), any)?;
     let whole = chosen_cost.map_or(def.cost, |part| add_extra_totals(def.cost, part));
     // "Sacrifice a creature: Add ..." (Phyrexian Altar): the permanents come with the activation, as its option's
     // candidates (a mana ability never targets, CR 605.1a, so the slots are free for them), and are judged again as they
@@ -494,7 +495,7 @@ fn activate_mana_worded(
     let granter = granted.some().map(|grant| grant.object).filter(|&id| granter_pays(cx, &whole, player, id));
     if whole.names_granter() && granter.is_none() { return Err(Stop::Cancel); }
     let colors = if def.colors_from_sacrifice && dynamic { color_component.map(|which| (which, color, colorless)) } else { None };
-    let scope = PaymentScope::ManaAbility { linked: Linked { object: source, text: cx.g.cards.linked_card(ability.card), acquired }, by, granter, colors };
+    let scope = PaymentScope::ManaAbility { linked: Linked { object: source, text: cx.g.cards.linked_card(ability.card), acquired }, asker: Asker::ability(source, player, instance, by), granter, colors };
     // The life its total asks besides its mana, paid once the mana abilities that pay its mana are done (CR 601.2g-h).
     // Its own cost's, the way chosen's and the additional costs' (`imposed` holds both).
     let life_owed = life + def.cost.life + imposed.iter().map(|(_, part)| part.life).sum::<u32>();
@@ -506,9 +507,8 @@ fn activate_mana_worded(
         mana_activation_window(cx, player, source, mana, &helpers, 0)?;
     }
     helpers.abilities_closed = true;
-    let payment = pay_scheduled_costs(cx, player, source, scope, &def.cost, &chosen, &imposed, &vec![Vec::new(); imposed.len()], &[], &[], &[], &[], None, life, 0, mana, &helpers, None, u32::from(x.unwrap_or(0)), 0, &[], &mut Deferred::default());
-    let (_, _, _, _, _, _, _, pending_color) = payment?;
-    if let Some(value) = pending_color { adds_nothing = value; }
+    let bill = Bill { chosen: &chosen, extra: &imposed, life, x: x.unwrap_or(0), ..Bill::of(player, source, scope, &def.cost, mana, &helpers) };
+    if let Some(nothing) = pay_scheduled_costs(cx, &bill, &mut Deferred::default())?.adds_nothing { adds_nothing = nothing; }
 
     // A mana ability is activated (CR 605.3) as any ability is, once its costs are paid (CR 602.2b, 601.2i, 605.3a), and the
     // history says so. It is emitted too: "whenever you activate an ability of a creature" (Elrond, Moon-Reader) triggers on a

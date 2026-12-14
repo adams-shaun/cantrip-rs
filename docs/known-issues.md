@@ -857,7 +857,7 @@ it (`activation_takes_a_permanent`); and wherever some static ability applies an
 (`imposed_any`). And the choice of which symbols are paid
 with life is asked before every mana abilities' window with every symbol reached choosable, whatever life may be paid then
 (`announce_symbol_life`; its advice never counts more than may be paid then). Both are refused as the life is paid
-(`pay_mana_inner`'s `rest_payable`) and the action taken back whole, as
+(`pay_mana_used`'s `rest_payable`) and the action taken back whole, as
 `krrik-son-of-yawgmoth-pays-life-once-phyrexian-altar-sacrifices-its-own-platinum-emperion-in-the-mana-window` shows. The
 life is also judged beside, not
 after, the life the same cost's Phyrexian symbols and life parts take, so a cost whose life together exceeds the life

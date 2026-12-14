@@ -1,5 +1,5 @@
 //! CR 107.4h: snow is a source quality, never a mana color or type.
-use crate::{Cx, Game, Setup, mana, pay};
+use crate::{Cx, Game, Setup, mana};
 use cantrip_api::*;
 use cantrip_api::Game as Rules;
 use cantrip_state::{Frame, FrameKind};
@@ -19,12 +19,18 @@ fn position(snow: bool) -> (Game, ObjectId) {
 fn cx(g: &mut Game, source: ObjectId) -> Cx<'_> {
     Cx { g, frame: 0, cursor: 0, mana_source: Some(source), entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None }
 }
+/// Pays `cost` with mana, and what was spent.
+fn pay(g: &mut Game, source: ObjectId, cost: ManaCost) -> crate::R<ManaPool> {
+    use crate::pay::{executor::{Bill, pay_bill, PaymentScope}, mana::Helpers};
+    let scope = PaymentScope::SpecialAction { asker: Asker::new(source, YOU) };
+    Ok(pay_bill(&mut cx(g, source), &Bill::of(YOU, source, scope, &Cost::NONE, cost, &Helpers::NONE))?.spent)
+}
 #[test]
 fn snow_source_mana_pays_a_snow_symbol() {
     let (mut g, source) = position(true);
     cx(&mut g, source).add_mana(YOU, Mana::U, 1);
     let cost = cantrip_api::mana("{S}");
-    let paid = pay::mana::pay_mana(&mut cx(&mut g, source), YOU, source, cost).expect("snow source mana pays {S}");
+    let paid = pay(&mut g, source, cost).expect("snow source mana pays {S}");
     assert_eq!(paid.get(Mana::U), 1);
     assert_eq!(g.state.player(YOU).pool.get(Mana::U), 0);
 }
@@ -33,7 +39,7 @@ fn ordinary_source_mana_cannot_pay_a_snow_symbol() {
     let (mut g, source) = position(false);
     cx(&mut g, source).add_mana(YOU, Mana::U, 1);
     let cost = cantrip_api::mana("{S}");
-    assert!(pay::mana::pay_mana(&mut cx(&mut g, source), YOU, source, cost).is_err());
+    assert!(pay(&mut g, source, cost).is_err());
     assert_eq!(g.state.player(YOU).pool.get(Mana::U), 1);
 }
 #[test]
@@ -41,7 +47,7 @@ fn both_qualities_pay_their_ordinary_color() {
     for snow in [false, true] {
         let (mut g, source) = position(snow);
         cx(&mut g, source).add_mana(YOU, Mana::U, 1);
-        let paid = pay::mana::pay_mana(&mut cx(&mut g, source), YOU, source, cantrip_api::mana("{U}")).unwrap();
+        let paid = pay(&mut g, source, cantrip_api::mana("{U}")).unwrap();
         assert_eq!(paid.get(Mana::U), 1);
     }
 }
@@ -54,7 +60,7 @@ fn pool_advice_cannot_double_spend_snow_for_a_color_and_snow_symbol() {
         cx(&mut g, source).add_mana(YOU, snow_type, 1);
         g.state.add_mana(YOU, ordinary_type, 1, source, None, ManaLasts::Step, false);
         assert_eq!(mana::available::available(&cx(&mut g, source), YOU).covers(&mana("{U}{S}")), payable);
-        let result = pay::mana::pay_mana(&mut cx(&mut g, source), YOU, source, mana("{U}{S}"));
+        let result = pay(&mut g, source, mana("{U}{S}"));
         assert_eq!(result.is_ok(), payable);
     }
 }
@@ -74,7 +80,7 @@ fn captured_quality_survives_the_producer_losing_snow_and_leaving() {
     g.state.zone_push(Zone::graveyard(YOU), source);
     g.state.see_statics();
     // The snow unit is the only possible assignment; source characteristics at spending do not matter.
-    pay::mana::pay_mana(&mut cx(&mut g, source), YOU, source, mana("{S}")).unwrap();
+    pay(&mut g, source, mana("{S}")).unwrap();
     assert_eq!(g.state.player(YOU).pool.get(Mana::U), 1);
     assert!(g.state.mana_from_of(YOU).all(|m| !m.snow()));
 }
@@ -96,7 +102,7 @@ fn snow_large_payment_has_exact_provenance_without_a_unit_limit() {
     let (mut g, source) = position(true);
     cx(&mut g, source).add_mana(YOU, Mana::U, 300);
     let mut c = ManaCost::ZERO; c.snow = 300;
-    let paid = pay::mana::pay_mana(&mut cx(&mut g, source), YOU, source, c).unwrap();
+    let paid = pay(&mut g, source, c).unwrap();
     assert_eq!(paid.get(Mana::U), 300);
     assert_eq!(g.state.player(YOU).pool.get(Mana::U), 0);
     assert!(cx(&mut g, source).history().all().iter().any(|e| matches!(e.event, Event::ManaSpent { kinds, mana, .. } if kinds.has(SourceKind::Snow) && mana.get(Mana::U) == 300)));
@@ -275,7 +281,7 @@ fn snow_cost_composition_and_partial_resolution_advice_are_not_generic() {
     for snow in [false, true] {
         let (mut g, source) = position(snow);
         cx(&mut g, source).add_mana(YOU, Mana::U, 1);
-        assert!(pay::resolution::may_pay(&mut cx(&mut g, source), YOU, source, source, &Cost::mana(mana("{S}{S}")), &QUESTION).is_err());
+        assert!(crate::pay::resolution::may_pay(&mut cx(&mut g, source), YOU, source, source, &Cost::mana(mana("{S}{S}")), &QUESTION).is_err());
         let RequestKind::UnlessPays { remaining, options, .. } = &g.pending().unwrap().kind else { panic!("unless") };
         assert_eq!(remaining.snow, if snow { 1 } else { 2 });
         assert!(!options.iter().any(|o| o.kind == ActionKind::PayCost));
@@ -308,7 +314,7 @@ fn phyrexian_life_payment_cannot_replace_the_snow_requirement() {
     for snow in [false, true] {
         let (mut g, source) = position(snow);
         cx(&mut g, source).add_mana(YOU, Mana::G, 1);
-        assert!(pay::resolution::may_pay(&mut cx(&mut g, source), YOU, source, source, &Cost::mana(mana("{S}{U/P}")), &QUESTION).is_err());
+        assert!(crate::pay::resolution::may_pay(&mut cx(&mut g, source), YOU, source, source, &Cost::mana(mana("{S}{U/P}")), &QUESTION).is_err());
         let RequestKind::UnlessPays { options, remaining, .. } = &g.pending().unwrap().kind else { panic!("unless") };
         assert_eq!(options.iter().any(|o| o.kind == ActionKind::PayCost), snow);
         assert_eq!(remaining.snow, if snow { 0 } else { 1 });

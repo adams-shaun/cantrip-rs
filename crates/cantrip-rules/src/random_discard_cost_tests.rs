@@ -69,7 +69,7 @@ fn random_discard_cannot_feed_an_earlier_nonrandom_graveyard_cost() {
 fn a_special_actions_separate_random_component_is_also_paid_after_life() {
     let (mut g,_,_)=board(3);
     let card=g.cards.id_of(&SPECIAL);let source=g.state.push_obj(Obj::new(card,YOU,Zone::BATTLEFIELD));g.state.zone_push(Zone::BATTLEFIELD,source);
-    special_action(&mut cx(&mut g),YOU,source,AbilityRef {card,index:0},None,&[]).unwrap();
+    special_action(&mut cx(&mut g),YOU,source,AbilityInstance::new(AbilityRef {card,index:0},Acquired::OWN),None,&[]).unwrap();
     assert_eq!(g.state.player(YOU).life,18);assert_eq!(g.state.zone(Zone::hand(YOU)).len(),2);
     let life=g.log.iter().position(|r|matches!(r.event,Event::LifeChange {..})).unwrap();
     let random=g.log.iter().position(|r|matches!(r.event,Event::ChosenAtRandom {..})).unwrap();assert!(life<random);

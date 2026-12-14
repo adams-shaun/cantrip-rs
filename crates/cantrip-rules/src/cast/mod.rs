@@ -27,7 +27,7 @@ use crate::cast::ways::{
     cost_choices, CostFrom, could_cast_face_down_during_resolution, could_cast_transformed_during_resolution,
     payable_ways, pays_its_own_costs,
 };
-use crate::pay::executor::{commit, Deferred, pay_scheduled_costs, PaymentScope};
+use crate::pay::executor::{Bill, commit, Deferred, HandAnnounced, Paid, pay_scheduled_costs, PaymentScope};
 use crate::pay::mana::{
     any_type_part, has_mana_cost_spend_rules, Helpers, mana_cost_spending, pay_mana_used, Paying, spendable,
 };
@@ -36,8 +36,7 @@ use crate::pay::offer::{
     variable_most,
 };
 use crate::pay::parts::{
-    announce_hand_exiles, blight_x_most, choose_permanents, choose_reducer, confirm_hand_exiles, hand_exiles_for_less,
-    pay_exert_and_tappers, pay_exiles, pay_life_and_counters, payable_life_for, reduction_of,
+    announce_hand_exiles, blight_x_most, choose_permanents, choose_reducer, hand_exiles_for_less, payable_life_for, reduction_of,
 };
 use crate::pay::window::{activate_mana, mana_activation_window, mana_options_while_paying};
 use crate::permissions::{
@@ -399,9 +398,7 @@ pub(crate) fn cast(
     // CR 601.2b, 702.153b: the optional costs the spell's abilities offer (casualty an object gave it), each announced after the
     // printed one and paid on its own: each paid is kept with what gave the spell its ability, so the bit the cast sets is
     // that instance's however the spell's abilities change while its costs are paid (`TriggeredDef::cast_option`).
-    let mut paid_options: Vec<(AbilityRef, ObjectId)> = Vec::new();
-    let mut option_costs: Vec<Cost> = Vec::new();
-    let mut option_origins: Vec<CostOrigin> = Vec::new();
+    let mut options_paid: Vec<(CostOrigin, Cost, (AbilityRef, ObjectId))> = Vec::new();
     // Each instance paid, once, with how many times its cost was: a cost that may be paid any number of times (CR 702.56a)
     // is paid separately for each instance, which triggers on its own payments (CR 702.56b, `Event::PaidRepeatedly`).
     let mut paid_instances: Vec<(AbilityRef, ObjectId, u32)> = Vec::new();
@@ -410,9 +407,7 @@ pub(crate) fn cast(
         // What each payment pays besides mana is scheduled with the other costs; a cost paid any number of times is mana
         // alone (`OptionalCost::repeated`), its payments all in the total, so it schedules one entry, its label's.
         for _ in 0..if optional.repeatable { times.min(1) } else { times } {
-            paid_options.push((ability, giver));
-            option_costs.push(optional.cost);
-            option_origins.push(CostOrigin::GrantedOptional(option_index));
+            options_paid.push((CostOrigin::GrantedOptional(option_index), optional.cost, (ability, giver)));
         }
         if times > 0 {
             // Each payment every symbol (`ManaCost::times`); one past what a count holds is taken back, never cheaper.
@@ -510,7 +505,7 @@ pub(crate) fn cast(
             let bound = multikick_most(cx, player, spell, &more, &feed, most_x(base.plus(&kicker_mana), kicker_mana.mana_value()));
             let payable = |n: u32| {
                 more.times(n).is_some_and(|kicked| {
-                    can_pay_other_known(cx, spell, player, &paid_with.and(kicked), Judged::Cast, Some(CostFor::Spell), None, true, Some(feed))
+                    can_pay_other_known(cx, &Asker::spell(spell, player), &paid_with.and(kicked), Judged::Cast, Some(CostFor::Spell), true, Some(feed))
                 })
             };
             // `low` is payable (none at all always is), and nothing past `high` is.
@@ -896,8 +891,6 @@ pub(crate) fn cast(
         x_mana: def.x_mana,
         symbol_life,
     };
-    let extra_selected: Vec<Vec<ObjectId>> = vec![Vec::new(); extra_parts.len()];
-    let option_chosen: Vec<Vec<ObjectId>> = vec![Vec::new(); option_costs.len()];
     // "Spend only black mana on X" applies as the spell's text says it when the mana is paid (CR 611.3a, 601.2h; the
     // owner's ruling of 2026-12-05, #3450): read as each unit is spent (`x_mana_as_paid`), and the mana spent on X checked
     // against it again as the cast is committed (`x_spent_as_the_text_says`), since a part of the cost paid after the mana -
@@ -919,7 +912,20 @@ pub(crate) fn cast(
             chosen = choose_permanents(cx, player, spell, &cost, Some(CostFor::Spell), None)?;
         }
         later = Deferred::default();
-        let paid = pay_scheduled_costs(cx, player, spell, PaymentScope::Spell, &cost, &chosen, &extra_parts, &extra_selected, &option_costs, &option_chosen, &option_origins, &paid_options, by.by, life, u32::from(x_life), owed, &helpers, reducer, u32::from(item.x), sacrificed_any_number, &[], &mut later)?;
+        let bill = Bill {
+            chosen: &chosen,
+            extra: &extra_parts,
+            options: &options_paid,
+            permission: by.by,
+            life,
+            x_life: u32::from(x_life),
+            x: u32::from(item.x),
+            sacrificed_any_number,
+            reducer,
+            hand: HandAnnounced { chosen: &hand_chosen, could: &hand_could },
+            ..Bill::of(player, spell, PaymentScope::Spell, &cost, owed, &helpers)
+        };
+        let paid = pay_scheduled_costs(cx, &bill, &mut later)?;
         let Some((mark, log_mark, since, asked)) = begun else { break paid };
         if x_spent_as_the_text_says(cx, player, spell, &helpers, log_mark) {
             crate::takeback::action_over(cx.g, since);
@@ -934,7 +940,7 @@ pub(crate) fn cast(
     };
     // A player who left as it was paid for (CR 104.3a) took the spell with them: nothing of it is left to write down.
     cx.still_casting()?;
-    let (_way_paid, way_attacking, mut spent, mut restrictions, taken, variable_paid, beheld_type, _) = paid;
+    let Paid { attacking: way_attacking, mut spent, mut restrictions, variable: variable_paid, beheld_type, .. } = paid;
     if let Some(announced) = beheld_type { item.choice = StackItem::announce_type(announced); }
     // The mana the assisting player spent was spent to cast it too (CR 601.2h, 106.6).
     if let Some(a) = assisted {
@@ -968,13 +974,6 @@ pub(crate) fn cast(
         cx.st().stack_set(at, with);
         cx.st().update_obj(spell, |o| o.paid = n);
     }
-    // The permanents each optional cost of an ability names (CR 601.2b, 702.153b). Tapping and removing are paid in turn (CR 601.2h:
-    // in any order, taps first), so a permanent tapped for one cost can also be sacrificed to another; none is tapped for two,
-    // or sacrificed (exiled, returned) for two.
-    let hand_exiled = match extra.exile_from_hand_for_less {
-        Some(for_less) => confirm_hand_exiles(cx, player, spell, for_less, &hand_chosen, &hand_could, &taken)?,
-        None => Vec::new(),
-    };
     // The cast is committed (CR 601.2h): nothing asked from here on gives it up, so what its payment chose to discard,
     // exile or reveal from a hidden zone is carried out now, all of it, in the order it was paid.
     commit(cx, &mut later)?;
@@ -992,7 +991,6 @@ pub(crate) fn cast(
         o.x = item.x;
     });
 
-    // Source-counter and remaining cost kinds still need to join the payment scheduler.
     if enters_attacking && !cx.chars(spell).is(CardType::Instant) && !cx.chars(spell).is(CardType::Sorcery) {
         let at = cx.s().stack.len() - 1;
         let mut with = cx.s().stack[at];
@@ -1001,12 +999,6 @@ pub(crate) fn cast(
         cx.st().stack_set(at, with);
 
     }
-    pay_exiles(cx, &hand_exiled);
-
-    pay_life_and_counters(cx, player, spell, &Cost { life: 0, energy: 0, ..cost });
-    pay_life_and_counters(cx, player, spell, &Cost { life: 0, energy: 0, ..extra });
-    pay_exert_and_tappers(cx, player, spell, &extra, &[], &mut Vec::new());
-
     let targets = &targets[..];
 
     // What the way cast for leaves behind to happen at the next end step is created as the permanent the spell becomes enters,
@@ -1158,7 +1150,7 @@ fn assist(cx: &mut Cx, caster: PlayerId, spell: ObjectId, total: ManaCost, payin
         return Ok(Some(Assisted { generic: 0, paid: ManaPool::default(), restrictions: 0 }));
     }
     let helpers = Helpers { purpose: paying, abilities_closed: true, assist: AssistStep::HelperPays, ..Helpers::NONE };
-    let (paid, restrictions) = pay_mana_used(cx, helper, spell, ManaCost { generic: generic_paid, ..ManaCost::ZERO }, &helpers)?;
+    let (paid, restrictions) = pay_mana_used(cx, helper, spell, ManaCost { generic: generic_paid, ..ManaCost::ZERO }, &helpers, PaymentScope::Spell, None)?;
     Ok(Some(Assisted { generic: generic_paid, paid, restrictions }))
 }
 

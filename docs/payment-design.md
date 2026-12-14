@@ -1,6 +1,6 @@
 # Payments as parts
 
-Status 2026-12-14: designed and proved by a prototype. Stage 1 is done, the rest isn't built.
+Status 2026-12-14: designed and proved by a prototype. Stages 1 and 2 are built, the rest isn't.
 
 **The owner's decision, 2026-12-14, over everything below about the offer:** whether a cost can be paid is not the
 engine's to decide before the player tries. Every spell or ability a player may begin (its timing, its permission, the
@@ -29,73 +29,74 @@ eligibility, `choose_*`, `footprint`), and waterbend's family alone is named in 
 
 ## The part
 
-`cantrip-api/src/pay.rs`, as the prototype compiles it:
+`cantrip-api/src/pay.rs`:
 
 ```rust
-pub struct Cost { pub mana: ManaCost, pub parts: PayParts }              // and nothing else, after the last stage
-
-pub struct PayPart { pub rule: &'static PayRule, pub n: u32, pub x: bool, pub filter: Option<ObjectFilter> }
+pub struct PayPart { pub rule: &'static PayRule, pub n: u32, pub x: bool }      // `Cost::parts`: up to four
 
 pub struct PayRule {
-    /// The act (nothing, tap, counters, remove), the zones it takes from and puts into, the store it draws on (life, energy),
-    /// and whether it is random or moves a library's cards (paid last, CR 601.2h).
+    /// The act (nothing, tap, counters, remove), the zones it takes from and puts into, and whether it is random or moves a
+    /// library's cards (paid last, CR 601.2h).
     pub does: Does,
-    /// Nothing, the source, the permanent that gave the ability, or those chosen: `fn(&dyn Query, &Payment) -> Take`.
-    pub takes: Takes,
-    /// What else must be so: untapped, that much energy.
+    /// What may be taken for it now, and the rule a choice of that must meet.
+    pub takes: fn(&dyn Query, &Payment) -> Take,
+    /// What else must be so.
     pub able: fn(&dyn Query, &Payment) -> bool,
     /// Pays it with the objects chosen: what they are now, or None where not all of it could be done (CR 734.1).
     pub pay: fn(&mut dyn Game, &Payment, &[ObjectId]) -> Result<Option<Vec<ObjectId>>, Suspend>,
     pub reports: fn(&Payment, &[ObjectId]) -> Vec<Event>,
-    pub words: fn(&Payment) -> String,
-    /// Asked as the cost is announced (CR 601.2b): a creature type, say. The answer comes back as `Payment::announced`.
-    pub announces: Option<fn(&mut dyn Game, &Payment) -> Result<u32, Suspend>>,
-    /// The most its X could be (CR 107.3a).
-    pub most: Option<fn(&dyn Query, &Payment) -> u32>,
-    /// What the total comes down by: such a part is chosen before the total is determined (CR 601.2f).
-    pub less: Option<fn(&dyn Query, &Payment, &[ObjectId]) -> ManaCost>,
-    /// Each object taken pays one symbol of these colors, or one generic mana.
-    pub for_mana: Option<fn(&dyn Query, &Payment, ObjectId) -> ColorSet>,
+    pub words: fn(&dyn Query, &Payment) -> String,
 }
 
-pub struct Take { pub from: Vec<ObjectId>, pub rule: Selection }          // what may be chosen, and the rule of a choice
+pub struct Take { pub from: Vec<ObjectId>, pub rule: Selection }                // `Take::adding_up`: with total .. or more
 
-pub struct Payment<'a> {
-    pub payer: PlayerId, pub asker: Asker, pub linked: Option<Linked>, pub giver: Option<ObjectId>,
-    pub filter: Option<ObjectFilter>, pub n: u32, pub announced: u32,
-    pub taken: &'a [ObjectId],      // what the other parts took (CR 118.3)
-    pub arriving: &'a [ObjectId],   // an offer's only: what the announcement, a mana ability or another part could put there first
-}
+pub struct Payment<'a> { pub asker: Asker, pub n: u32, linked: Option<Linked>, taken: &'a [ObjectId] }
 ```
 
 - `PayRule::NOTHING` is the base, so a rule states only what it has.
-- `Take::rule` is the `Selection` searches and targets use. It gains one thing: `goal: Option<Goal>`, "with total power N or
+- `Take::rule` is the `Selection` searches and targets use. It gained one thing: `goal: Option<Goal>`, "with total power N or
   more", with each candidate's worth. It can't be a `select::Part`: those are downward-closed by contract, and a total of at
   least N is the opposite.
-- The kinds of question that exist for one cost (`TapForPower`, `CollectEvidence`, the craft one) become `ChooseCards`.
+- What the other parts took (CR 118.3) is in the payment, sorted and private: `permanents`, `graveyard` and, for anywhere else,
+  `others`, which `takes` starts from, leave it out.
+- A card of a library is taken by its place, so `takes` lists none and `pay` finds it; `does.from` says so, and the part waits
+  for the commit.
+- `takes` and `words` read the game through `Query`: the words of a text may be changed (CR 612), and what one part says may
+  name what it finds.
+- The kinds of question that existed for one cost (`TapForPower`'s, `CollectEvidence`, the craft one in 4b) are `ChooseCards`.
 - A part whose question is not "which objects" asks it in `pay`, from the same function `takes` uses (counters, below).
 - No state type holds a `Cost`, and this keeps it so. The journal, `goto`, hashing and saved positions hold what they do
   now: the answer, the receipt (origin, component, the part's place in the cost) and the events. A replay reads the part
   again from the card. Two parts are the same when they name the same static (`ptr::eq`); no function is ever written
   out.
 
+**What a later stage adds**, each with the first part that needs it, so that nothing is there without a caller:
+
+| What | Stage |
+| --- | --- |
+| What is taken without a question: the source, the permanent that gave the ability (`Payment::giver`) | 4a |
+| `PayPart::filter`: "a creature", of one shared rule; `announces`, the answer as `Payment::announced` (a creature type) | 4b |
+| `Does::draws`, life and energy several parts want; `most`, the most an X could be (CR 107.3a) | 4c |
+| `less`, what the total comes down by, such a part being chosen before the total is determined (CR 601.2f); `for_mana`, the colors each object taken pays one symbol of | 4d |
+| `Cost` with nothing but `mana` and `parts` | 7 |
+
 ### How they read
 
+Crew's, saddle's and teamwork's are beside each other in `mechanics::tap_for_power`, collect evidence's in
+`mechanics::collect_evidence`:
+
 ```rust
-pub static SACRIFICE: PayRule = PayRule {                                           // sacrifice(2, filters::creature)
-    does: Does::new(Act::Remove, Zones::BATTLEFIELD, Zones::GRAVEYARD),
-    takes: Takes::Chosen(|q, p| as_many(p.permanents(q), Count::Exactly(p.n))),
-    pay: |g, p, chosen| Ok((g.sacrifice(p.payer, chosen).permanents().len() == chosen.len()).then(|| chosen.to_vec())),
-    words: |p| format!("Sacrifice {}", p.n),
-    ..PayRule::NOTHING
+pub static CREW: PayRule = PayRule {                                                // part(&CREW, 3)
+    takes: |q, p| creatures(q, p, Some(Keyword::CrewsAsThoughPowerTwoGreater)),     // Take::adding_up(.., "power", p.n, ..)
+    reports: |p, tapped| tapped.iter().map(|&creature| Event::Crewed { creature, vehicle: p.asker.source }).collect(),
+    ..TAPS                                                                          // `does`, `pay` and `words` of all three
 };
 
-pub static CREW: PayRule = PayRule {                                                // part(&CREW, 3)
-    does: TAPS,
-    takes: Takes::Chosen(|q, p| creatures(q, p, Some(Keyword::CrewsAsThoughPowerTwoGreater))),   // adding_up(.., "power", p.n, ..)
-    pay: |g, p, chosen| Ok(p.tap(g, chosen)),
-    reports: |p, tapped| tapped.iter().map(|&creature| Event::Crewed { creature, vehicle: p.asker.source }).collect(),
-    words: |p| format!("Tap creatures with total power {} or greater", p.n),
+pub static SACRIFICE: PayRule = PayRule {                                           // 4b: sacrifice(2, filters::creature)
+    does: Does::new(Act::Remove, Zones::BATTLEFIELD, Zones::GRAVEYARD),
+    takes: |q, p| as_many(p.permanents(q), Count::Exactly(p.n)),
+    pay: |g, p, chosen| Ok((g.sacrifice(p.payer(), chosen).permanents().len() == chosen.len()).then(|| chosen.to_vec())),
+    words: |_, p| format!("Sacrifice {}", p.n),
     ..PayRule::NOTHING
 };
 ```
@@ -105,13 +106,14 @@ A one-off, whole, in `baron_helmut_zemo.rs`, used as `part(&BLACK_SYMBOLS, 15)`:
 ```rust
 static BLACK_SYMBOLS: PayRule = PayRule {
     does: Does::new(Act::Remove, Zones::GRAVEYARD, Zones::EXILE),
-    takes: Takes::Chosen(|q, p| {
+    takes: |q, p| {
         let black = q.words(p.asker.source).color(Color::Black);
-        let cards = p.graveyard(q).into_iter().filter(|&c| q.chars(c).colors.has(black)).collect();
-        adding_up(cards, "black mana symbols", p.n, |c| q.mana_symbols(c, black) as i32)
-    }),
+        let mut cards = p.graveyard(q);
+        cards.retain(|&c| q.chars(c).colors.has(black));
+        Take::adding_up(cards, SYMBOLS[black as usize], p.n, |c| q.mana_symbols(c, black) as i32)
+    },
     pay: |g, p, chosen| Ok(Some(p.exile(g, chosen))),
-    words: |p| format!("Exile black cards with {} or more black mana symbols", p.n),
+    words: |q, p| format!("Exile cards with {} or more {}", p.n, SYMBOLS[q.words(p.asker.source).color(Color::Black) as usize]),
     ..PayRule::NOTHING
 };
 ```
@@ -140,10 +142,10 @@ name it.
 ```rust
 pub static EMERGE: PayRule = PayRule {
     does: Does::new(Act::Remove, Zones::BATTLEFIELD, Zones::GRAVEYARD),
-    takes: Takes::Chosen(|q, p| as_many(p.permanents(q), Count::Exactly(1))),
+    takes: |q, p| as_many(p.permanents(q), Count::Exactly(1)),
     less: Some(|q, _, chosen| generic(chosen.iter().map(|&id| q.mana_value(id)).sum())),
-    pay: |g, p, chosen| Ok((!g.sacrifice(p.payer, chosen).permanents().is_empty()).then(|| chosen.to_vec())),
-    words: |_| "Sacrifice a creature for emerge".into(),
+    pay: |g, p, chosen| Ok((!g.sacrifice(p.payer(), chosen).permanents().is_empty()).then(|| chosen.to_vec())),
+    words: |_, _| "Sacrifice a creature for emerge".into(),
     ..PayRule::NOTHING
 };
 ```
@@ -153,14 +155,20 @@ None needs a line of its own in the core; nor does craft (two zones, a `Selectio
 ## Who asks and who pays
 
 One executor, `pay/executor.rs`, for a spell, an ability, a mana ability, a special action, a cost paid in a resolution
-and a cost to attack or block. (There are three and a tail today: `pay_scheduled_costs`, `special_action`'s fixed order,
-the parts `cast` pays after the commit, and the list of fields `pay_during_resolution` leaves out.) For each part, in
-the order the payer chooses:
+and a cost to attack or block. What is paid for is a `PaymentScope`; what is owed, a `Bill`: the costs, the mana with what
+else may pay it, and what was announced already. `pay_scheduled_costs` pays a bill's parts. `pay_bill` is the whole of a
+payment that isn't a spell's or an activation's - the mana abilities' window, the parts, the commit - and those two, which do
+more between, call the pieces. For each part, in the order the payer chooses:
 
 1. `payable`: `able`, and `Take::rule` reachable from `Take::from`. If not, the action is taken back.
 2. The question is `ChooseCards { cards: take.from, rule: take.rule }`. The answer is judged by `select::answers`, which the
    client's `Check` and the harness call too.
-3. `pay`. None takes the action back. Then `reports`, and the receipt.
+3. `pay`. None takes the action back. Then `reports`, and the receipt. A part that would show a hidden card, as `does.from`
+   and the cards chosen say, waits for the commit with the others of its kind (`Later::Part`).
+
+A special action's parts are paid in the order the player chooses, as any cost's. No rule gives a special action's cost an
+order of its own: 702.37e and 702.168d say "pay that cost", 601.2h says in any order, and what came first before stage 2 was
+the code's. No card the engine has gives a special action two parts besides mana, so a unit test shows it and no scenario can.
 
 **The core keeps**, by rules authority: locking the total (601.2f); the mana-ability window (601.2g); the order, with
 random parts last (601.2h); the take-back (734.1, `takeback.rs`); simultaneous moves, replacement effects and last-known
@@ -305,8 +313,11 @@ effect allows) is decided in it, after `castable_from_where_it_is`. This is stag
 pub enum Asking { Spell, Ability(AbilityInstance) }     // activated, triggered or static; a static one by its place in the text
 ```
 
-From stage 2 an `Asker` for a payment is made only by `Asker::spell(..)` and `Asker::ability(..)`, so a part always
-knows its ability. About 31 of the roughly 70 unnamed literals in `actions.rs` are in functions stages 2 and 4 delete.
+From stage 2 an `Asker` for a payment is made only by `Asker::spell(..)` and `Asker::ability(..)`, and its `PaymentScope`
+carries it, so a part always knows its ability. Still unnamed (`Asker::new`), until stage 7 gives them a place in an ability
+list: a cost to attack or block, a cost a static ability imposes on another's spell or ability (`CostOrigin::Imposed`), the
+companion's {3}; and the functions of `pay/parts.rs`, which go with their families in 4. About 31 of the roughly 70 unnamed
+literals in `actions.rs` were in functions stages 2 and 4 delete.
 The other files (about 40) can be swept at any time after stage 2, each alone; the rest of `actions.rs` after stage 4;
 then stage 7 removes the Option and an unnamed asker doesn't compile. The real work is in the hooks that have no place
 in an ability list: they get one.
@@ -321,7 +332,7 @@ in an ability list: they get one.
 - **Taken back after a mana ability:** nothing here. Parts write only through journalled `Game` verbs, which settle
   through `settled`, and add no field to the state for `carry` to sort. What waits for the commit (`Later`) and what ends
   the taking back (`may_take_back`) are read from `does`.
-- **The giver exiled by its own ability's cost:** `Takes::Giver`. The payment holds the ability's instance, not the
+- **The giver exiled by its own ability's cost:** `Payment::giver` (4a). The payment holds the ability's instance, not the
   giver's text, so it resolves with the giver gone.
 - **A Phyrexian symbol:** mana, not a part; life for it is drawn with the parts' life (`Draws::Life`).
 - **Two parts, one permanent:** claims. **A discard at random, a library's card:** `does.random`, paid last.
@@ -374,9 +385,20 @@ its functions, are of the file before the cut; its code is now in `cantrip-rules
 | `advice.rs` | what a prompt's rows say: costs, words, the most X |
 | `actions.rs` | the priority loop |
 
-**2. The part and the one executor** (about 45 files, 1,500 lines). `pay.rs`, `Goal`, `SpellPayment::Part`; crew,
-saddle, teamwork, evidence and Zemo, as in the prototype; special actions, the tail of `cast` and the resolution's list
-join the executor; payments' askers are named; the host sends the parts' `words`.
+**2. The part and the one executor: done.** `pay.rs`, `Goal`, `SpellPayment::Part`; crew, saddle, teamwork, evidence and
+Zemo's are parts, and their fields, `CostPart`s, choice functions and questions are gone; special actions, the tail of `cast`
+and the resolution's list are in the executor; payments' askers are named. What it did otherwise than this file had it:
+
+- `takes` is one function, with no enum around it, and what had no caller yet was left out of `PayRule` (the table above).
+- A spell's `exile_from_hand_for_less` (March of Otherworldly Light) is a step too, carried out at the commit: it was the last
+  of `cast`'s tail.
+- A cost to attack or block that is mana alone goes through the executor as well, and so does the life of its Phyrexian
+  symbols, a step of its own there.
+- Collect evidence 0 asks which cards, and is collecting evidence: CR 701.59a has "any number of cards from your graveyard
+  with total mana value N or greater". It asked nothing and said nothing before.
+- The offer's question for a part is asked on a copy of the board without what may be gone by then, as the old fields' are, so
+  a part needs nothing of the offer (`payable_between`). It goes with the offer's payability (the owner's decision above), and
+  `Payment::arriving` isn't built.
 
 **3. The offer**, before the families so they don't carry the exploration with them.
    - a. `Seen`, `position()`, and the `Query` methods `Cx` overrides, each starting as "everything". About 20 core files,

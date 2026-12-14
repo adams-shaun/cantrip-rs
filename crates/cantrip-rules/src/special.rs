@@ -3,7 +3,7 @@
 use cantrip_api::*;
 use cantrip_state::XCosted;
 
-use crate::{counters, Cx, ops, R, static_rules, Stop};
+use crate::{Cx, ops, R, static_rules, Stop};
 use crate::actions::stack_item;
 use crate::activate::activated;
 use crate::advice::Advice;
@@ -13,14 +13,10 @@ use crate::cast::announce::{
 use crate::cast::cost::{at_least, change_parts_split, change_with, cost_change_sources, x_total};
 use crate::layers::live;
 use crate::mana::available::{Available, available};
-use crate::pay::mana::{Helpers, pay_mana, pay_mana_with, Paying, payment_for};
+use crate::pay::executor::{Bill, pay_bill, PaymentScope};
+use crate::pay::mana::{Helpers, Paying, payment_for};
 use crate::pay::offer::{can_pay_other_as, Judged};
-use crate::pay::parts::{
-    behold_candidates, blight_candidates, can_pay_life, choose_behold, choose_blight, choose_counter_kind,
-    choose_counters_among, choose_discards, choose_discards_mode, choose_exiles, choose_permanents,
-    life_paid, may_sacrifice_for, pay_behold, pay_blight, pay_counters_among, pay_discards, pay_exert_and_tappers,
-    pay_exiles, pay_life_and_counters, pay_permanents, rest_payable, tap_source,
-};
+use crate::pay::parts::can_pay_life;
 use crate::permissions::each_play_rule;
 
 /// What taking a companion costs (CR 702.139a, 116.2g).
@@ -49,7 +45,8 @@ pub(crate) fn take_companion_option(cx: &Cx, player: PlayerId, available: &std::
 /// The special action (CR 116.2g): {3} paid, and the card put into its owner's hand from outside the game (CR 400.11b), where
 /// it stays in the game until it ends (CR 702.139c).
 pub(crate) fn take_companion(cx: &mut Cx, player: PlayerId, card: ObjectId) -> R<()> {
-    pay_mana(cx, player, card, COMPANION_COST)?;
+    let scope = PaymentScope::SpecialAction { asker: Asker::new(card, player) };
+    pay_bill(cx, &Bill::of(player, card, scope, &Cost::NONE, COMPANION_COST, &Helpers::NONE))?;
     ops::bring_companion_into_hand(cx, card);
     Ok(())
 }
@@ -188,10 +185,12 @@ pub fn own_special_action_cost(advice: &Advice, player: PlayerId, index: u8) -> 
     Some(advice.with(|cx| special_action_cost(cx, player, action.source, action.ability, def)))
 }
 
-/// A special action (CR 116.2) from an ability: its mana cost is paid, and its effect done at once with no stack. The
-/// effect asks no questions and has no targets: `about` is what an effect that allows the action named for it to act on
-/// (`player_special_action`), which it reads as its targets, none of them chosen now.
-pub(crate) fn special_action(cx: &mut Cx, player: PlayerId, source: ObjectId, ability: AbilityRef, by: Option<Linked>, about: &[Target]) -> R<()> {
+/// A special action (CR 116.2) from the ability `instance` of `source`: its cost is paid as any cost is, its parts in the order the
+/// player chooses (CR 601.2h; turning a face-down permanent face up only says "pay that cost", CR 702.37e, 702.168d), and its
+/// effect done at once with no stack. The effect asks no questions and has no targets: `about` is what an effect that allows the
+/// action named for it to act on (`player_special_action`), which it reads as its targets, none of them chosen now.
+pub(crate) fn special_action(cx: &mut Cx, player: PlayerId, source: ObjectId, instance: AbilityInstance, by: Option<Linked>, about: &[Target]) -> R<()> {
+    let ability = instance.ability;
     let def = activated(cx, ability).expect("activated");
     // Its cost changes applied as the payer announces and splits them (CR 601.2b, 118.7e), as a cast's are.
     let costed = Costed::SpecialAction(source, ability);
@@ -217,64 +216,9 @@ pub(crate) fn special_action(cx: &mut Cx, player: PlayerId, source: ObjectId, ab
     let split = announce_reduction(cx, player, source, costed, &printed, &[], AnyMana::No)?;
     let (mana, _, least) = change_parts_split(cx, &cost_change_sources(cx), player, costed, printed, None, &[], &split, 0);
     let mana = at_least(mana, least);
-    let counter = choose_counter_kind(cx, player, source, &whole)?;
-    if mana != ManaCost::ZERO {
-        pay_mana_with(cx, player, source, mana, &Helpers { purpose: special_action_paying(cx, source, ability, def), ..Helpers::NONE })?;
-    }
-    // The rest of the cost is chosen as it is paid (CR 601.2h by way of 602.2b), once the mana is: the permanents and the
-    // creatures to tap, which a mana ability activated while paying (CR 601.2g) may have tapped or sacrificed, and the cards
-    // to discard or exile, which one may have put in the hand or graveyard (`activate`).
-    let chosen = choose_permanents(cx, player, source, &whole, None, None)?;
-    let discards = choose_discards(cx, player, source, &whole, None)?;
-    let exiles = choose_exiles(cx, player, source, &whole, &[])?;
-    if whole.blight > 0 && blight_candidates(cx, player).is_empty() {
-        return Err(Stop::Cancel);
-    }
-    let blighted = choose_blight(cx, player, source, &whole, 0)?;
-    let removed = choose_counters_among(cx, player, source, &whole)?;
-    if whole.behold.is_some_and(|(n, _, _)| behold_candidates(cx, None, player, &whole, source, None).len() < n as usize) {
-        return Err(Stop::Cancel);
-    }
-    let beheld = choose_behold(cx, player, source, &whole)?;
-    // The energy and life, judged again once the mana is paid (CR 601.2g-h, 119.4): a mana ability may have spent it.
-    if !rest_payable(cx, player, whole.energy, life + whole.life, None) || whole.sacrifice_self && !may_sacrifice_for(cx, player, source, None) {
-        return Err(Stop::Cancel);
-    }
-    // Everything is chosen: the rest is paid at once, with nothing more asked (CR 601.2h by way of 602.2b). The one payment
-    // that may yet fail, the permanents', goes before the life, which a replacement effect may make an exile of the top
-    // of the library (Ashiok, Wicked Manipulator; CR 119.4, 614.1a) that no take-back may show and then hide again.
-    let mut tapped = tap_source(cx, player, source, &whole, false);
-    pay_blight(cx, player, &whole, blighted, 0);
-    pay_counters_among(cx, &removed);
-    if pay_permanents(cx, player, &whole, &chosen, None, &mut tapped).len() != chosen.len() { return Err(Stop::Cancel); }
-    // From here the action is committed (the owner's ruling of 2026-11-21, as `commit` carries out a cast's or an
-    // activation's deferred parts): the life, the behold, the discards and the hand exiles chosen above are carried out,
-    // and no question they raise (a madness card's exile instead of the graveyard, CR 702.35a) may give the action up.
-    crate::takeback::committing(cx.g, true);
-    let paid = (|| -> R<()> {
-        if life > 0 {
-            ops::pay_life(cx, player, life_paid(life));
-        }
-        pay_behold(cx, player, source, false, &beheld);
-        pay_discards(cx, &discards);
-        pay_exiles(cx, &exiles);
-        pay_life_and_counters(cx, player, source, &whole);
-        if let Some(kind) = counter {
-            counters::remove(cx, source, kind, 1);
-        }
-        pay_exert_and_tappers(cx, player, source, &whole, &[], &mut tapped);
-        ops::tap_together_with(cx, &mut tapped, &[], player);
-        if whole.sacrifice_self {
-            ops::sacrifice(cx, player, &[source]);
-        }
-        if whole.discard_at_random > 0 {
-            let random = choose_discards_mode(cx, player, source, &whole, None, &[], false, true)?;
-            pay_discards(cx, &random);
-        }
-        Ok(())
-    })();
-    crate::takeback::committing(cx.g, false);
-    paid?;
+    let helpers = Helpers { purpose: special_action_paying(cx, source, ability, def), life: life + whole.life, ..Helpers::NONE };
+    let scope = PaymentScope::SpecialAction { asker: Asker::ability(source, player, instance, by) };
+    pay_bill(cx, &Bill { life, x: x.unwrap_or(0), ..Bill::of(player, source, scope, &whole, mana, &helpers) })?;
     if let Some(n) = x {
         cx.st().update_obj(source, |o| o.x = n);
     }
@@ -368,7 +312,7 @@ pub(crate) fn player_special_action_options(cx: &Cx, player: PlayerId, options: 
         let OwnSpecialAction { source, ability, .. } = action;
         let Some(def) = activated(cx, ability) else { continue };
         let whole = special_action_whole_cost(cx, cx.cards(), source, ability, def);
-        if !can_pay_other_as(cx, source, player, &whole, Judged::Activation, None, None) {
+        if !can_pay_other_as(cx, &Asker::ability(source, player, AbilityInstance::new(ability, Acquired::OWN), None), &whole, Judged::Activation, None) {
             continue;
         }
         // An {X} is judged at the least it may be announced as (CR 107.3a); mana of any color pays for it where an effect
@@ -391,7 +335,7 @@ pub(crate) fn player_special_action_options(cx: &Cx, player: PlayerId, options: 
 pub(crate) fn player_special_action(cx: &mut Cx, player: PlayerId, n: u8) -> R<()> {
     let Some(&OwnSpecialAction { source, ability, about, effect, timing: SpecialActionTiming::Priority }) = own_special_actions(cx, cx.cards(), player).get(usize::from(n)) else { return Err(Stop::Cancel) };
     let named = [about];
-    special_action(cx, player, source, ability, None, if about == Target::None { &[] } else { &named })?;
+    special_action(cx, player, source, AbilityInstance::new(ability, Acquired::OWN), None, if about == Target::None { &[] } else { &named })?;
     if let Some(effect) = effect
         && let Some(at) = cx.s().delayed.iter().position(|d| d.unless == Some(effect.timestamp))
     {
@@ -413,7 +357,8 @@ pub(crate) fn take_mana_special_action(cx: &mut Cx, player: PlayerId, source: Ob
     if !can_pay_life(cx, player, def.cost.life) {
         return Err(Stop::Cancel);
     }
-    ops::pay_life(cx, player, life_paid(def.cost.life));
+    let scope = PaymentScope::SpecialAction { asker: Asker::ability(source, player, AbilityInstance::new(ability, Acquired::OWN), None) };
+    pay_bill(cx, &Bill::of(player, source, scope, &def.cost, ManaCost::ZERO, &Helpers::NONE))?;
     if held {
         crate::library_visibility::release(cx);
     }

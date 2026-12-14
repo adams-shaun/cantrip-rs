@@ -166,18 +166,9 @@ pub(super) fn behold_types(cx: &Cx, have: &[ObjectId], n: u8) -> Vec<Subtype> {
     Subtype::CREATURE_TYPES.into_iter().filter(|&t| chars.iter().filter(|c| c.has_subtype(t)).count() >= n as usize).collect()
 }
 
-/// Chooses what a cost beholds (CR 701.4a, 601.2h), always asked, even when the choice is forced.
-pub(crate) fn choose_behold(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost) -> R<Vec<ObjectId>> {
-    Ok(choose_behold_of(cx, player, source, cost)?.0)
-}
-
-/// `choose_behold`, and the creature type chosen first where the cost names one (`Cost::behold_type`, CR 601.2b-c): of the
-/// types `n` of the cards it may behold share, always asked. The cards beheld all have it.
-fn choose_behold_of(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost) -> R<(Vec<ObjectId>, Option<Subtype>)> {
-    choose_behold_apart(cx, player, source, cost, &[], &[], None)
-}
-
-/// `choose_behold_of` within a payment: none of `taken`, what the payment's other parts paid with, is exiled again (CR 118.3),
+/// Chooses what a cost beholds (CR 701.4a, 601.2h), always asked, even when the choice is forced, and the creature type chosen first
+/// where the cost names one (`Cost::behold_type`, CR 601.2b-c): of the types `n` of the cards it may behold share, always asked.
+/// The cards beheld all have it. None of `taken`, what the payment's other parts paid with, is exiled again (CR 118.3),
 /// and none of `moving`, what its parts still to be carried out at the commit will move (`Deferred::moving`), is there to
 /// behold.
 pub(super) fn choose_behold_apart(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, taken: &[ObjectId], moving: &[ObjectId], by: Option<Linked>) -> R<(Vec<ObjectId>, Option<Subtype>)> {
@@ -332,10 +323,6 @@ pub(super) fn counters_among_payable(cx: &Cx, source: ObjectId, controller: Play
 
 /// Chooses the counters a cost removes from among permanents (CR 601.2h), always asked, even when the choice is forced. Too
 /// few left (some gone since the action was offered) is a cost that can't be paid, and the spell or ability is taken back.
-pub(crate) fn choose_counters_among(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost) -> R<Vec<(ObjectId, CounterKind, u32)>> {
-    choose_counters_among_by(cx, player, source, cost, None)
-}
-
 pub(super) fn choose_counters_among_by(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, by: Option<Linked>) -> R<Vec<(ObjectId, CounterKind, u32)>> {
     let Some(among) = cost.remove_counters_among else { return Ok(Vec::new()) };
     let total = among.count;
@@ -356,21 +343,6 @@ pub(crate) fn pay_counters_among(cx: &mut Cx, taken: &[(ObjectId, CounterKind, u
     }
 }
 
-/// Pays `{T}` on a cost's source (CR 602.2b, 601.2h): tapped now, before any other part of the cost moves it. When the cost also
-/// taps other permanents (`cost.tap_permanents`, or `others`: the creatures of a tap-creatures cost) they are tapped at once,
-/// so its `Event::Tapped` waits to be announced in their batch (CR 603.2c) and the source is returned as pending; otherwise it is
-/// announced here and nothing is pending.
-pub(crate) fn tap_source(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, others: bool) -> Vec<ObjectId> {
-    if !cost.tap {
-        return Vec::new();
-    }
-    if !(cost.tap_permanents || others) {
-        ops::tap(cx, source, player);
-        return Vec::new();
-    }
-    if ops::tap_quietly(cx, source) { vec![source] } else { Vec::new() }
-}
-
 /// The creature type `source` chose in secret as the text `by` (its own, if none) and who chose it, while it is still the
 /// permanent that chose it, not one that has left the battlefield (CR 607.2d, 400.7).
 pub(super) fn secret_type_of(cx: &Cx, source: ObjectId, by: Option<Linked>) -> Option<(Subtype, PlayerId)> {
@@ -378,20 +350,6 @@ pub(super) fn secret_type_of(cx: &Cx, source: ObjectId, by: Option<Linked>) -> O
         return None;
     }
     cx.s().secret_subtype(by.unwrap_or_else(|| cx.text_linked(source)))
-}
-
-/// Pays the exert and tap-creatures parts of a cost.
-pub(crate) fn pay_exert_and_tappers(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, tappers: &[ObjectId], pending: &mut Vec<ObjectId>) {
-    if cost.exert {
-        ops::exert(cx, source, player);
-    }
-    if cost.unattach_self {
-        ops::unattach(cx, source);
-    }
-    // Nothing to announce with, when there are none: the cost's `{T}` waits for its other taps (`tap_source`).
-    if !tappers.is_empty() {
-        ops::tap_together_with(cx, pending, tappers, player);
-    }
 }
 
 /// Whether `hand` holds the cards `discards` asks, each card paying one instruction (CR 601.2h): a matching of the
@@ -443,33 +401,23 @@ pub(crate) struct Discarding {
 
 /// Chooses the cards a cost discards (CR 601.2h), always asked, even when the choice is forced: one question for each of
 /// its instructions (`Discards::parts`), those that name a characteristic first, each from the cards the ones before left
-/// (retrace's land card, then escalate's card). A choice that leaves a later instruction too few cards can't pay the cost,
-/// and is taken back (CR 601.2h, 734.1).
-pub(crate) fn choose_discards(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, by: Option<Linked>) -> R<Discarding> {
-    choose_discards_mode(cx, player, source, cost, by, &[], true, false)
-}
-
-pub(super) fn choose_discards_apart(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, by: Option<Linked>, taken: &[ObjectId]) -> R<Discarding> {
-    choose_discards_mode(cx, player, source, cost, by, taken, true, true)
-}
-
-/// Special actions select/pay their ordinary discards first, and their random discards after all other costs.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn choose_discards_mode(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, by: Option<Linked>, taken: &[ObjectId], ordinary: bool, random: bool) -> R<Discarding> {
+/// (retrace's land card, then escalate's card), and none of `taken`, what the payment's other parts paid with (CR 118.3). A choice
+/// that leaves a later instruction too few cards can't pay the cost, and is taken back (CR 601.2h, 734.1).
+pub(crate) fn choose_discards_apart(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, by: Option<Linked>, taken: &[ObjectId]) -> R<Discarding> {
     if !cost.components.is_empty() {
         let mut parts = Vec::new();
         atomic_costs(cost, &mut parts);
         let mut out = Discarding::default();
         for part in parts {
             let used: Vec<ObjectId> = taken.iter().chain(&out.cards).copied().collect();
-            let chosen = choose_discards_mode(cx, player, source, part, by, &used, ordinary, random)?;
+            let chosen = choose_discards_apart(cx, player, source, part, by, &used)?;
             out.cards.extend(chosen.cards);
             out.paying.extend(chosen.paying);
         }
         return Ok(out);
     }
     // "Discard your hand" (CR 701.9) chooses nothing: every card in it, the source (on the stack by now) not among them.
-    if ordinary && cost.discard_hand {
+    if cost.discard_hand {
         if cx.s().zone(Zone::hand(player)).iter().any(|id| taken.contains(id)) { return Err(Stop::Cancel); }
         return Ok(Discarding { cards: cx.s().zone(Zone::hand(player)).iter().copied().filter(|&c| c != source).collect(), paying: Vec::new() });
     }
@@ -477,7 +425,7 @@ pub(crate) fn choose_discards_mode(cx: &mut Cx, player: PlayerId, source: Object
     // None that moves with the permanent whose entering asks this (CR 614.13a).
     let hand: Vec<ObjectId> = cx.s().zone(Zone::hand(player)).iter().copied().filter(|&c| !crate::ops::moves_already(cx, c)).collect();
     let mut out = Discarding::default();
-    for (n, filter) in cost.discard.parts().filter(|_| ordinary) {
+    for (n, filter) in cost.discard.parts() {
         let eligible: Vec<ObjectId> =
             hand.iter().copied().filter(|&c| c != source && !taken.contains(&c) && !out.cards.contains(&c) && filter.is_none_or(|f| f(cx, &asker, c))).collect();
         if eligible.len() < n as usize {
@@ -490,7 +438,7 @@ pub(crate) fn choose_discards_mode(cx: &mut Cx, player: PlayerId, source: Object
         }
         out.cards.extend(cards);
     }
-    if random && cost.discard_at_random > 0 {
+    if cost.discard_at_random > 0 {
         let mut eligible: Vec<ObjectId> = hand.iter().copied().filter(|&c| c != source && !taken.contains(&c) && !out.cards.contains(&c)).collect();
         let n = cost.discard_at_random as usize;
         if eligible.len() < n { return Err(Stop::Cancel); }
@@ -561,10 +509,6 @@ const OF_ONE_GRAVEYARD: Part = select::part(&(of_one_graveyard as SelectFn), 0, 
 
 /// Chooses the number of cards a cost exiles from the graveyard (escape's; CR 601.2h), always asked, even when the choice is
 /// forced. One card pays one cost (CR 118.3): none another part of the same payment took (`taken`) may be chosen.
-pub(crate) fn choose_exiles(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, taken: &[ObjectId]) -> R<Vec<ObjectId>> {
-    choose_exiles_by(cx, player, source, cost, taken, None)
-}
-
 pub(super) fn choose_exiles_by(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, taken: &[ObjectId], by: Option<Linked>) -> R<Vec<ObjectId>> {
     let mut out = Vec::new();
     if cost.exile_from_graveyard > 0 {
@@ -817,15 +761,6 @@ pub(crate) fn pay_life_and_counters(cx: &mut Cx, player: PlayerId, source: Objec
     if let Some((kind, n)) = cost.put_counters {
         counters::put(cx, source, kind, n as i32, player, counters::How::Cost); // a counter count is an i32 everywhere in the engine
     }
-}
-
-/// The kind of counter a cost that removes a counter of any kind takes from the source (CR 118.3): the only kind it has,
-/// or the payer's choice among several, made as the cost is chosen.
-pub(crate) fn choose_counter_kind(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost) -> R<Option<CounterKind>> {
-    if !cost.remove_any_counter {
-        return Ok(None);
-    }
-    counters::choose_kind(cx, player, source, source, true)
 }
 
 /// The other cards of `player`'s hand that could pay "exile any number of [white] cards from your hand" (`ExileFromHandForLess`).
