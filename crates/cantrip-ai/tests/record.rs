@@ -24,8 +24,11 @@ const MODES: [InfoMode; 3] = [InfoMode::Full, InfoMode::Decklist, InfoMode::Hidd
 /// sacrifices past 255 (`ulamog-the-defiler-annihilates-past-255-counters-and-permanents`), the cards discarded to hand
 /// size from a hand of 267, the targets of an "any number" slot among 730 creatures and a craft's materials among as many
 /// (the past-255 scenarios `scenarios_that_once_failed_record` lists): every pick of the answer that falls past the first
-/// options of its step.
-const EXPECTED: [&str; 5] = [
+/// options of its step. A play taken where the naive guess reads it as unpayable (`looks_payable`), which the AI never tries
+/// and so has no place for (`ask_of`): a player may take any play offered and pay it
+/// (`songcrafter-mages-harmonize-casts-spoils-of-war-for-its-defined-x-with-ashling-rimebounds-mana-tapping-nothing`).
+const EXPECTED: [&str; 6] = [
+    "Priority/taken where it looks unpayable",
     "ChooseSubtype/chosen option cut by the cap",
     "ChooseCards/chosen option cut by the cap",
     "DiscardToHandSize/chosen option cut by the cap",

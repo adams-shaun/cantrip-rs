@@ -427,7 +427,16 @@ pub fn record_distilled(
         let Some(factored) =
             factored_name(&game, answer).or_else(|| answering.factored(&request, answer, x))
         else {
-            fail(&kind, "not factored");
+            // A play taken that the naive guess reads as unpayable (`looks_payable`): the AI tries only what looks payable
+            // (`ask_of`), so its observation has no place for it, though a player may take any play offered and pay it.
+            let unlit = match (&request.kind, answer) {
+                (RequestKind::Priority { options }, Answer::Act(a)) => options
+                    .iter()
+                    .find(|o| (o.kind, o.source, o.index, o.granted_by, o.paid_by) == (a.kind, a.source, a.index, a.granted_by, a.paid_by))
+                    .is_some_and(|o| !looks_payable(&Advice::new(&game), request.player, o)),
+                _ => false,
+            };
+            fail(&kind, if unlit { "taken where it looks unpayable" } else { "not factored" });
             continue;
         };
         let names: Vec<String> = match &factored {
