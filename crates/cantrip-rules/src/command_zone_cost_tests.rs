@@ -117,7 +117,7 @@ fn give(game: &mut Game, mana: &[(Mana, u32)]) {
 fn options(g: &mut Game) -> Vec<ActionOption> {
     g.run();
     match &g.pending().expect("priority").kind {
-        RequestKind::Priority { options } => options.clone(),
+        RequestKind::Priority { options } => options.iter().filter(|o| o.looks.worth_trying()).cloned().collect(),
         other => panic!("{other:?}"),
     }
 }

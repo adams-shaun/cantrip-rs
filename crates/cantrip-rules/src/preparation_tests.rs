@@ -201,6 +201,7 @@ fn an_unpayable_prepare_copy_is_not_offered_and_keeps_its_designation() {
     g.state.update_obj(land, |o| o.tapped = true);
     refresh_priority(&mut g);
     let RequestKind::Priority { options } = &g.pending().unwrap().kind else { panic!() };
+    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
     assert!(!options.iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(copy)));
     assert!(g.state.obj(source).prepared);
     assert_eq!(g.state.zone(Zone::exile(YOU)), &[copy]);

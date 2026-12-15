@@ -1654,7 +1654,8 @@ Bot1.Battlefield.Ornithopter.Power = 0
     fn choose(prompt: &PromptPayload, allow_cast: &mut bool) -> AnswerPayload {
         match prompt {
             PromptPayload::PriorityPromptMessage(p) => {
-                let pick = |kind: ActionKindView, quiet: bool| p.options.iter().find(|o| o.kind == kind && (!quiet || !AutoMana::is(o)));
+                // What a client lights up: every play is offered whatever it costs, and says whether it looks payable.
+                let pick = |kind: ActionKindView, quiet: bool| p.options.iter().find(|o| o.affordable && o.kind == kind && (!quiet || !AutoMana::is(o)));
                 match pick(ActionKindView::PlayLand, false).or(pick(ActionKindView::CastSpell, false).filter(|_| *allow_cast)).or(pick(ActionKindView::ActivateAbility, true)) {
                     Some(o) => AnswerPayload::TakeActionAnswer(TakeActionAnswer::take(o)),
                     None => AnswerPayload::PassAnswer(PassAnswer {}),
@@ -2370,7 +2371,7 @@ Bot1.Battlefield.Ornithopter.Power = 0
             let named = |h: ViewHandle| step["Views"]["1"]["Objects"].as_array().unwrap().iter().any(|o| o["Handle"] == json!(h) && o["Name"] == name);
             if seat == 1
                 && let PromptPayload::PriorityPromptMessage(p) = &prompt
-                && let Some(mana) = p.options.iter().find(|o| AutoMana::is(o) && named(o.source))
+                && let Some(mana) = p.options.iter().find(|o| o.affordable && AutoMana::is(o) && named(o.source))
             {
                 let mut answer = TakeActionAnswer::take(mana);
                 answer.color = mana.color_choices.contains(&ColorView::Green).then_some(ColorView::Green);
@@ -2490,8 +2491,8 @@ Bot1.Battlefield.Ornithopter.Power = 0
 
     /// Companion (CR 103.2b, 702.139a, 116.2g): North chose Lurrus of the Dream-Den as its companion at deck building, and
     /// its deck - a Black Lotus and Islands - fulfils its condition, so it is revealed before the game with nothing asked: South
-    /// sees it in North's sideboard, alone of it. Once the Lotus is out North is offered `TakeCompanion` for {3}, and taking it
-    /// puts Lurrus into North's hand; it is offered no more.
+    /// sees it in North's sideboard, alone of it. Once the Lotus is out North's `TakeCompanion` for {3} looks payable, and taking
+    /// it puts Lurrus into North's hand; it is offered no more.
     #[test]
     fn a_revealed_companion_is_shown_to_both_seats_and_taken_for_three() {
         let mut dealt = deal(&["Black Lotus"], "Island", 30);
@@ -2508,7 +2509,7 @@ Bot1.Battlefield.Ornithopter.Power = 0
             let (id, seat) = (r["RequestId"].as_u64().unwrap() as u32, r["Seat"].as_i64().unwrap() as i32);
             assert!(!matches!(prompt, PromptPayload::ChooseCardsPromptMessage(_)), "nothing is asked of a companion");
             let answer = match &prompt {
-                PromptPayload::PriorityPromptMessage(p) if seat == 1 && p.options.iter().any(|o| o.kind == ActionKindView::TakeCompanion) => {
+                PromptPayload::PriorityPromptMessage(p) if seat == 1 && p.options.iter().any(|o| o.kind == ActionKindView::TakeCompanion && o.affordable) => {
                     assert!(!taken, "offered only once");
                     let take = p.options.iter().find(|o| o.kind == ActionKindView::TakeCompanion).unwrap();
                     assert_eq!(take.description, "{3}: Put Lurrus of the Dream-Den in hand.");

@@ -105,7 +105,7 @@ fn next(g: &mut Game) -> Request {
 
 fn options(g: &mut Game) -> Vec<ActionOption> {
     match next(g).kind {
-        RequestKind::Priority { options } => options,
+        RequestKind::Priority { options } => options.into_iter().filter(|o| o.looks.worth_trying()).collect(),
         other => panic!("expected priority, got {other:?}"),
     }
 }

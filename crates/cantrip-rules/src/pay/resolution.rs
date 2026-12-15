@@ -442,7 +442,7 @@ fn asking(cx: &Cx, payer: PlayerId, source: ObjectId) -> Asker {
 
 /// Whether the parts of a resolution's cost other than mana and life could be paid now (CR 118.3), `x` the X chosen: the
 /// parts that name the source ("tap this", "sacrifice this", "discard this card") only while it is where they need it and
-/// its payer's, and the rest as an activated ability's cost is judged (`can_pay_activation`). {T} here is no activated
+/// its payer's, and the rest as an activated ability's cost is judged (`activation_payable_by`). {T} here is no activated
 /// ability's, so summoning sickness (CR 302.6) has no say. "Exile it" takes a card from any graveyard: a creature the payer
 /// controlled dies into its owner's (CR 404.1, 400.3), and the payer exiles it there.
 ///

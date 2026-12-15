@@ -9,7 +9,7 @@
 //! permanent is sacrificed, so the ability resolves with the type of a permanent that is gone (CR 608.2h). Each permanent keeps
 //! its own (the card's ruling), and every answer is round-tripped by `Game::verify`.
 
-use crate::actions::priority_options;
+use crate::actions::payable_options;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
@@ -116,7 +116,7 @@ fn resolve(g: &mut Game, answer: Subtype) {
 }
 
 fn offered(g: &mut Game, player: PlayerId, source: ObjectId, index: u8) -> Option<ActionOption> {
-    priority_options(&mut cx(g), player).into_iter().find(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(source) && o.index == index)
+    payable_options(&mut cx(g), player).into_iter().find(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(source) && o.index == index)
 }
 
 /// Activates `index` of `source`, paying what is asked, and leaves the ability on the stack.
@@ -206,7 +206,7 @@ fn another_player_who_gains_control_cannot_reveal() {
     let c = chooser(&mut g);
     choose(&mut g, c, Subtype::Goblin);
     g.state.update_obj(c, |o| o.controller = THEM);
-    assert!(priority_options(&mut cx(&mut g), THEM).iter().all(|o| !(o.source == Some(c) && o.index == REVEAL)), "not theirs to reveal");
+    assert!(payable_options(&mut cx(&mut g), THEM).iter().all(|o| !(o.source == Some(c) && o.index == REVEAL)), "not theirs to reveal");
     g.state.update_obj(c, |o| o.controller = YOU);
     assert!(offered(&mut g, YOU, c, REVEAL).is_some(), "theirs only for as long as they chose it");
 }

@@ -3,7 +3,7 @@
 //! as the total cost is determined (CR 601.2f by way of 602.2b) and is the ability's X on the stack; and the ability is
 //! offered only where the cost at that X could be paid. Reflecting Mirror's scenarios show one that reads its target.
 
-use crate::actions::priority_options;
+use crate::actions::payable_options;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
@@ -82,7 +82,7 @@ fn add_mana(g: &mut Game, pool: &[Mana]) {
 
 fn offered(g: &mut Game, source: ObjectId) -> bool {
     let mut cx = Cx { g, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
-    priority_options(&mut cx, YOU).iter().any(|o| o.source == Some(source))
+    payable_options(&mut cx, YOU).iter().any(|o| o.source == Some(source))
 }
 
 fn next(g: &mut Game) -> Request {

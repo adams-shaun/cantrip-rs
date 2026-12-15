@@ -3,7 +3,7 @@
 //! works on spells alone ("creature spells you control are Spirits", the spell clause of Arcane Adaptation, Conspiracy and
 //! Maskwood Nexus) makes a creature card in a hand a Spirit spell once it would be cast, though not where it is.
 
-use crate::actions::{priority_options, stack_item};
+use crate::actions::{payable_options, stack_item};
 use crate::cast::ways::cast_ways_during_resolution;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
@@ -168,7 +168,7 @@ fn cx(game: &mut Game) -> Cx<'_> {
 /// Whether you are offered to cast the bear with priority.
 fn offered(permanents: &[&'static CardDef], active: PlayerId) -> bool {
     let (mut game, bear) = game(permanents, active);
-    priority_options(&mut cx(&mut game), YOU).iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(bear))
+    payable_options(&mut cx(&mut game), YOU).iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(bear))
 }
 
 /// Whether an effect of yours resolving could cast the bear (CR 608.2g) without paying its mana cost.
@@ -212,7 +212,7 @@ fn a_ban_on_spells_reads_the_spell_the_card_would_be() {
 /// Whether you are offered to cast the cub, which costs {1}, with no mana, in your main phase.
 fn cub_offered(permanents: &[&'static CardDef]) -> bool {
     let (mut game, cub) = game_with(&CUB, permanents, YOU);
-    priority_options(&mut cx(&mut game), YOU).iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(cub))
+    payable_options(&mut cx(&mut game), YOU).iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(cub))
 }
 
 /// CR 118.9, 601.2b, 601.3e: "You may cast Spirit spells without paying their mana costs" lets the cub, a Spirit as your
@@ -234,7 +234,7 @@ fn a_cost_change_reads_the_spell_the_card_would_be() {
 /// The ways you are offered to cast the roller by with priority: whether for its mana cost, and whether for nothing.
 fn roller_offered(permanents: &[&'static CardDef]) -> (bool, bool) {
     let (mut game, roller) = game_with(&ROLLER, permanents, YOU);
-    let options = priority_options(&mut cx(&mut game), YOU);
+    let options = payable_options(&mut cx(&mut game), YOU);
     let cast = |free: bool| options.iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(roller) && o.paid_by.is_some() == free);
     (cast(false), cast(true))
 }

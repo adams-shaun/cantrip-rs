@@ -3,7 +3,7 @@
 //! {C} (CR 106.1b: colorless is a type); mana as though it were of any color does not (no color stands for colorless). No
 //! card in content has {C} in its mana cost, so North Star's scenarios, which hold the rest, cannot show it.
 
-use crate::actions::priority_options;
+use crate::actions::payable_options;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 
@@ -56,7 +56,7 @@ fn offered(rule: Option<u8>) -> bool {
         t.priority = YOU;
         t.set_step(Step::PrecombatMain);
     });
-    priority_options(&mut cx(&mut game), YOU).iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card))
+    payable_options(&mut cx(&mut game), YOU).iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card))
 }
 
 /// CR 609.4b, 106.1b: red pays the {U} and the {C} of the mana cost as mana of any type, only the {U} as though of any color,

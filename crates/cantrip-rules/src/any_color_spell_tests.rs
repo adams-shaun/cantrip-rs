@@ -7,7 +7,7 @@
 //! A permission to cast a card that says as much of that spell (`PlayGrant::any_color`, Robber of the Rich's), offered for a
 //! spell with {C} in its mana cost: no card in content has one, so Robber's scenario holds the {C} of a kicker, as it is paid.
 
-use crate::actions::priority_options;
+use crate::actions::payable_options;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 
@@ -73,7 +73,7 @@ fn offered(oath: bool) -> Vec<u8> {
         t.set_step(Step::PrecombatMain);
     });
     let mut ways: Vec<u8> =
-        priority_options(&mut cx(&mut game), YOU).iter().filter(|o| o.kind == ActionKind::CastSpell && o.source == Some(card)).map(|o| o.index).collect();
+        payable_options(&mut cx(&mut game), YOU).iter().filter(|o| o.kind == ActionKind::CastSpell && o.source == Some(card)).map(|o| o.index).collect();
     ways.sort_unstable();
     ways
 }
@@ -107,7 +107,7 @@ fn offered_from_exile(grant: PlayGrant, pool: [u32; 6]) -> bool {
         t.priority = YOU;
         t.set_step(Step::PrecombatMain);
     });
-    priority_options(&mut cx(&mut game), YOU).iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card))
+    payable_options(&mut cx(&mut game), YOU).iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card))
 }
 
 /// CR 609.4b, 105.2a: as though it were mana of any color, red pays {U} but not {C}, which no color stands for; colorless
@@ -169,7 +169,7 @@ fn offered_from_hand(spell: &'static CardDef, on_battlefield: &[&'static CardDef
         t.priority = YOU;
         t.set_step(Step::PrecombatMain);
     });
-    priority_options(&mut cx(&mut game), YOU).iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card))
+    payable_options(&mut cx(&mut game), YOU).iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card))
 }
 
 /// CR 609.4b: "mana of any type can be spent to cast creature spells" (Vizier of the Menagerie): red mana pays {U} and {C}

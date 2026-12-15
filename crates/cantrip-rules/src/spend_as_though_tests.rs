@@ -3,7 +3,7 @@
 //! controller, and two such rules where one satisfies the other (CR 609.4a). Sunglasses of Urza's scenarios hold the
 //! payments themselves, unit by unit.
 
-use crate::actions::priority_options;
+use crate::actions::payable_options;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 
@@ -67,7 +67,7 @@ fn offered(spell: &'static CardDef, yours: &[&'static CardDef], theirs: &[&'stat
         t.priority = YOU;
         t.set_step(Step::PrecombatMain);
     });
-    priority_options(&mut cx(&mut game), YOU).iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card))
+    payable_options(&mut cx(&mut game), YOU).iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card))
 }
 
 const W: [u32; 6] = [1, 0, 0, 0, 0, 0];

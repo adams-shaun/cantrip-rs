@@ -2,7 +2,7 @@
 //! cards: a cloaked permanent is a nameless 2/2 creature with ward {2} (CR 701.58a), turned face up for its card's mana
 //! cost if it is a creature card (CR 701.58b), and a cloaked instant or sorcery stays face down (CR 701.58g).
 
-use crate::actions::priority_options;
+use crate::actions::payable_options;
 use crate::{Cx, Game, Setup, ops};
 use cantrip_api::*;
 
@@ -53,7 +53,7 @@ fn has_ward(cx: &Cx, id: ObjectId) -> bool {
 
 /// Whether `YOU` are offered turning `id` face up (CR 701.58b), a special action they can afford.
 fn offered_face_up(cx: &mut Cx, id: ObjectId) -> bool {
-    priority_options(cx, YOU).iter().any(|o| {
+    payable_options(cx, YOU).iter().any(|o| {
         o.kind == ActionKind::ActivateAbility
             && o.source == Some(id)
             && cx.chars(id).abilities().nth(o.index as usize).is_some_and(|a| cx.cards().turns_face_up(a))
@@ -116,7 +116,7 @@ fn a_cloaked_creature_card_is_turned_face_up_for_its_mana_cost_and_loses_ward() 
     cx.g.state.add_mana(YOU, Mana::C, 1, cloaked, None, ManaLasts::Step, false);
     assert!(offered_face_up(&mut cx, cloaked));
     // Its controller alone may (CR 701.58b).
-    assert!(!priority_options(&mut cx, THEM).iter().any(|o| o.source == Some(cloaked)));
+    assert!(!payable_options(&mut cx, THEM).iter().any(|o| o.source == Some(cloaked)));
     ops::turn_face_up(&mut cx, cloaked, YOU);
     assert!(!cx.s().obj(cloaked).face_down);
     assert_eq!(cx.chars(cloaked).name, "Cloak Test Beast");

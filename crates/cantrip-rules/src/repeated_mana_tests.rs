@@ -319,7 +319,7 @@ fn a_limit_of_activations_each_turn_bounds_it() {
 fn what_it_has_been_activated_this_turn_comes_off_its_limit() {
     let (mut g, source) = board(&[&GREEN, &GREEN, &GREEN]);
     let cinder = put(&mut g, &CINDER);
-    let offered = |g: &mut Game| crate::actions::priority_options(&mut cx(g), YOU).into_iter().any(|o| o.source == Some(cinder) && o.kind == ActionKind::ActivateAbility);
+    let offered = |g: &mut Game| crate::actions::payable_options(&mut cx(g), YOU).into_iter().any(|o| o.source == Some(cinder) && o.kind == ActionKind::ActivateAbility);
     for left in [3, 2, 1, 0] {
         for n in 1..=3 {
             let cost = "{B}".repeat(n);
@@ -398,7 +398,7 @@ fn a_permanent_kept_for_its_own_tap_still_makes_mana_that_does_not_tap_it() {
     for (moxen, payable) in [(1, false), (2, true)] {
         let (mut g, _) = board(&vec![&GREEN; moxen]);
         let priest = put(&mut g, &TAPPING_PRIEST);
-        let offered = crate::actions::priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(priest) && o.index == 2);
+        let offered = crate::actions::payable_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(priest) && o.index == 2);
         assert_eq!(offered, payable, "{moxen} Moxen");
     }
 }
@@ -410,7 +410,7 @@ fn a_permanent_kept_for_its_own_tap_is_neither_sacrificed_nor_tapped_to_pay_for_
     for (bodies, payable) in [(0, false), (1, true)] {
         let (mut g, _) = board(&vec![&PRIEST; bodies]);
         let kept = put(&mut g, &KEPT);
-        let offered = |index: u8| crate::actions::priority_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(kept) && o.index == index);
+        let offered = |index: u8| crate::actions::payable_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(kept) && o.index == index);
         assert_eq!([1, 2].map(offered), [false, payable], "{bodies} other creatures");
     }
 }

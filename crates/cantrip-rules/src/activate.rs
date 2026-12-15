@@ -24,7 +24,7 @@ use crate::mana::available::{
 use crate::pay::executor::{Bill, commit, Deferred, Later, Paid, pay_scheduled_costs, PaymentScope};
 use crate::pay::mana::{ability_payment, activation_any, Helpers, Paying, payment_for};
 use crate::pay::offer::{
-    activating, activation_takes, can_pay_activation, can_pay_activation_parts, imposed_payable, imposed_takes,
+    activating, activation_payable_by, activation_takes, can_pay_activation_parts, imposed_payable, imposed_takes,
     life_payable_fed, mana_feed, most_by_then, permanents_at_most, takes_a_permanent, variable_most,
 };
 use crate::pay::parts::{
@@ -331,8 +331,9 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, available: &std::cell
             let cost_asker = cost_asker(cx, player, id, &chars, index, ability, by, def, &whole);
             let payable_ways: Vec<bool> =
                 def.cost_choice.iter().map(|way| can_pay_activation_parts(cx, &cost_asker, &whole, &way.cost, activating(def))).collect();
-            let own_payable =
-                if def.cost_choice.is_empty() { can_pay_activation(cx, &cost_asker, &whole, activating(def)) } else { payable_ways.contains(&true) };
+            // Where its own cost is payable only once the mana abilities have been activated, the guess can't tell.
+            let own_by = if def.cost_choice.is_empty() { activation_payable_by(cx, &cost_asker, &whole, activating(def)) } else { payable_ways.contains(&true).then_some(true) };
+            let own_payable = own_by.is_some();
             // The additional costs static abilities apply to it (CR 118.8, 602.2b); a special action is no ability (CR 116.1). It is
             // offered whatever its costs, which are only how payable it looks (`ActionOption::looks`).
             let costed = if def.special_action { Costed::SpecialAction(id, ability) } else { Costed::Ability(id, ability, by) };
@@ -344,17 +345,56 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, available: &std::cell
             }
             // Whether its mana cost looks payable (CR 602.2b): advice, which a seat reads so as not to try it again and again.
             let owed = if def.special_action { special_action_cost(cx, player, id, ability, def) } else { def.cost.mana };
+            // Each cost a static ability lets the player pay rather than its activation cost (CR 118.9, 602.2b: Forge Anew's,
+            // Kili's {0} equip), made by that permanent (`ActionOption::paid_by`).
+            let alternatives: Vec<(Grant, ManaCost)> = if alternative_sources.is_empty() || def.special_action {
+                Vec::new()
+            } else {
+                // An alternative cost with no {X} for an ability whose X can't be 0 leaves no X to announce (CR 107.3a, 118.9).
+                // One that is the very cost the ability's own is - mana alone, the same mana - is that activation again.
+                let same = def.cost_choice.is_empty() && whole.is_mana_only();
+                static_rules::activation_alternatives(cx, &alternative_sources, player, id, def)
+                    .into_iter()
+                    .filter(|&(_, c)| !(same && c == owed) && !x_only_zero(def.x_cant_be_zero, def.cost.mana.x, c.x))
+                    .collect()
+            };
+            // "Sacrifice [the card that gives this ability]" (CR 201.5a, 701.21a): only with that permanent the player's, and
+            // one a static ability lets them sacrifice for it (CR 101.2, `may_sacrifice_for`). "Exile [it]" needs only that
+            // permanent, whoever controls it: no rule limits exiling to permanents the payer controls, as CR 701.21a does
+            // sacrificing (a Threatened creature's granted ability exiles its owner's Equipment). "Tap [it]" likewise, and
+            // only while it is untapped (CR 701.26a). Part of its own cost, which an alternative cost is paid rather than
+            // (CR 118.9).
+            let own_payable = own_payable
+                && (!def.cost.names_granter()
+                    || granted_by(cx, id, Some(&chars), index, ability, &givers).is_some_and(|g| {
+                        (!def.cost.sacrifice_granter
+                            || cx.s().obj(g.object).controller == player && may_sacrifice_for(cx, player, g.object, activating(def)))
+                            && !(def.cost.tap_granter && cx.s().obj(g.object).tapped)
+                    }));
+            // Its own cost, each way of paying it that could be paid but for its mana, as the mana and the life it comes to
+            // (what its Phyrexian symbols are judged beside): the way is chosen as the ability is announced (CR 601.2b by way
+            // of 602.2b), and its mana is part of the total that is then determined, what increases or reduces the cost
+            // applied to it (CR 601.2f), and paid with the rest (CR 601.2g-h). Offered if some way could be paid.
+            let own_costs = || {
+                (0..def.cost_choice.len().max(1)).filter_map(|i| match def.cost_choice.get(i) {
+                    None => own_payable.then_some((owed, whole.life)),
+                    Some(way) => (own_payable && payable_ways[i]).then(|| (owed.plus(&way.cost.mana), whole.life + way.cost.life)),
+                })
+            };
+            // Where none of its costs could be paid but for their mana - its own, with a way of paying it, or an alternative - it looks
+            // unpayable whatever mana there is, which is not judged (a tapped source's "{1}, {T}" ability).
+            let hopeless = !imposed || own_costs().next().is_none() && alternatives.is_empty();
             // An {X} is judged at the least it may be announced as (CR 107.3a, 601.2b): 0, or 1 where X can't be 0; one the text
             // defines, at what it is for the targets announced (CR 107.3c, `with_defined_x`). A printed
             // cost of no mana is judged too wherever something may add mana to it as the total cost is determined (CR 601.2f by
             // way of 602.2b): the ability's own cost change (Merseine's "Pay enchanted creature's mana cost"), or a permanent
             // that changes costs (Skyseer's Chariot's tax on a crew ability, Anointed Peacekeeper's). So is one with a way of
             // paying it in mana (Bloodthorn Flail's "Equip—Pay {3} or discard a card").
-            let judged = at_least_x(owed, def.x_cant_be_zero).mana_value() > 0
+            let judged = !hopeless && (at_least_x(owed, def.x_cant_be_zero).mana_value() > 0
                 || def.cost_choice.iter().any(|way| !way.cost.mana.is_zero())
                 || def.x_defined.is_some()
                 || def.cost_change.is_some()
-                || *changing.get_or_init(|| !cost_change_sources(cx).is_empty());
+                || *changing.get_or_init(|| !cost_change_sources(cx).is_empty()));
             // What pays for it (`activation_available`), its waterbend judged at the least X may be announced as, and the
             // creatures an ability that lets them pay its mana may tap (Heirloom Epic's).
             let own = judged
@@ -436,42 +476,6 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, available: &std::cell
             let judged = |a: &Available, cost: ManaCost, life: u32| {
                 if announced { some_activation(cx, a, &asker, def, ability, x_mana, cost, &|c, t| covered(a, c, life, t)) } else { covered(a, cost, life, &[]) }
             };
-            // Each cost a static ability lets the player pay rather than its activation cost (CR 118.9, 602.2b: Forge Anew's,
-            // Kili's {0} equip), made by that permanent (`ActionOption::paid_by`).
-            let alternatives: Vec<(Grant, ManaCost)> = if alternative_sources.is_empty() || def.special_action {
-                Vec::new()
-            } else {
-                // An alternative cost with no {X} for an ability whose X can't be 0 leaves no X to announce (CR 107.3a, 118.9).
-                // One that is the very cost the ability's own is - mana alone, the same mana - is that activation again.
-                let same = def.cost_choice.is_empty() && whole.is_mana_only();
-                static_rules::activation_alternatives(cx, &alternative_sources, player, id, def)
-                    .into_iter()
-                    .filter(|&(_, c)| !(same && c == owed) && !x_only_zero(def.x_cant_be_zero, def.cost.mana.x, c.x))
-                    .collect()
-            };
-            // "Sacrifice [the card that gives this ability]" (CR 201.5a, 701.21a): only with that permanent the player's, and
-            // one a static ability lets them sacrifice for it (CR 101.2, `may_sacrifice_for`). "Exile [it]" needs only that
-            // permanent, whoever controls it: no rule limits exiling to permanents the payer controls, as CR 701.21a does
-            // sacrificing (a Threatened creature's granted ability exiles its owner's Equipment). "Tap [it]" likewise, and
-            // only while it is untapped (CR 701.26a). Part of its own cost, which an alternative cost is paid rather than
-            // (CR 118.9).
-            let own_payable = own_payable
-                && (!def.cost.names_granter()
-                    || granted_by(cx, id, Some(&chars), index, ability, &givers).is_some_and(|g| {
-                        (!def.cost.sacrifice_granter
-                            || cx.s().obj(g.object).controller == player && may_sacrifice_for(cx, player, g.object, activating(def)))
-                            && !(def.cost.tap_granter && cx.s().obj(g.object).tapped)
-                    }));
-            // Its own cost, each way of paying it that could be paid but for its mana, as the mana and the life it comes to
-            // (what its Phyrexian symbols are judged beside): the way is chosen as the ability is announced (CR 601.2b by way
-            // of 602.2b), and its mana is part of the total that is then determined, what increases or reduces the cost
-            // applied to it (CR 601.2f), and paid with the rest (CR 601.2g-h). Offered if some way could be paid.
-            let own_costs = || {
-                (0..def.cost_choice.len().max(1)).filter_map(|i| match def.cost_choice.get(i) {
-                    None => own_payable.then_some((owed, whole.life)),
-                    Some(way) => (own_payable && payable_ways[i]).then(|| (owed.plus(&way.cost.mana), whole.life + way.cost.life)),
-                })
-            };
             let mut option = ActionOption { granted_by: granted_by(cx, id, Some(&chars), index, ability, &givers), ..ActionOption::on(ActionKind::ActivateAbility, id, index as u8) };
             // Its targets are judged as the very ability it is (`Asker::targeting`): which instance, worked out only for one
             // that targets.
@@ -515,6 +519,9 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, available: &std::cell
                     None if looks => Looks::Payable,
                     None => Looks::Unpayable,
                 };
+                if option.looks == Looks::Payable && paid_by.is_none() && own_by == Some(false) {
+                    option.looks = Looks::Unsure;
+                }
                 options.push(option);
             }
         }

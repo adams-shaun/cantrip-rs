@@ -158,7 +158,7 @@ fn meanwhile<T>(g: &mut Game, it: impl FnOnce(&mut Cx) -> T) -> T {
 fn casts(g: &mut Game, card: ObjectId) -> Vec<ActionOption> {
     g.run();
     match &g.pending().expect("a question").kind {
-        RequestKind::Priority { options } => options.iter().filter(|o| o.kind == ActionKind::CastSpell && o.source == Some(card)).cloned().collect(),
+        RequestKind::Priority { options } => options.iter().filter(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card)).cloned().collect(),
         other => panic!("not priority: {other:?}"),
     }
 }

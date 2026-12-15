@@ -111,7 +111,7 @@ fn pool(g: &mut Game, n: u32) {
         .add_mana(A, Mana::C, n, ObjectId::NONE, None, ManaLasts::Step, false);
 }
 fn options(g: &mut Game) -> Vec<ActionOption> {
-    crate::actions::priority_options(&mut cx(g), A)
+    crate::actions::payable_options(&mut cx(g), A)
 }
 fn next(g: &mut Game) -> Request {
     g.run();

@@ -242,6 +242,7 @@ fn next(g: &mut Game) -> Request {
 fn cast(g: &mut Game, card: ObjectId, granted: bool) -> ObjectId {
     let r = next(g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
+    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
     let option = options
         .iter()
         .find(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.granted_by.is_some() == granted && o.paid_by.is_none())
@@ -261,6 +262,7 @@ fn cast(g: &mut Game, card: ObjectId, granted: bool) -> ObjectId {
 fn cast_by(g: &mut Game, card: ObjectId, by: ObjectId) -> ObjectId {
     let r = next(g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
+    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
     let option = options
         .iter()
         .find(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.granted_by.is_some_and(|g| g.object == by))
@@ -551,6 +553,7 @@ fn give_a_way_once(g: &mut Game, giver: ObjectId, player: PlayerId, once: bool) 
 fn offered(g: &mut Game, card: ObjectId) -> Vec<Option<ObjectId>> {
     let r = next(g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
+    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
     options.iter().filter(|o| o.kind == ActionKind::CastSpell && o.source == Some(card)).map(|o| o.granted_by.map(|g| g.object)).collect()
 }
 
@@ -697,6 +700,7 @@ fn give_costed_way(g: &mut Game, giver: ObjectId, index: u8) {
 fn cast_choosing(g: &mut Game, card: ObjectId, choice: u8) -> bool {
     let r = next(g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
+    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
     let option = options.iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.granted_by.is_some()).expect("the cast is offered").clone();
     g.answer(r.id, r.player, Answer::Act(Action::of(&option))).expect("a legal answer");
     let mut asked = false;

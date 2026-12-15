@@ -27,12 +27,20 @@ pub(crate) fn can_pay_other(cx: &Cx, source: ObjectId, controller: PlayerId, cos
     can_pay_other_as(cx, &Asker::spell(source, controller), cost, Judged::Cast, Some(CostFor::Spell))
 }
 
-/// Whether the non-mana parts of an activated ability's cost could be paid (CR 602.2b, 118.3): an activation that cannot
-/// be is not offered at all. Its source stays where it is as the cost is paid, so it may be what the cost chooses (a
-/// permanent that beholds itself, CR 701.4a). `paid` is what the cost is paid for (`activating`): `None` for a cost paid as
-/// a spell or ability resolves, judged as an activation's is.
-pub(crate) fn can_pay_activation(cx: &Cx, asker: &Asker, cost: &Cost, paid: Option<CostFor>) -> bool {
-    can_pay_other_as(cx, asker, cost, Judged::Activation, paid)
+/// Whether the non-mana parts of an activated ability's cost could be paid (CR 602.2b, 118.3), for the offer's guess
+/// (`ActionOption::looks`): `Some(true)` as things stand, `Some(false)` only once the mana abilities activated to pay its mana
+/// have been, which can't be told without trying (`payable_by_then`), and `None` not at all. Its source stays where it is as
+/// the cost is paid, so it may be what the cost chooses (a permanent that beholds itself, CR 701.4a). `paid` is what the cost
+/// is paid for (`activating`): `None` for a cost paid as a spell or ability resolves, judged as an activation's is.
+pub(crate) fn activation_payable_by(cx: &Cx, asker: &Asker, cost: &Cost, paid: Option<CostFor>) -> Option<bool> {
+    let judged = Judged::Activation;
+    if can_pay_other_judged(cx, asker, cost, judged, paid, true, false, None) || payable_after_life(cx, asker, cost, judged, paid, true, None) {
+        Some(true)
+    } else if payable_by_then(cx, asker, &[cost], judged, paid, true) {
+        Some(false)
+    } else {
+        None
+    }
 }
 
 /// What the cost of an ability that isn't a mana ability is paid for, as the static abilities that forbid some payments

@@ -227,15 +227,16 @@ fn answer(g: &mut Game, r: &Request, a: Answer) -> Request {
     next(g)
 }
 
-fn options(r: &Request) -> &[ActionOption] {
+/// The options `r` offers that look payable (`ActionOption::looks`): what a client lights up.
+fn options(r: &Request) -> Vec<&ActionOption> {
     match &r.kind {
-        RequestKind::Priority { options } | RequestKind::PayCosts { options, .. } => options,
+        RequestKind::Priority { options } | RequestKind::PayCosts { options, .. } => options.iter().filter(|o| o.looks.worth_trying()).collect(),
         other => panic!("no options are offered: {other:?}"),
     }
 }
 
 fn activations(r: &Request, source: ObjectId) -> Vec<&ActionOption> {
-    options(r).iter().filter(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(source)).collect()
+    options(r).into_iter().filter(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(source)).collect()
 }
 
 /// How `id` has each of its abilities now, by the index it is offered as.
@@ -340,7 +341,7 @@ fn a_lent_mana_ability_is_paid_as_one_of_those_while_paying_for_something_else()
         let cub = put(&mut g, &CUB, YOU, Zone::hand(YOU));
         mana(&mut g, Mana::W, 1);
         let r = next(&mut g);
-        let cast = options(&r).iter().find(|o| o.source == Some(cub)).cloned();
+        let cast = options(&r).into_iter().find(|o| o.source == Some(cub)).cloned();
         assert_eq!(cast.is_some(), by_hunter, "{{W}} makes {{G}} only through the Hunter's own lending");
         assert_eq!(!activations(&r, holder).is_empty(), by_hunter);
         let Some(cast) = cast else { continue };

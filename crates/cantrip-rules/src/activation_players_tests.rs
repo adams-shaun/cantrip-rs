@@ -1,7 +1,7 @@
 //! CR 602.2, 113.8, 605.3 and 302.6: explicit activators change permission, not the source's controller or costs.
 //! Printed users: Armageddon Clock, Clergy of the Holy Nimbus, Personal Incarnation and Land's Edge.
 use super::*;
-use crate::actions::priority_options;
+use crate::actions::payable_options;
 use crate::mana::available::available_as;
 use crate::pay::window::{activate_mana, mana_options_while_paying};
 use crate::Game as RulesGame;
@@ -69,7 +69,7 @@ fn put(g:&mut RulesGame, def:&'static CardDef, controller:PlayerId, zone:Zone)->
 }
 fn cx(g:&mut RulesGame)->Cx<'_> { Cx {g,frame:0,cursor:0,mana_source:None,entering:None,lineage:Vec::new(),damage:None,asked_at:None,doer:Some(THEM),producing:None, reached:None} }
 fn options(g:&mut RulesGame, player:PlayerId, source:ObjectId)->Vec<u8> {
-    priority_options(&mut cx(g),player).into_iter().filter(|o|o.source==Some(source)).map(|o|o.index).collect()
+    payable_options(&mut cx(g),player).into_iter().filter(|o|o.source==Some(source)).map(|o|o.index).collect()
 }
 #[test]
 fn permissions_are_per_ability_and_relative_to_the_sources_current_controller_and_owner() {

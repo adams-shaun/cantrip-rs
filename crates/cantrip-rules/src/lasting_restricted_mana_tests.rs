@@ -84,7 +84,7 @@ fn your_priority_in(step: Step) -> impl Fn(&Game, &Request) -> bool {
 
 fn castable(r: &Request, card: ObjectId) -> bool {
     let RequestKind::Priority { options } = &r.kind else { return false };
-    options.iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card))
+    options.iter().any(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card))
 }
 
 fn cast(g: &mut Game, r: &Request, card: ObjectId) {
@@ -108,7 +108,7 @@ fn mana_only_for_spells_casts_any_spell_and_activates_nothing() {
     g.state.see_statics();
     let activatable = |r: &Request| {
         let RequestKind::Priority { options } = &r.kind else { return false };
-        options.iter().any(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(pump))
+        options.iter().any(|o| o.looks.worth_trying() && o.kind == ActionKind::ActivateAbility && o.source == Some(pump))
     };
     let r = until(&mut g, your_priority_in(Step::PrecombatMain));
     cast(&mut g, &r, probe);

@@ -146,7 +146,7 @@ fn game_with(extra: &[&'static CardDef], bears: usize, wastes: usize) -> (Game, 
 fn offered(game: &mut Game, card: ObjectId) -> bool {
     game.run();
     match game.pending().map(|r| &r.kind) {
-        Some(RequestKind::Priority { options }) => options.iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card)),
+        Some(RequestKind::Priority { options }) => options.iter().any(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card)),
         other => panic!("expected priority, got {other:?}"),
     }
 }

@@ -81,7 +81,7 @@ fn next(g: &mut Game) -> Request {
 
 fn cast_option(g: &mut Game, card: ObjectId) -> Option<ActionOption> {
     match next(g).kind {
-        RequestKind::Priority { options } => options.into_iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.index == 0),
+        RequestKind::Priority { options } => options.into_iter().find(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card) && o.index == 0),
         other => panic!("expected priority, got {other:?}"),
     }
 }

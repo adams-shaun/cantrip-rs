@@ -231,7 +231,7 @@ fn a_defined_x_is_paid_with_mana_for_the_mana_value_it_gives_the_spell() {
 fn offered(g: &mut Game, card: ObjectId) -> bool {
     let r = next(g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
-    options.iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card))
+    options.iter().any(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card))
 }
 
 /// Your spell whose defined X is `x`, put in `zone`.
@@ -319,7 +319,7 @@ fn a_defined_x_is_paid_as_a_rule_for_the_mana_cost_alone_lets_it_be() {
 fn offered_as(g: &mut Game, card: ObjectId, index: u8) -> bool {
     let r = next(g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
-    options.iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.index == index)
+    options.iter().any(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card) && o.index == index)
 }
 
 /// `def` in your graveyard with harmonize, its cost its mana cost: Songcrafter Mage's.

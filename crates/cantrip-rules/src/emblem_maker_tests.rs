@@ -9,7 +9,7 @@
 //! sent elsewhere or a maker that would have lost its abilities (CR 614.12); and all of it goes through the game-log tree
 //! exactly (every answer here is also round-tripped by `Game::verify`).
 
-use crate::actions::priority_options;
+use crate::actions::payable_options;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
@@ -319,7 +319,7 @@ fn emblems(g: &Game) -> Vec<ObjectId> {
 
 /// The emblems that let you play `card` as you have priority: the permission of each option to play it.
 fn played_by(g: &mut Game, card: ObjectId) -> Vec<ObjectId> {
-    let all = priority_options(&mut cx(g), YOU);
+    let all = payable_options(&mut cx(g), YOU);
     let mut by: Vec<ObjectId> =
         all.iter().filter(|o| o.source == Some(card) && matches!(o.kind, ActionKind::PlayLand | ActionKind::CastSpell)).filter_map(|o| o.granted_by.map(|g| g.object)).collect();
     by.sort();
@@ -503,7 +503,7 @@ fn costly_castable(pool: [u32; 6], exiled_with_the_maker: bool) -> bool {
         t.priority = YOU;
         t.set_step(Step::PrecombatMain);
     });
-    priority_options(&mut cx(&mut game), YOU).iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card))
+    payable_options(&mut cx(&mut game), YOU).iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card))
 }
 
 #[test]

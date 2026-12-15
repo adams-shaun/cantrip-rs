@@ -5,7 +5,7 @@
 //! face up for that cost as a special action any time its controller has priority (CR 702.37e, 702.168d, 116.2b), whatever
 //! put it there (CR 701.40c); megamorph's +1/+1 counter only when its megamorph cost turned it up (CR 702.37b, 708.11).
 
-use crate::actions::priority_options;
+use crate::actions::payable_options;
 use crate::{Cx, Game, Setup, resolve};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
@@ -329,7 +329,7 @@ fn next(g: &mut Game) -> Request {
 
 fn options(g: &mut Game) -> Vec<ActionOption> {
     match next(g).kind {
-        RequestKind::Priority { options } => options,
+        RequestKind::Priority { options } => options.into_iter().filter(|o| o.looks.worth_trying()).collect(),
         other => panic!("expected priority, got {other:?}"),
     }
 }
@@ -461,7 +461,7 @@ fn a_morph_is_turned_face_up_for_its_morph_cost_by_its_controller() {
     add(&mut g, Mana::W, 4);
     assert!(turn_up_option(&mut g, permanent, TurnUp::ManaCost).is_none());
     // Only its controller, with priority, may (CR 702.37e).
-    assert!(!priority_options(&mut cx(&mut g), THEM).iter().any(|o| o.source == Some(permanent)));
+    assert!(!payable_options(&mut cx(&mut g), THEM).iter().any(|o| o.source == Some(permanent)));
     let mut g = game();
     let card = put(&mut g, &SKYWARDEN, Zone::hand(YOU));
     add(&mut g, Mana::C, 3);
@@ -662,7 +662,7 @@ fn a_copy_of_a_face_down_spell_is_a_face_up_nameless_two_two() {
     assert_eq!(c.keywords, Keywords::NONE);
     // It is face up: no morph cost turns it up (CR 707.2's Clone).
     g.state.update_turn(|t| t.priority = THEM);
-    assert!(!priority_options(&mut cx(&mut g), THEM).iter().any(|o| o.source == Some(token) && o.kind == ActionKind::ActivateAbility));
+    assert!(!payable_options(&mut cx(&mut g), THEM).iter().any(|o| o.source == Some(token) && o.kind == ActionKind::ActivateAbility));
 }
 
 /// CR 707.12, 702.37c, 708.4, 707.10f: a copy of a card that is cast face down by its morph (Kaervek, the Punisher's) is a

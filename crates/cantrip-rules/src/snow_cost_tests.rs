@@ -131,7 +131,7 @@ fn put(g: &mut Game, def: &'static CardDef, zone: Zone) -> ObjectId {
 fn options(g: &mut Game) -> Vec<ActionOption> {
     g.run();
     match &g.pending().expect("window").kind {
-        RequestKind::Priority { options } | RequestKind::PayCosts { options, .. } => options.clone(),
+        RequestKind::Priority { options } | RequestKind::PayCosts { options, .. } => options.iter().filter(|o| o.looks.worth_trying()).cloned().collect(),
         other => panic!("unexpected {other:?}"),
     }
 }

@@ -2,7 +2,7 @@
 //! 602.2b), a mana ability whose cost returns a tapped permanent (CR 605.3a, 601.2g-h), and a cost paid as a spell
 //! resolves that has parts other than mana and life (CR 118.3, 118.12).
 
-use crate::actions::priority_options;
+use crate::actions::payable_options;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
@@ -1107,7 +1107,7 @@ fn an_activated_ability_beholds_a_permanent_once_its_mana_is_paid_and_not_withou
     let seer = put(&mut g, &SEER, Zone::BATTLEFIELD);
     add_mana(&mut g, 1);
     // Nothing to behold: not offered (CR 602.2b, 118.3).
-    assert!(!priority_options(&mut cx(&mut g), YOU).iter().any(|o| o.source == Some(seer)));
+    assert!(!payable_options(&mut cx(&mut g), YOU).iter().any(|o| o.source == Some(seer)));
     let bear = put(&mut g, &BEAR, Zone::BATTLEFIELD);
     let r = next(&mut g);
     let option = option_of(&g, &r, seer).expect("the Seer's ability is offered");
@@ -1193,7 +1193,7 @@ fn a_mana_ability_returns_a_tapped_creature_chosen_once_its_own_mana_is_paid() {
     let mut g = game();
     let returner = put(&mut g, &RETURNER, Zone::BATTLEFIELD);
     // No creature at all: not offered.
-    assert!(!priority_options(&mut cx(&mut g), YOU).iter().any(|o| o.source == Some(returner)));
+    assert!(!payable_options(&mut cx(&mut g), YOU).iter().any(|o| o.source == Some(returner)));
     let dork = put(&mut g, &DORK, Zone::BATTLEFIELD);
     let r = next(&mut g);
     let option = option_of(&g, &r, returner).expect("the Dork could be tapped for its mana: offered");
@@ -1568,7 +1568,7 @@ fn separate_sacrifice_cost_components_keep_their_own_filters() {
     let source = put(&mut g, &TWO_DISTINCT_COSTS, Zone::BATTLEFIELD);
     let bear = put(&mut g, &BEAR, Zone::BATTLEFIELD);
     let dork = put(&mut g, &DORK, Zone::BATTLEFIELD);
-    assert!(priority_options(&mut cx(&mut g), YOU).iter().any(|o| o.source == Some(source)),
+    assert!(payable_options(&mut cx(&mut g), YOU).iter().any(|o| o.source == Some(source)),
         "one Bear and one Dork pay two separate sacrifice components");
     let r = next(&mut g);
     let option = option_of(&g, &r, source).expect("the ability is offered");
@@ -3599,8 +3599,8 @@ fn an_abilitys_discard_of_a_mana_value_no_card_in_hand_has_is_an_announcement_ta
 }
 
 #[test]
-fn an_abilitys_discard_of_mana_value_x_is_not_offered_with_an_empty_hand() {
-    // "a card" is one card at least, whatever X is (CR 118.3).
+fn an_abilitys_discard_of_mana_value_x_looks_unpayable_with_an_empty_hand() {
+    // "a card" is one card at least, whatever X is (CR 118.3): offered either way, it looks payable only with one.
     for in_hand in [false, true] {
         let mut g = game_with_empty_hand();
         let source = put(&mut g, &ABILITY_DISCARDING_MANA_VALUE_X, Zone::BATTLEFIELD);
@@ -3608,7 +3608,8 @@ fn an_abilitys_discard_of_mana_value_x_is_not_offered_with_an_empty_hand() {
             put(&mut g, &FILLER, Zone::hand(YOU));
         }
         let r = next(&mut g);
-        assert_eq!(option_of(&g, &r, source).is_some(), in_hand, "offered only with a card to discard");
+        let option = option_of(&g, &r, source).expect("offered whatever it costs");
+        assert_eq!(option.looks.worth_trying(), in_hand, "it looks payable only with a card to discard");
     }
 }
 

@@ -2,7 +2,7 @@
 //! creatures may pay it - judged at the least X may be announced as (1, where X can't be 0), and paid at the X announced
 //! (Katara, Water Tribe's Hope).
 
-use crate::actions::priority_options;
+use crate::actions::payable_options;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
@@ -61,7 +61,7 @@ fn next(g: &mut Game) -> Request {
 }
 
 fn offered(g: &mut Game, source: ObjectId) -> bool {
-    priority_options(&mut cx(g), YOU).iter().any(|o| o.source == Some(source))
+    payable_options(&mut cx(g), YOU).iter().any(|o| o.source == Some(source))
 }
 
 /// CR 701.67a, 107.3a: with no mana at all, one creature to tap pays the waterbend cost at X 1, so the ability is offered;

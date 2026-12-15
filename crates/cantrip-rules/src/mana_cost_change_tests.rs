@@ -78,7 +78,7 @@ fn game(source: &'static CardDef, modifier: &'static CardDef, amount: u32) -> (G
 }
 fn options(g: &mut Game) -> Vec<ActionOption> {
     g.run(); match &g.pending().expect("priority").kind {
-        RequestKind::Priority { options } => options.clone(), other => panic!("{other:?}"),
+        RequestKind::Priority { options } => options.iter().filter(|o| o.looks.worth_trying()).cloned().collect(), other => panic!("{other:?}"),
     }
 }
 fn answer(g: &mut Game, answer: Answer) {

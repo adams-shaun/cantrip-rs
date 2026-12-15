@@ -116,7 +116,7 @@ fn affordability_does_not_advertise_priority_only_mana_before_it_is_floated() {
     let filter = game.state.push_obj(Obj::new(game.cards.id_of(&FILTER), YOU, Zone::BATTLEFIELD));
     game.state.zone_push(Zone::BATTLEFIELD, filter);
     let mut cx = cx(&mut game);
-    let offered = priority_options(&mut cx, YOU);
+    let offered = crate::actions::payable_options(&mut cx, YOU);
     assert!(offered.iter().any(|o| o.source == Some(restricted)), "priority control");
     assert!(!offered.iter().any(|o| o.source == Some(spell)), "spell cannot use an unactivated priority-only source");
     assert!(!offered.iter().any(|o| o.source == Some(ability)), "neither can an activated ability");
@@ -124,7 +124,7 @@ fn affordability_does_not_advertise_priority_only_mana_before_it_is_floated() {
     assert!(!can_afford(&cx, YOU, spell, &mana("{U}")));
     activate_mana(&mut cx, YOU, restricted, 0, None, false, &[]).unwrap();
     assert!(can_afford(&cx, YOU, spell, &mana("{U}")), "mana already in pool remains spendable");
-    let offered = priority_options(&mut cx, YOU);
+    let offered = crate::actions::payable_options(&mut cx, YOU);
     assert!(offered.iter().any(|o| o.source == Some(spell)));
     assert!(offered.iter().any(|o| o.source == Some(ability)));
     assert!(offered.iter().any(|o| o.source == Some(filter)));

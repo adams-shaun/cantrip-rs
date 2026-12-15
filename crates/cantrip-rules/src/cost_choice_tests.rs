@@ -5,7 +5,7 @@
 //! 118.3), and an alternative cost is paid rather than the whole cost, so no way is chosen (CR 118.9). A mana ability
 //! names a choice too (Thornvault Forager's "{T}, Forage"): it is activated by the same rules (CR 605.3a, 602.2b).
 
-use crate::actions::priority_options;
+use crate::actions::payable_options;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
@@ -159,7 +159,7 @@ fn cx(game: &mut Game) -> Cx<'_> {
 
 /// The options `source` has at `YOU`'s priority, with what pays for each instead of its cost.
 fn offered(g: &mut Game, source: ObjectId) -> Vec<Option<Grant>> {
-    priority_options(&mut cx(g), YOU).iter().filter(|o| o.source == Some(source)).map(|o| o.paid_by).collect()
+    payable_options(&mut cx(g), YOU).iter().filter(|o| o.source == Some(source)).map(|o| o.paid_by).collect()
 }
 
 fn next(g: &mut Game) -> Request {
@@ -324,7 +324,7 @@ fn an_alternative_cost_is_paid_rather_than_any_way() {
 
 /// The candidates the ability of `source` is offered with at `YOU`'s priority, if it is offered.
 fn candidates(g: &mut Game, source: ObjectId) -> Option<Vec<Target>> {
-    priority_options(&mut cx(g), YOU).iter().find(|o| o.source == Some(source)).map(|o| o.target_candidates.clone())
+    payable_options(&mut cx(g), YOU).iter().find(|o| o.source == Some(source)).map(|o| o.target_candidates.clone())
 }
 
 #[test]
@@ -340,7 +340,8 @@ fn with_a_cost_change_in_play_each_target_is_judged_with_each_way() {
     assert_eq!(candidates(&mut g, hook), None);
 
     // A reduction that reads the target makes the mana way {1} only for a permanent of yours: with one mana and no card, the
-    // ability is offered with those targets alone, not the opponent's land, for which it would cost {3}.
+    // ability looks payable for those targets. The opponent's land, for which it would cost {3}, is a legal target and offered
+    // too: the offer gates nothing on cost, and that attempt is taken back as it is paid (CR 601.2h, 734.1).
     let (mut g, hook) = game_with(&HOOK, 0, 1);
     let lure = put(&mut g, &LURE, Zone::BATTLEFIELD);
     let theirs = g.state.push_obj(Obj::new(g.cards.id_of(&FILLER), PlayerId(1), Zone::BATTLEFIELD));
@@ -348,7 +349,7 @@ fn with_a_cost_change_in_play_each_target_is_judged_with_each_way() {
     g.state.see_statics();
     let offered = candidates(&mut g, hook).expect("offered for a permanent of yours");
     assert!(offered.contains(&Target::Object(hook)) && offered.contains(&Target::Object(lure)), "{offered:?}");
-    assert!(!offered.contains(&Target::Object(theirs)), "{{3}} for the opponent's land can't be paid: {offered:?}");
+    assert!(offered.contains(&Target::Object(theirs)), "every legal target is offered: {offered:?}");
 }
 
 fn green(g: &Game) -> u32 {

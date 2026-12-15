@@ -274,6 +274,7 @@ fn next(g: &mut Game) -> Request {
 fn announce(g: &mut Game, source: ObjectId) -> Request {
     let r = next(g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
+    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
     let option = options.iter().find(|o| o.source == Some(source) && o.index == 0).expect("it is offered").clone();
     g.answer(r.id, r.player, Answer::Act(Action::of(&option))).expect("a legal answer");
     let r = next(g);
@@ -542,6 +543,7 @@ fn the_most_x_counts_the_cards_exiled_from_the_hand_for_less() {
     add_mana(&mut g, &[Mana::B, Mana::B, Mana::B]);
     let r = next(&mut g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
+    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
     let option = options.iter().find(|o| o.source == Some(march)).expect("it is offered").clone();
     g.answer(r.id, r.player, Answer::Act(Action::of(&option))).expect("a legal answer");
     // The card exiled for {2} less is chosen before X (CR 601.2b).
@@ -602,6 +604,7 @@ fn the_most_x_counts_life_a_mana_ability_gains_before_a_life_tax_is_paid() {
     g.state.update_player(YOU, |p| p.life = 2);
     let r = next(&mut g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
+    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
     assert!(!options.iter().any(|o| o.source == Some(drain)), "Drain is not offered");
 }
 
@@ -686,6 +689,7 @@ fn probe_game() -> Game {
 fn harmonize(g: &mut Game, spell: ObjectId, creature: ObjectId) -> Request {
     let r = next(g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
+    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
     let option = options.iter().find(|o| o.source == Some(spell)).expect("harmonize offered").clone();
     g.answer(r.id, r.player, Answer::Act(Action::of(&option))).unwrap();
     let r = next(g);
@@ -726,6 +730,7 @@ fn the_source_an_ability_taps_is_not_counted_as_mana() {
     let run = put(&mut g, &PROBE_RUN, Zone::BATTLEFIELD);
     let r = next(&mut g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
+    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
     let option = options.iter().find(|o| o.source == Some(run) && o.index == 1).expect("offered").clone();
     g.answer(r.id, r.player, Answer::Act(Action::of(&option))).unwrap();
     let r = next(&mut g);

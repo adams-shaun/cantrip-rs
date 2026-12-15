@@ -502,7 +502,7 @@ fn each_case(n: usize, mut check: impl FnMut(Case)) {
 
 fn options(g: &Game) -> Vec<ActionOption> {
     match &g.pending().expect("a question").kind {
-        RequestKind::Priority { options } => options.clone(),
+        RequestKind::Priority { options } => options.iter().filter(|o| o.looks.worth_trying()).cloned().collect(),
         other => panic!("expected priority, got {other:?}"),
     }
 }
@@ -545,6 +545,14 @@ impl Case {
     fn row(&mut self) -> Option<ActionOption> {
         to_priority(&mut self.g);
         options(&self.g).into_iter().find(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(self.holder) && usize::from(o.index) == self.index)
+    }
+
+    /// The guess of the ability's offer (`ActionOption::looks`), offered whatever it costs.
+    fn looks(&mut self) -> Looks {
+        to_priority(&mut self.g);
+        let RequestKind::Priority { options } = &self.g.pending().expect("a question").kind else { panic!("expected priority") };
+        options.iter().find(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(self.holder) && usize::from(o.index) == self.index)
+            .expect("offered whatever it costs").looks
     }
 
     fn cast_row(&self, card: ObjectId) -> Option<ActionOption> {
@@ -873,7 +881,8 @@ fn the_cards_a_mana_ability_discards_are_found_in_its_own_text() {
 }
 
 /// What could be paid for an ability once its life is paid, or once a mana ability has taken a permanent that held another in exile,
-/// is judged on a copy of the game in the ability's own text (CR 601.2g-h by way of 602.2b, 610.3).
+/// is read in the ability's own text (CR 601.2g-h by way of 602.2b, 610.3). No board after the mana ability is made for the offer's
+/// guess: where only the permanent's leaving could pay, it says it can't tell, and never that it looks payable.
 #[test]
 fn a_cost_judged_on_another_board_is_read_in_the_abilitys_own_text() {
     for &(tribe, member, _) in &TRIBES {
@@ -881,7 +890,11 @@ fn a_cost_judged_on_another_board_is_read_in_the_abilitys_own_text() {
             put(&mut case.g, &ALTAR_OF_CREATURES);
             let cage = put(&mut case.g, &BIG);
             held(&mut case.g, cage, member);
-            assert_eq!(case.row().is_some(), case.word == tribe, "{}, {tribe:?}", case.what);
+            let looks = case.looks();
+            assert!(looks.worth_trying(), "{}, {tribe:?}: {looks:?}", case.what);
+            if case.word != tribe {
+                assert_ne!(looks, Looks::Payable, "{}, {tribe:?}", case.what);
+            }
         });
         each_case(PAINED_, |mut case| {
             put(&mut case.g, &FEWER);
@@ -901,7 +914,12 @@ fn what_is_tapped_for_a_cost_is_found_in_the_abilitys_own_text() {
                 put(&mut case.g, outlet);
                 put(&mut case.g, member);
                 put(&mut case.g, &BIG);
-                assert_eq!(case.row().is_some(), case.word == tribe, "{}, {tribe:?}, {}", case.what, outlet.name);
+                let looks = case.looks();
+                if case.word == tribe {
+                    assert!(looks.worth_trying(), "{}, {tribe:?}, {}: {looks:?}", case.what, outlet.name);
+                } else {
+                    assert_ne!(looks, Looks::Payable, "{}, {tribe:?}, {}", case.what, outlet.name);
+                }
             });
         }
     }
@@ -1343,9 +1361,9 @@ fn every_static_rule_asked_while_an_ability_of_its_object_is_read_is_its_own_tex
     HEARD.take();
 
     // What a player may do, and what each would cost: with the object's own mana abilities taken up among them.
-    crate::actions::priority_options(&mut cx(&mut g), YOU);
+    crate::actions::payable_options(&mut cx(&mut g), YOU);
     cx(&mut g).as_ability(source, Words::NONE, |cx| {
-        crate::actions::priority_options(cx, YOU);
+        crate::actions::payable_options(cx, YOU);
         crate::permissions::maximum_hand_size(cx, YOU);
         crate::permissions::has_granted_way(cx, cards, dead);
         let opponent = Target::Player(PlayerId(1));

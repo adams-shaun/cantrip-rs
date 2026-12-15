@@ -137,7 +137,7 @@ fn a_mana_ability_cannot_use_upkeep_only_mana_for_its_own_activation() {
     g.state.add_mana(YOU, Mana::U, 1, producer, Some(ManaRestriction::CumulativeUpkeep), ManaLasts::Step, false);
     g.run();
     let RequestKind::UnlessPays { options, .. } = &g.pending().unwrap().kind else { panic!("payment") };
-    assert!(!options.iter().any(|o| o.source == Some(filter)), "activation cost is not cumulative upkeep");
+    assert!(!options.iter().any(|o| o.looks.worth_trying() && o.source == Some(filter)), "activation cost is not cumulative upkeep");
     assert!(options.iter().any(|o| o.kind == ActionKind::PayCost), "the outer upkeep may use it");
     answer(&mut g, ActionKind::PayCost, None);
     assert_eq!(g.obj(source).counters(CounterKind::Age), 1);

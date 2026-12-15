@@ -28,6 +28,14 @@ pub fn sorcery_timing(cx: &Cx, player: PlayerId) -> bool {
     s.turn.active == player && s.turn.step().is_main() && s.stack.is_empty()
 }
 
+/// What a client lights up of `priority_options`: the options whose guess (`ActionOption::looks`) is not that they can't
+/// be paid. Every play the rules let be begun is offered whatever it costs; a test that a play is not offered for its cost
+/// says it of these.
+#[cfg(test)]
+pub(crate) fn payable_options(cx: &mut Cx, player: PlayerId) -> Vec<ActionOption> {
+    priority_options(cx, player).into_iter().filter(|o| o.looks.worth_trying()).collect()
+}
+
 /// Everything `player` may do now beyond passing.
 pub fn priority_options(cx: &mut Cx, player: PlayerId) -> Vec<ActionOption> {
     // The spells the cards would be are judged as the offer asks (`SpellsAsCast`): where an answer it took for granted turns

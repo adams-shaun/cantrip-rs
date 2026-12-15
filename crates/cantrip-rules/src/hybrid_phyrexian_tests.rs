@@ -93,7 +93,7 @@ fn pool(g: &mut Game, mana: &[Mana]) {
 fn offered(g: &mut Game, card: ObjectId) -> bool {
     g.run();
     match &g.pending().expect("a question").kind {
-        RequestKind::Priority { options } => options.iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card)),
+        RequestKind::Priority { options } => options.iter().any(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card)),
         other => panic!("expected priority, got {other:?}"),
     }
 }

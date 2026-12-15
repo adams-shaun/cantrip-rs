@@ -203,7 +203,7 @@ fn next(g: &mut Game) -> Request {
 
 fn offered(g: &mut Game, kind: ActionKind, source: ObjectId) -> Option<ActionOption> {
     match next(g).kind {
-        RequestKind::Priority { options } => options.into_iter().find(|o| o.kind == kind && o.source == Some(source)),
+        RequestKind::Priority { options } => options.into_iter().find(|o| o.looks.worth_trying() && o.kind == kind && o.source == Some(source)),
         other => panic!("expected priority, got {other:?}"),
     }
 }
@@ -299,7 +299,7 @@ fn a_prototyped_spell_is_judged_by_its_prototypes_color() {
     let card = put(&mut g, &PROXY, Zone::hand(YOU));
     float(&mut g, SHRINE_MANA, &[Mana::U]);
     let RequestKind::Priority { options } = next(&mut g).kind else { panic!("expected priority") };
-    let cast = |way| options.iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.index == way && o.paid_by.is_none());
+    let cast = |way| options.iter().any(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card) && o.index == way && o.paid_by.is_none());
     assert!(cast(0), "cast for its {{2}}, a colorless spell");
     assert!(!cast(WAY_PROTOTYPE), "prototyped, a blue spell");
 }
@@ -310,7 +310,7 @@ fn ways_offered(restriction: ManaRestriction, def: &'static CardDef) -> Vec<u8> 
     let card = put(&mut g, def, Zone::hand(YOU));
     float(&mut g, restriction, &[Mana::U]);
     let RequestKind::Priority { options } = next(&mut g).kind else { panic!("expected priority") };
-    options.iter().filter(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.paid_by.is_none()).map(|o| o.index).collect()
+    options.iter().filter(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card) && o.paid_by.is_none()).map(|o| o.index).collect()
 }
 
 /// CR 716.3, 709.3, 712.8b, 105.2c: a card cast as one of its faces - an Adventure, a half of a split card, the back face of
@@ -334,7 +334,7 @@ fn a_face_is_judged_by_its_own_color() {
     g.state.add_mana(YOU, Mana::C, 1, source, Some(ManaRestriction::Subtypes(SubtypeSpells::of(Subtype::Eldrazi))), ManaLasts::Step, false);
     float(&mut g, SHRINE_MANA, &[Mana::U]);
     let RequestKind::Priority { options } = next(&mut g).kind else { panic!("expected priority") };
-    let ways: Vec<u8> = options.iter().filter(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.paid_by.is_none()).map(|o| o.index).collect();
+    let ways: Vec<u8> = options.iter().filter(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card) && o.paid_by.is_none()).map(|o| o.index).collect();
     assert_eq!(ways, vec![WAY_ADVENTURE]);
 }
 

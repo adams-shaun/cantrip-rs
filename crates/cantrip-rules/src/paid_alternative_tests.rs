@@ -139,6 +139,7 @@ fn next(g: &mut Game) -> Request {
 fn casts(g: &mut Game, card: ObjectId) -> Vec<(u8, Option<ObjectId>, Option<ObjectId>)> {
     let r = next(g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
+    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
     options
         .iter()
         .filter(|o| o.kind == ActionKind::CastSpell && o.source == Some(card))
@@ -150,6 +151,7 @@ fn casts(g: &mut Game, card: ObjectId) -> Vec<(u8, Option<ObjectId>, Option<Obje
 fn cast(g: &mut Game, card: ObjectId, way: u8, paid: ObjectId) -> ObjectId {
     let r = next(g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
+    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
     let option = options
         .iter()
         .find(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.index == way && o.paid_by.is_some_and(|g| g.object == paid))
@@ -213,6 +215,7 @@ fn a_cast_for_its_mana_cost_records_no_alternative() {
     g.state.add_mana(YOU, Mana::U, 1, source, None, ManaLasts::Step, false);
     let r = next(&mut g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority") };
+    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
     let option = options.iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(first) && o.paid_by.is_none()).expect("offered").clone();
     g.answer(r.id, r.player, Answer::Act(Action::of(&option))).expect("a legal answer");
     loop {
@@ -236,6 +239,7 @@ fn a_cast_permitted_by_one_object_and_paid_for_by_another_records_both() {
     let card = put(&mut g, &INSTANT, Zone::exile(YOU));
     let r = next(&mut g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority") };
+    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
     let option = options
         .iter()
         .find(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.granted_by.is_some_and(|g| g.object == exiler) && o.paid_by.is_some_and(|g| g.object == scroll))
@@ -298,6 +302,7 @@ fn a_lasting_alternative_is_used_up_by_a_spell_paid_for_and_not_by_one_it_is_not
     let pay = |g: &mut Game, card: ObjectId| {
         let r = next(g);
         let RequestKind::Priority { options } = &r.kind else { panic!("expected priority") };
+        let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
         let option = options.iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.paid_by.is_none()).expect("offered").clone();
         g.answer(r.id, r.player, Answer::Act(Action::of(&option))).expect("a legal answer");
         loop {

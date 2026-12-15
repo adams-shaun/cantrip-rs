@@ -1457,12 +1457,13 @@ pub(crate) mod tests {
         assert!(live(cx.s(), spell) && cx.s().obj(spell).zone.is(ZoneKind::Stack));
     }
 
-    /// The casts `player` is offered of `card` now: each one's way number, and the permanent whose alternative cost it pays.
+    /// The casts `player` is offered of `card` now that look payable (`ActionOption::looks`): each one's way number, and the
+    /// permanent whose alternative cost it pays.
     fn casts(game: &mut Game, player: PlayerId, card: ObjectId) -> Vec<(u8, Option<ObjectId>)> {
         let mut cx = cx(game);
         priority_options(&mut cx, player)
             .into_iter()
-            .filter(|o| o.kind == ActionKind::CastSpell && o.source == Some(card))
+            .filter(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card))
             .map(|o| (o.index, o.paid_by.map(|g| g.object)))
             .collect()
     }

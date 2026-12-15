@@ -2,7 +2,7 @@
 //! determined once the targets are announced (CR 601.2c, 601.2f, 602.2b), after its modes, X, kicker, gift and splices
 //! (CR 601.2b), so it may be begun if some legal announcement of all of them could be paid for, and one that leaves the
 //! cost unpayable takes it back (CR 601.2h, 734.1).
-use crate::actions::priority_options;
+use crate::actions::payable_options;
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
@@ -515,7 +515,7 @@ fn answer(g: &mut Game, r: &Request, a: Answer) {
 }
 
 fn offered(g: &mut Game, source: ObjectId) -> Option<ActionOption> {
-    priority_options(&mut cx(g), YOU).into_iter().find(|o| o.source == Some(source))
+    payable_options(&mut cx(g), YOU).into_iter().find(|o| o.source == Some(source))
 }
 
 /// Your Bear and theirs, and `def` in your hand (or on your battlefield) with one mana in your pool.
@@ -609,10 +609,12 @@ fn a_spell_of_two_slots_is_offered_for_what_a_target_of_its_casters_makes_it_cos
 }
 
 #[test]
-fn a_spell_of_one_target_announced_with_the_cast_keeps_the_targets_it_could_be_paid_for() {
-    let (mut g, single, yours, _) = board(&SINGLE, true);
-    let option = offered(&mut g, single).expect("offered at the caster's Bear");
-    assert_eq!(option.target_candidates, vec![Target::Object(yours)]);
+fn a_spell_of_one_target_announced_with_the_cast_offers_every_legal_target_and_looks_payable_for_one_it_could_be_paid_for() {
+    // Every legal target is offered, whatever it makes the spell cost: one that leaves it unpayable is taken back as it is
+    // paid (`targets_that_leave_the_cost_unpayable_take_the_cast_back`).
+    let (mut g, single, yours, theirs) = board(&SINGLE, true);
+    let option = offered(&mut g, single).expect("looks payable at the caster's Bear");
+    assert_eq!(option.target_candidates, vec![Target::Object(theirs), Target::Object(yours)]);
     let (mut g, single, _, _) = board(&SINGLE, false);
     assert!(offered(&mut g, single).is_none());
 }
@@ -791,11 +793,11 @@ fn a_spell_whose_cost_reads_its_kicker_is_offered_kicked_where_that_is_cheaper()
 }
 
 #[test]
-fn a_bestowed_aura_is_offered_for_the_creatures_it_could_be_paid_for_at() {
+fn a_bestowed_aura_looks_payable_where_a_creature_it_could_be_paid_for_at_is_offered() {
     let (mut g, wings, yours, _) = board(&WINGS, true);
-    let options: Vec<ActionOption> = priority_options(&mut cx(&mut g), YOU).into_iter().filter(|o| o.source == Some(wings)).collect();
-    assert_eq!(options.len(), 1, "only bestowed, for {{1}} at the caster's Bear (CR 702.103a, 601.2c, 601.2f)");
-    assert_eq!(options[0].target_candidates, vec![Target::Object(yours)]);
+    let options: Vec<ActionOption> = payable_options(&mut cx(&mut g), YOU).into_iter().filter(|o| o.source == Some(wings)).collect();
+    assert_eq!(options.len(), 1, "only bestowed looks payable, for {{1}} at the caster's Bear (CR 702.103a, 601.2c, 601.2f)");
+    assert!(options[0].target_candidates.contains(&Target::Object(yours)), "every legal target is offered: {:?}", options[0].target_candidates);
     let (mut g, wings, _, _) = board(&WINGS, false);
     assert!(offered(&mut g, wings).is_none(), "only the opponent's Bear: {{4}}");
 }
@@ -912,7 +914,7 @@ fn a_triggered_ability_asks_the_slots_after_its_divided_slot_and_keeps_them_thro
     let theirs = put(&mut g, &BEAR, THEM, Zone::BATTLEFIELD);
     let yours = put(&mut g, &BEAR, YOU, Zone::BATTLEFIELD);
     let creature = put(&mut g, &SPLIT_AND_PAIR_TRIGGER, YOU, Zone::hand(YOU));
-    let option = priority_options(&mut cx(&mut g), YOU).into_iter().find(|o| o.source == Some(creature)).expect("the creature is offered");
+    let option = payable_options(&mut cx(&mut g), YOU).into_iter().find(|o| o.source == Some(creature)).expect("the creature is offered");
     let r = next(&mut g);
     answer(&mut g, &r, Answer::Act(Action::of(&option)));
     let mut r = next(&mut g);
