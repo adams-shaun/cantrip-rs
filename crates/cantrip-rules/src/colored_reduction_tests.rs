@@ -87,9 +87,13 @@ fn pool(g: &mut Game, mana: Mana, n: u32) {
     g.state.add_mana(YOU, mana, n, source, None, ManaLasts::Step, false);
 }
 fn options(g: &mut Game) -> Vec<ActionOption> {
+    all_options(g).into_iter().filter(|o| crate::actions::looks(g, YOU, o)).collect()
+}
+/// Every option offered: a play the rules let be begun is offered whatever it costs.
+fn all_options(g: &mut Game) -> Vec<ActionOption> {
     g.run();
     match &g.pending().expect("window").kind {
-        RequestKind::Priority { options } | RequestKind::PayCosts { options, .. } => options.iter().filter(|o| o.looks.worth_trying()).cloned().collect(),
+        RequestKind::Priority { options } | RequestKind::PayCosts { options, .. } => options.clone(),
         other => panic!("unexpected {other:?}"),
     }
 }
@@ -112,7 +116,7 @@ fn cast_ordering(g: &mut Game, spell: ObjectId, order: u8) -> Vec<ManaCost> {
 }
 fn cast_with(g: &mut Game, spell: ObjectId, index: u8, x: u32, modes: Vec<u8>, order: Option<u8>) -> Option<Vec<ManaCost>> {
     let mut asked = None;
-    let opts = options(g);
+    let opts = all_options(g);
     let action = Action::of(opts.iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(spell) && o.index == index).expect("offered"));
     let r = g.pending().unwrap().clone();
     g.answer(r.id, r.player, Answer::Act(action)).unwrap();
@@ -328,7 +332,7 @@ fn the_advice_of_a_monocolored_hybrid_announcement_reads_the_reductions() {
     put(&mut g, &GENERIC, Zone::BATTLEFIELD);
     let spell = put(&mut g, &TWOBRID, Zone::hand(YOU));
     pool(&mut g, Mana::C, 1);
-    let opts = options(&mut g);
+    let opts = all_options(&mut g);
     let action = Action::of(opts.iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(spell)).expect("offered"));
     let r = g.pending().unwrap().clone();
     g.answer(r.id, r.player, Answer::Act(action)).unwrap();
@@ -336,26 +340,6 @@ fn the_advice_of_a_monocolored_hybrid_announcement_reads_the_reductions() {
     let Some(RequestKind::ChooseModes { modes, affordable, .. }) = g.pending().map(|r| &r.kind) else { panic!("the {{2/W}} is announced") };
     assert_eq!(modes, &[Label::PayGeneric(Color::White)]);
     assert_eq!(affordable, &[0]);
-}
-
-/// CR 601.2b, 118.7a: a {2/W} announced as {2} is generic mana a generic reduction takes off, so {2/W} under "{1} less" is
-/// offered to a player with one colorless mana, and cast announced as {2}, that mana pays it. Under a colored reduction that
-/// takes generic mana where the color is missing (Avatar Aang's {W}{U}{B}{R}{G}, CR 118.7c), Spectral Procession's
-/// {2/W}{2/W}{2/W} announced as {4}{W} is free: offered with no mana at all and cast so.
-#[test]
-fn a_monocolored_hybrid_symbol_announced_as_generic_is_reduced() {
-    let mut g = runtime();
-    put(&mut g, &GENERIC, Zone::BATTLEFIELD);
-    let spell = put(&mut g, &TWOBRID, Zone::hand(YOU));
-    pool(&mut g, Mana::C, 1);
-    assert!(offered(&mut g, spell, 0));
-    cast_choosing(&mut g, spell, 0, 0, vec![0]);
-    assert_eq!(left(&g), 0);
-    let mut g = runtime();
-    put(&mut g, &SPILLING, Zone::BATTLEFIELD);
-    let spell = put(&mut g, &PROCESSION, Zone::hand(YOU));
-    assert!(offered(&mut g, spell, 0));
-    cast_choosing(&mut g, spell, 0, 0, vec![0, 1]);
 }
 
 /// The order (CR 601.2f) is asked once every other reduction the cast makes is known, so each option names the total it

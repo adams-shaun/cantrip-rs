@@ -56,7 +56,8 @@ Bot2.Pass
 Bot1.Battlefield.Black Lotus.Activate(Color: White)
 ? Bot1.Mana = {W}{W}{W}
 ? Bot1.Life = 4
-Bot1.Battlefield.War Room.Activate(Ability: {3})
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Battlefield.War Room.Activate(Looks: unpayable; Ability: {3})
 ? Client.Bot1.Prompt.Title = Pay for War Room
 ? Client.Bot1.Prompt.Detail = your pool covers {3}  ·  the 5 life is more than your 4  ·  activate a mana ability that gains life first  ·  Done takes the activation back
 ? Client.Bot1.Dock = Done; Cancel

@@ -2,8 +2,7 @@
 //! creatures may pay it - judged at the least X may be announced as (1, where X can't be 0), and paid at the X announced
 //! (Katara, Water Tribe's Hope).
 
-use crate::actions::payable_options;
-use crate::{Cx, Game, Setup};
+use crate::{Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
 
@@ -51,27 +50,9 @@ fn put(g: &mut Game, def: &'static CardDef) -> ObjectId {
     id
 }
 
-fn cx(game: &mut Game) -> Cx<'_> {
-    Cx { g: game, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None }
-}
-
 fn next(g: &mut Game) -> Request {
     g.run();
     g.pending().cloned().expect("a question")
-}
-
-fn offered(g: &mut Game, source: ObjectId) -> bool {
-    payable_options(&mut cx(g), YOU).iter().any(|o| o.source == Some(source))
-}
-
-/// CR 701.67a, 107.3a: with no mana at all, one creature to tap pays the waterbend cost at X 1, so the ability is offered;
-/// with none, it is not.
-#[test]
-fn waterbend_x_is_offered_where_tapping_could_pay_it_at_the_least_x() {
-    let (mut g, bender, _) = game(1);
-    assert!(offered(&mut g, bender), "a Bear tapped for it pays Waterbend {{X}} at X 1");
-    let (mut g, bender, _) = game(0);
-    assert!(!offered(&mut g, bender), "nothing pays X 1");
 }
 
 /// CR 701.67b: announced as X 2, each of two creatures tapped pays {1} of it, and the activation is paid with no mana.

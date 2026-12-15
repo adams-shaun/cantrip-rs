@@ -2,7 +2,7 @@
 //! determined once the targets are announced (CR 601.2c, 601.2f, 602.2b), after its modes, X, kicker, gift and splices
 //! (CR 601.2b), so it may be begun if some legal announcement of all of them could be paid for, and one that leaves the
 //! cost unpayable takes it back (CR 601.2h, 734.1).
-use crate::actions::payable_options;
+use crate::actions::{payable_options, priority_options};
 use crate::{Cx, Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
@@ -514,8 +514,17 @@ fn answer(g: &mut Game, r: &Request, a: Answer) {
     g.answer(r.id, r.player, a).expect("a legal answer");
 }
 
+/// The first option `source` is offered with priority: every play the rules let be begun is offered whatever it costs.
 fn offered(g: &mut Game, source: ObjectId) -> Option<ActionOption> {
-    payable_options(&mut cx(g), YOU).into_iter().find(|o| o.source == Some(source))
+    priority_options(&mut cx(g), YOU).into_iter().find(|o| o.source == Some(source))
+}
+
+/// Whether `source`'s option looks payable to the naive guess (`advice::looks_payable`): offered whatever it costs, it judges
+/// the least the cost could come to before any target but the one announced with it, so what other targets add is the
+/// payment's to find (`targets_that_leave_the_cost_unpayable_take_the_cast_back`).
+fn looks_offered(g: &mut Game, source: ObjectId) -> bool {
+    let option = offered(g, source).expect("offered whatever it costs");
+    crate::actions::looks(g, YOU, &option)
 }
 
 /// Your Bear and theirs, and `def` in your hand (or on your battlefield) with one mana in your pool.
@@ -570,7 +579,7 @@ fn a_spell_of_up_to_two_targets_is_offered_for_what_a_target_of_its_casters_make
 #[test]
 fn a_spell_of_up_to_two_targets_is_not_offered_where_no_target_makes_it_affordable() {
     let (mut g, town, _, _) = board(&TOWN, false);
-    assert!(offered(&mut g, town).is_none(), "only the opponent's Bear: it costs {{4}} at any choice of targets");
+    assert!(!looks_offered(&mut g, town), "only the opponent's Bear: it costs {{4}} at any choice of targets");
     add_mana(&mut g, 3);
     assert!(offered(&mut g, town).is_some(), "{{4}} pays for it at full cost");
 }
@@ -605,7 +614,7 @@ fn a_spell_of_two_slots_is_offered_for_what_a_target_of_its_casters_makes_it_cos
     pay_and_resolve(&mut g, r);
     assert_eq!(g.state.player(YOU).life, life + 3);
     let (mut g, pair, _, _) = board(&PAIR, false);
-    assert!(offered(&mut g, pair).is_none(), "both slots at the opponent's Bear cost {{4}}");
+    assert!(!looks_offered(&mut g, pair), "both slots at the opponent's Bear cost {{4}}");
 }
 
 #[test]
@@ -616,7 +625,7 @@ fn a_spell_of_one_target_announced_with_the_cast_offers_every_legal_target_and_l
     let option = offered(&mut g, single).expect("looks payable at the caster's Bear");
     assert_eq!(option.target_candidates, vec![Target::Object(theirs), Target::Object(yours)]);
     let (mut g, single, _, _) = board(&SINGLE, false);
-    assert!(offered(&mut g, single).is_none());
+    assert!(!looks_offered(&mut g, single));
 }
 
 #[test]
@@ -628,13 +637,13 @@ fn an_ability_of_up_to_two_targets_is_offered_for_what_a_target_of_its_controlle
     pay_and_resolve(&mut g, r);
     assert_eq!(g.state.player(YOU).life, life + 3);
     let (mut g, engine, _, _) = board(&ENGINE, false);
-    assert!(offered(&mut g, engine).is_none(), "only the opponent's Bear: it costs {{4}} at any choice of targets");
+    assert!(!looks_offered(&mut g, engine), "only the opponent's Bear: it costs {{4}} at any choice of targets");
 }
 
 #[test]
 fn a_modal_spell_is_offered_for_the_mode_and_target_that_make_it_affordable_with_the_modes_cost() {
     let (mut g, choice, yours, _) = board(&CHOICE, true);
-    assert!(offered(&mut g, choice).is_none(), "the permanent mode costs {{2}} more: {{3}} at the caster's Bear, {{4}} at a player");
+    assert!(!looks_offered(&mut g, choice), "the permanent mode costs {{2}} more: {{3}} at the caster's Bear, {{4}} at a player");
     add_mana(&mut g, 2);
     let option = offered(&mut g, choice).expect("{3} casts the permanent mode at the caster's Bear (CR 601.2b-c, 601.2f)");
     let r = next(&mut g);
@@ -651,7 +660,7 @@ fn a_modal_spell_is_offered_for_the_mode_and_target_that_make_it_affordable_with
     assert_eq!(g.state.player(YOU).pool.total(), 0, "{{3}} was paid");
     let (mut g, choice, _, _) = board(&CHOICE, false);
     add_mana(&mut g, 2);
-    assert!(offered(&mut g, choice).is_none(), "no permanent of the caster's: {{4}} or {{6}}");
+    assert!(!looks_offered(&mut g, choice), "no permanent of the caster's: {{4}} or {{6}}");
 }
 
 #[test]
@@ -670,18 +679,18 @@ fn a_spell_of_x_targets_is_offered_for_the_x_whose_targets_make_it_affordable() 
     pay_and_resolve(&mut g, r);
     assert_eq!(g.state.player(YOU).life, life + 3);
     let (mut g, swarm, _, _) = board(&SWARM, false);
-    assert!(offered(&mut g, swarm).is_none(), "X 0 costs {{3}}, and any X with targets the opponent's {{3}} and more");
+    assert!(!looks_offered(&mut g, swarm), "X 0 costs {{3}}, and any X with targets the opponent's {{3}} and more");
 }
 
 #[test]
 fn a_spell_whose_kicker_widens_its_target_is_offered_kicked_at_what_makes_it_affordable() {
     let (mut g, strike, _, _) = board(&STRIKE, true);
-    assert!(offered(&mut g, strike).is_none(), "kicked at the caster's Bear it costs {{2}}");
+    assert!(!looks_offered(&mut g, strike), "kicked at the caster's Bear it costs {{2}}");
     add_mana(&mut g, 1);
     assert!(offered(&mut g, strike).is_some(), "{{2}} casts it kicked at the caster's Bear (CR 601.2b-c, 601.2f)");
     let (mut g, strike, _, _) = board(&STRIKE, false);
     add_mana(&mut g, 1);
-    assert!(offered(&mut g, strike).is_none(), "only the opponent's Bear: {{4}}, or {{5}} kicked");
+    assert!(!looks_offered(&mut g, strike), "only the opponent's Bear: {{4}}, or {{5}} kicked");
 }
 
 #[test]
@@ -692,7 +701,7 @@ fn a_spell_whose_kicker_adds_a_target_is_offered_kicked_where_two_targets_make_i
     put(&mut g, &BEAR, THEM, Zone::BATTLEFIELD);
     let double = put(&mut g, &DOUBLE, YOU, Zone::hand(YOU));
     add_mana(&mut g, 1);
-    assert!(offered(&mut g, double).is_none(), "one permanent: no two different targets, so {{4}}");
+    assert!(!looks_offered(&mut g, double), "one permanent: no two different targets, so {{4}}");
 }
 
 #[test]
@@ -703,7 +712,7 @@ fn a_spell_whose_bargain_adds_a_target_is_offered_bargained_where_the_target_mak
     put(&mut g, &BEAR, THEM, Zone::BATTLEFIELD);
     let bargain = put(&mut g, &BARGAIN, YOU, Zone::hand(YOU));
     add_mana(&mut g, 1);
-    assert!(offered(&mut g, bargain).is_none(), "only the opponent's Bear: {{4}}");
+    assert!(!looks_offered(&mut g, bargain), "only the opponent's Bear: {{4}}");
 }
 
 #[test]
@@ -748,7 +757,7 @@ fn a_spell_whose_gift_widens_its_target_is_offered_promised_at_what_makes_it_aff
     let (mut g, promise, _, _) = board(&PROMISE, true);
     assert!(offered(&mut g, promise).is_some(), "promised, it may target the caster's Bear for {{1}} (CR 702.174m, 601.2f)");
     let (mut g, promise, _, _) = board(&PROMISE, false);
-    assert!(offered(&mut g, promise).is_none(), "only the opponent's Bear: {{4}}");
+    assert!(!looks_offered(&mut g, promise), "only the opponent's Bear: {{4}}");
 }
 
 #[test]
@@ -758,7 +767,7 @@ fn a_spell_whose_gift_adds_a_target_is_offered_promised_where_two_targets_make_i
     let mut g = game();
     put(&mut g, &BEAR, THEM, Zone::BATTLEFIELD);
     let pair = put(&mut g, &PAIR_PROMISED, YOU, Zone::hand(YOU));
-    assert!(offered(&mut g, pair).is_none(), "one permanent: no two different targets, so {{4}}");
+    assert!(!looks_offered(&mut g, pair), "one permanent: no two different targets, so {{4}}");
 }
 
 #[test]
@@ -766,40 +775,30 @@ fn a_spell_dividing_among_its_targets_is_offered_for_what_its_targets_make_it_co
     let (mut g, split, _, _) = board(&SPLIT, true);
     assert!(offered(&mut g, split).is_some(), "{{1}} divides among targets one of which is the caster's (CR 601.2d, 601.2f)");
     let (mut g, split, _, _) = board(&SPLIT, false);
-    assert!(offered(&mut g, split).is_none(), "only the opponent's Bear: {{4}}");
+    assert!(!looks_offered(&mut g, split), "only the opponent's Bear: {{4}}");
 }
 
 #[test]
 fn an_arcane_spell_is_offered_for_what_the_targets_of_a_card_spliced_onto_it_make_it_cost() {
     let (mut g, rite, _, _) = board(&RITE, true);
-    assert!(offered(&mut g, rite).is_none(), "nothing to splice: {{4}}");
+    assert!(!looks_offered(&mut g, rite), "nothing to splice: {{4}}");
     put(&mut g, &GRAFT, YOU, Zone::hand(YOU));
-    assert!(offered(&mut g, rite).is_none(), "spliced at the caster's Bear it costs {{2}} (CR 702.47a-c, 601.2f)");
+    assert!(!looks_offered(&mut g, rite), "spliced at the caster's Bear it costs {{2}} (CR 702.47a-c, 601.2f)");
     add_mana(&mut g, 1);
     assert!(offered(&mut g, rite).is_some(), "{{2}} casts it with the Graft spliced, aimed at the caster's Bear");
     let (mut g, rite, _, _) = board(&RITE, false);
     put(&mut g, &GRAFT, YOU, Zone::hand(YOU));
     add_mana(&mut g, 1);
-    assert!(offered(&mut g, rite).is_none(), "only the opponent's Bear: {{4}}, or {{5}} spliced");
+    assert!(!looks_offered(&mut g, rite), "only the opponent's Bear: {{4}}, or {{5}} spliced");
 }
 
 #[test]
 fn a_spell_whose_cost_reads_its_kicker_is_offered_kicked_where_that_is_cheaper() {
     let (mut g, surge, _, theirs) = board(&SURGE, false);
-    assert!(offered(&mut g, surge).is_none(), "kicked it costs {{2}}");
+    assert!(!looks_offered(&mut g, surge), "kicked it costs {{2}}");
     add_mana(&mut g, 1);
     let option = offered(&mut g, surge).expect("{2} casts it kicked (CR 601.2b, 601.2f)");
     assert_eq!(option.target_candidates, vec![Target::Object(theirs)]);
-}
-
-#[test]
-fn a_bestowed_aura_looks_payable_where_a_creature_it_could_be_paid_for_at_is_offered() {
-    let (mut g, wings, yours, _) = board(&WINGS, true);
-    let options: Vec<ActionOption> = payable_options(&mut cx(&mut g), YOU).into_iter().filter(|o| o.source == Some(wings)).collect();
-    assert_eq!(options.len(), 1, "only bestowed looks payable, for {{1}} at the caster's Bear (CR 702.103a, 601.2c, 601.2f)");
-    assert!(options[0].target_candidates.contains(&Target::Object(yours)), "every legal target is offered: {:?}", options[0].target_candidates);
-    let (mut g, wings, _, _) = board(&WINGS, false);
-    assert!(offered(&mut g, wings).is_none(), "only the opponent's Bear: {{4}}");
 }
 
 #[test]
@@ -807,7 +806,7 @@ fn a_modal_ability_is_offered_for_the_mode_and_target_that_make_it_affordable() 
     let (mut g, dial, _, _) = board(&DIAL, true);
     assert!(offered(&mut g, dial).is_some(), "{{1}} activates the creature mode at the controller's Bear (CR 602.2b, 601.2b-c)");
     let (mut g, dial, _, _) = board(&DIAL, false);
-    assert!(offered(&mut g, dial).is_none(), "only the opponent's Bear: {{4}}");
+    assert!(!looks_offered(&mut g, dial), "only the opponent's Bear: {{4}}");
 }
 
 #[test]
@@ -815,7 +814,7 @@ fn an_ability_of_x_targets_is_offered_for_the_x_whose_targets_make_it_affordable
     let (mut g, hive, _, _) = board(&HIVE, true);
     assert!(offered(&mut g, hive).is_some(), "X 1 at the controller's Bear costs {{1}} (CR 602.2b, 601.2b-c)");
     let (mut g, hive, _, _) = board(&HIVE, false);
-    assert!(offered(&mut g, hive).is_none(), "X 0 costs {{3}}, and X 1 at the opponent's Bear {{4}}");
+    assert!(!looks_offered(&mut g, hive), "X 0 costs {{3}}, and X 1 at the opponent's Bear {{4}}");
 }
 
 /// `n` more Bears of the opponent's.
@@ -830,7 +829,7 @@ fn past_the_budget_an_action_whose_targets_change_its_cost_is_offered() {
     // Three of the opponent's creatures: every announcement is judged, and none costs less than {9}.
     let (mut g, bulk, _, _) = board(&BULK, false);
     their_bears(&mut g, 2);
-    assert!(offered(&mut g, bulk).is_none(), "every choice of the opponent's creatures costs {{9}}");
+    assert!(!looks_offered(&mut g, bulk), "every choice of the opponent's creatures costs {{9}}");
     // Fifteen: more choices than the budget allows, each told apart by the change, so it is offered rather than withheld
     // (KI-108), and choosing them takes the cast back at the payment (CR 601.2h, 734.1).
     let (mut g, bulk, _, _) = board(&BULK, false);
@@ -839,7 +838,7 @@ fn past_the_budget_an_action_whose_targets_change_its_cost_is_offered() {
     // The same for an ability (CR 602.2b).
     let (mut g, grid, _, _) = board(&GRID, false);
     their_bears(&mut g, 2);
-    assert!(offered(&mut g, grid).is_none(), "every choice of the opponent's creatures costs {{9}}");
+    assert!(!looks_offered(&mut g, grid), "every choice of the opponent's creatures costs {{9}}");
     let (mut g, grid, _, _) = board(&GRID, false);
     their_bears(&mut g, 14);
     assert!(offered(&mut g, grid).is_some(), "past ANNOUNCEMENT_BUDGET it is offered");
@@ -850,7 +849,7 @@ fn a_spell_that_counts_its_targets_is_judged_by_how_many_on_a_board_of_many() {
     let (mut g, volley, _, _) = board(&VOLLEY, false);
     their_bears(&mut g, 19);
     g.state.update_player(YOU, |p| p.pool = Default::default());
-    assert!(offered(&mut g, volley).is_none(), "no mana: {{1}} at the least, whatever is chosen among twenty creatures");
+    assert!(!looks_offered(&mut g, volley), "no mana: {{1}} at the least, whatever is chosen among twenty creatures");
     add_mana(&mut g, 1);
     assert!(offered(&mut g, volley).is_some(), "{{1}} casts it at one creature or none");
 }
@@ -864,7 +863,7 @@ fn a_modal_spell_is_offered_for_the_modes_the_board_allows_beyond_its_printed_nu
     put(&mut g, &BEAR, THEM, Zone::BATTLEFIELD);
     let pairs = put(&mut g, &PAIRS, YOU, Zone::hand(YOU));
     add_mana(&mut g, 3);
-    assert!(offered(&mut g, pairs).is_none(), "no creature of the caster's: one mode, one target, {{4}}");
+    assert!(!looks_offered(&mut g, pairs), "no creature of the caster's: one mode, one target, {{4}}");
 }
 
 #[test]
@@ -872,7 +871,7 @@ fn a_spell_whose_x_is_paid_in_life_is_offered_for_the_x_whose_targets_make_it_af
     let (mut g, covenant, _, _) = board(&COVENANT, true);
     assert!(offered(&mut g, covenant).is_some(), "X 1, paid in life, at the caster's Bear: {{1}} (CR 601.2b-d, 601.2f)");
     let (mut g, covenant, _, _) = board(&COVENANT, false);
-    assert!(offered(&mut g, covenant).is_none(), "only the opponent's Bear: {{4}}");
+    assert!(!looks_offered(&mut g, covenant), "only the opponent's Bear: {{4}}");
 }
 
 #[test]

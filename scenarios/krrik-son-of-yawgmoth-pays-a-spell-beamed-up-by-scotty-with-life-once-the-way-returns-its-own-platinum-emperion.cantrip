@@ -74,7 +74,8 @@ Bot1.Battlefield.Island#2.Activate
 Bot1.Hand.Scotty, Miracle Worker.Cast
 Bot1.Pass
 Bot2.Pass
-Bot1.Graveyard.Duress.Cast(Bot2; Ability: Beam me up)
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Graveyard.Duress.Cast(Bot2; Looks: unpayable; Ability: Beam me up)
 Bot1.Modes(1)
 Bot1.Choose(Return)
 Bot1.Choose(Platinum Emperion)

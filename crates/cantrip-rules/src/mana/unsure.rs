@@ -2,7 +2,7 @@
 //! by making the boards they would leave: whether one of them takes a permanent whose leaving gives something back (Collector
 //! Ouphe's ban ends, CR 611.3a; what Pinnacle Starcage exiled returns, CR 610.3), or changes something a cost or a mana ability
 //! reads (a life total, a power, a graveyard). Where one may, what is counted of the board as it stands is not all there could be,
-//! and the guess of whether a cost can be paid says it is unsure (`Available::unknown`, `ActionOption::looks`): the owner's
+//! and a cast that must be made if able counts it as able (`Available::unknown`, CR 608.2g): the owner's
 //! decision of 2026-12-14 (`docs/payment-design.md`) is that a player tries a payment, and nothing searches the orders mana
 //! abilities could be activated in to tell beforehand.
 

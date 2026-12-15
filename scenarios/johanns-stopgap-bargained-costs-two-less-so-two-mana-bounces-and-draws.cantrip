@@ -23,7 +23,8 @@ Bot2.Hand.Ornithopter.Cast
 [T3 Bot1.Main1]
 Bot1.Battlefield.Island.Activate
 Bot1.Battlefield.Mox Sapphire.Activate
-Bot1.Hand.Johann's Stopgap.Cast(Bot2.Battlefield.Ornithopter)
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Hand.Johann's Stopgap.Cast(Bot2.Battlefield.Ornithopter; Looks: unpayable)
 Bot1.Modes(Bargain:)
 Bot1.Choose(Mox Ruby)
 Bot1.Pass

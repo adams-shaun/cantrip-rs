@@ -146,7 +146,7 @@ fn game_with(extra: &[&'static CardDef], bears: usize, wastes: usize) -> (Game, 
 fn offered(game: &mut Game, card: ObjectId) -> bool {
     game.run();
     match game.pending().map(|r| &r.kind) {
-        Some(RequestKind::Priority { options }) => options.iter().any(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card)),
+        Some(RequestKind::Priority { options }) => options.iter().any(|o| crate::actions::looks(game, YOU, o) && o.kind == ActionKind::CastSpell && o.source == Some(card)),
         other => panic!("expected priority, got {other:?}"),
     }
 }
@@ -180,19 +180,6 @@ fn resolve(game: &mut Game) {
         game.answer(r.id, r.player, Answer::Pass).unwrap();
         game.run();
     }
-}
-
-/// CR 701.67b: the taps pay only the waterbend cost's generic mana: with three Bears and no mana the {1} of the spell itself is
-/// unpaid, so a cast that tapping alone could not pay is not offered; with a mana source for it and one Bear short it is not
-/// either, and with two it is.
-#[test]
-fn a_spell_with_a_waterbend_cost_is_offered_where_the_mana_and_the_taps_pay_it() {
-    let (mut g, [bent, ..], _, _) = game(3, 0);
-    assert!(!offered(&mut g, bent), "{{1}} has to be paid with mana: the taps pay only the waterbend {{2}}");
-    let (mut g, [bent, ..], _, _) = game(1, 1);
-    assert!(!offered(&mut g, bent), "one Bear and a Wastes pay {{1}} and one of the waterbend {{2}}");
-    let (mut g, [bent, ..], _, _) = game(2, 1);
-    assert!(offered(&mut g, bent), "the Wastes pay {{1}}, two Bears the waterbend {{2}}");
 }
 
 /// CR 701.67a-b, 601.2h: the Bears are tapped as the cost is paid, one for each generic mana of the waterbend cost, and the

@@ -302,16 +302,6 @@ impl More {
 }
 
 impl Available {
-    /// How payable a play looks whose cost this was judged against (`ActionOption::looks`): `covered`, what the judgment came
-    /// to - unsure where it could not be told, some mana ability stating no yield or a search out of steps.
-    pub(crate) fn looks(&self, covered: bool) -> Looks {
-        match covered {
-            false => Looks::Unpayable,
-            true if self.unknown || self.guessed.get() => Looks::Unsure,
-            true => Looks::Payable,
-        }
-    }
-
     /// The same for a cost whose symbols paid with life are announced already (`More::symbol_life`): the rest is owed in mana.
     pub(crate) fn of_mana_alone(mut self) -> Available {
         if let Some(more) = &mut self.more {

@@ -25,7 +25,8 @@ Bot2.Battlefield.Black Lotus.Activate(Color: Red)
 Bot2.Hand.Lightning Bolt.Cast(Bot1)
 Bot1.Battlefield.Island.Activate
 Bot1.Battlefield.Mox Sapphire.Activate
-Bot1.Hand.Ice Out.Cast(Stack.Lightning Bolt)
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Hand.Ice Out.Cast(Stack.Lightning Bolt; Looks: unpayable)
 Bot1.Modes(Bargain:)
 Bot1.Choose(Mox Sapphire)
 Bot1.Pass

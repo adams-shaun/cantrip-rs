@@ -1,8 +1,10 @@
 # Merseine (Bot2's) on Bot1's Vault Skirge, {1}{B/P}, with Bot1's Zirda, the Dawnwaker: "abilities you activate ... cost {2}
 # less ... can't reduce the mana in that cost to less than one mana". How the {B/P} is paid is announced as the ability is
 # proposed (CR 118.13a, 601.2b), before the total is determined (CR 601.2f): paid with 2 life, the mana in the cost is {1},
-# which Zirda can't take below one. So on turn 2, with every source of Bot1's tapped, the ability is not offered (not a free
-# {0} and 2 life); on turn 3 Mox Ruby's {R} and 2 life pay it, and nothing is left in the pool.
+# which Zirda can't take below one. So on turn 2, with every source of Bot1's tapped, the ability can't be paid (not a free
+# {0} and 2 life): the naive guess of what looks payable takes Zirda's {2} off before the floor (`looks_payable`), so it is
+# tried, its payment can't be finished, and it is taken back. On turn 3 Mox Ruby's {R} and 2 life pay it, and nothing is
+# left in the pool.
 [Bot1 Deck]
 Black Lotus
 Mox Ruby
@@ -52,7 +54,10 @@ Bot1.Pass
 ? Bot2.Battlefield.Merseine.Counters.Net = 3
 ? Bot1.Battlefield.Mox Ruby.Tapped = true
 ? Bot1.Life = 20
-! Bot1.Battlefield.Merseine.Activate(Mana: short)
+Bot1.Battlefield.Merseine.Activate(Looks: payable)
+! Bot1.PayCost(Mana: short)
+Bot1.Cancel
+? Bot1.Life = 20
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Merseine.Activate

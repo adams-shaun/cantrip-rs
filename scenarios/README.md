@@ -503,7 +503,9 @@ between, so that it resolves first), a card not yet or no longer there. To show 
 to the graveyard instead of exile, a copy ceased to exist - check the zone (`? Exile.Count = 0`, `? Bot1.Graveyard =
 ...`) rather than refuse a cast from it. A play the rules let the player begin is offered whatever it costs (the owner's
 decision of 2026-12-14, `docs/payment-design.md`): one that can't be paid is tried and cancelled (`Bot1.Cancel`), and each
-option says whether it looks payable on the board as it stands (`ActionOption::looks`, advice that gates nothing). So a
+the engine's naive guess says whether it looks payable on the board as it stands (`looks_payable`: each part of the cost
+judged once, the mana abilities in no order - advice that gates nothing, and that a cost read off the spell on the stack, a
+target or a mana ability acting can make wrong). So a
 plain refusal says the play is not offered at all - for its timing, its zone, a permission, a ban, its targets, its
 condition - and proves nothing about its cost: each refused cast or activation (special actions too) is judged again with a
 thousand mana of every type in the player's pool, and one that would then be offered fails as proving nothing - give the
@@ -511,15 +513,16 @@ player the mana, and refuse for the rule in question. Where the cost is what the
 reduction that does not apply, a color no source can make, mana restricted to other things, a filter land with nothing to
 pay its hybrid), say so with `Mana: short`: `! Bot1.Hand.Lightning Bolt.Cast(Bot2; Mana: short)` holds only if the action is
 offered and looks unpayable now, and looks payable with mana to spare; it fails if it is not offered at all, or looks
-payable (or can't be told) now, or does not look payable even then. A part of the cost that isn't mana - a sacrifice with
+payable now, or does not look payable even then. A part of the cost that isn't mana - a sacrifice with
 nothing to sacrifice, life the player can't pay, a tapped source's {T}, counters it hasn't - is said with `Cost: short`:
 `! Bot1.Battlefield.Goblin Bombardment.Activate(Bot2; Cost: short)` holds only if it is offered and looks unpayable, and is
 not judged with mana to spare. To show the attempt itself fails, cast or activate it, show the payment can't be finished
 (`! Bot1.PayCost(Mana: short)`, or the question it stops at) and `Bot1.Cancel`, then check the position is as before. An action line
-takes an option that looks payable (or can't be told), and waits for one as it waits for one offered at all; to try one that
+takes an option that looks payable, and waits for one as it waits for one offered at all; to try one that
 looks unpayable, write `Mana: short` or `Cost: short` on the line itself (`Bot1.Hand.Lightning Bolt.Cast(Bot2; Mana: short)`),
-which fails if what it takes looks payable. `Looks: payable`, `Looks: unpayable` or `Looks: unsure` on an action line checks
-the guess of the option it takes, and takes it whatever the guess. A refused activation
+which fails if what it takes looks payable. `Looks: payable` or `Looks: unpayable` on an action line checks
+the guess of the option it takes, and takes it whatever the guess: where the guess is wrong, the line says so and the attempt
+shows the rule (`Looks: payable`, `! Bot1.PayCost(Mana: short)`, `Bot1.Cancel`). A refused activation
 with `Color:` (`! Bot1.Battlefield.Chrome Mox.Activate(Color: Green)`) is offered only where that color is among the colors the
 ability may add: the colors it lets the player choose from, or the fixed mana it adds (`! Bot1.Battlefield.Llanowar Elves.Activate(Color: Blue)`);
 `Color: Colorless` (or `C`) likewise asks whether it may add colorless mana. One with `Sacrifice:`

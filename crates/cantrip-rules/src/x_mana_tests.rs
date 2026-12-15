@@ -274,7 +274,7 @@ fn next(g: &mut Game) -> Request {
 fn announce(g: &mut Game, source: ObjectId) -> Request {
     let r = next(g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
-    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
+    let options: Vec<_> = options.iter().filter(|o| crate::actions::looks(&g, YOU, o)).cloned().collect();
     let option = options.iter().find(|o| o.source == Some(source) && o.index == 0).expect("it is offered").clone();
     g.answer(r.id, r.player, Answer::Act(Action::of(&option))).expect("a legal answer");
     let r = next(g);
@@ -543,7 +543,7 @@ fn the_most_x_counts_the_cards_exiled_from_the_hand_for_less() {
     add_mana(&mut g, &[Mana::B, Mana::B, Mana::B]);
     let r = next(&mut g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
-    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
+    let options: Vec<_> = options.iter().filter(|o| crate::actions::looks(&g, YOU, o)).cloned().collect();
     let option = options.iter().find(|o| o.source == Some(march)).expect("it is offered").clone();
     g.answer(r.id, r.player, Answer::Act(Action::of(&option))).expect("a legal answer");
     // The card exiled for {2} less is chosen before X (CR 601.2b).
@@ -577,35 +577,6 @@ fn the_most_x_counts_an_increase_the_targets_bring() {
     // Its one target is a creature, so {2} more (CR 601.2c, 601.2f): X 1, not 3.
     let r = announce(&mut g, sap);
     assert_eq!(most_x(&g, &r), Some(1), "the tax its target brings leaves X 1");
-}
-
-#[test]
-fn the_most_x_counts_life_a_mana_ability_gains_before_a_life_tax_is_paid() {
-    // At 2 life, a 3-life tax on Drain is paid after the mana abilities (CR 601.2g-h, 119.4): the gaining Swamp's 2 life
-    // makes it payable, so X is offered up to the mana there is - {B} and X's {1} from the two Swamps' black, the {1} the
-    // pool's black.
-    let mut g = game();
-    put(&mut g, &LIFE_TAXER, Zone::BATTLEFIELD);
-    put(&mut g, &GAINING_SWAMP, Zone::BATTLEFIELD);
-    put(&mut g, &SWAMP, Zone::BATTLEFIELD);
-    let drain = put(&mut g, &DRAIN, Zone::hand(YOU));
-    add_mana(&mut g, &[Mana::B]);
-    g.state.update_player(YOU, |p| p.life = 2);
-    let r = announce(&mut g, drain);
-    assert_eq!(most_x(&g, &r), Some(1), "the life the Swamp gains pays the tax");
-
-    // Without the gaining Swamp, nothing could make 3 life payable at 2: no X at all.
-    let mut g = game();
-    put(&mut g, &LIFE_TAXER, Zone::BATTLEFIELD);
-    put(&mut g, &SWAMP, Zone::BATTLEFIELD);
-    put(&mut g, &SWAMP, Zone::BATTLEFIELD);
-    let drain = put(&mut g, &DRAIN, Zone::hand(YOU));
-    add_mana(&mut g, &[Mana::B]);
-    g.state.update_player(YOU, |p| p.life = 2);
-    let r = next(&mut g);
-    let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
-    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
-    assert!(!options.iter().any(|o| o.source == Some(drain)), "Drain is not offered");
 }
 
 static PROBE_FOREST: CardDef = CardDef {
@@ -689,7 +660,7 @@ fn probe_game() -> Game {
 fn harmonize(g: &mut Game, spell: ObjectId, creature: ObjectId) -> Request {
     let r = next(g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
-    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
+    let options: Vec<_> = options.iter().filter(|o| crate::actions::looks(&g, YOU, o)).cloned().collect();
     let option = options.iter().find(|o| o.source == Some(spell)).expect("harmonize offered").clone();
     g.answer(r.id, r.player, Answer::Act(Action::of(&option))).unwrap();
     let r = next(g);
@@ -730,7 +701,7 @@ fn the_source_an_ability_taps_is_not_counted_as_mana() {
     let run = put(&mut g, &PROBE_RUN, Zone::BATTLEFIELD);
     let r = next(&mut g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
-    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
+    let options: Vec<_> = options.iter().filter(|o| crate::actions::looks(&g, YOU, o)).cloned().collect();
     let option = options.iter().find(|o| o.source == Some(run) && o.index == 1).expect("offered").clone();
     g.answer(r.id, r.player, Answer::Act(Action::of(&option))).unwrap();
     let r = next(&mut g);

@@ -54,7 +54,8 @@ Bot2.Pass
 Bot1.Hand.Mind Stone.Cast
 Bot1.Battlefield.Mana Confluence.Activate(Color: Red)
 ? Bot1.Life = 0
-Bot1.Battlefield.Standing Stones.Activate(Color: Red)
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Battlefield.Standing Stones.Activate(Color: Red; Looks: unpayable)
 Bot1.Battlefield.The Great Henge.Activate
 Bot1.Pass
 Bot2.Pass

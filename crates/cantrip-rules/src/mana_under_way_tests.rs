@@ -79,7 +79,7 @@ fn a_mana_ability_activated_while_a_spell_is_paid_is_no_longer_under_way_once_ac
     game.state.zone_push(Zone::hand(YOU), spell);
     let request = to_main_phase(&mut game);
     let RequestKind::Priority { options } = &request.kind else { panic!("priority") };
-    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
+    let options: Vec<_> = options.iter().filter(|o| crate::actions::looks(&game, YOU, o)).cloned().collect();
     let cast = options.iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(spell)).expect("castable");
     game.answer(request.id, YOU, Answer::Act(Action::of(cast))).expect("cast");
     // The spell's {2}: the paying source's ability, its own {1} paid by a plain source; then the spell still owes {1}.
@@ -104,7 +104,7 @@ fn a_mana_ability_under_way_is_not_activated_again_until_it_has_resolved() {
     let request = to_main_phase(&mut game);
     let ability = |o: &ActionOption, source: ObjectId, index: u8| o.kind == ActionKind::ActivateAbility && o.source == Some(source) && o.index == index;
     let RequestKind::Priority { options } = &request.kind else { panic!("priority") };
-    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
+    let options: Vec<_> = options.iter().filter(|o| crate::actions::looks(&game, YOU, o)).cloned().collect();
     let begin = options.iter().find(|o| ability(o, first, 0)).expect("offered: the plain source pays its {1}");
     game.answer(request.id, YOU, Answer::Act(Action::of(begin))).expect("activate");
 
@@ -139,14 +139,14 @@ fn the_mana_an_ability_under_way_would_make_pays_for_nothing_while_it_is_paid() 
     let plain = put(&mut game, &PLAIN);
     let request = to_main_phase(&mut game);
     let RequestKind::Priority { options } = &request.kind else { panic!("priority") };
-    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
+    let options: Vec<_> = options.iter().filter(|o| crate::actions::looks(&game, YOU, o)).cloned().collect();
     assert!(offers(&options, ruins), "the plain source pays the converting ability's {{1}}, and its {{B}} the ruins' cost");
     assert!(offers(&payment_mana_options_with_mana_to_spare(&game, YOU), ruins));
     activate(&mut game, convert);
     let request = game.pending().cloned().expect("its {1} is asked for");
     let RequestKind::PayCosts { options, source, .. } = &request.kind else { panic!("a payment") };
     assert_eq!(*source, convert);
-    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
+    let options: Vec<_> = options.iter().filter(|o| crate::actions::looks(&game, YOU, o)).cloned().collect();
     assert!(offers(&options, plain) && !offers(&options, ruins), "{options:?}");
     let advice = payment_mana_options_with_mana_to_spare(&game, YOU);
     assert!(!offers(&advice, convert), "convert {convert:?} ruins {ruins:?} plain {plain:?}: {advice:?}");
@@ -160,7 +160,7 @@ fn a_mana_ability_being_paid_is_under_way_at_its_question_and_after_the_tree_mov
     let plain = put(&mut game, &PLAIN);
     let request = to_main_phase(&mut game);
     let RequestKind::Priority { options } = &request.kind else { panic!("priority") };
-    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
+    let options: Vec<_> = options.iter().filter(|o| crate::actions::looks(&game, YOU, o)).cloned().collect();
     let activate = options.iter().find(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(paying)).expect("offered");
     let answer = Answer::Act(Action::of(activate));
     let root = game.checkpoint();

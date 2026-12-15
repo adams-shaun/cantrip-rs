@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::actions::priority_options;
-use crate::mana::available::can_afford;
+use crate::mana::available::{available_without, can_afford};
 use crate::pay::executor::{Bill, pay_bill, PaymentScope};
 use crate::pay::resolution::{may_pay, may_pay_x};
 use crate::Game as RulesGame;

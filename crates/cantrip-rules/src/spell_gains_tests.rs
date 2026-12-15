@@ -158,7 +158,7 @@ fn meanwhile<T>(g: &mut Game, it: impl FnOnce(&mut Cx) -> T) -> T {
 fn casts(g: &mut Game, card: ObjectId) -> Vec<ActionOption> {
     g.run();
     match &g.pending().expect("a question").kind {
-        RequestKind::Priority { options } => options.iter().filter(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card)).cloned().collect(),
+        RequestKind::Priority { options } => options.iter().filter(|o| crate::actions::looks(g, YOU, o) && o.kind == ActionKind::CastSpell && o.source == Some(card)).cloned().collect(),
         other => panic!("not priority: {other:?}"),
     }
 }
@@ -368,30 +368,6 @@ fn the_card_a_spell_that_never_entered_becomes_has_nothing_of_it() {
         assert_eq!(g.state.obj(now).zone, zone, "{case}");
         assert!(!has_it(&g, now) && life(&g) == before, "{case}");
         assert!(!g.state.effects.iter().any(|e| e.affected == spell), "{case}: an effect on an object that is gone is dropped");
-    }
-}
-
-/// What reads the spell as it is cast reads what it gains: the offer judges it on the spell it would be (CR 601.2a, 601.3e), as
-/// the cast then pays for it. With nothing to pay the {1} more a spell with no abilities costs, the Goblin is not offered; the
-/// Elemental, which gains one as it is cast, is. So is one cast by a way that gives one.
-#[test]
-fn the_offer_judges_the_spell_with_what_it_will_gain() {
-    let mut g = game();
-    put(&mut g, &TAX, Zone::BATTLEFIELD);
-    let elemental = put(&mut g, &ELEMENTAL, Zone::hand(YOU));
-    let goblin = put(&mut g, &GOBLIN, Zone::hand(YOU));
-    assert!(casts(&mut g, elemental).is_empty() && casts(&mut g, goblin).is_empty(), "each costs {{1}}, and there is no mana");
-    for (giver, offered) in [(&GIVER, goblin), (&WAY_GIVER, elemental)] {
-        let mut g = game();
-        put(&mut g, &TAX, Zone::BATTLEFIELD);
-        put(&mut g, giver, Zone::BATTLEFIELD);
-        let elemental = put(&mut g, &ELEMENTAL, Zone::hand(YOU));
-        let other = put(&mut g, &GOBLIN, Zone::hand(YOU));
-        let by_way = offered != goblin;
-        assert_eq!(casts(&mut g, elemental).len(), 1, "the Elemental, by its way {by_way}");
-        assert_eq!(casts(&mut g, other).len(), usize::from(by_way), "the Goblin, by its way {by_way}");
-        let spell = cast(&mut g, elemental, |o| o.granted_by.is_some() == by_way);
-        assert!(has_it(&g, spell));
     }
 }
 

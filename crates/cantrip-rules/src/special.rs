@@ -8,14 +8,12 @@ use crate::actions::stack_item;
 use crate::activate::activated;
 use crate::advice::Advice;
 use crate::cast::announce::{
-    announce, announce_hybrids, announce_life, announce_reduction, announce_twobrids, at_least_x, most_x, untargeted_x,
+    announce, announce_hybrids, announce_life, announce_reduction, announce_twobrids, most_x, untargeted_x,
 };
 use crate::cast::cost::{at_least, change_parts_split, change_with, cost_change_sources, x_total};
 use crate::layers::live;
-use crate::mana::available::{Available, available};
 use crate::pay::executor::{Bill, pay_bill, PaymentScope};
-use crate::pay::mana::{Helpers, Paying, payment_for};
-use crate::pay::offer::{can_pay_other_as, Judged};
+use crate::pay::mana::{Helpers, Paying};
 use crate::pay::parts::can_pay_life;
 use crate::permissions::each_play_rule;
 
@@ -31,14 +29,12 @@ pub fn revealed_companion(state: &GameState, player: PlayerId) -> Option<ObjectI
 }
 
 /// Taking the companion (CR 702.139a, 116.2g): "any time you have priority and the stack is empty, but only during a main phase
-/// of your turn" - sorcery timing, which the caller has judged - for {3}, offered whatever the player has, with whether that
-/// looks payable (`ActionOption::looks`). It is no ability (CR 116.1): nothing that changes or forbids activating abilities
-/// touches it, and mana that may only be spent on abilities or spells can't pay for it (CR 106.6).
-pub(crate) fn take_companion_option(cx: &Cx, player: PlayerId, available: &std::cell::OnceCell<Available>, options: &mut Vec<ActionOption>) {
+/// of your turn" - sorcery timing, which the caller has judged - for {3}, offered whatever the player has. It is no ability (CR
+/// 116.1): nothing that changes or forbids activating abilities touches it, and mana that may only be spent on abilities or
+/// spells can't pay for it (CR 106.6).
+pub(crate) fn take_companion_option(cx: &Cx, player: PlayerId, options: &mut Vec<ActionOption>) {
     let Some(card) = revealed_companion(cx.s(), player) else { return };
-    let a = available.get_or_init(|| self::available(cx, player));
-    let looks = a.looks(a.covers_for(&COMPANION_COST, &ManaPayment::OTHER));
-    options.push(ActionOption { looks, ..ActionOption::on(ActionKind::TakeCompanion, card, 0) });
+    options.push(ActionOption::on(ActionKind::TakeCompanion, card, 0));
 }
 
 /// The special action (CR 116.2g): {3} paid, and the card put into its owner's hand from outside the game (CR 400.11b), where
@@ -296,36 +292,17 @@ pub fn own_special_actions(q: &dyn Query, cards: &CardTable, player: PlayerId) -
 
 /// The actions effects let `player` take at a later time (CR 116.2c), and the rules give them (`own_special_actions`),
 /// offered any time they have priority while the effect lasts - with a spell with split second on the stack too, as every
-/// special action is (CR 702.61b) - whatever they cost, with whether that looks payable (`ActionOption::looks`). Each is offered from the card whose effect it is, wherever that has gone; the plot action, on the
-/// card plotted. As many as the options can number (`PLAYER_SPECIAL_ACTION_END - PLAYER_SPECIAL_ACTION`); a later one past
-/// them is not offered.
+/// special action is (CR 702.61b) - whatever they cost. Each is offered from the card whose effect it is, wherever that has
+/// gone; the plot action, on the card plotted. As many as the options can number (`PLAYER_SPECIAL_ACTION_END -
+/// PLAYER_SPECIAL_ACTION`); a later one past them is not offered.
 pub(crate) fn player_special_action_options(cx: &Cx, player: PlayerId, options: &mut Vec<ActionOption>) {
-    let mut available = None;
     for (n, action) in own_special_actions(cx, cx.cards(), player).into_iter().take(SPECIAL_ACTION_LIMIT).enumerate() {
         // The actions at mana-ability times are already offered in that window, including at priority.
-        if action.timing == SpecialActionTiming::ManaAbility {
+        if action.timing == SpecialActionTiming::ManaAbility || activated(cx, action.ability).is_none() {
             continue;
         }
         let index = PLAYER_SPECIAL_ACTION + n as u8;
-        let OwnSpecialAction { source, ability, .. } = action;
-        let Some(def) = activated(cx, ability) else { continue };
-        let whole = special_action_whole_cost(cx, cx.cards(), source, ability, def);
-        let parts = can_pay_other_as(cx, &Asker::ability(source, player, AbilityInstance::new(ability, Acquired::OWN), None), &whole, Judged::Activation, None);
-        // An {X} is judged at the least it may be announced as (CR 107.3a); mana of any color pays for it where an effect
-        // says so (CR 609.4b). A special action is no ability, so mana limited to abilities can't pay for it (CR 106.6).
-        let owed = at_least_x(special_action_cost(cx, player, source, ability, def), def.x_cant_be_zero);
-        let any = static_rules::spend_any_mana_for(cx, player, source, || SpendingFor::Other);
-        // Mana for costs that contain {X} pays for one whose cost does (`special_action_paying`, CR 107.3).
-        let payment = payment_for(cx, player, source, special_action_paying(cx, source, ability, def));
-        let looks = if !parts {
-            Looks::Unpayable
-        } else if owed.is_zero() {
-            Looks::Payable
-        } else {
-            let a = available.get_or_insert_with(|| self::available(cx, player));
-            a.looks(a.covers_viewed(&owed, &payment, &|owed| any.view(owed)))
-        };
-        options.push(ActionOption { looks, ..ActionOption::on(ActionKind::ActivateAbility, source, index) });
+        options.push(ActionOption::on(ActionKind::ActivateAbility, action.source, index));
     }
 }
 

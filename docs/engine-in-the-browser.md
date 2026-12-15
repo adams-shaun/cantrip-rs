@@ -19,6 +19,10 @@ module imports nothing. It exports its memory and four functions:
 | `cantrip_reply() -> ptr` | where that reply is, until the next call |
 | `cantrip_free(ptr, len)` | gives the request's bytes back |
 
+Every request the host answers is answered here, the checks that advance nothing among them: `CheckPayable`, which
+options of an outstanding priority look payable (the engine's naive guess, `looks_payable`), is what a page lights plays
+up by without a round trip to a server ([host-protocol.md](host-protocol.md)).
+
 Any page can instantiate it with `WebAssembly.instantiate(bytes, {})`. The web client's `Engine.js` does this, and
 `crates/cantrip-wasm/check/determinism.mjs` shows the same few lines.
 

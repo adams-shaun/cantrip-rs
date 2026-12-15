@@ -54,7 +54,8 @@ Bot2.Pass
 ? Bot1.Battlefield.Platinum Emperion.Power = 8
 [T9 Bot1.Main1]
 Bot1.Battlefield.Island#1.Activate
-Bot1.Battlefield.Mondrak, Glory Dominus.Activate
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Battlefield.Mondrak, Glory Dominus.Activate(Looks: unpayable)
 Bot1.Modes(1; 2)
 Bot1.Choose(Mox Ruby; Mox Sapphire)
 ? Turn = 9
@@ -63,7 +64,8 @@ Bot1.Choose(Mox Ruby; Mox Sapphire)
 ? Bot1.Battlefield.Platinum Emperion.Power = 8
 ? Bot1.Battlefield.Mox Ruby.Tapped = false
 ? Bot1.Battlefield.Mox Sapphire.Tapped = false
-Bot1.Battlefield.Mondrak, Glory Dominus.Activate
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Battlefield.Mondrak, Glory Dominus.Activate(Looks: unpayable)
 Bot1.Modes(1; 2)
 Bot1.Choose(Platinum Emperion; Mox Ruby)
 ? Turn = 9

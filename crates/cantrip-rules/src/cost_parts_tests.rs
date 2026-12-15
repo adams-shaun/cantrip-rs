@@ -3609,7 +3609,7 @@ fn an_abilitys_discard_of_mana_value_x_looks_unpayable_with_an_empty_hand() {
         }
         let r = next(&mut g);
         let option = option_of(&g, &r, source).expect("offered whatever it costs");
-        assert_eq!(option.looks.worth_trying(), in_hand, "it looks payable only with a card to discard");
+        assert_eq!(crate::actions::looks(&g, YOU, &option), in_hand, "it looks payable only with a card to discard");
     }
 }
 

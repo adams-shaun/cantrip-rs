@@ -45,7 +45,8 @@ Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Plateau#1.Activate(Ability: {R})
 Bot1.Battlefield.Plateau#2.Activate(Ability: {W})
 ? Bot1.Graveyard = Arid Mesa; Phlage, Titan of Fire's Fury; Arid Mesa
-Bot1.Graveyard.Phlage, Titan of Fire's Fury.Cast(Ability: Escape)
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Graveyard.Phlage, Titan of Fire's Fury.Cast(Looks: unpayable; Ability: Escape)
 ? Stack.Count = 0
 ? Bot1.Mana = {W}{W}{R}{R}
 ? Bot1.Battlefield.Battlefield Forge.Tapped = false

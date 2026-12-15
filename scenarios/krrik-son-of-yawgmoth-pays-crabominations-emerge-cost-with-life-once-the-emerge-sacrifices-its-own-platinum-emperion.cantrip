@@ -6,6 +6,7 @@
 # life. Both {B} announced for life, the order of the payments is asked: the mana (and its life) first, with the Emperion still
 # there, is refused and the cast taken back (CR 734.1) - Crabomination in the hand, Bot1 at 14, the Emperion on the battlefield;
 # the sacrifice first, the 4 life is then paid (10), on turn 11 (`? Turn = 11`, so no later turn's mana can stand in).
+# The naive guess of what looks payable judges the life with the Emperion still there (`looks_payable`): it says unpayable.
 
 [Bot1 Deck]
 Black Lotus
@@ -59,7 +60,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Platinum Emperion.Power = 8
 [T11 Bot1.Main1]
-Bot1.Hand.Crabomination.Cast(Ability: Emerge)
+Bot1.Hand.Crabomination.Cast(Ability: Emerge; Looks: unpayable)
 Bot1.Choose(Platinum Emperion)
 Bot1.Modes(1; 2)
 Bot1.Choose(Pay mana)
@@ -68,7 +69,7 @@ Bot1.Choose(Pay mana)
 ? Stack.Count = 0
 ? Bot1.Hand.Crabomination.Colors = Black
 ? Bot1.Battlefield.Platinum Emperion.Power = 8
-Bot1.Hand.Crabomination.Cast(Ability: Emerge)
+Bot1.Hand.Crabomination.Cast(Ability: Emerge; Looks: unpayable)
 Bot1.Choose(Platinum Emperion)
 Bot1.Modes(1; 2)
 Bot1.Choose(Sacrifice)

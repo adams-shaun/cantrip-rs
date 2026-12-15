@@ -69,27 +69,67 @@ pub(crate) fn candidates(
     gift: bool,
     text: Option<(ObjectId, Words)>,
 ) -> Vec<Target> {
+    let mut out = Vec::new();
+    each_candidate(q, asker, spec, earlier, subject, data, slot_player, x, gift, text, &mut |t| {
+        out.push(t);
+        true
+    });
+    out
+}
+
+/// Whether `spec` has at least `n` legal targets now, before X is announced (`target_candidates`): the candidates are looked
+/// at only until the `n`th, as an offer asks only that a legal announcement exists (CR 601.2c).
+fn has_candidates(cx: &Cx, asker: &Asker, spec: &TargetSpec, n: usize) -> bool {
+    if n == 0 {
+        return true;
+    }
+    let mut found = 0;
+    !each_candidate(cx, asker, spec, &[], Target::None, [u32::MAX; 2], None, None, false, None, &mut |_| {
+        found += 1;
+        found < n
+    })
+}
+
+/// Each distinct legal target of `spec` (`candidates`), in order, to `visit`, until it returns false: false when it stopped.
+#[allow(clippy::too_many_arguments)]
+fn each_candidate(
+    q: &dyn Query,
+    asker: &Asker,
+    spec: &TargetSpec,
+    earlier: &[Target],
+    subject: Target,
+    data: [u32; 2],
+    slot_player: Option<PlayerId>,
+    x: Option<u32>,
+    gift: bool,
+    text: Option<(ObjectId, Words)>,
+    visit: &mut dyn FnMut(Target) -> bool,
+) -> bool {
     // A slot of an opponent's choice before the opponent is decided (whether it has a legal choice at all): what any of
     // them could choose, each asked as the slot's opponent (CR 601.7a, 602.3a; `StackItem::opponent_choosing`).
     if spec.opponent_chooses && slot_player.is_none() {
         let opponents: Vec<PlayerId> = q.state().opponents(asker.controller).collect();
-        let mut out: Vec<Target> = Vec::new();
+        let mut seen: Vec<Target> = Vec::new();
         for p in opponents {
-            for t in candidates(q, asker, spec, earlier, subject, data, Some(p), x, gift, text) {
-                if !out.contains(&t) {
-                    out.push(t);
+            let going = each_candidate(q, asker, spec, earlier, subject, data, Some(p), x, gift, text, &mut |t| {
+                if seen.contains(&t) {
+                    return true;
                 }
+                seen.push(t);
+                visit(t)
+            });
+            if !going {
+                return false;
             }
         }
-        return out;
+        return true;
     }
     let s = q.state();
     let cx = &crate::resolve::Given { q, earlier, subject, slot_player, gift, x, data, text, chosen: None };
-    let mut out = Vec::new();
     for p in s.seats() {
         let t = Target::Player(p);
-        if (spec.filter)(cx, asker, t) && cx.can_target(asker, t) {
-            out.push(t);
+        if (spec.filter)(cx, asker, t) && cx.can_target(asker, t) && !visit(t) {
+            return false;
         }
     }
     let mut zones = vec![Zone::BATTLEFIELD, Zone::STACK];
@@ -104,19 +144,19 @@ pub(crate) fn candidates(
                 continue;
             }
             let t = Target::Object(id);
-            if (spec.filter)(cx, asker, t) && cx.can_target(asker, t) {
-                out.push(t);
+            if (spec.filter)(cx, asker, t) && cx.can_target(asker, t) && !visit(t) {
+                return false;
             }
         }
     }
     // Abilities on the stack (CR 115.1), oldest first.
     for item in s.stack.iter().filter(|i| i.kind != StackKind::Spell) {
         let t = Target::Ability(item.serial);
-        if (spec.filter)(cx, asker, t) && cx.can_target(asker, t) {
-            out.push(t);
+        if (spec.filter)(cx, asker, t) && cx.can_target(asker, t) && !visit(t) {
+            return false;
         }
     }
-    out
+    true
 }
 
 /// Whether the targets are announced with the action (a single slot for one target), rather than asked slot by
@@ -156,10 +196,10 @@ pub(crate) fn slots_satisfiable(cx: &Cx, asker: &Asker, specs: &[TargetSpec]) ->
         if !spec.required() {
             return true;
         }
-        let candidates = target_candidates(cx, asker, spec);
         if spec.together.is_none() {
-            candidates.len() >= spec.min as usize
+            has_candidates(cx, asker, spec, spec.min as usize)
         } else {
+            let candidates = target_candidates(cx, asker, spec);
             select::first_targets(cx, spec.together.as_ref(), asker.controller, asker.source, &candidates, spec.min as usize).is_some()
         }
     })

@@ -51,7 +51,8 @@ Bot1.PayCost
 Bot1.Pass
 Bot2.Pass
 Bot1.Colors(Black)
-Bot1.Hand.Mind Twist.Cast(Bot2; X: 3)
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Hand.Mind Twist.Cast(Bot2; X: 3; Looks: unpayable)
 Bot1.Pass
 Bot2.Pass
 

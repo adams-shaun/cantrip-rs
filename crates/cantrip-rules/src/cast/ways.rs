@@ -8,23 +8,17 @@ use crate::actions::has_split_second;
 use crate::cast::land_mana_begins;
 use crate::cast::announce::x_only_zero;
 use crate::cast::as_cast::{
-    as_though_flash, AsFace, cast_face, cast_face_id, chars_as_cast_now, face_down_values_of, faces_to_cast,
-    forbidden_as_cast, mutating_face_of, spell_chars, terms_announce_x,
+    AsFace, cast_face, cast_face_id, chars_as_cast_now, face_down_values_of, faces_to_cast, forbidden_as_cast,
+    mutating_face_of, spell_chars, terms_announce_x,
 };
-use crate::cast::cost::{
-    add_extra_totals, cost_addition_sources, granted_way_cost, least_cost, life_for_mana_value, NO_SHARE,
-};
-use crate::cast::payable::{
-    added_life_payable, could_pay_cast, covers_total, Earlier, extra_payable, offer_costed, spell_may_tap, way_covered,
-};
+use crate::cast::cost::granted_way_cost;
+use crate::cast::payable::{could_pay_cast, offer_begun};
 use crate::layers::{self, live};
-use crate::mana::available::{Available, available, claims_of, TapFor};
-use crate::pay::mana::{has_mana_cost_spend_rules, mana_cost_share_judged};
-use crate::pay::offer::{can_pay_cast_parts, can_pay_other, imposed_payable, takes_a_permanent};
+use crate::pay::offer::{can_pay_other, takes_a_permanent};
 use crate::permissions::{
-    Allows, alternatives_for, cast_barred, cast_only_if_met, each_play_rule_named, exile_casts_of, flash_cost_needed,
-    Given, granted_ways_of, graveyard_play, judging_cast, named_exile_cast, named_way, own_zone_casts, pays_for_flash,
-    permissions_for, play_rule_asker, play_rule_at, Speed, spell_alternatives_of, usable_cost,
+    Allows, alternatives_for, cast_barred, cast_only_if_met, each_play_rule_named, exile_casts_of, Given, granted_ways_of,
+    graveyard_play, judging_cast, named_exile_cast, named_way, own_zone_casts, pays_for_flash, permissions_for,
+    play_rule_asker, play_rule_at, Speed, spell_alternatives_of, usable_cost,
 };
 use crate::targets::{modes_possible, slots_satisfiable};
 
@@ -98,17 +92,6 @@ impl Route {
         }
     }
 
-    /// Whether what the permission adds could be paid: its cost, and one of its ways of paying where it names a choice.
-    fn owed_payable(&self, cx: &Cx, card: ObjectId, player: PlayerId) -> bool {
-        (self.by.is_none() || can_pay_other(cx, card, player, &self.additional))
-            && (self.choice().is_empty() || self.choice().iter().any(|c| can_pay_other(cx, card, player, &c.cost)))
-    }
-
-    /// What mana may pay for a cast by this route (CR 609.4b).
-    fn any_mana(&self) -> AnyMana {
-        AnyMana::of(self.terms.any_type, self.terms.any_color)
-    }
-
     /// Life equal to the face's mana value rather than its mana cost (CR 118.9, 119.4).
     pub(crate) fn life(&self) -> bool {
         self.terms.life_for_mana_value
@@ -143,39 +126,14 @@ struct Offer<'a> {
     cx: &'a Cx<'a>,
     player: PlayerId,
     instants: bool,
-    available: &'a std::cell::OnceCell<Available>,
     /// What lets the player cast spells from their graveyard (Yawgmoth's Will), each its own permission.
     graveyard: Vec<Grant>,
     granted: std::cell::OnceCell<Vec<Given<GrantedWay>>>,
     exile_casts: std::cell::OnceCell<Vec<Given<ExileCast>>>,
     alternatives: std::cell::OnceCell<Vec<Given<SpellAlternative>>>,
-    /// What applies additional costs to spells (CR 118.8, `cost_addition_sources`), found when a spell is first judged.
-    imposing: std::cell::OnceCell<Vec<ObjectId>>,
-    /// Whether the player has a rule for paying spells' mana costs (`has_mana_cost_spend_rules`): false in nearly every game.
-    mana_cost_rules: bool,
 }
 
 impl<'a> Offer<'a> {
-    fn available(&self) -> &Available {
-        self.available.get_or_init(|| available(self.cx, self.player))
-    }
-
-    /// Whether the additional costs static abilities apply (CR 118.8) to `card` cast as `face` could be paid
-    /// (`imposed_payable`), read on the spell it would be: the face cast, or the face-down spell (CR 709.3, 716.4, 708.4).
-    fn imposed_payable(&self, card: ObjectId, face: &'static CardDef) -> bool {
-        let cx = self.cx;
-        let sources = self.imposing.get_or_init(|| cost_addition_sources(cx));
-        if sources.is_empty() {
-            return true;
-        }
-        let paid = Some(CostFor::Spell);
-        if std::ptr::eq(face, cx.card(cx.s().obj(card).card)) {
-            imposed_payable(cx, sources, cx, self.player, Costed::Spell(card), paid, true)
-        } else {
-            imposed_payable(cx, sources, &AsFace { cx, spell: card, face: cx.card_id(face) }, self.player, Costed::Spell(card), paid, true)
-        }
-    }
-
     fn granted(&self) -> &[Given<GrantedWay>] {
         self.granted.get_or_init(|| granted_ways_of(self.cx.cards(), self.cx.s(), &self.cx.g.log))
     }
@@ -207,58 +165,12 @@ impl<'a> Offer<'a> {
         Asker { instance: None, source: card, controller: self.player, by: None, spell: true }
     }
 
-    /// Offers casting `face` of `card` (`way` its way number) by `route`, for `base` mana, with `paid_by`'s cost paid
-    /// instead of the mana cost where there is one, whatever it costs, with how payable it looks (advice, CR 601.2g-h): what
-    /// the route adds is owed with it (CR 118.8), and the cost changes apply to it (CR 601.2f). `prior`: whether its costs
-    /// other than the total look payable.
-    #[allow(clippy::too_many_arguments)]
-    fn offer(&self, card: ObjectId, face: &'static CardDef, way: u8, route: &Route, base: ManaCost, paid_by: Option<&Given<SpellAlternative>>, prior: bool, options: &mut Vec<ActionOption>) {
-        let (cx, player) = (self.cx, self.player);
-        // The permanents its additional costs tap are kept for them out of what pays its mana (`Claim`): the card's own and what
-        // the permission adds (CR 118.8).
-        let own_additional = face.additional_cost.unwrap_or(Cost::NONE);
-        let claims = claims_of(&[&own_additional, &route.additional], card, None);
-        let claimed = if claims.is_empty() { None } else { self.available().claiming(cx, player, &claims, spell_may_tap(cx, self.available(), player, card, face)) };
-        let a = claimed.as_ref().unwrap_or_else(|| self.available());
-        // A waterbend cost the route names instead of the mana cost (CR 701.67a-b, 118.9): an untapped artifact or creature may
-        // be tapped for each generic mana of it, and for no other mana (CR 701.67b).
-        let bending;
-        let a = if route.terms.waterbend {
-            bending = a.tapping(cx, player, TapFor::bending(base.generic));
-            &bending
-        } else {
-            a
-        };
-        // What the permission adds is part of the total before the cost changes apply, as the cast adds it (CR 118.8, 601.2f).
-        // The share of the total that is the face's mana cost, where it is cast for it - no alternative cost another object
-        // gives, none the permission names, no bestow or overload (CR 118.9) - for a rule of the caster's that reaches only it
-        // (CR 609.4b).
-        let pays_mana_cost = paid_by.is_none() && !route.imposes() && !route.terms.waterbend && !matches!(way, WAY_BESTOW | WAY_OVERLOAD);
-        let share = if pays_mana_cost && self.mana_cost_rules { mana_cost_share_judged(cx, player, card, face, &face.cost) } else { NO_SHARE };
-        let mut base = base;
-        base.generic += u32::from(route.terms.more);
-        let base = base.plus(&route.additional.mana);
-        // The costs of this cast beside the card's own that may take a permanent (`spell_takes`): what the permission adds
-        // (Exploration Broodship's land), an alternative cost another object gives (web-slinging's creature returned).
-        let taking = || takes_a_permanent(&route.additional) || paid_by.is_some_and(|alt| takes_a_permanent(&alt.what.cost.cost()));
-        let covered = |targets: &[Target], earlier: &Earlier| {
-            // The permission that casts it says what mana may pay it (CR 609.4b).
-            (if route.terms.harmonize {
-                // Harmonize (CR 702.180a): covered too once some untapped creature is tapped for its power, as a harmonize way of
-                // the card's own is.
-                let harmonize = Cost { tap_to_reduce: true, ..Cost::NONE };
-                way_covered(cx, a, player, card, face, &Cost { mana: base, exile_from_graveyard: route.additional.exile_from_graveyard, ..harmonize }, &harmonize, route.any_mana(), targets, earlier, &taking)
-            } else {
-                least_cost(cx, a, player, card, face, base, share, targets, earlier, &taking, &mut |least| {
-                    covers_total(cx, a, player, card, face, least, route.additional.exile_from_graveyard, route.any_mana(), share, route.terms.x_is_mana_value && !route.life(), earlier.x, &taking)
-                })
-            }) && added_life_payable(cx, a, player, card, face, targets, earlier, &taking)
-        };
+    /// Offers casting `face` of `card` (`way` its way number) by `route`, with `paid_by`'s cost paid instead of the mana cost
+    /// where there is one, whatever it costs (the owner's decision of 2026-12-14): where its modes and targets could be announced
+    /// (CR 601.2b-c). Whether it can be paid is the payment's to find (CR 601.2g-h, 734.1).
+    fn offer(&self, card: ObjectId, face: &'static CardDef, way: u8, route: &Route, paid_by: Option<&Given<SpellAlternative>>, options: &mut Vec<ActionOption>) {
         let mut option = ActionOption { granted_by: route.by, paid_by: paid_by.map(|alt| alt.grant), ..ActionOption::on(ActionKind::CastSpell, card, way) };
-        // The cost of the card's own "you may cast this spell as though it had flash if you pay {2} more" (CR 601.2b), owed where
-        // that permission is all that lets it be cast now: judged for the cast offered (an alternative cost may give flash).
-        let owed = way == 0 && flash_cost_needed(cx, face, card, player) && !paid_by.is_some_and(|alt| alt.what.flash) && !as_though_flash(cx, card, None);
-        if offer_costed(cx, a, &self.asker(card), face, base.x, owed, prior, &mut option, covered) {
+        if offer_begun(self.cx, &self.asker(card), face, &mut option) {
             options.push(option);
         }
     }
@@ -272,37 +184,32 @@ impl<'a> Offer<'a> {
     /// then be offered more - where some cast at instant speed could be paid - since a judgment puts the card on the stack
     /// for the moment (`SpellsAsCast`).
     #[allow(clippy::too_many_arguments)]
-    fn offer_costs(&self, card: ObjectId, face: &'static CardDef, way: u8, route: &Route, instant: Option<bool>, prior: bool, ask: impl Fn(), options: &mut Vec<ActionOption>) {
+    fn offer_costs(&self, card: ObjectId, face: &'static CardDef, way: u8, route: &Route, instant: Option<bool>, ask: impl Fn(), options: &mut Vec<ActionOption>) {
         let Some(instant) = instant else {
             let mut would = Vec::new();
-            self.offer_costs_at(card, face, way, route, true, prior, &mut would);
+            self.offer_costs_at(card, face, way, route, true, &mut would);
             if !would.is_empty() {
                 ask();
-                self.offer_costs_at(card, face, way, route, false, prior, options);
+                self.offer_costs_at(card, face, way, route, false, options);
             }
             return;
         };
-        self.offer_costs_at(card, face, way, route, instant, prior, options);
+        self.offer_costs_at(card, face, way, route, instant, options);
     }
 
     /// `offer_costs` at a known speed.
-    fn offer_costs_at(&self, card: ObjectId, face: &'static CardDef, way: u8, route: &Route, instant: bool, prior: bool, options: &mut Vec<ActionOption>) {
-        // What a permission adds is owed with the mana cost (CR 118.8): it is part of how payable the cast looks.
-        if instant == self.instants
-            && let Some(base) = route.base(face)
-        {
-            let owed = prior && route.owed_payable(self.cx, card, self.player);
-            self.offer(card, face, way, route, base, None, owed, options);
+    fn offer_costs_at(&self, card: ObjectId, face: &'static CardDef, way: u8, route: &Route, instant: bool, options: &mut Vec<ActionOption>) {
+        // Cast for its mana cost or what the permission names instead, whatever it costs.
+        if instant == self.instants && route.base(face).is_some() {
+            self.offer(card, face, way, route, None, options);
         }
         if route.imposes() {
             return;
         }
         for alternative in self.alternatives(card, face, way == 0) {
             let flash = alternative.what.flash && !route.terms.sorcery_speed;
-            let cost = alternative.what.cost.cost();
             if (instant || flash) == self.instants {
-                let parts = prior && can_pay_cast_parts(self.cx, card, self.player, &cost, &route.additional);
-                self.offer(card, face, way, route, cost.mana, Some(&alternative), parts, options);
+                self.offer(card, face, way, route, Some(&alternative), options);
             }
         }
     }
@@ -346,22 +253,8 @@ impl<'a> Offer<'a> {
             if way.condition.is_some_and(|condition| !condition(cx, &asker)) {
                 continue;
             }
-            // An additional cost is owed with every way of casting it (CR 118.8, 601.2f): part of how payable it looks.
-            let prior = can_pay_cast_parts(cx, card, player, &way.cost, &route.additional) && extra_payable(cx, card, player, face) && self.imposed_payable(card, face);
-            let mut cost = add_extra_totals(way.cost, route.additional);
-            cost.mana.generic += u32::from(route.terms.more);
-            // The permanents the way taps are kept for it out of what pays its mana (Sephara's fliers, `Claim`).
-            let claims = claims_of(&[&way.cost, &route.additional], card, None);
-            let claimed = if claims.is_empty() { None } else { self.available().claiming(cx, player, &claims, spell_may_tap(cx, self.available(), player, card, face)) };
-            // The way's cost and what the permission adds may take a permanent (emerge's sacrifice, `spell_takes`): each read
-            // on its own, since their total keeps no permanents (`add_extra_totals`).
-            let taking = || takes_a_permanent(&way.cost) || takes_a_permanent(&route.additional);
-            let a = claimed.as_ref().unwrap_or_else(|| self.available());
-            let covered = |targets: &[Target], earlier: &Earlier| {
-                way_covered(cx, a, player, card, face, &cost, &way.cost, route.any_mana(), targets, earlier, &taking) && added_life_payable(cx, a, player, card, face, targets, earlier, &taking)
-            };
             let mut option = ActionOption { granted_by: route.by, ..ActionOption::on(ActionKind::CastSpell, card, (n + 1) as u8) };
-            if offer_costed(cx, a, &asker, face, cost.mana.x, false, prior, &mut option, covered) {
+            if offer_begun(cx, &asker, face, &mut option) {
                 options.push(option);
             }
         }
@@ -403,12 +296,8 @@ impl<'a> Offer<'a> {
                 continue;
             }
             whole_allowed |= way == 0;
-            // Life equal to the face's own mana value (CR 118.9, 119.4), and the additional costs: how payable it looks.
-            let prior = !(route.life() && !can_pay_other(cx, card, player, &life_for_mana_value(face)))
-                && extra_payable(cx, card, player, face)
-                && self.imposed_payable(card, face);
             let instant = if route.terms.sorcery_speed { Some(false) } else { speed.of_judged(def, way, face) };
-            self.offer_costs(card, face, way, route, instant, prior, || speed.ask(way, face), options);
+            self.offer_costs(card, face, way, route, instant, || speed.ask(way, face), options);
         }
         // A way that casts the card face down is allowed by what the permission allows of the face-down spell (CR 601.3e,
         // 708.4), judged as it is offered; every other way by what it allows of the card.
@@ -482,7 +371,7 @@ impl<'a> Offer<'a> {
                 }
                 routes.extend(self.graveyard.iter().map(|&by| Route::permission(Some(by), PlayGrant::CAST)));
                 // Retrace (CR 702.81a), printed or given: a permission of the card's own, for a land card discarded, which is
-                // owed with the cast whatever the hand holds: how payable it looks (`Route::owed_payable`).
+                // owed with the cast whatever the hand holds.
                 if !def.is(CardType::Land)
                     && cx.chars(card).has(Keyword::Retrace)
                     && (self.speed(card).whole(def) == self.instants || (self.instants && self.may_flash()))
@@ -540,14 +429,14 @@ impl<'a> Offer<'a> {
     /// of the spell, its mana value included (CR 118.9c), so what the permission allows is judged on the card (`by_route`). It
     /// has no targets (CR 702.96b), so it is offered whether or not there is anything to target.
     fn overload(&self, card: ObjectId, def: &'static CardDef, route: &Route, options: &mut Vec<ActionOption>) {
-        let Some(overload) = def.overload else { return };
-        let (cx, player) = (self.cx, self.player);
+        if def.overload.is_none() {
+            return;
+        }
         let instant = self.speed(card).whole(def) && !route.terms.sorcery_speed;
         if instant != self.instants {
             return;
         }
-        let prior = extra_payable(cx, card, player, def) && route.owed_payable(cx, card, player) && self.imposed_payable(card, def);
-        self.offer(card, def, WAY_OVERLOAD, route, overload, None, prior, options);
+        self.offer(card, def, WAY_OVERLOAD, route, None, options);
     }
 
     /// Fuse (CR 702.102a): a split card with fuse in its owner's hand cast as both halves at once, the fused split spell -
@@ -559,7 +448,7 @@ impl<'a> Offer<'a> {
             return;
         }
         let instant = self.speed(card).whole(def);
-        self.offer_costs_at(card, def, WAY_FUSED, &Route::RULES, instant, true, options);
+        self.offer_costs_at(card, def, WAY_FUSED, &Route::RULES, instant, options);
     }
 
     /// Bestow (CR 702.103a): an alternative cost of the card's own (CR 118.9), by which it is cast as the Aura it becomes
@@ -581,9 +470,7 @@ impl<'a> Offer<'a> {
         if !matches!(route.allows, Allows::Any) && !route.allows.face(&AsFace { cx, spell: card, face: cx.card_id(bestow) }, card, player) {
             return;
         }
-        let prior = extra_payable(cx, card, player, bestow) && route.owed_payable(cx, card, player) && self.imposed_payable(card, bestow);
-        // The Aura's target is announced with it, and the total cost follows from it (CR 601.2c, 601.2f): judged for each.
-        self.offer(card, bestow, WAY_BESTOW, route, def.bestow_cost, None, prior, options);
+        self.offer(card, bestow, WAY_BESTOW, route, None, options);
     }
 
     /// A split card's aftermath half (CR 702.127a): from its owner's graveyard, by the card's own say-so, at its own speed.
@@ -592,7 +479,7 @@ impl<'a> Offer<'a> {
         for (way, half) in [(WAY_SPLIT_LEFT, left), (WAY_SPLIT_RIGHT, right)] {
             if half.aftermath {
                 let instant = self.speed(card).face(half);
-                self.offer_costs_at(card, half, way, &Route::RULES, instant, true, options);
+                self.offer_costs_at(card, half, way, &Route::RULES, instant, options);
             }
         }
     }
@@ -634,21 +521,11 @@ impl<'a> Offer<'a> {
                     if !(if way.what.instant_speed { self.instants } else { at_its_speed() }) {
                         return;
                     }
-                    let Some(cost) = usable_cost(way.what, q, &way.asker(), card, player) else { return };
-                    let prior = can_pay_other(cx, card, player, &cost) && extra_payable(cx, card, player, face) && self.imposed_payable(card, face);
-                    let a = self.available();
-                    // The way's cost may take a permanent (Scotty, Miracle Worker's returned ones, `spell_takes`).
-                    let taking = || takes_a_permanent(&cost);
-                    let covered = |targets: &[Target], earlier: &Earlier| {
-                        least_cost(cx, a, player, card, face, cost.mana, NO_SHARE, targets, earlier, &taking, &mut |least| covers_total(cx, a, player, card, face, least, cost.exile_from_graveyard, AnyMana::No, NO_SHARE, false, earlier.x, &taking))
-                            && added_life_payable(cx, a, player, card, face, targets, earlier, &taking)
-                    };
+                    if usable_cost(way.what, q, &way.asker(), card, player).is_none() {
+                        return;
+                    }
                     let mut option = ActionOption { granted_by: Some(way.grant), ..ActionOption::on(ActionKind::CastSpell, card, way_number) };
-                    // The card's own "as though it had flash if you pay {2} more" owes its cost here as by the card's own ways
-                    // (CR 601.2b): escape (Underworld Breach) lets it be cast from the graveyard, not at instant speed; a way
-                    // for any time an instant could be cast (sneak) is a permission of its own.
-                    let owed = way_number == 0 && !way.what.instant_speed && flash_cost_needed(cx, face, card, player) && !as_though_flash(cx, card, None);
-                    if offer_costed(cx, a, &self.asker(card), face, cost.mana.x, owed, prior, &mut option, covered) {
+                    if offer_begun(cx, &self.asker(card), face, &mut option) {
                         options.push(option);
                     }
                 });
@@ -661,7 +538,7 @@ impl<'a> Offer<'a> {
 /// their graveyard, any player's exile and the top of their library, each by everything that lets it be cast from there
 /// (CR 601.3), every permission an option of its own.
 /// A cast a static ability forbids for the qualities of its spell is left out after (`casts_forbidden_on_the_stack`).
-pub(crate) fn castable_ways(cx: &Cx, player: PlayerId, available: &std::cell::OnceCell<Available>, instants: bool, options: &mut Vec<ActionOption>) {
+pub(crate) fn castable_ways(cx: &Cx, player: PlayerId, instants: bool, options: &mut Vec<ActionOption>) {
     let barred = cast_barred(cx, player);
     if barred.everywhere(cx.s()) {
         return;
@@ -670,13 +547,10 @@ pub(crate) fn castable_ways(cx: &Cx, player: PlayerId, available: &std::cell::On
         cx,
         player,
         instants,
-        available,
         graveyard: graveyard_play(cx, player, true),
         granted: std::cell::OnceCell::new(),
         exile_casts: std::cell::OnceCell::new(),
         alternatives: std::cell::OnceCell::new(),
-        imposing: std::cell::OnceCell::new(),
-        mana_cost_rules: has_mana_cost_spend_rules(cx.s(), player),
     };
     for zone in cast_zones(cx, player, barred) {
         for &card in cx.s().zone(zone) {
@@ -1236,7 +1110,7 @@ pub fn could_cast_face_down_during_resolution(cx: &mut Cx, card: ObjectId) -> bo
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::actions::{priority_options, stack_item};
+    use crate::actions::stack_item;
     use crate::advice::describe;
     use crate::cast::{cast, cast_during_resolution, CastBy};
     use crate::Game;
@@ -1457,13 +1331,13 @@ pub(crate) mod tests {
         assert!(live(cx.s(), spell) && cx.s().obj(spell).zone.is(ZoneKind::Stack));
     }
 
-    /// The casts `player` is offered of `card` now that look payable (`ActionOption::looks`): each one's way number, and the
+    /// The casts `player` is offered of `card` now that look payable (`advice::looks_payable`): each one's way number, and the
     /// permanent whose alternative cost it pays.
     fn casts(game: &mut Game, player: PlayerId, card: ObjectId) -> Vec<(u8, Option<ObjectId>)> {
         let mut cx = cx(game);
-        priority_options(&mut cx, player)
+        crate::actions::payable_options(&mut cx, player)
             .into_iter()
-            .filter(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card))
+            .filter(|o| o.kind == ActionKind::CastSpell && o.source == Some(card))
             .map(|o| (o.index, o.paid_by.map(|g| g.object)))
             .collect()
     }

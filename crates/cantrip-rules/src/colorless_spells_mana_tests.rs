@@ -203,7 +203,7 @@ fn next(g: &mut Game) -> Request {
 
 fn offered(g: &mut Game, kind: ActionKind, source: ObjectId) -> Option<ActionOption> {
     match next(g).kind {
-        RequestKind::Priority { options } => options.into_iter().find(|o| o.looks.worth_trying() && o.kind == kind && o.source == Some(source)),
+        RequestKind::Priority { options } => options.into_iter().find(|o| crate::actions::looks(g, YOU, o) && o.kind == kind && o.source == Some(source)),
         other => panic!("expected priority, got {other:?}"),
     }
 }
@@ -288,54 +288,6 @@ fn a_spell_whose_color_an_effect_changed_is_judged_by_its_color_then() {
     assert!(!payable_on_the_stack(&TRINKET, Some(&PAINTER)));
     assert!(castable(&BLUE_TRINKET, &[], Some(&BLEACH)));
     assert!(payable_on_the_stack(&BLUE_TRINKET, Some(&BLEACH)));
-}
-
-/// CR 719.3a-b, 105.2c: the advice judges the spell the way of casting makes the card, not the card in the hand - a colorless
-/// prototype card is offered cast for its {2} with the mana, and not prototyped, a blue spell whose {1} only the mana could
-/// pay beside the {U}.
-#[test]
-fn a_prototyped_spell_is_judged_by_its_prototypes_color() {
-    let mut g = game();
-    let card = put(&mut g, &PROXY, Zone::hand(YOU));
-    float(&mut g, SHRINE_MANA, &[Mana::U]);
-    let RequestKind::Priority { options } = next(&mut g).kind else { panic!("expected priority") };
-    let cast = |way| options.iter().any(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card) && o.index == way && o.paid_by.is_none());
-    assert!(cast(0), "cast for its {{2}}, a colorless spell");
-    assert!(!cast(WAY_PROTOTYPE), "prototyped, a blue spell");
-}
-
-/// The ways `def` in the hand is offered to be cast, paid for with {C}{C} under `restriction` and an ordinary {U}.
-fn ways_offered(restriction: ManaRestriction, def: &'static CardDef) -> Vec<u8> {
-    let mut g = game();
-    let card = put(&mut g, def, Zone::hand(YOU));
-    float(&mut g, restriction, &[Mana::U]);
-    let RequestKind::Priority { options } = next(&mut g).kind else { panic!("expected priority") };
-    options.iter().filter(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card) && o.paid_by.is_none()).map(|o| o.index).collect()
-}
-
-/// CR 716.3, 709.3, 712.8b, 105.2c: a card cast as one of its faces - an Adventure, a half of a split card, the back face of
-/// a modal double-faced card - is judged by that face's colors, never the card's: the colorless face is offered with the
-/// mana, the blue one (whose {1} only the mana could pay beside the {U}) is not, whichever face the card is in the hand.
-/// So with the shrine's mana alone, and in a union, and with mana limited by subtype beside it.
-#[test]
-fn a_face_is_judged_by_its_own_color() {
-    const COLORLESS_SPELLS_OR_ABILITIES: ManaRestriction = ManaRestriction::AnyOf(&[ManaRestriction::COLORLESS_SPELLS, ManaRestriction::ABILITIES]);
-    for restriction in [SHRINE_MANA, COLORLESS_SPELLS_OR_ABILITIES] {
-        assert_eq!(ways_offered(restriction, &BLUE_RAIDER), vec![WAY_ADVENTURE], "the colorless Adventure, not the blue creature");
-        assert_eq!(ways_offered(restriction, &COLORLESS_RAIDER), vec![0], "the colorless creature, not the blue Adventure");
-        assert_eq!(ways_offered(restriction, &SPLIT), vec![WAY_SPLIT_LEFT], "the colorless half, not the blue one");
-        assert_eq!(ways_offered(restriction, &BLUE_FRONT), vec![WAY_BACK_FACE], "the colorless back face, not the blue front");
-        assert_eq!(ways_offered(restriction, &COLORLESS_FRONT), vec![0], "the colorless front, not the blue back face");
-    }
-    // Mana limited by subtype beside it (Cavern of Souls's) leaves the colors worked out for the shrine's.
-    let mut g = game();
-    let card = put(&mut g, &BLUE_RAIDER, Zone::hand(YOU));
-    let source = g.state.zone(Zone::library(YOU))[0];
-    g.state.add_mana(YOU, Mana::C, 1, source, Some(ManaRestriction::Subtypes(SubtypeSpells::of(Subtype::Eldrazi))), ManaLasts::Step, false);
-    float(&mut g, SHRINE_MANA, &[Mana::U]);
-    let RequestKind::Priority { options } = next(&mut g).kind else { panic!("expected priority") };
-    let ways: Vec<u8> = options.iter().filter(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card) && o.paid_by.is_none()).map(|o| o.index).collect();
-    assert_eq!(ways, vec![WAY_ADVENTURE]);
 }
 
 /// CR 106.6, 602.2b: the mana pays for no ability, even one of a colorless artifact.

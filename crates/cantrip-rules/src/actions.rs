@@ -28,12 +28,19 @@ pub fn sorcery_timing(cx: &Cx, player: PlayerId) -> bool {
     s.turn.active == player && s.turn.step().is_main() && s.stack.is_empty()
 }
 
-/// What a client lights up of `priority_options`: the options whose guess (`ActionOption::looks`) is not that they can't
-/// be paid. Every play the rules let be begun is offered whatever it costs; a test that a play is not offered for its cost
-/// says it of these.
+/// Whether `option` looks payable to `player` (`advice::looks_payable`): what a client lights up. Every play the rules let be
+/// begun is offered whatever it costs; a test that a play is not offered for its cost says it of these.
+#[cfg(test)]
+pub(crate) fn looks(game: &crate::Game, player: PlayerId, option: &ActionOption) -> bool {
+    crate::advice::looks_payable(&crate::advice::Advice::new(game), player, option)
+}
+
+/// What a client lights up of `priority_options` (`looks`).
 #[cfg(test)]
 pub(crate) fn payable_options(cx: &mut Cx, player: PlayerId) -> Vec<ActionOption> {
-    priority_options(cx, player).into_iter().filter(|o| o.looks.worth_trying()).collect()
+    let options = priority_options(cx, player);
+    let advice = crate::advice::Advice::new(cx.g);
+    options.into_iter().filter(|o| crate::advice::looks_payable(&advice, player, o)).collect()
 }
 
 /// Everything `player` may do now beyond passing.
@@ -58,17 +65,16 @@ fn options_offered(cx: &Cx, player: PlayerId) -> Vec<ActionOption> {
     mana_ability_options(cx, player, ManaWindow::Priority, &mut options);
     // Split second (CR 702.61a-b): with such a spell on the stack, mana abilities and special actions are all anyone may do
     // (`activated_options` offers only the special actions then).
-    activated_options(cx, player, &std::cell::OnceCell::new(), &mut options);
+    activated_options(cx, player, &mut options);
     player_special_action_options(cx, player, &mut options);
     if split_second(cx) {
         return options;
     }
-    let available = std::cell::OnceCell::new();
-    castable_ways(cx, player, &available, true, &mut options);
+    castable_ways(cx, player, true, &mut options);
     if sorcery_timing(cx, player) {
         land_plays(cx, player, &mut options);
-        castable_ways(cx, player, &available, false, &mut options);
-        take_companion_option(cx, player, &available, &mut options);
+        castable_ways(cx, player, false, &mut options);
+        take_companion_option(cx, player, &mut options);
     }
     options
 }

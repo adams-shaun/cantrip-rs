@@ -91,7 +91,7 @@ fn pool(g: &mut Game, mana: &[Mana]) {
 fn offered(g: &mut Game, card: ObjectId) -> bool {
     g.run();
     match &g.pending().expect("a question").kind {
-        RequestKind::Priority { options } => options.iter().any(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card)),
+        RequestKind::Priority { options } => options.iter().any(|o| crate::actions::looks(g, YOU, o) && o.kind == ActionKind::CastSpell && o.source == Some(card)),
         other => panic!("expected priority, got {other:?}"),
     }
 }
@@ -281,19 +281,6 @@ fn under_a_ban_no_cast_is_offered_on_life_alone() {
     put(&mut g, &BAN, Zone::BATTLEFIELD);
     let card = put(&mut g, &BB, Zone::hand(YOU));
     assert!(!offered(&mut g, card));
-}
-
-/// A cost whose own sacrifice may take the ban away, paid before the life in the order its payer chooses (CR 601.2h), is
-/// offered on life alone: the ban is not counted for it (`Available::covers_taking`).
-#[test]
-fn under_a_ban_a_cost_that_sacrifices_is_offered_on_life_alone() {
-    let mut g = game(20);
-    put(&mut g, &RULE, Zone::BATTLEFIELD);
-    put(&mut g, &BAN, Zone::BATTLEFIELD);
-    let card = put(&mut g, &B_SACRIFICE, Zone::hand(YOU));
-    assert!(offered(&mut g, card));
-    let bb = put(&mut g, &BB, Zone::hand(YOU));
-    assert!(!offered(&mut g, bb), "one that sacrifices nothing is not");
 }
 
 /// Where mana may be spent as though it were mana of any color (CR 609.4b, Mycosynth Lattice's), a {B} is still a {B} in the

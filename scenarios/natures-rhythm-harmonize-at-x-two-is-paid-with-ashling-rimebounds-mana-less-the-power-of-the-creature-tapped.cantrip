@@ -41,7 +41,8 @@ Bot1.Colors(Green)
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Battlefield.Forest.Activate
-Bot1.Graveyard.Nature's Rhythm.Cast(X: 2; Ability: Harmonize)
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Graveyard.Nature's Rhythm.Cast(X: 2; Looks: unpayable; Ability: Harmonize)
 Bot1.Choose(Ashling, Rimebound)
 Bot1.Pass
 Bot2.Pass

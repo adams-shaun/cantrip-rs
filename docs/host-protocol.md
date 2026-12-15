@@ -19,6 +19,7 @@ Requests and replies (a reply is `{"Ok": {...}}` or `{"Rejected": {"Code": "..."
 | `{"Cmd":"Start","GameId":1}` | a step |
 | `{"Cmd":"Answer","GameId":1,"RequestId":7,"Seat":1,"Answer":{AnswerPayload}}` | a step, or `Rejected` with `IllegalAnswer`, `StaleReply`, `UnknownHandle` or `NotYourTurnToAnswer`, after which the request is still outstanding |
 | `{"Cmd":"Check","GameId":1,"RequestId":7,"Seat":1,"Selected":[12, 15]}` | `{"Complete":true,"Addable":[18, 21]}` - what the rule of the outstanding choice of cards says of a partial selection (below); nothing advances. `Rejected` with `StaleReply`, `NotYourTurnToAnswer`, `UnknownHandle`, or `IllegalAnswer` for a question that picks no cards |
+| `{"Cmd":"CheckPayable","GameId":1,"RequestId":7,"Seat":1}` | `{"Payable":[1, 3]}` - the `OptionId`s of the outstanding priority's options that look payable ("What a priority offers is not a promise it can be paid", below); nothing advances. `Rejected` with `StaleReply`, `NotYourTurnToAnswer`, or `IllegalAnswer` for a question that is not a priority |
 | `{"Cmd":"CheckBlocks","GameId":1,"RequestId":7,"Seat":1,"Blocks":[{"Blocker":12,"Attacker":3}]}` | `{"Complete":false,"Addable":[{"Blocker":15,"Attacker":3}],"Issue":{"Creature":3,"Words":"can't be blocked except by two or more creatures","Other":0,"Rule":"509.1b"},"Cost":""}` (captioned "Boggart Brute can't be blocked except by two or more creatures": Grizzly Bears, 12, blocks the menace Boggart Brute, 3, alone, and Llanowar Elves, 15, may join it) - what the rules make of a declaration of blockers for the outstanding declaration (below); nothing advances. `Rejected` with `StaleReply`, `NotYourTurnToAnswer`, `UnknownHandle`, or `IllegalAnswer` for a question that is not a declaration of blockers |
 | `{"Cmd":"CheckAttacks","GameId":1,"RequestId":7,"Seat":1,"Attacks":[]}` | `{"Complete":false,"Addable":[{"Attacker":12,"TargetPlayer":2,"TargetPermanent":0},{"Attacker":12,"TargetPlayer":3,"TargetPermanent":0}],"Issue":{"Creature":12,"Words":"must attack","OtherPlayer":0,"OtherPermanent":0,"Rule":"508.1d"},"Cost":""}` (captioned "Ursine Monstrosity must attack": goaded by seat 2 and told to attack seat 2, it may attack either opponent) - what the rules make of a declaration of attackers for the outstanding declaration (below); nothing advances. `Rejected` as for `CheckBlocks` |
 | `{"Cmd":"Concede","GameId":1,"Seat":1}` | a step |
@@ -142,9 +143,10 @@ seat of its game is `Rejected` with `InvalidSetup`.
 whatever it costs (the owner's decision of 2026-12-14, `docs/payment-design.md`): its timing, zone, permission, bans,
 targets and conditions decide it, its mana, life, sacrifices and the rest of its cost don't. Announced and found
 unpayable, it is cancelled or taken back as it is paid (CR 601.2h, 734.1), and the seat is asked the same priority again,
-with the same action on it and no events (a run given up is told to nobody). An option's `Affordable` is the engine's guess
-that it looks payable on the board as it stands (`ActionOption::looks`), and `AffordableUnsure` says the guess can't tell
-(a yield not stated, a mana ability that could change what the cost hangs on): advice, which gates nothing, and an action
+with the same action on it and no events (a run given up is told to nobody). An option carries no judgment of its cost from the
+engine's offer. What looks payable is a naive guess off the offer path (`looks_payable`, each part of the cost judged once
+against the board as it stands, the mana abilities in no order), asked for with `CheckPayable` (above); until the web
+client asks for it itself, a priority prompt's `Affordable` is that guess. It is advice, which gates nothing, and an action
 whose `Affordable` is false may still be paid. A seat that announces actions by itself must not take one again at the same
 position: the client's bots leave out what doesn't look affordable, remember an action taken back with nothing told since
 and leave it alone until an event arrives (`Cantrip.Client.TakenBack`), and the web page outlines only what looks

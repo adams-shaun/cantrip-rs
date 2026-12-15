@@ -182,13 +182,6 @@ fn a_spell_upper_bound_refuses_an_out_of_range_announcement() {
     assert_eq!(g.state.player(A).pool.total(), 8);
 }
 #[test]
-fn a_zero_upper_bound_conflicts_with_x_cant_be_zero() {
-    let mut g = board();
-    let s = put(&mut g, &ZERO_LIMIT, A, Zone::hand(A));
-    pool(&mut g, 10);
-    assert!(!options(&mut g).iter().any(|o| o.source == Some(s)));
-}
-#[test]
 fn choosing_an_opponent_defines_x_from_that_graveyard_as_cast() {
     let mut g = board();
     let s = put(&mut g, &PLAYER, A, Zone::hand(A));

@@ -2,7 +2,7 @@
 //! Printed users: Armageddon Clock, Clergy of the Holy Nimbus, Personal Incarnation and Land's Edge.
 use super::*;
 use crate::actions::payable_options;
-use crate::mana::available::available_as;
+use crate::mana::available::{available, available_as};
 use crate::pay::window::{activate_mana, mana_options_while_paying};
 use crate::Game as RulesGame;
 use cantrip_state::{Frame, FrameKind};

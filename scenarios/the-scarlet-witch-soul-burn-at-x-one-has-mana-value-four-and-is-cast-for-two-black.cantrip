@@ -34,7 +34,8 @@ Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Swamp.Activate
 ? Bot1.Mana = {B}{B}
-Bot1.Hand.Soul Burn.Cast(Bot2; X: 1)
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Hand.Soul Burn.Cast(Bot2; X: 1; Looks: unpayable)
 Bot1.Pass
 Bot2.Pass
 

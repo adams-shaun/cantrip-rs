@@ -59,7 +59,8 @@ Bot1.Hand.Cauldron of Essence.Cast
 Bot1.Pass
 Bot2.Pass
 [T9 Bot1.Main1]
-Bot1.Battlefield.Cauldron of Essence.Activate(Memnite)
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Battlefield.Cauldron of Essence.Activate(Memnite; Looks: unpayable)
 Bot1.Battlefield.Swamp.Activate
 Bot1.Battlefield.Forest.Activate
 Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Pinnacle Starcage)

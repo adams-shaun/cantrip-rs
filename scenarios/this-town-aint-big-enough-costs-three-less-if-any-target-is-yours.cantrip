@@ -27,7 +27,8 @@ Bot2.Hand.Ornithopter.Cast
 Bot1.Battlefield.Island.Activate
 Bot1.Battlefield.Mox Sapphire.Activate
 ? Bot1.Mana = {U}{U}
-Bot1.Hand.This Town Ain't Big Enough.Cast
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Hand.This Town Ain't Big Enough.Cast(Looks: unpayable)
 ! Bot1.Target(Bot2.Battlefield.Forest)
 ! Bot1.Target(Bot1.Battlefield.Ornithopter; Bot2.Battlefield.Ornithopter; Bot1.Battlefield.Mox Sapphire)
 Bot1.Target(Bot1.Battlefield.Ornithopter; Bot2.Battlefield.Ornithopter)

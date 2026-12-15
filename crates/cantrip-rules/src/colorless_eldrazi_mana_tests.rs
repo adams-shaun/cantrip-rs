@@ -143,7 +143,7 @@ fn next(g: &mut Game) -> Request {
 
 fn offered(g: &mut Game, kind: ActionKind, source: ObjectId) -> Option<ActionOption> {
     match next(g).kind {
-        RequestKind::Priority { options } => options.into_iter().find(|o| o.looks.worth_trying() && o.kind == kind && o.source == Some(source)),
+        RequestKind::Priority { options } => options.into_iter().find(|o| crate::actions::looks(g, YOU, o) && o.kind == kind && o.source == Some(source)),
         other => panic!("expected priority, got {other:?}"),
     }
 }

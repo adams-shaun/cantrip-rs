@@ -847,12 +847,13 @@ pub struct ActionOptionMessage {
     pub target_candidates: Vec<TargetMessage>,
     /// For a mana ability: the mana it would add.
     pub produces: Vec<ManaTypeView>,
-    /// Whether the action looks payable on the board as it stands (`ActionOption::looks`): advice, which gates nothing. Every
-    /// action the rules let the player begin is offered whatever it costs (the owner's decision of 2026-12-14); one that can't
-    /// be paid is cancelled as it is paid and taken back (CR 601.2h, 734.1), the seat asked the same priority again
-    /// (`docs/host-protocol.md`). False where its cost looks more than the player has; true where it looks payable, and where it
-    /// can't be told (`affordable_unsure`). Never a guarantee either way: a client lights up what has it, and a seat that
-    /// announces actions by itself tries only those, and not again once one is taken back (`Cantrip.Client.TakenBack`).
+    /// Whether the action looks payable on the board as it stands (`looks_payable`, a naive guess): advice, which gates nothing.
+    /// Every action the rules let the player begin is offered whatever it costs (the owner's decision of 2026-12-14); one
+    /// that can't be paid is cancelled as it is paid and taken back (CR 601.2h, 734.1), the seat asked the same priority
+    /// again (`docs/host-protocol.md`). Each part of the cost is judged once against what there is now, no order of mana
+    /// abilities searched. Never a guarantee either way: a client lights up what has it, and a seat that announces actions by
+    /// itself tries only those, and not again once one is taken back (`Cantrip.Client.TakenBack`). True on every option of
+    /// every other prompt.
     pub affordable: bool,
     pub produces_of_any_one_color: i32,
     pub has_x: bool,
@@ -918,10 +919,6 @@ pub struct ActionOptionMessage {
     /// Mutually exclusive full bundles from one mana activation, chosen as it resolves.
     #[serde(default)]
     pub produces_alternatives: Vec<Vec<ManaTypeView>>,
-    /// That whether the action is `affordable` can't be told without trying (`Looks::Unsure`): a mana ability that states no
-    /// yield, or a judgment that ran out of steps.
-    #[serde(default)]
-    pub affordable_unsure: bool,
 }
 
 impl ActionOptionMessage {
@@ -967,7 +964,6 @@ impl ActionOptionMessage {
             rider: 0,
             source_was: String::new(),
             produces_alternatives: Vec::new(),
-            affordable_unsure: false,
         }
     }
 }

@@ -46,7 +46,8 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Mana =
 ? Bot1.Life = 2
-Bot1.Battlefield.War Room.Activate(Ability: {3})
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Battlefield.War Room.Activate(Looks: unpayable; Ability: {3})
 Bot1.Battlefield.The Great Henge.Activate
 Bot1.Battlefield.Mox Emerald.Activate
 ? Bot1.Life = 2

@@ -28,7 +28,8 @@ Bot1.Pass
 Bot1.Battlefield.Island.Activate
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Pearl.Activate
-Bot1.Battlefield.Stature, Size Shifter.Activate(X: 2)
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Battlefield.Stature, Size Shifter.Activate(X: 2; Looks: unpayable)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Mana =

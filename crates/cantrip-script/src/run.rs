@@ -1210,20 +1210,22 @@ impl<'s> Run<'s> {
                     // A play the rules let be begun is offered whatever it costs (the owner's decision of 2026-12-14): one that
                     // can't be paid for is tried and cancelled. A refusal that says so (`Mana: short`, or `Cost: short` for a
                     // part that isn't mana: a sacrifice, life, a tap) holds where it is offered and looks unpayable
-                    // (`ActionOption::looks`); any other, where it is not offered at all.
+                    // (`looks_payable`, the naive guess a client lights plays up by); any other, where it is not offered at all.
                     let found = self.refused_offered(action, *line, text, options)?;
+                    let advice = Advice::new(&self.game);
+                    let looks = |o: &ActionOption| looks_payable(&advice, request.player, o);
                     if short || cost_short {
                         // At a payment, the mana abilities offered are those that may help pay it (CR 601.2g): one that can't is
                         // not offered there, which the line may say.
                         if found.is_empty() && matches!(request.kind, RequestKind::Priority { .. }) {
                             return fail(format!("line {line}: {text} says it can't be paid for, but it is not offered at all: a play the rules let be begun is offered whatever it costs, so it is not refused for its cost"));
                         }
-                        if let Some(o) = found.iter().find(|o| o.looks.worth_trying()) {
-                            return fail(format!("line {line}: {text} says it can't be paid for, but it looks {:?}", o.looks));
+                        if found.iter().any(|o| looks(o)) {
+                            return fail(format!("line {line}: {text} says it can't be paid for, but it looks payable"));
                         }
                     } else if !found.is_empty() {
                         // Offered, and looks unpayable: refused for its cost, which the line must say.
-                        if found.iter().all(|o| !o.looks.worth_trying()) {
+                        if !found.iter().any(|o| looks(o)) {
                             return fail(format!("line {line} says {text} must not be offered, but it is, and looks unpayable: a play is offered whatever it costs; if its cost is what the line tests, say `Mana: short` or `Cost: short`"));
                         }
                         return fail(format!("line {line} says {text} must not be offered, but it is"));
@@ -1239,7 +1241,7 @@ impl<'s> Run<'s> {
                             _ => payment_mana_options_with_mana_to_spare(&self.game, request.player),
                         };
                         let spare = self.refused_offered(action, *line, text, &with_spare)?;
-                        if short && !spare.iter().any(|o| o.looks.worth_trying()) {
+                        if short && !spare.iter().any(|o| looks_payable_with_mana_to_spare(&self.game, request.player, o)) {
                             return fail(format!("line {line}: {text} says `Mana: short`, but it does not look payable even with mana to spare"));
                         }
                         if !short && !spare.is_empty() {
@@ -3747,7 +3749,8 @@ impl<'s> Run<'s> {
             let short = ["Mana", "Cost"].iter().any(|k| action.named(k).is_some_and(|v| v.trim().eq_ignore_ascii_case("short")));
             if !kept.is_empty() && !short {
                 // Offered, and looks unpayable: refused for its cost, which the line must say.
-                if kept.iter().all(|o| !o.looks.worth_trying()) {
+                let advice = Advice::new(&self.game);
+                if !kept.iter().any(|o| looks_payable(&advice, player_of(action.bot), o)) {
                     return fail(format!("line {line} says {text} must not be offered, but it is, and looks unpayable: a play is offered whatever it costs; if its cost is what the line tests, say `Mana: short` or `Cost: short`"));
                 }
                 return fail(format!("line {line}: {text} must not be offered, but it is: {} may be chosen", specs.join(", ")));
@@ -3867,28 +3870,31 @@ impl<'s> Run<'s> {
     fn match_option(&self, step: &ActionStep, options: &[ActionOption]) -> R<Option<Answer>> {
         let mut offered = self.offered(step, options, false)?;
         // Every play the rules let be begun is offered whatever it costs: of several a line could name, those that look payable
-        // are taken (`ActionOption::looks`), as a player would - an unqualified `Activate` of a land with two abilities names the
+        // are taken (`looks_payable`, the naive guess a client lights plays up by), as a player would - an unqualified `Activate` of a land with two abilities names the
         // one its mana pays for. A line waits for one that does, as it waits for one offered at all, unless it says it tries one
         // that doesn't (`Mana: short`, `Cost: short`), which must look unpayable.
         let short = ["Mana", "Cost"].iter().any(|k| step.named(k).is_some_and(|v| v.trim().eq_ignore_ascii_case("short")));
-        // `Looks: unpayable` (or `payable`, `unsure`) takes the option the guess says so of, and fails where it says otherwise:
-        // a play the guess gets wrong is tried and paid all the same.
-        if let Some(looks) = step.named("Looks") {
-            let wanted = match looks.trim().to_ascii_lowercase().as_str() {
-                "payable" => Looks::Payable,
-                "unpayable" => Looks::Unpayable,
-                "unsure" => Looks::Unsure,
-                other => return fail(format!("line {}: `Looks: {other}` - it is `payable`, `unpayable` or `unsure`", step.line)),
+        // `Looks: unpayable` (or `payable`) takes the option the guess says so of, and fails where it says otherwise: a play the
+        // guess gets wrong is tried and paid all the same.
+        let player = player_of(step.bot);
+        let advice = Advice::new(&self.game);
+        let looks = |o: &ActionOption| looks_payable(&advice, player, o);
+        if let Some(wanted) = step.named("Looks") {
+            let wanted = match wanted.trim().to_ascii_lowercase().as_str() {
+                "payable" => true,
+                "unpayable" => false,
+                other => return fail(format!("line {}: `Looks: {other}` - it is `payable` or `unpayable`", step.line)),
             };
-            if let Some(o) = offered.iter().find(|o| o.looks != wanted) {
-                return fail(format!("line {}: {} says it looks {wanted:?}, but it looks {:?}", step.line, step.text, o.looks));
+            if offered.iter().any(|o| looks(o) != wanted) {
+                let said = if wanted { "unpayable" } else { "payable" };
+                return fail(format!("line {}: {} says it looks {}, but it looks {said}", step.line, step.text, if wanted { "payable" } else { "unpayable" }));
             }
         } else if short {
-            if let Some(o) = offered.iter().find(|o| o.looks == Looks::Payable) {
-                return fail(format!("line {}: {} says it can't be paid for, but it looks {:?}", step.line, step.text, o.looks));
+            if offered.iter().any(|o| looks(o)) {
+                return fail(format!("line {}: {} says it can't be paid for, but it looks payable", step.line, step.text));
             }
         } else {
-            offered.retain(|o| o.looks.worth_trying());
+            offered.retain(|o| looks(o));
         }
         let Some(first) = offered.first() else { return Ok(None) };
         let on_source: Vec<&ActionOption> = offered.iter().filter(|o| o.source == first.source).collect();

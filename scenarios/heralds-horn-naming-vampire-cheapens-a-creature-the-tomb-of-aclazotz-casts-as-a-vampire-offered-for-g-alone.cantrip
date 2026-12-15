@@ -45,7 +45,8 @@ Bot1.Modes(Vampire)
 Bot1.Battlefield.The Tomb of Aclazotz.Activate(Ability: You may cast)
 Bot1.Pass
 Bot2.Pass
-Bot1.Graveyard.Grizzly Bears.Cast(Ability: You may cast)
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Graveyard.Grizzly Bears.Cast(Looks: unpayable; Ability: You may cast)
 Bot1.Battlefield.Mox Emerald.Activate
 ? Stack.Grizzly Bears.Subtypes = Bear; Vampire
 ? Stack.Grizzly Bears.ManaValue = 2

@@ -41,7 +41,8 @@ Bot1.Pass
 ? Bot1.Graveyard = Lightning Bolt; Lightning Bolt; Lightning Bolt
 ? Bot1.Battlefield.Gemstone Mine.Counters.Mining = 1
 ? Bot1.Battlefield.Gemstone Mine.Tapped = false
-Bot1.Graveyard.Lightning Bolt.Cast(Bot2; Ability: Escape)
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Graveyard.Lightning Bolt.Cast(Bot2; Looks: unpayable; Ability: Escape)
 Bot1.Battlefield.Gemstone Mine.Activate(Color: Red)
 Bot1.Pass
 [T5 Bot1.Main2]

@@ -160,6 +160,10 @@ pub(crate) struct CastParts {
     pub(crate) life: u32,
     /// The mana the total starts from (`OptionCosts::base`).
     pub(crate) base: ManaCost,
+    /// The cost of the way it is cast by (`WayCosts::cost`), and what every cast by it owes besides, each whole: the face's
+    /// additional cost and what the permission adds (`WayCosts::extra` is their totals, without the permanents they take).
+    pub(crate) way: Cost,
+    pub(crate) owed: [Cost; 2],
 }
 
 pub(crate) fn cast_parts(advice: &Advice, player: PlayerId, option: &ActionOption, card: ObjectId) -> Option<CastParts> {
@@ -200,6 +204,8 @@ pub(super) fn cast_parts_by(
         for_life: by.life_for_mana_value.then_some(u32::from(life)),
         life: cost.life + u32::from(life) + extra.life,
         base,
+        way: cost,
+        owed: [def.additional_cost.unwrap_or(Cost::NONE), by.additional],
     })
 }
 
@@ -1199,8 +1205,8 @@ pub(super) fn least_cost(
 /// The share of a total that is the spell's mana cost (CR 601.2f) as the advice judges it, with what a rule its caster has
 /// that reaches only it lets be spent on it (`mana_cost_share_judged`, CR 609.4b); `NO_SHARE` where the spell is not cast
 /// for its mana cost or no such rule applies.
-pub(super) type Share = (AnyMana, ManaCost);
-pub(super) const NO_SHARE: Share = (AnyMana::No, ManaCost::ZERO);
+pub(crate) type Share = (AnyMana, ManaCost);
+pub(crate) const NO_SHARE: Share = (AnyMana::No, ManaCost::ZERO);
 
 /// `least_cost` with the least the total may come to (`CostDelta::at_least`, Trinisphere) not yet applied but returned, for a
 /// cast whose own reductions (emerge, harmonize) are still to come: the least is applied after every reduction, as the cast

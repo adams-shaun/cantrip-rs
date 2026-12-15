@@ -140,9 +140,6 @@ fn option_message(advice: &Advice, handles: &mut HandleSpace, o: &ActionOption) 
     m.pay_snow = o.pay_snow;
     m.rider = o.rider;
     m.source_was = crate::view::source_was(o.kinds);
-    // How payable it looks (advice: every action the rules let be begun is offered, CR 601.2a, 602.2).
-    m.affordable = o.looks.worth_trying();
-    m.affordable_unsure = o.looks == Looks::Unsure;
 
     // A face-down permanent's special action that turns it face up (CR 116.2b): for its mana cost (CR 701.40b, 701.58b), or
     // for the morph or disguise cost it would have face up (CR 702.37e, 702.168d), that way's keyword line naming the cost.
@@ -1197,7 +1194,14 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
             }).collect(),
         }),
         RequestKind::Priority { options } => {
-            PromptPayload::PriorityPromptMessage(PriorityPrompt { player, options: options_messages(&advice, handles, options) })
+            let mut messages = options_messages(&advice, handles, options);
+            // How payable each looks (`looks_payable`, the naive guess): every action the rules let be begun is offered
+            // whatever it costs (CR 601.2a, 602.2). Worked out here, for the wire, until the client works it out itself
+            // through the engine it runs (`docs/payment-design.md`).
+            for (m, o) in messages.iter_mut().zip(options) {
+                m.affordable = looks_payable(&advice, request.player, o);
+            }
+            PromptPayload::PriorityPromptMessage(PriorityPrompt { player, options: messages })
         }
         RequestKind::ActivateManaAbility { source, options } => PromptPayload::ActivateManaAbilityPromptMessage(ActivateManaAbilityPrompt {
             player,
@@ -2584,9 +2588,10 @@ mod tests {
             let PromptPayload::PriorityPromptMessage(p) = payload else { panic!("a priority prompt") };
             (advice_copies() - before, p.options)
         };
-        // No cost changer in play: the rows ask nothing of a copy, and say the life their costs ask.
+        // No cost changer in play: the rows ask a copy only for how payable each looks (`looks_payable`), one for them all, and
+        // say the life their costs ask.
         let (copies, rows) = rows_of(&game, &options);
-        assert_eq!(copies, 0, "no copy without a cost changer");
+        assert_eq!(copies, 1, "one copy, for the guess");
         assert_eq!(rows.iter().map(|r| r.life_cost).collect::<Vec<_>>(), [0, 3, 0, 0, 4, 0, 0, 0]);
         // War Room's own change is in play: one copy, and its draw says its 5 life.
         let room = put(&mut game, "War Room", Zone::BATTLEFIELD);

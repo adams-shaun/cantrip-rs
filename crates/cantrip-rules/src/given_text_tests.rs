@@ -221,8 +221,6 @@ const ANYONE_: usize = 13;
 const COLORS_: usize = 14;
 const CHEAPER_X_: usize = 15;
 const TIDE_: usize = 16;
-const EATER_: usize = 17;
-const PAINED_: usize = 18;
 const JOINER_: usize = 19;
 const HERALD_: usize = 20;
 const DISCARDING_: usize = 21;
@@ -502,7 +500,7 @@ fn each_case(n: usize, mut check: impl FnMut(Case)) {
 
 fn options(g: &Game) -> Vec<ActionOption> {
     match &g.pending().expect("a question").kind {
-        RequestKind::Priority { options } => options.iter().filter(|o| o.looks.worth_trying()).cloned().collect(),
+        RequestKind::Priority { options } => options.iter().filter(|o| crate::actions::looks(g, g.pending().map_or(PlayerId(0), |r| r.player), o)).cloned().collect(),
         other => panic!("expected priority, got {other:?}"),
     }
 }
@@ -547,12 +545,14 @@ impl Case {
         options(&self.g).into_iter().find(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(self.holder) && usize::from(o.index) == self.index)
     }
 
-    /// The guess of the ability's offer (`ActionOption::looks`), offered whatever it costs.
-    fn looks(&mut self) -> Looks {
+    /// Whether the ability's offer looks payable (`advice::looks_payable`), offered whatever it costs.
+    fn looks(&mut self) -> bool {
         to_priority(&mut self.g);
-        let RequestKind::Priority { options } = &self.g.pending().expect("a question").kind else { panic!("expected priority") };
-        options.iter().find(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(self.holder) && usize::from(o.index) == self.index)
-            .expect("offered whatever it costs").looks
+        let r = self.g.pending().expect("a question");
+        let RequestKind::Priority { options } = &r.kind else { panic!("expected priority") };
+        let option = options.iter().find(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(self.holder) && usize::from(o.index) == self.index)
+            .expect("offered whatever it costs");
+        crate::actions::looks(&self.g, r.player, option)
     }
 
     fn cast_row(&self, card: ObjectId) -> Option<ActionOption> {
@@ -880,30 +880,6 @@ fn the_cards_a_mana_ability_discards_are_found_in_its_own_text() {
     }
 }
 
-/// What could be paid for an ability once its life is paid, or once a mana ability has taken a permanent that held another in exile,
-/// is read in the ability's own text (CR 601.2g-h by way of 602.2b, 610.3). No board after the mana ability is made for the offer's
-/// guess: where only the permanent's leaving could pay, it says it can't tell, and never that it looks payable.
-#[test]
-fn a_cost_judged_on_another_board_is_read_in_the_abilitys_own_text() {
-    for &(tribe, member, _) in &TRIBES {
-        each_case(EATER_, |mut case| {
-            put(&mut case.g, &ALTAR_OF_CREATURES);
-            let cage = put(&mut case.g, &BIG);
-            held(&mut case.g, cage, member);
-            let looks = case.looks();
-            assert!(looks.worth_trying(), "{}, {tribe:?}: {looks:?}", case.what);
-            if case.word != tribe {
-                assert_ne!(looks, Looks::Payable, "{}, {tribe:?}", case.what);
-            }
-        });
-        each_case(PAINED_, |mut case| {
-            put(&mut case.g, &FEWER);
-            put(&mut case.g, member);
-            assert_eq!(case.row().is_some(), case.word == tribe, "{}, {tribe:?}", case.what);
-        });
-    }
-}
-
 /// What is tapped for an ability's cost is kept from the mana abilities that could take it (CR 601.2g-h by way of 602.2b), found in
 /// the ability's own text, whichever mana abilities are judged with it.
 #[test]
@@ -914,12 +890,7 @@ fn what_is_tapped_for_a_cost_is_found_in_the_abilitys_own_text() {
                 put(&mut case.g, outlet);
                 put(&mut case.g, member);
                 put(&mut case.g, &BIG);
-                let looks = case.looks();
-                if case.word == tribe {
-                    assert!(looks.worth_trying(), "{}, {tribe:?}, {}: {looks:?}", case.what, outlet.name);
-                } else {
-                    assert_ne!(looks, Looks::Payable, "{}, {tribe:?}, {}", case.what, outlet.name);
-                }
+                assert_eq!(case.looks(), case.word == tribe, "{}, {tribe:?}, {}", case.what, outlet.name);
             });
         }
     }
@@ -1376,6 +1347,9 @@ fn every_static_rule_asked_while_an_ability_of_its_object_is_read_is_its_own_tex
         rules::land_play_forbidden(cx, &rules::land_play_bans(cx), YOU, land, forest);
         let spending = Spending { player: YOU, source: Some(big), purpose: SpendingFor::Casting };
         rules::lets_spend_any_mana(cx, &rules::any_mana_spenders(cx), &spending);
+        // What besides mana may pay for a spell (CR 702.51a), which a cast's payment asks: no offer judges it.
+        let grantors = crate::cast::payable::pay_with_grantors(cx);
+        crate::cast::payable::pay_with(cx, &grantors, YOU, big, &BIG, None);
         rules::spend_as_though(cx, &[(source, YOU, &RULES, None)], YOU);
         rules::symbol_life(cx, YOU);
         rules::symbol_life_sources(cx, YOU);

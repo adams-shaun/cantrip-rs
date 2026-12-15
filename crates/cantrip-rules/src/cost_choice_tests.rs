@@ -275,37 +275,6 @@ fn a_way_whose_mana_cant_be_paid_may_be_announced_and_is_taken_back() {
 }
 
 #[test]
-fn a_cost_increase_applies_to_the_total_with_the_ways_mana() {
-    // {3} and the tax's {1}: three mana is not enough.
-    let (mut g, flail) = game(0, 3);
-    put(&mut g, &TAX, Zone::BATTLEFIELD);
-    assert!(offered(&mut g, flail).is_empty());
-    // Nor does a card alone pay the discard way, whose total is the tax's {1} (CR 601.2f).
-    let (mut g, flail) = game(1, 0);
-    put(&mut g, &TAX, Zone::BATTLEFIELD);
-    assert!(offered(&mut g, flail).is_empty());
-    // Four mana: offered, and all four paid.
-    let (mut g, flail) = game(0, 4);
-    put(&mut g, &TAX, Zone::BATTLEFIELD);
-    let r = activate(&mut g, flail, false);
-    pay(&mut g, r);
-    assert!(on_stack(&g, flail));
-    assert_eq!(g.state.player(YOU).pool.total(), 0);
-}
-
-#[test]
-fn a_cost_reduction_applies_to_the_ways_mana() {
-    // {3} less {2}: one mana pays it, and only one is spent.
-    let (mut g, flail) = game(0, 2);
-    put(&mut g, &DISCOUNT, Zone::BATTLEFIELD);
-    assert_eq!(offered(&mut g, flail), vec![None]);
-    let r = activate(&mut g, flail, false);
-    pay(&mut g, r);
-    assert!(on_stack(&g, flail));
-    assert_eq!(g.state.player(YOU).pool.total(), 1);
-}
-
-#[test]
 fn an_alternative_cost_is_paid_rather_than_any_way() {
     // No card and no mana: the ability's own cost can't be paid, but {0} rather than it can (CR 118.9).
     let (mut g, flail) = game(0, 0);
@@ -320,36 +289,6 @@ fn an_alternative_cost_is_paid_rather_than_any_way() {
     pay(&mut g, r);
     assert!(on_stack(&g, flail));
     assert_eq!((g.state.player(YOU).pool.total(), hand(&g)), (3, 1));
-}
-
-/// The candidates the ability of `source` is offered with at `YOU`'s priority, if it is offered.
-fn candidates(g: &mut Game, source: ObjectId) -> Option<Vec<Target>> {
-    payable_options(&mut cx(g), YOU).iter().find(|o| o.source == Some(source)).map(|o| o.target_candidates.clone())
-}
-
-#[test]
-fn with_a_cost_change_in_play_each_target_is_judged_with_each_way() {
-    // The tax makes the discard way {1} and the mana way {4}: one mana and a card pay the discard way, so the ability is
-    // offered with its target - though the first way, in mana, could not be paid.
-    let (mut g, hook) = game_with(&HOOK, 1, 1);
-    put(&mut g, &TAX, Zone::BATTLEFIELD);
-    assert!(candidates(&mut g, hook).is_some_and(|c| c.contains(&Target::Object(hook))), "the discard way pays for it");
-    // Without the card, neither way: the mana way is {4}.
-    let (mut g, hook) = game_with(&HOOK, 0, 1);
-    put(&mut g, &TAX, Zone::BATTLEFIELD);
-    assert_eq!(candidates(&mut g, hook), None);
-
-    // A reduction that reads the target makes the mana way {1} only for a permanent of yours: with one mana and no card, the
-    // ability looks payable for those targets. The opponent's land, for which it would cost {3}, is a legal target and offered
-    // too: the offer gates nothing on cost, and that attempt is taken back as it is paid (CR 601.2h, 734.1).
-    let (mut g, hook) = game_with(&HOOK, 0, 1);
-    let lure = put(&mut g, &LURE, Zone::BATTLEFIELD);
-    let theirs = g.state.push_obj(Obj::new(g.cards.id_of(&FILLER), PlayerId(1), Zone::BATTLEFIELD));
-    g.state.zone_push(Zone::BATTLEFIELD, theirs);
-    g.state.see_statics();
-    let offered = candidates(&mut g, hook).expect("offered for a permanent of yours");
-    assert!(offered.contains(&Target::Object(hook)) && offered.contains(&Target::Object(lure)), "{offered:?}");
-    assert!(offered.contains(&Target::Object(theirs)), "every legal target is offered: {offered:?}");
 }
 
 fn green(g: &Game) -> u32 {

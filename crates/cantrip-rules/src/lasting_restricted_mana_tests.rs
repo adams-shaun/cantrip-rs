@@ -82,9 +82,9 @@ fn your_priority_in(step: Step) -> impl Fn(&Game, &Request) -> bool {
     move |g, r| r.player == YOU && g.state.turn.step() == step && g.state.stack.is_empty() && matches!(r.kind, RequestKind::Priority { .. })
 }
 
-fn castable(r: &Request, card: ObjectId) -> bool {
+fn castable(g: &Game, r: &Request, card: ObjectId) -> bool {
     let RequestKind::Priority { options } = &r.kind else { return false };
-    options.iter().any(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card))
+    options.iter().any(|o| crate::actions::looks(g, YOU, o) && o.kind == ActionKind::CastSpell && o.source == Some(card))
 }
 
 fn cast(g: &mut Game, r: &Request, card: ObjectId) {
@@ -106,9 +106,9 @@ fn mana_only_for_spells_casts_any_spell_and_activates_nothing() {
     let pump = g.state.push_obj(Obj::new(g.cards.id_of(&PUMP), YOU, Zone::BATTLEFIELD));
     g.state.zone_push(Zone::BATTLEFIELD, pump);
     g.state.see_statics();
-    let activatable = |r: &Request| {
+    let activatable = |g: &Game, r: &Request| {
         let RequestKind::Priority { options } = &r.kind else { return false };
-        options.iter().any(|o| o.looks.worth_trying() && o.kind == ActionKind::ActivateAbility && o.source == Some(pump))
+        options.iter().any(|o| crate::actions::looks(g, YOU, o) && o.kind == ActionKind::ActivateAbility && o.source == Some(pump))
     };
     let r = until(&mut g, your_priority_in(Step::PrecombatMain));
     cast(&mut g, &r, probe);
@@ -117,16 +117,16 @@ fn mana_only_for_spells_casts_any_spell_and_activates_nothing() {
     let r = until(&mut g, your_priority_in(Step::PrecombatMain));
     let spells = |g: &Game| g.state.restricted_of(YOU).filter(|&(r, _)| r == ManaRestriction::SPELLS).map(|(_, pool)| pool.get(Mana::G)).sum::<u32>();
     assert_eq!(spells(&g), 2);
-    assert!(castable(&r, artifact) && castable(&r, sorcery), "any spell");
-    assert!(!activatable(&r), "no activated ability");
+    assert!(castable(&g, &r, artifact) && castable(&g, &r, sorcery), "any spell");
+    assert!(!activatable(&g, &r), "no activated ability");
 
     let r = until(&mut g, your_priority_in(Step::PostcombatMain));
     assert_eq!(spells(&g), 2, "until end of turn");
-    assert!(!activatable(&r));
+    assert!(!activatable(&g, &r));
     cast(&mut g, &r, artifact);
     let r = until(&mut g, |g, r| g.state.stack.is_empty() && your_priority_in(Step::PostcombatMain)(g, r));
     assert_eq!(spells(&g), 1, "the artifact spell was paid with it");
-    assert!(!activatable(&r), "the {{G}} left still activates nothing");
+    assert!(!activatable(&g, &r), "the {{G}} left still activates nothing");
 }
 
 #[test]
@@ -140,16 +140,16 @@ fn restricted_mana_lasts_through_the_steps_and_phases_it_outlasts_and_stays_rest
     let r = until(&mut g, your_priority_in(Step::PrecombatMain));
     assert_eq!(restricted(&g), ManaPool([0, 0, 1, 1, 3, 0]), "{{B}}{{R}}{{G}}{{G}}{{G}}, all of it for instants and sorceries");
     assert!(g.state.player(YOU).pool.is_empty());
-    assert!(!castable(&r, artifact), "the mana is spent only as its restriction allows");
+    assert!(!castable(&g, &r, artifact), "the mana is spent only as its restriction allows");
 
     // The main phase ends and the combat phase goes by: the step's {G} is lost with the main phase, the {B} with combat.
     let r = until(&mut g, your_priority_in(Step::BeginCombat));
     assert_eq!(restricted(&g), ManaPool([0, 0, 1, 1, 2, 0]), "only the step's {{G}} is lost as the main phase ends");
-    assert!(!castable(&r, artifact));
+    assert!(!castable(&g, &r, artifact));
     let r = until(&mut g, your_priority_in(Step::PostcombatMain));
     assert_eq!(restricted(&g), ManaPool([0, 0, 0, 1, 2, 0]), "the {{B}} lasted until end of combat");
-    assert!(!castable(&r, artifact), "on a later phase the mana is still restricted");
-    assert!(castable(&r, sorcery), "and still pays what it may");
+    assert!(!castable(&g, &r, artifact), "on a later phase the mana is still restricted");
+    assert!(castable(&g, &r, sorcery), "and still pays what it may");
     let postcombat = g.at;
 
     // Spent on a sorcery in the second main phase.

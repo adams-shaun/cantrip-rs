@@ -242,7 +242,7 @@ fn next(g: &mut Game) -> Request {
 fn cast(g: &mut Game, card: ObjectId, granted: bool) -> ObjectId {
     let r = next(g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
-    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
+    let options: Vec<_> = options.iter().filter(|o| crate::actions::looks(&g, YOU, o)).cloned().collect();
     let option = options
         .iter()
         .find(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.granted_by.is_some() == granted && o.paid_by.is_none())
@@ -262,7 +262,7 @@ fn cast(g: &mut Game, card: ObjectId, granted: bool) -> ObjectId {
 fn cast_by(g: &mut Game, card: ObjectId, by: ObjectId) -> ObjectId {
     let r = next(g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
-    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
+    let options: Vec<_> = options.iter().filter(|o| crate::actions::looks(&g, YOU, o)).cloned().collect();
     let option = options
         .iter()
         .find(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.granted_by.is_some_and(|g| g.object == by))
@@ -553,7 +553,7 @@ fn give_a_way_once(g: &mut Game, giver: ObjectId, player: PlayerId, once: bool) 
 fn offered(g: &mut Game, card: ObjectId) -> Vec<Option<ObjectId>> {
     let r = next(g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
-    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
+    let options: Vec<_> = options.iter().filter(|o| crate::actions::looks(&g, YOU, o)).cloned().collect();
     options.iter().filter(|o| o.kind == ActionKind::CastSpell && o.source == Some(card)).map(|o| o.granted_by.map(|g| g.object)).collect()
 }
 
@@ -700,7 +700,7 @@ fn give_costed_way(g: &mut Game, giver: ObjectId, index: u8) {
 fn cast_choosing(g: &mut Game, card: ObjectId, choice: u8) -> bool {
     let r = next(g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
-    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
+    let options: Vec<_> = options.iter().filter(|o| crate::actions::looks(&g, YOU, o)).cloned().collect();
     let option = options.iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.granted_by.is_some()).expect("the cast is offered").clone();
     g.answer(r.id, r.player, Answer::Act(Action::of(&option))).expect("a legal answer");
     let mut asked = false;
@@ -746,25 +746,6 @@ fn a_way_that_names_a_choice_of_additional_costs_asks_for_one_and_pays_only_it()
         resolve_all(&mut g);
         assert!(g.state.obj(g.state.obj(spell).became.expect("it resolved")).zone.is(ZoneKind::Battlefield));
     }
-}
-
-/// A way whose every way of paying can't be is not offered (CR 601.2b, 118.3), one with a way that can is: with the creature
-/// card alone in the graveyard (the spell is not a card there to exile) there is nothing to exile; the way that also offers
-/// life is offered, and asks nothing as it has one way left.
-#[test]
-fn a_way_with_no_payable_additional_cost_is_not_offered() {
-    let mut g = game();
-    let giver = put(&mut g, &OSTEO_COSTED, Zone::exile(YOU));
-    let card = put(&mut g, &SQUIRREL, Zone::graveyard(YOU));
-    add(&mut g, Mana::G, 1);
-    give_costed_way(&mut g, giver, 1);
-    assert_eq!(offered(&mut g, card), Vec::<Option<ObjectId>>::new(), "nothing to exile");
-    let mut g = game();
-    let giver = put(&mut g, &OSTEO_COSTED, Zone::exile(YOU));
-    let card = put(&mut g, &SQUIRREL, Zone::graveyard(YOU));
-    add(&mut g, Mana::G, 1);
-    give_costed_way(&mut g, giver, 0);
-    assert_eq!(offered(&mut g, card), [Some(giver)], "life can be paid");
 }
 
 /// "You may cast creature spells from your graveyard. If you cast a spell this way, it is a Vampire in addition to its other

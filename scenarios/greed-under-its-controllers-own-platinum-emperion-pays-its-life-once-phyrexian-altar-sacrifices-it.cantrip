@@ -61,7 +61,8 @@ Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Hand.Phyrexian Altar.Cast
 Bot1.Pass
 Bot2.Pass
-Bot1.Battlefield.Greed.Activate
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Battlefield.Greed.Activate(Looks: unpayable)
 Bot1.Battlefield.Mox Jet.Activate
 ? Turn = 9
 ? Bot1.Life = 20
@@ -69,7 +70,8 @@ Bot1.Battlefield.Mox Jet.Activate
 ? Bot1.Mana =
 ? Bot1.Battlefield.Mox Jet.Tapped = false
 ? Bot1.Battlefield.Platinum Emperion.Power = 8
-Bot1.Battlefield.Greed.Activate
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Battlefield.Greed.Activate(Looks: unpayable)
 Bot1.Battlefield.Phyrexian Altar.Activate(Sacrifice: Platinum Emperion; Color: Black)
 ? Turn = 9
 ? Bot1.Life = 18

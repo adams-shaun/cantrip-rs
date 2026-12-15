@@ -411,13 +411,19 @@ first planned.
      discards, taps, counters and X don't (`cast/ways.rs`, `cast/payable.rs::offer_costed`, `activate.rs`, `special.rs`, a
      mana ability with a mana cost in `pay/window.rs`). One that can't be paid is tried and cancelled, the game taken back
      (RX-9, CR 734.1).
-   - Each option says whether it looks payable (`ActionOption::looks`: `Payable`, `Unpayable`, `Unsure`), from the
-     judgment there was of the board as it stands, and `Unsure` where a yield isn't stated, the search's budget ran out, or
-     a mana ability could change what the cost hangs on (`mana/unsure.rs`). It gates nothing. The host sends it as
-     `affordable` and `affordable_unsure`; the web client outlines only what looks payable; the bots filter on it.
-   - Still asked, because a rule asks it: a cast that must be made if able (CR 608.2g: `required.rs`, `could_pay_cast`,
-     `cost_choices` with `if_able`), a cost a resolving effect asks "you may pay" of (CR 118.3), and a mana ability's own
-     cost (CR 605.3a: a tapped land is not offered).
+   - Offers carry no judgment of whether they can be paid: the engine computes none on the offer path (owner, 2026-12-15).
+     The guess is a separate function, off it: `advice::looks_payable(advice, player, option)` (exported by
+     `cantrip-engine`), naive and per part, one step each - mana from the pool and the mana abilities on the board as it
+     stands, in no order (`mana/available.rs`); a sacrifice, discard, tap, life, counters or exile whether there is
+     something to pay it with now; the additional costs static abilities impose; X at its least. No search. It gates
+     nothing. Whoever wants it calls it: the bots and the bench seat in-process, the host's `CheckPayable` request (and,
+     until the web client asks that itself, the host's `affordable` on a priority prompt), the web client through the
+     engine it runs in the page (`crates/cantrip-wasm` serves the same requests). An offer's targets ask only that a legal
+     announcement exists, looking no further than the `min`th candidate (`targets::has_candidates`).
+   - Still asked, because a rule asks it: a cast that must be made if able (CR 608.2g: Word of Command, its exactness
+     bounded by RX-13 in `rules-exceptions.md`; today `required.rs`, `could_pay_cast` and `cost_choices` with `if_able`),
+     a cost a resolving effect asks "you may pay" of (CR 118.3), and a mana ability's own cost (CR 605.3a: a tapped land is
+     not offered).
    - `later_boards.rs` (1,682 lines) and its tests (2,494) are gone, and with them every board made after a mana
      ability's activation; what they answered is answered from the board as it stands, `Unsure` (or "may be paid", where a
      rule asks) where a mana ability could change it (`unsure::may_change_by_then`, `unsure::may_free`,

@@ -46,7 +46,8 @@ Bot1.Pass
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Battlefield.Island.Activate
-Bot1.Hand.Bite Down on Crime.Cast
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Hand.Bite Down on Crime.Cast(Looks: unpayable)
 Bot1.Modes(Collect evidence)
 ! Bot1.Target(Bot2.Battlefield.Wall of Stone)
 Bot1.Target(Bot1.Battlefield.Grizzly Bears)

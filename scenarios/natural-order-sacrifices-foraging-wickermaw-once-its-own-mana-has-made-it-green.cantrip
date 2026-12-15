@@ -1,7 +1,8 @@
 # Natural Order's sacrifice is chosen once its mana is made (CR 601.2g-h). Bot1's only creature is a colorless Foraging Wickermaw,
 # whose mana ability - "{1}: Add one mana of any color. This creature becomes that color until end of turn" - is activated for green
 # while Natural Order is paid for: it is then a green creature, and the one sacrificed. Once its ability has been activated for
-# red this turn (it may be activated once each turn), nothing could make it green, and the spell is not offered.
+# red this turn (it may be activated once each turn), nothing could make it green: the spell is tried, and taken back once its
+# mana is paid with nothing to sacrifice.
 
 [Bot1 Deck]
 Forest x4
@@ -27,14 +28,16 @@ Bot1.Hand.Forest.Play
 Bot1.Hand.Forest.Play
 Bot1.Battlefield.Forest.Activate
 Bot1.Battlefield.Foraging Wickermaw.Activate(Color: Red)
-Bot1.Hand.Natural Order.Cast
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Hand.Natural Order.Cast(Looks: unpayable)
 Bot1.Battlefield.Forest.Activate
 Bot1.Battlefield.Forest.Activate
 Bot1.Battlefield.Forest.Activate
 ? Stack.Count = 0
 ? Bot1.Graveyard.Count = 0
 [T9 Bot1.Main1]
-Bot1.Hand.Natural Order.Cast
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Hand.Natural Order.Cast(Looks: unpayable)
 Bot1.Battlefield.Forest.Activate
 Bot1.Battlefield.Foraging Wickermaw.Activate(Color: Green)
 Bot1.Battlefield.Forest.Activate

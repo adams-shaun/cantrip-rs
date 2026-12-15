@@ -2329,11 +2329,11 @@ up, and the game is taken back (CR 734.1, below). A mana ability's own cost is s
 is not offered), as is a cast that must be made if able (CR 608.2g, `required.rs`) and a cost a resolving effect lets a
 player pay (CR 118.3): there a rule asks whether it can be paid.
 
-Each option carries a guess, `ActionOption::looks`: `Payable`, `Unpayable` or `Unsure`, judged of the board as it stands from
-what the mana abilities state they make (`mana/available.rs`), with no search of the orders they could be activated in and
-no board after one is. It is `Unsure` where a yield isn't stated, the judgment ran out of budget, or a mana ability activated
-while paying could change what the cost hangs on (`mana/unsure.rs`). It gates nothing: the web client outlines what looks
-payable, and the bots leave out what looks unpayable.
+An option carries no guess of whether it can be paid: the offer computes none. The guess is a function of its own, off the
+offer path, for whoever wants it (`advice::looks_payable`): naive, each part of the cost judged once against the board as it
+stands - mana from the pool and what the mana abilities state they make (`mana/available.rs`), in no order and with no board
+after one is activated; a sacrifice, discard, tap or life whether there is something to pay it with now. It gates nothing:
+the bots leave out what looks unpayable, and the web client outlines what looks payable (the host's `CheckPayable`).
 
 ### Casting: when a cost's choices are made
 
@@ -3649,7 +3649,7 @@ Where a mana ability that can be activated takes a permanent that may hold mana 
 (`lasted_for`), by what kind of static ability it has (`CardTable::holds_mana_back`, `changes_moves`, or what it changes of the
 mana abilities' costs), by its card where a graveyard is read (`may_lend`) - or does something besides adding mana that others
 read (`Could`: a color, counters, life, cards moved; `CardTable::statics_read`, `mana_changes`), what is counted of the board is
-not all there could be (`Available::unknown`) and the offer's guess says it can't tell (`Looks::Unsure`); the payment shows what
+not all there could be (`Available::unknown`), which a cast that must be made if able reads (CR 608.2g); the payment shows what
 there is. A mana ability whose own effect takes its source (Gemstone Mine's "If there are no mining counters on this land,
 sacrifice it") is one that takes, where it would now; and what the payment puts into a graveyard (`mana_feed`) is opaque where a
 permanent's leaving may give more. What pays a cost besides the mana itself - spending mana as though it were other mana (Agatha's

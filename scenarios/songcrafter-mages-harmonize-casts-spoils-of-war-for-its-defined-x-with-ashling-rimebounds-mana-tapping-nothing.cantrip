@@ -60,7 +60,8 @@ Bot1.Hand.Mox Pearl.Cast
 Bot1.Hand.Mox Pearl.Cast
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Pearl.Activate
-Bot1.Graveyard.Spoils of War.Cast(Ability: Harmonize)
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Graveyard.Spoils of War.Cast(Looks: unpayable; Ability: Harmonize)
 Bot1.Choose()
 Bot1.Divide(Songcrafter Mage: 3)
 Bot1.Pass

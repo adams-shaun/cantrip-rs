@@ -5,6 +5,7 @@
 # goes to Lightning Bolt. The new {R}{R} with Mox Jet and Mox Pearl then casts Shatterskull Smashing - the front face of a
 # modal double-faced card, a spell of mana value 2 + X (CR 712.6e) - with X of 2. It is offered with no other red mana
 # left though at X of 0 its {R}{R} (mana value 2) could not be paid with that mana: X is still to be announced (CR 601.2b).
+# The naive guess of what looks payable judges X at its least (`looks_payable`), so it says unpayable.
 # It deals 2 damage to Ashling, which survives.
 
 [Bot1 Deck]
@@ -69,7 +70,7 @@ Bot2.Pass
 ? Bot1.Mana = {R}{R} (ManaValue4OrGreaterSpells)
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Pearl.Activate
-Bot1.Hand.Shatterskull Smashing.Cast(X: 2)
+Bot1.Hand.Shatterskull Smashing.Cast(X: 2; Looks: unpayable)
 Bot1.Divide(Ashling, Rimebound: 2)
 Bot1.Pass
 Bot2.Pass

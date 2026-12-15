@@ -55,7 +55,8 @@ Bot1.Pass
 Bot2.Pass
 ? Bot2.Graveyard.Count = 3
 ? Bot1.Mana = {B}{B} (ManaValue4OrGreaterSpells)
-Bot1.Graveyard.Spoils of War.Cast(Ability: Harmonize)
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Graveyard.Spoils of War.Cast(Looks: unpayable; Ability: Harmonize)
 Bot1.Choose(Songcrafter Mage)
 Bot1.Divide(Songcrafter Mage: 3)
 Bot1.Pass

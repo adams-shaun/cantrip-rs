@@ -227,16 +227,16 @@ fn answer(g: &mut Game, r: &Request, a: Answer) -> Request {
     next(g)
 }
 
-/// The options `r` offers that look payable (`ActionOption::looks`): what a client lights up.
-fn options(r: &Request) -> Vec<&ActionOption> {
+/// The options `r` offers that look payable (`advice::looks_payable`): what a client lights up.
+fn options<'r>(g: &Game, r: &'r Request) -> Vec<&'r ActionOption> {
     match &r.kind {
-        RequestKind::Priority { options } | RequestKind::PayCosts { options, .. } => options.iter().filter(|o| o.looks.worth_trying()).collect(),
+        RequestKind::Priority { options } | RequestKind::PayCosts { options, .. } => options.iter().filter(|o| crate::actions::looks(g, r.player, o)).collect(),
         other => panic!("no options are offered: {other:?}"),
     }
 }
 
-fn activations(r: &Request, source: ObjectId) -> Vec<&ActionOption> {
-    options(r).into_iter().filter(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(source)).collect()
+fn activations<'r>(g: &Game, r: &'r Request, source: ObjectId) -> Vec<&'r ActionOption> {
+    options(g, r).into_iter().filter(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(source)).collect()
 }
 
 /// How `id` has each of its abilities now, by the index it is offered as.
@@ -285,7 +285,7 @@ fn each_instance_of_an_ability_is_judged_as_the_one_it_is() {
 
         mana(&mut g, Mana::W, 2);
         let r = next(&mut g);
-        let offered = activations(&r, hunter);
+        let offered = activations(&g, &r, hunter);
         assert_eq!(offered.iter().map(|o| usize::from(o.index)).collect::<Vec<_>>(), lent, "white mana pays for the ability the Hunter lent itself alone");
         let act = Answer::Act(Action::of(offered[0]));
         let r = answer(&mut g, &r, act);
@@ -312,9 +312,9 @@ fn the_lender_leaving_or_changing_controller_while_costs_are_paid_changes_nothin
         let rock = put(&mut g, rock, YOU, Zone::BATTLEFIELD);
         mana(&mut g, Mana::W, 1);
         let r = next(&mut g);
-        let act = Answer::Act(Action::of(activations(&r, hunter).first().expect("{W} and the Rock's {W} could pay {R}{R}")));
+        let act = Answer::Act(Action::of(activations(&g, &r, hunter).first().expect("{W} and the Rock's {W} could pay {R}{R}")));
         let r = answer(&mut g, &r, act);
-        let act = Answer::Act(Action::of(activations(&r, rock).first().expect("the Rock may be activated in the window")));
+        let act = Answer::Act(Action::of(activations(&g, &r, rock).first().expect("the Rock may be activated in the window")));
         let r = answer(&mut g, &r, act);
         assert!(g.chars(hunter).abilities().next().is_none(), "the Hunter no longer has the ability");
         assert!(g.state.obj(brute).became.is_some() || g.controller(brute) == YOU);
@@ -341,12 +341,12 @@ fn a_lent_mana_ability_is_paid_as_one_of_those_while_paying_for_something_else()
         let cub = put(&mut g, &CUB, YOU, Zone::hand(YOU));
         mana(&mut g, Mana::W, 1);
         let r = next(&mut g);
-        let cast = options(&r).into_iter().find(|o| o.source == Some(cub)).cloned();
+        let cast = options(&g, &r).into_iter().find(|o| o.source == Some(cub)).cloned();
         assert_eq!(cast.is_some(), by_hunter, "{{W}} makes {{G}} only through the Hunter's own lending");
-        assert_eq!(!activations(&r, holder).is_empty(), by_hunter);
+        assert_eq!(!activations(&g, &r, holder).is_empty(), by_hunter);
         let Some(cast) = cast else { continue };
         let r = answer(&mut g, &r, Answer::Act(Action::of(&cast)));
-        let act = Answer::Act(Action::of(activations(&r, holder).first().expect("offered while paying")));
+        let act = Answer::Act(Action::of(activations(&g, &r, holder).first().expect("offered while paying")));
         let mut r = answer(&mut g, &r, act);
         // The ability's own {R}, then the spell's {G}.
         r = pay(&mut g, r);
@@ -365,7 +365,7 @@ fn the_advice_of_x_reads_what_may_pay_for_the_ability() {
     let hunter = put(&mut g, &HUNTER, YOU, Zone::BATTLEFIELD);
     mana(&mut g, Mana::W, 3);
     let r = next(&mut g);
-    let act = Answer::Act(Action::of(activations(&r, hunter).first().expect("X may be 0")));
+    let act = Answer::Act(Action::of(activations(&g, &r, hunter).first().expect("X may be 0")));
     let r = answer(&mut g, &r, act);
     let RequestKind::PayCosts { source, x_cost, least, most, .. } = &r.kind else { panic!("X is announced: {:?}", r.kind) };
     let advised = crate::advice::most_affordable_x(&crate::advice::Advice::new(&g), YOU, *source, x_cost.as_deref().expect("an X paid in mana"), *least, *most);
@@ -429,7 +429,7 @@ fn the_advice_of_each_choice_reads_what_may_pay_for_the_ability() {
         let hunter = put(&mut g, &HUNTER, YOU, Zone::BATTLEFIELD);
         mana(&mut g, Mana::W, 2);
         let r = next(&mut g);
-        let act = Answer::Act(Action::of(activations(&r, hunter).into_iter().find(|o| o.index == index).expect("{W}{W} pays for it")));
+        let act = Answer::Act(Action::of(activations(&g, &r, hunter).into_iter().find(|o| o.index == index).expect("{W}{W} pays for it")));
         let r = answer(&mut g, &r, act);
         let RequestKind::ChooseModes { affordable, .. } = &r.kind else { panic!("the choice is announced: {:?}", r.kind) };
         assert_eq!(*affordable, expected, "{}, ability {index}", lender.name);
@@ -445,7 +445,7 @@ fn a_lent_ability_that_sacrifices_the_permanent_with_the_rule_is_paid_before_it_
     let hunter = put(&mut g, &HUNTER, YOU, Zone::BATTLEFIELD);
     mana(&mut g, Mana::W, 1);
     let r = next(&mut g);
-    let act = Answer::Act(Action::of(activations(&r, hunter).first().expect("{W} pays the {R}")));
+    let act = Answer::Act(Action::of(activations(&g, &r, hunter).first().expect("{W} pays the {R}")));
     let r = answer(&mut g, &r, act);
     let r = pay(&mut g, r);
     assert!(matches!(r.kind, RequestKind::Priority { .. }), "the activation is made: {:?}", r.kind);

@@ -52,7 +52,8 @@ Bot2.Pass
 Bot1.Battlefield.Black Lotus.Activate(Color: White)
 ? Bot1.Mana = {W}{W}{W}
 ? Bot1.Life = 4
-Bot1.Battlefield.War Room.Activate(Ability: {3})
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Battlefield.War Room.Activate(Looks: unpayable; Ability: {3})
 Bot1.Battlefield.The Great Henge.Activate
 Bot1.Choose(Close mana window)
 Bot1.Pass

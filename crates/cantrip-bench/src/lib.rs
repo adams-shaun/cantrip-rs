@@ -151,15 +151,17 @@ pub fn decide(game: &Game, random: &mut Random, request: &Request) -> Answer {
             if choices.is_empty() { Answer::Cancel } else { Answer::CostPayment(0) }
         }
         RequestKind::Priority { options } => {
+            // Only what looks payable (`looks_payable`, the naive guess): every play the rules let be begun is offered whatever
+            // it costs.
+            let advice = Advice::new(game);
             let takeable: Vec<&ActionOption> = options
                 .iter()
-                // Only what looks payable (`ActionOption::looks`): every play the rules let be begun is offered whatever it costs.
-                .filter(|o| o.looks.worth_trying())
                 .filter(|o| match o.kind {
                     ActionKind::PlayLand => true,
                     ActionKind::CastSpell | ActionKind::ActivateAbility => {
                         mana_ability(game, o).is_none()
                             && cost_of(game, o).is_some_and(|c| affordable(game, request.player, options, &c))
+                            && looks_payable(&advice, request.player, o)
                     }
                     _ => false,
                 })

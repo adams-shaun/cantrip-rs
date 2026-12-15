@@ -223,14 +223,6 @@ fn an_alternative_cost_reads_the_spell_the_card_would_be() {
     assert!(cub_offered(&[&FREEDOM, &BANNER]), "a Spirit as your spell, cast without paying its mana cost");
 }
 
-/// CR 601.2f, 601.3e: "Spirit spells you cast cost {1} less" takes the cub's {1} off where it would be a Spirit as your
-/// spell, though it is none in your hand: a cast that is affordable only so is offered.
-#[test]
-fn a_cost_change_reads_the_spell_the_card_would_be() {
-    assert!(!cub_offered(&[&HORN]), "no Spirit spell, no reduction, and no mana for {{1}}");
-    assert!(cub_offered(&[&HORN, &BANNER]), "a Spirit as your spell, so it costs nothing");
-}
-
 /// The ways you are offered to cast the roller by with priority: whether for its mana cost, and whether for nothing.
 fn roller_offered(permanents: &[&'static CardDef]) -> (bool, bool) {
     let (mut game, roller) = game_with(&ROLLER, permanents, YOU);

@@ -77,7 +77,7 @@ fn next(g: &mut Game) -> Request {
 fn cast(g: &mut Game, card: ObjectId, with_life: &[u8]) -> ObjectId {
     let r = next(g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
-    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
+    let options: Vec<_> = options.iter().filter(|o| crate::actions::looks(&g, YOU, o)).cloned().collect();
     let option = options.iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(card)).expect("the cast is offered").clone();
     g.answer(r.id, r.player, Answer::Act(Action::of(&option))).expect("a legal answer");
     loop {
@@ -177,7 +177,7 @@ fn life_announced_beyond_what_can_be_paid_is_refused_at_payment_and_the_cast_tak
     let card = put(&mut g, &WALKER, Zone::hand(YOU));
     let r = next(&mut g);
     let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
-    let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
+    let options: Vec<_> = options.iter().filter(|o| crate::actions::looks(&g, YOU, o)).cloned().collect();
     let option = options.iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(card)).expect("the cast is offered").clone();
     g.answer(r.id, r.player, Answer::Act(Action::of(&option))).expect("a legal answer");
     let mut asked = None;
@@ -214,7 +214,7 @@ fn a_cost_payable_only_with_life_too_little_for_it_is_not_offered() {
         let card = put(&mut g, &ONE, Zone::hand(YOU));
         let r = next(&mut g);
         let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
-        let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
+        let options: Vec<_> = options.iter().filter(|o| crate::actions::looks(&g, YOU, o)).cloned().collect();
         assert_eq!(options.iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(card)), offered, "at {life} life");
     }
 }
@@ -234,7 +234,7 @@ fn life_that_cant_change_all_the_while_is_not_announced() {
         let card = put(&mut g, &WALKER, Zone::hand(YOU));
         let r = next(&mut g);
         let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
-        let options: Vec<_> = options.iter().filter(|o| o.looks.worth_trying()).cloned().collect();
+        let options: Vec<_> = options.iter().filter(|o| crate::actions::looks(&g, YOU, o)).cloned().collect();
         let option = options.iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(card)).expect("the cast is offered").clone();
         g.answer(r.id, r.player, Answer::Act(Action::of(&option))).expect("a legal answer");
         let mut life_asked = false;

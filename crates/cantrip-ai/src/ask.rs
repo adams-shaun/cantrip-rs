@@ -77,14 +77,14 @@ fn options(
     os: &[ActionOption],
     refs: &HashMap<ObjectId, u32>,
     perms: &mut Perms,
-    tried: bool,
+    tried: Option<&dyn Fn(&ActionOption) -> bool>,
 ) -> Vec<OptionObs> {
-    // With priority, only what looks payable is tried (`ActionOption::looks`): the engine offers every play the rules let be
-    // begun whatever it costs, and one that can't be paid would only be cancelled.
+    // With priority, only what looks payable is tried (`tried`, the naive guess `looks_payable`): the engine offers every play
+    // the rules let be begun whatever it costs, and one that can't be paid would only be cancelled.
     let mut all: Vec<(OptionObs, usize)> = os
         .iter()
         .enumerate()
-        .filter(|(_, o)| !tried || o.looks.worth_trying())
+        .filter(|(_, o)| tried.is_none_or(|looks| looks(o)))
         .map(|(i, o)| (option_obs(o, refs), i))
         .collect();
     all.sort();
@@ -455,13 +455,15 @@ pub(crate) fn ask_of(
                 },
             }).collect() }
         }
-        RequestKind::Priority { options: os } => AskKind::Priority {
-            options: options(os, refs, &mut perms, true),
-        },
+        RequestKind::Priority { options: os } => {
+            let advice = Advice::new(game);
+            let looks = |o: &ActionOption| looks_payable(&advice, request.player, o);
+            AskKind::Priority { options: options(os, refs, &mut perms, Some(&looks)) }
+        }
         // A mana ability a resolving effect has the player activate (CR 117.2e, Drain Power) is a choice among activations,
         // as a priority's is: observed as one, so that what every trained model reads is unchanged.
         RequestKind::ActivateManaAbility { options: os, .. } => AskKind::Priority {
-            options: options(os, refs, &mut perms, false),
+            options: options(os, refs, &mut perms, None),
         },
         RequestKind::PayCosts {
             source: s,
@@ -484,7 +486,7 @@ pub(crate) fn ask_of(
             AskKind::PayCosts {
                 total: cost_obs(total),
                 remaining: cost_obs(remaining),
-                options: options(os, refs, &mut perms, false),
+                options: options(os, refs, &mut perms, None),
                 mana_abilities: *mana_abilities,
                 announcing: *announcing,
                 x: *x,
@@ -521,7 +523,7 @@ pub(crate) fn ask_of(
                 life: *life,
                 life_payable: *life_payable,
                 verb: question.verb.to_string(),
-                options: options(os, refs, &mut perms, false),
+                options: options(os, refs, &mut perms, None),
                 x: *x,
                 x_most,
             }

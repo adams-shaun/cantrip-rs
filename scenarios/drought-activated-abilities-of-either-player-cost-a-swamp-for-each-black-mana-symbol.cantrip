@@ -57,7 +57,7 @@ Bot1.PayCost
 [T3 Bot1.Main1]
 Bot1.Hand.Fetid Heath.Play
 Bot1.Battlefield.Mox Jet.Activate
-Bot1.Battlefield.Fetid Heath.Activate(Ability: {W/B}, {T})
+Bot1.Battlefield.Fetid Heath.Activate(Ability: {W/B}, {T}; Cost: short)
 ? Bot1.Battlefield.Fetid Heath.Tapped = false
 [T5 Bot1.Upkeep]
 Bot1.Battlefield.Mox Pearl.Activate

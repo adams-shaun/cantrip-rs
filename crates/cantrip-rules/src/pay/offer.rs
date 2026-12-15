@@ -27,22 +27,6 @@ pub(crate) fn can_pay_other(cx: &Cx, source: ObjectId, controller: PlayerId, cos
     can_pay_other_as(cx, &Asker::spell(source, controller), cost, Judged::Cast, Some(CostFor::Spell))
 }
 
-/// Whether the non-mana parts of an activated ability's cost could be paid (CR 602.2b, 118.3), for the offer's guess
-/// (`ActionOption::looks`): `Some(true)` as things stand, `Some(false)` only once the mana abilities activated to pay its mana
-/// have been, which can't be told without trying (`payable_by_then`), and `None` not at all. Its source stays where it is as
-/// the cost is paid, so it may be what the cost chooses (a permanent that beholds itself, CR 701.4a). `paid` is what the cost
-/// is paid for (`activating`): `None` for a cost paid as a spell or ability resolves, judged as an activation's is.
-pub(crate) fn activation_payable_by(cx: &Cx, asker: &Asker, cost: &Cost, paid: Option<CostFor>) -> Option<bool> {
-    let judged = Judged::Activation;
-    if can_pay_other_judged(cx, asker, cost, judged, paid, true, false, None) || payable_after_life(cx, asker, cost, judged, paid, true, None) {
-        Some(true)
-    } else if payable_by_then(cx, asker, &[cost], judged, paid, true) {
-        Some(false)
-    } else {
-        None
-    }
-}
-
 /// What the cost of an ability that isn't a mana ability is paid for, as the static abilities that forbid some payments
 /// read it (`CostFor`, `CardDef::cost_bans`): activating it (CR 602.2b). A special action is no activation (CR 116.2), and
 /// its cost is paid for nothing they forbid. A mana ability's is `CostFor::ManaAbility`, which its own paths name.
@@ -133,6 +117,12 @@ fn permanent_costs_payable(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judg
 /// `can_pay_other_as`, counting what the mana abilities could feed the cost only where `feeds`: not for a cost judged once
 /// they have had their chance (a resolution's, as the payer asks to pay it), nor for one whose payment includes no mana, which
 /// gives them none (CR 601.2g, 605.3a).
+/// Whether the parts of `cost` other than mana could be paid as the board stands (CR 118.3), each judged once with what there
+/// is now: the naive guess's (`advice::looks_payable`), with nothing the mana abilities might do first.
+pub(crate) fn can_pay_other_now(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid: Option<CostFor>) -> bool {
+    can_pay_other_judged(cx, asker, cost, judged, paid, false, false, None)
+}
+
 pub(super) fn can_pay_other_fed(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid: Option<CostFor>, feeds: bool) -> bool {
     can_pay_other_known(cx, asker, cost, judged, paid, feeds, None)
 }
@@ -1007,9 +997,4 @@ pub(crate) fn mana_ability_payable(cx: &Cx, asker: &Asker, def: &ActivatedDef, c
         return can_pay_other_as(cx, asker, cost, judged, paid);
     }
     def.cost_choice.iter().any(|way| can_pay_both(cx, asker, cost, &way.cost, judged, paid))
-}
-
-/// Whether a spell's way of being cast and what a permission adds to it could both be paid.
-pub(crate) fn can_pay_cast_parts(cx: &Cx, source: ObjectId, player: PlayerId, way: &Cost, permission: &Cost) -> bool {
-    can_pay_both(cx, &Asker::spell(source, player), way, permission, Judged::Cast, Some(CostFor::Spell))
 }

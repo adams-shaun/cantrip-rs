@@ -68,7 +68,8 @@ Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Battlefield.Swamp.Activate
-Bot1.Graveyard.Harbinger of the Tides.Cast(Ability: Sneak {3}{B})
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Graveyard.Harbinger of the Tides.Cast(Looks: unpayable; Ability: Sneak {3}{B})
 Bot1.Choose(Ornithopter)
 Bot1.Pass
 Bot2.Pass

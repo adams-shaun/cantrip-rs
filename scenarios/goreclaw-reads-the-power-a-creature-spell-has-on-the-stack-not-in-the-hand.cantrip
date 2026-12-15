@@ -1,7 +1,9 @@
 # Goreclaw, Terror of Qal Sisma: the total cost is determined with the spell on the stack (CR 601.2a, 601.2f), and
 # Psychosis Crawler's power ({5}, the number of cards in your hand, CR 604.3) no longer counts the Crawler there. With
 # four cards in the hand it is a spell with power 3, costs {5} and can't be cast with four mana, though the card in the
-# hand has power 4; with five it is a spell with power 4, and three mana cast it.
+# hand has power 4; with five it is a spell with power 4, and three mana cast it. The naive guess of what looks payable
+# reads the card in the hand (`looks_payable`), so the cast with four cards is tried, its payment can't be finished, and it
+# is taken back.
 
 [Bot1 Deck]
 Mox Pearl
@@ -33,7 +35,10 @@ Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Battlefield.Mox Sapphire.Activate
-! Bot1.Hand.Psychosis Crawler.Cast(Mana: short)
+Bot1.Hand.Psychosis Crawler.Cast(Looks: payable)
+! Bot1.PayCost(Mana: short)
+Bot1.Cancel
+? Bot1.Hand.Psychosis Crawler.Power = 4
 [T7 Bot1.Main1]
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Jet.Activate

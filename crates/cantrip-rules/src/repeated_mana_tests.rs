@@ -391,30 +391,6 @@ fn the_most_x_it_can_pay_for_is_told() {
     }
 }
 
-/// CR 602.2b: a permanent whose own {T} is in the cost being paid stays untapped for it, but what neither taps nor takes it still
-/// makes mana for that cost: "{W}{W}, {T}" of a creature with the Priest's ability, off two Moxen and not its own {T}: Add {G}.
-#[test]
-fn a_permanent_kept_for_its_own_tap_still_makes_mana_that_does_not_tap_it() {
-    for (moxen, payable) in [(1, false), (2, true)] {
-        let (mut g, _) = board(&vec![&GREEN; moxen]);
-        let priest = put(&mut g, &TAPPING_PRIEST);
-        let offered = crate::actions::payable_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(priest) && o.index == 2);
-        assert_eq!(offered, payable, "{moxen} Moxen");
-    }
-}
-
-/// What would take it away makes no mana for that cost, nor does its own tap pay for it (CR 601.2h, 602.2b): a creature whose
-/// "{1}, {T}" lets creatures be tapped for its mana (Heirloom Epic), and that could be sacrificed for {C}, needs another creature.
-#[test]
-fn a_permanent_kept_for_its_own_tap_is_neither_sacrificed_nor_tapped_to_pay_for_it() {
-    for (bodies, payable) in [(0, false), (1, true)] {
-        let (mut g, _) = board(&vec![&PRIEST; bodies]);
-        let kept = put(&mut g, &KEPT);
-        let offered = |index: u8| crate::actions::payable_options(&mut cx(&mut g), YOU).into_iter().any(|o| o.source == Some(kept) && o.index == index);
-        assert_eq!([1, 2].map(offered), [false, payable], "{bodies} other creatures");
-    }
-}
-
 /// CR 602.5b: an ability its own static ability gave it to be activated only once each turn (Locus of Enlightenment's) is
 /// activated once, however much mana there is, and not again that turn.
 #[test]

@@ -1697,7 +1697,6 @@ pub(crate) fn pool_announcements_pay(owed: &ManaCost, life_room: i32, any: AnyMa
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::actions::priority_options;
     use crate::cast::ways::tests::{BEAR, cx, EXILER, ME, table, THEM};
     use crate::mana::search::spent_as;
 
@@ -1713,7 +1712,7 @@ mod tests {
             game.state.update_obj(bear, |obj| obj.commander = true);
             game.state.add_mana(ME, Mana::G, 2, ids[0], Some(ManaRestriction::YourCommander), ManaLasts::Step, false);
             let mut cx = cx(&mut game);
-            let offered = priority_options(&mut cx, ME).iter().any(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(bear));
+            let offered = crate::actions::payable_options(&mut cx, ME).iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(bear));
             assert_eq!(offered, owner == ME, "the cast is offered for the restricted mana only to the commander's owner ({owner:?})");
             let ManaPayment::Spell { commander, .. } = spell_payment(&cx, ME, bear, false, false) else { panic!("a spell's payment") };
             assert_eq!(commander, owner == ME, "the spell is the payer's commander only if the payer owns it ({owner:?})");

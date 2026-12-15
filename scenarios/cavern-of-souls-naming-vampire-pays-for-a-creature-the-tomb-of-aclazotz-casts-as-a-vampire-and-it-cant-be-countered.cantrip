@@ -47,7 +47,8 @@ Bot1.Pass
 Bot2.Pass
 Bot1.Battlefield.Cavern of Souls.Activate(Ability: any color; Color: Green)
 Bot1.Battlefield.Mox Jet.Activate
-Bot1.Graveyard.Grizzly Bears.Cast(Ability: You may cast)
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Graveyard.Grizzly Bears.Cast(Looks: unpayable; Ability: You may cast)
 ? Stack.Grizzly Bears.Subtypes = Bear; Vampire
 Bot1.Pass
 Bot2.Battlefield.Island.Activate

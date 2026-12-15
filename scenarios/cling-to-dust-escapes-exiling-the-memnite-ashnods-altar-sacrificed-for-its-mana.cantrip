@@ -49,7 +49,8 @@ Bot1.Hand.Island.Play
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Island#1.Activate
 ? Bot1.Mana = {U}{B}
-Bot1.Graveyard.Cling to Dust.Cast(Bot2.Graveyard.Swamp; Ability: Escape)
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Graveyard.Cling to Dust.Cast(Bot2.Graveyard.Swamp; Looks: unpayable; Ability: Escape)
 Bot1.Battlefield.Ashnod's Altar.Activate(Sacrifice: Memnite)
 Bot1.Pass
 Bot2.Pass

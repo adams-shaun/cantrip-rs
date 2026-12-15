@@ -114,7 +114,7 @@ own judgement is pri-3: the engine is right, and the bot only plays less well.
 | [KI-188](#ki-188-the-prompt-that-orders-triggers-and-the-summarys-waiting-effects-show-an-abilitys-printed-words) | The prompt that orders triggers, and the summary's waiting effects, show an ability's printed words | Pri-2 | Open |
 | [KI-189](#ki-189-a-cast-that-must-be-made-counts-at-most-40-boards-and-mana-that-cant-be-told) | A cast that must be made counts at most 40 boards, and mana that can't be told without a bound | Pri-3 | Won't fix: beyond practical scale |
 | [KI-190](#ki-190-a-bestowed-aura-with-32-abilities-already-gets-no-enchant-creature) | A bestowed Aura with 32 abilities already gets no "enchant creature" | Pri-3 | Won't fix: beyond practical scale |
-| [KI-191](#ki-191-a-play-that-mana-abilities-acting-make-payable-looks-unpayable) | A play that mana abilities acting make payable looks unpayable | Pri-2 | Open |
+| [KI-191](#ki-191-a-play-that-mana-abilities-acting-make-payable-looks-unpayable) | A play that mana abilities acting make payable looks unpayable | Pri-2 | By design |
 
 ## Issues
 
@@ -122,7 +122,7 @@ own judgement is pri-3: the engine is right, and the bot only plays less well.
 
 | Priority | Status | Area | Found |
 | --- | --- | --- | --- |
-| Pri-2 | Open | engine (`crates/cantrip-rules/src/mana/available.rs`, `ActionOption::looks`) | 2026-12-14, review of the payments redesign's stage 3 |
+| Pri-2 | By design | engine (`crates/cantrip-rules/src/advice.rs`, `looks_payable`) | 2026-12-14, review of the payments redesign's stage 3 |
 
 **Notes.** Every play the rules let be begun is offered whatever it costs (the owner's decision of 2026-12-14), and the
 payment finds what the mana abilities make as they are activated, so the rules are kept; but the guess beside each option
@@ -131,9 +131,13 @@ the mana is there only once another mana ability has acted: Llanowar Wastes's da
 Rhonas's ferocious ability (#4230), the spell's own announcement growing Carnage Interpreter (#4230), Nykthos's devotion
 (#4232), Woodland Weavemaster's power after The Great Henge and Thornfist Striker (#4241), and an escape's exile of the
 creature its additional cost sacrificed (#4231). The client does not light those plays up and the bots never try them.
-A fix counts such mana (or says `Unsure`) on the board as it stands, with no board after an activation.
 
-**Scenarios.** Each takes the play with `Looks: unpayable` and pays it:
+**Resolution, 2026-12-15 (the owner's decision).** Offers carry no guess any more; the guess is a naive check off the offer
+path (`advice::looks_payable`, docs/payment-design.md, stage 3), each part judged once against the board as it stands, the
+mana abilities in no order. A play the mana abilities make payable only once one has acted is therefore not lit up, by
+design: the play is offered, and paid when tried. Nothing in the rules depends on the guess.
+
+**Scenarios.** Each takes the play with `Looks: unpayable` and pays it, and stays as the proof that it is offered and paid:
 `a-spell-a-mana-abilitys-damage-makes-payable-is-offered-and-paid-the-last-ride-fanatic-of-rhonas`,
 `a-spell-whose-announcement-makes-a-mana-ability-payable-is-offered-and-paid-carnage-interpreter-fanatic-of-rhonas`,
 `a-mana-ability-that-adds-more-than-one-pays-a-spell-nykthos-devotion`,
@@ -806,7 +810,7 @@ questions until the departed seat is told.
 | Pri-2 | Open | engine | 2026-10-21, review of the exact payability check |
 
 **Notes.** Every play the rules let be begun is offered whatever it costs (the owner's decision of 2026-12-14,
-`docs/payment-design.md`), and each says how payable it looks (`ActionOption::looks`), which gates nothing: a play that looks
+`docs/payment-design.md`), and a naive guess off the offer path says how payable it looks (`advice::looks_payable`), which gates nothing: a play that looks
 payable, or can't be told, and then can't be paid is tried and taken back (CR 734.1), so no game state is wrong. What follows
 is where that guess says payable (or unsure) of a cost that can't be paid: it lights up what the client shows and what the
 bots try, nothing else; "offered" and "counts as payable" below mean the guess says so. A mana ability whose yield is not stated (Sunken Ruins, X costs, Phyrexian or {2/W} symbols in its cost) makes

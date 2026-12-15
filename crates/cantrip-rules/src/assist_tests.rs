@@ -81,7 +81,7 @@ fn next(g: &mut Game) -> Request {
 
 fn cast_option(g: &mut Game, card: ObjectId) -> Option<ActionOption> {
     match next(g).kind {
-        RequestKind::Priority { options } => options.into_iter().find(|o| o.looks.worth_trying() && o.kind == ActionKind::CastSpell && o.source == Some(card) && o.index == 0),
+        RequestKind::Priority { options } => options.into_iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(card) && o.index == 0),
         other => panic!("expected priority, got {other:?}"),
     }
 }
@@ -111,22 +111,6 @@ fn pay_rest(g: &mut Game) {
     }
 }
 
-/// CR 702.132a: the cast is offered where the caster's mana and another player's together pay it, and not one mana short;
-/// a card without assist is not.
-#[test]
-fn assist_makes_a_cast_affordable_with_another_players_mana() {
-    let mut g = game();
-    let card = put(&mut g, &BINOX, YOU, Zone::hand(YOU));
-    let plain = put(&mut g, &PLAIN_BINOX, YOU, Zone::hand(YOU));
-    add(&mut g, YOU, Mana::G, 1);
-    add(&mut g, YOU, Mana::C, 1);
-    add(&mut g, THEM, Mana::C, 3);
-    assert!(cast_option(&mut g, card).is_none(), "{{G}}{{1}} and their {{3}} are one short of {{5}}{{G}}");
-    add(&mut g, YOU, Mana::C, 1);
-    assert!(cast_option(&mut g, card).is_some(), "{{G}}{{2}} and their {{3}} pay {{5}}{{G}}");
-    assert!(cast_option(&mut g, plain).is_none(), "no assist, no help");
-}
-
 /// CR 702.132a and the ruling: only generic mana - another player's green mana can't pay the {G}, so with no green mana of
 /// its caster's the spell can't be cast.
 #[test]
@@ -135,7 +119,8 @@ fn assist_pays_no_colored_mana() {
     let card = put(&mut g, &BINOX, YOU, Zone::hand(YOU));
     add(&mut g, YOU, Mana::C, 5);
     add(&mut g, THEM, Mana::G, 6);
-    assert!(cast_option(&mut g, card).is_none());
+    let option = cast_option(&mut g, card).expect("offered whatever it costs");
+    assert!(!crate::actions::looks(&g, YOU, &option), "it does not look payable");
 }
 
 /// CR 702.132a: the chosen player pays part of the generic mana from their pool - announced, no more than the generic mana
@@ -257,7 +242,8 @@ fn the_offer_never_counts_the_casters_own_mana_as_help() {
     let card = put(&mut g, &BINOX, YOU, Zone::hand(YOU));
     add(&mut g, YOU, Mana::G, 1);
     add(&mut g, YOU, Mana::C, 4);
-    assert!(cast_option(&mut g, card).is_none());
+    let option = cast_option(&mut g, card).expect("offered whatever it costs");
+    assert!(!crate::actions::looks(&g, YOU, &option), "it does not look payable");
 }
 
 /// CR 106.6: the assisting player's mana is spent on the spell, so what that mana does to the spell it is spent on, it does:

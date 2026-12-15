@@ -34,7 +34,8 @@ Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
 Bot1.Battlefield.Lotus Petal.Activate(Color: Blue)
 ? Bot1.Mana = {U}{U}{U}{U}
 ? Bot1.Graveyard.Count = 4
-Bot1.Graveyard.Uro, Titan of Nature's Wrath.Cast(Ability: Escape)
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Graveyard.Uro, Titan of Nature's Wrath.Cast(Looks: unpayable; Ability: Escape)
 Bot1.Battlefield.Lotus Petal.Activate(Color: Green)
 Bot1.Battlefield.Lotus Petal.Activate(Color: Green)
 Bot1.Triggers(sacrifice it unless; gain 3 life and draw)

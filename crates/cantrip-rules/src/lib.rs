@@ -129,8 +129,6 @@ mod phasing;
 #[cfg(test)]
 mod any_color_spell_tests;
 #[cfg(test)]
-mod mana_cost_spend_rule_tests;
-#[cfg(test)]
 mod spend_any_mana_timing_tests;
 #[cfg(test)]
 mod spend_any_mana_ability_tests;
@@ -512,7 +510,7 @@ mod validate;
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind, Mark, Rng};
 
-pub use advice::{activation_alternative, activation_costs, cast_face_of, cast_total, describe, granted_cast_cost, life_for_cast, option_costs, OptionCosts, Advice, advice_copies, sacrifices_for_reduction, most_affordable_x, replaced_mana_yields, worked_out_mana_yields, options_with_mana_to_spare, payment_mana_options_with_mana_to_spare, spend_as_though_now};
+pub use advice::{activation_alternative, activation_costs, cast_face_of, cast_total, describe, granted_cast_cost, life_for_cast, option_costs, OptionCosts, Advice, looks_payable, looks_payable_with_mana_to_spare, advice_copies, sacrifices_for_reduction, most_affordable_x, replaced_mana_yields, worked_out_mana_yields, options_with_mana_to_spare, payment_mana_options_with_mana_to_spare, spend_as_though_now};
 pub use permissions::exile_cast_texts;
 pub use special::{mana_special_action, own_special_actions, own_special_action_cost, OwnSpecialAction, revealed_companion, special_action_costs};
 pub use validate::{as_asked, check as check_answer, default_name, distribution_problem, name_problem, nameable, selection_verdict, first_choices, attack_targets};

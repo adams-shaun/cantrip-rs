@@ -322,30 +322,6 @@ pub struct ActionOption {
     /// For `AssignMana`: the type of mana the unit of `mana` is spent as though it were, where a static ability lets the
     /// payer (CR 609.4b: Sunglasses of Urza's white as though red). The unit spent is still `mana`. None for every other.
     pub spend_as: Option<Mana>,
-    /// Whether a play offered with priority looks payable on the board as it stands (`Looks`): advice for a client to light up
-    /// what looks castable and for a bot to prune with. It gates nothing: what may be begun is offered whatever its cost, and a
-    /// payment that can't be finished is cancelled and taken back (CR 734.1). `Payable` on every option it says nothing of.
-    pub looks: Looks,
-}
-
-/// How payable a play looks on the board as it stands (`ActionOption::looks`): the cost added up against the mana the
-/// player's mana abilities state they make and the pool, and its other parts as they stand - no search of the orders mana
-/// abilities could be activated in, and no board after one. A guess, never a judgment: the payment decides.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum Looks {
-    #[default]
-    Payable,
-    /// Its cost looks more than what there is to pay with.
-    Unpayable,
-    /// It can't be told without paying: a mana ability that states no yield, or a search that gave up.
-    Unsure,
-}
-
-impl Looks {
-    /// Whether it looks worth trying: payable, or unsure.
-    pub fn worth_trying(self) -> bool {
-        self != Looks::Unpayable
-    }
 }
 
 impl ActionOption {
@@ -369,7 +345,6 @@ impl ActionOption {
             kinds: SourceKinds::NONE,
             pays_nothing: false,
             spend_as: None,
-            looks: Looks::Payable,
         }
     }
 

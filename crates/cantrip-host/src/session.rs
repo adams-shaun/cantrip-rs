@@ -929,6 +929,21 @@ impl Session {
         }
     }
 
+    /// Which options of the outstanding priority `request_id` look payable to its seat (`looks_payable`, the naive guess: each
+    /// part of the cost judged once against what there is now, CR 118.3), by the option ids the prompt numbered them with
+    /// (`OptionId`): what a client lights up. Every play the rules let be begun is offered whatever it costs; this gates
+    /// nothing, and the game does not move.
+    pub fn check_payable(&mut self, request_id: u32, seat_number: i32) -> Result<Value, Rejection> {
+        let request = self.outstanding_for(request_id, seat_number)?;
+        let RequestKind::Priority { options } = &request.kind else {
+            return Err(Rejection::new("IllegalAnswer", format!("request {request_id} is not a priority")));
+        };
+        let advice = Advice::new(&self.game);
+        let payable: Vec<i32> =
+            options.iter().enumerate().filter(|(_, o)| looks_payable(&advice, request.player, o)).map(|(i, _)| i as i32 + 1).collect();
+        Ok(json!({ "Payable": payable }))
+    }
+
     /// What the rules make of the declaration of blockers `blocks`, as the seat's handles name them, for the outstanding
     /// declaration (CR 509.1a-d, `BlockRequirements::judge`): whether it may be declared as it is (`Complete`), why not
     /// (`Issue`), what it costs (`Cost`) and the blocks some legal declaration extending it has (`Addable`). The client asks
@@ -2253,6 +2268,35 @@ Bot1.Battlefield.Ornithopter.Power = 0
                 assert_eq!(objects.iter().filter(|o| o["Name"] == token && o["Kind"] == "Token").count(), count, "{name}: seat {seat}");
             }
         }
+    }
+
+    /// `CheckPayable` names the options of each priority that look payable (`looks_payable`): those its prompt says are
+    /// `affordable`, by their option ids, as lands are played.
+    #[test]
+    fn check_payable_names_the_options_that_look_payable() {
+        let mut session = Session::new(deal(&["Llanowar Elves"], "Forest", 19)).ok().unwrap();
+        let mut step = session.step();
+        let mut checked = 0;
+        for _ in 0..200 {
+            let r = &step["Requests"][0];
+            let prompt: PromptPayload = serde_json::from_value(r["Prompt"].clone()).unwrap();
+            let (id, seat) = (r["RequestId"].as_u64().unwrap() as u32, r["Seat"].as_i64().unwrap() as i32);
+            let answer = match prompt {
+                PromptPayload::PriorityPromptMessage(p) => {
+                    let payable = session.check_payable(id, seat).ok().unwrap();
+                    let said: Vec<i32> = p.options.iter().filter(|o| o.affordable).map(|o| o.option_id).collect();
+                    assert_eq!(payable["Payable"], json!(said));
+                    checked += 1;
+                    match p.options.iter().find(|o| o.kind == ActionKindView::PlayLand) {
+                        Some(land) => AnswerPayload::TakeActionAnswer(TakeActionAnswer::take(land)),
+                        None => AnswerPayload::PassAnswer(PassAnswer {}),
+                    }
+                }
+                other => other.default_answer(),
+            };
+            step = session.answer(id, seat, &answer).ok().unwrap();
+        }
+        assert!(checked > 20, "priorities were checked: {checked}");
     }
 
     /// A mana ability is taken back: the game returns to before it, the land untapped and its mana gone, and nothing

@@ -111,13 +111,13 @@ pub(crate) struct CastBy {
     /// Which instance of that ability it was (`grant_acquired`), recorded with the cast (`Event::ByInstance`).
     acquired: Acquired,
     /// A way a permanent gives that is the cast's cost (CR 118.9: escape, mayhem, Iroh's flashback), and its riders.
-    way: Option<Given<GrantedWay>>,
+    pub(crate) way: Option<Given<GrantedWay>>,
     /// What the permission adds to every cast by it (CR 118.8): a permanent's permission's, retrace's discard.
     additional: Cost,
     /// The ways of paying what that adds where it is one of several (`GrantedWay::additional_choice`): the caster chooses one.
-    additional_choice: &'static [ExtraCost],
+    pub(crate) additional_choice: &'static [ExtraCost],
     /// Life equal to the face's mana value rather than its mana cost (CR 118.9, 119.4): Inside Information, Bolas's Citadel.
-    life_for_mana_value: bool,
+    pub(crate) life_for_mana_value: bool,
     /// What an alternative cost another object gives has paid rather than the mana cost (CR 118.9, `ActionOption::paid_by`).
     alternative: Option<Cost>,
     /// The static ability that gave that alternative cost, and which instance of it, recorded with the cast
@@ -125,7 +125,7 @@ pub(crate) struct CastBy {
     paid_by: Option<(Grant, Acquired)>,
     /// That alternative cost, where it lets the spell be cast as though it had flash (Primal Prayers): a permission of its own
     /// to cast it at a time a sorcery couldn't have been cast (CR 307.5).
-    flash_alternative: Option<Grant>,
+    pub(crate) flash_alternative: Option<Grant>,
 }
 
 impl Default for CastBy {

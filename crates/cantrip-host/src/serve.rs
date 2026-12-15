@@ -70,6 +70,16 @@ pub enum Request {
         #[serde(rename = "Selected", default)]
         selected: Vec<ViewHandle>,
     },
+    /// Which options of an outstanding priority look payable (docs/host-protocol.md, "Checking what looks payable"): the naive
+    /// guess (`looks_payable`) a client lights plays up by. Nothing advances.
+    CheckPayable {
+        #[serde(rename = "GameId")]
+        game_id: u32,
+        #[serde(rename = "RequestId")]
+        request_id: u32,
+        #[serde(rename = "Seat")]
+        seat: i32,
+    },
     /// What the rules make of a declaration of blockers for an outstanding declaration (docs/host-protocol.md, "Checking a
     /// declaration of blockers"): nothing advances.
     CheckBlocks {
@@ -197,6 +207,7 @@ impl Request {
             Request::Start { game_id }
             | Request::Answer { game_id, .. }
             | Request::Check { game_id, .. }
+            | Request::CheckPayable { game_id, .. }
             | Request::CheckBlocks { game_id, .. }
             | Request::CheckAttacks { game_id, .. }
             | Request::Concede { game_id, .. }
@@ -316,6 +327,7 @@ impl Tables {
             Request::Start { game_id } => self.with(game_id, |g| Ok(g.step())),
             Request::Answer { game_id, request_id, seat, answer } => self.with(game_id, |g| g.answer(request_id, seat, &answer)),
             Request::Check { game_id, request_id, seat, selected } => self.with(game_id, |g| g.check(request_id, seat, &selected)),
+            Request::CheckPayable { game_id, request_id, seat } => self.with(game_id, |g| g.check_payable(request_id, seat)),
             Request::CheckBlocks { game_id, request_id, seat, blocks } => self.with(game_id, |g| g.check_blocks(request_id, seat, &blocks)),
             Request::CheckAttacks { game_id, request_id, seat, attacks } => self.with(game_id, |g| g.check_attacks(request_id, seat, &attacks)),
             Request::Concede { game_id, seat } => self.with(game_id, |g| g.concede(seat)),

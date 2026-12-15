@@ -46,7 +46,8 @@ Bot2.Battlefield.Mox Ruby#2.Activate
 Bot2.Hand.Lightning Bolt.Cast(Bot1)
 Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
 Bot1.Battlefield.Mox Jet.Activate
-Bot1.Hand.Asinine Antics.Cast
+# The naive guess of what looks payable (`looks_payable`, each part of the cost one step) says unpayable here: taken all the same.
+Bot1.Hand.Asinine Antics.Cast(Looks: unpayable)
 Bot1.Modes(Cast without flash)
 Bot1.Pass
 Bot2.Pass
