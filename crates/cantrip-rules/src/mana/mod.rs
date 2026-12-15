@@ -2,5 +2,6 @@
 //! pays a cost (`search`).
 
 pub(crate) mod available;
+pub(crate) mod unsure;
 pub(crate) mod search;
 pub(crate) mod yields;

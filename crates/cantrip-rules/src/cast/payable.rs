@@ -4,7 +4,8 @@
 use cantrip_api::*;
 use cantrip_state::{XCost, XCosted};
 
-use crate::{Cx, later_boards as later, ops, static_rules};
+use crate::{Cx, ops, static_rules};
+use crate::mana::unsure;
 use crate::activate::{activated, activation_available};
 use crate::advice::advice_game;
 use crate::cast::announce::least_x;
@@ -1105,10 +1106,8 @@ pub(crate) fn x_payable(cx: &Cx, a: &Available, player: PlayerId, source: Object
                 // waterbend cost's taps) pays here too, and mana as the permission it is cast by lets it be spent (CR 609.4b).
                 Some(def) => covers_spell(cx, a, player, source, def, total, paid.exiled, any, share, x_cost, n, &|| paid.takes, None),
                 None => match paid.costed {
-                    XCosted::Ability(instance, _) if total.mana_value() > 0 => {
-                        let equip = ability.is_some_and(|d| d.equip);
-                        let purpose = SpendingFor::Activating(ability_payment(cx, source, &cx.chars(source), equip, true), instance);
-                        activation_covered(cx, a, player, source, &total, &ability_payment(cx, source, &cx.chars(source), false, x_cost), purpose, any, &|| false)
+                    XCosted::Ability(..) if total.mana_value() > 0 => {
+                        activation_covered(a, &total, &ability_payment(cx, source, &cx.chars(source), false, x_cost), any, &|| false)
                     }
                     _ => affordable_with(cx, a, player, source, &total, x_cost, any),
                 },
@@ -1278,14 +1277,10 @@ pub(crate) fn raised_x(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId,
         for p in helpers(cx, player) {
             let by = available_in_public(cx, p, player);
             asked.extend(by.mana_values_asked());
-            if later::may_take(cx, p, &by) {
+            if unsure::may_take(cx, p, &by) {
                 // A cost with no generic mana but X's has none to assist with at X 0: only a greater one lets them free the
-                // caster's mana (`covers_spell`). Where not every board is judged, any such X is payable.
+                // caster's mana (`covers_spell`), which is not worked out: any such X may be payable.
                 raised.push(least + 1);
-                later::assisting(cx, player, p, a, &mut |_, by, own| {
-                    asked.extend(by.mana_values_asked().chain(own.mana_values_asked()));
-                    true
-                });
             }
         }
     }
@@ -1369,10 +1364,10 @@ pub(super) fn spell_covers(cx: &Cx, a: &Available, player: PlayerId, card: Objec
         None => a,
     };
     let cast = JudgedCast { player, card, def, x_cost: spell_x_cost(def, cost, false), x, any: AnyMana::No, share };
-    cast.covered(cx, a, cost, &|_, _| true, &|| taking() || spell_takes(cx, player, card, def))
+    cast.covered(cx, a, cost, &|| taking() || spell_takes(cx, player, card, def))
 }
 
-/// A cast whose total cost is judged: what its mana is judged by on each board (`Available::on_each`).
+/// A cast whose total cost is judged: what its mana is judged by.
 struct JudgedCast<'a> {
     player: PlayerId,
     card: ObjectId,
@@ -1386,28 +1381,12 @@ struct JudgedCast<'a> {
 }
 
 impl JudgedCast<'_> {
-    /// Whether `a` covers `cost`, of the boards it could be paid on, those that `on` says: the spell is what it is on each (CR
-    /// 106.6), and its mana may be spent as a permanent lets it there (CR 609.4b). `on` is asked of the board as it is with `None`.
-    fn covered(&self, cx: &Cx, a: &Available, cost: &ManaCost, on: &dyn Fn(Option<&Cx>, &Available) -> bool, takes: &dyn Fn() -> bool) -> bool {
-        let how = |cx: &Cx, a: &Available| {
-            let any = self.any.max(casts_with_any_mana(cx, a, self.player, self.card, self.def));
-            (any, spell_kind(cx, a, self.player, self.card, self.def, self.x_cost, self.x))
-        };
-        let here = std::cell::OnceCell::new();
-        a.on_each(cx, &|elsewhere, board| {
-            if !on(elsewhere, board) {
-                return false;
-            }
-            let there;
-            let (any, kind) = match elsewhere {
-                Some(cx) => {
-                    there = how(cx, board);
-                    &there
-                }
-                None => here.get_or_init(|| how(cx, a)),
-            };
-            board.covers_here(cost, kind, &|cost| as_paid_on(*any, self.share.0, &self.share.1, cost), takes)
-        })
+    /// Whether `a` covers `cost` on the board as it is: the spell is what it is (CR 106.6), and its mana may be spent as a
+    /// permanent lets it (CR 609.4b).
+    fn covered(&self, cx: &Cx, a: &Available, cost: &ManaCost, takes: &dyn Fn() -> bool) -> bool {
+        let any = self.any.max(casts_with_any_mana(cx, a, self.player, self.card, self.def));
+        let kind = spell_kind(cx, a, self.player, self.card, self.def, self.x_cost, self.x);
+        a.covers_here(cost, &kind, &|cost| as_paid_on(any, self.share.0, &self.share.1, cost), takes)
     }
 }
 
@@ -1557,25 +1536,15 @@ pub(super) fn covers_total(cx: &Cx, a: &Available, player: PlayerId, card: Objec
 fn covers_assisted(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId, def: &CardDef, cost: ManaCost, exiled: u32, any: AnyMana, share: Share, x_cost: bool, x: u32, taking: &dyn Fn() -> bool) -> bool {
     let covers = |cx: &Cx, a: &Available, paid: u32| covers_spell(cx, a, player, card, def, cost, exiled, any, share, x_cost, x, taking, Some(paid));
     let pays = |cx: &Cx, helper: PlayerId, a: &Available, over: u32| assist_could_pay(cx, a, helper, card, def, over..=cost.generic, x_cost, x);
-    let (mut most, mut takers) = (0, Vec::new());
+    let (mut most, mut takes) = (0, false);
     for helper in helpers(cx, player) {
         let by = available_in_public(cx, helper, player);
         most = most.max(pays(cx, helper, &by, most + 1));
-        if later::may_take(cx, helper, &by) {
-            takers.push(helper);
-        }
+        takes |= unsure::may_take(cx, helper, &by);
     }
-    // Or once a permanent of the helper's has left for their mana: they activate theirs before the caster does.
-    covers(cx, a, most) || {
-        let mut covered = false;
-        let told = takers.iter().all(|&helper| {
-            later::assisting(cx, player, helper, a, &mut |board, by, own| {
-                covered = covers(board, own, pays(board, helper, by, 1));
-                !covered
-            })
-        });
-        covered || !told
-    }
+    // Or once a permanent of the helper's has left for their mana (they activate theirs before the caster does), which is not
+    // worked out: it may be paid.
+    covers(cx, a, most) || takes
 }
 
 /// `covers_total` with whether the total cost contains {X} known (`x_cost`): the one judgment of what may pay for a spell, for
@@ -1619,9 +1588,6 @@ fn covers_spell(
     // Its other costs may take a permanent, and with it what stops life being paid (`covers_taking`): asked only there.
     let takes = || taking() || spell_takes(cx, player, card, def);
     let covers = |by: PayWith| {
-        // On the boards where that is what it is given (`grantors`): a permanent that lends it convoke is there as its cost is
-        // paid, or lends it nothing (CR 611.3a).
-        let on = |elsewhere: Option<&Cx>, a: &Available| elsewhere.map_or(with, |cx| given(cx, a)) == by;
         // The artifacts and creatures that may be tapped for it, each for one thing only (CR 601.2h): for improvise or convoke
         // where it may be, and otherwise for the waterbend cost (CR 701.67a-b), whose taps pay its generic mana alone - the card's
         // own and the one the permission it is cast by names instead of the mana cost (`a.tap_cap`, Hama's).
@@ -1639,7 +1605,7 @@ fn covers_spell(
             }
             None => a,
         };
-        let less = |generic: u32| cast.covered(cx, a, &ManaCost { generic: cost.generic.saturating_sub(generic), ..cost }, &on, &takes);
+        let less = |generic: u32| cast.covered(cx, a, &ManaCost { generic: cost.generic.saturating_sub(generic), ..cost }, &takes);
         if !by.delve {
             return less(0);
         }
@@ -1652,16 +1618,7 @@ fn covers_spell(
             if feed.opaque { less(u32::MAX) } else { feed.graveyard > 0 && less(there + feed.graveyard) }
         }
     };
-    covers(with) || {
-        let mut others: Vec<PayWith> = Vec::new();
-        for (later, board) in a.later().iter().filter_map(|later| Some((later, later.board()?))) {
-            let by = board.ask(cx, &|cx| given(cx, later));
-            if by != with && !others.contains(&by) {
-                others.push(by);
-            }
-        }
-        others.into_iter().any(covers)
-    }
+    covers(with)
 }
 
 /// How many cards in `player`'s graveyard delve could exile for the cast of `card` (CR 702.66a), `exiled` of them exiled for
@@ -1672,8 +1629,8 @@ fn delvable(cx: &Cx, player: PlayerId, card: ObjectId, exiled: u32) -> u32 {
 }
 
 /// `covers_spell` of a spell no mana can be spent to cast (Hogaak, Arisen Necropolis): every artifact and creature that may be
-/// is tapped for it, and the cards of the graveyard exiled, there as its cost is paid - on the board as it is, or on one the mana
-/// abilities activated first leave (`later::by_then`, CR 601.2g-h).
+/// is tapped for it, and the cards of the graveyard exiled, there as its cost is paid - on the board as it is; where the mana
+/// abilities activated first could change that (CR 601.2g-h, `unsure::may_change_by_then`), it may be paid.
 fn covers_without_mana(cx: &Cx, a: &Available, cast: &JudgedCast, cost: ManaCost, exiled: u32, with: PayWith) -> bool {
     let JudgedCast { player, card, def, x, .. } = *cast;
     let bend = waterbend_tap(def, a.tap_cap, x).map_or(a.tap_cap, |t| t.bend);
@@ -1694,14 +1651,7 @@ fn covers_without_mana(cx: &Cx, a: &Available, cast: &JudgedCast, cost: ManaCost
         }
         left.is_zero()
     };
-    covers(cx, with) || {
-        let mut covered = false;
-        let told = later::by_then(cx, player, &mut |board| {
-            covered = covers(board, pay_with(board, &pay_with_grantors(board), player, card, def, face_of(board, card, def)));
-            !covered
-        });
-        covered || !told
-    }
+    covers(cx, with) || unsure::may_change_by_then(cx, player)
 }
 
 /// The players who could be chosen to assist `caster` (CR 702.132a).

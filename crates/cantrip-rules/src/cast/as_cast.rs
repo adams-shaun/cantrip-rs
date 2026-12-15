@@ -3,7 +3,7 @@
 
 use cantrip_api::*;
 
-use crate::{Cx, later_boards as later, ops, static_rules};
+use crate::{Cx, ops, static_rules};
 use crate::actions::sorcery_timing;
 use crate::activate::activated;
 use crate::cast::announce::{least_x, x_bound};
@@ -73,8 +73,6 @@ pub(crate) struct SpellsAsCast {
     /// Those the offer asked about that are not judged yet.
     asked_flash: Vec<SpellFace>,
     asked_chars: Vec<SpellFace>,
-    /// What the boards reached by taking a permanent for mana came to, which every card of the offer asks alike.
-    pub(crate) later: later::Shared,
 }
 
 /// A card, the face it would be cast as (`None`: the card itself) and the way it would be cast by where the spell has

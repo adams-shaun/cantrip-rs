@@ -5698,7 +5698,7 @@ pub struct CardTable {
     pub reads_graveyard: Vec<bool>,
     /// Which cards have a mana ability whose effect may sacrifice its source (Gemstone Mine's "If there are no mining counters on
     /// this land, sacrifice it"): one with an effect of its own whose text, after its cost, says "sacrifice". Whether it does now is
-    /// asked of the position (`cantrip_rules`' `later::sacrificed_by_effect`).
+    /// not asked: such a source may take itself (`cantrip_rules`' `unsure::may_free`).
     pub mana_effect_sacrifices: Vec<bool>,
     /// What the characteristics a card's static abilities give, as a permanent's, could hang on (`StaticReads`).
     pub statics_read: Vec<StaticReads>,
@@ -6185,8 +6185,8 @@ pub fn mutating_face(whole: &'static CardDef) -> Option<&'static CardDef> {
 }
 
 /// What the characteristics a card's static abilities give could hang on that activating mana abilities changes (CR 601.2g): read
-/// from their rules text. What a cost paid after them may take is judged on the boards there could be by then only where one of
-/// these is on the battlefield (`cantrip_rules`' `later::by_then`).
+/// from their rules text. Where one of these is on the battlefield, what a cost paid after them may take is left to the payment
+/// (`cantrip_rules`' `unsure::may_change_by_then`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct StaticReads {
     /// What is on the battlefield, in a graveyard, or has happened: it says what its own permanent is (which nothing printed

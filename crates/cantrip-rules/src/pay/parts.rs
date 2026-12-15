@@ -745,24 +745,6 @@ pub(crate) fn rest_payable(cx: &Cx, player: PlayerId, energy: u32, life: u32, pa
     cx.s().player(player).energy() >= energy && can_pay_life_for(cx, player, life, paid)
 }
 
-/// Pays the life and counters parts of a cost.
-pub(crate) fn pay_life_and_counters(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost) {
-    if cost.energy > 0 {
-        ops::pay_energy(cx, player, cost.energy);
-    }
-    if cost.life > 0 {
-        ops::pay_life(cx, player, life_paid(cost.life));
-    }
-    if let Some((kind, n)) = cost.remove_counters {
-        counters::remove(cx, source, kind, n as i32);
-    }
-    // Counters a cost puts on its source are put by the player paying it (CR 118.3, 122.6a): what replaces counters being
-    // put applies.
-    if let Some((kind, n)) = cost.put_counters {
-        counters::put(cx, source, kind, n as i32, player, counters::How::Cost); // a counter count is an i32 everywhere in the engine
-    }
-}
-
 /// The other cards of `player`'s hand that could pay "exile any number of [white] cards from your hand" (`ExileFromHandForLess`).
 pub(crate) fn hand_exiles_for_less(cx: &Cx, source: ObjectId, player: PlayerId, cost: ExileFromHandForLess, by: Option<Linked>) -> Vec<ObjectId> {
     let asker = Asker { instance: None, source, controller: player, by, spell: false };

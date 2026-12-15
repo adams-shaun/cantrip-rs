@@ -4,7 +4,8 @@
 use cantrip_api::*;
 use cantrip_api::pay::{Act, Payment, PayPart, PayParts, PayRule, Zones};
 
-use crate::{Cx, later_boards as later, static_rules};
+use crate::{Cx, static_rules};
+use crate::mana::unsure;
 use crate::activate::activated;
 use crate::cast::as_cast::{AsFace, face_of};
 use crate::cast::cost::{add_extra_totals, cost_addition_sources, cost_additions_as, cost_change_sources};
@@ -133,22 +134,19 @@ pub(super) fn can_pay_other_fed(cx: &Cx, asker: &Asker, cost: &Cost, judged: Jud
 pub(crate) fn can_pay_other_known(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid: Option<CostFor>, feeds: bool, known: Option<ManaFeed>) -> bool {
     can_pay_other_judged(cx, asker, cost, judged, paid, feeds, false, known)
         || payable_after_life(cx, asker, cost, judged, paid, feeds, known)
-        || payable_by_then(cx, asker, &[cost], judged, paid, feeds, |board| {
-            can_pay_other_judged(board, asker, cost, judged, paid, feeds, false, None)
-                || payable_after_life(board, asker, cost, judged, paid, feeds, None)
-        })
+        || payable_by_then(cx, asker, &[cost], judged, paid, feeds)
 }
 
-/// Whether a cost refused as things stand could be paid once the mana abilities activated to pay its mana have been (CR
-/// 601.2g), as `pays` says of each board there could be by then (`later::by_then`): what it takes is chosen after them (CR
-/// 601.2h, `pay_scheduled_costs`), so a creature to sacrifice may be one that only comes back as Pinnacle Starcage is sacrificed
-/// for mana (CR 610.3), or has only become green. `costs` are its parts judged together. A payment that includes no mana gives no
-/// such chance (CR 601.2g). Where the boards can't all be told, the payment is left to judge it.
+/// Whether a cost refused as things stand may yet be paid once the mana abilities activated to pay its mana have been (CR
+/// 601.2g): what it takes is chosen after them (CR 601.2h, `pay_scheduled_costs`), so a creature to sacrifice may be one that
+/// only comes back as Pinnacle Starcage is sacrificed for mana (CR 610.3), or has only become green. No board after them is
+/// made: where they could change what the cost hangs on (`unsure::may_change_by_then`), the payment is left to judge it.
+/// `costs` are its parts judged together. A payment that includes no mana gives no such chance (CR 601.2g).
 ///
 /// What emerge sacrifices is chosen with the decision to cast for it (CR 702.119c), before them: it has to be there now.
-fn payable_by_then(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judged, paid: Option<CostFor>, feeds: bool, mut pays: impl FnMut(&Cx) -> bool) -> bool {
-    let (source, controller) = (asker.source, asker.controller);
-    if !feeds || cx.g.later_boards == 0 || judged == Judged::Nested {
+fn payable_by_then(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judged, paid: Option<CostFor>, feeds: bool) -> bool {
+    let controller = asker.controller;
+    if !feeds || judged == Judged::Nested {
         return false;
     }
     let parts = || costs.iter().flat_map(|cost| parts_of(cost));
@@ -162,32 +160,20 @@ fn payable_by_then(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judged, paid
     if judged == Judged::Cast && costs.iter().any(|c| c.emerge && !permanents_after_mana(c) && !permanent_costs_payable(cx, asker, &[c], judged, paid)) {
         return false;
     }
-    let mut payable = false;
-    let told = later::by_then(cx, controller, &mut |board| {
-        // A cost its source pays itself is not paid once that is the permanent that left.
-        let there = || live(board.s(), source) || !costs.iter().any(|cost| cost.tap || takes_a_permanent(&Cost { permanents: None, ..**cost }));
-        payable = there() && pays(board);
-        !payable
-    });
-    payable || !told
+    unsure::may_change_by_then(cx, controller)
 }
 
-/// The most `of` comes to on the board as it is (`now`) or any there could be once the mana abilities a payment begins with have
-/// been activated (`later::by_then`): how many permanents a cost announced now (CR 601.2b) could take when they are chosen (CR
-/// 601.2h). `untold` where the boards can't all be told.
-pub(crate) fn most_by_then(cx: &Cx, player: PlayerId, now: u32, untold: u32, of: impl Fn(&Cx) -> u32) -> u32 {
-    let mut most = now;
-    let told = later::by_then(cx, player, &mut |board| {
-        most = most.max(of(board));
-        true
-    });
-    if told { most } else { most.max(untold) }
+/// The most a count comes to on the board as it is (`now`), or once the mana abilities a payment begins with have been
+/// activated: how many permanents a cost announced now (CR 601.2b) could take when they are chosen (CR 601.2h). No board after
+/// them is made: where they could change it (`unsure::may_change_by_then`), it is `untold`, a bound no board passes.
+pub(crate) fn most_by_then(cx: &Cx, player: PlayerId, now: u32, untold: u32) -> u32 {
+    if unsure::may_change_by_then(cx, player) { now.max(untold) } else { now }
 }
 
 /// `most_by_then` of how many objects a variable part of a cost could take (`variable_candidates`).
 pub(crate) fn variable_most(cx: &Cx, source: ObjectId, player: PlayerId, variable: VariableCost, paid: Option<CostFor>, by: Option<Linked>) -> u32 {
     let count = |cx: &Cx| count_u32(variable_candidates(cx, source, player, variable, paid, by).len());
-    most_by_then(cx, player, count(cx), permanents_at_most(cx), count)
+    most_by_then(cx, player, count(cx), permanents_at_most(cx))
 }
 
 /// More permanents than there could be as a payment goes on: those there are, and all that could come back.
@@ -545,7 +531,8 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
 
 /// Whether the parts of a cost that are rules of their own (`cantrip_api::pay`) could be paid, by what each says it takes: as the
 /// board stands, or, where one takes cards of a graveyard, once the mana abilities activated before it is paid have put more
-/// there (CR 601.2g-h, `ManaFeed`).
+/// there (CR 601.2g-h, `ManaFeed`): a choice the rules refuse where it can't be paid ("you can't choose to collect evidence",
+/// CR 701.59a) is asked this.
 fn parts_payable(cx: &Cx, asker: &Asker, parts: &PayParts, fed: &dyn Fn() -> ManaFeed) -> bool {
     parts.iter().enumerate().all(|(i, part)| {
         // Two parts of one rule take their objects apart (CR 118.3): judged once, for what they ask between them.
@@ -561,14 +548,19 @@ fn parts_payable(cx: &Cx, asker: &Asker, parts: &PayParts, fed: &dyn Fn() -> Man
         if !part.rule.does.from.meets(Zones::GRAVEYARD) || !fed().graveyard_may_grow() {
             return false;
         }
-        // Judged with the cards there that the abilities of this board could put there. An ability whose effect is not worked
-        // out, and those there are only once another has taken a permanent, leave it to the payment.
+        // Judged on one copy of the position with the cards there that the costs of this board's mana abilities could put there
+        // besides, in whatever order they are activated: no board after an activation is made. An ability whose effect is not
+        // worked out, and cards there only once a permanent's leaving gives more, leave it to the payment.
         let (here, graveyard, hand) = mana_feed_here(cx, asker.controller);
         if fed().opaque || fed() != counted_feed(&here, &[(&graveyard, &hand)]) {
             return true;
         }
-        let cards = graveyard.iter().flat_map(|&(id, _)| cards_of(cx, asker.controller, id)).map(|card| ((card, asker.controller), ZoneKind::Graveyard));
-        let mut copy = later::with_cards(cx, cards);
+        let mut copy = crate::advice::advice_game(cx.g);
+        let zone = Zone::graveyard(asker.controller);
+        for card in graveyard.iter().flat_map(|&(id, _)| cards_of(cx, asker.controller, id)) {
+            let id = copy.state.push_obj(cantrip_state::Obj::new(card, asker.controller, zone));
+            copy.state.zone_push(zone, id);
+        }
         payable(&Cx { g: &mut copy, frame: cx.frame, cursor: cx.cursor, mana_source: cx.mana_source, entering: cx.entering,
             lineage: Vec::new(), damage: None, asked_at: cx.asked_at, doer: cx.doer, producing: None, reached: None })
     })
@@ -700,42 +692,15 @@ impl ManaFeed {
 /// could put into `player`'s graveyard or hand counted once - the cards a permanent they control that one sacrifices or
 /// returns represents (`cards_represented`), and every card in their hand where one discards.
 ///
-/// With those of the boards that one of them taking a permanent leads to (`later::while_paying`: the Lotus Petal a Pinnacle
-/// Starcage sacrificed for mana had exiled, The Great Henge's life): of each board with those passed on the way to it, the most
-/// there could be on any, and what may be anything (`opaque`) where not every board could be judged.
+/// Where one of them could take a permanent whose leaving gives something back (`unsure::may_free_while_paying`: the Lotus Petal
+/// a Pinnacle Starcage sacrificed for mana had exiled, The Great Henge's life), what they could feed it by then is not worked
+/// out: it may be anything (`opaque`). No board after them is made.
 pub(crate) fn mana_feed(cx: &Cx, player: PlayerId) -> ManaFeed {
     let (feed, graveyard, hand) = mana_feed_here(cx, player);
     let mut most = counted_feed(&feed, &[(&graveyard, &hand)]);
-    if !feed.leaves {
-        return most;
+    if feed.leaves && unsure::may_free_while_paying(cx, player) {
+        most.opaque = true;
     }
-    if let Some(found) = later::shared(cx, |shared| shared.feed_of(player)).flatten() {
-        return found;
-    }
-    // The boards on the way to the one asked of, each before those beyond it.
-    let mut on = vec![(feed, graveyard, hand)];
-    let judged = later::while_paying(cx, player, &mut |board, passed| {
-        on.truncate(passed);
-        on.push(mana_feed_here(board, player));
-        let mut all = ManaFeed::NONE;
-        for (feed, ..) in &on {
-            all.opaque |= feed.opaque;
-            all.leaves |= feed.leaves;
-            all.life = all.life.saturating_add(feed.life);
-        }
-        let lists: Vec<_> = on.iter().map(|(_, graveyard, hand)| (graveyard, hand)).collect();
-        let there = counted_feed(&all, &lists);
-        most = ManaFeed {
-            graveyard: most.graveyard.max(there.graveyard),
-            hand: most.hand.max(there.hand),
-            life: most.life.max(there.life),
-            opaque: most.opaque || there.opaque,
-            leaves: true,
-        };
-        true
-    });
-    most.opaque |= !judged;
-    later::shared(cx, |shared| shared.keep_feed(player, most));
     most
 }
 
@@ -985,7 +950,7 @@ pub(crate) fn permanents_after_mana(cost: &Cost) -> bool {
 
 /// Whether `player` controls permanents enough to pay each additional cost of permanents static abilities would apply to
 /// `costed` (advice, CR 118.8, 601.2h), paid for `paid`, as `cost_additions_as` reads them, now or once the mana abilities the
-/// payment begins with have been activated (CR 601.2g, `later::by_then`), where it begins with any (`made`: not of a mana ability
+/// payment begins with have been activated (CR 601.2g), where it begins with any (`made`: not of a mana ability
 /// with no mana in its cost, nor of one looked at for what it could make): an action that could not is not offered. One that
 /// passes is judged again as it is paid.
 pub(crate) fn imposed_payable(cx: &Cx, sources: &[ObjectId], q: &dyn Query, player: PlayerId, costed: Costed, paid: Option<CostFor>, made: bool) -> bool {
@@ -1003,12 +968,8 @@ pub(crate) fn imposed_payable(cx: &Cx, sources: &[ObjectId], q: &dyn Query, play
     if !made {
         return false;
     }
-    let mut payable = false;
-    let told = later::by_then(cx, player, &mut |board| {
-        payable = pays(board);
-        !payable
-    });
-    payable || !told
+    // No board after them is made: where they could change what the cost hangs on, the payment is left to judge it.
+    unsure::may_change_by_then(cx, player)
 }
 
 /// Whether two independent parts of one cost could both be paid (CR 601.2h, 118.3): what they ask together
@@ -1022,12 +983,7 @@ pub(super) fn can_pay_both(cx: &Cx, asker: &Asker, a: &Cost, b: &Cost, judged: J
         && (!both_choose || can_pay_other_as(cx, asker, b, judged, paid))
         && permanent_costs_payable(cx, asker, &[a, b], judged, paid)
         // Together on one board there could be once the mana is made, where not as things stand.
-        || payable_by_then(cx, asker, &[a, b], judged, paid, true, |board| {
-            let pays = |cost: &Cost| {
-                can_pay_other_judged(board, asker, cost, judged, paid, true, false, None) || payable_after_life(board, asker, cost, judged, paid, true, None)
-            };
-            pays(&total) && (!both_choose || pays(b)) && permanent_costs_payable(board, asker, &[a, b], judged, paid)
-        })
+        || payable_by_then(cx, asker, &[a, b], judged, paid, true)
 }
 
 /// Whether an activation's own cost and the way of paying it chosen beside it could both be paid.

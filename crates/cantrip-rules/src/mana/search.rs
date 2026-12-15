@@ -15,7 +15,6 @@ impl Available {
     pub(crate) fn reads_subtypes_or_colors(&self) -> bool {
         self.restricted.iter().any(|(r, ..)| r.reads_subtypes_or_colors())
             || self.choosing().any(|a| a.restriction.is_some_and(|r| r.reads_subtypes_or_colors()))
-            || self.later().iter().any(Available::reads_subtypes_or_colors)
     }
 
     /// The least mana value of a spell that each kind of its mana limited by mana value may pay for (CR 106.6). The kinds its
@@ -25,14 +24,13 @@ impl Available {
             let complex = a.choosing().filter_map(|a| a.restriction);
             a.restricted.iter().map(|&(r, ..)| r).chain(complex).filter_map(|r| r.least_mana_value()).map(u32::from).collect()
         };
-        asked(self).into_iter().chain(self.later().iter().flat_map(asked))
+        asked(self).into_iter()
     }
 
     /// Whether some of its restricted mana is limited by the spell's colors (`ManaRestriction::reads_colors`).
     pub(crate) fn reads_colors(&self) -> bool {
         self.restricted.iter().any(|(r, ..)| r.reads_colors())
             || self.choosing().any(|a| a.restriction.is_some_and(|r| r.reads_colors()))
-            || self.later().iter().any(Available::reads_colors)
     }
 
     /// Whether `cost` could be paid for `payment` (casting a spell of a kind, activating an ability of a source): the
@@ -56,30 +54,7 @@ impl Available {
     /// (`SymbolBudget::unbanned`): an upper bound, which the payment judges. `takes` is asked only of a cost some of whose
     /// symbols may be paid with life.
     pub fn covers_taking(&self, cost: &ManaCost, payment: &ManaPayment, view: &dyn Fn(&ManaCost) -> ManaCost, takes: &dyn Fn() -> bool) -> bool {
-        self.somewhere(&|a| a.covers_here(cost, payment, view, takes))
-    }
-
-    /// `somewhere`, what a cost is paid for and what may be spent on it asked on each board: `elsewhere`, where that may be
-    /// otherwise than on the board as it is (`More::board`).
-    pub(crate) fn on_each(&self, cx: &Cx, covers: &dyn Fn(Option<&Cx>, &Available) -> bool) -> bool {
-        self.somewhere(&|a| match a.board() {
-            Some(board) => board.ask(cx, &|elsewhere| covers(Some(elsewhere), a)),
-            None => covers(None, a),
-        })
-    }
-
-    /// Whether `covers` says so of what there is, or of what there would be once permanents had left (`More::later`), the guess
-    /// one of those made (`guessed`) this one's too.
-    fn somewhere(&self, covers: &dyn Fn(&Available) -> bool) -> bool {
-        covers(self)
-            || self.later().iter().any(|later| {
-                later.guessed.set(false);
-                let covered = covers(later);
-                if covered && later.guessed.get() {
-                    self.guessed.set(true);
-                }
-                covered
-            })
+        self.covers_here(cost, payment, view, takes)
     }
 
     /// `covers_taking` of what there is, no permanent gone first.
@@ -209,7 +184,6 @@ impl Available {
         if self.unknown {
             return u32::MAX;
         }
-        let later = self.later().iter().map(|a| a.most_paying(payment)).max().unwrap_or(0);
         // Restricted mana that may pay for turning it into other mana (`Filter`) pays as that.
         let pays = |r: Option<ManaRestriction>| r.is_none_or(|r| payment.is_some_and(|p| r.may_pay(p)) || self.filters().iter().any(|f| r.may_pay(&f.source)));
         // What an alternative could pay of it, net of its own cost: nothing where its mana may not.
@@ -228,8 +202,7 @@ impl Available {
             .fold(0u32, u32::saturating_add);
         let snow: u32 = self.snow.iter().filter(|s| pays(s.restriction)).map(|s| s.n).sum();
         let restricted: u32 = self.restricted.iter().filter(|&&(r, ..)| pays(Some(r))).map(|(_, pool, flex)| pool.iter().sum::<u32>() + flex).sum();
-        (snow + self.fixed.iter().sum::<u32>() + self.flex.iter().sum::<u32>() + self.linked.iter().map(|&(_, n)| n).sum::<u32>() + complex + restricted)
-            .max(later)
+        snow + self.fixed.iter().sum::<u32>() + self.flex.iter().sum::<u32>() + self.linked.iter().map(|&(_, n)| n).sum::<u32>() + complex + restricted
     }
 
     /// Whether `cost` could be paid (for `payment`, or with unrestricted mana alone) by some choice of the `complex` sources:
@@ -424,7 +397,7 @@ impl Available {
 
     /// Whether `cost` could be paid with it (advice, CR 601.2g).
     pub fn covers(&self, cost: &ManaCost) -> bool {
-        self.somewhere(&|a| a.covers_unpaid(cost))
+        self.covers_unpaid(cost)
     }
 
     /// `covers` of what there is, no permanent gone first.

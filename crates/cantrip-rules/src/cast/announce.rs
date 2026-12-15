@@ -4,7 +4,8 @@
 use cantrip_api::*;
 use cantrip_state::{XCost, XCosted};
 
-use crate::{Cx, later_boards as later, R, static_rules, Stop};
+use crate::{Cx, R, static_rules, Stop};
+use crate::mana::unsure;
 use crate::cast::as_cast::face_of;
 use crate::cast::cost::{
     add_extra_totals, apply_deltas, at_least, change_any, cost_change_sources, Deltas, deltas, escalate_cost,
@@ -1123,29 +1124,16 @@ pub(crate) fn x_bound(cx: &Cx, player: PlayerId, spell: ObjectId, base: ManaCost
     let def = cx.card(cx.cards().cast_as(obj));
     let assist = pay_with(cx, &pay_with_grantors(cx), player, spell, def, face_of(cx, spell, def)).assist;
     let mut mana = 0u32;
-    let mut takers = Vec::new();
     for p in cx.s().apnap().filter(|&p| p == player || assist) {
         let a = if p == player { available(cx, p) } else { available_in_public(cx, p, player) };
         mana += makes(cx, p, &a)?;
-        if p != player && later::may_take(cx, p, &a) {
-            takers.push(p);
-        }
-    }
-    let mut most = x_bound_with(cx, player, spell, base, per, targets, reduced, mana);
-    // With assist, what a permanent another player takes for their mana lets its caster make too (`later::assisting`).
-    if !takers.is_empty() {
-        let told = takers.into_iter().all(|helper| {
-            later::assisting(cx, player, helper, &available(cx, player), &mut |board, by, own| {
-                let Some(there) = makes(board, helper, by).zip(makes(board, player, own)) else { return false };
-                most = most.max(x_bound_with(board, player, spell, base, per, targets, reduced, there.0 + there.1 + mana));
-                true
-            })
-        });
-        if !told {
+        // With assist, what a permanent another player takes for their mana may let its caster make more, which is not worked
+        // out: X is not bounded.
+        if p != player && unsure::may_take(cx, p, &a) {
             return None;
         }
     }
-    Some(most)
+    Some(x_bound_with(cx, player, spell, base, per, targets, reduced, mana))
 }
 
 /// `x_bound` where all the mana there could be is `mana`.

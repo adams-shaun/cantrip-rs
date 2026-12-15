@@ -380,9 +380,9 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, available: &std::cell
                 // touch it; what changes its own cost is already in `owed` (`special_action_cost`), which `special_action`
                 // pays. A cost of nothing is judged too: an increase still applies to it (CR 118.9d, 601.2f).
                 // Every symbol mana of any color or type may pay is paid as generic mana (CR 609.4b).
-                let (any, purpose) = *any_mana.get_or_init(|| {
+                let any = *any_mana.get_or_init(|| {
                     let purpose = if def.special_action { SpendingFor::Other } else { SpendingFor::Activating(payment, AbilityInstance { ability, acquisition: instance_nth(cx, id, &chars, index) }) };
-                    (static_rules::spend_any_mana_for(cx, player, id, || purpose), purpose)
+                    static_rules::spend_any_mana_for(cx, player, id, || purpose)
                 });
                 // Its Phyrexian symbols paid with life where the life total allows, beside the life the cost pays
                 // (CR 107.4f, 601.2b by way of 602.2b, 116.2b), as the activation announces them (`announce_life`).
@@ -390,7 +390,7 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, available: &std::cell
                 // Asked only where life falls short or a symbol may be paid with it.
                 let takes = || activation_takes(cx, &a.changers, player, costed, def);
                 let judge = |cost: ManaCost, life: u32| {
-                    phyrexian_with_life(cx, player, cost, life, activating(def), &takes, &mut |cost, _| activation_covered(cx, a, player, id, &cost, &payment, purpose, any, &takes))
+                    phyrexian_with_life(cx, player, cost, life, activating(def), &takes, &mut |cost, _| activation_covered(a, &cost, &payment, any, &takes))
                 };
                 if def.special_action {
                     // Its own cost changes, each way a reduction by hybrid mana could be split (CR 118.7e) and the hybrid
@@ -608,7 +608,7 @@ pub(crate) fn activation_available<'a>(cx: &Cx, player: PlayerId, id: ObjectId, 
     }
     if !claims.is_empty() {
         let plain = plain();
-        let own = (def.cost.tap && (has_mana_source(cx, id, player) || plain.spent.contains(&id) || plain.reached())).then(|| available_without(cx, player, Some(id), ManaWindow::Payment));
+        let own = (def.cost.tap && (has_mana_source(cx, id, player) || plain.spent.contains(&id))).then(|| available_without(cx, player, Some(id), ManaWindow::Payment));
         let base = own.as_ref().unwrap_or(plain);
         return base.claiming(cx, player, &claims, false).or(own);
     }
@@ -616,10 +616,7 @@ pub(crate) fn activation_available<'a>(cx: &Cx, player: PlayerId, id: ObjectId, 
         // An ability of a card in their hand (cycling), or in a graveyard, is paid for without the mana that card could be taken for.
         return if matches!(cx.s().obj(id).zone.kind(), ZoneKind::Hand | ZoneKind::Graveyard) { plain().apart_from(cx, player, id) } else { None };
     }
-    let own = has_mana_source(cx, id, player) || {
-        let plain = plain();
-        plain.spent.contains(&id) || plain.reached()
-    };
+    let own = has_mana_source(cx, id, player) || plain().spent.contains(&id);
     own.then(|| available_without(cx, player, Some(id), ManaWindow::Payment))
 }
 
@@ -760,13 +757,13 @@ fn activate_worded(
     let sized = match whole.variable {
         Some(variable @ VariableCost::TapX(filter)) => {
             let there = |cx: &Cx| count_u32(tap_x_candidates(cx, source, player, filter, whole.tap, by).len());
-            Some((variable, if payment { most_by_then(cx, player, there(cx), permanents_at_most(cx), there) } else { there(cx) }))
+            Some((variable, if payment { most_by_then(cx, player, there(cx), permanents_at_most(cx)) } else { there(cx) }))
         }
         Some(variable @ VariableCost::Measured(measured)) => {
             let there = |cx: &Cx| measured_most(measured.measure, &mana_values(cx, &measured_candidates(cx, source, player, measured, paid, by)));
             let permanents = matches!(measured.take, CostTake::Sacrifice | CostTake::ExilePermanents);
             let untold = if measured.measure == CostMeasure::Count { permanents_at_most(cx) } else { i32::MAX as u32 };
-            let most = if payment && permanents { most_by_then(cx, player, there(cx), untold, there) } else { there(cx) };
+            let most = if payment && permanents { most_by_then(cx, player, there(cx), untold) } else { there(cx) };
             Some((variable, measured_most_fed(cx, player, measured, most, !mana.is_zero() || mana.x > 0)))
         }
         _ => None,

@@ -125,7 +125,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
                 let any = static_rules::spend_any_mana_for(cx, player, id, || purpose);
                 let takes = || activation_takes(cx, &changers, player, costed, def);
                 let covers = |way: ManaCost| change_any(cx, &changers, player, costed, def.cost.mana.plus(&way), None, &[], None, &mut |cost, least| {
-                    activation_covered(cx, &a, player, id, &at_least(cost, least), &payer, purpose, any, &takes)
+                    activation_covered(&a, &at_least(cost, least), &payer, any, &takes)
                 });
                 option.looks = a.looks(if def.cost_choice.is_empty() { covers(ManaCost::ZERO) } else { ways().any(covers) });
             }
@@ -241,7 +241,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
                 let any = static_rules::spend_any_mana_for(cx, player, id, || purpose);
                 let takes = || activation_takes(cx, &changers, player, costed, a);
                 looks = available.looks(change_any(cx, &changers, player, costed, a.cost.mana, None, &[], None, &mut |cost, least| {
-                    activation_covered(cx, &available, player, id, &at_least(cost, least), &payer, purpose, any, &takes)
+                    activation_covered(&available, &at_least(cost, least), &payer, any, &takes)
                 }));
             }
             options.push(ActionOption {
@@ -1060,14 +1060,7 @@ pub(crate) fn mana_activation_window(cx: &mut Cx, player: PlayerId, source: Obje
         // activated first (CR 734.1).
         if !covered && !helpers.mana_ability && !helpers.any() && crate::required::searching(cx.g, cx.frame) {
             let payment = payment_for(cx, player, source, helpers.purpose);
-            let covered = available(cx, player).of_mana_alone().on_each(cx, &|elsewhere, a| match elsewhere {
-                // What may be spent as though it were other mana is what is there by then (CR 609.4b, 611.3a).
-                Some(cx) => {
-                    let due = as_paid_on(spend_any_now(cx, player, source, helpers).0, helpers.mana_cost_any, &helpers.mana_cost, &total);
-                    a.covers_here(&due, &payment_for(cx, player, source, helpers.purpose), &|cost| *cost, &|| false)
-                }
-                None => a.covers_here(&due, &payment, &|cost| *cost, &|| false),
-            });
+            let covered = available(cx, player).of_mana_alone().covers_here(&due, &payment, &|cost| *cost, &|| false);
             if !covered {
                 return Err(Stop::Cancel);
             }

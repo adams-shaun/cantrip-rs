@@ -9,7 +9,6 @@ mod activate;
 mod advice;
 mod cast;
 mod lands;
-mod later_boards;
 mod mana;
 mod pay;
 mod permissions;
@@ -391,8 +390,6 @@ mod mana_replacement_tests;
 mod tap_cost_mana_tests;
 #[cfg(test)]
 mod repeated_mana_tests;
-#[cfg(test)]
-mod later_boards_tests;
 
 #[cfg(test)]
 mod mana_producible_tests;
@@ -605,10 +602,6 @@ pub struct Game {
     /// The event being worked out whole before any of it happens (`Cx::one_event`). Bookkeeping of a run, cleared as each
     /// frame begins.
     pub(crate) one_event: OneEvent,
-    /// How many copies `later_boards` may make to judge one payment from this position, by what a player could have once a
-    /// permanent of theirs has left (`later_boards::MOST_BOARDS`). None on one it made, which is judged as it stands: every such board
-    /// is reached from the first. Bookkeeping of a judgment, not of the game.
-    pub(crate) later_boards: u32,
 }
 
 /// What a run knows of the events it judges whole (`Cx::one_event`): what happens at one time - a move of several objects, a
@@ -725,7 +718,7 @@ impl Clone for Game {
             spells_as_cast: Default::default(),
             own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: None, mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None,
             takeback: Default::default(),
-            effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE, later_boards: later_boards::MOST_BOARDS,
+            effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE,
         }
     }
 }
@@ -749,7 +742,7 @@ impl Game {
             own_text: self.own_text.clone(), producible_path: Default::default(), hypothetical_chance: None,
             effect_words: self.effect_words.clone(), afterward: None, mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None,
             takeback: Default::default(),
-            effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE, later_boards: self.later_boards,
+            effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE,
         }
     }
 }
@@ -935,7 +928,7 @@ impl Game {
             t.priority = chooser;
         });
 
-        let mut game = Game { state, log: Vec::new(), tree: tree::Tree::new(), at: tree::NodeId::ROOT, cards, verify: false, max_events: MAX_GAME_EVENTS, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: None, mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE, later_boards: later_boards::MOST_BOARDS };
+        let mut game = Game { state, log: Vec::new(), tree: tree::Tree::new(), at: tree::NodeId::ROOT, cards, verify: false, max_events: MAX_GAME_EVENTS, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: None, mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE };
         // CR 103.2b: the companion chosen as the deck was built is revealed once the starting player is known, if the starting
         // deck - the library as dealt - fulfils its condition; one that doesn't is a sideboard card, and nothing is said of it.
         for (p, id) in companions {
@@ -1436,7 +1429,7 @@ impl Game {
         let state = self.state.clone_with_journal_from(floor);
         let root = self.tree.next();
         let tree = tree::Tree::rooted(root, (state.mark(), self.log.len()));
-        Game { state, log: self.log.clone(), tree, at: root, cards: self.cards, verify: self.verify, max_events: self.max_events, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: None, mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE, later_boards: later_boards::MOST_BOARDS }
+        Game { state, log: self.log.clone(), tree, at: root, cards: self.cards, verify: self.verify, max_events: self.max_events, history_end: None, check: StateCheck::NONE, spells_as_cast: Default::default(), own_text: Default::default(), producible_path: Default::default(), hypothetical_chance: None, effect_words: Default::default(), afterward: None, mana_activation_x: None, mana_rider: 0, mana_interval: None, activation: None, takeback: Default::default(), effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE }
     }
 
     /// Gives the game's generator another seed (`GameState::reseed`): a fork for search that must not shuffle or roll
