@@ -4609,6 +4609,14 @@ impl cantrip_api::Game for Cx<'_> {
         }
     }
 
+    fn remove_counters_to_pay(&mut self, payer: PlayerId, source: ObjectId, permanents: &[ObjectId], kind: Option<CounterKind>, total: u32) -> Result<Option<Vec<ObjectId>>, Suspend> {
+        match counters::remove_to_pay(self, payer, source, permanents, kind, total) {
+            Ok(from) => Ok(Some(from)),
+            Err(Stop::Cancel) => Ok(None),
+            Err(Stop::Suspend) => Err(Suspend),
+        }
+    }
+
     fn put_counters_to_pay(&mut self, payer: PlayerId, object: ObjectId, kind: CounterKind, amount: u32) {
         counters::put(self, object, kind, amount as i32, payer, counters::How::Cost);
     }

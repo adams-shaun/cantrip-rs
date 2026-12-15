@@ -944,10 +944,6 @@ pub struct Cost {
     pub life: u32,
     /// Pay energy counters (CR 107.14, 118.3): Primal Prayers, Amped Raptor.
     pub energy: u32,
-    /// Remove counters from among the permanents the payer controls that pass the filter (CR 118.3, 122.1), of any kinds or
-    /// of one (`CountersAmong`). Which counters, from which permanents, is chosen as the cost is chosen (CR 601.2h), and
-    /// they are removed as it is paid. Payable only while there are that many such counters among them.
-    pub remove_counters_among: Option<CountersAmong>,
     /// Pay X life, X announced with the spell (CR 118.8, 601.2b): Toxic Deluge, Vicious Rivalry.
     pub pay_x_life: bool,
     /// Emerge (CR 702.119a): the mana in this cost comes down by the mana value of the permanents its part sacrifices
@@ -1211,18 +1207,6 @@ pub enum PermanentAction {
     Tap,
 }
 
-/// "Remove N [kind] counters from among [permanents you control]" (CR 118.3, 122.1): `count` counters from among the payer's
-/// permanents that pass `filter`. `kind` None takes counters of any kinds - "remove three counters from among creatures you
-/// control" (the casts Dawnhand Dissident permits; Tayam, Luminous Enigma; Lieutenant Commander Data). `Some` takes only
-/// that kind - "remove two +1/+1 counters from among creatures you control" (Hopeful Initiate, Novijen Sages), "ten oil
-/// counters from among permanents you control" (The Filigree Sylex): a -1/-1 or stun counter pays none of it.
-#[derive(Clone, Copy)]
-pub struct CountersAmong {
-    pub count: u32,
-    pub filter: ObjectFilter,
-    pub kind: Option<CounterKind>,
-}
-
 impl Cost {
     /// Whether a part sacrifices the cost's source: "Sacrifice this permanent" (`pay::source::SACRIFICE`, CR 701.21a).
     pub const fn sacrifices_self(&self) -> bool {
@@ -1288,6 +1272,11 @@ impl Cost {
         }
     }
 
+    /// How many counters its parts remove from among permanents (`pay::chosen::REMOVE_COUNTERS_AMONG`), of any kinds or one.
+    pub fn removes_counters_among(&self) -> u32 {
+        self.parts.iter().filter(|p| p.rule.does.act == crate::pay::Act::RemoveCounters && !p.rule.does.what.given()).map(|p| p.n).sum()
+    }
+
     /// Whether a part removes a counter of any kind from the cost's source, the payer naming which: "Remove a counter from this
     /// permanent" (`pay::source::REMOVE_A_COUNTER`).
     pub const fn removes_any_counter(&self) -> bool {
@@ -1350,7 +1339,6 @@ impl Cost {
             waterbend,
             life,
             energy,
-            remove_counters_among,
             pay_x_life,
             emerge,
             exile_from_hand_for_less,
@@ -1371,7 +1359,6 @@ impl Cost {
             && waterbend.x == 0
             && life == 0
             && energy == 0
-            && remove_counters_among.is_none()
             && !pay_x_life
             && !emerge
             && exile_from_hand_for_less.is_none()
@@ -1402,7 +1389,6 @@ impl Cost {
         c.life = self.life * n;
         c.energy = self.energy * n;
         c.blight = self.blight * n;
-        c.remove_counters_among = self.remove_counters_among.map(|r| CountersAmong { count: r.count * n, ..r }).filter(|_| n > 0);
         // A part given its object is paid once; one of objects chosen takes `n` times as many (`PayParts::times`).
         c.parts = self.parts.times(n);
         Some(c)
@@ -1453,8 +1439,8 @@ impl Cost {
     }
 
     /// `and`, or `None` where the two can't be held as one cost: more parts between them than a cost holds
-    /// (`PayParts::MOST`), two removals of counters from among permanents of different kinds, two beholds of different
-    /// qualities, or two choices of an object - none of which one field can stand for.
+    /// (`PayParts::MOST`), two beholds of different qualities, or two choices of an object - none of which one field can stand
+    /// for.
     pub const fn try_and(self, other: Cost) -> Option<Cost> {
         let mut c = self;
         // The mana added symbol by symbol, every kind (`ManaCost::plus`, CR 601.2f).
@@ -1463,18 +1449,6 @@ impl Cost {
         c.pay_x_life |= other.pay_x_life;
         c.emerge |= other.emerge;
         c.tap_to_reduce |= other.tap_to_reduce;
-        // Two removals from among permanents are one choice, of the first's permanents: no card has two with different filters.
-        // Nor with different kinds, which one choice can't stand for.
-        c.remove_counters_among = match (self.remove_counters_among, other.remove_counters_among) {
-            (Some(a), Some(b)) => {
-                if !same_kind(a.kind, b.kind) {
-                    return None;
-                }
-                Some(CountersAmong { count: a.count + b.count, ..a })
-            }
-            (None, b) => b,
-            (a, None) => a,
-        };
         c.life += other.life;
         c.energy += other.energy;
         if c.exile_from_hand_for_less.is_none() {
@@ -1522,7 +1496,6 @@ impl Cost {
             waterbend: ManaCost::ZERO,
             life: 0,
             energy: 0,
-            remove_counters_among: None,
             pay_x_life: false,
             emerge: false,
             exile_from_hand_for_less: None,
@@ -1614,15 +1587,6 @@ pub enum Timing {
 pub struct SuspendDef {
     pub count: u8,
     pub cost: ManaCost,
-}
-
-/// Whether two optional counter kinds are the same, in a const context.
-const fn same_kind(a: Option<CounterKind>, b: Option<CounterKind>) -> bool {
-    match (a, b) {
-        (None, None) => true,
-        (Some(a), Some(b)) => a as u8 == b as u8,
-        _ => false,
-    }
 }
 
 /// Whether two texts are the same, as the compiler can ask it.

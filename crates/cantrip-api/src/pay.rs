@@ -98,8 +98,9 @@ pub struct Does {
     /// It takes only tapped objects ("return a tapped creature you control", web-slinging, CR 702.188a): one a mana ability
     /// activated before it is paid taps may pay it (CR 601.2g-h), which the core counts where it judges what may be paid.
     pub tapped: bool,
-    /// Its number is how many objects it takes, each alike (`Count::Exactly(n)` of what passes its filter), never a total they
-    /// add up to: what a search of the mana abilities and a client's guess count.
+    /// Its number is how many it takes, each alike - objects (`Count::Exactly(n)` of what passes its filter), or counters from
+    /// among them (`chosen::REMOVE_COUNTERS_AMONG`) - never a total of something else they add up to: what a search of the mana
+    /// abilities and a client's guess count, and what a cost paid over takes that many times (`PayParts::times`).
     pub counts: bool,
     /// Two of it that say nothing of what they take (no filter, rule of the group or object excepted) are one part, their
     /// numbers added (`PayParts::and`): "discard a card" and "discard two cards" of one payment are one choice of three, as

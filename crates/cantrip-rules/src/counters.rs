@@ -441,6 +441,38 @@ pub fn remove_up_to(cx: &mut Cx, player: PlayerId, source: ObjectId, id: ObjectI
     Ok(removed)
 }
 
+/// Pays "remove `total` counters from among [permanents]" (CR 118.3, 122.1; `Game::remove_counters_to_pay`): the counters on
+/// `permanents`, of `kind` or of every kind, in their order, asked of `player` as `RequestKind::RemoveCounters`, always, even
+/// when the choice is forced. Too few there (some gone since the action was offered) is a cost that can't be paid, and the
+/// action is taken back (CR 601.2h, 734.1). The permanents counters came off, each once, in the order chosen.
+pub fn remove_to_pay(cx: &mut Cx, player: PlayerId, source: ObjectId, permanents: &[ObjectId], kind: Option<CounterKind>, total: u32) -> crate::R<Vec<ObjectId>> {
+    let mut pools: Vec<CounterPool> = Vec::new();
+    for &id in permanents {
+        if !live(cx.s(), id) || !cx.s().obj(id).zone.is(ZoneKind::Battlefield) {
+            continue;
+        }
+        let obj = cx.s().obj(id);
+        pools.extend(CounterKind::ALL.into_iter().filter(|&k| kind.is_none_or(|kind| kind == k)).filter_map(|k| {
+            let count = obj.counters(k);
+            (count > 0).then_some(CounterPool { object: id, kind: k, count: count as u32 })
+        }));
+    }
+    if pools.iter().map(|p| p.count).sum::<u32>() < total {
+        return Err(crate::Stop::Cancel);
+    }
+    let Answer::Counters(taken) = cx.ask_core(player, RequestKind::RemoveCounters { source, pools, total, up_to: false, onto: None }, true)? else {
+        return Err(crate::Stop::Cancel);
+    };
+    let mut from = Vec::new();
+    for (object, kind, n) in taken {
+        remove(cx, object, kind, n as i32);
+        if n > 0 && !from.contains(&object) {
+            from.push(object);
+        }
+    }
+    Ok(from)
+}
+
 /// "Remove a counter from a [permanent] you control" as an effect resolves (CR 608.2d, 122.1): `player` chooses one counter, of
 /// any kind, on any of `permanents`, and it comes off. Nothing is asked when none of them has one (or they have changed zones,
 /// CR 400.7); says whether one came off, for "if you do". Mister Hyde, Monster Within, Sanctuary Warden and Chisei, Heart of Oceans.

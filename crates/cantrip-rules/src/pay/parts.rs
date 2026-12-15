@@ -299,58 +299,6 @@ pub(crate) fn pay_blight(cx: &mut Cx, player: PlayerId, cost: &Cost, chosen: Opt
     }
 }
 
-/// What a cost that removes counters from among permanents may take them from (CR 118.3, 122.1): each kind of counter the
-/// cost names (every kind, or its one) on each permanent the payer controls that passes the filter, with how many there
-/// are, in battlefield order.
-pub(super) fn counter_pools(cx: &Cx, source: ObjectId, controller: PlayerId, among: CountersAmong, by: Option<Linked>) -> Vec<CounterPool> {
-    let asker = Asker { instance: None, source, controller, by, spell: false };
-    let mut pools = Vec::new();
-    for id in cx.permanents_of(controller) {
-        if !(among.filter)(cx, &asker, id) {
-            continue;
-        }
-        let obj = cx.s().obj(id);
-        for kind in CounterKind::ALL {
-            if among.kind.is_some_and(|k| k != kind) {
-                continue;
-            }
-            let count = obj.counters(kind);
-            if count > 0 {
-                pools.push(CounterPool { object: id, kind, count: count as u32 });
-            }
-        }
-    }
-    pools
-}
-
-/// Whether there are counters enough among the permanents a cost removes them from (CR 118.3).
-pub(super) fn counters_among_payable(cx: &Cx, source: ObjectId, controller: PlayerId, cost: &Cost) -> bool {
-    cost.remove_counters_among
-        .is_none_or(|among| counter_pools(cx, source, controller, among, None).iter().map(|p| p.count as u32).sum::<u32>() >= among.count as u32)
-}
-
-/// Chooses the counters a cost removes from among permanents (CR 601.2h), always asked, even when the choice is forced. Too
-/// few left (some gone since the action was offered) is a cost that can't be paid, and the spell or ability is taken back.
-pub(super) fn choose_counters_among_by(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, by: Option<Linked>) -> R<Vec<(ObjectId, CounterKind, u32)>> {
-    let Some(among) = cost.remove_counters_among else { return Ok(Vec::new()) };
-    let total = among.count;
-    let pools = counter_pools(cx, source, player, among, by);
-    if pools.iter().map(|p| p.count as u32).sum::<u32>() < total {
-        return Err(Stop::Cancel);
-    }
-    match cx.ask_core(player, RequestKind::RemoveCounters { source, pools, total, up_to: false, onto: None }, true)? {
-        Answer::Counters(taken) => Ok(taken),
-        _ => Err(Stop::Cancel),
-    }
-}
-
-/// Pays a removal of counters from among permanents (CR 118.3): each chosen number of each kind comes off its permanent.
-pub(crate) fn pay_counters_among(cx: &mut Cx, taken: &[(ObjectId, CounterKind, u32)]) {
-    for &(object, kind, n) in taken {
-        counters::remove(cx, object, kind, n as i32);
-    }
-}
-
 /// The creature type `source` chose in secret as the text `by` (its own, if none) and who chose it, while it is still the
 /// permanent that chose it, not one that has left the battlefield (CR 607.2d, 400.7).
 pub(super) fn secret_type_of(cx: &Cx, source: ObjectId, by: Option<Linked>) -> Option<(Subtype, PlayerId)> {
@@ -1031,22 +979,28 @@ mod tests {
         (game, ids[0], ids[1])
     }
 
+    /// What a removal of counters from among permanents may take (`pay::chosen::REMOVE_COUNTERS_AMONG`), and whether that is enough:
+    /// the permanents with counters of its kind, each worth those counters toward its number.
+    fn counters_among(c: &Cx, source: ObjectId, cost: &Cost) -> (Vec<(ObjectId, i32)>, bool) {
+        let part = cost.parts.iter().next().expect("a removal");
+        let asker = Asker { instance: None, source, controller: ME, by: None, spell: false };
+        let paying = pay::Payment::of(asker, None, &part, &[]);
+        let take = crate::pay::bans::takes(c, None, &paying, part.rule);
+        let worth = take.rule.goal.as_ref().expect("a total of counters").worth.clone();
+        (take.from.iter().copied().zip(worth).collect(), crate::pay::bans::payable(c, None, &paying, part.rule))
+    }
+
     /// CR 118.3, 122.1: "remove two +1/+1 counters from among creatures you control" (Hopeful Initiate) can't be paid with
-    /// -1/-1 or stun counters, so one +1/+1 counter among them is too few, and the choice offers only +1/+1 counters.
+    /// -1/-1 or stun counters, so one +1/+1 counter among them is too few, and only the +1/+1 counters count.
     #[test]
     fn a_cost_of_one_kind_of_counters_from_among_creatures_takes_only_that_kind() {
         let (mut game, shrunk, grown) = countered_creatures();
         let cost = cantrip_api::remove_kind_counters_among(CounterKind::PlusOne, 2, creatures);
-        let among = cost.remove_counters_among.expect("a removal");
         let c = cx(&mut game);
-        assert!(!counters_among_payable(&c, grown, ME, &cost));
-        let pools: Vec<_> = counter_pools(&c, grown, ME, among, None).iter().map(|p| (p.object, p.kind, p.count)).collect();
-        assert_eq!(pools, [(grown, CounterKind::PlusOne, 1)]);
+        assert_eq!(counters_among(&c, grown, &cost), (vec![(grown, 1)], false));
         let mut c = cx(&mut game);
         counters::put(&mut c, shrunk, CounterKind::PlusOne, 1, ME, counters::How::Cost);
-        assert!(counters_among_payable(&c, grown, ME, &cost));
-        let pools: Vec<_> = counter_pools(&c, grown, ME, among, None).iter().map(|p| (p.object, p.kind, p.count)).collect();
-        assert_eq!(pools, [(shrunk, CounterKind::PlusOne, 1), (grown, CounterKind::PlusOne, 1)]);
+        assert_eq!(counters_among(&c, grown, &cost), (vec![(shrunk, 1), (grown, 1)], true));
     }
 
     /// CR 118.3, 122.1: "remove three counters from among creatures you control" (Tayam, Luminous Enigma) takes counters of
@@ -1054,13 +1008,9 @@ mod tests {
     #[test]
     fn a_cost_of_any_counters_from_among_creatures_takes_every_kind() {
         let (mut game, shrunk, grown) = countered_creatures();
-        let cost = cantrip_api::remove_counters_among(4, creatures);
         let c = cx(&mut game);
-        assert!(counters_among_payable(&c, grown, ME, &cost));
-        assert!(!counters_among_payable(&c, grown, ME, &cantrip_api::remove_counters_among(5, creatures)));
-        let pools: Vec<_> = counter_pools(&c, grown, ME, cost.remove_counters_among.expect("a removal"), None).iter().map(|p| (p.object, p.kind)).collect();
-        assert_eq!(pools.len(), 3);
-        assert!(pools.contains(&(shrunk, CounterKind::MinusOne)) && pools.contains(&(shrunk, CounterKind::Stun)) && pools.contains(&(grown, CounterKind::PlusOne)));
+        assert_eq!(counters_among(&c, grown, &cantrip_api::remove_counters_among(4, creatures)), (vec![(shrunk, 3), (grown, 1)], true));
+        assert!(!counters_among(&c, grown, &cantrip_api::remove_counters_among(5, creatures)).1);
     }
 }
 

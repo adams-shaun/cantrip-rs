@@ -2464,6 +2464,11 @@ pub trait Game: Query {
     /// `choose_counter_kind` for a cost that removes a counter of any kind from `object` (CR 118.3, `pay::source::REMOVE_A_COUNTER`):
     /// the payer may give the payment up instead (CR 734.1), and `None` is that or no counter there.
     fn choose_counter_kind_to_pay(&mut self, player: PlayerId, source: ObjectId, object: ObjectId) -> Result<Option<CounterKind>, Suspend>;
+    /// "Remove `total` counters from among [permanents]" as a cost (CR 118.3, 122.1, `pay::chosen::REMOVE_COUNTERS_AMONG`): `payer`
+    /// chooses which counters on `permanents` - of `kind`, or of any kinds - and how many of each, exactly `total` in all, asked as
+    /// `RequestKind::RemoveCounters` even when the choice is forced, and they come off. The permanents they came off, each once, in
+    /// the order chosen; `None` where too few are there, or the payer gives the payment up instead (CR 734.1).
+    fn remove_counters_to_pay(&mut self, payer: PlayerId, source: ObjectId, permanents: &[ObjectId], kind: Option<CounterKind>, total: u32) -> Result<Option<Vec<ObjectId>>, Suspend>;
     /// `payer` puts `amount` counters of `kind` on `object` to pay a cost (CR 118.3, 602.2b: `pay::source::PUT_COUNTERS`, a loyalty
     /// cost's +N): through the replacement effects of counters being put (CR 614.1a), not those of counters an effect puts.
     fn put_counters_to_pay(&mut self, payer: PlayerId, object: ObjectId, kind: CounterKind, amount: u32);

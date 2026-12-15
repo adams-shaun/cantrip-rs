@@ -248,3 +248,30 @@ pub static EXILE_FROM_A_GRAVEYARD: PayRule = PayRule {
     words: |_, p| format!("Exile {} from a single graveyard", cards_words(p.n)),
     ..PayRule::NOTHING
 };
+
+/// How many counters `id` has that a part removing counters of its kind (`Payment::kind`), or of any kinds, may take.
+fn counters_on(q: &dyn Query, p: &Payment, id: ObjectId) -> i32 {
+    let obj = q.obj(id);
+    match p.kind() {
+        Some(kind) => obj.counters(kind).max(0),
+        None => obj.counter_array().iter().map(|&n| n.max(0)).sum(),
+    }
+}
+
+/// "Remove N counters from among [permanents you control]" (CR 118.3, 122.1), of any kinds - Tayam's, Lieutenant Commander
+/// Data's, the casts Dawnhand Dissident permits - or of the part's kind ("two +1/+1 counters", Hopeful Initiate's): a -1/-1 or a
+/// stun counter pays none of that. What it may take is every permanent the payer controls that passes its filter with such a
+/// counter, together holding N at least, nothing asked of the permanents themselves (`What::All`); which counters come off,
+/// how many of each kind from each, `pay` asks (`Game::remove_counters_to_pay`). Paid over, it removes N each time
+/// (`Does::counts`).
+pub static REMOVE_COUNTERS_AMONG: PayRule = PayRule {
+    does: Does { what: What::All, ..Does::new(Act::RemoveCounters, Zones::BATTLEFIELD, Zones::NONE).counting() },
+    takes: |q, p| {
+        let mut from = permanents(q, p);
+        from.retain(|&id| counters_on(q, p, id) > 0);
+        Take::adding_up(from, "counters", p.n, |id| counters_on(q, p, id))
+    },
+    pay: |g, p, permanents| g.remove_counters_to_pay(p.payer(), p.asker.source, permanents, p.kind(), p.n),
+    words: |_, p| format!("Remove {} counters", p.n),
+    ..PayRule::NOTHING
+};

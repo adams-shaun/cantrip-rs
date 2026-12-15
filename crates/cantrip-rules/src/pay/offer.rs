@@ -14,7 +14,7 @@ use crate::layers::summoning_sick;
 use crate::mana::yields::advised_productions;
 use crate::pay::parts::{
     atomic_costs, behold_candidates, behold_types, blight_candidates, can_pay_life_for, choose_candidates,
-    counters_among_payable, group_allows, life_fixed, life_restricted,
+    group_allows, life_fixed, life_restricted,
     material_candidates, parts_of, payable_life_for, pays_permanents,
     permanent_allowed, permanent_parts, secret_type_of, variable_candidates,
     variable_payable,
@@ -151,7 +151,7 @@ fn payable_by_then(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judged, paid
     }
     let parts = || costs.iter().flat_map(|cost| parts_of(cost));
     let chooses = |p: &Cost| p.parts.chooses_permanents() || p.choose.is_some() || p.behold.is_some() || !p.parts.is_at_most_source_tap() || p.blight > 0
-        || p.remove_counters_among.is_some() || p.variable.is_some() || p.materials.is_some();
+        || p.variable.is_some() || p.materials.is_some();
     // An ability's cost is its own here, which a static ability may yet add mana to (CR 601.2f by way of 602.2b).
     let no_mana = judged == Judged::Activation && costs.iter().all(|c| c.mana.is_zero()) && (paid != Some(CostFor::Ability) || cost_change_sources(cx).is_empty());
     if no_mana || !parts().any(chooses) {
@@ -196,7 +196,7 @@ fn payable_after_life(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid:
     }
     let chooses = parts_of(cost).any(|p| {
         p.parts.chooses_permanents() || p.choose.is_some() || p.behold.is_some() || !p.parts.is_at_most_source_tap() || p.materials.is_some()
-            || p.blight > 0 || p.variable.is_some() || p.remove_counters_among.is_some()
+            || p.blight > 0 || p.variable.is_some()
     });
     if !chooses {
         return false;
@@ -430,9 +430,6 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
     }
     // CR 701.68b: a player who controls no creature can't choose to blight.
     if cost.blight > 0 && blight_candidates(cx, controller).is_empty() {
-        return false;
-    }
-    if !counters_among_payable(cx, source, controller, cost) {
         return false;
     }
     // {T} alone was judged above, and the parts that take permanents chosen with each other (`permanent_costs_payable`).

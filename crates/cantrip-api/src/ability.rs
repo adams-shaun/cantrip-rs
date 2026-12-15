@@ -144,15 +144,17 @@ pub const fn remove_counters(kind: CounterKind, n: u8) -> Cost {
     Cost { parts: crate::pay::PayParts::one_of(&crate::pay::source::REMOVE_COUNTERS, n as u32, kind), ..Cost::NONE }
 }
 
-/// "Remove N counters from among [permanents you control that pass the filter]", of any kinds (CR 118.3, 122.1).
+/// "Remove N counters from among [permanents you control that pass the filter]", of any kinds (CR 118.3, 122.1;
+/// `pay::chosen::REMOVE_COUNTERS_AMONG`).
 pub const fn remove_counters_among(n: u32, filter: ObjectFilter) -> Cost {
-    Cost { remove_counters_among: Some(CountersAmong { count: n, filter, kind: None }), ..Cost::NONE }
+    Cost { parts: crate::pay::PayParts::one_filtered(&crate::pay::chosen::REMOVE_COUNTERS_AMONG, n, filter), ..Cost::NONE }
 }
 
 /// "Remove N [kind] counters from among [permanents you control that pass the filter]": only counters of that kind pay it
 /// (CR 118.3, 122.1). "Remove two +1/+1 counters from among creatures you control" (Hopeful Initiate).
 pub const fn remove_kind_counters_among(kind: CounterKind, n: u32, filter: ObjectFilter) -> Cost {
-    Cost { remove_counters_among: Some(CountersAmong { count: n, filter, kind: Some(kind) }), ..Cost::NONE }
+    let part = crate::pay::PayPart { kind: Some(kind), filter: Some(filter), ..crate::pay::PayPart::new(&crate::pay::chosen::REMOVE_COUNTERS_AMONG, n) };
+    Cost { parts: crate::pay::PayParts::of(part), ..Cost::NONE }
 }
 
 /// "Put N [kind] counters on this [permanent]" as a cost (CR 118.3, 602.2b): Mazemind Tome's page counter.
@@ -1786,13 +1788,16 @@ mod tests {
     #[test]
     fn a_cost_paid_over_counts_every_part_past_a_byte() {
         let squad = exile_from_graveyard(4).and(Cost { energy: 2, blight: 1, ..Cost::NONE }).and(discard_cards_at_random(1));
-        let squad = squad.and(discard_cards(1)).and(remove_counters_among(3, any_card));
+        let squad = squad.and(discard_cards(1));
         let paid = squad.and(exile_from_hand(1, any_card)).and(life(2)).times(300).expect("no mana to pass a byte");
         let (graveyard, hand) = (paid.parts.exiled_from_graveyard(), paid.parts.exiled_from_hand());
         assert_eq!((graveyard, paid.energy, paid.blight, paid.life), (1200, 600, 300, 600));
         assert_eq!(paid.parts.discards(), 600, "300 at random and 300 chosen");
         assert_eq!(hand, 300);
-        assert_eq!(paid.remove_counters_among.map(|r| r.count), Some(900));
+        // Counters from among permanents are counted as the objects are (`Does::counts`): three a kick, 900 for 300.
+        let counters = remove_counters_among(3, any_card).and(TAP).times(300).expect("no mana to pass a byte");
+        assert_eq!((counters.removes_counters_among(), counters.taps()), (900, true), "the counters paid over, the tap once");
+        assert!(remove_counters_among(3, any_card).times(0).is_some_and(|none| none.removes_counters_among() == 0 && none.parts.is_empty()));
         // Joined, the parts that say only how many add up; the filtered exile from the hand would be a part of its own.
         let paid = squad.and(life(2)).times(300).expect("no mana to pass a byte");
         let both = paid.and(paid);
@@ -1819,10 +1824,11 @@ mod tests {
         // A part that adds to one already there takes no room: "discard a card" joined to four parts with one is still four.
         let more = four.and(discard_cards(1)).and(discard_cards(1));
         assert!(!more.overflowed() && more.parts.discards() == 4);
-        // Two removals of counters from among permanents of different kinds, two beholds of different qualities, two choices.
-        let charge = Cost { remove_counters_among: Some(CountersAmong { count: 1, filter: bear, kind: Some(CounterKind::Charge) }), ..Cost::NONE };
-        let oil = Cost { remove_counters_among: Some(CountersAmong { count: 1, filter: bear, kind: Some(CounterKind::Oil) }), ..Cost::NONE };
-        assert!(charge.try_and(oil).is_none() && charge.and(oil).overflowed());
+        // Two removals of counters from among permanents, of different kinds, are two parts, each paid as it says.
+        let charge = remove_kind_counters_among(CounterKind::Charge, 1, bear);
+        let both = charge.and(remove_kind_counters_among(CounterKind::Oil, 1, bear));
+        assert!(!both.overflowed() && both.parts.iter().count() == 2 && both.removes_counters_among() == 2);
+        // Two beholds of different qualities, two choices.
         let dragon = Cost { behold: Some((1, bear, "Dragon")), ..Cost::NONE };
         let elf = Cost { behold: Some((1, bear, "Elf")), ..Cost::NONE };
         assert!(dragon.and(elf).overflowed() && !dragon.and(dragon).overflowed());

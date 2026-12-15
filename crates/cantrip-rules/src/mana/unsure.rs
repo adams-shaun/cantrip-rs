@@ -335,7 +335,7 @@ fn counter_read(kind: CounterKind, reads: StaticReads) -> bool {
 /// chooses (Haruspex), or of other permanents.
 fn counts_counters(def: &ActivatedDef, reads: StaticReads) -> bool {
     parts_of(&def.cost).any(|p| {
-        p.removes_any_counter() || p.remove_counters_among.is_some() || matches!(p.variable, Some(VariableCost::RemoveAnyNumberOfCounters(kind)) if counter_read(kind, reads))
+        p.removes_any_counter() || p.removes_counters_among() > 0 || matches!(p.variable, Some(VariableCost::RemoveAnyNumberOfCounters(kind)) if counter_read(kind, reads))
     })
 }
 

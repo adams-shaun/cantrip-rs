@@ -255,10 +255,9 @@ fn power_three(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
 }
 static SPELL_WITH_COUNTER_AND_POWER_COST: CardDef = CardDef {
     name: "Cost Test Counter And Power", types: TypeSet::of(&[CardType::Sorcery]), has_cost: true, cost: ManaCost::ZERO,
-    spell: spell(&[], gain_three), additional_cost: Some(Cost {
-        remove_counters_among: Some(CountersAmong { count: 1, filter: is_creature, kind: Some(CounterKind::PlusOne) }),
-        ..Cost::sacrifice(1, power_three)
-    }), ..CardDef::BLANK
+    spell: spell(&[], gain_three),
+    additional_cost: Some(Cost::sacrifice(1, power_three).and(cantrip_api::remove_kind_counters_among(CounterKind::PlusOne, 1, is_creature))),
+    ..CardDef::BLANK
 };
 fn power_two(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
     q.chars(id).is(CardType::Creature) && q.chars(id).power.is_some_and(|n| n >= 2)
@@ -2410,7 +2409,7 @@ fn counter_removal_and_sacrifice_order_changes_eligibility_and_retries() {
     assert!(g.state.obj(bear).became.is_some());
     assert_eq!(g.state.obj(dork).counters(CounterKind::PlusOne), 0);
     let cast = g.state.stack.last().expect("the spell was cast").object;
-    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::CountersAmong).collect::<Vec<_>>(), vec![dork]);
+    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Part(1)).collect::<Vec<_>>(), vec![dork]);
 }
 
 #[test]
