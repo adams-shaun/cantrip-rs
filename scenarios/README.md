@@ -501,14 +501,21 @@ be offered whatever the rules say, and the refusal fails as proving nothing, say
 spell is still on the stack (`Bot1.Hand.Zuran Orb.Cast` then `! Bot1.Battlefield.Zuran Orb.Activate` - write `Bot1.Pass`
 between, so that it resolves first), a card not yet or no longer there. To show that a card is not in a zone - it went
 to the graveyard instead of exile, a copy ceased to exist - check the zone (`? Exile.Count = 0`, `? Bot1.Graveyard =
-...`) rather than refuse a cast from it. A cast or activation the player cannot pay for is not offered at all (CR 601.2g,
-602.2b), so a refusal that holds only for want of mana proves nothing of any other rule: each refused cast or activation
-(special actions too) is judged again with a thousand mana of every type in the player's pool, and one that would then be
-offered fails as proving nothing - give the player the mana, and refuse for the rule in question. Where the cost is what
-the refusal is about (a cost increase, a reduction that does not apply, a color no source can make, mana restricted to
-other things, a filter land with nothing to pay its hybrid), say so with `Mana: short`:
-`! Bot1.Hand.Lightning Bolt.Cast(Bot2; Mana: short)` holds only if the action is not offered now and would be with mana to
-spare, and fails if it is refused even then. A refused activation
+...`) rather than refuse a cast from it. A play the rules let the player begin is offered whatever it costs (the owner's
+decision of 2026-12-14, `docs/payment-design.md`): one that can't be paid is tried and cancelled (`Bot1.Cancel`), and each
+option says whether it looks payable on the board as it stands (`ActionOption::looks`, advice that gates nothing). So a
+plain refusal says the play is not offered at all - for its timing, its zone, a permission, a ban, its targets, its
+condition - and proves nothing about its cost: each refused cast or activation (special actions too) is judged again with a
+thousand mana of every type in the player's pool, and one that would then be offered fails as proving nothing - give the
+player the mana, and refuse for the rule in question. Where the cost is what the refusal is about (a cost increase, a
+reduction that does not apply, a color no source can make, mana restricted to other things, a filter land with nothing to
+pay its hybrid), say so with `Mana: short`: `! Bot1.Hand.Lightning Bolt.Cast(Bot2; Mana: short)` holds only if the action is
+offered and looks unpayable now, and looks payable with mana to spare; it fails if it is not offered at all, or looks
+payable (or can't be told) now, or does not look payable even then. A part of the cost that isn't mana - a sacrifice with
+nothing to sacrifice, life the player can't pay, a tapped source's {T}, counters it hasn't - is said with `Cost: short`:
+`! Bot1.Battlefield.Goblin Bombardment.Activate(Bot2; Cost: short)` holds only if it is offered and looks unpayable, and is
+not judged with mana to spare. To show the attempt itself fails, cast or activate it, show the payment can't be finished
+(`! Bot1.PayCost(Mana: short)`, or the question it stops at) and `Bot1.Cancel`, then check the position is as before. A refused activation
 with `Color:` (`! Bot1.Battlefield.Chrome Mox.Activate(Color: Green)`) is offered only where that color is among the colors the
 ability may add: the colors it lets the player choose from, or the fixed mana it adds (`! Bot1.Battlefield.Llanowar Elves.Activate(Color: Blue)`);
 `Color: Colorless` (or `C`) likewise asks whether it may add colorless mana. One with `Sacrifice:`

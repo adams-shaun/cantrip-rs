@@ -105,16 +105,18 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
             {
                 continue;
             }
-            // A mana ability with a mana cost of its own (Sunken Ruins' {U/B}) is not offered when that cost cannot be
-            // paid by the other sources, its own {T} not among them (CR 605.3a, 602.2b, 609.4b) - unless it is judged
-            // for what mana abilities could tap (`Judged::Nested`), where asking what the player can pay would ask it again.
-            // Where it names a choice of ways, it is offered if the cost with some way that could be paid could be (CR 118.3).
-            // The mana of each way that could be paid, worked out as it is asked (no list kept per decision).
+            // A mana ability with a mana cost of its own (Sunken Ruins' {U/B}) is offered whether or not the other sources look
+            // able to pay that cost, its own {T} not among them (CR 605.3a, 602.2b, 609.4b): that is how payable it looks
+            // (`ActionOption::looks`), never judged where it is judged for what mana abilities could tap (`Judged::Nested`),
+            // where asking what the player can pay would ask it again. Where it names a choice of ways, it looks payable if the
+            // cost with some way that could be paid does (CR 118.3). The mana of each way that could be paid, worked out as it
+            // is asked (no list kept per decision).
             let ways = || {
                 def.cost_choice.iter()
                     .filter(|way| can_pay_both(cx, &cost_asker, &cost, &way.cost, judged, Some(CostFor::ManaAbility)))
                     .map(|way| way.cost.mana)
             };
+            let mut option = ActionOption::on(ActionKind::ActivateAbility, id, index as u8);
             if def.cost.mana.x == 0 && judged != Judged::Nested && (cost.mana != ManaCost::ZERO || ways().any(|m| m != ManaCost::ZERO)) {
                 let a = available_without(cx, player, def.cost.tap.then_some(id), ManaWindow::Payment);
                 // Judged only for a cost with no {X} (above).
@@ -125,11 +127,8 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
                 let covers = |way: ManaCost| change_any(cx, &changers, player, costed, def.cost.mana.plus(&way), None, &[], None, &mut |cost, least| {
                     activation_covered(cx, &a, player, id, &at_least(cost, least), &payer, purpose, any, &takes)
                 });
-                if !(if def.cost_choice.is_empty() { covers(ManaCost::ZERO) } else { ways().any(covers) }) {
-                    continue;
-                }
+                option.looks = a.looks(if def.cost_choice.is_empty() { covers(ManaCost::ZERO) } else { ways().any(covers) });
             }
-            let mut option = ActionOption::on(ActionKind::ActivateAbility, id, index as u8);
             option.snow = chars.supertypes.snow;
             option.granted_by = granted_by(cx, id, Some(&chars), index, ability, &givers);
             option.restriction = def.restricted.map(|r| restriction_from(cx, id, r, by));
@@ -226,6 +225,13 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
             if !can_pay_other_as(cx, &cost_asker(cx, player, id, &cx.chars(id), index, ability_ref, None, a, &cost), &cost, judged, Some(CostFor::ManaAbility)) {
                 continue;
             }
+            if let Some(condition) = a.condition
+                && !condition(cx, &Asker { instance: None, source: id, controller: player, by: None, spell: false })
+            {
+                continue;
+            }
+            // Offered whether or not its mana cost looks payable (above).
+            let mut looks = Looks::Payable;
             if cost.mana.x == 0 && cost.mana != ManaCost::ZERO && judged != Judged::Nested {
                 let available = available_without(cx, player, None, ManaWindow::Payment);
                 let chars = cx.chars(id);
@@ -234,19 +240,13 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
                 let purpose = SpendingFor::Activating(payer, AbilityInstance { ability: ability_ref, acquisition: instance_nth(cx, id, &chars, index) });
                 let any = static_rules::spend_any_mana_for(cx, player, id, || purpose);
                 let takes = || activation_takes(cx, &changers, player, costed, a);
-                if !change_any(cx, &changers, player, costed, a.cost.mana, None, &[], None, &mut |cost, least| {
+                looks = available.looks(change_any(cx, &changers, player, costed, a.cost.mana, None, &[], None, &mut |cost, least| {
                     activation_covered(cx, &available, player, id, &at_least(cost, least), &payer, purpose, any, &takes)
-                }) {
-                    continue;
-                }
-            }
-            if let Some(condition) = a.condition
-                && !condition(cx, &Asker { instance: None, source: id, controller: player, by: None, spell: false })
-            {
-                continue;
+                }));
             }
             options.push(ActionOption {
                 restriction: a.restricted.map(|r| restriction_from(cx, id, r, None)),
+                looks,
                 ..ActionOption::on(ActionKind::ActivateAbility, id, index as u8)
             });
         }

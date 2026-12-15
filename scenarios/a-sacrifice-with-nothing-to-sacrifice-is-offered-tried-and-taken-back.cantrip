@@ -1,0 +1,42 @@
+# A cost that takes what isn't there is offered all the same (the owner's decision of 2026-12-14, docs/payment-design.md),
+# and looks unpayable (`Cost: short`). Village Rites ("As an additional cost to cast this spell, sacrifice a creature") with
+# no creature, and Goblin Bombardment's "Sacrifice a creature:" with none, are each tried: the sacrifice can't be paid (CR
+# 601.2h, 602.2b, 118.3), and the cast or the activation is taken back whole (CR 734.1), the Mox Jet that paid for the
+# Rites untapped again. Then a Memnite arrives, and the Bombardment is activated for it.
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Goblin Bombardment
+Village Rites
+Memnite
+Island
+Island
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Goblin Bombardment.Cast
+Bot1.Hand.Mox Jet.Cast
+! Bot1.Hand.Village Rites.Cast(Cost: short)
+Bot1.Hand.Village Rites.Cast
+Bot1.Battlefield.Mox Jet.Activate
+? Bot1.Battlefield.Mox Jet.Tapped = false
+? Stack.Count = 0
+! Bot1.Battlefield.Goblin Bombardment.Activate(Bot2; Cost: short)
+Bot1.Battlefield.Goblin Bombardment.Activate(Bot2)
+? Stack.Count = 0
+? Bot2.Life = 20
+Bot1.Hand.Memnite.Cast
+Bot1.Battlefield.Goblin Bombardment.Activate(Bot2; Sacrifice: Memnite)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot2.Life = 19
+Bot1.Graveyard = Black Lotus; Memnite
+Bot1.Hand.Village Rites.Count = 1

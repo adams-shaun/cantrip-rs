@@ -1,0 +1,54 @@
+# A mana ability that makes as much as its source's power makes it as the power is when it resolves (CR 605.1a): The Great
+# Henge's {G}{G} gains 2 life, Thornfist Striker then gives Woodland Weavemaster +1/+0, and the Weavemaster makes {G}{G}.
+# Norwood Archers is offered (every play the rules let be begun is, the owner's decision of 2026-12-14) and paid that way
+# (#4241).
+
+[Bot1 Deck]
+Black Lotus x4
+Woodland Weavemaster
+Thornfist Striker
+The Great Henge
+Norwood Archers
+Island x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+[T1 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Woodland Weavemaster.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Thornfist Striker.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.The Great Henge.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Norwood Archers.Cast
+Bot1.Battlefield.The Great Henge.Activate
+Bot1.Battlefield.Woodland Weavemaster.Activate(Color: Green)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Turn = 3
+Stack.Count = 0
+Bot1.Battlefield.Norwood Archers.Tapped = false

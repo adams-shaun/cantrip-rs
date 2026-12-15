@@ -2539,14 +2539,12 @@ public sealed class ActionOptionMessage
     public List<ManaTypeView> Produces { get; set; } = [];
 
     /// <summary>
-    /// That the server could not rule out paying for the action: advice, and not exhaustive. The native host sends it
-    /// true on every action it offers, since it offers only those it could not rule out paying for (CR 601.2a, 602.2),
-    /// and that judgment is an upper bound, never a guarantee: what some mana abilities' own effects could do while a
-    /// cost is paid is not worked out ahead of the payment (a painland's or Ancient Tomb's damage, Gemstone Mine's
-    /// sacrifice), so an action that no line of play can pay for may be offered, and is taken back as it is paid
-    /// (CR 601.2h, 734.1). A seat that announces actions by itself must not read it as "this can be paid": one taken back
-    /// is asked again at the same priority with nothing told, and must not be taken again until something is
-    /// (<c>Cantrip.Client.TakenBack</c>, <c>docs/host-protocol.md</c>). An action that can be paid is always offered.
+    /// Whether the action looks payable on the board as it stands: advice, which gates nothing. Every action the rules let
+    /// the player begin is offered whatever it costs; one that can't be paid is cancelled as it is paid and taken back (CR
+    /// 601.2h, 734.1), the seat asked the same priority again with nothing told (<c>docs/host-protocol.md</c>). False where
+    /// its cost looks more than the player has; true where it looks payable, and where that can't be told
+    /// (<see cref="AffordableUnsure"/>). Never a guarantee either way: a client lights up what has it, and a seat that
+    /// announces actions by itself tries only those, and not again once one is taken back (<c>Cantrip.Client.TakenBack</c>).
     /// </summary>
     [Key(6)]
     public bool Affordable { get; set; }
@@ -2749,6 +2747,13 @@ public sealed class ActionOptionMessage
     /// </summary>
     [Key(40)]
     public string SourceWas { get; set; } = string.Empty;
+
+    /// <summary>
+    /// That whether the action is <see cref="Affordable"/> can't be told without trying: a mana ability that states no
+    /// yield, a judgment that ran out of steps, or a mana ability whose activation could change what the cost hangs on.
+    /// </summary>
+    [Key(41)]
+    public bool AffordableUnsure { get; set; }
 
 }
 

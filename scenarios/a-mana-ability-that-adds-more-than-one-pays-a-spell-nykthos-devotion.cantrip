@@ -1,0 +1,41 @@
+# Nykthos, Shrine to Nyx adds mana equal to a devotion of 4 (Lich): with a Swamp and a Mox Jet paying its {2}, Juggernaut's
+# {4} is paid. It is offered (every play the rules let be begun is, the owner's decision of 2026-12-14) and paid that way
+# (#4232).
+
+[Bot1 Deck]
+Black Lotus
+Mox Jet
+Lich
+Nykthos, Shrine to Nyx
+Juggernaut
+Swamp x15
+
+[Bot2 Deck]
+Plains x20
+
+[Actions]
+[T1 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Lich.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Nykthos, Shrine to Nyx.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Juggernaut.Cast
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Nykthos, Shrine to Nyx.Activate(Ability: {2}, {T}; Color: Black)
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield.Count = 5

@@ -153,6 +153,8 @@ pub fn decide(game: &Game, random: &mut Random, request: &Request) -> Answer {
         RequestKind::Priority { options } => {
             let takeable: Vec<&ActionOption> = options
                 .iter()
+                // Only what looks payable (`ActionOption::looks`): every play the rules let be begun is offered whatever it costs.
+                .filter(|o| o.looks.worth_trying())
                 .filter(|o| match o.kind {
                     ActionKind::PlayLand => true,
                     ActionKind::CastSpell | ActionKind::ActivateAbility => {

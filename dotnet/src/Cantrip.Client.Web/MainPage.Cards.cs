@@ -401,10 +401,11 @@ public sealed partial class MainPage
                 }),
 
             // A land offered while paying, or whose mana ability an effect has the player activate, is clicked exactly as it
-            // is from a priority prompt.
+            // is from a priority prompt. Every play the rules let be begun is offered whatever it costs; only what looks
+            // payable lights up (`Affordable`), and the rest may still be tried, and cancelled if it can't be paid.
             PriorityPromptMessage or PayCostsPromptMessage or UnlessPaysPromptMessage or ActivateManaAbilityPromptMessage
                 when _actions.For(card.Handle) is { Count: > 0 } offered =>
-                new CardLook(Actionable: true, Clicked: () => Choose(client, offered)),
+                new CardLook(Actionable: offered.Any(option => option.Affordable), Clicked: () => Choose(client, offered)),
 
             DeclareAttackersPromptMessage or DeclareBlockersPromptMessage =>
                 new CardLook(Dimmed: card.Controller == client.ActingSeat && card.CardTypes.Contains(CardTypeView.Creature)),

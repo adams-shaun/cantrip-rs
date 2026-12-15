@@ -896,13 +896,14 @@ pub(crate) fn some_activation(
     false
 }
 
-/// Whether a cast is worth offering, its target candidates kept to those it could be paid for. The total cost is determined
-/// once the targets are announced (CR 601.2c, 601.2f), after what is announced before them (CR 601.2b): where something
-/// could change the cost, a cast whose one target is announced with it is judged for each candidate (`covered`), with the
-/// cards that could be spliced onto it and their targets, and only those it could be paid for are offered; any other is
-/// offered if some legal announcement could be paid for (`some_cast`). Otherwise it is judged once, with no target. `owed` is
-/// whether the optional cost of the card's own "you may cast this spell as though it had flash if you pay {2} more" is owed
-/// with this cast (`flash_cost_needed`): every announcement pays it, so the one judged with nothing announced does.
+/// Whether a cast may be begun (CR 601.2a-c), and how payable it looks (`ActionOption::looks`, advice that gates nothing): it is
+/// offered where its modes and targets could be announced (`offer_spell`), whatever its cost. The total cost is determined
+/// once the targets are announced (CR 601.2c, 601.2f), after what is announced before them (CR 601.2b): where something could
+/// change the cost, a cast whose one target is announced with it looks payable if it does for some candidate (`covered`), with
+/// the cards that could be spliced onto it and their targets; any other if some legal announcement does (`some_cast`).
+/// Otherwise it is judged once, with no target. `owed` is whether the optional cost of the card's own "you may cast this spell
+/// as though it had flash if you pay {2} more" is owed with this cast (`flash_cost_needed`): every announcement pays it, so the
+/// one judged with nothing announced does. `prior`: whether its other costs look payable; where they don't, neither does the cast.
 ///
 /// Each judgment is made at the least X, and at each larger one that brings the spell to a mana value some mana at hand
 /// asks for, or at which the cost changes come to something else (`raised_x`): X is announced before the total is determined
@@ -915,22 +916,43 @@ pub(super) fn offer_costed(
     def: &'static CardDef,
     x_symbols: u8,
     owed: bool,
+    prior: bool,
     option: &mut ActionOption,
+    covered: impl Fn(&[Target], &Earlier) -> bool,
+) -> bool {
+    // Overloaded, it has no targets and no modes to announce (CR 702.96b): offered though there is nothing the card could target.
+    let begun = option.index == WAY_OVERLOAD || offer_spell(cx, asker, def, option);
+    if begun {
+        let looks = prior && looks_payable(cx, a, asker, def, x_symbols, owed, option, covered);
+        option.looks = a.looks(looks);
+    }
+    begun
+}
+
+/// Whether the cast `offer_costed` offers looks payable on the board as it stands.
+#[allow(clippy::too_many_arguments)]
+fn looks_payable(
+    cx: &Cx,
+    a: &Available,
+    asker: &Asker,
+    def: &'static CardDef,
+    x_symbols: u8,
+    owed: bool,
+    option: &ActionOption,
     covered: impl Fn(&[Target], &Earlier) -> bool,
 ) -> bool {
     let covered = |targets: &[Target], earlier: &Earlier| covered(targets, &Earlier { paid: earlier.paid || owed, ..earlier.clone() });
     // CR 107.3a: the {X} of a waterbend cost an additional cost has is announced with the spell's own.
     let x_symbols = x_symbols + def.additional_cost.map_or(0, |c| c.waterbend.x);
     let changes = !a.changers.is_empty() || !def.own_cost_changes.is_empty() || lasting_changes(cx) || def.x_rule.is_some();
-    // The optional cost that is owed is paid by every announcement, so its parts that are not mana (a behold, CR 701.4a) must be
-    // payable for the cast to be offered at all: `covered` judges the mana, with the cost paid, and so do the targets it asks of.
+    // The optional cost that is owed is paid by every announcement, so its parts that are not mana (a behold, CR 701.4a) must look
+    // payable for the cast to: `covered` judges the mana, with the cost paid, and so do the targets it asks of.
     if owed && def.optional_cost.is_some_and(|o| !can_pay_other(cx, asker.source, asker.controller, &o.cost)) {
         return false;
     }
     let raised = || raised_x(cx, a, asker.controller, asker.source, def, x_symbols);
-    // Overloaded, it has no targets and no modes to announce (CR 702.96b): judged with none, though there is nothing the card
-    // could target, with the X of the overload cost announced, which counts in the mana value its mana cost's {X} gives it (CR
-    // 118.9c, 202.3e).
+    // Overloaded, it is judged with no targets, with the X of the overload cost announced, which counts in the mana value its mana
+    // cost's {X} gives it (CR 118.9c, 202.3e).
     if option.index == WAY_OVERLOAD {
         let at = |x: u32| {
             let mut spell = *cx.s().obj(asker.source);
@@ -940,8 +962,7 @@ pub(super) fn offer_costed(
         return at(least_x(def.x_cant_be_zero)) || raised().into_iter().any(at);
     }
     if !changes {
-        let payable = covered(&[], &Earlier::NONE) || raised().into_iter().any(|x| covered(&[], &Earlier { x, ..Earlier::NONE }));
-        return payable && offer_spell(cx, asker, def, option);
+        return covered(&[], &Earlier::NONE) || raised().into_iter().any(|x| covered(&[], &Earlier { x, ..Earlier::NONE }));
     }
     let raised = raised();
     // A kicker, an optional cost or a splice announced after the target announced with the cast (CR 601.2b-c) may change
@@ -950,16 +971,11 @@ pub(super) fn offer_costed(
     let announces = def.kicker.is_some() || def.optional_cost.is_some() || def.x_cant_be_zero || !splice_cards(cx, asker.controller, asker.source).is_empty() || def.x_rule.is_some() || !raised.is_empty();
     let mut budget = ANNOUNCEMENT_BUDGET;
     if targets_with_cast(cx.cards(), def) {
-        if !offer_spell(cx, asker, def, option) {
-            return false;
-        }
         let mut judge =
             |prefix: &[Target]| covered(prefix, &Earlier::NONE) || announces && some_cast(cx, a, asker, def, x_symbols, &raised, owed, Some(prefix), &mut budget, &covered);
-        let none_covered = option.targets_optional && judge(&[]);
-        option.target_candidates.retain(|&t| judge(&[t]));
-        !option.target_candidates.is_empty() || none_covered
+        option.targets_optional && judge(&[]) || option.target_candidates.iter().any(|&t| judge(&[t]))
     } else {
-        offer_spell(cx, asker, def, option) && some_cast(cx, a, asker, def, x_symbols, &raised, owed, None, &mut budget, &covered)
+        some_cast(cx, a, asker, def, x_symbols, &raised, owed, None, &mut budget, &covered)
     }
 }
 
@@ -1773,5 +1789,6 @@ fn could_pay_cast_here(
         least_cost(cx, &a, player, card, face, base, share, targets, earlier, &|| taking, &mut |least| covers_total(cx, &a, player, card, face, least, 0, any, share, terms.instead_x && terms.instead.is_some(), earlier.x, &|| taking))
             && added_life_payable(cx, &a, player, card, face, targets, earlier, &|| taking)
     };
-    judging_cast(cx, card, by, player, || offer_costed(cx, &a, &asker, face, base.x, false, &mut option, covered))
+    // A cast that could be begun whose cost it can't be told can't be paid could be made (`Looks::Unsure`).
+    judging_cast(cx, card, by, player, || offer_costed(cx, &a, &asker, face, base.x, false, true, &mut option, covered) && option.looks.worth_trying())
 }

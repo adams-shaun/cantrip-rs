@@ -1,0 +1,51 @@
+# Announcing a spell moves it to the stack (CR 601.2a): with two cards in hand, Carnage Interpreter is 3/3, and once Craw Wurm
+# is announced it is 5/5, so Fanatic of Rhonas's ferocious ability makes {G}{G}{G}{G}. Craw Wurm is offered (every play the
+# rules let be begun is, the owner's decision of 2026-12-14) and paid that way (#4230).
+
+[Bot1 Deck]
+Forest
+Mox Emerald
+Fanatic of Rhonas
+Black Lotus
+Carnage Interpreter
+Swamp
+Swamp
+Craw Wurm
+Ornithopter
+Swamp x12
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Fanatic of Rhonas.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Carnage Interpreter.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Hand.Count = 0
+[T5 Bot1.Main1]
+? Bot1.Hand = Craw Wurm; Ornithopter
+? Bot1.Battlefield.Carnage Interpreter.Power = 3
+Bot1.Hand.Craw Wurm.Cast
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Fanatic of Rhonas.Activate(Ability: Ferocious)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Craw Wurm.Power = 6

@@ -1,0 +1,56 @@
+# Paying a spell may change what a mana ability's condition reads (CR 601.2g, 605.1a): Llanowar Wastes's {G} deals 1 damage
+# to Bot1, at 10 life, so The Last Ride, crewed, grows to 4 power, and Fanatic of Rhonas's ferocious ability then makes
+# {G}{G}{G}{G}. Craw Wurm is offered (every play the rules let be begun is, the owner's decision of 2026-12-14) and paid that
+# way (#4230).
+
+[Life]
+Bot1: 10
+
+[Bot1 Deck]
+Llanowar Wastes
+Mox Jet
+Black Lotus
+The Last Ride
+Fanatic of Rhonas
+Grizzly Bears
+Craw Wurm
+Swamp x12
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Llanowar Wastes.Play
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.The Last Ride.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Fanatic of Rhonas.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Battlefield.Llanowar Wastes.Activate(Ability: {C})
+Bot1.Hand.Grizzly Bears.Cast
+Bot1.Pass
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.The Last Ride.Activate(Ability: Crew 2)
+Bot1.Choose(Grizzly Bears)
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.The Last Ride.Power = 3
+Bot1.Hand.Craw Wurm.Cast
+Bot1.Battlefield.Llanowar Wastes.Activate(Ability: {B} or {G}; Color: Green)
+Bot1.Battlefield.Fanatic of Rhonas.Activate(Ability: Ferocious)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Battlefield.Craw Wurm.Power = 6

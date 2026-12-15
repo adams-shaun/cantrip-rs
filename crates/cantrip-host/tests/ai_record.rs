@@ -90,7 +90,8 @@ fn choose(prompt: &PromptPayload) -> AnswerPayload {
             for o in p
                 .options
                 .iter()
-                .filter(|o| o.kind == ActionKindView::CastSpell && o.ability_index == 0 && !o.has_x)
+                // What looks payable, as a client tries: every play the rules let be begun is offered whatever it costs.
+                .filter(|o| o.affordable && o.kind == ActionKindView::CastSpell && o.ability_index == 0 && !o.has_x)
             {
                 if o.targets_required > 0 && o.target_candidates.len() < o.targets_required as usize
                 {

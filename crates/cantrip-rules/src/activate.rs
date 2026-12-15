@@ -333,21 +333,16 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, available: &std::cell
                 def.cost_choice.iter().map(|way| can_pay_activation_parts(cx, &cost_asker, &whole, &way.cost, activating(def))).collect();
             let own_payable =
                 if def.cost_choice.is_empty() { can_pay_activation(cx, &cost_asker, &whole, activating(def)) } else { payable_ways.contains(&true) };
-            if !own_payable && (alternative_sources.is_empty() || def.special_action) {
-                continue;
-            }
-            // The additional costs static abilities apply to it (CR 118.8, 602.2b); a special action is no ability (CR 116.1).
+            // The additional costs static abilities apply to it (CR 118.8, 602.2b); a special action is no ability (CR 116.1). It is
+            // offered whatever its costs, which are only how payable it looks (`ActionOption::looks`).
             let costed = if def.special_action { Costed::SpecialAction(id, ability) } else { Costed::Ability(id, ability, by) };
-            if !imposed_payable(cx, imposing.get_or_init(|| cost_addition_sources(cx)), cx, player, costed, activating(def), true) {
-                continue;
-            }
+            let imposed = imposed_payable(cx, imposing.get_or_init(|| cost_addition_sources(cx)), cx, player, costed, activating(def), true);
             // An X that can't be 0 counting targets there are none of ("X target ...", CR 107.3a, 601.2c): nothing may be
             // announced, and the activation would only be taken back.
             if def.x_cant_be_zero && def.cost.mana.x > 0 && x_target_cap(cx, &asker, def) < least_x(true) {
                 continue;
             }
-            // An activation whose mana cost the player cannot meet is not offered, as a spell they cannot afford is not
-            // (CR 602.2b): a seat handed it would cancel at the payment and be handed it again, forever.
+            // Whether its mana cost looks payable (CR 602.2b): advice, which a seat reads so as not to try it again and again.
             let owed = if def.special_action { special_action_cost(cx, player, id, ability, def) } else { def.cost.mana };
             // An {X} is judged at the least it may be announced as (CR 107.3a, 601.2b): 0, or 1 where X can't be 0; one the text
             // defines, at what it is for the targets announced (CR 107.3c, `with_defined_x`). A printed
@@ -448,7 +443,7 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, available: &std::cell
             } else {
                 // An alternative cost with no {X} for an ability whose X can't be 0 leaves no X to announce (CR 107.3a, 118.9).
                 // One that is the very cost the ability's own is - mana alone, the same mana - is that activation again.
-                let same = own_payable && def.cost_choice.is_empty() && whole.is_mana_only();
+                let same = def.cost_choice.is_empty() && whole.is_mana_only();
                 static_rules::activation_alternatives(cx, &alternative_sources, player, id, def)
                     .into_iter()
                     .filter(|&(_, c)| !(same && c == owed) && !x_only_zero(def.x_cant_be_zero, def.cost.mana.x, c.x))
@@ -477,12 +472,6 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, available: &std::cell
                     Some(way) => (own_payable && payable_ways[i]).then(|| (owed.plus(&way.cost.mana), whole.life + way.cost.life)),
                 })
             };
-            let own_offered = own_costs().any(|(cost, life)| a.is_none_or(|a| each_target || judged(a, cost, life)));
-            // Each alternative cost, which pays no life but what it may add (CR 118.9).
-            let alternatives_offered = || alternatives.iter().filter(|&&(_, cost)| a.is_none_or(|a| each_target || judged(a, cost, 0)));
-            if !own_offered && alternatives_offered().next().is_none() {
-                continue;
-            }
             let mut option = ActionOption { granted_by: granted_by(cx, id, Some(&chars), index, ability, &givers), ..ActionOption::on(ActionKind::ActivateAbility, id, index as u8) };
             // Its targets are judged as the very ability it is (`Asker::targeting`): which instance, worked out only for one
             // that targets.
@@ -502,24 +491,30 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, available: &std::cell
             if !possible {
                 continue;
             }
-            // The ability for its own cost, and for each alternative cost, each an option of its own.
-            let offered = own_offered.then_some((None, None)).into_iter().chain(alternatives_offered().map(|&(g, cost)| (Some(g), Some(cost))));
+            // The ability for its own cost, and for each alternative cost, each an option of its own, whatever they cost: how
+            // payable each looks is advice (`ActionOption::looks`). With a target announced with it that the total reads, it looks
+            // payable where it does for some candidate; an alternative cost pays no life but what it may add (CR 118.9).
+            let offered = std::iter::once((None, None)).chain(alternatives.iter().map(|&(g, cost)| (Some(g), Some(cost))));
             for (paid_by, alternative) in offered {
                 let mut option = ActionOption { paid_by, ..option.clone() };
-                if let Some(a) = a.filter(|_| each_target) {
-                    // With this target, the alternative cost, or some way of paying its own, could be paid.
-                    let fits = |targets: &[Target]| match alternative {
-                        Some(cost) => covered(a, cost, 0, targets),
-                        None => own_costs().any(|(cost, life)| covered(a, cost, life, targets)),
-                    };
-                    let kept: Vec<Target> = option.target_candidates.iter().copied().filter(|&t| fits(&[t])).collect();
-                    if kept.len() != option.target_candidates.len() {
-                        if kept.is_empty() && !(option.targets_optional && fits(&[])) {
-                            continue;
-                        }
-                        option.target_candidates = kept;
+                let looks = imposed && match (a, alternative) {
+                    (None, None) => own_costs().next().is_some(),
+                    (None, Some(_)) => true,
+                    (Some(a), _) if each_target => {
+                        let fits = |targets: &[Target]| match alternative {
+                            Some(cost) => covered(a, cost, 0, targets),
+                            None => own_costs().any(|(cost, life)| covered(a, cost, life, targets)),
+                        };
+                        option.targets_optional && fits(&[]) || option.target_candidates.iter().any(|&t| fits(&[t]))
                     }
-                }
+                    (Some(a), Some(cost)) => judged(a, cost, 0),
+                    (Some(a), None) => own_costs().any(|(cost, life)| judged(a, cost, life)),
+                };
+                option.looks = match a {
+                    Some(a) => a.looks(looks),
+                    None if looks => Looks::Payable,
+                    None => Looks::Unpayable,
+                };
                 options.push(option);
             }
         }

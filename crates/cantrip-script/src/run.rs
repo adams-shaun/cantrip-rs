@@ -1197,18 +1197,34 @@ impl<'s> Run<'s> {
                             bot(request.player)
                         ));
                     }
-                    if !self.refused_offered(action, *line, text, options)?.is_empty() {
+                    let short = match action.named("Mana") {
+                        None => false,
+                        Some(v) if v.trim().eq_ignore_ascii_case("short") => true,
+                        Some(v) => return fail(format!("line {line}: {text}: `Mana: {v}` - the only value is `Mana: short`")),
+                    };
+                    let cost_short = match action.named("Cost") {
+                        None => false,
+                        Some(v) if v.trim().eq_ignore_ascii_case("short") => true,
+                        Some(v) => return fail(format!("line {line}: {text}: `Cost: {v}` - the only value is `Cost: short`")),
+                    };
+                    // A play the rules let be begun is offered whatever it costs (the owner's decision of 2026-12-14): one that
+                    // can't be paid for is tried and cancelled. A refusal that says so (`Mana: short`, or `Cost: short` for a
+                    // part that isn't mana: a sacrifice, life, a tap) holds where it is offered and looks unpayable
+                    // (`ActionOption::looks`); any other, where it is not offered at all.
+                    let found = self.refused_offered(action, *line, text, options)?;
+                    if short || cost_short {
+                        if found.is_empty() {
+                            return fail(format!("line {line}: {text} says it can't be paid for, but it is not offered at all: a play the rules let be begun is offered whatever it costs, so it is not refused for its cost"));
+                        }
+                        if let Some(o) = found.iter().find(|o| o.looks.worth_trying()) {
+                            return fail(format!("line {line}: {text} says it can't be paid for, but it looks {:?}", o.looks));
+                        }
+                    } else if !found.is_empty() {
                         return fail(format!("line {line} says {text} must not be offered, but it is"));
                     }
-                    // Nothing is offered that the player could not pay for (CR 601.2g, 602.2b), so a refusal that holds only for
-                    // want of mana proves nothing of any other rule: one that does must say so (`Mana: short`), and is then
-                    // judged by it - not offered now, offered with mana to spare. Any other must still hold with mana to spare.
-                    if !matches!(action.verb, ScriptVerb::Play) {
-                        let short = match action.named("Mana") {
-                            None => false,
-                            Some(v) if v.trim().eq_ignore_ascii_case("short") => true,
-                            Some(v) => return fail(format!("line {line}: {text}: `Mana: {v}` - the only value is `Mana: short`")),
-                        };
+                    // A refusal that holds only for want of mana must say so (`Mana: short`), and is judged by it - looking
+                    // unpayable now, and payable with mana to spare. Any other must still hold with mana to spare.
+                    if !matches!(action.verb, ScriptVerb::Play) && !cost_short {
                         // Mana to spare changes affordability, not timing: after 601.2g the payer cannot activate
                         // another mana ability, even if it would be affordable with a larger pool.
                         let with_spare = match request.kind {
@@ -1216,15 +1232,15 @@ impl<'s> Run<'s> {
                             RequestKind::PayCosts { mana_abilities: false, .. } => Vec::new(),
                             _ => payment_mana_options_with_mana_to_spare(&self.game, request.player),
                         };
-                        let spare = !self.refused_offered(action, *line, text, &with_spare)?.is_empty();
-                        if spare && !short {
+                        let spare = self.refused_offered(action, *line, text, &with_spare)?;
+                        if short && !spare.iter().any(|o| o.looks.worth_trying()) {
+                            return fail(format!("line {line}: {text} says `Mana: short`, but it does not look payable even with mana to spare"));
+                        }
+                        if !short && !spare.is_empty() {
                             return fail(format!(
                                 "line {line}: {text} proves nothing: it is not offered only because {} cannot pay for it; give them the mana, or say `Mana: short` if the cost is what it tests",
                                 bot(request.player)
                             ));
-                        }
-                        if short && !spare {
-                            return fail(format!("line {line}: {text} says `Mana: short`, but it is not offered even with mana to spare"));
                         }
                     }
                 }
@@ -3839,7 +3855,10 @@ impl<'s> Run<'s> {
     }
 
     fn match_option(&self, step: &ActionStep, options: &[ActionOption]) -> R<Option<Answer>> {
-        let offered = self.offered(step, options, false)?;
+        let mut offered = self.offered(step, options, false)?;
+        // Every play the rules let be begun is offered whatever it costs: of several a line could name, those that look payable
+        // are taken first (`ActionOption::looks`), as a player would.
+        offered.sort_by_key(|o| !o.looks.worth_trying());
         let Some(first) = offered.first() else { return Ok(None) };
         let on_source: Vec<&ActionOption> = offered.iter().filter(|o| o.source == first.source).collect();
         let mut indices: Vec<u8> = on_source.iter().map(|o| o.index).collect();
