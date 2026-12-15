@@ -63,8 +63,9 @@ checked for sufficiency, not exhaustiveness:
   card needs nothing the client did not already do, and no browser scenario is owed. The tactical bot is never checked.
 
 A reviewer runs only what says something about the change: the card's scenarios and coverage (`corpus -- --card "Name"`, `python tools/maintenance/card-coverage.py "Name"`), and for shared code the
-change touched, the scenarios of the cards that call it, the unit tests of what changed (by module or test name) and
-the workspace type-check (`cargo check --profile checked --workspace --tests`) - nothing wider, except that a card adding or granting a static ability also
+change touched, the scenarios of the cards that call it, the unit tests of what changed (by module or test name - the `--lib` modules and the integration test files under
+`crates/*/tests/` that exercise it, by file: `--test <file>`; stage 3 of the payments redesign was ejected for 55 tests
+in those files that nobody had run) and the workspace type-check (`cargo check --profile checked --workspace --tests`) - nothing wider, except that a card adding or granting a static ability also
 runs the layer contract check (`cargo test --profile checked -p cantrip-script --test layer_pass_cases`; an effect that
 changes no characteristic by design, such as a granted attack cap, is listed in its `INERT` table with the reason).
 Never the whole corpus, a whole crate's suite or `test.cmd`: a PASS is queued, and the landing loop runs the full run
