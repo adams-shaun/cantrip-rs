@@ -131,14 +131,6 @@ pub(super) fn secret_type_of(cx: &Cx, source: ObjectId, by: Option<Linked>) -> O
     cx.s().secret_subtype(by.unwrap_or_else(|| cx.text_linked(source)))
 }
 
-/// The cards a cost discards: all of them, and those among them that pay an instruction naming a characteristic of the card
-/// ("discard a land card", CR 701.9c).
-#[derive(Default)]
-pub(crate) struct Discarding {
-    pub(super) cards: Vec<ObjectId>,
-    paying: Vec<ObjectId>,
-}
-
 /// Pays the exile part of a cost: the chosen cards, together. Returns the cards as they are in exile, new objects
 /// (CR 400.7).
 pub(crate) fn pay_exiles(cx: &mut Cx, chosen: &[ObjectId]) -> Vec<ObjectId> {
@@ -221,15 +213,6 @@ pub(crate) fn choose_permanents(cx: &mut Cx, player: PlayerId, source: ObjectId,
     Ok(all)
 }
 
-/// Pays the discard part of a cost: the chosen cards, together (CR 701.9). Those an instruction names by a characteristic
-/// ("Discard a creature card") can't be put into a hidden zone unrevealed (CR 701.9c, `ops::discard_paying`).
-pub(crate) fn pay_discards(cx: &mut Cx, chosen: &Discarding) {
-    if chosen.cards.is_empty() {
-        return;
-    }
-    ops::discard_paying(cx, &chosen.cards, &chosen.paying);
-}
-
 /// Whether `player` can still pay this much energy (CR 107.14) and life (CR 119.4) once the mana of the cost is paid: the
 /// mana abilities activated while paying it (CR 601.2g) may have spent energy or life the rest of the cost needs. `paid` is
 /// what the cost is paid for (`payable_life_for`).
@@ -279,27 +262,6 @@ pub(crate) fn confirm_hand_exiles(cx: &mut Cx, player: PlayerId, spell: ObjectId
     match cx.ask_core(player, ask, true)? {
         Answer::Cards(cards) => Ok(cards),
         _ => Err(Stop::Cancel),
-    }
-}
-
-/// The permanents a variable sacrifice may take, or the other cards in the graveyard an exile may take (CR 601.2h). `paid`
-/// is what the cost is paid for: a sacrifice a static ability forbids for it is no candidate (CR 101.2, `may_sacrifice_for`).
-pub(crate) fn variable_candidates(cx: &Cx, source: ObjectId, player: PlayerId, variable: VariableCost, _paid: Option<CostFor>, by: Option<Linked>) -> Vec<ObjectId> {
-    match variable {
-        VariableCost::ExileFromGraveyardWithTypes(_) => {
-            cx.s().zone(Zone::graveyard(player)).iter().copied().filter(|&c| c != source).collect()
-        }
-        VariableCost::ExileAnyNumber(spec) => {
-            let by = by.or_else(|| cx.resolving().map(|item| Query::linked(cx, item)));
-            let asker = Asker { instance: None, source, controller: player, by, spell: false };
-            (spec.candidates)(cx, &asker)
-        }
-        // Counters on the source, not objects.
-        VariableCost::RemoveAnyNumberOfCounters(_) => Vec::new(),
-        VariableCost::DiscardOneOrMore(filter) => {
-            let asker = Asker { instance: None, source, controller: player, by, spell: false };
-            cx.s().zone(Zone::hand(player)).iter().copied().filter(|&c| c != source && filter(cx, &asker, c)).collect()
-        }
     }
 }
 
@@ -357,95 +319,6 @@ fn graveyard_reach(cx: &Cx, player: PlayerId) -> u32 {
     zones.iter().flat_map(|&zone| cx.s().zone(zone).iter().copied()).map(|id| cards_represented(cx, player, id)).sum()
 }
 
-
-/// How many card types appear among these cards (CR 205.2a).
-pub(super) fn types_among(cx: &Cx, cards: &[ObjectId]) -> usize {
-    let mut seen = TypeSet::NONE;
-    for &c in cards {
-        for t in cx.chars(c).types.iter() {
-            seen = seen.with(t);
-        }
-    }
-    seen.iter().count()
-}
-
-/// Whether a variable cost could be paid at all: X may be zero, "one or more" needs one, and the exile needs enough types.
-pub(super) fn variable_payable(cx: &Cx, source: ObjectId, player: PlayerId, variable: VariableCost, paid: Option<CostFor>) -> bool {
-    match variable {
-        // X may be 0 (CR 107.3a).
-        VariableCost::RemoveAnyNumberOfCounters(_) => true,
-        VariableCost::DiscardOneOrMore(_) => !variable_candidates(cx, source, player, variable, paid, None).is_empty(),
-        VariableCost::ExileFromGraveyardWithTypes(n) => {
-            types_among(cx, &variable_candidates(cx, source, player, variable, paid, None)) >= n.max(1) as usize
-        }
-        VariableCost::ExileAnyNumber(spec) => {
-            let by = cx.resolving().map(|item| Query::linked(cx, item));
-            let asker = Asker { instance: None, source, controller: player, by, spell: false };
-            (spec.valid)(cx, &asker, &variable_candidates(cx, source, player, variable, paid, by))
-        }
-    }
-}
-
-pub(super) fn ask_cards(cx: &mut Cx, player: PlayerId, source: ObjectId, purpose: Purpose, cards: Vec<ObjectId>, count: usize, up_to: bool) -> R<Vec<ObjectId>> {
-    let ask = RequestKind::choose_cards(source, purpose, cards.clone(), cards, u32::try_from(count).unwrap_or(u32::MAX), up_to, "");
-    match cx.ask_core(player, ask, true)? {
-        Answer::Cards(cards) => Ok(cards),
-        _ => Err(Stop::Cancel),
-    }
-}
-
-/// What a variable cost takes, chosen as the cost is chosen (CR 601.2h): the cards to exile or the cards to discard. `paid`
-/// is what the cost is paid for (`variable_candidates`).
-/// None of `taken`, the cards another cost of the same payment discards or exiles, is a candidate (CR 601.2h, 118.3).
-pub(super) fn choose_variable_by(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, x: u32, paid: Option<CostFor>, taken: &[ObjectId], by: Option<Linked>) -> R<(Vec<ObjectId>, Vec<ObjectId>, Discarding)> {
-    let Some(variable) = cost.variable else { return Ok((Vec::new(), Vec::new(), Discarding::default())) };
-    let candidates: Vec<ObjectId> = variable_candidates(cx, source, player, variable, paid, by).into_iter().filter(|c| !taken.contains(c)).collect();
-    if let VariableCost::DiscardOneOrMore(_) = variable {
-        // The hand shown, the cards that pass the filter eligible, as many as the payer likes but one at least: none chosen
-        // gives the payment up. Each card pays an instruction that names a characteristic of it (CR 701.9c).
-        if candidates.is_empty() {
-            return Err(Stop::Cancel);
-        }
-        let hand = cx.s().zone(Zone::hand(player)).to_vec();
-        let n = count_u32(candidates.len());
-        let ask = RequestKind::choose_cards(source, Purpose::Discard, hand, candidates, n, true, "");
-        let Answer::Cards(cards) = cx.ask_core(player, ask, true)? else { return Err(Stop::Cancel) };
-        if cards.is_empty() {
-            return Err(Stop::Cancel);
-        }
-        return Ok((Vec::new(), Vec::new(), Discarding { paying: cards.clone(), cards }));
-    }
-    let (sacrifices, exiles) = choose_variable_permanents(cx, player, source, variable, candidates, x)?;
-    Ok((sacrifices, exiles, Discarding::default()))
-}
-
-/// `choose_variable`'s sacrifices and exiles.
-fn choose_variable_permanents(cx: &mut Cx, player: PlayerId, source: ObjectId, variable: VariableCost, candidates: Vec<ObjectId>, _x: u32) -> R<(Vec<ObjectId>, Vec<ObjectId>)> {
-    match variable {
-        // A discard is chosen by `choose_variable_by`.
-        VariableCost::DiscardOneOrMore(_) | VariableCost::RemoveAnyNumberOfCounters(_) => Ok((Vec::new(), Vec::new())),
-        VariableCost::ExileAnyNumber(spec) => {
-            let by = cx.resolving().map(|item| Query::linked(cx, item));
-            let asker = Asker { instance: None, source, controller: player, by, spell: false };
-            let count = candidates.len();
-            let chosen = if count == 0 { Vec::new() } else { ask_cards(cx, player, source, Purpose::ExileToPay, candidates, count, true)? };
-            if !(spec.valid)(cx, &asker, &chosen) { return Err(Stop::Cancel); }
-            Ok((Vec::new(), chosen))
-        }
-        VariableCost::ExileFromGraveyardWithTypes(n) => {
-            if types_among(cx, &candidates) < n.max(1) as usize {
-                return Err(Stop::Cancel);
-            }
-            let count = candidates.len();
-            let chosen = ask_cards(cx, player, source, Purpose::ExileToPay, candidates, count, true)?;
-            // A choice covering too few card types does not pay: the announcement is rewound.
-            if types_among(cx, &chosen) < n.max(1) as usize {
-                return Err(Stop::Cancel);
-            }
-            Ok((Vec::new(), chosen))
-        }
-    }
-}
 
 /// Pays a part of a cost with the permanents `player` chose (`Game::pay_with_permanents`): as one event, and only where `player`
 /// still controls every one of them. Those paid: each one whose new object this very move made (a replacement's destination

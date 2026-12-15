@@ -59,8 +59,8 @@ pub fn may_pay_cumulative_upkeep(cx: &mut Cx, payer: PlayerId, source: ObjectId,
     Ok(pay_during_resolution(cx, payer, source, subject, cost, question, x, ANY_X, None, Paying::CumulativeUpkeep)?.is_some())
 }
 
-/// `may_pay` for a cost whose variable part's size the payer sets as they pay it (`VariableCost::DiscardOneOrMore`): how many
-/// it took, or `None` declined.
+/// `may_pay` for a cost of one part whose size the payer sets as they pay it (`pay::chosen::DISCARD_ONE_OR_MORE`): how many
+/// objects it took (`pay_resolution_cost`), or `None` declined.
 pub fn may_pay_counted(cx: &mut Cx, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: &Cost, question: &'static Question) -> R<Option<u32>> {
     pay_during_resolution(cx, payer, source, subject, cost, question, None, ANY_X, None, resolving(cost))
 }
@@ -365,7 +365,7 @@ fn pay_during_resolution_inner(
             ActionKind::PayCost => {
                 let (mark, log_mark, asked, since) = (cx.s().mark(), cx.g.log.len(), cx.cursor, crate::takeback::action_begins(cx.g));
                 match pay_announced(cx, payer, source, with, cost, total, life, x.unwrap_or(0), purpose) {
-                    // Without an X, what was paid is how many the variable part took (`may_pay_counted`), if it has one.
+                    // Without an X, what was paid is how many objects its parts took (`may_pay_counted`).
                     Ok(taken) => {
                         crate::takeback::finished(cx.g, since);
                         return Ok(Some(x.unwrap_or(taken)));
@@ -406,7 +406,7 @@ fn pay_announced(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[ObjectI
 /// Chooses what the parts of a resolution's cost other than mana and life take, then pays the whole (CR 118.3, 601.2h):
 /// the mana from the pool, the life, and each other part as an activated ability's cost pays it (`activate`). `x` is the
 /// X paid, for a "sacrifice X" part. `with`: the other objects its "exile it" exiles with the source (`may_pay_exiling`). How
-/// many the variable part took ("discard one or more"), 0 for none.
+/// many objects its parts took ("discard one or more", "exile any number of tokens"), read from the payment's receipts.
 /// `symbol_life`: the symbols of `total`'s mana announced to be paid with life rather than mana, already taken out of it
 /// (`announce_symbol_life`), their life paid with the mana.
 #[allow(clippy::too_many_arguments)]
@@ -424,14 +424,15 @@ pub(super) fn pay_resolution_cost(cx: &mut Cx, payer: PlayerId, source: ObjectId
     cx.record(Event::ResolutionPaymentBegan { payment, source, payer, resolving });
     let mut later = Deferred::default();
     let scope = PaymentScope::Resolution { payment, asker: asking(cx, payer, source) };
-    let paid = pay_scheduled_costs(cx, &Bill { life: extra_life, x, ..Bill::of(payer, source, scope, cost, total, &helpers) }, &mut later)?;
+    pay_scheduled_costs(cx, &Bill { life: extra_life, x, ..Bill::of(payer, source, scope, cost, total, &helpers) }, &mut later)?;
     // The payment is committed: what it chose from a hidden zone is carried out now.
     commit(cx, &mut later)?;
     // A payer who left the game at a question of it (CR 104.3a) has not paid it (CR 800.4f).
     if !cx.s().in_game(payer) {
         return Err(Stop::Cancel);
     }
-    Ok(paid.variable.unwrap_or(0))
+    let history = Query::history(cx);
+    Ok(count_u32(cost.parts.iter().enumerate().map(|(place, _)| history.resolution_cost_objects(payment, 0, CostPart::Part(place)).count()).sum()))
 }
 
 /// What a cost of `source`'s paid by `payer` as a spell or ability resolves is asked as: that spell or ability, where it is
@@ -470,8 +471,7 @@ fn resolution_rest_payable(cx: &Cx, payer: PlayerId, source: ObjectId, with: &[O
     // Tales's ruling), as a sacrifice can't (`may_sacrifice_for`). Discarding an empty hand discards nothing.
     let discards = cost.discards_self()
         || cost.parts.discards() > 0
-        || (cost.parts.discards_hand() && !cx.s().zone(Zone::hand(payer)).is_empty())
-        || matches!(cost.variable, Some(VariableCost::DiscardOneOrMore(_)));
+        || (cost.parts.discards_hand() && !cx.s().zone(Zone::hand(payer)).is_empty());
     if discards && !resolution_may_cause(cx, payer, CauseKind::Discard) {
         return false;
     }

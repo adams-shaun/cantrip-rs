@@ -1,7 +1,8 @@
 # Nethergoyf's escape cost exiles any number of other cards from its owner's graveyard with four or more card types among
 # them. Wheel of Fortune discards a Nethergoyf, Lightning Bolt (instant), Ponder (sorcery), Fabled Passage (land) and
-# Black Lotus (artifact); next turn Nethergoyf escapes from the graveyard, exiling the four others. Only the Wheel
-# (a sorcery) is left in the graveyard, so it is a 1/2.
+# Black Lotus (artifact); next turn Nethergoyf escapes from the graveyard. Four cards with three card types among them (the
+# Bolt, Ponder, the Wheel and the Passage: card types, not cards) don't pay it, and the cast is taken back (CR 601.2h,
+# 734.1); cast again, it exiles the four others. Only the Wheel (a sorcery) is left in the graveyard, so it is a 1/2.
 
 [Bot1 Deck]
 Wheel of Fortune
@@ -35,6 +36,11 @@ Bot1.Hand.Island.Play
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Island#1.Activate
+Bot1.Graveyard.Nethergoyf.Cast(Ability: Escape)
+Bot1.Choose(Lightning Bolt; Ponder; Wheel of Fortune; Fabled Passage)
+? Stack.Count = 0
+? Exile.Count = 0
+? Bot1.Graveyard.Count = 6
 Bot1.Graveyard.Nethergoyf.Cast(Ability: Escape)
 Bot1.Choose(Lightning Bolt; Ponder; Fabled Passage; Black Lotus)
 Bot1.Pass

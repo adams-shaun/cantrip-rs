@@ -35,13 +35,27 @@ fn linked_tokens(q: &dyn Query, asker: &Asker) -> Vec<ObjectId> {
     let creator = AbilityRef { card: q.card_id(&CARD), index: 0 };
     q.history().tokens_created_by(by, creator).filter(|&id| q.state().battlefield().contains(&id)).collect()
 }
-fn any_tokens(_: &dyn Query, _: &Asker, _: &[ObjectId]) -> bool { true }
-static EXILE_SELECTION: ExileSelection = ExileSelection { candidates: linked_tokens, valid: any_tokens };
+/// "Exile any number of tokens created with this creature" (CR 118.12): the linked creation ability's original tokens still on
+/// the battlefield, irrespective of their controller (CR 607.2c, 607.5), as many as the payer chooses, none included.
+static EXILE_TOKENS: pay::PayRule = pay::PayRule {
+    does: pay::Does::new(pay::Act::Remove, pay::Zones::BATTLEFIELD, pay::Zones::EXILE),
+    takes: |q, p| {
+        let from = p.others(linked_tokens(q, &p.asker));
+        let rule = select::Selection::new(select::Count::UpTo(u32::try_from(from.len()).unwrap_or(u32::MAX)));
+        pay::Take { from, rule, slots: Vec::new() }
+    },
+    pay: |g, _, chosen| {
+        if !chosen.is_empty() {
+            g.exile_all(chosen);
+        }
+        Ok(Some(chosen.to_vec()))
+    },
+    words: |_, _| "Exile any number of tokens created with this creature".into(),
+    ..pay::PayRule::NOTHING
+};
 
-/// The linked creation ability's original tokens, irrespective of their controller (CR 607.2c, 607.5).
 fn reclaim(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    let cost = Cost { variable: Some(VariableCost::ExileAnyNumber(&EXILE_SELECTION)), ..Cost::NONE };
-    if let Some(n) = g.may_pay_counted(item.controller, item.object, item.object, cost, &EXILE)? {
+    if let Some(n) = g.may_pay_counted(item.controller, item.object, item.object, part(&EXILE_TOKENS, 0), &EXILE)? {
         g.end_sentence();
         // Each eligible token has a zone-change record and a provenance record. Within the
         // native u32 history-serial domain their count fits the i32 counter-placement domain.

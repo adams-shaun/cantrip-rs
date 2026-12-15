@@ -267,6 +267,19 @@ fn a_discard_of_mana_value_x_waits_for_the_commit() {
     assert!(b.moved(three) && !b.moved(b.hand[0]), "the card of mana value 3 is discarded at the commit");
 }
 
+/// RX-9, CR 734.1: "Discard one or more [cards]" (Loamcrafter Faun's, `pay::chosen::DISCARD_ONE_OR_MORE`) discards the cards
+/// chosen as the action is committed, as any discard of a hand does: a payment given up has shown nothing.
+#[test]
+fn a_discard_of_one_or_more_waits_for_the_commit() {
+    let mut b = board(&BLANK, &[], &[], &[&ONE, &THREE, &LAND]);
+    let (one, three) = (b.hand[0], b.hand[1]);
+    b.answers(vec![Answer::Cards(vec![one, three])]);
+    let mut later = b.pay(&discard_one_or_more(any_creature)).expect("paid");
+    assert!(!b.moved(one) && !b.moved(three), "still in the hand");
+    commit(&mut cx(&mut b.g), &mut later).expect("committed");
+    assert!(b.moved(one) && b.moved(three) && !b.moved(b.hand[2]), "both creature cards are discarded at the commit");
+}
+
 /// A card of the library is hidden too, though nothing is chosen: it is moved at the commit.
 #[test]
 fn a_part_that_takes_from_the_library_waits_for_the_commit() {

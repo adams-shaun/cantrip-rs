@@ -88,6 +88,12 @@ pub const fn sacrifice_one_or_more(filter: ObjectFilter) -> Cost {
     Cost { parts: crate::pay::PayParts::one_filtered(&crate::pay::chosen::SACRIFICE_ONE_OR_MORE, 1, filter), ..Cost::NONE }
 }
 
+/// "Discard one or more [kind of] cards" with nothing announced: as many as the payer chooses as the cost is paid, one at least
+/// (`pay::chosen::DISCARD_ONE_OR_MORE`: Loamcrafter Faun's).
+pub const fn discard_one_or_more(filter: ObjectFilter) -> Cost {
+    Cost { parts: crate::pay::PayParts::one_filtered(&crate::pay::chosen::DISCARD_ONE_OR_MORE, 1, filter), ..Cost::NONE }
+}
+
 /// "Return N [permanents] you control to their owner's hand".
 pub const fn return_to_hand(n: u32, filter: ObjectFilter) -> Cost {
     Cost::return_to_hand(n, filter)

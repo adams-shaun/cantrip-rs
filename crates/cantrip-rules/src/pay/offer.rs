@@ -17,7 +17,6 @@ use crate::pay::parts::{
     group_allows, life_fixed, life_restricted,
     measured_most_now, parts_of, payable_life_for, pays_permanents,
     permanent_allowed, permanent_parts, secret_type_of,
-    variable_payable,
 };
 use crate::pay::window::{mana_ability_options_as, ManaWindow};
 use crate::permissions::{exile_casts_of, granted_ways_of, own_zone_casts, spell_alternatives_of};
@@ -338,7 +337,8 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
         let hand = cx.s().zone(Zone::hand(controller)).iter().filter(|&&c| c != source).count();
         cost_parts.iter().map(|part| {
             let mut n = part.parts.chosen_discards() as usize;
-            if let Some(VariableCost::DiscardOneOrMore(_)) = part.variable {
+            // As many as the payer chooses ("discard one or more"): the whole hand at most.
+            if part.parts.iter().any(|p| p.rule.does.discards() && p.rule.does.what == What::Chosen && !p.rule.does.counts && !p.x) {
                 n = hand;
             }
             if part.parts.discards_hand() { n = hand; }
@@ -387,16 +387,6 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
             || cost.discards_self()
             || cost.exiles_self()
             || cost.returns_self())
-    {
-        return false;
-    }
-    if let Some(variable) = cost.variable
-        && !variable_payable(cx, source, controller, variable, paid)
-        && !match variable {
-            VariableCost::ExileFromGraveyardWithTypes(_) => fed().graveyard_may_grow(),
-            VariableCost::DiscardOneOrMore(_) => fed().hand_may_grow(),
-            _ => false,
-        }
     {
         return false;
     }

@@ -1017,29 +1017,10 @@ pub struct ExileFromHandForLess {
 /// A cost part whose size is the payer's to set, chosen as the cost is chosen.
 #[derive(Clone, Copy)]
 pub enum VariableCost {
-    /// Exile any number of other cards from your graveyard with this many card types or more among them (CR 205.2a):
-    /// Nethergoyf's escape.
-    ExileFromGraveyardWithTypes(u8),
-    /// Discard one or more cards from your hand that pass the filter, as many as the payer chooses as they pay (CR 701.9):
-    /// Loamcrafter Faun's "you may discard one or more land cards" (`Game::may_pay_counted`, which says how many). The
-    /// filter names a characteristic of the cards (CR 701.9c), so none of them is put into a hidden zone unrevealed.
-    DiscardOneOrMore(ObjectFilter),
-    /// An optional resolving cost exiling any selected set from supplied candidates (CR 118.11, 118.12).
-    ExileAnyNumber(&'static ExileSelection),
     /// An activated ability's "Remove any number of [kind] counters from this permanent" (CR 118.3, 602.2b): how many is
     /// announced as the ability is activated, up to the counters there are, and is the ability's X (`StackItem::x`), which
     /// its effect reads as "that many" (CR 107.3). The Astonishing Ant-Man.
     RemoveAnyNumberOfCounters(CounterKind),
-}
-
-/// Candidate and complete-set rules for a resolving exile cost (CR 118.11, 118.12). Tetravus supplies its linked
-/// battlefield tokens; Winter, Cynical Opportunist supplies its graveyard cards and four-type set requirement. The
-/// payment procedure is the same for either; the candidate and set rules differ. `valid` must be upward-closed: if any
-/// subset can pay, the full candidate set can pay, so offerability can be checked before the choice.
-#[derive(Clone, Copy)]
-pub struct ExileSelection {
-    pub candidates: fn(&dyn Query, &Asker) -> Vec<ObjectId>,
-    pub valid: fn(&dyn Query, &Asker, &[ObjectId]) -> bool,
 }
 
 impl VariableCost {
@@ -1049,7 +1030,6 @@ impl VariableCost {
     pub const fn governs(&self) -> &'static str {
         match self {
             VariableCost::RemoveAnyNumberOfCounters(_) => "the number of counters you remove",
-            _ => "",
         }
     }
 }

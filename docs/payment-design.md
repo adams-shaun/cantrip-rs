@@ -576,7 +576,15 @@ tests can be written in parallel beforehand.
      are read from its costs as they stand (`add_extra_totals` leaves the chosen permanents out), its X up to
      `parts::spell_measured_most`. A measured part at X = 0 is no step. `VariableCost::TapX`, `SacrificeX`,
      `SacrificeOneOrMore`, `SacrificeAnyNumber` and `SacrificeWithPowerX`, `Bill::sacrificed_any_number`, `tap_x_candidates`,
-     `power_at_least`, `variable_most` and their readers are gone.
+     `power_at_least`, `variable_most` and their readers are gone. **Cards of as many as the payer chooses built
+     (2026-12-15):** Loamcrafter Faun's "discard one or more land cards" is `chosen::DISCARD_ONE_OR_MORE`
+     (`discard_one_or_more`), a discard as any (RX-9, Tamiyo's ban, from `does`); Nethergoyf's escape exile "with four or more
+     card types among them" is `escape`'s own rule (`way_by_types`), the types read as the cards are exiled, a choice short of
+     them refused; Tetravus's "exile any number of tokens created with this creature" is a rule in its file. Each is one
+     question as before. `Game::may_pay_counted` counts the payment's receipts (`resolution_cost_objects`), where it read
+     `Paid::variable`. `VariableCost::ExileFromGraveyardWithTypes`, `DiscardOneOrMore` and `ExileAnyNumber`, `ExileSelection`,
+     `SpellPayment::Variable`, `Later::Variable`, `CostPart::Variable`, `Paid::variable`, `variable_candidates`,
+     `variable_payable`, `choose_variable_by` and `Discarding` are gone.
    - d. What pays for mana or lowers the total: convoke's family, delve, emerge's family.
 
 **5. One list of ways** (`cast/ways.rs`, its readers). Any time after 1, beside 2-4: they meet

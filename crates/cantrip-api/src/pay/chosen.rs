@@ -173,6 +173,27 @@ pub static DISCARD: PayRule = PayRule {
     ..PayRule::NOTHING
 };
 
+/// "Discard one or more [kind of] cards" (CR 701.9) with nothing announced: as many of the payer's hand, the source apart, that
+/// pass the filter as they choose as they pay, one at least, which its number says (`PayPart::n`, 1); the whole hand shown with
+/// them. Loamcrafter Faun's "you may discard one or more land cards" (`Game::may_pay_counted`, which says how many). One that
+/// names a characteristic of the cards puts none of them into a hidden zone unrevealed (CR 701.9c), and each is shown only as
+/// the action is committed (RX-9: the core's, from `does`). None a resolving spell can't cause the payer to discard. A choice of
+/// none pays nothing.
+pub static DISCARD_ONE_OR_MORE: PayRule = PayRule {
+    does: Does::new(Act::Remove, Zones::HAND, Zones::GRAVEYARD),
+    takes: |q, p| {
+        let from = p.hand(q);
+        let eligible: Vec<ObjectId> = from.iter().copied().filter(|&c| p.passes(q, c)).collect();
+        let mut rule = Selection::new(Count::UpTo(u32::try_from(eligible.len()).unwrap_or(u32::MAX)));
+        rule.among = (eligible != from).then_some(eligible);
+        Take { from, rule, slots: Vec::new() }
+    },
+    able: |q, p| p.hand(q).iter().filter(|&&c| p.passes(q, c)).count() >= p.n as usize,
+    pay: |g, p, chosen| if chosen.len() < p.n as usize { Ok(None) } else { discard_them(g, p, chosen) },
+    words: |_, _| "Discard one or more cards".into(),
+    ..PayRule::NOTHING
+};
+
 /// "Discard N cards at random" (CR 701.9b): that many of the payer's hand, the source apart, which the core takes at random
 /// with nothing asked, after every other part (CR 601.2h).
 pub static DISCARD_AT_RANDOM: PayRule = PayRule {

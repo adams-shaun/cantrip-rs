@@ -2669,9 +2669,10 @@ pub trait Game: Query {
     fn may_pay_x(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: crate::card::Cost, x: crate::card::PayX, question: &'static Question) -> Result<Option<u32>, Suspend>;
     /// `may_pay_x` whose words are chosen afresh each time the payment asks, as `may_pay_worded`'s are.
     fn may_pay_x_worded(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: crate::card::Cost, x: crate::card::PayX, wording: Wording) -> Result<Option<u32>, Suspend>;
-    /// `may_pay` for a cost with a part whose size the payer sets as they pay it ("you may discard one or more land cards",
-    /// `VariableCost::DiscardOneOrMore`): how many that part took, or `None` when the payer declined - the "that many" of a
-    /// reflexive "when you do" (CR 603.12, `reflexive_trigger_counted`).
+    /// `may_pay` for a cost of one part whose size the payer sets as they pay it ("you may discard one or more land cards",
+    /// `pay::chosen::DISCARD_ONE_OR_MORE`; "you may exile any number of tokens"): how many objects it took, read from the
+    /// payment's receipts, or `None` when the payer declined - the "that many" of a reflexive "when you do" (CR 603.12,
+    /// `reflexive_trigger_counted`).
     fn may_pay_counted(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: crate::card::Cost, question: &'static Question) -> Result<Option<u32>, Suspend>;
     /// "You may pay [mana] up to `most` times" (`ANY_NUMBER_OF_TIMES`: "any number of times") as the effect resolves (CR
     /// 118.12, 608.2d): one payment whose number the payer chooses as they pay it, from 1 up to `most`, in one question that
