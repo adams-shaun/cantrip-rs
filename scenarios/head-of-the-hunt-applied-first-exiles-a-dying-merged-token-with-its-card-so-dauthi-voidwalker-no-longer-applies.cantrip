@@ -1,0 +1,58 @@
+# A merged permanent that is a token, Cubwarden's card under one of Esika's Chariot's Cat tokens, dies with Bot2's Head of the Hunt
+# and Dauthi Voidwalker out. Bot1, whose creature it is, chooses which applies first (CR 616.1), and applies Head of the Hunt: it
+# exiles the creature instead, and applied to the merged permanent it is applied to all its components (CR 731.3d), so the
+# Cubwarden card is exiled with the token. No card is put into a graveyard any more, and Dauthi Voidwalker no longer applies
+# (CR 616.1f): no void counter on Cubwarden, and one Wolf.
+
+[Bot1 Deck]
+Mox Pearl
+Black Lotus x3
+Esika's Chariot
+Cubwarden
+Island x20
+
+[Bot2 Deck]
+Mox Ruby
+Black Lotus x2
+Head of the Hunt
+Dauthi Voidwalker
+Lightning Bolt
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Esika's Chariot.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Black Lotus#1.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Head of the Hunt.Cast
+Bot2.Pass
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Dauthi Voidwalker.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Cubwarden.Cast(Cat Token; Ability: Mutate)
+Bot1.Pass
+Bot1.Modes(2)
+Bot1.Pass
+[T4 Bot2.Main1]
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Cat Token#1)
+Bot2.Pass
+Bot1.Pass
+Bot1.Replace(Head of the Hunt)
+[T4 Bot2.Main2]
+
+[Expect]
+Bot1.Exile.Cubwarden.Power = 3
+Bot1.Exile.Cubwarden.Counters.Void = (absent)
+Bot2.Battlefield = Dauthi Voidwalker; Head of the Hunt; Mox Ruby; Wolf Token

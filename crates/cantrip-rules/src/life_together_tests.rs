@@ -1888,26 +1888,42 @@ fn mixed_merged_token_card_component_replacements_follow_apnap() {
     assert_eq!(g.pending().unwrap().player, LAST);
 }
 
+/// CR 616.1, 731.3d-e: a merged token about to be destroyed, a regeneration shield on it and effects for cards alone on its card
+/// component: its controller chooses among them all. Whichever applies first, the regeneration replaces the destruction, the
+/// permanent never leaves, and its card component is not moved: nothing is exiled.
 #[test]
-fn mixed_merged_token_regeneration_never_asks_card_component_replacements() {
-    let mut g = game();
-    put(&mut g, &DOUBLER, ACTIVE); put(&mut g, &DOUBLER, ACTIVE);
-    put(&mut g, &CARD_COMPONENT_EXILER, ACTIVE); put(&mut g, &CARD_COMPONENT_EXILER, ACTIVE);
-    let land = merged_token_land(&mut g, ACTIVE);
-    cantrip_api::Game::add_effect(&mut cx(&mut g), land, land, EffectKind::RegenerationShield, Duration::EndOfTurn);
-    let card = g.cards.id_of(&MIXED_PAYMENT);
-    let source = g.state.push_obj(Obj::new(card, ACTIVE, Zone::STACK));
-    g.state.zone_push(Zone::STACK, source);
-    g.state.stack_push(crate::actions::stack_item(StackKind::Spell, source, AbilityRef::spell(card), ACTIVE, &[]));
-    let serial = g.state.stack.last().unwrap().serial;
-    g.state.frame_push(Frame::new(FrameKind::Resolve { serial }));
-    g.run();
-    let request = g.pending().cloned().expect("life replacement choice");
-    assert_eq!(request.player, LAST, "no choice for a component whose parent regenerates");
-    g.answer(request.id, LAST, Answer::Index(0)).unwrap();
-    g.run();
-    assert_eq!(g.state.obj(land).zone, Zone::BATTLEFIELD);
-    assert!(g.state.zone(Zone::exile(ACTIVE)).is_empty());
+fn mixed_merged_token_regeneration_keeps_its_card_component_whatever_applies_first() {
+    for first in [0, 1] {
+        let mut g = game();
+        put(&mut g, &DOUBLER, ACTIVE); put(&mut g, &DOUBLER, ACTIVE);
+        put(&mut g, &CARD_COMPONENT_EXILER, ACTIVE); put(&mut g, &CARD_COMPONENT_EXILER, ACTIVE);
+        let land = merged_token_land(&mut g, ACTIVE);
+        cantrip_api::Game::add_effect(&mut cx(&mut g), land, land, EffectKind::RegenerationShield, Duration::EndOfTurn);
+        let card = g.cards.id_of(&MIXED_PAYMENT);
+        let source = g.state.push_obj(Obj::new(card, ACTIVE, Zone::STACK));
+        g.state.zone_push(Zone::STACK, source);
+        g.state.stack_push(crate::actions::stack_item(StackKind::Spell, source, AbilityRef::spell(card), ACTIVE, &[]));
+        let serial = g.state.stack.last().unwrap().serial;
+        g.state.frame_push(Frame::new(FrameKind::Resolve { serial }));
+        g.run();
+        let request = g.pending().cloned().expect("the token's controller's choice");
+        assert_eq!(request.player, ACTIVE, "the regeneration and the effects for cards alone are one choice");
+        assert!(matches!(&request.kind, RequestKind::ChooseReplacement { subject: Some(id), .. } if *id == land));
+        g.answer(request.id, ACTIVE, Answer::Index(first)).unwrap();
+        g.run();
+        // An exiler applied first leaves the regeneration and the other exiler, which still applies to the card component.
+        while let Some(request) = g.pending().cloned().filter(|r| r.player == ACTIVE) {
+            assert!(matches!(&request.kind, RequestKind::ChooseReplacement { subject: Some(id), .. } if *id == land));
+            g.answer(request.id, ACTIVE, Answer::Index(0)).unwrap();
+            g.run();
+        }
+        let request = g.pending().cloned().expect("life replacement choice");
+        assert_eq!(request.player, LAST);
+        g.answer(request.id, LAST, Answer::Index(0)).unwrap();
+        g.run();
+        assert_eq!(g.state.obj(land).zone, Zone::BATTLEFIELD);
+        assert!(g.state.zone(Zone::exile(ACTIVE)).is_empty());
+    }
 }
 
 #[test]

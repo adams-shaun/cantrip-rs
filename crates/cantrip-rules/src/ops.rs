@@ -446,8 +446,7 @@ fn move_together_entering_moves(
         let mut proposals: Vec<Proposal> = moves.iter().map(|m| {
             Proposal::ZoneChange(moving_proposal(cx, *m, m.reason.unwrap_or(reason)).1)
         }).collect();
-        // A merged token's physical cards have their own card-only replacement pass (CR 731.3e), but only if the
-        // parent permanent's move survives regeneration and other prevention.
+        // A merged token's cards are judged with its move, by the effects for cards alone (CR 731.3d-e), and move only if it does.
         let mut component_indices = vec![None; moves.len()];
         let mut dependencies = Vec::new();
         for (parent, m) in moves.iter().enumerate() {
@@ -506,6 +505,9 @@ fn move_together_entering_moves(
         let requested_to = proposed.to;
         // A permanent entering is judged as it would exist on the battlefield (CR 614.12), and its own replacements are
         // ordered with the others (CR 616.1). One its own replacement sent elsewhere instead does not enter at all.
+        // A merged permanent that is a token, cards among its components, leaving the battlefield: its move and its card
+        // components' are judged together (CR 731.3d-e, `replace::mixed_life_and_zone`).
+        let mut cards_judged = None;
         let change = if let Some((proposals, _, _)) = mixed.as_mut() {
             match proposals[move_index] {
                 Proposal::ZoneChange(z) => z,
@@ -516,6 +518,16 @@ fn move_together_entering_moves(
                 Some(mut e) => {
                     let change = entry_replacements(cx, &mut e, proposed);
                     m.entering = Some(e).filter(|_| change.to.is(ZoneKind::Battlefield) && e.instead.is_none());
+                    change
+                }
+                None if (from.is(ZoneKind::Battlefield) || from.is(ZoneKind::PhasedOut))
+                    && old.token
+                    && crate::merge::components(cx, m.id).is_some_and(|all| all.iter().any(|c| !c.token)) =>
+                {
+                    let mut pair = [Proposal::ZoneChange(proposed), Proposal::ZoneChange(ZoneChange { is_card: true, ..proposed })];
+                    replace::mixed_life_and_zone(cx, &mut pair, &[(1, 0)], &[]);
+                    let [Proposal::ZoneChange(change), Proposal::ZoneChange(cards)] = pair else { unreachable!("move proposals") };
+                    cards_judged = Some(cards);
                     change
                 }
                 None => replace::zone_change(cx, proposed),
@@ -550,16 +562,14 @@ fn move_together_entering_moves(
         let madness = change.madness && to.is(ZoneKind::Exile);
         // A merged permanent leaving the battlefield (CR 731.3): one permanent leaves, and each of its components goes to the
         // zone it goes to (CR 731.3d) - but a token one, whose components that are cards a replacement effect for cards alone
-        // moves instead (CR 731.3e), judged as the move would be of a card.
+        // moves instead (CR 731.3e), judged as the move would be of a card. Where none does, they go as the permanent does.
         let components = if from.is(ZoneKind::Battlefield) || from.is(ZoneKind::PhasedOut) { crate::merge::components(cx, m.id) } else { None };
         let components = components.map(|all| {
+            // Judged with the permanent's move, they go as it does until an effect for cards alone moves them.
             let card_move = (old.token && all.iter().any(|c| !c.token)).then(|| {
-                if let Some((proposals, indices, _)) = &mixed {
+                mixed.as_ref().and_then(|(proposals, indices, _)| {
                     indices[move_index].and_then(|at| match proposals[at] { Proposal::ZoneChange(z) => Some(z), _ => None })
-                        .unwrap_or_else(|| replace::zone_change(cx, ZoneChange { is_card: true, ..proposed }))
-                } else {
-                    replace::zone_change(cx, ZoneChange { is_card: true, ..proposed })
-                }
+                }).or(cards_judged).unwrap_or(ZoneChange { is_card: true, ..change })
             });
             (all, card_move.filter(|z| !(z.regenerated || z.shielded || z.replaced)))
         });

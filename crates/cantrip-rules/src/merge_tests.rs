@@ -872,26 +872,35 @@ fn a_card_only_replacement_moves_only_the_card_components_of_a_token_merged_perm
     assert_eq!(died, 1, "one permanent died");
 }
 
-/// CR 731.3e: where one effect sends a merged token to exile and another, for cards alone, its card component, both are exiled and
-/// each as its own effect has it (Rest in Peace beside Dauthi Voidwalker): the void counter and the link are the card's alone.
+/// CR 731.3d-e, 616.1: where one effect sends a merged token to exile and another, for cards alone, its card component (Rest in
+/// Peace beside Dauthi Voidwalker), the token's controller chooses which applies first, among both. The one for tokens first
+/// applies to the merged permanent and so to all its components, and the card is exiled by it: the one for cards no longer
+/// applies, and the card has no void counter (CR 616.1f). The one for cards first moves the card component, with its void
+/// counter and its link, and the token is exiled by the other.
 #[test]
-fn a_card_component_goes_to_the_same_zone_as_the_token_as_its_own_replacement_sends_it() {
-    let mut g = game();
-    let void = put(&mut g, &VOID, THEM, Zone::BATTLEFIELD);
-    put(&mut g, &REST, THEM, Zone::BATTLEFIELD);
-    let cat_card = g.cards.id_of(&CAT);
-    let cat = cantrip_api::Game::create_tokens(&mut cx(&mut g), cat_card, YOU, 1, false).expect("nothing is asked")[0];
-    let beast = put(&mut g, &BEAST, YOU, Zone::hand(YOU));
-    add(&mut g, Mana::G, 2);
-    cast_mutating(&mut g, beast, cat);
-    resolve_all(&mut g, false);
-    let gone = cantrip_api::Game::sacrifice(&mut cx(&mut g), YOU, &[cat]).into_objects();
-    assert_eq!(gone.len(), 2, "both components moved");
-    for c in gone {
-        let o = g.state.obj(c);
-        assert!(o.zone.is(ZoneKind::Exile));
-        assert_eq!(o.counters(CounterKind::Void), !o.token as i32, "the void counter is the card's");
-        assert_eq!(o.exiled.is_some_and(|l| l.by == void), !o.token, "so is being exiled with the Void (CR 607.2b)");
+fn a_card_component_goes_where_the_effect_applied_first_sends_it_the_tokens_or_its_own() {
+    for (answer, cards_first) in [(0, false), (1, true)] {
+        let mut g = game();
+        let void = put(&mut g, &VOID, THEM, Zone::BATTLEFIELD);
+        put(&mut g, &REST, THEM, Zone::BATTLEFIELD);
+        let cat_card = g.cards.id_of(&CAT);
+        let cat = cantrip_api::Game::create_tokens(&mut cx(&mut g), cat_card, YOU, 1, false).expect("nothing is asked")[0];
+        let beast = put(&mut g, &BEAST, YOU, Zone::hand(YOU));
+        add(&mut g, Mana::G, 2);
+        cast_mutating(&mut g, beast, cat);
+        resolve_all(&mut g, false);
+        let frame = g.state.agenda.len() - 1;
+        g.state.update_frame(frame, |f| f.answers = vec![(Some(YOU), Answer::Index(answer))]);
+        let mut c = Cx { frame, ..cx(&mut g) };
+        let gone = cantrip_api::Game::sacrifice(&mut c, YOU, &[cat]).into_objects();
+        assert_eq!(gone.len(), 2, "both components moved");
+        for id in gone {
+            let o = g.state.obj(id);
+            assert!(o.zone.is(ZoneKind::Exile));
+            let voided = cards_first && !o.token;
+            assert_eq!(o.counters(CounterKind::Void), voided as i32, "the void counter is the card's, if its effect applied first");
+            assert_eq!(o.exiled.is_some_and(|l| l.by == void), voided, "and so is being exiled with the Void (CR 607.2b)");
+        }
     }
 }
 

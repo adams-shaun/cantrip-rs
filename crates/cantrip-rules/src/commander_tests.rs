@@ -105,6 +105,11 @@ fn spell_copies_do_not_inherit_commander_identity() {
 }
 
 fn merged_commander_game(answer: Answer) -> (Game, ObjectId, ObjectId) {
+    merged_commander_game_topped(answer, false)
+}
+
+/// The commander under a merged permanent whose topmost component is a card, or, `token_top`, a token.
+fn merged_commander_game_topped(answer: Answer, token_top: bool) -> (Game, ObjectId, ObjectId) {
     let mut game = game();
     game.state.frame_push(Frame::new(FrameKind::Priority));
     let commander = game.state.zone(Zone::COMMAND)[0];
@@ -115,7 +120,7 @@ fn merged_commander_game(answer: Answer) -> (Game, ObjectId, ObjectId) {
     game.state.zone_push(Zone::BATTLEFIELD, permanent);
     game.state.set_merge(permanent, cantrip_state::Merge {
         own_face: top_card,
-        own_token: false,
+        own_token: token_top,
         own_commander_id: None,
         own_face_down: None,
         parts: vec![cantrip_state::MergedPart {
@@ -123,7 +128,10 @@ fn merged_commander_game(answer: Answer) -> (Game, ObjectId, ObjectId) {
             commander_id: Some(commander), copy: None, on_top: false, timestamp: 1, prior: None, melded: false,
         }],
     });
-    game.state.update_obj(permanent, |obj| obj.commander = true);
+    game.state.update_obj(permanent, |obj| {
+        obj.commander = true;
+        obj.token = token_top;
+    });
     let replacer = game.state.push_obj(Obj::new(game.cards.id_of(&HAND_EXILE), THEM, Zone::BATTLEFIELD));
     game.state.zone_push(Zone::BATTLEFIELD, replacer);
     let frame = 0;
@@ -150,6 +158,35 @@ fn merged_commander_replacement_orders_per_component_and_does_not_misroute_the_t
     assert!(game.state.zone(Zone::COMMAND).is_empty(), "declining sends the physical commander with the rest of the merged permanent");
     assert_eq!(game.state.zone(Zone::exile(YOU)).len(), 2, "declining lets the competing replacement exile both components");
     assert!(game.state.zone(Zone::exile(YOU)).iter().any(|&id| game.state.obj(id).commander_id == Some(commander)));
+}
+
+/// A merged permanent that is a token, its commander card under it, put into a hand with an effect exiling what would be: the
+/// commander's own replacement (CR 903.9b) is the permanent's, offered with its move (CR 731.3d), and it is never offered again
+/// to the card components on their own - only an effect for cards alone is (CR 731.3e). Its owner declines it: the commander
+/// is exiled with the permanent, two answers and no third question.
+#[test]
+fn a_merged_tokens_commander_declined_is_not_asked_again_for_its_card_components() {
+    let (mut game, permanent, commander) = merged_commander_game_topped(Answer::No, true);
+    crate::ops::move_to(&mut Cx { g: &mut game, frame: 0, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None }, permanent, Zone::hand(YOU));
+    assert!(game.state.zone(Zone::COMMAND).is_empty(), "declined, the commander card goes with the rest of the merged permanent");
+    assert!(game.state.zone(Zone::exile(YOU)).iter().any(|&id| game.state.obj(id).commander_id == Some(commander)), "exiled with it");
+    assert!(game.state.zone(Zone::hand(YOU)).is_empty(), "nothing reached the hand");
+}
+
+/// The same with no other effect: the commander's own replacement declined for the permanent's move (CR 903.9b) is not
+/// offered again to its card components on their own (`replace::candidates`, CR 731.3d): its owner is asked once, and the
+/// permanent and its cards go into the hand. Without that guard the owner would be asked again for the cards.
+#[test]
+fn a_merged_tokens_commander_declined_alone_is_not_offered_again_to_its_cards() {
+    let (mut game, permanent, commander) = merged_commander_game_topped(Answer::No, true);
+    let replacer = game.state.zone(Zone::BATTLEFIELD).iter().copied().find(|&id| game.state.obj(id).card == game.cards.id_of(&HAND_EXILE)).expect("the replacer");
+    game.state.zone_remove(Zone::BATTLEFIELD, replacer);
+    game.state.update_obj(replacer, |obj| obj.zone = Zone::GONE);
+    game.state.update_frame(0, |f| f.answers = vec![(Some(YOU), Answer::No)]);
+    crate::ops::move_to(&mut Cx { g: &mut game, frame: 0, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None }, permanent, Zone::hand(YOU));
+    assert!(game.state.zone(Zone::COMMAND).is_empty(), "declined, the commander card stays with the permanent");
+    assert!(game.state.zone(Zone::hand(YOU)).iter().any(|&id| game.state.obj(id).commander_id == Some(commander)), "the commander card is in the hand");
+    assert!(game.pending().is_none(), "no second question");
 }
 
 #[test]

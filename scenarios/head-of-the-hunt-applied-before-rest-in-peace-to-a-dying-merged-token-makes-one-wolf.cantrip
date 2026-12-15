@@ -1,0 +1,56 @@
+# The control of Rest in Peace's game: Bot1's merged Cat token, Cubwarden's card under it, dies with Bot1's Rest in Peace and
+# Bot2's Head of the Hunt out, and Bot1 applies Head of the Hunt first (CR 616.1). It exiles the creature instead, and so all its
+# components (CR 731.3d), the Cubwarden card with them; Rest in Peace no longer applies; and its "when you do" makes one Wolf, for
+# the one creature that would have died. Neither effect is one for cards alone (CR 731.3e).
+
+[Bot1 Deck]
+Mox Pearl
+Black Lotus x3
+Esika's Chariot
+Cubwarden
+Rest in Peace
+Island x20
+
+[Bot2 Deck]
+Mox Ruby
+Black Lotus
+Head of the Hunt
+Lightning Bolt
+Island x20
+
+[Actions]
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Esika's Chariot.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Ruby.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Head of the Hunt.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Rest in Peace.Cast
+Bot1.Pass
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Cubwarden.Cast(Cat Token; Ability: Mutate)
+Bot1.Pass
+Bot1.Modes(2)
+Bot1.Pass
+[T4 Bot2.Main1]
+Bot2.Battlefield.Mox Ruby.Activate
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Cat Token#1)
+Bot2.Pass
+Bot1.Replace(Head of the Hunt)
+[T4 Bot2.Main2]
+
+[Expect]
+Bot1.Exile.Cubwarden.Power = 3
+Bot2.Battlefield = Head of the Hunt; Mox Ruby; Wolf Token
+Bot1.Graveyard.Count = 0

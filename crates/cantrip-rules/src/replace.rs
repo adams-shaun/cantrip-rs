@@ -624,7 +624,20 @@ fn affected(cx: &Cx, proposal: &Proposal) -> PlayerId {
 /// Every effect that applies to the event and has not been applied to it yet (CR 614.5), in a deterministic order:
 /// by source, then by the order the card lists them.
 fn candidates(cx: &Cx, proposal: &Proposal, applied: &[Applied], entry: Option<&Entering>, commander_declined_to: [Option<Zone>; 8]) -> Vec<Candidate> {
-    candidates_for(cx, proposal, applied, entry, commander_declined_to, &|_| Some(*proposal))
+    let mut found = candidates_for(cx, proposal, applied, entry, commander_declined_to, &|_| Some(*proposal));
+    // The card components of a merged permanent that is a token, moved as cards (`ops::move_together`): only an effect that
+    // applies to a "card" put into a zone without also including tokens moves them (CR 731.3e). One that applies to the
+    // permanent's move applies to it, and so to all its components (CR 731.3d) - never a second time, to them alone.
+    if let Proposal::ZoneChange(z) = *proposal
+        && z.is_card
+        && !found.is_empty()
+        && cx.s().obj(z.object).token
+    {
+        let permanent = Proposal::ZoneChange(ZoneChange { is_card: false, ..z });
+        let its = candidates_for(cx, &permanent, applied, entry, commander_declined_to, &|_| Some(permanent));
+        found.retain(|c| !its.contains(c));
+    }
+    found
 }
 
 /// Formation may retain independent replacement histories within one source/recipient event (CR 614.5, 700.1).
@@ -1936,8 +1949,37 @@ struct MixedOccurrence {
     applied: Vec<Applied>,
     declined: [Option<Zone>; 8],
     selected: Option<Candidate>,
+    /// For the card components of a merged token's move (CR 731.3e), the occurrence of the permanent's move it is judged with.
     dependency: Option<usize>,
+    /// The card components have been moved by an effect for cards alone, and no longer go as the permanent does.
+    cards_moved: bool,
     done: bool,
+}
+
+/// The occurrence of the card components of the merged token whose move is at `at`, if it has cards among its components.
+fn cards_of(pending: &[MixedOccurrence], at: usize) -> Option<usize> {
+    pending.iter().position(|part| part.dependency == Some(at))
+}
+
+/// What applies to the occurrence at `at`, as the affected player chooses among it (CR 616.1): its own effects, and for a merged
+/// token's move with cards among its components, those for cards alone that apply to them (CR 731.3e) - one choice over both,
+/// since applying an effect to the permanent applies it to all its components (CR 731.3d) and can keep one for cards from
+/// applying (CR 616.1f), as moving the cards by one leaves the permanent's own to apply to it. A move that doesn't happen
+/// (regenerated, a shield counter, replaced by nothing) moves none of its components.
+fn occurrence_candidates(cx: &Cx, pending: &[MixedOccurrence], at: usize) -> Vec<Candidate> {
+    let part = &pending[at];
+    let mut found = candidates(cx, &part.proposal, &part.applied, None, part.declined);
+    if let Some(cards) = cards_of(pending, at)
+        && !matches!(part.proposal, Proposal::ZoneChange(z) if z.regenerated || z.shielded || z.replaced)
+    {
+        let cards = &pending[cards];
+        for c in candidates(cx, &cards.proposal, &cards.applied, None, cards.declined) {
+            if !found.contains(&c) {
+                found.push(c);
+            }
+        }
+    }
+    found
 }
 
 fn mixed_has_choice(cx: &Cx, proposal: &Proposal, found: &[Candidate]) -> bool {
@@ -2001,7 +2043,7 @@ fn schedule(cx: &mut Cx, proposals: &mut [Proposal], dependencies: &[(usize, usi
     let mut pending: Vec<_> = proposals.iter().copied().enumerate().map(|(at, proposal)| MixedOccurrence {
         proposal, declined: [None; 8], selected: None,
         applied: applied.iter().find(|&&(its, _)| its == at).map_or_else(|| cx.lineage.clone(), |(_, applied)| applied.to_vec()),
-        dependency: dependencies.iter().find_map(|&(child, parent)| (child == at).then_some(parent)), done: false,
+        dependency: dependencies.iter().find_map(|&(child, parent)| (child == at).then_some(parent)), cards_moved: false, done: false,
     }).collect();
     loop {
         // A concession may remove a recipient or change who controls a pending permanent.
@@ -2028,17 +2070,11 @@ fn schedule(cx: &mut Cx, proposals: &mut [Proposal], dependencies: &[(usize, usi
         }
         let mut options = Vec::new();
         for at in 0..pending.len() {
-            if pending[at].done { continue; }
-            if let Some(parent) = pending[at].dependency {
-                if !pending[parent].done { continue; }
-                if matches!(pending[parent].proposal, Proposal::ZoneChange(z) if z.regenerated || z.shielded || z.replaced) {
-                    pending[at].done = true;
-                    continue;
-                }
-            }
+            // Card components are judged with their permanent's move.
+            if pending[at].done || pending[at].dependency.is_some() { continue; }
             let part = &pending[at];
             if matches!(part.proposal, Proposal::LifeChange(l) if l.amount == 0) { pending[at].done = true; continue; }
-            let found = candidates(cx, &part.proposal, &part.applied, None, part.declined);
+            let found = occurrence_candidates(cx, &pending, at);
             if found.is_empty() { pending[at].done = true; continue; }
             let chosen = part.selected.filter(|c| found.contains(c)).or_else(|| {
                 (found.len() == 1 && (matches!(found[0].origin, Origin::Printed if printed_replacement(cx, found[0].source, found[0].index).optional.is_some())
@@ -2080,8 +2116,14 @@ fn schedule(cx: &mut Cx, proposals: &mut [Proposal], dependencies: &[(usize, usi
                 }
             }
         };
+        let found = occurrence_candidates(cx, &pending, chosen_at);
+        let cards = cards_of(&pending, chosen_at);
+        // Which of the two a merged token's chosen effect applies to: the permanent's move if it applies to that.
+        let to_cards = |cx: &Cx, pending: &[MixedOccurrence], c: Candidate| cards.is_some_and(|_| {
+            let part = &pending[chosen_at];
+            !candidates(cx, &part.proposal, &part.applied, None, part.declined).contains(&c)
+        });
         let part = &mut pending[chosen_at];
-        let found = candidates(cx, &part.proposal, &part.applied, None, part.declined);
         if found.is_empty() { part.selected = None; continue; }
         let previously_selected = part.selected.take().filter(|c| found.contains(c));
         let selected = if let Some(c) = previously_selected { c } else if found.len() > 1 {
@@ -2096,6 +2138,12 @@ fn schedule(cx: &mut Cx, proposals: &mut [Proposal], dependencies: &[(usize, usi
             part.selected = Some(selected);
             continue;
         }
+        let at = match cards {
+            Some(cards) if to_cards(cx, &pending, selected) => cards,
+            _ => chosen_at,
+        };
+        let part = &mut pending[at];
+        let before = part.proposal;
         let outer = std::mem::replace(&mut cx.lineage, part.applied.clone());
         let progress = cx.instruction(|cx| cx.own_text(false, |cx| apply_each(cx, &mut part.proposal, None, true, Some(selected), &mut part.declined, None)), |_| true);
         cx.lineage = outer;
@@ -2108,6 +2156,17 @@ fn schedule(cx: &mut Cx, proposals: &mut [Proposal], dependencies: &[(usize, usi
             // A concession removed it before application; it has not had its opportunity yet.
             None => false,
         };
+        // A merged token's card components go as the permanent does (CR 731.3d) until an effect for cards alone moves them
+        // (CR 731.3e).
+        if applied_one && let Some(cards) = cards {
+            if at == cards {
+                pending[cards].cards_moved |= pending[cards].proposal != before;
+            } else if !pending[cards].cards_moved
+                && let Proposal::ZoneChange(permanent) = pending[chosen_at].proposal
+            {
+                pending[cards].proposal = Proposal::ZoneChange(ZoneChange { is_card: true, ..permanent });
+            }
+        }
         if applied_one {
             // What one occurrence has become, or a concession, can have an effect now apply to an occurrence whose
             // previous scan found none. Its own lineage still prevents already-applied effects from applying again.
