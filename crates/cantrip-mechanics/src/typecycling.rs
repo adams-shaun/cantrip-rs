@@ -43,7 +43,7 @@ pub const fn ability(subtype: Subtype, mana: ManaCost, text: &'static str) -> Ab
         Subtype::Halfling => search_halfling,
         _ => panic!("typecycling is implemented for the basic land types and Halfling"),
     };
-    cantrip_api::ability(Cost::mana(mana).and(DISCARD_THIS), effect, text)
+    cantrip_api::ability(crate::cycling::cost(mana), effect, text)
         .from(ZoneKind::Hand)
         .cycling()
 }
@@ -60,5 +60,5 @@ fn search_basic_land(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> 
 /// The basic landcycling ability, from the hand (CR 702.29e). Apex Witchstalker, Awaken the Inferno, Hexhaven Battalion,
 /// Undulating Witness and Vinelasher Adept print it.
 pub const fn basic_landcycling(mana: ManaCost, text: &'static str) -> AbilityDef {
-    cantrip_api::ability(Cost::mana(mana).and(DISCARD_THIS), search_basic_land, text).from(ZoneKind::Hand).cycling()
+    cantrip_api::ability(crate::cycling::cost(mana), search_basic_land, text).from(ZoneKind::Hand).cycling()
 }

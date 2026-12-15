@@ -14,7 +14,7 @@ fn exile_enchanted_creature_and_create_a_ninja(g: &mut dyn Game, item: &StackIte
 pub static CARD: CardDef = CardDef {
     enchant: Some(targets::CREATURE),
     abilities: &[ability(
-        cost("{5}").and(Cost { sacrifice_self: true, ..Cost::NONE }),
+        cost("{5}").and(SACRIFICE_THIS),
         exile_enchanted_creature_and_create_a_ninja,
         "{5}, Sacrifice this Aura: Exile enchanted creature. You create a 1/1 black Ninja creature token. Activate only as a sorcery.",
     )

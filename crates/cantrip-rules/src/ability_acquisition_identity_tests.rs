@@ -46,7 +46,7 @@ fn sacrificial_mana(g:&mut dyn cantrip_api::Game,a:&Asker,_:Option<Color>)->Resu
     g.add_mana(a.controller,Mana::W,1);Ok(())
 }
 static SAC_MANA: CardDef = CardDef { name:"Sacrificial mana creature",types:TypeSet::of(&[CardType::Creature]),power:Some(1),toughness:Some(1),
-    abilities:&[mana_ability(Cost {sacrifice_self:true,..Cost::NONE},Adds {pool:ManaPool([1,0,0,0,0,0]),..add_by(sacrificial_mana)},"Sacrifice this creature: Add {W}.")],..CardDef::BLANK };
+    abilities:&[mana_ability(SACRIFICE_THIS,Adds {pool:ManaPool([1,0,0,0,0,0]),..add_by(sacrificial_mana)},"Sacrifice this creature: Add {W}.")],..CardDef::BLANK };
 static LENDER: CardDef = CardDef { name:"External static lender",delayed:&[granted_static(Layer::Ability,borrowed,"This creature has all activated abilities of creature cards in graveyards.")],..CardDef::BLANK };
 fn cx(g: &mut Game, frame: usize) -> Cx<'_> { Cx { g, frame, cursor:0, mana_source:None, entering:None, lineage:vec![], damage: None, asked_at:None, doer:None, producing:None, reached:None } }
 fn game() -> Game {

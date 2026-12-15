@@ -104,7 +104,7 @@ static TWO_FACED: CardDef = CardDef { name: "Protection Test Two-Faced Bear", ba
 static BOMB: CardDef = CardDef {
     name: "Protection Test Bomb",
     types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { sacrifice_self: true, ..Cost::NONE }, zap, "Sacrifice this: It deals 2 damage to target player.").targets(&[targets::PLAYER])],
+    abilities: &[ability(SACRIFICE_THIS, zap, "Sacrifice this: It deals 2 damage to target player.").targets(&[targets::PLAYER])],
     ..CardDef::BLANK
 };
 fn an_artifact(q: &dyn LayerQuery, _: ObjectId, object: ObjectId, chars: &Chars) -> bool {

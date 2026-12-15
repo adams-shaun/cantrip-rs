@@ -357,7 +357,7 @@ static ABILITY_WITH_COUNTER_AND_SELF_SACRIFICE: CardDef = CardDef {
 };
 static ABILITY_WITH_VARIABLE_COUNTER_AND_SELF_SACRIFICE: CardDef = CardDef {
     name: "Cost Test Variable Counter And Self Sacrifice", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { variable: Some(VariableCost::RemoveAnyNumberOfCounters(CounterKind::Charge)), sacrifice_self: true, ..Cost::NONE }, gain_three, "Remove any number of charge counters from this, sacrifice it: gain 3 life.")], ..CardDef::BLANK
+    abilities: &[ability(Cost { variable: Some(VariableCost::RemoveAnyNumberOfCounters(CounterKind::Charge)), ..SACRIFICE_THIS }, gain_three, "Remove any number of charge counters from this, sacrifice it: gain 3 life.")], ..CardDef::BLANK
 };
 fn gain_x(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
     g.gain_life(item.controller, item.x as i32);
@@ -475,27 +475,27 @@ fn ability_life_tax(_: &dyn Query, _: ObjectId, _: PlayerId, costed: Costed, _: 
 static ABILITY_LIFE_TAX: CardDef = CardDef { name: "Cost Test Ability Life Tax", types: TypeSet::of(&[CardType::Enchantment]), cost_changes: &[ability_life_tax], ..CardDef::BLANK };
 static ABILITY_WITH_LOYALTY_AND_SELF_SACRIFICE: CardDef = CardDef {
     name: "Cost Test Loyalty And Self Sacrifice", types: TypeSet::of(&[CardType::Planeswalker]),
-    abilities: &[ability(Cost { loyalty: Some(1), sacrifice_self: true, ..Cost::NONE }, gain_three, "+1, Sacrifice this: gain 3 life.")], ..CardDef::BLANK
+    abilities: &[ability(Cost { loyalty: Some(1), ..SACRIFICE_THIS }, gain_three, "+1, Sacrifice this: gain 3 life.")], ..CardDef::BLANK
 };
 static ABILITY_WITH_EXERT_AND_SELF_SACRIFICE: CardDef = CardDef {
     name: "Cost Test Exert And Self Sacrifice", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { exert: true, sacrifice_self: true, ..Cost::NONE }, gain_three, "Exert and sacrifice this: gain 3 life.")], ..CardDef::BLANK
+    abilities: &[ability(Cost { exert: true, ..SACRIFICE_THIS }, gain_three, "Exert and sacrifice this: gain 3 life.")], ..CardDef::BLANK
 };
 static ABILITY_WITH_UNATTACH_AND_TAP: CardDef = CardDef {
     name: "Cost Test Unattach And Tap", types: TypeSet::of(&[CardType::Artifact]), subtypes: SubtypeSet::of(&[Subtype::Equipment]),
-    abilities: &[ability(Cost { unattach_self: true, tap: true, ..Cost::NONE }, gain_three, "Unattach and tap this: gain 3 life.")], ..CardDef::BLANK
+    abilities: &[ability(Cost { tap: true, ..UNATTACH_THIS }, gain_three, "Unattach and tap this: gain 3 life.")], ..CardDef::BLANK
 };
 static ABILITY_WITH_CRAFT_AND_LIFE: CardDef = CardDef {
     name: "Cost Test Craft And Life", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { life: 3, exile_self: true, materials: Some(&cantrip_mechanics::craft::ARTIFACT), ..Cost::NONE }, gain_three, "Pay 3 life, exile this and an artifact: gain 3 life.")], ..CardDef::BLANK
+    abilities: &[ability(Cost { life: 3, materials: Some(&cantrip_mechanics::craft::ARTIFACT), ..EXILE_THIS }, gain_three, "Pay 3 life, exile this and an artifact: gain 3 life.")], ..CardDef::BLANK
 };
 static ABILITY_WITH_LIFE_AND_LIBRARY_TOP: CardDef = CardDef {
     name: "Cost Test Life And Library Top", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { life: 3, put_self_into_library: Some(LibraryPlace::Top), ..Cost::NONE }, gain_three, "Pay 3 life, put this on top of its owner's library: gain 3 life.")], ..CardDef::BLANK
+    abilities: &[ability(Cost { life: 3, ..put_self_into_library(LibraryPlace::Top) }, gain_three, "Pay 3 life, put this on top of its owner's library: gain 3 life.")], ..CardDef::BLANK
 };
 static ABILITY_WITH_LIFE_AND_RANDOM_LIBRARY: CardDef = CardDef {
     name: "Cost Test Life And Shuffle", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { life: 3, put_self_into_library: Some(LibraryPlace::ShuffledIn), ..Cost::NONE }, gain_three, "Pay 3 life, shuffle this into its owner's library: gain 3 life.")], ..CardDef::BLANK
+    abilities: &[ability(Cost { life: 3, ..put_self_into_library(LibraryPlace::ShuffledIn) }, gain_three, "Pay 3 life, shuffle this into its owner's library: gain 3 life.")], ..CardDef::BLANK
 };
 fn power_ten(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
     q.chars(id).is(CardType::Creature) && q.chars(id).power.is_some_and(|n| n >= 10)
@@ -515,7 +515,7 @@ static SPELL_WITH_OPTIONAL_FORAGE: CardDef = CardDef {
 
 static ABILITY_WITH_RANDOM_AND_DYNAMIC_SACRIFICE: CardDef = CardDef {
     name: "Cost Test Shuffle And Dynamic Sacrifice", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost::sacrifice(1, power_ten).and(Cost { life: 3, put_self_into_library: Some(LibraryPlace::ShuffledIn), ..Cost::NONE }), gain_three, "Pay 3 life, sacrifice a creature with power 10 or greater, shuffle this into its owner's library: gain 3 life.")], ..CardDef::BLANK
+    abilities: &[ability(Cost::sacrifice(1, power_ten).and(Cost { life: 3, ..put_self_into_library(LibraryPlace::ShuffledIn) }), gain_three, "Pay 3 life, sacrifice a creature with power 10 or greater, shuffle this into its owner's library: gain 3 life.")], ..CardDef::BLANK
 };
 static ABILITY_WITH_TAP_AND_SELF_RETURN: CardDef = CardDef {
     name: "Cost Test Tap And Self Return", types: TypeSet::of(&[CardType::Artifact]),
@@ -976,7 +976,7 @@ static ACTIVATION_WATCHER: CardDef = CardDef {
 /// "{1}, Exile this and an artifact: gain 3 life": a craft ability paid with mana.
 static CRAFT_FOR_MANA: CardDef = CardDef {
     name: "Cost Test Craft For Mana", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(cost("{1}").and(Cost { exile_self: true, materials: Some(&cantrip_mechanics::craft::ARTIFACT), ..Cost::NONE }), gain_three, "Craft with an artifact {1}: gain 3 life.")], ..CardDef::BLANK
+    abilities: &[ability(cost("{1}").and(Cost { materials: Some(&cantrip_mechanics::craft::ARTIFACT), ..EXILE_THIS }), gain_three, "Craft with an artifact {1}: gain 3 life.")], ..CardDef::BLANK
 };
 fn exile_watchers(g: &mut dyn cantrip_api::Game, asker: &Asker, _: Option<Color>) -> Result<(), Suspend> {
     g.add_mana(asker.controller, Mana::C, 1);
@@ -1971,7 +1971,7 @@ fn source_can_be_unattached_before_it_is_tapped() {
     assert_eq!(g.state.obj(source).attached_to, None);
     assert!(g.state.obj(source).tapped);
     let serial = g.state.stack.last().expect("the activation is on the stack").serial;
-    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::UnattachSelf).collect::<Vec<_>>(), vec![source]);
+    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![source]);
     assert!(g.events().iter().any(|r| matches!(r.event, Event::Unattached { attachment, from } if attachment == source && from == bear)));
 }
 
@@ -2059,7 +2059,7 @@ fn nonrandom_library_cost_can_be_paid_before_life() {
     pay_first(&mut g, r, |choices| choices.iter().position(|c| c.kind == CostPaymentKind::Library));
     assert_eq!(g.state.obj(g.state.obj(source).became.unwrap()).zone, Zone::library(YOU));
     let serial = g.state.stack.last().expect("the activation is on the stack").serial;
-    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::LibrarySelf).collect::<Vec<_>>(), vec![source]);
+    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![source]);
 }
 
 #[test]
@@ -2075,7 +2075,7 @@ fn random_library_cost_is_paid_after_nonrandom_costs() {
     let shuffle = events.iter().position(|r| matches!(r.event, Event::Shuffled { player, .. } if player == YOU)).expect("the library was shuffled");
     assert!(life < shuffle, "the nonrandom cost precedes the random library cost");
     let serial = g.state.stack.last().expect("the activation is on the stack").serial;
-    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::LibrarySelf).collect::<Vec<_>>(), vec![source]);
+    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![source]);
 }
 
 #[test]
@@ -2130,7 +2130,7 @@ fn source_can_be_tapped_before_it_is_returned_for_the_same_activation() {
     assert!(g.state.obj(source).tapped);
     let serial = g.state.stack.last().expect("the activation is on the stack").serial;
     assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::TapSelf).collect::<Vec<_>>(), vec![source]);
-    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::ReturnSelf).collect::<Vec<_>>(), vec![source]);
+    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![source]);
 }
 
 
@@ -3154,7 +3154,7 @@ fn source_can_be_tapped_before_it_is_sacrificed_for_the_same_activation() {
     assert!(g.state.obj(source).tapped);
     let serial = g.state.stack.last().expect("the activation is on the stack").serial;
     assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::TapSelf).collect::<Vec<_>>(), vec![source]);
-    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::SelfPermanent).collect::<Vec<_>>(), vec![source]);
+    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![source]);
 }
 
 #[test]

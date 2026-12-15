@@ -708,7 +708,7 @@ static IGNUS: CardDef = CardDef {
     name: "Repeated Mana Ignus",
     types: CREATURE,
     abilities: &[
-        mana_ability(Cost { return_self: true, ..cost("{R}") }, Adds { pool: ManaPool([0, 0, 0, 1, 0, 2]), ..add(Mana::C) }, "{R}, Return this creature to its owner's hand: Add {C}{C}{R}."),
+        mana_ability(cost("{R}").and(RETURN_THIS), Adds { pool: ManaPool([0, 0, 0, 1, 0, 2]), ..add(Mana::C) }, "{R}, Return this creature to its owner's hand: Add {C}{C}{R}."),
         mana_ability(TAP, add(Mana::G), "{T}: Add {G}."),
     ],
     ..CardDef::BLANK

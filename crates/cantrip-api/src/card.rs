@@ -1041,9 +1041,6 @@ pub struct Cost {
     pub waterbend: ManaCost,
     /// {T} (CR 107.5).
     pub tap: bool,
-    pub sacrifice_self: bool,
-    /// Discard this card (cycling, CR 702.29a).
-    pub discard_self: bool,
     /// Choose this many permanents you control that pass the filter, and sacrifice them, return them to their owners'
     /// hands or exile them (CR 601.2h, 118.3): chosen as the cost is chosen, moved as it is paid.
     pub permanents: Option<PermanentCost>,
@@ -1067,8 +1064,6 @@ pub struct Cost {
     /// of one (`CountersAmong`). Which counters, from which permanents, is chosen as the cost is chosen (CR 601.2h), and
     /// they are removed as it is paid. Payable only while there are that many such counters among them.
     pub remove_counters_among: Option<CountersAmong>,
-    /// Exile this card (from the zone the ability functions in: eternalize, CR 702.129a).
-    pub exile_self: bool,
     /// Discard cards from your hand (CR 701.9), chosen as the cost is chosen: each instruction any cards ("discard a card"),
     /// or only cards that pass its filter ("discard a creature card"), a cost that specifies a characteristic of the cards
     /// discarded (CR 701.9c, `ZoneChange::pays_characteristic`).
@@ -1105,19 +1100,12 @@ pub struct Cost {
     /// summoning-sick creature, or the source itself, may be tapped for it.
     pub tap_permanents: bool,
 
-    /// Unattach this Equipment (CR 701.3d, 118.3): payable only while it is attached to something, since a cost that
-    /// changes nothing cannot be paid.
-    pub unattach_self: bool,
     /// "Reveal the creature type you chose" (CR 118.3, 701.20a): the creature type this permanent's ability chose in secret
     /// (`Game::remember_secret_subtype`), shown to all as the ability is put on the stack. Payable only by the player who chose
     /// it, and only while the permanent is the one that chose it. Kept on the ability (`StackItem::choice`, read with
     /// `StackItem::announced_type`) for its resolution, which is no longer where the choice was kept if the cost sacrificed
     /// the permanent (CR 608.2h, 400.7). A kind of cost that only an activated ability has.
     pub reveal_secret_type: bool,
-    /// Return this permanent to its owner's hand (CR 118.3): payable only while it is on the battlefield.
-    pub return_self: bool,
-    /// Put this card into its owner's library as a cost (CR 118.3): the source must still be present when the cost is paid.
-    pub put_self_into_library: Option<LibraryPlace>,
     /// A part of the cost whose size the payer decides (CR 601.2b, 601.2h).
     pub variable: Option<VariableCost>,
     /// Discard your hand (CR 701.9): every card in it, with no choice to make and payable with an empty hand.
@@ -1407,6 +1395,36 @@ pub struct PermanentCost {
 }
 
 impl Cost {
+    /// Whether a part sacrifices the cost's source: "Sacrifice this permanent" (`pay::source::SACRIFICE`, CR 701.21a).
+    pub const fn sacrifices_self(&self) -> bool {
+        self.parts.any_from(crate::pay::What::Source, crate::pay::Act::Remove, crate::pay::Zones::BATTLEFIELD, crate::pay::Zones::GRAVEYARD)
+    }
+
+    /// Whether a part discards the cost's source: "Discard this card" (CR 701.9a), cycling's included.
+    pub const fn discards_self(&self) -> bool {
+        self.parts.any_from(crate::pay::What::Source, crate::pay::Act::Remove, crate::pay::Zones::HAND, crate::pay::Zones::GRAVEYARD)
+    }
+
+    /// Whether a part exiles the cost's source: "Exile this card" (`pay::source::EXILE`).
+    pub const fn exiles_self(&self) -> bool {
+        self.parts.any(crate::pay::What::Source, crate::pay::Act::Remove, crate::pay::Zones::EXILE)
+    }
+
+    /// Whether a part returns the cost's source to its owner's hand: "Return this permanent to its owner's hand".
+    pub const fn returns_self(&self) -> bool {
+        self.parts.any(crate::pay::What::Source, crate::pay::Act::Remove, crate::pay::Zones::HAND)
+    }
+
+    /// Whether a part puts the cost's source into its owner's library (`put_self_into_library`).
+    pub const fn puts_self_into_library(&self) -> bool {
+        self.parts.any(crate::pay::What::Source, crate::pay::Act::Remove, crate::pay::Zones::LIBRARY)
+    }
+
+    /// Whether a part unattaches the cost's source: "Unattach this Equipment" (CR 701.3d).
+    pub const fn unattaches_self(&self) -> bool {
+        self.parts.any(crate::pay::What::Source, crate::pay::Act::Unattach, crate::pay::Zones::NONE)
+    }
+
     /// Whether a part of the cost names the permanent that gave the ability (CR 201.5a): sacrificing, exiling or tapping it.
     /// Such a cost can be paid only by an activation that names what gave it (`ActionOption::granted_by`).
     pub const fn names_granter(&self) -> bool {
@@ -1433,8 +1451,6 @@ impl Cost {
             mana,
             waterbend,
             tap,
-            sacrifice_self,
-            discard_self,
             permanents,
             loyalty,
             life,
@@ -1443,7 +1459,6 @@ impl Cost {
             put_counters,
             remove_any_counter,
             remove_counters_among,
-            exile_self,
             discard,
             discard_at_random,
             pay_x_life,
@@ -1455,10 +1470,7 @@ impl Cost {
             exile_from_hand,
             exile_from_hand_for_less,
             tap_permanents,
-            unattach_self,
             reveal_secret_type,
-            return_self,
-            put_self_into_library,
             variable,
             discard_hand,
             parts,
@@ -1474,8 +1486,6 @@ impl Cost {
         components.is_empty() && tap && mana.is_zero() && mana.x == 0
             && waterbend.is_zero()
             && waterbend.x == 0
-            && !sacrifice_self
-            && !discard_self
             && permanents.is_none()
             && loyalty.is_none()
             && life == 0
@@ -1484,7 +1494,6 @@ impl Cost {
             && put_counters.is_none()
             && !remove_any_counter
             && remove_counters_among.is_none()
-            && !exile_self
             && discard.is_none()
             && discard_at_random == 0
             && !pay_x_life
@@ -1496,10 +1505,7 @@ impl Cost {
             && exile_from_hand.is_none()
             && exile_from_hand_for_less.is_none()
             && !tap_permanents
-            && !unattach_self
             && !reveal_secret_type
-            && !return_self
-            && put_self_into_library.is_none()
             && variable.is_none()
             && !discard_hand
             && parts.is_empty()
@@ -1570,12 +1576,6 @@ impl Cost {
         c.mana = self.mana.plus(&other.mana);
         c.waterbend = self.waterbend.plus(&other.waterbend);
         c.tap |= other.tap;
-        c.sacrifice_self |= other.sacrifice_self;
-        c.discard_self |= other.discard_self;
-        c.exile_self |= other.exile_self;
-        if c.put_self_into_library.is_none() {
-            c.put_self_into_library = other.put_self_into_library;
-        }
         c.pay_x_life |= other.pay_x_life;
         c.emerge |= other.emerge;
         c.tap_to_reduce |= other.tap_to_reduce;
@@ -1641,9 +1641,7 @@ impl Cost {
         };
         c.exert |= other.exert;
         c.forage |= other.forage;
-        c.unattach_self |= other.unattach_self;
         c.reveal_secret_type |= other.reveal_secret_type;
-        c.return_self |= other.return_self;
         if c.variable.is_none() {
             c.variable = other.variable;
         }
@@ -1679,8 +1677,6 @@ impl Cost {
             mana: ManaCost::ZERO,
             waterbend: ManaCost::ZERO,
             tap: false,
-            sacrifice_self: false,
-            discard_self: false,
             permanents: None,
             loyalty: None,
             life: 0,
@@ -1689,7 +1685,6 @@ impl Cost {
             put_counters: None,
             remove_any_counter: false,
             remove_counters_among: None,
-            exile_self: false,
             discard: Discards::NONE,
             discard_at_random: 0,
             pay_x_life: false,
@@ -1702,10 +1697,7 @@ impl Cost {
             exile_from_hand_for_less: None,
             tap_permanents: false,
 
-            unattach_self: false,
             reveal_secret_type: false,
-            return_self: false,
-            put_self_into_library: None,
             variable: None,
             discard_hand: false,
             parts: crate::pay::PayParts::NONE,

@@ -248,6 +248,21 @@ fn a_part_that_takes_from_the_library_waits_for_the_commit() {
     assert_eq!(b.g.state.zone(Zone::library(YOU)).len(), 2);
 }
 
+/// RX-9, CR 734.1: the source put into its owner's library as a cost ("Put this card on the bottom of its owner's library",
+/// Daniels, Temporal Agent) is put there as the action is committed, not as the part is paid: a payment given up has moved
+/// nothing into a hidden zone.
+#[test]
+fn the_source_put_into_a_library_waits_for_the_commit() {
+    let mut b = board(&BLANK, &[], &[], &[]);
+    let source = b.source;
+    let mut later = b.pay(&put_self_into_library(LibraryPlace::Bottom)).expect("paid");
+    assert!(!b.moved(source), "still where it was");
+    assert_eq!(b.g.state.zone(Zone::library(YOU)).len(), 3);
+    commit(&mut cx(&mut b.g), &mut later).expect("committed");
+    assert!(b.moved(source));
+    assert_eq!(b.g.state.zone(Zone::library(YOU)).len(), 4);
+}
+
 /// CR 601.2h: where a part still to pay reads the zone a hidden card goes to, the card goes there as it is paid: one part feeds the
 /// other.
 #[test]
@@ -387,7 +402,7 @@ fn what_an_abilitys_part_exiles_is_exiled_with_its_source() {
     let (source, card) = (b.source, b.graveyard[0]);
     let linked = Query::text_linked(&cx(&mut b.g), source);
     let instance = AbilityInstance::new(AbilityRef { card: b.g.cards.id_of(&FLIPS), index: 0 }, Acquired::OWN);
-    let scope = PaymentScope::Ability { serial: 0, linked, paid: Some(CostFor::Ability), asker: Asker::ability(source, YOU, instance, Some(linked)), granter: None, cycling: false };
+    let scope = PaymentScope::Ability { serial: 0, linked, paid: Some(CostFor::Ability), asker: Asker::ability(source, YOU, instance, Some(linked)), granter: None };
     b.answers(vec![Answer::Cards(vec![card])]);
     let helpers = Helpers { abilities_closed: true, ..Helpers::NONE };
     pay_scheduled_costs(&mut cx(&mut b.g), &Bill::of(YOU, source, scope, &part(&EXILE_A_CREATURE_CARD, 1), ManaCost::ZERO, &helpers), &mut Deferred::default()).expect("paid");

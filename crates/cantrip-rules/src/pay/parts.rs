@@ -61,7 +61,7 @@ pub(super) fn part_count(cost: &Cost) -> usize {
 pub(super) fn color_sacrifice_component(def: &ActivatedDef) -> Option<usize> {
     let mut parts = Vec::new();
     atomic_costs(&def.cost, &mut parts);
-    let sacrifices = |part: &&Cost| part.sacrifice_self || part.parts.any(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD)
+    let sacrifices = |part: &&Cost| part.sacrifices_self() || part.parts.any(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD)
         || !part.tap_permanents && part.permanents.is_some_and(|p| p.count > 0 && p.action == PermanentAction::Sacrifice);
     match def.colors_from_sacrifice_component {
         Some(component) => parts.get(component).filter(|part| sacrifices(part)).map(|_| component),

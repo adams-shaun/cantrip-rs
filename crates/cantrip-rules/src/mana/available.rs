@@ -1146,7 +1146,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             if !activation_permitted(cx, id, player, ability, index, def, by) { continue; }
             // One kept for its own {T} (`skip`) makes the mana that neither taps nor takes it: a counter off Cryptic Trilobite.
             if !def.is_mana_ability()
-                || skip == Some(id) && (def.cost.tap || def.cost.sacrifice_self)
+                || skip == Some(id) && (def.cost.tap || def.cost.sacrifices_self())
                 || !window.allows(def)
                 || def.from != ZoneKind::Battlefield
                 || under_way.bars(cx, id, &chars, index, ability, def)
@@ -1193,7 +1193,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             // trigger that waits on the sacrifice, and otherwise once the source is seen to hold something back (`unsure::may_free`).
             let goes = false;
             let mut effect_untold = false;
-            if cx.cards().mana_effect_sacrifices[ability.card.0 as usize] && def.mana.is_some() && !def.cost.sacrifice_self {
+            if cx.cards().mana_effect_sacrifices[ability.card.0 as usize] && def.mana.is_some() && !def.cost.sacrifices_self() {
                 // Whether it would now is a board after its activation, which is not made: where a trigger waits on the
                 // sacrifice, what it makes is not known; otherwise it is a source that may take itself (`may_free`).
                 if !waiting.is_empty() && sacrifice_waited_on(cx, &waiting, &statics, id) {
@@ -1287,17 +1287,17 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
                 extra: [0; 6],
                 produced: 0,
                 tapped: false,
-                sacrificed: def.cost.sacrifice_self || goes,
+                sacrificed: def.cost.sacrifices_self() || goes,
                 taps: None,
                 joins: None,
                 then: None,
             };
             // Its cost's sacrifice of its source, or its effect's, triggers what waits on one (CR 605.1b: Crime Novelist's, with a
             // Treasure), whatever it adds.
-            if (def.cost.sacrifice_self || goes) && !waiting.is_empty() {
+            if (def.cost.sacrifices_self() || goes) && !waiting.is_empty() {
                 sacrifice_triggers(cx, &waiting, &statics, id, &mut alternative);
             }
-            sacrifices_it |= def.cost.sacrifice_self && !def.cost.tap;
+            sacrifices_it |= def.cost.sacrifices_self() && !def.cost.tap;
             // A cost that taps other permanents (`Gang`): what one activation makes is worked out as a source's alternatives
             // are, apart from the source's own, and is the gang's; the source's own {T}, where it has one, is its alternative.
             let gang = gang_shape(&cost);
@@ -1308,7 +1308,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             }
             // One that neither taps nor sacrifices its source leaves it for its other abilities, each activated for itself (CR
             // 113.2c, 602.5b-c: two a Necrotic Ooze has): a source of its own, as often as it may be (`Repeated`).
-            let own_source = gang.is_none() && !def.cost.tap && !def.cost.sacrifice_self;
+            let own_source = gang.is_none() && !def.cost.tap && !def.cost.sacrifices_self();
             let earlier = (gang.is_some() || own_source).then(|| std::mem::take(&mut alternatives));
             let from = alternatives.len();
             'yields: {

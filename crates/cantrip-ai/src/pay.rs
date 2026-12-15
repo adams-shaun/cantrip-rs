@@ -252,11 +252,11 @@ fn keep_score(game: &Game, option: &ActionOption, kinds: &[Mana]) -> (u8, u8, u8
     let costly = def.is_some_and(|d| {
         let c = &d.cost;
         c.life > 0
-            || c.sacrifice_self
+            || c.sacrifices_self()
             || c.remove_counters.is_some()
             || c.energy > 0
             || c.permanents.is_some()
-            || c.discard_self
+            || c.discards_self()
             || !c.mana.is_zero()
             || d.text.contains("damage to you")
             || d.text.contains("Exert")
@@ -745,11 +745,11 @@ fn keep_score_classic(game: &Game, option: &ActionOption, kinds: &[Mana], need: 
     let costly = def.is_some_and(|d| {
         let c = &d.cost;
         c.life > 0
-            || c.sacrifice_self
+            || c.sacrifices_self()
             || c.remove_counters.is_some()
             || c.energy > 0
             || c.permanents.is_some()
-            || c.discard_self
+            || c.discards_self()
             || !c.mana.is_zero()
             || d.text.contains("damage to you")
             || d.text.contains("Exert")

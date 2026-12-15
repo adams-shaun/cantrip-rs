@@ -1,0 +1,57 @@
+# Yasharn, Implacable Earth: "Players can't pay life or sacrifice nonland permanents to cast spells or activate abilities"
+# (CR 101.2, 118.3). Village Rites ("As an additional cost to cast this spell, sacrifice a creature") with only Memnite to
+# sacrifice is offered all the same and looks unpayable (`Cost: short`, the owner's decision of 2026-12-14); tried, its
+# sacrifice can't be paid, and the cast is taken back whole (CR 601.2h, 734.1): Memnite stays, the Mox Jet that paid for it
+# is untapped again and the Rites are back in hand. Dryad Arbor is a land creature, which Yasharn leaves alone: the Rites
+# sacrifice it and draw two.
+
+[Bot1 Deck]
+Black Lotus
+Mox Pearl
+Yasharn, Implacable Earth
+Village Rites
+Memnite
+Mox Jet
+Dryad Arbor
+Island
+Island
+Island x10
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Hand.Yasharn, Implacable Earth.Cast
+? Bot1.Mana =
+Bot1.Pass
+Bot2.Pass
+Bot1.Pass
+Bot2.Pass
+? Bot1.Battlefield.Yasharn, Implacable Earth.Tapped = false
+Bot1.Hand.Memnite.Cast
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot2.Pass
+! Bot1.Hand.Village Rites.Cast(Cost: short)
+Bot1.Hand.Village Rites.Cast(Cost: short)
+Bot1.Battlefield.Mox Jet.Activate
+? Bot1.Battlefield.Mox Jet.Tapped = false
+? Stack.Count = 0
+? Bot1.Graveyard = Black Lotus
+Bot1.Hand.Dryad Arbor.Play
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Village Rites.Cast
+Bot1.Choose(Dryad Arbor)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot1.Graveyard = Village Rites; Dryad Arbor; Black Lotus
+Bot1.Battlefield = Mox Pearl; Yasharn, Implacable Earth; Memnite; Mox Jet
+Bot1.Hand = Island; Island

@@ -137,7 +137,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
                 let Some(color_component) = color_sacrifice_component(def) else { continue };
                 for (component, part) in parts.into_iter().enumerate() {
                     if component != color_component { continue; }
-                    if part.sacrifice_self { candidates.push(id); }
+                    if part.sacrifices_self() { candidates.push(id); }
                     if part.parts.any(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD) {
                         if let Some(grant) = option.granted_by.and_then(|g| g.some()) { candidates.push(grant.object); }
                     }
@@ -388,7 +388,7 @@ fn activate_mana_worded(
     let by_itself = color_component.is_some_and(|at| {
         let mut parts = Vec::new();
         atomic_costs(&def.cost, &mut parts);
-        parts.get(at).is_some_and(|part| part.sacrifice_self || part.parts.any(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD))
+        parts.get(at).is_some_and(|part| part.sacrifices_self() || part.parts.any(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD))
     });
     let dynamic = late || by_itself || !def.cost.components.is_empty() || def.cost_change.is_some() || !cost_change_sources(cx).is_empty();
     let chosen: Vec<ObjectId> = if dynamic { Vec::new() } else { sacrifice.iter().filter_map(|t| t.object()).collect() };
@@ -922,7 +922,7 @@ fn spent_on_what_is_owed(cx: &Cx, player: PlayerId, pool: &ManaPool, due: &ManaC
         if cost.tap && types != 0 {
             tap_triggers(cx, &waiting, &statics, id, player, types, &mut a);
         }
-        if cost.sacrifice_self {
+        if cost.sacrifices_self() {
             sacrifice_triggers(cx, &waiting, &statics, id, &mut a);
         }
         (0..6).any(|m| {

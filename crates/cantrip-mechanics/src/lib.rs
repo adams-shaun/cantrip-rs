@@ -27,6 +27,7 @@ pub mod conspire;
 pub mod copy;
 pub mod counters;
 pub mod cumulative_upkeep;
+pub mod cycling;
 pub mod cost_reduction;
 pub mod channel;
 pub mod class;

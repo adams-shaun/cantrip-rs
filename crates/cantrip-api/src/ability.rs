@@ -22,27 +22,35 @@ use crate::replace::{GrantedApplies, GrantedApply, GrantedDamage, GrantedReplace
 /// The tap symbol, {T} (CR 107.5).
 pub const TAP: Cost = Cost { tap: true, ..Cost::NONE };
 
-/// "Sacrifice this permanent" (CR 701.21).
-pub const SACRIFICE_THIS: Cost = Cost { sacrifice_self: true, ..Cost::NONE };
+/// "Sacrifice this permanent" (CR 701.21): a part of its own (`pay::source::SACRIFICE`).
+pub const SACRIFICE_THIS: Cost = part(&crate::pay::source::SACRIFICE, 1);
 
-/// "Discard this card" (CR 701.9).
-pub const DISCARD_THIS: Cost = Cost { discard_self: true, ..Cost::NONE };
+/// "Discard this card" (CR 701.9): a part of its own (`pay::source::DISCARD`). Cycling's is its keyword's.
+pub const DISCARD_THIS: Cost = part(&crate::pay::source::DISCARD, 1);
 
-/// "Exile this card" or "Exile this permanent".
-pub const EXILE_THIS: Cost = Cost { exile_self: true, ..Cost::NONE };
+/// "Exile this card" or "Exile this permanent", from the zone the ability functions in (`pay::source::EXILE`).
+pub const EXILE_THIS: Cost = part(&crate::pay::source::EXILE, 1);
 
 /// "Exert this permanent" (CR 701.43a).
 pub const EXERT: Cost = Cost { exert: true, ..Cost::NONE };
 
-/// "Unattach this Equipment" (CR 701.3d).
-pub const UNATTACH_THIS: Cost = Cost { unattach_self: true, ..Cost::NONE };
+/// "Unattach this Equipment" (CR 701.3d): a part of its own (`pay::source::UNATTACH`).
+pub const UNATTACH_THIS: Cost = part(&crate::pay::source::UNATTACH, 1);
 
-/// "Return this permanent to its owner's hand".
-pub const RETURN_THIS: Cost = Cost { return_self: true, ..Cost::NONE };
+/// "Return this permanent to its owner's hand": a part of its own (`pay::source::RETURN`).
+pub const RETURN_THIS: Cost = part(&crate::pay::source::RETURN, 1);
 
-/// Put this card into its owner's library as an activated ability's cost (CR 118.3, 401.4).
+/// Put this card into its owner's library as an activated ability's cost (CR 118.3, 401.4): a part of its own for each
+/// place (`pay::source::LIBRARY_TOP` and the rest).
 pub const fn put_self_into_library(place: LibraryPlace) -> Cost {
-    Cost { put_self_into_library: Some(place), ..Cost::NONE }
+    use crate::pay::source;
+    match place {
+        LibraryPlace::Top => part(&source::LIBRARY_TOP, 1),
+        LibraryPlace::Bottom => part(&source::LIBRARY_BOTTOM, 1),
+        LibraryPlace::BottomInRandomOrder => part(&source::LIBRARY_BOTTOM_RANDOM, 1),
+        LibraryPlace::ShuffledIn => part(&source::LIBRARY_SHUFFLED, 1),
+        LibraryPlace::FromTop(n) => part(&source::LIBRARY_FROM_TOP, n as u32),
+    }
 }
 
 /// "Sacrifice [the card that gives this ability]" in an ability another permanent gives (CR 201.5a: the name means that object,
@@ -1672,11 +1680,6 @@ pub const fn multikicker(cost: ManaCost) -> Option<Kicker> {
 pub const fn multikicker_cost(cost: Cost) -> Option<Kicker> {
     assert!(
         !cost.tap
-            && !cost.sacrifice_self
-            && !cost.discard_self
-            && !cost.exile_self
-            && !cost.return_self
-            && !cost.unattach_self
             && !cost.reveal_secret_type
             && !cost.exert
             && !cost.discard_hand
@@ -1731,7 +1734,7 @@ mod tests {
     #[test]
     fn costs_join() {
         let c = TAP.and(life(1)).and(SACRIFICE_THIS);
-        assert!(c.tap && c.sacrifice_self && c.life == 1);
+        assert!(c.tap && c.sacrifices_self() && c.life == 1);
         assert_eq!(cost("{1}").and(cost("{U}")).mana, ManaCost { generic: 1, symbols: [0, 1, 0, 0, 0, 0], ..ManaCost::ZERO });
     }
 

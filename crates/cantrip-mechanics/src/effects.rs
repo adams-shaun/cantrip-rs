@@ -2374,7 +2374,7 @@ fn destroy_then_its_controller_creates(g: &mut dyn Game, item: &StackItem, token
 /// cost paid as the ability is activated and the destroy needs a target. Cathar Commando, Outland Liberator (and its back
 /// face) and Shattered Acolyte print it with {1}, Kirk, Commanding Officer with {2}.
 pub const fn sacrifice_to_destroy_artifact_or_enchantment(generic_mana: u8, text: &'static str) -> AbilityDef {
-    ability(Cost { mana: generic(generic_mana as u32), sacrifice_self: true, ..Cost::NONE }, destroy_first_target, text)
+    ability(Cost::mana(generic(generic_mana as u32)).and(SACRIFICE_THIS), destroy_first_target, text)
         .targets(&[crate::targets::ARTIFACT_OR_ENCHANTMENT])
 }
 

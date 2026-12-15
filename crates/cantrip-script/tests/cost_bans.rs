@@ -68,7 +68,7 @@ static COSTS: CardDef = CardDef {
         ability(life(1), nothing, "Pay 1 life: Nothing happens."),
         ability(Cost::sacrifice(1, creature), nothing, "Sacrifice a creature: Nothing happens."),
         ability(Cost::sacrifice(1, land), nothing, "Sacrifice a land: Nothing happens."),
-        ability(Cost { sacrifice_self: true, ..Cost::NONE }, nothing, "Sacrifice this artifact: Nothing happens."),
+        ability(SACRIFICE_THIS, nothing, "Sacrifice this artifact: Nothing happens."),
         ability(cost("{T}"), pay_as_it_resolves, "{T}: You may pay 1 life and sacrifice a creature. If you do, you lose 5 life."),
         ability(cost("{U/P}"), nothing, "{U/P}: Nothing happens."),
     ],

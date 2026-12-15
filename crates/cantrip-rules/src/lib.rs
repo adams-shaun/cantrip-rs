@@ -3577,6 +3577,10 @@ impl cantrip_api::Game for Cx<'_> {
         ops::discard(self, card);
     }
 
+    fn cycle(&mut self, player: PlayerId, card: ObjectId) {
+        ops::cycle(self, player, card);
+    }
+
     fn discard_together(&mut self, cards: &[ObjectId]) -> Vec<ObjectId> {
         ops::discard_together(self, cards)
     }

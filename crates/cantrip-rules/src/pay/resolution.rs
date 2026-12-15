@@ -455,16 +455,16 @@ fn resolution_rest_payable(cx: &Cx, payer: PlayerId, source: ObjectId, with: &[O
     let yours_on_battlefield = live && obj.zone.is(ZoneKind::Battlefield) && obj.controller == payer;
     let in_your = |zone: Zone| live && obj.zone == zone;
     if (cost.tap && !(yours_on_battlefield && !obj.tapped))
-        || ((cost.sacrifice_self || cost.return_self || cost.unattach_self) && !yours_on_battlefield)
-        || (cost.discard_self && !in_your(Zone::hand(payer)))
-        || (cost.exile_self && !(yours_on_battlefield || in_your(Zone::hand(payer)) || (live && obj.zone.is(ZoneKind::Graveyard))))
+        || ((cost.sacrifices_self() || cost.returns_self() || cost.unattaches_self()) && !yours_on_battlefield)
+        || (cost.discards_self() && !in_your(Zone::hand(payer)))
+        || (cost.exiles_self() && !(yours_on_battlefield || in_your(Zone::hand(payer)) || (live && obj.zone.is(ZoneKind::Graveyard))))
         || ((cost.remove_counters.is_some() || cost.remove_any_counter || cost.put_counters.is_some()) && !live)
     {
         return false;
     }
     // A discard the resolving spell or ability can't cause the payer to make can't pay (CR 101.2, 118.3; Tamiyo, Collector of
     // Tales's ruling), as a sacrifice can't (`may_sacrifice_for`). Discarding an empty hand discards nothing.
-    let discards = cost.discard_self
+    let discards = cost.discards_self()
         || !cost.discard.is_none()
         || cost.discard_at_random > 0
         || (cost.discard_hand && !cx.s().zone(Zone::hand(payer)).is_empty())
@@ -487,7 +487,7 @@ fn resolution_rest_payable(cx: &Cx, payer: PlayerId, source: ObjectId, with: &[O
     }
     // "Exile it" takes every object it is (CR 731.3c), and an object pays only one part of a cost (CR 118.3): each must be
     // there to exile, and the rest is judged as though they were already gone from their zones, so that no part counts them.
-    if !cost.exile_self || !with.iter().all(|&o| is_live(cx, o) && !cx.s().obj(o).zone.is(ZoneKind::PhasedOut)) {
+    if !cost.exiles_self() || !with.iter().all(|&o| is_live(cx, o) && !cx.s().obj(o).zone.is(ZoneKind::PhasedOut)) {
         return false;
     }
     let mut copy = cx.g.hypothetical();

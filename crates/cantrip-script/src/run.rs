@@ -3647,7 +3647,9 @@ impl<'s> Run<'s> {
                 Event::AbilityActivated { ability, .. } => match g.cards.ability(ability) {
                     // A mana ability's cost too: Ashnod's Altar's sacrifice chooses a creature (CR 602.2b, 605.3a). Mana, {T} and
                     // sacrificing the source itself (Black Lotus) choose nothing.
-                    AbilityDef::Activated(d) => !Cost { sacrifice_self: false, ..d.cost }.is_mana_only(),
+                    AbilityDef::Activated(d) => {
+                        !Cost { parts: Cost::NONE.parts, ..d.cost }.is_mana_only() || d.cost.parts.iter().count() > usize::from(d.cost.sacrifices_self())
+                    }
                     _ => true,
                 },
                 Event::LandPlayed { .. } => false,

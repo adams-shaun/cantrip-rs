@@ -456,8 +456,14 @@ tests can be written in parallel beforehand.
      `AbilityAcquisition::granter` in the offer); `cantrip_api::pay::given` holds `SACRIFICE_GIVER`, `EXILE_GIVER` and
      `TAP_GIVER`, which `Cost`'s three fields, the executor's `TapGranter` and `MoveSelf::ExileGranter` and their readers
      gave way to. What a given part takes is no cost object kept with the ability (`Query::cost_objects`), and its receipt
-     is its place (`CostPart::Part`). Still to move: the source's (sacrifice, exile, return, discard, put into a library
-     this; {T}, {Q}, its counters, loyalty, exert).
+     is its place (`CostPart::Part`). The source's moves are built too, each a static of `cantrip_api::pay::source` that
+     `SACRIFICE_THIS`, `EXILE_THIS`, `RETURN_THIS`, `DISCARD_THIS`, `UNATTACH_THIS` and `put_self_into_library` now are, so no
+     card writes them otherwise: `Cost`'s six fields, the executor's `SacrificeSelf`, `MoveSelf` and `UnattachSelf` and the
+     receipts `SelfPermanent`, `ExileSelf`, `ReturnSelf`, `DiscardSelf`, `LibrarySelf` and `UnattachSelf` gave way to them;
+     what read the fields asks `Cost::sacrifices_self` and its kin, which read the parts by what they do. "Exile it" takes
+     every object a merged source is (`Payment::source_with`, CR 731.3c). Cycling's discard is its keyword's part
+     (`cantrip_mechanics::cycling`), paid by `Game::cycle`, so the scope no longer says it. Still to move: {T}, the source's
+     counters, loyalty, exert. {Q} is in no card the engine has.
    - b. Chosen objects: sacrifice, tap, return, discard, exile, behold, forage, craft, blight, counters from among.
    - c. Numbers: life, energy, X and measured costs.
    - d. What pays for mana or lowers the total: convoke's family, delve, emerge's family.

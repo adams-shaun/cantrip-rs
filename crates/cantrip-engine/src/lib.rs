@@ -602,7 +602,7 @@ mod tests {
         for def in &cards().cards {
             for ability in def.abilities.iter().chain(def.delayed.iter()) {
                 if let AbilityDef::Activated(a) = ability {
-                    assert!(a.cost.materials.is_none() || a.cost.exile_self, "{}: craft exiles its source with its materials", def.name);
+                    assert!(a.cost.materials.is_none() || a.cost.exiles_self(), "{}: craft exiles its source with its materials", def.name);
                 }
             }
             let spell_costs = def.ways.iter().map(|w| w.cost).chain(def.additional_cost).chain(def.optional_cost.map(|o| o.cost));

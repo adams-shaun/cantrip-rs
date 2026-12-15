@@ -1395,6 +1395,9 @@ pub trait Game: Query {
     /// (`cantrip_mechanics::explore`).
     fn would_explore(&mut self, creature: ObjectId);
     fn discard(&mut self, card: ObjectId);
+    /// `player` cycles `card` (CR 702.29c): discards it to pay a cycling ability's cost, the discard and `Event::Cycled` one
+    /// batch (`cantrip_mechanics::cycling`).
+    fn cycle(&mut self, player: PlayerId, card: ObjectId);
     /// Discards cards at once (CR 701.9): one event for what watches "one or more" discards.
     ///
     /// A card its owner can't be made to discard by this spell or ability stays (CR 101.2), and madness applies

@@ -751,7 +751,7 @@ fn activate_worded(
         helpers.abilities_closed = true;
     }
     let Some(serial) = cx.s().stack.last().map(|item| item.serial) else { return Err(Stop::Cancel) };
-    let scope = PaymentScope::Ability { serial, linked: cx.linked(&item), paid, asker: Asker::ability(source, player, instance, by), granter, cycling: def.cycling };
+    let scope = PaymentScope::Ability { serial, linked: cx.linked(&item), paid, asker: Asker::ability(source, player, instance, by), granter };
     let mut extra: Vec<_> = chosen_cost.into_iter().map(|part| (CostOrigin::CastingWay, part)).collect();
     extra.extend(imposed);
     let bill = Bill { extra: &extra, life, x_life, x: item.x, ..Bill::of(player, source, scope, &base, mana, &helpers) };

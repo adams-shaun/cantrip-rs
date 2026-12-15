@@ -105,7 +105,7 @@ fn cost_text_of(cost: &Cost, name: &str) -> String {
     if cost.life > 0 {
         parts.push(format!("Pay {} life", cost.life));
     }
-    if cost.sacrifice_self {
+    if cost.sacrifices_self() {
         parts.push(format!("Sacrifice {name}"));
     }
     if let Some(p) = cost.permanents {
@@ -118,7 +118,7 @@ fn cost_text_of(cost: &Cost, name: &str) -> String {
         let what = if p.count == 1 { "a permanent".to_string() } else { format!("{} permanents", p.count) };
         parts.push(format!("{verb} {what}"));
     }
-    if cost.discard_self {
+    if cost.discards_self() {
         parts.push("Discard".to_string());
     }
     if cost.exile_from_graveyard > 0 {

@@ -16,7 +16,7 @@ fn nothing(_: &mut dyn cantrip_api::Game, _: &StackItem) -> Result<(), Suspend> 
 static CYCLER: CardDef = CardDef {
     name: "Cycled Test Cycler",
     types: TypeSet::of(&[CardType::Sorcery]),
-    abilities: &[ability(DISCARD_THIS, nothing, "Cycling {0} ({0}, Discard this card: Draw a card.)").from(ZoneKind::Hand).cycling()],
+    abilities: &[ability(cantrip_mechanics::cycling::cost(ManaCost::ZERO), nothing, "Cycling {0} ({0}, Discard this card: Draw a card.)").from(ZoneKind::Hand).cycling()],
     ..CardDef::BLANK
 };
 static CHANNELER: CardDef = CardDef {

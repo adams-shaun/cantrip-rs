@@ -3,12 +3,12 @@ use cantrip_mechanics::{damage_target, mana, targets};
 use cantrip_oracle as oracle;
 
 /// The sacrificed creatures' total power is read as they last existed (CR 608.2h); negative
-/// powers contribute to the sum before it is clamped to zero (CR 107.1b). The source itself
-/// counts if it was a creature when sacrificed. Keep the first arrivals before dealing damage,
+/// powers contribute to the sum before it is clamped to zero (CR 107.1b). The source itself, which
+/// the cost sacrificed (the ability's object, a copy's too), counts if it was a creature when sacrificed. Keep the first arrivals before dealing damage,
 /// so a card that moves again during damage is not found as a new object (CR 400.7j).
 fn damage_then_exile(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let mut sacrificed: Vec<ObjectId> = g.history().ability_cost_objects_of_part(item.serial, CostPart::Variable).collect();
-    let source: Vec<ObjectId> = g.history().ability_cost_objects_of_part(item.serial, CostPart::SelfPermanent).collect();
+    let source = vec![item.object];
     let mut power: i32 = sacrificed.iter().map(|&id| g.chars(id).power.unwrap_or(0)).sum();
     for &id in &source {
         if g.chars(id).is(CardType::Creature) {

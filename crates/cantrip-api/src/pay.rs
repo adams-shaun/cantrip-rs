@@ -12,6 +12,7 @@ use crate::{Asker, Event, Game, Query, Suspend};
 use cantrip_state::{Goal, Linked, ObjectId, PlayerId, Zone};
 
 pub mod given;
+pub mod source;
 
 /// What paying a part does to the objects it takes, as far as another part of the payment could tell (CR 601.2h).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -24,6 +25,8 @@ pub enum Act {
     Counters,
     /// Takes them from where they are. An object is taken for one part of a payment at most (CR 118.3).
     Remove,
+    /// Unattaches them from what they are attached to (CR 701.3d), leaving them where they are.
+    Unattach,
 }
 
 /// Some zones: those a part chooses from, or puts cards into.
@@ -92,6 +95,12 @@ impl Does {
     pub const fn is(&self, what: What, act: Act, to: Zones) -> bool {
         self.what as u8 == what as u8 && self.act as u8 == act as u8 && self.to.0 == to.0
     }
+
+    /// `is`, taking it from a zone among `from`: "discard this card" is `(What::Source, Act::Remove, HAND, GRAVEYARD)`,
+    /// "sacrifice this" `(What::Source, Act::Remove, BATTLEFIELD, GRAVEYARD)`.
+    pub const fn is_from(&self, what: What, act: Act, from: Zones, to: Zones) -> bool {
+        self.is(what, act, to) && self.from.meets(from)
+    }
 }
 
 /// One payment of one part, as its functions are asked.
@@ -109,6 +118,10 @@ pub struct Payment<'a> {
     /// The permanent that gave the ability whose cost it is, where one did and the activation names it (CR 201.5a,
     /// `ActionOption::granted_by`): what "Sacrifice [the card that gives this ability]" takes.
     giver: Option<ObjectId>,
+    /// The other objects its source is, where it is more than one: every object a merged permanent became as it left the
+    /// battlefield (CR 731.3c), which a part that takes its source from there takes with it (Lamplight Phoenix's "exile it",
+    /// `Game::may_pay_exiling`). None of them pays another part (CR 118.3).
+    with: &'a [ObjectId],
 }
 
 /// What a part may take, and the rule a choice of it must meet: the same rule a search or a target slot has.
@@ -208,18 +221,54 @@ impl PayParts {
         self.0[0].is_none()
     }
 
-    /// Both, in order. A printed cost with more than `MOST` doesn't compile.
-    pub const fn and(mut self, other: PayParts) -> PayParts {
-        let (mut at, mut i) = (0, 0);
+    /// Both, in order. A part that takes what it is given (`What`) that is among them already is that part once: "{T}" and "{T}"
+    /// are one tap, "sacrifice this" twice one sacrifice. A printed cost with more than `MOST` doesn't compile; what the core
+    /// adds together as it plays asks `try_and`, which never fails at a cost a card prints.
+    pub const fn and(self, other: PayParts) -> PayParts {
+        match self.try_and(other) {
+            Some(parts) => parts,
+            None => panic!("a cost holds at most PayParts::MOST parts"),
+        }
+    }
+
+    /// `and`, or `None` where they come to more than `MOST` parts.
+    pub const fn try_and(mut self, other: PayParts) -> Option<PayParts> {
+        let mut at = 0;
         while at < PayParts::MOST && self.0[at].is_some() {
             at += 1;
         }
-        while i < PayParts::MOST && other.0[i].is_some() {
-            self.0[at] = other.0[i];
-            at += 1;
+        let mut i = 0;
+        while i < PayParts::MOST {
+            let Some(part) = other.0[i] else { break };
+            if !self.has_given(&part) {
+                if at == PayParts::MOST {
+                    return None;
+                }
+                self.0[at] = Some(part);
+                at += 1;
+            }
             i += 1;
         }
-        self
+        Some(self)
+    }
+
+    /// Whether `part` takes what it is given and one of them is that part: it does the same to the same, with the same number.
+    const fn has_given(&self, part: &PayPart) -> bool {
+        let does = &part.rule.does;
+        if does.what as u8 == What::Chosen as u8 {
+            return false;
+        }
+        let mut i = 0;
+        while i < PayParts::MOST {
+            if let Some(other) = &self.0[i] {
+                let o = &other.rule.does;
+                if o.is(does.what, does.act, does.to) && o.from.0 == does.from.0 && o.last == does.last && other.n == part.n {
+                    return true;
+                }
+            }
+            i += 1;
+        }
+        false
     }
 
     pub fn iter(&self) -> impl Iterator<Item = PayPart> + '_ {
@@ -251,6 +300,19 @@ impl PayParts {
         false
     }
 
+    /// Whether one of them does `act` to what it is given as `what`, taking it from a zone among `from` and putting it into
+    /// `to` (`Does::is_from`).
+    pub const fn any_from(&self, what: What, act: Act, from: Zones, to: Zones) -> bool {
+        let mut i = 0;
+        while i < PayParts::MOST {
+            if let Some(part) = &self.0[i] && part.rule.does.is_from(what, act, from, to) {
+                return true;
+            }
+            i += 1;
+        }
+        false
+    }
+
     /// Whether one of them takes what it is given as `what`.
     pub const fn takes(&self, what: What) -> bool {
         let mut i = 0;
@@ -268,7 +330,7 @@ impl<'a> Payment<'a> {
     /// The payment of a part with its number `n`, where the others took `taken`, in order.
     pub fn new(asker: Asker, linked: Option<Linked>, n: u32, taken: &'a [ObjectId]) -> Payment<'a> {
         debug_assert!(taken.is_sorted(), "what the other parts took is looked up in order");
-        Payment { asker, linked, n, taken, giver: None }
+        Payment { asker, linked, n, taken, giver: None, with: &[] }
     }
 
     /// The payment, the ability whose cost it is given by `giver` (`Payment::giver`).
@@ -276,9 +338,19 @@ impl<'a> Payment<'a> {
         Payment { giver, ..self }
     }
 
+    /// The payment, its source being `with` besides (`Payment::source_with`).
+    pub fn with_source(self, with: &'a [ObjectId]) -> Payment<'a> {
+        Payment { with, ..self }
+    }
+
     /// The permanent that gave the ability whose cost it is, where one did (CR 201.5a).
     pub fn giver(&self) -> Option<ObjectId> {
         self.giver
+    }
+
+    /// The other objects its source is (CR 731.3c), which a part that takes the source takes with it.
+    pub fn source_with(&self) -> &'a [ObjectId] {
+        self.with
     }
 
     /// The player who pays.

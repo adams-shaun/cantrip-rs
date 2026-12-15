@@ -1200,7 +1200,7 @@ fn cycle_draw(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 /// Cycling [cost] (CR 702.29a): "[cost], Discard this card: Draw a card", from the hand. `text` is the ability's
 /// full text, which a scenario's `Ability:` matches.
 pub const fn cycling(mana: ManaCost, text: &'static str) -> AbilityDef {
-    ability(Cost::mana(mana).and(DISCARD_THIS), cycle_draw, text)
+    ability(crate::cycling::cost(mana), cycle_draw, text)
         .from(ZoneKind::Hand)
         .cycling()
 }

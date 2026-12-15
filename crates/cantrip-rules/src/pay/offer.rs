@@ -6,11 +6,11 @@ use cantrip_api::pay::{Act, Payment, PayPart, PayParts, PayRule, What, Zones};
 
 use crate::{Cx, static_rules};
 use crate::mana::unsure;
-use crate::pay::bans::{self, may_sacrifice_for};
+use crate::pay::bans;
 use crate::activate::activated;
 use crate::cast::as_cast::{AsFace, face_of};
 use crate::cast::cost::{add_extra_totals, cost_addition_sources, cost_additions_as, cost_change_sources};
-use crate::layers::{live, summoning_sick};
+use crate::layers::summoning_sick;
 use crate::mana::yields::advised_productions;
 use crate::pay::parts::{
     atomic_costs, behold_candidates, behold_types, blight_candidates, can_pay_life_for, choose_candidates,
@@ -74,7 +74,7 @@ fn permanent_costs_payable(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judg
     let mut components = Vec::new();
     for cost in costs { atomic_costs(cost, &mut components); }
     let source_tapped = costs.iter().any(|c| c.tap);
-    let source_moved = costs.iter().any(|c| c.sacrifice_self || c.return_self || c.exile_self);
+    let source_moved = costs.iter().any(|c| c.sacrifices_self() || c.returns_self() || c.exiles_self());
     // The permanent that gave the ability, where a part takes it away, pays nothing else (CR 118.3).
     let granter_taken = costs.iter().any(|c| c.parts.iter().any(|p| p.rule.does.what == What::Giver && p.rule.does.act == Act::Remove));
     let objects = cx.permanents_of(controller);
@@ -351,7 +351,7 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
                 _ => {}
             }
             if part.discard_hand { n = hand; }
-            if part.discard_self { n += 1; }
+            if part.discards_self() { n += 1; }
             n
         }).sum::<usize>() + discarded_elsewhere()
     };
@@ -401,21 +401,15 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
     if !life_paid && (cx.s().player(controller).energy() < cost.energy && !fed().opaque || cost.life > 0 && !life_payable_fed(cx, controller, cost.life, paid, takes, &fed)) {
         return false;
     }
-    // CR 101.2, 701.21a: a permanent a static ability says can't be sacrificed for this cost can't pay "sacrifice this".
-    if cost.sacrifice_self && obj.zone.is(ZoneKind::Battlefield) && !may_sacrifice_for(cx, controller, source, paid) {
-        return false;
-    }
-    if cost.return_self && !obj.zone.is(ZoneKind::Battlefield) {
-        return false;
-    }
-    if cost.put_self_into_library.is_some()
+    // "Sacrifice this", "return this", "unattach this" and the rest that take the source are parts, judged with the others
+    // (`parts_payable`): a permanent a static ability says can't be sacrificed for this cost can't pay "sacrifice this" (CR
+    // 101.2, 701.21a, `bans`). One that puts the source into its library can't be paid with another that moves it.
+    if cost.puts_self_into_library()
         && (judged != Judged::Activation
-            || !live(cx.s(), source)
-            || obj.zone.is(ZoneKind::PhasedOut)
-            || cost.sacrifice_self
-            || cost.discard_self
-            || cost.exile_self
-            || cost.return_self)
+            || cost.sacrifices_self()
+            || cost.discards_self()
+            || cost.exiles_self()
+            || cost.returns_self())
     {
         return false;
     }
@@ -431,9 +425,6 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
     }
     // A type chosen in secret is revealed only by the player who chose it (CR 607.2d), and only by the permanent that chose it.
     if cost.reveal_secret_type && !secret_type_of(cx, source, by).is_some_and(|(_, chooser)| chooser == controller) {
-        return false;
-    }
-    if cost.unattach_self && !obj.attached_to.is_some_and(|h| cx.s().obj(h).zone.is(ZoneKind::Battlefield) && cx.s().obj(h).became.is_none()) {
         return false;
     }
     if let Some((kind, n)) = cost.remove_counters
@@ -764,13 +755,13 @@ fn mana_feed_here(cx: &Cx, player: PlayerId) -> (ManaFeed, FedCards, FedCards) {
         feed.leaves |= activation_takes_a_permanent(def);
         if cost.life > 0 {
             // One limited by nothing but life can be activated as often as its controller can pay it (CR 605.3a).
-            let repeatable = !cost.tap && !cost.sacrifice_self && cost.permanents.is_none() && cost.remove_counters.is_none();
+            let repeatable = !cost.tap && !cost.sacrifices_self() && cost.permanents.is_none() && cost.remove_counters.is_none();
             feed.life = if repeatable || feed.life == u32::MAX { u32::MAX } else { feed.life + cost.life };
         }
-        if cost.sacrifice_self && cx.s().obj(source).zone.is(ZoneKind::Battlefield) {
+        if cost.sacrifices_self() && cx.s().obj(source).zone.is(ZoneKind::Battlefield) {
             graveyard.push(source);
         }
-        if cost.return_self && cx.s().obj(source).zone.is(ZoneKind::Battlefield) {
+        if cost.returns_self() && cx.s().obj(source).zone.is(ZoneKind::Battlefield) {
             hand.push(source);
         }
         // The permanents its cost may take: its option's candidates (`mana_ability_options_as`), or for tapped ones, chosen
@@ -800,11 +791,7 @@ fn mana_feed_here(cx: &Cx, player: PlayerId) -> (ManaFeed, FedCards, FedCards) {
 /// and offering's included; not those it only taps), a permanent beheld and exiled, craft's materials; or a part whose
 /// payment the card defines (`Cost::variable`), which may be anything.
 pub(crate) fn takes_a_permanent(cost: &Cost) -> bool {
-    cost.sacrifice_self
-        || cost.return_self
-        || cost.exile_self
-        || cost.put_self_into_library.is_some()
-        || cost.parts.iter().any(|p| p.rule.does.act == Act::Remove && p.rule.does.from.meets(Zones::BATTLEFIELD))
+    cost.parts.iter().any(|p| p.rule.does.act == Act::Remove && p.rule.does.from.meets(Zones::BATTLEFIELD))
         || cost.variable.is_some()
         || cost.permanents.is_some() && !cost.tap_permanents
         || cost.behold.is_some() && cost.behold_exile

@@ -35,7 +35,7 @@ static SACRIFICE: CardDef = CardDef {
     ..BATTERY
 };
 static EXILE: CardDef = CardDef {
-    name: "Mana counter exile", abilities: &[mana_ability(COUNTER_COST.and(Cost { exile_self: true, ..Cost::NONE }), add_by(add_x), "Remove any number of charge counters, exile this: Add that much {G}.").x_is_mana_amount()],
+    name: "Mana counter exile", abilities: &[mana_ability(COUNTER_COST.and(EXILE_THIS), add_by(add_x), "Remove any number of charge counters, exile this: Add that much {G}.").x_is_mana_amount()],
     ..BATTERY
 };
 static FIXED: CardDef = CardDef {

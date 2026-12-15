@@ -42,7 +42,9 @@ fn cycling_abilities_are_declared_exactly_where_the_oracle_text_says_them() {
             if a.cycling != says {
                 wrong.push(format!("{}: the ability \"{}\" has cycling {}, its text {}", card.name, a.text, a.cycling, if says { "says it" } else { "doesn't" }));
             }
-            if a.cycling && !(a.cost.discard_self && a.from == ZoneKind::Hand) {
+            // Its discard is cycling's own part, which cycles the card (CR 702.29c, `cantrip_mechanics::cycling`).
+            let cycles = a.cost.parts.iter().any(|p| std::ptr::eq(p.rule, &cantrip_mechanics::cycling::DISCARD));
+            if a.cycling && !(cycles && a.from == ZoneKind::Hand) {
                 wrong.push(format!("{}: the cycling ability \"{}\" isn't \"[cost], Discard this card\" from the hand (CR 702.29a)", card.name, a.text));
             }
         }
