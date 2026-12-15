@@ -7,7 +7,7 @@ use cantrip_oracle as oracle;
 fn destroy_then_draw_if_a_vehicle_was_sacrificed(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     effects::destroy_first_target(g, item)?;
     g.end_sentence();
-    let vehicle = g.history().spell_cost_objects(item.object, CostOrigin::PrintedAdditional, 0, CostPart::Permanents).next().is_some_and(|sacrificed| g.chars(sacrificed).has_subtype(Subtype::Vehicle));
+    let vehicle = g.history().spell_cost_objects(item.object, CostOrigin::PrintedAdditional, 0, CostPart::Part(0)).next().is_some_and(|sacrificed| g.chars(sacrificed).has_subtype(Subtype::Vehicle));
     if vehicle {
         effects::draw(g, item, 1)?;
     }

@@ -2,6 +2,7 @@
 //! its use takes.
 
 use cantrip_api::*;
+use cantrip_api::pay::PayPart;
 
 use crate::{Cx, static_rules};
 use crate::mana::unsure;
@@ -691,15 +692,21 @@ impl Gang {
 
 /// The permanents a mana ability's cost taps where they make it a gang's (`Gang`), with whether it has {T}: a cost of tapping
 /// untapped permanents, with {T} or of more than one (one alone, without {T}, is `Repeat::Tap`), and mana, and nothing else.
-fn gang_shape(cost: &Cost) -> Option<(PermanentCost, bool)> {
-    let p = cost.permanents?;
-    (cost.tap_permanents
-        && !p.tapped
+fn gang_shape(cost: &Cost) -> Option<(PayPart, bool)> {
+    let p = only_chosen(cost)?;
+    (p.rule.does.act == pay::Act::Tap
         && p.together.is_none()
-        && (cost.taps() || p.count > 1)
+        && (cost.taps() || p.n > 1)
         && cost.mana.x == 0
-        && Cost { permanents: None, tap_permanents: false, mana: ManaCost::ZERO, ..*cost }.is_at_most_tap())
+        && Cost { parts: cost.parts.without_chosen_permanents(), mana: ManaCost::ZERO, ..*cost }.is_at_most_tap())
     .then_some((p, cost.taps()))
+}
+
+/// The one part of `cost` that takes permanents chosen (`Does::chooses_permanents`), where it has one and no other.
+fn only_chosen(cost: &Cost) -> Option<PayPart> {
+    let mut chosen = crate::pay::parts::permanent_parts(cost);
+    let first = chosen.next()?;
+    chosen.next().is_none().then_some(first)
 }
 
 /// A mana ability that neither taps nor sacrifices its source, nor taps or sacrifices another permanent (`Gang`, `Repeat`): it is
@@ -944,7 +951,7 @@ pub(crate) fn claimed_covers(cx: &Cx, player: PlayerId, source: ObjectId, cost: 
 #[derive(Clone, Copy)]
 pub(crate) struct Claim {
     cost: Cost,
-    pub(crate) p: PermanentCost,
+    pub(crate) p: PayPart,
     source: ObjectId,
     by: Option<Linked>,
 }
@@ -963,7 +970,7 @@ impl Claim {
 /// pays nothing here, nor does a tap of X permanents (`VariableCost::TapX`): those are judged as they were.
 pub(crate) fn claims_of(costs: &[&Cost], source: ObjectId, by: Option<Linked>) -> Vec<Claim> {
     fn taps_permanents(cost: &Cost) -> bool {
-        cost.tap_permanents || cost.components.iter().any(taps_permanents)
+        cost.parts.chooses_permanents_to(pay::Act::Tap) || cost.components.iter().any(taps_permanents)
     }
     // Nearly every cost taps none: nothing allocated for it.
     if !costs.iter().any(|c| taps_permanents(c)) {
@@ -976,8 +983,10 @@ pub(crate) fn claims_of(costs: &[&Cost], source: ObjectId, by: Option<Linked>) -
     let tap = costs.iter().any(|c| c.taps());
     parts
         .into_iter()
-        .filter(|part| part.tap_permanents)
-        .filter_map(|part| part.permanents.filter(|p| !p.tapped && p.count > 0).map(|p| Claim { cost: part.with_tap(tap), p, source, by }))
+        .flat_map(|part| {
+            let cost = part.with_tap(tap);
+            crate::pay::parts::permanent_parts(part).filter(|p| p.rule.does.act == pay::Act::Tap && p.n > 0).map(move |p| Claim { cost, p, source, by }).collect::<Vec<_>>()
+        })
         .collect()
 }
 
@@ -1115,7 +1124,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
     // permanents it could tap kept for it (`Gang::need`), as `permanent_costs_payable` reads them.
     for claim in claims {
         let eligible = claim.eligible(cx, player, skip);
-        gangs.push(Gang { makes: Vec::new(), taps: 1, sourced: false, fodder: 0, sources: 0, need: claim.p.count });
+        gangs.push(Gang { makes: Vec::new(), taps: 1, sourced: false, fodder: 0, sources: 0, need: claim.p.n });
         tappable.push(eligible);
     }
     let given = layers::acquisition_possible(cx.cards(), cx.s());
@@ -1239,8 +1248,8 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             if unstated && !worked_out
                 || effect_untold
                 || cost_untold
-                || def.cost.permanents.is_some_and(|p| p.tapped)
-                || def.cost_choice.iter().any(|way| way.cost.permanents.is_some_and(|p| p.tapped))
+                || crate::pay::parts::permanent_parts(&def.cost).any(|p| p.rule.does.tapped)
+                || def.cost_choice.iter().any(|way| crate::pay::parts::permanent_parts(&way.cost).any(|p| p.rule.does.tapped))
             {
                 return Available {
                     snow,
@@ -1420,7 +1429,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             } // 'yields
             if !waiting.is_empty()
                 && from < alternatives.len()
-                && let Some(p) = cost.permanents.filter(|p| p.action == PermanentAction::Sacrifice)
+                && let Some(p) = only_chosen(&cost).filter(|p| p.rule.does.sacrifices())
             {
                 sacrificed_alternatives(cx, &waiting, &statics, player, id, &cost, &p, by, from, &mut alternatives);
             }
@@ -1500,7 +1509,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
     // is a source whose alternatives are its own {T} mana abilities and those that could tap it - one of them, never both -
     // each then followed by one that sacrifices it (`source_units`). Its mana abilities that neither tap nor sacrifice it are
     // a source apart; one with only such abilities has the tap counted on its own.
-    let taps: Vec<(Alternative, ObjectId, Cost, PermanentCost, Option<Linked>, WordsKey)> = repeatable
+    let taps: Vec<(Alternative, ObjectId, Cost, PayPart, Option<Linked>, WordsKey)> = repeatable
         .iter()
         .filter_map(|&(a, source, repeat, by, words)| match repeat {
             Repeat::Tap(cost, p) => Some((a, source, cost, p, by, words)),
@@ -1544,7 +1553,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
                     let _text = cx.ability_text(source, || words.words());
                     pays_permanents(cx, &cost, &p, &Asker { instance: None, source, controller: player, by, spell: false }, target, Some(CostFor::ManaAbility))
                 } => {
-                    let how = unsure::Taken::by(p.action);
+                    let how = unsure::Taken::by(&p.rule.does);
                     let a = if waiting.is_empty() || how != unsure::Taken::Sacrificed {
                         a
                     } else {
@@ -1974,7 +1983,7 @@ fn join_gang(
     skip: Option<ObjectId>,
     source: ObjectId,
     cost: &Cost,
-    p: &PermanentCost,
+    p: &PayPart,
     by: Option<Linked>,
     sourced: bool,
     makes: Vec<Alternative>,
@@ -1987,7 +1996,7 @@ fn join_gang(
         .into_iter()
         .filter(|&t| skip != Some(t) && !cx.s().obj(t).tapped && pays_permanents(cx, cost, p, &asker, t, Some(CostFor::ManaAbility)))
         .collect();
-    let gang = Gang { makes, taps: p.count.max(1), sourced, fodder: 0, sources: 0, need: 0 };
+    let gang = Gang { makes, taps: p.n.max(1), sourced, fodder: 0, sources: 0, need: 0 };
     match gangs.iter().zip(tappable.iter()).position(|(g, e)| *g == gang && *e == eligible) {
         Some(i) => i as u32,
         None => {
@@ -2004,8 +2013,8 @@ fn join_gang(
 /// from the hand (Skirge Familiar's discard, Cadaverous Bloom) or from a graveyard (Titans' Nest).
 #[derive(Clone, Copy)]
 pub(crate) enum Repeat {
-    Take(Cost, PermanentCost, ByTaken),
-    Tap(Cost, PermanentCost),
+    Take(Cost, PayPart, ByTaken),
+    Tap(Cost, PayPart),
     Card(Cost),
 }
 
@@ -2026,8 +2035,9 @@ impl Repeat {
         if cost.taps() {
             return None;
         }
-        match (cost.permanents, cost.removes_counters()) {
-            (Some(p), None) if p.count == 1 && !p.tapped && Cost { permanents: None, ..*cost }.is_at_most_tap() => {
+        let rest = || Cost { parts: cost.parts.without_chosen_permanents(), ..*cost }.is_at_most_tap();
+        match (only_chosen(cost), cost.removes_counters()) {
+            (Some(p), None) if p.n == 1 && p.rule.does.act == pay::Act::Remove && !p.rule.does.tapped && rest() => {
                 let makes = match def.mana_capability {
                     Some(ManaCapability::TakenManaValue(more)) => ByTaken::ManaValue(u32::from(more)),
                     _ if def.colors_from_sacrifice => ByTaken::Types,
@@ -2035,15 +2045,11 @@ impl Repeat {
                 };
                 Some(Repeat::Take(*cost, p, makes))
             }
-            (Some(p), None)
-                if p.count == 1
-                    && cost.tap_permanents
-                    && !p.tapped
-                    && Cost { permanents: None, tap_permanents: false, ..*cost }.is_at_most_tap() =>
+            (Some(p), None) if p.n == 1 && p.rule.does.act == pay::Act::Tap && rest() =>
             {
                 Some(Repeat::Tap(*cost, p))
             }
-            (None, None) if cards_taken(cost) == 1 && Cost { discard: Discards::NONE, exile_from_hand: None, exile_from_graveyard: 0, exile_from_graveyard_of: None, exile_from_a_graveyard: false, ..*cost }.is_at_most_tap() => {
+            (None, None) if !cost.parts.chooses_permanents() && cards_taken(cost) == 1 && Cost { discard: Discards::NONE, exile_from_hand: None, exile_from_graveyard: 0, exile_from_graveyard_of: None, exile_from_a_graveyard: false, ..*cost }.is_at_most_tap() => {
                 Some(Repeat::Card(*cost))
             }
             _ => None,
@@ -2313,7 +2319,7 @@ fn sacrificed_alternatives(
     player: PlayerId,
     source: ObjectId,
     cost: &Cost,
-    p: &PermanentCost,
+    p: &PayPart,
     by: Option<Linked>,
     from: usize,
     alternatives: &mut Vec<Alternative>,
@@ -2331,7 +2337,7 @@ fn sacrificed_alternatives(
             yields.push(y);
         }
     }
-    if p.count > 1 && !yields.is_empty() {
+    if p.n > 1 && !yields.is_empty() {
         let mut most = Alternative::tapping(Tap::Bends);
         for y in &yields {
             for m in 0..6 {
@@ -2343,7 +2349,7 @@ fn sacrificed_alternatives(
             most.any = most.any.max(y.any);
             most.any_snow = most.any_snow.max(y.any_snow);
         }
-        yields = vec![Alternative::tapping(Tap::Bends).with_triggered(&most, p.count)];
+        yields = vec![Alternative::tapping(Tap::Bends).with_triggered(&most, p.n)];
     }
     for i in from..alternatives.len() {
         for y in &yields {

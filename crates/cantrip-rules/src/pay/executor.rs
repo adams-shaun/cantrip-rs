@@ -15,10 +15,10 @@ use crate::pay::parts::{
     add_revealed_to_item, ask_cards, atomic_costs, behold_candidates, behold_types, blight_candidates, blight_count,
     can_pay_life_for, choose_behold_apart, choose_blight, choose_candidates, choose_counters_among_by,
     choose_discards_apart, choose_exiles_by, choose_hand_exiles, choose_materials, choose_object,
-    choose_permanents_apart, choose_variable_by, confirm_hand_exiles, counter_pools, Discarding, discards_payable,
+    choose_variable_by, confirm_hand_exiles, counter_pools, Discarding, discards_payable,
     graveyard_exiles, hand_exiles_for_less, life_paid, life_restricted, mana_values, material_candidates, measured_label,
     measured_reaches, most_in_one_graveyard, part_count, pay_behold, pay_blight, pay_counters_among, pay_discards,
-    pay_exiles, pay_materials, pay_permanents, pays_permanents, power_at_least, secret_type_of, tap_x_candidates, types_among, variable_candidates,
+    pay_exiles, pay_materials, power_at_least, secret_type_of, tap_x_candidates, types_among, variable_candidates,
 };
 use crate::pay::window::{mana_activation_window, sacrificed_names};
 
@@ -85,7 +85,11 @@ impl PaymentScope {
     }
     /// The payment of `part` of a cost of `source`'s by `player`, those in `taken`, in order, being another's.
     fn paying<'t>(self, source: ObjectId, player: PlayerId, part: &PayPart, taken: &'t [ObjectId]) -> Payment<'t> {
-        Payment::of(self.asker(source, player), self.linked(), part, taken).given_by(self.granter())
+        self.paying_as(self.asker(source, player), part, taken)
+    }
+    /// `paying`, the part asked as `asker` (`SpellPayment::asker`: the permanent whose static ability applied it, where it did).
+    fn paying_as<'t>(self, asker: Asker, part: &PayPart, taken: &'t [ObjectId]) -> Payment<'t> {
+        Payment::of(asker, self.linked(), part, taken).given_by(self.granter())
     }
     pub(super) fn record(self, cx: &mut Cx, source: ObjectId, object: ObjectId, origin: CostOrigin, component: usize, part: CostPart) {
         match self {
@@ -129,13 +133,12 @@ enum SourceText {
 /// ability's creature to tap), which no step choosing at payment may take.
 fn reserved_by_others(remaining: &[SpellPayment<'_>], except: usize) -> Vec<ObjectId> {
     remaining.iter().enumerate().filter(|&(j, _)| j != except)
-        .flat_map(|(_, step)| match step { SpellPayment::Permanent { objects, .. } => objects.iter().copied(), _ => [].iter().copied() })
+        .flat_map(|(_, step)| match step { SpellPayment::Part { objects, .. } => objects.iter().copied(), _ => [].iter().copied() })
         .collect()
 }
 
 /// A currently selected fixed cost operation. Grouped permanents stay one operation.
 enum SpellPayment<'a> {
-    Permanent { origin: CostOrigin, component: usize, cost: &'a Cost, objects: &'a [ObjectId], source_text: SourceText, combat_attackers: Option<&'a [ObjectId]> },
     Life { amount: u32, source_text: SourceText },
     Energy { amount: u32, source_text: SourceText },
     CountersAmong { origin: CostOrigin, component: usize, cost: &'a Cost, source_text: SourceText },
@@ -147,8 +150,11 @@ enum SpellPayment<'a> {
     Variable { origin: CostOrigin, component: usize, cost: &'a Cost, amount: u32, source_text: SourceText },
     Behold { origin: CostOrigin, component: usize, cost: &'a Cost, source_text: SourceText },
     ChooseObject { origin: CostOrigin, component: usize, declaration: usize, cost: &'a Cost, source_text: SourceText },
-    /// A part that is a rule of its own (`cantrip_api::pay`), the `place`th of its component.
-    Part { origin: CostOrigin, component: usize, place: usize, part: PayPart, source_text: SourceText },
+    /// A part that is a rule of its own (`cantrip_api::pay`), the `place`th of its component. `objects` are what it takes where
+    /// they were chosen before the payment began (emerge's, with the decision to cast for it, CR 702.119c; those a mana ability's
+    /// option names; enlist's creature to tap, CR 702.154a), and `combat_attackers` the attack each of them pays for, where the
+    /// part is a cost to attack grouped for several (CR 508.1h).
+    Part { origin: CostOrigin, component: usize, place: usize, part: PayPart, objects: &'a [ObjectId], combat_attackers: Option<&'a [ObjectId]>, source_text: SourceText },
     /// "Remove X [kind] counters from this" (`VariableCost::RemoveAnyNumberOfCounters`), X announced.
     SourceCounters { origin: CostOrigin, component: usize, kind: CounterKind, n: u32, source_text: SourceText },
     Craft { origin: CostOrigin, component: usize, cost: &'a Cost, source_text: SourceText },
@@ -187,7 +193,7 @@ impl SpellPayment<'_> {
     /// what pays it (CR 612).
     fn asker(&self, source: ObjectId, scope: PaymentScope, player: PlayerId) -> Asker {
         match self {
-            Self::Permanent { origin: CostOrigin::Imposed(by), .. } => Asker::new(*by, player),
+            Self::Part { origin: CostOrigin::Imposed(by), .. } => Asker::new(*by, player),
             _ => scope.asker(source, player),
         }
     }
@@ -195,13 +201,13 @@ impl SpellPayment<'_> {
     /// Until the guard drops, what is asked of it reads its own text: the permanent's whose static ability applied it, where
     /// it is such an additional cost (`asker`), and nothing changes for any other part.
     fn text<'c>(&self, cx: &'c Cx) -> Option<OthersText<'c>> {
-        matches!(self, Self::Permanent { origin: CostOrigin::Imposed(_), .. }).then(|| cx.others_text())
+        matches!(self, Self::Part { origin: CostOrigin::Imposed(_), .. }).then(|| cx.others_text())
     }
 
     /// Which part of the total cost it comes from, for its label (`source_label`).
     fn source_text(&self) -> SourceText {
         match self {
-            Self::Permanent { source_text, .. } | Self::Life { source_text, .. } | Self::Energy { source_text, .. }
+            Self::Life { source_text, .. } | Self::Energy { source_text, .. }
             | Self::CountersAmong { source_text, .. } | Self::Blight { source_text, .. } | Self::ZoneExile { source_text, .. }
             | Self::HandForLess { source_text, .. }
             | Self::Discard { source_text, .. } | Self::Variable { source_text, .. } | Self::Behold { source_text, .. }
@@ -249,10 +255,6 @@ fn append_fixed_payments<'a>(out: &mut Vec<SpellPayment<'a>>, origin: CostOrigin
     let mut component_energy = 0u32;
     for (component, part) in parts.into_iter().enumerate() {
         let component = component + component_offset;
-        let n = part.permanents.map_or(0, |p| p.count as usize);
-        let objects = if chosen.is_empty() { &[] } else { &chosen[at..at + n] };
-        at += n;
-        if n > 0 { out.push(SpellPayment::Permanent { origin, component, cost: part, objects, source_text: source_text, combat_attackers: None }); }
         if part.life > 0 {
             component_life += part.life;
             out.push(SpellPayment::Life { amount: part.life, source_text: source_text });
@@ -305,7 +307,15 @@ fn append_fixed_payments<'a>(out: &mut Vec<SpellPayment<'a>>, origin: CostOrigin
             if crafting && part.rule.does.is(pay::What::Source, pay::Act::Remove, pay::Zones::EXILE) {
                 continue;
             }
-            out.push(SpellPayment::Part { origin, component, place, part, source_text });
+            // The permanents chosen before the payment began are its, in the order its parts are printed.
+            let n = if part.rule.does.chooses_permanents() { part.n as usize } else { 0 };
+            let objects = if chosen.len() < at + n { &[] } else { &chosen[at..at + n] };
+            at += n;
+            // A part that takes none is no step (`Cost::times` of 0 leaves it out; a grouped cost to attack adds to it).
+            if part.rule.does.chooses_permanents() && part.n == 0 {
+                continue;
+            }
+            out.push(SpellPayment::Part { origin, component, place, part, objects, combat_attackers: None, source_text });
         }
         if !matches!(scope, PaymentScope::Spell) {
             if let Some(VariableCost::RemoveAnyNumberOfCounters(kind)) = part.variable && x > 0 { out.push(SpellPayment::SourceCounters { origin, component, kind, n: x, source_text: source_text }); }
@@ -422,7 +432,7 @@ fn life_footprint(cx: &Cx, player: PlayerId, paid: Option<CostFor>, mut objects:
 }
 
 /// What a step of a cost's payment may act on, as `pay_scheduled_costs` would pay it now.
-fn footprint(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, taken: &[ObjectId], step: &SpellPayment<'_>) -> Footprint {
+fn footprint(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, taken: &[ObjectId], tapping: &[ObjectId], step: &SpellPayment<'_>) -> Footprint {
     let (spell, scope) = step.context(spell, scope);
     let _text = step.text(cx);
     let asker = step.asker(spell, scope, player);
@@ -436,22 +446,6 @@ fn footprint(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, ta
         // that takes their source away first (K'rrik sacrificed for a spell's additional cost) leaves them to be paid with
         // mana, so the order is the payer's. So is it where something stops the life being paid now (`life_footprint`).
         SpellPayment::Mana { by_life: true } => life_footprint(cx, player, scope.paid_for(), static_rules::symbol_life_sources(cx, player)),
-        SpellPayment::Permanent { cost, objects, .. } => {
-            let Some(p) = cost.permanents else { return Footprint::NONE };
-            let objects = if objects.is_empty() {
-                cx.permanents_of(player).into_iter().filter(|&id| pays_permanents(cx, cost, &p, &asker, id, scope.paid_for())).collect()
-            } else {
-                objects.to_vec()
-            };
-            let (writes, act) = match (cost.tap_permanents, p.action) {
-                (true, _) => (0, Act::Tap),
-                (false, PermanentAction::Sacrifice) => (FOOT_GRAVEYARD, Act::Removes),
-                (false, PermanentAction::ReturnToHand) => (FOOT_HAND, Act::Removes),
-                (false, PermanentAction::Exile | PermanentAction::BeamUp) => (0, Act::Removes),
-            };
-            let act = if p.tapped && act != Act::Tap { Act::TakesTapped } else { act };
-            Footprint::of(objects, FOOT_BATTLEFIELD, writes, act)
-        }
         SpellPayment::CountersAmong { cost, .. } => match cost.remove_counters_among {
             Some(among) => Footprint::of(counter_pools(cx, spell, player, among, scope.by()).into_iter().map(|p| p.object).collect(), FOOT_BATTLEFIELD, 0, Act::Counters),
             None => Footprint::NONE,
@@ -490,16 +484,22 @@ fn footprint(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, ta
         // What is done to the source itself without moving it is paid before the others (`SpellPayment::self_first`), as below.
         SpellPayment::Part { part, .. } if keeps_source(&part.rule.does) => Footprint::NONE,
         // What it says it does (`Does`), to what it may take now. One given its object chooses from no zone.
-        SpellPayment::Part { part, .. } => {
+        SpellPayment::Part { part, objects, .. } => {
             let does = part.rule.does;
-            let mut apart = taken.to_vec();
-            apart.sort_unstable();
-            let objects = bans::takes(cx, scope.paid_for(), &scope.paying(spell, player, part, &apart), part.rule).from;
+            let objects = if objects.is_empty() {
+                let mut apart = taken.to_vec();
+                apart.sort_unstable();
+                bans::takes(cx, scope.paid_for(), &scope.paying_as(asker, part, &apart).tapping(tapping), part.rule).from
+            } else {
+                objects.to_vec()
+            };
             let act = match does.act {
                 pay::Act::Nothing | pay::Act::Unattach => Act::Nothing,
                 pay::Act::Tap => Act::Tap,
                 pay::Act::PutCounters | pay::Act::RemoveCounters => Act::Counters,
                 pay::Act::Exert => Act::Nothing,
+                // One that takes only tapped objects reads what another taps (`Act::TakesTapped`).
+                pay::Act::Remove if does.tapped => Act::TakesTapped,
                 pay::Act::Remove => Act::Removes,
             };
             let reads = if does.what == pay::What::Chosen { does.from.0 } else { 0 };
@@ -523,8 +523,9 @@ fn footprint(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, ta
 /// Whether the order the payable steps of a cost are paid in could matter (CR 601.2h: the payer pays them in any order).
 /// It can only where paying one first could change what another may be paid with (`Footprint::meets`); otherwise every
 /// order pays the same, and they are paid in the order `canonical_step` gives without asking.
-fn order_matters(cx: &mut Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, taken: &[ObjectId], remaining: &[SpellPayment<'_>], eligible: &[usize]) -> bool {
-    let prints: Vec<Footprint> = eligible.iter().map(|&i| footprint(cx, player, spell, scope, taken, &remaining[i])).collect();
+#[allow(clippy::too_many_arguments)]
+fn order_matters(cx: &mut Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, taken: &[ObjectId], tapping: &[ObjectId], remaining: &[SpellPayment<'_>], eligible: &[usize]) -> bool {
+    let prints: Vec<Footprint> = eligible.iter().map(|&i| footprint(cx, player, spell, scope, taken, tapping, &remaining[i])).collect();
     // Life or energy paid first can change what another step may choose (Death's Shadow's power is 13 minus its
     // controller's life, CR 604.3): each is tried on a copy of the moment, and asked about where it changes anything.
     for (k, &i) in eligible.iter().enumerate() {
@@ -537,7 +538,7 @@ fn order_matters(cx: &mut Cx, player: PlayerId, spell: ObjectId, scope: PaymentS
         // paid, CR 608.2h), before and after.
         let seen = |cx: &Cx| -> Vec<(ObjectId, Chars)> {
             eligible.iter().enumerate().filter(|&(j, _)| j != k)
-                .flat_map(|(_, &other)| footprint(cx, player, spell, scope, taken, &remaining[other]).objects)
+                .flat_map(|(_, &other)| footprint(cx, player, spell, scope, taken, tapping, &remaining[other]).objects)
                 .map(|id| (id, cx.chars(id)))
                 .collect()
         };
@@ -549,7 +550,7 @@ fn order_matters(cx: &mut Cx, player: PlayerId, spell: ObjectId, scope: PaymentS
         if life > 0 {
             let by = crate::replace::paying_life_replacers(cx, player, life);
             let moves = Moves::replaced_life(by);
-            if !moves.needs.is_empty() && eligible.iter().enumerate().any(|(j, &other)| j != k && blocks(cx, player, spell, scope, taken, &moves, &remaining[other], 0)) {
+            if !moves.needs.is_empty() && eligible.iter().enumerate().any(|(j, &other)| j != k && blocks(cx, player, spell, scope, taken, tapping, &moves, &remaining[other], 0)) {
                 return true;
             }
         }
@@ -599,7 +600,6 @@ fn canonical_step(remaining: &[SpellPayment<'_>], eligible: &[usize], mana_last:
         SpellPayment::Mana { .. } if mana_last => 4,
         SpellPayment::Mana { .. } => 0,
         step if step.self_first() => 1,
-        SpellPayment::Permanent { cost, .. } if cost.tap_permanents => 2,
         SpellPayment::Part { part, .. } if part.rule.does.act == pay::Act::Tap => 2,
         SpellPayment::Reducer(_) => 2,
         SpellPayment::Variable { cost, .. } if matches!(cost.variable, Some(VariableCost::TapX(_))) => 2,
@@ -676,8 +676,9 @@ fn mana_reads(helpers: &Helpers) -> u8 {
 /// an object whose characteristics the board decides (a characteristic-defining ability, CR 604.3, or another permanent's
 /// static ability, CR 613: Cosmogoyf's power counts the cards its owner has in exile, and Fling then deals it); or the step
 /// may take away what the part needs to do what it would (the permanent whose replacement effect it is).
-fn blocks(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, taken: &[ObjectId], moves: &Moves, step: &SpellPayment<'_>, mana: u8) -> bool {
-    let print = footprint(cx, player, spell, scope, taken, step);
+#[allow(clippy::too_many_arguments)]
+fn blocks(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, taken: &[ObjectId], tapping: &[ObjectId], moves: &Moves, step: &SpellPayment<'_>, mana: u8) -> bool {
+    let print = footprint(cx, player, spell, scope, taken, tapping, step);
     if moves.writes & untracked_reads(step, &print, mana) != 0
         || print.writes & moves.reads != 0
         || print.act == Act::Removes && moves.needs.iter().any(|o| print.objects.contains(o))
@@ -706,10 +707,10 @@ pub(crate) enum Later {
     Life { player: PlayerId, amount: u32 },
     Discard { spell: ObjectId, scope: PaymentScope, cards: Discarding, origin: CostOrigin, component: usize, part: CostPart },
     Exile { spell: ObjectId, scope: PaymentScope, cards: Vec<ObjectId>, origin: CostOrigin, component: usize, part: CostPart },
-    Part { player: PlayerId, spell: ObjectId, scope: PaymentScope, part: PayPart, cards: Vec<ObjectId>, origin: CostOrigin, component: usize, place: usize },
+    /// `scopes`, where there are any, are what each card pays for (a cost to attack grouped for several, CR 508.1h).
+    Part { player: PlayerId, spell: ObjectId, scope: PaymentScope, part: PayPart, cards: Vec<ObjectId>, origin: CostOrigin, component: usize, place: usize, scopes: Vec<PaymentScope> },
     Behold { player: PlayerId, spell: ObjectId, scope: PaymentScope, exile: bool, cards: Vec<ObjectId>, origin: CostOrigin, component: usize },
     Variable { player: PlayerId, spell: ObjectId, scope: PaymentScope, sacrifices: Vec<ObjectId>, exiles: Vec<ObjectId>, discards: Discarding, origin: CostOrigin, component: usize },
-    Permanents { player: PlayerId, spell: ObjectId, cost: Cost, chosen: Vec<ObjectId>, exiled_by: Option<Linked>, origin: CostOrigin, component: usize, scopes: Vec<PaymentScope> },
 }
 
 impl Later {
@@ -718,7 +719,7 @@ impl Later {
         match self {
             Later::Reveal { .. } | Later::RevealSecret { .. } | Later::Life { .. } => Vec::new(),
             Later::Discard { cards, .. } => cards.cards.clone(),
-            Later::Exile { cards, .. } | Later::Permanents { chosen: cards, .. } => cards.clone(),
+            Later::Exile { cards, .. } => cards.clone(),
             Later::Part { part, cards, .. } => if part.rule.does.act == pay::Act::Remove { cards.clone() } else { Vec::new() },
             Later::Behold { exile, cards, .. } => if *exile { cards.clone() } else { Vec::new() },
             Later::Variable { sacrifices, exiles, discards, .. } => sacrifices.iter().chain(exiles).chain(&discards.cards).copied().collect(),
@@ -756,19 +757,24 @@ impl Later {
                 }
                 for object in cards { scope.record(cx, spell, object, origin, component, part); }
             }
-            Later::Part { player, spell, scope, part, cards, origin, component, place } => {
+            Later::Part { player, spell, scope, part, cards, origin, component, place, scopes } => {
                 let paying = scope.paying(spell, player, &part, &[]);
                 let now = (part.rule.pay)(cx, &paying, &cards)?.ok_or(Stop::Cancel)?;
                 for event in (part.rule.reports)(&paying, &now) { cx.emit(event); }
                 // What an ability's cost chose is kept with it, as it is now (`Query::cost_objects`): not what a part is given,
-                // its source or the permanent that gave it.
-                if matches!(scope, PaymentScope::Ability { .. }) && part.rule.does.what == pay::What::Chosen && let Some(at) = scope.item(cx, spell) {
+                // its source or the permanent that gave it. Permanents its own cost chose are kept in the order it prints them
+                // (`Paid::members`).
+                if matches!(scope, PaymentScope::Ability { .. }) && part.rule.does.what == pay::What::Chosen && !part.rule.does.chooses_permanents()
+                    && let Some(at) = scope.item(cx, spell)
+                {
                     let mut item = cx.s().stack[at];
                     let members = [cx.s().members(item.members), &now].concat();
                     item.members = cx.st().members_push(&members);
                     cx.st().stack_set(at, item);
                 }
-                for object in cards { scope.record(cx, spell, object, origin, component, CostPart::Part(place)); }
+                for (index, object) in cards.into_iter().enumerate() {
+                    scopes.get(index).copied().unwrap_or(scope).record(cx, spell, object, origin, component, CostPart::Part(place));
+                }
             }
             Later::Behold { player, spell, scope, exile, cards, origin, component } => pay_beheld(cx, player, spell, scope, exile, &cards, origin, component),
             Later::Variable { player, spell, scope, sacrifices, exiles, discards, origin, component } => {
@@ -778,13 +784,6 @@ impl Later {
                 pay_discards(cx, &discards);
                 for object in sacrifices.into_iter().chain(exiles).chain(discards.cards) {
                     scope.record(cx, spell, object, origin, component, CostPart::Variable);
-                }
-            }
-            Later::Permanents { player, spell, cost, chosen, exiled_by, origin, component, scopes } => {
-                let paid = pay_permanents(cx, player, &cost, &chosen, exiled_by, &mut Vec::new());
-                if paid.len() != chosen.len() { return Err(Stop::Cancel); }
-                for ((_, object), scope) in paid.into_iter().zip(scopes) {
-                    scope.record(cx, spell, object, origin, component, CostPart::Permanents);
                 }
             }
         }
@@ -1021,7 +1020,7 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
         append_fixed_payments(&mut remaining, CostOrigin::PrintedAdditional, &payment.cost, payment.chosen.as_slice(), text, 0, 0, combat_scope, false, combat_offset);
         if !payment.grouped_attackers.is_empty() {
             for step in &mut remaining[start..] {
-                if let SpellPayment::Permanent { combat_attackers, .. } = step { *combat_attackers = Some(&payment.grouped_attackers); }
+                if let SpellPayment::Part { part, combat_attackers, .. } = step && part.rule.does.chooses_permanents() { *combat_attackers = Some(&payment.grouped_attackers); }
             }
         }
         combat_offset += part_count(&payment.cost);
@@ -1056,6 +1055,9 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
         // graveyard times the cards taken (#3823).
         let in_order = { let mut sorted = taken.clone(); sorted.sort_unstable(); sorted };
         let is_taken = |id: &ObjectId| in_order.binary_search(id).is_ok();
+        // What the parts still to pay tap (CR 118.3): the source, where its {T} is still to pay; a part that taps objects chosen
+        // takes none of it, and one that takes tapped ones may take it (`Payment::tapping`).
+        let tapping: Vec<ObjectId> = if source_tap_pending { vec![spell] } else { Vec::new() };
         let eligible: Vec<usize> = remaining.iter().enumerate().filter_map(|(i, step)| {
             let (spell, scope) = step.context(spell, scope);
             // Whether `player` controls the permanent `id` (`Query::permanents_of`), asked without listing them.
@@ -1125,7 +1127,7 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                 let available = if cost.behold_type { !behold_types(cx, &have, n).is_empty() } else { have.len() >= usize::from(n) };
                 available.then_some(i)
             }
-            SpellPayment::Part { part, .. } => {
+            SpellPayment::Part { part, objects, .. } => {
                 let does = part.rule.does;
                 // Sacrificed, the source can't then pay its own {T} (CR 400.7): a mana ability pays its tap first.
                 let blocks_own_tap = matches!(scope, PaymentScope::ManaAbility { .. }) && source_tap_pending
@@ -1133,8 +1135,25 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                 // What taps or exerts the source, leaving it where it is, is its controller's to do but where an ability is
                 // activated, which may be another's (CR 602.2).
                 let kept_by_another = does.what == pay::What::Source && matches!(does.act, pay::Act::Tap | pay::Act::Exert) && !source_usable();
-                let paying = scope.paying(spell, player, part, &in_order).with_source(helpers.exiled_with_source);
-                (!blocks_own_tap && !kept_by_another && bans::payable(cx, scope.paid_for(), &paying, part.rule) && !(step.has_random_element() && has_nonrandom)).then_some(i)
+                // Permanents chosen before the payment began that another step still to pay taps (enlist's creature, CR
+                // 702.154a) are taken away only once it has: that step goes first.
+                let conflicts = !objects.is_empty() && does.act != pay::Act::Tap && remaining.iter().any(|other| matches!(other,
+                    SpellPayment::Part { part: other_part, objects: other_objects, .. }
+                    if other_part.rule.does.act == pay::Act::Tap && other_objects.iter().any(|id| objects.contains(id))));
+                // A choice made at payment never takes a permanent another step of the payment already chose (enlist's creature
+                // to tap, CR 702.154a): moved or tapped first, it would leave that step unpayable and the whole payment taken back
+                // with nothing asked (CR 601.2h, 508.1j). That step goes first instead.
+                let reserved = if objects.is_empty() && does.chooses_permanents() { reserved_by_others(remaining, i) } else { Vec::new() };
+                let apart = if reserved.is_empty() { None } else { let mut all = [in_order.as_slice(), &reserved].concat(); all.sort_unstable(); all.dedup(); Some(all) };
+                let paying = scope.paying_as(asker, part, apart.as_deref().unwrap_or(&in_order)).with_source(helpers.exiled_with_source).tapping(&tapping);
+                let payable = if objects.is_empty() {
+                    bans::payable(cx, scope.paid_for(), &paying, part.rule)
+                } else {
+                    // What was chosen before must still be what it may take (CR 601.2h, 400.7): one a mana ability sacrificed or
+                    // tapped meanwhile leaves the payment to be taken back, never paid with less.
+                    (part.rule.able)(cx, &paying) && { let from = bans::takes(cx, scope.paid_for(), &paying, part.rule).from; objects.iter().all(|id| from.contains(id)) }
+                };
+                (!blocks_own_tap && !kept_by_another && !conflicts && payable && !(step.has_random_element() && has_nonrandom)).then_some(i)
             }
             SpellPayment::SourceCounters { kind, n, .. } => (live(cx.s(), spell) && i64::from(cx.s().obj(spell).counters(*kind)) >= i64::from(*n)).then_some(i),
             SpellPayment::Craft { cost, .. } => {
@@ -1145,29 +1164,12 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
             SpellPayment::RevealSecret { .. } => secret_type_of(cx, spell, scope.by()).is_some_and(|(_, chooser)| chooser == player).then_some(i),
             SpellPayment::Mana { .. } => Some(i),
             SpellPayment::Reducer(object) => (controls(*object) && !cx.s().obj(*object).tapped).then_some(i),
-            SpellPayment::Permanent { cost, objects, .. } => {
-                let p = cost.permanents?;
-                let conflicts = !objects.is_empty() && !cost.tap_permanents && remaining.iter().any(|other| matches!(other,
-                    SpellPayment::Permanent { cost: other_cost, objects: other_objects, .. }
-                    if other_cost.tap_permanents && other_objects.iter().any(|id| objects.contains(id))));
-                let eligible = |id: ObjectId| controls(id)
-                    && (!cost.tap_permanents || !cx.s().obj(id).tapped)
-                    && (!p.tapped || cx.s().obj(id).tapped)
-                    && pays_permanents(cx, cost, &p, &asker, id, scope.paid_for());
-                // A choice made at payment never takes a permanent another step of the payment already chose (enlist's
-                // creature to tap, CR 702.154a): moved or tapped first, it would leave that step unpayable and the whole
-                // payment taken back with nothing asked (CR 601.2h, 508.1j). That step goes first instead.
-                let reserved = reserved_by_others(remaining, i);
-                let can_pay = if objects.is_empty() { cx.s().battlefield().iter().copied().filter(|&id| !reserved.contains(&id) && eligible(id)).count() >= p.count as usize }
-                    else { objects.iter().copied().all(eligible) };
-                (!conflicts && can_pay).then_some(i)
-            }
         }}).collect();
         if eligible.is_empty() { return Err(Stop::Cancel); }
         // Whether the payer chose this step to be paid before the others still to pay (CR 601.2h), or the order was left
         // to the engine as one that cannot matter.
         let mut asked = false;
-        let position = if eligible.len() == 1 { 0 } else if !order_matters(cx, player, spell, scope, &taken, remaining, &eligible) {
+        let position = if eligible.len() == 1 { 0 } else if !order_matters(cx, player, spell, scope, &taken, &tapping, remaining, &eligible) {
             canonical_step(remaining, &eligible, helpers.x_mana.color_words && owed.x_part() > 0)
         } else {
             asked = true;
@@ -1229,11 +1231,19 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                     let (n, _, quality) = cost.behold.expect("behold component");
                     CostPaymentChoice { label: format!("Behold {n} {quality}{} — {source_text}", if cost.behold_exile && n == 1 { " and exile it" } else if cost.behold_exile { " and exile them" } else { "" }), objects: Vec::new(), kind: CostPaymentKind::Behold }
                 },
-                SpellPayment::Part { part, .. } => {
-                    let paying = scope.paying(spell, player, part, &in_order).with_source(helpers.exiled_with_source);
-                    // What a part is given is shown with it, as the object it acts on.
-                    let objects = if part.rule.does.what == pay::What::Chosen { Vec::new() } else { bans::takes(cx, scope.paid_for(), &paying, part.rule).from };
-                    CostPaymentChoice { label: format!("{} — {source_text}", (part.rule.words)(cx, &paying)), objects, kind: part_kind(&part.rule.does).0 }
+                SpellPayment::Part { part, objects: chosen, .. } => {
+                    let asker = remaining[i].asker(spell, scope, player);
+                    let paying = scope.paying_as(asker, part, &in_order).with_source(helpers.exiled_with_source).tapping(&tapping);
+                    // What a part is given is shown with it, as the object it acts on; so are permanents chosen before, by name.
+                    let (words, objects) = if !chosen.is_empty() {
+                        let names = chosen.iter().map(|&id| cx.chars(id).name).collect::<Vec<_>>().join(", ");
+                        (format!("{} {names}", part.rule.does.chosen_verb()), chosen.to_vec())
+                    } else if part.rule.does.what == pay::What::Chosen {
+                        ((part.rule.words)(cx, &paying), Vec::new())
+                    } else {
+                        ((part.rule.words)(cx, &paying), bans::takes(cx, scope.paid_for(), &paying, part.rule).from)
+                    };
+                    CostPaymentChoice { label: format!("{words} — {source_text}"), objects, kind: part_kind(&part.rule.does).0 }
                 }
                 SpellPayment::SourceCounters { kind, n, .. } => {
                     let label = format!("Remove {n} {} counter{} from {name} — {source_text}", kind.name(), if *n == 1 { "" } else { "s" });
@@ -1243,25 +1253,6 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                 SpellPayment::RevealSecret { .. } => CostPaymentChoice { label: format!("Reveal the creature type you chose — {source_text}"), objects: Vec::new(), kind: CostPaymentKind::Reveal },
                 SpellPayment::Mana { .. } => CostPaymentChoice { label: format!("Pay mana — cost of {name}"), objects: Vec::new(), kind: CostPaymentKind::Mana },
                 SpellPayment::Reducer(object) => CostPaymentChoice { label: format!("Tap {} — cost of {name}", cx.chars(*object).name), objects: vec![*object], kind: CostPaymentKind::Tap },
-                SpellPayment::Permanent { cost, objects, .. } => {
-                    let verb = if cost.tap_permanents { "Tap" } else {
-                        match cost.permanents.expect("a permanent component").action {
-                            PermanentAction::Sacrifice => "Sacrifice",
-                            PermanentAction::ReturnToHand | PermanentAction::BeamUp => "Return to hand",
-                            PermanentAction::Exile => "Exile",
-                        }
-                    };
-                    let names = if objects.is_empty() {
-                        let count = cost.permanents.expect("a permanent component").count;
-                        format!("{count} permanent{}", if count == 1 { "" } else { "s" })
-                    } else { objects.iter().map(|&id| cx.chars(id).name).collect::<Vec<_>>().join(", ") };
-                    let kind = if cost.tap_permanents { CostPaymentKind::Tap } else { match cost.permanents.expect("a permanent component").action {
-                        PermanentAction::Sacrifice => CostPaymentKind::Sacrifice,
-                        PermanentAction::ReturnToHand | PermanentAction::BeamUp => CostPaymentKind::Return,
-                        PermanentAction::Exile => CostPaymentKind::Exile,
-                    }};
-                    CostPaymentChoice { label: format!("{verb} {names} — {source_text}"), objects: objects.to_vec(), kind }
-                }
             }}).collect();
             match cx.ask_core(player, RequestKind::ChooseCostPayment { source: spell, choices }, true)? {
                 Answer::CostPayment(index) => index,
@@ -1280,8 +1271,8 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
         // order, it pays this part last.
         let wait = |cx: &Cx, taken: &[ObjectId], remaining: &[SpellPayment<'_>], moves: &Moves| {
             let ordered = if asked { moves.writes & (FOOT_GRAVEYARD | FOOT_LIBRARY) } else { 0 };
-            defers && !remaining.iter().any(|r| blocks(cx, player, spell, scope, taken, moves, r, mana)
-                || ordered != 0 && footprint(cx, player, spell, scope, taken, r).writes & ordered != 0)
+            defers && !remaining.iter().any(|r| blocks(cx, player, spell, scope, taken, &tapping, moves, r, mana)
+                || ordered != 0 && footprint(cx, player, spell, scope, taken, &tapping, r).writes & ordered != 0)
         };
         match step {
             // Life a replacement effect would make another event (Ashiok, Wicked Manipulator's exile of the top of the
@@ -1426,9 +1417,30 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
             }
             // The part's own functions say what it may take now and pay it; the order, what waits for the commit, the
             // take-back and the receipts are the core's.
-            SpellPayment::Part { origin, component, place, part, .. } => {
-                let cards = choose_part(cx, scope.paid_for(), &scope.paying(spell, player, &part, &in_order).with_source(helpers.exiled_with_source), &part)?;
+            SpellPayment::Part { origin, component, place, part, objects, combat_attackers, .. } => {
                 let does = part.rule.does;
+                let cards = if !objects.is_empty() {
+                    objects.to_vec()
+                } else {
+                    let apart = if reserved.is_empty() || !does.chooses_permanents() { in_order.clone() } else {
+                        let mut all = [in_order.as_slice(), &reserved].concat();
+                        all.sort_unstable();
+                        all.dedup();
+                        all
+                    };
+                    let paying = scope.paying_as(asker, &part, &apart).with_source(helpers.exiled_with_source).tapping(&tapping);
+                    // One a static ability applied is chosen in that ability's text (`SpellPayment::asker`).
+                    let choose = |cx: &mut Cx| choose_part(cx, scope.paid_for(), &paying, &part);
+                    if matches!(origin, CostOrigin::Imposed(_)) { cx.own_text(false, choose)? } else { choose(cx)? }
+                };
+                // The permanents the spell's or ability's own cost took, in the order it prints them, and what the first was
+                // attacking (ninjutsu's "return an unblocked attacker you control", CR 702.49a).
+                if origin == CostOrigin::CastingWay && does.chooses_permanents() {
+                    if paid.attacking.is_none() {
+                        paid.attacking = cards.first().and_then(|id| cx.s().attackers.iter().find(|a| a.id == *id)).map(|a| a.target);
+                    }
+                    way_paid.extend(cards.iter().copied().map(|id| (component, id)));
+                }
                 // A loyalty ability is activated once each turn (CR 606.3): the turn its cost is paid is kept with the permanent.
                 if does.loyalty {
                     let turn = cx.s().turn.number;
@@ -1465,7 +1477,14 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                 // what it is.
                 let into_library = does.act == pay::Act::Remove && does.to.meets(pay::Zones::LIBRARY);
                 let hides = matches!(does.act, pay::Act::Remove | pay::Act::Nothing) && (library != 0 || into_library || cards.iter().any(|&id| hidden(cx, id)));
-                let part = Later::Part { player, spell, scope, part, cards, origin, component, place };
+                // A cost to attack grouped for several attacks pays for each of them with its own permanents (CR 508.1h).
+                let scopes: Vec<PaymentScope> = match (scope, combat_attackers) {
+                    (PaymentScope::Combat { payment, payer, by, .. }, Some(attackers)) => (0..cards.len())
+                        .map(|index| attackers.get(index).map_or(scope, |&attacker| PaymentScope::Combat { payment, payer, attacker, by }))
+                        .collect(),
+                    _ => Vec::new(),
+                };
+                let part = Later::Part { player, spell, scope, part, cards, origin, component, place, scopes };
                 if defers && hides {
                     let wait = wait(cx, &taken, remaining, &moves);
                     pay_or_defer(cx, later, part, wait)?;
@@ -1497,45 +1516,6 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
             SpellPayment::Reducer(object) => {
                 if !ops::tap_quietly(cx, object) { return Err(Stop::Cancel); }
                 cx.emit(Event::Tapped { permanent: object, player });
-            }
-            SpellPayment::Permanent { origin, component, cost, objects, combat_attackers, .. } => {
-                let selected = if objects.is_empty() {
-                    let choose = |cx: &mut Cx| choose_permanents_apart(cx, player, asker.source, cost, scope.paid_for(), asker.by, &reserved);
-                    // One a static ability applied is chosen in that ability's text (`SpellPayment::asker`).
-                    if matches!(origin, CostOrigin::Imposed(_)) { cx.own_text(false, choose)? } else { choose(cx)? }
-                } else { objects.to_vec() };
-                if let PaymentScope::ManaAbility { colors: Some((which, color, colorless)), .. } = scope && which == component
-                    && !cost.tap_permanents && cost.permanents.is_some_and(|p| p.action == PermanentAction::Sacrifice) {
-                    paid.adds_nothing = Some(sacrificed_names(cx, &selected, color, colorless)?);
-                }
-                if origin == CostOrigin::CastingWay {
-                    if paid.attacking.is_none() {
-                        paid.attacking = selected.first().and_then(|id| cx.s().attackers.iter().find(|a| a.id == *id)).map(|a| a.target);
-                    }
-                    way_paid.extend(selected.iter().copied().map(|id| (component, id)));
-                }
-                // A permanent spell's cost exile is linked to the spell, so to the permanent it becomes (CR 607.2q,
-                // `ExileLink::is_by_in`); an instant's or sorcery's is not, a spell being no ability (CR 607.2a).
-                let exiled_by = match scope {
-                    PaymentScope::Spell if { let chars = cx.chars(spell); !chars.is(CardType::Instant) && !chars.is(CardType::Sorcery) } => {
-                        Some(Query::text_linked(cx, spell))
-                    }
-                    _ => scope.linked(),
-                };
-                let scopes: Vec<PaymentScope> = (0..selected.len()).map(|index| match (scope, combat_attackers.and_then(|a| a.get(index)).copied()) {
-                    (PaymentScope::Combat { payment, payer, by, .. }, Some(attacker)) => PaymentScope::Combat { payment, payer, attacker, by },
-                    _ => scope,
-                }).collect();
-                // A face-down permanent sacrificed, exiled or returned is revealed as it leaves the battlefield (CR 708.9).
-                let hides = !cost.tap_permanents && selected.iter().any(|&id| hidden(cx, id));
-                let moves = Moves::of(cx, &selected, FOOT_GRAVEYARD | FOOT_EXILE | FOOT_HAND);
-                let part = Later::Permanents { player, spell, cost: *cost, chosen: selected, exiled_by, origin, component, scopes };
-                if defers && hides {
-                    let wait = wait(cx, &taken, remaining, &moves);
-                    pay_or_defer(cx, later, part, wait)?;
-                } else {
-                    part.run(cx)?;
-                }
             }
         }
         Ok(false)

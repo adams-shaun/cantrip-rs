@@ -20,7 +20,7 @@ fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 fn exiled_a_thrull(q: &dyn Query, item: &StackItem) -> bool {
     let thrull = q.words(item.object).subtype(Subtype::Thrull);
     q.history()
-        .spell_cost_objects(item.object, CostOrigin::PrintedAdditional, 0, CostPart::Permanents)
+        .spell_cost_objects(item.object, CostOrigin::PrintedAdditional, 0, CostPart::Part(0))
         .any(|id| q.chars(id).is(CardType::Creature) && q.chars(id).has_subtype(thrull))
 }
 

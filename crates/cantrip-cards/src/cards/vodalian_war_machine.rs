@@ -17,7 +17,7 @@ fn paid_for_activations_of(history: &History, source: ObjectId) -> Vec<ObjectId>
             Event::AbilityCostObjectPaid { serial, .. } => paying = Some(serial),
             Event::AbilityActivated { source: activated, .. } => {
                 if let (true, Some(serial)) = (activated == source, paying) {
-                    paid.extend(history.ability_cost_objects_of_part(serial, CostPart::Permanents));
+                    paid.extend(history.ability_cost_objects_of_part(serial, CostPart::Part(0)));
                 }
                 paying = None;
             }

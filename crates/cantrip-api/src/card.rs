@@ -696,8 +696,8 @@ pub type DefinedX = fn(&dyn Query, &Asker, &[Target]) -> u32;
 /// rest of the total cost once the targets are announced, and paid with it (CR 601.2f-h), separately from every other part
 /// of the cost - its permanents are chosen as it is paid, by its own filter. The filter is asked as `source`'s (its `Asker`
 /// names `source` and the payer), so it reads the words of `source`'s text (CR 612). The mana and life a static ability
-/// adds are `CostDelta`'s.
-pub type CostAddition = fn(&dyn Query, ObjectId, PlayerId, Costed) -> Option<PermanentCost>;
+/// adds are `CostDelta`'s. The cost is its parts of permanents chosen (`Cost::sacrifice`), nothing else.
+pub type CostAddition = fn(&dyn Query, ObjectId, PlayerId, Costed) -> Option<Cost>;
 
 /// A cost change a resolving spell or ability makes for a duration (CR 611.2a/c, 601.2f): "artifact spells you cast this
 /// turn cost {1} less to cast" (Armor Wars), "artifact, instant, and sorcery spells you cast this turn cost {2} less"
@@ -1039,9 +1039,6 @@ pub struct Cost {
     /// Spirit Water Revival's kicker is
     /// `Kicker::waterbend`; this is a cost that must be paid: Benevolent River Spirit, Waterbending Lesson, ward--waterbend.
     pub waterbend: ManaCost,
-    /// Choose this many permanents you control that pass the filter, and sacrifice them, return them to their owners'
-    /// hands or exile them (CR 601.2h, 118.3): chosen as the cost is chosen, moved as it is paid.
-    pub permanents: Option<PermanentCost>,
     /// Pay this much life (CR 119.4): payable only with at least that much, and not at all while the payer can't lose life
     /// (CR 119.8).
     pub life: u32,
@@ -1071,8 +1068,8 @@ pub struct Cost {
     /// Havenwood). Which graveyard is chosen with the cards, as the cost is chosen (CR 601.2h by way of 602.2b); payable
     /// only while one graveyard holds that many such cards (CR 118.3).
     pub exile_from_a_graveyard: bool,
-    /// Emerge (CR 702.119a): the mana in this cost comes down by the mana value of the permanents it sacrifices
-    /// (`permanents`), a cost reduction that takes generic mana only (CR 118.7).
+    /// Emerge (CR 702.119a): the mana in this cost comes down by the mana value of the permanents its part sacrifices
+    /// (`PayParts::chosen_permanents`), a cost reduction that takes generic mana only (CR 118.7).
     pub emerge: bool,
     /// Exile this many cards from your hand that pass the filter, other than the source (CR 118.9: "exile a red card from
     /// your hand"), chosen as the cost is chosen.
@@ -1080,11 +1077,6 @@ pub struct Cost {
     /// "As an additional cost to cast this spell, you may exile any number of [white] cards from your hand. This spell costs
     /// {2} less to cast for each card exiled this way" (`ExileFromHandForLess`): a spell's additional cost only.
     pub exile_from_hand_for_less: Option<ExileFromHandForLess>,
-    /// The `permanents` are tapped instead of sacrificed or returned (CR 118.3, 701.26): "Tap an untapped creature you
-    /// control", chosen as the cost is chosen and tapped as it is paid. It is not the {T} symbol (CR 107.5), so a
-    /// summoning-sick creature, or the source itself, may be tapped for it.
-    pub tap_permanents: bool,
-
     /// "Reveal the creature type you chose" (CR 118.3, 701.20a): the creature type this permanent's ability chose in secret
     /// (`Game::remember_secret_subtype`), shown to all as the ability is put on the stack. Payable only by the player who chose
     /// it, and only while the permanent is the one that chose it. Kept on the ability (`StackItem::choice`, read with
@@ -1329,21 +1321,17 @@ impl VariableCost {
     }
 }
 
-/// What a permanents cost does with the permanents it chose (`PermanentCost::action`).
+/// What a part of a cost does with the permanents it chose (`Game::pay_with_permanents`): how the core pays it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PermanentAction {
-    /// "Sacrifice N [permanents]" (CR 701.21). Also what a cost that taps them carries (`Cost::tap_permanents`, which
-    /// moves nothing).
+    /// "Sacrifice N [permanents]" (CR 701.21).
     Sacrifice,
-    /// "Return N [permanents] you control to their owner's hand".
+    /// "Return N [permanents] you control to their owner's hand", beam me up's return among them.
     ReturnToHand,
-    /// Return a creature to its owner's hand to pay a beam me up cost. A restriction on being beamed up
-    /// forbids this payment (CR 101.2, 118.3), without forbidding other returns to hand.
-    BeamUp,
-    /// "Exile N [permanents] you control" (CR 118.3): The Soul Stone's and Food Chain's "Exile a creature you control",
-    /// Soul Exchange's additional cost. An activated ability's exiles are linked to its source (CR 607.2a: cards "exiled
-    /// with" it); an ability's are its cost objects for "the exiled creature" (`Query::cost_objects`, CR 608.2h).
+    /// "Exile N [permanents] you control" (CR 118.3).
     Exile,
+    /// "Tap N untapped [permanents] you control" (CR 118.3, 701.26a).
+    Tap,
 }
 
 /// "Remove N [kind] counters from among [permanents you control]" (CR 118.3, 122.1): `count` counters from among the payer's
@@ -1356,27 +1344,6 @@ pub struct CountersAmong {
     pub count: u32,
     pub filter: ObjectFilter,
     pub kind: Option<CounterKind>,
-}
-
-#[derive(Clone, Copy)]
-pub struct PermanentCost {
-    /// An exact permanent that cannot pay this cost (CR 101.2, 118.3, 601.2h).
-    /// Captured when a granted cost is built; object identity survives through payment (CR 400.7).
-    pub excluded: Option<ObjectId>,
-    pub count: u32,
-    pub filter: ObjectFilter,
-    pub action: PermanentAction,
-    /// Only tapped permanents pay ("return a tapped creature you control", web-slinging, CR 702.188a). Whether one is
-    /// tapped is judged as the cost is paid (CR 601.2h), after the mana abilities of CR 601.2g: the permanents are
-    /// chosen once the mana is paid, so one tapped for mana while paying may be among them (Spider-Sense's ruling,
-    /// 2025-09-19).
-    pub tapped: bool,
-    /// A rule of the permanents chosen together (CR 601.2h, 118.3): "sacrifice three artifact tokens with different names" is
-    /// `select::DIFFERENT_NAMES`, the set rule target slots and searches use. The permanents are chosen as one group in a
-    /// question that carries the rule (`RequestKind::ChooseCards`), and the cost is payable only when its eligible permanents
-    /// hold a group it allows. Only a cost of one atomic part (no `components`), not of tapped permanents, has one. Held by
-    /// reference, a `const` part promoted to a static, so a `Cost`, copied with every payment, stays the size it was.
-    pub together: Option<&'static Part>,
 }
 
 impl Cost {
@@ -1496,7 +1463,7 @@ impl Cost {
     /// Whether the cost is mana and permanents to tap or remove and nothing else (CR 118.3): the parts a spell's optional cost
     /// an ability gave it (`TriggeredDef::cast_option`) pays. Judged by `is_tap_only`, which names every part of a cost.
     pub fn is_mana_and_permanents_only(&self) -> bool {
-        Cost { components: &[], mana: ManaCost::ZERO, permanents: None, tap_permanents: false, ..*self }.is_at_most_tap()
+        Cost { components: &[], mana: ManaCost::ZERO, parts: self.parts.without_chosen_permanents(), ..*self }.is_at_most_tap()
             && self.components.iter().all(Cost::is_mana_and_permanents_only)
     }
 
@@ -1517,7 +1484,6 @@ impl Cost {
             components,
             mana,
             waterbend,
-            permanents,
             life,
             energy,
             remove_counters_among,
@@ -1530,7 +1496,6 @@ impl Cost {
             emerge,
             exile_from_hand,
             exile_from_hand_for_less,
-            tap_permanents,
             reveal_secret_type,
             variable,
             discard_hand,
@@ -1547,7 +1512,6 @@ impl Cost {
         components.is_empty() && mana.is_zero() && mana.x == 0
             && waterbend.is_zero()
             && waterbend.x == 0
-            && permanents.is_none()
             && life == 0
             && energy == 0
             && remove_counters_among.is_none()
@@ -1560,7 +1524,6 @@ impl Cost {
             && !emerge
             && exile_from_hand.is_none()
             && exile_from_hand_for_less.is_none()
-            && !tap_permanents
             && !reveal_secret_type
             && variable.is_none()
             && !discard_hand
@@ -1592,10 +1555,10 @@ impl Cost {
         c.blight = self.blight * n;
         c.remove_counters_among = self.remove_counters_among.map(|r| CountersAmong { count: r.count * n, ..r }).filter(|_| n > 0);
         c.exile_from_hand = self.exile_from_hand.map(|(k, f)| (k * n, f)).filter(|_| n > 0);
-        debug_assert!(n == 1 || self.parts.is_empty(), "a part of its own is paid once");
+        // A part given its object is paid once; one of objects chosen takes `n` times as many (`PayParts::times`).
+        c.parts = self.parts.times(n);
         c.discard = self.discard.times(n);
         c.discard_at_random = self.discard_at_random * n;
-        c.permanents = self.permanents.map(|p| PermanentCost { count: p.count * n, ..p }).filter(|_| n > 0);
         Some(c)
     }
 
@@ -1606,13 +1569,8 @@ impl Cost {
         let mut i = 0;
         while i < components.len() {
             let mut part = components[i];
-            // A permanents cost chosen under a rule of the group (`PermanentCost::together`) is one atomic part: the
-            // components' payment chooses each of their permanents apart and would not see it.
-            if let Some(p) = part.permanents { assert!(p.together.is_none(), "a permanents cost under a rule of the group is a cost of one part"); }
-            // Permanent components are intentionally kept separately: combining their counts would discard their
-            // filters and the identity of each payment. Other costs still contribute to their shared totals.
-            part.permanents = None;
-            part.tap_permanents = false;
+            // Permanents chosen are kept with each component, which is paid apart: the whole's parts are what judges them
+            // together, each with its own filter.
             // Keep the first chooser as aggregate availability metadata. Every independent chooser and its
             // filter remains in components and is scheduled separately; a second must not be merged into it.
             if whole.choose.is_some() { part.choose = None; }
@@ -1634,7 +1592,6 @@ impl Cost {
         c.pay_x_life |= other.pay_x_life;
         c.emerge |= other.emerge;
         c.tap_to_reduce |= other.tap_to_reduce;
-        c.tap_permanents |= other.tap_permanents;
         // Two removals from among permanents are one choice, of the first's permanents: no card has two with different filters.
         // Nor with different kinds, which one choice can't stand for.
         c.remove_counters_among = match (self.remove_counters_among, other.remove_counters_among) {
@@ -1667,23 +1624,6 @@ impl Cost {
         }
         c.discard = self.discard.and(other.discard);
         c.discard_at_random = self.discard_at_random + other.discard_at_random;
-        c.permanents = match (self.permanents, other.permanents) {
-            (Some(a), Some(b)) => {
-                // A tapped permanent chosen after the mana and one chosen before are not one choice.
-                assert!(a.tapped == b.tapped, "two permanent costs, only one of them for tapped permanents");
-                assert!(match (a.excluded, b.excluded) {
-                    (Some(a), Some(b)) => a.0 == b.0,
-                    (None, None) => true,
-                    _ => false,
-                }, "two permanent costs exclude different objects");
-                // Nor are permanents sacrificed and permanents exiled.
-                assert!(a.action as u8 == b.action as u8, "two permanent costs that do different things with them");
-                assert!(a.together.is_none() && b.together.is_none(), "two permanent costs, one of them chosen under a rule of the group");
-                Some(PermanentCost { count: a.count + b.count, ..a })
-            }
-            (None, b) => b,
-            (a, None) => a,
-        };
         c.forage |= other.forage;
         c.reveal_secret_type |= other.reveal_secret_type;
         if c.variable.is_none() {
@@ -1720,7 +1660,6 @@ impl Cost {
             components: &[],
             mana: ManaCost::ZERO,
             waterbend: ManaCost::ZERO,
-            permanents: None,
             life: 0,
             energy: 0,
             remove_counters_among: None,
@@ -1733,7 +1672,6 @@ impl Cost {
             emerge: false,
             exile_from_hand: None,
             exile_from_hand_for_less: None,
-            tap_permanents: false,
 
             reveal_secret_type: false,
             variable: None,
@@ -1761,34 +1699,43 @@ impl Cost {
         self.mana.plus(&self.waterbend)
     }
 
+    /// The part `rule` of permanents chosen, `count` of them that pass `filter` (`pay::chosen`).
+    const fn chosen(rule: &'static crate::pay::PayRule, count: u32, filter: ObjectFilter) -> Cost {
+        Cost { parts: crate::pay::PayParts::one_filtered(rule, count, filter), ..Cost::NONE }
+    }
+
+    /// Sacrifice `count` permanents you control that pass the filter (CR 701.21a): `pay::chosen::SACRIFICE`.
     pub const fn sacrifice(count: u32, filter: ObjectFilter) -> Cost {
-        Cost { permanents: Some(PermanentCost { count, filter, action: PermanentAction::Sacrifice, tapped: false, excluded: None, together: None }), ..Cost::NONE }
+        Cost::chosen(&crate::pay::chosen::SACRIFICE, count, filter)
     }
 
     /// Sacrifice `count` permanents you control that pass the filter and, together, `rule` (CR 601.2h, 118.3): "Sacrifice three
     /// artifact tokens with different names" is `Cost::sacrifice_together(3, artifact_token, &DIFFERENT_NAMES)`.
     pub const fn sacrifice_together(count: u32, filter: ObjectFilter, rule: &'static Part) -> Cost {
-        Cost { permanents: Some(PermanentCost { count, filter, action: PermanentAction::Sacrifice, tapped: false, excluded: None, together: Some(rule) }), ..Cost::NONE }
+        let part = crate::pay::PayPart { filter: Some(filter), together: Some(rule), ..crate::pay::PayPart::new(&crate::pay::chosen::SACRIFICE, count) };
+        Cost { parts: crate::pay::PayParts::of(part), ..Cost::NONE }
     }
 
-    /// Tap `count` untapped permanents you control that pass the filter, as a cost (CR 118.3).
+    /// Tap `count` untapped permanents you control that pass the filter, as a cost (CR 118.3): `pay::chosen::TAP`.
     pub const fn tap_untapped(count: u32, filter: ObjectFilter) -> Cost {
-        Cost { permanents: Some(PermanentCost { count, filter, action: PermanentAction::Sacrifice, tapped: false, excluded: None, together: None }), tap_permanents: true, ..Cost::NONE }
+        Cost::chosen(&crate::pay::chosen::TAP, count, filter)
     }
 
+    /// Return `count` permanents you control that pass the filter to their owners' hands: `pay::chosen::RETURN`.
     pub const fn return_to_hand(count: u32, filter: ObjectFilter) -> Cost {
-        Cost { permanents: Some(PermanentCost { count, filter, action: PermanentAction::ReturnToHand, tapped: false, excluded: None, together: None }), ..Cost::NONE }
+        Cost::chosen(&crate::pay::chosen::RETURN, count, filter)
     }
 
     /// Return `count` tapped permanents you control that pass the filter to their owners' hands (web-slinging, CR
-    /// 702.188a): chosen once the mana is paid (`PermanentCost::tapped`).
+    /// 702.188a): chosen once the mana is paid (`pay::chosen::RETURN_TAPPED`).
     pub const fn return_tapped_to_hand(count: u32, filter: ObjectFilter) -> Cost {
-        Cost { permanents: Some(PermanentCost { count, filter, action: PermanentAction::ReturnToHand, tapped: true, excluded: None, together: None }), ..Cost::NONE }
+        Cost::chosen(&crate::pay::chosen::RETURN_TAPPED, count, filter)
     }
 
-    /// Exile `count` permanents you control that pass the filter, as a cost (CR 118.3): "Exile a creature you control".
+    /// Exile `count` permanents you control that pass the filter, as a cost (CR 118.3): "Exile a creature you control"
+    /// (`pay::chosen::EXILE`).
     pub const fn exile_permanents(count: u32, filter: ObjectFilter) -> Cost {
-        Cost { permanents: Some(PermanentCost { count, filter, action: PermanentAction::Exile, tapped: false, excluded: None, together: None }), ..Cost::NONE }
+        Cost::chosen(&crate::pay::chosen::EXILE, count, filter)
     }
 
     pub const fn mana(mana: ManaCost) -> Cost {
@@ -6444,8 +6391,9 @@ impl CardTable {
                 assert!(
                     c.components.is_empty()
                         && c.mana.x == 0
-                        && c.permanents.is_some_and(|p| p.count > 0 && p.action == PermanentAction::Sacrifice && !p.tapped && p.excluded.is_none())
-                        && Cost { mana: ManaCost::ZERO, permanents: None, ..c }.is_at_most_tap(),
+                        && c.parts.chosen_permanents().is_some_and(|p| p.n > 0 && p.rule.does.sacrifices() && !p.rule.does.tapped && p.except.is_none())
+                        && Cost { mana: ManaCost::ZERO, parts: c.parts.without_chosen_permanents(), ..c }.is_at_most_tap()
+                        && c.parts.iter().count() == 1,
                     "{}: a fixed cost to attack is mana and one sacrifice of permanents (AttackPayment::cost)",
                     card.name
                 );

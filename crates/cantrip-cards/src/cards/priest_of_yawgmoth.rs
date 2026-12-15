@@ -11,7 +11,7 @@ fn add_amount_b_equal_sacrificed_mana(
     let mana_0_0 = {
         let q: &dyn Query = g;
         q
-            .mana_ability_cost_objects(0, CostPart::Permanents)
+            .mana_ability_cost_objects(0, CostPart::Part(1))
             .into_iter()
             .map(|o: ObjectId| q.mana_value(o))
             .sum::<u32>()

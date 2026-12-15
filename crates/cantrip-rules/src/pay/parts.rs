@@ -6,7 +6,7 @@ use cantrip_api::pay;
 use crate::{counters, Cx, ops, R, static_rules, Stop};
 use crate::cast::cost::{change_any, cost_change_sources};
 use crate::layers::live;
-use crate::pay::bans::{banned, may_pay_life, may_sacrifice_for};
+use crate::pay::bans::{may_pay_life, may_sacrifice_for};
 use crate::pay::offer::{assign_parts, cards_represented, mana_feed};
 
 /// The atomic cost components, in declaration order.
@@ -65,7 +65,7 @@ pub(super) fn color_sacrifice_component(def: &ActivatedDef) -> Option<usize> {
     let mut parts = Vec::new();
     atomic_costs(&def.cost, &mut parts);
     let sacrifices = |part: &&Cost| part.sacrifices_self() || part.parts.any(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD)
-        || !part.tap_permanents && part.permanents.is_some_and(|p| p.count > 0 && p.action == PermanentAction::Sacrifice);
+        || part.parts.chosen_permanents().is_some_and(|p| p.n > 0 && p.rule.does.sacrifices());
     match def.colors_from_sacrifice_component {
         Some(component) => parts.get(component).filter(|part| sacrifices(part)).map(|_| component),
         None => {
@@ -555,184 +555,76 @@ pub(crate) fn pay_exiles(cx: &mut Cx, chosen: &[ObjectId]) -> Vec<ObjectId> {
     ops::move_together(cx, &moves, ZoneReason::Exile)
 }
 
-/// Whether `id` may pay a permanents cost now: it passes the cost's filter, and is tapped if the cost asks for tapped
-/// permanents ("return a tapped creature you control", CR 702.188a). When the cost taps permanents and also has {T}
-/// ("{T}, Tap an untapped creature you control"), the source is not one of them: it is tapped by the {T} part of the same
-/// cost, and one permanent can't be tapped to pay both (CR 118.3, 602.2b). When it asks for tapped permanents and has {T},
-/// the source is one: the parts of a cost are paid in any order (CR 601.2h by way of 602.2b), so {T} may tap it first
-/// ("{T}, Return a tapped creature you control" may return itself), as `activate` and `activate_mana` pay it.
-/// `paid` is what the cost is paid for (`permanent_allowed`).
-pub(crate) fn pays_permanents(cx: &Cx, cost: &Cost, p: &PermanentCost, asker: &Asker, id: ObjectId, paid: Option<CostFor>) -> bool {
-    let tapped = cx.s().obj(id).tapped || cost.taps() && id == asker.source;
-    !(cost.taps() && cost.tap_permanents && id == asker.source)
-        && (!p.tapped || tapped)
-        && (p.filter)(cx, asker, id)
-        && permanent_allowed(cx, cost, p, asker.controller, id, paid)
+/// Whether `id` may pay `part` of `cost`, a part that takes permanents chosen (`Does::chooses_permanents`), as the board stands
+/// (CR 601.2h): it is what the part says (`Payment::passes`: its filter, asked as `asker`, and not the object it excepts); it is
+/// tapped where the part takes tapped permanents ("return a tapped creature you control", CR 702.188a), and not the source
+/// where the part taps permanents and the cost has {T} ("{T}, Tap an untapped creature you control": the {T} part taps it, and
+/// one permanent can't be tapped to pay both, CR 118.3, 602.2b). Where it takes tapped permanents and the cost has {T}, the
+/// source is one: the parts of a cost are paid in any order (CR 601.2h by way of 602.2b), so {T} may tap it first ("{T}, Return
+/// a tapped creature you control" may return itself). And the rules let the payer take it for the cost (`bans`: a sacrifice a
+/// ban reaches, a beaming up Marooned forbids), the cost paid for `paid`. Whether it is untapped, for a part that taps, is
+/// asked apart: the mana abilities activated first may tap it (CR 601.2g).
+pub(crate) fn pays_permanents(cx: &Cx, cost: &Cost, part: &pay::PayPart, asker: &Asker, id: ObjectId, paid: Option<CostFor>) -> bool {
+    let by_tap = cost.taps() && id == asker.source;
+    (!part.rule.does.tapped || cx.s().obj(id).tapped || by_tap) && permanent_allowed(cx, cost, part, asker, id, paid)
 }
 
-/// The permanents `player` controls that could pay the one permanent component of `cost`, a cost to attack imposed by
-/// `source` (CR 508.1h): those the combat payment's own step would let them choose (`pay_scheduled_costs`), as it
-/// asks them - the payer's permanents, by the rule's filter read from its source and linked text.
+/// `pays_permanents`, whether `id` is tapped apart: for a part that takes tapped permanents, one a mana ability activated first
+/// may tap (CR 601.2g).
+pub(crate) fn permanent_allowed(cx: &Cx, cost: &Cost, part: &pay::PayPart, asker: &Asker, id: ObjectId, paid: Option<CostFor>) -> bool {
+    let paying = pay::Payment::of(*asker, None, part, &[]);
+    !(part.rule.does.act == pay::Act::Tap && cost.taps() && id == asker.source)
+        && paying.passes(cx, id)
+        && crate::pay::bans::may_take_for(cx, paid, &paying, part.rule, id)
+}
+
+/// Whether `eligible` hold `p.n` permanents `p.together`, the part's rule of the group, allows to be chosen together (CR
+/// 601.2h): exact, as a target slot's rule is (`select::first_targets`). A part with no rule asks nothing of the group.
+pub(crate) fn group_allows(cx: &Cx, source: ObjectId, player: PlayerId, p: &pay::PayPart, eligible: &[ObjectId]) -> bool {
+    let candidates: Vec<Target> = eligible.iter().copied().map(Target::Object).collect();
+    p.together.is_none() || select::first_targets(cx, p.together, player, source, &candidates, p.n as usize).is_some()
+}
+
+/// The parts of `cost` that take permanents chosen (`Does::chooses_permanents`), each with its place among them.
+pub(crate) fn permanent_parts(cost: &Cost) -> impl Iterator<Item = pay::PayPart> + '_ {
+    cost.parts.iter().filter(|p| p.rule.does.chooses_permanents())
+}
+
+/// The permanents `player` controls that could pay the one part of `cost` that takes permanents, a cost to attack imposed by
+/// `source` (CR 508.1h): those the combat payment's own step would let them choose (`pay_scheduled_costs`), as it asks them -
+/// the payer's permanents, by the rule's filter read from its source and linked text.
 pub(crate) fn sacrifice_candidates(cx: &Cx, player: PlayerId, source: ObjectId, by: Option<Linked>, cost: &Cost) -> Vec<ObjectId> {
-    let Some(p) = cost.permanents else { return Vec::new() };
+    let Some(part) = cost.parts.chosen_permanents() else { return Vec::new() };
     let asker = Asker { instance: None, source, controller: player, by, spell: false };
     cx.s().battlefield().iter().copied()
-        .filter(|&id| live(cx.s(), id) && cx.s().obj(id).controller == player && pays_permanents(cx, cost, &p, &asker, id, None))
+        .filter(|&id| live(cx.s(), id) && cx.s().obj(id).controller == player && pays_permanents(cx, cost, &part, &asker, id, None))
         .collect()
 }
 
-/// Whether `player` may pay a permanents cost paid for `paid` with `id` as far as the static abilities that forbid some
-/// payments go (CR 101.2, `CardDef::cost_bans`): a sacrifice one forbids can't be made (CR 701.21a), and tapping, returning
-/// or exiling a permanent is no sacrifice.
-pub(super) fn permanent_allowed(cx: &Cx, cost: &Cost, p: &PermanentCost, player: PlayerId, id: ObjectId, paid: Option<CostFor>) -> bool {
-    if p.excluded == Some(id) {
-        return false;
-    }
-    if cost.tap_permanents {
-        return true;
-    }
-    match p.action {
-        PermanentAction::Sacrifice => may_sacrifice_for(cx, player, id, paid),
-        PermanentAction::BeamUp => !paid.is_some_and(|f| banned(cx, player, f, CostPayment::BeamUp(id))),
-        _ => true,
-    }
-}
-
-/// Whether the permanents a cost chose before its mana was paid can still pay it (CR 601.2h, 118.3): each still the
-/// permanent it was (CR 400.7), and untapped if the cost taps it. A mana ability activated while paying (CR 601.2g) may
-/// have sacrificed or tapped one - the Lotus Petal Crabomination emerges from, sacrificed for {B} - and then the cost
-/// can't be paid with it: what it was paid for is taken back, never paid with less.
-fn chosen_still_pay(cx: &Cx, cost: &Cost, chosen: &[ObjectId]) -> bool {
-    chosen.iter().all(|&id| {
-        let o = cx.s().obj(id);
-        live(cx.s(), id) && o.zone.is(ZoneKind::Battlefield) && !(cost.tap_permanents && o.tapped)
-    })
-}
-
 /// Whether the permanent that gave an ability can pay its "Sacrifice [the card that gives this ability]", "Exile [it]" or
-/// "Tap [it]" cost (CR 201.5a): still the permanent it was, on the battlefield (`chosen_still_pay`, CR 400.7); for a
+/// "Tap [it]" cost (CR 201.5a): still the permanent it was, on the battlefield (CR 400.7); for a
 /// sacrifice the payer's (CR 701.21a). An exile has no such limit, nor a tap here: that the giver is untapped is asked
 /// by the payment itself (`pay::given::TAP_GIVER`), once the mana is paid, since tapping the giver for that mana
 /// leaves it unable to pay (CR 601.2g-h by way of 602.2b, 701.26a). Asked as the ability is activated.
 pub(crate) fn granter_pays(cx: &Cx, cost: &Cost, player: PlayerId, granter: ObjectId) -> bool {
-    chosen_still_pay(cx, &Cost::NONE, &[granter])
+    live(cx.s(), granter) && cx.s().obj(granter).zone.is(ZoneKind::Battlefield)
         && (!cost.parts.any(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD) || cx.s().obj(granter).controller == player)
 }
 
-/// Whether `eligible` hold `p.count` permanents `p.together`, the cost's rule of the group (CR 601.2h), allows to be chosen
-/// together: exact, as a target slot's rule is (`select::first_targets`). A cost with no rule asks nothing of the group.
-pub(super) fn group_allows(cx: &Cx, source: ObjectId, player: PlayerId, p: &PermanentCost, eligible: &[ObjectId]) -> bool {
-    let candidates: Vec<Target> = eligible.iter().copied().map(Target::Object).collect();
-    p.together.is_none() || select::first_targets(cx, p.together, player, source, &candidates, p.count as usize).is_some()
-}
-
-/// Chooses the permanents a cost names (CR 601.2h), always asked, even when the choice is forced. Too few to choose
-/// among (tapped ones, judged once the mana is paid) is a cost that can't be paid: the announcement is taken back. `paid` is
-/// what the cost is paid for (`permanent_allowed`).
+/// Chooses the permanents the parts of `cost` that take them name (CR 601.2h), always asked, even when the choice is forced: what
+/// emerge sacrifices, chosen with the decision to cast for it (CR 702.119c). Too few to choose among is a cost that can't be paid:
+/// the announcement is taken back. `paid` is what the cost is paid for (`bans`).
 pub(crate) fn choose_permanents(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, paid: Option<CostFor>, by: Option<Linked>) -> R<Vec<ObjectId>> {
-    choose_permanents_apart(cx, player, source, cost, paid, by, &[])
-}
-
-/// `choose_permanents`, none of `taken` among those it may choose: the permanents another cost of the same payment chose are not
-/// offered again (CR 118.3; CR 702.153b: each casualty is paid with a creature of its own).
-pub(super) fn choose_permanents_apart(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, paid: Option<CostFor>, by: Option<Linked>, taken: &[ObjectId]) -> R<Vec<ObjectId>> {
-    if !cost.components.is_empty() {
-        let mut parts = Vec::new();
-        atomic_costs(cost, &mut parts);
-        let objects = cx.permanents_of(player);
-        let asker = Asker { instance: None, source, controller: player, by, spell: false };
-        let mut slots = Vec::new();
-        for part in parts {
-            if let Some(p) = part.permanents {
-                if p.count as usize > objects.len() { return Err(Stop::Cancel); }
-                let mut atomic = *part;
-                atomic = atomic.with_tap(cost.taps());
-                atomic.permanents = Some(PermanentCost { count: 1, ..p });
-                for _ in 0..p.count { slots.push(atomic); }
-            }
-        }
-        fn complete(cx: &Cx, asker: &Asker, paid: Option<CostFor>, slots: &[Cost], objects: &[ObjectId], tapped: &mut Vec<ObjectId>, gone: &mut Vec<ObjectId>) -> bool {
-            let Some((cost, rest)) = slots.split_first() else { return true };
-            let Some(p) = cost.permanents else { return false };
-            for &id in objects {
-                let used = if cost.tap_permanents { &mut *tapped } else { &mut *gone };
-                if used.contains(&id) || !pays_permanents(cx, cost, &p, asker, id, paid) { continue; }
-                used.push(id);
-                let possible = complete(cx, asker, paid, rest, objects, tapped, gone);
-                if cost.tap_permanents { tapped.pop(); } else { gone.pop(); }
-                if possible { return true; }
-            }
-            false
-        }
-        let mut tapped = taken.to_vec();
-        let mut gone = taken.to_vec();
-        let mut all = Vec::new();
-        for (index, part) in slots.iter().enumerate() {
-            let Some(p) = part.permanents else { continue };
-            let mut eligible = Vec::new();
-            for &id in &objects {
-                let used = if part.tap_permanents { &mut tapped } else { &mut gone };
-                if used.contains(&id) || !pays_permanents(cx, part, &p, &asker, id, paid) { continue; }
-                used.push(id);
-                let fits = complete(cx, &asker, paid, &slots[index + 1..], &objects, &mut tapped, &mut gone);
-                if part.tap_permanents { tapped.pop(); } else { gone.pop(); }
-                if fits { eligible.push(id); }
-            }
-            if eligible.is_empty() { return Err(Stop::Cancel); }
-            let purpose = match p.action {
-                _ if part.tap_permanents => Purpose::TapToPay,
-                PermanentAction::ReturnToHand | PermanentAction::BeamUp => Purpose::ReturnToHand,
-                PermanentAction::Exile => Purpose::ExileToPay,
-                PermanentAction::Sacrifice => Purpose::SacrificeCost,
-            };
-            let creatures = eligible.iter().all(|&id| cx.chars(id).is(CardType::Creature));
-            let kind = match (p.tapped, p.action) {
-                (true, _) if creatures => "tapped creature",
-                (true, _) => "tapped permanent",
-                (false, PermanentAction::Exile) if creatures => "creature",
-                (false, PermanentAction::Exile) => "permanent",
-                _ => "",
-            };
-            let ask = RequestKind::choose_cards(source, purpose, eligible.clone(), eligible, 1, false, kind);
-            let selected = match cx.ask_core(player, ask, true)? { Answer::Cards(cards) => cards, _ => return Err(Stop::Cancel) };
-            if part.tap_permanents { tapped.extend(&selected); } else { gone.extend(&selected); }
-            all.extend(selected);
-        }
-        return Ok(all);
-    }
-    let Some(p) = cost.permanents else { return Ok(Vec::new()) };
     let asker = Asker { instance: None, source, controller: player, by, spell: false };
-    let eligible: Vec<ObjectId> =
-        cx.permanents_of(player).into_iter().filter(|&id| !taken.contains(&id) && pays_permanents(cx, cost, &p, &asker, id, paid)).collect();
-    if eligible.len() < p.count as usize || !group_allows(cx, source, player, &p, &eligible) {
-        return Err(Stop::Cancel);
+    let tapping: Vec<ObjectId> = if cost.taps() { vec![source] } else { Vec::new() };
+    let mut all: Vec<ObjectId> = Vec::new();
+    for part in permanent_parts(cost) {
+        let mut taken = all.clone();
+        taken.sort_unstable();
+        let paying = pay::Payment::of(asker, None, &part, &taken).tapping(&tapping);
+        all.extend(crate::pay::executor::choose_part(cx, paid, &paying, &part)?);
     }
-    let purpose = match p.action {
-        _ if cost.tap_permanents => Purpose::TapToPay,
-        PermanentAction::ReturnToHand | PermanentAction::BeamUp => Purpose::ReturnToHand,
-        PermanentAction::Exile => Purpose::ExileToPay,
-        PermanentAction::Sacrifice => Purpose::SacrificeCost,
-    };
-    // A cost of tapped permanents says so, and names creatures when those are all it can take (web-slinging's). An exile
-    // of permanents says they are permanents (or creatures), not cards from a hand or graveyard as other exiles to pay are.
-    let creatures = eligible.iter().all(|&id| cx.chars(id).is(CardType::Creature));
-    let kind = match (p.tapped, p.action) {
-        (true, _) if creatures => "tapped creature",
-        (true, _) => "tapped permanent",
-        (false, PermanentAction::Exile) if creatures => "creature",
-        (false, PermanentAction::Exile) => "permanent",
-        (false, _) => "",
-    };
-    // A rule of the group ("with different names") rides the question, which the core checks every answer by (CR 601.2h).
-    let mut rule = Selection::listed(Count::Exactly(p.count), &eligible, eligible.clone()).called(kind);
-    if let Some(together) = p.together {
-        rule = rule.with(*together);
-    }
-    let ask = RequestKind::ChooseCards { source, purpose, cards: eligible, rule: Box::new(rule) };
-    match cx.ask_core(player, ask, true)? {
-        Answer::Cards(cards) => Ok(cards),
-        _ => Err(Stop::Cancel),
-    }
+    Ok(all)
 }
 
 /// Pays the discard part of a cost: the chosen cards, together (CR 701.9). Those an instruction names by a characteristic
@@ -1145,72 +1037,45 @@ fn choose_variable_permanents(cx: &mut Cx, player: PlayerId, source: ObjectId, v
     }
 }
 
-/// Pays the permanents part of a cost, once the rest is paid. `ability` is the activated ability whose cost it is: the
-/// permanents its cost exiles are "exiled with" its source, linked to the other abilities of its text (CR 406.6, 607.2a). A
-/// permanent spell's are linked by the caller to the spell, and so to the permanent it becomes (CR 607.2q); an instant's or a
-/// sorcery's are not, that rule being of abilities (CR 607.2a). Where a player leaves the game at a question of the payment, it is
-/// made whole by what `player` still controls, or not at all (CR 118.3, 800.4a, 800.4f, `Cx::one_event`).
-pub(crate) fn pay_permanents(cx: &mut Cx, player: PlayerId, cost: &Cost, chosen: &[ObjectId], ability: Option<Linked>, pending: &mut Vec<ObjectId>) -> Vec<(usize, ObjectId)> {
-    if !cost.components.is_empty() {
-        let mut parts = Vec::new();
-        atomic_costs(cost, &mut parts);
-        let mut at = 0;
-        let mut selections = Vec::new();
-        for part in parts {
-            let n = part.permanents.map_or(0, |p| p.count as usize);
-            selections.push((part, &chosen[at..at + n]));
-            at += n;
-        }
-        let mut paid = Vec::new();
-        // A permanent can be tapped for one component and sacrificed for another: pay taps first.
-        for tap in [true, false] {
-            for (component, (part, objects)) in selections.iter().enumerate() {
-                if part.tap_permanents == tap {
-                    paid.extend(pay_permanents(cx, player, part, objects, ability, pending).into_iter().map(|(_, object)| (component, object)));
-                }
-            }
-        }
-        return paid;
-    }
+/// Pays a part of a cost with the permanents `player` chose (`Game::pay_with_permanents`): as one event, and only where `player`
+/// still controls every one of them. Those paid: each one whose new object this very move made (a replacement's destination
+/// among them, CR 118.11), never one moved by something else. An exile is linked to `by` where the cost links it (CR 607.2a,
+/// 607.2q). Where a player leaves the game at a question of the payment, it is made whole by what `player` still controls, or
+/// not at all (CR 118.3, 800.4a, 800.4f, `Cx::one_event`).
+pub(crate) fn pay_permanents(cx: &mut Cx, player: PlayerId, how: PermanentAction, chosen: &[ObjectId], by: Option<Linked>) -> Vec<ObjectId> {
     cx.one_event(|cx| {
         let theirs = |&id: &ObjectId| live(cx.s(), id) && cx.s().obj(id).controller == player;
-        if chosen.iter().all(theirs) { pay_permanents_at_once(cx, player, cost, chosen, ability, pending) } else { Vec::new() }
+        if !chosen.iter().all(theirs) {
+            return Vec::new();
+        }
+        let moved = match how {
+            PermanentAction::Tap => return ops::tap_together_with(cx, &mut Vec::new(), chosen, player),
+            PermanentAction::ReturnToHand => ops::move_toward_hand(cx, chosen, false),
+            PermanentAction::Sacrifice => ops::sacrifice(cx, player, chosen),
+            PermanentAction::Exile => match by {
+                Some(source) => {
+                    let still: Vec<ObjectId> = chosen.iter().copied().filter(|&id| live(cx.s(), id) && cx.s().obj(id).zone.is(ZoneKind::Battlefield)).collect();
+                    ops::exile_with(cx, &still, source, false)
+                }
+                None => ops::exile_all(cx, chosen),
+            },
+        };
+        // The verb returns the new objects made by this very action (including replacement destinations), not nested moves.
+        // Match through each chosen object's exact new incarnation, rather than a coincidentally adjacent history record.
+        chosen.iter().copied().filter(|&id| cx.s().obj(id).became.is_some_and(|new| moved.contains(&new))).collect()
     })
-}
-
-fn pay_permanents_at_once(cx: &mut Cx, player: PlayerId, cost: &Cost, chosen: &[ObjectId], ability: Option<Linked>, pending: &mut Vec<ObjectId>) -> Vec<(usize, ObjectId)> {
-    if cost.tap_permanents {
-        return ops::tap_together_with(cx, pending, chosen, player).into_iter().map(|id| (0, id)).collect();
-    }
-    let moved = match cost.permanents.map(|p| p.action) {
-        // Paid with each one returned, though a replacement sends it elsewhere (CR 118.11): a commander put into the command
-        // zone instead (CR 903.9b) is still the attacker ninjutsu returned.
-        Some(PermanentAction::ReturnToHand | PermanentAction::BeamUp) => ops::move_toward_hand(cx, chosen, false),
-        Some(PermanentAction::Sacrifice) => ops::sacrifice(cx, player, chosen),
-        Some(PermanentAction::Exile) => match ability {
-            Some(source) => {
-                let still: Vec<ObjectId> = chosen.iter().copied().filter(|&id| live(cx.s(), id) && cx.s().obj(id).zone.is(ZoneKind::Battlefield)).collect();
-                ops::exile_with(cx, &still, source, false)
-            }
-            None => ops::exile_all(cx, chosen),
-        },
-        None => Vec::new(),
-    };
-    // The verb returns the new objects made by this very action (including replacement destinations), not nested moves.
-    // Match through each chosen object's exact new incarnation, rather than a coincidentally adjacent history record.
-    chosen.iter().copied().filter(|&id| cx.s().obj(id).became.is_some_and(|new| moved.contains(&new))).map(|id| (0, id)).collect()
 }
 
 /// The most an emerge cost could come down by right now (CR 702.119a): the mana values of the richest permanents it could
 /// sacrifice. What it comes down by is not known until the player has chosen, so this is only what makes the cast worth
 /// offering.
 pub(crate) fn emerge_reduction(cx: &Cx, player: PlayerId, card: ObjectId, cost: &Cost) -> u32 {
-    let Some(p) = cost.permanents.filter(|_| cost.emerge) else { return 0 };
+    let Some(p) = cost.parts.chosen_permanents().filter(|_| cost.emerge) else { return 0 };
     let asker = Asker { instance: None, source: card, controller: player, by: None, spell: true };
     let mut values: Vec<u32> =
         cx.permanents_of(player).into_iter().filter(|&id| pays_permanents(cx, cost, &p, &asker, id, Some(CostFor::Spell))).map(|id| cx.mana_value(id)).collect();
     values.sort_unstable_by(|a, b| b.cmp(a));
-    values.iter().take(p.count as usize).sum::<u32>()
+    values.iter().take(p.n as usize).sum::<u32>()
 }
 
 /// The creatures a cost that taps one to reduce its mana may tap (CR 702.180a): the controller's untapped creatures. A

@@ -7,16 +7,24 @@
 //! A card with it lists `way(cost, text)` among its `ways`.
 
 use cantrip_api::*;
+use cantrip_api::pay::{chosen, PayPart, PayParts, PayRule};
 
 use crate::targets::filters::creature;
+
+/// Beam me up's return (CR 702.196a): a creature you control returned to its owner's hand, as `pay::chosen::RETURN` returns
+/// it, and a beaming up to a ban on costs (`CostPayment::BeamUp`): a creature that "can't be beamed up" (Marooned) can't pay
+/// it, though it may be returned to hand for any other cost (CR 101.2, 118.3).
+pub static BEAM_UP: PayRule = PayRule { banned_as: Some(CostPayment::BeamUp), ..chosen::RETURN };
+
+/// The part of beam me up's cost that returns a creature you control, but `except`, which can't be beamed up for it (Scotty,
+/// Miracle Worker's "Scotty can't be beamed up to cast a spell this way").
+pub const fn beaming_up(except: Option<ObjectId>) -> Cost {
+    Cost { parts: PayParts::of(PayPart { filter: Some(creature), except, ..PayPart::new(&BEAM_UP, 1) }), ..Cost::NONE }
+}
 
 /// The alternative cost of beam me up: `cost` and a creature you control returned to its owner's hand, cast from the
 /// graveyard and exiled as it leaves the stack. `text` is the way's text ("Beam me up {3}{G}"), which a scenario's
 /// `Ability:` matches and the client shows.
 pub const fn way(cost: ManaCost, text: &'static str) -> WayDef {
-    let returning = Cost {
-        permanents: Some(PermanentCost { count: 1, filter: creature, action: PermanentAction::BeamUp, tapped: false, excluded: None, together: None }),
-        ..Cost::NONE
-    };
-    cantrip_api::way(Cost::mana(cost).and(returning), ZoneKind::Graveyard, text).exile_after()
+    cantrip_api::way(Cost::mana(cost).and(beaming_up(None)), ZoneKind::Graveyard, text).exile_after()
 }

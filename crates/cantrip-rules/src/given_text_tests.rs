@@ -297,8 +297,8 @@ fn twice_as_much(_: &dyn Query, _: &Asker, p: &mut Proposal) {
     }
 }
 
-fn this_costs_a_goblin(_: &dyn Query, source: ObjectId, _: PlayerId, costed: Costed) -> Option<PermanentCost> {
-    matches!(costed, Costed::Ability(id, ..) if id == source).then(|| sacrifice(1, a_goblin).permanents).flatten()
+fn this_costs_a_goblin(_: &dyn Query, source: ObjectId, _: PlayerId, costed: Costed) -> Option<Cost> {
+    matches!(costed, Costed::Ability(id, ..) if id == source).then(|| sacrifice(1, a_goblin))
 }
 
 fn this_costs_less_for_a_goblin(q: &dyn Query, source: ObjectId, player: PlayerId, costed: Costed, _: &[Target]) -> CostDelta {

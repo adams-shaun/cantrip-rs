@@ -181,18 +181,12 @@ fn a_group_with_different_names_is_sacrificed() {
     assert_eq!((on("Probe Rock"), on("Probe Gem")), (1, 0));
 }
 
-/// The rule of a group holds only for a cost of one permanents part: `Cost::and` refuses to merge such a part with another
-/// permanents cost, which would choose all of them as one group under a rule written for some of them.
+/// The rule of a group holds only for the part it is written for: `Cost::and` keeps it a part of its own beside another
+/// permanents part, each choosing its permanents apart (CR 118.3), never one group of all of them under a rule written for
+/// some of them.
 #[test]
-#[should_panic(expected = "one of them chosen under a rule of the group")]
-fn a_group_under_a_rule_is_not_merged_with_another_permanents_cost() {
-    let _ = Cost::sacrifice(1, artifact).and(Cost::sacrifice_together(2, artifact, &DIFFERENT_NAMES));
-}
-
-/// Nor is it one part of a cost of separately specified parts, whose payment chooses each part's permanents apart.
-#[test]
-#[should_panic(expected = "a permanents cost under a rule of the group is a cost of one part")]
-fn a_group_under_a_rule_is_not_one_part_of_a_sequence() {
-    static PARTS: [Cost; 2] = [Cost::sacrifice(1, artifact), Cost::sacrifice_together(2, artifact, &DIFFERENT_NAMES)];
-    let _ = Cost::sequence(&PARTS);
+fn a_group_under_a_rule_stays_a_part_of_its_own() {
+    let cost = Cost::sacrifice(1, artifact).and(Cost::sacrifice_together(2, artifact, &DIFFERENT_NAMES));
+    let parts: Vec<_> = cost.parts.iter().filter(|p| p.rule.does.chooses_permanents()).map(|p| (p.n, p.together.is_some())).collect();
+    assert_eq!(parts, vec![(1, false), (2, true)]);
 }

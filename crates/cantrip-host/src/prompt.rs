@@ -108,14 +108,13 @@ fn cost_text_of(cost: &Cost, name: &str) -> String {
     if cost.sacrifices_self() {
         parts.push(format!("Sacrifice {name}"));
     }
-    if let Some(p) = cost.permanents {
-        let verb = match p.action {
-            _ if cost.tap_permanents => "Tap",
-            PermanentAction::Sacrifice => "Sacrifice",
-            PermanentAction::ReturnToHand | PermanentAction::BeamUp => "Return",
-            PermanentAction::Exile => "Exile",
+    for p in cost.parts.iter().filter(|p| p.rule.does.chooses_permanents()) {
+        let does = p.rule.does;
+        let verb = match does.chosen_verb() {
+            "Return to hand" => "Return",
+            verb => verb,
         };
-        let what = if p.count == 1 { "a permanent".to_string() } else { format!("{} permanents", p.count) };
+        let what = if p.n == 1 { "a permanent".to_string() } else { format!("{} permanents", p.n) };
         parts.push(format!("{verb} {what}"));
     }
     if cost.discards_self() {
@@ -149,8 +148,8 @@ fn cost_view(mana: &ManaCost, parts: &[Cost]) -> OptionCostView {
     }
     for cost in parts {
         v.tap |= cost.taps();
-        if let Some(p) = cost.permanents.filter(|p| !p.tapped) {
-            if cost.tap_permanents { v.tap_permanents += wire(p.count) } else { v.permanents += wire(p.count) }
+        for p in cost.parts.iter().filter(|p| p.rule.does.chooses_permanents() && !p.rule.does.tapped) {
+            if p.rule.does.chosen_verb() == "Tap" { v.tap_permanents += wire(p.n) } else { v.permanents += wire(p.n) }
         }
         v.discards += wire(cost.discard.count() + cost.discard_at_random);
         v.exile_from_graveyard += wire(cost.exile_from_graveyard);
@@ -362,7 +361,7 @@ fn option_message(advice: &Advice, handles: &mut HandleSpace, o: &ActionOption) 
                 None if granted_face.or(inset).is_none() && o.index > 0 => def.ways.get(o.index as usize - 1).map(|w| w.cost),
                 None => None,
             };
-            m.tapped_after_mana = way.is_some_and(|c| c.permanents.is_some_and(|p| p.tapped));
+            m.tapped_after_mana = way.is_some_and(|c| c.parts.iter().any(|p| p.rule.does.chooses_permanents() && p.rule.does.tapped));
             // What it costs as data, for the client's own look: the least total, the parts of the cost it is cast for (an
             // alternative cost another object gives, a granted way, its own way) and of its additional cost (CR 601.2f).
             let parts: Vec<Cost> = alternative.map(|(paid, _)| paid).or(way).into_iter().chain(def.additional_cost).collect();
@@ -430,7 +429,7 @@ fn option_message(advice: &Advice, handles: &mut HandleSpace, o: &ActionOption) 
                     m.cost = cost_view(&least, parts.as_slice());
                 }
                 // A cost that returns tapped permanents, chosen once the mana is paid (CR 602.2b, 601.2g-h: Urban Retreat).
-                m.tapped_after_mana = !d.is_mana_ability() && d.cost.permanents.is_some_and(|p| p.tapped);
+                m.tapped_after_mana = !d.is_mana_ability() && d.cost.parts.iter().any(|p| p.rule.does.chooses_permanents() && p.rule.does.tapped);
                 // A special action whose cost a static ability changes (CR 116.2k, 118.7: "plotting cards from your hand costs
                 // {2} less"): the row says what it costs now, which its printed text does not.
                 if d.special_action
@@ -522,7 +521,7 @@ fn option_message(advice: &Advice, handles: &mut HandleSpace, o: &ActionOption) 
                     }
                     m.cost_text = cost_text_of(&cost, def.name);
                     // A mana ability's sacrifice comes with the activation: the engine takes it as a target.
-                    if d.cost.permanents.is_some_and(|p| p.count == 1) && o.targets_required > 0 {
+                    if d.cost.parts.chosen_permanents().is_some_and(|p| p.n == 1) && o.targets_required > 0 {
                         m.sacrifice_candidates = candidates.iter().map(|t| t.object).collect();
                         m.targets_required = 0;
                         return m;

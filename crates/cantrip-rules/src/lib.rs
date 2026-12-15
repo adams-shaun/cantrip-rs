@@ -4313,6 +4313,10 @@ impl cantrip_api::Game for Cx<'_> {
         ops::tap_together(self, permanents, by);
     }
 
+    fn pay_with_permanents(&mut self, player: PlayerId, how: PermanentAction, chosen: &[ObjectId], by: Option<Linked>) -> bool {
+        crate::pay::parts::pay_permanents(self, player, how, chosen, by).len() == chosen.len()
+    }
+
     fn untap(&mut self, permanent: ObjectId) {
         ops::untap(self, permanent);
     }

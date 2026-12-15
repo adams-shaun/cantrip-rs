@@ -914,7 +914,7 @@ pub(crate) fn most_x(base: ManaCost, per: u32) -> u32 {
 /// of something, which no game played by hand reaches (as `most_x`, KI-164).
 pub(super) fn multikick_most(cx: &Cx, player: PlayerId, spell: ObjectId, more: &Cost, feed: &ManaFeed, mana: u32) -> u32 {
     let cards_needed = [more.exile_from_graveyard, more.exile_from_hand.map_or(0, |(n, _)| n), more.discard.count() + more.discard_at_random];
-    let counts = [more.permanents.map_or(0, |p| p.count), more.remove_counters_among.map_or(0, |r| r.count), more.life, more.energy];
+    let counts = [crate::pay::parts::permanent_parts(more).map(|p| p.n).sum(), more.remove_counters_among.map_or(0, |r| r.count), more.life, more.energy];
     let mut most = mana;
     if cards_needed.iter().any(|&k| k > 0) {
         let s = cx.s();

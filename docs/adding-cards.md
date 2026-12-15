@@ -488,8 +488,8 @@ shapes have an example:
   {1} less for each color of the creature it targets" (Dragonfire Blade) read them; an action whose target is announced
   with it is offered only with the targets its cost could then be paid for. An additional cost of permanents a static
   ability applies to other spells or abilities ("spells cost an additional 'Sacrifice a Swamp' to cast for each black mana
-  symbol in their mana costs": Drought) is `CardDef.cost_additions`, each returning the `PermanentCost` it adds
-  (`Cost::sacrifice(n, filter).permanents`) or `None`; its filter is asked as the card's own permanent, so it reads its
+  symbol in their mana costs": Drought) is `CardDef.cost_additions`, each returning the `Cost` it adds
+  (`Cost::sacrifice(n, filter)`) or `None`; its filter is asked as the card's own permanent, so it reads its
   words through `q.words(asker.source)`. A change a resolving spell or ability makes
   for the turn ("artifact spells you cast this turn cost {1} less to cast": Armor Wars, Urza, Planeswalker, Academy
   Loremaster's "spells they cast this turn cost {2} more") is a `LastingCostChange { text, change }` in the card's

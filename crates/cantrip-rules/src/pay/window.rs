@@ -33,7 +33,7 @@ use crate::pay::offer::{
     takes_a_permanent,
 };
 use crate::pay::parts::{
-    atomic_costs, can_pay_life, color_sacrifice_component, granter_pays, pays_permanents, source_counter_x_limit,
+    atomic_costs, can_pay_life, color_sacrifice_component, granter_pays, pays_permanents, permanent_parts, source_counter_x_limit,
 };
 use crate::special::{granted_special_actions, mana_special_action, SPECIAL_ACTION_LIMIT, take_mana_special_action};
 
@@ -111,7 +111,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
             option.restriction = def.restricted.map(|r| restriction_from(cx, id, r, by));
             // The permanents a cost takes come with the activation, as its option's candidates - but tapped ones are chosen
             // as the activation is made, once its mana is paid (`activate_mana`, CR 605.3a, 601.2g-h).
-            if let Some(p) = def.cost.permanents.filter(|p| !p.tapped) {
+            if let Some(p) = def.cost.parts.chosen_permanents().filter(|p| !p.rule.does.tapped) {
                 let asker = Asker { instance: None, source: id, controller: player, by, spell: false };
                 option.target_candidates = cx
                     .permanents_of(player)
@@ -119,12 +119,14 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
                     .filter(|&o| pays_permanents(cx, &def.cost, &p, &asker, o, Some(CostFor::ManaAbility)))
                     .map(Target::Object)
                     .collect();
-                option.targets_required = p.count;
+                option.targets_required = p.n;
                 // A cost of separately specified parts, or one a cost change may rewrite, chooses its objects as each part
                 // is paid (`activate_mana`), not with the activation.
                 // So does one with too few of them now, payable only once its life is paid (`payable_after_life`, CR 601.2h).
                 option.targets_optional = !def.cost.components.is_empty() || !changers.is_empty() || def.cost_change.is_some()
-                    || option.target_candidates.len() < p.count as usize;
+                    || option.target_candidates.len() < p.n as usize
+                    // Two parts that take permanents choose theirs each as it is paid.
+                    || permanent_parts(&def.cost).count() > 1;
             }
             if def.colors_from_sacrifice {
                 // Each sacrifice component has its own filter. Other permanent operations do not name the object
@@ -141,8 +143,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
                     if part.parts.any(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD) {
                         if let Some(grant) = option.granted_by.and_then(|g| g.some()) { candidates.push(grant.object); }
                     }
-                    if let Some(p) = part.permanents.filter(|p| p.action == PermanentAction::Sacrifice && !part.tap_permanents) {
-                        let p = PermanentCost { tapped: false, ..p };
+                    for p in permanent_parts(part).filter(|p| p.rule.does.sacrifices()) {
                         candidates.extend(cx.permanents_of(player).into_iter().filter(|&o|
                             pays_permanents(cx, part, &p, &asker, o, Some(CostFor::ManaAbility))));
                     }
@@ -381,7 +382,8 @@ fn activate_mana_worded(
     // spell's are (CR 605.3a, 601.2g-h): a mana ability activated while paying it may have tapped them. So are those of a
     // cost of separately specified parts, each as it is paid, and of one a cost change may rewrite.
     // Nor do any where the activation names none of them: none could pay it until another part of its cost is paid.
-    let late = def.cost.permanents.is_some_and(|p| p.tapped || p.count > 0 && sacrifice.is_empty());
+    let late = def.cost.parts.chosen_permanents().is_some_and(|p| p.rule.does.tapped || p.n > 0 && sacrifice.is_empty())
+        || permanent_parts(&def.cost).count() > 1;
     let color_component = if def.colors_from_sacrifice { color_sacrifice_component(def) } else { None };
     // A color named for the source itself or the permanent that gave the ability, sacrificed for it (CR 106.7), is read
     // as that part of the cost is paid: no permanent comes with the activation for it.

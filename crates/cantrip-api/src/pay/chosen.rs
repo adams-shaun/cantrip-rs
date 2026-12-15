@@ -1,0 +1,108 @@
+//! The parts that take permanents the payer chooses (`What::Chosen`, CR 601.2h, 118.3): "Sacrifice a creature", "Return a land
+//! you control to its owner's hand", "Exile a creature you control", "Tap an untapped creature you control". Each is a rule
+//! with the number it takes and a filter of what it may take (`PayPart::filter`), asked as the spell or ability whose cost it
+//! is; the cards write the constructors of `cantrip_api::ability` (`sacrifice(1, creature)`, `tap_untapped`, ...), which give
+//! these. What the rules forbid a part to take - a sacrifice a ban reaches, or a resolving spell can't cause - is the core's to
+//! judge, from `does` (`cantrip_rules`' `pay::bans`). Each is chosen as the cost is paid (CR 601.2h), after the mana abilities
+//! (CR 601.2g): one that takes only tapped permanents may take one tapped for mana (`Does::tapped`).
+
+use super::{Act, Does, PayRule, Payment, Take, Zones};
+use crate::{PermanentAction, Query};
+use cantrip_state::ObjectId;
+
+/// The permanents the payer controls that the part may take: those no other part took (`Payment::permanents`), that pass its
+/// filter (`Payment::passes`).
+pub fn permanents(q: &dyn Query, p: &Payment) -> Vec<ObjectId> {
+    let mut from = p.permanents(q);
+    from.retain(|&id| p.passes(q, id));
+    from
+}
+
+/// What a part takes of `from`: exactly its number, together as it says (`PayPart::together`), the cards called `kind`.
+fn take(p: &Payment, from: Vec<ObjectId>, kind: &'static str) -> Take {
+    Take { from, rule: p.exactly(p.n).called(kind) }
+}
+
+/// "N permanent(s)", as the words of a part say how many it takes.
+fn permanents_words(n: u32) -> String {
+    format!("{n} permanent{}", if n == 1 { "" } else { "s" })
+}
+
+/// Whether every one of `objects` is a creature: what a question of permanents calls them where it is.
+fn all_creatures(q: &dyn Query, objects: &[ObjectId]) -> bool {
+    objects.iter().all(|&id| q.chars(id).is(crate::CardType::Creature))
+}
+
+/// Pays a part with the permanents chosen, all of them or none (`Game::pay_with_permanents`).
+fn pay_with(g: &mut dyn crate::Game, p: &Payment, how: PermanentAction, chosen: &[ObjectId]) -> Option<Vec<ObjectId>> {
+    let by = if how == PermanentAction::Exile { p.exile_link(g) } else { None };
+    g.pay_with_permanents(p.payer(), how, chosen, by).then(|| chosen.to_vec())
+}
+
+/// "Sacrifice N [permanents]" (CR 701.21a): that many the payer controls that pass the filter. None a ban forbids, nor one a
+/// resolving spell can't cause them to sacrifice (the core's, from `does`).
+pub static SACRIFICE: PayRule = PayRule {
+    does: Does::new(Act::Remove, Zones::BATTLEFIELD, Zones::GRAVEYARD).counting(),
+    takes: |q, p| take(p, permanents(q, p), ""),
+    pay: |g, p, chosen| Ok(pay_with(g, p, PermanentAction::Sacrifice, chosen)),
+    words: |_, p| format!("Sacrifice {}", permanents_words(p.n)),
+    ..PayRule::NOTHING
+};
+
+/// "Return N [permanents] you control to their owner's hand": paid with each one returned, though a replacement sends it
+/// elsewhere (CR 118.11): a commander put into the command zone instead (CR 903.9b) is still returned for it.
+pub static RETURN: PayRule = PayRule {
+    does: Does::new(Act::Remove, Zones::BATTLEFIELD, Zones::HAND).counting(),
+    takes: |q, p| take(p, permanents(q, p), ""),
+    pay: |g, p, chosen| Ok(pay_with(g, p, PermanentAction::ReturnToHand, chosen)),
+    words: |_, p| format!("Return to hand {}", permanents_words(p.n)),
+    ..PayRule::NOTHING
+};
+
+/// "Return N tapped [permanents] you control to their owner's hand" (web-slinging, CR 702.188a): tapped as the cost is paid,
+/// after the mana abilities (CR 601.2g-h), so one tapped for mana while paying may be returned (Spider-Sense's ruling,
+/// 2025-09-19); and one another part of the same cost taps, paid before it in any order (CR 601.2h by way of 602.2b: "{T},
+/// Return a tapped creature you control" may return the source).
+pub static RETURN_TAPPED: PayRule = PayRule {
+    does: Does::new(Act::Remove, Zones::BATTLEFIELD, Zones::HAND).counting().of_tapped(),
+    takes: |q, p| {
+        let mut from = permanents(q, p);
+        from.retain(|&id| q.obj(id).tapped || p.tapped_by_others().contains(&id));
+        let kind = if all_creatures(q, &from) { "tapped creature" } else { "tapped permanent" };
+        take(p, from, kind)
+    },
+    pay: |g, p, chosen| Ok(pay_with(g, p, PermanentAction::ReturnToHand, chosen)),
+    words: |_, p| format!("Return to hand {}", permanents_words(p.n)),
+    ..PayRule::NOTHING
+};
+
+/// "Exile N [permanents] you control" (CR 118.3): The Soul Stone's and Food Chain's "Exile a creature you control", Soul
+/// Exchange's additional cost. An ability's are exiled with its source (CR 607.2a: cards "exiled with" it), a permanent
+/// spell's with the spell (CR 607.2q, `Payment::exile_link`); an ability's are its cost objects for "the exiled creature"
+/// (`Query::cost_objects`, CR 608.2h).
+pub static EXILE: PayRule = PayRule {
+    does: Does::new(Act::Remove, Zones::BATTLEFIELD, Zones::EXILE).counting(),
+    takes: |q, p| {
+        let from = permanents(q, p);
+        let kind = if all_creatures(q, &from) { "creature" } else { "permanent" };
+        take(p, from, kind)
+    },
+    pay: |g, p, chosen| Ok(pay_with(g, p, PermanentAction::Exile, chosen)),
+    words: |_, p| format!("Exile {}", permanents_words(p.n)),
+    ..PayRule::NOTHING
+};
+
+/// "Tap N untapped [permanents] you control" (CR 118.3, 701.26a): not the {T} symbol (CR 107.5), so a creature that came
+/// under its controller's control this turn may be tapped for it, and so may the source; but not one another part of the cost
+/// taps, its {T} the source ("{T}, Tap an untapped creature you control", CR 118.3, 602.2b).
+pub static TAP: PayRule = PayRule {
+    does: Does::new(Act::Tap, Zones::BATTLEFIELD, Zones::NONE).counting(),
+    takes: |q, p| {
+        let mut from = permanents(q, p);
+        from.retain(|&id| !q.obj(id).tapped && !p.tapped_by_others().contains(&id));
+        take(p, from, "")
+    },
+    pay: |g, p, chosen| Ok(pay_with(g, p, PermanentAction::Tap, chosen)),
+    words: |_, p| format!("Tap {}", permanents_words(p.n)),
+    ..PayRule::NOTHING
+};

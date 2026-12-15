@@ -87,7 +87,7 @@ pub const fn return_to_hand(n: u32, filter: ObjectFilter) -> Cost {
 }
 
 /// "Return N tapped [permanents] you control to their owner's hand" (web-slinging, CR 702.188a): chosen once the mana
-/// is paid, so one tapped for mana while paying may be returned (`PermanentCost::tapped`).
+/// is paid, so one tapped for mana while paying may be returned (`pay::chosen::RETURN_TAPPED`).
 pub const fn return_tapped_to_hand(n: u32, filter: ObjectFilter) -> Cost {
     Cost::return_tapped_to_hand(n, filter)
 }

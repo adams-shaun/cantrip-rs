@@ -15,6 +15,8 @@
 //! - A part that taps its source is the {T} symbol (`Does::taps_source`): a creature that hasn't been under its controller's
 //!   control continuously since their most recent turn began can't pay it, unless it has haste or a static ability lets its
 //!   abilities be activated as though it had (CR 302.6).
+//! - A part a ban on costs reads as a keyword's act (`PayRule::banned_as`: beam me up's return) can't take what a static ability
+//!   forbids that act for a cost to cast or activate (Marooned's "can't be beamed up", CR 101.2).
 //! - Life paid to cast a spell or activate an ability (CR 119.4) is judged by `may_pay_life`, which every reader of a ban on
 //!   life asks; a part that draws on life asks it too as it comes (`Does::draws`, docs/payment-design.md, stage 4c).
 //!
@@ -22,7 +24,7 @@
 //! as something resolves, a special action's (CR 116.2) or a cost to attack or block, which the bans on costs leave alone.
 
 use cantrip_api::*;
-use cantrip_api::pay::{Act, Does, PayRule, Payment, Take, Zones};
+use cantrip_api::pay::{Act, PayRule, Payment, Take, Zones};
 
 use crate::{static_rules, Cx};
 
@@ -30,15 +32,15 @@ use crate::{static_rules, Cx};
 /// object is worth to its goal kept beside it.
 pub(crate) fn takes(cx: &Cx, paid: Option<CostFor>, paying: &Payment, rule: &PayRule) -> Take {
     let mut take = (rule.takes)(cx, paying);
-    if !judged(&rule.does) {
+    if !judged(rule) {
         return take;
     }
     // Most often every one may be taken, and nothing is kept aside to say so.
-    let Some(first) = take.from.iter().position(|&id| !may_take(cx, paid, paying, &rule.does, id)) else {
+    let Some(first) = take.from.iter().position(|&id| !may_take(cx, paid, paying, rule, id)) else {
         return take;
     };
     let keep: Vec<bool> = take.from.iter().enumerate()
-        .map(|(at, &id)| at < first || at > first && may_take(cx, paid, paying, &rule.does, id)).collect();
+        .map(|(at, &id)| at < first || at > first && may_take(cx, paid, paying, rule, id)).collect();
     let mut at = 0;
     take.from.retain(|_| { at += 1; keep[at - 1] });
     if let Some(goal) = &mut take.rule.goal {
@@ -60,18 +62,38 @@ pub(crate) fn payable(cx: &Cx, paid: Option<CostFor>, paying: &Payment, rule: &P
     }
 }
 
-/// Whether a part that does `does` could be forbidden something it takes: it takes from the battlefield or a hand to a graveyard,
-/// puts counters, or is {T}.
-fn judged(does: &Does) -> bool {
+/// Whether a part could be forbidden something it takes: it takes from the battlefield or a hand to a graveyard, puts counters, is
+/// {T}, or a ban on costs reads it as a keyword's act (`PayRule::banned_as`).
+fn judged(rule: &PayRule) -> bool {
+    let does = &rule.does;
     does.act == Act::Remove && does.to == Zones::GRAVEYARD && does.from.meets(Zones::BATTLEFIELD.and(Zones::HAND))
         || does.act == Act::PutCounters
         || does.taps_source()
+        || rule.banned_as.is_some()
 }
 
-/// Whether the payer of `paying` may take `id` for a part that does `does`, of a cost paid for `paid`: a sacrifice, a discard,
-/// counters put or a {T} that the rules allow (the module's words). Anything else a part does no ban reaches.
-fn may_take(cx: &Cx, paid: Option<CostFor>, paying: &Payment, does: &Does, id: ObjectId) -> bool {
-    if !judged(does) {
+/// Whether the payer of `paying` may take `id` for `rule`'s part, of a cost paid for `paid`, as `takes` judges each one it lists.
+pub(crate) fn may_take_for(cx: &Cx, paid: Option<CostFor>, paying: &Payment, rule: &PayRule, id: ObjectId) -> bool {
+    may_take(cx, paid, paying, rule, id)
+}
+
+/// Whether the payer of `paying` may take `id` for `rule`'s part, of a cost paid for `paid`: a sacrifice, a discard, counters put,
+/// a {T} or a keyword's act that the rules allow (the module's words). Anything else a part does no ban reaches.
+fn may_take(cx: &Cx, paid: Option<CostFor>, paying: &Payment, rule: &PayRule, id: ObjectId) -> bool {
+    if !judged(rule) {
+        return true;
+    }
+    // A keyword's act a static ability forbids by name (Marooned's "can't be beamed up"), for a cost paid to cast or activate.
+    if let Some(as_paid) = rule.banned_as
+        && paid.is_some_and(|f| banned(cx, paying.payer(), f, as_paid(id)))
+    {
+        return false;
+    }
+    let does = &rule.does;
+    if !(does.act == Act::Remove && does.to == Zones::GRAVEYARD && does.from.meets(Zones::BATTLEFIELD.and(Zones::HAND))
+        || does.act == Act::PutCounters
+        || does.taps_source())
+    {
         return true;
     }
     if does.act == Act::PutCounters {

@@ -40,7 +40,7 @@ pub(crate) fn discards(def: &ActivatedDef, cost: &Cost) -> bool {
 impl Taking {
     /// Notes the mana ability `def` of `id`, whose cost could be paid: whether paying it takes a permanent.
     pub(crate) fn note(&mut self, cx: &Cx, changers: &[ObjectId], player: PlayerId, costed: Costed, id: ObjectId, def: &ActivatedDef) -> bool {
-        let another = def.cost.permanents.is_some() && !def.cost.tap_permanents
+        let another = def.cost.parts.chooses_permanents_to(pay::Act::Remove)
             || !def.cost.components.is_empty() && takes_a_permanent(&def.cost)
             || def.cost.parts.iter().any(|p| p.rule.does.what == pay::What::Giver && p.rule.does.act == pay::Act::Remove)
             || def.cost.variable.is_some()
@@ -105,12 +105,14 @@ pub(crate) enum Taken {
 }
 
 impl Taken {
-    /// How a cost that does `action` to a permanent takes it.
-    pub(crate) fn by(action: PermanentAction) -> Taken {
-        match action {
-            PermanentAction::Sacrifice => Taken::Sacrificed,
-            PermanentAction::Exile => Taken::Exiled,
-            PermanentAction::ReturnToHand | PermanentAction::BeamUp => Taken::Returned,
+    /// How a part of a cost that does `does` to a permanent takes it (`Does::chooses_permanents`, an act of `Act::Remove`).
+    pub(crate) fn by(does: &pay::Does) -> Taken {
+        if does.to == pay::Zones::GRAVEYARD {
+            Taken::Sacrificed
+        } else if does.to == pay::Zones::EXILE {
+            Taken::Exiled
+        } else {
+            Taken::Returned
         }
     }
 }
@@ -296,7 +298,7 @@ impl Could {
                     continue;
                 }
                 takes |= cards.mana_effect_sacrifices[ability.card.0 as usize] || activation_takes_a_permanent(def);
-                could.tap |= reads.taps && (def.cost.taps() || def.cost.tap_permanents);
+                could.tap |= reads.taps && (def.cost.taps() || def.cost.parts.chooses_permanents_to(pay::Act::Tap));
                 let made = could.makes(cx, ability, def);
                 could.permanents |= made.permanents;
                 could.life |= made.life;

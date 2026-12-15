@@ -370,8 +370,11 @@ pub(super) fn effect_productions_as(cx: &Cx, id: ObjectId, player: PlayerId, def
     };
     // As advice, what a mana ability's cost would take that its effect may read ("equal to the sacrificed artifact's mana
     // value"): each permanent that could pay it. Asked for its types (CR 106.7), no cost is paid.
-    let paid_with: Vec<Option<ObjectId>> = match def.filter(|d| advised.is_some() && d.mana.is_some() && !d.cost.tap_permanents).and_then(|d| d.cost.permanents.map(|p| (d, p))) {
-        Some((d, p)) if p.count == 1 => {
+    let chosen = def.filter(|d| advised.is_some() && d.mana.is_some())
+        .and_then(|d| d.cost.parts.iter().enumerate().find(|(_, p)| p.rule.does.chooses_permanents() && p.rule.does.act == cantrip_api::pay::Act::Remove).map(|(place, p)| (d, place, p)));
+    let place = chosen.map_or(0, |(_, place, _)| place);
+    let paid_with: Vec<Option<ObjectId>> = match chosen {
+        Some((d, _, p)) if p.n == 1 => {
             let asker = Asker { instance: None, source: id, controller: player, by, spell: false };
             let pays = |t: &ObjectId| pays_permanents(cx, &d.cost, &p, &asker, *t, Some(CostFor::ManaAbility));
             cx.permanents_of(player).into_iter().filter(pays).map(Some).collect()
@@ -394,7 +397,7 @@ pub(super) fn effect_productions_as(cx: &Cx, id: ObjectId, player: PlayerId, def
                     let mut copy = advice_game(cx.g);
                     if let Some(paid) = paid {
                         let now = copy.log.len() as u32;
-                        let cost_objects = vec![(0, CostPart::Permanents, paid)];
+                        let cost_objects = vec![(0, CostPart::Part(place), paid)];
                         copy.mana_interval = Some(crate::ManaInterval { source: id, since: now, tapped_since: now, resolution: now, cost_objects, nested: Vec::new(), found: Vec::new() });
                     }
                     copy.hypothetical_chance = Some(HypotheticalChance::new(chance_route));

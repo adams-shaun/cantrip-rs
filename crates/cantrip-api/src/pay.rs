@@ -8,9 +8,10 @@
 //! 601.2h, 734.1; `cantrip_rules`' `pay::executor`), which reads all it has to know from `PayRule::does`.
 
 use crate::select::{Count, Selection};
-use crate::{Asker, Event, Game, Query, Suspend};
+use crate::{Asker, CostPayment, Event, Game, ObjectFilter, Query, Suspend};
 use cantrip_state::{CounterKind, Goal, Linked, ObjectId, PlayerId, Zone};
 
+pub mod chosen;
 pub mod given;
 pub mod source;
 
@@ -84,13 +85,54 @@ pub struct Does {
     /// It is a loyalty cost (CR 606.4): the ability whose cost it is is a loyalty ability, activated only at sorcery speed and
     /// once each turn (CR 606.3), which the core keeps.
     pub loyalty: bool,
+    /// It takes only tapped objects ("return a tapped creature you control", web-slinging, CR 702.188a): one a mana ability
+    /// activated before it is paid taps may pay it (CR 601.2g-h), which the core counts where it judges what may be paid.
+    pub tapped: bool,
+    /// Its number is how many objects it takes, each alike (`Count::Exactly(n)` of what passes its filter), never a total they
+    /// add up to: what a search of the mana abilities and a client's guess count.
+    pub counts: bool,
 }
 
 impl Does {
     pub const NOTHING: Does = Does::new(Act::Nothing, Zones::NONE, Zones::NONE);
 
     pub const fn new(act: Act, from: Zones, to: Zones) -> Does {
-        Does { act, from, to, last: false, what: What::Chosen, loyalty: false }
+        Does { act, from, to, last: false, what: What::Chosen, loyalty: false, tapped: false, counts: false }
+    }
+
+    /// Its number is how many objects it takes (`Does::counts`).
+    pub const fn counting(self) -> Does {
+        Does { counts: true, ..self }
+    }
+
+    /// It takes only tapped objects (`Does::tapped`).
+    pub const fn of_tapped(self) -> Does {
+        Does { tapped: true, ..self }
+    }
+
+    /// Whether it takes permanents chosen from the battlefield and taps them or takes them away: "Sacrifice a creature", "Tap an
+    /// untapped creature you control", "Return a land you control to its owner's hand", "Exile a creature you control".
+    pub const fn chooses_permanents(&self) -> bool {
+        self.counts
+            && self.what as u8 == What::Chosen as u8
+            && self.from.0 == Zones::BATTLEFIELD.0
+            && matches!(self.act, Act::Tap | Act::Remove)
+    }
+
+    /// Whether it sacrifices what it takes: takes a permanent from the battlefield to a graveyard (CR 701.21a).
+    pub const fn sacrifices(&self) -> bool {
+        self.act as u8 == Act::Remove as u8 && self.from.meets(Zones::BATTLEFIELD) && self.to.0 == Zones::GRAVEYARD.0
+    }
+
+    /// What a part that takes permanents chosen (`chooses_permanents`) does to them, as a word that names them follows: "Tap",
+    /// "Return to hand", "Exile", "Sacrifice".
+    pub const fn chosen_verb(&self) -> &'static str {
+        match self.act {
+            Act::Tap => "Tap",
+            Act::Remove if self.to.0 == Zones::HAND.0 => "Return to hand",
+            Act::Remove if self.to.0 == Zones::EXILE.0 => "Exile",
+            _ => "Sacrifice",
+        }
     }
 
     /// It is a loyalty cost (`Does::loyalty`).
@@ -141,6 +183,16 @@ pub struct Payment<'a> {
     with: &'a [ObjectId],
     /// The kind of counters the part puts or removes, where it says one (`PayPart::kind`).
     kind: Option<CounterKind>,
+    /// What the objects it takes must be, beside what its rule says (`PayPart::filter`): "a creature", "an artifact".
+    filter: Option<ObjectFilter>,
+    /// A rule of the objects chosen together (`PayPart::together`).
+    together: Option<&'static crate::select::Part>,
+    /// An object that can't pay it (`PayPart::except`).
+    except: Option<ObjectId>,
+    /// What the other parts of the payment tap (CR 118.3): the source, where a part taps it ({T}), and what a part that taps
+    /// chosen objects took. A part that taps objects takes none of them; one that takes only tapped objects may take them,
+    /// tapped as they are before it is paid (CR 601.2h).
+    tapping: &'a [ObjectId],
 }
 
 /// What a part may take, and the rule a choice of it must meet: the same rule a search or a target slot has.
@@ -185,6 +237,10 @@ pub struct PayRule {
     pub reports: fn(&Payment, &[ObjectId]) -> Vec<Event>,
     /// What the player does ("Collect evidence 4"): said where the order of the parts is asked, and where its objects are.
     pub words: fn(&dyn Query, &Payment) -> String,
+    /// What a ban on costs reads paying it with an object as, beside what it `does` (`CardDef::cost_bans`): a keyword's act
+    /// a static ability forbids by name, as Marooned's "can't be beamed up" forbids beam me up's return (CR 101.2) and no
+    /// other return to hand.
+    pub banned_as: Option<fn(ObjectId) -> CostPayment>,
 }
 
 impl PayRule {
@@ -196,6 +252,7 @@ impl PayRule {
         pay: |_, _, chosen| Ok(Some(chosen.to_vec())),
         reports: |_, _| Vec::new(),
         words: |_, _| String::new(),
+        banned_as: None,
     };
 }
 
@@ -209,11 +266,38 @@ pub struct PayPart {
     /// The kind of counters it puts or removes ("Remove a charge counter from this artifact"), where it says one
     /// (`Payment::kind`).
     pub kind: Option<CounterKind>,
+    /// What the objects it takes must be, beside what its rule says: "Sacrifice a creature" is the rule `chosen::SACRIFICE`
+    /// with the filter `creature`, asked of each as the spell or ability whose cost it is (`Payment::passes`).
+    pub filter: Option<ObjectFilter>,
+    /// A rule of the objects chosen together (CR 601.2h, 118.3): "sacrifice three artifact tokens with different names" is
+    /// `select::DIFFERENT_NAMES`, the set rule target slots and searches use, which the question carries.
+    pub together: Option<&'static crate::select::Part>,
+    /// An object that can't pay it, whatever the filter says: Scotty's "Scotty can't be beamed up to cast a spell this way".
+    pub except: Option<ObjectId>,
+}
+
+impl PayPart {
+    /// `rule` with its number `n`, and nothing else said of it.
+    pub const fn new(rule: &'static PayRule, n: u32) -> PayPart {
+        PayPart { rule, n, x: false, kind: None, filter: None, together: None, except: None }
+    }
 }
 
 impl PartialEq for PayPart {
     fn eq(&self, other: &PayPart) -> bool {
-        std::ptr::eq(self.rule, other.rule) && self.n == other.n && self.x == other.x && self.kind == other.kind
+        std::ptr::eq(self.rule, other.rule)
+            && self.n == other.n
+            && self.x == other.x
+            && self.kind == other.kind
+            && match (self.filter, other.filter) {
+                (Some(a), Some(b)) => std::ptr::fn_addr_eq(a, b),
+                (a, b) => a.is_none() && b.is_none(),
+            }
+            && match (self.together, other.together) {
+                (Some(a), Some(b)) => std::ptr::eq(a, b),
+                (a, b) => a.is_none() && b.is_none(),
+            }
+            && self.except == other.except
     }
 }
 
@@ -236,22 +320,32 @@ impl PayParts {
     pub const NONE: PayParts = PayParts { parts: [None; PayParts::MOST], taps_source: false };
 
     pub const fn one(rule: &'static PayRule, n: u32) -> PayParts {
-        PayParts::first(PayPart { rule, n, x: false, kind: None })
+        PayParts::first(PayPart::new(rule, n))
     }
 
     /// The part with the X chosen as its number.
     pub const fn one_x(rule: &'static PayRule) -> PayParts {
-        PayParts::first(PayPart { rule, n: 0, x: true, kind: None })
+        PayParts::first(PayPart { x: true, ..PayPart::new(rule, 0) })
     }
 
     /// The part with its number `n`, of counters of `kind` (`PayPart::kind`).
     pub const fn one_of(rule: &'static PayRule, n: u32, kind: CounterKind) -> PayParts {
-        PayParts::first(PayPart { rule, n, x: false, kind: Some(kind) })
+        PayParts::first(PayPart { kind: Some(kind), ..PayPart::new(rule, n) })
     }
 
     /// The part of counters of `kind`, with the X chosen as its number.
     pub const fn one_x_of(rule: &'static PayRule, kind: CounterKind) -> PayParts {
-        PayParts::first(PayPart { rule, n: 0, x: true, kind: Some(kind) })
+        PayParts::first(PayPart { x: true, kind: Some(kind), ..PayPart::new(rule, 0) })
+    }
+
+    /// The part with its number `n`, taking only objects that pass `filter` (`PayPart::filter`).
+    pub const fn one_filtered(rule: &'static PayRule, n: u32, filter: ObjectFilter) -> PayParts {
+        PayParts::first(PayPart { filter: Some(filter), ..PayPart::new(rule, n) })
+    }
+
+    /// The one part `part`.
+    pub const fn of(part: PayPart) -> PayParts {
+        PayParts::first(part)
     }
 
     const fn first(part: PayPart) -> PayParts {
@@ -410,18 +504,112 @@ impl PayParts {
         }
         None
     }
+
+    /// The first of them that takes permanents chosen from the battlefield and taps them or takes them away
+    /// (`Does::chooses_permanents`): "Sacrifice a creature", "Tap an untapped creature you control".
+    pub const fn chosen_permanents(&self) -> Option<PayPart> {
+        let mut i = 0;
+        while i < PayParts::MOST {
+            if let Some(part) = self.parts[i] && part.rule.does.chooses_permanents() {
+                return Some(part);
+            }
+            i += 1;
+        }
+        None
+    }
+
+    /// Whether one of them takes permanents chosen from the battlefield (`chosen_permanents`).
+    pub const fn chooses_permanents(&self) -> bool {
+        self.chosen_permanents().is_some()
+    }
+
+    /// Whether one of them does `act` to objects chosen from the battlefield: `Act::Tap` for "tap an untapped creature you
+    /// control", `Act::Remove` for a sacrifice, a return or an exile of them.
+    pub const fn chooses_permanents_to(&self, act: Act) -> bool {
+        let mut i = 0;
+        while i < PayParts::MOST {
+            if let Some(part) = &self.parts[i] && part.rule.does.chooses_permanents() && part.rule.does.act as u8 == act as u8 {
+                return true;
+            }
+            i += 1;
+        }
+        false
+    }
+
+    /// The parts with `change` made to each.
+    pub fn map(mut self, mut change: impl FnMut(PayPart) -> PayPart) -> PayParts {
+        for part in self.parts.iter_mut().flatten() {
+            *part = change(*part);
+        }
+        self
+    }
+
+    /// The parts, each that counts the objects chosen it takes (`Does::counts`: "Sacrifice a creature") taking `n` times as
+    /// many, none where `n` is 0; the others are paid once (`Cost::times`).
+    pub fn times(self, n: u32) -> PayParts {
+        if n == 0 {
+            return self.retain(|p| !p.rule.does.counts);
+        }
+        self.map(|p| if p.rule.does.counts { PayPart { n: p.n * n, ..p } } else { p })
+    }
+
+    /// The parts without those that take permanents chosen from the battlefield (`chosen_permanents`).
+    pub fn without_chosen_permanents(&self) -> PayParts {
+        self.retain(|p| !p.rule.does.chooses_permanents())
+    }
 }
 
 impl<'a> Payment<'a> {
     /// The payment of a part with its number `n`, where the others took `taken`, in order.
     pub fn new(asker: Asker, linked: Option<Linked>, n: u32, taken: &'a [ObjectId]) -> Payment<'a> {
         debug_assert!(taken.is_sorted(), "what the other parts took is looked up in order");
-        Payment { asker, linked, n, taken, giver: None, with: &[], kind: None }
+        Payment { asker, linked, n, taken, giver: None, with: &[], kind: None, filter: None, together: None, except: None, tapping: &[] }
     }
 
-    /// The payment of `part`, its number and its kind of counters, where the others took `taken`, in order.
+    /// The payment of `part`, its number, its kind of counters and what it says of the objects it takes, where the others took
+    /// `taken`, in order.
     pub fn of(asker: Asker, linked: Option<Linked>, part: &PayPart, taken: &'a [ObjectId]) -> Payment<'a> {
-        Payment { kind: part.kind, ..Payment::new(asker, linked, part.n, taken) }
+        Payment { kind: part.kind, filter: part.filter, together: part.together, except: part.except, ..Payment::new(asker, linked, part.n, taken) }
+    }
+
+    /// The payment, the other parts tapping `tapping` (`Payment::tapping`).
+    pub fn tapping(self, tapping: &'a [ObjectId]) -> Payment<'a> {
+        Payment { tapping, ..self }
+    }
+
+    /// What the other parts of the payment tap (CR 118.3): the source where a part taps it, and what a part that taps chosen
+    /// objects took.
+    pub fn tapped_by_others(&self) -> &'a [ObjectId] {
+        self.tapping
+    }
+
+    /// Whether `id` is what the part says the objects it takes must be: its filter (`PayPart::filter`), asked as the spell or
+    /// ability whose cost it is, and not the object it says can't pay it (`PayPart::except`).
+    pub fn passes(&self, q: &dyn Query, id: ObjectId) -> bool {
+        self.except != Some(id) && self.filter.is_none_or(|f| f(q, &self.asker, id))
+    }
+
+    /// The rule a choice of `n` of the objects it may take must meet: exactly `n`, together as the part says (`PayPart::together`).
+    pub fn exactly(&self, n: u32) -> Selection {
+        let rule = Selection::new(Count::Exactly(n));
+        match self.together {
+            Some(together) => rule.with(*together),
+            None => rule,
+        }
+    }
+
+    /// What permanents a part exiles for the spell or ability whose cost it is are linked to: the object whose ability it is (CR
+    /// 607.2a), or, for a permanent spell's cost, the spell, and so the permanent it becomes (CR 607.2q); an instant's or a
+    /// sorcery's are linked to nothing, a spell being no ability.
+    pub fn exile_link(&self, q: &dyn Query) -> Option<Linked> {
+        match self.linked {
+            Some(by) => Some(by),
+            None if self.asker.spell && {
+                let chars = q.chars(self.asker.source);
+                !chars.is(crate::CardType::Instant) && !chars.is(crate::CardType::Sorcery)
+            } => Some(q.text_linked(self.asker.source)),
+            None => None,
+        }
     }
 
     /// The kind of counters the part puts or removes, where it says one: "Remove a charge counter" (`PayPart::kind`).

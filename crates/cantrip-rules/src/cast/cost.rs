@@ -107,7 +107,7 @@ fn changes_cost_of(source: ObjectId, costed: Costed) -> bool {
 pub(crate) fn cost_additions(cx: &Cx, sources: &[ObjectId], player: PlayerId, costed: Costed) -> Vec<(CostOrigin, Cost)> {
     cost_additions_as(cx, sources, cx, player, costed)
         .into_iter()
-        .map(|(source, permanents)| (CostOrigin::Imposed(source), Cost { permanents: Some(permanents), ..Cost::NONE }))
+        .map(|(source, cost)| (CostOrigin::Imposed(source), cost))
         .collect()
 }
 
@@ -122,7 +122,7 @@ pub(crate) fn cost_addition_sources(cx: &Cx) -> Vec<ObjectId> {
 /// The additional costs of `cost_additions` that the permanents `sources` apply (`cost_change_sources`, or a part of it
 /// holding every one that has `cost_additions`), each with the permanent that applies it, asked through `q`: the game, or the
 /// spell as it would be cast (`AsFace`).
-pub(crate) fn cost_additions_as(cx: &Cx, sources: &[ObjectId], q: &dyn Query, player: PlayerId, costed: Costed) -> Vec<(ObjectId, PermanentCost)> {
+pub(crate) fn cost_additions_as(cx: &Cx, sources: &[ObjectId], q: &dyn Query, player: PlayerId, costed: Costed) -> Vec<(ObjectId, Cost)> {
     let _others = (!sources.is_empty()).then(|| cx.others_text());
     let mut added = Vec::new();
     for &source in sources.iter().filter(|&&source| changes_cost_of(source, costed)) {
@@ -1335,11 +1335,9 @@ pub(crate) fn life_for_mana_value(def: &CardDef) -> Cost {
 /// Totals for independently retained extra cost components. Permanent selection and payment use the original components;
 /// combining their filters or actions here would lose their identity and can assert for different actions.
 pub(crate) fn add_extra_totals(mut a: Cost, mut b: Cost) -> Cost {
-    a.permanents = None;
-    a.tap_permanents = false;
+    a.parts = a.parts.without_chosen_permanents();
     a.components = &[];
-    b.permanents = None;
-    b.tap_permanents = false;
+    b.parts = b.parts.without_chosen_permanents();
     b.components = &[];
     // The aggregate is only advice and mana accounting. The independently scheduled components retain each
     // choice and its filter; merging two choice fields would discard an operation or panic.

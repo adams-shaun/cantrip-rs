@@ -1786,8 +1786,8 @@ fn alternate_way_and_permission_keep_distinct_permanent_costs() {
     assert!(game.state.obj(sacrifice).became.is_some_and(|id| game.state.obj(id).zone == Zone::graveyard(ME)));
     let item = game.state.stack.last().expect("the spell was cast");
     assert_eq!(item.kind, StackKind::Spell);
-    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::CastingWay, 0, CostPart::Permanents).collect::<Vec<_>>(), vec![sacrifice]);
-    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::PermissionAdditional, 0, CostPart::Permanents).collect::<Vec<_>>(), vec![returned]);
+    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::CastingWay, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![sacrifice]);
+    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::PermissionAdditional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![returned]);
 }
 
 #[test]

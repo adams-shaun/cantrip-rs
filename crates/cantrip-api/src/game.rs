@@ -2123,6 +2123,12 @@ pub trait Game: Query {
     /// sees `by` tap (Hylda of the Icy Crown, ruling 2023-09-01). Charismatic Conqueror's "they may tap that permanent",
     /// where "they" is the opponent who controlled it as it entered, though control may have changed since.
     fn tap_together_by(&mut self, by: PlayerId, permanents: &[ObjectId]);
+    /// Pays a part of a cost with the permanents `player` chose for it (CR 601.2h, 118.3; `pay::chosen`), as one event, all of
+    /// them or none: sacrifices them (CR 701.21a), returns them to their owners' hands - each returned though a replacement
+    /// sends it elsewhere (CR 118.11) -, exiles them - with `by` where the cost links them (CR 607.2a, 607.2q) - or taps them.
+    /// Nothing is done unless `player` still controls every one of them; where a player leaves the game at a question of it, it
+    /// is made whole by what `player` still controls, or not at all (CR 800.4a, 800.4f). Whether each was paid.
+    fn pay_with_permanents(&mut self, player: PlayerId, how: crate::PermanentAction, chosen: &[ObjectId], by: Option<Linked>) -> bool;
     /// Untaps a permanent (CR 701.26b). One with a stun counter on it has one removed instead (CR 122.1d).
     fn untap(&mut self, permanent: ObjectId);
     /// Untaps permanents simultaneously (CR 701.26b, 603.2c). Prohibitions and stun replacements are determined before

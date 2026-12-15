@@ -110,7 +110,7 @@ static LIFE_STAR: CardDef = CardDef {
 };
 fn is_life_star(q: &dyn Query, _: &Asker, id: ObjectId) -> bool { q.chars(id).name == "Cost Test Life Star" }
 fn damage_from_paid_power(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    let object = g.history().spell_cost_objects(item.object, CostOrigin::PrintedAdditional, 0, CostPart::Permanents).next().unwrap();
+    let object = g.history().spell_cost_objects(item.object, CostOrigin::PrintedAdditional, 0, CostPart::Part(0)).next().unwrap();
     let power = g.chars(object).power.unwrap_or(0).max(0) as u32;
     g.damage(item.object, Target::Player(PlayerId(1)), power);
     Ok(())
@@ -582,7 +582,7 @@ static OVERLAPPING_COSTS: CardDef = CardDef {
 };
 
 fn mana_from_paid_power(g: &mut dyn cantrip_api::Game, asker: &Asker, _: Option<Color>) -> Result<(), Suspend> {
-    let n = g.mana_ability_cost_objects(0, CostPart::Permanents).iter().map(|&o| u32::try_from(g.chars(o).power.unwrap_or(0).max(0)).unwrap()).sum();
+    let n = g.mana_ability_cost_objects(0, CostPart::Part(0)).iter().map(|&o| u32::try_from(g.chars(o).power.unwrap_or(0).max(0)).unwrap()).sum();
     g.add_mana(asker.controller, Mana::G, n);
     Ok(())
 }
@@ -650,8 +650,8 @@ static MANA_AFTER_OTHER_SACRIFICE: CardDef = CardDef {
 };
 
 fn mana_from_two_cost_parts(g: &mut dyn cantrip_api::Game, asker: &Asker, _: Option<Color>) -> Result<(), Suspend> {
-    let a = g.mana_ability_cost_objects(0, CostPart::Permanents);
-    let b = g.mana_ability_cost_objects(1, CostPart::Permanents);
+    let a = g.mana_ability_cost_objects(0, CostPart::Part(0));
+    let b = g.mana_ability_cost_objects(1, CostPart::Part(0));
     assert_eq!(a.len(), 1);
     assert_eq!(b.len(), 1);
     assert_ne!(a[0], b[0]);
@@ -1669,8 +1669,8 @@ fn printed_and_optional_spell_costs_record_distinct_objects() {
     answer(&mut g, &r, Answer::Cards(vec![dork]));
     finish_cost_order(&mut g);
     let stack_spell = g.state.stack.last().expect("the spell was cast").object;
-    assert_eq!(g.history().spell_cost_objects(stack_spell, CostOrigin::PrintedAdditional, 0, CostPart::Permanents).collect::<Vec<_>>(), vec![bear]);
-    assert_eq!(g.history().spell_cost_objects(stack_spell, CostOrigin::Optional, 0, CostPart::Permanents).collect::<Vec<_>>(), vec![dork]);
+    assert_eq!(g.history().spell_cost_objects(stack_spell, CostOrigin::PrintedAdditional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
+    assert_eq!(g.history().spell_cost_objects(stack_spell, CostOrigin::Optional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![dork]);
 }
 
 #[test]
@@ -1693,8 +1693,8 @@ fn printed_sacrifice_and_optional_return_are_separate_costs() {
     assert!(g.state.obj(bear).became.is_some_and(|id| g.state.obj(id).zone == Zone::graveyard(YOU)));
     assert!(g.state.obj(dork).became.is_some_and(|id| g.state.obj(id).zone == Zone::hand(YOU)));
     let stack_spell = g.state.stack.last().expect("the spell was cast").object;
-    assert_eq!(g.history().spell_cost_objects(stack_spell, CostOrigin::PrintedAdditional, 0, CostPart::Permanents).collect::<Vec<_>>(), vec![bear]);
-    assert_eq!(g.history().spell_cost_objects(stack_spell, CostOrigin::Optional, 0, CostPart::Permanents).collect::<Vec<_>>(), vec![dork]);
+    assert_eq!(g.history().spell_cost_objects(stack_spell, CostOrigin::PrintedAdditional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
+    assert_eq!(g.history().spell_cost_objects(stack_spell, CostOrigin::Optional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![dork]);
 }
 
 #[test]
@@ -1716,8 +1716,8 @@ fn ability_copies_retain_the_originals_distinct_paid_cost_objects() {
     let first = crate::ops::copy_ability(&mut cx(&mut g), Target::Ability(serial), YOU, false).unwrap().unwrap();
     let second = crate::ops::copy_ability(&mut cx(&mut g), Target::Ability(first), YOU, false).unwrap().unwrap();
     for item in [serial, first, second] {
-        assert_eq!(g.history().ability_cost_objects(item, 0, CostPart::Permanents).collect::<Vec<_>>(), vec![bear]);
-        assert_eq!(g.history().ability_cost_objects(item, 1, CostPart::Permanents).collect::<Vec<_>>(), vec![dork]);
+        assert_eq!(g.history().ability_cost_objects(item, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
+        assert_eq!(g.history().ability_cost_objects(item, 1, CostPart::Part(0)).collect::<Vec<_>>(), vec![dork]);
     }
 }
 
@@ -2148,7 +2148,7 @@ fn ability_controller_can_choose_life_before_sacrifice() {
     answer(&mut g, &r, Answer::Cards(vec![star]));
     next(&mut g);
     let serial = g.state.stack.last().expect("the activation is on the stack").serial;
-    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::Permanents).collect::<Vec<_>>(), vec![star]);
+    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![star]);
     assert_eq!(g.chars(star).power, Some(8), "last-known power reflects life paid before sacrifice");
 }
 
@@ -2569,8 +2569,8 @@ fn chosen_activation_cost_retains_each_distinct_operation_and_receipt() {
     answer_offered(&mut g, &r, &[dork, bear]);
     next(&mut g);
     let serial = g.state.stack.last().unwrap().serial;
-    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::Permanents).collect::<Vec<_>>(), vec![bear]);
-    assert_eq!(g.history().ability_cost_objects(serial, 1, CostPart::Permanents).collect::<Vec<_>>(), vec![dork]);
+    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
+    assert_eq!(g.history().ability_cost_objects(serial, 1, CostPart::Part(0)).collect::<Vec<_>>(), vec![dork]);
     assert!(g.state.obj(bear).became.is_some_and(|id| g.state.obj(id).zone == Zone::graveyard(YOU)));
     assert!(g.state.obj(dork).became.is_some_and(|id| g.state.obj(id).zone == Zone::hand(YOU)));
 }
@@ -2593,8 +2593,8 @@ fn multikicker_and_printed_cost_retain_different_operations() {
     answer_offered(&mut g, &r, &[dork, bear]);
     next(&mut g);
     let item = g.state.stack.last().expect("the spell was cast");
-    assert_eq!(g.history().spell_cost_objects(item.object, CostOrigin::PrintedAdditional, 0, CostPart::Permanents).collect::<Vec<_>>(), vec![bear]);
-    assert_eq!(g.history().spell_cost_objects(item.object, CostOrigin::Kicker(0), 0, CostPart::Permanents).collect::<Vec<_>>(), vec![dork]);
+    assert_eq!(g.history().spell_cost_objects(item.object, CostOrigin::PrintedAdditional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
+    assert_eq!(g.history().spell_cost_objects(item.object, CostOrigin::Kicker(0), 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![dork]);
 }
 
 
@@ -2620,8 +2620,8 @@ fn repeated_resolution_payments_have_distinct_object_receipts() {
     assert_eq!(payments.len(), 2);
     assert_ne!(payments[0], payments[1]);
     assert_eq!(g.history().resolution_payments(serial).collect::<Vec<_>>(), payments);
-    assert_eq!(g.history().resolution_cost_objects(payments[0], 0, CostPart::Permanents).collect::<Vec<_>>(), vec![first]);
-    assert_eq!(g.history().resolution_cost_objects(payments[1], 0, CostPart::Permanents).collect::<Vec<_>>(), vec![second]);
+    assert_eq!(g.history().resolution_cost_objects(payments[0], 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![first]);
+    assert_eq!(g.history().resolution_cost_objects(payments[1], 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![second]);
     assert_eq!(g.state.player(YOU).life, 25);
 }
 
@@ -2656,8 +2656,8 @@ fn copied_spell_resolution_payments_belong_to_each_resolving_serial() {
     assert_eq!(copy_payments.len(), 1);
     assert_eq!(original_payments.len(), 1);
     assert_ne!(copy_payments, original_payments);
-    assert_eq!(g.history().resolution_cost_objects(copy_payments[0], 0, CostPart::Permanents).collect::<Vec<_>>(), vec![first]);
-    assert_eq!(g.history().resolution_cost_objects(original_payments[0], 0, CostPart::Permanents).collect::<Vec<_>>(), vec![second]);
+    assert_eq!(g.history().resolution_cost_objects(copy_payments[0], 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![first]);
+    assert_eq!(g.history().resolution_cost_objects(original_payments[0], 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![second]);
     assert_eq!(g.state.player(YOU).life, 30);
 }
 
@@ -2689,8 +2689,8 @@ fn copied_ability_resolution_payments_belong_to_each_resolving_serial() {
     assert_eq!(copy_payments.len(), 1);
     assert_eq!(original_payments.len(), 1);
     assert_ne!(copy_payments, original_payments);
-    assert_eq!(g.history().resolution_cost_objects(copy_payments[0], 0, CostPart::Permanents).collect::<Vec<_>>(), vec![first]);
-    assert_eq!(g.history().resolution_cost_objects(original_payments[0], 0, CostPart::Permanents).collect::<Vec<_>>(), vec![second]);
+    assert_eq!(g.history().resolution_cost_objects(copy_payments[0], 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![first]);
+    assert_eq!(g.history().resolution_cost_objects(original_payments[0], 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![second]);
     assert_eq!(g.state.player(YOU).life, 30);
 }
 
@@ -2858,7 +2858,7 @@ fn convoke_can_tap_a_creature_before_another_cost_sacrifices_it() {
     let cast = g.state.stack.last().expect("the spell was cast").object;
     assert!(g.history().convoked(cast).any(|object| object == bear));
     assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::ManaTotal, 0, CostPart::Convoke).collect::<Vec<_>>(), vec![bear]);
-    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Permanents).collect::<Vec<_>>(), vec![bear]);
+    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
 }
 
 #[test]
@@ -3135,7 +3135,7 @@ fn resolution_cost_can_pay_life_before_the_sacrifice_it_enables() {
     assert_eq!(g.state.player(YOU).life, 22);
     assert!(g.state.obj(creature).became.is_some_and(|id| g.state.obj(id).zone == Zone::graveyard(YOU)));
     let payment = g.events().iter().find_map(|r| match r.event { Event::ResolutionPaymentBegan { payment, payer, .. } if payer == YOU => Some(payment), _ => None }).expect("the resolution payment has an identity");
-    assert_eq!(g.history().resolution_cost_objects(payment, 0, CostPart::Permanents).collect::<Vec<_>>(), vec![creature]);
+    assert_eq!(g.history().resolution_cost_objects(payment, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![creature]);
     assert!(!g.events().iter().any(|r| matches!(r.event, Event::CostObjectPaid { object, .. } if object == creature)), "the object did not pay the spell's casting cost");
 }
 
@@ -3176,8 +3176,8 @@ fn spell_cost_can_tap_and_sacrifice_one_object_across_origins() {
     assert!(g.state.obj(bear).became.is_some(), "the Bear paid the sacrifice cost");
     assert!(g.state.obj(bear).tapped, "the Bear was tapped before it left");
     let stack_spell = g.state.stack.last().expect("the spell was cast").object;
-    assert_eq!(g.history().spell_cost_objects(stack_spell, CostOrigin::PrintedAdditional, 0, CostPart::Permanents).collect::<Vec<_>>(), vec![bear]);
-    assert_eq!(g.history().spell_cost_objects(stack_spell, CostOrigin::Optional, 0, CostPart::Permanents).collect::<Vec<_>>(), vec![bear]);
+    assert_eq!(g.history().spell_cost_objects(stack_spell, CostOrigin::PrintedAdditional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
+    assert_eq!(g.history().spell_cost_objects(stack_spell, CostOrigin::Optional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
 }
 
 
@@ -3200,7 +3200,7 @@ fn teamwork_can_tap_a_creature_before_another_cost_sacrifices_it() {
     next(&mut g);
     let cast = g.state.stack.last().expect("the spell was cast").object;
     assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::Optional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
-    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Permanents).collect::<Vec<_>>(), vec![bear]);
+    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
     assert!(g.events().iter().any(|r| matches!(r.event, Event::TappedForTeamwork { creature, spell } if creature == bear && spell == cast)));
 }
 

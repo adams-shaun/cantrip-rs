@@ -937,7 +937,7 @@ fn mana_position(
         since: 0,
         tapped_since: 0,
         resolution: 0,
-        cost_objects: vec![(4, CostPart::Permanents, outer)],
+        cost_objects: vec![(4, CostPart::Part(0), outer)],
         nested: Vec::new(),
         found: Vec::new(),
     };

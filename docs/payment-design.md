@@ -477,6 +477,22 @@ tests can be written in parallel beforehand.
      `Cost::is_at_most_tap` is "{T} or nothing" where the field was once set to ask it, `with_tap` and `without_tap` what
      was written to it. {Q} is in no card the engine has.
    - b. Chosen objects: sacrifice, tap, return, discard, exile, behold, forage, craft, blight, counters from among.
+     The permanents are built: `cantrip_api::pay::chosen` holds `SACRIFICE`, `RETURN`, `RETURN_TAPPED`, `EXILE` and `TAP`,
+     which `sacrifice`, `return_to_hand`, `return_tapped_to_hand`, `exile_permanents`, `tap_untapped` and
+     `sacrifice_together` give, and beam me up's `BEAM_UP` (`cantrip_mechanics::beam_me_up`); `Cost::permanents`,
+     `tap_permanents`, `PermanentCost`, the executor's `SpellPayment::Permanent` and the receipt `Permanents` gave way to
+     them. A part's filter, its rule of the group and the one object it may not take are the part's (`PayPart::filter`,
+     `together`, `except`: Scotty's "other than this"), read as the spell or ability whose cost it is, or as the permanent
+     whose static ability applied it (Drought); `Does::counting` says it takes the number it has of permanents chosen
+     (`Does::chooses_permanents`), so `Cost::times` multiplies it and a grouped cost to attack adds to it. A ban that is no
+     act's (Marooned forbids beaming up) is the rule's own `banned_as`, which `bans` asks beside `does`. What another part
+     of the cost taps is the payment's (`Payment::tapping`): a part that taps chosen permanents takes none of it, one that
+     takes tapped ones may. An exile of a permanent spell's cost is linked to the spell (`Payment::exile_link`, CR
+     607.2q). Several such parts of one cost are parts apart, each choosing its own (CR 118.3), and the permanents chosen
+     before the payment began - emerge's (CR 702.119c), a mana ability's option's, a cost to attack's - are the step's
+     (`SpellPayment::Part::objects`). A part's receipt is its place (`CostPart::Part`). The offer judges them together,
+     each permanent paying one at most (`offer::permanent_costs_payable`), as before. Left for 4b: discard, the exiles
+     from a hand and a graveyard, behold, forage, craft, blight and counters from among, and #3848.
    - c. Numbers: life, energy, X and measured costs.
    - d. What pays for mana or lowers the total: convoke's family, delve, emerge's family.
 

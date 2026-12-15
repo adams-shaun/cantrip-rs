@@ -838,11 +838,11 @@ pub(crate) fn lock_attack_costs(cx: &Cx, attacks: &[(ObjectId, Target)]) -> Lock
             }
             for rule in def.attack_cost_rules {
                 if (rule.applies)(cx, &asker, attacker, target) {
-                    if rule.grouped && rule.cost.permanents.is_some() {
-                        let per = rule.cost.permanents.unwrap().count;
+                    if rule.grouped && let Some(part) = rule.cost.parts.chosen_permanents() {
+                        let per = part.n;
                         if let Some(group) = total.fixed.iter_mut().find(|p| p.source == source && p.by == by
                             && p.group_rule.is_some_and(|r| std::ptr::eq(r, rule))) {
-                            if let Some(component) = group.cost.permanents.as_mut() { component.count += per; }
+                            group.cost.parts = group.cost.parts.map(|p| if p.rule.does.chooses_permanents() { cantrip_api::pay::PayPart { n: p.n + per, ..p } } else { p });
                             group.grouped_attackers.extend(std::iter::repeat_n(attacker, per as usize));
                         } else {
                             total.fixed.push(LockedAttackPayment { source, attacker, chosen: None, by, cost: rule.cost,
@@ -889,13 +889,13 @@ pub(crate) fn attack_sacrifices(cx: &Cx, eligible: &[ObjectId], targets: &[Targe
         // once a text-changing effect has been made in the game (`GameState::text_changed`).
         let words = if cx.s().text_changed { Query::words(cx, source) } else { Words::NONE };
         for rule in def.attack_cost_rules {
-            let Some(p) = rule.cost.permanents else { continue };
+            let Some(p) = rule.cost.parts.chosen_permanents() else { continue };
             let mut candidates = None;
             for &attacker in eligible {
                 for &target in targets {
                     if (rule.applies)(cx, &asker, attacker, target) {
                         let candidates = candidates.get_or_insert_with(|| crate::pay::parts::sacrifice_candidates(cx, active, source, by, &rule.cost)).clone();
-                        out.push(cantrip_state::AttackSacrifice { attacker, target, source, count: p.count, candidates, one: rule.one, many: rule.many, words });
+                        out.push(cantrip_state::AttackSacrifice { attacker, target, source, count: p.n, candidates, one: rule.one, many: rule.many, words });
                     }
                 }
             }

@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::targets::filters::creature;
+use cantrip_mechanics::beam_me_up::beaming_up;
 use cantrip_oracle as oracle;
 
 /// "During your main phase, each card in your graveyard has beam me up. The beam me up cost is equal to that spell's mana
@@ -16,8 +16,7 @@ fn beam_me_up_in_your_main_phase(q: &dyn Query, asker: &Asker, card: ObjectId, p
     }
     let chars = q.chars(card);
     // GrantedWay::flashback already restricts eligible faces to instant or sorcery spells.
-    let returning = PermanentCost { count: 1, filter: creature, action: PermanentAction::BeamUp, tapped: false, excluded: Some(asker.source), together: None };
-    Some(Cost::mana(q.card(chars.card).cost).and(Cost { permanents: Some(returning), ..Cost::NONE }))
+    Some(Cost::mana(q.card(chars.card).cost).and(beaming_up(Some(asker.source))))
 }
 
 pub static CARD: CardDef = CardDef {

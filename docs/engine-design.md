@@ -1271,8 +1271,8 @@ the active continuous effects, independently of its source's abilities (CR 611.2
 the existing `Then` snapshot preserves these effects for look-back events (CR 603.10a). Its "for as long as" duration
 ends permanently when its condition fails (CR 611.2b).
 
-Beam me up uses a distinct permanent payment (`PermanentAction::BeamUp`), returning its creature through the ordinary
-return-to-hand procedure. `CostPayment::BeamUp` lets an active static restriction forbid that payment (Marooned,
+Beam me up uses a part of its own (`cantrip_mechanics::beam_me_up::BEAM_UP`), returning its creature through the ordinary
+return-to-hand procedure. Its `PayRule::banned_as`, `CostPayment::BeamUp`, lets an active static restriction forbid that payment (Marooned,
 CR 101.2, 118.3), while other effects and costs can still return the same permanent to hand.
 
 A trigger event is asked of the ability's source and controller (`TriggeredDef::fires`, an `Asker`): a matcher that says
@@ -2355,7 +2355,7 @@ or block (`PaymentScope`), all by that one executor. A part that is a rule of it
 what it may take, how it is paid and what it does; the rest are still fields of `Cost`. A Lotus Petal sacrificed for an escape cost's mana is a card it may exile, a Rebel Springleaf Drum tapped for the mana is
 not offered as the Rebel Otharri's return taps, nor a Lotus Petal sacrificed for the {1} as Hungering Puppetbeast's
 artifact (CR 118.3). A permanent chosen before the mana (emerge's, or a mana ability's, which comes with its activation) is
-judged again once it is paid (`chosen_still_pay`): one a mana ability sacrificed or tapped meanwhile can't pay the cost,
+judged again once it is paid (the step's `objects`, each still one its part may take): one a mana ability sacrificed or tapped meanwhile can't pay the cost,
 and the cast or activation is taken back (CR 734.1), never paid with less.
 
 What is chosen later is paid with what there is by then. Every cast or activation is offered whatever it costs; one whose cost
@@ -2378,7 +2378,7 @@ abilities no chance (CR 601.2g, 605.3a), and a resolution's payment (`pay_during
 feed it but judges paying exactly, on what is there when the payer asks to pay; a payment the engine refuses there without a
 question is not offered again until a mana ability or X changes the position. One card pays one cost (CR 118.3): what one
 part of a payment discards or exiles from a hand or a graveyard (escape's cards, delve's, the cards exiled from a hand for
-less) is not offered to the next (collect evidence, a count of mana symbols, a variable exile). A cost of tapped permanents (`PermanentCost::tapped`, web-slinging's "return a tapped creature you control", CR
+less) is not offered to the next (collect evidence, a count of mana symbols, a variable exile). A cost of tapped permanents (`pay::chosen::RETURN_TAPPED`, `Does::tapped`, web-slinging's "return a tapped creature you control", CR
 702.188a) is chosen once the mana is paid, since mana abilities come first (CR 601.2g) and one of them may have tapped
 the creature (Spider-Sense's ruling): it is offered while a creature is tapped or a mana ability its controller could
 activate would tap one, its own {T} or Springleaf Drum's, and a payment that leaves none tapped can't be completed, so
@@ -2388,7 +2388,7 @@ tapped creature you control to its owner's hand", activated from the hand), offe
 printed does), refused by a card-table test (`every_activated_ability_has_a_cost_activation_can_pay`). The host marks
 such a cast or activation `TappedAfterMana`, and the web client's payment caption for it says to tap a creature for
 mana while none is tapped; one that leaves none is still taken back after it is paid.
-A permanent cost may also name one object that can't pay it whatever its filter says (`PermanentCost::excluded`, CR 118.3,
+A permanent cost may also name one object that can't pay it whatever its filter says (`PayPart::except`, CR 118.3,
 601.2h), which the offer and the payment's choice both refuse: Scotty, Miracle Worker's granted beam me up excludes
 Scotty, the granting permanent, which a filter asked about the spell cannot name. Only that object: a copy of Scotty, or
 Scotty as a new object, still pays (CR 201.5, 400.7).

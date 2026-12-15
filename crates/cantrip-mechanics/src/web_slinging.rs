@@ -4,7 +4,7 @@
 //!
 //! A card with it lists `way(cost, text)` among its `ways`: an alternative cost (CR 118.9) used from the hand, at the
 //! spell's own timing, following CR 601.2b and 601.2f-h. The creature is chosen as the cost is paid, once the mana is
-//! (`PermanentCost::tapped`): it must be tapped then, not before casting began, so one tapped for a mana ability while
+//! (`pay::chosen::RETURN_TAPPED`): it must be tapped then, not before casting began, so one tapped for a mana ability while
 //! paying the web-slinging cost may be the one returned (the 2025-09-19 ruling).
 
 use cantrip_api::*;

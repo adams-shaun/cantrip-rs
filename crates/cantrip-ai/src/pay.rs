@@ -255,7 +255,7 @@ fn keep_score(game: &Game, option: &ActionOption, kinds: &[Mana]) -> (u8, u8, u8
             || c.sacrifices_self()
             || c.removes_counters().is_some()
             || c.energy > 0
-            || c.permanents.is_some()
+            || c.parts.chooses_permanents()
             || c.discards_self()
             || !c.mana.is_zero()
             || d.text.contains("damage to you")
@@ -748,7 +748,7 @@ fn keep_score_classic(game: &Game, option: &ActionOption, kinds: &[Mana], need: 
             || c.sacrifices_self()
             || c.removes_counters().is_some()
             || c.energy > 0
-            || c.permanents.is_some()
+            || c.parts.chooses_permanents()
             || c.discards_self()
             || !c.mana.is_zero()
             || d.text.contains("damage to you")
