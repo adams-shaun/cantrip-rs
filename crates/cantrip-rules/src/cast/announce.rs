@@ -1026,7 +1026,7 @@ pub(crate) fn at_least_x(cost: ManaCost, x_cant_be_zero: bool) -> ManaCost {
 /// `announce`, for an X paid in mana (`paid`: what the total is at each X, a reduction already announced taken off what is
 /// shown, the cards chosen for `ExileFromHandForLess`, CR 601.2b, 601.2f, 118.7a) or not (`None`, the total shown from
 /// `base`), saying whether the X is a "−X" loyalty cost's (`RequestKind::PayCosts::loyalty`) and how much generic mana
-/// each one announced takes off the total shown (`VariableCost::SacrificeAnyNumber`'s `less_each`). The value starts at
+/// each one announced takes off the total shown (`Cost::less_each`). The value starts at
 /// `least` (1 for an X that can't be 0, CR 107.3a), or at the X the reduction pays for where that is more, and never goes
 /// below `least`; with no value from `least` to `cap` there is nothing that may be announced, and the spell or ability is
 /// taken back (CR 601.2b, 734.1).

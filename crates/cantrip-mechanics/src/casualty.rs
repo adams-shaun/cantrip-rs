@@ -34,10 +34,26 @@ pub const fn optional<const N: u8>() -> OptionalCost {
     OptionalCost::new(Cost::sacrifice(1, creature_with_power_at_least::<N>))
 }
 
+/// Casualty X's "sacrifice a creature with power X or greater" (CR 702.153a): one creature the caster controls whose power is X
+/// or greater as it is sacrificed (CR 601.2h). X is the spell's (CR 107.3i), announced once the intention to pay is (CR
+/// 601.2b), and the power is read only as the cost is paid, after the mana abilities activated while paying (CR 601.2g) and
+/// the parts paid before it, which may have changed any power: X may be announced as anything while a creature that could
+/// pay is there (`PayRule::most`), and with none of power X or greater as it is paid, the cast is taken back (CR 734.1).
+/// Each of the caster's creatures is shown, those of power X or greater chosen from. None a ban forbids (the core's, from
+/// `does`).
+static SACRIFICE_POWER_X: pay::PayRule = pay::PayRule {
+    does: pay::Does::new(pay::Act::Remove, pay::Zones::BATTLEFIELD, pay::Zones::GRAVEYARD),
+    takes: |q, p| pay::Take { from: pay::chosen::permanents(q, p), rule: p.exactly(1).with(crate::select::power_at_least(p.n)), slots: Vec::new() },
+    pay: |g, p, chosen| Ok(g.pay_with_permanents(p.payer(), PermanentAction::Sacrifice, chosen, None).then(|| chosen.to_vec())),
+    words: |_, p| format!("Sacrifice a permanent with power {} or greater", p.n),
+    governs: "the least power of the creature you sacrifice",
+    most: Some(|_, _, eligible| (!eligible.is_empty()).then_some(i32::MAX as u32)),
+    ..pay::PayRule::NOTHING
+};
+
 /// Casualty X's additional cost: "you may sacrifice a creature with power X or greater", X announced once the intention to
-/// pay it is (CR 601.2b). The creature's power is read as it is sacrificed (CR 601.2h), after the mana abilities activated
-/// while paying (CR 601.2g), so X may be announced up to the most a power can be (`VariableCost::SacrificeWithPowerX`).
-pub const X: OptionalCost = OptionalCost::new(Cost { variable: Some(VariableCost::SacrificeWithPowerX(creature)), ..Cost::NONE });
+/// pay it is (CR 601.2b, `SACRIFICE_POWER_X`).
+pub const X: OptionalCost = OptionalCost::new(measured(&SACRIFICE_POWER_X, creature));
 
 /// "When you cast this spell, if a casualty cost was paid for it" (CR 603.4): it functions on the stack, and a cast without
 /// the cost paid triggers nothing.

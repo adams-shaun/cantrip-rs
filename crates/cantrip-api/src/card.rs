@@ -945,6 +945,11 @@ pub struct Cost {
     /// "As an additional cost to cast this spell, you may exile any number of [white] cards from your hand. This spell costs
     /// {2} less to cast for each card exiled this way" (`ExileFromHandForLess`): a spell's additional cost only.
     pub exile_from_hand_for_less: Option<ExileFromHandForLess>,
+    /// "This spell costs {N} less to cast for each permanent sacrificed this way" (Rottenmouth Viper's, CR 601.2f, 118.7a): a
+    /// spell's additional cost whose part takes as many as its caster announces as the intention to pay it is (CR 601.2b) - a
+    /// part with X as its number that measures what it takes (`PayPart::measures_x`), its number no X of the spell's (its mana
+    /// cost has none, CR 107.3) - the total {N} less for each. 0 for any other cost.
+    pub less_each: u8,
     /// "Reveal the creature type you chose" (CR 118.3, 701.20a): the creature type this permanent's ability chose in secret
     /// (`Game::remember_secret_subtype`), shown to all as the ability is put on the stack. Payable only by the player who chose
     /// it, and only while the permanent is the one that chose it. Kept on the ability (`StackItem::choice`, read with
@@ -1012,30 +1017,9 @@ pub struct ExileFromHandForLess {
 /// A cost part whose size is the payer's to set, chosen as the cost is chosen.
 #[derive(Clone, Copy)]
 pub enum VariableCost {
-    /// Sacrifice X permanents you control that pass the filter, X announced with the spell though its mana cost has no
-    /// {X} (CR 601.2b, 107.3a): Immoral Bargain.
-    SacrificeX(ObjectFilter),
-    /// Sacrifice one or more permanents you control that pass the filter (CR 701.21a): as an optional additional cost, the
-    /// spell's `paid` is how many were (Plumb the Forbidden); on an activated ability, X announced as the ability is
-    /// activated (at least 1, up to the permanents there are), that many sacrificed, X what its effect reads (Radiant Lotus).
-    SacrificeOneOrMore(ObjectFilter),
-    /// "As an additional cost to cast this spell, you may sacrifice any number of [permanents]. This spell costs {N} less to
-    /// cast for each permanent sacrificed this way" (Rottenmouth Viper): how many is announced as the spell is cast (CR
-    /// 601.2b), so the total cost is determined knowing it (CR 601.2f) - `less_each` generic mana off for each, a reduction
-    /// applied after any increase, never below {0} (CR 118.7a) - and which ones are chosen as the cost is paid, after the
-    /// mana abilities (CR 601.2g-h). The number is no X (its mana cost has none, CR 107.3): it is kept as the spell's
-    /// `paid`, how many times the additional cost was paid, and the spell's `x` stays 0.
-    SacrificeAnyNumber { filter: ObjectFilter, less_each: u8 },
     /// Exile any number of other cards from your graveyard with this many card types or more among them (CR 205.2a):
     /// Nethergoyf's escape.
     ExileFromGraveyardWithTypes(u8),
-    /// Sacrifice one permanent you control that passes the filter and has power X or greater, X announced with the spell
-    /// though its mana cost has no {X} (CR 107.3a, 601.2b): casualty X (CR 702.153a), Ob Nixilis, the Adversary's. X is
-    /// the spell's X (CR 107.3i: one value for every X of the object, its `x`). The permanent is chosen as the cost is paid
-    /// (CR 601.2h), its power read then: the mana abilities activated while paying (CR 601.2g) may have changed it, so X is
-    /// announced up to the most a power can be (`i32::MAX`), and the cost is offered while any such permanent is there,
-    /// whatever its power now. With none of power X or greater at payment, the cast is taken back.
-    SacrificeWithPowerX(ObjectFilter),
     /// Discard one or more cards from your hand that pass the filter, as many as the payer chooses as they pay (CR 701.9):
     /// Loamcrafter Faun's "you may discard one or more land cards" (`Game::may_pay_counted`, which says how many). The
     /// filter names a characteristic of the cards (CR 701.9c), so none of them is put into a hidden zone unrevealed.
@@ -1046,12 +1030,6 @@ pub enum VariableCost {
     /// announced as the ability is activated, up to the counters there are, and is the ability's X (`StackItem::x`), which
     /// its effect reads as "that many" (CR 107.3). The Astonishing Ant-Man.
     RemoveAnyNumberOfCounters(CounterKind),
-    /// An activated ability's "Tap X untapped [permanents] you control" (CR 118.3, 602.2b): X is announced as the ability is
-    /// activated (CR 107.3a, 601.2b), up to the permanents there are that could pay it, and is the ability's X
-    /// (`StackItem::x`, one value for every X of it, CR 107.3i: Necron Overlord's {X} too). The permanents are then chosen and
-    /// tapped as a tap cost of X of them (`Cost::tap_untapped`). The filter names the untapped permanents. Secluded
-    /// Starforge, Glacian, Merchant's Dockhand. Not a mana ability's (Hazel of the Rootbloom's): `mana_ability` refuses it.
-    TapX(ObjectFilter),
 }
 
 /// Candidate and complete-set rules for a resolving exile cost (CR 118.11, 118.12). Tetravus supplies its linked
@@ -1070,10 +1048,7 @@ impl VariableCost {
     /// announcement is captioned by what it counts.
     pub const fn governs(&self) -> &'static str {
         match self {
-            VariableCost::SacrificeWithPowerX(_) => "the least power of the creature you sacrifice",
             VariableCost::RemoveAnyNumberOfCounters(_) => "the number of counters you remove",
-            VariableCost::TapX(_) => "the number of permanents you tap",
-            VariableCost::SacrificeX(_) | VariableCost::SacrificeOneOrMore(_) => "the number of permanents you sacrifice",
             _ => "",
         }
     }
@@ -1287,6 +1262,7 @@ impl Cost {
             waterbend,
             emerge,
             exile_from_hand_for_less,
+            less_each: _,
             reveal_secret_type,
             variable,
             parts,
@@ -1378,6 +1354,9 @@ impl Cost {
         if c.exile_from_hand_for_less.is_none() {
             c.exile_from_hand_for_less = other.exile_from_hand_for_less;
         }
+        if c.less_each == 0 {
+            c.less_each = other.less_each;
+        }
         c.reveal_secret_type |= other.reveal_secret_type;
         if c.variable.is_none() {
             c.variable = other.variable;
@@ -1402,6 +1381,7 @@ impl Cost {
             waterbend: ManaCost::ZERO,
             emerge: false,
             exile_from_hand_for_less: None,
+            less_each: 0,
 
             reveal_secret_type: false,
             variable: None,

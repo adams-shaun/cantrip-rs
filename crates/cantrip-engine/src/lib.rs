@@ -653,10 +653,9 @@ mod tests {
 
     /// A measured cost (`measured`, a part whose X measures what it takes, `PayPart::measures_x`: "Exile X creature cards from
     /// your graveyard", "Sacrifice a creature with mana value X") is announced with an activated ability's own cost (CR 107.3a,
-    /// 601.2b by way of 602.2b), up to what could pay it (`PayRule::most`), and "collect evidence X", as any other part with X as
-    /// its number (`PayParts::one_x`), is chosen only as a resolving payment is paid (CR 107.3f). A spell's additional or
-    /// optional cost does not announce a measured X - `cast` announces a part's X with no bound of its own - and no cost a card
-    /// states carries such a part: none does until a printed card needs one and the core judges it.
+    /// 601.2b by way of 602.2b), or a spell's additional or optional cost ("Sacrifice X creatures", Immoral Bargain; casualty X)
+    /// with the spell's X (`cast`), up to what could pay it (`PayRule::most`), and "collect evidence X", as any other part with X
+    /// as its number (`PayParts::one_x`), is chosen only as a resolving payment is paid (CR 107.3f).
     ///
     /// A measured cost is one part of X an activated ability's cost has. Another is a "−X" loyalty cost (`pay::source::LOYALTY_DOWN` with X as its
     /// number, `loyalty_minus_x`): its X is in the activation cost, so it is announced as the ability is activated, before
@@ -669,14 +668,12 @@ mod tests {
     /// is (CR 107.3a, 119.4, 601.2b), and paid at it. "Blight X" (`blight::cost_x`, `pay::chosen::BLIGHT` with X as its number)
     /// is a spell's additional cost (Soul Immolation), its X announced with the spell's (CR 601.2b) and paid at it.
     #[test]
-    fn a_measured_cost_is_only_an_activation_cost_and_a_part_of_x_only_a_resolution_payment() {
-        let measured = |c: &Cost| c.parts.measures_x();
+    fn a_part_of_x_is_announced_or_only_a_resolution_payment() {
         let x_life = |p: cantrip_api::pay::PayPart| p.rule.does.draws == Some(cantrip_api::pay::Draws::Life);
         let x_blight = |p: cantrip_api::pay::PayPart| std::ptr::eq(p.rule, &cantrip_api::pay::chosen::BLIGHT);
         for def in &cards().cards {
             for cost in def.additional_cost.iter().chain(def.optional_cost.iter().map(|o| &o.cost)) {
-                assert!(!measured(cost), "{}: a spell's additional or optional cost is a measured cost", def.name);
-                assert!(cost.parts.iter().all(|p| !p.x || x_life(p) || x_blight(p)), "{}: a spell's cost has a part of X that is no X life or blight X", def.name);
+                assert!(cost.parts.iter().all(|p| !p.x || p.measures_x() || x_life(p) || x_blight(p)), "{}: a spell's cost has a part of X that is no measured cost, X life or blight X", def.name);
             }
             for ability in def.abilities.iter().chain(def.delayed.iter()) {
                 if let AbilityDef::Activated(a) = ability {

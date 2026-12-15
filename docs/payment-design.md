@@ -562,6 +562,21 @@ tests can be written in parallel beforehand.
      gone. What the AI observes moved in their questions alone, compared over the five cards' scenarios: a total's question
      carries its tally (`Ask::total`, Fabrication Foundry), and a graveyard's shows the whole graveyard with the eligible
      cards among it, as every graveyard part's does (Winter, Cursed Rider); no event or receipt moved in the window.
+     **Permanents counted or measured built (2026-12-15):** "Tap X untapped [permanents]" (`tap_x_untapped`), "Sacrifice X
+     creatures" (Immoral Bargain, Sword of the Ages), "Sacrifice one or more artifacts" as an ability's X (Radiant Lotus) and
+     "sacrifice any number of nonland permanents" (Rottenmouth Viper) are `chosen::TAP` and `chosen::SACRIFICE` measured
+     (`PayRule::COUNTS`), "one or more" the rule's `PayRule::least` (`chosen::SACRIFICE_X_ONE_OR_MORE`, X announced from 1).
+     Viper's "{1} less for each" is `Cost::less_each` on its measured part: the announcement is no X, the part paid at it
+     (`PayParts::at_x`). Plumb the Forbidden's "you may sacrifice one or more creatures", which announces nothing, is
+     `chosen::SACRIFICE_ONE_OR_MORE` (`sacrifice_one_or_more`): one question, as many as the payer chooses, none refused - where
+     it was two (one, then any of the rest) - and the copies count its receipts (`spell_cost_objects`) rather than `paid`.
+     Casualty X is `casualty::X`, measured by its own rule: the power a selection part of the question
+     (`select::power_at_least`), every creature shown, and X announced as anything while a creature could pay (the power is read
+     only at payment, after the mana abilities and the parts paid before it, CR 601.2g-h), as before. A spell's measured parts
+     are read from its costs as they stand (`add_extra_totals` leaves the chosen permanents out), its X up to
+     `parts::spell_measured_most`. A measured part at X = 0 is no step. `VariableCost::TapX`, `SacrificeX`,
+     `SacrificeOneOrMore`, `SacrificeAnyNumber` and `SacrificeWithPowerX`, `Bill::sacrificed_any_number`, `tap_x_candidates`,
+     `power_at_least`, `variable_most` and their readers are gone.
    - d. What pays for mana or lowers the total: convoke's family, delve, emerge's family.
 
 **5. One list of ways** (`cast/ways.rs`, its readers). Any time after 1, beside 2-4: they meet

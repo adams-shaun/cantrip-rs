@@ -2693,10 +2693,10 @@ effect by its timestamp (`Delayed::unless`), and taking the action takes away th
 the action once.
 
 "As an additional cost to cast this spell, you may sacrifice any number of nonland permanents. This spell costs {1} less
-to cast for each permanent sacrificed this way" (Rottenmouth Viper) is `VariableCost::SacrificeAnyNumber`: how many is
-announced as the spell is cast (CR 601.2b), kept as its `x` though its mana cost has no {X}, so the total cost is determined
-knowing it (CR 601.2f) - `less_each` generic mana off each, after any increase (CR 118.7a) - and which ones are chosen once
-the mana is paid (CR 601.2g-h). The advice counts every permanent that could be sacrificed. The host's announcement says
+to cast for each permanent sacrificed this way" (Rottenmouth Viper) is `pay::chosen::SACRIFICE` measured, its number the
+announcement, with `Cost::less_each`: how many is announced as the spell is cast (CR 601.2b), no X though it is announced as
+one (its mana cost has no {X}), so the total cost is determined knowing it (CR 601.2f) - `less_each` generic mana off each,
+after any increase (CR 118.7a) - and which ones are chosen once the mana is paid (CR 601.2g-h). The advice counts every permanent that could be sacrificed. The host's announcement says
 what the number is (`PayCostsPromptMessage::SacrificeReduces`). A spell's mana value in its `Cast` record counts X once
 for each {X} in its mana cost (CR 202.3e), and not at all for an X a cost defines without one.
 

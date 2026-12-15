@@ -81,6 +81,13 @@ pub const fn sacrifice_together(n: u32, filter: ObjectFilter, rule: &'static Par
     Cost::sacrifice_together(n, filter, rule)
 }
 
+/// "Sacrifice one or more [permanents]" with nothing announced: as many as the payer chooses as the cost is paid, one at least
+/// (`pay::chosen::SACRIFICE_ONE_OR_MORE`: Plumb the Forbidden's additional cost). An activated ability's, whose number is its X,
+/// is `measured(&pay::chosen::SACRIFICE_X_ONE_OR_MORE, filter)` (Radiant Lotus).
+pub const fn sacrifice_one_or_more(filter: ObjectFilter) -> Cost {
+    Cost { parts: crate::pay::PayParts::one_filtered(&crate::pay::chosen::SACRIFICE_ONE_OR_MORE, 1, filter), ..Cost::NONE }
+}
+
 /// "Return N [permanents] you control to their owner's hand".
 pub const fn return_to_hand(n: u32, filter: ObjectFilter) -> Cost {
     Cost::return_to_hand(n, filter)
@@ -106,9 +113,10 @@ pub const fn tap_untapped(n: u32, filter: ObjectFilter) -> Cost {
 }
 
 /// "Tap X untapped [permanents] you control" (CR 118.3, 107.3a): X announced as the ability is activated, then that many
-/// permanents that pass the filter tapped (`VariableCost::TapX`). The ability's effect reads X as `StackItem::x`.
+/// permanents that pass the filter tapped (`pay::chosen::TAP` with X as its number, `measured`). The ability's effect reads X as
+/// `StackItem::x`.
 pub const fn tap_x_untapped(filter: ObjectFilter) -> Cost {
-    Cost { variable: Some(VariableCost::TapX(filter)), ..Cost::NONE }
+    measured(&crate::pay::chosen::TAP, filter)
 }
 
 /// An activated ability's cost that takes objects passing `filter` whose measure is X, the part `rule` with X as its number
@@ -359,7 +367,7 @@ pub const fn ability(cost: Cost, effect: Effect, text: &'static str) -> AbilityD
 
 /// A mana ability (CR 605.1a): pay `cost`, and what `adds` says is added at once, never on the stack (CR 605.3).
 pub const fn mana_ability(cost: Cost, adds: Adds, text: &'static str) -> AbilityDef {
-    assert!(!matches!(cost.variable, Some(VariableCost::TapX(_))) && !cost.parts.measures_x(), "a mana ability's tap X or measured cost is not supported yet");
+    assert!(!cost.parts.measures_x(), "a mana ability's measured cost is not supported yet");
     if matches!(adds.capability, Some(ManaCapability::FiniteBundles(..))) {
         assert!(adds.effect.is_none() && adds.any == 0 && !adds.any_color, "bundle choices cannot combine with a separate mana effect or color choice");
     }

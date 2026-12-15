@@ -794,7 +794,7 @@ fn required_counted_targets_bound_hypothetical_x_independently_of_mana_or_variab
         abilities: &[ability(cost("{X}"), bounded_x_mana, "Choose X targets; add white if X is two.")
             .targets(SPECS).targets_after_x().produces_mana()], ..FILLER };
     static TAP_X: CardDef = CardDef { name: "Capability bounded late X tap cost",
-        abilities: &[ability(Cost { variable: Some(VariableCost::TapX(|_, _, _| false)), ..Cost::NONE }, bounded_x_mana, "Tap X; choose X targets; add white if X is two.")
+        abilities: &[ability(tap_x_untapped(|_, _, _| false), bounded_x_mana, "Tap X; choose X targets; add white if X is two.")
             .targets(SPECS).targets_after_x().produces_mana()], ..FILLER };
     for def in [&MANA_X, &TAP_X] {
         let mut g = choice_game([&FILLER, def, &GREEN_TARGET, &RED_TARGET]);

@@ -16,7 +16,7 @@ use crate::pay::parts::{
     atomic_costs, can_pay_life_for, choose_candidates,
     group_allows, life_fixed, life_restricted,
     measured_most_now, parts_of, payable_life_for, pays_permanents,
-    permanent_allowed, permanent_parts, secret_type_of, variable_candidates,
+    permanent_allowed, permanent_parts, secret_type_of,
     variable_payable,
 };
 use crate::pay::window::{mana_ability_options_as, ManaWindow};
@@ -83,7 +83,8 @@ fn permanent_costs_payable(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judg
     let mut parts = Vec::new();
     for c in components {
         let effective = source_tapped || c.taps();
-        for p in permanent_parts(c).filter(|p| p.n > 0) {
+        // One whose X is yet to be announced takes the least X may be ("one or more", `PayRule::least`).
+        for p in permanent_parts(c).map(|p| if p.x { PayPart { n: p.rule.least, x: false, ..p } } else { p }).filter(|p| p.n > 0) {
             if p.n as usize > objects.len() { return false; }
             let eligible: Vec<ObjectId> = objects.iter().copied().filter(|&id| {
                 pays_permanents(cx, effective, &p, asker, id, paid)
@@ -168,12 +169,6 @@ fn payable_by_then(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judged, paid
 /// them is made: where they could change it (`unsure::may_change_by_then`), it is `untold`, a bound no board passes.
 pub(crate) fn most_by_then(cx: &Cx, player: PlayerId, now: u32, untold: u32) -> u32 {
     if unsure::may_change_by_then(cx, player) { now.max(untold) } else { now }
-}
-
-/// `most_by_then` of how many objects a variable part of a cost could take (`variable_candidates`).
-pub(crate) fn variable_most(cx: &Cx, source: ObjectId, player: PlayerId, variable: VariableCost, paid: Option<CostFor>, by: Option<Linked>) -> u32 {
-    let count = |cx: &Cx| count_u32(variable_candidates(cx, source, player, variable, paid, by).len());
-    most_by_then(cx, player, count(cx), permanents_at_most(cx))
 }
 
 /// More permanents than there could be as a payment goes on: those there are, and all that could come back.

@@ -14,7 +14,7 @@ use crate::cast::payable::{Announcing, Earlier, spell_covers, Watch, Watching};
 use crate::cast::ways::Way;
 use crate::layers;
 use crate::mana::available::Available;
-use crate::pay::offer::{can_pay_other, life_by_payment, spell_takes, variable_most};
+use crate::pay::offer::{can_pay_other, life_by_payment, spell_takes};
 use crate::pay::parts::{hand_exiles_for_less, payable_life_for};
 use crate::permissions::{Given, usable_cost};
 use crate::special::turn_up_changes;
@@ -1232,9 +1232,9 @@ pub(super) fn least_cost_parts(
         }
     }
     // "Costs {1} less for each permanent sacrificed this way": as little as sacrificing every permanent that could be.
-    let off = match def.additional_cost.and_then(|c| c.variable) {
-        Some(v @ VariableCost::SacrificeAnyNumber { less_each, .. }) => {
-            variable_most(cx, card, player, v, Some(CostFor::Spell), None) * less_each as u32
+    let off = match def.additional_cost {
+        Some(c) if c.less_each > 0 && c.parts.measures_x() => {
+            crate::pay::parts::spell_measured_most(cx, card, player, c.parts.iter()) * u32::from(c.less_each)
         }
         _ => 0,
     };

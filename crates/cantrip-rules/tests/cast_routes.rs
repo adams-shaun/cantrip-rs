@@ -455,7 +455,7 @@ fn your_artifact(q: &dyn Query, asker: &Asker, id: ObjectId) -> bool {
 static SACRIFICE_ANY_NUMBER: CardDef = CardDef {
     name: "Route Sacrifice Any Number",
     cost: ManaCost { generic: 5, ..ManaCost::ZERO },
-    additional_cost: Some(Cost { variable: Some(VariableCost::SacrificeAnyNumber { filter: your_artifact, less_each: 1 }), ..Cost::NONE }),
+    additional_cost: Some(Cost { less_each: 1, ..measured(&cantrip_api::pay::chosen::SACRIFICE, your_artifact) }),
     spell: Some(SpellDef { targets: &[], effect: nothing_happens }),
     ..PROBE_SPELL
 };

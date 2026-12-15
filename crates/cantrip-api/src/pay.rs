@@ -340,6 +340,9 @@ pub struct PayRule {
     /// is there as it is paid can't pay is taken back (CR 734.1). `None` for a rule whose X is no measure of what it takes:
     /// blight X puts as many counters as X is on the one creature it takes, X life is life.
     pub most: Option<fn(&dyn Query, &Payment, &[ObjectId]) -> Option<u32>>,
+    /// Where X measures what it takes (`most`), the least X may be announced as: "Sacrifice one or more artifacts" (Radiant
+    /// Lotus), whose number the activation announces as its X, takes 1 at least. 0 for any other.
+    pub least: u32,
 }
 
 impl PayRule {
@@ -356,6 +359,7 @@ impl PayRule {
         announces: None,
         governs: "",
         most: None,
+        least: 0,
     };
 
     /// `most` for a rule that takes as many objects as its number (`Does::counts`): as many as there are to take.

@@ -36,8 +36,7 @@ Bot1.Battlefield.Swamp#1.Activate
 Bot1.Battlefield.Swamp#2.Activate
 Bot1.Hand.Plumb the Forbidden.Cast
 Bot1.Modes(2)
-Bot1.Choose(Ornithopter)
-Bot1.Choose(Ornithopter)
+Bot1.Choose(Ornithopter; Ornithopter)
 Bot1.Pass
 Bot2.Hand.Counterspell.Cast(Stack.Plumb the Forbidden)
 Bot2.Battlefield.Island.Activate

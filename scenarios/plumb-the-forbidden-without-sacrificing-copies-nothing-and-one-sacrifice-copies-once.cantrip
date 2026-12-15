@@ -1,7 +1,9 @@
 # Plumb the Forbidden: "you may sacrifice one or more creatures. When you do, copy this spell for each creature sacrificed
 # this way." The sacrifice is optional: on turn 1 Bot1 casts it with an Ornithopter on the battlefield and chooses the
 # way that sacrifices nothing (mode 1), so there is no copy: one card drawn, 19 life, the Ornithopter stays. On turn 3 it
-# sacrifices that one creature (mode 2): one copy, so two cards are drawn and 2 life is lost (17).
+# chooses the way that sacrifices (mode 2) and first sacrifices no creature: "one or more" is not paid with none (CR
+# 601.2h), so the cast is taken back (CR 734.1) - Plumb back in hand, the Ornithopter there. Cast again, it sacrifices that
+# one creature: one copy, so two cards are drawn and 2 life is lost (17).
 
 [Bot1 Deck]
 Swamp
@@ -36,6 +38,13 @@ Bot1.Battlefield.Swamp#1.Activate
 Bot1.Battlefield.Swamp#2.Activate
 Bot1.Hand.Plumb the Forbidden.Cast
 Bot1.Modes(2)
+Bot1.Choose()
+? Bot1.Hand.Count = 4
+? Bot1.Battlefield.Ornithopter.Tapped = false
+? Stack.Count = 0
+Bot1.Hand.Plumb the Forbidden.Cast
+Bot1.Modes(2)
+Bot1.Choose(Ornithopter)
 Bot1.Pass
 Bot1.Pass
 Bot1.Pass

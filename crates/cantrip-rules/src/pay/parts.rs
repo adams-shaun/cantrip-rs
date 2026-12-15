@@ -6,7 +6,7 @@ use cantrip_api::pay;
 use crate::{Cx, ops, R, Stop};
 use crate::cast::cost::{change_any, cost_change_sources};
 use crate::layers::live;
-use crate::pay::bans::{self, may_pay_life, may_sacrifice_for};
+use crate::pay::bans::{self, may_pay_life};
 use crate::pay::offer::{cards_represented, mana_feed, most_by_then, permanents_at_most};
 
 /// The atomic cost components, in declaration order.
@@ -284,15 +284,8 @@ pub(crate) fn confirm_hand_exiles(cx: &mut Cx, player: PlayerId, spell: ObjectId
 
 /// The permanents a variable sacrifice may take, or the other cards in the graveyard an exile may take (CR 601.2h). `paid`
 /// is what the cost is paid for: a sacrifice a static ability forbids for it is no candidate (CR 101.2, `may_sacrifice_for`).
-pub(crate) fn variable_candidates(cx: &Cx, source: ObjectId, player: PlayerId, variable: VariableCost, paid: Option<CostFor>, by: Option<Linked>) -> Vec<ObjectId> {
+pub(crate) fn variable_candidates(cx: &Cx, source: ObjectId, player: PlayerId, variable: VariableCost, _paid: Option<CostFor>, by: Option<Linked>) -> Vec<ObjectId> {
     match variable {
-        VariableCost::SacrificeX(filter)
-        | VariableCost::SacrificeOneOrMore(filter)
-        | VariableCost::SacrificeAnyNumber { filter, .. }
-        | VariableCost::SacrificeWithPowerX(filter) => {
-            let asker = Asker { instance: None, source, controller: player, by, spell: false };
-            cx.permanents_of(player).into_iter().filter(|&id| filter(cx, &asker, id) && may_sacrifice_for(cx, player, id, paid)).collect()
-        }
         VariableCost::ExileFromGraveyardWithTypes(_) => {
             cx.s().zone(Zone::graveyard(player)).iter().copied().filter(|&c| c != source).collect()
         }
@@ -307,7 +300,6 @@ pub(crate) fn variable_candidates(cx: &Cx, source: ObjectId, player: PlayerId, v
             let asker = Asker { instance: None, source, controller: player, by, spell: false };
             cx.s().zone(Zone::hand(player)).iter().copied().filter(|&c| c != source && filter(cx, &asker, c)).collect()
         }
-        VariableCost::TapX(filter) => tap_x_candidates(cx, source, player, filter, false, by),
     }
 }
 
@@ -348,6 +340,16 @@ pub(crate) fn measured_most(cx: &Cx, paid: Option<CostFor>, paying: &pay::Paymen
     now
 }
 
+/// The most X a spell may be announced with where parts of `cost`, its additional costs, have an X that measures what they take
+/// (CR 107.3a, 601.2b): the least of what each could take once the mana abilities have had their chance (`measured_most`).
+pub(crate) fn spell_measured_most(cx: &Cx, spell: ObjectId, player: PlayerId, parts: impl IntoIterator<Item = pay::PayPart>) -> u32 {
+    let asker = Asker::spell(spell, player);
+    parts.into_iter().filter(|p| p.measures_x())
+        .map(|part| measured_most(cx, Some(CostFor::Spell), &pay::Payment::of(asker, None, &part, &[]), &part, true))
+        .min()
+        .unwrap_or(0)
+}
+
 /// How many cards `player` owns outside their library and graveyard (`cards_represented`): what a mana ability whose effect
 /// may do anything (`ManaFeed::opaque`) could put into that graveyard.
 fn graveyard_reach(cx: &Cx, player: PlayerId) -> u32 {
@@ -355,19 +357,6 @@ fn graveyard_reach(cx: &Cx, player: PlayerId) -> u32 {
     zones.iter().flat_map(|&zone| cx.s().zone(zone).iter().copied()).map(|id| cards_represented(cx, player, id)).sum()
 }
 
-/// The permanents "Tap X untapped [permanents] you control" may tap (CR 118.3): those of `player`'s that pass the filter
-/// (which names them untapped), but the source when the same cost has {T}, which taps it (`pays_permanents`).
-pub(crate) fn tap_x_candidates(cx: &Cx, source: ObjectId, player: PlayerId, filter: ObjectFilter, tap: bool, by: Option<Linked>) -> Vec<ObjectId> {
-    let asker = Asker { instance: None, source, controller: player, by, spell: false };
-    cx.permanents_of(player).into_iter().filter(|&id| !(tap && id == source) && filter(cx, &asker, id)).collect()
-}
-
-
-/// Whether a permanent's power is `x` or greater ("a creature with power X or greater", CR 702.153a): one with no power
-/// has none to be.
-pub(super) fn power_at_least(cx: &Cx, id: ObjectId, x: u32) -> bool {
-    cx.chars(id).power.is_some_and(|p| i64::from(p) >= i64::from(x))
-}
 
 /// How many card types appear among these cards (CR 205.2a).
 pub(super) fn types_among(cx: &Cx, cards: &[ObjectId]) -> usize {
@@ -384,11 +373,8 @@ pub(super) fn types_among(cx: &Cx, cards: &[ObjectId]) -> usize {
 pub(super) fn variable_payable(cx: &Cx, source: ObjectId, player: PlayerId, variable: VariableCost, paid: Option<CostFor>) -> bool {
     match variable {
         // X may be 0 (CR 107.3a).
-        VariableCost::SacrificeX(_) | VariableCost::SacrificeAnyNumber { .. } | VariableCost::RemoveAnyNumberOfCounters(_) | VariableCost::TapX(_) => true,
-        VariableCost::SacrificeOneOrMore(_) | VariableCost::DiscardOneOrMore(_) => !variable_candidates(cx, source, player, variable, paid, None).is_empty(),
-        // Its power is read as the cost is paid (CR 601.2h), after the mana abilities of CR 601.2g, which may change it: any
-        // permanent that passes the filter may yet pay.
-        VariableCost::SacrificeWithPowerX(_) => !variable_candidates(cx, source, player, variable, paid, None).is_empty(),
+        VariableCost::RemoveAnyNumberOfCounters(_) => true,
+        VariableCost::DiscardOneOrMore(_) => !variable_candidates(cx, source, player, variable, paid, None).is_empty(),
         VariableCost::ExileFromGraveyardWithTypes(n) => {
             types_among(cx, &variable_candidates(cx, source, player, variable, paid, None)) >= n.max(1) as usize
         }
@@ -408,9 +394,8 @@ pub(super) fn ask_cards(cx: &mut Cx, player: PlayerId, source: ObjectId, purpose
     }
 }
 
-/// What a variable cost takes, chosen as the cost is chosen (CR 601.2h): the permanents to sacrifice, the cards to exile,
-/// or the cards to discard. `x` is the X announced for `SacrificeX`; `paid` is what the cost is paid for
-/// (`variable_candidates`).
+/// What a variable cost takes, chosen as the cost is chosen (CR 601.2h): the cards to exile or the cards to discard. `paid`
+/// is what the cost is paid for (`variable_candidates`).
 /// None of `taken`, the cards another cost of the same payment discards or exiles, is a candidate (CR 601.2h, 118.3).
 pub(super) fn choose_variable_by(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, x: u32, paid: Option<CostFor>, taken: &[ObjectId], by: Option<Linked>) -> R<(Vec<ObjectId>, Vec<ObjectId>, Discarding)> {
     let Some(variable) = cost.variable else { return Ok((Vec::new(), Vec::new(), Discarding::default())) };
@@ -435,51 +420,10 @@ pub(super) fn choose_variable_by(cx: &mut Cx, player: PlayerId, source: ObjectId
 }
 
 /// `choose_variable`'s sacrifices and exiles.
-fn choose_variable_permanents(cx: &mut Cx, player: PlayerId, source: ObjectId, variable: VariableCost, candidates: Vec<ObjectId>, x: u32) -> R<(Vec<ObjectId>, Vec<ObjectId>)> {
+fn choose_variable_permanents(cx: &mut Cx, player: PlayerId, source: ObjectId, variable: VariableCost, candidates: Vec<ObjectId>, _x: u32) -> R<(Vec<ObjectId>, Vec<ObjectId>)> {
     match variable {
-        // A tap X cost is a tap cost by the time anything is chosen (`activate`). A discard is chosen by `choose_variable_by`.
-        VariableCost::DiscardOneOrMore(_) | VariableCost::RemoveAnyNumberOfCounters(_) | VariableCost::TapX(_) => Ok((Vec::new(), Vec::new())),
-        VariableCost::SacrificeX(_) | VariableCost::SacrificeAnyNumber { .. } => {
-            if x == 0 {
-                return Ok((Vec::new(), Vec::new()));
-            }
-            // A creature that would have paid has gone since X was announced: the announcement is taken back.
-            if candidates.len() < x as usize {
-                return Err(Stop::Cancel);
-            }
-            Ok((ask_cards(cx, player, source, Purpose::SacrificeCost, candidates, x as usize, false)?, Vec::new()))
-        }
-        VariableCost::SacrificeWithPowerX(_) => {
-            // Its power is read as the cost is paid (CR 601.2h): one that has shrunk below X since X was announced does not
-            // pay, and with none that does the announcement is taken back.
-            let eligible: Vec<ObjectId> = candidates.into_iter().filter(|&id| power_at_least(cx, id, x)).collect();
-            if eligible.is_empty() {
-                return Err(Stop::Cancel);
-            }
-            Ok((ask_cards(cx, player, source, Purpose::SacrificeCost, eligible, 1, false)?, Vec::new()))
-        }
-        VariableCost::SacrificeOneOrMore(_) => {
-            if candidates.is_empty() {
-                return Err(Stop::Cancel);
-            }
-            // As the C# engine asked it: one mandatory permanent (unless it is the only one), then up to all the rest.
-            let first = if candidates.len() > 1 {
-                match ask_cards(cx, player, source, Purpose::SacrificeCost, candidates.clone(), 1, false)?.first() {
-                    Some(&f) => f,
-                    None => return Err(Stop::Cancel),
-                }
-            } else {
-                candidates[0]
-            };
-            let mut chosen = vec![first];
-            let rest: Vec<ObjectId> = candidates.into_iter().filter(|&c| c != first).collect();
-            if !rest.is_empty() {
-                let n = rest.len();
-                let more = ask_cards(cx, player, source, Purpose::SacrificeCost, rest.clone(), n, true)?;
-                chosen.extend(rest.into_iter().filter(|c| more.contains(c)));
-            }
-            Ok((chosen, Vec::new()))
-        }
+        // A discard is chosen by `choose_variable_by`.
+        VariableCost::DiscardOneOrMore(_) | VariableCost::RemoveAnyNumberOfCounters(_) => Ok((Vec::new(), Vec::new())),
         VariableCost::ExileAnyNumber(spec) => {
             let by = cx.resolving().map(|item| Query::linked(cx, item));
             let asker = Asker { instance: None, source, controller: player, by, spell: false };

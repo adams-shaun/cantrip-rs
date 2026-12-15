@@ -366,6 +366,16 @@ pub const fn power_at_most(most: u32) -> Part {
     part(&(power_is_at_most as SelectFn), most, "with power {n} or less")
 }
 
+fn power_is_at_least(q: &dyn Query, choice: &Choice, least: u32) -> Verdict {
+    Verdict::each(choice, |card| q.chars(card).power.is_some_and(|power| i64::from(power) >= i64::from(least)))
+}
+
+/// "With power `least` or greater" (CR 208.1), each object's power as it is (one with no power is never chosen): casualty X's
+/// "a creature with power X or greater" (`casualty::X`).
+pub const fn power_at_least(least: u32) -> Part {
+    part(&(power_is_at_least as SelectFn), least, "with power {n} or greater")
+}
+
 fn mana_value_at_least_rule(q: &dyn Query, choice: &Choice, least: u32) -> Verdict {
     Verdict::each(choice, |card| q.mana_value(card) >= least)
 }

@@ -59,7 +59,6 @@ Bot1.Modes(2)
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Choose(Ornithopter)
-Bot1.Choose()
 Bot1.Concede
 [T5 Bot2.Main1]
 

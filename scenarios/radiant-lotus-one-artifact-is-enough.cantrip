@@ -1,5 +1,6 @@
-# Radiant Lotus: "Sacrifice one or more artifacts" (CR 701.21a): one is enough. Bot1 sacrifices only Sol Ring on turn 3 and names
-# Bot2 with blue: three blue mana in Bot2's pool, nothing in Bot1's, every other artifact kept.
+# Radiant Lotus: "Sacrifice one or more artifacts" (CR 701.21a): one is enough, and none is not (X is announced from 1). Bot1
+# sacrifices only Sol Ring on turn 3 and names Bot2 with blue: three blue mana in Bot2's pool, nothing in Bot1's, every other
+# artifact kept.
 
 [Bot1 Deck]
 Mox Jet
@@ -32,6 +33,7 @@ Bot1.Pass
 Bot2.Pass
 [T3 Bot1.Main1]
 Bot1.Battlefield.Radiant Lotus.Activate(X: 1; Target: Bot2)
+! Bot1.Battlefield.Radiant Lotus.Activate(X: 0)
 Bot1.Choose(Sol Ring)
 Bot1.Pass
 Bot2.Pass

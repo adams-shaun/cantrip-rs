@@ -968,7 +968,7 @@ impl Claim {
 
 /// The parts of `costs`, paid together for `source`, that tap untapped permanents (`Claim`): each with whether the source's
 /// own {T} is in any of them, which keeps it out of them (`pays_permanents`). A part whose permanents must already be tapped
-/// pays nothing here, nor does a tap of X permanents (`VariableCost::TapX`): those are judged as they were.
+/// pays nothing here, nor does a tap of X permanents (`tap_x_untapped`, a measured part): those are judged as they were.
 pub(crate) fn claims_of(costs: &[&Cost], source: ObjectId, by: Option<Linked>) -> Vec<Claim> {
     fn taps_permanents(cost: &Cost) -> bool {
         cost.parts.chooses_permanents_to(pay::Act::Tap) || cost.components.iter().any(taps_permanents)

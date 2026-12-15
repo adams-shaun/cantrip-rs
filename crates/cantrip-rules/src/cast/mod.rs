@@ -33,10 +33,10 @@ use crate::pay::mana::{
 };
 use crate::pay::offer::{
     can_pay_other, can_pay_other_known, Judged, life_payable_fed, mana_feed, permanents_after_mana, takes_a_permanent,
-    variable_most,
 };
 use crate::pay::parts::{
     announce_hand_exiles, choose_permanents, choose_reducer, hand_exiles_for_less, payable_life_for, reduction_of,
+    spell_measured_most,
 };
 use crate::pay::window::{activate_mana, mana_activation_window, mana_options_while_paying};
 use crate::permissions::{
@@ -441,17 +441,21 @@ pub(crate) fn cast(
         (None, Some(x)) => x,
         (None, None) => way_x,
     } + extra.waterbend.x;
-    let sacrifices_x = matches!(extra.variable, Some(VariableCost::SacrificeX(_) | VariableCost::SacrificeAnyNumber { .. } | VariableCost::SacrificeWithPowerX(_)));
+    // A part of an additional cost whose X measures what it takes ("sacrifice X creatures", Immoral Bargain; casualty X's "a
+    // creature with power X or greater") announces X with the spell though its mana cost has none (CR 107.3a, 601.2b), up to
+    // what could pay it (`spell_measured_most`). Read from each cost as it stands: the totals leave out the parts that take
+    // permanents chosen (`add_extra_totals`).
+    let measured: Vec<pay::PayPart> = extra_parts.iter().flat_map(|(_, c)| c.parts.iter()).filter(|p| p.measures_x()).collect();
+    let measured_x = !measured.is_empty();
     // A part with X as its number other than life's (blight X: Soul Immolation) announces X with the spell though its mana
     // cost has none (CR 107.3a, 601.2b), as far as its text allows (`x_rule`).
     let parts_x = extra.parts.iter().any(|p| p.x) && !extra.pays_x_life();
-    // "This spell costs {1} less to cast for each permanent sacrificed this way": generic mana off for each one announced.
-    let less_each = match extra.variable {
-        Some(VariableCost::SacrificeAnyNumber { less_each, .. }) => less_each,
-        _ => 0,
-    };
+    // "This spell costs {1} less to cast for each permanent sacrificed this way" (`Cost::less_each`): generic mana off for each
+    // one announced.
+    let less_each = extra_parts.iter().filter(|(_, c)| c.parts.measures_x()).map(|(_, c)| c.less_each).max().unwrap_or(0);
     // How many permanents "sacrifice any number of" announces (Rottenmouth Viper): no X (its mana cost has none, CR
-    // 107.3), up to every permanent that could be sacrificed (CR 601.2b), kept here for the reduction and the sacrifice.
+    // 107.3), up to every permanent that could be sacrificed (CR 601.2b), kept here for the reduction, and the number of the
+    // part that sacrifices them.
     let mut sacrificed_any_number: u32 = 0;
     // "You may exile any number of [white] cards from your hand. This spell costs {2} less to cast for each card exiled this
     // way" (the Marches): the cards are chosen as the intention to pay is announced (CR 601.2b), before X, which is announced
@@ -471,7 +475,7 @@ pub(crate) fn cast(
     if !crate::x_rules::defines(def.x_rule) && x_only_zero(def.x_cant_be_zero, def.cost.x, x_symbols) {
         return Err(Stop::Cancel);
     }
-    if x_symbols > 0 || def.kicker.is_some() || extra.pays_x_life() || sacrifices_x || parts_x || crate::x_rules::defines(def.x_rule) {
+    if x_symbols > 0 || def.kicker.is_some() || extra.pays_x_life() || parts_x || measured_x || crate::x_rules::defines(def.x_rule) {
         // "Spend only black mana on X" (CR 107.3, 601.2h): the X announced, its mana cost's or its kicker's, is generic mana
         // only that mana may pay (`ManaCost::plus_x`).
         cost.mana = cost.mana.with_x_mana(spell_x_mana(cx, spell, def));
@@ -480,16 +484,14 @@ pub(crate) fn cast(
         // could be once the mana is made (CR 601.2b, 601.2g-h).
         let cap: u32 = if extra.pays_x_life() {
             payable_life_for(cx, player, Some(CostFor::Spell)).max(0) as u32
-        } else if matches!(extra.variable, Some(VariableCost::SacrificeWithPowerX(_))) {
-            // A power read as the cost is paid (CR 601.2h), after the mana abilities that may change it (CR 601.2g): X up
-            // to the most a power can be, the payment refusing one nothing has.
-            i32::MAX as u32
+        } else if measured_x {
+            // What could pay it once the mana abilities have had their chance (CR 601.2g-h): as many permanents as there could be
+            // then, the most power one could have then; the payment refuses an X what is there can't pay.
+            spell_measured_most(cx, spell, player, measured.iter().copied())
         } else if parts_x {
             // A part's X has no bound of its own ("blight X" puts as many counters as X is, CR 701.68a): what its text says
             // (`x_rule`, below), the payment refusing what can't be paid.
             i32::MAX as u32
-        } else if let Some(variable) = extra.variable.filter(|_| sacrifices_x) {
-            variable_most(cx, spell, player, variable, Some(CostFor::Spell), None)
         } else if let Some(more) = def.kicker.and_then(|k| k.extra).filter(|_| def.kicker.is_some_and(|k| k.multi)) {
             // A multikicker whose cost is more than mana (Squad--Exile four cards from your graveyard): announced as many
             // times as its whole cost could be paid (CR 601.2b, 118.3), the kicker's mana apart, which the payment judges as it
@@ -548,6 +550,8 @@ pub(crate) fn cast(
         // An X that can't be 0 starts at 1 (CR 107.3a). A kicker with {X} announces 0 as not kicking it, so a kicked one
         // has X 1 or more as it is.
         let least = if def.kicker.is_none() && less_each == 0 { u32::from(least_x(def.x_cant_be_zero)) } else { 0 };
+        // "One or more" (`PayRule::least`) where a part's X measures what it takes.
+        let least = measured.iter().fold(least, |least, p| least.max(p.rule.least));
         // An X paid in mana - the {X} of the cost, or a kicker's - and what the total comes to at each X (`x_total`): what
         // the cost is once it is announced, and what the advice of how much X could be paid judges it by, with the
         // targets still to be chosen and the cost changes they may meet (CR 601.2c, 601.2f).
@@ -576,7 +580,8 @@ pub(crate) fn cast(
         let announced = match crate::x_rules::choose(cx, &x_asker, def.x_rule, least, cap, paid.as_ref())? {
             Some(n) => n,
             None => announce_x(cx, player, spell, base, def.kicker, paid.as_ref(), least, cap, false, less_each,
-                extra.variable.map(|v| v.governs()).or_else(|| extra.parts.iter().find(|p| p.x).map(|p| p.rule.governs)).unwrap_or(""))?,
+                // How many "sacrifice any number" takes is captioned by the reduction it buys (`advice::sacrifices_for_reduction`).
+                if less_each > 0 { "" } else { measured.first().copied().or_else(|| extra.parts.iter().find(|p| p.x)).map_or("", |p| p.rule.governs) })?,
         };
         let n = announced;
         if let Some(k) = def.kicker {
@@ -605,8 +610,12 @@ pub(crate) fn cast(
             }
         } else if less_each > 0 {
             // "Sacrifice any number of permanents" (Rottenmouth Viper) announces how many, which is no X: the spell's mana
-            // cost has no {X} and nothing reads it as the value of X (CR 107.3, 601.2b).
+            // cost has no {X} and nothing reads it as the value of X (CR 107.3, 601.2b). It is the number of the part that
+            // sacrifices them, in the cost paid.
             sacrificed_any_number = announced;
+            for (_, cost) in extra_parts.iter_mut().filter(|(_, c)| c.less_each > 0) {
+                cost.parts = cost.parts.at_x(announced);
+            }
         } else {
             // What a cost paid instead was reduced by that its own generic mana could not take comes off X's (CR 118.7a,
             // `x_total`).
@@ -929,7 +938,6 @@ pub(crate) fn cast(
             permission: by.by,
             life,
             x: u32::from(item.x),
-            sacrificed_any_number,
             reducer,
             hand: HandAnnounced { chosen: &hand_chosen, could: &hand_could },
             ..Bill::of(player, spell, PaymentScope::Spell, &cost, owed, &helpers)
@@ -949,7 +957,7 @@ pub(crate) fn cast(
     };
     // A player who left as it was paid for (CR 104.3a) took the spell with them: nothing of it is left to write down.
     cx.still_casting()?;
-    let Paid { attacking: way_attacking, mut spent, mut restrictions, variable: variable_paid, beheld_type, .. } = paid;
+    let Paid { attacking: way_attacking, mut spent, mut restrictions, beheld_type, .. } = paid;
     if let Some(announced) = beheld_type { item.choice = StackItem::announce_type(announced); }
     // The mana the assisting player spent was spent to cast it too (CR 601.2h, 106.6).
     if let Some(a) = assisted {
@@ -973,16 +981,6 @@ pub(crate) fn cast(
     apply_next_spell_effects(cx, player, spell);
 
 
-    // An optional cost that sacrifices one or more: how many were is how many times it was paid (Plumb the Forbidden's
-    // linked trigger reads it).
-    if let Some(n) = variable_paid {
-        item.paid = n;
-        let at = cx.s().stack.len() - 1;
-        let mut with = cx.s().stack[at];
-        with.paid = n;
-        cx.st().stack_set(at, with);
-        cx.st().update_obj(spell, |o| o.paid = n);
-    }
     // The cast is committed (CR 601.2h): nothing asked from here on gives it up, so what its payment chose to discard,
     // exile or reveal from a hidden zone is carried out now, all of it, in the order it was paid.
     commit(cx, &mut later)?;

@@ -306,8 +306,7 @@ pub(super) fn effect_productions_as(cx: &Cx, id: ObjectId, player: PlayerId, def
     // An announcement may be bounded by its required targets, never by ability to pay its costs (CR 106.7).
     // Unbounded X still needs a symbolic effect judgment; substituting zero would silently lose legal types.
     let xs = if let Some(def) = def {
-        let variable_x = matches!(def.cost.variable, Some(VariableCost::SacrificeX(_) | VariableCost::SacrificeWithPowerX(_)
-            | VariableCost::RemoveAnyNumberOfCounters(_) | VariableCost::TapX(_)));
+        let variable_x = matches!(def.cost.variable, Some(VariableCost::RemoveAnyNumberOfCounters(_))) || def.cost.parts.measures_x();
         if def.cost.variable.is_some() && !variable_x {
             return unjudged("a counted non-X cost needs hypothetical cost-effect context".to_string());
         }
@@ -425,8 +424,7 @@ pub(super) fn effect_productions_as(cx: &Cx, id: ObjectId, player: PlayerId, def
                             // ManaEffect callbacks read the announced X on their source (CR 107.3a, 605.3a).
                             // Only the advice copy is announced; the actual source and costs stay untouched.
                             if def.is_some_and(|d| d.cost.total_mana().x > 0 || d.cost.loyalty() == Some(LOYALTY_MINUS_X)
-                                || matches!(d.cost.variable, Some(VariableCost::SacrificeX(_) | VariableCost::SacrificeWithPowerX(_)
-                                    | VariableCost::RemoveAnyNumberOfCounters(_) | VariableCost::TapX(_)))) {
+                                || matches!(d.cost.variable, Some(VariableCost::RemoveAnyNumberOfCounters(_))) || d.cost.parts.measures_x()) {
                                 // Only the advice copy is announced, never the actual source (CR 107.3a):
                                 // recipes read the announced X through `mana_ability_x()`.
                                 run.g.mana_activation_x = Some(x);

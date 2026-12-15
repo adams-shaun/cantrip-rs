@@ -55,6 +55,26 @@ pub static SACRIFICE: PayRule = PayRule {
     ..PayRule::NOTHING
 };
 
+/// "Sacrifice one or more [permanents]" with the number the activation announces as its X (Radiant Lotus, `measured`): `SACRIFICE`
+/// with X one at least (`PayRule::least`), as many taken as X is.
+pub static SACRIFICE_X_ONE_OR_MORE: PayRule = PayRule { least: 1, ..SACRIFICE };
+
+/// "Sacrifice one or more [permanents]" with nothing announced (Plumb the Forbidden's additional cost): as many as the payer
+/// chooses as the cost is paid (CR 601.2h) of those the payer controls that pass the filter, one at least, which its number
+/// says (`PayPart::n`, 1). None a ban forbids. A choice of none pays nothing, and the action is taken back (CR 734.1).
+pub static SACRIFICE_ONE_OR_MORE: PayRule = PayRule {
+    does: Does::new(Act::Remove, Zones::BATTLEFIELD, Zones::GRAVEYARD).counting(),
+    takes: |q, p| {
+        let from = permanents(q, p);
+        let rule = Selection::new(Count::UpTo(u32::try_from(from.len()).unwrap_or(u32::MAX)));
+        Take { from, rule, slots: Vec::new() }
+    },
+    able: |q, p| permanents(q, p).len() >= p.n as usize,
+    pay: |g, p, chosen| Ok(if chosen.len() < p.n as usize { None } else { pay_with(g, p, PermanentAction::Sacrifice, chosen) }),
+    words: |_, _| "Sacrifice one or more permanents".into(),
+    ..PayRule::NOTHING
+};
+
 /// "Return N [permanents] you control to their owner's hand": paid with each one returned, though a replacement sends it
 /// elsewhere (CR 118.11): a commander put into the command zone instead (CR 903.9b) is still returned for it.
 pub static RETURN: PayRule = PayRule {
@@ -100,7 +120,9 @@ pub static EXILE: PayRule = PayRule {
 
 /// "Tap N untapped [permanents] you control" (CR 118.3, 701.26a): not the {T} symbol (CR 107.5), so a creature that came
 /// under its controller's control this turn may be tapped for it, and so may the source; but not one another part of the cost
-/// taps, its {T} the source ("{T}, Tap an untapped creature you control", CR 118.3, 602.2b).
+/// taps, its {T} the source ("{T}, Tap an untapped creature you control", CR 118.3, 602.2b). "Tap X untapped artifacts you
+/// control" is it with X as its number (`tap_x_untapped`, Secluded Starforge), X announced with the activation up to the
+/// permanents there are to tap (`most`).
 pub static TAP: PayRule = PayRule {
     does: Does::new(Act::Tap, Zones::BATTLEFIELD, Zones::NONE).counting(),
     takes: |q, p| {
@@ -110,6 +132,8 @@ pub static TAP: PayRule = PayRule {
     },
     pay: |g, p, chosen| Ok(pay_with(g, p, PermanentAction::Tap, chosen)),
     words: |_, p| format!("Tap {}", permanents_words(p.n)),
+    governs: "the number of permanents you tap",
+    most: PayRule::COUNTS,
     ..PayRule::NOTHING
 };
 

@@ -317,7 +317,7 @@ static SPELL_WITH_DISCARD_AND_GRAVEYARD_EXILE: CardDef = CardDef {
 static SPELL_WITH_LIFE_AND_VARIABLE_SACRIFICE: CardDef = CardDef {
     name: "Cost Test Life And Variable Sacrifice", types: TypeSet::of(&[CardType::Sorcery]), has_cost: true,
     cost: ManaCost::ZERO, spell: spell(&[], gain_three), additional_cost: Some(life(3)),
-    optional_cost: Some(OptionalCost::new(Cost { variable: Some(VariableCost::SacrificeOneOrMore(is_creature)), ..Cost::NONE })),
+    optional_cost: Some(OptionalCost::new(sacrifice_one_or_more(is_creature))),
     labels: &["Without optional cost", "Sacrifice one or more creatures"], ..CardDef::BLANK
 };
 static SPELL_WITH_BEHOLD_AND_DISCARD: CardDef = CardDef {
@@ -365,13 +365,13 @@ fn gain_x(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend
 /// "Sacrifice one or more Bears: You gain 1 life for each Bear sacrificed this way." (Radiant Lotus's cost.)
 static ABILITY_SACRIFICING_ONE_OR_MORE: CardDef = CardDef {
     name: "Cost Test One Or More", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { variable: Some(VariableCost::SacrificeOneOrMore(is_bear)), ..Cost::NONE }, gain_x, "Sacrifice one or more Bears: You gain 1 life for each Bear sacrificed this way.")],
+    abilities: &[ability(measured(&cantrip_api::pay::chosen::SACRIFICE_X_ONE_OR_MORE, is_bear), gain_x, "Sacrifice one or more Bears: You gain 1 life for each Bear sacrificed this way.")],
     ..CardDef::BLANK
 };
 /// "Sacrifice X Bears: You gain X life. X can't be 0." (Ruthless Technomancer's cost.)
 static ABILITY_SACRIFICING_X: CardDef = CardDef {
     name: "Cost Test Sacrifice X", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { variable: Some(VariableCost::SacrificeX(is_bear)), ..Cost::NONE }, gain_x, "Sacrifice X Bears: You gain X life. X can't be 0.").x_cant_be_zero()],
+    abilities: &[ability(measured(&cantrip_api::pay::chosen::SACRIFICE, is_bear), gain_x, "Sacrifice X Bears: You gain X life. X can't be 0.").x_cant_be_zero()],
     ..CardDef::BLANK
 };
 /// A creature of mana value `generic`, to be taken by a measured cost.
@@ -2319,14 +2319,13 @@ fn variable_sacrifice_can_precede_life_and_records_the_paid_object() {
     answer(&mut g, &r, Answer::Modes(vec![1]));
     let r = next(&mut g);
     let r = pay_first(&mut g, r, |choices| choices.iter().position(|c| c.kind == CostPaymentKind::Sacrifice));
+    // "One or more" is one question: as many as the payer chooses, one at least.
     answer(&mut g, &r, Answer::Cards(vec![bear]));
-    let r = next(&mut g);
-    answer(&mut g, &r, Answer::Cards(vec![]));
     next(&mut g);
     assert_eq!(g.state.player(YOU).life, 17);
     let item = g.state.stack.last().expect("the spell was cast");
     assert_eq!(item.paid, 1);
-    assert_eq!(g.history().spell_cost_objects(item.object, CostOrigin::Optional, 0, CostPart::Variable).collect::<Vec<_>>(), vec![bear]);
+    assert_eq!(g.history().spell_cost_objects(item.object, CostOrigin::Optional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
 }
 
 

@@ -1,6 +1,6 @@
-# Plumb the Forbidden: Bot1 sacrifices two creatures (Ragavan, then Cecil) as the optional additional cost. When Bot1
-# does, the spell is copied for each creature sacrificed this way, so the spell and two copies each draw a card and
-# lose 1 life: Bot1 draws three and goes to 17.
+# Plumb the Forbidden: Bot1 sacrifices two creatures (Ragavan and Cecil, in one answer) as the optional additional cost.
+# When Bot1 does, the spell is copied for each creature sacrificed this way, so the spell and two copies each draw a card
+# and lose 1 life: Bot1 draws three and goes to 17.
 
 [Bot1 Deck]
 Mox Ruby
@@ -33,8 +33,7 @@ Bot1.Battlefield.Swamp.Activate
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Hand.Plumb the Forbidden.Cast
 Bot1.Modes(2)
-Bot1.Choose(Ragavan, Nimble Pilferer)
-Bot1.Choose(Cecil, Dark Knight)
+Bot1.Choose(Ragavan, Nimble Pilferer; Cecil, Dark Knight)
 Bot1.Pass
 Bot1.Pass
 Bot1.Pass

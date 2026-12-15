@@ -1177,7 +1177,7 @@ before a minimum; CR 702.180a, 601.2f); only what `choose_reducer` shows can be 
 says "up to" whenever any cost changer is in play, though most changers don't read targets; `Watching` / `deltas_watched`
 already knows which do. A spell with the Arcane subtype says "up to" with no splice card in hand. (2) It shows an exact
 amount though the cost can still change when the harmonize cost has {2/C} symbols, an `exile_from_hand_for_less`
-reduction or a `VariableCost::SacrificeAnyNumber { less_each }`. No printed harmonize card reaches (2), and (1) is never
+reduction or a `Cost::less_each` sacrifice. No printed harmonize card reaches (2), and (1) is never
 false, only less precise.
 
 **Scenarios.** None: display. `HarmonizeTests` covers the X case.

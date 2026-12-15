@@ -16,7 +16,7 @@ fn choose_a_color_and_add_mana(g: &mut dyn Game, item: &StackItem) -> Result<(),
 
 pub static CARD: CardDef = CardDef {
     abilities: &[ability(
-        TAP.and(Cost { variable: Some(VariableCost::SacrificeOneOrMore(filters::artifact)), ..Cost::NONE }),
+        TAP.and(measured(&pay::chosen::SACRIFICE_X_ONE_OR_MORE, filters::artifact)),
         choose_a_color_and_add_mana,
         "{T}, Sacrifice one or more artifacts: Choose a color. Target player adds three mana of the chosen color for each artifact sacrificed this way. (Activate only as an instant.)",
     )

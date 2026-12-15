@@ -49,7 +49,7 @@ fn nonland(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
 static VIPER: CardDef = CardDef {
     name: "{5}{W}, {1} less for each sacrificed",
     cost: mana("{5}{W}"),
-    additional_cost: Some(Cost { variable: Some(VariableCost::SacrificeAnyNumber { filter: nonland, less_each: 1 }), ..Cost::NONE }),
+    additional_cost: Some(Cost { less_each: 1, ..measured(&cantrip_api::pay::chosen::SACRIFICE, nonland) }),
     ..SORCERY
 };
 /// The same on {8}{W}, where the orders still lock in different totals once a permanent is sacrificed.

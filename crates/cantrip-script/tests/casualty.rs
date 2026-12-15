@@ -166,7 +166,7 @@ struct Seen {
     offered: Vec<bool>,
     /// The most X could be announced as, at each announcement of X.
     most: Vec<u32>,
-    /// The names of the creatures offered to pay the casualty sacrifice, at each choice of them.
+    /// The names of the creatures that may pay the casualty sacrifice, at each choice of them.
     sacrificable: Vec<Vec<&'static str>>,
 }
 
@@ -245,7 +245,9 @@ fn play(game: &mut Game, casts: &[&str], plan: Plan) -> Seen {
                     .expect("a casualty or mana payment is offered");
                 Answer::CostPayment(choice)
             }
-            RequestKind::ChooseCards { cards, purpose: Purpose::SacrificeCost, .. } => {
+            RequestKind::ChooseCards { purpose: Purpose::SacrificeCost, .. } => {
+                // Every creature is shown; those that could pay are chosen from.
+                let cards = first_choices(game, &request);
                 seen.sacrificable.push(cards.iter().map(|&c| game.name(c)).collect());
                 let pick = cards.iter().copied().find(|&c| game.name(c) == plan.victim).unwrap_or_else(|| panic!("{} may not be sacrificed", plan.victim));
                 Answer::Cards(vec![pick])

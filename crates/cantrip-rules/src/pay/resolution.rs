@@ -16,7 +16,6 @@ use crate::pay::mana::{
 use crate::pay::offer::{can_pay_other_fed, Judged};
 use crate::pay::parts::{
     can_pay_life, life_paid, payable_life, rest_payable, source_counter_x_cost,
-    variable_candidates,
 };
 use crate::pay::window::{activate_mana, mana_options_while_paying};
 
@@ -474,12 +473,6 @@ fn resolution_rest_payable(cx: &Cx, payer: PlayerId, source: ObjectId, with: &[O
         || (cost.parts.discards_hand() && !cx.s().zone(Zone::hand(payer)).is_empty())
         || matches!(cost.variable, Some(VariableCost::DiscardOneOrMore(_)));
     if discards && !resolution_may_cause(cx, payer, CauseKind::Discard) {
-        return false;
-    }
-    // "Sacrifice X" takes X of them (CR 107.3f).
-    if let Some(variable @ (VariableCost::SacrificeX(_) | VariableCost::SacrificeAnyNumber { .. })) = cost.variable
-        && variable_candidates(cx, source, payer, variable, None, None).len() < x as usize
-    {
         return false;
     }
     if source_counter_x_cost(cx, source, cost).is_some_and(|limit| limit.is_none_or(|limit| x > limit)) {

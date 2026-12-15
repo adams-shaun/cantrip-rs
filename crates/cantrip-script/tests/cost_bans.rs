@@ -91,11 +91,12 @@ static BLUE: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
-/// "As an additional cost to cast this spell, sacrifice one or more creatures": a variable sacrifice (`VariableCost`).
+/// "As an additional cost to cast this spell, sacrifice one or more creatures": a sacrifice of as many as the payer chooses
+/// (`pay::chosen::SACRIFICE_ONE_OR_MORE`).
 static OFFERING: CardDef = CardDef {
     name: "Probe Offering",
     types: TypeSet::of(&[CardType::Sorcery]),
-    additional_cost: Some(Cost { variable: Some(VariableCost::SacrificeOneOrMore(creature)), ..Cost::NONE }),
+    additional_cost: Some(sacrifice_one_or_more(creature)),
     spell: spell(&[], nothing),
     ..CardDef::BLANK
 };
@@ -363,7 +364,7 @@ fn cast_offered(game: &mut Game, name: &str) -> (bool, bool) {
     (!casts.is_empty(), casts.iter().any(|o| looks_payable(&advice, request.player, o)))
 }
 
-/// A variable sacrifice ("sacrifice one or more creatures", `VariableCost`) is a sacrifice like any other: under the ban
+/// A sacrifice of as many as the payer chooses ("sacrifice one or more creatures") is a sacrifice like any other: under the ban
 /// the Bear can't pay it - the spell, offered whatever it costs, looks unpayable, and tried it is taken back with the Bear
 /// still there; without it, it looks payable (the positive control).
 #[test]

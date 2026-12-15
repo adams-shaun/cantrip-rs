@@ -21,7 +21,7 @@ use crate::mana::available::{available, claims_of, Available, replaced_yields, T
 use crate::mana::search::any_types;
 use crate::mana::yields::advised_productions;
 use crate::pay::mana::{ability_payment, activation_any, mana_cost_share_judged, payment_for, restriction_from};
-use crate::pay::offer::{activating, can_pay_other_now, imposed_payable, Judged, variable_most};
+use crate::pay::offer::{activating, can_pay_other_now, imposed_payable, Judged};
 use crate::pay::bans::may_sacrifice_for;
 use crate::pay::parts::{can_pay_life_for, granter_pays};
 use crate::pay::window::{mana_ability_options, ManaWindow};
@@ -692,14 +692,14 @@ pub fn payment_mana_options_with_mana_to_spare(game: &crate::Game, player: Playe
 }
 
 /// For a spell being cast whose additional cost sacrifices any number of permanents for a reduction each (CR 601.2b,
-/// `VariableCost::SacrificeAnyNumber`): the generic mana each takes off, and how many its caster could sacrifice, for the
-/// announcement's prompt. None for any other spell.
+/// `Cost::less_each`): the generic mana each takes off, and how many its caster could sacrifice, for the announcement's prompt.
+/// None for any other spell.
 pub fn sacrifices_for_reduction(advice: &Advice, spell: ObjectId, player: PlayerId) -> Option<(u8, usize)> {
     let game = advice.game;
     let obj = game.state.obj(spell);
     let def = game.cards.get(game.cards.cast_as(obj));
-    let Some(variable @ VariableCost::SacrificeAnyNumber { less_each, .. }) = def.additional_cost.and_then(|c| c.variable) else { return None };
-    Some((less_each, advice.with(|cx| variable_most(cx, spell, player, variable, Some(CostFor::Spell), None)) as usize))
+    let cost = def.additional_cost.filter(|c| c.less_each > 0 && c.parts.measures_x())?;
+    Some((cost.less_each, advice.with(|cx| crate::pay::parts::spell_measured_most(cx, spell, player, cost.parts.iter())) as usize))
 }
 
 /// For an announcement of an X paid in mana (CR 601.2b) - an {X} in a spell's mana cost or an activation cost, or a kicker
