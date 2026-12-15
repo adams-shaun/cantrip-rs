@@ -46,7 +46,7 @@ static DORK: CardDef = CardDef {
 static SEER: CardDef = CardDef {
     name: "Cost Test Seer",
     types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(cost("{1}").and(Cost { behold: Some((1, is_bear, "Bear")), ..Cost::NONE }), gain_three, "{1}, Behold a Bear: You gain 3 life.")],
+    abilities: &[ability(cost("{1}").and(cantrip_mechanics::behold::cost(is_bear, "Bear")), gain_three, "{1}, Behold a Bear: You gain 3 life.")],
     ..CardDef::BLANK
 };
 
@@ -56,7 +56,7 @@ static GAZER: CardDef = CardDef {
     types: TypeSet::of(&[CardType::Creature]),
     power: Some(1),
     toughness: Some(1),
-    abilities: &[ability(Cost { behold: Some((1, is_creature, "creature")), ..Cost::NONE }, gain_three, "Behold a creature: You gain 3 life.")],
+    abilities: &[ability(cantrip_mechanics::behold::cost(is_creature, "creature"), gain_three, "Behold a creature: You gain 3 life.")],
     ..CardDef::BLANK
 };
 
@@ -144,7 +144,7 @@ static LIFE_FOR_MANA_ACTION: CardDef = CardDef {
 static SPELL_WITH_MANA_AND_DYNAMIC_BEHOLD: CardDef = CardDef {
     name: "Cost Test Mana And Dynamic Behold", types: TypeSet::of(&[CardType::Sorcery]), has_cost: true,
     cost: ManaCost { generic: 1, ..ManaCost::ZERO }, spell: spell(&[], gain_three),
-    additional_cost: Some(Cost { behold: Some((1, positive_creature, "positive-power creature")), ..Cost::NONE }), ..CardDef::BLANK
+    additional_cost: Some(cantrip_mechanics::behold::cost(positive_creature, "positive-power creature")), ..CardDef::BLANK
 };
 static SPELL_WITH_MANA_AND_POWER_CHOICE: CardDef = CardDef {
     name: "Cost Test Mana And Power Choice", types: TypeSet::of(&[CardType::Sorcery]), has_cost: true,
@@ -323,7 +323,7 @@ static SPELL_WITH_LIFE_AND_VARIABLE_SACRIFICE: CardDef = CardDef {
 static SPELL_WITH_BEHOLD_AND_DISCARD: CardDef = CardDef {
     name: "Cost Test Behold And Discard", types: TypeSet::of(&[CardType::Sorcery]), has_cost: true,
     cost: ManaCost::ZERO, spell: spell(&[], gain_three),
-    additional_cost: Some(Cost { behold: Some((1, is_creature, "creature")), ..discard_cards(1) }), ..CardDef::BLANK
+    additional_cost: Some(cantrip_mechanics::behold::cost(is_creature, "creature").and(discard_cards(1))), ..CardDef::BLANK
 };
 const ONE_BEAR_DISCARD: Cost = discard(1, is_bear);
 const ONE_DORK_DISCARD: Cost = discard(1, is_dork);
@@ -2989,7 +2989,7 @@ fn life_paid_for_mana_can_enable_a_behold_cost() {
     answer(&mut g, &r, Answer::Cards(vec![reverse]));
     next(&mut g);
     let cast = g.state.stack.last().expect("the spell was cast").object;
-    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Behold).collect::<Vec<_>>(), vec![reverse]);
+    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![reverse]);
 }
 
 #[test]
@@ -3244,6 +3244,31 @@ fn teamwork_can_tap_a_creature_before_another_cost_sacrifices_it() {
     assert!(g.events().iter().any(|r| matches!(r.event, Event::TappedForTeamwork { creature, spell } if creature == bear && spell == cast)));
 }
 
+/// A card of the hand beheld is chosen as it is paid and revealed only as the spell is committed, after the last question of
+/// its payment (RX-9): at the discard asked after it nobody has seen it, and once the spell is cast it was revealed (CR 701.4a).
+#[test]
+fn a_card_beheld_from_the_hand_is_revealed_only_as_the_spell_is_committed() {
+    let mut g = game();
+    let spell = put(&mut g, &SPELL_WITH_BEHOLD_AND_DISCARD, Zone::hand(YOU));
+    let bear = put(&mut g, &BEAR, Zone::hand(YOU));
+    let discarded = put(&mut g, &DORK, Zone::hand(YOU));
+    let revealed = |g: &Game| g.events().iter().any(|r| matches!(r.event, Event::Revealed { card, .. } if card == bear));
+    let r = next(&mut g);
+    let cast = option_of(&g, &r, spell).expect("the spell is offered");
+    answer(&mut g, &r, Answer::Act(Action::of(&cast)));
+    let r = next(&mut g);
+    let r = pay_first(&mut g, r, |choices| choices.iter().position(|c| c.kind == CostPaymentKind::Behold));
+    assert!(matches!(r.kind, RequestKind::ChooseCards { purpose: Purpose::Behold, .. }), "the behold is asked first: {:?}", r.kind);
+    answer(&mut g, &r, Answer::Cards(vec![bear]));
+    let r = next(&mut g);
+    assert!(matches!(r.kind, RequestKind::ChooseCards { .. }), "the discard is asked next: {:?}", r.kind);
+    assert!(!revealed(&g), "the Bear is not shown before the payment is complete");
+    answer(&mut g, &r, Answer::Cards(vec![discarded]));
+    next(&mut g);
+    assert!(g.state.stack.last().is_some_and(|i| i.kind == StackKind::Spell), "the spell was cast");
+    assert!(revealed(&g), "the Bear was revealed as the spell was committed");
+}
+
 #[test]
 fn behold_can_precede_discard_of_the_same_card_and_records_both() {
     let mut g = game();
@@ -3259,7 +3284,7 @@ fn behold_can_precede_discard_of_the_same_card_and_records_both() {
     answer(&mut g, &r, Answer::Cards(vec![bear]));
     next(&mut g);
     let cast = g.state.stack.last().expect("the spell was cast").object;
-    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Behold).collect::<Vec<_>>(), vec![bear]);
+    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
     assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
 }
 

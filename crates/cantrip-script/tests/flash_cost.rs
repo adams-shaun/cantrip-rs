@@ -39,7 +39,7 @@ static FLASHER: CardDef = CardDef { name: "Flash Cost Flasher", keywords: Keywor
 /// beholds a Dragon). Nothing else in the hand or on the battlefield being a creature, it has nothing to behold.
 static BEHOLDER: CardDef = CardDef {
     name: "Flash Cost Beholder",
-    optional_cost: Some(OptionalCost { flash: true, ..OptionalCost::new(Cost { behold: Some((1, a_creature, "creature")), ..Cost::NONE }) }),
+    optional_cost: Some(OptionalCost { flash: true, ..OptionalCost::new(cantrip_mechanics::behold::cost(a_creature, "creature")) }),
     labels: &["Cast without flash", "Flash: behold a creature"],
     ..PROBE
 };

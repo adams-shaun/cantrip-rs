@@ -1720,7 +1720,7 @@ impl<'a> Projector<'a> {
             let value = game.cards.get(shown.card).name.to_string();
             choices.push(ChoiceView { key: key.into(), value, object: handles.handle(chosen) });
         }
-        // The creature type chosen as the spell's cost was announced (`Cost::behold_type`, CR 601.2b) is public: it decides what
+        // The creature type chosen as the spell's cost was announced (`PayRule::announces`, CR 601.2b) is public: it decides what
         // the spell does, and the creatures beheld may be of several types.
         if let Some(sub) = item.as_ref().and_then(StackItem::announced_type) {
             choices.push(ChoiceView { key: "creature type".into(), value: sub.name().to_string(), ..Default::default() });

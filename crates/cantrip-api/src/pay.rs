@@ -9,7 +9,7 @@
 
 use crate::select::{Count, Selection};
 use crate::{Asker, CostPayment, Event, Game, ObjectFilter, Query, Suspend};
-use cantrip_state::{CounterKind, Goal, Linked, ObjectId, PlayerId, Zone};
+use cantrip_state::{CounterKind, Goal, Linked, ObjectId, PlayerId, Subtype, Zone};
 
 pub mod chosen;
 pub mod given;
@@ -229,6 +229,10 @@ pub struct Payment<'a> {
     /// chosen objects took. A part that taps objects takes none of them; one that takes only tapped objects may take them,
     /// tapped as they are before it is paid (CR 601.2h).
     tapping: &'a [ObjectId],
+    /// What the objects it takes are called, as its words and its question name them (`PayPart::called`): "Dragon".
+    called: &'static str,
+    /// What its payer announced for it before it took anything (`PayRule::announces`): the creature type its objects share.
+    announced: Option<Subtype>,
 }
 
 /// What a part may take, and the rule a choice of it must meet: the same rule a search or a target slot has.
@@ -280,6 +284,10 @@ pub struct PayRule {
     /// How the part is told of where what it does (`Does::act`) doesn't say it: the kind of step it is where the order of the
     /// parts is asked, and what its question is for - blight's creature (`Purpose::Blight`, CR 701.68a).
     pub told: Option<(crate::CostPaymentKind, crate::Purpose)>,
+    /// What its payer announces for it before it takes anything (CR 601.2b-c: "choose a creature type and behold two creatures
+    /// of that type"): the creature types it may be announced with, as the board stands. The core asks which, and `takes` reads
+    /// the answer (`Payment::announced`); the spell or ability keeps it (`StackItem::announce_type`).
+    pub announces: Option<fn(&dyn Query, &Payment) -> Vec<Subtype>>,
 }
 
 impl PayRule {
@@ -293,6 +301,7 @@ impl PayRule {
         words: |_, _| String::new(),
         banned_as: None,
         told: None,
+        announces: None,
     };
 }
 
@@ -314,12 +323,15 @@ pub struct PayPart {
     pub together: Option<&'static crate::select::Part>,
     /// An object that can't pay it, whatever the filter says: Scotty's "Scotty can't be beamed up to cast a spell this way".
     pub except: Option<ObjectId>,
+    /// What the objects it takes are called where its words and its question name them as the card does ("behold a Dragon"):
+    /// empty where its rule names them itself.
+    pub called: &'static str,
 }
 
 impl PayPart {
     /// `rule` with its number `n`, and nothing else said of it.
     pub const fn new(rule: &'static PayRule, n: u32) -> PayPart {
-        PayPart { rule, n, x: false, kind: None, filter: None, together: None, except: None }
+        PayPart { rule, n, x: false, kind: None, filter: None, together: None, except: None, called: "" }
     }
 
     /// Whether it exiles cards of a single graveyard, any player's (`chosen::EXILE_FROM_A_GRAVEYARD`): Night Soil's.
@@ -330,6 +342,7 @@ impl PayPart {
     /// Whether it adds its number to another of its kind (`Does::adds`): it says nothing of what it takes, and its number is no X.
     const fn plain(&self) -> bool {
         self.rule.does.adds && !self.x && self.kind.is_none() && self.filter.is_none() && self.together.is_none() && self.except.is_none()
+            && self.called.is_empty()
     }
 }
 
@@ -348,6 +361,7 @@ impl PartialEq for PayPart {
                 (a, b) => a.is_none() && b.is_none(),
             }
             && self.except == other.except
+            && self.called == other.called
     }
 }
 
@@ -723,13 +737,19 @@ impl<'a> Payment<'a> {
     /// The payment of a part with its number `n`, where the others took `taken`, in order.
     pub fn new(asker: Asker, linked: Option<Linked>, n: u32, taken: &'a [ObjectId]) -> Payment<'a> {
         debug_assert!(taken.is_sorted(), "what the other parts took is looked up in order");
-        Payment { asker, linked, n, taken, giver: None, with: &[], kind: None, filter: None, together: None, except: None, tapping: &[] }
+        Payment {
+            asker, linked, n, taken, giver: None, with: &[], kind: None, filter: None, together: None, except: None, tapping: &[], called: "",
+            announced: None,
+        }
     }
 
     /// The payment of `part`, its number, its kind of counters and what it says of the objects it takes, where the others took
     /// `taken`, in order.
     pub fn of(asker: Asker, linked: Option<Linked>, part: &PayPart, taken: &'a [ObjectId]) -> Payment<'a> {
-        Payment { kind: part.kind, filter: part.filter, together: part.together, except: part.except, ..Payment::new(asker, linked, part.n, taken) }
+        Payment {
+            kind: part.kind, filter: part.filter, together: part.together, except: part.except, called: part.called,
+            ..Payment::new(asker, linked, part.n, taken)
+        }
     }
 
     /// The payment, the other parts tapping `tapping` (`Payment::tapping`).
@@ -780,6 +800,22 @@ impl<'a> Payment<'a> {
     /// The payment, the ability whose cost it is given by `giver` (`Payment::giver`).
     pub fn given_by(self, giver: Option<ObjectId>) -> Payment<'a> {
         Payment { giver, ..self }
+    }
+
+    /// The payment, its payer having announced `announced` for it (`PayRule::announces`).
+    pub fn announcing(self, announced: Option<Subtype>) -> Payment<'a> {
+        Payment { announced, ..self }
+    }
+
+    /// What its payer announced for it (`PayRule::announces`): the creature type its objects share. `None` until they have, and
+    /// for a part that announces nothing: as the offer judges it, any type it may be announced with.
+    pub fn announced(&self) -> Option<Subtype> {
+        self.announced
+    }
+
+    /// What the objects it takes are called, as the card names them (`PayPart::called`): "Dragon".
+    pub fn called(&self) -> &'static str {
+        self.called
     }
 
     /// The payment, its source being `with` besides (`Payment::source_with`).

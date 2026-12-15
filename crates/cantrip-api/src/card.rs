@@ -963,21 +963,6 @@ pub struct Cost {
     /// Its parts that are rules of their own (`cantrip_api::pay`): each kind of cost is to become one
     /// (docs/payment-design.md).
     pub parts: crate::pay::PayParts,
-    /// Behold N (CR 701.4a): for each, choose a permanent you control or reveal a card from your hand that passes the
-    /// filter ("behold a Dragon"), chosen as the cost is chosen. Nothing moves unless `behold_exile`: a permanent is only chosen, a hand card
-    /// is revealed as the cost is paid (CR 601.2h). Payable only with that many to choose among. Dispelling Exhale,
-    /// Caustic Exhale, Kinsbaile Aspirant. Paid when a spell is cast only: an activation does not choose or pay it yet.
-    /// The quality's name ("Dragon") is what the prompt says.
-    pub behold: Option<(u8, ObjectFilter, &'static str)>,
-    /// "...and exile it" after the behold (Champion of the Clachan, Champions of the Shoal): each card chosen is exiled as the cost
-    /// is paid (CR 601.2h), a permanent from the battlefield and a card from the hand, linked to the spell and so to the
-    /// permanent it becomes (CR 607.2q). Only with `behold`. A spell that is countered leaves the card exiled.
-    pub behold_exile: bool,
-    /// "Choose a creature type and behold [N] creatures of that type" (CR 601.2b-c): the creature type is chosen as the cost is
-    /// announced, from the types enough creatures the payer controls or holds share, and each beheld is a permanent or card that
-    /// passes the filter and has it. Only with `behold`, paid when a spell is cast. The type is kept on the spell
-    /// (`StackItem::choice`, read with `StackItem::announced_type`) for its resolution. Celestial Reunion.
-    pub behold_type: bool,
     /// "Choose [an object]" as an additional cost (CR 601.2b, 601.2h): one object the filter accepts, chosen as the cost is
     /// chosen, and nothing happens to it. It is chosen among the permanents on the battlefield and the cards in exile; the
     /// filter says whose and which (Close Encounter's "a creature you control or a warped creature card you own in exile").
@@ -1264,6 +1249,12 @@ impl Cost {
         }
     }
 
+    /// The part of it that beholds (`pay::chosen::BEHOLD` and its kin, CR 701.4a), where one does: "behold a Dragon".
+    pub fn beholds(&self) -> Option<crate::pay::PayPart> {
+        use crate::pay::chosen::{BEHOLD, BEHOLD_AND_EXILE, BEHOLD_OF_A_TYPE};
+        self.parts.iter().find(|p| [&BEHOLD, &BEHOLD_AND_EXILE, &BEHOLD_OF_A_TYPE].into_iter().any(|r| std::ptr::eq(p.rule, r)))
+    }
+
     /// How many -1/-1 counters its parts blight for (`pay::chosen::BLIGHT`): "blight N", of each.
     pub fn blights(&self) -> u32 {
         self.parts.iter().filter(|p| std::ptr::eq(p.rule, &crate::pay::chosen::BLIGHT)).map(|p| p.n).sum()
@@ -1342,9 +1333,6 @@ impl Cost {
             reveal_secret_type,
             variable,
             parts,
-            behold,
-            behold_exile,
-            behold_type,
             choose,
             tap_to_reduce,
             materials,
@@ -1360,9 +1348,6 @@ impl Cost {
             && !reveal_secret_type
             && variable.is_none()
             && parts.is_at_most_source_tap()
-            && behold.is_none()
-            && !behold_exile
-            && !behold_type
             && choose.is_none()
             && !tap_to_reduce
             && materials.is_none()
@@ -1431,8 +1416,7 @@ impl Cost {
     }
 
     /// `and`, or `None` where the two can't be held as one cost: more parts between them than a cost holds
-    /// (`PayParts::MOST`), two beholds of different qualities, or two choices of an object - none of which one field can stand
-    /// for.
+    /// (`PayParts::MOST`), or two choices of an object - which one field can't stand for.
     pub const fn try_and(self, other: Cost) -> Option<Cost> {
         let mut c = self;
         // The mana added symbol by symbol, every kind (`ManaCost::plus`, CR 601.2f).
@@ -1454,19 +1438,6 @@ impl Cost {
             Some(parts) => parts,
             None => return None,
         };
-        // Two beholds add only when they ask for the same quality (CR 701.4a): one filter can't stand for two.
-        c.behold = match (self.behold, other.behold) {
-            (Some((a, f, name)), Some((b, _, other_name))) => {
-                if !same_str(name, other_name) {
-                    return None;
-                }
-                Some((a + b, f, name))
-            }
-            (None, b) => b,
-            (a, None) => a,
-        };
-        c.behold_exile |= other.behold_exile;
-        c.behold_type |= other.behold_type;
         // One object is chosen for each choice a card prints; two can't be told apart by what it names.
         c.choose = match (self.choose, other.choose) {
             (Some(_), Some(_)) => return None,
@@ -1493,9 +1464,6 @@ impl Cost {
             reveal_secret_type: false,
             variable: None,
             parts: crate::pay::PayParts::NONE,
-            behold: None,
-            behold_exile: false,
-            behold_type: false,
             choose: None,
             tap_to_reduce: false,
             materials: None,
@@ -1575,22 +1543,6 @@ pub enum Timing {
 pub struct SuspendDef {
     pub count: u8,
     pub cost: ManaCost,
-}
-
-/// Whether two texts are the same, as the compiler can ask it.
-pub(crate) const fn same_str(a: &str, b: &str) -> bool {
-    let (a, b) = (a.as_bytes(), b.as_bytes());
-    if a.len() != b.len() {
-        return false;
-    }
-    let mut i = 0;
-    while i < a.len() {
-        if a[i] != b[i] {
-            return false;
-        }
-        i += 1;
-    }
-    true
 }
 
 /// The players an ability itself permits to activate it (CR 602.2). The asker names the source's current controller;

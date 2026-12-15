@@ -7,7 +7,7 @@ use cantrip_oracle as oracle;
 fn damage_equal_to_the_beheld_power(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let power = g
         .history()
-        .spell_cost_objects(item.object, CostOrigin::PrintedAdditional, 0, CostPart::Behold)
+        .spell_cost_objects(item.object, CostOrigin::PrintedAdditional, 0, CostPart::Part(0))
         .next()
         .map_or(0, |beheld| g.chars(beheld).power.unwrap_or(0).max(0) as u32);
     damage_target(g, item, 0, power);

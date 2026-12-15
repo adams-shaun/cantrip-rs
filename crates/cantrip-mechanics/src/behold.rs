@@ -8,8 +8,8 @@
 //! replacement effect applies (CR 614.12a), not as a cost. "You may behold a [quality]" in an effect (Sarkhan, Dragon
 //! Ascendant) is `on_resolution`.
 //!
-//! Choosing the permanent or revealing the card is the core's (`Cost::behold`, paid as the other costs are, CR 601.2h);
-//! nothing moves, except that `cost_and_exile` (`Cost::behold_exile`) exiles the one beheld as the spell's cost is paid. A card
+//! As a cost, behold is a part the core pays as any other (`pay::chosen::BEHOLD`, chosen as the cost is paid, CR 601.2h);
+//! nothing moves, except that `cost_and_exile` (`pay::chosen::BEHOLD_AND_EXILE`) exiles the one beheld as it is paid. A card
 //! with the optional kind gives `optional(filter)` as its `optional_cost`, and "if a Dragon was beheld" is `beheld` of the resolving spell: the cost is its only way to behold, so it was paid or not (CR 601.2b).
 
 use cantrip_api::*;
@@ -22,7 +22,13 @@ pub const fn cost(filter: ObjectFilter, quality: &'static str) -> Cost {
 /// "Behold `count` [quality]s" as a part of a cost (CR 701.4a): each a different permanent you control or card in your hand.
 /// Kindle the Inner Flame's flashback cost beholds three Elementals.
 pub const fn cost_of(count: u8, filter: ObjectFilter, quality: &'static str) -> Cost {
-    Cost { behold: Some((count, filter, quality)), ..Cost::NONE }
+    part(&pay::chosen::BEHOLD, count, filter, quality)
+}
+
+/// The behold `rule` of `count` [quality]s, as the cost it is.
+const fn part(rule: &'static pay::PayRule, count: u8, filter: ObjectFilter, quality: &'static str) -> Cost {
+    let part = pay::PayPart { filter: Some(filter), called: quality, ..pay::PayPart::new(rule, count as u32) };
+    Cost { parts: pay::PayParts::of(part), ..Cost::NONE }
 }
 
 /// "As an additional cost to cast this spell, you may behold a [quality]."
@@ -33,12 +39,13 @@ pub const fn optional(filter: ObjectFilter, quality: &'static str) -> OptionalCo
 /// "As an additional cost to cast this spell, you may choose a creature type and behold `count` creatures of that type"
 /// (CR 601.2b-c, 701.4a): the type is chosen as the cost is announced, from the types enough creatures a player controls or
 /// holds share, and kept on the spell (`StackItem::announced_type`). Only creatures are beheld, not the kindred permanents
-/// and cards a behold otherwise allows (ruling). Celestial Reunion prints it.
+/// and cards a behold otherwise allows (ruling). Celestial Reunion prints it (`pay::chosen::BEHOLD_OF_A_TYPE`).
 pub const fn optional_of_chosen_type(count: u8) -> OptionalCost {
-    OptionalCost::new(Cost { behold_type: true, ..cost_of(count, creature, "creature") })
+    OptionalCost::new(part(&pay::chosen::BEHOLD_OF_A_TYPE, count, creature, "creature"))
 }
 
-/// A creature, a permanent or a card in a hand: the quality "of a chosen type" is added by the cost (`Cost::behold_type`).
+/// A creature, a permanent or a card in a hand: the quality "of a chosen type" is added by the cost
+/// (`pay::chosen::BEHOLD_OF_A_TYPE`).
 pub fn creature(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
     q.chars(id).is(CardType::Creature)
 }
@@ -129,5 +136,5 @@ pub fn on_resolution(g: &mut dyn Game, player: PlayerId, source: ObjectId, filte
 /// permanent spell: the choice is `cost`'s, and the permanent or card chosen is then exiled as the cost is paid (CR 601.2h),
 /// linked to the permanent the spell becomes (CR 607.2q). The creature's own ability returns it (`g.exiled_with`).
 pub const fn cost_and_exile(filter: ObjectFilter, quality: &'static str) -> Cost {
-    Cost { behold: Some((1, filter, quality)), behold_exile: true, ..Cost::NONE }
+    part(&pay::chosen::BEHOLD_AND_EXILE, 1, filter, quality)
 }

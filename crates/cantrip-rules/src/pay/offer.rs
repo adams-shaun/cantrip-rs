@@ -13,7 +13,7 @@ use crate::cast::cost::{add_extra_totals, cost_addition_sources, cost_additions_
 use crate::layers::summoning_sick;
 use crate::mana::yields::advised_productions;
 use crate::pay::parts::{
-    atomic_costs, behold_candidates, behold_types, can_pay_life_for, choose_candidates,
+    atomic_costs, can_pay_life_for, choose_candidates,
     group_allows, life_fixed, life_restricted,
     material_candidates, parts_of, payable_life_for, pays_permanents,
     permanent_allowed, permanent_parts, secret_type_of, variable_candidates,
@@ -150,7 +150,7 @@ fn payable_by_then(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judged, paid
         return false;
     }
     let parts = || costs.iter().flat_map(|cost| parts_of(cost));
-    let chooses = |p: &Cost| p.parts.chooses_permanents() || p.choose.is_some() || p.behold.is_some() || !p.parts.is_at_most_source_tap()
+    let chooses = |p: &Cost| p.parts.chooses_permanents() || p.choose.is_some() || !p.parts.is_at_most_source_tap()
         || p.variable.is_some() || p.materials.is_some();
     // An ability's cost is its own here, which a static ability may yet add mana to (CR 601.2f by way of 602.2b).
     let no_mana = judged == Judged::Activation && costs.iter().all(|c| c.mana.is_zero()) && (paid != Some(CostFor::Ability) || cost_change_sources(cx).is_empty());
@@ -195,7 +195,7 @@ fn payable_after_life(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid:
         return false;
     }
     let chooses = parts_of(cost).any(|p| {
-        p.parts.chooses_permanents() || p.choose.is_some() || p.behold.is_some() || !p.parts.is_at_most_source_tap() || p.materials.is_some()
+        p.parts.chooses_permanents() || p.choose.is_some() || !p.parts.is_at_most_source_tap() || p.materials.is_some()
             || p.variable.is_some()
     });
     if !chooses {
@@ -415,14 +415,6 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
     // The parts that take permanents chosen are judged together, each permanent paying one of them (CR 118.3).
     if (!cost.components.is_empty() || cost.parts.chooses_permanents()) && !permanent_costs_payable(cx, asker, &[cost], judged, paid) {
         return false;
-    }
-    let except = if judged == Judged::Cast { Some(source) } else { None };
-    if let Some((n, _, _)) = cost.behold {
-        let have = behold_candidates(cx, except, controller, cost, source, by);
-        let enough = if cost.behold_type { !behold_types(cx, &have, n).is_empty() } else { have.len() >= n as usize };
-        if !enough {
-            return false;
-        }
     }
     // Each independent choice retains its own filter.
     if parts_of(cost).any(|part| part.choose.is_some() && choose_candidates(cx, controller, part, source, by, judged == Judged::Cast).is_empty()) {
@@ -772,12 +764,12 @@ fn mana_feed_here(cx: &Cx, player: PlayerId) -> (ManaFeed, FedCards, FedCards) {
 
 /// Whether paying `cost` may take a permanent off the battlefield: its source sacrificed, exiled, returned or put into its
 /// library, a permanent that granted it sacrificed or exiled, permanents it names sacrificed, returned or exiled (emerge's
-/// and offering's included; not those it only taps), a permanent beheld and exiled, craft's materials; or a part whose
+/// and offering's included; not those it only taps), a permanent beheld and exiled (a part that takes it from there), craft's
+/// materials; or a part whose
 /// payment the card defines (`Cost::variable`), which may be anything.
 pub(crate) fn takes_a_permanent(cost: &Cost) -> bool {
     cost.parts.iter().any(|p| p.rule.does.act == Act::Remove && p.rule.does.from.meets(Zones::BATTLEFIELD))
         || cost.variable.is_some()
-        || cost.behold.is_some() && cost.behold_exile
         || cost.materials.is_some()
         || cost.components.iter().any(takes_a_permanent)
 }

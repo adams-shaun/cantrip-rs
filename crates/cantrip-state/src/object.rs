@@ -1605,7 +1605,7 @@ pub struct StackItem {
     /// The modes chosen as it was put on the stack (CR 700.2): a bit for each mode of its modal definition.
     pub modes: u32,
     /// Card code's own values chosen as it was put on the stack: a mode, a pile, a number. For a spell whose cost chose a
-    /// creature type (`Cost::behold_type`), that type, written by the core as the cost is chosen (`announced_type`).
+    /// creature type (`PayRule::announces`), that type, written by the core as the cost is chosen (`announced_type`).
     pub choice: u32,
     /// What the event that triggered it was about (CR 603.2): not a target. For an ability or a permanent spell whose cost
     /// returned an attacking creature to hand (ninjutsu, sneak: CR 702.49a, 702.190b), what that creature was attacking.
@@ -1698,7 +1698,7 @@ impl StackItem {
     /// No shares: every target's is 0.
     pub const NO_SHARES: u32 = u32::MAX;
 
-    /// The creature type chosen as the spell's cost was announced (`Cost::behold_type`, CR 601.2b), kept in `choice` as its place
+    /// The creature type chosen as the spell's cost was announced (`PayRule::announces`, CR 601.2b), kept in `choice` as its place
     /// among `Subtype::CREATURE_TYPES` plus one. None while none was.
     pub fn announced_type(&self) -> Option<Subtype> {
         Subtype::CREATURE_TYPES.get((self.choice as usize).checked_sub(1)?).copied()

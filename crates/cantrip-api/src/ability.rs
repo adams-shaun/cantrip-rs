@@ -1829,10 +1829,10 @@ mod tests {
         let charge = remove_kind_counters_among(CounterKind::Charge, 1, bear);
         let both = charge.and(remove_kind_counters_among(CounterKind::Oil, 1, bear));
         assert!(!both.overflowed() && both.parts.iter().count() == 2 && both.removes_counters_among() == 2);
-        // Two beholds of different qualities, two choices.
-        let dragon = Cost { behold: Some((1, bear, "Dragon")), ..Cost::NONE };
-        let elf = Cost { behold: Some((1, bear, "Elf")), ..Cost::NONE };
-        assert!(dragon.and(elf).overflowed() && !dragon.and(dragon).overflowed());
+        // Two beholds are two parts, each choosing its own (CR 701.4a): one filter can't stand for two.
+        let behold = |called| Cost { parts: crate::pay::PayParts::of(crate::pay::PayPart { filter: Some(bear), called, ..crate::pay::PayPart::new(&crate::pay::chosen::BEHOLD, 1) }), ..Cost::NONE };
+        let both = behold("Dragon").and(behold("Elf"));
+        assert!(!both.overflowed() && both.parts.iter().count() == 2 && both.beholds().is_some_and(|p| p.called == "Dragon"));
         let choose = Cost { choose: Some((bear, "creature")), ..Cost::NONE };
         assert!(choose.and(choose).overflowed());
     }

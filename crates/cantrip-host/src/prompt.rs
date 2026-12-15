@@ -755,7 +755,7 @@ fn costs_of(game: &Game, source: ObjectId) -> Vec<Cost> {
 /// "Behold" or "Blight" for an additional cost that is that keyword action, else nothing.
 fn cost_kind(game: &Game, source: ObjectId) -> &'static str {
     let costs = costs_of(game, source);
-    if costs.iter().any(|c| c.behold.is_some()) {
+    if costs.iter().any(|c| c.beholds().is_some()) {
         "Behold"
     } else if costs.iter().any(|c| c.blights() > 0) {
         "Blight"
@@ -766,7 +766,7 @@ fn cost_kind(game: &Game, source: ObjectId) -> &'static str {
 
 /// The quality a spell's behold cost names ("Dragon").
 fn beheld_quality(game: &Game, source: ObjectId) -> &'static str {
-    costs_of(game, source).iter().find_map(|c| c.behold.map(|(_, _, quality)| quality)).unwrap_or("")
+    costs_of(game, source).iter().find_map(|c| c.beholds().map(|part| part.called)).unwrap_or("")
 }
 
 /// Where a payment with assist stands (CR 702.132a), as the prompt names it: empty for any other payment.

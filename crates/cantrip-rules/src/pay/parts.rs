@@ -155,66 +155,6 @@ pub(super) fn pay_materials(cx: &mut Cx, source: ObjectId, chosen: &[ObjectId]) 
     ops::move_together(cx, &moves, ZoneReason::Exile);
 }
 
-/// What a cost that beholds may choose among (CR 701.4a): the permanents its payer controls and the cards in their hand
-/// that pass the filter, `except` apart - a spell's card, judged in the hand before it is cast (it is on the stack by the
-/// time the cost is paid). An activated ability's source is no exception: a permanent may behold itself.
-pub(crate) fn behold_candidates(cx: &Cx, except: Option<ObjectId>, controller: PlayerId, cost: &Cost, source: ObjectId, by: Option<Linked>) -> Vec<ObjectId> {
-    let Some((_, filter, _)) = cost.behold else { return Vec::new() };
-    let asker = Asker { instance: None, source, controller, by, spell: false };
-    let mut out = cx.permanents_of(controller);
-    out.extend(cx.s().zone(Zone::hand(controller)).iter().copied());
-    out.retain(|&id| Some(id) != except && filter(cx, &asker, id));
-    out
-}
-
-/// The creature types that `n` of `have`, the cards a cost may behold, share (`Cost::behold_type`): the ones the cost can be
-/// announced with (CR 601.2b-c), in `Subtype::CREATURE_TYPES` order.
-pub(super) fn behold_types(cx: &Cx, have: &[ObjectId], n: u8) -> Vec<Subtype> {
-    let chars: Vec<Chars> = have.iter().map(|&id| cx.chars(id)).collect();
-    Subtype::CREATURE_TYPES.into_iter().filter(|&t| chars.iter().filter(|c| c.has_subtype(t)).count() >= n as usize).collect()
-}
-
-/// Chooses what a cost beholds (CR 701.4a, 601.2h), always asked, even when the choice is forced, and the creature type chosen first
-/// where the cost names one (`Cost::behold_type`, CR 601.2b-c): of the types `n` of the cards it may behold share, always asked.
-/// The cards beheld all have it. None of `taken`, what the payment's other parts paid with, is exiled again (CR 118.3),
-/// and none of `moving`, what its parts still to be carried out at the commit will move (`Deferred::moving`), is there to
-/// behold.
-pub(super) fn choose_behold_apart(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, taken: &[ObjectId], moving: &[ObjectId], by: Option<Linked>) -> R<(Vec<ObjectId>, Option<Subtype>)> {
-    let Some((n, _, _)) = cost.behold else { return Ok((Vec::new(), None)) };
-    let mut eligible = behold_candidates(cx, None, player, cost, source, by);
-    if cost.behold_exile { eligible.retain(|id| !taken.contains(id)); }
-    eligible.retain(|id| !moving.contains(id));
-    let mut announced = None;
-    if cost.behold_type {
-        let choices = behold_types(cx, &eligible, n);
-        let ask = RequestKind::ChooseSubtype { source, choices, purpose: WordUse::Chosen };
-        let Answer::Subtype(chosen) = cx.ask_core(player, ask, true)? else { return Err(Stop::Cancel) };
-        eligible.retain(|&id| cx.chars(id).has_subtype(chosen));
-        announced = Some(chosen);
-    }
-    let ask = RequestKind::choose_cards(source, Purpose::Behold, eligible.clone(), eligible, u32::from(n), false, "");
-    match cx.ask_core(player, ask, true)? {
-        Answer::Cards(cards) => Ok((cards, announced)),
-        _ => Err(Stop::Cancel),
-    }
-}
-
-/// Pays the behold part of a cost (CR 701.4a): each card chosen from the hand is revealed; a permanent is only chosen.
-/// With `exile` ("behold a Kithkin and exile it"), each chosen is then exiled, linked to `spell` and so to the permanent it
-/// becomes (CR 607.2q), and none stays revealed on the stack: they are in exile. Returns the cards revealed.
-pub(crate) fn pay_behold(cx: &mut Cx, player: PlayerId, spell: ObjectId, exile: bool, chosen: &[ObjectId]) -> Vec<ObjectId> {
-    let revealed: Vec<ObjectId> = chosen.iter().copied().filter(|&id| cx.s().obj(id).zone.is(ZoneKind::Hand)).collect();
-    if !revealed.is_empty() {
-        Game::reveal(cx, player, &revealed);
-    }
-    if exile && !chosen.is_empty() {
-        let by = Query::text_linked(cx, spell);
-        ops::exile_with(cx, chosen, by, false);
-        return Vec::new();
-    }
-    revealed
-}
-
 /// What a cost that chooses an object may choose among (`Cost::choose`, CR 601.2h): the permanents on the battlefield and the
 /// cards in exile that pass its filter, which says whose. The spell's own card is in neither as it is judged, from where it
 /// is cast, or chosen, on the stack.

@@ -372,7 +372,7 @@ fn a_special_actions_parts_are_paid_in_the_order_chosen() {
 /// A card chosen to be exiled from the hand, though it is there until the commit, can't be revealed for a part paid after it.
 #[test]
 fn a_card_that_waits_to_be_moved_is_gone_for_the_parts_after() {
-    let cost = Cost { behold: Some((1, any_creature, "creature")), ..Cost::NONE }.and(part(&EXILE_FROM_HAND, 1));
+    let cost = cantrip_mechanics::behold::cost(any_creature, "creature").and(part(&EXILE_FROM_HAND, 1));
     let paid = |first: usize, answers: usize| {
         let mut b = board(&BLANK, &[], &[], &[&ONE]);
         let card = b.hand[0];

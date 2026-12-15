@@ -312,3 +312,78 @@ pub static FORAGE_BY_SACRIFICING: PayRule = PayRule {
     reports: |p, _| vec![crate::Event::Foraged { player: p.payer(), by: p.asker.source }],
     ..SACRIFICE
 };
+
+/// What a behold may take (CR 701.4a): the permanents the payer controls, then the cards of their hand (`Payment::hand`: the spell's
+/// own card apart, judged in the hand before it is cast), that pass its filter and have the creature type announced for it, where
+/// one was; but those another part took. An activated ability's source is no exception: a permanent may behold itself.
+fn beholdable(q: &dyn Query, p: &Payment) -> Vec<ObjectId> {
+    let mut from = p.permanents(q);
+    from.extend(p.hand(q));
+    from.retain(|&id| p.passes(q, id) && p.announced().is_none_or(|t| q.chars(id).has_subtype(t)));
+    from
+}
+
+/// What a behold takes: exactly its number of those it may take (`beholdable`), called as the card calls them ("Dragon").
+fn behold_take(q: &dyn Query, p: &Payment) -> Take {
+    Take { from: beholdable(q, p), rule: p.exactly(p.n).called(p.called()) }
+}
+
+/// Reveals the cards of a hand among `chosen` (CR 701.4a): a permanent beheld is only chosen.
+fn reveal_from_hand(g: &mut dyn crate::Game, p: &Payment, chosen: &[ObjectId]) {
+    let shown: Vec<ObjectId> = chosen.iter().copied().filter(|&id| g.obj(id).zone.is(crate::ZoneKind::Hand)).collect();
+    if !shown.is_empty() {
+        g.reveal(p.payer(), &shown);
+    }
+}
+
+/// "Behold N [quality]s" (CR 701.4a): for each, a different permanent the payer controls or card of their hand that passes the
+/// filter (`PayPart::filter`, called as the card calls it, `PayPart::called`), chosen as the cost is paid (CR 601.2h). Nothing
+/// moves: a permanent is only chosen, and a card of the hand is revealed, shown only as the action is committed (RX-9: the
+/// core's, from `does`) and revealed while the spell or ability is on the stack (CR 701.20a). Paid once, however often the cost
+/// is (no `Does::counts`). `cantrip_mechanics::behold` gives it: Dispelling Exhale, Kinsbaile Aspirant, Kindle the Inner
+/// Flame's three Elementals.
+pub static BEHOLD: PayRule = PayRule {
+    does: Does::new(Act::Nothing, Zones::HAND.and(Zones::BATTLEFIELD), Zones::NONE),
+    takes: behold_take,
+    pay: |g, p, chosen| {
+        reveal_from_hand(g, p, chosen);
+        Ok(Some(chosen.to_vec()))
+    },
+    words: |_, p| format!("Behold {} {}", p.n, p.called()),
+    told: Some((crate::CostPaymentKind::Behold, crate::Purpose::Behold)),
+    ..PayRule::NOTHING
+};
+
+/// "Behold a [quality] and exile it" (Champion of the Clachan, Champions of the Shoal): `BEHOLD`, each one chosen then exiled as
+/// the cost is paid (CR 601.2h), a permanent from the battlefield or a card from the hand, linked to the spell and so to the
+/// permanent it becomes (CR 607.2q, `Payment::exile_link`), where the creature's own ability finds it. A spell countered leaves
+/// it in exile.
+pub static BEHOLD_AND_EXILE: PayRule = PayRule {
+    does: Does::new(Act::Remove, Zones::HAND.and(Zones::BATTLEFIELD), Zones::EXILE),
+    pay: |g, p, chosen| {
+        reveal_from_hand(g, p, chosen);
+        let exiled = match p.exile_link(g) {
+            Some(by) => g.exile_with(chosen, by, false),
+            None => g.exile_all(chosen),
+        };
+        Ok(Some(exiled))
+    },
+    words: |_, p| format!("Behold {} {} and exile {}", p.n, p.called(), if p.n == 1 { "it" } else { "them" }),
+    ..BEHOLD
+};
+
+/// The creature types `n` of the objects a behold may take share (`beholdable`): those it may be announced with (CR 601.2b-c), in
+/// `Subtype::CREATURE_TYPES` order.
+fn shared_types(q: &dyn Query, p: &Payment) -> Vec<crate::Subtype> {
+    let chars: Vec<crate::Chars> = beholdable(q, p).into_iter().map(|id| q.chars(id)).collect();
+    crate::Subtype::CREATURE_TYPES.into_iter().filter(|&t| chars.iter().filter(|c| c.has_subtype(t)).count() >= p.n as usize).collect()
+}
+
+/// "Choose a creature type and behold N creatures of that type" (CR 601.2b-c, 701.4a): `BEHOLD`, the creature type announced
+/// first (`PayRule::announces`), of those N of what it may take share, and each beheld has it. Kept on the spell for its
+/// resolution (`StackItem::announce_type`). Celestial Reunion prints it, its creatures only (the ruling).
+pub static BEHOLD_OF_A_TYPE: PayRule = PayRule {
+    able: |q, p| p.announced().is_some() || !shared_types(q, p).is_empty(),
+    announces: Some(shared_types),
+    ..BEHOLD
+};
