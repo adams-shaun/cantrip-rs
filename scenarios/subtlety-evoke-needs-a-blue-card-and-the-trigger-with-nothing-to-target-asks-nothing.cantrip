@@ -17,7 +17,7 @@ Island x20
 [Actions]
 Bot1.Hand.Mox Sapphire.Cast
 Bot1.Hand.Black Lotus.Cast
-! Bot1.Hand.Subtlety.Cast(Ability: Evoke)
+! Bot1.Hand.Subtlety.Cast(Ability: Evoke; Cost: short)
 Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Hand.Subtlety.Cast

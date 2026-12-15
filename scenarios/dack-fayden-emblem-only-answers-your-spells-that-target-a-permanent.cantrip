@@ -53,7 +53,7 @@ Bot1.Battlefield.Dack Fayden.Activate(Bot1; Ability: draws two)
 Bot1.Choose(Island; Island)
 [T5 Bot1.Main1]
 ? Bot1.Battlefield.Dack Fayden.Counters.Loyalty = 5
-! Bot1.Battlefield.Dack Fayden.Activate(Ability: emblem)
+! Bot1.Battlefield.Dack Fayden.Activate(Ability: emblem; Cost: short)
 Bot1.Battlefield.Dack Fayden.Activate(Bot1; Ability: draws two)
 Bot1.Choose(Island; Island)
 [T7 Bot1.Main1]

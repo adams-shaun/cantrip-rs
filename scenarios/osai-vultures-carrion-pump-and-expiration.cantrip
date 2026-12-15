@@ -23,12 +23,12 @@ Bot1.Hand.Osai Vultures.Cast
 ? Bot1.Mana =
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Osai Vultures.Activate
+! Bot1.Battlefield.Osai Vultures.Activate(Cost: short)
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Phyrexian Walker)
 [T2 Bot2.Main1]
 ? Bot1.Battlefield.Osai Vultures.Counters.Carrion = 1
-! Bot1.Battlefield.Osai Vultures.Activate
+! Bot1.Battlefield.Osai Vultures.Activate(Cost: short)
 Bot2.Hand.Mox Ruby.Cast
 Bot2.Hand.Phyrexian Walker.Cast
 Bot2.Battlefield.Mox Ruby.Activate

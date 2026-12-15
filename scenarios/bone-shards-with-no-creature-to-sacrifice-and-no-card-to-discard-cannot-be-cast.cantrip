@@ -33,7 +33,7 @@ Bot2.Hand.Forest.Play
 Bot2.Battlefield.Forest.Activate
 Bot2.Hand.Llanowar Elves.Cast
 [T3 Bot1.Main1]
-! Bot1.Hand.Bone Shards.Cast
+! Bot1.Hand.Bone Shards.Cast(Cost: short)
 [T5 Bot1.Main1]
 Bot1.Hand.Ornithopter.Cast
 Bot1.Battlefield.Swamp.Activate

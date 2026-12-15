@@ -30,7 +30,7 @@ Bot1.Hand.Swamp.Play
 Bot1.Hand.Mox Jet.Cast
 Bot1.Battlefield.Swamp.Activate
 Bot1.Battlefield.Mox Jet.Activate
-! Bot1.Hand.Timeline Culler.Cast(Ability: Warp)
+! Bot1.Hand.Timeline Culler.Cast(Ability: Warp; Cost: short)
 Bot1.Hand.Timeline Culler.Cast
 [T1 Bot1.Main1]
 Bot1.Attack(Timeline Culler > Bot2)

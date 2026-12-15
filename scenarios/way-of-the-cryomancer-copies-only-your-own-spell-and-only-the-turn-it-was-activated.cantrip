@@ -50,7 +50,7 @@ Bot1.Hand.Lightning Bolt.Cast(Bot2)
 ? Stack.Count = 1
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Jace Token.Activate(Ability: When you next)
+! Bot1.Battlefield.Jace Token.Activate(Ability: When you next; Cost: short)
 Bot1.Battlefield.Jace Token.Activate(Ability: Surveil)
 Bot1.Pass
 Bot2.Pass

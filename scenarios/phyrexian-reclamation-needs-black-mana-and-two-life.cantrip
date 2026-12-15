@@ -64,7 +64,7 @@ Bot1.Battlefield.Phyrexian Reclamation.Activate(Bot1.Graveyard.Ornithopter)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Life = 1
-! Bot1.Battlefield.Phyrexian Reclamation.Activate(Bot1.Graveyard.Ornithopter)
+! Bot1.Battlefield.Phyrexian Reclamation.Activate(Bot1.Graveyard.Ornithopter; Cost: short)
 [T3 Bot1.Main2]
 
 [Expect]

@@ -58,7 +58,9 @@ Bot2.Attack(Long Lake Nuisance > Bot1; Human Soldier Token > Bot1)
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Jet.Activate
-! Bot1.Hand.Uneasy Partings.Cast(Bot2.Battlefield.Human Soldier Token; Mana: short)
+Bot1.Hand.Uneasy Partings.Cast(Bot2.Battlefield.Human Soldier Token)
+! Bot1.PayCost(Mana: short)
+Bot1.Cancel
 Bot1.Hand.Uneasy Partings.Cast(Bot2.Battlefield.Long Lake Nuisance)
 ? Bot1.Mana =
 Bot1.Pass

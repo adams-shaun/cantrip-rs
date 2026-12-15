@@ -48,7 +48,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Fishing Pole.AttachedTo = Ornithopter
 Bot1.Battlefield.Plains.Activate
-! Bot1.Battlefield.Ornithopter.Activate
+! Bot1.Battlefield.Ornithopter.Activate(Cost: short)
 [T5 Bot1.Main1]
 ? Bot1.Battlefield.Fishing Pole.Counters.Bait = 1
 ? Bot1.Battlefield.Fishing Pole.Tapped = false

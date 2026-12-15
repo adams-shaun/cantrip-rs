@@ -16,7 +16,7 @@ Island x20
 Bot1.Hand.Black Lotus.Cast
 Bot1.Hand.Mox Jet.Cast
 Bot1.Battlefield.Mox Jet.Activate
-! Bot1.Hand.Burnt Offering.Cast
+! Bot1.Hand.Burnt Offering.Cast(Cost: short)
 ? Bot1.Hand = Burnt Offering; Grizzly Bears; Island; Ornithopter; Swamp
 ? Bot1.Mana = {B}
 ? Bot1.Life = 20

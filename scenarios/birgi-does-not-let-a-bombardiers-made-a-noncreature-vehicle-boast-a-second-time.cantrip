@@ -57,7 +57,7 @@ Bot2.Pass
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Broadside Bombardiers.Types = Artifact
-! Bot1.Battlefield.Broadside Bombardiers.Activate
+! Bot1.Battlefield.Broadside Bombardiers.Activate(Cost: short)
 Bot1.Pass
 [Bot1.Main2]
 

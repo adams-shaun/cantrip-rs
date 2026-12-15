@@ -33,7 +33,7 @@ Bot2.Pass
 [T2 Bot2.Main1]
 Bot2.Hand.Mox Ruby.Cast
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Rambling Possum.Activate(Ability: Saddle)
+! Bot1.Battlefield.Rambling Possum.Activate(Ability: Saddle; Cost: short)
 Bot1.Hand.Memnite.Cast
 Bot1.Pass
 Bot2.Pass

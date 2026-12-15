@@ -28,7 +28,7 @@ Bot1.Battlefield.Mole Worms.Activate(Bot2.Battlefield.Forest)
 Bot1.Pass
 Bot2.Pass
 ? Bot2.Battlefield.Forest.Tapped = true
-! Bot1.Battlefield.Mole Worms.Activate(Bot2.Battlefield.Forest)
+! Bot1.Battlefield.Mole Worms.Activate(Bot2.Battlefield.Forest; Cost: short)
 [T4 Bot2.Main1]
 ? Bot2.Battlefield.Forest.Tapped = true
 Bot1.Decline

@@ -31,7 +31,7 @@ Bot1.Search(Nethergoyf)
 Bot1.Battlefield.Black Lotus.Activate(Color: Black)
 Bot1.Hand.Entomb.Cast
 Bot1.Search(Ornithopter)
-! Bot1.Graveyard.Nethergoyf.Cast
+! Bot1.Graveyard.Nethergoyf.Cast(Cost: short)
 Bot1.Hand.Entomb.Cast
 Bot1.Search(Island)
 [T3 Bot1.Main1]

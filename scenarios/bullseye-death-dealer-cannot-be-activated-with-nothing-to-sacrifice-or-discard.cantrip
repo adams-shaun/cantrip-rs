@@ -30,7 +30,7 @@ Bot1.Pass
 Bot2.Pass
 [T7 Bot1.Main1]
 Bot1.Hand.Mountain.Play
-! Bot1.Battlefield.Bullseye, Death Dealer.Activate
+! Bot1.Battlefield.Bullseye, Death Dealer.Activate(Cost: short)
 
 [Expect]
 Bot2.Life = 20

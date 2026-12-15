@@ -48,8 +48,8 @@ Bot2.Hand.Lingering Souls.Cast
 Bot2.Pass
 Bot1.Pass
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Baylen, the Haymaker.Activate(Ability: Draw a card)
-! Bot1.Battlefield.Baylen, the Haymaker.Activate(Ability: Put three)
+! Bot1.Battlefield.Baylen, the Haymaker.Activate(Ability: Draw a card; Cost: short)
+! Bot1.Battlefield.Baylen, the Haymaker.Activate(Ability: Put three; Cost: short)
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Graveyard.Lingering Souls.Cast(Ability: Flashback)
@@ -60,7 +60,7 @@ Bot1.Battlefield.Baylen, the Haymaker.Activate(Ability: Draw a card)
 ? Stack.Count = 1
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Baylen, the Haymaker.Activate(Ability: Draw a card)
+! Bot1.Battlefield.Baylen, the Haymaker.Activate(Ability: Draw a card; Cost: short)
 ! Bot1.Battlefield.Baylen, the Haymaker.Activate(Ability: Add one mana)
 
 [Expect]

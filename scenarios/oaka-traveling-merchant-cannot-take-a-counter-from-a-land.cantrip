@@ -53,7 +53,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Dryad Arbor.Counters.PlusOnePlusOne = 1
 ? Bot1.Battlefield.Dryad Arbor.Types = Land; Creature
-! Bot1.Battlefield.O'aka, Traveling Merchant.Activate
+! Bot1.Battlefield.O'aka, Traveling Merchant.Activate(Cost: short)
 [T7 Bot1.Main1]
 Bot1.Hand.Walking Ballista.Cast(X: 1)
 Bot1.Battlefield.Mox Sapphire.Activate

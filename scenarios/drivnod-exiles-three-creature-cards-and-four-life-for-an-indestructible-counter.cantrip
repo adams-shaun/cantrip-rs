@@ -39,7 +39,7 @@ Bot1.Hand.Entomb.Cast
 Bot1.Search(Ornithopter)
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Drivnod, Carnage Dominus.Activate
+! Bot1.Battlefield.Drivnod, Carnage Dominus.Activate(Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Swamp.Activate
 Bot1.Hand.Entomb.Cast

@@ -50,7 +50,7 @@ Bot1.Pass
 Bot2.Pass
 Bot1.Battlefield.Willow Satyr.Activate(Bot2.Battlefield.Isamaru, Hound of Konda)
 ? Bot1.Battlefield.Willow Satyr.Tapped = true
-! Bot1.Battlefield.Willow Satyr.Activate(Bot2.Battlefield.Rona, Herald of Invasion)
+! Bot1.Battlefield.Willow Satyr.Activate(Bot2.Battlefield.Rona, Herald of Invasion; Cost: short)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Isamaru, Hound of Konda.Power = 2

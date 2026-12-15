@@ -22,7 +22,7 @@ Bot1.Hand.Voyager Glidecar.Cast
 ? Bot1.Mana =
 Bot1.Pass
 Bot1.Arrange(| Shock)
-! Bot1.Battlefield.Voyager Glidecar.Activate(Ability: Crew)
+! Bot1.Battlefield.Voyager Glidecar.Activate(Ability: Crew; Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Ornithopter.Cast
 Bot2.Pass
@@ -35,7 +35,7 @@ Bot1.Choose(Eager Cadet)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Voyager Glidecar.Types = Artifact; Creature
-! Bot1.Battlefield.Voyager Glidecar.Activate(Ability: Tap three)
+! Bot1.Battlefield.Voyager Glidecar.Activate(Ability: Tap three; Cost: short)
 Bot1.Hand.Ornithopter.Cast
 Bot1.Pass
 Bot1.Battlefield.Voyager Glidecar.Activate(Ability: Tap three)

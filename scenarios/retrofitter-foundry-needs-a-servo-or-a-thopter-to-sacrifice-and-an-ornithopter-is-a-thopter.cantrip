@@ -22,11 +22,11 @@ Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Hand.Retrofitter Foundry.Cast
 Bot1.Hand.Ornithopter.Cast
 Bot1.Pass
-! Bot1.Battlefield.Retrofitter Foundry.Activate(Ability: Sacrifice a Servo)
+! Bot1.Battlefield.Retrofitter Foundry.Activate(Ability: Sacrifice a Servo; Cost: short)
 Bot1.Battlefield.Retrofitter Foundry.Activate(Ability: Sacrifice a Thopter; Sacrifice: Ornithopter)
 Bot1.Pass
 Bot1.Pass
-! Bot1.Battlefield.Retrofitter Foundry.Activate(Ability: Servo artifact creature token)
+! Bot1.Battlefield.Retrofitter Foundry.Activate(Ability: Servo artifact creature token; Cost: short)
 
 [Expect]
 Stack.Count = 0

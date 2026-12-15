@@ -38,7 +38,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Tree of Redemption.Types = Creature
 ? Bot1.Battlefield.Tree of Redemption.Subtypes = Plant
 ? Bot1.Battlefield.Tree of Redemption.Supertypes = (absent)
-! Bot1.Battlefield.Tree of Redemption.Activate
+! Bot1.Battlefield.Tree of Redemption.Activate(Cost: short)
 [T3 Bot1.Main1]
 ! Bot1.Attack(Tree of Redemption > Bot2)
 Bot1.Attack(Ornithopter > Bot2)
@@ -51,7 +51,7 @@ Bot2.Pass
 ? Bot1.Life = 13
 ? Bot1.Battlefield.Tree of Redemption.Toughness = 5
 ? Bot1.Battlefield.Tree of Redemption.Tapped = true
-! Bot1.Battlefield.Tree of Redemption.Activate
+! Bot1.Battlefield.Tree of Redemption.Activate(Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Tree of Redemption.Activate
 Bot1.Pass

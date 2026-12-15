@@ -43,7 +43,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Skull Prophet.Colors = Black; Green
 ? Bot1.Battlefield.Mox Ruby.Tapped = false
 ! Bot1.Battlefield.Skull Prophet.Activate(Ability: Add; Color: Black)
-! Bot1.Battlefield.Skull Prophet.Activate(Ability: Mill)
+! Bot1.Battlefield.Skull Prophet.Activate(Ability: Mill; Cost: short)
 [T3 Bot1.Main1]
 ! Bot1.Battlefield.Skull Prophet.Activate(Ability: Add; Color: Red)
 Bot1.Battlefield.Skull Prophet.Activate(Ability: Add; Color: Black)

@@ -47,7 +47,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Memnite.Power = -1
 ? Bot1.Battlefield.Memnite.Toughness = 1
 ? Bot1.Battlefield.Staff of Zegon.Tapped = true
-! Bot1.Battlefield.Staff of Zegon.Activate(Bot2.Battlefield.Memnite)
+! Bot1.Battlefield.Staff of Zegon.Activate(Bot2.Battlefield.Memnite; Cost: short)
 [T4 Bot2.Main1]
 ? Bot1.Battlefield.Memnite.Power = 1
 ? Bot1.Battlefield.Memnite.Toughness = 1

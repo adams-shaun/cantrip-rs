@@ -70,7 +70,7 @@ Bot1.Modes(Red)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Muck Rats.Colors = Red
-! Bot1.Hand.Flare of Malice.Cast(Ability: Sacrifice)
+! Bot1.Hand.Flare of Malice.Cast(Ability: Sacrifice; Cost: short)
 Bot1.Battlefield.Swamp.Activate
 Bot1.Hand.Deathlace.Cast(Bot1.Battlefield.Llanowar Elves)
 Bot1.Pass

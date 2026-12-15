@@ -32,7 +32,7 @@ Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Hand.Tenured Tethermage.Cast
 Bot1.Pass
 Bot1.Choose()
-! Bot1.Battlefield.Tenured Tethermage.Activate
+! Bot1.Battlefield.Tenured Tethermage.Activate(Cost: short)
 [T3 Bot1.Main2]
 
 [Expect]

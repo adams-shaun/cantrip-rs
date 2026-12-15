@@ -33,7 +33,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot2.Life = 16
 ? Bot1.Mana =
-! Bot1.Hand.Village Rites.Cast
+! Bot1.Hand.Village Rites.Cast(Cost: short)
 [T3 Bot1.Main1]
 Bot1.Hand.Ornithopter.Cast(Ability: Without paying)
 Bot1.Hand.Village Rites.Cast(Ability: Without paying)

@@ -12,7 +12,7 @@ Island x20
 [Actions]
 Bot1.Hand.Wild Roads.Play
 ? Bot1.Battlefield.Wild Roads.Tapped = true
-! Bot1.Battlefield.Wild Roads.Activate(Ability: Add)
+! Bot1.Battlefield.Wild Roads.Activate(Ability: Add; Cost: short)
 [T3 Bot1.Main1]
 ? Bot1.Battlefield.Wild Roads.Tapped = false
 Bot1.Battlefield.Wild Roads.Activate(Ability: Add)

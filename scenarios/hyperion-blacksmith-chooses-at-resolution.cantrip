@@ -26,7 +26,7 @@ Bot2.Battlefield.Mox Sapphire.Activate
 Bot2.Pass
 Bot1.Modes(Untap)
 ? Bot2.Battlefield.Mox Sapphire.Tapped = false
-! Bot1.Battlefield.Hyperion Blacksmith.Activate(Bot2.Battlefield.Mox Sapphire)
+! Bot1.Battlefield.Hyperion Blacksmith.Activate(Bot2.Battlefield.Mox Sapphire; Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Hyperion Blacksmith.Activate(Bot2.Battlefield.Mox Sapphire)
 Bot1.Modes(Tap)

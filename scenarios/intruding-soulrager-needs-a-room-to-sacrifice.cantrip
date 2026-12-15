@@ -27,7 +27,7 @@ Bot2.Pass
 [T3 Bot1.Main1]
 Bot1.Hand.Mox Pearl.Cast
 Bot1.Pass
-! Bot1.Battlefield.Intruding Soulrager.Activate
+! Bot1.Battlefield.Intruding Soulrager.Activate(Cost: short)
 ? Bot2.Life = 20
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Mox Pearl.Activate

@@ -35,7 +35,7 @@ Bot2.Hand.Mox Ruby.Cast
 Bot2.Hand.Mox Jet.Cast
 Bot2.Hand.Mox Emerald.Cast
 [T3 Bot1.Main1]
-! Bot1.Hand.Sephara, Sky's Blade.Cast(Ability: Pay {W})
+! Bot1.Hand.Sephara, Sky's Blade.Cast(Ability: Pay {W}; Cost: short)
 [T3 Bot1.BeginCombat]
 Bot1.Attack(Ornithopter > Bot2)
 [T3 Bot1.Main2]

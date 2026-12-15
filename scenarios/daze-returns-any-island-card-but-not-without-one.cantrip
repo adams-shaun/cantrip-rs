@@ -24,7 +24,7 @@ Bot1.Hand.Mountain.Play
 Bot2.Hand.Swamp.Play
 Bot2.Battlefield.Swamp.Activate
 Bot2.Hand.Duress.Cast(Bot1)
-! Bot1.Hand.Daze.Cast(Duress; Ability: Return an Island)
+! Bot1.Hand.Daze.Cast(Duress; Ability: Return an Island; Cost: short)
 Bot2.Choose(Lightning Bolt)
 [T3 Bot1.Main1]
 Bot1.Hand.Volcanic Island.Play

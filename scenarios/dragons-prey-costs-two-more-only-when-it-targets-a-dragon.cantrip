@@ -44,7 +44,9 @@ Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Mox Sapphire.Activate
-!Bot1.Hand.Dragon's Prey.Cast(Bot2.Battlefield.Dragon Engine; Mana: short)
+Bot1.Hand.Dragon's Prey.Cast(Bot2.Battlefield.Dragon Engine)
+! Bot1.PayCost(Mana: short)
+Bot1.Cancel
 Bot1.Hand.Mox Emerald.Cast
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Hand.Dragon's Prey.Cast(Bot2.Battlefield.Dragon Engine)

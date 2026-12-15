@@ -38,7 +38,7 @@ Bot2.Pass
 ? Bot1.Mana = {R}{R}
 [T5 Bot1.Main1]
 ? Bot1.Battlefield.Chandra, Torch of Defiance.Counters.Loyalty = 6
-! Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: emblem)
+! Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: emblem; Cost: short)
 Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: Add)
 [T7 Bot1.Main1]
 Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: emblem)

@@ -26,7 +26,7 @@ Bot2.Modes(1)
 Bot2.Target(Bot1.Battlefield.Ashnod's Transmogrant)
 Bot2.Pass
 Bot1.Pass
-! Bot1.Battlefield.Ashnod's Transmogrant.Activate(Bot1.Battlefield.Dryad Arbor)
+! Bot1.Battlefield.Ashnod's Transmogrant.Activate(Bot1.Battlefield.Dryad Arbor; Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Ashnod's Transmogrant.Activate(Bot1.Battlefield.Dryad Arbor)
 Bot1.Pass

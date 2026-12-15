@@ -25,7 +25,7 @@ Bot2.Hand.Ornithopter.Cast
 Bot2.Pass
 [T3 Bot1.Main1]
 Bot1.Battlefield.Swamp.Activate
-! Bot1.Battlefield.Vito's Inquisitor.Activate
+! Bot1.Battlefield.Vito's Inquisitor.Activate(Cost: short)
 ? Bot1.Battlefield.Vito's Inquisitor.Power = 3
 [T3 Bot1.DeclareAttackers]
 Bot1.Attack(Vito's Inquisitor > Bot2)

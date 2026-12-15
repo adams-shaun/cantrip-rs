@@ -30,7 +30,7 @@ Bot2.Pass
 Bot1.Hand.Memnite.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Mobile Homestead.Activate(Ability: Crew)
+! Bot1.Battlefield.Mobile Homestead.Activate(Ability: Crew; Cost: short)
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Hand.Bulwark Ox.Cast

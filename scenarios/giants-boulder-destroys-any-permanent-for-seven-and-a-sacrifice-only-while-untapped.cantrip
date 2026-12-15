@@ -36,7 +36,7 @@ Bot1.Hand.Mountain.Play
 Bot1.Battlefield.Mountain.Activate
 Bot1.Battlefield.Giant's Boulder.Activate(Ability: Add one mana; Color: Blue)
 ? Bot1.Mana = {U}
-! Bot1.Battlefield.Giant's Boulder.Activate(Ability: Destroy)
+! Bot1.Battlefield.Giant's Boulder.Activate(Ability: Destroy; Cost: short)
 [T5 Bot1.Main1]
 Bot1.Hand.Mountain.Play
 Bot1.Battlefield.Mountain.Activate

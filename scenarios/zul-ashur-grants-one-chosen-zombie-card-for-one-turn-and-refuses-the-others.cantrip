@@ -66,7 +66,7 @@ Bot1.Battlefield.Zul Ashur, Lich Lord.Activate(Bot1.Graveyard.Walking Corpse)
 Bot1.Pass
 Bot2.Pass
 ! Bot1.Graveyard.Grizzly Bears.Cast
-! Bot1.Battlefield.Zul Ashur, Lich Lord.Activate(Bot1.Graveyard.Walking Corpse)
+! Bot1.Battlefield.Zul Ashur, Lich Lord.Activate(Bot1.Graveyard.Walking Corpse; Cost: short)
 [T5 Bot1.Main1]
 ? Bot1.Graveyard = Grizzly Bears; Walking Corpse; Black Lotus
 ! Bot1.Graveyard.Walking Corpse.Cast

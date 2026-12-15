@@ -34,7 +34,7 @@ Bot1.Pass
 ? Bot2.Battlefield.Raging Goblin.Power = 1
 [T3 Bot1.Main1]
 Bot1.Hand.Island.Play
-! Bot1.Battlefield.Ronin, Shadow Stalker.Activate(Ability: Sacrifice; Bot2.Battlefield.Raging Goblin)
+! Bot1.Battlefield.Ronin, Shadow Stalker.Activate(Ability: Sacrifice; Bot2.Battlefield.Raging Goblin; Cost: short)
 Bot1.Battlefield.Ronin, Shadow Stalker.Activate(Color: Blue)
 ? Bot1.Mana = {U}{U} (EquipmentSpellsOrEquipAbilities)
 ? Bot1.Life = 16

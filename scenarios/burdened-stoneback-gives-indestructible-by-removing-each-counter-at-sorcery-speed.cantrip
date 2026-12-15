@@ -47,7 +47,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Burdened Stoneback.Power = 4
 ? Bot1.Battlefield.Ornithopter.Keywords = Flying; Indestructible
 [T7 Bot1.Main1]
-! Bot1.Battlefield.Burdened Stoneback.Activate
+! Bot1.Battlefield.Burdened Stoneback.Activate(Cost: short)
 
 [Expect]
 Bot1.Battlefield.Burdened Stoneback.Toughness = 4

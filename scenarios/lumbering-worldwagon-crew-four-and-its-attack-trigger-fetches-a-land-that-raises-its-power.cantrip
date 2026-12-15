@@ -33,7 +33,7 @@ Bot1.Battlefield.Forest.Activate
 Bot1.Hand.Guerrilla Gorilla.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Lumbering Worldwagon.Activate(Ability: Crew)
+! Bot1.Battlefield.Lumbering Worldwagon.Activate(Ability: Crew; Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Island.Play
 [T3 Bot1.Main1]

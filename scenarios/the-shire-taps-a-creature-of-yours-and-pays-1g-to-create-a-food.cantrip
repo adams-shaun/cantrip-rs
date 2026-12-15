@@ -56,7 +56,7 @@ Bot2.Pass
 [T7 Bot1.Main1]
 Bot1.Attack(Memnite > Bot2; Ornithopter > Bot2)
 [T7 Bot1.Main2]
-! Bot1.Battlefield.The Shire.Activate(Ability: Food)
+! Bot1.Battlefield.The Shire.Activate(Ability: Food; Cost: short)
 
 [Expect]
 Bot1.Battlefield.Count = 7

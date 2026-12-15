@@ -29,7 +29,7 @@ Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Battlefield.Commander William Riker.Activate(Ability: You and target opponent each draw two cards; Bot2)
 ? Bot1.Mana =
 Bot1.Battlefield.Mox Sapphire.Activate
-! Bot1.Battlefield.Commander William Riker.Activate(Ability: You and target opponent each draw two cards; Bot2)
+! Bot1.Battlefield.Commander William Riker.Activate(Ability: You and target opponent each draw two cards; Bot2; Cost: short)
 [T3 Bot1.Main2]
 
 [Expect]

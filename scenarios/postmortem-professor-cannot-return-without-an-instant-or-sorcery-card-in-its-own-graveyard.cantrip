@@ -27,7 +27,7 @@ Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Postmortem Professor)
 Bot1.Pass
 Bot2.Pass
 [T3 Bot1.Main1]
-! Bot1.Graveyard.Postmortem Professor.Activate
+! Bot1.Graveyard.Postmortem Professor.Activate(Cost: short)
 [T3 Bot1.Main2]
 
 [Expect]

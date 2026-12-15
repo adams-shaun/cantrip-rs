@@ -41,7 +41,7 @@ Bot2.Pass
 [T5 Bot1.Main1]
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Black Lotus.Activate(Color: White)
-! Bot1.Hand.Guardian of the Great Door.Cast
+! Bot1.Hand.Guardian of the Great Door.Cast(Cost: short)
 Bot1.Hand.Ornithopter.Cast
 Bot1.Hand.Forest.Play
 Bot1.Hand.Guardian of the Great Door.Cast

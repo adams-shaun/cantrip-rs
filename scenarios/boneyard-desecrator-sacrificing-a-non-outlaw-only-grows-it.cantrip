@@ -24,7 +24,7 @@ Bot2.Pass
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
-! Bot1.Battlefield.Boneyard Desecrator.Activate
+! Bot1.Battlefield.Boneyard Desecrator.Activate(Cost: short)
 Bot1.Hand.Ornithopter.Cast
 Bot1.Battlefield.Boneyard Desecrator.Activate
 Bot1.Choose(Ornithopter)

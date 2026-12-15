@@ -33,7 +33,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Bandit's Haul.Counters.Loot = 1
 [T3 Bot1.Main1]
 Bot1.Hand.Mountain.Play
-! Bot1.Battlefield.Bandit's Haul.Activate(Ability: Draw)
+! Bot1.Battlefield.Bandit's Haul.Activate(Ability: Draw; Cost: short)
 Bot1.Battlefield.Mountain.Activate
 Bot1.Hand.Lightning Bolt.Cast(Bot2)
 Bot1.Pass
@@ -42,7 +42,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Bandit's Haul.Counters.Loot = 2
 Bot1.Battlefield.Bandit's Haul.Activate(Ability: any color; Color: Red)
-! Bot1.Battlefield.Bandit's Haul.Activate(Ability: Draw)
+! Bot1.Battlefield.Bandit's Haul.Activate(Ability: Draw; Cost: short)
 [T5 Bot1.Main1]
 ? Bot1.Hand.Count = 2
 Bot1.Battlefield.Mox Ruby#1.Activate
@@ -53,7 +53,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Hand.Count = 3
 ? Bot1.Battlefield.Bandit's Haul.Counters.Loot = (absent)
-! Bot1.Battlefield.Bandit's Haul.Activate(Ability: Draw)
+! Bot1.Battlefield.Bandit's Haul.Activate(Ability: Draw; Cost: short)
 
 [Expect]
 Bot1.Hand.Count = 3

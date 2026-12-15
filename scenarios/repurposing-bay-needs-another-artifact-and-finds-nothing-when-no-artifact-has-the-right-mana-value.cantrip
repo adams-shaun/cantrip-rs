@@ -31,7 +31,7 @@ Bot1.Hand.Repurposing Bay.Cast
 Bot1.Pass
 [T7 Bot1.Main1]
 Bot1.Hand.Island.Play
-! Bot1.Battlefield.Repurposing Bay.Activate
+! Bot1.Battlefield.Repurposing Bay.Activate(Cost: short)
 Bot1.Hand.Mox Jet.Cast
 Bot1.Pass
 Bot1.Battlefield.Island#1.Activate

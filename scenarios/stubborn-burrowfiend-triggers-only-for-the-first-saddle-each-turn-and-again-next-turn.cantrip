@@ -33,7 +33,7 @@ Bot2.Pass
 Bot1.Hand.Memnite.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Stubborn Burrowfiend.Activate(Ability: Saddle)
+! Bot1.Battlefield.Stubborn Burrowfiend.Activate(Ability: Saddle; Cost: short)
 Bot1.Hand.Memnite.Cast
 Bot1.Pass
 Bot2.Pass

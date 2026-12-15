@@ -13,7 +13,7 @@ Island x16
 
 [Actions]
 Bot1.Hand.Mox Jet.Cast
-! Bot1.Hand.Culling the Weak.Cast
+! Bot1.Hand.Culling the Weak.Cast(Cost: short)
 Bot1.Hand.Ornithopter.Cast
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Hand.Culling the Weak.Cast

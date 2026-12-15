@@ -51,7 +51,7 @@ Bot1.Colors(Black)
 Bot1.Colors(Green)
 Bot1.Pass
 Bot1.Attack(Baron Helmut Zemo > Bot2)
-! Bot1.Battlefield.Baron Helmut Zemo.Activate
+! Bot1.Battlefield.Baron Helmut Zemo.Activate(Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Bazaar of Baghdad.Activate
 Bot1.Pass

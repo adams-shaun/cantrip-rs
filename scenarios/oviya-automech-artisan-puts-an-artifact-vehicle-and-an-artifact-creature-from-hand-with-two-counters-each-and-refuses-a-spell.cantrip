@@ -26,7 +26,7 @@ Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Hand.Oviya, Automech Artisan.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Oviya, Automech Artisan.Activate
+! Bot1.Battlefield.Oviya, Automech Artisan.Activate(Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Battlefield.Oviya, Automech Artisan.Activate

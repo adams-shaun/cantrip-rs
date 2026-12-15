@@ -50,7 +50,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Tyvar Kell.Counters.Loyalty = 5
 [T5 Bot1.Main1]
 Bot1.Hand.Forest.Play
-! Bot1.Battlefield.Tyvar Kell.Activate(Ability: emblem)
+! Bot1.Battlefield.Tyvar Kell.Activate(Ability: emblem; Cost: short)
 Bot1.Battlefield.Tyvar Kell.Activate(Ability: +1)
 Bot1.Pass
 Bot2.Pass

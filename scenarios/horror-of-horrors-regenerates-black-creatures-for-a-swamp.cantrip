@@ -54,7 +54,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Muck Rats.Tapped = true
 ? Bot1.Battlefield.Muck Rats.Damage = 0
-! Bot1.Battlefield.Horror of Horrors.Activate(Bot2.Battlefield.Deathrite Shaman)
+! Bot1.Battlefield.Horror of Horrors.Activate(Bot2.Battlefield.Deathrite Shaman; Cost: short)
 [T3 Bot1.Main1]
 Bot1.Hand.Bayou.Play
 [T7 Bot1.Main1]

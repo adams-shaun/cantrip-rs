@@ -36,13 +36,13 @@ Bot2.Block(Ornithopter > Memnite)
 [T3 Bot1.Blockers]
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Sapphire.Activate
-! Bot1.Command.Yuriko, the Tiger's Shadow.Activate(Ability: Commander ninjutsu)
+! Bot1.Command.Yuriko, the Tiger's Shadow.Activate(Ability: Commander ninjutsu; Cost: short)
 [T4 Bot2.Main1]
 Bot2.Attack(Ornithopter > Bot1)
 [T4 Bot2.Blockers]
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Sapphire.Activate
-! Bot1.Command.Yuriko, the Tiger's Shadow.Activate(Ability: Commander ninjutsu)
+! Bot1.Command.Yuriko, the Tiger's Shadow.Activate(Ability: Commander ninjutsu; Cost: short)
 [T5 Bot1.Main1]
 
 [Expect]

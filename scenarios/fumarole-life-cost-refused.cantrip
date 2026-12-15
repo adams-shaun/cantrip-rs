@@ -51,7 +51,7 @@ Bot1.Channel.Activate
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
 ? Bot1.Life = 2
-! Bot1.Hand.Fumarole.Cast
+! Bot1.Hand.Fumarole.Cast(Cost: short)
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Hand.Healing Salve.Cast
 Bot1.Modes(Target player gains 3 life)

@@ -60,7 +60,7 @@ Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Mox Emerald.Activate
 ? Bot1.Battlefield.Edgewall Inn.Tapped = true
-! Bot1.Battlefield.Edgewall Inn.Activate(Ability: Return target; Bot1.Graveyard.Cheeky House-Mouse)
+! Bot1.Battlefield.Edgewall Inn.Activate(Ability: Return target; Bot1.Graveyard.Cheeky House-Mouse; Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Cheeky House-Mouse)

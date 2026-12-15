@@ -35,7 +35,7 @@ Bot1.Hand.Hollow Scavenger.Cast
 Bot1.Pass
 Bot2.Pass
 Bot1.Battlefield.Mox Pearl.Activate
-! Bot1.Battlefield.Hollow Scavenger.Activate()
+! Bot1.Battlefield.Hollow Scavenger.Activate(; Cost: short)
 ? Bot1.Battlefield.Hollow Scavenger.Power = 3
 
 [Expect]

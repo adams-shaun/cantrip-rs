@@ -30,7 +30,7 @@ Bot2.Pass
 ? Bot1.Battlefield..Power = 2
 ? Bot1.Battlefield..Toughness = 2
 ? Bot1.Battlefield..Keywords = (absent)
-! Bot1.Battlefield.#1.Activate(Ability: morph cost)
+! Bot1.Battlefield.#1.Activate(Ability: morph cost; Cost: short)
 [T3 Bot1.Main1]
 ? Bot1.Hand.Count = 5
 Bot1.Battlefield.#1.Activate(Ability: morph cost)

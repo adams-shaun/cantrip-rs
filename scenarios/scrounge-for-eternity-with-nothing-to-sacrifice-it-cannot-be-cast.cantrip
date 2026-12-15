@@ -31,7 +31,7 @@ Bot1.Hand.Swamp.Play
 Bot1.Battlefield.Swamp.Activate
 Bot1.Battlefield.Swamp.Activate
 Bot1.Battlefield.Swamp.Activate
-! Bot1.Hand.Scrounge for Eternity.Cast(Bot1.Graveyard.Memnite)
+! Bot1.Hand.Scrounge for Eternity.Cast(Bot1.Graveyard.Memnite; Cost: short)
 
 [Expect]
 Bot1.Graveyard = Hymn of the Faller; Memnite

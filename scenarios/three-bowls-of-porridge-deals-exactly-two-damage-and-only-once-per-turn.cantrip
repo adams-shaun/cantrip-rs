@@ -50,7 +50,7 @@ Bot2.Pass
 ? Bot2.Battlefield.Hill Giant.Damage = 2
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Battlefield.Mox Ruby.Activate
-! Bot1.Battlefield.Three Bowls of Porridge.Activate
+! Bot1.Battlefield.Three Bowls of Porridge.Activate(Cost: short)
 
 [Expect]
 Bot2.Battlefield.Hill Giant.Damage = 2

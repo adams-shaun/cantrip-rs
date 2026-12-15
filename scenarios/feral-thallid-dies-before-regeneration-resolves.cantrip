@@ -19,15 +19,15 @@ Bot1.Hand.Feral Thallid.Cast
 Bot1.Pass
 [T2 Bot2.Main1]
 Bot2.Hand.Mountain.Play
-! Bot1.Battlefield.Feral Thallid.Activate
+! Bot1.Battlefield.Feral Thallid.Activate(Cost: short)
 [T3 Bot1.Main1]
 ? Bot1.Battlefield.Feral Thallid.Counters.Spore = 1
-! Bot1.Battlefield.Feral Thallid.Activate
+! Bot1.Battlefield.Feral Thallid.Activate(Cost: short)
 [T4 Bot2.Main1]
 ? Bot1.Battlefield.Feral Thallid.Counters.Spore = 1
 [T5 Bot1.Main1]
 ? Bot1.Battlefield.Feral Thallid.Counters.Spore = 2
-! Bot1.Battlefield.Feral Thallid.Activate
+! Bot1.Battlefield.Feral Thallid.Activate(Cost: short)
 [T6 Bot2.Main1]
 ? Bot1.Battlefield.Feral Thallid.Counters.Spore = 2
 [T7 Bot1.Main1]

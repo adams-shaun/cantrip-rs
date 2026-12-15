@@ -38,7 +38,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Otter Token.Token = true
 ! Bot1.Battlefield.Ral, Crackling Wit.Activate(Ability: Draw three cards, then discard)
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Ral, Crackling Wit.Activate(Ability: You get an emblem)
+! Bot1.Battlefield.Ral, Crackling Wit.Activate(Ability: You get an emblem; Cost: short)
 Bot1.Battlefield.Ral, Crackling Wit.Activate(Ability: Create a 1/1)
 Bot2.Pass
 [Bot1.Main2]

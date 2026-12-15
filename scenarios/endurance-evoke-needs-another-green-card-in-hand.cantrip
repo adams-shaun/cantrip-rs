@@ -18,7 +18,7 @@ Island x20
 
 [Actions]
 Bot1.Hand.Forest.Play
-! Bot1.Hand.Endurance.Cast(Ability: Evoke)
+! Bot1.Hand.Endurance.Cast(Ability: Evoke; Cost: short)
 [T3 Bot1.Main1]
 Bot1.Hand.Endurance.Cast(Ability: Evoke)
 Bot1.Choose(Llanowar Elves)

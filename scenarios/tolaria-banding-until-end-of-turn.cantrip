@@ -21,7 +21,7 @@ Bot2.Pass
 ! Bot1.Battlefield.Tolaria.Activate(Bot1.Battlefield.Mox Pearl; Ability: loses banding)
 Bot1.Battlefield.Tolaria.Activate(Bot1.Battlefield.Benalish Hero; Ability: loses banding)
 ? Bot1.Battlefield.Tolaria.Tapped = true
-! Bot1.Battlefield.Tolaria.Activate(Bot1.Battlefield.Benalish Hero; Ability: loses banding)
+! Bot1.Battlefield.Tolaria.Activate(Bot1.Battlefield.Benalish Hero; Ability: loses banding; Cost: short)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Benalish Hero.Keywords = (absent)

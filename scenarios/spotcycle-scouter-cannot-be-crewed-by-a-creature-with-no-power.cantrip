@@ -24,7 +24,7 @@ Bot1.Pass
 Bot2.Pass
 Bot1.Arrange(Island; Island | )
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Spotcycle Scouter.Activate(Ability: Crew)
+! Bot1.Battlefield.Spotcycle Scouter.Activate(Ability: Crew; Cost: short)
 
 [Expect]
 Bot1.Battlefield.Spotcycle Scouter.Types = Artifact

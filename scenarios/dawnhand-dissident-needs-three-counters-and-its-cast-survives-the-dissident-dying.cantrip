@@ -56,7 +56,7 @@ Bot1.Choose(Sylvan Caryatid)
 Bot1.Pass
 Bot2.Pass
 ? Exile = Llanowar Elves
-! Bot1.Exile.Llanowar Elves.Cast
+! Bot1.Exile.Llanowar Elves.Cast(Cost: short)
 [T7 Bot1.Main1]
 Bot1.Battlefield.Dawnhand Dissident.Activate(Ability: Surveil)
 Bot1.Choose(Dawnhand Dissident)

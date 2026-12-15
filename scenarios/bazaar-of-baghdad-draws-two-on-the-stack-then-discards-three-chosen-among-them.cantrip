@@ -24,7 +24,7 @@ Bot1.Battlefield.Bazaar of Baghdad.Activate
 ? Stack.Count = 1
 Bot1.Choose(Counterspell; Swamp; Forest)
 ? Bot1.Battlefield.Bazaar of Baghdad.Tapped = true
-! Bot1.Battlefield.Bazaar of Baghdad.Activate
+! Bot1.Battlefield.Bazaar of Baghdad.Activate(Cost: short)
 
 [Expect]
 Turn = 1

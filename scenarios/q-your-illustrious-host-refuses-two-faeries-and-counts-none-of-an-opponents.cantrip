@@ -50,7 +50,7 @@ Bot2.Pass
 Bot1.Hand.Island.Play
 Bot1.Battlefield.Island#1.Activate
 Bot1.Hand.Zephyr Sprite.Cast(Spend: U)
-! Bot1.Battlefield.Q, Your Illustrious Host.Activate(Ability: Tap three untapped Faeries you control)
+! Bot1.Battlefield.Q, Your Illustrious Host.Activate(Ability: Tap three untapped Faeries you control; Cost: short)
 
 [Expect]
 Bot1.Battlefield.Count = 10

@@ -60,7 +60,7 @@ Bot1.Battlefield.Temple of Cyclical Time.Activate
 ! Bot1.Battlefield.Temple of Cyclical Time.Activate(Ability: Transform)
 Bot1.Battlefield.Temple of Cyclical Time.Activate
 ? Bot1.Battlefield.Temple of Cyclical Time.Counters.Time = (absent)
-! Bot1.Battlefield.Temple of Cyclical Time.Activate(Ability: Transform)
+! Bot1.Battlefield.Temple of Cyclical Time.Activate(Ability: Transform; Cost: short)
 [T9 Bot1.Upkeep]
 ! Bot1.Battlefield.Temple of Cyclical Time.Activate(Ability: Transform)
 [T9 Bot1.Main1]

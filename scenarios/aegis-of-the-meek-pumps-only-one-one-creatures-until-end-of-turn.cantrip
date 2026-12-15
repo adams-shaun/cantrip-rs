@@ -45,7 +45,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Memnite.Power = 2
 ? Bot1.Battlefield.Memnite.Toughness = 3
 Bot1.Battlefield.Mox Sapphire.Activate
-! Bot1.Battlefield.Aegis of the Meek.Activate(Bot2.Battlefield.Memnite)
+! Bot1.Battlefield.Aegis of the Meek.Activate(Bot2.Battlefield.Memnite; Cost: short)
 [T6 Bot2.Main1]
 ? Bot1.Battlefield.Memnite.Power = 1
 ? Bot1.Battlefield.Memnite.Toughness = 1

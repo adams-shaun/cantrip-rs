@@ -48,7 +48,7 @@ Bot2.Battlefield.Mox Ruby.Activate
 Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Unrooted Ancestor)
 Bot2.Pass
 Bot1.Battlefield.Mox Emerald.Activate
-! Bot1.Battlefield.Unrooted Ancestor.Activate
+! Bot1.Battlefield.Unrooted Ancestor.Activate(Cost: short)
 Bot1.Pass
 Bot2.Pass
 

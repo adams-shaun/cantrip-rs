@@ -19,7 +19,7 @@ Bot1.Hand.Juniper Order Druid.Cast
 ? Bot1.Mana =
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Juniper Order Druid.Activate(Bot1.Battlefield.Island)
+! Bot1.Battlefield.Juniper Order Druid.Activate(Bot1.Battlefield.Island; Cost: short)
 Bot2.Hand.Island.Play
 [T3 Bot1.Main1]
 Bot1.Battlefield.Island.Activate
@@ -27,7 +27,7 @@ Bot1.Battlefield.Island.Activate
 Bot1.Battlefield.Juniper Order Druid.Activate(Bot1.Battlefield.Island)
 ? Bot1.Battlefield.Juniper Order Druid.Tapped = true
 ? Bot1.Mana = {U}
-! Bot1.Battlefield.Juniper Order Druid.Activate(Bot1.Battlefield.Island)
+! Bot1.Battlefield.Juniper Order Druid.Activate(Bot1.Battlefield.Island; Cost: short)
 ? Stack = Juniper Order Druid
 Bot1.Pass
 Bot2.Pass

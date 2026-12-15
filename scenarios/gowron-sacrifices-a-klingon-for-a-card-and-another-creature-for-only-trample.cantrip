@@ -31,12 +31,12 @@ Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Hand.Gowron, Eager for Battle.Cast
 Bot1.Pass
-! Bot1.Battlefield.Gowron, Eager for Battle.Activate
+! Bot1.Battlefield.Gowron, Eager for Battle.Activate(Cost: short)
 Bot2.Hand.Island.Play
 Bot2.Hand.Ornithopter.Cast
 Bot2.Pass
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Gowron, Eager for Battle.Activate
+! Bot1.Battlefield.Gowron, Eager for Battle.Activate(Cost: short)
 Bot1.Hand.Memnite.Cast
 Bot1.Battlefield.Mountain.Activate
 Bot1.Hand.Universal Automaton.Cast

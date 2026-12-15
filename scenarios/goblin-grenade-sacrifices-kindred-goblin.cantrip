@@ -19,7 +19,7 @@ Bot1.Hand.Black Lotus.Cast
 Bot1.Hand.Ornithopter.Cast
 Bot1.Hand.Mountain.Play
 Bot1.Battlefield.Mox Ruby.Activate
-! Bot1.Hand.Goblin Grenade.Cast(Bot2)
+! Bot1.Hand.Goblin Grenade.Cast(Bot2; Cost: short)
 ? Bot1.Hand = Goblin Grenade; Boggart Mischief; Raging Goblin
 ? Bot1.Life = 20
 ? Bot1.Mana = {R}

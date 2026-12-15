@@ -27,7 +27,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Ornithopter.Power = 3
 ? Bot1.Battlefield.Ornithopter.Toughness = 5
-! Bot1.Battlefield.Sorceress Queen.Activate(Bot1.Battlefield.Ornithopter)
+! Bot1.Battlefield.Sorceress Queen.Activate(Bot1.Battlefield.Ornithopter; Cost: short)
 [T4 Bot2.Main1]
 
 [Expect]

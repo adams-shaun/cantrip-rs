@@ -54,7 +54,7 @@ Bot2.Hand.Lightning Bolt.Cast(Bot1)
 ? Bot1.Battlefield.Memnite.Damage = 0
 ? Bot2.Battlefield.Memnite.Damage = 0
 [T5 Bot1.Main1]
-! Bot1.Battlefield.Sunstone.Activate
+! Bot1.Battlefield.Sunstone.Activate(Cost: short)
 [T5 Bot1.DeclareAttackers]
 Bot1.Attack(Memnite > Bot2)
 Bot2.Block(Memnite > Memnite)

@@ -52,7 +52,7 @@ Bot2.Pass
 [T5 Bot1.DeclareAttackers]
 Bot1.Attack(Lathril, Blade of the Elves > Bot2)
 [T5 Bot1.Main2]
-! Bot1.Battlefield.Lathril, Blade of the Elves.Activate
+! Bot1.Battlefield.Lathril, Blade of the Elves.Activate(Cost: short)
 [T7 Bot1.Main1]
 Bot1.Battlefield.Lathril, Blade of the Elves.Activate
 Bot1.Pass

@@ -19,7 +19,12 @@ Bot1.Battlefield.Plains.Activate
 Bot1.Hand.Chromatic Star.Cast
 [T3 Bot1.Main1]
 Bot1.Hand.Plains.Play
-! Bot1.Hand.Monastery Mentor.Cast(Mana: short)
+Bot1.Hand.Monastery Mentor.Cast
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Plains.Activate
+Bot1.Battlefield.Chromatic Star.Activate(Color: White)
+! Bot1.PayCost(Mana: short)
+Bot1.Cancel
 
 [Expect]
 Turn = 3

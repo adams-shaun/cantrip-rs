@@ -34,7 +34,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Icy Manipulator.Tapped = true
 Bot1.Hand.Island.Play
 Bot1.Battlefield.Island.Activate
-! Bot1.Battlefield.Icy Manipulator.Activate(Bot1.Battlefield.Ornithopter)
+! Bot1.Battlefield.Icy Manipulator.Activate(Bot1.Battlefield.Ornithopter; Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Island.Play
 Bot2.Hand.Black Lotus.Cast

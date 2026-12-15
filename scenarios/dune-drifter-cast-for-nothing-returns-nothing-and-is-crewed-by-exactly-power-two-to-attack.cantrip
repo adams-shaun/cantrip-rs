@@ -29,7 +29,7 @@ Bot1.Battlefield.Island#1.Activate
 Bot1.Hand.Zephyr Sprite.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Dune Drifter.Activate(Ability: Crew)
+! Bot1.Battlefield.Dune Drifter.Activate(Ability: Crew; Cost: short)
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Hand.Savannah Lions.Cast
 Bot1.Pass

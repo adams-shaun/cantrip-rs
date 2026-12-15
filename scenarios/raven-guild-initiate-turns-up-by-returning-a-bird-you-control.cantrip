@@ -40,7 +40,7 @@ Bot2.Battlefield.Island.Activate
 Bot2.Pass
 [T3 Bot1.Main1]
 ? Bot2.Battlefield.Aven Envoy.Power = 0
-! Bot1.Battlefield.#1.Activate(Ability: morph cost)
+! Bot1.Battlefield.#1.Activate(Ability: morph cost; Cost: short)
 Bot1.Hand.Island.Play
 Bot1.Hand.Aven Envoy.Cast
 Bot1.Battlefield.Island.Activate

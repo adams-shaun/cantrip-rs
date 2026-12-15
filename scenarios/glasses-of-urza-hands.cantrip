@@ -19,7 +19,7 @@ Bot1.Pass
 Bot2.Pass
 ! Bot1.Battlefield.Glasses of Urza.Activate(Bot1.Battlefield.Island)
 Bot1.Battlefield.Glasses of Urza.Activate(Bot2)
-! Bot1.Battlefield.Glasses of Urza.Activate(Bot2)
+! Bot1.Battlefield.Glasses of Urza.Activate(Bot2; Cost: short)
 [T3 Bot1.Main1]
 ? Bot1.Looked.Count = 7
 Bot1.Battlefield.Glasses of Urza.Activate(Bot1)

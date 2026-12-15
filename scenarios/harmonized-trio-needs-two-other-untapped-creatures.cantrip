@@ -20,13 +20,13 @@ Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Hand.Harmonized Trio.Cast
 Bot1.Hand.Ornithopter.Cast
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Harmonized Trio.Activate
+! Bot1.Battlefield.Harmonized Trio.Activate(Cost: short)
 Bot1.Hand.Ornithopter.Cast
 [T3 Bot1.DeclareAttackers]
 Bot1.Attack(Ornithopter#1 > Bot2)
 [T3 Bot1.Main2]
 ? Bot1.Battlefield.Ornithopter#1.Tapped = true
-! Bot1.Battlefield.Harmonized Trio.Activate
+! Bot1.Battlefield.Harmonized Trio.Activate(Cost: short)
 
 [Expect]
 Bot1.Battlefield.Harmonized Trio.Prepared = (absent)

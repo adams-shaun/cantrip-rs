@@ -25,7 +25,7 @@ Bot2.Hand.Dependable Quinjet.Cast
 Bot2.Pass
 Bot1.Pass
 [T3 Bot1.Main1]
-! Bot1.Hand.Hellish Sideswipe.Cast(Bot2.Battlefield.Dependable Quinjet)
+! Bot1.Hand.Hellish Sideswipe.Cast(Bot2.Battlefield.Dependable Quinjet; Cost: short)
 Bot1.Hand.Ornithopter.Cast
 Bot1.Pass
 Bot2.Pass

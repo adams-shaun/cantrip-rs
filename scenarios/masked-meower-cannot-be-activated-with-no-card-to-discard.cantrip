@@ -26,7 +26,7 @@ Bot1.Hand.Masked Meower.Cast
 Bot1.Battlefield.Mountain.Activate
 Bot1.Pass
 ? Bot1.Hand.Count = 0
-! Bot1.Battlefield.Masked Meower.Activate
+! Bot1.Battlefield.Masked Meower.Activate(Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Masked Meower.Activate
 Bot1.Choose(Plains)

@@ -20,7 +20,7 @@ Swamp x13
 Bot2.Hand.Swamp.Play
 Bot2.Battlefield.Swamp.Activate
 Bot2.Hand.Duress.Cast(Bot1)
-! Bot1.Hand.Force of Will.Cast(Duress; Ability: exile a blue card)
+! Bot1.Hand.Force of Will.Cast(Duress; Ability: exile a blue card; Cost: short)
 Bot1.Pass
 Bot2.Choose(Lightning Bolt)
 

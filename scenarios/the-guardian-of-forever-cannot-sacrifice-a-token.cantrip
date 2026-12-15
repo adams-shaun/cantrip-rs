@@ -32,7 +32,7 @@ Bot1.Hand.Lingering Souls.Cast
 Bot1.Battlefield.Black Lotus.Activate(Color: White)
 Bot1.Battlefield.Mox Pearl.Activate
 ? Bot1.Mana = {W}{W}{W}{W}
-! Bot1.Battlefield.The Guardian of Forever.Activate
+! Bot1.Battlefield.The Guardian of Forever.Activate(Cost: short)
 
 [Expect]
 Turn = 3

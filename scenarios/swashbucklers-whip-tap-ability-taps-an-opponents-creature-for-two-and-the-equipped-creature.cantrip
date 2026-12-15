@@ -48,7 +48,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Memnite.Tapped = true
 Bot1.Battlefield.Mox Ruby.Activate
 ? Bot1.Battlefield.Memnite.Tapped = true
-! Bot1.Battlefield.Memnite.Activate(Ability: Tap target; Bot2.Battlefield.Memnite)
+! Bot1.Battlefield.Memnite.Activate(Ability: Tap target; Bot2.Battlefield.Memnite; Cost: short)
 
 [Expect]
 Bot2.Battlefield.Memnite.Tapped = false

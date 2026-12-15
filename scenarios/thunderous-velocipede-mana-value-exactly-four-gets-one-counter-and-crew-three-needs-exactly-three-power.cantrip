@@ -26,7 +26,7 @@ Bot2.Pass
 Bot1.Hand.Memnite.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Thunderous Velocipede.Activate(Ability: Crew)
+! Bot1.Battlefield.Thunderous Velocipede.Activate(Ability: Crew; Cost: short)
 Bot1.Battlefield.Black Lotus.Activate(Color: Green)
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Hand.Kessig Recluse.Cast

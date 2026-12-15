@@ -36,7 +36,14 @@ Bot1.Hand.Krark-Clan Ironworks.Cast
 Bot1.Pass
 Bot2.Pass
 [T5 Bot1.Main1]
-! Bot1.Hand.Rust Goliath.Cast(Mana: short)
+Bot1.Hand.Rust Goliath.Cast
+Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Pinnacle Starcage)
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Sol Ring)
+Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Krark-Clan Ironworks)
+Bot1.Battlefield.Plains.Activate
+! Bot1.PayCost(Mana: short)
+Bot1.Cancel
 Bot1.Hand.Colossus of Sardia.Cast
 Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Pinnacle Starcage)
 Bot1.Battlefield.Sol Ring.Activate

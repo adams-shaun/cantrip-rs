@@ -30,7 +30,7 @@ Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Hand.Phyrexian Soulgorger.Cast
 ? Bot1.Mana =
-! Bot1.Battlefield.Karplusan Giant.Activate
+! Bot1.Battlefield.Karplusan Giant.Activate(Cost: short)
 Bot1.Hand.Snow-Covered Forest.Play
 Bot1.Battlefield.Karplusan Giant.Activate
 ! Bot1.Choose(Bot2.Battlefield.Snow-Covered Plains)
@@ -42,7 +42,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Karplusan Giant.Power = 4
 ? Bot1.Battlefield.Karplusan Giant.Toughness = 4
-! Bot1.Battlefield.Karplusan Giant.Activate
+! Bot1.Battlefield.Karplusan Giant.Activate(Cost: short)
 [T4 Bot2.Main1]
 ? Bot1.Battlefield.Karplusan Giant.Power = 3
 ? Bot1.Battlefield.Karplusan Giant.Toughness = 3

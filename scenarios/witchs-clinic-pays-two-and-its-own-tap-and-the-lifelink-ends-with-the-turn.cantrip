@@ -38,7 +38,7 @@ Bot2.Pass
 ! Bot1.Battlefield.Witch's Clinic.Activate(Bot1.Battlefield.Raging Goblin; Ability: {2}; Mana: short)
 Bot1.Battlefield.Witch's Clinic.Activate(Ability: Add)
 ? Bot1.Mana = {W}{C}
-! Bot1.Battlefield.Witch's Clinic.Activate(Bot1.Battlefield.Raging Goblin; Ability: {2})
+! Bot1.Battlefield.Witch's Clinic.Activate(Bot1.Battlefield.Raging Goblin; Ability: {2}; Cost: short)
 Bot1.Attack(Raging Goblin > Bot2)
 [T2 Bot2.Main1]
 ? Bot1.Life = 40

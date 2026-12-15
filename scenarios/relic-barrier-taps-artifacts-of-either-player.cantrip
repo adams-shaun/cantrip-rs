@@ -24,7 +24,7 @@ Bot2.Pass
 Bot1.Battlefield.Relic Barrier.Activate(Bot1.Battlefield.Mox Ruby)
 ? Bot1.Battlefield.Relic Barrier.Tapped = true
 ? Bot1.Mana =
-! Bot1.Battlefield.Relic Barrier.Activate(Bot1.Battlefield.Mox Ruby)
+! Bot1.Battlefield.Relic Barrier.Activate(Bot1.Battlefield.Mox Ruby; Cost: short)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Mox Ruby.Tapped = true

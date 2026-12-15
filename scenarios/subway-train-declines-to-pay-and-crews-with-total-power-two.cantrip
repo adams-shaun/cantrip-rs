@@ -37,7 +37,7 @@ Bot1.Hand.Zephyr Sprite.Cast
 Bot1.Pass
 Bot2.Pass
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Subway Train.Activate(Ability: Crew)
+! Bot1.Battlefield.Subway Train.Activate(Ability: Crew; Cost: short)
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Hand.Zephyr Sprite.Cast

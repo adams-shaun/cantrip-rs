@@ -35,7 +35,7 @@ Bot1.Pass
 Bot2.Battlefield.Mox Ruby.Activate
 Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Mutant Token)
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Turtle Blimp.Activate(Ability: Crew 2)
+! Bot1.Battlefield.Turtle Blimp.Activate(Ability: Crew 2; Cost: short)
 
 [Expect]
 Bot1.Battlefield.Turtle Blimp.Types = Artifact

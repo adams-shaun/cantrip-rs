@@ -13,7 +13,7 @@ Island x16
 [Actions]
 Bot1.Hand.Silent Clearing.Play
 Bot1.Battlefield.Silent Clearing.Activate(Ability: Add; Color: White)
-! Bot1.Battlefield.Silent Clearing.Activate(Ability: Sacrifice)
+! Bot1.Battlefield.Silent Clearing.Activate(Ability: Sacrifice; Cost: short)
 [T3 Bot1.Main1]
 Bot1.Hand.Island.Play
 Bot1.Battlefield.Island.Activate

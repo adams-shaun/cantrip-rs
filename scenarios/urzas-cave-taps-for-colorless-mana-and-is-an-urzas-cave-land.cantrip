@@ -19,7 +19,7 @@ Bot1.Hand.Sol Ring.Cast
 ? Bot1.Mana =
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Urza's Cave.Activate(Ability: Search)
+! Bot1.Battlefield.Urza's Cave.Activate(Ability: Search; Cost: short)
 
 [Expect]
 Turn = 1

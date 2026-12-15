@@ -24,7 +24,7 @@ Bot1.Hand.Black Lotus.Cast
 Bot1.Battlefield.Black Lotus.Activate(Color: Black)
 Bot1.Hand.The Soul Stone.Cast
 Bot1.Pass
-! Bot1.Battlefield.The Soul Stone.Activate(Ability: Harness)
+! Bot1.Battlefield.The Soul Stone.Activate(Ability: Harness; Cost: short)
 Bot1.Hand.Ornithopter.Cast
 Bot1.Battlefield.The Soul Stone.Activate(Ability: Harness)
 

@@ -21,7 +21,7 @@ Bot1.Battlefield.Mountain.Activate
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Hand.Goblin Bombardment.Cast
 Bot1.Pass
-! Bot1.Battlefield.Goblin Bombardment.Activate(Bot2)
+! Bot1.Battlefield.Goblin Bombardment.Activate(Bot2; Cost: short)
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Hand.Elvish Mystic.Cast
 Bot1.Pass

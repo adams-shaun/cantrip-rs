@@ -2,14 +2,14 @@
 # whether a cost can be paid is tried by the player, never decided by the engine before. Lightning Helix ({R}{W}) with only
 # Mox Ruby to pay is offered and looks unpayable (`Mana: short`); Bot1 tries it, taps the Mox in the window for mana
 # abilities (CR 601.2g), finds the payment can't be finished (CR 601.2h) and cancels, and the game is taken back to before
-# the cast (CR 734.1): the Helix in hand, the Mox untapped, the pool empty, Bot2 untouched. Fireball with X announced as 3
+# the cast (CR 734.1): the Helix in hand, the Mox untapped, the pool empty, Bot2 untouched. Earthquake with X announced as 3
 # (CR 107.3a, 601.2b: X may be announced as any number) is tried and cancelled the same way, and then cast with X 0 for
-# what the Mox pays, which shows the Mox was given back whole.
+# what the Mox pays ({R}, X 0), which shows the Mox was given back whole.
 
 [Bot1 Deck]
 Mox Ruby
 Lightning Helix
-Fireball
+Earthquake
 Island
 Island
 Island
@@ -21,22 +21,24 @@ Island x20
 
 [Actions]
 Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot2.Pass
 ! Bot1.Hand.Lightning Helix.Cast(Bot2; Mana: short)
-Bot1.Hand.Lightning Helix.Cast(Bot2)
+Bot1.Hand.Lightning Helix.Cast(Bot2; Mana: short)
 Bot1.Battlefield.Mox Ruby.Activate
 ! Bot1.PayCost(Mana: short)
 Bot1.Cancel
 ? Bot1.Battlefield.Mox Ruby.Tapped = false
 ? Bot1.Mana =
 ? Stack.Count = 0
-Bot1.Hand.Fireball.Cast(Bot2; X: 3)
+Bot1.Hand.Earthquake.Cast(X: 3)
 Bot1.Choose(Confirm X)
 Bot1.Battlefield.Mox Ruby.Activate
 ! Bot1.PayCost(Mana: short)
 Bot1.Cancel
 ? Bot1.Battlefield.Mox Ruby.Tapped = false
 ? Bot1.Mana =
-Bot1.Hand.Fireball.Cast(Bot2; X: 0)
+Bot1.Hand.Earthquake.Cast(X: 0)
 Bot1.Choose(Confirm X)
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Pass
@@ -45,5 +47,5 @@ Bot2.Pass
 [Expect]
 Bot2.Life = 20
 Bot1.Battlefield.Mox Ruby.Tapped = true
-Bot1.Graveyard = Fireball
+Bot1.Graveyard = Earthquake
 Bot1.Hand.Count = 5

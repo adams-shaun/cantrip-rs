@@ -46,7 +46,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Iron Spider, Stark Upgrade.Counters.PlusOnePlusOne = 1
 Bot1.Battlefield.Plains.Activate
 Bot1.Battlefield.Mox Emerald.Activate
-! Bot1.Battlefield.Iron Spider, Stark Upgrade.Activate(Ability: Remove)
+! Bot1.Battlefield.Iron Spider, Stark Upgrade.Activate(Ability: Remove; Cost: short)
 
 [Expect]
 Bot1.Battlefield.Iron Spider, Stark Upgrade.Counters.PlusOnePlusOne = 1

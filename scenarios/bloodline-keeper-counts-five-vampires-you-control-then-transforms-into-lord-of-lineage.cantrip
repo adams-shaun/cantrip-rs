@@ -54,7 +54,7 @@ Bot1.Hand.Vampire of the Dire Moon.Cast
 ? Bot1.Mana =
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Bloodline Keeper.Activate(Ability: Create a 2/2)
+! Bot1.Battlefield.Bloodline Keeper.Activate(Ability: Create a 2/2; Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Mox Jet.Cast
 Bot2.Pass
@@ -85,7 +85,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Vampire Token.Types = Creature
 ? Bot1.Battlefield.Vampire Token.Keywords = Flying
 ? Bot2.Battlefield.Vampire Token = (absent)
-! Bot1.Battlefield.Bloodline Keeper.Activate(Ability: Create a 2/2)
+! Bot1.Battlefield.Bloodline Keeper.Activate(Ability: Create a 2/2; Cost: short)
 Bot1.Battlefield.Bloodline Keeper.Activate(Ability: Transform)
 ? Bot1.Mana =
 Bot1.Pass

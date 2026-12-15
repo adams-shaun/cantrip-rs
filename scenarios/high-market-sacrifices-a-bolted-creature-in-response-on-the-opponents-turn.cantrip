@@ -37,7 +37,7 @@ Bot2.Pass
 [T3 Bot1.Main1]
 Bot1.Battlefield.High Market.Activate(Ability: Add)
 ? Bot1.Mana = {C}
-! Bot1.Battlefield.High Market.Activate(Ability: Sacrifice)
+! Bot1.Battlefield.High Market.Activate(Ability: Sacrifice; Cost: short)
 
 [Expect]
 Bot1.Life = 21

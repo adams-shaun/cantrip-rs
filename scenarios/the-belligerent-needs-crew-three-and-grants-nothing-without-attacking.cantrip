@@ -31,7 +31,7 @@ Bot1.Hand.The Belligerent.Cast
 Bot1.Pass
 Bot2.Pass
 [T3 Bot1.Main1]
-! Bot1.Battlefield.The Belligerent.Activate(Ability: Crew)
+! Bot1.Battlefield.The Belligerent.Activate(Ability: Crew; Cost: short)
 Bot1.Battlefield.Mox Ruby.Activate
 ! Bot1.Library.Lightning Bolt.Cast(Bot2)
 ? Bot1.MayLookAtLibraryTop = (absent)

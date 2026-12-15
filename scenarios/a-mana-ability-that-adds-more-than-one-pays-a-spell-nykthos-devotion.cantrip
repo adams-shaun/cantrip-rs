@@ -29,7 +29,7 @@ Bot2.Pass
 Bot1.Hand.Nykthos, Shrine to Nyx.Play
 [T3 Bot1.Main1]
 Bot1.Hand.Swamp.Play
-Bot1.Hand.Juggernaut.Cast
+Bot1.Hand.Juggernaut.Cast(Looks: unpayable)
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Swamp.Activate
 Bot1.Battlefield.Nykthos, Shrine to Nyx.Activate(Ability: {2}, {T}; Color: Black)

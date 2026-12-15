@@ -40,7 +40,7 @@ Bot1.Battlefield.Forest#2.Activate
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Battlefield.Mox Emerald#2.Activate
 ? Bot1.Mana = {G}{G}{G}{G}
-! Bot1.Graveyard.Adversary by Algorithm.Cast(Ability: Beam me up)
+! Bot1.Graveyard.Adversary by Algorithm.Cast(Ability: Beam me up; Cost: short)
 Bot1.Pass
 
 [Expect]

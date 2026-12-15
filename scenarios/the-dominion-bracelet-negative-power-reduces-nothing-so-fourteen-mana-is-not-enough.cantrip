@@ -64,7 +64,19 @@ Bot1.Pass
 
 [T11 Bot1.Main2]
 ? Bot1.Battlefield.Grizzly Bears.Power = -1
-! Bot1.Battlefield.Grizzly Bears.Activate(Mana: short)
+Bot1.Battlefield.Grizzly Bears.Activate(Bot2)
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Battlefield.Sol Ring.Activate
+Bot1.Battlefield.Mana Vault.Activate
+# Every source activated, {1} is still owed: the payment can't be finished, and is cancelled.
+! Bot1.PayCost(Mana: short)
+Bot1.Cancel
 
 [Expect]
 Bot1.Battlefield.The Dominion Bracelet.AttachedTo = Grizzly Bears

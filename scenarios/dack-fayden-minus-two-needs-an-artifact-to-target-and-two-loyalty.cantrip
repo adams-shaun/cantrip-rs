@@ -24,7 +24,7 @@ Bot1.Battlefield.Black Lotus.Activate(Color: Red)
 Bot1.Battlefield.Volcanic Island.Activate(Ability: Add {U})
 Bot1.Hand.Dack Fayden.Cast
 Bot1.Pass
-! Bot1.Battlefield.Dack Fayden.Activate(Ability: Gain control)
+! Bot1.Battlefield.Dack Fayden.Activate(Ability: Gain control; Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Island.Play
 Bot2.Battlefield.Island.Activate
@@ -43,7 +43,7 @@ Bot2.Pass
 Bot1.Pass
 [T5 Bot1.Main1]
 ? Bot1.Battlefield.Sol Ring.Types = Artifact
-! Bot1.Battlefield.Dack Fayden.Activate(Ability: Gain control)
+! Bot1.Battlefield.Dack Fayden.Activate(Ability: Gain control; Cost: short)
 Bot1.Battlefield.Dack Fayden.Activate(Bot1; Ability: draws two)
 Bot1.Choose(Island; Island)
 [T5 Bot1.Main2]

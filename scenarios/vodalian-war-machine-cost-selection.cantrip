@@ -40,8 +40,8 @@ Bot1.Choose(Merfolk of the Pearl Trident)
 ? Bot1.Battlefield.Merfolk of the Pearl Trident.Tapped = true
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Vodalian War Machine.Activate(Ability: gets +2/+1)
-! Bot1.Battlefield.Vodalian War Machine.Activate(Ability: can attack)
+! Bot1.Battlefield.Vodalian War Machine.Activate(Ability: gets +2/+1; Cost: short)
+! Bot1.Battlefield.Vodalian War Machine.Activate(Ability: can attack; Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Vodalian War Machine.Activate(Ability: gets +2/+1)
 ! Bot1.Choose(Triton Shorethief)

@@ -45,7 +45,7 @@ Bot2.Pass
 ? Bot2.Battlefield.Savannah Lions.Power = 0
 ? Bot2.Battlefield.Savannah Lions.Toughness = 1
 ? Bot1.Battlefield.Singing Tree.Tapped = true
-! Bot1.Battlefield.Singing Tree.Activate(Bot2.Battlefield.Savannah Lions)
+! Bot1.Battlefield.Singing Tree.Activate(Bot2.Battlefield.Savannah Lions; Cost: short)
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Hand.Giant Growth.Cast(Bot2.Battlefield.Savannah Lions)
 Bot1.Pass

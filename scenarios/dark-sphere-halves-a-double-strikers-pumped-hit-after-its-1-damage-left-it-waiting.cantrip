@@ -46,7 +46,7 @@ Bot2.Hand.Fencing Ace.Cast
 Bot2.Pass
 Bot1.Pass
 [T2 Bot2.End]
-! Bot1.Battlefield.Dark Sphere#2.Activate
+! Bot1.Battlefield.Dark Sphere#2.Activate(Cost: short)
 Bot1.Battlefield.Dark Sphere#1.Activate
 ? Bot1.Graveyard = Dark Sphere
 ? Bot1.Battlefield.Dark Sphere.Tapped = true

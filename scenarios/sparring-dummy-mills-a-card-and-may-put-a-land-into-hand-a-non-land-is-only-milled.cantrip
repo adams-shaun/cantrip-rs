@@ -37,7 +37,7 @@ Bot2.Pass
 Bot1.Choose(Island)
 ? Bot1.Graveyard.Count = 0
 ? Bot1.Hand = Island; Memnite; Ornithopter; Ornithopter; Ornithopter
-! Bot1.Battlefield.Sparring Dummy.Activate
+! Bot1.Battlefield.Sparring Dummy.Activate(Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Sparring Dummy.Activate
 Bot1.Pass

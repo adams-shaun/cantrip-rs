@@ -34,7 +34,7 @@ Bot1.Hand.Black Lotus.Cast
 Bot1.Battlefield.Black Lotus.Activate(Color: Green)
 ? Bot1.Graveyard.Count = 3
 ? Bot1.Hand = Island; Island
-! Bot1.Graveyard.Uro, Titan of Nature's Wrath.Cast(Ability: Escape)
+! Bot1.Graveyard.Uro, Titan of Nature's Wrath.Cast(Ability: Escape; Cost: short)
 Bot1.Battlefield.Lion's Eye Diamond.Activate(Color: Blue)
 ? Bot1.Graveyard.Count = 6
 ? Bot1.Mana = {U}{U}{U}{G}{G}{G}

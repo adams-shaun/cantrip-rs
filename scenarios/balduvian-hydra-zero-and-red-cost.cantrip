@@ -20,7 +20,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Balduvian Hydra.Power = 0
 ? Bot1.Battlefield.Balduvian Hydra.Toughness = 1
-! Bot1.Battlefield.Balduvian Hydra.Activate(Ability: Remove)
+! Bot1.Battlefield.Balduvian Hydra.Activate(Ability: Remove; Cost: short)
 [T3 Bot1.Upkeep]
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Gleemox.Activate(Color: Red)

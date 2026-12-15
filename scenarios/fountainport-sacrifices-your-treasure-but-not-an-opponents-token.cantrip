@@ -38,7 +38,7 @@ Bot1.Battlefield.Fountainport.Activate(Ability: Sacrifice a token)
 Bot1.Hand.Mountain.Play
 Bot1.Battlefield.Mountain.Activate
 Bot1.Battlefield.Mountain#2.Activate
-! Bot1.Battlefield.Fountainport.Activate(Ability: Sacrifice a token)
+! Bot1.Battlefield.Fountainport.Activate(Ability: Sacrifice a token; Cost: short)
 
 [Expect]
 Bot2.Battlefield = Treasure Token

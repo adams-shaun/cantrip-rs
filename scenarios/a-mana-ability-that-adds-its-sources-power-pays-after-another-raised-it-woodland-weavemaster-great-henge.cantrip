@@ -42,7 +42,7 @@ Bot1.Hand.The Great Henge.Cast
 Bot1.Pass
 Bot2.Pass
 [T3 Bot1.Main1]
-Bot1.Hand.Norwood Archers.Cast
+Bot1.Hand.Norwood Archers.Cast(Looks: unpayable)
 Bot1.Battlefield.The Great Henge.Activate
 Bot1.Battlefield.Woodland Weavemaster.Activate(Color: Green)
 Bot1.Pass

@@ -54,7 +54,7 @@ Bot1.Target(Bot1.Battlefield.Flametongue Kavu)
 ? Bot1.Mana =
 ? Bot1.Battlefield.Strionic Resonator.Tapped = true
 ? Stack.Count = 2
-! Bot1.Battlefield.Strionic Resonator.Activate(Stack.Flametongue Kavu)
+! Bot1.Battlefield.Strionic Resonator.Activate(Stack.Flametongue Kavu; Cost: short)
 Bot1.Pass
 Bot2.Pass
 Bot1.Pass

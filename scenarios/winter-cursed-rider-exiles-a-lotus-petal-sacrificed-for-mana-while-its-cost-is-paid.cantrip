@@ -41,8 +41,12 @@ Bot1.Hand.Island.Play
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Island.Activate
+# X 3 may be announced, but two artifact cards are all there could be: the attempt is taken back, the Petal with it.
+Bot1.Battlefield.Winter, Cursed Rider.Activate(Ability: Exhaust; X: 3)
+Bot1.Battlefield.Lotus Petal.Activate(Color: Black)
+? Bot1.Graveyard = Mishra's Bauble
+? Stack.Count = 0
 Bot1.Battlefield.Winter, Cursed Rider.Activate(Ability: Exhaust; X: 2)
-! Bot1.Battlefield.Winter, Cursed Rider.Activate(Ability: Exhaust; X: 3)
 Bot1.Battlefield.Lotus Petal.Activate(Color: Black)
 Bot1.Choose(Mishra's Bauble; Lotus Petal)
 ? Bot1.Mana =

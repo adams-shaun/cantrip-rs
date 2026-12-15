@@ -29,7 +29,7 @@ Bot1.Pass
 Bot2.Pass
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Hurr Jackal.Activate(Bot1.Battlefield.Drudge Skeletons)
+! Bot1.Battlefield.Hurr Jackal.Activate(Bot1.Battlefield.Drudge Skeletons; Cost: short)
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Hand.Shock.Cast(Bot1.Battlefield.Drudge Skeletons)
 [T3 Bot1.Main2]

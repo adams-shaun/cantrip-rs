@@ -45,7 +45,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Hand.Count = 2
 ? Bot1.Life = 20
-! Bot1.Graveyard.Cling to Dust.Cast(Ability: Escape)
+! Bot1.Graveyard.Cling to Dust.Cast(Ability: Escape; Cost: short)
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Hand.Lightning Bolt.Cast(Bot2)
 Bot1.Pass

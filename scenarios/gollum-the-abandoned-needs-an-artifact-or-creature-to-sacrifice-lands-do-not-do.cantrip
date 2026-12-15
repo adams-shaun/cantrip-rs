@@ -40,7 +40,7 @@ Bot2.Hand.Dismember.Cast(Gollum the Abandoned)
 Bot2.Modes()
 [T3 Bot1.Main1]
 Bot1.Hand.Swamp.Play
-! Bot1.Graveyard.Gollum the Abandoned.Activate
+! Bot1.Graveyard.Gollum the Abandoned.Activate(Cost: short)
 Bot1.Hand.Ornithopter.Cast
 Bot1.Graveyard.Gollum the Abandoned.Activate
 Bot1.Battlefield.Swamp.Activate

@@ -25,7 +25,7 @@ Bot1.Hand.Goblin Digging Team.Cast
 ? Bot1.Mana =
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Goblin Digging Team.Activate(Bot1.Battlefield.Wall of Wood)
+! Bot1.Battlefield.Goblin Digging Team.Activate(Bot1.Battlefield.Wall of Wood; Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Mox Emerald.Cast
 Bot2.Pass

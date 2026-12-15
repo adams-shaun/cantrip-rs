@@ -25,7 +25,7 @@ Bot2.Hand.Ornithopter.Cast
 Bot1.Battlefield.Radjan Spirit.Activate(Bot2.Battlefield.Ornithopter)
 ? Bot1.Battlefield.Radjan Spirit.Tapped = true
 ? Bot1.Mana =
-! Bot1.Battlefield.Radjan Spirit.Activate(Bot2.Battlefield.Ornithopter)
+! Bot1.Battlefield.Radjan Spirit.Activate(Bot2.Battlefield.Ornithopter; Cost: short)
 Bot1.Pass
 Bot2.Pass
 ? Bot2.Battlefield.Ornithopter.Keywords = (absent)

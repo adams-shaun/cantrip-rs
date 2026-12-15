@@ -22,7 +22,7 @@ Bot2.Pass
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Sapphire.Activate
-! Bot1.Hand.Duty Beyond Death.Cast
+! Bot1.Hand.Duty Beyond Death.Cast(Cost: short)
 Bot1.Hand.Memnite.Cast
 Bot1.Hand.Duty Beyond Death.Cast
 Bot1.Pass

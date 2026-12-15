@@ -23,7 +23,7 @@ Bot1.Hand.Show and Tell.Cast
 Bot1.Choose(Primal Prayers)
 Bot1.Pass
 Bot2.Pass
-! Bot1.Hand.Abhorrent Oculus.Cast(Ability: Pay {E})
+! Bot1.Hand.Abhorrent Oculus.Cast(Ability: Pay {E}; Cost: short)
 Bot1.Hand.Walking Ballista.Cast
 Bot1.Pass
 Bot2.Pass

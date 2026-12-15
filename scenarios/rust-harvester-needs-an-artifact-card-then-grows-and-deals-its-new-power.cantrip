@@ -33,7 +33,7 @@ Bot2.Pass
 [T3 Bot1.Main1]
 ? Bot1.Graveyard = Lightning Bolt
 ? Bot1.Battlefield.Rust Harvester.Keywords = Menace
-! Bot1.Battlefield.Rust Harvester.Activate
+! Bot1.Battlefield.Rust Harvester.Activate(Cost: short)
 Bot1.Hand.Mishra's Bauble.Cast
 Bot1.Pass
 Bot2.Pass

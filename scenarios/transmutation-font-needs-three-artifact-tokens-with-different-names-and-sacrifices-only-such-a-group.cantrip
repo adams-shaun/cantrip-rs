@@ -45,7 +45,7 @@ Bot2.Pass
 Bot1.Modes(Clue)
 [T7 Bot1.Main1]
 ? Bot1.Battlefield = Mox Emerald; Mox Jet; Mox Pearl; Mox Ruby; Mox Sapphire; Transmutation Font; Blood Token; Blood Token; Clue Token
-! Bot1.Battlefield.Transmutation Font.Activate(Ability: Sacrifice three)
+! Bot1.Battlefield.Transmutation Font.Activate(Ability: Sacrifice three; Cost: short)
 Bot1.Battlefield.Transmutation Font.Activate(Ability: Create your choice)
 Bot1.Pass
 Bot2.Pass

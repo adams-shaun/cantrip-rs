@@ -32,7 +32,7 @@ Bot1.Hand.Mons's Goblin Raiders.Cast
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Mons's Goblin Raiders.Power = 1
-! Bot1.Battlefield.Bridled Bighorn.Activate
+! Bot1.Battlefield.Bridled Bighorn.Activate(Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Hand.Savannah Lions.Cast

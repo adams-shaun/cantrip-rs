@@ -34,7 +34,7 @@ Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Shorikai, Genesis Engine.Activate(Ability: Draw two cards)
 Bot1.Choose(Island)
 Bot1.Pass
-! Bot1.Battlefield.Shorikai, Genesis Engine.Activate(Ability: Draw two cards)
+! Bot1.Battlefield.Shorikai, Genesis Engine.Activate(Ability: Draw two cards; Cost: short)
 [T1 Bot1.Main2]
 
 [Expect]

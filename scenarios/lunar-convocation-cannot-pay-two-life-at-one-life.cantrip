@@ -35,7 +35,7 @@ Bot1.Battlefield.Lunar Convocation.Activate
 Bot1.Battlefield.Mox Jet#2.Activate
 Bot1.Battlefield.Mox Jet#3.Activate
 Bot1.Pass
-! Bot1.Battlefield.Lunar Convocation.Activate
+! Bot1.Battlefield.Lunar Convocation.Activate(Cost: short)
 [T1 Bot1.Main2]
 
 [Expect]

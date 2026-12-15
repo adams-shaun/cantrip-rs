@@ -54,7 +54,7 @@ Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
 ? Bot1.Mana = {U}{B}{R}
 ? Bot1.Hand.Count = 0
-! Bot1.Battlefield.War Room.Activate(Ability: {3})
+! Bot1.Battlefield.War Room.Activate(Ability: {3}; Cost: short)
 ? Bot1.Mana = {U}{B}{R}
 ? Bot1.Life = 40
 

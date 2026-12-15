@@ -36,7 +36,7 @@ Bot1.Library.Ornithopter.Cast
 Bot1.Library.Ornithopter.Cast
 Bot1.Library.Swamp.Play
 Bot1.Pass
-! Bot1.Battlefield.Bolas's Citadel.Activate
+! Bot1.Battlefield.Bolas's Citadel.Activate(Cost: short)
 Bot1.Library.Ornithopter.Cast
 Bot1.Battlefield.Bolas's Citadel.Activate
 [Bot1.Main2]

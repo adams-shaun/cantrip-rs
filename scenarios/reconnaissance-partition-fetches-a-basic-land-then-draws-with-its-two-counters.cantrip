@@ -45,7 +45,7 @@ Bot1.Modes(Draw a card)
 ? Bot1.Hand.Count = 6
 ? Bot1.Battlefield.Reconnaissance Partition.Counters.Charge = (absent)
 [T7 Bot1.Main1]
-! Bot1.Battlefield.Reconnaissance Partition.Activate
+! Bot1.Battlefield.Reconnaissance Partition.Activate(Cost: short)
 
 [Expect]
 Bot1.Battlefield.Reconnaissance Partition.Counters.Charge = (absent)

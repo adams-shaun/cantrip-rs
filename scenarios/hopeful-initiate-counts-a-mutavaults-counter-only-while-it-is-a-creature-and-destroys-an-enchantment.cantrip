@@ -48,7 +48,7 @@ Bot1.Attack(Hopeful Initiate > Bot2; Mutavault > Bot2)
 Bot1.Hand.Plains.Play
 ? Bot1.Battlefield.Mutavault.Counters.PlusOnePlusOne = 1
 ? Bot1.Battlefield.Hopeful Initiate.Counters.PlusOnePlusOne = 1
-! Bot1.Battlefield.Hopeful Initiate.Activate(Bot2.Battlefield.Weaponize the Monsters)
+! Bot1.Battlefield.Hopeful Initiate.Activate(Bot2.Battlefield.Weaponize the Monsters; Cost: short)
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mutavault.Activate(Ability: becomes)
 Bot1.Pass

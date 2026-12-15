@@ -29,7 +29,7 @@ Bot2.Hand.Ornithopter.Cast
 Bot1.Attack(Ornithopter > Bot2)
 Bot2.Block(Ornithopter > Ornithopter)
 [T3 Bot1.DeclareBlockers]
-! Bot1.Hand.The Last Ronin's Technique.Cast(Ability: Sneak)
+! Bot1.Hand.The Last Ronin's Technique.Cast(Ability: Sneak; Cost: short)
 Bot1.Hand.The Last Ronin's Technique.Cast
 Bot1.Battlefield.Black Lotus.Activate(Color: White)
 Bot1.Battlefield.Plains.Activate

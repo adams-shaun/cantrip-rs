@@ -29,7 +29,7 @@ Bot1.Hand.Crashing Drawbridge.Cast
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Mana =
-! Bot1.Battlefield.Crashing Drawbridge.Activate
+! Bot1.Battlefield.Crashing Drawbridge.Activate(Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Forest.Play
 Bot2.Battlefield.Forest.Activate

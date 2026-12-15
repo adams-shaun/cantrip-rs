@@ -41,7 +41,7 @@ Bot1.Battlefield.Spinal Villain.Activate(Bot1.Battlefield.Aven Envoy)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Graveyard.Aven Envoy.Colors = Blue
-! Bot1.Battlefield.Spinal Villain.Activate(Bot2.Battlefield.Baleful Strix)
+! Bot1.Battlefield.Spinal Villain.Activate(Bot2.Battlefield.Baleful Strix; Cost: short)
 [T4 Bot2.Main1]
 Bot2.Battlefield.Mox Sapphire.Activate
 Bot2.Battlefield.Mox Jet.Activate

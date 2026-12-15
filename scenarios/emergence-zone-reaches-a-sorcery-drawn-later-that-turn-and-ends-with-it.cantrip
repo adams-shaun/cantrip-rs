@@ -28,7 +28,7 @@ Bot1.Pass
 Bot2.Pass
 Bot1.Battlefield.Emergence Zone.Activate(Ability: Add)
 ? Bot1.Mana = {C}
-! Bot1.Battlefield.Emergence Zone.Activate(Ability: Sacrifice)
+! Bot1.Battlefield.Emergence Zone.Activate(Ability: Sacrifice; Cost: short)
 [T3 Bot1.Upkeep]
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Emergence Zone.Activate(Ability: Sacrifice)

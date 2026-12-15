@@ -41,7 +41,7 @@ Bot1.Battlefield.Millstone.Activate(Bot2)
 Bot1.Pass
 Bot2.Pass
 ? Bot2.Graveyard = Plains; Forest
-! Bot1.Battlefield.Millstone.Activate(Bot2)
+! Bot1.Battlefield.Millstone.Activate(Bot2; Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Sapphire.Activate

@@ -23,7 +23,7 @@ Bot2.Hand.Island.Play
 ! Bot1.Battlefield.Pirate Ship.Activate(Bot2.Battlefield.Island)
 Bot1.Battlefield.Pirate Ship.Activate(Bot2)
 ? Bot1.Battlefield.Pirate Ship.Tapped = true
-! Bot1.Battlefield.Pirate Ship.Activate(Bot2)
+! Bot1.Battlefield.Pirate Ship.Activate(Bot2; Cost: short)
 Bot1.Pass
 Bot2.Pass
 ? Bot2.Life = 19

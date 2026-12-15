@@ -37,7 +37,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot2.Battlefield.Memnite.Tapped = true
 ? Bot1.Battlefield.Arashin Sunshield.Tapped = true
-! Bot1.Battlefield.Arashin Sunshield.Activate
+! Bot1.Battlefield.Arashin Sunshield.Activate(Cost: short)
 
 [Expect]
 Bot2.Battlefield.Memnite.Tapped = true

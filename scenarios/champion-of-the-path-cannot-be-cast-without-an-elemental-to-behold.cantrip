@@ -16,7 +16,7 @@ Bot1.Pass
 Bot1.Battlefield.Black Lotus.Activate(Color: Red)
 Bot1.Battlefield.Mox Ruby.Activate
 ? Bot1.Mana = {R}{R}{R}{R}
-! Bot1.Hand.Champion of the Path.Cast
+! Bot1.Hand.Champion of the Path.Cast(Cost: short)
 [T2 Bot2.Main1]
 
 [Expect]

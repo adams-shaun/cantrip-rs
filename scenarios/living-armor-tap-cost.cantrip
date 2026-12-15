@@ -37,7 +37,7 @@ Bot1.Battlefield.Icy Manipulator.Activate(Bot1.Battlefield.Living Armor)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Living Armor.Tapped = true
-! Bot1.Battlefield.Living Armor.Activate(Bot2.Battlefield.Alpine Grizzly)
+! Bot1.Battlefield.Living Armor.Activate(Bot2.Battlefield.Alpine Grizzly; Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Living Armor.Activate(Bot2.Battlefield.Alpine Grizzly)
 Bot1.Pass

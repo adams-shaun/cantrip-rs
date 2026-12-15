@@ -47,7 +47,7 @@ Bot1.Battlefield.Life Chisel.Activate(Sacrifice: Bot1.Battlefield.Ornithopter)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Life = 25
-! Bot1.Battlefield.Life Chisel.Activate
+! Bot1.Battlefield.Life Chisel.Activate(Cost: short)
 [T3 Bot1.Main1]
 [Expect]
 Bot1.Life = 25

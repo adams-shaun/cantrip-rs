@@ -57,7 +57,7 @@ Bot1.Pass
 Bot1.Hand.Swamp.Play
 Bot1.Battlefield.Plains.Activate
 Bot1.Battlefield.Swamp.Activate
-! Bot1.Battlefield.Baron Bertram Graywater.Activate
+! Bot1.Battlefield.Baron Bertram Graywater.Activate(Cost: short)
 Bot1.Hand.Mox Jet.Cast
 Bot1.Battlefield.Baron Bertram Graywater.Activate
 Bot1.Choose(Mox Jet)

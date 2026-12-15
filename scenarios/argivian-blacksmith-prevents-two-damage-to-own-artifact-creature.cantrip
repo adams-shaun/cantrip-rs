@@ -23,7 +23,7 @@ Bot1.Hand.Steel Wall.Cast
 Bot1.Battlefield.Argivian Blacksmith.Activate(Bot1.Battlefield.Steel Wall)
 ? Bot1.Battlefield.Argivian Blacksmith.Tapped = true
 ? Bot1.Mana =
-! Bot1.Battlefield.Argivian Blacksmith.Activate(Bot1.Battlefield.Steel Wall)
+! Bot1.Battlefield.Argivian Blacksmith.Activate(Bot1.Battlefield.Steel Wall; Cost: short)
 Bot1.Pass
 Bot2.Pass
 Bot1.Battlefield.Mox Ruby#1.Activate

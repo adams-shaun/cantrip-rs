@@ -27,8 +27,8 @@ Bot1.Hand.Staff of Compleation.Cast
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Staff of Compleation.Types = Artifact
-! Bot1.Battlefield.Staff of Compleation.Activate(Ability: Pay 3 life)
-! Bot1.Battlefield.Staff of Compleation.Activate(Ability: Pay 4 life)
+! Bot1.Battlefield.Staff of Compleation.Activate(Ability: Pay 3 life; Cost: short)
+! Bot1.Battlefield.Staff of Compleation.Activate(Ability: Pay 4 life; Cost: short)
 Bot1.Battlefield.Staff of Compleation.Activate(Ability: Destroy target permanent you own; Bot1.Battlefield.Island)
 Bot1.Pass
 Bot2.Pass
@@ -36,8 +36,8 @@ Bot2.Pass
 ? Bot1.Battlefield.Staff of Compleation.Tapped = true
 [T3 Bot1.Main1]
 ! Bot1.Battlefield.Staff of Compleation.Activate(Ability: Pay 2 life)
-! Bot1.Battlefield.Staff of Compleation.Activate(Ability: Pay 3 life)
-! Bot1.Battlefield.Staff of Compleation.Activate(Ability: Pay 4 life)
+! Bot1.Battlefield.Staff of Compleation.Activate(Ability: Pay 3 life; Cost: short)
+! Bot1.Battlefield.Staff of Compleation.Activate(Ability: Pay 4 life; Cost: short)
 Bot1.Battlefield.Staff of Compleation.Activate(Ability: Destroy target permanent you own; Staff of Compleation)
 
 [Expect]

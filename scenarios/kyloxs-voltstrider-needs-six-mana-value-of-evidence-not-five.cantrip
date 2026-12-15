@@ -30,7 +30,7 @@ Bot1.Pass
 Bot2.Pass
 Bot1.Choose(Hill Giant; Island)
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Kylox's Voltstrider.Activate(Ability: evidence)
+! Bot1.Battlefield.Kylox's Voltstrider.Activate(Ability: evidence; Cost: short)
 ? Bot1.Battlefield.Kylox's Voltstrider.Types = Artifact
 
 [Expect]

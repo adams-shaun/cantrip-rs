@@ -40,7 +40,7 @@ Bot2.Pass
 Bot1.Pass
 [T3 Bot1.Main1]
 # The Turtle's power 0 and the opponent's Lions do not add up to a crew of 1.
-! Bot1.Battlefield.Air Response Unit.Activate(Ability: Crew)
+! Bot1.Battlefield.Air Response Unit.Activate(Ability: Crew; Cost: short)
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Hand.Zephyr Sprite.Cast
 Bot1.Pass

@@ -25,7 +25,7 @@ Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Hand.Reckoner Bankbuster.Cast
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Hand.Mother of Runes.Cast
-! Bot1.Battlefield.Reckoner Bankbuster.Activate(Ability: Crew 3)
+! Bot1.Battlefield.Reckoner Bankbuster.Activate(Ability: Crew 3; Cost: short)
 Bot1.Battlefield.Forest.Activate
 Bot1.Hand.Defend the Rider.Cast
 Bot1.Modes(Create a 1/1 colorless Pilot creature token with "This token saddles Mounts and crews Vehicles as though its power were 2 greater.")

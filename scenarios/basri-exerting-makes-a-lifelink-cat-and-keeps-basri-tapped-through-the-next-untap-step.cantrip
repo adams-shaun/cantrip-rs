@@ -21,7 +21,7 @@ Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Hand.Basri, Tomorrow's Champion.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Basri, Tomorrow's Champion.Activate
+! Bot1.Battlefield.Basri, Tomorrow's Champion.Activate(Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Basri, Tomorrow's Champion.Activate
@@ -33,7 +33,7 @@ Bot2.Pass
 [T5 Bot1.Main1]
 ? Bot1.Battlefield.Basri, Tomorrow's Champion.Tapped = true
 Bot1.Battlefield.Mox Pearl.Activate
-! Bot1.Battlefield.Basri, Tomorrow's Champion.Activate
+! Bot1.Battlefield.Basri, Tomorrow's Champion.Activate(Cost: short)
 [T7 Bot1.Main1]
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Basri, Tomorrow's Champion.Activate

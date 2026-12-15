@@ -33,7 +33,7 @@ Bot2.Battlefield.Lotus Petal.Activate(Color: Blue)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Pearl.Activate
-! Bot1.Graveyard.Pattern Buffer Preservation.Cast(Ability: Beam me up)
+! Bot1.Graveyard.Pattern Buffer Preservation.Cast(Ability: Beam me up; Cost: short)
 Bot1.Hand.Ornithopter.Cast
 Bot1.Pass
 Bot2.Pass

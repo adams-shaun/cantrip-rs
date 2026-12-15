@@ -32,7 +32,7 @@ Bot1.Battlefield.Swamp#4.Activate
 Bot1.Battlefield.Swamp#5.Activate
 Bot1.Battlefield.Swamp#6.Activate
 Bot1.Battlefield.Swamp#7.Activate
-! Bot1.Hand.Crabomination.Cast(Ability: Emerge)
+! Bot1.Hand.Crabomination.Cast(Ability: Emerge; Cost: short)
 Bot1.Hand.Crabomination.Cast
 Bot1.Pass
 [T13 Bot1.Main2]

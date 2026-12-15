@@ -43,7 +43,7 @@ Bot2.Hand.Lightning Bolt.Cast(Klingon Warrior Token)
 Bot1.Battlefield.Mox Ruby#1.Activate
 Bot1.Battlefield.Mox Ruby#2.Activate
 Bot1.Battlefield.Mox Ruby#3.Activate
-! Bot1.Graveyard.Boarding Action.Cast(Ability: Beam me up)
+! Bot1.Graveyard.Boarding Action.Cast(Ability: Beam me up; Cost: short)
 Bot1.Battlefield.Mox Pearl#1.Activate
 Bot1.Battlefield.Mox Pearl#2.Activate
 Bot1.Hand.Disenchant.Cast(Marooned)

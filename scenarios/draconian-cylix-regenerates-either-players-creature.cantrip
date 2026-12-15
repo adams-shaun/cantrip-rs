@@ -40,7 +40,7 @@ Bot1.Battlefield.Draconian Cylix.Activate(Bot1.Battlefield.Ornithopter)
 ? Bot1.Graveyard.Island.Colors = 
 ? Bot1.Hand.Shock.Colors = Red
 Bot1.Battlefield.Mountain.Activate
-! Bot1.Battlefield.Draconian Cylix.Activate(Bot1.Battlefield.Ornithopter)
+! Bot1.Battlefield.Draconian Cylix.Activate(Bot1.Battlefield.Ornithopter; Cost: short)
 Bot1.Pass
 Bot2.Pass
 Bot2.Battlefield.Mox Ruby.Activate

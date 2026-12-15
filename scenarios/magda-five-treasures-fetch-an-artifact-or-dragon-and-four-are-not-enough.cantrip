@@ -32,7 +32,7 @@ Bot1.Attack(Magda, Brazen Outlaw > Bot2)
 Bot1.Attack(Magda, Brazen Outlaw > Bot2)
 [T9 Bot1.Main2]
 ? Bot1.Battlefield.Treasure Token#4.Types = Artifact
-! Bot1.Battlefield.Magda, Brazen Outlaw.Activate
+! Bot1.Battlefield.Magda, Brazen Outlaw.Activate(Cost: short)
 [T11 Bot1.Main1]
 Bot1.Attack(Magda, Brazen Outlaw > Bot2)
 [T11 Bot1.Main2]

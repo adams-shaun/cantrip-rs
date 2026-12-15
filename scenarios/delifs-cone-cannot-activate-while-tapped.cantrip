@@ -33,7 +33,7 @@ Bot2.Battlefield.Icy Manipulator.Activate(Bot1.Battlefield.Delif's Cone)
 Bot2.Pass
 Bot1.Pass
 ? Bot1.Battlefield.Delif's Cone.Tapped = true
-! Bot1.Battlefield.Delif's Cone.Activate(Bot1.Battlefield.Memnite)
+! Bot1.Battlefield.Delif's Cone.Activate(Bot1.Battlefield.Memnite; Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Delif's Cone.Activate(Bot1.Battlefield.Memnite)
 ? Bot1.Graveyard = Delif's Cone

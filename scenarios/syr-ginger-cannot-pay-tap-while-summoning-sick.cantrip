@@ -25,7 +25,7 @@ Bot2.Pass
 [T2 Bot2.Main1]
 ? Bot1.Battlefield.Mox Sapphire.Tapped = false
 ? Bot1.Battlefield.Mox Ruby.Tapped = false
-! Bot1.Battlefield.Syr Ginger, the Meal Ender.Activate(Ability: {2})
+! Bot1.Battlefield.Syr Ginger, the Meal Ender.Activate(Ability: {2}; Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Jet.Activate

@@ -22,7 +22,7 @@ Bot2.Hand.Ornithopter.Cast
 Bot1.Attack(Ornithopter > Bot2)
 Bot2.Block(Ornithopter > Ornithopter)
 [T3 Bot1.DeclareBlockers]
-! Bot1.Hand.Shredder's Technique.Cast(Bot2.Battlefield.Ornithopter; Ability: Sneak)
+! Bot1.Hand.Shredder's Technique.Cast(Bot2.Battlefield.Ornithopter; Ability: Sneak; Cost: short)
 [T3 Bot1.Main2]
 
 [Expect]

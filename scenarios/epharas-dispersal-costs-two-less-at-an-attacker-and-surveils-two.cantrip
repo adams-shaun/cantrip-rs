@@ -38,7 +38,9 @@ Bot2.Pass
 Bot1.Attack(Grizzly Bears#1 > Bot2)
 Bot1.Pass
 Bot2.Battlefield.Mox Sapphire.Activate
-! Bot2.Hand.Ephara's Dispersal.Cast(Bot1.Battlefield.Grizzly Bears#2; Mana: short)
+Bot2.Hand.Ephara's Dispersal.Cast(Bot1.Battlefield.Grizzly Bears#2)
+! Bot2.PayCost(Mana: short)
+Bot2.Cancel
 Bot2.Hand.Ephara's Dispersal.Cast(Bot1.Battlefield.Grizzly Bears#1)
 ? Bot2.Mana =
 Bot2.Pass

@@ -22,7 +22,7 @@ Bot2.Choose(Solemnity)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Energy = 0
-! Bot1.Hand.Ornithopter.Cast(Ability: Pay {E})
+! Bot1.Hand.Ornithopter.Cast(Ability: Pay {E}; Cost: short)
 Bot1.Hand.Ornithopter.Cast
 
 [Expect]

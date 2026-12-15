@@ -28,7 +28,7 @@ Bot1.Battlefield.Black Mana Battery.Activate(Ability: Put a charge)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Black Mana Battery.Counters.Charge = 1
-! Bot1.Battlefield.Black Mana Battery.Activate(Ability: Put a charge)
+! Bot1.Battlefield.Black Mana Battery.Activate(Ability: Put a charge; Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Sapphire.Activate

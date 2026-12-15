@@ -30,7 +30,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Weather Maker.Counters.Charge = 1
 Bot1.Battlefield.Weather Maker.Activate(Ability: any color; Color: Red)
 ? Bot1.Mana = {R}
-! Bot1.Battlefield.Weather Maker.Activate(Bot2; Ability: 3 damage)
+! Bot1.Battlefield.Weather Maker.Activate(Bot2; Ability: 3 damage; Cost: short)
 ! Bot1.Battlefield.Weather Maker.Activate(Ability: Add {C}{C})
 [T5 Bot1.Main1]
 Bot1.Hand.Plains.Play

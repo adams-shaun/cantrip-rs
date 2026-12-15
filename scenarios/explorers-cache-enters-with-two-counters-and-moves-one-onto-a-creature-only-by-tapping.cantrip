@@ -32,7 +32,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Explorer's Cache.Tapped = true
 ? Bot1.Battlefield.Ornithopter.Counters.PlusOnePlusOne = 1
 ? Bot1.Battlefield.Ornithopter.Power = 1
-! Bot1.Battlefield.Explorer's Cache.Activate(Bot1.Battlefield.Ornithopter)
+! Bot1.Battlefield.Explorer's Cache.Activate(Bot1.Battlefield.Ornithopter; Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Explorer's Cache.Activate(Bot1.Battlefield.Ornithopter)
 Bot1.Pass

@@ -22,7 +22,7 @@ Bot1.Battlefield.Relic Barrier.Activate(Bot1.Battlefield.Elven Lyre)
 Bot1.Pass
 Bot2.Pass
 Bot1.Battlefield.Island.Activate
-! Bot1.Battlefield.Elven Lyre.Activate(Bot1.Battlefield.Memnite)
+! Bot1.Battlefield.Elven Lyre.Activate(Bot1.Battlefield.Memnite; Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Island.Activate
 Bot1.Battlefield.Elven Lyre.Activate(Bot1.Battlefield.Memnite)

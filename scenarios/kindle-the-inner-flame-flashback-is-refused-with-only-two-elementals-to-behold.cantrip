@@ -34,7 +34,7 @@ Bot1.Hand.Kindle the Inner Flame.Cast(Bot1.Battlefield.Regathan Firecat)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Mana = {R}{R}
-! Bot1.Graveyard.Kindle the Inner Flame.Cast(Ability: Flashback)
+! Bot1.Graveyard.Kindle the Inner Flame.Cast(Ability: Flashback; Cost: short)
 [T4 Bot2.Main1]
 
 [Expect]

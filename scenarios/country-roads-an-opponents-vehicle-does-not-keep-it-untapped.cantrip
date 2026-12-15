@@ -22,7 +22,7 @@ Bot2.Hand.Smuggler's Copter.Cast
 [T3 Bot1.Main1]
 Bot1.Hand.Country Roads.Play
 ? Bot2.Battlefield.Smuggler's Copter.Subtypes = Vehicle
-! Bot1.Battlefield.Country Roads.Activate(Ability: Add)
+! Bot1.Battlefield.Country Roads.Activate(Ability: Add; Cost: short)
 
 [Expect]
 Turn = 3

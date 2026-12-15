@@ -65,7 +65,7 @@ Bot2.Battlefield.Mox Emerald#1.Activate
 Bot2.Battlefield.Mox Emerald#2.Activate
 Bot2.Hand.Bow of Nylea.Cast
 Bot2.Pass
-! Bot2.Battlefield.Bow of Nylea.Activate
+! Bot2.Battlefield.Bow of Nylea.Activate(Cost: short)
 [T4 Bot2.Main2]
 
 [Expect]

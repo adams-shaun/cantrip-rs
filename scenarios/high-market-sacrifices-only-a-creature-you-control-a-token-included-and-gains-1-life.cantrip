@@ -26,7 +26,7 @@ Bot1.Hand.Mox Jet.Cast
 [T2 Bot2.Main1]
 Bot2.Hand.Memnite.Cast
 [T3 Bot1.Main1]
-! Bot1.Battlefield.High Market.Activate(Ability: Sacrifice)
+! Bot1.Battlefield.High Market.Activate(Ability: Sacrifice; Cost: short)
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Hand.Secure the Wastes.Cast(X: 1)

@@ -24,7 +24,7 @@ Bot2.Battlefield.Mountain.Activate
 Bot2.Hand.Orcish Lumberjack.Cast
 Bot2.Pass
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Orc General.Activate
+! Bot1.Battlefield.Orc General.Activate(Cost: short)
 ? Bot1.Battlefield = Orc General
 ? Bot1.Battlefield.Orc General.Tapped = false
 ? Bot2.Battlefield = Mountain; Orcish Lumberjack

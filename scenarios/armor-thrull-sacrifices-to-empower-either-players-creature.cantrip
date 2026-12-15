@@ -29,7 +29,7 @@ Bot2.Hand.Ornithopter.Cast
 [T3 Bot1.DeclareAttackers]
 Bot1.Attack(Armor Thrull#1 > Bot2)
 [T3 Bot1.Main2]
-! Bot1.Battlefield.Armor Thrull#1.Activate(Bot1.Battlefield.Memnite)
+! Bot1.Battlefield.Armor Thrull#1.Activate(Bot1.Battlefield.Memnite; Cost: short)
 ! Bot1.Battlefield.Armor Thrull#2.Activate(Bot1.Battlefield.Mox Sapphire)
 Bot1.Battlefield.Armor Thrull#2.Activate(Bot1.Battlefield.Memnite)
 ? LeftBattlefield = Black Lotus (tapped); Black Lotus (tapped); Armor Thrull (tapped)

@@ -35,7 +35,7 @@ Bot2.Hand.Ornithopter.Cast
 Bot2.Battlefield.Mox Ruby.Activate
 Bot2.Hand.Lightning Bolt.Cast(Bot1)
 Bot1.Battlefield.Mox Ruby.Activate
-! Bot1.Hand.Molten Exhale.Cast(Bot2.Battlefield.Ornithopter)
+! Bot1.Hand.Molten Exhale.Cast(Bot2.Battlefield.Ornithopter; Cost: short)
 Bot1.Pass
 Bot2.Pass
 [T5 Bot1.Main1]

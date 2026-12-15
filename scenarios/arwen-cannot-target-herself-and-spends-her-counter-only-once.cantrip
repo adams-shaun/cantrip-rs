@@ -32,7 +32,7 @@ Bot1.Battlefield.Arwen, Mortal Queen.Activate(Ornithopter)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Arwen, Mortal Queen.Counters.Indestructible = (absent)
-! Bot1.Battlefield.Arwen, Mortal Queen.Activate(Ornithopter)
+! Bot1.Battlefield.Arwen, Mortal Queen.Activate(Ornithopter; Cost: short)
 [T3 Bot1.Main2]
 
 [Expect]

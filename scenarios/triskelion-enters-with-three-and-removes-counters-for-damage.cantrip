@@ -34,7 +34,7 @@ Bot2.Pass
 Bot1.Battlefield.Triskelion.Activate(Ornithopter)
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Triskelion.Activate(Bot2)
+! Bot1.Battlefield.Triskelion.Activate(Bot2; Cost: short)
 [Expect]
 Bot1.Life = 19
 Bot2.Life = 19

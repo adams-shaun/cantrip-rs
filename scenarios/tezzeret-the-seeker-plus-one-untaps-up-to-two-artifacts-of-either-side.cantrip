@@ -49,7 +49,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Tezzeret the Seeker.Supertypes = Legendary
 ? Bot1.Battlefield.Tezzeret the Seeker.Colors = Blue
 ? Bot1.Battlefield.Tezzeret the Seeker.Counters.Loyalty = 4
-! Bot1.Battlefield.Tezzeret the Seeker.Activate(Ability: become)
+! Bot1.Battlefield.Tezzeret the Seeker.Activate(Ability: become; Cost: short)
 Bot1.Battlefield.Tezzeret the Seeker.Activate(Ability: Untap)
 ! Bot1.Target(Island)
 ! Bot1.Target(Mox Sapphire; Mox Pearl; Mox Ruby)

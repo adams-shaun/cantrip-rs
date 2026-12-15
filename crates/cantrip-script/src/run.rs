@@ -1213,13 +1213,19 @@ impl<'s> Run<'s> {
                     // (`ActionOption::looks`); any other, where it is not offered at all.
                     let found = self.refused_offered(action, *line, text, options)?;
                     if short || cost_short {
-                        if found.is_empty() {
+                        // At a payment, the mana abilities offered are those that may help pay it (CR 601.2g): one that can't is
+                        // not offered there, which the line may say.
+                        if found.is_empty() && matches!(request.kind, RequestKind::Priority { .. }) {
                             return fail(format!("line {line}: {text} says it can't be paid for, but it is not offered at all: a play the rules let be begun is offered whatever it costs, so it is not refused for its cost"));
                         }
                         if let Some(o) = found.iter().find(|o| o.looks.worth_trying()) {
                             return fail(format!("line {line}: {text} says it can't be paid for, but it looks {:?}", o.looks));
                         }
                     } else if !found.is_empty() {
+                        // Offered, and looks unpayable: refused for its cost, which the line must say.
+                        if found.iter().all(|o| !o.looks.worth_trying()) {
+                            return fail(format!("line {line} says {text} must not be offered, but it is, and looks unpayable: a play is offered whatever it costs; if its cost is what the line tests, say `Mana: short` or `Cost: short`"));
+                        }
                         return fail(format!("line {line} says {text} must not be offered, but it is"));
                     }
                     // A refusal that holds only for want of mana must say so (`Mana: short`), and is judged by it - looking
@@ -3738,8 +3744,12 @@ impl<'s> Run<'s> {
             }
             // A refusal that says the mana is short is refused for that, not for the target: it is judged below, where the
             // same line must hold with mana to spare. Any other holds only if no option could be announced with the target.
-            let short = action.named("Mana").is_some_and(|v| v.trim().eq_ignore_ascii_case("short"));
+            let short = ["Mana", "Cost"].iter().any(|k| action.named(k).is_some_and(|v| v.trim().eq_ignore_ascii_case("short")));
             if !kept.is_empty() && !short {
+                // Offered, and looks unpayable: refused for its cost, which the line must say.
+                if kept.iter().all(|o| !o.looks.worth_trying()) {
+                    return fail(format!("line {line} says {text} must not be offered, but it is, and looks unpayable: a play is offered whatever it costs; if its cost is what the line tests, say `Mana: short` or `Cost: short`"));
+                }
                 return fail(format!("line {line}: {text} must not be offered, but it is: {} may be chosen", specs.join(", ")));
             }
             offered = kept;
@@ -3857,8 +3867,29 @@ impl<'s> Run<'s> {
     fn match_option(&self, step: &ActionStep, options: &[ActionOption]) -> R<Option<Answer>> {
         let mut offered = self.offered(step, options, false)?;
         // Every play the rules let be begun is offered whatever it costs: of several a line could name, those that look payable
-        // are taken first (`ActionOption::looks`), as a player would.
-        offered.sort_by_key(|o| !o.looks.worth_trying());
+        // are taken (`ActionOption::looks`), as a player would - an unqualified `Activate` of a land with two abilities names the
+        // one its mana pays for. A line waits for one that does, as it waits for one offered at all, unless it says it tries one
+        // that doesn't (`Mana: short`, `Cost: short`), which must look unpayable.
+        let short = ["Mana", "Cost"].iter().any(|k| step.named(k).is_some_and(|v| v.trim().eq_ignore_ascii_case("short")));
+        // `Looks: unpayable` (or `payable`, `unsure`) takes the option the guess says so of, and fails where it says otherwise:
+        // a play the guess gets wrong is tried and paid all the same.
+        if let Some(looks) = step.named("Looks") {
+            let wanted = match looks.trim().to_ascii_lowercase().as_str() {
+                "payable" => Looks::Payable,
+                "unpayable" => Looks::Unpayable,
+                "unsure" => Looks::Unsure,
+                other => return fail(format!("line {}: `Looks: {other}` - it is `payable`, `unpayable` or `unsure`", step.line)),
+            };
+            if let Some(o) = offered.iter().find(|o| o.looks != wanted) {
+                return fail(format!("line {}: {} says it looks {wanted:?}, but it looks {:?}", step.line, step.text, o.looks));
+            }
+        } else if short {
+            if let Some(o) = offered.iter().find(|o| o.looks == Looks::Payable) {
+                return fail(format!("line {}: {} says it can't be paid for, but it looks {:?}", step.line, step.text, o.looks));
+            }
+        } else {
+            offered.retain(|o| o.looks.worth_trying());
+        }
         let Some(first) = offered.first() else { return Ok(None) };
         let on_source: Vec<&ActionOption> = offered.iter().filter(|o| o.source == first.source).collect();
         let mut indices: Vec<u8> = on_source.iter().map(|o| o.index).collect();
@@ -4053,23 +4084,33 @@ const PAYMENT_PROBE_ANSWERS: u32 = 20_000;
 /// graveyard card it offers to exile (delve), the pool's one way of paying, the window for mana abilities closed - never
 /// taking the payment back. Creatures of the same colors tapped for the same way, and graveyard cards, pay alike, so one of
 /// each is tried. The payment is finished once its player is asked anything else with the game not rolled back to before
-/// it (the engine takes back a payment that can't go on, CR 601.2h, 734.1). `Err` where it can't say: an answer of
-/// another kind offered, or more answers tried than `PAYMENT_PROBE_ANSWERS`.
+/// it (the engine takes back a payment that can't go on, CR 601.2h, 734.1). A payment reached again by spending the same
+/// units in another order - the same pool, life and mana owed, the same permanents tapped and graveyard - is not tried again
+/// (`seen`). `Err` where it can't say: an answer of another kind offered, or more
+/// answers tried than `PAYMENT_PROBE_ANSWERS`.
 fn payment_finishable(game: &Game, request: &Request) -> Result<bool, String> {
     let RequestKind::PayCosts { source, .. } = &request.kind else { return Err("no payment is asked".into()) };
     let mut probe = game.fork_for_search();
     let start = probe.log.len();
     let mut budget = PAYMENT_PROBE_ANSWERS;
-    finishable(&mut probe, request.player, *source, start, &mut budget)
+    finishable(&mut probe, request.player, *source, start, &mut budget, &mut std::collections::HashSet::new())
 }
 
-fn finishable(probe: &mut Game, player: PlayerId, source: ObjectId, start: usize, budget: &mut u32) -> Result<bool, String> {
+fn finishable(probe: &mut Game, player: PlayerId, source: ObjectId, start: usize, budget: &mut u32, seen: &mut std::collections::HashSet<String>) -> Result<bool, String> {
     let Some(request) = probe.pending().cloned() else { return Ok(true) };
     let paying = request.player == player && matches!(&request.kind, RequestKind::PayCosts { source: s, announcing: false, .. } if *s == source);
     if !paying {
         // Over: taken back - the history back before the payment was asked, the spell or ability not on the stack - or made.
         let taken_back = probe.log.len() < start && !probe.state.stack.iter().any(|item| item.object == source);
         return Ok(!taken_back);
+    }
+    // A payment already tried, the same units spent in another order, could not be finished from there.
+    let RequestKind::PayCosts { remaining, .. } = &request.kind else { unreachable!() };
+    let s = &probe.state;
+    let tapped: Vec<ObjectId> = s.battlefield().iter().copied().filter(|&id| s.obj(id).tapped).collect();
+    let p = s.player(player);
+    if !seen.insert(format!("{:?}|{}|{remaining:?}|{tapped:?}|{:?}", p.pool, p.life, s.zone(Zone::graveyard(player)))) {
+        return Ok(false);
     }
     let RequestKind::PayCosts { options, .. } = &request.kind else { unreachable!() };
     if let Some(other) = options.iter().find(|o| !matches!(o.kind, ActionKind::AssignMana | ActionKind::TapToPay | ActionKind::ExileToPay | ActionKind::ConfirmCasting | ActionKind::CancelCasting)) {
@@ -4099,7 +4140,7 @@ fn finishable(probe: &mut Game, player: PlayerId, source: ObjectId, start: usize
         if probe.answer(request.id, request.player, Answer::Act(Action::of(option))).is_err() {
             continue;
         }
-        if finishable(probe, player, source, start, budget)? {
+        if finishable(probe, player, source, start, budget, seen)? {
             return Ok(true);
         }
     }

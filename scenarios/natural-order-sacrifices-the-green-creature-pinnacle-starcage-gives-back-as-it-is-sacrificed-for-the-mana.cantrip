@@ -35,7 +35,7 @@ Bot2.Pass
 Bot1.Hand.Forest.Play
 Bot1.Hand.Black Lotus.Cast
 Bot1.Battlefield.Black Lotus.Activate(Color: Green)
-! Bot1.Hand.Natural Order.Cast
+! Bot1.Hand.Natural Order.Cast(Cost: short)
 Bot1.Battlefield.Forest.Activate
 Bot1.Hand.Krark-Clan Ironworks.Cast
 Bot1.Pass

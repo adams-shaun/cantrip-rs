@@ -515,7 +515,11 @@ payable (or can't be told) now, or does not look payable even then. A part of th
 nothing to sacrifice, life the player can't pay, a tapped source's {T}, counters it hasn't - is said with `Cost: short`:
 `! Bot1.Battlefield.Goblin Bombardment.Activate(Bot2; Cost: short)` holds only if it is offered and looks unpayable, and is
 not judged with mana to spare. To show the attempt itself fails, cast or activate it, show the payment can't be finished
-(`! Bot1.PayCost(Mana: short)`, or the question it stops at) and `Bot1.Cancel`, then check the position is as before. A refused activation
+(`! Bot1.PayCost(Mana: short)`, or the question it stops at) and `Bot1.Cancel`, then check the position is as before. An action line
+takes an option that looks payable (or can't be told), and waits for one as it waits for one offered at all; to try one that
+looks unpayable, write `Mana: short` or `Cost: short` on the line itself (`Bot1.Hand.Lightning Bolt.Cast(Bot2; Mana: short)`),
+which fails if what it takes looks payable. `Looks: payable`, `Looks: unpayable` or `Looks: unsure` on an action line checks
+the guess of the option it takes, and takes it whatever the guess. A refused activation
 with `Color:` (`! Bot1.Battlefield.Chrome Mox.Activate(Color: Green)`) is offered only where that color is among the colors the
 ability may add: the colors it lets the player choose from, or the fixed mana it adds (`! Bot1.Battlefield.Llanowar Elves.Activate(Color: Blue)`);
 `Color: Colorless` (or `C`) likewise asks whether it may add colorless mana. One with `Sacrifice:`

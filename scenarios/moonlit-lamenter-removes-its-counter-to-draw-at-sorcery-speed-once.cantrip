@@ -43,7 +43,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Moonlit Lamenter.Power = 2
 ? Bot1.Battlefield.Moonlit Lamenter.Toughness = 5
 [T5 Bot1.Main1]
-! Bot1.Battlefield.Moonlit Lamenter.Activate
+! Bot1.Battlefield.Moonlit Lamenter.Activate(Cost: short)
 
 [Expect]
 Bot1.Battlefield.Moonlit Lamenter.Power = 2

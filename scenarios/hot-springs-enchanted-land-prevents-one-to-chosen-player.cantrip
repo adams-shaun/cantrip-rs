@@ -39,7 +39,7 @@ Bot1.Battlefield.Forest.Activate(Ability: Prevent; Bot2)
 ? Bot1.Battlefield.Forest.Tapped = true
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Forest.Activate(Ability: Prevent; Bot1)
+! Bot1.Battlefield.Forest.Activate(Ability: Prevent; Bot1; Cost: short)
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Hand.Lightning Bolt.Cast(Bot1)
 Bot1.Pass

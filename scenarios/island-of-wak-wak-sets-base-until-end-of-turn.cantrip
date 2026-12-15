@@ -31,7 +31,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Suntail Hawk.Power = 3
 ? Bot1.Battlefield.Suntail Hawk.Toughness = 4
-! Bot1.Battlefield.Island of Wak-Wak.Activate(Bot1.Battlefield.Suntail Hawk)
+! Bot1.Battlefield.Island of Wak-Wak.Activate(Bot1.Battlefield.Suntail Hawk; Cost: short)
 [T2 Bot2.Main1]
 ? Bot1.Battlefield.Suntail Hawk.Power = 1
 Bot2.Hand.Mox Pearl.Cast

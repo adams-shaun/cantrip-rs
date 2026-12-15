@@ -51,7 +51,7 @@ Bot1.Battlefield.Thrull Champion.Activate(Bot2.Battlefield.Thrull Champion)
 ? Bot1.Battlefield.Thrull Champion.Tapped = true
 Bot1.Pass
 [T3 Bot1.Main2]
-! Bot1.Battlefield.Thrull Champion#1.Activate(Bot1.Battlefield.Thrull Champion#2)
+! Bot1.Battlefield.Thrull Champion#1.Activate(Bot1.Battlefield.Thrull Champion#2; Cost: short)
 [T5 Bot1.Main1]
 ? Bot1.Battlefield.Thrull Champion#1.Tapped = false
 ? Bot1.Battlefield.Thrull Champion#2.Power = 4

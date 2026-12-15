@@ -22,7 +22,7 @@ Bot2.Pass
 Bot1.Battlefield.Warped Landscape.Activate(Ability: {T}: Add {C})
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
-! Bot1.Battlefield.Warped Landscape.Activate(Ability: {2}, {T}, Sacrifice this land)
+! Bot1.Battlefield.Warped Landscape.Activate(Ability: {2}, {T}, Sacrifice this land; Cost: short)
 
 [Expect]
 Bot1.Battlefield.Warped Landscape.Tapped = true

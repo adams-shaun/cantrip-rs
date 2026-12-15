@@ -49,7 +49,7 @@ Bot1.Battlefield.Kithkeeper.Activate
 Bot1.Pass
 Bot2.Pass
 
-! Bot1.Battlefield.Kithkeeper.Activate
+! Bot1.Battlefield.Kithkeeper.Activate(Cost: short)
 
 [Expect]
 Bot1.Battlefield.Count = 9

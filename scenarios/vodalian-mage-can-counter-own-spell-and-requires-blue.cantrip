@@ -33,7 +33,7 @@ Bot1.Battlefield.Mox Sapphire#1.Activate
 Bot1.Battlefield.Vodalian Mage.Activate(Stack.Memnite)
 ? Bot1.Mana =
 ? Bot1.Battlefield.Vodalian Mage.Tapped = true
-! Bot1.Battlefield.Vodalian Mage.Activate(Stack.Memnite)
+! Bot1.Battlefield.Vodalian Mage.Activate(Stack.Memnite; Cost: short)
 Bot1.Pass
 Bot2.Pass
 Bot1.Decline

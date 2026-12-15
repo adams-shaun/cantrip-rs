@@ -29,7 +29,7 @@ Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Hand.Bloodtithe Harvester.Cast
 [T3 Bot1.Main2]
-! Bot1.Battlefield.Bloodtithe Harvester.Activate(Bot2.Battlefield.Elvish Mystic)
+! Bot1.Battlefield.Bloodtithe Harvester.Activate(Bot2.Battlefield.Elvish Mystic; Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Hand.Lightning Bolt.Cast(Bot2)

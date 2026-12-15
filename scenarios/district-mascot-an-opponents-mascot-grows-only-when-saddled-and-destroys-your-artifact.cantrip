@@ -40,7 +40,7 @@ Bot1.Pass
 [T4 Bot2.Main2]
 ? Bot1.Life = 19
 ? Bot2.Battlefield.District Mascot.Counters.PlusOnePlusOne = 1
-! Bot2.Battlefield.District Mascot.Activate(Bot1.Battlefield.Mox Pearl; Ability: Destroy)
+! Bot2.Battlefield.District Mascot.Activate(Bot1.Battlefield.Mox Pearl; Ability: Destroy; Cost: short)
 [T6 Bot2.Main1]
 Bot2.Hand.Forest.Play
 Bot2.Battlefield.District Mascot.Activate(Ability: Saddle)

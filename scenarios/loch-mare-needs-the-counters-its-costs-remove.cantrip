@@ -46,7 +46,7 @@ Bot1.Battlefield.Loch Mare.Activate(Ability: Draw a card)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Loch Mare.Counters.MinusOneMinusOne = 1
-! Bot1.Battlefield.Loch Mare.Activate(Bot2.Battlefield.Ornithopter; Ability: Tap)
+! Bot1.Battlefield.Loch Mare.Activate(Bot2.Battlefield.Ornithopter; Ability: Tap; Cost: short)
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Loch Mare.Activate(Ability: Draw a card)
@@ -54,7 +54,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Loch Mare.Counters.MinusOneMinusOne = (absent)
 Bot1.Battlefield.Mox Ruby.Activate
-! Bot1.Battlefield.Loch Mare.Activate(Ability: Draw a card)
+! Bot1.Battlefield.Loch Mare.Activate(Ability: Draw a card; Cost: short)
 
 [Expect]
 Turn = 3

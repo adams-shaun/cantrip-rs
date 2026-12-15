@@ -36,7 +36,7 @@ Bot2.Hand.Chain of Smog.Cast(Bot1)
 Bot2.Pass
 Bot1.Choose(Island; Island)
 Bot1.Pass
-! Bot1.Battlefield.Fleeting Spirit.Activate(Ability: Exile three)
+! Bot1.Battlefield.Fleeting Spirit.Activate(Ability: Exile three; Cost: short)
 Bot1.Battlefield.Fleeting Spirit.Activate(Ability: Discard)
 Bot1.Choose(Island)
 Bot1.Pass

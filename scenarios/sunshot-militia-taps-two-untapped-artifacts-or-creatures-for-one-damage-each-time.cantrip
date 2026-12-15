@@ -47,7 +47,7 @@ Bot1.Battlefield.Sunshot Militia.Activate
 Bot1.Choose(Mox Sapphire; Mox Emerald)
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Sunshot Militia.Activate
+! Bot1.Battlefield.Sunshot Militia.Activate(Cost: short)
 
 [Expect]
 Bot2.Life = 18

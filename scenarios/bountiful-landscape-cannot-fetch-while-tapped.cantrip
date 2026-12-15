@@ -13,7 +13,7 @@ Island x20
 [Actions]
 Bot1.Hand.Bountiful Landscape.Play
 Bot1.Battlefield.Bountiful Landscape.Activate(Ability: {T}: Add {C})
-! Bot1.Battlefield.Bountiful Landscape.Activate(Ability: {T}, Sacrifice this land)
+! Bot1.Battlefield.Bountiful Landscape.Activate(Ability: {T}, Sacrifice this land; Cost: short)
 
 [Expect]
 Bot1.Battlefield.Bountiful Landscape.Tapped = true

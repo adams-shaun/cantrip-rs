@@ -27,7 +27,12 @@ Bot1.Hand.Forest.Play
 Bot1.Hand.Forest.Play
 Bot1.Battlefield.Forest.Activate
 Bot1.Battlefield.Foraging Wickermaw.Activate(Color: Red)
-! Bot1.Hand.Natural Order.Cast
+Bot1.Hand.Natural Order.Cast
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Forest.Activate
+? Stack.Count = 0
+? Bot1.Graveyard.Count = 0
 [T9 Bot1.Main1]
 Bot1.Hand.Natural Order.Cast
 Bot1.Battlefield.Forest.Activate

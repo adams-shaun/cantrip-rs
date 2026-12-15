@@ -12,7 +12,7 @@ Ornithopter
 Island x20
 [Actions]
 Bot1.Hand.Diamond Valley.Play
-! Bot1.Battlefield.Diamond Valley.Activate
+! Bot1.Battlefield.Diamond Valley.Activate(Cost: short)
 Bot1.Hand.Mox Emerald.Cast
 Bot1.Pass
 Bot1.Hand.Mox Pearl.Cast
@@ -40,7 +40,7 @@ Bot2.Pass
 ? Bot1.Life = 25
 Bot1.Hand.Memnite.Cast
 Bot1.Pass
-! Bot1.Battlefield.Diamond Valley.Activate
+! Bot1.Battlefield.Diamond Valley.Activate(Cost: short)
 [T3 Bot1.Main2]
 [Expect]
 Bot1.Life = 25

@@ -50,7 +50,7 @@ Bot2.Pass
 Bot1.Battlefield.Plains.Activate
 Bot1.Battlefield.Plains#2.Activate
 Bot1.Battlefield.Mox Pearl.Activate
-! Bot1.Graveyard.Dutiful Griffin.Activate
+! Bot1.Graveyard.Dutiful Griffin.Activate(Cost: short)
 [T5 Bot1.Main2]
 
 [Expect]

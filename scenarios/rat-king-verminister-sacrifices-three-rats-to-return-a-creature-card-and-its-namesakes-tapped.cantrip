@@ -52,7 +52,7 @@ Bot1.Pass
 Bot2.Search(Typhoid Rats)
 ? Bot2.Graveyard = Entomb; Typhoid Rats
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Rat King, Verminister.Activate(Bot1.Graveyard.Typhoid Rats)
+! Bot1.Battlefield.Rat King, Verminister.Activate(Bot1.Graveyard.Typhoid Rats; Cost: short)
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Hand.Muck Rats.Cast
 Bot1.Pass

@@ -24,7 +24,7 @@ Bot1.Hand.Mox Emerald.Cast
 Bot1.Hand.District Mascot.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.District Mascot.Activate(Ability: Saddle)
+! Bot1.Battlefield.District Mascot.Activate(Ability: Saddle; Cost: short)
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Hand.Llanowar Elves.Cast
 Bot1.Pass
@@ -38,7 +38,7 @@ Bot1.Pass
 Bot1.Hand.Forest.Play
 ? Bot1.Battlefield.District Mascot.Counters.PlusOnePlusOne = 1
 ? Bot1.Battlefield.District Mascot.Power = 1
-! Bot1.Battlefield.District Mascot.Activate(Bot2.Battlefield.Ornithopter; Ability: Destroy)
+! Bot1.Battlefield.District Mascot.Activate(Bot2.Battlefield.Ornithopter; Ability: Destroy; Cost: short)
 Bot1.Battlefield.District Mascot.Activate(Ability: Saddle)
 Bot1.Choose(Llanowar Elves)
 Bot1.Attack(District Mascot > Bot2)

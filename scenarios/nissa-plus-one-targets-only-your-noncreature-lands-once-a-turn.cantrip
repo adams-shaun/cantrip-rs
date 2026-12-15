@@ -32,7 +32,7 @@ Bot1.Battlefield.Nissa, Who Shakes the World.Activate(Bot1.Battlefield.Forest; A
 Bot2.Hand.Forest.Play
 [T3 Bot1.Main1]
 Bot1.Hand.Forest.Play
-! Bot1.Battlefield.Nissa, Who Shakes the World.Activate(Ability: emblem)
+! Bot1.Battlefield.Nissa, Who Shakes the World.Activate(Ability: emblem; Cost: short)
 ! Bot1.Battlefield.Nissa, Who Shakes the World.Activate(Bot1.Battlefield.Forest#1; Ability: Put three)
 ! Bot1.Battlefield.Nissa, Who Shakes the World.Activate(Bot2.Battlefield.Forest; Ability: Put three)
 ! Bot1.Battlefield.Nissa, Who Shakes the World.Activate(Bot1.Battlefield.Mox Emerald; Ability: Put three)

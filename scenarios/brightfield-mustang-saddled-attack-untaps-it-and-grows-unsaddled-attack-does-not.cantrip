@@ -29,11 +29,11 @@ Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Plains.Activate
 Bot1.Hand.Brightfield Mustang.Cast
 Bot1.Pass
-! Bot1.Battlefield.Brightfield Mustang.Activate
+! Bot1.Battlefield.Brightfield Mustang.Activate(Cost: short)
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Hand.Aegis Turtle.Cast
 Bot1.Pass
-! Bot1.Battlefield.Brightfield Mustang.Activate
+! Bot1.Battlefield.Brightfield Mustang.Activate(Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Hand.Zephyr Sprite.Cast

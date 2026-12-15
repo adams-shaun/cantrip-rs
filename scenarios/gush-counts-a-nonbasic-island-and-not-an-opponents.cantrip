@@ -16,7 +16,7 @@ Island x10
 [Actions]
 Bot1.Hand.Island.Play
 Bot2.Hand.Island.Play
-! Bot1.Hand.Gush.Cast(Ability: Return)
+! Bot1.Hand.Gush.Cast(Ability: Return; Cost: short)
 Bot1.Hand.Tundra.Play
 Bot1.Hand.Gush.Cast(Ability: Return)
 Bot1.Choose(Island; Tundra)

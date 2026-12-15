@@ -32,7 +32,7 @@ Bot1.Pass
 Bot2.Pass
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Emerald.Activate
-! Bot1.Battlefield.Ice Cream Kitty.Activate(Ability: gain 3 life)
+! Bot1.Battlefield.Ice Cream Kitty.Activate(Ability: gain 3 life; Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Mox Jet.Activate

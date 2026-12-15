@@ -42,7 +42,7 @@ Bot2.Battlefield.Mountain#1.Activate
 Bot2.Battlefield.Mox Jet.Activate
 Bot2.Hand.Mind Stone.Cast
 Bot2.Pass
-! Bot2.Battlefield.Mind Stone.Activate
+! Bot2.Battlefield.Mind Stone.Activate(Cost: short)
 Bot2.Battlefield.Mountain#2.Activate
 Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Spider-Woman, Stunning Savior)
 Bot2.Pass

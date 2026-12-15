@@ -39,7 +39,7 @@ Bot2.Pass
 Bot2.Attack(Mons's Goblin Raiders#1 > Bot1; Mons's Goblin Raiders#2 > Bot1)
 Bot1.Battlefield.Kjeldoran Royal Guard.Activate
 ? Bot1.Battlefield.Kjeldoran Royal Guard.Tapped = true
-! Bot1.Battlefield.Kjeldoran Royal Guard.Activate
+! Bot1.Battlefield.Kjeldoran Royal Guard.Activate(Cost: short)
 Bot1.Pass
 Bot2.Pass
 Bot2.Battlefield.Mountain.Activate

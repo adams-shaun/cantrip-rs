@@ -40,7 +40,7 @@ Bot1.Block(Savvy Hunter > Memnite)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield = Food Token; Forest; Mox Emerald; Mox Jet; Savvy Hunter
-! Bot1.Battlefield.Savvy Hunter.Activate(Ability: Sacrifice two Foods)
+! Bot1.Battlefield.Savvy Hunter.Activate(Ability: Sacrifice two Foods; Cost: short)
 [T5 Bot1.DeclareAttackers]
 Bot1.Attack(Savvy Hunter > Bot2)
 Bot1.Pass

@@ -35,7 +35,7 @@ Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Hand.Spire Mechcycle.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Spire Mechcycle.Activate(Ability: Exhaust)
+! Bot1.Battlefield.Spire Mechcycle.Activate(Ability: Exhaust; Cost: short)
 Bot1.Pass
 [T2 Bot2.Main1]
 Bot2.Hand.Mox Ruby.Cast

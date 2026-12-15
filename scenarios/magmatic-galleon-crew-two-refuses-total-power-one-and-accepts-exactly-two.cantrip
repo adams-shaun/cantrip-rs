@@ -43,7 +43,7 @@ Bot2.Pass
 Bot1.Hand.Memnite.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Magmatic Galleon.Activate(Ability: Crew)
+! Bot1.Battlefield.Magmatic Galleon.Activate(Ability: Crew; Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Mox Ruby#1.Activate
 Bot1.Battlefield.Mox Emerald.Activate

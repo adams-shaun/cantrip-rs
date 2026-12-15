@@ -20,7 +20,7 @@ Bot2.Hand.Ornithopter.Cast
 [T3 Bot1.Main1]
 Bot1.Hand.Swamp.Play
 Bot1.Battlefield.Swamp.Activate
-! Bot1.Hand.Embrace Oblivion.Cast(Bot2.Battlefield.Ornithopter)
+! Bot1.Hand.Embrace Oblivion.Cast(Bot2.Battlefield.Ornithopter; Cost: short)
 Bot1.Hand.Ornithopter.Cast
 Bot1.Hand.Embrace Oblivion.Cast(Bot2.Battlefield.Ornithopter)
 Bot1.Pass

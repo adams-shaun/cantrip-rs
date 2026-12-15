@@ -1,6 +1,6 @@
 # Camellia, the Seedmiser: "{2}, Forage: Put a +1/+1 counter on each other Squirrel you control." Turn 1: Camellia and a Gilded Goose
 # with its Food. Turn 2: Bot2 casts The Unbeatable Squirrel Girl, which makes a Squirrel token. Turn 3: Bot1 pays {2} and forages by
-# sacrificing its Food (the only way it can, with an empty graveyard, so it is not asked). Camellia's trigger for the sacrificed Food
+# sacrificing its Food (the only way it can, with an empty graveyard; both ways are offered, as every payment is). Camellia's trigger for the sacrificed Food
 # makes a Squirrel on top of the ability, so the new Squirrel gets the counter (2/2); Camellia herself, being no other Squirrel, the
 # Goose, no Squirrel, and Bot2's Squirrels, not Bot1's, get none.
 
@@ -46,6 +46,7 @@ Bot1.Hand.Forest.Play
 Bot1.Battlefield.Forest.Activate
 Bot1.Battlefield.Forest#2.Activate
 Bot1.Battlefield.Camellia, the Seedmiser.Activate
+Bot1.Modes(2)
 Bot1.Pass
 Bot2.Pass
 ? Stack.Count = 1

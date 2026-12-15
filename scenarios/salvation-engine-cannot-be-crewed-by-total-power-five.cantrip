@@ -38,7 +38,7 @@ Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Hand.Adorned Crocodile.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Salvation Engine.Activate(Ability: Crew)
+! Bot1.Battlefield.Salvation Engine.Activate(Ability: Crew; Cost: short)
 
 [Expect]
 Bot1.Battlefield.Adorned Crocodile.Power = 5

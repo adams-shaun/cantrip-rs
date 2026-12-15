@@ -42,7 +42,7 @@ Bot1.Hand.Faithless Looting.Cast
 Bot1.Pass
 Bot1.Choose(Hero of Bladehold; Hero of Bladehold)
 ? Bot1.Graveyard.Count = 4
-! Bot1.Hand.Hero of Bladehold.Cast(Ability: Collect evidence 10)
+! Bot1.Hand.Hero of Bladehold.Cast(Ability: Collect evidence 10; Cost: short)
 [T5 Bot1.Main1]
 Bot1.Hand.Gitaxian Probe.Cast(Bot2)
 Bot1.Modes(1)

@@ -21,7 +21,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Life = 17
 ? Bot2.Life = 18
-! Bot1.Battlefield.Orcish Cannoneers.Activate(Bot2)
+! Bot1.Battlefield.Orcish Cannoneers.Activate(Bot2; Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Orcish Cannoneers.Activate(Bot1)
 Bot1.Pass

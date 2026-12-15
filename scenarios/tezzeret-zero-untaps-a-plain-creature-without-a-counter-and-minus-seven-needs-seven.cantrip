@@ -31,7 +31,7 @@ Bot1.Hand.Llanowar Elves.Cast
 Bot1.Attack(Llanowar Elves > Bot2)
 [T3 Bot1.Main2]
 ? Bot1.Battlefield.Llanowar Elves.Tapped = true
-! Bot1.Battlefield.Tezzeret, Cruel Captain.Activate(Ability: emblem)
+! Bot1.Battlefield.Tezzeret, Cruel Captain.Activate(Ability: emblem; Cost: short)
 Bot1.Battlefield.Tezzeret, Cruel Captain.Activate(Bot1.Battlefield.Llanowar Elves; Ability: Untap)
 Bot1.Pass
 Bot2.Pass

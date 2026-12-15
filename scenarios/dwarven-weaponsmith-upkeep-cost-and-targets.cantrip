@@ -34,7 +34,7 @@ Bot1.Choose(Mox Pearl)
 Bot1.Pass
 Bot2.Pass
 ? Bot2.Battlefield.Ornithopter.Counters.PlusOnePlusOne = 1
-! Bot1.Battlefield.Dwarven Weaponsmith.Activate(Bot1.Battlefield.Dwarven Weaponsmith)
+! Bot1.Battlefield.Dwarven Weaponsmith.Activate(Bot1.Battlefield.Dwarven Weaponsmith; Cost: short)
 [T5 Bot1.Upkeep]
 Bot1.Battlefield.Dwarven Weaponsmith.Activate(Bot1.Battlefield.Dwarven Weaponsmith)
 Bot1.Choose(Mox Ruby)
@@ -43,7 +43,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Dwarven Weaponsmith.Counters.PlusOnePlusOne = 1
 [T7 Bot1.Upkeep]
-! Bot1.Battlefield.Dwarven Weaponsmith.Activate(Bot1.Battlefield.Dwarven Weaponsmith)
+! Bot1.Battlefield.Dwarven Weaponsmith.Activate(Bot1.Battlefield.Dwarven Weaponsmith; Cost: short)
 ? Bot1.Battlefield.Dwarven Weaponsmith.Tapped = false
 ? Bot1.Life = 20
 ? Bot1.Mana =

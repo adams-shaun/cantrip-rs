@@ -45,7 +45,7 @@ Bot1.Battlefield.Storm Spirit.Activate(Bot1.Battlefield.Storm Spirit)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Storm Spirit.Damage = 2
-! Bot1.Battlefield.Storm Spirit.Activate(Bot2.Battlefield.Steel Wall)
+! Bot1.Battlefield.Storm Spirit.Activate(Bot2.Battlefield.Steel Wall; Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Storm Spirit.Activate(Bot2.Battlefield.Steel Wall)
 Bot1.Pass

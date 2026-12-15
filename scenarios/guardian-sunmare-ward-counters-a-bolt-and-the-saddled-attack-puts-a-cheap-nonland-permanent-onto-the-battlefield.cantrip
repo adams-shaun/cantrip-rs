@@ -56,7 +56,7 @@ Bot2.Hand.Lightning Bolt.Cast(Guardian Sunmare)
 ? Bot2.Graveyard = Lightning Bolt
 [T5 Bot1.Main1]
 Bot1.Battlefield.Plains.Activate
-! Bot1.Battlefield.Guardian Sunmare.Activate(Ability: Saddle)
+! Bot1.Battlefield.Guardian Sunmare.Activate(Ability: Saddle; Cost: short)
 Bot1.Hand.Savannah Lions.Cast
 Bot1.Battlefield.Guardian Sunmare.Activate(Ability: Saddle)
 Bot1.Choose(Savannah Lions#1; Savannah Lions#2)

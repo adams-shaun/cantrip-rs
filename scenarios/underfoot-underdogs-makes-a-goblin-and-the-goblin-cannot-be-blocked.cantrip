@@ -32,7 +32,7 @@ Bot2.Pass
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield = Mox Ruby; Mox Jet; Mox Pearl; Mox Sapphire; Mox Emerald; Underfoot Underdogs; Goblin Token
-! Bot1.Battlefield.Underfoot Underdogs.Activate(Ability: can't be blocked; Bot1.Battlefield.Goblin Token)
+! Bot1.Battlefield.Underfoot Underdogs.Activate(Ability: can't be blocked; Bot1.Battlefield.Goblin Token; Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Island.Play
 Bot2.Battlefield.Island.Activate

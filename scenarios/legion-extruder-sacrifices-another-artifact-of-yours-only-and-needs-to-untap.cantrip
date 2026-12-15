@@ -38,7 +38,7 @@ Bot2.Pass
 Bot1.Target(Bot2.Battlefield.Ornithopter)
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Legion Extruder.Activate
+! Bot1.Battlefield.Legion Extruder.Activate(Cost: short)
 [T5 Bot1.Main1]
 Bot1.Hand.Mountain.Play
 Bot1.Hand.Mox Ruby.Cast
@@ -48,7 +48,7 @@ Bot1.Battlefield.Mountain.Activate
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Golem Token.Power = 3
-! Bot1.Battlefield.Legion Extruder.Activate
+! Bot1.Battlefield.Legion Extruder.Activate(Cost: short)
 [T7 Bot1.Main1]
 Bot1.Hand.Mountain.Play
 Bot1.Battlefield.Legion Extruder.Activate

@@ -26,7 +26,7 @@ Bot1.Hand.Mox Sapphire.Cast
 Bot1.Pass
 Bot2.Pass
 Bot1.Battlefield.Mox Sapphire.Activate
-! Bot1.Battlefield.Delif's Cube.Activate(Bot1.Battlefield.Savannah Lions; Ability: Regenerate)
+! Bot1.Battlefield.Delif's Cube.Activate(Bot1.Battlefield.Savannah Lions; Ability: Regenerate; Cost: short)
 ! Bot1.Battlefield.Delif's Cube.Activate(Bot2.Battlefield.Ornithopter; Ability: This turn)
 ! Bot1.Battlefield.Delif's Cube.Activate(Bot1.Battlefield.Mox Pearl; Ability: This turn)
 Bot1.Battlefield.Delif's Cube.Activate(Bot1.Battlefield.Savannah Lions; Ability: This turn)

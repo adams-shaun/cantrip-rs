@@ -31,7 +31,7 @@ Bot1.Hand.Quarum Trench Gnomes.Cast
 ? Bot1.Mana =
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Quarum Trench Gnomes.Activate(Bot1.Battlefield.Plains)
+! Bot1.Battlefield.Quarum Trench Gnomes.Activate(Bot1.Battlefield.Plains; Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Tundra.Play
 Bot2.Hand.Black Lotus.Cast
@@ -42,7 +42,7 @@ Bot2.Hand.Mox Sapphire.Cast
 ! Bot1.Battlefield.Quarum Trench Gnomes.Activate(Bot1.Battlefield.Mox Pearl)
 Bot1.Battlefield.Quarum Trench Gnomes.Activate(Bot1.Battlefield.Plains)
 ? Bot1.Battlefield.Quarum Trench Gnomes.Tapped = true
-! Bot1.Battlefield.Quarum Trench Gnomes.Activate(Bot2.Battlefield.Tundra)
+! Bot1.Battlefield.Quarum Trench Gnomes.Activate(Bot2.Battlefield.Tundra; Cost: short)
 Bot1.Pass
 Bot2.Pass
 Bot1.Battlefield.Plains.Activate

@@ -47,7 +47,7 @@ Bot1.Search(Mox Pearl)
 Bot1.Pass
 [T6 Bot2.Main1]
 Bot2.Hand.Island.Play
-! Bot2.Battlefield.Wishclaw Talisman.Activate
+! Bot2.Battlefield.Wishclaw Talisman.Activate(Cost: short)
 
 [Expect]
 Bot2.Battlefield.Wishclaw Talisman.Types = Artifact

@@ -16,7 +16,7 @@ Island x15
 Bot1.Hand.Mox Jet.Cast
 Bot1.Pass
 Bot1.Battlefield.Mox Jet.Activate
-! Bot1.Hand.Corrupted Conviction.Cast
+! Bot1.Hand.Corrupted Conviction.Cast(Cost: short)
 Bot1.Hand.Ornithopter.Cast
 Bot1.Hand.Mox Jet.Cast
 Bot1.Pass

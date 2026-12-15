@@ -24,7 +24,7 @@ Bot2.Target(Ornithopter)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Preacher.Tapped = true
-! Bot1.Battlefield.Preacher.Activate
+! Bot1.Battlefield.Preacher.Activate(Cost: short)
 ? Bot1.Battlefield.Ornithopter.Power = 0
 ? Bot2.Battlefield.Memnite.Power = 1
 [T5 Bot1.Untap]

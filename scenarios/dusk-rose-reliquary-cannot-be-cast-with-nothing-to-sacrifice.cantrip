@@ -22,7 +22,7 @@ Bot2.Battlefield.Forest.Activate
 Bot2.Hand.Llanowar Elves.Cast
 [T3 Bot1.Main1]
 Bot1.Hand.Plains.Play
-! Bot1.Hand.Dusk Rose Reliquary.Cast
+! Bot1.Hand.Dusk Rose Reliquary.Cast(Cost: short)
 Bot1.Hand.Mox Pearl.Cast
 Bot1.Battlefield.Plains#2.Activate
 Bot1.Hand.Dusk Rose Reliquary.Cast

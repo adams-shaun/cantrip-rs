@@ -40,7 +40,7 @@ Bot2.Pass
 [T5 Bot1.Main1]
 ? Bot1.Hand = Craw Wurm; Ornithopter
 ? Bot1.Battlefield.Carnage Interpreter.Power = 3
-Bot1.Hand.Craw Wurm.Cast
+Bot1.Hand.Craw Wurm.Cast(Looks: unpayable)
 Bot1.Battlefield.Forest.Activate
 Bot1.Battlefield.Fanatic of Rhonas.Activate(Ability: Ferocious)
 Bot1.Battlefield.Mox Emerald.Activate

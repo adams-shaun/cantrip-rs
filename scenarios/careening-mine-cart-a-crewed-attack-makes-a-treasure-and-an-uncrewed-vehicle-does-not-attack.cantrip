@@ -27,7 +27,7 @@ Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Hand.Careening Mine Cart.Cast
 Bot1.Hand.Ornithopter.Cast
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Careening Mine Cart.Activate(Ability: Crew)
+! Bot1.Battlefield.Careening Mine Cart.Activate(Ability: Crew; Cost: short)
 Bot1.Battlefield.Forest.Activate
 Bot1.Hand.Llanowar Elves.Cast
 Bot1.Battlefield.Careening Mine Cart.Activate(Ability: Crew)

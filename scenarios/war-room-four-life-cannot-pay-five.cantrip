@@ -29,7 +29,7 @@ Bot1.Pass
 Bot2.Pass
 Bot1.Battlefield.Black Lotus.Activate(Color: White)
 ? Bot1.Mana = {W}{W}{W}
-! Bot1.Battlefield.War Room.Activate(Ability: {3})
+! Bot1.Battlefield.War Room.Activate(Ability: {3}; Cost: short)
 ? Bot1.Mana = {W}{W}{W}
 ? Bot1.Life = 4
 

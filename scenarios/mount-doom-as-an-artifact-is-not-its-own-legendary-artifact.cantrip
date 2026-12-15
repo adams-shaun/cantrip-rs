@@ -43,7 +43,7 @@ Bot2.Pass
 Bot1.Hand.Island.Play
 [T5 Bot1.Main1]
 Bot1.Hand.Island.Play
-! Bot1.Battlefield.Mount Doom.Activate(Ability: Choose up to two)
+! Bot1.Battlefield.Mount Doom.Activate(Ability: Choose up to two; Cost: short)
 [T7 Bot1.Main1]
 Bot1.Hand.Rograkh, Son of Rohgahh.Cast
 Bot1.Pass

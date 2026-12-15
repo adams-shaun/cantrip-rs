@@ -33,7 +33,7 @@ Bot1.Pass
 [T3 Bot1.Main1]
 Bot1.Hand.Plains.Play
 Bot1.Battlefield.Plains.Activate
-! Bot1.Battlefield.Brightfield Glider.Activate
+! Bot1.Battlefield.Brightfield Glider.Activate(Cost: short)
 Bot1.Hand.Mother of Runes.Cast
 Bot1.Battlefield.Brightfield Glider.Activate
 Bot1.Choose(Savannah Lions; Mother of Runes)

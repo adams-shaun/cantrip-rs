@@ -34,7 +34,7 @@ Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Hand.Twinned Vision.Cast
 Bot1.Pass
 Bot1.Hand.Forest.Play
-! Bot1.Graveyard.Twinned Vision.Cast
+! Bot1.Graveyard.Twinned Vision.Cast(Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
 Bot1.Graveyard.Twinned Vision.Cast(Ability: Flashback)

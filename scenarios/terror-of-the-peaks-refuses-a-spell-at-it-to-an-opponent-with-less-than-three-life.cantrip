@@ -26,7 +26,8 @@ Bot2.Choose()
 [T2 Bot2.Main1]
 Bot2.Hand.Mountain.Play
 Bot2.Battlefield.Mountain.Activate
-! Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Terror of the Peaks)
+Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Terror of the Peaks)
+? Stack.Count = 0
 Bot2.Hand.Lightning Bolt.Cast(Bot1)
 
 [Expect]

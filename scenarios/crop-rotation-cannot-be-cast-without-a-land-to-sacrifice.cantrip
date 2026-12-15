@@ -14,7 +14,7 @@ Island x15
 [Actions]
 Bot1.Hand.Mox Emerald.Cast
 Bot1.Battlefield.Mox Emerald.Activate
-! Bot1.Hand.Crop Rotation.Cast
+! Bot1.Hand.Crop Rotation.Cast(Cost: short)
 Bot1.Hand.Forest.Play
 Bot1.Hand.Crop Rotation.Cast
 Bot1.Search(Plains)

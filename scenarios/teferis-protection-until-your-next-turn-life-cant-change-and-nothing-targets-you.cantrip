@@ -44,7 +44,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.PhasedOut = Mox Pearl; Mox Jet; Mox Sapphire
 Bot1.Hand.Flooded Strand.Play
-! Bot1.Battlefield.Flooded Strand.Activate
+! Bot1.Battlefield.Flooded Strand.Activate(Cost: short)
 Bot1.Hand.Mox Ruby.Cast
 Bot1.Hand.Lotus Petal.Cast
 Bot1.Battlefield.Mox Ruby.Activate

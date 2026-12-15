@@ -18,7 +18,7 @@ Bot1.Hand.Thallid.Cast
 ? Bot1.Battlefield.Thallid.Counters.Spore = 1
 [T5 Bot1.Main1]
 ? Bot1.Battlefield.Thallid.Counters.Spore = 2
-! Bot1.Battlefield.Thallid.Activate
+! Bot1.Battlefield.Thallid.Activate(Cost: short)
 [T7 Bot1.Main1]
 ? Bot1.Battlefield.Thallid.Counters.Spore = 3
 Bot1.Battlefield.Thallid.Activate

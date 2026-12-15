@@ -22,9 +22,9 @@ Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Hand.Page, Loose Leaf.Cast
 Bot1.Pass
-! Bot1.Battlefield.Page, Loose Leaf.Activate(Ability: Grandeur)
+! Bot1.Battlefield.Page, Loose Leaf.Activate(Ability: Grandeur; Cost: short)
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Page, Loose Leaf.Activate(Ability: Grandeur)
+! Bot1.Battlefield.Page, Loose Leaf.Activate(Ability: Grandeur; Cost: short)
 Bot1.Battlefield.Page, Loose Leaf.Activate(Ability: Add)
 
 [Expect]

@@ -15,7 +15,7 @@ Bot1.Hand.Horizon Canopy.Play
 Bot1.Battlefield.Horizon Canopy.Activate(Ability: Add; Color: Green)
 ? Bot1.Mana = {G}
 ? Bot1.Life = 19
-! Bot1.Battlefield.Horizon Canopy.Activate(Ability: Draw)
+! Bot1.Battlefield.Horizon Canopy.Activate(Ability: Draw; Cost: short)
 Bot1.Hand.Mox Ruby.Cast
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Ruby.Activate

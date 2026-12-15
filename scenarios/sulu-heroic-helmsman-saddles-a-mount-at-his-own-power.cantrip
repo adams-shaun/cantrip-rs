@@ -28,7 +28,7 @@ Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Hand.Sulu, Heroic Helmsman.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Caustic Bronco.Activate
+! Bot1.Battlefield.Caustic Bronco.Activate(Cost: short)
 [T5 Bot1.Main1]
 Bot1.Hand.Plains.Play
 Bot1.Battlefield.Plains#1.Activate

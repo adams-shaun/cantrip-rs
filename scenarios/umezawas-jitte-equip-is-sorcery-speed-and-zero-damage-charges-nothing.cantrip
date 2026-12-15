@@ -30,11 +30,11 @@ Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Battlefield.Umezawa's Jitte.Activate(Ability: Equip; Ornithopter)
 [T2 Bot2.Upkeep]
-! Bot1.Battlefield.Umezawa's Jitte.Activate(Ability: Equip)
+! Bot1.Battlefield.Umezawa's Jitte.Activate(Ability: Equip; Cost: short)
 [T3 Bot1.Main1]
 Bot1.Attack(Ornithopter > Bot2)
 [T3 Bot1.Main2]
-! Bot1.Battlefield.Umezawa's Jitte.Activate(Ability: Remove a charge counter)
+! Bot1.Battlefield.Umezawa's Jitte.Activate(Ability: Remove a charge counter; Cost: short)
 
 [Expect]
 Bot2.Life = 20

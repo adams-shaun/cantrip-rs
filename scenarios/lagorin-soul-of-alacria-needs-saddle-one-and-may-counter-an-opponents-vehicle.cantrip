@@ -34,7 +34,7 @@ Bot2.Hand.Reckoner Bankbuster.Cast
 Bot2.Pass
 Bot1.Pass
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Lagorin, Soul of Alacria.Activate
+! Bot1.Battlefield.Lagorin, Soul of Alacria.Activate(Cost: short)
 Bot1.Battlefield.Forest.Activate
 Bot1.Hand.Llanowar Elves.Cast
 Bot1.Battlefield.Lagorin, Soul of Alacria.Activate

@@ -37,7 +37,7 @@ Bot1.Pass
 Bot2.Pass
 Bot1.Accept
 ? Bot1.Battlefield.Guerrilla Gorilla.Power = 2
-! Bot1.Battlefield.Guerrilla Gorilla.Activate(Ability: same name)
+! Bot1.Battlefield.Guerrilla Gorilla.Activate(Ability: same name; Cost: short)
 [T4 Bot2.Main1]
 Bot2.Hand.Llanowar Elves.Cast
 Bot2.Battlefield.Forest.Activate

@@ -24,7 +24,7 @@ Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Hand.Rocketeer Boostbuggy.Cast
 Bot1.Hand.Ornithopter.Cast
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Rocketeer Boostbuggy.Activate(Ability: Crew)
+! Bot1.Battlefield.Rocketeer Boostbuggy.Activate(Ability: Crew; Cost: short)
 Bot1.Battlefield.Forest.Activate
 Bot1.Hand.Llanowar Elves.Cast
 Bot1.Battlefield.Rocketeer Boostbuggy.Activate(Ability: Crew)

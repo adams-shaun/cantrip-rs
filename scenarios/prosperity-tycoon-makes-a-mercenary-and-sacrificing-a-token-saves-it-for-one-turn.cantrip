@@ -55,7 +55,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Prosperity Tycoon.Tapped = true
 ? Bot1.Battlefield.Prosperity Tycoon.Damage = 3
 ? Bot1.Battlefield.Prosperity Tycoon.Keywords = Indestructible
-! Bot1.Battlefield.Prosperity Tycoon.Activate(Ability: Sacrifice a token)
+! Bot1.Battlefield.Prosperity Tycoon.Activate(Ability: Sacrifice a token; Cost: short)
 [T4 Bot2.Main1]
 Bot2.Hand.Mountain.Play
 Bot2.Hand.Lightning Bolt.Cast(Bot1.Battlefield.Prosperity Tycoon)

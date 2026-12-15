@@ -23,7 +23,7 @@ Bot1.Battlefield.Phyrexian Gremlins.Activate(Bot1.Battlefield.Mox Pearl)
 ? Bot1.Battlefield.Phyrexian Gremlins.Tapped = true
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Phyrexian Gremlins.Activate(Bot1.Battlefield.Mox Jet)
+! Bot1.Battlefield.Phyrexian Gremlins.Activate(Bot1.Battlefield.Mox Jet; Cost: short)
 Bot1.Decline
 [T5 Bot1.Main1]
 ? Bot1.Battlefield.Phyrexian Gremlins.Tapped = true

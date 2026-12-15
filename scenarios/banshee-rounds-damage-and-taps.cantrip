@@ -32,7 +32,7 @@ Bot1.Battlefield.Black Lotus.Activate(Color: Black)
 Bot1.Battlefield.Banshee.Activate(Bot2; X: 3)
 Bot1.Pass
 ? Bot1.Mana =
-! Bot1.Battlefield.Banshee.Activate(Bot2; X: 0)
+! Bot1.Battlefield.Banshee.Activate(Bot2; X: 0; Cost: short)
 [T3 Bot1.Main2]
 ? Bot1.Life = 18
 ? Bot2.Life = 19

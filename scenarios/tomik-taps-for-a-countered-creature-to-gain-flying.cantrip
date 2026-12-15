@@ -53,7 +53,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot2.Battlefield.Woodland Changeling.Keywords = Changeling; Flying
 ? Bot1.Battlefield.Tomik, Orzhov Lawmage.Tapped = true
-! Bot1.Battlefield.Tomik, Orzhov Lawmage.Activate(Bot1.Battlefield.Woodland Changeling)
+! Bot1.Battlefield.Tomik, Orzhov Lawmage.Activate(Bot1.Battlefield.Woodland Changeling; Cost: short)
 [T5 Bot1.Main1]
 ? Bot2.Battlefield.Woodland Changeling.Keywords = Changeling
 Bot1.Battlefield.Tomik, Orzhov Lawmage.Activate(Bot1.Battlefield.Woodland Changeling)

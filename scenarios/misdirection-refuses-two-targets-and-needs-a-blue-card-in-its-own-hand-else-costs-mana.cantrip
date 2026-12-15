@@ -50,7 +50,7 @@ Bot2.Pass
 Bot1.Battlefield.Mox Ruby#2.Activate
 Bot1.Hand.Lightning Bolt.Cast(Bot2)
 Bot1.Pass
-! Bot2.Hand.Misdirection.Cast(Stack.Lightning Bolt; Ability: exile a blue card)
+! Bot2.Hand.Misdirection.Cast(Stack.Lightning Bolt; Ability: exile a blue card; Cost: short)
 Bot2.Battlefield.Black Lotus.Activate(Color: U)
 Bot2.Battlefield.Mox Sapphire.Activate
 Bot2.Battlefield.Mox Jet.Activate

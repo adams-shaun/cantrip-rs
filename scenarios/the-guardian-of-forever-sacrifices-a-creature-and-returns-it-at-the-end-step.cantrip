@@ -34,7 +34,7 @@ Bot1.Hand.The Guardian of Forever.Cast
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Battlefield.Black Lotus.Activate(Color: White)
 ? Bot1.Mana = {W}{W}{W}{G}
-! Bot1.Battlefield.The Guardian of Forever.Activate
+! Bot1.Battlefield.The Guardian of Forever.Activate(Cost: short)
 Bot1.Hand.Kobolds of Kher Keep.Cast
 [T3 Bot1.Attackers]
 ! Bot1.Attack(The Guardian of Forever > Bot2)

@@ -32,7 +32,7 @@ Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Hand.The Gitrog, Ravenous Ride.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.The Gitrog, Ravenous Ride.Activate
+! Bot1.Battlefield.The Gitrog, Ravenous Ride.Activate(Cost: short)
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Hand.Zephyr Sprite.Cast
 Bot1.Pass

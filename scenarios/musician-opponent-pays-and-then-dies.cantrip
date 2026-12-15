@@ -24,7 +24,7 @@ Bot1.Battlefield.Musician.Activate(Bot2.Battlefield.Memnite)
 Bot1.Pass
 Bot2.Pass
 ? Bot2.Battlefield.Memnite.Counters.Music = 1
-! Bot1.Battlefield.Musician.Activate(Bot2.Battlefield.Memnite)
+! Bot1.Battlefield.Musician.Activate(Bot2.Battlefield.Memnite; Cost: short)
 [T3 Bot1.Upkeep]
 Bot1.Pass
 Bot2.Pass

@@ -57,7 +57,7 @@ Bot1.Attack(Bladewheel Chariot > Bot2)
 [T9 Bot1.Main1]
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
-! Bot1.Battlefield.Bladewheel Chariot.Activate(Ability: Tap two)
+! Bot1.Battlefield.Bladewheel Chariot.Activate(Ability: Tap two; Cost: short)
 Bot1.Battlefield.Bladewheel Chariot.Activate(Ability: Crew)
 Bot1.Choose(Llanowar Elves)
 [T9 Bot1.DeclareAttackers]

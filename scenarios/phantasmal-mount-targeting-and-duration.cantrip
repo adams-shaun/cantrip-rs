@@ -40,7 +40,7 @@ Bot2.Pass
 ! Bot1.Battlefield.Phantasmal Mount.Activate(Bot2.Battlefield.Memnite)
 Bot1.Battlefield.Phantasmal Mount.Activate(Bot1.Battlefield.Grizzly Bears)
 ? Bot1.Battlefield.Phantasmal Mount.Tapped = true
-! Bot1.Battlefield.Phantasmal Mount.Activate(Bot1.Battlefield.Grizzly Bears)
+! Bot1.Battlefield.Phantasmal Mount.Activate(Bot1.Battlefield.Grizzly Bears; Cost: short)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Grizzly Bears.Power = 3

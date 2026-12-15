@@ -33,7 +33,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Snow-Covered Forest.Toughness = 2
 ? Bot1.Battlefield.Snow-Covered Forest.Types = Land; Creature
 ? Bot1.Battlefield.Snow-Covered Forest.Subtypes = Forest
-! Bot1.Battlefield.Balduvian Conjurer.Activate(Bot2.Battlefield.Snow-Covered Plains)
+! Bot1.Battlefield.Balduvian Conjurer.Activate(Bot2.Battlefield.Snow-Covered Plains; Cost: short)
 [T5 Bot1.Main1]
 ? Bot1.Battlefield.Snow-Covered Forest.Types = Land
 Bot1.Battlefield.Mox Pearl.Activate

@@ -32,7 +32,7 @@ Bot2.Pass
 Bot1.Choose(Alien Symbiosis; Swamp)
 Bot1.Hand.Swamp.Play
 ? Bot1.Hand.Count = 0
-! Bot1.Graveyard.Alien Symbiosis.Cast(Ornithopter)
+! Bot1.Graveyard.Alien Symbiosis.Cast(Ornithopter; Cost: short)
 
 [Expect]
 Bot1.Graveyard = Faithless Looting; Swamp; Alien Symbiosis

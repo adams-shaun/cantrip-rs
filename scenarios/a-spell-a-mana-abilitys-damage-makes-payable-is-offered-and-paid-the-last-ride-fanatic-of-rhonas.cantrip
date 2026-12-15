@@ -45,7 +45,7 @@ Bot1.Choose(Grizzly Bears)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.The Last Ride.Power = 3
-Bot1.Hand.Craw Wurm.Cast
+Bot1.Hand.Craw Wurm.Cast(Looks: unpayable)
 Bot1.Battlefield.Llanowar Wastes.Activate(Ability: {B} or {G}; Color: Green)
 Bot1.Battlefield.Fanatic of Rhonas.Activate(Ability: Ferocious)
 Bot1.Battlefield.Mox Jet.Activate

@@ -27,7 +27,7 @@ Bot1.Battlefield.Swamp.Activate
 Bot1.Battlefield.Forest.Activate
 Bot1.Hand.Umbral Collar Zealot.Cast
 [T5 Bot1.Main1]
-! Bot1.Battlefield.Umbral Collar Zealot.Activate
+! Bot1.Battlefield.Umbral Collar Zealot.Activate(Cost: short)
 Bot1.Hand.Island.Play
 Bot1.Battlefield.Forest.Activate
 Bot1.Hand.Llanowar Elves.Cast

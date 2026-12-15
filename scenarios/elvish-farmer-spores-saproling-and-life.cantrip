@@ -31,12 +31,12 @@ Bot2.Pass
 ? Bot1.Battlefield.Elvish Farmer.Counters.Spore = (absent)
 [T3 Bot1.Main1]
 ? Bot1.Battlefield.Elvish Farmer.Counters.Spore = 1
-! Bot1.Battlefield.Elvish Farmer.Activate(Ability: Remove three)
+! Bot1.Battlefield.Elvish Farmer.Activate(Ability: Remove three; Cost: short)
 [T4 Bot2.Main1]
 ? Bot1.Battlefield.Elvish Farmer.Counters.Spore = 1
 [T5 Bot1.Main1]
 ? Bot1.Battlefield.Elvish Farmer.Counters.Spore = 2
-! Bot1.Battlefield.Elvish Farmer.Activate(Ability: Remove three)
+! Bot1.Battlefield.Elvish Farmer.Activate(Ability: Remove three; Cost: short)
 [T7 Bot1.Main1]
 ? Bot1.Battlefield.Elvish Farmer.Counters.Spore = 3
 Bot1.Battlefield.Elvish Farmer.Activate(Ability: Remove three)

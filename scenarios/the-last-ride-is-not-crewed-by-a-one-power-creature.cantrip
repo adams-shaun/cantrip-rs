@@ -17,7 +17,7 @@ Bot1.Hand.The Last Ride.Cast
 Bot1.Hand.Memnite.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.The Last Ride.Activate(Ability: Crew 2)
+! Bot1.Battlefield.The Last Ride.Activate(Ability: Crew 2; Cost: short)
 
 [Expect]
 Bot1.Battlefield = The Last Ride; Memnite

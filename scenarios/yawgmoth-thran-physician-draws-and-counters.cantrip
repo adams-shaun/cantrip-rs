@@ -64,7 +64,7 @@ Bot1.Pass
 Bot2.Pass
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Yawgmoth, Thran Physician.Activate(Ability: Sacrifice another creature)
+! Bot1.Battlefield.Yawgmoth, Thran Physician.Activate(Ability: Sacrifice another creature; Cost: short)
 [T2 Bot2.Main2]
 
 [Expect]

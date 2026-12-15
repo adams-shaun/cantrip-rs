@@ -59,7 +59,7 @@ Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Mox Pearl.Activate
 ? Bot1.Mana = {W}{B}{R}{G}{G}{G}{G}
-! Bot1.Graveyard.Quilled Greatwurm.Cast
+! Bot1.Graveyard.Quilled Greatwurm.Cast(Cost: short)
 
 [Expect]
 Turn = 5

@@ -28,7 +28,7 @@ Bot1.Pass
 Bot1.Battlefield.Buried Ruin.Activate(Ability: Add {C})
 ? Bot1.Mana = {C}
 ? Bot1.Battlefield.Buried Ruin.Tapped = true
-! Bot1.Battlefield.Buried Ruin.Activate(Bot1.Graveyard.Ornithopter; Ability: Return)
+! Bot1.Battlefield.Buried Ruin.Activate(Bot1.Graveyard.Ornithopter; Ability: Return; Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Mox Jet.Cast
 Bot2.Pass

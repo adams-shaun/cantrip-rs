@@ -44,7 +44,7 @@ Bot1.Pass
 ? Bot2.Battlefield.Shizo, Death's Storehouse.Tapped = true
 Bot2.Pass
 ? Bot2.Battlefield.Shizo, Death's Storehouse.Tapped = false
-! Bot1.Battlefield.Minamo, School at Water's Edge.Activate(Ability: Untap; Bot2.Battlefield.Shizo, Death's Storehouse)
+! Bot1.Battlefield.Minamo, School at Water's Edge.Activate(Ability: Untap; Bot2.Battlefield.Shizo, Death's Storehouse; Cost: short)
 
 [Expect]
 Bot1.Battlefield.Minamo, School at Water's Edge.Tapped = true

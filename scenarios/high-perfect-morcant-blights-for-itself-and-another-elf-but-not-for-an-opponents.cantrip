@@ -54,13 +54,13 @@ Bot2.Choose(Ornithopter)
 Bot1.Hand.Ornithopter.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.High Perfect Morcant.Activate
+! Bot1.Battlefield.High Perfect Morcant.Activate(Cost: short)
 [T4 Bot2.Main1]
 Bot2.Battlefield.Mox Emerald.Activate
 Bot2.Hand.Llanowar Elves.Cast
 Bot2.Pass
 [T5 Bot1.Main1]
-! Bot1.Battlefield.High Perfect Morcant.Activate
+! Bot1.Battlefield.High Perfect Morcant.Activate(Cost: short)
 
 [Expect]
 Bot2.Battlefield.Grizzly Bears.Counters.MinusOneMinusOne = 1

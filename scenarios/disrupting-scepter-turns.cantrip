@@ -28,7 +28,7 @@ Bot1.Battlefield.Disrupting Scepter.Activate(Bot2)
 ? Bot1.Mana =
 Bot2.Choose(Island)
 Bot1.Battlefield.Black Lotus.Activate(Color: Red)
-! Bot1.Battlefield.Disrupting Scepter.Activate(Bot2)
+! Bot1.Battlefield.Disrupting Scepter.Activate(Bot2; Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Mox Pearl.Activate

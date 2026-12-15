@@ -33,7 +33,9 @@ Bot1.Attack(Thalia, Guardian of Thraben > Bot2)
 Bot1.Pass
 Bot2.Battlefield.Island#1.Activate
 Bot2.Battlefield.Island#2.Activate
-! Bot2.Hand.Ephara's Dispersal.Cast(Bot1.Battlefield.Ornithopter; Mana: short)
+Bot2.Hand.Ephara's Dispersal.Cast(Bot1.Battlefield.Ornithopter)
+! Bot2.PayCost(Mana: short)
+Bot2.Cancel
 Bot2.Hand.Ephara's Dispersal.Cast(Bot1.Battlefield.Thalia, Guardian of Thraben)
 ? Bot2.Mana =
 Bot2.Pass

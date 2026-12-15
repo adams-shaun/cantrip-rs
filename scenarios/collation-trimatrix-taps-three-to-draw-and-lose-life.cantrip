@@ -45,7 +45,7 @@ Bot1.Choose(Collation Trimatrix; Ornithopter; Memnite#1)
 ? Bot1.Life = 20
 ? Bot1.Hand.Count = 0
 ? Stack.Count = 1
-! Bot1.Battlefield.Collation Trimatrix.Activate
+! Bot1.Battlefield.Collation Trimatrix.Activate(Cost: short)
 
 [Expect]
 Turn = 1

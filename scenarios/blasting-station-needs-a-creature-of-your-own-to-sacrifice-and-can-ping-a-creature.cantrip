@@ -25,7 +25,7 @@ Bot1.Hand.Blasting Station.Cast
 [T2 Bot2.Main1]
 Bot2.Hand.Ornithopter.Cast
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Blasting Station.Activate
+! Bot1.Battlefield.Blasting Station.Activate(Cost: short)
 Bot1.Hand.Ornithopter.Cast
 Bot1.Decline
 Bot1.Battlefield.Blasting Station.Activate(Bot2.Battlefield.Ornithopter)

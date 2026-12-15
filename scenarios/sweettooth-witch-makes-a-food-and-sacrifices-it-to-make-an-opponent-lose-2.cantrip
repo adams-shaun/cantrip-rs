@@ -45,7 +45,7 @@ Bot2.Pass
 ? Bot2.Life = 18
 ? Bot1.Battlefield.Count = 6
 [T5 Bot1.Main1]
-! Bot1.Battlefield.Sweettooth Witch.Activate
+! Bot1.Battlefield.Sweettooth Witch.Activate(Cost: short)
 Bot1.Pass
 
 [Expect]

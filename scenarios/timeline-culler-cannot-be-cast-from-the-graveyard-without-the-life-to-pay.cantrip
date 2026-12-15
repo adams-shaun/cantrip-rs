@@ -43,7 +43,7 @@ Bot2.Hand.Dismember.Cast(Timeline Culler)
 Bot2.Modes()
 [T3 Bot1.Main1]
 Bot1.Hand.Swamp.Play
-! Bot1.Graveyard.Timeline Culler.Cast
+! Bot1.Graveyard.Timeline Culler.Cast(Cost: short)
 [T3 Bot1.Main2]
 
 [Expect]

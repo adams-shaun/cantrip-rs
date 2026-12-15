@@ -15,7 +15,7 @@ Bot1.Hand.Runed Arch.Cast
 ? Bot1.Mana =
 Bot1.Pass
 [T1 Bot1.Main2]
-! Bot1.Battlefield.Runed Arch.Activate(X: 0)
+! Bot1.Battlefield.Runed Arch.Activate(X: 0; Cost: short)
 ? Bot1.Battlefield.Runed Arch.Tapped = true
 [T3 Bot1.Main1]
 Bot1.Battlefield.Runed Arch.Activate(X: 0)

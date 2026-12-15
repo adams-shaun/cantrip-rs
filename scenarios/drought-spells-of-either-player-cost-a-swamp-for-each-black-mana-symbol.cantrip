@@ -39,7 +39,7 @@ Bot2.Hand.Mox Ruby.Cast
 Bot2.Hand.Mox Jet.Cast
 Bot2.Pass
 Bot1.Pass
-! Bot2.Hand.Hypnotic Specter.Cast
+! Bot2.Hand.Hypnotic Specter.Cast(Cost: short)
 Bot2.Battlefield.Mox Ruby.Activate
 Bot2.Hand.Lightning Bolt.Cast(Bot1)
 Bot2.Pass
@@ -59,7 +59,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Mana = {B}{B}{B}
 ? Bot1.Battlefield.Swamp = (absent)
-! Bot1.Hand.Duress.Cast
+! Bot1.Hand.Duress.Cast(Cost: short)
 [T4 Bot2.Main1]
 Bot2.Hand.Swamp.Play
 [T5 Bot1.Upkeep]

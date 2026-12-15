@@ -38,7 +38,7 @@ Bot1.Battlefield.Plains#1.Activate
 Bot1.Hand.Solemnity.Cast
 Bot1.Pass
 [T3 Bot1.Main2]
-! Bot1.Battlefield.Mazemind Tome.Activate
+! Bot1.Battlefield.Mazemind Tome.Activate(Cost: short)
 Bot1.Battlefield.Plains#2.Activate
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Hand.Walking Ballista.Cast(X: 1)

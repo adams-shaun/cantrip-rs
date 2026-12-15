@@ -25,7 +25,7 @@ Bot2.Hand.Ornithopter.Cast
 Bot2.Pass
 Bot1.Pass
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Wanderbrine Trapper.Activate(Bot2.Battlefield.Ornithopter)
+! Bot1.Battlefield.Wanderbrine Trapper.Activate(Bot2.Battlefield.Ornithopter; Cost: short)
 
 [Expect]
 Bot2.Battlefield.Ornithopter.Tapped = false

@@ -29,7 +29,7 @@ Bot2.Pass
 Bot1.Pass
 Bot2.Pass
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Gilded Ghoda.Activate(Ability: Saddle)
+! Bot1.Battlefield.Gilded Ghoda.Activate(Ability: Saddle; Cost: short)
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Hand.Mother of Runes.Cast
 Bot1.Pass

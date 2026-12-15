@@ -24,7 +24,7 @@ Bot2.Pass
 Bot1.Hand.Great Arashin City.Play
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Forest.Activate
-! Bot1.Battlefield.Great Arashin City.Activate(Ability: Spirit)
+! Bot1.Battlefield.Great Arashin City.Activate(Ability: Spirit; Cost: short)
 
 [Expect]
 Bot1.Battlefield.Great Arashin City.Tapped = false

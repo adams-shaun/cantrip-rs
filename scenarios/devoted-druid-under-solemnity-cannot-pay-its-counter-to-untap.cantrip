@@ -31,7 +31,7 @@ Bot1.Hand.Solemnity.Cast
 Bot1.Pass
 Bot1.Battlefield.Devoted Druid.Activate(Ability: {T})
 ? Bot1.Mana = {G}
-! Bot1.Battlefield.Devoted Druid.Activate(Ability: -1/-1)
+! Bot1.Battlefield.Devoted Druid.Activate(Ability: -1/-1; Cost: short)
 
 [Expect]
 Bot1.Battlefield.Devoted Druid.Tapped = true

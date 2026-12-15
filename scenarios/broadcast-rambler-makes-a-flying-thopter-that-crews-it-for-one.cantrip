@@ -47,7 +47,7 @@ Bot1.Pass
 Bot2.Pass
 [T3 Bot1.Main2]
 # The tapped Thopter is the only creature Bot1 has: nothing is left to crew with (CR 702.122a).
-! Bot1.Battlefield.Broadcast Rambler.Activate(Ability: Crew)
+! Bot1.Battlefield.Broadcast Rambler.Activate(Ability: Crew; Cost: short)
 [T5 Bot1.Main1]
 ? Bot1.Battlefield.Broadcast Rambler.Types = Artifact
 Bot1.Battlefield.Broadcast Rambler.Activate(Ability: Crew)

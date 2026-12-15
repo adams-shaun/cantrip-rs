@@ -53,7 +53,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Life = 49
 ? Bot2.Life = 10
-! Bot1.Battlefield.Aetherflux Reservoir.Activate(Bot2)
+! Bot1.Battlefield.Aetherflux Reservoir.Activate(Bot2; Cost: short)
 ? Turn = 2
 ? Step = End
 

@@ -18,7 +18,7 @@ Bot1.Hand.Gangrenous Zombies.Cast
 ? Bot1.Mana =
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Gangrenous Zombies.Activate
+! Bot1.Battlefield.Gangrenous Zombies.Activate(Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Snow-Covered Forest.Play
 Bot2.Hand.Black Lotus.Cast

@@ -44,7 +44,7 @@ Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Battlefield.Gilded Goose#1.Activate(Ability: Create a Food)
 ? Bot1.Mana = 
 ? Bot1.Battlefield.Gilded Goose#1.Tapped = true
-! Bot1.Battlefield.Gilded Goose#1.Activate(Ability: Create a Food)
+! Bot1.Battlefield.Gilded Goose#1.Activate(Ability: Create a Food; Cost: short)
 Bot1.Pass
 [T5 Bot1.Main2]
 

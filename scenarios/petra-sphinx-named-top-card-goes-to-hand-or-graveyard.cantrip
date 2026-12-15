@@ -39,7 +39,7 @@ Bot2.Name(Forest)
 ? Bot2.Hand.Forest.Colors =
 ? Bot2.Revealed = Forest
 ? Bot2.Library.Count = 20
-! Bot1.Battlefield.Petra Sphinx.Activate(Bot1)
+! Bot1.Battlefield.Petra Sphinx.Activate(Bot1; Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Petra Sphinx.Activate(Bot1)
 Bot1.Pass

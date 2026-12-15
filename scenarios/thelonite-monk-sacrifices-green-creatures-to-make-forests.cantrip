@@ -39,7 +39,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot2.Battlefield.Snow-Covered Island.Subtypes = Forest
 ? Bot2.Battlefield.Snow-Covered Island.Supertypes = Basic; Snow
-! Bot1.Battlefield.Thelonite Monk.Activate(Bot1.Battlefield.Island)
+! Bot1.Battlefield.Thelonite Monk.Activate(Bot1.Battlefield.Island; Cost: short)
 [T7 Bot1.Main1]
 Bot1.Battlefield.Thelonite Monk.Activate(Bot1.Battlefield.Island)
 Bot1.Choose(Thelonite Monk)

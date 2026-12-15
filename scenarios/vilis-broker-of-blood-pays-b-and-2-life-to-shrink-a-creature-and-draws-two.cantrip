@@ -96,7 +96,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Vilis, Broker of Blood.Power = 7
 ? Bot1.Battlefield.Vilis, Broker of Blood.Toughness = 7
-! Bot1.Battlefield.Vilis, Broker of Blood.Activate(Bot2.Battlefield.Grizzly Bears)
+! Bot1.Battlefield.Vilis, Broker of Blood.Activate(Bot2.Battlefield.Grizzly Bears; Cost: short)
 [T4 Bot2.Upkeep]
 
 [Expect]

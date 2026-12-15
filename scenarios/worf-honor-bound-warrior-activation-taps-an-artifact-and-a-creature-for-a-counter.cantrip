@@ -25,7 +25,7 @@ Bot1.Battlefield.Worf, Honor-Bound Warrior.Activate
 Bot1.Choose(Mox Pearl; Worf, Honor-Bound Warrior)
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Worf, Honor-Bound Warrior.Activate
+! Bot1.Battlefield.Worf, Honor-Bound Warrior.Activate(Cost: short)
 [T3 Bot1.Main2]
 
 [Expect]

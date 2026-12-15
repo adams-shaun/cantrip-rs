@@ -26,7 +26,7 @@ Bot2.Pass
 Bot1.Pass
 Bot2.Pass
 Bot1.Decline
-! Bot1.Battlefield.Silver Deputy.Activate(Ability: Target creature you control gets +1/+0; Bot1.Battlefield.Silver Deputy)
+! Bot1.Battlefield.Silver Deputy.Activate(Ability: Target creature you control gets +1/+0; Bot1.Battlefield.Silver Deputy; Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Mountain.Play
 Bot2.Battlefield.Mountain.Activate

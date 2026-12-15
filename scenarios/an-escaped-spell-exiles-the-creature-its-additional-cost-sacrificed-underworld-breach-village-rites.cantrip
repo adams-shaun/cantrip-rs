@@ -1,7 +1,7 @@
 # A spell cast with escape whose additional cost sacrifices a permanent may exile the card sacrificed to pay its escape
 # cost (Underworld Breach ruling 2020-01-24, CR 601.2h): Village Rites escapes from a graveyard of three cards, the Memnite
 # it sacrifices the third card to exile. It is offered (every play the rules let be begun is, the owner's decision of
-# 2026-12-14) and cast (#4231).
+# 2026-12-14) and cast (#4231): Black Lotus, the first Memnite and the one sacrificed are exiled.
 
 [Bot1 Deck]
 Swamp
@@ -40,7 +40,11 @@ Bot1.Choose(Memnite)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Graveyard.Count = 3
-Bot1.Graveyard.Village Rites.Cast(Ability: Escape)
+Bot1.Graveyard.Village Rites.Cast(Ability: Escape; Looks: unpayable)
+Bot1.Battlefield.Mox Jet.Activate
 
 [Expect]
-Bot1.Battlefield.Count = 9
+Exile = Black Lotus; Memnite; Memnite
+Bot1.Graveyard = Village Rites
+Bot1.Battlefield.Count = 3
+Stack =

@@ -25,7 +25,7 @@ Bot1.Hand.Say Its Name.Cast
 Bot1.Pass
 Bot1.Choose()
 [T3 Bot1.Main1]
-! Bot1.Graveyard.Say Its Name.Activate
+! Bot1.Graveyard.Say Its Name.Activate(Cost: short)
 
 [Expect]
 Bot2.Graveyard = Say Its Name

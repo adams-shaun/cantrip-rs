@@ -54,7 +54,7 @@ Bot2.Hand.Mox Sapphire.Cast
 Bot2.Pass
 Bot1.Pass
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Tamiyo, Compleated Sage.Activate(Ability: Create Tamiyo's Notebook)
+! Bot1.Battlefield.Tamiyo, Compleated Sage.Activate(Ability: Create Tamiyo's Notebook; Cost: short)
 Bot1.Battlefield.Tamiyo, Compleated Sage.Activate(Ability: +1)
 Bot1.Pass
 Bot2.Pass

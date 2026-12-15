@@ -47,7 +47,7 @@ Bot1.Hand.Swamp.Play
 Bot1.Battlefield.Swamp.Activate
 Bot1.Hand.Entomb.Cast
 Bot1.Search(Ornithopter)
-! Bot1.Battlefield.Night Soil.Activate
+! Bot1.Battlefield.Night Soil.Activate(Cost: short)
 [T4 Bot2.Main1]
 Bot2.Hand.Swamp.Play
 Bot2.Battlefield.Swamp#2.Activate

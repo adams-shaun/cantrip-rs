@@ -41,7 +41,7 @@ Bot1.Pass
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
-! Bot1.Battlefield.Sunstar Chaplain.Activate(Bot2.Battlefield.Rayblade Trooper; Spend: B, R)
+! Bot1.Battlefield.Sunstar Chaplain.Activate(Bot2.Battlefield.Rayblade Trooper; Spend: B, R; Cost: short)
 
 [Expect]
 Bot2.Battlefield.Rayblade Trooper.Tapped = false

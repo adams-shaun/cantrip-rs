@@ -47,7 +47,7 @@ Bot2.Pass
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Ob Nixilis, the Adversary#1.Counters.Loyalty = 7
-! Bot1.Battlefield.Ob Nixilis, the Adversary#2.Activate(Ability: Target player)
+! Bot1.Battlefield.Ob Nixilis, the Adversary#2.Activate(Ability: Target player; Cost: short)
 Bot1.Battlefield.Ob Nixilis, the Adversary#1.Activate(Ability: Target player; Target: Bot2)
 Bot1.Pass
 Bot2.Pass

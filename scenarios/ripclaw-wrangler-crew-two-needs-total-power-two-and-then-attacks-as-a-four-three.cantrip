@@ -32,7 +32,7 @@ Bot1.Pass
 Bot2.Pass
 Bot2.Choose(Island)
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Ripclaw Wrangler.Activate(Ability: Crew)
+! Bot1.Battlefield.Ripclaw Wrangler.Activate(Ability: Crew; Cost: short)
 Bot1.Hand.Memnite.Cast
 Bot1.Pass
 Bot2.Pass

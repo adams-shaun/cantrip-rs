@@ -13,7 +13,7 @@ Island x20
 Bot1.Hand.Island.Play
 [T3 Bot1.Main1]
 Bot1.Hand.Mistrise Village.Play
-! Bot1.Battlefield.Mistrise Village.Activate
+! Bot1.Battlefield.Mistrise Village.Activate(Cost: short)
 
 [Expect]
 Turn = 3

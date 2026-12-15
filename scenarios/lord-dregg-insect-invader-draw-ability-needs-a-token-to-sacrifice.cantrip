@@ -29,7 +29,7 @@ Bot1.Pass
 Bot2.Pass
 [T3 Bot1.Main1]
 Bot1.Hand.Mox Emerald.Cast
-! Bot1.Battlefield.Lord Dregg, Insect Invader.Activate
+! Bot1.Battlefield.Lord Dregg, Insect Invader.Activate(Cost: short)
 [T4 Bot2.Main1]
 
 [Expect]

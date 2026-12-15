@@ -52,7 +52,7 @@ Bot2.Search(Griselbrand)
 [T5 Bot1.Main1]
 Bot1.Pass
 Bot1.Attack(Baron Helmut Zemo > Bot2)
-! Bot1.Battlefield.Baron Helmut Zemo.Activate
+! Bot1.Battlefield.Baron Helmut Zemo.Activate(Cost: short)
 Bot1.Pass
 [Bot1.Main2]
 

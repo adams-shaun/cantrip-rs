@@ -23,7 +23,7 @@ Bot1.Battlefield.Island#2.Activate
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Island#1.Tapped = False
-! Bot1.Battlefield.Candelabra of Tawnos.Activate(X: 1)
+! Bot1.Battlefield.Candelabra of Tawnos.Activate(X: 1; Cost: short)
 [T3 Bot1.Main2]
 
 [Expect]

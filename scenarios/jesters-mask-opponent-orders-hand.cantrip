@@ -30,7 +30,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Jester's Mask.Tapped = true
 Bot1.Battlefield.Mox Ruby.Activate
-! Bot1.Battlefield.Jester's Mask.Activate(Bot2)
+! Bot1.Battlefield.Jester's Mask.Activate(Bot2; Cost: short)
 [T3 Bot1.Main1]
 ! Bot1.Battlefield.Jester's Mask.Activate(Bot1)
 Bot1.Battlefield.Mox Pearl.Activate

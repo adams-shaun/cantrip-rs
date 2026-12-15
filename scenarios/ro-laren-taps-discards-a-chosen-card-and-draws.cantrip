@@ -32,7 +32,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Hand.Count = 4
 Bot1.Battlefield.Mox Sapphire.Activate
-! Bot1.Battlefield.Ro Laren, Double Agent.Activate(Ability: {1}, {T}, Discard a card)
+! Bot1.Battlefield.Ro Laren, Double Agent.Activate(Ability: {1}, {T}, Discard a card; Cost: short)
 ? Bot1.Mana = {U}
 
 [Expect]

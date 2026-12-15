@@ -26,11 +26,11 @@ Bot2.Hand.Ornithopter.Cast
 [T3 Bot1.Main1]
 Bot1.Battlefield.Black Lotus.Activate(Color: Green)
 Bot1.Battlefield.Forest.Activate
-! Bot1.Hand.Fear of Exposure.Cast
-! Bot1.Hand.Fear of Exposure.Cast(Tap: Ornithopter; Tap: Mox Pearl)
-! Bot1.Hand.Fear of Exposure.Cast(Tap: Ornithopter; Tap: Forest)
-! Bot1.Hand.Fear of Exposure.Cast(Tap: Ornithopter; Tap: Bot2.Battlefield.Ornithopter)
-! Bot1.Hand.Fear of Exposure.Cast(Tap: Ornithopter; Tap: Bot2.Battlefield.Island)
+! Bot1.Hand.Fear of Exposure.Cast(Cost: short)
+! Bot1.Hand.Fear of Exposure.Cast(Tap: Ornithopter; Tap: Mox Pearl; Cost: short)
+! Bot1.Hand.Fear of Exposure.Cast(Tap: Ornithopter; Tap: Forest; Cost: short)
+! Bot1.Hand.Fear of Exposure.Cast(Tap: Ornithopter; Tap: Bot2.Battlefield.Ornithopter; Cost: short)
+! Bot1.Hand.Fear of Exposure.Cast(Tap: Ornithopter; Tap: Bot2.Battlefield.Island; Cost: short)
 Bot1.Hand.Island.Play
 Bot1.Hand.Fear of Exposure.Cast(Tap: Ornithopter; Tap: Island)
 

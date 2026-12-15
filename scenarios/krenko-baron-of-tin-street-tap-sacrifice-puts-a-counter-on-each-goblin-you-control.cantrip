@@ -44,7 +44,7 @@ Bot1.Decline
 Bot1.Pass
 Bot2.Pass
 ? Stack.Count = 0
-! Bot1.Battlefield.Krenko, Baron of Tin Street.Activate
+! Bot1.Battlefield.Krenko, Baron of Tin Street.Activate(Cost: short)
 
 [Expect]
 Bot1.Battlefield = Memnite; Mountain; Mox Jet; Mox Ruby; Goblin Grappler; Krenko, Baron of Tin Street

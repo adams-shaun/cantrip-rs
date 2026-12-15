@@ -68,7 +68,7 @@ Bot2.Hand.Devoted Hero.Cast
 Bot2.Pass
 Bot1.Pass
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Ugin, the Spirit Dragon.Activate(Ability: seven cards)
+! Bot1.Battlefield.Ugin, the Spirit Dragon.Activate(Ability: seven cards; Cost: short)
 Bot1.Battlefield.Ugin, the Spirit Dragon.Activate(Ability: 3 damage; Bot2.Battlefield.Devoted Hero)
 Bot1.Pass
 Bot2.Pass

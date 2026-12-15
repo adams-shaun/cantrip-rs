@@ -30,7 +30,7 @@ Bot2.Pass
 ? Bot2.Battlefield.Memnite.Keywords = FirstStrike
 Bot1.Hand.Plains.Play
 Bot1.Battlefield.Plains.Activate
-! Bot1.Battlefield.Icatian Scout.Activate(Bot1.Battlefield.Memnite)
+! Bot1.Battlefield.Icatian Scout.Activate(Bot1.Battlefield.Memnite; Cost: short)
 [T6 Bot2.Main1]
 ? Bot2.Battlefield.Memnite.Keywords = (absent)
 [T7 Bot1.Main1]

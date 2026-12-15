@@ -33,7 +33,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Steel Overseer.Subtypes = Construct
 ? Bot1.Battlefield.Steel Overseer.Power = 1
 ? Bot1.Battlefield.Steel Overseer.Toughness = 1
-! Bot1.Battlefield.Steel Overseer.Activate
+! Bot1.Battlefield.Steel Overseer.Activate(Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Memnite.Cast
 Bot2.Pass
@@ -49,7 +49,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Mox Pearl.Counters.PlusOnePlusOne = (absent)
 ? Bot1.Battlefield.Mox Jet.Counters.PlusOnePlusOne = (absent)
 ? Bot2.Battlefield.Memnite.Counters.PlusOnePlusOne = (absent)
-! Bot1.Battlefield.Steel Overseer.Activate
+! Bot1.Battlefield.Steel Overseer.Activate(Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Steel Overseer.Activate
 Bot1.Pass

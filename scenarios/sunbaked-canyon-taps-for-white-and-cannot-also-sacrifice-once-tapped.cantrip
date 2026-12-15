@@ -15,7 +15,7 @@ Bot1.Hand.Sunbaked Canyon.Play
 Bot1.Battlefield.Sunbaked Canyon.Activate(Ability: Add; Color: White)
 ? Bot1.Mana = {W}
 ? Bot1.Life = 19
-! Bot1.Battlefield.Sunbaked Canyon.Activate(Ability: Draw)
+! Bot1.Battlefield.Sunbaked Canyon.Activate(Ability: Draw; Cost: short)
 Bot1.Hand.Mox Ruby.Cast
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Ruby.Activate

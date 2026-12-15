@@ -48,7 +48,7 @@ Bot2.Pass
 Bot1.Pass
 [T5 Bot1.Main1]
 ? Bot1.Battlefield.Chandra, Torch of Defiance.Counters.Loyalty = 2
-! Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: 4 damage)
+! Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: 4 damage; Cost: short)
 Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: Add)
 [T7 Bot1.Main1]
 ? Bot1.Battlefield.Chandra, Torch of Defiance.Counters.Loyalty = 3

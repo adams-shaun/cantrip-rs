@@ -32,7 +32,7 @@ Bot2.Pass
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Emerald.Activate
-! Bot1.Battlefield.Ray Fillet, Man Ray.Activate
+! Bot1.Battlefield.Ray Fillet, Man Ray.Activate(Cost: short)
 Bot1.Battlefield.Mutagen Token.Activate(Bot1.Battlefield.Ray Fillet, Man Ray)
 Bot1.Pass
 Bot2.Pass

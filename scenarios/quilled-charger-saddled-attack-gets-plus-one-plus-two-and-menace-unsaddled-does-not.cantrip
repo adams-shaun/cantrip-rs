@@ -32,7 +32,7 @@ Bot2.Pass
 [T2 Bot2.Main1]
 Bot2.Hand.Memnite.Cast
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Quilled Charger.Activate
+! Bot1.Battlefield.Quilled Charger.Activate(Cost: short)
 Bot1.Hand.Memnite.Cast
 Bot1.Battlefield.Quilled Charger.Activate
 Bot1.Choose(Memnite#1; Memnite#2)

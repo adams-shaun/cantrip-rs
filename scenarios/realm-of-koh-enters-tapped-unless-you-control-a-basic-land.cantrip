@@ -18,7 +18,7 @@ Bot1.Hand.Tundra.Play
 Bot2.Hand.Swamp.Play
 [T3 Bot1.Main1]
 Bot1.Hand.Realm of Koh.Play
-! Bot1.Battlefield.Realm of Koh.Activate
+! Bot1.Battlefield.Realm of Koh.Activate(Cost: short)
 [T4 Bot2.Main1]
 Bot2.Hand.Realm of Koh.Play
 Bot2.Battlefield.Realm of Koh.Activate(Ability: Add)

@@ -33,7 +33,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Mishra's Factory.Power = 2
 ? Bot1.Battlefield.Mishra's Factory.Toughness = 2
 ! Bot1.Battlefield.Mishra's Factory.Activate(Ability: Add {C})
-! Bot1.Battlefield.Mishra's Factory.Activate(Bot1.Battlefield.Mishra's Factory; Ability: Target Assembly-Worker)
+! Bot1.Battlefield.Mishra's Factory.Activate(Bot1.Battlefield.Mishra's Factory; Ability: Target Assembly-Worker; Cost: short)
 [T3 Bot1.Main1]
 ? Bot1.Battlefield.Mishra's Factory.Types = Land
 ? Bot1.Battlefield.Mishra's Factory.Subtypes = (absent)

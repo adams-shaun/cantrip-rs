@@ -34,14 +34,14 @@ Bot2.Pass
 ? Bot1.Battlefield.Elephant Token.Power = 3
 ? Bot1.Battlefield.Elephant Token.Toughness = 3
 ? Bot1.Battlefield.Elephant Token#2 = (absent)
-! Bot1.Battlefield.Autarch Mammoth.Activate
+! Bot1.Battlefield.Autarch Mammoth.Activate(Cost: short)
 [T3 Bot1.Main1]
 Bot1.Hand.Forest.Play
 Bot1.Battlefield.Forest.Activate
 Bot1.Hand.Llanowar Elves.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Autarch Mammoth.Activate
+! Bot1.Battlefield.Autarch Mammoth.Activate(Cost: short)
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Hand.Grizzly Bears.Cast

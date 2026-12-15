@@ -19,10 +19,10 @@ Bot1.Hand.Sindbad.Cast
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Sindbad.Tapped = false
-! Bot1.Battlefield.Sindbad.Activate
+! Bot1.Battlefield.Sindbad.Activate(Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Sindbad.Activate
-! Bot1.Battlefield.Sindbad.Activate
+! Bot1.Battlefield.Sindbad.Activate(Cost: short)
 Bot1.Pass
 Bot2.Pass
 [Expect]

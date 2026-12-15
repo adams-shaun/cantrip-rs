@@ -28,7 +28,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Island.Tapped = false
 ? Bot1.Battlefield.Mox Jet.Tapped = false
 ? Bot1.Battlefield.Mox Jet.Types = Artifact
-! Bot1.Battlefield.Sai, Master Thopterist.Activate
+! Bot1.Battlefield.Sai, Master Thopterist.Activate(Cost: short)
 [T3 Bot1.Main1]
 Bot1.Hand.Ornithopter.Cast
 Bot1.Pass

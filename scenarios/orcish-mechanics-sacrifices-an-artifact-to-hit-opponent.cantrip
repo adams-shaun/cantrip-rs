@@ -25,7 +25,7 @@ Bot1.Battlefield.Orcish Mechanics.Activate(Bot2)
 Bot1.Choose(Mox Pearl)
 ? Bot1.Battlefield.Orcish Mechanics.Tapped = true
 ? Bot1.Mana =
-! Bot1.Battlefield.Orcish Mechanics.Activate(Bot2)
+! Bot1.Battlefield.Orcish Mechanics.Activate(Bot2; Cost: short)
 Bot1.Pass
 Bot2.Pass
 [Expect]

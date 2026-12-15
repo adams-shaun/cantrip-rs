@@ -39,7 +39,7 @@ Bot2.Pass
 [T3 Bot1.Main2]
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Mox Jet.Activate
-! Bot1.Battlefield.Jolene, Plundering Pugilist.Activate(Ability: Sacrifice a Treasure; Bot2)
+! Bot1.Battlefield.Jolene, Plundering Pugilist.Activate(Ability: Sacrifice a Treasure; Bot2; Cost: short)
 
 [Expect]
 Bot2.Life = 17

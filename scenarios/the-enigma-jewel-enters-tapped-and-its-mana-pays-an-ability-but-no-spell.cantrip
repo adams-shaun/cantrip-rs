@@ -20,7 +20,7 @@ Bot1.Battlefield.Island.Activate
 Bot1.Hand.The Enigma Jewel.Cast
 Bot2.Pass
 ? Bot1.Battlefield.The Enigma Jewel.Tapped = true
-! Bot1.Battlefield.The Enigma Jewel.Activate
+! Bot1.Battlefield.The Enigma Jewel.Activate(Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Island.Activate
 Bot1.Hand.Aether Spellbomb.Cast

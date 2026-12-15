@@ -44,7 +44,7 @@ Bot2.Pass
 ? Bot2.Graveyard.Flight.Colors = Blue
 ? Bot2.Battlefield.Flight.AttachedTo = Ornithopter
 ? Bot1.Battlefield.Flight.AttachedTo = Miracle Worker
-! Bot1.Battlefield.Miracle Worker.Activate(Bot1.Battlefield.Flight)
+! Bot1.Battlefield.Miracle Worker.Activate(Bot1.Battlefield.Flight; Cost: short)
 [T7 Bot1.Main1]
 Bot1.Battlefield.Miracle Worker.Activate(Bot1.Battlefield.Flight)
 Bot1.Pass

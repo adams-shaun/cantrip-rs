@@ -53,7 +53,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Mycoid Maze.Types = Land
 Bot1.Battlefield.Mycoid Maze.Activate(Ability: Add {G}.)
 ? Bot1.Mana = {G}
-! Bot1.Battlefield.Mycoid Maze.Activate(Ability: Look at the top four)
+! Bot1.Battlefield.Mycoid Maze.Activate(Ability: Look at the top four; Cost: short)
 [T7 Bot1.Main1]
 Bot1.Battlefield.Mycoid Maze.Activate(Ability: Look at the top four)
 Bot1.Battlefield.Forest.Activate

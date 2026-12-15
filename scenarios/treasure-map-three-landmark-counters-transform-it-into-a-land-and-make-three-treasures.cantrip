@@ -44,7 +44,7 @@ Bot1.Arrange( | Lightning Bolt)
 ? Bot1.Mana =
 ? Bot1.Battlefield.Treasure Map.Counters.Landmark = 1
 ? Bot1.Battlefield.Treasure Map.Tapped = true
-! Bot1.Battlefield.Treasure Map.Activate
+! Bot1.Battlefield.Treasure Map.Activate(Cost: short)
 [T5 Bot1.Main1]
 Bot1.Hand.Island.Play
 Bot1.Battlefield.Mox Jet.Activate
@@ -65,7 +65,7 @@ Bot1.Arrange(Island | )
 ? Bot1.Battlefield.Count = 9
 ? Bot1.Battlefield.Treasure Token#3.Tapped = false
 ? Bot1.Battlefield.Treasure Cove.Tapped = true
-! Bot1.Battlefield.Treasure Cove.Activate(Ability: Sacrifice)
+! Bot1.Battlefield.Treasure Cove.Activate(Ability: Sacrifice; Cost: short)
 [T9 Bot1.Main1]
 Bot1.Battlefield.Treasure Cove.Activate(Ability: Sacrifice)
 ! Bot1.Choose(Mox Jet)

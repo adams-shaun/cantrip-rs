@@ -41,7 +41,7 @@ Bot1.Battlefield.Mutagen Token.Activate(Bot2.Battlefield.Llanowar Elves)
 Bot1.Pass
 Bot2.Pass
 ? Bot2.Battlefield.Llanowar Elves.Counters.PlusOnePlusOne = 1
-! Bot1.Battlefield.Ray Fillet, Man Ray.Activate
+! Bot1.Battlefield.Ray Fillet, Man Ray.Activate(Cost: short)
 
 [Expect]
 Bot2.Battlefield.Llanowar Elves.Power = 2

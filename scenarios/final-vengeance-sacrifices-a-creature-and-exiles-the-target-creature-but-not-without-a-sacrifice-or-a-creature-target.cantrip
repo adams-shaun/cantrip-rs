@@ -32,7 +32,7 @@ Bot2.Battlefield.Swamp.Activate
 Bot2.Battlefield.Mox Jet.Activate
 Bot2.Battlefield.Mox Pearl.Activate
 [T3 Bot1.Main1]
-! Bot1.Hand.Final Vengeance.Cast(Bot2.Battlefield.Hired Blade)
+! Bot1.Hand.Final Vengeance.Cast(Bot2.Battlefield.Hired Blade; Cost: short)
 Bot1.Hand.Ornithopter.Cast
 Bot1.Pass
 Bot2.Pass

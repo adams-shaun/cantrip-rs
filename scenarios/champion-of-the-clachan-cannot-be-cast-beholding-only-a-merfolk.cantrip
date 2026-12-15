@@ -23,7 +23,7 @@ Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Battlefield.Plains.Activate
-! Bot1.Hand.Champion of the Clachan.Cast
+! Bot1.Hand.Champion of the Clachan.Cast(Cost: short)
 
 [Expect]
 Exile.Count = 0

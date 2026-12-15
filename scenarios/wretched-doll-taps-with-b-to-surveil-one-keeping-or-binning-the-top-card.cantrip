@@ -28,7 +28,7 @@ Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Hand.Wretched Doll.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Wretched Doll.Activate
+! Bot1.Battlefield.Wretched Doll.Activate(Cost: short)
 [T3 Bot1.Main1]
 Bot1.Hand.Island.Play
 Bot1.Battlefield.Mox Jet.Activate
@@ -47,7 +47,7 @@ Bot2.Pass
 Bot1.Arrange(Lightning Bolt |)
 ? Bot1.Battlefield.Wretched Doll#1.Tapped = true
 ? Bot1.Library.Top = Lightning Bolt
-! Bot1.Battlefield.Wretched Doll#1.Activate
+! Bot1.Battlefield.Wretched Doll#1.Activate(Cost: short)
 [T7 Bot1.Main1]
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Wretched Doll#1.Activate

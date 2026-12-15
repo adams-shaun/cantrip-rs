@@ -52,7 +52,7 @@ Bot2.Battlefield.Vampire Hexmage.Activate(Bot1.Battlefield.Braided Net)
 Bot2.Pass
 Bot1.Pass
 [T5 Bot1.Main1]
-! Bot1.Battlefield.Braided Net.Activate(Ability: Tap another)
+! Bot1.Battlefield.Braided Net.Activate(Ability: Tap another; Cost: short)
 
 [Expect]
 Turn = 5

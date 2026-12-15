@@ -26,7 +26,7 @@ Bot1.Hand.Plains.Play
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Hand.Brave-Kin Duo.Cast
 Bot1.Pass
-! Bot1.Battlefield.Brave-Kin Duo.Activate(Bot1.Battlefield.Brave-Kin Duo)
+! Bot1.Battlefield.Brave-Kin Duo.Activate(Bot1.Battlefield.Brave-Kin Duo; Cost: short)
 Bot1.Battlefield.Plains.Activate
 Bot1.Hand.Eager Cadet.Cast
 Bot1.Pass
@@ -39,7 +39,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Eager Cadet.Power = 2
 ? Bot1.Battlefield.Eager Cadet.Toughness = 2
 ? Bot1.Battlefield.Brave-Kin Duo.Tapped = true
-! Bot1.Battlefield.Brave-Kin Duo.Activate(Bot1.Battlefield.Eager Cadet)
+! Bot1.Battlefield.Brave-Kin Duo.Activate(Bot1.Battlefield.Eager Cadet; Cost: short)
 Bot1.Hand.Plains.Play
 [T4 Bot2.Main1]
 

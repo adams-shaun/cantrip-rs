@@ -38,7 +38,7 @@ Bot2.Pass
 Bot1.Hand.Rograkh, Son of Rohgahh.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.The Regalia.Activate(Ability: Crew 1)
+! Bot1.Battlefield.The Regalia.Activate(Ability: Crew 1; Cost: short)
 Bot1.Hand.Memnite.Cast
 Bot1.Pass
 Bot2.Pass

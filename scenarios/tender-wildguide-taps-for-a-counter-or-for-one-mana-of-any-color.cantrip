@@ -24,7 +24,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Mana =
 ? Bot1.Battlefield.Tender Wildguide.Power = 3
-! Bot1.Battlefield.Tender Wildguide.Activate(Ability: +1/+1 counter)
+! Bot1.Battlefield.Tender Wildguide.Activate(Ability: +1/+1 counter; Cost: short)
 ! Bot1.Battlefield.Tender Wildguide.Activate(Ability: any color; Color: Red)
 [T5 Bot1.Main1]
 ? Bot1.Mana =

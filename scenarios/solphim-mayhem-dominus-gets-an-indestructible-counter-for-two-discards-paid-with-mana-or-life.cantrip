@@ -50,7 +50,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Solphim, Mayhem Dominus.Counters.Indestructible = 1
 ? Bot1.Battlefield.Solphim, Mayhem Dominus.Keywords = Indestructible
 ? Bot1.Hand.Count = 1
-! Bot1.Battlefield.Solphim, Mayhem Dominus.Activate
+! Bot1.Battlefield.Solphim, Mayhem Dominus.Activate(Cost: short)
 [T5 Bot1.Main1]
 ? Bot1.Hand.Count = 2
 Bot1.Battlefield.Mox Pearl.Activate

@@ -58,7 +58,7 @@ Bot1.Pass
 Bot2.Pass
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Scotty, Chief Engineer.Activate
+! Bot1.Battlefield.Scotty, Chief Engineer.Activate(Cost: short)
 [T4 Bot2.DeclareAttackers]
 Bot2.Attack(Grizzly Bears > Bot1)
 ! Bot1.Block(Scotty, Chief Engineer > Grizzly Bears)

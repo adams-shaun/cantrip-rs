@@ -22,7 +22,7 @@ Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Hand.Quirion Ranger.Cast
 Bot2.Hand.Forest.Play
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Quirion Ranger.Activate
+! Bot1.Battlefield.Quirion Ranger.Activate(Cost: short)
 Bot1.Hand.Forest.Play
 Bot1.Battlefield.Quirion Ranger.Activate(Quirion Ranger)
 Bot1.Pass

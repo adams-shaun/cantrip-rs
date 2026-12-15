@@ -41,7 +41,7 @@ Bot2.Hand.Walking Ballista.Cast(X: 1)
 Bot1.Hand.Plains.Play
 ? Bot1.Battlefield.Loch Mare.Counters.MinusOneMinusOne = 3
 ? Bot2.Battlefield.Walking Ballista.Counters.PlusOnePlusOne = 1
-! Bot1.Battlefield.Hopeful Initiate.Activate(Bot2.Battlefield.Mox Emerald)
+! Bot1.Battlefield.Hopeful Initiate.Activate(Bot2.Battlefield.Mox Emerald; Cost: short)
 Bot1.Battlefield.Plains#1.Activate
 Bot1.Battlefield.Plains#2.Activate
 Bot1.Battlefield.Mox Sapphire.Activate

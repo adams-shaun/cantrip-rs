@@ -31,7 +31,7 @@ Bot1.Battlefield.Centaur Archer.Activate(Bot2.Battlefield.Ornithopter)
 [T3 Bot1.Main2]
 ? Bot2.Battlefield.Ornithopter.Damage = 1
 ? Bot1.Battlefield.Centaur Archer.Tapped = true
-! Bot1.Battlefield.Centaur Archer.Activate(Bot1.Battlefield.Ornithopter)
+! Bot1.Battlefield.Centaur Archer.Activate(Bot1.Battlefield.Ornithopter; Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Centaur Archer.Activate(Bot1.Battlefield.Ornithopter)
 [T5 Bot1.Main2]

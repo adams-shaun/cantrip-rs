@@ -22,7 +22,7 @@ Bot1.Battlefield.Mox Jet.Activate
 Bot1.Hand.Frostbridge Guard.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Frostbridge Guard.Activate
+! Bot1.Battlefield.Frostbridge Guard.Activate(Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Ornithopter.Cast
 Bot2.Pass

@@ -34,7 +34,7 @@ Bot2.Pass
 Bot1.Hand.Memnite.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Ornery Tumblewagg.Activate(Ability: Saddle)
+! Bot1.Battlefield.Ornery Tumblewagg.Activate(Ability: Saddle; Cost: short)
 Bot1.Hand.Grizzly Bears.Cast
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Battlefield.Mox Jet.Activate

@@ -30,7 +30,7 @@ Bot1.Pass
 Bot2.Pass
 ! Bot1.Choose(Grub's Command)
 Bot1.Choose(Boggart Mischief)
-! Bot1.Battlefield.Goblin Wizard.Activate(Ability: {T})
+! Bot1.Battlefield.Goblin Wizard.Activate(Ability: {T}; Cost: short)
 [T3 Bot1.Main2]
 
 [Expect]

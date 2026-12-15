@@ -45,7 +45,7 @@ Bot2.Hand.Swords to Plowshares.Cast(Bot1.Battlefield.Memnite)
 ? Exile = Memnite; Ornithopter; Timeline Culler
 Bot1.Battlefield.Forest.Activate
 Bot1.Battlefield.Mox Emerald.Activate
-! Bot1.Hand.Close Encounter.Cast(Bot2.Battlefield.Memnite)
+! Bot1.Hand.Close Encounter.Cast(Bot2.Battlefield.Memnite; Cost: short)
 
 [Expect]
 Bot2.Battlefield = Memnite; Mox Pearl; Swamp

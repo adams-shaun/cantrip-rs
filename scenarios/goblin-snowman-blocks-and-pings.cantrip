@@ -29,7 +29,7 @@ Bot2.Pass
 ! Bot1.Battlefield.Goblin Snowman.Activate(Memnite)
 Bot1.Battlefield.Goblin Snowman.Activate(Grizzly Bears)
 ? Bot1.Battlefield.Goblin Snowman.Tapped = true
-! Bot1.Battlefield.Goblin Snowman.Activate(Grizzly Bears)
+! Bot1.Battlefield.Goblin Snowman.Activate(Grizzly Bears; Cost: short)
 [T4 Bot2.Main2]
 [Expect]
 Bot1.Life = 19

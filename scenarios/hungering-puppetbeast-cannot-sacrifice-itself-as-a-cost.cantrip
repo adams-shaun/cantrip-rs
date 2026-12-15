@@ -35,7 +35,7 @@ Bot2.Pass
 Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Heartwood Token)
 Bot1.Battlefield.Krark-Clan Ironworks.Activate(Sacrifice: Krark-Clan Ironworks)
 ? Bot1.Mana = {C}{C}{C}{C}
-! Bot1.Battlefield.Hungering Puppetbeast.Activate
+! Bot1.Battlefield.Hungering Puppetbeast.Activate(Cost: short)
 
 [Expect]
 Bot1.Battlefield.Hungering Puppetbeast.Counters.PlusOnePlusOne = (absent)

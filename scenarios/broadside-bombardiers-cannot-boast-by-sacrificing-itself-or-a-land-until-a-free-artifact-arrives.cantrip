@@ -25,7 +25,7 @@ Bot1.Battlefield.Mountain#3.Activate
 Bot1.Hand.Broadside Bombardiers.Cast
 Bot1.Pass
 Bot1.Attack(Broadside Bombardiers > Bot2)
-! Bot1.Battlefield.Broadside Bombardiers.Activate
+! Bot1.Battlefield.Broadside Bombardiers.Activate(Cost: short)
 [T5 Bot1.Main2]
 Bot1.Hand.Mox Ruby.Cast
 Bot1.Pass

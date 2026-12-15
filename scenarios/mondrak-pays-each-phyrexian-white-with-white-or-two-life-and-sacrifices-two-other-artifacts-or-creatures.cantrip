@@ -41,7 +41,7 @@ Bot2.Pass
 Bot1.Pass
 [T3 Bot1.Main1]
 Bot1.Hand.Plains.Play
-! Bot1.Battlefield.Mondrak, Glory Dominus.Activate
+! Bot1.Battlefield.Mondrak, Glory Dominus.Activate(Cost: short)
 Bot1.Hand.Mox Ruby.Cast
 Bot1.Pass
 Bot1.Battlefield.Mox Ruby.Activate

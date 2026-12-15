@@ -21,7 +21,7 @@ Bot1.Hand.Simian Spirit Guide.Activate
 ? Bot1.Hand = Demand Answers
 ? Bot1.Battlefield.Count = 0
 ? Bot1.Mana = {R}{R}{R}{R}{R}{R}
-! Bot1.Hand.Demand Answers.Cast
+! Bot1.Hand.Demand Answers.Cast(Cost: short)
 [T3 Bot1.Main1]
 Bot1.Hand.Mountain.Play
 [T5 Bot1.Main1]

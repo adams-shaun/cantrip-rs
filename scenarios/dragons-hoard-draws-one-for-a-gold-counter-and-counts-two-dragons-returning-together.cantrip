@@ -61,7 +61,7 @@ Bot1.Battlefield.Island.Activate
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Pass
 ? Bot1.Battlefield.Dragon's Hoard.Counters.Gold = 1
-! Bot1.Battlefield.Dragon's Hoard.Activate(Ability: Draw)
+! Bot1.Battlefield.Dragon's Hoard.Activate(Ability: Draw; Cost: short)
 [T5 Bot1.End]
 Bot1.Pass
 

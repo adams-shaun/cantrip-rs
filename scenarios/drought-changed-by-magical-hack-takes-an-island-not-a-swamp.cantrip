@@ -36,7 +36,7 @@ Bot2.Hand.Swamp.Play
 Bot2.Hand.Mox Jet.Cast
 Bot2.Pass
 Bot1.Pass
-! Bot2.Hand.Dark Ritual.Cast
+! Bot2.Hand.Dark Ritual.Cast(Cost: short)
 [T3 Bot1.Upkeep]
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Plains.Activate

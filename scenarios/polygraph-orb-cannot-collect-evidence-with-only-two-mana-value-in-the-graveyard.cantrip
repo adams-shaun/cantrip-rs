@@ -38,7 +38,7 @@ Bot1.Arrange(Swamp; Swamp | Grizzly Bears; Island)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Jet.Activate
-! Bot1.Battlefield.Polygraph Orb.Activate
+! Bot1.Battlefield.Polygraph Orb.Activate(Cost: short)
 
 [Expect]
 Bot2.Life = 20

@@ -33,7 +33,7 @@ Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Hand.Cultivator's Caravan.Cast
 Bot1.Pass
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Cultivator's Caravan.Activate(Ability: Crew)
+! Bot1.Battlefield.Cultivator's Caravan.Activate(Ability: Crew; Cost: short)
 Bot1.Hand.Memnite.Cast
 Bot1.Pass
 Bot1.Battlefield.Cultivator's Caravan.Activate(Ability: Crew)

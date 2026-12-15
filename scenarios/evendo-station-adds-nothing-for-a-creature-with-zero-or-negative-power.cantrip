@@ -22,7 +22,7 @@ Island x20
 
 [Actions]
 Bot1.Hand.Evendo, Waking Haven.Play
-! Bot1.Battlefield.Evendo, Waking Haven.Activate(Ability: Station)
+! Bot1.Battlefield.Evendo, Waking Haven.Activate(Ability: Station; Cost: short)
 Bot1.Hand.Mox Jet.Cast
 Bot1.Pass
 Bot1.Hand.Mox Emerald.Cast

@@ -32,7 +32,7 @@ Bot2.Pass
 Bot1.Hand.Mountain.Play
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Battlefield.Black Lotus.Activate(Color: Red)
-! Bot1.Battlefield.Hedge Whisperer.Activate(Bot1.Battlefield.Mountain)
+! Bot1.Battlefield.Hedge Whisperer.Activate(Bot1.Battlefield.Mountain; Cost: short)
 Bot1.Pass
 
 [Expect]

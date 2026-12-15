@@ -34,7 +34,7 @@ Bot2.Hand.Ornithopter.Cast
 Bot2.Pass
 Bot1.Pass
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Boosted Sloop.Activate(Ability: Crew)
+! Bot1.Battlefield.Boosted Sloop.Activate(Ability: Crew; Cost: short)
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Hand.Zephyr Sprite.Cast
 Bot1.Pass

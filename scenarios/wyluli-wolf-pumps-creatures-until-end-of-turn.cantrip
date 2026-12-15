@@ -27,7 +27,7 @@ Bot2.Pass
 ! Bot1.Battlefield.Wyluli Wolf.Activate(Bot1.Battlefield.Mox Pearl)
 Bot1.Battlefield.Wyluli Wolf.Activate(Bot1.Battlefield.Wyluli Wolf)
 ? Bot1.Battlefield.Wyluli Wolf.Tapped = true
-! Bot1.Battlefield.Wyluli Wolf.Activate(Bot1.Battlefield.Wyluli Wolf)
+! Bot1.Battlefield.Wyluli Wolf.Activate(Bot1.Battlefield.Wyluli Wolf; Cost: short)
 Bot1.Pass
 [T3 Bot1.Main2]
 ? Bot1.Battlefield.Wyluli Wolf.Power = 2

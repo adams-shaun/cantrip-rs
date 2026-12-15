@@ -37,7 +37,7 @@ Bot1.Hand.Mountain.Play
 Bot1.Hand.Mountain.Play
 [T9 Bot1.Main1]
 Bot1.Hand.Mountain.Play
-! Bot1.Battlefield.Dire Flail.Activate(Ability: Craft)
+! Bot1.Battlefield.Dire Flail.Activate(Ability: Craft; Cost: short)
 Bot1.Hand.Ornithopter.Cast
 Bot1.Battlefield.Dire Flail.Activate(Ability: Craft)
 Bot1.Battlefield.Mountain.Activate

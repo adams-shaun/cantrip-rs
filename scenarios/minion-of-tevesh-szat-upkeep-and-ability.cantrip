@@ -42,7 +42,7 @@ Bot1.PayCost
 ! Bot1.Battlefield.Minion of Tevesh Szat.Activate(Bot1.Battlefield.Mox Pearl)
 Bot1.Battlefield.Minion of Tevesh Szat.Activate(Bot1.Battlefield.Minion of Tevesh Szat)
 ? Bot1.Battlefield.Minion of Tevesh Szat.Tapped = true
-! Bot1.Battlefield.Minion of Tevesh Szat.Activate(Bot1.Battlefield.Minion of Tevesh Szat)
+! Bot1.Battlefield.Minion of Tevesh Szat.Activate(Bot1.Battlefield.Minion of Tevesh Szat; Cost: short)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Minion of Tevesh Szat.Power = 7

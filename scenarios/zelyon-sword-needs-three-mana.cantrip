@@ -34,6 +34,6 @@ Bot1.Battlefield.Zelyon Sword.Activate(Bot1.Battlefield.Ornithopter)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Ornithopter.Power = 2
-! Bot1.Battlefield.Zelyon Sword.Activate(Bot1.Battlefield.Ornithopter)
+! Bot1.Battlefield.Zelyon Sword.Activate(Bot1.Battlefield.Ornithopter; Cost: short)
 [Expect]
 Bot1.Battlefield.Zelyon Sword.Tapped = true

@@ -36,7 +36,7 @@ Bot2.Battlefield.Mox Sapphire.Activate
 Bot2.Hand.Zephyr Sprite.Cast
 Bot2.Pass
 Bot1.Pass
-! Bot2.Battlefield.Debris Beetle.Activate(Ability: Crew)
+! Bot2.Battlefield.Debris Beetle.Activate(Ability: Crew; Cost: short)
 
 [Expect]
 Bot1.Life = 17

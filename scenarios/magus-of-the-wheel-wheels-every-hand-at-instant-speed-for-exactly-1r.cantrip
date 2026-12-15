@@ -42,7 +42,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Magus of the Wheel.Power = 3
 ? Bot1.Battlefield.Magus of the Wheel.Toughness = 3
 ? Bot1.Mana =
-! Bot1.Battlefield.Magus of the Wheel.Activate
+! Bot1.Battlefield.Magus of the Wheel.Activate(Cost: short)
 [T3 Bot1.Upkeep]
 Bot1.Battlefield.Mountain.Activate
 [T3 Bot1.Main1]

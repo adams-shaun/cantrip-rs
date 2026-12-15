@@ -63,7 +63,11 @@ Bot2.Hand.Braingeyser.Cast(Bot1; X: 1)
 Bot2.Battlefield.Mox Ruby.Activate
 Bot2.Hand.Lightning Bolt.Cast(Bot1)
 Bot2.Pass
-! Bot1.Battlefield.Reflecting Mirror.Activate(Stack.Braingeyser; Mana: short)
+Bot1.Battlefield.Reflecting Mirror.Activate(Stack.Braingeyser)
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+! Bot1.PayCost(Mana: short)
+Bot1.Cancel
 Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
 Bot1.Battlefield.Reflecting Mirror.Activate(Stack.Lightning Bolt)
 ? Bot1.Mana = {U}

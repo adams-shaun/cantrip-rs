@@ -20,7 +20,7 @@ Island x16
 Bot1.Hand.Swamp.Play
 [T3 Bot1.Main1]
 Bot1.Hand.Swamp.Play
-! Bot1.Hand.Fanatical Offering.Cast
+! Bot1.Hand.Fanatical Offering.Cast(Cost: short)
 Bot1.Hand.Ornithopter.Cast
 Bot1.Pass
 Bot1.Battlefield.Swamp.Activate

@@ -28,7 +28,7 @@ Bot2.Hand.Grizzly Bears.Cast
 Bot2.Pass
 [T3 Bot1.Main1]
 Bot1.Battlefield.Black Lotus.Activate(Color: Black)
-! Bot1.Battlefield.Kalitas, Traitor of Ghet.Activate
+! Bot1.Battlefield.Kalitas, Traitor of Ghet.Activate(Cost: short)
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Hand.Lightning Bolt.Cast(Bot2.Battlefield.Grizzly Bears)
 Bot1.Pass

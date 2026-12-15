@@ -69,7 +69,7 @@ Bot1.Battlefield.Forest.Activate(Ability: any color; Color: White)
 ! Bot1.Battlefield.The World Tree.Activate(Ability: Search; Mana: short)
 Bot1.Battlefield.The World Tree.Activate(Ability: Add {G})
 ? Bot1.Mana = {W}{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}
-! Bot1.Battlefield.The World Tree.Activate(Ability: Search)
+! Bot1.Battlefield.The World Tree.Activate(Ability: Search; Cost: short)
 [T13 Bot1.Main1]
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Sapphire.Activate

@@ -37,7 +37,7 @@ Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Walking Ballista.Counters.PlusOnePlusOne = 1
-! Bot1.Battlefield.O'aka, Traveling Merchant.Activate
+! Bot1.Battlefield.O'aka, Traveling Merchant.Activate(Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Mox Jet.Cast
 Bot2.Hand.Mox Pearl.Cast
@@ -76,7 +76,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Hand.Count = 5
 [T7 Bot1.Main1]
-! Bot1.Battlefield.O'aka, Traveling Merchant.Activate
+! Bot1.Battlefield.O'aka, Traveling Merchant.Activate(Cost: short)
 
 [Expect]
 Bot2.Battlefield.Walking Ballista.Counters.PlusOnePlusOne = 1

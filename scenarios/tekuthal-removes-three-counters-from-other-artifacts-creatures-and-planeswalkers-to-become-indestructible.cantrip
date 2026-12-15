@@ -59,7 +59,7 @@ Bot1.Hand.Everflowing Chalice.Cast(Kicked: 1)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Gemstone Mine.Counters.Mining = 2
-! Bot1.Battlefield.Tekuthal, Inquiry Dominus.Activate
+! Bot1.Battlefield.Tekuthal, Inquiry Dominus.Activate(Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Battlefield.Mox Pearl.Activate

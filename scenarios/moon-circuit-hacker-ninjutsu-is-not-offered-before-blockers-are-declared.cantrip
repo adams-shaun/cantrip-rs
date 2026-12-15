@@ -18,7 +18,7 @@ Bot1.Hand.Island.Play
 Bot1.Hand.Island.Play
 Bot1.Attack(Memnite > Bot2)
 ? Step = Attackers
-! Bot1.Hand.Moon-Circuit Hacker.Activate
+! Bot1.Hand.Moon-Circuit Hacker.Activate(Cost: short)
 [T3 Bot1.Blockers]
 Bot1.Hand.Moon-Circuit Hacker.Activate
 Bot1.Battlefield.Island.Activate

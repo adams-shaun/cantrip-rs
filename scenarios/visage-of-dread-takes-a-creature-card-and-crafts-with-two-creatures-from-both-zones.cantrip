@@ -42,7 +42,7 @@ Bot1.Hand.Swamp.Play
 Bot1.Hand.Swamp.Play
 [T7 Bot1.Main1]
 Bot1.Hand.Swamp.Play
-! Bot1.Battlefield.Visage of Dread.Activate(Ability: Craft)
+! Bot1.Battlefield.Visage of Dread.Activate(Ability: Craft; Cost: short)
 Bot1.Hand.Ornithopter.Cast
 Bot1.Battlefield.Visage of Dread.Activate(Ability: Craft)
 Bot1.Battlefield.Swamp#1.Activate

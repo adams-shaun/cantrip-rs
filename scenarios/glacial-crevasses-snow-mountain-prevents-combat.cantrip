@@ -31,7 +31,7 @@ Bot2.Battlefield.Black Lotus.Activate(Color: Green)
 Bot2.Hand.Grizzly Bears.Cast
 [T3 Bot1.Main1]
 Bot1.Hand.Snow-Covered Forest.Play
-! Bot1.Battlefield.Glacial Crevasses.Activate
+! Bot1.Battlefield.Glacial Crevasses.Activate(Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Battlefield.Snow-Covered Forest.Activate

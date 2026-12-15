@@ -59,7 +59,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Razaketh, the Foulblooded.Types = Creature
 ? Bot1.Battlefield.Razaketh, the Foulblooded.Supertypes = Legendary
 ? Bot1.Battlefield.Razaketh, the Foulblooded.Subtypes = Demon
-! Bot1.Battlefield.Razaketh, the Foulblooded.Activate
+! Bot1.Battlefield.Razaketh, the Foulblooded.Activate(Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Memnite.Cast
 Bot2.Pass

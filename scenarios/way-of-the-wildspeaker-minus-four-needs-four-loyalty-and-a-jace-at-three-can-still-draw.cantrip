@@ -36,7 +36,7 @@ Bot1.Pass
 Bot2.Pass
 [T3 Bot1.Main1]
 ? Bot1.Battlefield.Jace Token.Counters.Loyalty = 3
-! Bot1.Battlefield.Jace Token.Activate(Ability: Beast)
+! Bot1.Battlefield.Jace Token.Activate(Ability: Beast; Cost: short)
 Bot1.Battlefield.Jace Token.Activate(Ability: Draw)
 Bot1.Pass
 Bot2.Pass

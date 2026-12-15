@@ -21,7 +21,7 @@ Bot1.Hand.Island.Play
 Bot2.Hand.Mountain.Play
 Bot2.Battlefield.Mountain.Activate
 Bot2.Hand.Lightning Bolt.Cast(Bot1)
-! Bot1.Hand.Force of Negation.Cast(Stack.Lightning Bolt; Ability: exile a blue card)
+! Bot1.Hand.Force of Negation.Cast(Stack.Lightning Bolt; Ability: exile a blue card; Cost: short)
 Bot1.Pass
 ? Bot1.Life = 17
 [T3 Bot1.Main1]

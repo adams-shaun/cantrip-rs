@@ -20,7 +20,7 @@ Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Hand.Kaito, Cunning Infiltrator.Cast
 Bot1.Pass
-! Bot1.Battlefield.Kaito, Cunning Infiltrator.Activate(Ability: You get an emblem)
+! Bot1.Battlefield.Kaito, Cunning Infiltrator.Activate(Ability: You get an emblem; Cost: short)
 Bot1.Battlefield.Kaito, Cunning Infiltrator.Activate(Ability: Create a)
 
 [Expect]

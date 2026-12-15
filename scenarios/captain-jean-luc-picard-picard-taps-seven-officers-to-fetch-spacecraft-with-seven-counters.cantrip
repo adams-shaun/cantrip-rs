@@ -58,11 +58,11 @@ Bot2.Pass
 [T3 Bot1.Main1]
 Bot1.Hand.Memnite.Cast
 Bot1.Pass
-! Bot1.Battlefield.Captain Jean-Luc Picard.Activate
+! Bot1.Battlefield.Captain Jean-Luc Picard.Activate(Cost: short)
 [T5 Bot1.Main1]
 Bot1.Hand.Memnite.Cast
 Bot1.Pass
-! Bot1.Battlefield.Captain Jean-Luc Picard.Activate
+! Bot1.Battlefield.Captain Jean-Luc Picard.Activate(Cost: short)
 [T7 Bot1.Main1]
 Bot1.Hand.Memnite.Cast
 Bot1.Pass

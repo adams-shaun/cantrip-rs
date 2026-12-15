@@ -31,7 +31,7 @@ Bot1.Hand.Ornithopter.Cast
 Bot1.Pass
 Bot1.Hand.Mox Pearl.Cast
 Bot1.Pass
-! Bot1.Battlefield.Liliana the Faultless.Activate(Bot1.Battlefield.Ornithopter)
+! Bot1.Battlefield.Liliana the Faultless.Activate(Bot1.Battlefield.Ornithopter; Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Mountain.Play
 Bot2.Hand.Ornithopter.Cast

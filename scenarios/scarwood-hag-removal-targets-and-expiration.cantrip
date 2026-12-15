@@ -31,7 +31,7 @@ Bot2.Pass
 ! Bot1.Battlefield.Scarwood Hag.Activate(Bot1.Battlefield.Mox Emerald; Ability: loses)
 Bot1.Battlefield.Scarwood Hag.Activate(Bot1.Battlefield.Cat Warriors; Ability: loses)
 ? Bot1.Battlefield.Scarwood Hag.Tapped = true
-! Bot1.Battlefield.Scarwood Hag.Activate(Bot2.Battlefield.Cat Warriors; Ability: loses)
+! Bot1.Battlefield.Scarwood Hag.Activate(Bot2.Battlefield.Cat Warriors; Ability: loses; Cost: short)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Cat Warriors.Keywords = (absent)

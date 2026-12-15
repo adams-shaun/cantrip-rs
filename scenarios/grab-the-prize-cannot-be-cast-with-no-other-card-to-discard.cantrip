@@ -24,4 +24,4 @@ Bot1.Hand.Island.Play
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Mox Pearl.Activate
 ? Bot1.Hand = Grab the Prize
-! Bot1.Hand.Grab the Prize.Cast
+! Bot1.Hand.Grab the Prize.Cast(Cost: short)

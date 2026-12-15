@@ -21,7 +21,11 @@ Bot1.Pass
 Bot2.Pass
 Bot1.Battlefield.Gemstone Mine.Activate(Color: Black)
 [T3 Bot1.Main1]
-! Bot1.Hand.Read the Bones.Cast(Mana: short)
+Bot1.Hand.Read the Bones.Cast
+Bot1.Battlefield.Gemstone Mine.Activate(Color: Black)
+Bot1.Battlefield.Mox Emerald.Activate
+! Bot1.PayCost(Mana: short)
+Bot1.Cancel
 Bot1.Battlefield.Gemstone Mine.Activate(Color: Black)
 ? Bot1.Battlefield.Gemstone Mine.Counters.Mining = 1
 [T5 Bot1.Main1]

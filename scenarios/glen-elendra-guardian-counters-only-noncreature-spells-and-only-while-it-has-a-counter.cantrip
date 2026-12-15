@@ -41,7 +41,7 @@ Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Glen Elendra Guardian.Activate(Stack.Lightning Bolt)
 Bot2.Battlefield.Mox Ruby.Activate
 Bot2.Hand.Lightning Bolt.Cast(Bot1)
-! Bot1.Battlefield.Glen Elendra Guardian.Activate(Stack.Lightning Bolt)
+! Bot1.Battlefield.Glen Elendra Guardian.Activate(Stack.Lightning Bolt; Cost: short)
 [T2 Bot2.Main2]
 
 [Expect]

@@ -27,7 +27,7 @@ Bot2.Hand.Elvish Mystic.Cast
 Bot1.Attack(Haywire Mite > Bot2)
 Bot2.Block(Elvish Mystic > Haywire Mite)
 [T3 Bot1.Blockers]
-! Bot1.Hand.Kaito, Bane of Nightmares.Activate(Ability: Ninjutsu)
+! Bot1.Hand.Kaito, Bane of Nightmares.Activate(Ability: Ninjutsu; Cost: short)
 
 [Expect]
 Combat.Blocks.Count = 1

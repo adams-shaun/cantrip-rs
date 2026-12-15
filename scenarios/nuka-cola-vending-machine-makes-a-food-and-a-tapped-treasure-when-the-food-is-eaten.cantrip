@@ -36,7 +36,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Mana = {B}{B}
 ? Bot1.Battlefield = Food Token; Mox Jet; Mox Pearl; Mox Ruby; Nuka-Cola Vending Machine
-! Bot1.Battlefield.Nuka-Cola Vending Machine.Activate
+! Bot1.Battlefield.Nuka-Cola Vending Machine.Activate(Cost: short)
 Bot1.Battlefield.Food Token.Activate
 Bot1.Pass
 Bot2.Pass

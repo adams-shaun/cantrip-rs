@@ -16,12 +16,12 @@ Bot1.Hand.Thallid Devourer.Cast
 ? Bot1.Mana =
 [T3 Bot1.Main1]
 ? Bot1.Battlefield.Thallid Devourer.Counters.Spore = 1
-! Bot1.Battlefield.Thallid Devourer.Activate(Ability: Remove three)
+! Bot1.Battlefield.Thallid Devourer.Activate(Ability: Remove three; Cost: short)
 [T4 Bot2.Main1]
 ? Bot1.Battlefield.Thallid Devourer.Counters.Spore = 1
 [T5 Bot1.Main1]
 ? Bot1.Battlefield.Thallid Devourer.Counters.Spore = 2
-! Bot1.Battlefield.Thallid Devourer.Activate(Ability: Remove three)
+! Bot1.Battlefield.Thallid Devourer.Activate(Ability: Remove three; Cost: short)
 [T7 Bot1.Main1]
 ? Bot1.Battlefield.Thallid Devourer.Counters.Spore = 3
 Bot1.Battlefield.Thallid Devourer.Activate(Ability: Remove three)

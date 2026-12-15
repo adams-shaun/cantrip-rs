@@ -1,5 +1,6 @@
 # CR 702.81a: energy cannot waive retrace's additional land discard.
-# Without a remaining land in hand, neither retrace payment route is offered.
+# Without a remaining land in hand, both retrace payment routes are offered (every play the rules let be begun is, the
+# owner's decision of 2026-12-14) and look unpayable; tried, the cast is taken back with no land card to discard.
 
 [Bot1 Deck]
 Island
@@ -37,7 +38,10 @@ Bot1.Battlefield.Mountain.Activate
 Bot1.Hand.Faithless Looting.Cast
 Bot1.Pass
 Bot1.Choose(Ornithopter; Forest)
-! Bot1.Graveyard.Ornithopter.Cast
+! Bot1.Graveyard.Ornithopter.Cast(Cost: short)
+Bot1.Graveyard.Ornithopter.Cast(Cost: short)
+? Stack.Count = 0
+? Bot1.Graveyard.Count = 6
 [T5 Bot1.Main2]
 
 [Expect]

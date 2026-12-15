@@ -19,7 +19,7 @@ Bot1.Battlefield.Fiery Islet.Activate(Ability: Add; Color: Red)
 Bot1.Hand.Lightning Bolt.Cast(Bot2)
 Bot1.Pass
 Bot1.Battlefield.Mox Jet.Activate
-! Bot1.Battlefield.Fiery Islet.Activate(Ability: Sacrifice)
+! Bot1.Battlefield.Fiery Islet.Activate(Ability: Sacrifice; Cost: short)
 [T3 Bot1.Main1]
 Bot1.Hand.Fiery Islet.Play
 Bot1.Battlefield.Fiery Islet#2.Activate(Ability: Add; Color: Blue)

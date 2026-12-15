@@ -50,7 +50,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Ornithopter#1.Keywords = (absent)
 ? Bot1.Battlefield.Ornithopter#2.Keywords = Flying
-! Bot1.Graveyard.Whiteout.Activate
+! Bot1.Graveyard.Whiteout.Activate(Cost: short)
 [T4 Bot2.Main1]
 ? Bot1.Battlefield.Ornithopter#1.Keywords = Flying
 ? Bot2.Battlefield.Ornithopter.Keywords = Flying

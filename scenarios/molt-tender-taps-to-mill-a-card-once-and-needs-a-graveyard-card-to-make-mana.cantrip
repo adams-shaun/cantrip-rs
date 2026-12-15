@@ -25,7 +25,7 @@ Bot1.Battlefield.Molt Tender.Activate(Ability: Mill)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Graveyard = Memnite
-! Bot1.Battlefield.Molt Tender.Activate(Ability: Mill)
+! Bot1.Battlefield.Molt Tender.Activate(Ability: Mill; Cost: short)
 ! Bot1.Battlefield.Molt Tender.Activate(Ability: Exile a card)
 
 [Expect]

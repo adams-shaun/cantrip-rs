@@ -39,7 +39,7 @@ Bot2.Battlefield.Gleemox.Activate(Color: White)
 Bot2.Hand.Drought.Cast
 [T3 Bot1.Main1]
 Bot1.Hand.Swamp.Play
-! Bot1.Hand.Damn.Cast(Ability: Overload)
+! Bot1.Hand.Damn.Cast(Ability: Overload; Cost: short)
 [T4 Bot2.Upkeep]
 Bot2.Battlefield.Gleemox.Activate(Color: White)
 Bot2.Battlefield.Gleemox.Activate(Color: White)

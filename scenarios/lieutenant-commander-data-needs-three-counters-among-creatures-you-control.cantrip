@@ -34,7 +34,7 @@ Bot2.Hand.Island.Play
 [T3 Bot1.Main1]
 ? Bot1.Battlefield.Lieutenant Commander Data.Counters.PlusOnePlusOne = 2
 ? Bot1.Battlefield.Count = 3
-! Bot1.Battlefield.Lieutenant Commander Data.Activate
+! Bot1.Battlefield.Lieutenant Commander Data.Activate(Cost: short)
 [T4 Bot2.Main1]
 Bot2.Hand.Island.Play
 Bot2.Battlefield.Island#1.Activate

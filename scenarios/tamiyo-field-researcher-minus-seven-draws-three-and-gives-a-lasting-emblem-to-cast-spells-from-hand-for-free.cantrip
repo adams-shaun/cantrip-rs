@@ -45,7 +45,7 @@ Bot1.Battlefield.Tamiyo, Field Researcher.Activate(Ability: +1)
 Bot1.Pass
 Bot2.Pass
 [T5 Bot1.Main1]
-! Bot1.Battlefield.Tamiyo, Field Researcher.Activate(Ability: Draw three cards)
+! Bot1.Battlefield.Tamiyo, Field Researcher.Activate(Ability: Draw three cards; Cost: short)
 Bot1.Battlefield.Tamiyo, Field Researcher.Activate(Ability: +1)
 Bot1.Pass
 Bot2.Pass

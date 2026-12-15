@@ -39,7 +39,7 @@ Bot1.Hand.Entomb.Cast
 Bot1.Search(Memnite)
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Gleemox.Activate(Color: Black)
-! Bot1.Hand.Soul Exchange.Cast(Grizzly Bears)
+! Bot1.Hand.Soul Exchange.Cast(Grizzly Bears; Cost: short)
 Bot1.Hand.Ornithopter.Cast
 ! Bot1.Hand.Soul Exchange.Cast(Hill Giant)
 ! Bot1.Hand.Soul Exchange.Cast(Entomb)

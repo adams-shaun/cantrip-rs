@@ -45,7 +45,7 @@ Bot1.Hand.Swamp.Play
 Bot1.Battlefield.Plains.Activate
 Bot1.Battlefield.Staff of the Storyteller.Activate
 Bot1.Pass
-! Bot1.Battlefield.Staff of the Storyteller.Activate
+! Bot1.Battlefield.Staff of the Storyteller.Activate(Cost: short)
 Bot1.Battlefield.Swamp.Activate
 ? Bot1.Hand.Count = 5
 Bot1.Battlefield.Mox Pearl.Activate

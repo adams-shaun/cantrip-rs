@@ -31,7 +31,7 @@ Bot1.Pass
 Bot2.Pass
 ? Delayed.Count = 1
 ? Bot1.Battlefield.Cursed Recording.Tapped = true
-! Bot1.Battlefield.Cursed Recording.Activate
+! Bot1.Battlefield.Cursed Recording.Activate(Cost: short)
 Bot1.Battlefield.Mox Ruby#1.Activate
 Bot1.Hand.Lightning Bolt.Cast(Bot2)
 Bot1.Triggers(put a time counter; copy that spell)

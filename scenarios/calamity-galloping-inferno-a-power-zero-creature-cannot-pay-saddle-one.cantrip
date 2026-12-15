@@ -41,7 +41,7 @@ Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Hand.Calamity, Galloping Inferno.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Calamity, Galloping Inferno.Activate
+! Bot1.Battlefield.Calamity, Galloping Inferno.Activate(Cost: short)
 [T3 Bot1.DeclareAttackers]
 Bot1.Attack(Calamity, Galloping Inferno > Bot2)
 Bot1.Pass

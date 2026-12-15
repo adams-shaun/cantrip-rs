@@ -30,7 +30,7 @@ Bot1.Pass
 Bot1.Battlefield.Kyren Negotiations.Activate(Bot2)
 Bot1.Choose(Ornithopter)
 Bot1.Pass
-! Bot1.Battlefield.Kyren Negotiations.Activate
+! Bot1.Battlefield.Kyren Negotiations.Activate(Cost: short)
 [Bot1.Main2]
 
 [Expect]

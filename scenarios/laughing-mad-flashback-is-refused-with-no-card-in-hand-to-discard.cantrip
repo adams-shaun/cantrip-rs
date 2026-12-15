@@ -34,7 +34,7 @@ Bot1.Hand.Mox Emerald.Cast
 Bot1.Battlefield.Mountain.Activate
 Bot1.Battlefield.Black Lotus.Activate(Color: Red)
 ? Bot1.Hand.Count = 0
-! Bot1.Graveyard.Laughing Mad.Cast(Ability: Flashback)
+! Bot1.Graveyard.Laughing Mad.Cast(Ability: Flashback; Cost: short)
 
 [Expect]
 Bot1.Graveyard = Black Lotus; Laughing Mad; Memnite

@@ -17,7 +17,7 @@ Bot1.Hand.Mox Emerald.Cast
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Hand.Sylvan Safekeeper.Cast
 Bot1.Pass
-! Bot1.Battlefield.Sylvan Safekeeper.Activate(Sylvan Safekeeper)
+! Bot1.Battlefield.Sylvan Safekeeper.Activate(Sylvan Safekeeper; Cost: short)
 Bot1.Hand.Forest.Play
 Bot1.Battlefield.Sylvan Safekeeper.Activate(Sylvan Safekeeper)
 Bot1.Choose(Forest)

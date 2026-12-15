@@ -47,7 +47,7 @@ Bot1.Battlefield.Black Lotus.Activate(Color: Black)
 ! Bot1.Battlefield.Cephalid Coliseum.Activate(Bot2; Ability: Threshold; Mana: short)
 Bot1.Battlefield.Cephalid Coliseum.Activate(Ability: Add {U})
 ? Bot1.Mana = {U}{B}{B}{B}
-! Bot1.Battlefield.Cephalid Coliseum.Activate(Bot2; Ability: Threshold)
+! Bot1.Battlefield.Cephalid Coliseum.Activate(Bot2; Ability: Threshold; Cost: short)
 [T5 Bot1.Main1]
 Bot1.Hand.Black Lotus.Cast
 Bot1.Battlefield.Black Lotus.Activate(Color: Blue)

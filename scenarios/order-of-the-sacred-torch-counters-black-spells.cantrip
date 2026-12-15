@@ -37,7 +37,7 @@ Bot2.Pass
 Bot1.Battlefield.Order of the Sacred Torch.Activate(Stack.Spike Jester)
 ? Bot1.Life = 19
 ? Bot1.Battlefield.Order of the Sacred Torch.Tapped = true
-! Bot1.Battlefield.Order of the Sacred Torch.Activate(Stack.Spike Jester)
+! Bot1.Battlefield.Order of the Sacred Torch.Activate(Stack.Spike Jester; Cost: short)
 Bot1.Pass
 Bot2.Pass
 [T5 Bot1.Main1]

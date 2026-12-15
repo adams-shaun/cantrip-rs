@@ -40,7 +40,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Llanowar Elves.Keywords = Banding
 Bot1.Battlefield.Mox Emerald.Activate
-! Bot1.Battlefield.Helm of Chatzuk.Activate(Bot1.Battlefield.Llanowar Elves)
+! Bot1.Battlefield.Helm of Chatzuk.Activate(Bot1.Battlefield.Llanowar Elves; Cost: short)
 [T4 Bot2.DeclareAttackers]
 Bot2.Attack(Hill Giant > Bot1)
 Bot1.Block(Ornithopter > Hill Giant; Llanowar Elves > Hill Giant)

@@ -54,7 +54,7 @@ Bot2.Pass
 ? Bot1.Mana = {W}{W}{G}
 ? Bot2.Battlefield.Memnite.Tapped = true
 ? Bot1.Battlefield.Sunstar Chaplain.Counters.PlusOnePlusOne = (absent)
-! Bot1.Battlefield.Sunstar Chaplain.Activate(Bot2.Battlefield.Memnite; Spend: W, W)
+! Bot1.Battlefield.Sunstar Chaplain.Activate(Bot2.Battlefield.Memnite; Spend: W, W; Cost: short)
 
 [Expect]
 Bot2.Battlefield.Memnite.Tapped = true

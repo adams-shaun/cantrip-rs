@@ -41,7 +41,7 @@ Bot1.Battlefield.Lotus Petal.Activate(Color: Red)
 Bot1.Battlefield.Lotus Petal.Activate(Color: Red)
 Bot1.Battlefield.Lotus Petal.Activate(Color: White)
 ? Bot1.Graveyard.Count = 5
-! Bot1.Graveyard.Phlage, Titan of Fire's Fury.Cast(Ability: Escape)
+! Bot1.Graveyard.Phlage, Titan of Fire's Fury.Cast(Ability: Escape; Cost: short)
 Bot1.Hand.Lotus Petal.Cast
 Bot1.Pass
 Bot1.Battlefield.Lotus Petal.Activate(Color: White)

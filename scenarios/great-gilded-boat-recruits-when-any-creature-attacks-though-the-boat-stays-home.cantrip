@@ -37,7 +37,7 @@ Bot1.Hand.Zephyr Sprite.Cast
 Bot1.Pass
 Bot2.Pass
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Great Gilded Boat.Activate(Ability: Crew)
+! Bot1.Battlefield.Great Gilded Boat.Activate(Ability: Crew; Cost: short)
 [T3 Bot1.DeclareAttackers]
 Bot1.Attack(Zephyr Sprite > Bot2)
 Bot1.Choose(Ornithopter)

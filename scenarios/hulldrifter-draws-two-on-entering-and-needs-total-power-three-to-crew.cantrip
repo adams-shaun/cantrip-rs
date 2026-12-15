@@ -46,7 +46,7 @@ Bot2.Pass
 Bot1.Hand.Memnite.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Hulldrifter.Activate(Ability: Crew)
+! Bot1.Battlefield.Hulldrifter.Activate(Ability: Crew; Cost: short)
 Bot1.Hand.Memnite.Cast
 Bot1.Pass
 Bot2.Pass

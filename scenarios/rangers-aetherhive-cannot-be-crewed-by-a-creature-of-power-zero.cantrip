@@ -26,7 +26,7 @@ Bot1.Battlefield.Mox Jet.Activate
 Bot1.Hand.Rangers' Aetherhive.Cast
 Bot1.Hand.Ornithopter.Cast
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Rangers' Aetherhive.Activate(Ability: Crew)
+! Bot1.Battlefield.Rangers' Aetherhive.Activate(Ability: Crew; Cost: short)
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Hand.Savannah Lions.Cast
 Bot1.Battlefield.Rangers' Aetherhive.Activate(Ability: Crew)

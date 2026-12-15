@@ -22,7 +22,7 @@ Bot1.Hand.Mind Stone.Cast
 Bot1.Pass
 Bot1.Battlefield.Mind Stone.Activate(Ability: Add)
 ? Bot1.Mana = {C}
-! Bot1.Battlefield.Mind Stone.Activate(Ability: Draw)
+! Bot1.Battlefield.Mind Stone.Activate(Ability: Draw; Cost: short)
 [T5 Bot1.Main1]
 Bot1.Hand.Island.Play
 Bot1.Battlefield.Island#1.Activate

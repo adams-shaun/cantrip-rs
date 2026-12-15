@@ -23,7 +23,7 @@ Bot2.Hand.Mox Jet.Cast
 Bot1.Hand.Swamp.Play
 Bot1.Battlefield.Plains.Activate
 Bot1.Battlefield.Swamp.Activate
-! Bot1.Hand.Rite of Oblivion.Cast(Bot2.Battlefield.Mox Jet)
+! Bot1.Hand.Rite of Oblivion.Cast(Bot2.Battlefield.Mox Jet; Cost: short)
 Bot1.Hand.Mox Pearl.Cast
 ! Bot1.Hand.Rite of Oblivion.Cast(Bot2.Battlefield.Island)
 Bot1.Hand.Rite of Oblivion.Cast(Bot2.Battlefield.Mox Jet)

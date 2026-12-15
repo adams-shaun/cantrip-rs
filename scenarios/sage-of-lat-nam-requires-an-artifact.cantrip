@@ -19,7 +19,7 @@ Bot1.Choose(Ornithopter)
 Bot1.Pass
 Bot2.Pass
 [T5 Bot1.Main1]
-! Bot1.Battlefield.Sage of Lat-Nam.Activate
+! Bot1.Battlefield.Sage of Lat-Nam.Activate(Cost: short)
 ? Bot1.Battlefield.Sage of Lat-Nam.Tapped = false
 ? Bot1.Life = 20
 ? Bot1.Mana =

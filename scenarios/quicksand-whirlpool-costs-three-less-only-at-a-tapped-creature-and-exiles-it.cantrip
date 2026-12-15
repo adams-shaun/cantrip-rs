@@ -30,7 +30,9 @@ Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Mox Jet.Activate
 ? Bot1.Mana = {W}{B}{R}
-! Bot1.Hand.Quicksand Whirlpool.Cast(Bot2.Battlefield.Ornithopter#2; Mana: short)
+Bot1.Hand.Quicksand Whirlpool.Cast(Bot2.Battlefield.Ornithopter#2)
+! Bot1.PayCost(Mana: short)
+Bot1.Cancel
 Bot1.Hand.Quicksand Whirlpool.Cast(Bot2.Battlefield.Ornithopter#1)
 ? Bot1.Mana =
 Bot1.Pass

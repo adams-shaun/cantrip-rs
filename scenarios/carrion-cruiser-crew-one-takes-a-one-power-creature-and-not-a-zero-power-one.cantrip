@@ -27,7 +27,7 @@ Bot1.Pass
 Bot2.Pass
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Carrion Cruiser.Activate(Ability: Crew 1)
+! Bot1.Battlefield.Carrion Cruiser.Activate(Ability: Crew 1; Cost: short)
 Bot1.Hand.Memnite.Cast
 Bot1.Pass
 Bot2.Pass

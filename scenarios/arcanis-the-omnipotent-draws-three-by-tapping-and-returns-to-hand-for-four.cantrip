@@ -36,14 +36,14 @@ Bot1.Hand.Arcanis the Omnipotent.Cast
 ? Bot1.Mana =
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Arcanis the Omnipotent.Activate(Ability: {T})
+! Bot1.Battlefield.Arcanis the Omnipotent.Activate(Ability: {T}; Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Arcanis the Omnipotent.Activate(Ability: {T})
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Hand = Island; Island; Swamp; Forest; Mountain; Plains
 ? Bot1.Battlefield.Arcanis the Omnipotent.Tapped = true
-! Bot1.Battlefield.Arcanis the Omnipotent.Activate(Ability: {T})
+! Bot1.Battlefield.Arcanis the Omnipotent.Activate(Ability: {T}; Cost: short)
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Pearl.Activate

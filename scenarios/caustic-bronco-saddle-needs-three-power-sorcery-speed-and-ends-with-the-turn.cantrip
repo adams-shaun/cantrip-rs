@@ -33,7 +33,7 @@ Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Hand.Mother of Runes.Cast
 [T3 Bot1.Main1]
 Bot1.Hand.Swamp.Play
-! Bot1.Battlefield.Caustic Bronco.Activate
+! Bot1.Battlefield.Caustic Bronco.Activate(Cost: short)
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Hand.Cathar Commando.Cast

@@ -27,7 +27,7 @@ Bot2.Pass
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Emerald.Activate
-! Bot1.Battlefield.Iron Spider, Stark Upgrade.Activate(Ability: Remove)
+! Bot1.Battlefield.Iron Spider, Stark Upgrade.Activate(Ability: Remove; Cost: short)
 Bot1.Battlefield.Iron Spider, Stark Upgrade.Activate(Ability: Put)
 Bot1.Pass
 Bot2.Pass

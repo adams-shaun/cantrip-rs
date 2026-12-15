@@ -18,12 +18,12 @@ Bot2.Hand.Ornithopter.Cast
 Bot2.Hand.Island.Play
 [T3 Bot1.Main1]
 ? Bot1.Battlefield.Thorn Thallid.Counters.Spore = 1
-! Bot1.Battlefield.Thorn Thallid.Activate(Bot2)
+! Bot1.Battlefield.Thorn Thallid.Activate(Bot2; Cost: short)
 [T4 Bot2.Main1]
 ? Bot1.Battlefield.Thorn Thallid.Counters.Spore = 1
 [T5 Bot1.Main1]
 ? Bot1.Battlefield.Thorn Thallid.Counters.Spore = 2
-! Bot1.Battlefield.Thorn Thallid.Activate(Bot2)
+! Bot1.Battlefield.Thorn Thallid.Activate(Bot2; Cost: short)
 [T7 Bot1.Main1]
 ? Bot1.Battlefield.Thorn Thallid.Counters.Spore = 3
 ! Bot1.Battlefield.Thorn Thallid.Activate(Bot2.Battlefield.Island)

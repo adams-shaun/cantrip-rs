@@ -26,6 +26,7 @@ Bot1.Hand.Market Gnome.Cast
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Hand.Black Lotus.Cast
 Bot1.Hand.Mox Ruby.Cast
+[T3 Bot1.Main1]
 Bot1.Battlefield.Dire Flail.Activate(Ability: Craft)
 Bot1.Battlefield.Black Lotus.Activate(Color: Red)
 Bot1.Battlefield.Mox Ruby.Activate

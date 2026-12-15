@@ -21,7 +21,7 @@ Bot2.Hand.Forest.Play
 Bot2.Battlefield.Forest.Activate
 Bot2.Hand.Llanowar Elves.Cast
 [T3 Bot1.Main1]
-! Bot1.Hand.Mine Collapse.Cast(Llanowar Elves; Ability: Sacrifice)
+! Bot1.Hand.Mine Collapse.Cast(Llanowar Elves; Ability: Sacrifice; Cost: short)
 Bot1.Hand.Volcanic Island.Play
 Bot1.Hand.Mine Collapse.Cast(Llanowar Elves; Ability: Sacrifice)
 

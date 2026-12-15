@@ -42,7 +42,7 @@ Bot2.Pass
 Bot1.Hand.Black Lotus.Cast
 Bot1.Pass
 Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
-! Bot1.Battlefield.War Chariot.Activate(Bot2.Battlefield.Ornithopter)
+! Bot1.Battlefield.War Chariot.Activate(Bot2.Battlefield.Ornithopter; Cost: short)
 [T5 Bot1.Main1]
 [Expect]
 Bot2.Battlefield.Ornithopter.Keywords = Flying

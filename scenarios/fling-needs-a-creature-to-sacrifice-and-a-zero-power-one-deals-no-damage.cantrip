@@ -19,7 +19,7 @@ Island x15
 [Actions]
 Bot1.Hand.Mountain.Play
 Bot1.Hand.Mox Ruby.Cast
-! Bot1.Hand.Fling.Cast
+! Bot1.Hand.Fling.Cast(Cost: short)
 Bot1.Hand.Ornithopter.Cast
 Bot1.Pass
 Bot2.Pass

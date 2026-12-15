@@ -45,7 +45,7 @@ Bot1.Target(Bot2.Battlefield.Ornithopter)
 ? Bot2.Battlefield = Plains; Mox Pearl
 ? Exile = Ornithopter
 ? Bot1.Battlefield.Mercenary Token.Power = 1
-! Bot1.Battlefield.Mercenary Token.Activate
+! Bot1.Battlefield.Mercenary Token.Activate(Cost: short)
 [T4 Bot2.Main1]
 Bot2.Battlefield.Plains.Activate
 Bot2.Battlefield.Mox Pearl.Activate

@@ -17,9 +17,9 @@ Bot1.Hand.Fanatical Firebrand.Cast
 Bot1.Pass
 [T1 Bot1.DeclareAttackers]
 Bot1.Attack(Fanatical Firebrand > Bot2)
-! Bot1.Battlefield.Fanatical Firebrand.Activate
+! Bot1.Battlefield.Fanatical Firebrand.Activate(Cost: short)
 [T1 Bot1.Main2]
-! Bot1.Battlefield.Fanatical Firebrand.Activate
+! Bot1.Battlefield.Fanatical Firebrand.Activate(Cost: short)
 
 [Expect]
 Bot2.Life = 19

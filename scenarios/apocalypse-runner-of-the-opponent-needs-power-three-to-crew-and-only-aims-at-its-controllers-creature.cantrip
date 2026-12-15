@@ -42,7 +42,7 @@ Bot2.Hand.Savannah Lions.Cast
 Bot2.Pass
 Bot1.Pass
 [T4 Bot2.Main1]
-! Bot2.Battlefield.Apocalypse Runner.Activate(Ability: Crew)
+! Bot2.Battlefield.Apocalypse Runner.Activate(Ability: Crew; Cost: short)
 ! Bot2.Battlefield.Apocalypse Runner.Activate(Ability: lifelink; Bot1.Battlefield.Savannah Lions)
 Bot2.Battlefield.Mox Jet.Activate
 Bot2.Battlefield.Mox Ruby.Activate

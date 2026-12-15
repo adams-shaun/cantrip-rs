@@ -29,7 +29,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Mercenary Token.Toughness = 1
 ? Bot1.Battlefield.Mercenary Token.Colors = Red
 ? Bot1.Battlefield.Mercenary Token.Subtypes = Mercenary
-! Bot1.Battlefield.Mercenary Token.Activate(Bot1.Battlefield.Prickly Pair)
+! Bot1.Battlefield.Mercenary Token.Activate(Bot1.Battlefield.Prickly Pair; Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Memnite.Cast
 [T3 Bot1.Main1]

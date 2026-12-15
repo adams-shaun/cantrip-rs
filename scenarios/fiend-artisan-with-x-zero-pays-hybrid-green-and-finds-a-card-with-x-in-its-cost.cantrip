@@ -33,7 +33,7 @@ Bot1.Battlefield.Swamp.Activate
 Bot1.Pass
 [T3 Bot1.Main1]
 Bot1.Hand.Swamp.Play
-! Bot1.Battlefield.Fiend Artisan.Activate
+! Bot1.Battlefield.Fiend Artisan.Activate(Cost: short)
 Bot1.Hand.Ravine Raider.Cast
 Bot1.Battlefield.Swamp#1.Activate
 Bot1.Pass

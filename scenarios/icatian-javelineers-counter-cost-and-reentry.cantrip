@@ -31,7 +31,7 @@ Bot2.Pass
 ? Bot2.Life = 19
 [T5 Bot1.Main1]
 ? Bot1.Battlefield.Icatian Javelineers.Tapped = false
-! Bot1.Battlefield.Icatian Javelineers.Activate(Bot2)
+! Bot1.Battlefield.Icatian Javelineers.Activate(Bot2; Cost: short)
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Hand.Aether Spellbomb.Cast
 Bot1.Pass

@@ -24,7 +24,7 @@ Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Hand.June, Bounty Hunter.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.June, Bounty Hunter.Activate
+! Bot1.Battlefield.June, Bounty Hunter.Activate(Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Hand.Swamp.Play

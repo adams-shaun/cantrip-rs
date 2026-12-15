@@ -35,7 +35,7 @@ Bot1.Hand.Dalkovan Encampment.Play
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
-! Bot1.Battlefield.Dalkovan Encampment.Activate(Ability: Whenever you attack)
+! Bot1.Battlefield.Dalkovan Encampment.Activate(Ability: Whenever you attack; Cost: short)
 [Bot1.Main2]
 
 [Expect]

@@ -22,7 +22,7 @@ Bot2.Hand.Lava Dart.Cast(Bot1.Battlefield.Balduvian Hydra)
 Bot1.Battlefield.Balduvian Hydra.Activate(Ability: Remove)
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Balduvian Hydra.Activate(Ability: Remove)
+! Bot1.Battlefield.Balduvian Hydra.Activate(Ability: Remove; Cost: short)
 [Expect]
 Bot1.Battlefield.Balduvian Hydra.Power = 0
 Bot1.Battlefield.Balduvian Hydra.Toughness = 1

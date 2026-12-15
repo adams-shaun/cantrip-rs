@@ -23,7 +23,7 @@ Bot1.Battlefield.Zuran Spellcaster.Activate(Bot2)
 Bot1.Pass
 Bot2.Pass
 ? Bot2.Life = 19
-! Bot1.Battlefield.Zuran Spellcaster.Activate(Bot2)
+! Bot1.Battlefield.Zuran Spellcaster.Activate(Bot2; Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Zuran Spellcaster.Activate(Bot2.Battlefield.Ornithopter)
 Bot1.Pass

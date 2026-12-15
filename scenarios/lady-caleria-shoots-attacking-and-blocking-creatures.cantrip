@@ -53,7 +53,7 @@ Bot1.Battlefield.Lady Caleria.Activate(Bot2.Battlefield.Ageless Guardian#1)
 Bot1.Pass
 Bot2.Pass
 ? Bot2.Battlefield.Ageless Guardian#1.Damage = 3
-! Bot1.Battlefield.Lady Caleria.Activate(Bot2.Battlefield.Ageless Guardian#1)
+! Bot1.Battlefield.Lady Caleria.Activate(Bot2.Battlefield.Ageless Guardian#1; Cost: short)
 [T4 Bot2.Main2]
 [T6 Bot2.DeclareAttackers]
 Bot2.Attack(Ageless Guardian#2 > Bot1)

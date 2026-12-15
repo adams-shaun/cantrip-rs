@@ -26,17 +26,17 @@ Bot1.Hand.Tenth District Hero.Cast
 Bot1.Pass
 Bot2.Pass
 [T3 Bot1.Main1]
-! Bot1.Battlefield.Tenth District Hero.Activate(Ability: evidence 2)
+! Bot1.Battlefield.Tenth District Hero.Activate(Ability: evidence 2; Cost: short)
 Bot1.Hand.Black Lotus.Cast
 Bot1.Battlefield.Black Lotus.Activate(Color: White)
-! Bot1.Battlefield.Tenth District Hero.Activate(Ability: evidence 4)
+! Bot1.Battlefield.Tenth District Hero.Activate(Ability: evidence 4; Cost: short)
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Hand.Faithless Looting.Cast
 Bot1.Pass
 Bot2.Pass
 Bot1.Choose(Grizzly Bears; Plains)
 ? Bot1.Graveyard = Faithless Looting; Plains; Grizzly Bears; Black Lotus
-! Bot1.Battlefield.Tenth District Hero.Activate(Ability: evidence 4)
+! Bot1.Battlefield.Tenth District Hero.Activate(Ability: evidence 4; Cost: short)
 Bot1.Battlefield.Tenth District Hero.Activate(Ability: evidence 2)
 Bot1.Choose(Grizzly Bears)
 Bot1.Pass

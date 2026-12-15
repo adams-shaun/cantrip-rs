@@ -65,7 +65,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Myojin of Night's Reach.Counters.Divinity = (absent)
 ? Bot2.Hand.Count = 0
 ? Bot1.Hand.Count = 1
-! Bot1.Battlefield.Myojin of Night's Reach.Activate
+! Bot1.Battlefield.Myojin of Night's Reach.Activate(Cost: short)
 [T4 Bot2.Main1]
 Bot2.Battlefield.Mox Pearl.Activate
 Bot2.Battlefield.Plains.Activate

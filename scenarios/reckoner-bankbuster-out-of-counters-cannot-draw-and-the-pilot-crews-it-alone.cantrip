@@ -39,7 +39,7 @@ Bot1.Battlefield.Island#1.Activate
 Bot1.Battlefield.Island#2.Activate
 Bot1.Battlefield.Reckoner Bankbuster.Activate(Ability: Draw a card)
 [T7 Bot1.Main1]
-! Bot1.Battlefield.Reckoner Bankbuster.Activate(Ability: Draw a card)
+! Bot1.Battlefield.Reckoner Bankbuster.Activate(Ability: Draw a card; Cost: short)
 Bot1.Battlefield.Reckoner Bankbuster.Activate(Ability: Crew)
 Bot1.Attack(Reckoner Bankbuster > Bot2)
 [T7 Bot1.Main2]

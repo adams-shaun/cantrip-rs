@@ -23,7 +23,7 @@ Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Mox Sapphire.Activate
 Bot1.Battlefield.Forest.Activate
-! Bot1.Hand.Champions of the Perfect.Cast
+! Bot1.Hand.Champions of the Perfect.Cast(Cost: short)
 
 [Expect]
 Exile.Count = 0

@@ -50,7 +50,7 @@ Bot2.Pass
 Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
 Bot1.Battlefield.Mox Pearl.Activate
 ? Bot1.Mana = {W}{U}{U}{U}
-! Bot1.Battlefield.Alquist Proft, Master Sleuth.Activate(X: 0)
+! Bot1.Battlefield.Alquist Proft, Master Sleuth.Activate(X: 0; Cost: short)
 
 [Expect]
 Bot1.Battlefield.Alquist Proft, Master Sleuth.Tapped = false

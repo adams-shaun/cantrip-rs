@@ -40,11 +40,11 @@ Bot1.Pass
 Bot1.Hand.Memnite.Cast
 Bot1.Pass
 [T3 Bot1.Main1]
-! Bot1.Command.Yuriko, the Tiger's Shadow.Activate(Ability: Commander ninjutsu)
+! Bot1.Command.Yuriko, the Tiger's Shadow.Activate(Ability: Commander ninjutsu; Cost: short)
 ? Client.Bot1.Command.Lit = false
 ? Client.Bot1.Command.Caption = Command zone  1
 Bot1.Attack(Ornithopter; Memnite > Bot2)
-! Bot1.Command.Yuriko, the Tiger's Shadow.Activate(Ability: Commander ninjutsu)
+! Bot1.Command.Yuriko, the Tiger's Shadow.Activate(Ability: Commander ninjutsu; Cost: short)
 [T3 Bot1.Blockers]
 Bot1.Battlefield.Mox Jet.Activate
 Bot1.Battlefield.Mox Sapphire.Activate

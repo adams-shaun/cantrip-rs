@@ -31,7 +31,7 @@ Bot1.Pass
 ? Bot1.Graveyard = Cut Down; Cauldron Familiar
 ? Bot1.Life = 21
 ? Bot2.Life = 19
-! Bot1.Graveyard.Cauldron Familiar.Activate
+! Bot1.Graveyard.Cauldron Familiar.Activate(Cost: short)
 Bot1.Hand.Pawpatch Formation.Cast
 Bot1.Modes(3)
 Bot1.Battlefield.Mox Emerald.Activate

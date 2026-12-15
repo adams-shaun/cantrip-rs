@@ -29,7 +29,7 @@ Bot1.Hand.Island.Play
 Bot1.Battlefield.The Theorist, Jace Beleren.Activate(Ability: +1)
 [T5 Bot1.Main1]
 Bot1.Hand.Island.Play
-! Bot1.Battlefield.The Theorist, Jace Beleren.Activate(Ability: Draw three cards)
+! Bot1.Battlefield.The Theorist, Jace Beleren.Activate(Ability: Draw three cards; Cost: short)
 Bot1.Battlefield.The Theorist, Jace Beleren.Activate(Ability: +1)
 [T7 Bot1.Main1]
 Bot1.Hand.Island.Play

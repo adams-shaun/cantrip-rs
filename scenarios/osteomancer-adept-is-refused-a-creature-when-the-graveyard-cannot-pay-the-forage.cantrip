@@ -38,7 +38,7 @@ Bot2.Pass
 Bot1.Battlefield.Osteomancer Adept.Activate
 Bot1.Pass
 Bot2.Pass
-! Bot1.Graveyard.Memnite.Cast
+! Bot1.Graveyard.Memnite.Cast(Cost: short)
 
 [Expect]
 Bot1.Graveyard.Count = 3

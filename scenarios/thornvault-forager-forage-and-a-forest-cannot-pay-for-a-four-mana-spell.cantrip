@@ -35,7 +35,12 @@ Bot1.Battlefield.Mox Ruby#2.Activate
 Bot1.Hand.Lightning Bolt.Cast(Bot2)
 Bot2.Pass
 ? Bot1.Graveyard = Lightning Bolt; Lightning Bolt; Lightning Bolt
-! Bot1.Hand.Flame Lash.Cast(Bot2; Mana: short)
+Bot1.Hand.Flame Lash.Cast(Bot2)
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Thornvault Forager.Activate(Ability: Forage)
+Bot1.Colors(Red; Green)
+! Bot1.PayCost(Mana: short)
+Bot1.Cancel
 Bot1.Battlefield.Thornvault Forager.Activate(Ability: Forage)
 Bot1.Colors(Red; Green)
 

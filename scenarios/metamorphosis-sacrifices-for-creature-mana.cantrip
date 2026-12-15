@@ -13,7 +13,7 @@ Island x20
 [Actions]
 Bot1.Hand.Black Lotus.Cast
 Bot1.Battlefield.Black Lotus.Activate(Color: Green)
-! Bot1.Hand.Metamorphosis.Cast
+! Bot1.Hand.Metamorphosis.Cast(Cost: short)
 Bot1.Hand.Memnite.Cast
 Bot1.Hand.Grizzly Bears.Cast
 Bot1.Pass

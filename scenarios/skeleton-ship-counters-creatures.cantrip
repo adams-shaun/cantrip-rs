@@ -19,7 +19,7 @@ Bot1.Battlefield.Island.Activate
 Bot1.Hand.Skeleton Ship.Cast
 ? Bot1.Mana =
 Bot1.Pass
-! Bot1.Battlefield.Skeleton Ship.Activate(Bot1.Battlefield.Skeleton Ship)
+! Bot1.Battlefield.Skeleton Ship.Activate(Bot1.Battlefield.Skeleton Ship; Cost: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Ornithopter.Cast
 Bot2.Pass
@@ -27,7 +27,7 @@ Bot2.Pass
 ! Bot1.Battlefield.Skeleton Ship.Activate(Bot1.Battlefield.Island)
 Bot1.Battlefield.Skeleton Ship.Activate(Bot1.Battlefield.Skeleton Ship)
 ? Bot1.Battlefield.Skeleton Ship.Tapped = true
-! Bot1.Battlefield.Skeleton Ship.Activate(Bot1.Battlefield.Skeleton Ship)
+! Bot1.Battlefield.Skeleton Ship.Activate(Bot1.Battlefield.Skeleton Ship; Cost: short)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Skeleton Ship.Counters.MinusOneMinusOne = 1

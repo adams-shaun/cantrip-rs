@@ -24,7 +24,7 @@ Bot1.Pass
 Bot1.Battlefield.Black Lotus.Activate(Color: White)
 Bot1.Hand.Dragon's Hoard.Cast
 Bot1.Pass
-! Bot1.Battlefield.Dragon's Hoard.Activate(Ability: Draw)
+! Bot1.Battlefield.Dragon's Hoard.Activate(Ability: Draw; Cost: short)
 Bot1.Hand.Mox Ruby.Cast
 Bot1.Pass
 Bot1.Hand.Mox Pearl.Cast

@@ -35,10 +35,10 @@ Bot1.Hand.Forest.Play
 Bot1.Battlefield.Forest.Activate
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Hand.Grizzly Bears.Cast
-! Bot1.Battlefield.Spore Flower.Activate
+! Bot1.Battlefield.Spore Flower.Activate(Cost: short)
 [T5 Bot1.Main1]
 ? Bot1.Battlefield.Spore Flower.Counters.Spore = 2
-! Bot1.Battlefield.Spore Flower.Activate
+! Bot1.Battlefield.Spore Flower.Activate(Cost: short)
 [T7 Bot1.Main1]
 ? Bot1.Battlefield.Spore Flower.Counters.Spore = 3
 Bot1.Battlefield.Spore Flower.Activate

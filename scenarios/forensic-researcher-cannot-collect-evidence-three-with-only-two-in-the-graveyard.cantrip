@@ -38,7 +38,7 @@ Bot1.Pass
 Bot1.Search(Lightning Bolt)
 Bot2.Pass
 ? Bot1.Graveyard = Entomb; Lightning Bolt
-! Bot1.Battlefield.Forensic Researcher.Activate(Bot2.Battlefield.Memnite; Ability: Collect evidence)
+! Bot1.Battlefield.Forensic Researcher.Activate(Bot2.Battlefield.Memnite; Ability: Collect evidence; Cost: short)
 
 [Expect]
 Bot2.Battlefield.Memnite.Tapped = false

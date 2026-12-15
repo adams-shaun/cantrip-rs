@@ -44,7 +44,7 @@ Bot2.Pass
 ? Bot1.Life = 26
 [T5 Bot1.Main1]
 Bot1.Hand.Swamp.Play
-! Bot1.Battlefield.Dark Heart of the Wood.Activate
+! Bot1.Battlefield.Dark Heart of the Wood.Activate(Cost: short)
 [Expect]
 Bot1.Graveyard.Bayou.Colors =
 Bot2.Battlefield.Forest.Tapped = false

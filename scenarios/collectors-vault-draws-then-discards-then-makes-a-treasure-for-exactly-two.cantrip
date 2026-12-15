@@ -43,7 +43,7 @@ Bot1.Choose(Forest)
 ? Bot1.Graveyard = Forest
 ? Bot1.Battlefield = Mox Jet; Mox Ruby; Mox Pearl; Mox Sapphire; Collector's Vault; Treasure Token
 ? Bot1.Battlefield.Collector's Vault.Tapped = true
-! Bot1.Battlefield.Collector's Vault.Activate
+! Bot1.Battlefield.Collector's Vault.Activate(Cost: short)
 
 [Expect]
 Bot1.Battlefield.Collector's Vault.Tapped = true

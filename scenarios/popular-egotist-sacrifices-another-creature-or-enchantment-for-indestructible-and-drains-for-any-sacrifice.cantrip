@@ -75,7 +75,7 @@ Bot2.Pass
 ? Bot2.Life = 17
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Swamp.Activate
-! Bot1.Battlefield.Popular Egotist.Activate
+! Bot1.Battlefield.Popular Egotist.Activate(Cost: short)
 
 [Expect]
 Bot1.Life = 23

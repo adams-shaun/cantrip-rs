@@ -49,7 +49,7 @@ Bot1.Pass
 Bot2.Pass
 Bot1.Pass
 ? Bot2.Battlefield.Food Token.Tapped = false
-! Bot1.Battlefield.Tangle Tumbler.Activate(Ability: Tap two untapped tokens)
+! Bot1.Battlefield.Tangle Tumbler.Activate(Ability: Tap two untapped tokens; Cost: short)
 [T3 Bot1.Main1]
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Mox Jet.Activate

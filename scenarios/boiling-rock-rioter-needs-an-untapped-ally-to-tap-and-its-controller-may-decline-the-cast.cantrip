@@ -52,7 +52,7 @@ Bot2.Pass
 ? Bot1.Battlefield.Ornithopter.Tapped = false
 ? Bot2.Battlefield.Earth Kingdom Protectors.Tapped = false
 ? Stack.Count = 0
-! Bot1.Battlefield.Boiling Rock Rioter.Activate(Ability: Tap an untapped Ally; Bot1.Graveyard.Lightning Bolt)
+! Bot1.Battlefield.Boiling Rock Rioter.Activate(Ability: Tap an untapped Ally; Bot1.Graveyard.Lightning Bolt; Cost: short)
 ? Stack.Count = 0
 ? Bot2.Battlefield.Earth Kingdom Protectors.Tapped = false
 [T5 Bot1.DeclareAttackers]

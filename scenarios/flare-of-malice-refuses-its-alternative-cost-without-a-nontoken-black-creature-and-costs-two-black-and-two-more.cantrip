@@ -31,7 +31,7 @@ Bot1.Battlefield.Black Lotus.Activate(Color: G)
 Bot1.Hand.Llanowar Elves.Cast
 Bot1.Hand.Black Lotus.Cast
 Bot1.Battlefield.Black Lotus.Activate(Color: G)
-! Bot1.Hand.Flare of Malice.Cast(Ability: Sacrifice)
+! Bot1.Hand.Flare of Malice.Cast(Ability: Sacrifice; Cost: short)
 ! Bot1.Hand.Flare of Malice.Cast(Mana: short)
 [T2 Bot2.Main1]
 Bot2.Hand.Memnite.Cast

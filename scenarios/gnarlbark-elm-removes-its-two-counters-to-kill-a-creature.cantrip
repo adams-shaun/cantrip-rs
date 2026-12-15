@@ -43,7 +43,7 @@ Bot1.Pass
 Bot2.Pass
 ? Bot2.Battlefield.Memnite = (absent)
 ? Bot1.Battlefield.Gnarlbark Elm.Counters.MinusOneMinusOne = (absent)
-! Bot1.Battlefield.Gnarlbark Elm.Activate(Gnarlbark Elm)
+! Bot1.Battlefield.Gnarlbark Elm.Activate(Gnarlbark Elm; Cost: short)
 
 [Expect]
 Bot2.Graveyard = Memnite

@@ -33,7 +33,7 @@ Bot1.Battlefield.Orcish Artillery.Activate(Bot2)
 ? Bot1.Life = 17
 ? Bot2.Life = 18
 ? Bot1.Battlefield.Orcish Artillery.Tapped = true
-! Bot1.Battlefield.Orcish Artillery.Activate(Bot2)
+! Bot1.Battlefield.Orcish Artillery.Activate(Bot2; Cost: short)
 [T7 Bot1.Main1]
 Bot1.Battlefield.Orcish Artillery.Activate(Bot1)
 [T7 Bot1.Main2]

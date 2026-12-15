@@ -33,7 +33,7 @@ Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Hand.Intruding Soulrager.Cast
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Intruding Soulrager.Activate
+! Bot1.Battlefield.Intruding Soulrager.Activate(Cost: short)
 [T3 Bot1.Main1]
 ? Bot1.Hand.Count = 3
 Bot1.Attack(Intruding Soulrager > Bot2)

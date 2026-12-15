@@ -43,7 +43,7 @@ Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Battlefield.Food Token#1.Activate
 ? Stack = Food Token
 ? Bot1.Battlefield = Food Token; Forest; Mox Emerald; Mox Jet; Savvy Hunter
-! Bot1.Battlefield.Savvy Hunter.Activate(Ability: Sacrifice two Foods)
+! Bot1.Battlefield.Savvy Hunter.Activate(Ability: Sacrifice two Foods; Cost: short)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Life = 23

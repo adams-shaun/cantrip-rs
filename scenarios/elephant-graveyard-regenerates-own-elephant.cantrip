@@ -29,7 +29,7 @@ Bot2.Pass
 Bot1.Battlefield.Elephant Graveyard.Activate(Bot1.Battlefield.Elephant-Rat; Ability: Regenerate)
 ? Bot1.Battlefield.Elephant Graveyard.Tapped = true
 ? Bot1.Mana =
-! Bot1.Battlefield.Elephant Graveyard.Activate(Bot1.Battlefield.Elephant-Rat; Ability: Regenerate)
+! Bot1.Battlefield.Elephant Graveyard.Activate(Bot1.Battlefield.Elephant-Rat; Ability: Regenerate; Cost: short)
 Bot1.Pass
 Bot2.Pass
 Bot1.Pass

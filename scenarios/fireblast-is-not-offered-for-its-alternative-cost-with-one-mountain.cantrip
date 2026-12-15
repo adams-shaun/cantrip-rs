@@ -17,7 +17,7 @@ Forest x10
 Bot1.Hand.Mountain.Play
 Bot2.Hand.Forest.Play
 Bot1.Hand.Forest.Play
-! Bot1.Hand.Fireblast.Cast(Bot2; Ability: Sacrifice)
+! Bot1.Hand.Fireblast.Cast(Bot2; Ability: Sacrifice; Cost: short)
 
 [Expect]
 Bot1.Hand.Count = 6

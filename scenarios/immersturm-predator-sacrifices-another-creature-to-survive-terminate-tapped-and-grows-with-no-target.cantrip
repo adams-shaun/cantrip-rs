@@ -48,7 +48,7 @@ Bot1.Battlefield.Immersturm Predator.Activate
 Bot1.Choose(Memnite)
 ? Stack.Count = 2
 ? Bot1.Graveyard = Memnite
-! Bot1.Battlefield.Immersturm Predator.Activate
+! Bot1.Battlefield.Immersturm Predator.Activate(Cost: short)
 Bot1.Pass
 Bot2.Pass
 Bot1.Target()

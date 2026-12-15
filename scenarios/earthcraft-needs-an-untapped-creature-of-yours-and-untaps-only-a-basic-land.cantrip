@@ -35,7 +35,7 @@ Bot2.Battlefield.Island.Activate
 [T3 Bot1.Main1]
 Bot1.Hand.Strip Mine.Play
 Bot1.Battlefield.Llanowar Elves.Activate
-! Bot1.Battlefield.Earthcraft.Activate(Bot1.Battlefield.Forest)
+! Bot1.Battlefield.Earthcraft.Activate(Bot1.Battlefield.Forest; Cost: short)
 [T5 Bot1.Main1]
 Bot1.Hand.Forest.Play
 ! Bot1.Battlefield.Earthcraft.Activate(Bot1.Battlefield.Strip Mine)

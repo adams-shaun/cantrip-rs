@@ -47,7 +47,7 @@ Bot2.Pass
 Bot2.Pass
 Bot1.Pass
 [T7 Bot1.Main1]
-! Bot1.Battlefield.Ajani, Caller of the Pride.Activate(Ability: Create X 2/2)
+! Bot1.Battlefield.Ajani, Caller of the Pride.Activate(Ability: Create X 2/2; Cost: short)
 Bot1.Battlefield.Ajani, Caller of the Pride.Activate(Ability: Put a +1/+1 counter)
 Bot1.Pass
 Bot2.Pass

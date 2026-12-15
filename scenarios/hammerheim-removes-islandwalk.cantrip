@@ -28,7 +28,7 @@ Bot2.Hand.Grayscaled Gharial.Cast
 Bot1.Battlefield.Hammerheim.Activate(Bot2.Battlefield.Grayscaled Gharial; Ability: loses all landwalk)
 ? Bot1.Battlefield.Hammerheim.Tapped = true
 ? Bot1.Mana =
-! Bot1.Battlefield.Hammerheim.Activate(Bot1.Battlefield.Grayscaled Gharial; Ability: loses all landwalk)
+! Bot1.Battlefield.Hammerheim.Activate(Bot1.Battlefield.Grayscaled Gharial; Ability: loses all landwalk; Cost: short)
 Bot1.Pass
 Bot2.Pass
 ? Bot2.Battlefield.Grayscaled Gharial.Keywords = (absent)

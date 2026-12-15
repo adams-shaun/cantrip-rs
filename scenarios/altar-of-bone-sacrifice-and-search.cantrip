@@ -24,7 +24,7 @@ Bot1.Hand.Mox Emerald.Cast
 Bot1.Hand.Mox Pearl.Cast
 Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Battlefield.Mox Pearl.Activate
-! Bot1.Hand.Altar of Bone.Cast
+! Bot1.Hand.Altar of Bone.Cast(Cost: short)
 ? Bot1.Hand = Altar of Bone; Island; Island; Ornithopter; Ornithopter
 ? Bot1.Mana = {W}{G}
 ? Bot1.Life = 20

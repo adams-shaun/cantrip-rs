@@ -16,7 +16,7 @@ Island x20
 Bot1.Hand.Mox Jet.Cast
 Bot1.Hand.Black Lotus.Cast
 Bot1.Battlefield.Mox Jet.Activate
-! Bot1.Hand.Sacrifice.Cast
+! Bot1.Hand.Sacrifice.Cast(Cost: short)
 ? Bot1.Hand = Grizzly Bears; Sacrifice; Ornithopter; Swamp; Island
 ? Stack = Black Lotus
 ? Bot1.Mana = {B}

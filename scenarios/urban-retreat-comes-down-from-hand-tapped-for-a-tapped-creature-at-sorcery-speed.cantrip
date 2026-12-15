@@ -22,7 +22,7 @@ Bot1.Hand.Mox Pearl.Cast
 Bot1.Hand.Mox Jet.Cast
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.Mox Jet.Activate
-! Bot1.Hand.Urban Retreat.Activate
+! Bot1.Hand.Urban Retreat.Activate(Cost: short)
 [T3 Bot1.DeclareAttackers]
 Bot1.Attack(Ornithopter > Bot2)
 ! Bot1.Hand.Urban Retreat.Activate

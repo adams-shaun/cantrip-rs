@@ -56,7 +56,7 @@ Bot2.Pass
 Bot1.Battlefield.Razaketh, the Foulblooded.Activate(Sacrifice: Dog Token)
 ? Bot1.Life = 3
 Bot1.Battlefield.Razaketh, the Foulblooded.Activate(Sacrifice: Dog Token)
-! Bot1.Battlefield.Razaketh, the Foulblooded.Activate
+! Bot1.Battlefield.Razaketh, the Foulblooded.Activate(Cost: short)
 ? Bot1.Life = 1
 ? Stack.Count = 2
 Bot1.Pass

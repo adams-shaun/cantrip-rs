@@ -15,7 +15,7 @@ Island x20
 [Actions]
 Bot1.Hand.Swamp.Play
 Bot1.Battlefield.Swamp.Activate
-! Bot1.Hand.Deadly Dispute.Cast
+! Bot1.Hand.Deadly Dispute.Cast(Cost: short)
 [T3 Bot1.Main1]
 Bot1.Hand.Swamp.Play
 Bot1.Hand.Ornithopter.Cast

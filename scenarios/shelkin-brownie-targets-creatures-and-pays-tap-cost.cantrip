@@ -30,7 +30,7 @@ Bot1.Battlefield.Shelkin Brownie.Activate(Bot2.Battlefield.Ornithopter)
 ? Bot1.Battlefield.Shelkin Brownie.Tapped = true
 Bot1.Pass
 Bot2.Pass
-! Bot1.Battlefield.Shelkin Brownie.Activate(Bot1.Battlefield.Shelkin Brownie)
+! Bot1.Battlefield.Shelkin Brownie.Activate(Bot1.Battlefield.Shelkin Brownie; Cost: short)
 [T5 Bot1.Main1]
 Bot1.Battlefield.Shelkin Brownie.Activate(Bot1.Battlefield.Shelkin Brownie)
 ? Bot1.Battlefield.Shelkin Brownie.Tapped = true

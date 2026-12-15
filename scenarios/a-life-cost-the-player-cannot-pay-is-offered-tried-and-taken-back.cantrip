@@ -1,0 +1,35 @@
+# A cost of more life than the player has is offered all the same (the owner's decision of 2026-12-14,
+# docs/payment-design.md), and looks unpayable (`Cost: short`): a player can pay life only up to their life total (CR
+# 119.4). At 3 life with a Swamp, Bot1 tries Snuff Out for its 4 life; the life can't be paid (CR 601.2h), the cast is
+# taken back (CR 734.1), and Bot1 is at 3 life, Snuff Out in hand and Bot2's Llanowar Elves alive.
+
+[Life]
+Bot1: 3
+
+[Bot1 Deck]
+Swamp
+Snuff Out
+Island x13
+
+[Bot2 Deck]
+Forest
+Llanowar Elves
+Forest x13
+
+[Actions]
+Bot1.Hand.Swamp.Play
+[T2 Bot2.Main1]
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Llanowar Elves.Cast
+[T3 Bot1.Main1]
+! Bot1.Hand.Snuff Out.Cast(Llanowar Elves; Ability: Pay 4 life; Cost: short)
+Bot1.Hand.Snuff Out.Cast(Llanowar Elves; Ability: Pay 4 life; Cost: short)
+? Stack.Count = 0
+? Bot1.Life = 3
+[Bot1.Main2]
+
+[Expect]
+Bot1.Life = 3
+Bot1.Graveyard.Count = 0
+Bot2.Graveyard.Count = 0

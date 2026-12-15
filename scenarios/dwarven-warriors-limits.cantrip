@@ -34,7 +34,7 @@ Bot1.Hand.Grizzly Bears.Cast
 ! Bot1.Battlefield.Dwarven Warriors.Activate(Bot1.Battlefield.Mox Emerald)
 Bot1.Battlefield.Dwarven Warriors.Activate(Bot1.Battlefield.Grizzly Bears)
 ? Bot1.Battlefield.Dwarven Warriors.Tapped = true
-! Bot1.Battlefield.Dwarven Warriors.Activate(Bot2.Battlefield.Ornithopter)
+! Bot1.Battlefield.Dwarven Warriors.Activate(Bot2.Battlefield.Ornithopter; Cost: short)
 Bot1.Pass
 Bot2.Pass
 ? Bot1.Battlefield.Grizzly Bears.CantBeBlocked = true
