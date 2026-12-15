@@ -387,6 +387,12 @@ join the executor; payments' askers are named; the host sends the parts' `words`
      counts toward the total above.
    - c. Any time after: the reads the counter shows matter are placed, each alone.
 
+**Before 4b (found in stage 2's review):** a part can't yet judge whether what it takes is allowed - `takes` gets a
+`&dyn Query`, `can_sacrifice` is only on `Game`, and `Payment` doesn't say what the cost pays for, so `cost_banned` and
+`may_cause` can't be asked. A sacrifice written as a rule today let Village Rites sacrifice under Yasharn (CR 101.2).
+The core judges the bans from what a part `does` (a removal from the battlefield to the graveyard is a sacrifice; life
+with 4c), in one place, before the first family that takes permanents moves.
+
 **4. The families**, one after another, since each removes its arms of the executor and the offer; their rules and unit
 tests can be written in parallel beforehand.
    - a. The source and the giver: {T}, {Q}, sacrifice, exile, return, discard this, its counters, loyalty, exert.
