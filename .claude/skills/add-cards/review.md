@@ -65,7 +65,11 @@ checked for sufficiency, not exhaustiveness:
 A reviewer runs only what says something about the change: the card's scenarios and coverage (`corpus -- --card "Name"`, `python tools/maintenance/card-coverage.py "Name"`), and for shared code the
 change touched, the scenarios of the cards that call it, the unit tests of what changed (by module or test name - the `--lib` modules and the integration test files under
 `crates/*/tests/` that exercise it, by file: `--test <file>`; stage 3 of the payments redesign was ejected for 55 tests
-in those files that nobody had run) and the workspace type-check (`cargo check --profile checked --workspace --tests`) - nothing wider, except that a card adding or granting a static ability also
+in those files that nobody had run) and the workspace type-check (`cargo check --profile checked --workspace --tests`) - nothing wider, except that a core change that adds, drops or
+reorders an event, a receipt or a request kind compares what the AI observes before and after (every answered
+request of the affected cards' scenarios, the `Observation`, its `Ask` and its encoded bytes, base against tip; any
+difference is a finding: dropping one receipt in payments 4b moved the AI's 32-event window and changed 49 craft
+scenarios' observations, which no test caught), and a card adding or granting a static ability also
 runs the layer contract check (`cargo test --profile checked -p cantrip-script --test layer_pass_cases`; an effect that
 changes no characteristic by design, such as a granted attack cap, is listed in its `INERT` table with the reason).
 Never the whole corpus, a whole crate's suite or `test.cmd`: a PASS is queued, and the landing loop runs the full run
