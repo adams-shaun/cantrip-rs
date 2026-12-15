@@ -393,7 +393,7 @@ pub(crate) fn acquired_nth(cx: &Cx, source: ObjectId, index: usize) -> Acquired 
 /// characteristics out again (`layers::instance`), and this is asked of every ability on the table.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn cost_asker(cx: &Cx, player: PlayerId, source: ObjectId, chars: &Chars, index: usize, ability: AbilityRef, by: Option<Linked>, def: &ActivatedDef, whole: &Cost) -> Asker {
-    let asks = !whole.parts.is_empty() || def.cost_choice.iter().any(|way| !way.cost.parts.is_empty());
+    let asks = !whole.parts.is_at_most_source_tap() || def.cost_choice.iter().any(|way| !way.cost.parts.is_at_most_source_tap());
     let acquisition = if asks { instance_nth(cx, source, chars, index) } else { AbilityAcquisition::OWN };
     Asker::ability(source, player, AbilityInstance { ability, acquisition }, by)
 }
@@ -418,7 +418,7 @@ pub(crate) fn activation_available<'a>(cx: &Cx, player: PlayerId, id: ObjectId, 
     // The permanents its cost taps besides its source ("{2}, Tap an untapped creature you control") are kept for it out of
     // what pays its mana (`Claim`).
     let claims = claims_of(&[&def.cost], id, None);
-    let skip = def.cost.tap.then_some(id);
+    let skip = def.cost.taps().then_some(id);
     if def.waterbend {
         let tap = TapFor::bending(bend);
         return Some(available_judged(cx, player, skip, ManaWindow::Payment, false, Some(tap), Untold::Anything, &claims));
@@ -432,11 +432,11 @@ pub(crate) fn activation_available<'a>(cx: &Cx, player: PlayerId, id: ObjectId, 
     }
     if !claims.is_empty() {
         let plain = plain();
-        let own = (def.cost.tap && (has_mana_source(cx, id, player) || plain.spent.contains(&id))).then(|| available_without(cx, player, Some(id), ManaWindow::Payment));
+        let own = (def.cost.taps() && (has_mana_source(cx, id, player) || plain.spent.contains(&id))).then(|| available_without(cx, player, Some(id), ManaWindow::Payment));
         let base = own.as_ref().unwrap_or(plain);
         return base.claiming(cx, player, &claims, false).or(own);
     }
-    if !def.cost.tap {
+    if !def.cost.taps() {
         // An ability of a card in their hand (cycling), or in a graveyard, is paid for without the mana that card could be taken for.
         return if matches!(cx.s().obj(id).zone.kind(), ZoneKind::Hand | ZoneKind::Graveyard) { plain().apart_from(cx, player, id) } else { None };
     }
@@ -580,7 +580,7 @@ fn activate_worded(
     // A cost sized by X (`VariableCost::TapX`, `Measured`): the most X may be announced as, what its candidates could pay by then.
     let sized = match whole.variable {
         Some(variable @ VariableCost::TapX(filter)) => {
-            let there = |cx: &Cx| count_u32(tap_x_candidates(cx, source, player, filter, whole.tap, by).len());
+            let there = |cx: &Cx| count_u32(tap_x_candidates(cx, source, player, filter, whole.taps(), by).len());
             Some((variable, if payment { most_by_then(cx, player, there(cx), permanents_at_most(cx)) } else { there(cx) }))
         }
         Some(variable @ VariableCost::Measured(measured)) => {

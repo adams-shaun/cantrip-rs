@@ -463,7 +463,7 @@ fn clasp_proliferate(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<
 static REVIEW_CLASP: CardDef = CardDef {
     name: "Counter Order Contagion Clasp",
     types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { tap: true, ..cost("{4}") }, clasp_proliferate, "{4}, {T}: Proliferate.")],
+    abilities: &[ability(cost("{4}{T}"), clasp_proliferate, "{4}, {T}: Proliferate.")],
     ..CardDef::BLANK
 };
 
@@ -474,7 +474,7 @@ fn engine_proliferate(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result
 
 static REVIEW_ENGINE: CardDef = CardDef {
     name: "Counter Order Contagion Engine",
-    abilities: &[ability(Cost { tap: true, ..cost("{4}") }, engine_proliferate, "{4}, {T}: Proliferate, then proliferate again.")],
+    abilities: &[ability(cost("{4}{T}"), engine_proliferate, "{4}, {T}: Proliferate, then proliferate again.")],
     ..REVIEW_CLASP
 };
 

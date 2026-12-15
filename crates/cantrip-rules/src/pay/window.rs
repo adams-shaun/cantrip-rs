@@ -281,7 +281,7 @@ impl UnderWay {
         let abilities: Vec<(ObjectId, AbilityInstance)> = mana_abilities_under_way(cx.s()).map(|(_, source, i)| (source, i)).collect();
         let tapping = abilities
             .iter()
-            .filter(|&&(_, i)| activated(cx, i.ability).is_some_and(|d| d.cost.tap))
+            .filter(|&&(_, i)| activated(cx, i.ability).is_some_and(|d| d.cost.taps()))
             .map(|&(source, _)| source)
             .collect();
         UnderWay { abilities, tapping }
@@ -291,7 +291,7 @@ impl UnderWay {
     /// (CR 113.2c) is read only where an ability of the same words of the same source is under way.
     pub(crate) fn bars(&self, cx: &Cx, id: ObjectId, chars: &Chars, index: usize, ability: AbilityRef, def: &ActivatedDef) -> bool {
         !self.abilities.is_empty()
-            && (def.cost.tap && self.tapping.contains(&id)
+            && (def.cost.taps() && self.tapping.contains(&id)
                 || self.abilities.iter().any(|&(source, i)| source == id && i.ability == ability)
                     && self.abilities.contains(&(id, AbilityInstance { ability, acquisition: instance_nth(cx, id, chars, index) })))
     }
@@ -488,10 +488,10 @@ fn activate_mana_worded(
     // What the ability itself produces (CR 106.12a), told from every pool before and after it - its tapper's, and another's
     // it adds to ("that player adds", Spectral Searchlight) - of whatever restriction, but not what the triggered mana
     // abilities it triggers add. Where a replacement effect could apply, the production says it instead (`produce`).
-    let before = if def.cost.tap { mana_held_everywhere(cx) } else { ManaPool::default() };
+    let before = if def.cost.taps() { mana_held_everywhere(cx) } else { ManaPool::default() };
     // A permanent tapped for mana produces it as one event a replacement effect may change (CR 106.12b): where one could, the
     // mana the effect adds is held, not added, and proposed whole once the effect is done.
-    let replaceable = def.cost.tap && !adds_nothing && crate::replace::mana_may_be_replaced(cx);
+    let replaceable = def.cost.taps() && !adds_nothing && crate::replace::mana_may_be_replaced(cx);
     let mut replaced = None;
     // The mana it produces carries its delayed ability (`Adds::when_spent`), whatever replacement effects make of it.
     let rider = if def.mana_rider.is_some() && !adds_nothing { cx.s().new_mana_rider() } else { 0 };
@@ -567,7 +567,7 @@ fn activate_mana_worded(
             unless: None,
         });
     }
-    if def.cost.tap {
+    if def.cost.taps() {
         let produced = match replaced {
             Some(produced) => produced,
             None => {
@@ -919,7 +919,7 @@ fn spent_on_what_is_owed(cx: &Cx, player: PlayerId, pool: &ManaPool, due: &ManaC
     let triggered_helps = |id: ObjectId, cost: &Cost, made: &[u32; 6]| {
         let mut a = Alternative { fixed: *made, ..Alternative::tapping(Tap::Bends) };
         let types = a.produces(None);
-        if cost.tap && types != 0 {
+        if cost.taps() && types != 0 {
             tap_triggers(cx, &waiting, &statics, id, player, types, &mut a);
         }
         if cost.sacrifices_self() {
@@ -933,7 +933,7 @@ fn spent_on_what_is_owed(cx: &Cx, player: PlayerId, pool: &ManaPool, due: &ManaC
     };
     let helps = |id: ObjectId, cost: &Cost, made: &[u32; 6]| {
         let each = |made: &[u32; 6]| helps(made) || !waiting.is_empty() && triggered_helps(id, cost, made);
-        match (replaceable && cost.tap).then(|| replaced_yields(cx, id, player, *made, 0, 0, None)).flatten() {
+        match (replaceable && cost.taps()).then(|| replaced_yields(cx, id, player, *made, 0, 0, None)).flatten() {
             Some(out) => out.iter().any(|o| each(&o.mana.0)),
             None => each(made),
         }

@@ -4609,8 +4609,11 @@ pub fn player_protection(cards: &CardTable, state: &GameState, log: &[Record], p
 /// their most recent turn began, and has no haste.
 pub fn summoning_sick(cards: &CardTable, state: &GameState, log: &[Record], id: ObjectId) -> bool {
     let obj = state.obj(id);
-    let c = chars(cards, state, log, id);
-    c.is(CardType::Creature) && !c.has(Keyword::Haste) && obj.controlled_since >= state.player(obj.controller).turn_began
+    // Under its controller's control since their turn began is read before the characteristics, which are worked out.
+    obj.controlled_since >= state.player(obj.controller).turn_began && {
+        let c = chars(cards, state, log, id);
+        c.is(CardType::Creature) && !c.has(Keyword::Haste)
+    }
 }
 
 #[cfg(test)]

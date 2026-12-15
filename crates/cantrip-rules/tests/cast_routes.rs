@@ -284,7 +284,7 @@ static SPLIT_SECOND_PROBE: CardDef =
     CardDef { name: "Route Split Second Probe", cost: ManaCost::ZERO, keywords: Keywords::of(&[Keyword::SplitSecond]), ..PROBE_SPELL };
 
 /// "{T}, Pay {E}: Add {C}" (Aether Hub's kind): a mana ability that costs energy.
-static ENERGY_MANA_ABILITY: [AbilityDef; 1] = [mana_ability(Cost { tap: true, energy: 1, ..Cost::NONE }, add(Mana::C), "{T}, Pay {E}: Add {C}.")];
+static ENERGY_MANA_ABILITY: [AbilityDef; 1] = [mana_ability(Cost { energy: 1, ..TAP }, add(Mana::C), "{T}, Pay {E}: Add {C}.")];
 
 static ENERGY_SOURCE: CardDef =
     CardDef { name: "Route Energy Source", types: TypeSet::of(&[CardType::Artifact]), abilities: &ENERGY_MANA_ABILITY, ..CardDef::BLANK };

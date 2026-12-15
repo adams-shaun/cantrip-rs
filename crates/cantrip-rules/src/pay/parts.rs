@@ -563,8 +563,8 @@ pub(crate) fn pay_exiles(cx: &mut Cx, chosen: &[ObjectId]) -> Vec<ObjectId> {
 /// ("{T}, Return a tapped creature you control" may return itself), as `activate` and `activate_mana` pay it.
 /// `paid` is what the cost is paid for (`permanent_allowed`).
 pub(crate) fn pays_permanents(cx: &Cx, cost: &Cost, p: &PermanentCost, asker: &Asker, id: ObjectId, paid: Option<CostFor>) -> bool {
-    let tapped = cx.s().obj(id).tapped || cost.tap && id == asker.source;
-    !(cost.tap && cost.tap_permanents && id == asker.source)
+    let tapped = cx.s().obj(id).tapped || cost.taps() && id == asker.source;
+    !(cost.taps() && cost.tap_permanents && id == asker.source)
         && (!p.tapped || tapped)
         && (p.filter)(cx, asker, id)
         && permanent_allowed(cx, cost, p, asker.controller, id, paid)
@@ -646,7 +646,7 @@ pub(super) fn choose_permanents_apart(cx: &mut Cx, player: PlayerId, source: Obj
             if let Some(p) = part.permanents {
                 if p.count as usize > objects.len() { return Err(Stop::Cancel); }
                 let mut atomic = *part;
-                atomic.tap |= cost.tap;
+                atomic = atomic.with_tap(cost.taps());
                 atomic.permanents = Some(PermanentCost { count: 1, ..p });
                 for _ in 0..p.count { slots.push(atomic); }
             }

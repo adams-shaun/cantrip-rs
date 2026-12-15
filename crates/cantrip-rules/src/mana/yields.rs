@@ -89,7 +89,7 @@ pub(crate) fn producible_types(cx: &Cx, land: ObjectId) -> (ColorSet, bool) {
             if let ManaCapability::FiniteBundles(bundles, _) = capability {
                 let restriction = def.restricted.map(|r| restriction_from(cx, land, r, by));
                 for bundle in bundles {
-                    let outcomes = if replaceable && def.cost.tap {
+                    let outcomes = if replaceable && def.cost.taps() {
                         replaced_yields(cx, land, controller, bundle.0, 0, 0, restriction)
                     } else { None };
                     let pools: Vec<ManaPool> = outcomes.map_or_else(|| vec![*bundle], |v| v.into_iter().map(|p| p.mana).collect());
@@ -106,7 +106,7 @@ pub(crate) fn producible_types(cx: &Cx, land: ObjectId) -> (ColorSet, bool) {
                     (colors, Some(chars.power.unwrap_or(0).max(0) as u32)),
             };
             if total == Some(0) { continue; }
-            if replaceable && def.cost.tap {
+            if replaceable && def.cost.taps() {
                 let restriction = def.restricted.map(|r| restriction_from(cx, land, r, by));
                 types |= crate::replace::combination_types(cx, land, controller, colors, total, restriction);
             } else {
@@ -134,7 +134,7 @@ pub(crate) fn producible_types(cx: &Cx, land: ObjectId) -> (ColorSet, bool) {
         let restriction = def.restricted.map(|r| restriction_from(cx, land, r, by));
         for made in productions {
             // A stack ability with a tap cost is not a tap for mana (CR 106.12, 106.12b, 605.1a).
-            let outcomes: Option<Vec<[u32; 6]>> = if replaceable && def.is_mana_ability() && def.cost.tap {
+            let outcomes: Option<Vec<[u32; 6]>> = if replaceable && def.is_mana_ability() && def.cost.taps() {
                 replaced_yields(cx, land, controller, made, 0, 0, restriction).map(|o| o.into_iter().map(|p| p.mana.0).collect())
             } else {
                 None

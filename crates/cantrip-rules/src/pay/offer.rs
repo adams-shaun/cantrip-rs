@@ -73,7 +73,7 @@ fn permanent_costs_payable(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judg
     let Asker { source, controller, .. } = *asker;
     let mut components = Vec::new();
     for cost in costs { atomic_costs(cost, &mut components); }
-    let source_tapped = costs.iter().any(|c| c.tap);
+    let source_tapped = costs.iter().any(|c| c.taps());
     let source_moved = costs.iter().any(|c| c.sacrifices_self() || c.returns_self() || c.exiles_self());
     // The permanent that gave the ability, where a part takes it away, pays nothing else (CR 118.3).
     let granter_taken = costs.iter().any(|c| c.parts.iter().any(|p| p.rule.does.what == What::Giver && p.rule.does.act == Act::Remove));
@@ -86,7 +86,7 @@ fn permanent_costs_payable(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judg
         if let Some(p) = c.permanents {
             if p.count as usize > objects.len() { return false; }
             let mut effective = *c;
-            effective.tap |= source_tapped;
+            effective = effective.with_tap(source_tapped);
             for _ in 0..p.count {
                 let eligible: Vec<ObjectId> = objects.iter().copied().filter(|&id| {
                     pays_permanents(cx, &effective, &p, asker, id, paid)
@@ -150,7 +150,7 @@ fn payable_by_then(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judged, paid
         return false;
     }
     let parts = || costs.iter().flat_map(|cost| parts_of(cost));
-    let chooses = |p: &Cost| p.permanents.is_some() || p.choose.is_some() || p.behold.is_some() || !p.parts.is_empty() || p.blight > 0
+    let chooses = |p: &Cost| p.permanents.is_some() || p.choose.is_some() || p.behold.is_some() || !p.parts.is_at_most_source_tap() || p.blight > 0
         || p.remove_counters_among.is_some() || p.variable.is_some() || p.materials.is_some();
     // An ability's cost is its own here, which a static ability may yet add mana to (CR 601.2f by way of 602.2b).
     let no_mana = judged == Judged::Activation && costs.iter().all(|c| c.mana.is_zero()) && (paid != Some(CostFor::Ability) || cost_change_sources(cx).is_empty());
@@ -195,7 +195,7 @@ fn payable_after_life(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid:
         return false;
     }
     let chooses = parts_of(cost).any(|p| {
-        p.permanents.is_some() || p.choose.is_some() || p.behold.is_some() || !p.parts.is_empty() || p.materials.is_some()
+        p.permanents.is_some() || p.choose.is_some() || p.behold.is_some() || !p.parts.is_at_most_source_tap() || p.materials.is_some()
             || p.blight > 0 || !p.discard.is_none() || p.discard_at_random > 0 || p.exile_from_hand.is_some() || p.variable.is_some()
             || p.exile_from_graveyard > 0 || p.remove_counters_among.is_some()
     });
@@ -357,7 +357,7 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
     };
     // A creature's {T} ability needs it under its controller's control since their turn began, unless it has haste or the
     // ability may be activated as though it had (CR 302.6).
-    if cost.tap
+    if cost.taps()
         && (obj.tapped
             || summoning_sick(cx.cards(), cx.s(), &cx.g.log, source) && !static_rules::activates_as_though_haste(cx, controller, source))
     {
@@ -486,7 +486,8 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
     if !counters_among_payable(cx, source, controller, cost) {
         return false;
     }
-    if !cost.parts.is_empty() && !parts_payable(cx, asker, &cost.parts, paid, &fed) {
+    // {T} alone was judged above.
+    if !cost.parts.is_at_most_source_tap() && !parts_payable(cx, asker, &cost.parts, paid, &fed) {
         return false;
     }
     if let Some(m) = cost.materials {
@@ -604,7 +605,7 @@ pub(crate) fn tappable_for_mana(cx: &Cx, player: PlayerId) -> Vec<ObjectId> {
             continue;
         }
         let Some(def) = cx.chars(source).abilities().nth(o.index as usize).and_then(|a| activated(cx, a)) else { continue };
-        if def.cost.tap && !cx.s().obj(source).tapped {
+        if def.cost.taps() && !cx.s().obj(source).tapped {
             out.push(source);
         }
         if def.cost.tap_permanents {
@@ -733,7 +734,7 @@ fn mana_feed_here(cx: &Cx, player: PlayerId) -> (ManaFeed, FedCards, FedCards) {
         feed.leaves |= activation_takes_a_permanent(def);
         if cost.life > 0 {
             // One limited by nothing but life can be activated as often as its controller can pay it (CR 605.3a).
-            let repeatable = !cost.tap && !cost.sacrifices_self() && cost.permanents.is_none() && cost.removes_counters().is_none();
+            let repeatable = !cost.taps() && !cost.sacrifices_self() && cost.permanents.is_none() && cost.removes_counters().is_none();
             feed.life = if repeatable || feed.life == u32::MAX { u32::MAX } else { feed.life + cost.life };
         }
         if cost.sacrifices_self() && cx.s().obj(source).zone.is(ZoneKind::Battlefield) {

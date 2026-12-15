@@ -9,7 +9,7 @@ fn artifact_tapped_or_ability_activated_without_tap(q: &dyn Query, _: &Asker, ev
         return if q.chars(*permanent).is(CardType::Artifact) { Fired::about(Target::Object(*permanent)) } else { None };
     }
     let (source, _, def) = triggers::activation(q, event)?;
-    if def.from == ZoneKind::Battlefield && q.chars(source).is(CardType::Artifact) && !def.cost.tap {
+    if def.from == ZoneKind::Battlefield && q.chars(source).is(CardType::Artifact) && !def.cost.taps() {
         Fired::about(Target::Object(source))
     } else {
         None

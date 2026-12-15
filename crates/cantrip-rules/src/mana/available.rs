@@ -696,10 +696,10 @@ fn gang_shape(cost: &Cost) -> Option<(PermanentCost, bool)> {
     (cost.tap_permanents
         && !p.tapped
         && p.together.is_none()
-        && (cost.tap || p.count > 1)
+        && (cost.taps() || p.count > 1)
         && cost.mana.x == 0
-        && Cost { permanents: None, tap_permanents: false, tap: true, mana: ManaCost::ZERO, ..*cost }.is_tap_only())
-    .then_some((p, cost.tap))
+        && Cost { permanents: None, tap_permanents: false, mana: ManaCost::ZERO, ..*cost }.is_at_most_tap())
+    .then_some((p, cost.taps()))
 }
 
 /// A mana ability that neither taps nor sacrifices its source, nor taps or sacrifices another permanent (`Gang`, `Repeat`): it is
@@ -973,11 +973,11 @@ pub(crate) fn claims_of(costs: &[&Cost], source: ObjectId, by: Option<Linked>) -
     for cost in costs {
         atomic_costs(cost, &mut parts);
     }
-    let tap = costs.iter().any(|c| c.tap);
+    let tap = costs.iter().any(|c| c.taps());
     parts
         .into_iter()
         .filter(|part| part.tap_permanents)
-        .filter_map(|part| part.permanents.filter(|p| !p.tapped && p.count > 0).map(|p| Claim { cost: Cost { tap: part.tap || tap, ..*part }, p, source, by }))
+        .filter_map(|part| part.permanents.filter(|p| !p.tapped && p.count > 0).map(|p| Claim { cost: part.with_tap(tap), p, source, by }))
         .collect()
 }
 
@@ -1146,7 +1146,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             if !activation_permitted(cx, id, player, ability, index, def, by) { continue; }
             // One kept for its own {T} (`skip`) makes the mana that neither taps nor takes it: a counter off Cryptic Trilobite.
             if !def.is_mana_ability()
-                || skip == Some(id) && (def.cost.tap || def.cost.sacrifices_self())
+                || skip == Some(id) && (def.cost.taps() || def.cost.sacrifices_self())
                 || !window.allows(def)
                 || def.from != ZoneKind::Battlefield
                 || under_way.bars(cx, id, &chars, index, ability, def)
@@ -1297,7 +1297,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             if (def.cost.sacrifices_self() || goes) && !waiting.is_empty() {
                 sacrifice_triggers(cx, &waiting, &statics, id, &mut alternative);
             }
-            sacrifices_it |= def.cost.sacrifices_self() && !def.cost.tap;
+            sacrifices_it |= def.cost.sacrifices_self() && !def.cost.taps();
             // A cost that taps other permanents (`Gang`): what one activation makes is worked out as a source's alternatives
             // are, apart from the source's own, and is the gang's; the source's own {T}, where it has one, is its alternative.
             let gang = gang_shape(&cost);
@@ -1308,23 +1308,23 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             }
             // One that neither taps nor sacrifices its source leaves it for its other abilities, each activated for itself (CR
             // 113.2c, 602.5b-c: two a Necrotic Ooze has): a source of its own, as often as it may be (`Repeated`).
-            let own_source = gang.is_none() && !def.cost.tap && !def.cost.sacrifices_self();
+            let own_source = gang.is_none() && !def.cost.taps() && !def.cost.sacrifices_self();
             let earlier = (gang.is_some() || own_source).then(|| std::mem::take(&mut alternatives));
             let from = alternatives.len();
             'yields: {
             if worked_out {
                 // What the replacement effects on its mana would leave of each pool (CR 106.12b), as of a yield stated below.
-                if replaceable && def.cost.tap {
+                if replaceable && def.cost.taps() {
                     let restriction = def.restricted.map(|r| restriction_from(cx, id, r, by));
                     let replaced = |made: &[u32; 6]| replaced_yields(cx, id, player, *made, 0, 0, restriction);
                     worked = worked.iter().flat_map(|made| replaced(made).map_or_else(|| vec![*made], |out| out.iter().map(|o| o.mana.0).collect())).collect();
                 }
-                worked_out_alternatives(&mut alternatives, alternative, &worked, def.cost.tap);
+                worked_out_alternatives(&mut alternatives, alternative, &worked, def.cost.taps());
                 if let Some((made, k, types)) = combined {
-                    alternatives.push(Alternative { fixed: made, k, types, combination: true, tapped: def.cost.tap, ..alternative });
+                    alternatives.push(Alternative { fixed: made, k, types, combination: true, tapped: def.cost.taps(), ..alternative });
                 }
                 // Its tap triggers what waits on one, as below: the effect worked out is the ability's alone.
-                if def.cost.tap && !waiting.is_empty() {
+                if def.cost.taps() && !waiting.is_empty() {
                     for a in &mut alternatives[from..] {
                         let types = a.produces(None) | a.types;
                         if types != 0 {
@@ -1336,7 +1336,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             }
             if let Some(ManaCapability::FiniteBundles(bundles, _)) = def.mana_capability {
                 for bundle in bundles {
-                    let outcomes = if replaceable && def.cost.tap {
+                    let outcomes = if replaceable && def.cost.taps() {
                         replaced_yields(cx, id, player, bundle.0, 0, 0,
                             def.restricted.map(|r| restriction_from(cx, id, r, by)))
                     } else { None };
@@ -1345,9 +1345,9 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
                     for outcome in outcomes {
                         let mut each = Alternative { fixed: outcome.mana.0, k: 0, types: 0,
                             restriction: outcome.restriction.filter(|&r| r != ManaRestriction::GainsHaste),
-                            tapped: def.cost.tap, ..alternative };
+                            tapped: def.cost.taps(), ..alternative };
                         let types = each.produces(None);
-                        if !waiting.is_empty() && def.cost.tap && types != 0 {
+                        if !waiting.is_empty() && def.cost.taps() && types != 0 {
                             tap_triggers(cx, &waiting, &statics, id, player, types, &mut each);
                         }
                         if let Some(repeat) = Repeat::of(&cost, def) {
@@ -1366,11 +1366,11 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             if alternative.types == 0 {
                 alternative.k = 0;
             }
-            alternative.tapped = def.cost.tap;
+            alternative.tapped = def.cost.taps();
             // What the replacement effects on its mana would leave of it (CR 106.12b), where any would change it: one
             // alternative for each outcome, with the triggers its tap would trigger judged on that (CR 106.12a).
             if replaceable
-                && def.cost.tap
+                && def.cost.taps()
                 && let Some(outcomes) = replaced_yields(
                     cx,
                     id,
@@ -1401,7 +1401,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             }
             // Only a mana ability with {T} in its cost taps the permanent for mana (CR 106.12), and so triggers what waits on
             // a tap.
-            if !waiting.is_empty() && def.cost.tap {
+            if !waiting.is_empty() && def.cost.taps() {
                 let types = alternative.produces(None) | alternative.types;
                 if types != 0 {
                     tap_triggers(cx, &waiting, &statics, id, player, types, &mut alternative);
@@ -1800,7 +1800,7 @@ fn activations_paid(cx: &Cx, id: ObjectId, def: &ActivatedDef, cost: &Cost, life
         && matches!(p.rule.does.act, pay::Act::PutCounters | pay::Act::RemoveCounters)));
     let again = def.cost_choice.is_empty()
         && def.cost.mana.x == 0
-        && Cost { tap: true, mana: ManaCost::ZERO, life: 0, parts: counted, ..*cost }.is_tap_only();
+        && Cost { mana: ManaCost::ZERO, life: 0, parts: counted, ..*cost }.is_at_most_tap();
     if !again {
         return Some(1);
     }
@@ -2023,11 +2023,11 @@ pub(crate) enum ByTaken {
 impl Repeat {
     /// Of the ability `def`, its cost `cost` as changed.
     pub(crate) fn of(cost: &Cost, def: &ActivatedDef) -> Option<Repeat> {
-        if cost.tap {
+        if cost.taps() {
             return None;
         }
         match (cost.permanents, cost.removes_counters()) {
-            (Some(p), None) if p.count == 1 && !p.tapped && Cost { permanents: None, tap: true, ..*cost }.is_tap_only() => {
+            (Some(p), None) if p.count == 1 && !p.tapped && Cost { permanents: None, ..*cost }.is_at_most_tap() => {
                 let makes = match def.mana_capability {
                     Some(ManaCapability::TakenManaValue(more)) => ByTaken::ManaValue(u32::from(more)),
                     _ if def.colors_from_sacrifice => ByTaken::Types,
@@ -2039,11 +2039,11 @@ impl Repeat {
                 if p.count == 1
                     && cost.tap_permanents
                     && !p.tapped
-                    && Cost { permanents: None, tap_permanents: false, tap: true, ..*cost }.is_tap_only() =>
+                    && Cost { permanents: None, tap_permanents: false, ..*cost }.is_at_most_tap() =>
             {
                 Some(Repeat::Tap(*cost, p))
             }
-            (None, None) if cards_taken(cost) == 1 && Cost { discard: Discards::NONE, exile_from_hand: None, exile_from_graveyard: 0, exile_from_graveyard_of: None, exile_from_a_graveyard: false, tap: true, ..*cost }.is_tap_only() => {
+            (None, None) if cards_taken(cost) == 1 && Cost { discard: Discards::NONE, exile_from_hand: None, exile_from_graveyard: 0, exile_from_graveyard_of: None, exile_from_a_graveyard: false, ..*cost }.is_at_most_tap() => {
                 Some(Repeat::Card(*cost))
             }
             _ => None,

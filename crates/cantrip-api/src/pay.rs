@@ -270,6 +270,13 @@ impl PayParts {
         self.taps_source
     }
 
+    /// Whether they are none, or the one that taps the source and no other: what a cost of {T} alone has (`Cost::is_tap_only`).
+    /// {T} asks nothing - nothing is chosen for it, it reads no instance of its ability - so what asks whether a cost has parts
+    /// that ask leaves it out.
+    pub const fn is_at_most_source_tap(&self) -> bool {
+        self.parts[1].is_none() && (self.parts[0].is_none() || self.taps_source)
+    }
+
     /// Both, in order. A part that takes what it is given (`What`) that is among them already is that part once: "{T}" and "{T}"
     /// are one tap, "sacrifice this" twice one sacrifice; not one that puts or removes counters, which are so many more. A
     /// printed cost with more than `MOST` doesn't compile; what the core adds together as it plays asks `try_and`, which never

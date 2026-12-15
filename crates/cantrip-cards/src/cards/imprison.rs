@@ -10,7 +10,7 @@ fn when_player_activates_ability_enchanted_creature(
 ) -> Option<Fired> {
     let Event::AbilityActivated { source, ability, player, .. } = event else { return None };
     let def = q.activated_ability(*ability)?;
-    if q.attached_to(asker.source) != Some(*source) || !def.cost.tap || def.is_mana_ability() {
+    if q.attached_to(asker.source) != Some(*source) || !def.cost.taps() || def.is_mana_ability() {
         return None;
     }
     let Some(Target::Ability(serial)) = triggers::activated_ability_on_stack(q, event) else { return None };

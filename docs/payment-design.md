@@ -469,7 +469,13 @@ tests can be written in parallel beforehand.
      kept as the part is paid); a minus can't be paid with too few counters (the part's `able`), and counters put where they
      can't be are a ban the core judges from `does` (`Act::PutCounters`, `bans`: Solemnity). What read the fields asks
      `Cost::removes_counters`, `puts_counters`, `removes_any_counter`, `loyalty`, `is_loyalty` and `exerts_self`; counters put
-     or removed are never one part twice in a join, as {T} and {T} are. Still to move: {T}. {Q} is in no card the engine has.
+     or removed are never one part twice in a join, as {T} and {T} are. {T} is a part as well, `pay::source::TAP`, which `TAP`
+     and the parser's `{T}` give: the executor's `TapSelf` and the receipt `TapSelf` gave way to it, summoning sickness is a
+     ban the core judges from `does` (`Does::taps_source`, `bans`: CR 302.6), and the moment the source is tapped is kept as
+     the part is paid (`tapped_since`). Whether a cost has {T} is asked of every ability on the hot path, so the parts keep it
+     as a bit as they are joined (`PayParts::taps_source`), and `Cost::taps` reads it as cheaply as the field it replaces;
+     `Cost::is_at_most_tap` is "{T} or nothing" where the field was once set to ask it, `with_tap` and `without_tap` what
+     was written to it. {Q} is in no card the engine has.
    - b. Chosen objects: sacrifice, tap, return, discard, exile, behold, forage, craft, blight, counters from among.
    - c. Numbers: life, energy, X and measured costs.
    - d. What pays for mana or lowers the total: convoke's family, delve, emerge's family.

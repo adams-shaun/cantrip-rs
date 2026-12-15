@@ -292,11 +292,11 @@ impl Could {
             for (index, ability) in chars.abilities().enumerate() {
                 let Some(def) = activated(cx, ability).filter(|def| def.is_mana_ability()) else { continue };
                 // One that can't be activated again now changes nothing more (its {T} with its source tapped, its limit reached).
-                if def.cost.tap && tapped || activations_left(cx, id, &chars, index, def) == Some(0) {
+                if def.cost.taps() && tapped || activations_left(cx, id, &chars, index, def) == Some(0) {
                     continue;
                 }
                 takes |= cards.mana_effect_sacrifices[ability.card.0 as usize] || activation_takes_a_permanent(def);
-                could.tap |= reads.taps && (def.cost.tap || def.cost.tap_permanents);
+                could.tap |= reads.taps && (def.cost.taps() || def.cost.tap_permanents);
                 let made = could.makes(cx, ability, def);
                 could.permanents |= made.permanents;
                 could.life |= made.life;
@@ -373,7 +373,7 @@ pub(crate) fn mana_abilities_act(cx: &Cx, player: PlayerId) -> bool {
     cx.permanents_of(player).into_iter().any(|id| {
         let tapped = cx.s().obj(id).tapped;
         cx.chars(id).abilities().filter_map(|a| activated(cx, a)).any(|def| {
-            def.is_mana_ability() && !(def.cost.tap && tapped) && (def.mana.is_some() || def.cost.life > 0)
+            def.is_mana_ability() && !(def.cost.taps() && tapped) && (def.mana.is_some() || def.cost.life > 0)
         })
     })
 }

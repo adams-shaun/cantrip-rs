@@ -12,6 +12,9 @@
 //!   has its payer pay while that can't cause them to discard.
 //! - A part that puts counters on what it takes can't take what counters of its kind can't be put on (CR 101.2, 118.3; Solemnity's
 //!   ruling: a loyalty ability's plus, "put a page counter on this artifact"), but where it puts none.
+//! - A part that taps its source is the {T} symbol (`Does::taps_source`): a creature that hasn't been under its controller's
+//!   control continuously since their most recent turn began can't pay it, unless it has haste or a static ability lets its
+//!   abilities be activated as though it had (CR 302.6).
 //! - Life paid to cast a spell or activate an ability (CR 119.4) is judged by `may_pay_life`, which every reader of a ban on
 //!   life asks; a part that draws on life asks it too as it comes (`Does::draws`, docs/payment-design.md, stage 4c).
 //!
@@ -30,10 +33,12 @@ pub(crate) fn takes(cx: &Cx, paid: Option<CostFor>, paying: &Payment, rule: &Pay
     if !judged(&rule.does) {
         return take;
     }
-    let keep: Vec<bool> = take.from.iter().map(|&id| may_take(cx, paid, paying, &rule.does, id)).collect();
-    if keep.iter().all(|&k| k) {
+    // Most often every one may be taken, and nothing is kept aside to say so.
+    let Some(first) = take.from.iter().position(|&id| !may_take(cx, paid, paying, &rule.does, id)) else {
         return take;
-    }
+    };
+    let keep: Vec<bool> = take.from.iter().enumerate()
+        .map(|(at, &id)| at < first || at > first && may_take(cx, paid, paying, &rule.does, id)).collect();
     let mut at = 0;
     take.from.retain(|_| { at += 1; keep[at - 1] });
     if let Some(goal) = &mut take.rule.goal {
@@ -56,14 +61,15 @@ pub(crate) fn payable(cx: &Cx, paid: Option<CostFor>, paying: &Payment, rule: &P
 }
 
 /// Whether a part that does `does` could be forbidden something it takes: it takes from the battlefield or a hand to a graveyard,
-/// or puts counters.
+/// puts counters, or is {T}.
 fn judged(does: &Does) -> bool {
     does.act == Act::Remove && does.to == Zones::GRAVEYARD && does.from.meets(Zones::BATTLEFIELD.and(Zones::HAND))
         || does.act == Act::PutCounters
+        || does.taps_source()
 }
 
-/// Whether the payer of `paying` may take `id` for a part that does `does`, of a cost paid for `paid`: a sacrifice, a discard or
-/// counters put that the rules allow (the module's words). Anything else a part does no ban reaches.
+/// Whether the payer of `paying` may take `id` for a part that does `does`, of a cost paid for `paid`: a sacrifice, a discard,
+/// counters put or a {T} that the rules allow (the module's words). Anything else a part does no ban reaches.
 fn may_take(cx: &Cx, paid: Option<CostFor>, paying: &Payment, does: &Does, id: ObjectId) -> bool {
     if !judged(does) {
         return true;
@@ -73,6 +79,9 @@ fn may_take(cx: &Cx, paid: Option<CostFor>, paying: &Payment, does: &Does, id: O
             || paying.kind().is_none_or(|kind| !static_rules::counters_banned(cx, cx.cards(), id, cx.s().obj(id).controller, kind));
     }
     let payer = paying.payer();
+    if does.taps_source() {
+        return !crate::layers::summoning_sick(cx.cards(), cx.s(), &cx.g.log, id) || static_rules::activates_as_though_haste(cx, payer, id);
+    }
     match cx.s().obj(id).zone.kind() {
         ZoneKind::Battlefield => may_sacrifice_for(cx, payer, id, paid),
         ZoneKind::Hand => paid.is_some() || resolution_may_cause(cx, payer, CauseKind::Discard),

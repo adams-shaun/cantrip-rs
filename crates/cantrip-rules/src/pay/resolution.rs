@@ -454,7 +454,7 @@ fn resolution_rest_payable(cx: &Cx, payer: PlayerId, source: ObjectId, with: &[O
     let live = live(cx.s(), source);
     let yours_on_battlefield = live && obj.zone.is(ZoneKind::Battlefield) && obj.controller == payer;
     let in_your = |zone: Zone| live && obj.zone == zone;
-    if (cost.tap && !(yours_on_battlefield && !obj.tapped))
+    if (cost.taps() && !(yours_on_battlefield && !obj.tapped))
         || ((cost.sacrifices_self() || cost.returns_self() || cost.unattaches_self()) && !yours_on_battlefield)
         || (cost.discards_self() && !in_your(Zone::hand(payer)))
         || (cost.exiles_self() && !(yours_on_battlefield || in_your(Zone::hand(payer)) || (live && obj.zone.is(ZoneKind::Graveyard))))
@@ -481,9 +481,9 @@ fn resolution_rest_payable(cx: &Cx, payer: PlayerId, source: ObjectId, with: &[O
     if source_counter_x_cost(cx, source, cost).is_some_and(|limit| limit.is_none_or(|limit| x > limit)) {
         return false;
     }
-    let rest = Cost { tap: false, mana: ManaCost::ZERO, ..*cost };
+    let rest = Cost { mana: ManaCost::ZERO, ..cost.without_tap() };
     if with.is_empty() {
-        return can_pay_other_fed(cx, &asking(cx, payer, source), &rest, Judged::Activation, None, feeds) || cost.tap;
+        return can_pay_other_fed(cx, &asking(cx, payer, source), &rest, Judged::Activation, None, feeds) || cost.taps();
     }
     // "Exile it" takes every object it is (CR 731.3c), and an object pays only one part of a cost (CR 118.3): each must be
     // there to exile, and the rest is judged as though they were already gone from their zones, so that no part counts them.
@@ -497,7 +497,7 @@ fn resolution_rest_payable(cx: &Cx, payer: PlayerId, source: ObjectId, with: &[O
     }
     let sim = Cx { g: &mut copy, frame: cx.frame, cursor: cx.cursor, mana_source: cx.mana_source, entering: cx.entering,
         lineage: Vec::new(), damage: None, asked_at: cx.asked_at, doer: cx.doer, producing: None, reached: None };
-    can_pay_other_fed(&sim, &asking(cx, payer, source), &rest, Judged::Activation, None, feeds) || cost.tap
+    can_pay_other_fed(&sim, &asking(cx, payer, source), &rest, Judged::Activation, None, feeds) || cost.taps()
 }
 
 /// Whether an object is somewhere it can be found by its id: still the same object.

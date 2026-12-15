@@ -16,7 +16,7 @@ fn opponent_artifact_tapped_or_activated(q: &dyn Query, asker: &Asker, event: &E
     }
     let (source, player, def) = triggers::activation(q, event)?;
     if q.state().opponents(asker.controller).any(|p| p == player)
-        && def.from == ZoneKind::Battlefield && q.chars(source).is(CardType::Artifact) && !def.cost.tap
+        && def.from == ZoneKind::Battlefield && q.chars(source).is(CardType::Artifact) && !def.cost.taps()
     {
         Fired::about(Target::Player(player))
     } else {

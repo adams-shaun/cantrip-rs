@@ -483,7 +483,7 @@ static ABILITY_WITH_EXERT_AND_SELF_SACRIFICE: CardDef = CardDef {
 };
 static ABILITY_WITH_UNATTACH_AND_TAP: CardDef = CardDef {
     name: "Cost Test Unattach And Tap", types: TypeSet::of(&[CardType::Artifact]), subtypes: SubtypeSet::of(&[Subtype::Equipment]),
-    abilities: &[ability(Cost { tap: true, ..UNATTACH_THIS }, gain_three, "Unattach and tap this: gain 3 life.")], ..CardDef::BLANK
+    abilities: &[ability(UNATTACH_THIS.and(TAP), gain_three, "Unattach and tap this: gain 3 life.")], ..CardDef::BLANK
 };
 static ABILITY_WITH_CRAFT_AND_LIFE: CardDef = CardDef {
     name: "Cost Test Craft And Life", types: TypeSet::of(&[CardType::Artifact]),
@@ -2129,8 +2129,8 @@ fn source_can_be_tapped_before_it_is_returned_for_the_same_activation() {
     assert_eq!(g.state.obj(returned).zone, Zone::hand(YOU));
     assert!(g.state.obj(source).tapped);
     let serial = g.state.stack.last().expect("the activation is on the stack").serial;
-    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::TapSelf).collect::<Vec<_>>(), vec![source]);
     assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![source]);
+    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::Part(1)).collect::<Vec<_>>(), vec![source]);
 }
 
 
@@ -3153,8 +3153,8 @@ fn source_can_be_tapped_before_it_is_sacrificed_for_the_same_activation() {
     assert!(g.state.obj(source).became.is_some());
     assert!(g.state.obj(source).tapped);
     let serial = g.state.stack.last().expect("the activation is on the stack").serial;
-    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::TapSelf).collect::<Vec<_>>(), vec![source]);
     assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![source]);
+    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::Part(1)).collect::<Vec<_>>(), vec![source]);
 }
 
 #[test]

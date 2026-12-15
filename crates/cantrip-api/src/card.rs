@@ -1039,8 +1039,6 @@ pub struct Cost {
     /// Spirit Water Revival's kicker is
     /// `Kicker::waterbend`; this is a cost that must be paid: Benevolent River Spirit, Waterbending Lesson, ward--waterbend.
     pub waterbend: ManaCost,
-    /// {T} (CR 107.5).
-    pub tap: bool,
     /// Choose this many permanents you control that pass the filter, and sacrifice them, return them to their owners'
     /// hands or exile them (CR 601.2h, 118.3): chosen as the cost is chosen, moved as it is paid.
     pub permanents: Option<PermanentCost>,
@@ -1412,6 +1410,30 @@ impl Cost {
         self.parts.any(crate::pay::What::Source, crate::pay::Act::Unattach, crate::pay::Zones::NONE)
     }
 
+    /// Whether it has {T} (CR 107.5): a part taps its source (`pay::source::TAP`). A bit the parts keep as they are joined
+    /// (`PayParts::taps_source`), so asking it is as cheap as a field.
+    pub const fn taps(&self) -> bool {
+        self.parts.taps_source()
+    }
+
+    /// This cost with {T}, where `tap` and it hasn't it already (`TAP`): what a piece of a cost is judged as where another piece
+    /// of the same payment taps the source. A cost holds every printed cost's parts and one more (`PayParts::MOST`), so the tap
+    /// always fits; one that could not hold it would be kept as it is.
+    pub const fn with_tap(self, tap: bool) -> Cost {
+        if !tap || self.taps() {
+            return self;
+        }
+        match self.parts.try_and(crate::ability::TAP.parts) {
+            Some(parts) => Cost { parts, ..self },
+            None => self,
+        }
+    }
+
+    /// This cost without its {T}: what is left of it to judge where the tap is judged apart.
+    pub fn without_tap(self) -> Cost {
+        Cost { parts: self.parts.retain(|p| !p.rule.does.taps_source()), ..self }
+    }
+
     /// Whether a part exerts the cost's source: "Exert this permanent" (CR 701.43a, `pay::source::EXERT`).
     pub const fn exerts_self(&self) -> bool {
         self.parts.any(crate::pay::What::Source, crate::pay::Act::Exert, crate::pay::Zones::NONE)
@@ -1474,23 +1496,27 @@ impl Cost {
     /// Whether the cost is mana and permanents to tap or remove and nothing else (CR 118.3): the parts a spell's optional cost
     /// an ability gave it (`TriggeredDef::cast_option`) pays. Judged by `is_tap_only`, which names every part of a cost.
     pub fn is_mana_and_permanents_only(&self) -> bool {
-        Cost { components: &[], mana: ManaCost::ZERO, tap: true, permanents: None, tap_permanents: false, ..*self }.is_tap_only()
+        Cost { components: &[], mana: ManaCost::ZERO, permanents: None, tap_permanents: false, ..*self }.is_at_most_tap()
             && self.components.iter().all(Cost::is_mana_and_permanents_only)
     }
 
     /// Whether the cost is mana and nothing else (CR 118.1, 202.1): judged by `is_tap_only`, which names every part of a cost.
     pub fn is_mana_only(&self) -> bool {
-        Cost { mana: ManaCost::ZERO, tap: true, ..*self }.is_tap_only()
+        Cost { mana: ManaCost::ZERO, ..*self }.is_at_most_tap()
     }
 
-    /// Whether the cost is {T} and nothing else (CR 107.5): what a basic land's mana ability costs. Every part is named, so
-    /// a part added to `Cost` must be judged here too.
+    /// Whether the cost is {T} and nothing else (CR 107.5): what a basic land's mana ability costs.
     pub fn is_tap_only(&self) -> bool {
+        self.taps() && self.is_at_most_tap()
+    }
+
+    /// Whether the cost is {T} or nothing, and nothing else: `is_tap_only`, its {T} left out. Every part is named, so a part
+    /// added to `Cost` must be judged here too.
+    pub fn is_at_most_tap(&self) -> bool {
         let Cost {
             components,
             mana,
             waterbend,
-            tap,
             permanents,
             life,
             energy,
@@ -1518,7 +1544,7 @@ impl Cost {
             materials,
             forage,
         } = *self;
-        components.is_empty() && tap && mana.is_zero() && mana.x == 0
+        components.is_empty() && mana.is_zero() && mana.x == 0
             && waterbend.is_zero()
             && waterbend.x == 0
             && permanents.is_none()
@@ -1538,7 +1564,7 @@ impl Cost {
             && !reveal_secret_type
             && variable.is_none()
             && !discard_hand
-            && parts.is_empty()
+            && parts.is_at_most_source_tap()
             && behold.is_none()
             && !behold_exile
             && !behold_type
@@ -1605,7 +1631,6 @@ impl Cost {
         // The mana added symbol by symbol, every kind (`ManaCost::plus`, CR 601.2f).
         c.mana = self.mana.plus(&other.mana);
         c.waterbend = self.waterbend.plus(&other.waterbend);
-        c.tap |= other.tap;
         c.pay_x_life |= other.pay_x_life;
         c.emerge |= other.emerge;
         c.tap_to_reduce |= other.tap_to_reduce;
@@ -1695,7 +1720,6 @@ impl Cost {
             components: &[],
             mana: ManaCost::ZERO,
             waterbend: ManaCost::ZERO,
-            tap: false,
             permanents: None,
             life: 0,
             energy: 0,
@@ -6308,7 +6332,7 @@ impl CardTable {
                     c.components.is_empty()
                         && c.mana.x == 0
                         && c.permanents.is_some_and(|p| p.count > 0 && p.action == PermanentAction::Sacrifice && !p.tapped && p.excluded.is_none())
-                        && Cost { mana: ManaCost::ZERO, permanents: None, tap: true, ..c }.is_tap_only(),
+                        && Cost { mana: ManaCost::ZERO, permanents: None, ..c }.is_at_most_tap(),
                     "{}: a fixed cost to attack is mana and one sacrifice of permanents (AttackPayment::cost)",
                     card.name
                 );

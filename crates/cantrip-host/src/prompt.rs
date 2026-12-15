@@ -96,7 +96,7 @@ fn cost_text_of(cost: &Cost, name: &str) -> String {
     if cost.mana != ManaCost::ZERO {
         parts.push(cost.mana.to_string());
     }
-    if cost.tap {
+    if cost.taps() {
         parts.push("{T}".to_string());
     }
     if cost.energy > 0 {
@@ -148,7 +148,7 @@ fn cost_view(mana: &ManaCost, parts: &[Cost]) -> OptionCostView {
         }
     }
     for cost in parts {
-        v.tap |= cost.tap;
+        v.tap |= cost.taps();
         if let Some(p) = cost.permanents.filter(|p| !p.tapped) {
             if cost.tap_permanents { v.tap_permanents += wire(p.count) } else { v.permanents += wire(p.count) }
         }

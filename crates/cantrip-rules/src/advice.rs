@@ -539,7 +539,7 @@ pub fn replaced_mana_yields(advice: &Advice, player: PlayerId, source: ObjectId,
     }
     let ability = game.chars(source).abilities().nth(index as usize)?;
     let AbilityDef::Activated(def) = game.cards.ability(ability) else { return None };
-    if !def.is_mana_ability() || !def.cost.tap || def.colors_from_sacrifice || def.adds.0.iter().all(|&n| n == 0) && def.adds_any == 0 && !matches!(def.mana_capability, Some(ManaCapability::FiniteBundles(..))) {
+    if !def.is_mana_ability() || !def.cost.taps() || def.colors_from_sacrifice || def.adds.0.iter().all(|&n| n == 0) && def.adds_any == 0 && !matches!(def.mana_capability, Some(ManaCapability::FiniteBundles(..))) {
         return None;
     }
     advice.with(|cx| replaced_mana_yields_in(cx, player, source, index, def))

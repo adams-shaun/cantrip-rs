@@ -23,6 +23,14 @@ static CREWS: CardDef = creature("Pay part crews", 1, &[Keyword::CrewsAsThoughPo
 static SADDLES: CardDef = creature("Pay part saddles", 1, &[Keyword::SaddlesAsThoughPowerTwoGreater]);
 static BLANK: CardDef = CardDef { name: "Pay part source", types: TypeSet::of(&[CardType::Artifact]), ..CardDef::BLANK };
 static LAND: CardDef = CardDef { name: "Pay part land", types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
+static HASTY: CardDef = creature("Pay part hasty", 1, &[Keyword::Haste]);
+/// "You may activate abilities of creatures you control as though those creatures had haste" (CR 302.6).
+static HASTENS: CardDef = CardDef {
+    name: "Pay part hastens",
+    types: TypeSet::of(&[CardType::Enchantment]),
+    activate_as_though_haste: &[|_, _, _| true],
+    ..CardDef::BLANK
+};
 /// Yasharn, Implacable Earth's "Players can't pay life or sacrifice nonland permanents to cast spells or activate abilities"
 /// (CR 101.2), and a rule that no spell or ability may cause a player to discard (CR 118.12a).
 static FORBIDS: CardDef = CardDef {
@@ -130,7 +138,7 @@ struct Board {
 
 /// The source on the battlefield with `creatures`, and the cards of each other zone.
 fn board(source: &'static CardDef, creatures: &[&'static CardDef], graveyard: &[&'static CardDef], hand: &[&'static CardDef]) -> Board {
-    let cards = Box::leak(Box::new(CardTable::new([&BLANK, &FLIPS, &TAPS_ITSELF, &ONE, &THREE, &MINUS, &CREWS, &SADDLES, &LAND, &FORBIDS])));
+    let cards = Box::leak(Box::new(CardTable::new([&BLANK, &FLIPS, &TAPS_ITSELF, &ONE, &THREE, &MINUS, &CREWS, &SADDLES, &LAND, &FORBIDS, &HASTY, &HASTENS])));
     let mut g = RulesGame::new(cards, &crate::Setup { decks: vec![vec![], vec![]], ..Default::default() });
     while !g.state.agenda.is_empty() { g.state.frame_remove(0); }
     g.state.update_turn(|t| { t.active = YOU; t.priority = YOU; t.set_step(Step::PrecombatMain); });
@@ -514,4 +522,36 @@ fn a_discard_a_resolving_spell_cant_cause_cant_be_paid() {
     let p = Payment::new(Asker::spell(b.source, YOU), None, 1, &[]);
     let payable = |b: &mut Board, paid| crate::pay::bans::payable(&cx(&mut b.g), paid, &p, &DISCARD);
     assert!(payable(&mut b, Some(CostFor::Spell)) && !payable(&mut b, None));
+}
+
+/// CR 302.6: the {T} of a creature that hasn't been under its controller's control continuously since their most recent turn
+/// began can't be paid, unless it has haste or a static ability lets its abilities be activated as though it had - judged by the
+/// core from what the part does (`Does::taps_source`), whatever else judges it first. Tapping the permanent that gave the
+/// ability is not the {T} symbol, and has no such limit.
+#[test]
+fn the_tap_symbol_of_a_summoning_sick_creature_cant_be_paid() {
+    use cantrip_api::pay::{given::TAP_GIVER, source::TAP};
+    let judged = |b: &mut Board, rule: &'static PayRule, source: ObjectId, giver: Option<ObjectId>| {
+        let p = Payment::new(Asker::new(source, YOU), None, 1, &[]).given_by(giver);
+        crate::pay::bans::payable(&cx(&mut b.g), Some(CostFor::Ability), &p, rule)
+    };
+    let sick = |b: &mut Board, ids: &[ObjectId]| {
+        b.g.state.update_player(YOU, |p| p.turn_began = 1);
+        for &id in ids {
+            b.g.state.update_obj(id, |o| o.controlled_since = 1);
+        }
+    };
+    let mut b = board(&ONE, &[&HASTY], &[], &[]);
+    let (creature, hasty) = (b.source, b.creatures[0]);
+    sick(&mut b, &[creature, hasty]);
+    assert!(!judged(&mut b, &TAP, creature, None), "a creature that came under its controller's control this turn can't pay {{T}}");
+    assert!(judged(&mut b, &TAP, hasty, None), "one with haste can");
+    assert!(judged(&mut b, &TAP_GIVER, hasty, Some(creature)), "tapping the permanent that gave the ability is no {{T}}");
+    b.g.state.update_obj(creature, |o| o.controlled_since = 0);
+    assert!(judged(&mut b, &TAP, creature, None), "under its controller's control since before their turn began, it can");
+
+    let mut b = board(&ONE, &[&HASTENS], &[], &[]);
+    let creature = b.source;
+    sick(&mut b, &[creature]);
+    assert!(judged(&mut b, &TAP, creature, None), "its abilities may be activated as though it had haste");
 }

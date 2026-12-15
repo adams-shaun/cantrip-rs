@@ -19,8 +19,8 @@ use crate::event::EventMask;
 use crate::game::{Game, Suspend};
 use crate::replace::{GrantedApplies, GrantedApply, GrantedDamage, GrantedReplacementDef, GrantedThen, ReplacementApplies, ReplacementApply, ReplacementDamage, ReplacementDef, ReplacementKind, ReplacementPlus, ReplacementThen};
 
-/// The tap symbol, {T} (CR 107.5).
-pub const TAP: Cost = Cost { tap: true, ..Cost::NONE };
+/// The tap symbol, {T} (CR 107.5): a part of its own (`pay::source::TAP`).
+pub const TAP: Cost = part(&crate::pay::source::TAP, 1);
 
 /// "Sacrifice this permanent" (CR 701.21): a part of its own (`pay::source::SACRIFICE`).
 pub const SACRIFICE_THIS: Cost = part(&crate::pay::source::SACRIFICE, 1);
@@ -181,7 +181,7 @@ pub const fn part(rule: &'static crate::pay::PayRule, n: u32) -> Cost {
 /// `cost("{1}, {T}")`. Read as the card is compiled: a symbol it doesn't know fails the build.
 pub const fn cost(symbols: &str) -> Cost {
     let (mana, tap) = parse_symbols(symbols);
-    Cost { mana, tap, ..Cost::NONE }
+    Cost { mana, ..Cost::NONE }.with_tap(tap)
 }
 
 /// A mana cost written in its symbols as printed: `mana("{2}{G}")`, `mana("{X}{R}")`, `mana("{W/U}")`, `mana("{G/P}")`.
@@ -1687,8 +1687,7 @@ pub const fn multikicker(cost: ManaCost) -> Option<Kicker> {
 /// object, a variable amount) is refused where the card is built.
 pub const fn multikicker_cost(cost: Cost) -> Option<Kicker> {
     assert!(
-        !cost.tap
-            && !cost.reveal_secret_type
+        !cost.reveal_secret_type
             && !cost.discard_hand
             && cost.parts.is_empty()
             && cost.variable.is_none()
@@ -1721,7 +1720,7 @@ mod tests {
         assert_eq!(cost("{C}").mana.symbols, [0, 0, 0, 0, 0, 1]);
         assert_eq!(mana("{2}{G}"), cost("{2}{G}").mana);
         let c = cost("{1}, {T}");
-        assert!(c.tap && c.mana == generic(1));
+        assert!(c.taps() && c.mana == generic(1));
     }
 
     /// Devotion's measure (CR 700.5): each symbol that is one of the colors once - hybrid of two of them, Phyrexian and {2/C}
@@ -1740,7 +1739,7 @@ mod tests {
     #[test]
     fn costs_join() {
         let c = TAP.and(life(1)).and(SACRIFICE_THIS);
-        assert!(c.tap && c.sacrifices_self() && c.life == 1);
+        assert!(c.taps() && c.sacrifices_self() && c.life == 1);
         assert_eq!(cost("{1}").and(cost("{U}")).mana, ManaCost { generic: 1, symbols: [0, 1, 0, 0, 0, 0], ..ManaCost::ZERO });
     }
 
@@ -1766,7 +1765,7 @@ mod tests {
         let energy = Cost { energy: 1, ..Cost::NONE };
         let total = TAP.and(energy).and(energy.times(3).expect("fits"));
         assert_eq!(total.energy, 4);
-        assert!(total.tap);
+        assert!(total.taps());
         assert!(!total.is_tap_only(), "a mana ability with an energy cost is not a plain land tap");
         assert_eq!(energy.times(0).expect("fits").energy, 0);
         assert!(TAP.and(energy.times(0).expect("fits")).is_tap_only());
@@ -1795,7 +1794,7 @@ mod tests {
     #[test]
     fn mana_abilities_list_what_they_add() {
         let AbilityDef::Activated(d) = mana_ability(TAP, add(Mana::G), "{T}: Add {G}.") else { panic!() };
-        assert!(d.is_mana_ability() && d.mana.is_none() && d.adds.get(Mana::G) == 1 && d.cost.tap);
+        assert!(d.is_mana_ability() && d.mana.is_none() && d.adds.get(Mana::G) == 1 && d.cost.taps());
         let AbilityDef::Activated(d) = mana_ability(TAP, add_one_of(&[Color::Red, Color::White]), "{T}: Add {R} or {W}.") else { panic!() };
         assert!(d.any_color && d.adds_any == 1 && d.colors.has(Color::Red) && d.colors.has(Color::White) && !d.colors.has(Color::Blue));
         let AbilityDef::Activated(d) = ability(loyalty(-2), |_, _| Ok(()), "-2: Nothing.") else { panic!() };

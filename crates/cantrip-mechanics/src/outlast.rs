@@ -9,5 +9,5 @@ use cantrip_api::*;
 
 /// `symbols` is the outlast cost's mana, as printed ("{1}{B}"); `text` the ability's full text.
 pub const fn ability(symbols: &str, text: &'static str) -> AbilityDef {
-    cantrip_api::ability(Cost { tap: true, ..of_mana(mana(symbols)) }, plus_one_counter_on_this, text).sorcery_speed()
+    cantrip_api::ability(of_mana(mana(symbols)).and(TAP), plus_one_counter_on_this, text).sorcery_speed()
 }

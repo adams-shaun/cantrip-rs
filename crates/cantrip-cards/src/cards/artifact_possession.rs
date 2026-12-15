@@ -12,7 +12,7 @@ fn enchanted_artifact_tapped_or_activated(q: &dyn Query, asker: &Asker, event: &
         return if enchanted == Some(permanent) { Fired::about(Target::Object(permanent)) } else { None };
     }
     let (source, _, def) = triggers::activation(q, event)?;
-    if def.from == ZoneKind::Battlefield && !def.cost.tap && enchanted == Some(source) {
+    if def.from == ZoneKind::Battlefield && !def.cost.taps() && enchanted == Some(source) {
         Fired::about(Target::Object(source))
     } else {
         None
