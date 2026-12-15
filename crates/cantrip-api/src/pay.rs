@@ -57,14 +57,24 @@ impl Zones {
     }
 }
 
-/// What a part takes: objects chosen for it, or the one it is given, which nothing is asked for (CR 601.2h): the object whose
+/// What a part takes: objects chosen for it; the one it is given, which nothing is asked for (CR 601.2h): the object whose
 /// cost it is ("{T}", "Sacrifice this artifact"), or the permanent that gave it the ability ("Sacrifice Deconstruction Hammer",
-/// CR 201.5a: `Payment::giver`).
+/// CR 201.5a: `Payment::giver`); every one it may take, with nothing asked ("Discard your hand"); or as many as its number,
+/// taken at random by the core with nothing asked ("Discard a card at random", CR 701.9b).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum What {
     Chosen,
     Source,
     Giver,
+    All,
+    Random,
+}
+
+impl What {
+    /// Whether it is the one object a part is given (`Source`, `Giver`), not objects of a zone the part takes from.
+    pub const fn given(self) -> bool {
+        matches!(self, What::Source | What::Giver)
+    }
 }
 
 /// What a part does, said once. From it the core works out whether the order of two parts can matter, what waits for the action
@@ -91,13 +101,32 @@ pub struct Does {
     /// Its number is how many objects it takes, each alike (`Count::Exactly(n)` of what passes its filter), never a total they
     /// add up to: what a search of the mana abilities and a client's guess count.
     pub counts: bool,
+    /// Two of it that say nothing of what they take (no filter, rule of the group or object excepted) are one part, their
+    /// numbers added (`PayParts::and`): "discard a card" and "discard two cards" of one payment are one choice of three, as
+    /// "discard three cards" is.
+    pub adds: bool,
 }
 
 impl Does {
     pub const NOTHING: Does = Does::new(Act::Nothing, Zones::NONE, Zones::NONE);
 
     pub const fn new(act: Act, from: Zones, to: Zones) -> Does {
-        Does { act, from, to, last: false, what: What::Chosen, loyalty: false, tapped: false, counts: false }
+        Does { act, from, to, last: false, what: What::Chosen, loyalty: false, tapped: false, counts: false, adds: false }
+    }
+
+    /// Two of it that say nothing of what they take are one part (`Does::adds`).
+    pub const fn adding(self) -> Does {
+        Does { adds: true, ..self }
+    }
+
+    /// It has a random element: paid after every other part (`Does::last`, CR 601.2h).
+    pub const fn at_random(self) -> Does {
+        Does { last: true, what: What::Random, ..self }
+    }
+
+    /// Whether it discards what it takes: takes a card from a hand to a graveyard (CR 701.9a).
+    pub const fn discards(&self) -> bool {
+        self.act as u8 == Act::Remove as u8 && self.from.0 == Zones::HAND.0 && self.to.0 == Zones::GRAVEYARD.0
     }
 
     /// Its number is how many objects it takes (`Does::counts`).
@@ -281,6 +310,11 @@ impl PayPart {
     pub const fn new(rule: &'static PayRule, n: u32) -> PayPart {
         PayPart { rule, n, x: false, kind: None, filter: None, together: None, except: None }
     }
+
+    /// Whether it adds its number to another of its kind (`Does::adds`): it says nothing of what it takes, and its number is no X.
+    const fn plain(&self) -> bool {
+        self.rule.does.adds && !self.x && self.kind.is_none() && self.filter.is_none() && self.together.is_none() && self.except.is_none()
+    }
 }
 
 impl PartialEq for PayPart {
@@ -391,7 +425,11 @@ impl PayParts {
         let mut i = 0;
         while i < PayParts::MOST {
             let Some(part) = other.parts[i] else { break };
-            if !self.has_given(&part) {
+            if let Some(same) = self.adds_to(&part) {
+                if let Some(mine) = &mut self.parts[same] {
+                    mine.n += part.n;
+                }
+            } else if !self.has_given(&part) {
                 if at == PayParts::MOST {
                     return None;
                 }
@@ -408,7 +446,7 @@ impl PayParts {
     /// Counters put or removed are never the same part: two are twice as many.
     const fn has_given(&self, part: &PayPart) -> bool {
         let does = &part.rule.does;
-        if does.what as u8 == What::Chosen as u8 || matches!(does.act, Act::PutCounters | Act::RemoveCounters) {
+        if !does.what.given() || matches!(does.act, Act::PutCounters | Act::RemoveCounters) {
             return false;
         }
         let mut i = 0;
@@ -422,6 +460,28 @@ impl PayParts {
             i += 1;
         }
         false
+    }
+
+    /// Where among them is a part `part` adds its number to (`Does::adds`): one that does the same, and neither says anything of
+    /// what it takes.
+    const fn adds_to(&self, part: &PayPart) -> Option<usize> {
+        if !part.plain() {
+            return None;
+        }
+        let does = &part.rule.does;
+        let mut i = 0;
+        while i < PayParts::MOST {
+            if let Some(other) = &self.parts[i] {
+                let o = &other.rule.does;
+                if other.plain() && o.what as u8 == does.what as u8 && o.act as u8 == does.act as u8 && o.from.0 == does.from.0
+                    && o.to.0 == does.to.0 && o.last == does.last
+                {
+                    return Some(i);
+                }
+            }
+            i += 1;
+        }
+        None
     }
 
     pub fn iter(&self) -> impl Iterator<Item = PayPart> + '_ {
@@ -518,6 +578,19 @@ impl PayParts {
         None
     }
 
+    /// Whether every one of them counts the objects it takes (`Does::counts`): what a cost paid any number of times over holds
+    /// (`Cost::times`), none of them paid once whatever the number.
+    pub const fn all_counting(&self) -> bool {
+        let mut i = 0;
+        while i < PayParts::MOST {
+            if let Some(part) = &self.parts[i] && !part.rule.does.counts {
+                return false;
+            }
+            i += 1;
+        }
+        true
+    }
+
     /// Whether one of them takes permanents chosen from the battlefield (`chosen_permanents`).
     pub const fn chooses_permanents(&self) -> bool {
         self.chosen_permanents().is_some()
@@ -551,6 +624,41 @@ impl PayParts {
             return self.retain(|p| !p.rule.does.counts);
         }
         self.map(|p| if p.rule.does.counts { PayPart { n: p.n * n, ..p } } else { p })
+    }
+
+    /// Those of them that take objects of a zone among `from`, chosen, all of them or at random, not what they are given: "Discard a
+    /// card", "Exile a card from your graveyard".
+    pub fn taking_from(&self, from: Zones) -> impl Iterator<Item = PayPart> + '_ {
+        self.iter().filter(move |p| !p.rule.does.what.given() && p.rule.does.from.meets(from))
+    }
+
+    /// How many cards they discard, chosen or at random: "Discard two cards", "Discard a card at random" (CR 701.9). Not the
+    /// whole hand (`discards_hand`), nor the source ("Discard this card").
+    pub fn discards(&self) -> u32 {
+        self.iter().filter(|p| p.rule.does.discards() && matches!(p.rule.does.what, What::Chosen | What::Random)).map(|p| p.n).sum()
+    }
+
+    /// How many cards they discard that their payer chooses: "Discard two cards", not "Discard a card at random".
+    pub fn chosen_discards(&self) -> u32 {
+        self.iter().filter(|p| p.rule.does.discards() && p.rule.does.what == What::Chosen).map(|p| p.n).sum()
+    }
+
+    /// Whether one of them discards the hand: "Discard your hand" (CR 701.9).
+    pub const fn discards_hand(&self) -> bool {
+        let mut i = 0;
+        while i < PayParts::MOST {
+            if let Some(part) = &self.parts[i] && part.rule.does.discards() && part.rule.does.what as u8 == What::All as u8 {
+                return true;
+            }
+            i += 1;
+        }
+        false
+    }
+
+    /// Whether one of them takes cards of a hand, the source's own card apart: a discard, chosen, at random or of the whole hand, or
+    /// an exile from it.
+    pub fn takes_from_hand(&self) -> bool {
+        self.taking_from(Zones::HAND).next().is_some()
     }
 
     /// The parts without those that take permanents chosen from the battlefield (`chosen_permanents`).
@@ -645,6 +753,20 @@ impl<'a> Payment<'a> {
     /// The permanents the payer controls, but those another part took.
     pub fn permanents(&self, q: &dyn Query) -> Vec<ObjectId> {
         self.others(q.permanents_of(self.payer()))
+    }
+
+    /// The cards of the payer's hand, but the source, those another part took, and those already on their way with a permanent
+    /// whose entering asks for the payment (CR 614.13a: Mox Diamond's land card can't be the one it enters with).
+    pub fn hand(&self, q: &dyn Query) -> Vec<ObjectId> {
+        let source = self.asker.source;
+        let moving = q.state().moving_together.borrow();
+        self.others(q.state().zone(Zone::hand(self.payer())).iter().copied().filter(|&c| c != source && !moving.contains(&c)).collect())
+    }
+
+    /// Whether the part says what the objects it takes must be (`PayPart::filter`): a discard that names a characteristic of the
+    /// cards, which can't be put into a hidden zone unrevealed (CR 701.9c).
+    pub fn filtered(&self) -> bool {
+        self.filter.is_some()
     }
 
     /// The cards of the payer's graveyard, but the source and those another part took.

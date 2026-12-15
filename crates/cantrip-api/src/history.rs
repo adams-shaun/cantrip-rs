@@ -849,12 +849,12 @@ mod receipt_arena_tests {
 
     #[test]
     fn full_receipt_identity_is_read_from_owning_arena() {
-        let details = [CostReceiptDetails { origin: Some(CostOrigin::AdditionalChoice(700)), component: 900, part: CostPart::Discard(1000) }];
+        let details = [CostReceiptDetails { origin: Some(CostOrigin::AdditionalChoice(700)), component: 900, part: CostPart::Part(1000) }];
         let event = Event::CostObjectPaid { spell: ObjectId(1), object: ObjectId(2), receipt: 0 };
         let records = [Record { serial: 0, turn: 1, step: Step::Upkeep, active: PlayerId(0), cause: Cause::Rules, event }];
         let history = History::with_receipts(&records, 1, &details);
-        assert_eq!(history.spell_cost_objects(ObjectId(1), CostOrigin::AdditionalChoice(700), 900, CostPart::Discard(1000)).collect::<Vec<_>>(), vec![ObjectId(2)]);
-        assert_eq!(history.spell_cost_objects(ObjectId(1), CostOrigin::AdditionalChoice(700), 900, CostPart::Discard(1001)).count(), 0);
+        assert_eq!(history.spell_cost_objects(ObjectId(1), CostOrigin::AdditionalChoice(700), 900, CostPart::Part(1000)).collect::<Vec<_>>(), vec![ObjectId(2)]);
+        assert_eq!(history.spell_cost_objects(ObjectId(1), CostOrigin::AdditionalChoice(700), 900, CostPart::Part(1001)).count(), 0);
     }
 }
 

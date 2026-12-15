@@ -14,7 +14,7 @@ pub static CARD: CardDef = CardDef {
     // "You must follow all normal timing rules"), with a card discarded on top.
     exile_casts: &[ExileCast {
         text: "Cast from your graveyard by discarding a card",
-        additional: Cost { discard: Discards::one(1, None), ..Cost::NONE },
+        additional: discard_cards(1),
         ..cast_from_your_graveyard::PERMISSION
     }],
     ..oracle::ALIEN_SYMBIOSIS

@@ -21,7 +21,7 @@ static FILLER: CardDef = CardDef { name: "Way Test Filler", has_cost: false, typ
 
 const WAYS: &[ExtraCost] = &[
     ExtraCost { text: "Pay {3}", cost: cost("{3}") },
-    ExtraCost { text: "Discard a card", cost: Cost { discard: Discards::one(1, None), ..Cost::NONE } },
+    ExtraCost { text: "Discard a card", cost: discard_cards(1) },
 ];
 
 /// "Pay {3} or discard a card: You gain 3 life."
@@ -82,7 +82,7 @@ fn is_bear(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
 static BEAR: CardDef = CardDef { name: "Way Test Bear", types: TypeSet::of(&[CardType::Creature]), power: Some(2), toughness: Some(2), ..CardDef::BLANK };
 
 const MANA_WAYS: &[ExtraCost] = &[
-    ExtraCost { text: "Discard a card", cost: Cost { discard: Discards::one(1, None), ..Cost::NONE } },
+    ExtraCost { text: "Discard a card", cost: discard_cards(1) },
     ExtraCost { text: "Sacrifice a Bear", cost: Cost::sacrifice(1, is_bear) },
 ];
 
@@ -99,7 +99,7 @@ static MINT: CardDef = CardDef {
     name: "Way Test Mint",
     types: TypeSet::of(&[CardType::Artifact]),
     abilities: &[mana_ability(TAP, add_n(Mana::G, 2), "{T}, Pay {1} or discard a card: Add {G}{G}.")
-        .pay_one_of(&[ExtraCost { text: "Pay {1}", cost: cost("{1}") }, ExtraCost { text: "Discard a card", cost: Cost { discard: Discards::one(1, None), ..Cost::NONE } }])],
+        .pay_one_of(&[ExtraCost { text: "Pay {1}", cost: cost("{1}") }, ExtraCost { text: "Discard a card", cost: discard_cards(1) }])],
     ..CardDef::BLANK
 };
 

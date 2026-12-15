@@ -313,7 +313,7 @@ static SPELL_WITH_DISCARD_AND_TARGET_EXILE: CardDef = CardDef {
 static SPELL_WITH_DISCARD_AND_GRAVEYARD_EXILE: CardDef = CardDef {
     name: "Cost Test Discard And Graveyard Exile", types: TypeSet::of(&[CardType::Sorcery]), has_cost: true,
     cost: ManaCost::ZERO, spell: spell(&[], gain_three),
-    additional_cost: Some(Cost { discard: Discards::one(1, None), exile_from_graveyard: 1, ..Cost::NONE }), ..CardDef::BLANK
+    additional_cost: Some(discard_cards(1).and(exile_from_graveyard(1))), ..CardDef::BLANK
 };
 static SPELL_WITH_LIFE_AND_VARIABLE_SACRIFICE: CardDef = CardDef {
     name: "Cost Test Life And Variable Sacrifice", types: TypeSet::of(&[CardType::Sorcery]), has_cost: true,
@@ -324,10 +324,10 @@ static SPELL_WITH_LIFE_AND_VARIABLE_SACRIFICE: CardDef = CardDef {
 static SPELL_WITH_BEHOLD_AND_DISCARD: CardDef = CardDef {
     name: "Cost Test Behold And Discard", types: TypeSet::of(&[CardType::Sorcery]), has_cost: true,
     cost: ManaCost::ZERO, spell: spell(&[], gain_three),
-    additional_cost: Some(Cost { behold: Some((1, is_creature, "creature")), discard: Discards::one(1, None), ..Cost::NONE }), ..CardDef::BLANK
+    additional_cost: Some(Cost { behold: Some((1, is_creature, "creature")), ..discard_cards(1) }), ..CardDef::BLANK
 };
-const ONE_BEAR_DISCARD: Cost = Cost { discard: Discards::one(1, Some(is_bear)), ..Cost::NONE };
-const ONE_DORK_DISCARD: Cost = Cost { discard: Discards::one(1, Some(is_dork)), ..Cost::NONE };
+const ONE_BEAR_DISCARD: Cost = discard(1, is_bear);
+const ONE_DORK_DISCARD: Cost = discard(1, is_dork);
 static SPELL_WITH_SEVEN_DISCARDS: CardDef = CardDef {
     name: "Cost Test Seven Discards", types: TypeSet::of(&[CardType::Sorcery]), has_cost: true,
     cost: ManaCost::ZERO, spell: spell(&[], gain_three),
@@ -453,7 +453,7 @@ static ABILITY_PAYING_ONE_AND_X_LIFE: CardDef = CardDef {
 /// "Discard a card, Exile X creature cards from your graveyard: You gain X life.": the card discarded may be exiled.
 static ABILITY_DISCARDING_AND_EXILING_X: CardDef = CardDef {
     name: "Cost Test Discard And Exile X", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { discard: Discards::one(1, None), ..measured(CostTake::ExileFromGraveyard, CostMeasure::Count, is_creature) }, gain_x, "Discard a card, Exile X creature cards from your graveyard: You gain X life.")],
+    abilities: &[ability(discard_cards(1).and(measured(CostTake::ExileFromGraveyard, CostMeasure::Count, is_creature)), gain_x, "Discard a card, Exile X creature cards from your graveyard: You gain X life.")],
     ..CardDef::BLANK
 };
 /// "Exile a creature card from your hand, Exile X creature cards from your graveyard: You gain X life."
@@ -1388,7 +1388,7 @@ fn a_resolving_spell_takes_a_discard_and_energy_and_a_choice_given_up_asks_again
     assert!(g.state.zone(Zone::graveyard(YOU)).iter().any(|&c| g.state.obj(c).card == g.cards.id_of(&BEAR)));
     let payments: Vec<_> = g.events().iter().filter_map(|r| match r.event { Event::ResolutionPaymentBegan { payment, .. } => Some(payment), _ => None }).collect();
     assert_eq!(payments.len(), 1);
-    assert_eq!(g.history().resolution_cost_objects(payments[0], 0, CostPart::Discard(0)).collect::<Vec<_>>(), vec![card2]);
+    assert_eq!(g.history().resolution_cost_objects(payments[0], 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![card2]);
 }
 
 /// A loyalty cost is no resolution's: never paid, and nothing is asked.
@@ -2173,7 +2173,7 @@ fn static_sequence_keeps_more_than_six_discard_components() {
     next(&mut g);
     let cast = g.state.stack.last().expect("the spell was cast").object;
     for (component, &card) in cards.iter().enumerate() {
-        assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, component, CostPart::Discard(0)).collect::<Vec<_>>(), vec![card]);
+        assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, component, CostPart::Part(0)).collect::<Vec<_>>(), vec![card]);
     }
 }
 
@@ -2239,7 +2239,7 @@ fn discard_can_feed_target_defined_graveyard_cost() {
     answer(&mut g, &r, Answer::Cards(vec![discarded]));
     next(&mut g);
     let cast = g.state.stack.last().expect("the spell was cast").object;
-    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Discard(0)).collect::<Vec<_>>(), vec![bear]);
+    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
     assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::Targets, 0, CostPart::GraveyardExile).collect::<Vec<_>>(), vec![discarded]);
 }
 
@@ -2261,7 +2261,7 @@ fn discard_can_put_a_new_object_in_the_graveyard_for_another_cost() {
     answer(&mut g, &r, Answer::Cards(vec![discarded]));
     next(&mut g);
     let cast = g.state.stack.last().expect("the spell was cast").object;
-    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Discard(0)).collect::<Vec<_>>(), vec![bear]);
+    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
     assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::GraveyardExile).collect::<Vec<_>>(), vec![discarded]);
 }
 
@@ -2898,7 +2898,7 @@ fn discard_can_feed_a_chosen_additional_graveyard_cost() {
     answer(&mut g, &r, Answer::Cards(vec![discarded]));
     next(&mut g);
     let cast = g.state.stack.last().expect("the spell was cast").object;
-    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Discard(0)).collect::<Vec<_>>(), vec![bear]);
+    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
     assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::AdditionalChoice(0), 0, CostPart::GraveyardExile).collect::<Vec<_>>(), vec![discarded]);
 }
 
@@ -3220,7 +3220,7 @@ fn behold_can_precede_discard_of_the_same_card_and_records_both() {
     next(&mut g);
     let cast = g.state.stack.last().expect("the spell was cast").object;
     assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Behold).collect::<Vec<_>>(), vec![bear]);
-    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Discard(0)).collect::<Vec<_>>(), vec![bear]);
+    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
 }
 
 #[test]

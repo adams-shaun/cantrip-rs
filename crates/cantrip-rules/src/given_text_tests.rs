@@ -197,7 +197,7 @@ static HERALD: CardDef = CardDef {
 
 static DISCARDING: CardDef = CardDef {
     name: "Given Text Discarding",
-    abilities: &[mana_ability(Cost { discard: Discards::one(1, Some(a_goblin)), ..Cost::NONE }, add(Mana::G), "Discard a Goblin card: Add {G}.")],
+    abilities: &[mana_ability(discard(1, a_goblin), add(Mana::G), "Discard a Goblin card: Add {G}.")],
     ..TEXT
 };
 

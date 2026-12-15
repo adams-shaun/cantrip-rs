@@ -2,7 +2,7 @@
 //! to pay its mana have been.
 
 use cantrip_api::*;
-use cantrip_api::pay::{Act, Payment, PayPart, PayParts, PayRule, What, Zones};
+use cantrip_api::pay::{Act, Payment, PayPart, PayParts, Take, What, Zones};
 
 use crate::{Cx, static_rules};
 use crate::mana::unsure;
@@ -14,7 +14,7 @@ use crate::layers::summoning_sick;
 use crate::mana::yields::advised_productions;
 use crate::pay::parts::{
     atomic_costs, behold_candidates, behold_types, blight_candidates, can_pay_life_for, choose_candidates,
-    counters_among_payable, discard_instructions_payable, graveyard_exiles, group_allows, life_fixed, life_restricted,
+    counters_among_payable, graveyard_exiles, group_allows, life_fixed, life_restricted,
     material_candidates, most_in_one_graveyard, parts_of, payable_life_for, pays_permanents,
     permanent_allowed, permanent_parts, secret_type_of, variable_candidates,
     variable_payable,
@@ -196,7 +196,7 @@ fn payable_after_life(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid:
     }
     let chooses = parts_of(cost).any(|p| {
         p.parts.chooses_permanents() || p.choose.is_some() || p.behold.is_some() || !p.parts.is_at_most_source_tap() || p.materials.is_some()
-            || p.blight > 0 || !p.discard.is_none() || p.discard_at_random > 0 || p.exile_from_hand.is_some() || p.variable.is_some()
+            || p.blight > 0 || p.exile_from_hand.is_some() || p.variable.is_some()
             || p.exile_from_graveyard > 0 || p.remove_counters_among.is_some()
     });
     if !chooses {
@@ -331,7 +331,7 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
         let def = cx.card(cx.s().obj(source).card);
         let hand = cx.s().zone(Zone::hand(controller)).iter().filter(|&&c| c != source).count();
         let discards = |c: &Cost| -> usize {
-            parts_of(c).map(|p| if p.discard_hand { hand } else { p.discard.count() as usize }).sum::<usize>().min(hand)
+            parts_of(c).map(|p| if p.parts.discards_hand() { hand } else { p.parts.chosen_discards() as usize }).sum::<usize>().min(hand)
         };
         def.additional_cost.as_ref().map_or(0, discards)
             + def.additional_choice.iter().map(|c| discards(&c.cost)).max().unwrap_or(0)
@@ -344,13 +344,13 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
         atomic_costs(cost, &mut cost_parts);
         let hand = cx.s().zone(Zone::hand(controller)).iter().filter(|&&c| c != source).count();
         cost_parts.iter().map(|part| {
-            let mut n = part.discard.count() as usize;
+            let mut n = part.parts.chosen_discards() as usize;
             match part.variable {
                 Some(VariableCost::Measured(MeasuredCost { take: CostTake::Discard, measure: CostMeasure::ManaValue, .. })) => n += 1,
                 Some(VariableCost::DiscardOneOrMore(_) | VariableCost::Measured(MeasuredCost { take: CostTake::Discard, .. })) => n = hand,
                 _ => {}
             }
-            if part.discard_hand { n = hand; }
+            if part.parts.discards_hand() { n = hand; }
             if part.discards_self() { n += 1; }
             n
         }).sum::<usize>() + discarded_elsewhere()
@@ -413,16 +413,6 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
     if cost.reveal_secret_type && !secret_type_of(cx, source, by).is_some_and(|(_, chooser)| chooser == controller) {
         return false;
     }
-    if parts_of(cost).any(|part| !part.discard.is_none() || part.discard_at_random > 0) {
-        let instructions: Vec<_> = parts_of(cost).flat_map(|part| part.discard.parts().chain(
-            (part.discard_at_random > 0).then_some((part.discard_at_random, None)))).collect();
-        let hand: Vec<ObjectId> = cx.s().zone(Zone::hand(controller)).iter().copied().filter(|&c| c != source).collect();
-        // A card a mana ability could put into the hand may be any card: it may pay any instruction.
-        let count: usize = instructions.iter().map(|&(count, _)| count as usize).sum();
-        if !discard_instructions_payable(cx, asker, &hand, &instructions) && !fed().hand_covers(hand.len(), count) {
-            return false;
-        }
-    }
     if let Some((n, filter)) = cost.exile_from_hand {
         let hand = cx.s().zone(Zone::hand(controller)).iter().filter(|&&c| c != source && filter(cx, asker, c)).count();
         if hand < n as usize && !fed().hand_covers(hand, n as usize) {
@@ -478,15 +468,20 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
 /// CR 701.59a) is asked this.
 fn parts_payable(cx: &Cx, asker: &Asker, parts: &PayParts, paid: Option<CostFor>, fed: &dyn Fn() -> ManaFeed) -> bool {
     parts.iter().enumerate().all(|(i, part)| {
-        // Two parts of one rule take their objects apart (CR 118.3): judged once, for what they ask between them.
-        let alike = |p: &PayPart| std::ptr::eq(p.rule, part.rule) && p.kind == part.kind;
-        if parts.iter().take(i).any(|p| alike(&p)) {
+        // Two parts of one rule take their objects apart (CR 118.3), and so do two that take objects of one zone away: judged
+        // once, for what they ask between them.
+        if parts.iter().take(i).any(|p| alike(&p, &part)) {
             return true;
         }
-        let together: Vec<PayPart> = parts.iter().filter(alike).collect();
-        let payable = |cx: &Cx| payable_between(cx, asker, part.rule, paid, &together);
+        let together: Vec<PayPart> = parts.iter().filter(|p| alike(p, &part)).collect();
+        let payable = |cx: &Cx| payable_between(cx, asker, paid, &together);
         if payable(cx) {
             return true;
+        }
+        // A card a mana ability could put into the hand may be any card, and pay any of them.
+        if part.rule.does.from.meets(Zones::HAND) && fed().hand_may_grow() {
+            let have = cx.s().zone(Zone::hand(asker.controller)).iter().filter(|&&c| c != asker.source).count();
+            return fed().hand_covers(have, together.iter().map(|p| p.n as usize).sum());
         }
         if !part.rule.does.from.meets(Zones::GRAVEYARD) || !fed().graveyard_may_grow() {
             return false;
@@ -509,19 +504,45 @@ fn parts_payable(cx: &Cx, asker: &Asker, parts: &PayParts, paid: Option<CostFor>
     })
 }
 
-/// Whether parts of one rule, `each` with their numbers and kinds, could all be paid as the board stands for a cost paid for `paid`: each
-/// alone, and, for one that keeps its objects from the others, what they need between them; neither with what the rules
-/// forbid it to take (`bans`).
-fn payable_between(cx: &Cx, asker: &Asker, rule: &'static PayRule, paid: Option<CostFor>, each: &[PayPart]) -> bool {
+/// Whether two parts take their objects apart from each other's, to be judged together (`parts_payable`): two of one rule and
+/// kind, or two that take objects of the same zones away that their payer chooses or the core takes at random ("discard a
+/// card" and "discard a card at random"). Not one that takes every object it may ("discard your hand"): it takes what the
+/// others leave, paid after them.
+fn alike(a: &PayPart, b: &PayPart) -> bool {
+    let pooled = |p: &PayPart| {
+        let does = &p.rule.does;
+        (does.act == Act::Remove && matches!(does.what, What::Chosen | What::Random) && !does.chooses_permanents()).then_some(does.from)
+    };
+    match (pooled(a), pooled(b)) {
+        (Some(x), Some(y)) => x == y,
+        (None, None) => std::ptr::eq(a.rule, b.rule) && a.kind == b.kind,
+        _ => false,
+    }
+}
+
+/// Whether parts that take their objects apart (`alike`), `each` with its rule, number and kind, could all be paid as the board
+/// stands for a cost paid for `paid`: each alone, and, for those that keep their objects from the others, what they need between
+/// them - each object paying one of them (CR 118.3), matched to them where each takes a number of objects it names; neither with
+/// what the rules forbid it to take (`bans`).
+fn payable_between(cx: &Cx, asker: &Asker, paid: Option<CostFor>, each: &[PayPart]) -> bool {
     let one = |part: &PayPart| Payment::of(*asker, None, part, &[]).given_by(giver_of(asker));
-    if !each.iter().all(|p| bans::payable(cx, paid, &one(p), rule)) {
+    if !each.iter().all(|p| bans::payable(cx, paid, &one(p), p.rule)) {
         return false;
     }
-    if each.len() == 1 || !matches!(rule.does.act, Act::Tap | Act::Remove) {
+    if each.len() == 1 || !matches!(each[0].rule.does.act, Act::Tap | Act::Remove) {
         return true;
     }
+    let takes: Vec<Take> = each.iter().map(|p| bans::takes(cx, paid, &one(p), p.rule)).collect();
+    // Each a number of the objects it may take: one slot for each, matched to the objects (`slots_filled`).
+    if takes.iter().all(|t| t.rule.goal.is_none() && matches!(t.rule.count, Count::Exactly(_))) {
+        let slots: Vec<&[ObjectId]> = takes.iter().flat_map(|t| {
+            let Count::Exactly(n) = t.rule.count else { unreachable!() };
+            std::iter::repeat_n(t.rule.among.as_deref().unwrap_or(&t.from), n as usize)
+        }).collect();
+        return slots_filled(&slots);
+    }
     let (mut least, mut count, mut worth, mut from) = (0u64, 0usize, 0u64, Vec::new());
-    for take in each.iter().map(|p| bans::takes(cx, paid, &one(p), rule)) {
+    for take in takes {
         if let Some(goal) = &take.rule.goal {
             least += u64::from(goal.least);
             worth = worth.max(goal.worth.iter().map(|&w| w.max(0) as u64).sum());
@@ -536,6 +557,30 @@ fn payable_between(cx: &Cx, asker: &Asker, rule: &'static PayRule, paid: Option<
     worth >= least && from.len() >= count
 }
 
+/// Whether each of `slots` can be given an object of its own among those it lists, no object given to two (CR 118.3): a
+/// matching of the slots into the objects, found by augmenting paths.
+pub(super) fn slots_filled(slots: &[&[ObjectId]]) -> bool {
+    fn augment(slot: usize, slots: &[&[ObjectId]], taken_by: &mut Vec<(ObjectId, usize)>, seen: &mut Vec<ObjectId>) -> bool {
+        for &object in slots[slot] {
+            if seen.contains(&object) {
+                continue;
+            }
+            seen.push(object);
+            let holder = taken_by.iter().position(|&(o, _)| o == object);
+            if holder.is_none_or(|at| augment(taken_by[at].1, slots, taken_by, seen)) {
+                match taken_by.iter().position(|&(o, _)| o == object) {
+                    Some(at) => taken_by[at].1 = slot,
+                    None => taken_by.push((object, slot)),
+                }
+                return true;
+            }
+        }
+        false
+    }
+    let mut taken_by = Vec::new();
+    (0..slots.len()).all(|slot| augment(slot, slots, &mut taken_by, &mut Vec::new()))
+}
+
 /// The permanent that gave the ability `asker` asks as, where one did (CR 201.5a, `AbilityAcquisition::granter`): what a part
 /// given it takes (`Payment::giver`).
 fn giver_of(asker: &Asker) -> Option<ObjectId> {
@@ -543,26 +588,16 @@ fn giver_of(asker: &Asker) -> Option<ObjectId> {
 }
 
 /// Whether materials named one by one can each be a separate object of the candidates (the Throne of the Grim Captain
-/// ruling): a matching of every part to a distinct candidate passing its filter, found by trying each in turn. True for
-/// materials of one kind.
+/// ruling): each part a slot of the candidates passing its filter, matched as the parts of a cost are (`slots_filled`). True
+/// for materials of one kind.
 pub(super) fn parts_can_be_matched(cx: &Cx, source: ObjectId, controller: PlayerId, m: &Materials, candidates: &[ObjectId], by: Option<Linked>) -> bool {
-    m.parts.is_empty() || assign_parts(cx, &Asker { instance: None, source, controller, by, spell: false }, m.parts, candidates, &mut Vec::new())
-}
-
-/// Whether `parts` can each take a distinct candidate passing its filter, none of `used` among them.
-pub(super) fn assign_parts(cx: &Cx, asker: &Asker, parts: &[MaterialPart], candidates: &[ObjectId], used: &mut Vec<ObjectId>) -> bool {
-    let Some((part, rest)) = parts.split_first() else { return true };
-    for &c in candidates {
-        if !used.contains(&c) && (part.filter)(cx, asker, c) {
-            used.push(c);
-            let found = assign_parts(cx, asker, rest, candidates, used);
-            used.pop();
-            if found {
-                return true;
-            }
-        }
+    if m.parts.is_empty() {
+        return true;
     }
-    false
+    let asker = Asker { instance: None, source, controller, by, spell: false };
+    let eligible: Vec<Vec<ObjectId>> = m.parts.iter().map(|part| candidates.iter().copied().filter(|&c| (part.filter)(cx, &asker, c)).collect()).collect();
+    let slots: Vec<&[ObjectId]> = eligible.iter().map(Vec::as_slice).collect();
+    slots_filled(&slots)
 }
 
 /// The untapped permanents `player`'s mana abilities could tap as they are activated now (CR 601.2g, 605.3a): each one
@@ -703,7 +738,7 @@ fn mana_feed_here(cx: &Cx, player: PlayerId) -> (ManaFeed, FedCards, FedCards) {
             continue;
         };
         let cost = &def.cost;
-        feed.opaque |= def.mana.is_some() || cost.variable.is_some() || cost.discard_at_random > 0;
+        feed.opaque |= def.mana.is_some() || cost.variable.is_some() || cost.parts.taking_from(Zones::HAND).any(|p| p.rule.does.what == What::Random);
         feed.leaves |= activation_takes_a_permanent(def);
         if cost.life > 0 {
             // One limited by nothing but life can be activated as often as its controller can pay it (CR 605.3a).
@@ -730,7 +765,7 @@ fn mana_feed_here(cx: &Cx, player: PlayerId) -> (ManaFeed, FedCards, FedCards) {
                 hand.extend(takes(&p));
             }
         }
-        if cost.discard_hand || !cost.discard.is_none() || cost.discard_at_random > 0 {
+        if cost.parts.discards_hand() || cost.parts.discards() > 0 {
             graveyard.extend(cx.s().zone(Zone::hand(player)).iter().copied());
         }
     }

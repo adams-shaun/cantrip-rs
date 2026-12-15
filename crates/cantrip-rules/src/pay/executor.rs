@@ -14,8 +14,8 @@ use crate::pay::offer::parts_can_be_matched;
 use crate::pay::parts::{
     add_revealed_to_item, ask_cards, atomic_costs, behold_candidates, behold_types, blight_candidates, blight_count,
     can_pay_life_for, choose_behold_apart, choose_blight, choose_candidates, choose_counters_among_by,
-    choose_discards_apart, choose_exiles_by, choose_hand_exiles, choose_materials, choose_object,
-    choose_variable_by, confirm_hand_exiles, counter_pools, Discarding, discards_payable,
+    choose_exiles_by, choose_hand_exiles, choose_materials, choose_object,
+    choose_variable_by, confirm_hand_exiles, counter_pools, Discarding,
     graveyard_exiles, hand_exiles_for_less, life_paid, life_restricted, mana_values, material_candidates, measured_label,
     measured_reaches, most_in_one_graveyard, part_count, pay_behold, pay_blight, pay_counters_among, pay_discards,
     pay_exiles, pay_materials, power_at_least, secret_type_of, tap_x_candidates, types_among, variable_candidates,
@@ -146,7 +146,6 @@ enum SpellPayment<'a> {
     ZoneExile { origin: CostOrigin, component: usize, cost: Cost, part: CostPart, source_text: SourceText },
     /// The cards of the hand announced to pay less (`Cost::exile_from_hand_for_less`).
     HandForLess { origin: CostOrigin, cost: ExileFromHandForLess, announced: HandAnnounced<'a>, source_text: SourceText },
-    Discard { origin: CostOrigin, component: usize, cost: Cost, part: CostPart, source_text: SourceText },
     Variable { origin: CostOrigin, component: usize, cost: &'a Cost, amount: u32, source_text: SourceText },
     Behold { origin: CostOrigin, component: usize, cost: &'a Cost, source_text: SourceText },
     ChooseObject { origin: CostOrigin, component: usize, declaration: usize, cost: &'a Cost, source_text: SourceText },
@@ -175,8 +174,7 @@ impl SpellPayment<'_> {
     }
 
     fn has_random_element(&self) -> bool {
-        matches!(self, Self::Discard { cost, .. } if cost.discard_at_random > 0)
-            || matches!(self, Self::Part { part, .. } if part.rule.does.last)
+        matches!(self, Self::Part { part, .. } if part.rule.does.last)
     }
 }
 
@@ -210,7 +208,7 @@ impl SpellPayment<'_> {
             Self::Life { source_text, .. } | Self::Energy { source_text, .. }
             | Self::CountersAmong { source_text, .. } | Self::Blight { source_text, .. } | Self::ZoneExile { source_text, .. }
             | Self::HandForLess { source_text, .. }
-            | Self::Discard { source_text, .. } | Self::Variable { source_text, .. } | Self::Behold { source_text, .. }
+            | Self::Variable { source_text, .. } | Self::Behold { source_text, .. }
             | Self::ChooseObject { source_text, .. } | Self::Part { source_text, .. } | Self::SourceCounters { source_text, .. }
             | Self::Craft { source_text, .. } | Self::RevealSecret { source_text } => *source_text,
             Self::Mana { .. } | Self::Reducer(_) => SourceText::Own,
@@ -284,20 +282,6 @@ fn append_fixed_payments<'a>(out: &mut Vec<SpellPayment<'a>>, origin: CostOrigin
             let cost = Cost { exile_from_hand: part.exile_from_hand, ..Cost::NONE };
             out.push(SpellPayment::ZoneExile { origin, component, cost, part: CostPart::HandExile, source_text: source_text });
         }
-        for (index, (n, filter)) in part.discard.parts().enumerate() {
-            if n > 0 {
-                let cost = Cost { discard: Discards::one(n, filter), ..Cost::NONE };
-                out.push(SpellPayment::Discard { origin, component, cost, part: CostPart::Discard(index), source_text: source_text });
-            }
-        }
-        if part.discard_at_random > 0 {
-            let cost = Cost { discard_at_random: part.discard_at_random, ..Cost::NONE };
-            out.push(SpellPayment::Discard { origin, component, cost, part: CostPart::Discard(part.discard.parts().count()), source_text });
-        }
-        if part.discard_hand {
-            let cost = Cost { discard_hand: true, ..Cost::NONE };
-            out.push(SpellPayment::Discard { origin, component, cost, part: CostPart::DiscardHand, source_text: source_text });
-        }
         if part.choose.is_some() { out.push(SpellPayment::ChooseObject { origin, component, declaration: 0, cost: part, source_text: source_text }); }
         if part.behold.is_some_and(|(n, _, _)| n > 0) {
             out.push(SpellPayment::Behold { origin, component, cost: part, source_text: source_text });
@@ -312,7 +296,7 @@ fn append_fixed_payments<'a>(out: &mut Vec<SpellPayment<'a>>, origin: CostOrigin
             let objects = if chosen.len() < at + n { &[] } else { &chosen[at..at + n] };
             at += n;
             // A part that takes none is no step (`Cost::times` of 0 leaves it out; a grouped cost to attack adds to it).
-            if part.rule.does.chooses_permanents() && part.n == 0 {
+            if (part.rule.does.chooses_permanents() || part.rule.does.adds) && part.n == 0 {
                 continue;
             }
             out.push(SpellPayment::Part { origin, component, place, part, objects, combat_attackers: None, source_text });
@@ -457,7 +441,6 @@ fn footprint(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, ta
             _ => Footprint::of(graveyard(), FOOT_GRAVEYARD, 0, Act::Removes),
         },
         SpellPayment::HandForLess { .. } => Footprint::of(hand(), FOOT_HAND, 0, Act::Removes),
-        SpellPayment::Discard { .. } => Footprint::of(hand(), FOOT_HAND, FOOT_GRAVEYARD, Act::Removes),
         SpellPayment::Variable { cost, .. } => match cost.variable {
             Some(VariableCost::TapX(filter)) => Footprint::of(tap_x_candidates(cx, spell, player, filter, cost.taps(), scope.by()), FOOT_BATTLEFIELD, 0, Act::Tap),
             Some(VariableCost::ExileFromGraveyardWithTypes(_)) => Footprint::of(graveyard(), FOOT_GRAVEYARD, 0, Act::Removes),
@@ -502,7 +485,7 @@ fn footprint(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, ta
                 pay::Act::Remove if does.tapped => Act::TakesTapped,
                 pay::Act::Remove => Act::Removes,
             };
-            let reads = if does.what == pay::What::Chosen { does.from.0 } else { 0 };
+            let reads = if does.what.given() { 0 } else { does.from.0 };
             Footprint::of(objects, reads, does.to.0, act)
         }
         SpellPayment::Craft { cost, .. } => {
@@ -605,7 +588,10 @@ fn canonical_step(remaining: &[SpellPayment<'_>], eligible: &[usize], mana_last:
         SpellPayment::Variable { cost, .. } if matches!(cost.variable, Some(VariableCost::TapX(_))) => 2,
         _ => 3,
     };
-    (0..eligible.len()).min_by_key(|&k| (rank(&remaining[eligible[k]]), k)).unwrap_or(0)
+    // Of two discards, the one that names a characteristic of the card first (CR 701.9c): the cards it leaves may still pay the
+    // other, never the other way round ("discard a land card" for retrace, beside "discard a card").
+    let named = |step: &SpellPayment<'_>| !matches!(step, SpellPayment::Part { part, .. } if part.filter.is_some() && part.rule.does.discards());
+    (0..eligible.len()).min_by_key(|&k| (rank(&remaining[eligible[k]]), named(&remaining[eligible[k]]), k)).unwrap_or(0)
 }
 
 const FOOT_LIBRARY: u8 = 8;
@@ -705,7 +691,6 @@ pub(crate) enum Later {
     /// that keeps it may be sacrificed by a later step, and told with the ability on the stack (`StackItem::announce_type`).
     RevealSecret { serial: u32, revealed: Subtype },
     Life { player: PlayerId, amount: u32 },
-    Discard { spell: ObjectId, scope: PaymentScope, cards: Discarding, origin: CostOrigin, component: usize, part: CostPart },
     Exile { spell: ObjectId, scope: PaymentScope, cards: Vec<ObjectId>, origin: CostOrigin, component: usize, part: CostPart },
     /// `scopes`, where there are any, are what each card pays for (a cost to attack grouped for several, CR 508.1h).
     Part { player: PlayerId, spell: ObjectId, scope: PaymentScope, part: PayPart, cards: Vec<ObjectId>, origin: CostOrigin, component: usize, place: usize, scopes: Vec<PaymentScope> },
@@ -718,7 +703,6 @@ impl Later {
     fn moving(&self) -> Vec<ObjectId> {
         match self {
             Later::Reveal { .. } | Later::RevealSecret { .. } | Later::Life { .. } => Vec::new(),
-            Later::Discard { cards, .. } => cards.cards.clone(),
             Later::Exile { cards, .. } => cards.clone(),
             Later::Part { part, cards, .. } => if part.rule.does.act == pay::Act::Remove { cards.clone() } else { Vec::new() },
             Later::Behold { exile, cards, .. } => if *exile { cards.clone() } else { Vec::new() },
@@ -745,10 +729,6 @@ impl Later {
                 cx.st().stack_set(at, item);
             }
             Later::Life { player, amount } => ops::pay_life(cx, player, life_paid(amount)),
-            Later::Discard { spell, scope, cards, origin, component, part } => {
-                pay_discards(cx, &cards);
-                for object in cards.cards { scope.record(cx, spell, object, origin, component, part); }
-            }
             Later::Exile { spell, scope, cards, origin, component, part } => {
                 // An ability's cost exiles with the object whose ability it is (CR 607.2a), as the step paid at once does.
                 match scope.linked() {
@@ -764,7 +744,7 @@ impl Later {
                 // What an ability's cost chose is kept with it, as it is now (`Query::cost_objects`): not what a part is given,
                 // its source or the permanent that gave it. Permanents its own cost chose are kept in the order it prints them
                 // (`Paid::members`).
-                if matches!(scope, PaymentScope::Ability { .. }) && part.rule.does.what == pay::What::Chosen && !part.rule.does.chooses_permanents()
+                if matches!(scope, PaymentScope::Ability { .. }) && !part.rule.does.what.given() && !part.rule.does.chooses_permanents()
                     && let Some(at) = scope.item(cx, spell)
                 {
                     let mut item = cx.s().stack[at];
@@ -906,9 +886,26 @@ pub(crate) fn choose_part(cx: &mut Cx, paid: Option<CostFor>, paying: &Payment, 
     if !cantrip_api::select::reachable(cx, &rule, paying.payer(), paying.asker.source, &from) {
         return Err(Stop::Cancel);
     }
-    // What a part is given - its source, the permanent that gave the ability - is taken with no question (`pay::What`).
-    if from.is_empty() || part.rule.does.what != pay::What::Chosen {
+    // What a part is given - its source, the permanent that gave the ability - is taken with no question, and so is all it may
+    // take (`pay::What`).
+    if from.is_empty() || part.rule.does.what != pay::What::Chosen && part.rule.does.what != pay::What::Random {
         return Ok(from);
+    }
+    // At random (CR 701.9b), by the core's journalled random-choice authority: as many as its rule takes, nothing asked.
+    if part.rule.does.what == pay::What::Random {
+        let mut eligible = rule.among.unwrap_or(from);
+        let n = match rule.count { cantrip_api::select::Count::Exactly(n) => n as usize, _ => paying.n as usize };
+        if eligible.len() < n {
+            return Err(Stop::Cancel);
+        }
+        if n < eligible.len() {
+            for i in 0..n {
+                let at = i + Game::choose_at_random(cx, eligible.len() - i);
+                eligible.swap(i, at);
+            }
+        }
+        eligible.truncate(n);
+        return Ok(eligible);
     }
     rule.pays = Some((part.rule.words)(cx, paying));
     let ask = RequestKind::ChooseCards { source: paying.asker.source, purpose: part_kind(&part.rule.does).1, cards: from, rule: Box::new(rule) };
@@ -1093,12 +1090,6 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                 let have = hand_exiles_for_less(cx, spell, player, *cost, None).into_iter().filter(|id| !is_taken(id)).count();
                 (have >= announced.chosen.len()).then_some(i)
             }
-            SpellPayment::Discard { cost, .. } => {
-                let hand: Vec<ObjectId> = cx.s().zone(Zone::hand(player)).iter().copied().filter(|id| *id != spell && !is_taken(id)).collect();
-                let available = if cost.discard_hand { cx.s().zone(Zone::hand(player)).iter().all(|id| !is_taken(id) || moving.contains(id)) }
-                    else { hand.len() >= cost.discard_at_random as usize && discards_payable(cx, &asker, &hand, &cost.discard) };
-                (available && !(step.has_random_element() && has_nonrandom)).then_some(i)
-            }
             SpellPayment::Variable { cost, amount, .. } => {
                 let variable = cost.variable.expect("variable component");
                 let candidates: Vec<ObjectId> = match variable {
@@ -1198,12 +1189,6 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                     let n = announced.chosen.len();
                     CostPaymentChoice { label: format!("Exile {n} card{} from hand — {source_text}", if n == 1 { "" } else { "s" }), objects: announced.chosen.to_vec(), kind: CostPaymentKind::Exile }
                 }
-                SpellPayment::Discard { cost, .. } => {
-                    let action = if cost.discard_hand { "Discard your hand".to_owned() }
-                        else if cost.discard_at_random > 0 { format!("Discard {} card(s) at random", cost.discard_at_random) }
-                        else { let n = cost.discard.count(); format!("Discard {n} card{}", if n == 1 { "" } else { "s" }) };
-                    CostPaymentChoice { label: format!("{action} — {source_text}"), objects: Vec::new(), kind: CostPaymentKind::Discard }
-                },
                 SpellPayment::Variable { cost, amount, .. } => {
                     let variable = cost.variable.expect("variable component");
                     let (action, kind) = match variable {
@@ -1238,7 +1223,7 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                     let (words, objects) = if !chosen.is_empty() {
                         let names = chosen.iter().map(|&id| cx.chars(id).name).collect::<Vec<_>>().join(", ");
                         (format!("{} {names}", part.rule.does.chosen_verb()), chosen.to_vec())
-                    } else if part.rule.does.what == pay::What::Chosen {
+                    } else if !part.rule.does.what.given() {
                         ((part.rule.words)(cx, &paying), Vec::new())
                     } else {
                         ((part.rule.words)(cx, &paying), bans::takes(cx, scope.paid_for(), &paying, part.rule).from)
@@ -1323,22 +1308,6 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                 for object in selected {
                     taken.push(object);
                     scope.record(cx, spell, object, origin, component, part);
-                }
-            }
-            SpellPayment::Discard { origin, component, cost, part, .. } => {
-                // "Discard your hand" discards what the parts still to be carried out leave of it (CR 601.2h: paid after them).
-                let apart: Vec<ObjectId> = if cost.discard_hand { taken.iter().copied().filter(|id| !moving.contains(id)).collect() } else { taken.clone() };
-                let mut discarded = choose_discards_apart(cx, player, spell, &cost, scope.by(), &apart)?;
-                discarded.cards.retain(|id| !moving.contains(id));
-                taken.extend_from_slice(&discarded.cards);
-                if defers {
-                    let wait = wait(cx, &taken, remaining, &Moves::of(cx, &discarded.cards, FOOT_GRAVEYARD));
-                    pay_or_defer(cx, later, Later::Discard { spell, scope, cards: discarded, origin, component, part }, wait)?;
-                } else {
-                    pay_discards(cx, &discarded);
-                    for object in discarded.cards {
-                        scope.record(cx, spell, object, origin, component, part);
-                    }
                 }
             }
             SpellPayment::Variable { origin, component, cost, amount, .. } => {

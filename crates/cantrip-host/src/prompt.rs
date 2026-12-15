@@ -151,7 +151,7 @@ fn cost_view(mana: &ManaCost, parts: &[Cost]) -> OptionCostView {
         for p in cost.parts.iter().filter(|p| p.rule.does.chooses_permanents() && !p.rule.does.tapped) {
             if p.rule.does.chosen_verb() == "Tap" { v.tap_permanents += wire(p.n) } else { v.permanents += wire(p.n) }
         }
-        v.discards += wire(cost.discard.count() + cost.discard_at_random);
+        v.discards += wire(cost.parts.discards());
         v.exile_from_graveyard += wire(cost.exile_from_graveyard);
         v.exile_from_hand += cost.exile_from_hand.map_or(0, |(n, _)| wire(n));
         v.energy += wire(cost.energy);

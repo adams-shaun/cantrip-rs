@@ -1,12 +1,15 @@
-//! The parts that take permanents the payer chooses (`What::Chosen`, CR 601.2h, 118.3): "Sacrifice a creature", "Return a land
-//! you control to its owner's hand", "Exile a creature you control", "Tap an untapped creature you control". Each is a rule
+//! The parts that take objects the payer chooses (`What::Chosen`, CR 601.2h, 118.3), or that the core takes for them (the whole
+//! hand, cards at random): permanents - "Sacrifice a creature", "Return a land you control to its owner's hand", "Exile a
+//! creature you control", "Tap an untapped creature you control" - and cards - "Discard a card", "Discard your hand", "Discard a
+//! card at random". Each is a rule
 //! with the number it takes and a filter of what it may take (`PayPart::filter`), asked as the spell or ability whose cost it
 //! is; the cards write the constructors of `cantrip_api::ability` (`sacrifice(1, creature)`, `tap_untapped`, ...), which give
 //! these. What the rules forbid a part to take - a sacrifice a ban reaches, or a resolving spell can't cause - is the core's to
 //! judge, from `does` (`cantrip_rules`' `pay::bans`). Each is chosen as the cost is paid (CR 601.2h), after the mana abilities
 //! (CR 601.2g): one that takes only tapped permanents may take one tapped for mana (`Does::tapped`).
 
-use super::{Act, Does, PayRule, Payment, Take, Zones};
+use super::{Act, Does, PayRule, Payment, Take, What, Zones};
+use crate::select::{Count, Selection};
 use crate::{PermanentAction, Query};
 use cantrip_state::ObjectId;
 
@@ -104,5 +107,65 @@ pub static TAP: PayRule = PayRule {
     },
     pay: |g, p, chosen| Ok(pay_with(g, p, PermanentAction::Tap, chosen)),
     words: |_, p| format!("Tap {}", permanents_words(p.n)),
+    ..PayRule::NOTHING
+};
+
+/// "N card(s)", as the words of a part say how many it takes.
+fn cards_words(n: u32) -> String {
+    format!("{n} card{}", if n == 1 { "" } else { "s" })
+}
+
+/// What a part takes of the payer's hand (`Payment::hand`): exactly its number of the cards that pass its filter, the whole hand
+/// shown with them, together as it says.
+pub fn of_hand(q: &dyn Query, p: &Payment) -> Take {
+    let from = p.hand(q);
+    let mut rule = p.exactly(p.n);
+    if p.filtered() {
+        let eligible: Vec<ObjectId> = from.iter().copied().filter(|&c| p.passes(q, c)).collect();
+        rule.among = (eligible != from).then_some(eligible);
+    }
+    Take { from, rule }
+}
+
+/// Discards `chosen` together (CR 701.9a); those a filtered part took pay an instruction that names a characteristic of them,
+/// so none of them is put into a hidden zone unrevealed (CR 701.9c, `Game::discard_paying`).
+fn discard_them(g: &mut dyn crate::Game, p: &Payment, chosen: &[ObjectId]) -> Result<Option<Vec<ObjectId>>, crate::Suspend> {
+    if !chosen.is_empty() {
+        g.discard_paying(chosen, if p.filtered() { chosen } else { &[] });
+    }
+    Ok(Some(chosen.to_vec()))
+}
+
+/// "Discard N cards", or "Discard N [kind of] cards" with a filter (CR 701.9): that many of the payer's hand, the source apart.
+/// None a resolving spell can't cause them to discard (the core's, from `does`).
+pub static DISCARD: PayRule = PayRule {
+    does: Does::new(Act::Remove, Zones::HAND, Zones::GRAVEYARD).counting().adding(),
+    takes: of_hand,
+    pay: discard_them,
+    words: |_, p| format!("Discard {}", cards_words(p.n)),
+    ..PayRule::NOTHING
+};
+
+/// "Discard N cards at random" (CR 701.9b): that many of the payer's hand, the source apart, which the core takes at random
+/// with nothing asked, after every other part (CR 601.2h).
+pub static DISCARD_AT_RANDOM: PayRule = PayRule {
+    does: Does::new(Act::Remove, Zones::HAND, Zones::GRAVEYARD).counting().adding().at_random(),
+    takes: of_hand,
+    pay: discard_them,
+    words: |_, p| format!("Discard {} at random", cards_words(p.n)),
+    ..PayRule::NOTHING
+};
+
+/// "Discard your hand" (CR 701.9): every card of it, the source apart, with nothing asked; paid with an empty hand. Not while a
+/// card of it can't be discarded for it (CR 118.3: a resolving spell that can't cause its payer to discard).
+pub static DISCARD_HAND: PayRule = PayRule {
+    does: Does { what: What::All, ..Does::new(Act::Remove, Zones::HAND, Zones::GRAVEYARD) },
+    takes: |q, p| {
+        let from = p.hand(q);
+        let rule = Selection::new(Count::Exactly(from.len() as u32));
+        Take { from, rule }
+    },
+    pay: discard_them,
+    words: |_, _| "Discard your hand".into(),
     ..PayRule::NOTHING
 };

@@ -43,7 +43,7 @@ fn unless_sacrifice(g: &mut dyn Rules, item: &StackItem) -> Result<(), Suspend> 
 }
 
 fn unless_discard(g: &mut dyn Rules, item: &StackItem) -> Result<(), Suspend> {
-    unless_each_opponent_pays(g, item, Cost { discard: Discards::one(1, None), ..Cost::NONE })
+    unless_each_opponent_pays(g, item, discard_cards(1))
 }
 
 static TAX: CardDef = CardDef {

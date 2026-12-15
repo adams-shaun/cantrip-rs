@@ -1966,7 +1966,7 @@ pub fn is_nontoken_artifact(q: &dyn Query, id: ObjectId) -> bool {
 }
 
 /// A card chosen to be sacrificed, discarded or tapped as a cost: the filter shapes `Cost::sacrifice` and
-/// `Cost::discard` take. Each is named by what it accepts.
+/// `discard(n, filter)` take. Each is named by what it accepts.
 pub mod filters {
     use cantrip_api::*;
 

@@ -953,7 +953,7 @@ fn is_land(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
 }
 
 /// The additional cost of retrace (CR 702.81a): discard a land card.
-const RETRACE: Cost = Cost { discard: Discards::one(1, Some(is_land)), ..Cost::NONE };
+const RETRACE: Cost = cantrip_api::discard(1, is_land);
 
 /// Whether `player` could cast `card` now as the resolving effect has them (CR 608.2g): it is not a land and every target
 /// it needs has a legal choice for them. `player` is the effect's controller, or the player it names

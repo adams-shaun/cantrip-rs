@@ -34,7 +34,7 @@ pub(crate) struct Taking {
 
 /// Whether the mana ability `def`, its cost `cost` as changed, discards cards, in one of the ways it may be paid.
 pub(crate) fn discards(def: &ActivatedDef, cost: &Cost) -> bool {
-    std::iter::once(cost).chain(def.cost_choice.iter().map(|way| &way.cost)).flat_map(parts_of).any(|p| p.discard_hand || !p.discard.is_none() || p.discard_at_random > 0)
+    std::iter::once(cost).chain(def.cost_choice.iter().map(|way| &way.cost)).flat_map(parts_of).any(|p| p.parts.discards_hand() || p.parts.discards() > 0)
 }
 
 impl Taking {
@@ -345,7 +345,7 @@ fn moves_cards(def: &ActivatedDef) -> bool {
         || std::iter::once(&def.cost)
             .chain(def.cost_choice.iter().map(|way| &way.cost))
             .flat_map(parts_of)
-            .any(|p| p.discard_hand || !p.discard.is_none() || p.discard_at_random > 0 || p.exile_from_hand.is_some() || p.forage)
+            .any(|p| p.parts.takes_from_hand() || p.exile_from_hand.is_some() || p.forage)
 }
 
 /// Whether a static ability of the permanent `id` makes others something (a -1/-0 that ends as it leaves).

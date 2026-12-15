@@ -267,7 +267,7 @@ static OVERLAP_OGRE: CardDef = CardDef {
 /// make hidden information known, which waits for the commit unless it can't (`pay::executor::Later`).
 static DISCARDING_OGRE: CardDef = CardDef {
     name: "Takeback Test Discarding Ogre", cost: mana("{R}"), types: TypeSet::of(&[CardType::Creature]),
-    power: Some(2), toughness: Some(2), additional_cost: Some(Cost { discard: Discards::one(1, None), ..Cost::sacrifice(1, any_creature) }),
+    power: Some(2), toughness: Some(2), additional_cost: Some(discard_cards(1).and(Cost::sacrifice(1, any_creature))),
     optional_cost: Some(OptionalCost::new(Cost::sacrifice(1, giant_creature))),
     labels: &["Without optional cost", "Sacrifice a giant"], ..CardDef::BLANK
 };

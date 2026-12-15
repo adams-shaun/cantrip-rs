@@ -1340,7 +1340,7 @@ fn cast_during_resolution_inner(cx: &mut Cx, card: ObjectId, terms: CastTerms) -
     } else if terms.discard > 0 {
         // CR 118.9: the cards discarded are the cost paid rather than the mana cost, announced with the cast; where the hand
         // has too few, the cast is not made (CR 601.2h).
-        let cost = Cost { discard: Discards::one(u32::from(terms.discard), None), ..Cost::NONE };
+        let cost = cantrip_api::discard_cards(u32::from(terms.discard));
         if !can_pay_other(cx, card, player, &cost) {
             return Ok(false);
         }

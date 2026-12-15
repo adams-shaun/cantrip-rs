@@ -749,106 +749,6 @@ pub type Condition = fn(&dyn Query, &Asker) -> bool;
 /// Whether a permanent may be sacrificed to pay a cost.
 pub type ObjectFilter = fn(&dyn Query, &Asker, ObjectId) -> bool;
 
-/// One discard instruction of a cost (CR 701.9): this many cards from the hand, only cards that pass the filter - a cost
-/// that specifies a characteristic of them ("discard a land card", CR 701.9c) - or any cards without one ("discard a card").
-pub type DiscardPart = (u32, Option<ObjectFilter>);
-
-/// The discards a cost asks (CR 701.9), each instruction with its own filter: retrace's "discard a land card" (CR 702.81a)
-/// and escalate's "discard a card" (CR 702.120a) paid together are a land card and any other card, not two land cards. The
-/// instructions that take any card add up into one; each that names a characteristic is kept apart. A cast merges at most six
-/// sources of cost (its own additional cost, a permission's, an additional cost chosen, an optional cost, escalate's and
-/// the one its targets define), and no printed cost has two discard instructions, so six parts hold every cost play can
-/// make; one more is beyond practical scale (docs/known-issues.md), and leaves the cost unpayable rather than wrong.
-#[derive(Clone, Copy, Debug)]
-pub struct Discards {
-    parts: [Option<DiscardPart>; Discards::PARTS],
-}
-
-/// A card no discard can take: what a cost with more discard instructions than `Discards` holds asks for.
-fn no_card(_: &dyn Query, _: &Asker, _: ObjectId) -> bool {
-    false
-}
-
-impl Discards {
-    pub const PARTS: usize = 6;
-    pub const NONE: Discards = Discards { parts: [None; Discards::PARTS] };
-
-    /// One instruction: "discard `n` cards" (no filter) or "discard `n` [kind] cards".
-    pub const fn one(n: u32, filter: Option<ObjectFilter>) -> Discards {
-        let mut d = Discards::NONE;
-        d.parts[0] = Some((n, filter));
-        d
-    }
-
-    pub const fn is_none(&self) -> bool {
-        let mut i = 0;
-        while i < Discards::PARTS {
-            if self.parts[i].is_some() {
-                return false;
-            }
-            i += 1;
-        }
-        true
-    }
-
-    /// Every instruction, those that name a characteristic first and the one of any cards last: what a payer chooses in
-    /// turn, each from the cards the ones before left.
-    pub fn parts(&self) -> impl Iterator<Item = DiscardPart> + '_ {
-        let named = self.parts.iter().flatten().filter(|p| p.1.is_some());
-        named.chain(self.parts.iter().flatten().filter(|p| p.1.is_none())).copied()
-    }
-
-    /// How many cards in all.
-    pub fn count(&self) -> u32 {
-        self.parts.iter().flatten().map(|p| p.0).sum()
-    }
-
-    /// Both together (`Cost::and`): the instructions of any cards add up, the others are kept apart.
-    pub const fn and(self, other: Discards) -> Discards {
-        let mut d = self;
-        let mut i = 0;
-        while i < Discards::PARTS {
-            if let Some(part) = other.parts[i] {
-                d = d.with(part);
-            }
-            i += 1;
-        }
-        d
-    }
-
-    const fn with(mut self, part: DiscardPart) -> Discards {
-        let mut i = 0;
-        while i < Discards::PARTS {
-            match self.parts[i] {
-                Some((n, None)) if part.1.is_none() => {
-                    self.parts[i] = Some((n + part.0, None));
-                    return self;
-                }
-                None => {
-                    self.parts[i] = Some(part);
-                    return self;
-                }
-                _ => {}
-            }
-            i += 1;
-        }
-        // More instructions than a cost holds (beyond practical scale, above): a discard no hand can pay.
-        self.parts[Discards::PARTS - 1] = Some((u8::MAX as u32, Some(no_card)));
-        self
-    }
-
-    /// Each instruction `n` times over (`Cost::times`); none for 0.
-    pub fn times(self, n: u32) -> Discards {
-        if n == 0 {
-            return Discards::NONE;
-        }
-        let mut d = self;
-        for part in d.parts.iter_mut().flatten() {
-            part.0 *= n;
-        }
-        d
-    }
-}
 
 /// Who is doing something with what: the source and the player controlling it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1048,13 +948,6 @@ pub struct Cost {
     /// of one (`CountersAmong`). Which counters, from which permanents, is chosen as the cost is chosen (CR 601.2h), and
     /// they are removed as it is paid. Payable only while there are that many such counters among them.
     pub remove_counters_among: Option<CountersAmong>,
-    /// Discard cards from your hand (CR 701.9), chosen as the cost is chosen: each instruction any cards ("discard a card"),
-    /// or only cards that pass its filter ("discard a creature card"), a cost that specifies a characteristic of the cards
-    /// discarded (CR 701.9c, `ZoneChange::pays_characteristic`).
-    pub discard: Discards,
-    /// Discard this many cards at random (CR 601.2h, 701.9b), after every nonrandom cost. Exact, never "as many as possible".
-    /// Coral Helm, Draconian Cylix and Stormbind use one. Chosen by the core's journalled random-choice authority.
-    pub discard_at_random: u32,
     /// Pay X life, X announced with the spell (CR 118.8, 601.2b): Toxic Deluge, Vicious Rivalry.
     pub pay_x_life: bool,
     /// Exile this many cards from your graveyard, other than the source (CR 702.138a escape, and "exile three cards
@@ -1085,8 +978,6 @@ pub struct Cost {
     pub reveal_secret_type: bool,
     /// A part of the cost whose size the payer decides (CR 601.2b, 601.2h).
     pub variable: Option<VariableCost>,
-    /// Discard your hand (CR 701.9): every card in it, with no choice to make and payable with an empty hand.
-    pub discard_hand: bool,
     /// Its parts that are rules of their own (`cantrip_api::pay`): each kind of cost is to become one
     /// (docs/payment-design.md).
     pub parts: crate::pay::PayParts,
@@ -1487,8 +1378,6 @@ impl Cost {
             life,
             energy,
             remove_counters_among,
-            discard,
-            discard_at_random,
             pay_x_life,
             exile_from_graveyard,
             exile_from_graveyard_of,
@@ -1498,7 +1387,6 @@ impl Cost {
             exile_from_hand_for_less,
             reveal_secret_type,
             variable,
-            discard_hand,
             parts,
             behold,
             behold_exile,
@@ -1515,8 +1403,6 @@ impl Cost {
             && life == 0
             && energy == 0
             && remove_counters_among.is_none()
-            && discard.is_none()
-            && discard_at_random == 0
             && !pay_x_life
             && exile_from_graveyard == 0
             && exile_from_graveyard_of.is_none()
@@ -1526,7 +1412,6 @@ impl Cost {
             && exile_from_hand_for_less.is_none()
             && !reveal_secret_type
             && variable.is_none()
-            && !discard_hand
             && parts.is_at_most_source_tap()
             && behold.is_none()
             && !behold_exile
@@ -1557,8 +1442,6 @@ impl Cost {
         c.exile_from_hand = self.exile_from_hand.map(|(k, f)| (k * n, f)).filter(|_| n > 0);
         // A part given its object is paid once; one of objects chosen takes `n` times as many (`PayParts::times`).
         c.parts = self.parts.times(n);
-        c.discard = self.discard.times(n);
-        c.discard_at_random = self.discard_at_random * n;
         Some(c)
     }
 
@@ -1575,7 +1458,14 @@ impl Cost {
             // filter remains in components and is scheduled separately; a second must not be merged into it.
             if whole.choose.is_some() { part.choose = None; }
             part.components = &[];
+            // So are the parts that are rules of their own: where the components have more between them than a cost holds
+            // (`PayParts::MOST`), the whole keeps those it has, and each component is still paid in full.
+            let joined = whole.parts.try_and(part.parts);
+            part.parts = crate::pay::PayParts::NONE;
             whole = whole.and(part);
+            if let Some(joined) = joined {
+                whole.parts = joined;
+            }
             i += 1;
         }
         whole.components = components;
@@ -1622,14 +1512,11 @@ impl Cost {
         if c.exile_from_hand_for_less.is_none() {
             c.exile_from_hand_for_less = other.exile_from_hand_for_less;
         }
-        c.discard = self.discard.and(other.discard);
-        c.discard_at_random = self.discard_at_random + other.discard_at_random;
         c.forage |= other.forage;
         c.reveal_secret_type |= other.reveal_secret_type;
         if c.variable.is_none() {
             c.variable = other.variable;
         }
-        c.discard_hand |= other.discard_hand;
         c.parts = self.parts.and(other.parts);
         // Two beholds add only when they ask for the same quality (CR 701.4a): one filter can't stand for two.
         c.behold = match (self.behold, other.behold) {
@@ -1663,8 +1550,6 @@ impl Cost {
             life: 0,
             energy: 0,
             remove_counters_among: None,
-            discard: Discards::NONE,
-            discard_at_random: 0,
             pay_x_life: false,
             exile_from_graveyard: 0,
             exile_from_graveyard_of: None,
@@ -1675,7 +1560,6 @@ impl Cost {
 
             reveal_secret_type: false,
             variable: None,
-            discard_hand: false,
             parts: crate::pay::PayParts::NONE,
             behold: None,
             behold_exile: false,

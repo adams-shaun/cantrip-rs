@@ -7,7 +7,7 @@ use crate::{counters, Cx, ops, R, static_rules, Stop};
 use crate::cast::cost::{change_any, cost_change_sources};
 use crate::layers::live;
 use crate::pay::bans::{may_pay_life, may_sacrifice_for};
-use crate::pay::offer::{assign_parts, cards_represented, mana_feed};
+use crate::pay::offer::{cards_represented, mana_feed, slots_filled};
 
 /// The atomic cost components, in declaration order.
 pub(crate) fn atomic_costs<'a>(cost: &'a Cost, out: &mut Vec<&'a Cost>) {
@@ -115,8 +115,11 @@ pub(super) fn choose_materials(cx: &mut Cx, player: PlayerId, source: ObjectId, 
                 .copied()
                 .filter(|&c| {
                     !chosen.contains(&c) && (part.filter)(cx, &asker, c) && {
-                        let mut used: Vec<ObjectId> = chosen.iter().copied().chain(std::iter::once(c)).collect();
-                        assign_parts(cx, &asker, &m.parts[i + 1..], &cards, &mut used)
+                        // Each later part a slot of what is left once `c` is taken (`slots_filled`).
+                        let later: Vec<Vec<ObjectId>> = m.parts[i + 1..].iter()
+                            .map(|p| cards.iter().copied().filter(|&d| d != c && !chosen.contains(&d) && (p.filter)(cx, &asker, d)).collect())
+                            .collect();
+                        slots_filled(&later.iter().map(Vec::as_slice).collect::<Vec<_>>())
                     }
                 })
                 .collect();
@@ -357,102 +360,12 @@ pub(super) fn secret_type_of(cx: &Cx, source: ObjectId, by: Option<Linked>) -> O
     cx.s().secret_subtype(by.unwrap_or_else(|| cx.text_linked(source)))
 }
 
-/// Whether `hand` holds the cards `discards` asks, each card paying one instruction (CR 601.2h): a matching of the
-/// instructions' cards to cards that pass their filters (Kuhn's augmenting paths), so a Dryad Arbor pays either a "land
-/// card" or a "creature card" but not both. A card entering at the same time as the permanent whose entering asks for the
-/// discard (Mox Diamond) pays none (CR 614.13a, `ops::moves_already`).
-pub(super) fn discards_payable(cx: &Cx, asker: &Asker, hand: &[ObjectId], discards: &Discards) -> bool {
-    let instructions: Vec<_> = discards.parts().collect();
-    discard_instructions_payable(cx, asker, hand, &instructions)
-}
-
-pub(super) fn discard_instructions_payable(cx: &Cx, asker: &Asker, hand: &[ObjectId], instructions: &[DiscardPart]) -> bool {
-    let total: usize = instructions.iter().map(|&(count, _)| count as usize).sum();
-    if total > hand.len() {
-        return false;
-    }
-    // One slot for each card an instruction takes, and the cards of the hand each may take.
-    let slots: Vec<Vec<usize>> = instructions
-        .iter().copied()
-        .flat_map(|(n, filter)| {
-            let fits: Vec<usize> = (0..hand.len()).filter(|&i| !crate::ops::moves_already(cx, hand[i]) && filter.is_none_or(|f| f(cx, asker, hand[i]))).collect();
-            std::iter::repeat_n(fits, n as usize)
-        })
-        .collect();
-    fn augment(slot: usize, slots: &[Vec<usize>], taken_by: &mut [Option<usize>], seen: &mut [bool]) -> bool {
-        for &card in &slots[slot] {
-            if seen[card] {
-                continue;
-            }
-            seen[card] = true;
-            if taken_by[card].is_none_or(|other| augment(other, slots, taken_by, seen)) {
-                taken_by[card] = Some(slot);
-                return true;
-            }
-        }
-        false
-    }
-    let mut taken_by = vec![None; hand.len()];
-    (0..slots.len()).all(|slot| augment(slot, &slots, &mut taken_by, &mut vec![false; hand.len()]))
-}
-
 /// The cards a cost discards: all of them, and those among them that pay an instruction naming a characteristic of the card
 /// ("discard a land card", CR 701.9c).
 #[derive(Default)]
 pub(crate) struct Discarding {
     pub(super) cards: Vec<ObjectId>,
     paying: Vec<ObjectId>,
-}
-
-/// Chooses the cards a cost discards (CR 601.2h), always asked, even when the choice is forced: one question for each of
-/// its instructions (`Discards::parts`), those that name a characteristic first, each from the cards the ones before left
-/// (retrace's land card, then escalate's card), and none of `taken`, what the payment's other parts paid with (CR 118.3). A choice
-/// that leaves a later instruction too few cards can't pay the cost, and is taken back (CR 601.2h, 734.1).
-pub(crate) fn choose_discards_apart(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, by: Option<Linked>, taken: &[ObjectId]) -> R<Discarding> {
-    if !cost.components.is_empty() {
-        let mut parts = Vec::new();
-        atomic_costs(cost, &mut parts);
-        let mut out = Discarding::default();
-        for part in parts {
-            let used: Vec<ObjectId> = taken.iter().chain(&out.cards).copied().collect();
-            let chosen = choose_discards_apart(cx, player, source, part, by, &used)?;
-            out.cards.extend(chosen.cards);
-            out.paying.extend(chosen.paying);
-        }
-        return Ok(out);
-    }
-    // "Discard your hand" (CR 701.9) chooses nothing: every card in it, the source (on the stack by now) not among them.
-    if cost.discard_hand {
-        if cx.s().zone(Zone::hand(player)).iter().any(|id| taken.contains(id)) { return Err(Stop::Cancel); }
-        return Ok(Discarding { cards: cx.s().zone(Zone::hand(player)).iter().copied().filter(|&c| c != source).collect(), paying: Vec::new() });
-    }
-    let asker = Asker { instance: None, source, controller: player, by, spell: false };
-    // None that moves with the permanent whose entering asks this (CR 614.13a).
-    let hand: Vec<ObjectId> = cx.s().zone(Zone::hand(player)).iter().copied().filter(|&c| !crate::ops::moves_already(cx, c)).collect();
-    let mut out = Discarding::default();
-    for (n, filter) in cost.discard.parts() {
-        let eligible: Vec<ObjectId> =
-            hand.iter().copied().filter(|&c| c != source && !taken.contains(&c) && !out.cards.contains(&c) && filter.is_none_or(|f| f(cx, &asker, c))).collect();
-        if eligible.len() < n as usize {
-            return Err(Stop::Cancel);
-        }
-        let ask = RequestKind::choose_cards(source, Purpose::Discard, hand.clone(), eligible, n, false, "");
-        let Answer::Cards(cards) = cx.ask_core(player, ask, true)? else { return Err(Stop::Cancel) };
-        if filter.is_some() {
-            out.paying.extend_from_slice(&cards);
-        }
-        out.cards.extend(cards);
-    }
-    if cost.discard_at_random > 0 {
-        let mut eligible: Vec<ObjectId> = hand.iter().copied().filter(|&c| c != source && !taken.contains(&c) && !out.cards.contains(&c)).collect();
-        let n = cost.discard_at_random as usize;
-        if eligible.len() < n { return Err(Stop::Cancel); }
-        if n < eligible.len() {
-            for i in 0..n { let at = i + Game::choose_at_random(cx, eligible.len() - i); eligible.swap(i, at); }
-        }
-        out.cards.extend(eligible.into_iter().take(n));
-    }
-    Ok(out)
 }
 
 /// Chooses the cards a cost exiles from the hand (CR 601.2h, 118.9), always asked, even when the choice is forced: the

@@ -193,7 +193,7 @@ static ROUTE_SACRIFICE_MATERIAL: CardDef = CardDef { name: "Route Sacrifice Mate
 static ROUTE_RETURN_MATERIAL: CardDef = CardDef { name: "Route Return Material", types: TypeSet::of(&[CardType::Artifact]), ..CardDef::BLANK };
 static ROUTE_COMPOSED_WAY: WayDef = WayDef { text: "Sacrifice a material", cost: Cost::sacrifice(1, route_sacrifice_filter), ..HAND_WAY };
 static ROUTE_COMPOSED_SPELL: CardDef = CardDef { name: "Route Composed Spell", ways: &[ROUTE_COMPOSED_WAY], ..PROBE_SPELL };
-static ROUTE_DISCARD_WAY: WayDef = WayDef { text: "Discard a material", cost: Cost { discard: Discards::one(1, Some(route_sacrifice_filter)), ..Cost::NONE }, ..HAND_WAY };
+static ROUTE_DISCARD_WAY: WayDef = WayDef { text: "Discard a material", cost: discard(1, route_sacrifice_filter), ..HAND_WAY };
 static ROUTE_DISCARD_SPELL: CardDef = CardDef { name: "Route Discard Spell", ways: &[ROUTE_DISCARD_WAY], ..PROBE_SPELL };
 static ROUTE_GRAVEYARD_PERMISSION: CardDef = CardDef {
     name: "Route Graveyard Permission", types: TypeSet::of(&[CardType::Artifact]),
@@ -1808,7 +1808,7 @@ fn alternate_way_discard_can_feed_permission_graveyard_exile() {
     game.run();
     let item = game.state.stack.last().expect("the spell was cast");
     assert_eq!(item.kind, StackKind::Spell);
-    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::CastingWay, 0, CostPart::Discard(0)).collect::<Vec<_>>(), vec![card]);
+    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::CastingWay, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![card]);
     assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::PermissionAdditional, 0, CostPart::GraveyardExile).collect::<Vec<_>>(), vec![discarded]);
 }
 

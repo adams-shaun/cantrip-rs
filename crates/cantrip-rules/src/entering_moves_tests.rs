@@ -107,7 +107,10 @@ fn the_discard_offers_only_the_land_that_stays_in_hand() {
     let staying = put(&mut game, &LAND, Zone::hand(YOU));
     game.state.moving_together.borrow_mut().push(entering);
     let source = put(&mut game, &DIAMOND, Zone::hand(YOU));
-    crate::pay::parts::choose_discards_apart(&mut cx(&mut game), YOU, source, &discard(1, land), None, &[]).map(|_| ()).expect_err("the choice is asked");
+    let cost = discard(1, land);
+    let part = cost.parts.iter().next().expect("a discard");
+    let paying = pay::Payment::of(Asker::new(source, YOU), None, &part, &[]);
+    crate::pay::executor::choose_part(&mut cx(&mut game), None, &paying, &part).map(|_| ()).expect_err("the choice is asked");
     assert_eq!(offered(&game), vec![staying]);
 }
 

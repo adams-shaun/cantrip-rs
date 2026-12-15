@@ -1488,7 +1488,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
                 });
                 // One that discards it puts it into the graveyard, as one that sacrifices a permanent does.
                 let card = &mut cards[i];
-                if !cost.discard.is_none() {
+                if cost.parts.discards() > 0 {
                     if !card.takes.contains(&(unsure::Taken::Discarded, each)) {
                         card.takes.push((unsure::Taken::Discarded, each));
                     }
@@ -2049,7 +2049,7 @@ impl Repeat {
             {
                 Some(Repeat::Tap(*cost, p))
             }
-            (None, None) if !cost.parts.chooses_permanents() && cards_taken(cost) == 1 && Cost { discard: Discards::NONE, exile_from_hand: None, exile_from_graveyard: 0, exile_from_graveyard_of: None, exile_from_a_graveyard: false, ..*cost }.is_at_most_tap() => {
+            (None, None) if !cost.parts.chooses_permanents() && cards_taken(cost) == 1 && Cost { parts: cost.parts.retain(|p| !chooses_a_discard(p)), exile_from_hand: None, exile_from_graveyard: 0, exile_from_graveyard_of: None, exile_from_a_graveyard: false, ..*cost }.is_at_most_tap() => {
                 Some(Repeat::Card(*cost))
             }
             _ => None,
@@ -2059,12 +2059,18 @@ impl Repeat {
 
 /// Whether paying `cost` takes cards of the hand.
 fn takes_from_hand(cost: &Cost) -> bool {
-    parts_of(cost).any(|p| !p.discard.is_none() || p.discard_hand || p.discard_at_random > 0 || p.exile_from_hand.is_some())
+    parts_of(cost).any(|p| p.parts.takes_from_hand() || p.exile_from_hand.is_some())
+}
+
+/// Whether a part discards cards its payer chooses ("Discard a card"): not at random, not the hand, not the source
+/// (`PayParts::chosen_discards`).
+fn chooses_a_discard(p: &pay::PayPart) -> bool {
+    p.rule.does.discards() && p.rule.does.what == pay::What::Chosen
 }
 
 /// How many cards of the hand `cost` has to take.
 pub(crate) fn cards_of_hand(cost: &Cost) -> u32 {
-    parts_of(cost).map(|p| p.discard.count() + p.discard_at_random + p.exile_from_hand.map_or(0, |(n, _)| n)).sum()
+    parts_of(cost).map(|p| p.parts.discards() + p.exile_from_hand.map_or(0, |(n, _)| n)).sum()
 }
 
 /// How many cards are in the player's hand, `skip` left out.
@@ -2082,7 +2088,7 @@ fn moves_unknown_cards(cx: &Cx, player: PlayerId) -> bool {
 
 /// How many cards `cost` takes from the hand and from a graveyard, by the parts of it that say how many.
 fn cards_taken(cost: &Cost) -> u32 {
-    cost.discard.count() + cost.exile_from_hand.map_or(0, |(n, _)| n) + cost.exile_from_graveyard
+    cost.parts.chosen_discards() + cost.exile_from_hand.map_or(0, |(n, _)| n) + cost.exile_from_graveyard
 }
 
 /// The cards that one activation of the mana ability of `source` could take for `cost` (`Repeat::Card`).
@@ -2091,7 +2097,7 @@ fn cards_to_take(cx: &Cx, player: PlayerId, source: ObjectId, cost: &Cost, by: O
         return graveyard_exiles(cx, player, source, cost, by);
     }
     let asker = Asker { instance: None, source, controller: player, by, spell: false };
-    let filter = cost.exile_from_hand.map(|(_, filter)| filter).or_else(|| cost.discard.parts().find_map(|(_, filter)| filter));
+    let filter = cost.exile_from_hand.map(|(_, filter)| filter).or_else(|| cost.parts.iter().find(chooses_a_discard).and_then(|p| p.filter));
     let takes = |id: &ObjectId| !crate::ops::moves_already(cx, *id) && filter.is_none_or(|f| f(cx, &asker, *id));
     cx.s().zone(Zone::hand(player)).iter().copied().filter(takes).collect()
 }

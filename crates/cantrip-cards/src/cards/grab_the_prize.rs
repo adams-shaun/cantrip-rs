@@ -11,7 +11,7 @@ fn draw_two_then_damage_if_the_discarded_card_was_not_a_land(g: &mut dyn Game, i
     g.end_sentence();
     let not_a_land = g
         .history()
-        .spell_cost_objects(item.object, CostOrigin::PrintedAdditional, 0, CostPart::Discard(0))
+        .spell_cost_objects(item.object, CostOrigin::PrintedAdditional, 0, CostPart::Part(0))
         .next()
         .and_then(|discarded| g.obj(discarded).became)
         .is_some_and(|card| !hand::discarded_chars(&*g, card).is_some_and(|chars| chars.is(CardType::Land)));

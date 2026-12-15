@@ -18,10 +18,11 @@ pub enum CostOrigin {
     Imposed(crate::ObjectId),
 }
 
-/// The distinct part within a component that an object paid. A discard index names an instruction in the component's
-/// fixed-slot `Discards`; independently composed `Cost::sequence` components keep their separate `usize` component ids.
+/// The distinct part within a component that an object paid. `Part` names a part that is a rule of its own by its place among
+/// the component's (`cantrip_api::pay::PayParts`); independently composed `Cost::sequence` components keep their separate
+/// `usize` component ids.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum CostPart { Variable, CountersAmong, Blight, GraveyardExile, HandExile, Part(usize), Discard(usize), DiscardHand, Behold, BeholdExile, VariableSourceCounters, CraftSource, CraftMaterial, Convoke, Delve, Improvise, Waterbend, TapForMana, Choose }
+pub enum CostPart { Variable, CountersAmong, Blight, GraveyardExile, HandExile, Part(usize), Behold, BeholdExile, VariableSourceCounters, CraftSource, CraftMaterial, Convoke, Delve, Improvise, Waterbend, TapForMana, Choose }
 
 /// Immutable provenance shared by a recorded cost-object event and history queries.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

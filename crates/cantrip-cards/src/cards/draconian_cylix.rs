@@ -16,10 +16,7 @@ pub static CARD: CardDef = CardDef {
         ability(
                 cost("{2}")
                     .and(TAP)
-                    .and(Cost {
-                        discard_at_random: 1,
-                        ..Cost::NONE
-                    }),
+                    .and(discard_cards_at_random(1)),
                 regenerate_target_creature,
                 "{2}, {T}, Discard a card at random: Regenerate target creature.",
             )

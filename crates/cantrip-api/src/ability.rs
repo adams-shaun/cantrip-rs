@@ -64,8 +64,8 @@ pub const EXILE_GIVER: Cost = part(&crate::pay::given::EXILE_GIVER, 1);
 /// "Tap [the card that gives this ability]" in an ability another permanent gives (CR 201.5a, 701.26a): Fishing Pole's.
 pub const TAP_GIVER: Cost = part(&crate::pay::given::TAP_GIVER, 1);
 
-/// "Discard your hand" (CR 701.9).
-pub const DISCARD_HAND: Cost = Cost { discard_hand: true, ..Cost::NONE };
+/// "Discard your hand" (CR 701.9): a part of its own (`pay::chosen::DISCARD_HAND`).
+pub const DISCARD_HAND: Cost = part(&crate::pay::chosen::DISCARD_HAND, 1);
 
 /// "Remove a counter from this permanent", of any kind: a part of its own (`pay::source::REMOVE_A_COUNTER`).
 pub const REMOVE_A_COUNTER: Cost = part(&crate::pay::source::REMOVE_A_COUNTER, 1);
@@ -117,15 +117,21 @@ pub const fn measured(take: CostTake, measure: CostMeasure, filter: ObjectFilter
     Cost { variable: Some(VariableCost::Measured(MeasuredCost { take, filter, measure })), ..Cost::NONE }
 }
 
-/// "Discard N cards" (CR 701.9): any cards of the hand.
+/// "Discard N cards" (CR 701.9): any cards of the hand (`pay::chosen::DISCARD`).
 pub const fn discard_cards(n: u32) -> Cost {
-    Cost { discard: Discards::one(n, None), ..Cost::NONE }
+    part(&crate::pay::chosen::DISCARD, n)
 }
 
 /// "Discard N [kind of] cards" (CR 701.9): only cards that pass the filter, a cost that specifies a characteristic of them
 /// (CR 701.9c) - a filter that passes every card would still be read as naming one, so "discard N cards" is `discard_cards`.
 pub const fn discard(n: u32, filter: ObjectFilter) -> Cost {
-    Cost { discard: Discards::one(n, Some(filter)), ..Cost::NONE }
+    Cost { parts: crate::pay::PayParts::one_filtered(&crate::pay::chosen::DISCARD, n, filter), ..Cost::NONE }
+}
+
+/// "Discard N cards at random" (CR 701.9b): taken at random as the cost is paid, after every other part (CR 601.2h;
+/// `pay::chosen::DISCARD_AT_RANDOM`).
+pub const fn discard_cards_at_random(n: u32) -> Cost {
+    part(&crate::pay::chosen::DISCARD_AT_RANDOM, n)
 }
 
 /// "Exile N cards that pass the filter from your hand", other than this one (CR 118.9).
@@ -1688,8 +1694,7 @@ pub const fn multikicker(cost: ManaCost) -> Option<Kicker> {
 pub const fn multikicker_cost(cost: Cost) -> Option<Kicker> {
     assert!(
         !cost.reveal_secret_type
-            && !cost.discard_hand
-            && cost.parts.is_empty()
+            && cost.parts.all_counting()
             && cost.variable.is_none()
             && cost.mana.x == 0
     );
@@ -1780,15 +1785,15 @@ mod tests {
     /// 1,200 cards, not a count stopped at a byte.
     #[test]
     fn a_cost_paid_over_counts_every_part_past_a_byte() {
-        let squad = exile_from_graveyard(4).and(Cost { energy: 2, blight: 1, discard_at_random: 1, ..Cost::NONE });
+        let squad = exile_from_graveyard(4).and(Cost { energy: 2, blight: 1, ..Cost::NONE }).and(discard_cards_at_random(1));
         let squad = squad.and(discard_cards(1)).and(exile_from_hand(1, any_card)).and(remove_counters_among(3, any_card));
         let paid = squad.and(life(2)).times(300).expect("no mana to pass a byte");
-        assert_eq!((paid.exile_from_graveyard, paid.energy, paid.blight, paid.discard_at_random, paid.life), (1200, 600, 300, 300, 600));
-        assert_eq!(paid.discard.count(), 300);
+        assert_eq!((paid.exile_from_graveyard, paid.energy, paid.blight, paid.life), (1200, 600, 300, 600));
+        assert_eq!(paid.parts.discards(), 600, "300 at random and 300 chosen");
         assert_eq!(paid.exile_from_hand.map(|(n, _)| n), Some(300));
         assert_eq!(paid.remove_counters_among.map(|r| r.count), Some(900));
         let both = paid.and(paid);
-        assert_eq!((both.exile_from_graveyard, both.energy, both.discard.count()), (2400, 1200, 600), "two such costs add in full");
+        assert_eq!((both.exile_from_graveyard, both.energy, both.parts.discards()), (2400, 1200, 1200), "two such costs add in full");
     }
 
     #[test]

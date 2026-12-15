@@ -10,7 +10,7 @@ const YOU:PlayerId=PlayerId(0);
 static SOURCE:CardDef=CardDef {name:"Random discard cost probe",types:TypeSet::of(&[CardType::Artifact]),..CardDef::BLANK};
 static CARD:CardDef=CardDef {name:"Random discarded card probe",types:TypeSet::of(&[CardType::Creature]),power:Some(1),toughness:Some(1),..CardDef::BLANK};
 static SPECIAL:CardDef=CardDef {name:"Random special-action probe",abilities:&[ability(Cost::sequence(&[
-    Cost {life:2,..Cost::NONE},Cost {discard_at_random:1,..Cost::NONE}]),|_,_|Ok(()),"Pay 2 life, discard a card at random: Do nothing.").special_action()],..SOURCE};
+    Cost {life:2,..Cost::NONE},discard_cards_at_random(1)]),|_,_|Ok(()),"Pay 2 life, discard a card at random: Do nothing.").special_action()],..SOURCE};
 fn board(n:usize)->(RulesGame,ObjectId,Vec<ObjectId>) {
     let cards=Box::leak(Box::new(CardTable::new([&SOURCE,&CARD,&SPECIAL])));
     let mut g=RulesGame::new(cards,&crate::Setup {decks:vec![vec![],vec![]],..Default::default()});
@@ -22,7 +22,7 @@ fn board(n:usize)->(RulesGame,ObjectId,Vec<ObjectId>) {
 fn cx(g:&mut RulesGame)->Cx<'_>{Cx {g,frame:0,cursor:0,mana_source:None,entering:None,lineage:Vec::new(),damage:None,asked_at:None,doer:Some(YOU),producing:None,reached:None}}
 #[test]
 fn random_discard_is_after_life_and_gives_no_card_choice() {
-    let (mut g,source,hand)=board(3);let cost=Cost {life:2,discard_at_random:1,..Cost::NONE};
+    let (mut g,source,hand)=board(3);let cost=Cost {life:2,..Cost::NONE}.and(discard_cards_at_random(1));
     assert!(can_pay_other(&cx(&mut g),source,YOU,&cost));
     pay_resolution_cost(&mut cx(&mut g),YOU,source,&[],&cost,ManaCost::ZERO,0,0,Paying::OTHER,crate::cast::announce::SymbolLifePaid::NONE).unwrap();
     assert_eq!(g.state.player(YOU).life,18);assert_eq!(g.state.zone(Zone::hand(YOU)).len(),2);
@@ -35,7 +35,8 @@ fn random_discard_is_after_life_and_gives_no_card_choice() {
 #[test]
 fn a_random_discard_printed_first_waits_for_the_life_printed_after_it() {
     let (mut g, source, _) = board(3);
-    let cost = Cost::sequence(&[Cost { discard_at_random: 1, ..Cost::NONE }, Cost { life: 2, ..Cost::NONE }]);
+    const COST: Cost = Cost::sequence(&[discard_cards_at_random(1), Cost { life: 2, ..Cost::NONE }]);
+    let cost = COST;
     pay_resolution_cost(&mut cx(&mut g), YOU, source, &[], &cost, ManaCost::ZERO, 0, 0, Paying::OTHER, crate::cast::announce::SymbolLifePaid::NONE).unwrap();
     assert_eq!(g.state.player(YOU).life, 18);
     assert_eq!(g.state.zone(Zone::hand(YOU)).len(), 2);
@@ -45,23 +46,26 @@ fn a_random_discard_printed_first_waits_for_the_life_printed_after_it() {
 }
 #[test]
 fn random_discard_is_exact_without_replacement_and_rolls_back_its_random_choice() {
-    let (mut g,source,_)=board(3);let cost=Cost {discard_at_random:1,..Cost::NONE}.times(2).expect("fits");
+    let (mut g,source,_)=board(3);let cost=discard_cards_at_random(1).times(2).expect("fits");
+    let part=cost.parts.iter().next().expect("one part, its number added");assert_eq!(part.n,2);
+    let choose=|g:&mut RulesGame,source:ObjectId,part:&pay::PayPart|crate::pay::executor::choose_part(&mut cx(g),None,&pay::Payment::of(Asker::new(source,YOU),None,part,&[]),part);
     let mark=g.state.mark();let log=g.log.len();
-    let first=choose_discards_apart(&mut cx(&mut g),YOU,source,&cost,None,&[]).unwrap();
-    assert_eq!(first.cards.len(),2);assert_ne!(first.cards[0],first.cards[1]);
+    let first=choose(&mut g,source,&part).unwrap();
+    assert_eq!(first.len(),2);assert_ne!(first[0],first[1]);
     g.state.rollback(mark);g.log.truncate(log);
-    let again=choose_discards_apart(&mut cx(&mut g),YOU,source,&cost,None,&[]).unwrap();assert_eq!(first.cards,again.cards);
-    let (mut g,source,hand)=board(2);let chosen=choose_discards_apart(&mut cx(&mut g),YOU,source,&cost,None,&[]).unwrap();
-    assert_eq!(chosen.cards,hand);assert!(!g.log.iter().any(|r|matches!(r.event,Event::ChosenAtRandom {..})),"taking the whole hand needs no random draw");
-    let impossible=Cost {discard_at_random:3,..Cost::NONE};assert!(!can_pay_other(&cx(&mut g),source,YOU,&impossible));
-    assert!(choose_discards_apart(&mut cx(&mut g),YOU,source,&impossible,None,&[]).is_err());
+    let again=choose(&mut g,source,&part).unwrap();assert_eq!(first,again);
+    let (mut g,source,hand)=board(2);let chosen=choose(&mut g,source,&part).unwrap();
+    assert_eq!(chosen,hand);assert!(!g.log.iter().any(|r|matches!(r.event,Event::ChosenAtRandom {..})),"taking the whole hand needs no random draw");
+    let impossible=discard_cards_at_random(3);assert!(!can_pay_other(&cx(&mut g),source,YOU,&impossible));
+    let three=impossible.parts.iter().next().unwrap();
+    assert!(choose(&mut g,source,&three).is_err());
 }
 #[test]
 fn random_discard_cannot_feed_an_earlier_nonrandom_graveyard_cost() {
     let (mut g,source,_)=board(2);
-    let cost=Cost {discard_at_random:1,exile_from_graveyard:1,..Cost::NONE};
+    let cost=discard_cards_at_random(1).and(exile_from_graveyard(1));
     assert!(!can_pay_other(&cx(&mut g),source,YOU,&cost),"random payment must be last, so its card cannot fund this exile");
-    let ordinary=Cost {discard:Discards::one(1,None),discard_at_random:0,..cost};
+    let ordinary=discard_cards(1).and(exile_from_graveyard(1));
     assert!(can_pay_other(&cx(&mut g),source,YOU,&ordinary),"a chosen discard may be paid before the exile");
 }
 

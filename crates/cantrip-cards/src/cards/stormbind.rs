@@ -7,10 +7,7 @@ pub static CARD: CardDef = CardDef {
     abilities: &[
         ability(
                 cost("{2}")
-                    .and(Cost {
-                        discard_at_random: 1,
-                        ..Cost::NONE
-                    }),
+                    .and(discard_cards_at_random(1)),
                 effects::damage_first_target::<2>,
                 "{2}, Discard a card at random: This enchantment deals 2 damage to any target.",
             )

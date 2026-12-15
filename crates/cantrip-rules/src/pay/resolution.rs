@@ -465,9 +465,8 @@ fn resolution_rest_payable(cx: &Cx, payer: PlayerId, source: ObjectId, with: &[O
     // A discard the resolving spell or ability can't cause the payer to make can't pay (CR 101.2, 118.3; Tamiyo, Collector of
     // Tales's ruling), as a sacrifice can't (`may_sacrifice_for`). Discarding an empty hand discards nothing.
     let discards = cost.discards_self()
-        || !cost.discard.is_none()
-        || cost.discard_at_random > 0
-        || (cost.discard_hand && !cx.s().zone(Zone::hand(payer)).is_empty())
+        || cost.parts.discards() > 0
+        || (cost.parts.discards_hand() && !cx.s().zone(Zone::hand(payer)).is_empty())
         || matches!(cost.variable, Some(VariableCost::DiscardOneOrMore(_)));
     if discards && !resolution_may_cause(cx, payer, CauseKind::Discard) {
         return false;
