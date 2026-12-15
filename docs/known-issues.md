@@ -113,8 +113,24 @@ own judgement is pri-3: the engine is right, and the bot only plays less well.
 | [KI-185](#ki-185-the-order-of-two-replacements-of-a-mill-is-asked-without-saying-what-is-replaced) | The order of two replacements of a mill is asked without saying what is replaced | Pri-2 | Open |
 | [KI-188](#ki-188-the-prompt-that-orders-triggers-and-the-summarys-waiting-effects-show-an-abilitys-printed-words) | The prompt that orders triggers, and the summary's waiting effects, show an ability's printed words | Pri-2 | Open |
 | [KI-189](#ki-189-a-cast-that-must-be-made-counts-at-most-40-boards-and-mana-that-cant-be-told) | A cast that must be made counts at most 40 boards, and mana that can't be told without a bound | Pri-3 | Won't fix: beyond practical scale |
+| [KI-190](#ki-190-a-bestowed-aura-with-32-abilities-already-gets-no-enchant-creature) | A bestowed Aura with 32 abilities already gets no "enchant creature" | Pri-3 | Won't fix: beyond practical scale |
 
 ## Issues
+
+### KI-190: A bestowed Aura with 32 abilities already gets no "enchant creature"
+
+| Priority | Status | Area | Found |
+| --- | --- | --- | --- |
+| Pri-3 | Won't fix: beyond practical scale | engine (`crates/cantrip-rules/src/layers.rs`, `GKind::Bestow`) | 2026-12-14, review of #4236 |
+
+**Notes.** Bestow's effect gives the permanent "enchant creature" in layer 6 (CR 702.103b), and an object holds at most
+32 abilities, after which it is granted no more (CLAUDE.md, "Scale"). Before bestow's entry only the card's own abilities
+(Springheart Nantuko has one, Detective's Phoenix none) and grants older than the Aura's timestamp fill the slots, one
+each: about 31 permanents granting a non-keyword ability to it, in play at once under one Aura. Past that the Aura has no
+enchant ability, so nothing restricts what it is attached to. No implemented card grants a non-keyword ability to a
+noncreature permanent by a resolved effect, so play cannot reach it.
+
+**Scenarios.** None: no game reaches it.
 
 ### KI-188: The prompt that orders triggers, and the summary's waiting effects, show an ability's printed words
 
