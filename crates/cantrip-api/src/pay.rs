@@ -329,6 +329,9 @@ pub struct PayRule {
     /// of that type"): the creature types it may be announced with, as the board stands. The core asks which, and `takes` reads
     /// the answer (`Payment::announced`); the spell or ability keeps it (`StackItem::announce_type`).
     pub announces: Option<fn(&dyn Query, &Payment) -> Vec<Subtype>>,
+    /// What X counts where it is its number, for the player as X is announced (`RequestKind::PayCosts::governs`): blight X's
+    /// "-1/-1 counters". Empty where the announcement says it otherwise (X life, `x_paid_in_life`).
+    pub governs: &'static str,
 }
 
 impl PayRule {
@@ -343,6 +346,7 @@ impl PayRule {
         banned_as: None,
         told: None,
         announces: None,
+        governs: "",
     };
 }
 

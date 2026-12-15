@@ -1046,10 +1046,6 @@ pub enum VariableCost {
     /// announced as the ability is activated, up to the counters there are, and is the ability's X (`StackItem::x`), which
     /// its effect reads as "that many" (CR 107.3). The Astonishing Ant-Man.
     RemoveAnyNumberOfCounters(CounterKind),
-    /// Blight X (CR 701.68a), X announced with the spell though its mana cost has no {X} (CR 107.3a, 601.2b), "X can't be greater
-    /// than the greatest toughness among creatures you control": Soul Immolation. X is the spell's X (CR 107.3i, its `x`), the
-    /// -1/-1 counters it puts on the one creature chosen as the cost is chosen (`pay::chosen::BLIGHT` is "blight N" of a fixed N).
-    BlightX,
     /// An activated ability's "Tap X untapped [permanents] you control" (CR 118.3, 602.2b): X is announced as the ability is
     /// activated (CR 107.3a, 601.2b), up to the permanents there are that could pay it, and is the ability's X
     /// (`StackItem::x`, one value for every X of it, CR 107.3i: Necron Overlord's {X} too). The permanents are then chosen and
@@ -1120,7 +1116,6 @@ impl VariableCost {
         match self {
             VariableCost::SacrificeWithPowerX(_) => "the least power of the creature you sacrifice",
             VariableCost::RemoveAnyNumberOfCounters(_) => "the number of counters you remove",
-            VariableCost::BlightX => "the number of -1/-1 counters you put on a creature you control",
             VariableCost::TapX(_) => "the number of permanents you tap",
             VariableCost::SacrificeX(_) | VariableCost::SacrificeOneOrMore(_) => "the number of permanents you sacrifice",
             VariableCost::Measured(m) => match m.measure {

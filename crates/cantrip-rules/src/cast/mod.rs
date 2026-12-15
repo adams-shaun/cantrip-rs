@@ -36,7 +36,7 @@ use crate::pay::offer::{
     variable_most,
 };
 use crate::pay::parts::{
-    announce_hand_exiles, blight_x_most, choose_permanents, choose_reducer, hand_exiles_for_less, payable_life_for, reduction_of,
+    announce_hand_exiles, choose_permanents, choose_reducer, hand_exiles_for_less, payable_life_for, reduction_of,
 };
 use crate::pay::window::{activate_mana, mana_activation_window, mana_options_while_paying};
 use crate::permissions::{
@@ -441,7 +441,10 @@ pub(crate) fn cast(
         (None, Some(x)) => x,
         (None, None) => way_x,
     } + extra.waterbend.x;
-    let sacrifices_x = matches!(extra.variable, Some(VariableCost::SacrificeX(_) | VariableCost::SacrificeAnyNumber { .. } | VariableCost::SacrificeWithPowerX(_) | VariableCost::BlightX));
+    let sacrifices_x = matches!(extra.variable, Some(VariableCost::SacrificeX(_) | VariableCost::SacrificeAnyNumber { .. } | VariableCost::SacrificeWithPowerX(_)));
+    // A part with X as its number other than life's (blight X: Soul Immolation) announces X with the spell though its mana
+    // cost has none (CR 107.3a, 601.2b), as far as its text allows (`x_rule`).
+    let parts_x = extra.parts.iter().any(|p| p.x) && !extra.pays_x_life();
     // "This spell costs {1} less to cast for each permanent sacrificed this way": generic mana off for each one announced.
     let less_each = match extra.variable {
         Some(VariableCost::SacrificeAnyNumber { less_each, .. }) => less_each,
@@ -468,7 +471,7 @@ pub(crate) fn cast(
     if !crate::x_rules::defines(def.x_rule) && x_only_zero(def.x_cant_be_zero, def.cost.x, x_symbols) {
         return Err(Stop::Cancel);
     }
-    if x_symbols > 0 || def.kicker.is_some() || extra.pays_x_life() || sacrifices_x || crate::x_rules::defines(def.x_rule) {
+    if x_symbols > 0 || def.kicker.is_some() || extra.pays_x_life() || sacrifices_x || parts_x || crate::x_rules::defines(def.x_rule) {
         // "Spend only black mana on X" (CR 107.3, 601.2h): the X announced, its mana cost's or its kicker's, is generic mana
         // only that mana may pay (`ManaCost::plus_x`).
         cost.mana = cost.mana.with_x_mana(spell_x_mana(cx, spell, def));
@@ -481,9 +484,10 @@ pub(crate) fn cast(
             // A power read as the cost is paid (CR 601.2h), after the mana abilities that may change it (CR 601.2g): X up
             // to the most a power can be, the payment refusing one nothing has.
             i32::MAX as u32
-        } else if matches!(extra.variable, Some(VariableCost::BlightX)) {
-            // The greatest toughness among the creatures you control (Soul Immolation), judged as X is announced (CR 601.2b).
-            blight_x_most(cx, player)
+        } else if parts_x {
+            // A part's X has no bound of its own ("blight X" puts as many counters as X is, CR 701.68a): what its text says
+            // (`x_rule`, below), the payment refusing what can't be paid.
+            i32::MAX as u32
         } else if let Some(variable) = extra.variable.filter(|_| sacrifices_x) {
             variable_most(cx, spell, player, variable, Some(CostFor::Spell), None)
         } else if let Some(more) = def.kicker.and_then(|k| k.extra).filter(|_| def.kicker.is_some_and(|k| k.multi)) {
@@ -571,7 +575,8 @@ pub(crate) fn cast(
         });
         let announced = match crate::x_rules::choose(cx, &x_asker, def.x_rule, least, cap, paid.as_ref())? {
             Some(n) => n,
-            None => announce_x(cx, player, spell, base, def.kicker, paid.as_ref(), least, cap, false, less_each, extra.variable.map_or("", |v| v.governs()))?,
+            None => announce_x(cx, player, spell, base, def.kicker, paid.as_ref(), least, cap, false, less_each,
+                extra.variable.map(|v| v.governs()).or_else(|| extra.parts.iter().find(|p| p.x).map(|p| p.rule.governs)).unwrap_or(""))?,
         };
         let n = announced;
         if let Some(k) = def.kicker {

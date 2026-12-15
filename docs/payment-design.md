@@ -512,7 +512,7 @@ tests can be written in parallel beforehand.
      removed from among permanents are `chosen::REMOVE_COUNTERS_AMONG`: it takes all the permanents with counters it may take
      (`What::All`, a goal of N counters) and `pay` asks which counters (`Game::remove_counters_to_pay`); a part that leaves
      what it took where it is is recorded as `pay` answers. "Blight N" is `chosen::BLIGHT`, its question still blight's
-     (`PayRule::told`); blight X stays a step until 4c, its X a variable cost's. Forage's two ways are
+     (`PayRule::told`); blight X is it with X as its number since 4c. Forage's two ways are
      `chosen::FORAGE_BY_EXILING` and `FORAGE_BY_SACRIFICING`, each reporting `Event::Foraged` as it is paid. Behold is
      `chosen::BEHOLD`, `BEHOLD_AND_EXILE` (linked to the spell, CR 607.2q) and `BEHOLD_OF_A_TYPE`, whose creature type is
      announced before anything is taken (`PayRule::announces`, asked as `ChooseSubtype`, read as `Payment::announced`, kept
@@ -541,6 +541,12 @@ tests can be written in parallel beforehand.
      `pay_x_life`, `Bill::x_life` and `SourceText::XLife` are gone. Life now takes a part's place in the cost, so a
      receipt read by place (`CostPart::Part`) counts it, and a cost's ways each hold a life part besides
      (`printed_costs_hold_their_parts`). The host says an X paid in life alone is life (KI-175, its rest open).
+     **Blight X built (2026-12-15):** `chosen::BLIGHT` with X as its number (`blight::cost_x`), paid at the spell's X where
+     the old step was (`Steps::Blight`), a creature chosen at X = 0 too (CR 701.68b); a spell whose additional cost has a part
+     of X announces X (CR 601.2b), as the part's `PayRule::governs` words it, with no bound of the part's own. Soul
+     Immolation's "X can't be greater than the greatest toughness among creatures you control" is its `x_rule` (`XRule::AtMost`),
+     no longer the core's (`blight_x_most`). `VariableCost::BlightX`, `SpellPayment::Blight`, `CostPart::Blight`,
+     `choose_blight`, `pay_blight` and `blight_candidates` are gone. Left for 4c: measured costs (`VariableCost::Measured`).
    - d. What pays for mana or lowers the total: convoke's family, delve, emerge's family.
 
 **5. One list of ways** (`cast/ways.rs`, its readers). Any time after 1, beside 2-4: they meet

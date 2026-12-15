@@ -12,12 +12,12 @@ use crate::pay::bans;
 use crate::pay::mana::{commit_mana_helpers, Helpers, pay_mana_used, Paying};
 use crate::pay::offer::slots_filled;
 use crate::pay::parts::{
-    add_revealed_to_item, ask_cards, atomic_costs, blight_candidates,
-    can_pay_life_for, choose_blight, choose_candidates,
+    add_revealed_to_item, ask_cards, atomic_costs,
+    can_pay_life_for, choose_candidates,
     choose_object,
     choose_variable_by, confirm_hand_exiles, Discarding,
     hand_exiles_for_less, life_paid, life_restricted, mana_values, measured_label,
-    measured_reaches, part_count, pay_blight, pay_discards,
+    measured_reaches, part_count, pay_discards,
     pay_exiles, power_at_least, secret_type_of, tap_x_candidates, types_among, variable_candidates,
 };
 use crate::pay::window::{mana_activation_window, sacrificed_names};
@@ -139,8 +139,6 @@ fn reserved_by_others(remaining: &[SpellPayment<'_>], except: usize) -> Vec<Obje
 enum SpellPayment<'a> {
     Life { amount: u32, source_text: SourceText },
     Energy { amount: u32, source_text: SourceText },
-    /// Blight X (`VariableCost::BlightX`), X -1/-1 counters on one creature; "blight N" is a part (`pay::chosen::BLIGHT`).
-    Blight { origin: CostOrigin, component: usize, count: u32, source_text: SourceText },
     /// The cards of the hand announced to pay less (`Cost::exile_from_hand_for_less`).
     HandForLess { origin: CostOrigin, cost: ExileFromHandForLess, announced: HandAnnounced<'a>, source_text: SourceText },
     Variable { origin: CostOrigin, component: usize, cost: &'a Cost, amount: u32, source_text: SourceText },
@@ -201,7 +199,6 @@ impl SpellPayment<'_> {
     fn source_text(&self) -> SourceText {
         match self {
             Self::Life { source_text, .. } | Self::Energy { source_text, .. }
-            | Self::Blight { source_text, .. }
             | Self::HandForLess { source_text, .. }
             | Self::Variable { source_text, .. }
             | Self::ChooseObject { source_text, .. } | Self::Part { source_text, .. } | Self::SourceCounters { source_text, .. }
@@ -335,10 +332,6 @@ fn append_fixed_payments<'a>(out: &mut Vec<SpellPayment<'a>>, origin: CostOrigin
         push_parts(out, Steps::Energy);
         push_parts(out, Steps::CountersAmong);
         push_parts(out, Steps::Blight);
-        // Blight X still requires a creature when X is zero (CR 701.68a-b).
-        if matches!(part.variable, Some(VariableCost::BlightX)) {
-            out.push(SpellPayment::Blight { origin, component, count: x, source_text: source_text });
-        }
         push_parts(out, Steps::GraveyardExiles);
         push_parts(out, Steps::HandExiles);
         push_parts(out, Steps::Discards);
@@ -356,7 +349,7 @@ fn append_fixed_payments<'a>(out: &mut Vec<SpellPayment<'a>>, origin: CostOrigin
                 VariableCost::TapX(_) => amount > 0,
                 // Taking none for X = 0 is no payment where X is a count; a mana value or a total of X takes one at least.
                 VariableCost::Measured(m) => m.measure != CostMeasure::Count || amount > 0,
-                VariableCost::BlightX | VariableCost::RemoveAnyNumberOfCounters(_) => false,
+                VariableCost::RemoveAnyNumberOfCounters(_) => false,
                 _ => true,
             };
             if nonempty { out.push(SpellPayment::Variable { origin, component, cost: part, amount, source_text: source_text }); }
@@ -473,7 +466,6 @@ fn footprint(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, ta
         // that takes their source away first (K'rrik sacrificed for a spell's additional cost) leaves them to be paid with
         // mana, so the order is the payer's. So is it where something stops the life being paid now (`life_footprint`).
         SpellPayment::Mana { by_life: true } => life_footprint(cx, player, scope.paid_for(), static_rules::symbol_life_sources(cx, player)),
-        SpellPayment::Blight { .. } => Footprint::of(blight_candidates(cx, player), FOOT_BATTLEFIELD, 0, Act::Counters),
         SpellPayment::HandForLess { .. } => Footprint::of(hand(), FOOT_HAND, 0, Act::Removes),
         SpellPayment::Variable { cost, .. } => match cost.variable {
             Some(VariableCost::TapX(filter)) => Footprint::of(tap_x_candidates(cx, spell, player, filter, cost.taps(), scope.by()), FOOT_BATTLEFIELD, 0, Act::Tap),
@@ -481,7 +473,6 @@ fn footprint(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, ta
             Some(VariableCost::DiscardOneOrMore(_) | VariableCost::Measured(MeasuredCost { take: CostTake::Discard, .. })) => Footprint::of(hand(), FOOT_HAND, FOOT_GRAVEYARD, Act::Removes),
             Some(variable @ VariableCost::Measured(MeasuredCost { take: CostTake::ExileFromGraveyard, .. })) => Footprint::of(variable_candidates(cx, spell, player, variable, scope.paid_for(), scope.by()), FOOT_GRAVEYARD, 0, Act::Removes),
             Some(variable @ VariableCost::Measured(MeasuredCost { take: CostTake::ExilePermanents, .. })) => Footprint::of(variable_candidates(cx, spell, player, variable, scope.paid_for(), scope.by()), FOOT_BATTLEFIELD, 0, Act::Removes),
-            Some(VariableCost::BlightX) => Footprint::of(blight_candidates(cx, player), FOOT_BATTLEFIELD, 0, Act::Counters),
             Some(variable) => Footprint::of(variable_candidates(cx, spell, player, variable, scope.paid_for(), scope.by()), FOOT_BATTLEFIELD, FOOT_GRAVEYARD, Act::Removes),
             None => Footprint::NONE,
         },
@@ -1129,7 +1120,6 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
             match step {
             SpellPayment::Life { amount, .. } => can_pay_life_for(cx, player, *amount, scope.paid_for()).then_some(i),
             SpellPayment::Energy { amount, .. } => (cx.s().player(player).energy() >= *amount).then_some(i),
-            SpellPayment::Blight { .. } => (!blight_candidates(cx, player).is_empty()).then_some(i),
             SpellPayment::HandForLess { cost, announced, .. } => {
                 let have = hand_exiles_for_less(cx, spell, player, *cost, None).into_iter().filter(|id| !is_taken(id)).count();
                 (have >= announced.chosen.len()).then_some(i)
@@ -1200,7 +1190,6 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
             let choices = eligible.iter().map(|&i| { let (spell, scope) = remaining[i].context(spell, scope); let name = cx.chars(spell).name; let source_text = source_label(cx, scope, permission, name, remaining[i].source_text()); match &remaining[i] {
                 SpellPayment::Life { amount, .. } => CostPaymentChoice { label: format!("Pay {amount} life — {source_text}"), objects: Vec::new(), kind: CostPaymentKind::Life },
                 SpellPayment::Energy { amount, .. } => CostPaymentChoice { label: format!("Pay {amount} energy — {source_text}"), objects: Vec::new(), kind: CostPaymentKind::Energy },
-                SpellPayment::Blight { count, .. } => CostPaymentChoice { label: format!("Blight {count} — {source_text}"), objects: Vec::new(), kind: CostPaymentKind::Counters },
                 SpellPayment::HandForLess { announced, .. } => {
                     let n = announced.chosen.len();
                     CostPaymentChoice { label: format!("Exile {n} card{} from hand — {source_text}", if n == 1 { "" } else { "s" }), objects: announced.chosen.to_vec(), kind: CostPaymentKind::Exile }
@@ -1279,11 +1268,6 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
             }
             SpellPayment::Life { amount, .. } => { ops::pay_life(cx, player, life_paid(amount)); }
             SpellPayment::Energy { amount, .. } => { ops::pay_energy(cx, player, amount); }
-            SpellPayment::Blight { origin, component, count, .. } => {
-                let chosen = choose_blight(cx, player, spell)?;
-                pay_blight(cx, player, chosen, count);
-                scope.record(cx, spell, chosen, origin, component, CostPart::Blight);
-            }
             SpellPayment::HandForLess { origin, cost, announced, .. } => {
                 let selected = confirm_hand_exiles(cx, player, spell, cost, announced.chosen, announced.could, &taken)?;
                 taken.extend_from_slice(&selected);

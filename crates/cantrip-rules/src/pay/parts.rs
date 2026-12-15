@@ -3,7 +3,7 @@
 use cantrip_api::*;
 use cantrip_api::pay;
 
-use crate::{counters, Cx, ops, R, static_rules, Stop};
+use crate::{Cx, ops, R, Stop};
 use crate::cast::cost::{change_any, cost_change_sources};
 use crate::layers::live;
 use crate::pay::bans::{may_pay_life, may_sacrifice_for};
@@ -120,36 +120,6 @@ pub(super) fn add_revealed_to_item(cx: &mut Cx, at: usize, revealed: &[ObjectId]
     objects.extend_from_slice(revealed);
     with.members = cx.st().members_push(&objects);
     cx.st().stack_set(at, with);
-}
-
-/// The creatures a cost that blights may put its counters on (CR 701.68a): not one that can't have -1/-1 counters put on it
-/// (CR 101.2, 118.3: Melira, Sylvok Outcast; Solemnity's ruling).
-pub(crate) fn blight_candidates(cx: &Cx, controller: PlayerId) -> Vec<ObjectId> {
-    cx.permanents_of(controller)
-        .into_iter()
-        .filter(|&id| {
-            cx.chars(id).is(CardType::Creature) && !static_rules::counters_banned(cx, cx.cards(), id, controller, CounterKind::MinusOne)
-        })
-        .collect()
-}
-
-/// Chooses the creature a blight X blights (`VariableCost::BlightX`, CR 701.68a, 601.2h), always asked, even when the choice is
-/// forced, and X 0 too (CR 701.68b). "Blight N" is a part (`pay::chosen::BLIGHT`).
-pub(crate) fn choose_blight(cx: &mut Cx, player: PlayerId, source: ObjectId) -> R<ObjectId> {
-    let eligible = blight_candidates(cx, player);
-    if eligible.is_empty() {
-        return Err(Stop::Cancel);
-    }
-    let ask = RequestKind::choose_cards(source, Purpose::Blight, eligible.clone(), eligible, 1, false, "");
-    match cx.ask_core(player, ask, true)? {
-        Answer::Cards(cards) => cards.first().copied().ok_or(Stop::Cancel),
-        _ => Err(Stop::Cancel),
-    }
-}
-
-/// Pays a blight X (CR 701.68a): the X -1/-1 counters go on the creature chosen, put by the player paying (CR 118.3, 122.6a).
-pub(crate) fn pay_blight(cx: &mut Cx, player: PlayerId, creature: ObjectId, x: u32) {
-    counters::put(cx, creature, CounterKind::MinusOne, x as i32, player, counters::How::Cost);
 }
 
 /// The creature type `source` chose in secret as the text `by` (its own, if none) and who chose it, while it is still the
@@ -337,7 +307,6 @@ pub(crate) fn variable_candidates(cx: &Cx, source: ObjectId, player: PlayerId, v
             let asker = Asker { instance: None, source, controller: player, by, spell: false };
             cx.s().zone(Zone::hand(player)).iter().copied().filter(|&c| c != source && filter(cx, &asker, c)).collect()
         }
-        VariableCost::BlightX => blight_candidates(cx, player),
         VariableCost::TapX(filter) => tap_x_candidates(cx, source, player, filter, false, by),
         VariableCost::Measured(measured) => measured_candidates(cx, source, player, measured, paid, by),
     }
@@ -452,20 +421,6 @@ pub(crate) fn tap_x_candidates(cx: &Cx, source: ObjectId, player: PlayerId, filt
     cx.permanents_of(player).into_iter().filter(|&id| !(tap && id == source) && filter(cx, &asker, id)).collect()
 }
 
-/// The most a blight X may be announced as (CR 701.68a, 601.2b): the greatest toughness among the creatures its payer controls,
-/// and 0 with none to put the counters on (CR 701.68b).
-pub(crate) fn blight_x_most(cx: &Cx, player: PlayerId) -> u32 {
-    if blight_candidates(cx, player).is_empty() {
-        return 0;
-    }
-    cx.permanents_of(player)
-        .into_iter()
-        .filter(|&id| cx.chars(id).is(CardType::Creature))
-        .filter_map(|id| cx.chars(id).toughness)
-        .map(|t| t.max(0) as u32)
-        .max()
-        .unwrap_or(0)
-}
 
 /// Whether a permanent's power is `x` or greater ("a creature with power X or greater", CR 702.153a): one with no power
 /// has none to be.
@@ -489,8 +444,6 @@ pub(super) fn variable_payable(cx: &Cx, source: ObjectId, player: PlayerId, vari
     match variable {
         // X may be 0 (CR 107.3a).
         VariableCost::SacrificeX(_) | VariableCost::SacrificeAnyNumber { .. } | VariableCost::RemoveAnyNumberOfCounters(_) | VariableCost::TapX(_) => true,
-        // Blight X, even X = 0, needs a creature you control to put the counters on (CR 701.68b).
-        VariableCost::BlightX => !blight_candidates(cx, player).is_empty(),
         VariableCost::SacrificeOneOrMore(_) | VariableCost::DiscardOneOrMore(_) => !variable_candidates(cx, source, player, variable, paid, None).is_empty(),
         // Its power is read as the cost is paid (CR 601.2h), after the mana abilities of CR 601.2g, which may change it: any
         // permanent that passes the filter may yet pay.
@@ -593,10 +546,9 @@ fn choose_measured(cx: &mut Cx, player: PlayerId, source: ObjectId, measured: Me
 /// `choose_variable`'s sacrifices and exiles.
 fn choose_variable_permanents(cx: &mut Cx, player: PlayerId, source: ObjectId, variable: VariableCost, candidates: Vec<ObjectId>, x: u32) -> R<(Vec<ObjectId>, Vec<ObjectId>)> {
     match variable {
-        // The counters are put by `pay_blight`, on the creature `choose_blight` chose.
         // A tap X cost is a tap cost by the time anything is chosen (`activate`). A discard and a measured cost are chosen by
         // `choose_variable_by` and `choose_measured`.
-        VariableCost::DiscardOneOrMore(_) | VariableCost::RemoveAnyNumberOfCounters(_) | VariableCost::BlightX | VariableCost::TapX(_) | VariableCost::Measured(_) => Ok((Vec::new(), Vec::new())),
+        VariableCost::DiscardOneOrMore(_) | VariableCost::RemoveAnyNumberOfCounters(_) | VariableCost::TapX(_) | VariableCost::Measured(_) => Ok((Vec::new(), Vec::new())),
         VariableCost::SacrificeX(_) | VariableCost::SacrificeAnyNumber { .. } => {
             if x == 0 {
                 return Ok((Vec::new(), Vec::new()));
@@ -814,6 +766,7 @@ pub fn payable_life(cx: &Cx, player: PlayerId) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::counters;
     use crate::cast::ways::tests::{BEAR, cx, ME, table};
     use crate::Game;
 

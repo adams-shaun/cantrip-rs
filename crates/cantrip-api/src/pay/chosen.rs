@@ -279,7 +279,8 @@ pub static REMOVE_COUNTERS_AMONG: PayRule = PayRule {
 /// "Blight N" (CR 701.68a): N -1/-1 counters put on a creature the payer controls, chosen as the cost is paid (CR 601.2h) and put
 /// by the payer (CR 118.3, 122.6a); `cantrip_mechanics::blight::cost` gives it, its kind -1/-1 (`PayPart::kind`), which is what
 /// the core judges a creature by that can't have them put on it (Melira, from `does`). With no creature to choose it can't be
-/// paid (CR 701.68b). Paid over, it puts N each time (`Does::counts`).
+/// paid (CR 701.68b), X = 0 too: blight X is it with X as its number (`cantrip_mechanics::blight::cost_x`, Soul Immolation), a
+/// creature chosen and none put. Paid over, it puts N each time (`Does::counts`).
 pub static BLIGHT: PayRule = PayRule {
     does: Does::new(Act::PutCounters, Zones::BATTLEFIELD, Zones::NONE).counting(),
     takes: |q, p| {
@@ -295,6 +296,7 @@ pub static BLIGHT: PayRule = PayRule {
     },
     words: |_, p| format!("Blight {}", p.n),
     told: Some((crate::CostPaymentKind::Counters, crate::Purpose::Blight)),
+    governs: "the number of -1/-1 counters you put on a creature you control",
     ..PayRule::NOTHING
 };
 

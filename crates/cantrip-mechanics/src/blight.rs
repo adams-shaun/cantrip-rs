@@ -44,6 +44,12 @@ pub const fn cost(n: u32) -> Cost {
     Cost { parts: pay::PayParts::one_of(&pay::chosen::BLIGHT, n, CounterKind::MinusOne), ..Cost::NONE }
 }
 
+/// The cost "blight X" (CR 701.68a, 107.3a): `pay::chosen::BLIGHT` with X as its number, announced with the spell though its mana
+/// cost has no {X} (CR 601.2b) and paid at it (Soul Immolation's additional cost).
+pub const fn cost_x() -> Cost {
+    Cost { parts: pay::PayParts::one_x_of(&pay::chosen::BLIGHT, CounterKind::MinusOne), ..Cost::NONE }
+}
+
 /// "As an additional cost to cast this spell, you may blight N."
 pub const fn optional(n: u32) -> OptionalCost {
     OptionalCost::new(cost(n))

@@ -663,17 +663,19 @@ mod tests {
     /// 606.6, 118.3) - `activate.rs` announces it where the cost's `loyalty()` is `LOYALTY_MINUS_X` - and the part is paid
     /// at the X announced (`PayParts::at_x` with the ability's X), which its effect reads on resolution. Never late.
     ///
-    /// "Pay X life" (`pay_x_life`, `pay::drawn::LIFE` with X as its number) is the other: a spell's additional cost (Toxic
+    /// "Pay X life" (`pay_x_life`, `pay::drawn::LIFE` with X as its number) is another: a spell's additional cost (Toxic
     /// Deluge) or an ability's (Krumar Initiate), whose X is announced with the spell's or the ability's, up to the life there
-    /// is (CR 107.3a, 119.4, 601.2b), and paid at it.
+    /// is (CR 107.3a, 119.4, 601.2b), and paid at it. "Blight X" (`blight::cost_x`, `pay::chosen::BLIGHT` with X as its number)
+    /// is a spell's additional cost (Soul Immolation), its X announced with the spell's (CR 601.2b) and paid at it.
     #[test]
     fn a_measured_cost_is_only_an_activation_cost_and_a_part_of_x_only_a_resolution_payment() {
         let measured = |c: &Cost| matches!(c.variable, Some(VariableCost::Measured(_)));
         let x_life = |p: cantrip_api::pay::PayPart| p.rule.does.draws == Some(cantrip_api::pay::Draws::Life);
+        let x_blight = |p: cantrip_api::pay::PayPart| std::ptr::eq(p.rule, &cantrip_api::pay::chosen::BLIGHT);
         for def in &cards().cards {
             for cost in def.additional_cost.iter().chain(def.optional_cost.iter().map(|o| &o.cost)) {
                 assert!(!measured(cost), "{}: a spell's additional or optional cost is a measured cost", def.name);
-                assert!(cost.parts.iter().all(|p| !p.x || x_life(p)), "{}: a spell's cost has a part of X that is no X life", def.name);
+                assert!(cost.parts.iter().all(|p| !p.x || x_life(p) || x_blight(p)), "{}: a spell's cost has a part of X that is no X life or blight X", def.name);
             }
             for ability in def.abilities.iter().chain(def.delayed.iter()) {
                 if let AbilityDef::Activated(a) = ability {
