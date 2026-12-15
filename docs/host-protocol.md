@@ -138,19 +138,18 @@ name. So is a seat number no player of the game has, wherever a request names on
 for it is `Rejected` (257 is never seat 1), and a `NewGame` whose `FirstPlayer`, `Chooser` or scenario `Driven` seat is no
 seat of its game is `Rejected` with `InvalidSetup`.
 
-**What a priority offers is not a promise it can be paid.** The engine offers every action it cannot rule out paying for,
-and leaves out only those it can (CR 601.2a, 602.2): an action that can be paid is always offered. The judgment is an upper
-bound, not exhaustive: what a mana ability could feed the rest of a cost before it is paid (CR 601.2g-h) is counted from what
-its cost sacrifices, discards or returns, but where its own effect does more than add its mana (a painland's or a Talisman's
-damage, Ancient Tomb's, Gemstone Mine's sacrifice of itself) that effect is not worked out ahead of the payment, and the cost
-is taken as one it might feed - working it out would mean playing the activation, costs and all, on a copy of the game for
-every answer it could be given, at every priority. So an escape with too few other cards in the graveyard, beside an untapped
-Battlefield Forge, is offered (issue #3320). Announced, it is taken back as it is paid (CR 601.2h, 734.1), and the seat is
-asked the same priority again, with the same action on it and no events (a run given up is told to nobody). An option's
-`Affordable` is true on every action offered and says no more than that. A seat that announces actions by itself must not
-take one again at the same position: the client's bots remember an action taken back with nothing told since and leave it
-alone until an event arrives (`Cantrip.Client.TakenBack`), and the web page says on its dock that it was taken back, and
-why as far as it knows (`TakenBack.CameBack`, `PaymentWords.TakenBack`), so the click does not look as if it did nothing.
+**What a priority offers is not a promise it can be paid.** Every action the rules let the player begin is offered,
+whatever it costs (the owner's decision of 2026-12-14, `docs/payment-design.md`): its timing, zone, permission, bans,
+targets and conditions decide it, its mana, life, sacrifices and the rest of its cost don't. Announced and found
+unpayable, it is cancelled or taken back as it is paid (CR 601.2h, 734.1), and the seat is asked the same priority again,
+with the same action on it and no events (a run given up is told to nobody). An option's `Affordable` is the engine's guess
+that it looks payable on the board as it stands (`ActionOption::looks`), and `AffordableUnsure` says the guess can't tell
+(a yield not stated, a mana ability that could change what the cost hangs on): advice, which gates nothing, and an action
+whose `Affordable` is false may still be paid. A seat that announces actions by itself must not take one again at the same
+position: the client's bots leave out what doesn't look affordable, remember an action taken back with nothing told since
+and leave it alone until an event arrives (`Cantrip.Client.TakenBack`), and the web page outlines only what looks
+affordable, and says on its dock that an action was taken back, and why as far as it knows (`TakenBack.CameBack`,
+`PaymentWords.TakenBack`), so the click does not look as if it did nothing.
 
 **An option's cost fields.** `LifeCost`, on a cast or an activation (a player's own special action and turning a permanent
 face up included), is the life the action pays whatever is announced, as the engine reckons it from the parts the payment

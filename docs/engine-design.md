@@ -73,8 +73,7 @@ What a player does with priority, and paying for it, is cut by subsystem in `can
 | `advice.rs` | what a prompt says of an action before it is taken: its cost, its words, the most its X could be |
 | `cast/` | casting: `mod.rs` (the procedure), `as_cast.rs` (a card read as the spell it would be), `ways.rs`, `announce.rs`, `cost.rs`, `payable.rs` (whether some announcement could be paid for) |
 | `pay/` | paying: `offer.rs` (whether a cost could be), `parts.rs`, `executor.rs` (the parts in the payer's order), `window.rs` (mana abilities), `mana.rs`, `resolution.rs` ("may pay", "unless pays") |
-| `mana/` | the mana there could be: `yields.rs` (what an ability makes), `available.rs`, `search.rs` (whether it pays a cost) |
-| `later_boards.rs` | what could be paid with once a mana ability has taken a permanent |
+| `mana/` | the mana there could be: `yields.rs` (what an ability makes), `available.rs`, `search.rs` (whether it pays a cost), `unsure.rs` (whether the mana abilities activated while paying could change what a cost hangs on) |
 
 ### Layers: core, shared mechanics, cards
 
@@ -1510,8 +1509,8 @@ A loss does not happen while the player can't lose life (CR 119.8, `static_rules
 dealt - lifelink still gains, "whenever damage is dealt to you" still triggers - and only the life it would take is not lost (the
 Emperion rulings). `change_life` asks both rules before the replacement effects and again of what they leave, so an effect that
 would turn the event into a gain or a loss the player can't have leaves nothing. Such a player can't pay life (CR 119.8, 119.4b:
-`pay::parts::payable_life` is 0 for them): a cost with life in it is not offered, Phyrexian symbols are paid with mana, and X paid
-in life is announced at 0. The host shows "You can't lose life." or, with both, "Your life total can't change." beside the total.
+`pay::parts::payable_life` is 0 for them): a cost with life in it looks unpayable (and is tried and taken back), Phyrexian
+symbols are paid with mana, and X paid in life is announced at 0. The host shows "You can't lose life." or, with both, "Your life total can't change." beside the total.
 
 Losses one instruction causes for several players use `Game::lose_life_together` (Gul Dukat, Colonial Prefect;
 Archfiend of Despair): the caller determines each amount once before the instruction applies (CR 608.2h), and the core
@@ -2025,9 +2024,11 @@ as the rules let it be announced: paid in life up to the life there is, paid in 
 (`x_bound`) - so the search ends: with the cast, or with every first choice dead, when the card can't be
 cast. It is also short. While the cast is made, what its caster has to pay with is counted at the most it could be
 (`Untold::AtMost`: a yield not stated is worked out, and a cost paid with life or mana counts as no mana), so what it doesn't
-cover can't be paid. Paying changes what is there to pay with, so that is counted on every board it could leave as well
-(`later_boards`): at each life total the mana abilities' damage and costs could come to (Llanowar Wastes turns The Last Ride 4/4 for
-Fanatic of Rhonas), after whatever else one does (Foraging Wickermaw becomes a color), and once permanents were taken for mana; and
+cover can't be paid. Paying changes what is there to pay with, and no board after a mana ability's activation is made: where
+one that can still be activated does something besides adding mana (Llanowar Wastes's damage turns The Last Ride 4/4 for
+Fanatic of Rhonas; `unsure::mana_abilities_act`), the other mana abilities' conditions are counted as met and a yield read from
+a power that could change is left to the attempt, which keeps the count an upper bound and X bounded. What a permanent's leaving
+could give back (`unsure::may_free`) is not counted here, as the X of such a cast would then have no bound; and
 whether the card can be cast at all is judged with it on the stack too, its hand one card fewer (`could_pay_cast`). X is asked for only from the first to the last it could be cast with, each judged with its targets
 (`required_x`: Repeal's X is a target's mana value), and a payment that no mana abilities could complete is reversed at once and
 not after every order of tapping the lands (`mana_activation_window`). Where X has no bound even so (a yield hidden or left to
@@ -2318,6 +2319,22 @@ words besides; nothing bounds what it keeps but `MAX_GAME_EVENTS`. The fingerpri
 object's row hash is kept from one priority to the next while the row is the same (`loops::row`). A normal game pays a
 fingerprint per priority with something on the stack but the first two of each run, and a count per read of the history.
 
+### Offers: what may be begun, and a guess of what can be paid
+
+Whether a cost can be paid is tried by the player, never decided by the engine before (the owner's decision of 2026-12-14,
+`docs/payment-design.md`). A cast, an activation, a special action or taking a companion is offered whenever the rules let it
+be begun - its timing, its zone, the permission that lets it be played, the bans on it, its targets (CR 601.2c) and its own
+conditions - whatever its mana, life, sacrifices, discards, taps, counters or X. One that can't be paid is tried and given
+up, and the game is taken back (CR 734.1, below). A mana ability's own cost is still judged (CR 605.3a: a tapped land's
+is not offered), as is a cast that must be made if able (CR 608.2g, `required.rs`) and a cost a resolving effect lets a
+player pay (CR 118.3): there a rule asks whether it can be paid.
+
+Each option carries a guess, `ActionOption::looks`: `Payable`, `Unpayable` or `Unsure`, judged of the board as it stands from
+what the mana abilities state they make (`mana/available.rs`), with no search of the orders they could be activated in and
+no board after one is. It is `Unsure` where a yield isn't stated, the judgment ran out of budget, or a mana ability activated
+while paying could change what the cost hangs on (`mana/unsure.rs`). It gates nothing: the web client outlines what looks
+payable, and the bots leave out what looks unpayable.
+
 ### Casting: when a cost's choices are made
 
 What a cost takes is chosen as it is paid (CR 601.2h), after the mana abilities (CR 601.2g), unless a rule says it is chosen
@@ -2345,14 +2362,20 @@ artifact (CR 118.3). A permanent chosen before the mana (emerge's, or a mana abi
 judged again once it is paid (`chosen_still_pay`): one a mana ability sacrificed or tapped meanwhile can't pay the cost,
 and the cast or activation is taken back (CR 734.1), never paid with less.
 
-What is chosen later is offered by what there could be by then. A cast or activation whose cost can't be paid with what is there
-is judged on each board the mana abilities of its payment could leave (`payable_by_then`, `later::by_then`): Natural Order is
-offered with no creature on the battlefield where a green one is in exile under a Pinnacle Starcage that Krark-Clan Ironworks
-could sacrifice for mana (CR 610.3), or where Foraging Wickermaw could become green. So is the most a number announced may be
-(`most_by_then`), but for one its text bounds by what is there as it is announced (Soul Immolation's X). Emerge's permanent has
+What is chosen later is paid with what there is by then. Every cast or activation is offered whatever it costs; one whose cost
+can't be paid with what is there, where the mana abilities of its payment could change what the cost hangs on
+(`payable_by_then`, `unsure::may_change_by_then`), is not guessed unpayable but unsure, and the payment, which chooses what the
+cost takes after them (CR 601.2g-h), decides: Natural Order with no creature on the battlefield where a green one is in exile
+under a Pinnacle Starcage that Krark-Clan Ironworks could sacrifice for mana (CR 610.3), or where Foraging Wickermaw could become
+green. No board after them is made. The most a number announced may be is bounded the same way (`most_by_then`: no lower than
+the bound a count leaves untold where they could change it), but for one its text bounds by what is there as it is announced
+(Soul Immolation's X). Emerge's permanent has
 to be there already. What the mana abilities put into a hand or a graveyard is counted instead (`pay::offer::ManaFeed`: the
 cards their costs could sacrifice, discard
-or return, and anything at all where an ability's own effect does more than its listing says); delve counts those cards too. Each
+or return, and anything at all where an ability's own effect does more than its listing says); delve counts those cards too, and a
+pay rule that takes cards from a graveyard (collect evidence, whose choice is refused where it can't be paid, CR 701.59a) is judged
+on one copy of the position with those cards in the graveyard besides (`parts_payable`), whatever order the abilities are
+activated in. Each
 is refused by the payment, with the cast taken back (CR 734.1), where the player did not do what would have paid it: auto-mana
 pays the mana as it always does and the sacrifice is asked after it. A cost with no mana in it gives the mana
 abilities no chance (CR 601.2g, 605.3a), and a resolution's payment (`pay_during_resolution`) offers them on what they could
@@ -2563,7 +2586,7 @@ that target this creature cost an additional 3 life to cast"). It is part of the
 announced (`apply_cost_changes_total`), paid with the rest of it (CR 601.2h), and a player can pay it only with at least the
 whole of the life the total cost asks - an additional "pay X life", Phyrexian symbols and X paid in life counted with it
 (CR 119.4, 118.3): a cast or activation that cannot is taken back (CR 734). The advice counts it too: a single-target cast
-announced with its action is not offered at a target whose tax its caster could not pay (`added_life_payable`).
+announced with its action looks unpayable where its caster could pay the tax of no target (`added_life_payable`).
 
 A static ability may apply an additional cost of permanents (CR 118.8, `CardDef::cost_additions`, a `CostAddition`):
 Drought's "spells cost an additional 'Sacrifice a Swamp' to cast for each black mana symbol in their mana costs", Brutal
@@ -3617,53 +3640,26 @@ What only such boards have (`mana::available::More`: the gangs, the sacrifices a
 behind one pointer, and an alternative's gang and sacrifice are two-byte indices (`Joined`, `Then`), so the structures
 every judgment copies are the size they were before (pinned by a test).
 
-A permanent a mana ability takes off the battlefield can let more mana be made by leaving (`later_boards`, CR 601.2g-h): a
-ban, a tax or a type change it imposed ends (Collector Ouphe, Magus of the Moon, Damping Sphere), what it had exiled or
-phased out until it leaves is back (Pinnacle Starcage, CR 610.3), an effect that lasts for it ends (CR 611.2b), or its card in the
-graveyard meets a condition or lends an ability (Lys Alana Dignitary, Necrotic Ooze, Anger). No case has code of its own: the
-permanent is taken on a copy by the verb its cost uses, with the replacement effects and questions that brings, and the board
-that leaves is read as any board is. A cost is payable where the board as it is pays it, or one of the boards so reached does,
-judged with what each source could have been used for on every board passed on the way (`Seen::merge`): one choice among them
-all, as the pool empties only with the step (CR 106.4). Boards are looked for only where a mana ability that can be activated takes a
-permanent, and then only for those on the battlefield that may hold mana back: by what something lasts for (`lasted_for`), by
-what kind of static ability one has (`CardTable::holds_mana_back`, `changes_moves`), by asking what it changes of the mana
-abilities' costs, and by its card where a graveyard is read (`may_lend`). At most `MOST_BOARDS` are made; past that, or where a
-board turns on chance, on a card hidden from the player (CR 400.2) or on a cost that takes several permanents at once, every
-cost counts as payable. What the payment puts into the graveyard is judged on each board too (`mana_feed`).
+A permanent a mana ability takes off the battlefield can let more mana be made by leaving (CR 601.2g-h): a ban, a tax or a type
+change it imposed ends (Collector Ouphe, Magus of the Moon, Damping Sphere), what it had exiled or phased out until it leaves is
+back (Pinnacle Starcage, CR 610.3), an effect that lasts for it ends (CR 611.2b), or its card in the graveyard meets a condition
+or lends an ability (Lys Alana Dignitary, Necrotic Ooze, Anger). No board after a mana ability is made to see what (the owner's
+decision of 2026-12-14, `docs/payment-design.md`): `mana::unsure` asks only whether it may happen, of the board as it stands.
+Where a mana ability that can be activated takes a permanent that may hold mana back - by what something lasts for
+(`lasted_for`), by what kind of static ability it has (`CardTable::holds_mana_back`, `changes_moves`, or what it changes of the
+mana abilities' costs), by its card where a graveyard is read (`may_lend`) - or does something besides adding mana that others
+read (`Could`: a color, counters, life, cards moved; `CardTable::statics_read`, `mana_changes`), what is counted of the board is
+not all there could be (`Available::unknown`) and the offer's guess says it can't tell (`Looks::Unsure`); the payment shows what
+there is. A mana ability whose own effect takes its source (Gemstone Mine's "If there are no mining counters on this land,
+sacrifice it") is one that takes, where it would now; and what the payment puts into a graveyard (`mana_feed`) is opaque where a
+permanent's leaving may give more. What pays a cost besides the mana itself - spending mana as though it were other mana (Agatha's
+Soul Cauldron, CR 609.4b), life for a symbol (K'rrik), convoke a permanent gives - is asked of the board as it stands, as is mana
+limited to some spells (CR 106.6).
 
-What pays a cost besides the mana itself is asked on each board too (`More::board`, `Available::on_each`): what lets mana be spent as
-though it were other mana (Agatha's Soul Cauldron, CR 609.4b), life pay for a symbol (K'rrik) or creatures be tapped for a spell
-(convoke given by a permanent) has to be there as the cost is paid, and mana limited to some spells (CR 106.6) is asked of the spell
-as it is then: Eldrazi Temple's pays for Conduit of Ruin once the Painter's Servant that made it blue has been sacrificed. A board is
-kept for that only where one of those is there, on it or on the board as it is, or where the spell may be other than its card and some
-mana is limited. An ability's kind is fixed as it is activated (CR 602.2a), so only what may be spent on it is asked again.
-
-What a cost takes, chosen once the mana is made, is judged on these boards, and on those where what is there is not what it was
-(`later::by_then`, asked only of a cost refused as things stand). Where a permanent on the battlefield reads what is there, or gives
-others something (`CardTable::statics_read`, `mana_changes`, from the words of the cards; on a board with none of them nothing is
-copied), there is one board for every choice of the mana abilities that change something themselves (a color, counters, life: each
-activated or not, for each color), and from each of those one for every set of the permanents that could be taken, each in every way it
-could be, or tapped. No set is left out, because two permanents may read the board in opposite directions: one wants more of the others
-gone, the other fewer, and only some number between pays. Fewer are made only where that changes nothing: of several permanents alike
-how many is all that counts, and what an ability takes with a {T} is one permanent. Where the sets are more than `VARIED_FOR_EACH` times `MOST_BOARDS`, or something
-else is moved that is read (cards discarded, exiled from a graveyard, drawn), none are made and the cost counts as payable. Differential
-tests play small boards out to hold the offer to this.
-
-A mana ability's own effect may be what takes its source (Gemstone Mine's "If there are no mining counters on this land, sacrifice
-it"): the ability is run on a copy, its {T} and counters paid, to see whether it goes now (`later::sacrificed_by_effect`, asked only of
-a card `CardTable::mana_effect_sacrifices` names that holds something back), so one with counters left changes nothing.
-
-With assist (CR 702.132a) the chosen player activates mana abilities first and the caster after, so what the one takes frees the
-other's mana and never the reverse: the caster's is judged on each board the helper could leave (`later::assisting`). Each of
-those is a position to pay from like any other, from which the caster's own sacrifices are looked for in turn, so whatever is
-asked of it - the mana, the creatures convoke taps, the cards delve exiles - comes to the same boards. `Game::later_boards` is
-how many may be made from a position: `MOST_BOARDS` from the game's, that many shared out among the boards the helper could leave
-for those beyond them, and none from a board reached, so they never nest; past it the spell counts as payable. What another
-player could pay is judged as the caster may be told it (CR 400.2): a face-down permanent of theirs that a mana ability could
-take leaves it unknown, whatever its card is.
-
-The boards are the same for every card and ability of one offer, so what they came to is kept for its length (`later::Shared`, in
-`SpellsAsCast`), of the position at one `GameState::epoch`.
+With assist (CR 702.132a) the chosen player activates mana abilities first and the caster after, so what the one takes may free
+the other's mana: where the helper's could take a permanent, the caster's cost is not guessed unpayable. What another player could
+pay is judged as the caster may be told it (CR 400.2): a face-down permanent of theirs that a mana ability could take leaves it
+unknown, whatever its card is.
 
 The mana abilities of the cards in a player's hand (Elvish Spirit Guide) are sources as permanents are (`hand_sources`), each
 used once, and not for that card itself being cast, which has left the hand (CR 601.2a). Another player's are told to nobody
@@ -3671,15 +3667,15 @@ used once, and not for that card itself being cast, which has left the hand (CR 
 
 A mana ability whose whole cost is one permanent taken (`Repeat::Take`: sacrificed to Ashnod's Altar, exiled for Food Chain) is
 activated once for each there is. Each permanent is one source with its own uses and those of the abilities that could take it, each
-with how (`later::Uses::takes`), since each way leads to another board; what it makes is listed, or follows the permanent taken
+with how (`unsure::Uses::takes`); what it makes is listed, or follows the permanent taken
 (`ByTaken`: a type Squandered Resources' land could produce, Food Chain's 1 plus the mana value, `ManaCapability::TakenManaValue`).
 
 A mana ability that takes one card and nothing else - Skirge Familiar's "Discard a card", Cadaverous Bloom's "Exile a card from your
 hand", Titans' Nest's "Exile a card from your graveyard" - is activated once for each such card (`Repeat::Card`), as Ashnod's Altar is
 for each creature: each card it could take is a source, whose one use is one of the abilities that could take it or its own. What an
 ability discards, for that cost alone or with more (Bog Witch, Overeager Apprentice), is in the graveyard for the next one (CR 601.2g),
-so a discard is one more way to another board (`later::Taken::Discarded`), looked at only where the graveyard is read: Molt Tender
-then exiles the card, Necrotic Ooze has its abilities. The hand is left without the card being cast (CR 601.2a, `apart_from`). Where
+and where the graveyard is read (Molt Tender exiles the card, Necrotic Ooze has its abilities) a discard for mana leaves what is
+counted unsure (`unsure::Taken::Discarded`). The hand is left without the card being cast (CR 601.2a, `apart_from`). Where
 an ability takes cards and another mills or draws one, which card that will be nobody knows, and what can be paid is unknown
 (`ManaChanges::unseen`).
 

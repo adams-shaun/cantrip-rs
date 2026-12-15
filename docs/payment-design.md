@@ -1,6 +1,7 @@
 # Payments as parts
 
-Status 2026-12-14: designed and proved by a prototype. Stages 1 and 2 are built, the rest isn't.
+Status 2026-12-14: designed and proved by a prototype. Stages 1 and 2 are built, and stage 3 is built as the owner's decision
+below has it; the rest isn't.
 
 **The owner's decision, 2026-12-14, over everything below about the offer:** whether a cost can be paid is not the
 engine's to decide before the player tries. Every spell or ability a player may begin (its timing, its permission, the
@@ -236,7 +237,7 @@ sacrificed when its counters run out. 932 of the 1,059 only add stated mana. A c
   kind of rule doesn't compile until it is placed there.
 - *A check, for what is stated.* Under `CANTRIP_VERIFY` a payment's journal may hold only what its acts state, what a
   replacement that applied made of it, and what the rules say again of the board, which `takeback.rs` already tells apart
-  (`carry`, `settled`). Every No on the boards `later_boards_tests.rs` deals is played out.
+  (`carry`, `settled`). Every No on the boards `later_boards_tests.rs` dealt was played out (those boards went with stage 3).
 
 So a wrong No takes a name placed too narrowly or a wrong line in that function, both in the core, or a part's `does`
 that says too little, which the check catches as any scenario pays it.
@@ -403,14 +404,26 @@ and the resolution's list are in the executor; payments' askers are named. What 
   it as something resolves (`UnlessPays::parts`), with whether the X there is a part's number (`x_of_part`, which replaced a flag
   for evidence alone).
 
-**3. The offer**, before the families so they don't carry the exploration with them.
-   - a. `Seen`, `position()`, and the `Query` methods `Cx` overrides, each starting as "everything". About 20 core files,
-     no card's. It decides nothing, so nothing changes. Can be done beside 2.
-   - b. `judge`, the three acts with `arriving`, the function over `CardDef`, the effects as data: the holes above close.
-     `later_boards.rs` goes (964 lines, more with #4173's), and `mana/available.rs` reads the one list of mana
-     abilities ("Mana" above) instead of finding sources itself. About 49 scenarios change. Its speed
-     counts toward the total above.
-   - c. Any time after: the reads the counter shows matter are placed, each alone.
+**3. The offer: built, as the owner's decision of 2026-12-14 has it** (above), in place of the `judge` this section
+first planned.
+   - Every cast, activation, special action and companion a player may begin is offered whatever its cost: its timing,
+     zone, permissions, bans, targets (CR 601.2c) and its own conditions still decide it; its mana, life, sacrifices,
+     discards, taps, counters and X don't (`cast/ways.rs`, `cast/payable.rs::offer_costed`, `activate.rs`, `special.rs`, a
+     mana ability with a mana cost in `pay/window.rs`). One that can't be paid is tried and cancelled, the game taken back
+     (RX-9, CR 734.1).
+   - Each option says whether it looks payable (`ActionOption::looks`: `Payable`, `Unpayable`, `Unsure`), from the
+     judgment there was of the board as it stands, and `Unsure` where a yield isn't stated, the search's budget ran out, or
+     a mana ability could change what the cost hangs on (`mana/unsure.rs`). It gates nothing. The host sends it as
+     `affordable` and `affordable_unsure`; the web client outlines only what looks payable; the bots filter on it.
+   - Still asked, because a rule asks it: a cast that must be made if able (CR 608.2g: `required.rs`, `could_pay_cast`,
+     `cost_choices` with `if_able`), a cost a resolving effect asks "you may pay" of (CR 118.3), and a mana ability's own
+     cost (CR 605.3a: a tapped land is not offered).
+   - `later_boards.rs` (1,682 lines) and its tests (2,494) are gone, and with them every board made after a mana
+     ability's activation; what they answered is answered from the board as it stands, `Unsure` (or "may be paid", where a
+     rule asks) where a mana ability could change it (`unsure::may_change_by_then`, `unsure::may_free`,
+     `unsure::mana_abilities_act`). Auto-mana is unchanged.
+   - Left for later: `mana/available.rs` still finds sources of its own rather than reading the one list of mana
+     abilities (`pay::window::mana_ability_options`); that is stage 6's.
 
 **Before 4b (found in stage 2's review):** a part can't yet judge whether what it takes is allowed - `takes` gets a
 `&dyn Query`, `can_sacrifice` is only on `Game`, and `Payment` doesn't say what the cost pays for, so `cost_banned` and
@@ -458,7 +471,8 @@ write a cost read as they do, and almost none changes. Counted at cd6c7fe3e3:
 | --- | --- |
 | #4214, #4215 | Fixed on #4173's branch; stage 3 settles the kind: No only where it is proved |
 | #4207 | Stage 6, the list of sources |
-| #4193, #4229, #4230, #4231, Ghalta's total, Cosmogoyf's exile | Stage 3b: Maybe |
+| #4230, #4231, #4232, #4241 | Stage 3: offered, and paid as the player activates their mana abilities |
+| #4193, #4229, Ghalta's total, Cosmogoyf's exile | Stage 3: offered whatever the guess says |
 | #4228 | Fixed, in review. `required_x` stays; 3b gives its no the same proof |
 | #4189, #4200, #4220 | Landed. Parts add nothing to a take-back |
 | #3334, #3802 | Stage 6 |
@@ -467,7 +481,7 @@ write a cost read as they do, and almost none changes. Counted at cd6c7fe3e3:
 | #4210 | The askers: stage 2 for a cost paid "once each turn", the sweep for permissions |
 | The causes of #4119, #4125, #4126, #4131 | Stage 5 |
 | The causes of #4136, #4204 | Stage 2 for payments, the sweep and stage 7 for the rest |
-| KI-108 | Stage 3: what it describes is Maybe, by decision. Life that several mana abilities share is counted by 4c |
+| KI-108 | Stage 3: an over-offer is how every play is offered now, by decision; the guess says `Unsure` |
 | KI-116, KI-172 | `words`: the host from stage 2, each kind of cost with its family in 4 |
 | KI-175 | Stage 4c: an X drawn from life says so |
 | KI-183 | Stage 3: the marks ask the one offer |

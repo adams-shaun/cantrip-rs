@@ -200,8 +200,8 @@ fn cards_read(cx: &Cx, work_out: Untold) -> bool {
     work_out == Untold::AtMost || graveyards_read(cx)
 }
 
-/// Whether taking one of the permanents the mana abilities could take (`takes`) may let more mana be made: the question that
-/// decides whether any other board is looked at.
+/// Whether taking one of the permanents the mana abilities could take (`takes`) may let more mana be made: where it may, what is
+/// counted of the board as it stands is not all there could be.
 pub(crate) fn may_free(cx: &Cx, player: PlayerId, viewer: PlayerId, skip: Option<ObjectId>, takes: &Taking, work_out: Untold) -> bool {
     let whose = [player];
     let frees = frees(cx, &whose, viewer, takes.unmet, work_out);

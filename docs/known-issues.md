@@ -51,7 +51,7 @@ own judgement is pri-3: the engine is right, and the bot only plays less well.
 | [KI-179](#ki-179-a-speculative-resolution-follows-at-most-262144-runs-and-answers-and-burning-of-xinye-can-pass-it) | A speculative resolution follows at most 262,144 runs and answers, and Burning of Xinye can pass it | Pri-1 | Open: owed by Burning of Xinye's implementation |
 | [KI-98](#ki-98-a-station-permanent-lists-its-reached-striations-keyword-again-as-granted) | A station permanent lists its reached striation's keyword again, as granted | Pri-2 | Open |
 | [KI-101](#ki-101-a-player-out-of-a-game-that-goes-on-sees-it-a-step-late) | A player out of a game that goes on sees it a step late | Pri-2 | Open |
-| [KI-108](#ki-108-what-can-be-cast-is-over-offered-where-a-mana-abilitys-yield-is-unknown-or-its-cost-is-shared) | What can be cast is over-offered where a mana ability's yield is unknown or its cost is shared | Pri-2 | Open |
+| [KI-108](#ki-108-what-looks-payable-is-over-guessed-where-a-mana-abilitys-yield-is-unknown-or-its-cost-is-shared) | What looks payable is over-guessed where a mana ability's yield is unknown or its cost is shared | Pri-2 | Open |
 | [KI-114](#ki-114-the-web-client-cannot-name-colorless-mana-for-a-sacrificed-land-that-could-also-produce-a-color) | The web client cannot name colorless mana for a sacrificed land that could also produce a color | Pri-2 | Open |
 | [KI-116](#ki-116-a-resolutions-unless-pays-question-shows-only-the-mana-and-life-parts-of-its-cost) | A resolution's "unless pays" question shows only the mana and life parts of its cost | Pri-2 | Open |
 | [KI-148](#ki-148-a-waiting-when-event-delayed-trigger-is-shown-beside-its-controllers-life-not-on-the-object-it-watches) | A waiting "when [event]" delayed trigger is shown beside its controller's life, not on the object it watches | Pri-2 | Open |
@@ -114,8 +114,31 @@ own judgement is pri-3: the engine is right, and the bot only plays less well.
 | [KI-188](#ki-188-the-prompt-that-orders-triggers-and-the-summarys-waiting-effects-show-an-abilitys-printed-words) | The prompt that orders triggers, and the summary's waiting effects, show an ability's printed words | Pri-2 | Open |
 | [KI-189](#ki-189-a-cast-that-must-be-made-counts-at-most-40-boards-and-mana-that-cant-be-told) | A cast that must be made counts at most 40 boards, and mana that can't be told without a bound | Pri-3 | Won't fix: beyond practical scale |
 | [KI-190](#ki-190-a-bestowed-aura-with-32-abilities-already-gets-no-enchant-creature) | A bestowed Aura with 32 abilities already gets no "enchant creature" | Pri-3 | Won't fix: beyond practical scale |
+| [KI-191](#ki-191-a-play-that-mana-abilities-acting-make-payable-looks-unpayable) | A play that mana abilities acting make payable looks unpayable | Pri-2 | Open |
 
 ## Issues
+
+### KI-191: A play that mana abilities acting make payable looks unpayable
+
+| Priority | Status | Area | Found |
+| --- | --- | --- | --- |
+| Pri-2 | Open | engine (`crates/cantrip-rules/src/mana/available.rs`, `ActionOption::looks`) | 2026-12-14, review of the payments redesign's stage 3 |
+
+**Notes.** Every play the rules let be begun is offered whatever it costs (the owner's decision of 2026-12-14), and the
+payment finds what the mana abilities make as they are activated, so the rules are kept; but the guess beside each option
+(`ActionOption::looks`), which the web client outlines by and the bots prune with, says `Unpayable` - not `Unsure` - where
+the mana is there only once another mana ability has acted: Llanowar Wastes's damage growing The Last Ride for Fanatic of
+Rhonas's ferocious ability (#4230), the spell's own announcement growing Carnage Interpreter (#4230), Nykthos's devotion
+(#4232), Woodland Weavemaster's power after The Great Henge and Thornfist Striker (#4241), and an escape's exile of the
+creature its additional cost sacrificed (#4231). The client does not light those plays up and the bots never try them.
+A fix counts such mana (or says `Unsure`) on the board as it stands, with no board after an activation.
+
+**Scenarios.** Each takes the play with `Looks: unpayable` and pays it:
+`a-spell-a-mana-abilitys-damage-makes-payable-is-offered-and-paid-the-last-ride-fanatic-of-rhonas`,
+`a-spell-whose-announcement-makes-a-mana-ability-payable-is-offered-and-paid-carnage-interpreter-fanatic-of-rhonas`,
+`a-mana-ability-that-adds-more-than-one-pays-a-spell-nykthos-devotion`,
+`a-mana-ability-that-adds-its-sources-power-pays-after-another-raised-it-woodland-weavemaster-great-henge`,
+`an-escaped-spell-exiles-the-creature-its-additional-cost-sacrificed-underworld-breach-village-rites`.
 
 ### KI-190: A bestowed Aura with 32 abilities already gets no "enchant creature"
 
@@ -776,14 +799,17 @@ has left its own view at once, as the answering seat's is.
 **Scenarios.** None; `TableClockTests.In_a_game_of_four_a_player_out_of_time_leaves_and_the_others_play_on` answers the others'
 questions until the departed seat is told.
 
-### KI-108: What can be cast is over-offered where a mana ability's yield is unknown or its cost is shared
+### KI-108: What looks payable is over-guessed where a mana ability's yield is unknown or its cost is shared
 
 | Priority | Status | Area | Found |
 | --- | --- | --- | --- |
 | Pri-2 | Open | engine | 2026-10-21, review of the exact payability check |
 
-**Notes.** A choice the client offers that cannot be made; the payment takes the cast back (CR 734.1), so no game state is
-wrong. A mana ability whose yield is not stated (Sunken Ruins, X costs, Phyrexian or {2/W} symbols in its cost) makes
+**Notes.** Every play the rules let be begun is offered whatever it costs (the owner's decision of 2026-12-14,
+`docs/payment-design.md`), and each says how payable it looks (`ActionOption::looks`), which gates nothing: a play that looks
+payable, or can't be told, and then can't be paid is tried and taken back (CR 734.1), so no game state is wrong. What follows
+is where that guess says payable (or unsure) of a cost that can't be paid: it lights up what the client shows and what the
+bots try, nothing else; "offered" and "counts as payable" below mean the guess says so. A mana ability whose yield is not stated (Sunken Ruins, X costs, Phyrexian or {2/W} symbols in its cost) makes
 every cost count as payable. Life and energy that several mana abilities would share are judged for each alone: three
 Mana Confluences at 1 or 2 life count as three mana, so Raffine is offered. So is a permanent sacrificed by a mana ability
 whose cost is more than that one sacrifice - {T}, mana, or more than one permanent ("{T}, Sacrifice a creature: Add ...",
@@ -805,23 +831,21 @@ sacrifices or returns (each judged apart from the mana, as before), a tap of X p
 taps to reduce it, and an optional cost's taps (conspire's question is asked when its creatures are there, not whether they
 and the mana could both be paid). Each of those may still offer a payment that then fails.
 
-What a cost takes of what is only there, or only is what it asks for, once the mana abilities have been activated
-(`later::by_then`: Natural Order's green creature under Pinnacle Starcage) is judged apart from the mana in the same way: a
-creature that is sacrificed for the mana may count for the cost too, and a cast that comes to no mana at all, and so has no mana
-abilities before it, is offered as one that does. More than 40 boards on which something comes back, or 120 of those varied by
-what else could change (seven different permanents that could each be sacrificed, beside one that counts them), count as payable, and
-so does a board where cards a mana ability discards, exiles or draws are read by a permanent (Tarmogoyf beside an Elvish Spirit Guide
-in hand).
+What a cost takes of what is only there, or only is what it asks for, once the mana abilities have been activated (Natural
+Order's green creature under Pinnacle Starcage) is not worked out: no board after a mana ability's activation is made. Wherever
+a mana ability that can still be activated could change what the cost hangs on - take a permanent, tap one where taps are read,
+change a permanent, life or cards that something reads (`mana::unsure::may_change_by_then`) - the guess is unsure; a creature
+that is sacrificed for the mana may count for the cost too, and a cast that comes to no mana at all, and so has no mana
+abilities before it, is guessed as one that does.
 
 A permanent that lets a cost be paid (mana spent as though it were of any color, a symbol paid with life, convoke given to spells)
 counts as there beside the mana of its own sacrifice, which takes it away before the cost is paid: the artifact that says so under
 Krark-Clan Ironworks is offered as both.
 
-What a permanent taken for mana lets be made by leaving (`later_boards`: Collector Ouphe's ban, Pinnacle Starcage's Sol Ring) is
-judged exactly but for what is said above of a permanent two abilities could take, and: where more than 40 boards would have to be
-looked at, one turns on chance, a hidden card or a cost that takes several permanents at once, every cost counts as payable; more
-than three cards that could lend something from the graveyard, or several of which none does alone, are judged as there and on the
-battlefield both; and two abilities with {T} that each exile a graveyard card (two Molt Tenders) may share the one card. A
+What a permanent taken for mana lets be made by leaving (Collector Ouphe's ban, Pinnacle Starcage's Sol Ring) is not worked out
+either: where a mana ability that can be activated could take a permanent that may hold mana back or lend some from the graveyard
+(`mana::unsure::may_free`), every cost counts as payable, unsure. Two abilities with {T} that each exile a graveyard card (two Molt
+Tenders) may share the one card. A
 card that an ability takes as its whole cost (Skirge Familiar's discard, Cadaverous Bloom, Titans' Nest) is taken once by one of
 them, but not kept apart from one whose cost is more than that card (Bog Witch, Overeager Apprentice, Molt Tender), nor is it, or a
 card in the player's hand that makes mana (Elvish Spirit Guide), from what the cost itself discards, exiles or delves away; what is
