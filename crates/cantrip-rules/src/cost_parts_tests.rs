@@ -500,7 +500,7 @@ fn power_ten(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
     q.chars(id).is(CardType::Creature) && q.chars(id).power.is_some_and(|n| n >= 10)
 }
 // A way to forage as a cost (CR 701.61a): its shape is a Bear sacrificed, marked as a forage.
-const FORAGE_BEAR: Cost = Cost { forage: true, ..Cost::sacrifice(1, is_bear) };
+const FORAGE_BEAR: Cost = Cost { parts: cantrip_api::pay::PayParts::one_filtered(&cantrip_api::pay::chosen::FORAGE_BY_SACRIFICING, 1, is_bear), ..Cost::NONE };
 static FORAGE_WAY_ABILITY: CardDef = CardDef {
     name: "Cost Test Forage Way Ability", types: TypeSet::of(&[CardType::Artifact]),
     abilities: &[ability(TAP, gain_three, "{T}, Forage: You gain 3 life.").pay_one_of(&[ExtraCost { text: "Forage: sacrifice a Bear", cost: FORAGE_BEAR }])],

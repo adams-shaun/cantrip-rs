@@ -345,7 +345,7 @@ fn moves_cards(def: &ActivatedDef) -> bool {
         || std::iter::once(&def.cost)
             .chain(def.cost_choice.iter().map(|way| &way.cost))
             .flat_map(parts_of)
-            .any(|p| p.parts.takes_from_hand() || p.forage)
+            .any(|p| p.parts.takes_from_hand())
 }
 
 /// Whether a static ability of the permanent `id` makes others something (a -1/-0 that ends as it leaves).

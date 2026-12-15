@@ -646,9 +646,9 @@ pub enum Event {
     /// firebending ability resolve. Recorded as each is done, for "whenever you waterbend, earthbend, firebend, or airbend" and
     /// for "if you've done all four this turn", which reads the turn's history.
     Bent { player: PlayerId, bending: Bending },
-    /// `player` foraged (CR 701.61a): paid a cost that is a way to forage (`Cost::forage`), as a cost of a spell or an
-    /// ability or as a resolving one asks (CR 118.12), by `by`, the spell or ability's source. Recorded once the whole
-    /// payment is made, for "whenever you forage".
+    /// `player` foraged (CR 701.61a): paid a part that is a way to forage (`pay::chosen::FORAGE_BY_EXILING`,
+    /// `FORAGE_BY_SACRIFICING`), as a cost of a spell or an ability or as a resolving one asks (CR 118.12), by `by`, the spell
+    /// or ability's source. Recorded as that part is paid, for "whenever you forage".
     Foraged { player: PlayerId, by: ObjectId },
     /// `player` collected evidence (CR 701.59a): paid a cost that exiles cards from their graveyard with total mana value N or
     /// greater (`cantrip_mechanics::collect_evidence`), as a cost of a spell or an ability or as a resolving one asks (CR 118.12), by `by`, the

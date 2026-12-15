@@ -11,10 +11,13 @@ use cantrip_api::*;
 use crate::targets::filters;
 
 /// "Exile three cards from your graveyard": the first way to forage (CR 701.61a).
-pub const EXILE_THREE_CARDS: ExtraCost = ExtraCost { text: "Forage: exile three cards from your graveyard", cost: Cost { forage: true, ..exile_from_graveyard(3) } };
+pub const EXILE_THREE_CARDS: ExtraCost = ExtraCost { text: "Forage: exile three cards from your graveyard", cost: part(&pay::chosen::FORAGE_BY_EXILING, 3) };
 
 /// "Sacrifice a Food": the second way to forage (CR 701.61a).
-pub const SACRIFICE_A_FOOD: ExtraCost = ExtraCost { text: "Forage: sacrifice a Food", cost: Cost { forage: true, ..Cost::sacrifice(1, filters::food) } };
+pub const SACRIFICE_A_FOOD: ExtraCost = ExtraCost {
+    text: "Forage: sacrifice a Food",
+    cost: Cost { parts: pay::PayParts::one_filtered(&pay::chosen::FORAGE_BY_SACRIFICING, 1, filters::food), ..Cost::NONE },
+};
 
 const FORAGE_BY_EXILING: Question = Question::new("Forage", "forage by exiling three cards from your graveyard?", "", "Exile three cards", "Don't exile");
 const FORAGE_BY_SACRIFICING: Question = Question::new("Forage", "forage by sacrificing a Food?", "", "Sacrifice a Food", "Don't sacrifice");

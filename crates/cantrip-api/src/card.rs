@@ -994,10 +994,6 @@ pub struct Cost {
     /// graveyard", chosen as the cost is chosen (CR 601.2h by way of 602.2b) and exiled as it is paid, together with
     /// the source when the cost also exiles it (`exile_self`). Only an activated ability's cost carries it.
     pub materials: Option<&'static Materials>,
-    /// This cost is a way to forage (CR 701.61a): paying it is foraging, and the payer's foraging is recorded once it is
-    /// paid (`Event::Foraged`), for "whenever you forage", whether the forage is a cost or what resolves (`Game::may_pay`).
-    /// `cantrip_mechanics::forage` sets it on both of its ways.
-    pub forage: bool,
 }
 
 /// The X of an {X} in a cost paid as a spell or ability resolves (`Game::may_pay_x`, CR 107.3, 118.12): the cost keeps its
@@ -1352,7 +1348,6 @@ impl Cost {
             choose,
             tap_to_reduce,
             materials,
-            forage,
         } = *self;
         components.is_empty() && mana.is_zero() && mana.x == 0
             && waterbend.is_zero()
@@ -1371,7 +1366,6 @@ impl Cost {
             && choose.is_none()
             && !tap_to_reduce
             && materials.is_none()
-            && !forage
     }
 
     /// This cost paid `n` times over (escalate, CR 702.120a, once for each mode beyond the first; squad's, CR 702.157a): its
@@ -1452,7 +1446,6 @@ impl Cost {
         if c.exile_from_hand_for_less.is_none() {
             c.exile_from_hand_for_less = other.exile_from_hand_for_less;
         }
-        c.forage |= other.forage;
         c.reveal_secret_type |= other.reveal_secret_type;
         if c.variable.is_none() {
             c.variable = other.variable;
@@ -1506,7 +1499,6 @@ impl Cost {
             choose: None,
             tap_to_reduce: false,
             materials: None,
-            forage: false,
         };
 
     /// "Waterbend {N}" (CR 701.67a-b): `generic` generic mana, each of which an untapped artifact or creature tapped may pay, and

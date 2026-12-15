@@ -1519,11 +1519,6 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
     // Provenance-specific receipts retain each component separately.
     way_paid.sort_by_key(|(component, _)| *component);
     paid.members = way_paid.into_iter().map(|(_, id)| id).collect();
-    // Each way to forage paid is a forage (CR 701.61a), recorded as the whole payment is made.
-    let forages = usize::from(cost.forage) + extra.iter().filter(|(_, part)| part.forage).count() + options.iter().filter(|(_, part, _)| part.forage).count();
-    for _ in 0..forages {
-        cx.emit(Event::Foraged { player, by: spell });
-    }
     // Each waterbend cost paid is a waterbend (CR 701.67c), however it was paid, tapping nothing included.
     for _ in 0..helpers.waterbends {
         cx.emit(Event::Bent { player, bending: Bending::Water });

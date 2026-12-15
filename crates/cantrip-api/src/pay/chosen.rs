@@ -297,3 +297,18 @@ pub static BLIGHT: PayRule = PayRule {
     told: Some((crate::CostPaymentKind::Counters, crate::Purpose::Blight)),
     ..PayRule::NOTHING
 };
+
+/// Forage's "exile three cards from your graveyard" (CR 701.61a): `EXILE_FROM_GRAVEYARD`, its payment a forage, recorded as it is
+/// paid (`Event::Foraged`) for "whenever you forage". Two are two forages, never one part of six cards (no `Does::adds`).
+/// `cantrip_mechanics::forage` gives it, beside `FORAGE_BY_SACRIFICING` as the other way to pay (CR 601.2b, 118.3).
+pub static FORAGE_BY_EXILING: PayRule = PayRule {
+    does: Does::new(Act::Remove, Zones::GRAVEYARD, Zones::EXILE).counting(),
+    reports: |p, _| vec![crate::Event::Foraged { player: p.payer(), by: p.asker.source }],
+    ..EXILE_FROM_GRAVEYARD
+};
+
+/// Forage's "sacrifice a Food" (CR 701.61a): `SACRIFICE`, its payment a forage (`Event::Foraged`), as `FORAGE_BY_EXILING`.
+pub static FORAGE_BY_SACRIFICING: PayRule = PayRule {
+    reports: |p, _| vec![crate::Event::Foraged { player: p.payer(), by: p.asker.source }],
+    ..SACRIFICE
+};
