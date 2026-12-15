@@ -1,6 +1,6 @@
 # Chandra, Torch of Defiance's +1 exiles Lotus Bloom from the top of Bot1's library. "You may cast that card" is a cast paying
-# its costs (CR 608.2g), and a card with no mana cost can be cast only for an alternative cost (CR 118.6a, 202.1b): Bot1
-# accepts, but Lotus Bloom can't be cast, so it stays in exile and Chandra deals 2 damage to Bot2 ("if you don't").
+# its costs (CR 608.2g), and a card with no mana cost can be cast only for an alternative cost (CR 118.6a, 202.1b): there
+# is no way to cast Lotus Bloom, so Bot1 isn't asked, it stays in exile and Chandra deals 2 damage to Bot2 ("if you don't").
 
 [Bot1 Deck]
 Mountain
@@ -24,7 +24,6 @@ Bot1.Battlefield.Black Lotus.Activate(Color: Red)
 Bot1.Battlefield.Mountain.Activate
 Bot1.Hand.Chandra, Torch of Defiance.Cast
 Bot1.Battlefield.Chandra, Torch of Defiance.Activate(Ability: Exile the top)
-Bot1.Accept
 
 [Expect]
 Turn = 1

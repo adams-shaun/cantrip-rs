@@ -24,8 +24,8 @@ use crate::cast::cost::{
 };
 use crate::cast::payable::{pay_with, pay_with_grantors};
 use crate::cast::ways::{
-    cost_choices, CostFrom, could_cast_face_down_during_resolution, could_cast_transformed_during_resolution,
-    terms_ways, pays_its_own_costs,
+    By, cost_label, could_cast_face_down_during_resolution, could_cast_transformed_during_resolution, pays_its_own_costs,
+    resolution_ways,
 };
 use crate::pay::executor::{Bill, commit, Deferred, HandAnnounced, Paid, pay_scheduled_costs, PaymentScope};
 use crate::pay::mana::{
@@ -1266,7 +1266,7 @@ fn land_mana_begins(cx: &mut Cx, item: &StackItem, player: PlayerId, card: Objec
 fn cast_during_resolution_inner(cx: &mut Cx, card: ObjectId, terms: CastTerms) -> R<bool> {
     let Some(player) = terms.caster.or_else(|| cx.resolving().map(|i| i.controller)) else { return Ok(false) };
     let pays_mana_cost = terms.instead.is_none() && terms.life == 0 && terms.discard == 0;
-    let ways = terms_ways(cx, card, player, terms);
+    let (ways, costs) = resolution_ways(cx, card, player, &terms);
     // CR 709.3, 716.3, 712.6a: which face is cast is chosen as it is cast, before it goes on the stack.
     let mut way = match (terms.way, ways.len()) {
         (_, 0) => return Ok(false),
@@ -1302,20 +1302,19 @@ fn cast_during_resolution_inner(cx: &mut Cx, card: ObjectId, terms: CastTerms) -
     // not cast at all.
     let whole = cx.card(cx.s().obj(card).card);
     let face = cast_face(whole, way);
-    let mut alternative: Option<Cost> = None;
-    let mut paid_by: Option<(Grant, Acquired)> = None;
-    let mut given_way: Option<Given<GrantedWay>> = None;
+    let mut by = CastBy::default();
     if pays_its_own_costs(&terms) {
-        let choices = cost_choices(cx, card, player, way);
+        // The costs of the face chosen (`resolution_ways`): a face has one at least, or it is no way to cast the card.
+        let choices: Vec<_> = costs.iter().filter(|w| w.face_index == way).collect();
         // Its mana cost alone is no choice to ask about; an alternative cost is announced, even the only one (CR 601.2b).
         let chosen = match choices.len() {
             0 => return Ok(false),
-            1 if matches!(choices[0].2, CostFrom::Card) && choices[0].1 == way => 0,
+            1 if choices[0].paid_by.is_none() && matches!(choices[0].by, By::Route(_)) && choices[0].index == way => 0,
             _ => {
                 let ask = RequestKind::ChooseModes {
                     source: card,
                     eligible: (0..choices.len() as u8).collect(),
-                    modes: choices.iter().map(|c| c.0.clone()).collect(),
+                    modes: choices.iter().map(|w| cost_label(cx, card, player, w)).collect(),
                     count: 1,
                     at_most: 0,
                     affordable: Vec::new(),
@@ -1329,13 +1328,10 @@ fn cast_during_resolution_inner(cx: &mut Cx, card: ObjectId, terms: CastTerms) -
                 }
             }
         };
-        let (_, index, given) = choices[chosen];
-        way = index;
-        match given {
-            CostFrom::Card => {}
-            CostFrom::Alternative(a) => (alternative, paid_by) = (Some(a.what.cost.cost()), Some((a.grant, a.acquired))),
-            CostFrom::Way(w) => given_way = Some(w),
-        }
+        // Cast for a cost a permanent gives it, it is cast that way as it is with priority: what the way makes of the spell
+        // and leaves behind is read by its grant (warp's exile at the next end step, CR 702.185a).
+        way = choices[chosen].index;
+        by = choices[chosen].made_by(&*cx, cx.cards()).1;
     } else if pays_mana_cost && !face.has_cost {
         return Ok(false);
     } else if terms.discard > 0 {
@@ -1345,11 +1341,8 @@ fn cast_during_resolution_inner(cx: &mut Cx, card: ObjectId, terms: CastTerms) -
         if !can_pay_other(cx, card, player, &cost) {
             return Ok(false);
         }
-        alternative = Some(cost);
+        by.alternative = Some(cost);
     }
-    // Cast for a cost a permanent gives it, it is cast that way as it is with priority (`cast_made_by`): what the way makes of
-    // the spell and leaves behind is read by its grant (warp's exile at the next end step, CR 702.185a).
-    let by = CastBy { alternative, paid_by, by: given_way.map(|w| w.grant), acquired: given_way.map_or(Acquired::OWN, |w| w.acquired), way: given_way, ..CastBy::default() };
     cast_as_it_resolves(cx, player, card, way, terms, by)
 }
 

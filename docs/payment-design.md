@@ -1,7 +1,7 @@
 # Payments as parts
 
-Status 2026-12-14: designed and proved by a prototype. Stages 1 and 2 are built, and stage 3 is built as the owner's decision
-below has it; the rest isn't.
+Status 2026-12-15: designed and proved by a prototype. Stages 1 and 2 are built, stage 3 is built as the owner's decision
+below has it, and stage 5 is built for casting spells (what is left of it is under "5. One list of ways"); the rest isn't.
 
 **The owner's decision, 2026-12-14, over everything below about the offer:** whether a cost can be paid is not the
 engine's to decide before the player tries. Every spell or ability a player may begin (its timing, its permission, the
@@ -450,7 +450,26 @@ tests can be written in parallel beforehand.
    - d. What pays for mana or lowers the total: convoke's family, delve, emerge's family.
 
 **5. One list of ways** (`cast/ways.rs`, its readers). Any time after 1, beside 2-4: they meet
-only in `cast/mod.rs`, where stage 2 moves the cast's tail.
+only in `cast/mod.rs`, where stage 2 moves the cast's tail. **Built for casting spells (2026-12-15):**
+   - A way to cast is one type, `Way`: what the cast names it by (`index`: a face, a way of the card's own, overload,
+     bestow, fuse), the face a choice among faces names it by (`face_index`), the face cast, what lets it be cast (`By`: a
+     permission's `Route`, or a way a permanent gives that is the cost as well) and the alternative cost another object
+     gives that it is paid for (`paid_by`).
+   - With priority the list is `each_way` (the `Offer`'s producers give it `Way`s, each judged as the spell it would be
+     cast that way); the offer is its reader (`castable_ways`, `begun`). An action names its way back by what it names
+     (`Way::named`, which replaced `through`), and what a cast is made by is the way's (`Way::made_by`, which replaced
+     `cast_made_by`): the act, the menu rows' costs and the payability guess (`advice`), and the menu rows' words
+     (`describe`, `life_for_cast`) all read it.
+   - As an effect resolves the list is `resolution_ways`: the faces where the card is, and for a cast paying its own costs
+     each cost of each face as a way (`costs_of_face`: mana cost, a way of its own, overload, a way a permanent gives, an
+     alternative cost another object gives). `cast_ways_as` gives its faces and the cast asks the face, then the cost, from
+     it; a cost's words are the way's (`Way::cost_label`). `terms_ways`, `cost_choices` and `CostFrom` are gone. A face
+     with no cost to be cast for is no way to cast the card (CR 118.6a), so an effect no longer asks "may you cast it" of a
+     card that can't be cast (Chandra, Torch of Defiance and Lotus Bloom), as priority never offered it.
+   - Left: the priority and resolution producers are still two procedures over the same kinds of way (a face, a way of the
+     card's own, overload, bestow, a way a permanent gives, an alternative cost), each with its own timing and permission
+     checks; one producer taking `When` is the next step. Playing a land (`lands.rs`) and the companion's special action are
+     not ways in the list. The `Asking` of an asker is stage 7's.
 
 **6. Mana** (`mana/`, `pay/mana.rs`): the relation and the defined {X}; two landings. (The one list of mana abilities is
 stage 3b's.) Any time after

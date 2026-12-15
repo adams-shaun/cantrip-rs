@@ -11,12 +11,12 @@ use crate::cast::CastBy;
 use crate::cast::announce::{at_least_x, least_x, spell_x_mana, x_only_zero};
 use crate::cast::as_cast::{AsFace, AsSpell, cast_face, face_of, spell_chars, WithWords};
 use crate::cast::payable::{Announcing, Earlier, spell_covers, Watch, Watching};
-use crate::cast::ways::{Route, Through, through};
+use crate::cast::ways::Way;
 use crate::layers;
 use crate::mana::available::Available;
 use crate::pay::offer::{can_pay_other, life_by_payment, spell_takes, variable_most};
 use crate::pay::parts::{hand_exiles_for_less, payable_life_for};
-use crate::permissions::{Given, grant_acquired, named_alternative, usable_cost};
+use crate::permissions::{Given, usable_cost};
 use crate::special::turn_up_changes;
 
 /// A cost with the static abilities that change it applied (CR 601.2f, 118.7): increases first, then reductions, a
@@ -146,7 +146,7 @@ pub(super) fn lasting_changes(cx: &Cx) -> bool {
     cx.s().effects.iter().any(|e| matches!(e.kind, EffectKind::SpellCostChange { .. }))
 }
 
-/// A cast option's costs before the changes, as `cast` reckons them (`cast_made_by`, `cast_way_costs`): the face it casts
+/// A cast option's costs before the changes, as `cast` reckons them (`Way::made_by`, `cast_way_costs`): the face it casts
 /// (and its id where it is not the card), what it is made by, and the costs of its way.
 pub(crate) struct CastParts {
     pub(crate) def: &'static CardDef,
@@ -185,7 +185,7 @@ pub(super) fn cast_parts_by(
     card: ObjectId,
     granted: impl FnOnce(&Given<GrantedWay>, CardId) -> Option<Cost>,
 ) -> Option<CastParts> {
-    let (terms, by) = cast_made_by(q, cards, player, card, option.index, option.granted_by, option.paid_by)?;
+    let (terms, by) = Way::named(q, cards, player, card, option.index, option.granted_by, option.paid_by)?.made_by(q, cards);
     let printed = q.state().obj(card).card;
     let whole = cards.get(printed);
     let def = cast_face(whole, option.index);
@@ -283,56 +283,6 @@ pub(super) fn cast_way_costs(
     // permission's, retrace's discard).
     let extra = add_extra_totals(def.additional_cost.unwrap_or(Cost::NONE), by.additional);
     Some(WayCosts { instead, life, cost, extra })
-}
-
-/// What a cast by an option (`granted_by`, `paid_by`, its way `index`) is made by, as `act` makes it (CR 601.2b, 601.3,
-/// 118.9): the permission's terms - from where it lets the card be cast, what it names instead of the mana cost or adds - and
-/// the alternative cost the option names, if any. None where the grant names nothing that lets the card be cast now
-/// (`through`).
-#[inline]
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn cast_made_by(q: &dyn Query, cards: &CardTable, player: PlayerId, card: ObjectId, index: u8, granted_by: Option<Grant>, paid_by: Option<Grant>) -> Option<(CastTerms, CastBy)> {
-    let through = through(q, cards, player, card, granted_by)?;
-    let paid_by = paid_by.and_then(|g| named_alternative(q, cards, g));
-    let alternative = paid_by.map(|a| a.what.cost.cost());
-    let flash_alternative = paid_by.filter(|a| a.what.flash).map(|a| a.grant);
-    let (route, way) = match through {
-        Through::Route(route) => (route, None),
-        Through::Way(way) => (Route { by: granted_by, ..Route::RULES }, Some(way)),
-    };
-    // Another object's alternative cost is offered only where the cast pays no other (CR 118.9a).
-    debug_assert!(paid_by.is_none() || (!route.imposes() && way.is_none()), "an alternative cost beside another");
-    // What it names instead, for the face the action casts (CR 601.2b, 601.2f): "waterbending {X} ..., where X is its
-    // mana value" is that face's mana value (Hama, the Bloodbender, CR 107.3c, 709.3a).
-    let face = cast_face(cards.get(q.state().obj(card).card), index);
-    let terms = CastTerms {
-        instead: if route.life() { Some(ManaCost::ZERO) } else { route.instead(face) },
-        instead_x: route.terms.x_is_mana_value && !route.life(),
-        any_type: route.terms.any_type,
-        any_color: route.terms.any_color,
-        more: u32::from(route.terms.more),
-        // A flashback a permission gives (Snapcaster Mage, CR 702.34a).
-        flashback: route.terms.flashback,
-        // A harmonize a permission gives (Songcrafter Mage, CR 702.180a).
-        harmonize: route.terms.harmonize,
-        // "By waterbending {X} rather than paying its mana cost" (Hama, the Bloodbender, CR 701.67a).
-        waterbend: route.terms.waterbend,
-        // "If that spell would be put into your graveyard, exile it instead" (Jace, Telepath Unbound's).
-        exile_instead: route.terms.exile_instead,
-        ..CastTerms::default()
-    };
-    let by = CastBy {
-        by: granted_by,
-        way,
-        additional: route.additional,
-        additional_choice: route.choice(),
-        life_for_mana_value: route.life(),
-        alternative,
-        paid_by: paid_by.map(|a| (a.grant, a.acquired)),
-        flash_alternative,
-        acquired: granted_by.map_or(Acquired::OWN, |g| grant_acquired(q, cards, g)),
-    };
-    Some((terms, by))
 }
 
 /// Whether casting `card` now would pay the commander tax (CR 903.8): a commander in the command zone that has been cast from

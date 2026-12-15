@@ -10,12 +10,12 @@ use crate::activate::{activation_available, granted_by, ability_text, ability_wo
 use crate::cast::announce::{at_least_x, x_only_zero};
 use crate::cast::announce::{with_defined_x, x_mana};
 use crate::cast::as_cast::cast_face;
-use crate::cast::cost::{cast_changes, cast_made_by, cost_addition_sources, phyrexian_with_life, cast_parts, CastParts, change_total, cost_changers, deltas, life_for_mana_value};
+use crate::cast::cost::{cast_changes, cost_addition_sources, phyrexian_with_life, cast_parts, CastParts, change_total, cost_changers, deltas, life_for_mana_value};
 use crate::cast::payable::{cast_looks_covered, LooksCast, raised_x, spell_may_tap, x_available, x_payable};
 use crate::cast::as_cast::as_though_flash;
 use crate::permissions::{flash_cost_needed, judging_cast};
 use crate::cast::cost::NO_SHARE;
-use crate::cast::ways::{Through, through};
+use crate::cast::ways::{By, Way};
 use crate::layers;
 use crate::mana::available::{available, claims_of, Available, replaced_yields, TapFor};
 use crate::mana::search::any_types;
@@ -195,7 +195,7 @@ fn cast_looks_payable(advice: &Advice, player: PlayerId, option: &ActionOption, 
             return false;
         }
         // One of the ways of paying what the permission adds, where it names several (forage, CR 701.61a).
-        let Some((terms, by)) = cast_made_by(cx, cx.cards(), player, card, option.index, option.granted_by, option.paid_by) else { return false };
+        let Some((terms, by)) = Way::named(cx, cx.cards(), player, card, option.index, option.granted_by, option.paid_by).map(|way| way.made_by(cx, cx.cards())) else { return false };
         if !by.additional_choice.is_empty() && !by.additional_choice.iter().any(|c| other(&c.cost)) {
             return false;
         }
@@ -814,8 +814,9 @@ fn asked_player(state: &GameState) -> PlayerId {
 /// for a cast paid in mana.
 pub fn life_for_cast(q: &dyn Query, cards: &CardTable, player: PlayerId, option: &ActionOption) -> Option<u8> {
     let card = option.source?;
-    let Some(Through::Route(route)) = through(q, cards, player, card, option.granted_by) else { return None };
-    route.life().then(|| u8::try_from(life_for_mana_value(cast_face(cards.get(q.state().obj(card).card), option.index)).life).unwrap_or(u8::MAX))
+    let way = Way::named(q, cards, player, card, option.index, option.granted_by, None)?;
+    let By::Route(route) = way.by else { return None };
+    route.life().then(|| u8::try_from(life_for_mana_value(way.face).life).unwrap_or(u8::MAX))
 }
 
 /// The text an option is matched by and a menu row shows: an alternative cost's, a granted way's or an ability's. A cast a
@@ -924,7 +925,7 @@ fn describe_cast(cards: &'static CardTable, state: &GameState, log: &[Record], o
     };
     let reader = crate::resolve::Reader { cards, state, events: log };
     let player = asked_player(state);
-    let through = option.granted_by.and_then(|_| through(&reader, cards, player, source, option.granted_by));
+    let through = option.granted_by.and_then(|_| Way::named(&reader, cards, player, source, option.index, option.granted_by, None)).map(|way| way.by);
     let permission = |g: Grant| permission_label(cards, state, g);
     // An alternative cost another object gives (CR 118.9): its own words, after the face it casts where the card has more than
     // one, as a way a permanent gives says them ("Peter Parker: Web-slinging"), then the permission it is cast by, if any.
@@ -940,8 +941,8 @@ fn describe_cast(cards: &'static CardTable, state: &GameState, log: &[Record], o
     match (through, option.granted_by) {
         (None, _) | (_, None) => printed.into(),
         // A way a permanent gives (CR 118.9): its words, after the face it casts where the card has more than one.
-        (Some(Through::Way(way)), _) => of_way(way.what.text),
-        (Some(Through::Route(route)), Some(g)) => {
+        (Some(By::Way(way)), _) => of_way(way.what.text),
+        (Some(By::Route(route)), Some(g)) => {
             // A permission's own alternative cost, for the face cast (CR 118.9): life equal to its mana value, nothing, other
             // mana, or flashback.
             if face_cost && route.life() {

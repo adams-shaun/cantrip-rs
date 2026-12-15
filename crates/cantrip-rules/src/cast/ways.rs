@@ -1,10 +1,12 @@
-//! The ways a player could cast a card (CR 601.3, 118.9): with priority (`castable_ways`), and as an effect resolves
-//! (`cast_ways_during_resolution`), with the costs each may be cast for.
+//! The ways a player could cast a card (CR 601.3, 118.9), one list of them (`Way`): each the face it casts, what lets it be
+//! cast and what it is paid for. With priority (`each_way`, which the offer reads, `castable_ways`, and an action names back,
+//! `Way::named`) and as an effect resolves (`resolution_ways`, whose faces and costs the cast asks its caster to choose from).
 
 use cantrip_api::*;
 
 use crate::{Cx, ops, static_rules};
 use crate::actions::has_split_second;
+use crate::cast::CastBy;
 use crate::cast::announce::x_only_zero;
 use crate::cast::as_cast::{
     AsFace, cast_face, cast_face_id, chars_as_cast_now, face_down_values_of, faces_to_cast, forbidden_as_cast,
@@ -14,9 +16,9 @@ use crate::cast::cost::granted_way_cost;
 use crate::cast::payable::offer_begun;
 use crate::layers::{self, live};
 use crate::permissions::{
-    Allows, alternatives_for, cast_barred, cast_only_if_met, each_play_rule_named, exile_casts_of, Given, granted_ways_of,
-    graveyard_play, judging_cast, named_exile_cast, named_way, own_zone_casts, pays_for_flash, permissions_for,
-    play_rule_asker, play_rule_at, Speed, spell_alternatives_of, usable_cost,
+    Allows, alternatives_for, cast_barred, cast_only_if_met, each_play_rule_named, exile_casts_of, Given, grant_acquired,
+    granted_ways_of, graveyard_play, judging_cast, named_alternative, named_exile_cast, named_way, own_zone_casts,
+    pays_for_flash, permissions_for, play_rule_asker, play_rule_at, Speed, spell_alternatives_of, usable_cost,
 };
 use crate::targets::{modes_possible, slots_satisfiable};
 
@@ -79,6 +81,23 @@ impl Route {
     /// Retrace (CR 702.81a): a cast from the graveyard for its ordinary costs and a land card discarded.
     fn retrace(card: ObjectId, printed: CardId) -> Route {
         Route { by: Some(Grant { object: card, ability: AbilityRef::retrace(printed) }), additional: RETRACE, ..Route::RULES }
+    }
+
+    /// A way a permanent gives that is a permission to cast cards from a graveyard (Lurrus of the Dream-Den) or from outside
+    /// the game (The Holodeck, CR 400.11b), for the face's mana cost and what the way adds (CR 118.8).
+    fn granted(way: &Given<GrantedWay>) -> Route {
+        Route { by: Some(way.grant), additional: way.what.additional, allows: Allows::Way(way.asker(), way.what), ..Route::RULES }
+    }
+
+    /// A rule that lets `player` cast spells from the top of their library (CR 601.3), named by `g`: for life rather than its mana
+    /// cost (Bolas's Citadel, CR 118.9), or for its costs where the spell is one it allows (Mystic Forge). None for a rule that
+    /// lets lands alone be played.
+    fn library_top(q: &dyn Query, cards: &CardTable, player: PlayerId, g: Grant, rule: &PlayRule) -> Option<Route> {
+        match rule {
+            PlayRule::LibraryTop => Some(Route::permission(Some(g), PlayGrant { life_for_mana_value: true, ..PlayGrant::CAST })),
+            PlayRule::LibraryTopSpells(f, _) => Some(Route { by: Some(g), allows: Allows::Top(play_rule_asker(q, cards, player, g), *f), ..Route::RULES }),
+            _ => None,
+        }
     }
 
     /// The ways of paying what a way a permanent or an effect gives adds, of which the caster chooses one (CR 601.2b,
@@ -159,47 +178,39 @@ impl<'a> Offer<'a> {
         Speed { cx: self.cx, card, player: self.player }
     }
 
-    fn asker(&self, card: ObjectId) -> Asker {
-        Asker { instance: None, source: card, controller: self.player, by: None, spell: true }
+    /// The way casting `face` of `card` (`way` its way number) by `route`, with `paid_by`'s cost paid instead of the mana cost
+    /// where there is one, whatever it costs (the owner's decision of 2026-12-14).
+    fn way(face: &'static CardDef, way: u8, route: &Route, paid_by: Option<&Given<SpellAlternative>>) -> Way {
+        Way { paid_by: paid_by.copied(), ..Way::new(way, face, By::Route(*route)) }
     }
 
-    /// Offers casting `face` of `card` (`way` its way number) by `route`, with `paid_by`'s cost paid instead of the mana cost
-    /// where there is one, whatever it costs (the owner's decision of 2026-12-14): where its modes and targets could be announced
-    /// (CR 601.2b-c). Whether it can be paid is the payment's to find (CR 601.2g-h, 734.1).
-    fn offer(&self, card: ObjectId, face: &'static CardDef, way: u8, route: &Route, paid_by: Option<&Given<SpellAlternative>>, options: &mut Vec<ActionOption>) {
-        let mut option = ActionOption { granted_by: route.by, paid_by: paid_by.map(|alt| alt.grant), ..ActionOption::on(ActionKind::CastSpell, card, way) };
-        if offer_begun(self.cx, &self.asker(card), face, &mut option) {
-            options.push(option);
-        }
-    }
-
-    /// Offers casting `face` of `card` by `route` for its mana cost (or what the route names instead), and for each
-    /// alternative cost another object gives (CR 118.9) where the route names none, each at its speed: the face's own, or
-    /// "as though it had flash" where an alternative cost cast says so (Primal Prayers).
+    /// Casting `face` of `card` by `route` for its mana cost (or what the route names instead), and for each alternative cost
+    /// another object gives (CR 118.9) where the route names none, each at its speed: the face's own, or "as though it had
+    /// flash" where an alternative cost cast says so (Primal Prayers).
     ///
     /// `instant` is `None` where whether a permission lets it be cast as though it had flash is not yet judged on the spell
     /// (`Speed::of_judged`), on the instant-speed pass: offered as though it had not, and asked for (`ask`) only where it could
-    /// then be offered more - where some cast at instant speed could be paid - since a judgment puts the card on the stack
+    /// then be offered more - where some cast at instant speed could be begun - since a judgment puts the card on the stack
     /// for the moment (`SpellsAsCast`).
     #[allow(clippy::too_many_arguments)]
-    fn offer_costs(&self, card: ObjectId, face: &'static CardDef, way: u8, route: &Route, instant: Option<bool>, ask: impl Fn(), options: &mut Vec<ActionOption>) {
+    fn offer_costs(&self, card: ObjectId, face: &'static CardDef, way: u8, route: &Route, instant: Option<bool>, ask: impl Fn(), out: &mut dyn FnMut(Way)) {
         let Some(instant) = instant else {
-            let mut would = Vec::new();
-            self.offer_costs_at(card, face, way, route, true, &mut would);
-            if !would.is_empty() {
+            let mut would = false;
+            self.offer_costs_at(card, face, way, route, true, &mut |w| would |= begun(self.cx, self.player, card, &w).is_some());
+            if would {
                 ask();
-                self.offer_costs_at(card, face, way, route, false, options);
+                self.offer_costs_at(card, face, way, route, false, out);
             }
             return;
         };
-        self.offer_costs_at(card, face, way, route, instant, options);
+        self.offer_costs_at(card, face, way, route, instant, out);
     }
 
     /// `offer_costs` at a known speed.
-    fn offer_costs_at(&self, card: ObjectId, face: &'static CardDef, way: u8, route: &Route, instant: bool, options: &mut Vec<ActionOption>) {
+    fn offer_costs_at(&self, card: ObjectId, face: &'static CardDef, way: u8, route: &Route, instant: bool, out: &mut dyn FnMut(Way)) {
         // Cast for its mana cost or what the permission names instead, whatever it costs.
         if instant == self.instants && route.base(face).is_some() {
-            self.offer(card, face, way, route, None, options);
+            out(Offer::way(face, way, route, None));
         }
         if route.imposes() {
             return;
@@ -207,7 +218,7 @@ impl<'a> Offer<'a> {
         for alternative in self.alternatives(card, face, way == 0) {
             let flash = alternative.what.flash && !route.terms.sorcery_speed;
             if (instant || flash) == self.instants {
-                self.offer(card, face, way, route, Some(&alternative), options);
+                out(Offer::way(face, way, route, Some(&alternative)));
             }
         }
     }
@@ -215,12 +226,12 @@ impl<'a> Offer<'a> {
     /// Offers the card's own alternative ways (CR 118.9) that `open` lets it be cast by from here, by `route`: those naming
     /// this zone of its owner's (flashback from a graveyard, evoke from a hand), or, by a permission to cast it from elsewhere,
     /// those that name no zone (Force of Will's, web-slinging, sneak; not warp, CR 702.185a).
-    fn offer_ways(&self, card: ObjectId, def: &'static CardDef, route: &Route, open: impl Fn(&WayDef) -> bool, options: &mut Vec<ActionOption>) {
+    fn offer_ways(&self, card: ObjectId, def: &'static CardDef, route: &Route, open: impl Fn(&WayDef) -> bool, out: &mut dyn FnMut(Way)) {
         let (cx, player) = (self.cx, self.player);
         // Asked only of a way that is open and goes at the card's speed.
         let speed = std::cell::OnceCell::new();
         let instant = || *speed.get_or_init(|| self.speed(card).whole(def) && !route.terms.sorcery_speed);
-        let asker = self.asker(card);
+        let asker = Asker::spell(card, player);
         for (n, way) in def.ways.iter().enumerate() {
             if !open(way) {
                 continue;
@@ -251,17 +262,16 @@ impl<'a> Offer<'a> {
             if way.condition.is_some_and(|condition| !condition(cx, &asker)) {
                 continue;
             }
-            let mut option = ActionOption { granted_by: route.by, ..ActionOption::on(ActionKind::CastSpell, card, (n + 1) as u8) };
-            if offer_begun(cx, &asker, face, &mut option) {
-                options.push(option);
-            }
+            // A way of the card's own is a cost of the card (CR 118.9), but one that casts it face down casts another spell.
+            let index = (n + 1) as u8;
+            out(Way { face_index: if face_down { index } else { 0 }, ..Way::new(index, face, By::Route(*route)) });
         }
     }
 
     /// The casts a permission (`route`) lets be made of `card` from where it is (CR 601.3): the card itself and each face of
     /// it the permission allows, for the mana cost or an alternative cost (CR 118.9), and the card's own alternative ways that
     /// `ways` opens. What the permission names instead is the one alternative cost (CR 118.9a).
-    fn by_route(&self, card: ObjectId, def: &'static CardDef, route: &Route, ways: impl Fn(&WayDef) -> bool, options: &mut Vec<ActionOption>) {
+    fn by_route(&self, card: ObjectId, def: &'static CardDef, route: &Route, ways: impl Fn(&WayDef) -> bool, out: &mut dyn FnMut(Way)) {
         let (cx, player) = (self.cx, self.player);
         let land = def.is(CardType::Land);
         let speed = self.speed(card);
@@ -295,22 +305,22 @@ impl<'a> Offer<'a> {
             }
             whole_allowed |= way == 0;
             let instant = if route.terms.sorcery_speed { Some(false) } else { speed.of_judged(def, way, face) };
-            self.offer_costs(card, face, way, route, instant, || speed.ask(way, face), options);
+            self.offer_costs(card, face, way, route, instant, || speed.ask(way, face), out);
         }
         // A way that casts the card face down is allowed by what the permission allows of the face-down spell (CR 601.3e,
         // 708.4), judged as it is offered; every other way by what it allows of the card.
         if !route.imposes() && route.kind != RouteKind::Prepared {
-            self.offer_ways(card, def, route, |way| (whole_allowed || way.kind.face_down()) && ways(way), options);
+            self.offer_ways(card, def, route, |way| (whole_allowed || way.kind.face_down()) && ways(way), out);
             if whole_allowed {
-                self.overload(card, def, route, options);
+                self.overload(card, def, route, out);
             }
         }
-        self.bestow(card, def, route, options);
+        self.bestow(card, def, route, out);
     }
 
     /// Every cast `player` may begin of `card` in `zone` on this pass: by the rules from their hand, by the card's own ways
     /// from where it is, by each permission to cast it from there, and by each way a permanent gives.
-    fn card(&self, card: ObjectId, zone: Zone, options: &mut Vec<ActionOption>) {
+    fn card(&self, card: ObjectId, zone: Zone, out: &mut dyn FnMut(Way)) {
         let (cx, player) = (self.cx, self.player);
         // A card exiled face down is judged as the spell it would be (CR 406.3a-b).
         let _face_up = layers::judged_face_up(cx.s(), card);
@@ -318,35 +328,35 @@ impl<'a> Offer<'a> {
         if !def.can_be_cast() {
             return;
         }
-        if !cast_only_if_met(cx, def, &self.asker(card)) {
+        if !cast_only_if_met(cx, def, &Asker::spell(card, player)) {
             return;
         }
         let own = zone.player == player || (zone.is(ZoneKind::Command) && cx.s().obj(card).owner == player);
         match zone.kind() {
             ZoneKind::Hand if own => {
                 // From the hand, the card and its faces for their costs and the ways that name the hand (CR 601.3).
-                self.by_route(card, def, &Route::RULES, |way| way.from == ZoneKind::Hand, options);
-                self.fused(card, def, options);
+                self.by_route(card, def, &Route::RULES, |way| way.from == ZoneKind::Hand, out);
+                self.fused(card, def, out);
             }
             ZoneKind::Command if own && cx.s().obj(card).commander_id.is_some() => {
-                self.by_route(card, def, &Route::RULES, |way| way.from == ZoneKind::Hand && !way.only_from, options);
+                self.by_route(card, def, &Route::RULES, |way| way.from == ZoneKind::Hand && !way.only_from, out);
             }
             ZoneKind::Graveyard if own => {
                 // From the graveyard by the card's own ways that name it (flashback, CR 702.34a), an aftermath half (CR
                 // 702.127a), bestow where it may be cast from there.
-                self.offer_ways(card, def, &Route::RULES, |way| way.from == ZoneKind::Graveyard, options);
-                self.aftermath(card, def, options);
+                self.offer_ways(card, def, &Route::RULES, |way| way.from == ZoneKind::Graveyard, out);
+                self.aftermath(card, def, out);
                 if def.bestow_from_graveyard {
-                    self.bestow(card, def, &Route::RULES, options);
+                    self.bestow(card, def, &Route::RULES, out);
                 }
             }
             _ => {}
         }
         for route in self.routes(card, zone, def) {
-            judging_cast(cx, card, route.by, player, || self.by_route(card, def, &route, |way| way.from == ZoneKind::Hand && !way.only_from, options));
+            judging_cast(cx, card, route.by, player, || self.by_route(card, def, &route, |way| way.from == ZoneKind::Hand && !way.only_from, out));
         }
         if own && matches!(zone.kind(), ZoneKind::Graveyard | ZoneKind::Hand | ZoneKind::Sideboard) {
-            self.granted_ways(card, def, zone, options);
+            self.granted_ways(card, def, zone, out);
         }
     }
 
@@ -410,7 +420,7 @@ impl<'a> Offer<'a> {
         if own && matches!(zone.kind(), ZoneKind::Graveyard | ZoneKind::Sideboard) {
             for way in self.granted() {
                 if way.what.permission && way.what.from == zone.kind() {
-                    routes.push(Route { by: Some(way.grant), additional: way.what.additional, allows: Allows::Way(way.asker(), way.what), ..Route::RULES });
+                    routes.push(Route::granted(way));
                 }
             }
         }
@@ -426,7 +436,7 @@ impl<'a> Offer<'a> {
     /// Snapcaster Mage's ruling on flashback); what the permission adds is owed with it (CR 118.8). Paying it changes no quality
     /// of the spell, its mana value included (CR 118.9c), so what the permission allows is judged on the card (`by_route`). It
     /// has no targets (CR 702.96b), so it is offered whether or not there is anything to target.
-    fn overload(&self, card: ObjectId, def: &'static CardDef, route: &Route, options: &mut Vec<ActionOption>) {
+    fn overload(&self, card: ObjectId, def: &'static CardDef, route: &Route, out: &mut dyn FnMut(Way)) {
         if def.overload.is_none() {
             return;
         }
@@ -434,19 +444,19 @@ impl<'a> Offer<'a> {
         if instant != self.instants {
             return;
         }
-        self.offer(card, def, WAY_OVERLOAD, route, None, options);
+        out(Offer::way(def, WAY_OVERLOAD, route, None));
     }
 
     /// Fuse (CR 702.102a): a split card with fuse in its owner's hand cast as both halves at once, the fused split spell -
     /// the card itself, with its combined characteristics (CR 702.102b, 709.4) - for its combined mana cost (CR 702.102c) or
     /// an alternative cost another object gives (the ruling: Omniscience casts it fused for nothing), at the card's speed.
     /// Only by the rules from a hand: a permission to cast it from elsewhere casts one half (the ruling).
-    fn fused(&self, card: ObjectId, def: &'static CardDef, options: &mut Vec<ActionOption>) {
+    fn fused(&self, card: ObjectId, def: &'static CardDef, out: &mut dyn FnMut(Way)) {
         if !def.fuse || !def.split.is_some_and(|(left, right)| left.spell.is_some() && right.spell.is_some()) {
             return;
         }
         let instant = self.speed(card).whole(def);
-        self.offer_costs_at(card, def, WAY_FUSED, &Route::RULES, instant, options);
+        self.offer_costs_at(card, def, WAY_FUSED, &Route::RULES, instant, out);
     }
 
     /// Bestow (CR 702.103a): an alternative cost of the card's own (CR 118.9), by which it is cast as the Aura it becomes
@@ -455,7 +465,7 @@ impl<'a> Offer<'a> {
     /// a card with bestow as an enchantment spell"), where it allows the Aura spell the card would be - judged on that spell,
     /// an enchantment and no creature (CR 601.3e, 702.103b) - and names no alternative cost of its own (CR 118.9a); what the
     /// permission adds is owed with it (CR 118.8).
-    fn bestow(&self, card: ObjectId, def: &'static CardDef, route: &Route, options: &mut Vec<ActionOption>) {
+    fn bestow(&self, card: ObjectId, def: &'static CardDef, route: &Route, out: &mut dyn FnMut(Way)) {
         let Some(bestow) = def.bestow else { return };
         if route.kind != RouteKind::Permission || route.imposes() || route.terms.adventure_only {
             return;
@@ -468,16 +478,16 @@ impl<'a> Offer<'a> {
         if !matches!(route.allows, Allows::Any) && !route.allows.face(&AsFace { cx, spell: card, face: cx.card_id(bestow) }, card, player) {
             return;
         }
-        self.offer(card, bestow, WAY_BESTOW, route, None, options);
+        out(Offer::way(bestow, WAY_BESTOW, route, None));
     }
 
     /// A split card's aftermath half (CR 702.127a): from its owner's graveyard, by the card's own say-so, at its own speed.
-    fn aftermath(&self, card: ObjectId, def: &'static CardDef, options: &mut Vec<ActionOption>) {
+    fn aftermath(&self, card: ObjectId, def: &'static CardDef, out: &mut dyn FnMut(Way)) {
         let Some((left, right)) = def.split else { return };
         for (way, half) in [(WAY_SPLIT_LEFT, left), (WAY_SPLIT_RIGHT, right)] {
             if half.aftermath {
                 let instant = self.speed(card).face(half);
-                self.offer_costs_at(card, half, way, &Route::RULES, instant, options);
+                self.offer_costs_at(card, half, way, &Route::RULES, instant, out);
             }
         }
     }
@@ -486,7 +496,7 @@ impl<'a> Offer<'a> {
     /// 118.9: Underworld Breach's escape, mayhem, Iroh's flashback): each judged on the face that would be cast, the only
     /// spell it would be on the stack (CR 709.3, 716.4, 712.6a), so a Room's door is chosen here and a restriction on the
     /// spell ("mana value 3 or less") reads that door's characteristics. A way that is a permission is a route.
-    fn granted_ways(&self, card: ObjectId, def: &'static CardDef, zone: Zone, options: &mut Vec<ActionOption>) {
+    fn granted_ways(&self, card: ObjectId, def: &'static CardDef, zone: Zone, out: &mut dyn FnMut(Way)) {
         let (cx, player) = (self.cx, self.player);
         let ways = self.granted();
         // A permission is offered by its route (CR 601.3), not here.
@@ -522,10 +532,7 @@ impl<'a> Offer<'a> {
                     if usable_cost(way.what, q, &way.asker(), card, player).is_none() {
                         return;
                     }
-                    let mut option = ActionOption { granted_by: Some(way.grant), ..ActionOption::on(ActionKind::CastSpell, card, way_number) };
-                    if offer_begun(cx, &self.asker(card), face, &mut option) {
-                        options.push(option);
-                    }
+                    out(Way::new(way_number, face, By::Way(*way)));
                 });
             }
         }
@@ -537,6 +544,26 @@ impl<'a> Offer<'a> {
 /// (CR 601.3), every permission an option of its own.
 /// A cast a static ability forbids for the qualities of its spell is left out after (`casts_forbidden_on_the_stack`).
 pub(crate) fn castable_ways(cx: &Cx, player: PlayerId, instants: bool, options: &mut Vec<ActionOption>) {
+    each_way(cx, player, instants, &mut |card, way| {
+        if let Some(option) = begun(cx, player, card, &way) {
+            options.push(option);
+        }
+    });
+}
+
+/// The action that casts `card` by `way` with priority, where its modes and targets could be announced (CR 601.2b-c,
+/// `offer_begun`), whatever it costs (the owner's decision of 2026-12-14): whether it can be paid is the payment's to find
+/// (CR 601.2g-h, 734.1).
+fn begun(cx: &Cx, player: PlayerId, card: ObjectId, way: &Way) -> Option<ActionOption> {
+    let mut option = way.option(card);
+    offer_begun(cx, &Asker::spell(card, player), way.face, &mut option).then_some(option)
+}
+
+/// Each way `player` could cast a card on this pass (`instants`: the instant-speed one or the sorcery-speed one), with the
+/// card, given to `f` as it is judged as the spell it would be cast that way (`judging_cast`): from their hand, their
+/// graveyard, any player's exile, outside the game and the top of their library, each by everything that lets it be cast
+/// from there (CR 601.3), every permission a way of its own.
+fn each_way(cx: &Cx, player: PlayerId, instants: bool, f: &mut dyn FnMut(ObjectId, Way)) {
     let barred = cast_barred(cx, player);
     if barred.everywhere(cx.s()) {
         return;
@@ -555,13 +582,13 @@ pub(crate) fn castable_ways(cx: &Cx, player: PlayerId, instants: bool, options: 
             if zone.is(ZoneKind::Command) && (cx.s().obj(card).owner != player || !cx.s().obj(card).commander) {
                 continue;
             }
-            judging_cast(cx, card, None, player, || offer.card(card, zone, options));
+            judging_cast(cx, card, None, player, || offer.card(card, zone, &mut |way| f(card, way)));
         }
     }
     // The cards outside the game a way a permanent gives reaches (CR 400.11b, 604.1).
     if !barred.contains(Zone::sideboard(player)) {
         for card in outside_reached(cx, player) {
-            judging_cast(cx, card, None, player, || offer.card(card, Zone::sideboard(player), options));
+            judging_cast(cx, card, None, player, || offer.card(card, Zone::sideboard(player), &mut |way| f(card, way)));
         }
     }
     // The top card of the library, for a player a permanent or a resolved effect lets cast spells from there (CR 601.3): for
@@ -570,21 +597,13 @@ pub(crate) fn castable_ways(cx: &Cx, player: PlayerId, instants: bool, options: 
     if let Some(top) = library_top_castable(cx, player, barred) {
         let mut routes = Vec::new();
         each_play_rule_named(cx, cx.cards(), player, false, |source, ability, rule| {
-            let by = Some(Grant { object: source, ability });
-            match rule {
-                PlayRule::LibraryTop => routes.push(Route::permission(by, PlayGrant { life_for_mana_value: true, ..PlayGrant::CAST })),
-                PlayRule::LibraryTopSpells(f, _) => {
-                    let asker = play_rule_asker(cx, cx.cards(), player, Grant { object: source, ability });
-                    routes.push(Route { by, allows: Allows::Top(asker, *f), ..Route::RULES })
-                }
-                _ => {}
-            }
+            routes.extend(Route::library_top(cx, cx.cards(), player, Grant { object: source, ability }, rule));
         });
         if !routes.is_empty() {
             let def = cx.card(cx.s().obj(top).card);
-            if def.can_be_cast() && cast_only_if_met(cx, def, &offer.asker(top)) {
+            if def.can_be_cast() && cast_only_if_met(cx, def, &Asker::spell(top, player)) {
                 for route in &routes {
-                    judging_cast(cx, top, route.by, player, || offer.by_route(top, def, route, |way| way.from == ZoneKind::Hand && !way.only_from, options));
+                    judging_cast(cx, top, route.by, player, || offer.by_route(top, def, route, |way| way.from == ZoneKind::Hand && !way.only_from, &mut |way| f(top, way)));
                 }
             }
         }
@@ -627,15 +646,143 @@ fn library_top_castable(cx: &Cx, player: PlayerId, barred: static_rules::CastBar
     cx.s().library_top(player)
 }
 
-/// What a cast is made by, as `act` reads it back from the action's `Grant` (`ActionOption::granted_by`): a permission's
-/// route, or a way a permanent gives that is the cast's cost (escape, mayhem, Iroh's flashback). `None` where the grant names
-/// nothing that lets the card be cast now.
-pub(crate) enum Through {
+/// What lets a card be cast one way (CR 601.3): a permission's route - the rules', the card's own, a permanent's, an effect's -
+/// or a way a permanent gives that is the cast's cost as well (CR 118.9: escape, mayhem, Iroh's flashback).
+#[derive(Clone, Copy)]
+pub(crate) enum By {
     Route(Route),
     Way(Given<GrantedWay>),
 }
 
-pub(crate) fn through(q: &dyn Query, cards: &CardTable, player: PlayerId, card: ObjectId, by: Option<Grant>) -> Option<Through> {
+/// One way a player could cast a card now (CR 601.2a-b, 601.3, 118.9): the face it casts, what lets it be cast, and what it
+/// is paid for. The list of them (`Offer::card` with priority, `resolution_ways` as an effect resolves) is what every reader
+/// takes: the priority offer and the action it makes (`option`, `named`), the cast and what it is made by (`made_by`), the
+/// faces and costs a cast as an effect resolves is asked to choose from (`CastWay`, `cost_label`), and the words of a menu
+/// row (`advice::describe`).
+#[derive(Clone, Copy)]
+pub(crate) struct Way {
+    /// What the cast names it by (`ActionOption::index`, `cast`'s `way`): the face (0, `WAY_ADVENTURE`, a split half, ...), a
+    /// way of the card's own (its number), `WAY_OVERLOAD`, `WAY_BESTOW`, `WAY_FUSED`.
+    pub(crate) index: u8,
+    /// The face a choice among faces names it by (`CastWay::way`, `CastTerms::way`): `index`, but the card itself (0) for a
+    /// way of its own that casts it as itself - an alternative cost (CR 118.9) - and for overload.
+    pub(crate) face_index: u8,
+    /// The face cast: what its modes and targets are judged on (CR 601.2b-c, 601.3e).
+    pub(crate) face: &'static CardDef,
+    /// What lets it be cast.
+    pub(crate) by: By,
+    /// An alternative cost another object gives that it is paid for rather than the mana cost (CR 118.9, `ActionOption::paid_by`).
+    pub(crate) paid_by: Option<Given<SpellAlternative>>,
+}
+
+impl Way {
+    fn new(index: u8, face: &'static CardDef, by: By) -> Way {
+        Way { index, face_index: index, face, by, paid_by: None }
+    }
+
+    /// The grant an action made by it names it by (`ActionOption::granted_by`): the permission's, or the way's.
+    pub(crate) fn grant(&self) -> Option<Grant> {
+        match &self.by {
+            By::Route(route) => route.by,
+            By::Way(way) => Some(way.grant),
+        }
+    }
+
+    /// The route it is cast by: the permission, or the rules' for a way a permanent gives (named by its grant).
+    pub(crate) fn route(&self) -> Route {
+        match &self.by {
+            By::Route(route) => *route,
+            By::Way(way) => Route { by: Some(way.grant), ..Route::RULES },
+        }
+    }
+
+    /// The action that casts `card` this way with priority.
+    pub(crate) fn option(&self, card: ObjectId) -> ActionOption {
+        ActionOption { granted_by: self.grant(), paid_by: self.paid_by.map(|alt| alt.grant), ..ActionOption::on(ActionKind::CastSpell, card, self.index) }
+    }
+
+    /// The way an action names (`ActionOption::index`, `granted_by`, `paid_by`) that `player` casts `card` by, read back from what
+    /// it names: the permission's route, or the way a permanent gives that is the cast's cost, and the alternative cost another
+    /// object gives. `None` where the grant names nothing that lets the card be cast now.
+    pub(crate) fn named(q: &dyn Query, cards: &CardTable, player: PlayerId, card: ObjectId, index: u8, granted_by: Option<Grant>, paid_by: Option<Grant>) -> Option<Way> {
+        let by = by_named(q, cards, player, card, granted_by)?;
+        let face = cast_face(cards.get(q.state().obj(card).card), index);
+        let paid_by = paid_by.and_then(|g| named_alternative(q, cards, g));
+        Some(Way { paid_by, ..Way::new(index, face, by) })
+    }
+
+    /// What a cast this way is made by, as `cast` makes it (CR 601.2b, 601.3, 118.9): the permission's terms - from where it
+    /// lets the card be cast, what it names instead of the mana cost or adds - and the alternative cost it is paid for, if
+    /// any. An effect that has the card cast as it resolves sets terms of its own, which take the place of these.
+    pub(crate) fn made_by(&self, q: &dyn Query, cards: &CardTable) -> (CastTerms, CastBy) {
+        let (route, way) = match self.by {
+            By::Route(route) => (route, None),
+            By::Way(way) => (self.route(), Some(way)),
+        };
+        let paid_by = self.paid_by;
+        // Another object's alternative cost is offered only where the cast pays no other (CR 118.9a).
+        debug_assert!(paid_by.is_none() || (!route.imposes() && way.is_none()), "an alternative cost beside another");
+        // What it names instead, for the face cast (CR 601.2b, 601.2f): "waterbending {X} ..., where X is its mana value" is
+        // that face's mana value (Hama, the Bloodbender, CR 107.3c, 709.3a).
+        let terms = CastTerms {
+            instead: if route.life() { Some(ManaCost::ZERO) } else { route.instead(self.face) },
+            instead_x: route.terms.x_is_mana_value && !route.life(),
+            any_type: route.terms.any_type,
+            any_color: route.terms.any_color,
+            more: u32::from(route.terms.more),
+            // A flashback a permission gives (Snapcaster Mage, CR 702.34a).
+            flashback: route.terms.flashback,
+            // A harmonize a permission gives (Songcrafter Mage, CR 702.180a).
+            harmonize: route.terms.harmonize,
+            // "By waterbending {X} rather than paying its mana cost" (Hama, the Bloodbender, CR 701.67a).
+            waterbend: route.terms.waterbend,
+            // "If that spell would be put into your graveyard, exile it instead" (Jace, Telepath Unbound's).
+            exile_instead: route.terms.exile_instead,
+            ..CastTerms::default()
+        };
+        let by = CastBy {
+            by: route.by,
+            way,
+            additional: route.additional,
+            additional_choice: route.choice(),
+            life_for_mana_value: route.life(),
+            alternative: paid_by.map(|a| a.what.cost.cost()),
+            paid_by: paid_by.map(|a| (a.grant, a.acquired)),
+            flash_alternative: paid_by.filter(|a| a.what.flash).map(|a| a.grant),
+            acquired: match way {
+                Some(way) => way.acquired,
+                None => route.by.map_or(Acquired::OWN, |g| grant_acquired(q, cards, g)),
+            },
+        };
+        (terms, by)
+    }
+
+    /// What a choice among the costs of a cast as an effect resolves names it by (CR 601.2b, 118.9): the mana cost, a way of
+    /// the card's own, its overload or bestow cost, a way a permanent gives (with its cost, `granted`), an alternative cost
+    /// another object gives.
+    fn cost_label(&self, printed: CardId, whole: &CardDef, granted: impl FnOnce(&Given<GrantedWay>) -> Option<Cost>) -> Label {
+        if let Some(a) = self.paid_by {
+            // A permanent's alternative cost and one a resolved spell or ability gave (CR 611.2c) are in two lists of the card.
+            return match a.grant.ability.as_lasting_spell_alternative() {
+                Some(k) => Label::LastingAlternativeCost(a.grant.ability.card, k as u8),
+                None => Label::AlternativeCost(a.grant.ability.card, a.grant.ability.as_spell_alternative().unwrap_or(0) as u8),
+            };
+        }
+        if let By::Way(given) = &self.by {
+            return Label::GivenWay(given.grant.ability, granted(given).map_or(ManaCost::ZERO, |c| c.mana));
+        }
+        match self.index {
+            WAY_BESTOW => Label::Bestow(printed),
+            WAY_OVERLOAD => Label::Overload(printed),
+            // A way of the card's own: an alternative cost, or one that casts it face down (CR 702.37c, 702.168b).
+            n if (1..=whole.ways.len()).contains(&usize::from(n)) => Label::Way(printed, n - 1),
+            _ => Label::ManaCost,
+        }
+    }
+}
+
+/// What lets `player` cast `card` by the grant `by` names (`Way::named`).
+fn by_named(q: &dyn Query, cards: &CardTable, player: PlayerId, card: ObjectId, by: Option<Grant>) -> Option<By> {
     let s = q.state();
     let Some(g) = by else {
         let obj = s.obj(card);
@@ -646,36 +793,27 @@ pub(crate) fn through(q: &dyn Query, cards: &CardTable, player: PlayerId, card: 
         } else {
             RouteKind::Permission
         };
-        return Some(Through::Route(Route { kind, ..Route::RULES }));
+        return Some(By::Route(Route { kind, ..Route::RULES }));
     };
     if g.ability.is_retrace() {
-        return Some(Through::Route(Route::retrace(card, g.ability.card)));
+        return Some(By::Route(Route::retrace(card, g.ability.card)));
     }
     if let Some(way) = named_way(q, cards, g, player) {
-        return Some(if way.what.permission {
-            Through::Route(Route { by, additional: way.what.additional, allows: Allows::Way(way.asker(), way.what), ..Route::RULES })
-        } else {
-            Through::Way(way)
-        });
+        return Some(if way.what.permission { By::Route(Route::granted(&way)) } else { By::Way(way) });
     }
     if let Some(c) = named_exile_cast(q, cards, g) {
-        return Some(Through::Route(Route::exile_cast(&c)));
+        return Some(By::Route(Route::exile_cast(&c)));
     }
     if let Some(rule) = play_rule_at(cards, g.ability) {
-        let asker = play_rule_asker(q, cards, player, g);
-        return match rule {
-            PlayRule::LibraryTop => Some(Through::Route(Route::permission(by, PlayGrant { life_for_mana_value: true, ..PlayGrant::CAST }))),
-            PlayRule::LibraryTopSpells(f, _) => Some(Through::Route(Route { by, allows: Allows::Top(asker, *f), ..Route::RULES })),
-            _ => None,
-        };
+        return Route::library_top(q, cards, player, g, rule).map(By::Route);
     }
     if let Some(p) = s.permissions.iter().find(|p| p.player == player && p.by == g && s.permission_covers(p, card)) {
-        return Some(Through::Route(Route::permission(by, p.grant)));
+        return Some(By::Route(Route::permission(by, p.grant)));
     }
     s.effects
         .iter()
         .any(|e| matches!(e.kind, EffectKind::PlayFromGraveyard | EffectKind::CastFromGraveyard) && e.source == g.object && e.controller == player)
-        .then_some(Through::Route(Route::permission(by, PlayGrant::CAST)))
+        .then_some(By::Route(Route::permission(by, PlayGrant::CAST)))
 }
 
 fn is_land(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
@@ -794,7 +932,7 @@ fn castable_where_it_is(cx: &Cx, asker: &Asker, face: &'static CardDef) -> bool 
 /// The ways the overload and bestow costs of `card` open beside `ways`, the ones it has without them, to an effect that has it
 /// cast for its own costs (alternative costs, so none for an effect that names another, CR 118.9a). Overloaded it is the card
 /// itself with no target (CR 702.96b), so way 0 is open where only its targets kept it out, and its costs are chosen as it is
-/// cast (`cost_choices`). Bestowed it is another spell, the Aura (CR 702.103b), so it is a way of its own, judged as that spell
+/// cast (`costs_of_face`). Bestowed it is another spell, the Aura (CR 702.103b), so it is a way of its own, judged as that spell
 /// (CR 601.3e). `x` as `cast_ways_during_resolution` has it.
 fn overload_and_bestow_ways(cx: &mut Cx, card: ObjectId, player: PlayerId, x: bool, ways: &mut Vec<CastWay>) {
     let (printed, whole) = (cx.s().obj(card).card, cx.card(cx.s().obj(card).card));
@@ -861,17 +999,6 @@ fn cast_ways_where_it_is(cx: &Cx, card: ObjectId, player: PlayerId) -> Vec<CastW
     ways
 }
 
-/// What gives the cost a cast during a resolution is made for (`cost_choices`).
-#[derive(Clone, Copy)]
-pub(super) enum CostFrom {
-    /// The card: its mana cost, or an alternative cost it has.
-    Card,
-    /// Another object, an alternative cost for the spells a player casts (CR 118.9: Jodah's, Primal Prayers').
-    Alternative(Given<SpellAlternative>),
-    /// A permanent, a way it gives the cards in a hand to be cast (CR 400.7g: the warp Tannuk, Steadfast Second gives).
-    Way(Given<GrantedWay>),
-}
-
 /// Whether the card's own way `w` is a cost open to an effect that has `player` cast the card from `zone` as it resolves (CR
 /// 608.2g, 118.9). The effect is the one permission the card is cast by (CR 601.3; Underworld Breach's ruling: "you choose which
 /// one to apply. The others have no effect"), so a way that is itself a permission to cast it from its owner's graveyard is
@@ -901,40 +1028,40 @@ fn given_ways_during_resolution(cx: &Cx, card: ObjectId, player: PlayerId, way: 
         .collect()
 }
 
-/// The costs `card` may be cast for as `player` casts it as an effect resolves its way `way` paying its costs (CR 601.2b,
-/// 118.9): its mana cost, where the face has one and it may be cast as itself; a way of the card's own that is open then
-/// (`way_open_during_resolution`); a way a permanent gives it (`given_ways_during_resolution`); an alternative cost another
-/// object gives (Jodah's). Each with its label, the way it casts the card by and what gives the cost, whatever that cost is: one
-/// that can't be paid is tried and taken back (CR 734.1).
-pub(super) fn cost_choices(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u8) -> Vec<(Label, u8, CostFrom)> {
+/// The costs `card` may be cast for as `player` casts it as an effect resolves as the face `face_index` names, paying its costs
+/// (CR 601.2b, 118.9), each a way: its mana cost, where the face has one and it may be cast as itself; a way of the card's own
+/// that is open then (`way_open_during_resolution`); its overload cost; a way a permanent gives it
+/// (`given_ways_during_resolution`); an alternative cost another object gives (Jodah's). Whatever that cost is: one that
+/// can't be paid is tried and taken back (CR 734.1).
+fn costs_of_face(cx: &mut Cx, card: ObjectId, player: PlayerId, face_index: u8, out: &mut Vec<Way>) {
     let whole = cx.card(cx.s().obj(card).card);
-    let face = cast_face(whole, way);
+    let face = cast_face(whole, face_index);
+    let rules = By::Route(Route::RULES);
     // Cast face down by a way of its own, that way's is the one alternative cost of the cast (CR 118.9a, 702.37c, 702.168b).
-    let face_down = face_down_values_of(whole, way).is_some();
+    let face_down = face_down_values_of(whole, face_index).is_some();
     // So is the bestow cost of one cast bestowed (CR 702.103a).
-    if way == WAY_BESTOW {
-        return vec![(Label::Bestow(cx.cards().current(cx.s().obj(card))), way, CostFrom::Card)];
+    if face_index == WAY_BESTOW || face_down {
+        out.push(Way::new(face_index, face, rules));
+        return;
     }
     // Only its overload cost casts the card where it has no legal target (CR 702.96b, 601.2c).
-    let targeted = way != 0 || whole.overload.is_none() || {
+    let targeted = face_index != 0 || whole.overload.is_none() || {
         let there = {
             let _face_up = layers::judged_face_up(cx.s(), card);
-            castable_where_it_is(cx, &Asker { instance: None, source: card, controller: player, by: None, spell: true }, whole)
+            castable_where_it_is(cx, &Asker::spell(card, player), whole)
         };
         there && targets_as_cast(cx, card, 0, player)
     };
     // What the alternative costs read of the spell is the spell it would be on the stack (`SpellsAsCast`).
-    let all = if face_down || !targeted { Vec::new() } else { spell_alternatives_of(cx.cards(), cx.s(), &cx.g.log) };
-    let spell = if all.is_empty() { None } else { chars_as_cast_now(cx, card, cast_face_id(cx, card, way), player) };
-    // A card exiled face down is judged as the spell it would be (CR 406.3a-b); the question below is asked of the
-    // card, and `cast` turns it face up.
-    let (ways, alternatives) = {
+    let all = if !targeted { Vec::new() } else { spell_alternatives_of(cx.cards(), cx.s(), &cx.g.log) };
+    let spell = if all.is_empty() { None } else { chars_as_cast_now(cx, card, cast_face_id(cx, card, face_index), player) };
+    // A card exiled face down is judged as the spell it would be (CR 406.3a-b); the question is asked of the card, and `cast`
+    // turns it face up.
+    let (own, alternatives) = {
         let _face_up = layers::judged_face_up(cx.s(), card);
         let obj = cx.s().obj(card);
-        let asker = Asker { instance: None, source: card, controller: player, by: None, spell: true };
-        let ways: Vec<u8> = if face_down {
-            vec![way]
-        } else if way == 0 && targeted {
+        let asker = Asker::spell(card, player);
+        let own: Vec<u8> = if face_index == 0 && targeted {
             whole
                 .ways
                 .iter()
@@ -950,71 +1077,83 @@ pub(super) fn cost_choices(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u
         } else {
             Vec::new()
         };
-        let alternatives: Vec<Given<SpellAlternative>> = alternatives_for(&*cx, cx.cards(), &all, player, card, face, way == 0, spell)
+        let alternatives: Vec<Given<SpellAlternative>> = alternatives_for(&*cx, cx.cards(), &all, player, card, face, face_index == 0, spell)
             .into_iter()
             // An X that can't be 0 has nothing to be for a cost with no {X} (CR 107.3a-b): not a choice.
             .filter(|a| !x_only_zero(face.x_cant_be_zero, face.cost.x, a.what.cost.cost().mana.x))
             .collect();
-        (ways, alternatives)
+        (own, alternatives)
     };
-    let given_ways = if face_down || !targeted { Vec::new() } else { given_ways_during_resolution(cx, card, player, way) };
-    // The choices: the mana cost's own, where the face has one, then the card's ways, those it is given, then each
+    let given = if !targeted { Vec::new() } else { given_ways_during_resolution(cx, card, player, face_index) };
+    // The mana cost's own, where the face has one, then the card's ways, its overload, those it is given, then each
     // alternative cost.
-    let mut choices: Vec<(Label, u8, CostFrom)> = Vec::new();
     if face.has_cost && targeted {
-        choices.push((Label::ManaCost, way, CostFrom::Card));
+        out.push(Way::new(face_index, face, rules));
     }
-    let printed = cx.cards().current(cx.s().obj(card));
-    for &n in &ways {
-        choices.push((Label::Way(printed, n - 1), n, CostFrom::Card));
+    for n in own {
+        out.push(Way { face_index, ..Way::new(n, cast_face(whole, n), rules) });
     }
-    if way == 0 && whole.overload.is_some() {
-        choices.push((Label::Overload(printed), WAY_OVERLOAD, CostFrom::Card));
+    if face_index == 0 && whole.overload.is_some() {
+        out.push(Way { face_index, ..Way::new(WAY_OVERLOAD, whole, rules) });
     }
-    for (given, cost) in given_ways {
-        choices.push((Label::GivenWay(given.grant.ability, cost.mana), way, CostFrom::Way(given)));
+    for (way, _) in given {
+        out.push(Way::new(face_index, face, By::Way(way)));
     }
-    for &a in &alternatives {
-        // A permanent's alternative cost and one a resolved spell or ability gave (CR 611.2c) are in two lists of the card.
-        let label = match a.grant.ability.as_lasting_spell_alternative() {
-            Some(k) => Label::LastingAlternativeCost(a.grant.ability.card, k as u8),
-            None => Label::AlternativeCost(a.grant.ability.card, a.grant.ability.as_spell_alternative().unwrap_or(0) as u8),
-        };
-        choices.push((label, way, CostFrom::Alternative(a)));
+    for a in alternatives {
+        out.push(Way { paid_by: Some(a), ..Way::new(face_index, face, rules) });
     }
-    choices
 }
 
-/// The labels of `cost_choices`: what the caster of `card` cast by `way` as an effect resolves is offered to pay.
+/// What a choice among the costs of `card` cast `way` as an effect resolves names it by (`Way::cost_label`).
+pub(super) fn cost_label(cx: &Cx, card: ObjectId, player: PlayerId, way: &Way) -> Label {
+    let printed = cx.cards().current(cx.s().obj(card));
+    let face = cx.card_id(way.face);
+    way.cost_label(printed, cx.card(cx.s().obj(card).card), |given| granted_way_cost(cx, given, card, face, way.face_index, player))
+}
+
+/// The labels of the costs the caster of `card` cast as the face `face_index` names as an effect resolves is offered to pay.
 #[cfg(test)]
-pub(crate) fn cost_labels(cx: &mut Cx, card: ObjectId, player: PlayerId, way: u8) -> Vec<Label> {
-    cost_choices(cx, card, player, way).into_iter().map(|(label, _, _)| label).collect()
+pub(crate) fn cost_labels(cx: &mut Cx, card: ObjectId, player: PlayerId, face_index: u8) -> Vec<Label> {
+    let mut ways = Vec::new();
+    costs_of_face(cx, card, player, face_index, &mut ways);
+    ways.iter().map(|way| cost_label(cx, card, player, way)).collect()
 }
 
 /// Whether a cast by `terms` is made for the card's own costs (CR 601.2b, 118.9a): neither without paying its mana cost nor for
-/// another cost, so for its mana cost or an alternative cost it has or is given, chosen as it is cast (`cost_choices`).
+/// another cost, so for its mana cost or an alternative cost it has or is given, chosen as it is cast (`costs_of_face`).
 pub(super) fn pays_its_own_costs(terms: &CastTerms) -> bool {
     terms.instead.is_none() && terms.life == 0 && terms.discard == 0 && !terms.flashback && !terms.harmonize
 }
 
-/// The ways `player` could cast `card` by `terms` as an effect resolves (`cast_ways_during_resolution`), and face down by a way
-/// of its own where it is cast for its own costs (`face_down_ways_during_resolution`), whatever their costs: one that can't be
-/// paid is tried and taken back (CR 734.1).
-pub(super) fn terms_ways(cx: &mut Cx, card: ObjectId, player: PlayerId, terms: CastTerms) -> Vec<CastWay> {
-    let mut ways = cast_ways_during_resolution(cx, card, player, terms_announce_x(&terms));
-    if pays_its_own_costs(&terms) {
-        overload_and_bestow_ways(cx, card, player, terms_announce_x(&terms), &mut ways);
-        ways.extend(face_down_ways_during_resolution(cx, card, player));
+/// Each way `player` could cast `card` by `terms` as an effect resolves (CR 608.2g), whatever its cost: one that can't be paid
+/// is tried and taken back (CR 734.1). The faces it could be cast as (`cast_ways_during_resolution`), and face down by a way of
+/// its own, bestowed and overloaded, where it is cast for its own costs (CR 118.9a); and for each face, where it is cast for its
+/// own costs, each cost it may be cast for (`costs_of_face`) - a face with none is no way to cast it (CR 118.6a) - or else the
+/// one the terms name. With the faces, as a choice among them names them (`CastWay`).
+pub(crate) fn resolution_ways(cx: &mut Cx, card: ObjectId, player: PlayerId, terms: &CastTerms) -> (Vec<CastWay>, Vec<Way>) {
+    let mut faces = cast_ways_during_resolution(cx, card, player, terms_announce_x(terms));
+    let whole = cx.card(cx.s().obj(card).card);
+    if !pays_its_own_costs(terms) {
+        let ways = faces.iter().map(|f| Way::new(f.way, cast_face(whole, f.way), By::Route(Route::RULES))).collect();
+        return (faces, ways);
     }
-    ways
+    overload_and_bestow_ways(cx, card, player, terms_announce_x(terms), &mut faces);
+    faces.extend(face_down_ways_during_resolution(cx, card, player));
+    let mut ways = Vec::new();
+    faces.retain(|f| {
+        let before = ways.len();
+        costs_of_face(cx, card, player, f.way, &mut ways);
+        ways.len() > before
+    });
+    (faces, ways)
 }
 
 /// The ways `card` could be cast by `terms` as an effect resolves (CR 608.2g), by the player they name (`CastTerms::caster`) or
-/// the effect's controller: `terms_ways`.
+/// the effect's controller: `resolution_ways`.
 pub fn cast_ways_as(cx: &mut Cx, card: ObjectId, terms: CastTerms) -> Vec<CastWay> {
     let Some(item) = cx.resolving().copied() else { return Vec::new() };
     let player = terms.caster.unwrap_or(item.controller);
-    terms_ways(cx, card, player, terms)
+    resolution_ways(cx, card, player, &terms).0
 }
 
 /// Whether the resolving effect's controller could cast `card` transformed now (CR 608.2g, 712.8a): a double-faced

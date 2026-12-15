@@ -13,7 +13,7 @@ use crate::{Cx, Flow, ops, R, Stop};
 use crate::activate::{activate, activated, activated_options, instance_nth};
 use crate::cast::cast;
 use crate::cast::as_cast::{casts_forbidden_on_the_stack, casts_judged_on_the_stack, judge_spells_as_cast, SpellsAsCast};
-use crate::cast::cost::cast_made_by;
+use crate::cast::ways::Way;
 use crate::cast::ways::castable_ways;
 use crate::lands::land_plays;
 use crate::pay::window::{activate_mana, mana_ability_options, ManaWindow};
@@ -153,8 +153,9 @@ pub fn act(cx: &mut Cx, player: PlayerId) -> R<Flow> {
             // The cast is made by what the option offered it by (CR 601.2b, 601.3): that permission, on its terms - from where
             // it lets the card be cast, for what it names instead of the mana cost or with what it adds - and for the
             // alternative cost the option names, if any (CR 118.9).
-            let (terms, by) = cast_made_by(&*cx, cx.cards(), player, source, action.index, action.granted_by, action.paid_by)
-                .expect("an offered cast names what it is made by");
+            let (terms, by) = Way::named(&*cx, cx.cards(), player, source, action.index, action.granted_by, action.paid_by)
+                .expect("an offered cast names what it is made by")
+                .made_by(&*cx, cx.cards());
             cast(cx, player, source, action.index, &action.targets, terms, by, false)?
         }
         ActionKind::ActivateAbility if action.index >= PLAYER_SPECIAL_ACTION_END => return Err(Stop::Cancel),
