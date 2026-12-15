@@ -507,8 +507,14 @@ tests can be written in parallel beforehand.
      their order can't matter is the one the scenarios answer. `Cost::sequence` keeps the parts a whole holds past four as
      the components it pays (`try_and`). No join panics: what the core joins as it plays asks `Cost::try_and`, and a cast
      or an activation whose costs can't be held together is taken back (`add_extra_totals`); `Cost::and` past four gives a
-     cost marked `overflowed`, which the payment refuses. The most an implemented cast joins is three (KI-129). Left for 4b:
-     behold, forage, craft, blight and counters from among, and #3848.
+     cost marked `overflowed`, which the payment refuses. The most an implemented cast joins is three (KI-129). Counters
+     removed from among permanents are `chosen::REMOVE_COUNTERS_AMONG`: it takes all the permanents with counters it may take
+     (`What::All`, a goal of N counters) and `pay` asks which counters (`Game::remove_counters_to_pay`); a part that leaves
+     what it took where it is is recorded as `pay` answers. "Blight N" is `chosen::BLIGHT`, its question still blight's
+     (`PayRule::told`); blight X stays a step until 4c, its X a variable cost's. Forage's two ways are
+     `chosen::FORAGE_BY_EXILING` and `FORAGE_BY_SACRIFICING`, each reporting `Event::Foraged` as it is paid. Left for 4b:
+     behold (its type through `announces`, RX-9 from `does`), craft (its `RequestKind::Craft` as `ChooseCards`, which the
+     AI's observation and the host's protocol read too), and #3848.
    - c. Numbers: life, energy, X and measured costs.
    - d. What pays for mana or lowers the total: convoke's family, delve, emerge's family.
 
