@@ -2541,9 +2541,10 @@ public sealed class ActionOptionMessage
     /// <summary>
     /// Whether the action looks payable on the board as it stands: advice, which gates nothing. Every action the rules let
     /// the player begin is offered whatever it costs; one that can't be paid is cancelled as it is paid and taken back (CR
-    /// 601.2h, 734.1), the seat asked the same priority again with nothing told (<c>docs/host-protocol.md</c>). False where
-    /// its cost looks more than the player has; true where it looks payable, and where that can't be told
-    /// (<see cref="AffordableUnsure"/>). Never a guarantee either way: a client lights up what has it, and a seat that
+    /// 601.2h, 734.1), the seat asked the same priority again with nothing told (<c>docs/host-protocol.md</c>). The engine's
+    /// naive guess off its offer path (<c>looks_payable</c>, the host's <c>CheckPayable</c>): each part of the cost judged
+    /// once against the board as it stands, the mana abilities in no order. True on every prompt but a priority. Never a
+    /// guarantee either way: a client lights up what has it, and a seat that
     /// announces actions by itself tries only those, and not again once one is taken back (<c>Cantrip.Client.TakenBack</c>).
     /// </summary>
     [Key(6)]
@@ -2748,12 +2749,6 @@ public sealed class ActionOptionMessage
     [Key(40)]
     public string SourceWas { get; set; } = string.Empty;
 
-    /// <summary>
-    /// That whether the action is <see cref="Affordable"/> can't be told without trying: a mana ability that states no
-    /// yield, a judgment that ran out of steps, or a mana ability whose activation could change what the cost hangs on.
-    /// </summary>
-    [Key(41)]
-    public bool AffordableUnsure { get; set; }
 
 }
 
