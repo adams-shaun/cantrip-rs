@@ -197,7 +197,7 @@ static ROUTE_DISCARD_WAY: WayDef = WayDef { text: "Discard a material", cost: di
 static ROUTE_DISCARD_SPELL: CardDef = CardDef { name: "Route Discard Spell", ways: &[ROUTE_DISCARD_WAY], ..PROBE_SPELL };
 static ROUTE_GRAVEYARD_PERMISSION: CardDef = CardDef {
     name: "Route Graveyard Permission", types: TypeSet::of(&[CardType::Artifact]),
-    exile_casts: &[ExileCast { text: "Cast with graveyard exile", from: ZoneKind::Exile, allows: any_card, additional: Cost { exile_from_graveyard: 1, ..Cost::NONE }, any_type: false, any_color: false, lands: false, life_for_mana_value: false, instead: None, spell_replacement: None }], ..CardDef::BLANK
+    exile_casts: &[ExileCast { text: "Cast with graveyard exile", from: ZoneKind::Exile, allows: any_card, additional: exile_from_graveyard(1), any_type: false, any_color: false, lands: false, life_for_mana_value: false, instead: None, spell_replacement: None }], ..CardDef::BLANK
 };
 static ROUTE_COMPOSED_PERMISSION: CardDef = CardDef {
     name: "Route Composed Permission", types: TypeSet::of(&[CardType::Artifact]),
@@ -1809,7 +1809,7 @@ fn alternate_way_discard_can_feed_permission_graveyard_exile() {
     let item = game.state.stack.last().expect("the spell was cast");
     assert_eq!(item.kind, StackKind::Spell);
     assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::CastingWay, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![card]);
-    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::PermissionAdditional, 0, CostPart::GraveyardExile).collect::<Vec<_>>(), vec![discarded]);
+    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::PermissionAdditional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![discarded]);
 }
 
 /// CR 702.180a, 601.2b-f: harmonize a permission gives (Songcrafter Mage) is an alternative cost - the card's mana cost - that

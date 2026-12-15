@@ -65,7 +65,7 @@ pub(crate) fn pays_from_graveyard(def: &ActivatedDef, cost: &Cost) -> bool {
     std::iter::once(cost)
         .chain(def.cost_choice.iter().map(|way| &way.cost))
         .flat_map(parts_of)
-        .any(|p| p.exile_from_graveyard > 0 || p.parts.iter().any(|part| part.rule.does.from.meets(pay::Zones::GRAVEYARD)))
+        .any(|p| p.parts.iter().any(|part| part.rule.does.from.meets(pay::Zones::GRAVEYARD)))
 }
 
 /// What a card in the player's hand could be used for: its own mana abilities, and taken once by another's.
@@ -345,7 +345,7 @@ fn moves_cards(def: &ActivatedDef) -> bool {
         || std::iter::once(&def.cost)
             .chain(def.cost_choice.iter().map(|way| &way.cost))
             .flat_map(parts_of)
-            .any(|p| p.parts.takes_from_hand() || p.exile_from_hand.is_some() || p.forage)
+            .any(|p| p.parts.takes_from_hand() || p.forage)
 }
 
 /// Whether a static ability of the permanent `id` makes others something (a -1/-0 that ends as it leaves).

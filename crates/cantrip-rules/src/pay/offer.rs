@@ -14,8 +14,8 @@ use crate::layers::summoning_sick;
 use crate::mana::yields::advised_productions;
 use crate::pay::parts::{
     atomic_costs, behold_candidates, behold_types, blight_candidates, can_pay_life_for, choose_candidates,
-    counters_among_payable, graveyard_exiles, group_allows, life_fixed, life_restricted,
-    material_candidates, most_in_one_graveyard, parts_of, payable_life_for, pays_permanents,
+    counters_among_payable, group_allows, life_fixed, life_restricted,
+    material_candidates, parts_of, payable_life_for, pays_permanents,
     permanent_allowed, permanent_parts, secret_type_of, variable_candidates,
     variable_payable,
 };
@@ -196,8 +196,7 @@ fn payable_after_life(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid:
     }
     let chooses = parts_of(cost).any(|p| {
         p.parts.chooses_permanents() || p.choose.is_some() || p.behold.is_some() || !p.parts.is_at_most_source_tap() || p.materials.is_some()
-            || p.blight > 0 || p.exile_from_hand.is_some() || p.variable.is_some()
-            || p.exile_from_graveyard > 0 || p.remove_counters_among.is_some()
+            || p.blight > 0 || p.variable.is_some() || p.remove_counters_among.is_some()
     });
     if !chooses {
         return false;
@@ -413,18 +412,6 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
     if cost.reveal_secret_type && !secret_type_of(cx, source, by).is_some_and(|(_, chooser)| chooser == controller) {
         return false;
     }
-    if let Some((n, filter)) = cost.exile_from_hand {
-        let hand = cx.s().zone(Zone::hand(controller)).iter().filter(|&&c| c != source && filter(cx, asker, c)).count();
-        if hand < n as usize && !fed().hand_covers(hand, n as usize) {
-            return false;
-        }
-    }
-    if cost.exile_from_graveyard > 0 {
-        let have = most_in_one_graveyard(cx, cost, &graveyard_exiles(cx, controller, source, cost, by));
-        if have + discarded_for_graveyard() < cost.exile_from_graveyard as usize && !fed().graveyard_covers(have, cost.exile_from_graveyard as usize) {
-            return false;
-        }
-    }
     // The parts that take permanents chosen are judged together, each permanent paying one of them (CR 118.3).
     if (!cost.components.is_empty() || cost.parts.chooses_permanents()) && !permanent_costs_payable(cx, asker, &[cost], judged, paid) {
         return false;
@@ -450,7 +437,7 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
     }
     // {T} alone was judged above, and the parts that take permanents chosen with each other (`permanent_costs_payable`).
     let others = cost.parts.without_chosen_permanents();
-    if !others.is_at_most_source_tap() && !parts_payable(cx, asker, &others, paid, &fed) {
+    if !others.is_at_most_source_tap() && !parts_payable(cx, asker, &others, paid, &fed, &discarded_for_graveyard) {
         return false;
     }
     if let Some(m) = cost.materials {
@@ -466,7 +453,10 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
 /// board stands, or, where one takes cards of a graveyard, once the mana abilities activated before it is paid have put more
 /// there (CR 601.2g-h, `ManaFeed`): a choice the rules refuse where it can't be paid ("you can't choose to collect evidence",
 /// CR 701.59a) is asked this.
-fn parts_payable(cx: &Cx, asker: &Asker, parts: &PayParts, paid: Option<CostFor>, fed: &dyn Fn() -> ManaFeed) -> bool {
+///
+/// `discarded`: how many cards the cost's discards put into the graveyard, which a part that exiles from it, paid after them,
+/// may take (CR 601.2h: the parts are paid in the order the payer chooses).
+fn parts_payable(cx: &Cx, asker: &Asker, parts: &PayParts, paid: Option<CostFor>, fed: &dyn Fn() -> ManaFeed, discarded: &dyn Fn() -> usize) -> bool {
     parts.iter().enumerate().all(|(i, part)| {
         // Two parts of one rule take their objects apart (CR 118.3), and so do two that take objects of one zone away: judged
         // once, for what they ask between them.
@@ -483,7 +473,22 @@ fn parts_payable(cx: &Cx, asker: &Asker, parts: &PayParts, paid: Option<CostFor>
             let have = cx.s().zone(Zone::hand(asker.controller)).iter().filter(|&&c| c != asker.source).count();
             return fed().hand_covers(have, together.iter().map(|p| p.n as usize).sum());
         }
-        if !part.rule.does.from.meets(Zones::GRAVEYARD) || !fed().graveyard_may_grow() {
+        if !part.rule.does.from.meets(Zones::GRAVEYARD) {
+            return false;
+        }
+        // The cards a discard puts there may pay one that takes so many cards (`Does::counts`), whatever they are; as may those a
+        // mana ability's cost could. Not one whose number is a total the cards add up to (collect evidence's mana value).
+        let need: usize = together.iter().map(|p| p.n as usize).sum();
+        if part.rule.does.counts && part.rule.does.moves(Zones::GRAVEYARD, Zones::EXILE) {
+            let one = |p: &PayPart| Payment::of(*asker, None, p, &[]).given_by(giver_of(asker));
+            let mut have: Vec<ObjectId> = together.iter().flat_map(|p| { let t = bans::takes(cx, paid, &one(p), p.rule); t.rule.among.unwrap_or(t.from) }).collect();
+            have.sort_unstable();
+            have.dedup();
+            if have.len() + discarded() >= need {
+                return true;
+            }
+        }
+        if !fed().graveyard_may_grow() {
             return false;
         }
         // Judged on one copy of the position with the cards there that the costs of this board's mana abilities could put there
@@ -660,11 +665,6 @@ impl ManaFeed {
 
     fn hand_may_grow(&self) -> bool {
         self.opaque || self.hand > 0
-    }
-
-    /// Whether `have` cards in the graveyard and what the mana abilities could add could come to `need`.
-    fn graveyard_covers(&self, have: usize, need: usize) -> bool {
-        self.opaque || self.graveyard > 0 && have + self.graveyard as usize >= need
     }
 
     /// Whether `have` cards in the hand and what the mana abilities could add could come to `need`.

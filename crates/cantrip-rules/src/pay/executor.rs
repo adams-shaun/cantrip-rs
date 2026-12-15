@@ -14,10 +14,10 @@ use crate::pay::offer::parts_can_be_matched;
 use crate::pay::parts::{
     add_revealed_to_item, ask_cards, atomic_costs, behold_candidates, behold_types, blight_candidates, blight_count,
     can_pay_life_for, choose_behold_apart, choose_blight, choose_candidates, choose_counters_among_by,
-    choose_exiles_by, choose_hand_exiles, choose_materials, choose_object,
+    choose_materials, choose_object,
     choose_variable_by, confirm_hand_exiles, counter_pools, Discarding,
-    graveyard_exiles, hand_exiles_for_less, life_paid, life_restricted, mana_values, material_candidates, measured_label,
-    measured_reaches, most_in_one_graveyard, part_count, pay_behold, pay_blight, pay_counters_among, pay_discards,
+    hand_exiles_for_less, life_paid, life_restricted, mana_values, material_candidates, measured_label,
+    measured_reaches, part_count, pay_behold, pay_blight, pay_counters_among, pay_discards,
     pay_exiles, pay_materials, power_at_least, secret_type_of, tap_x_candidates, types_among, variable_candidates,
 };
 use crate::pay::window::{mana_activation_window, sacrificed_names};
@@ -143,7 +143,6 @@ enum SpellPayment<'a> {
     Energy { amount: u32, source_text: SourceText },
     CountersAmong { origin: CostOrigin, component: usize, cost: &'a Cost, source_text: SourceText },
     Blight { origin: CostOrigin, component: usize, cost: &'a Cost, count: u32, source_text: SourceText },
-    ZoneExile { origin: CostOrigin, component: usize, cost: Cost, part: CostPart, source_text: SourceText },
     /// The cards of the hand announced to pay less (`Cost::exile_from_hand_for_less`).
     HandForLess { origin: CostOrigin, cost: ExileFromHandForLess, announced: HandAnnounced<'a>, source_text: SourceText },
     Variable { origin: CostOrigin, component: usize, cost: &'a Cost, amount: u32, source_text: SourceText },
@@ -206,7 +205,7 @@ impl SpellPayment<'_> {
     fn source_text(&self) -> SourceText {
         match self {
             Self::Life { source_text, .. } | Self::Energy { source_text, .. }
-            | Self::CountersAmong { source_text, .. } | Self::Blight { source_text, .. } | Self::ZoneExile { source_text, .. }
+            | Self::CountersAmong { source_text, .. } | Self::Blight { source_text, .. }
             | Self::HandForLess { source_text, .. }
             | Self::Variable { source_text, .. } | Self::Behold { source_text, .. }
             | Self::ChooseObject { source_text, .. } | Self::Part { source_text, .. } | Self::SourceCounters { source_text, .. }
@@ -245,6 +244,50 @@ fn source_label(cx: &Cx, scope: PaymentScope, permission: Option<Grant>, name: &
     }
 }
 
+/// Where the steps of a cost's parts are listed among its others, where the old executor's steps were: the permanents chosen
+/// first; after the counters and the blight the cards exiled from a graveyard (so many of them: not evidence's total, nor any
+/// other a goal decides), then from a hand, then those discarded - those that name a characteristic of the card first, then any
+/// cards, at random, the whole hand (`discard_order`); then the rest, what is done to the source among them. The engine pays
+/// them in that order where their order can't matter (`canonical_step`), as the scenarios' lines answer them.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Steps {
+    Permanents,
+    GraveyardExiles,
+    HandExiles,
+    Discards,
+    Rest,
+}
+
+impl Steps {
+    fn of(does: &pay::Does) -> Steps {
+        if does.chooses_permanents() {
+            Steps::Permanents
+        } else if does.what.given() {
+            Steps::Rest
+        } else if does.counts && does.moves(pay::Zones::GRAVEYARD, pay::Zones::EXILE) {
+            Steps::GraveyardExiles
+        } else if does.moves(pay::Zones::HAND, pay::Zones::EXILE) {
+            Steps::HandExiles
+        } else if does.discards() {
+            Steps::Discards
+        } else {
+            Steps::Rest
+        }
+    }
+}
+
+/// Where a discard is listed among a component's discards (`Steps::Discards`), as the old executor listed its instructions:
+/// one that names a characteristic of the card first (CR 701.9c: the cards it leaves may still pay the others), then any cards,
+/// at random, and the whole hand last.
+fn discard_order(part: &PayPart) -> u8 {
+    match part.rule.does.what {
+        pay::What::Chosen if part.filter.is_some() => 0,
+        pay::What::Chosen => 1,
+        pay::What::Random => 2,
+        _ => 3,
+    }
+}
+
 fn append_fixed_payments<'a>(out: &mut Vec<SpellPayment<'a>>, origin: CostOrigin, cost: &'a Cost, chosen: &'a [ObjectId], source_text: SourceText, x: u32, sacrificed_any_number: u32, scope: PaymentScope, crafting: bool, component_offset: usize) {
     let mut parts = Vec::new();
     atomic_costs(cost, &mut parts);
@@ -253,6 +296,32 @@ fn append_fixed_payments<'a>(out: &mut Vec<SpellPayment<'a>>, origin: CostOrigin
     let mut component_energy = 0u32;
     for (component, part) in parts.into_iter().enumerate() {
         let component = component + component_offset;
+        let cost = part;
+        // The parts' steps, each kind where the steps are listed (`Steps`): the order `canonical_step` keeps where theirs can't matter.
+        let mut push_parts = |out: &mut Vec<SpellPayment<'a>>, steps: Steps| {
+            let parts = cost.parts.at_x(x);
+            // The discards in their order (`discard_order`), each kind once over; every other kind once, as printed.
+            let passes = if steps == Steps::Discards { 0..4u8 } else { 0..1 };
+            let listed = passes.flat_map(|pass| parts.iter().enumerate().filter(move |(_, part)| {
+                Steps::of(&part.rule.does) == steps && (steps != Steps::Discards || discard_order(part) == pass)
+            }));
+            for (place, part) in listed {
+                // Craft exiles its source with its materials, as one step (`SpellPayment::Craft`).
+                if crafting && part.rule.does.is(pay::What::Source, pay::Act::Remove, pay::Zones::EXILE) {
+                    continue;
+                }
+                // The permanents chosen before the payment began are its, in the order its parts are printed.
+                let n = if part.rule.does.chooses_permanents() { part.n as usize } else { 0 };
+                let objects = if chosen.len() < at + n { &[] } else { &chosen[at..at + n] };
+                at += n;
+                // A part that takes none is no step (`Cost::times` of 0 leaves it out; a grouped cost to attack adds to it).
+                if (part.rule.does.chooses_permanents() || part.rule.does.adds) && part.n == 0 {
+                    continue;
+                }
+                out.push(SpellPayment::Part { origin, component, place, part, objects, combat_attackers: None, source_text });
+            }
+        };
+        push_parts(out, Steps::Permanents);
         if part.life > 0 {
             component_life += part.life;
             out.push(SpellPayment::Life { amount: part.life, source_text: source_text });
@@ -269,38 +338,14 @@ fn append_fixed_payments<'a>(out: &mut Vec<SpellPayment<'a>>, origin: CostOrigin
         if count > 0 || matches!(part.variable, Some(VariableCost::BlightX)) {
             out.push(SpellPayment::Blight { origin, component, cost: part, count, source_text: source_text });
         }
-        if part.exile_from_graveyard > 0 {
-            let cost = Cost {
-                exile_from_graveyard: part.exile_from_graveyard,
-                exile_from_graveyard_of: part.exile_from_graveyard_of,
-                exile_from_a_graveyard: part.exile_from_a_graveyard,
-                ..Cost::NONE
-            };
-            out.push(SpellPayment::ZoneExile { origin, component, cost, part: CostPart::GraveyardExile, source_text: source_text });
-        }
-        if part.exile_from_hand.is_some_and(|(n, _)| n > 0) {
-            let cost = Cost { exile_from_hand: part.exile_from_hand, ..Cost::NONE };
-            out.push(SpellPayment::ZoneExile { origin, component, cost, part: CostPart::HandExile, source_text: source_text });
-        }
+        push_parts(out, Steps::GraveyardExiles);
+        push_parts(out, Steps::HandExiles);
+        push_parts(out, Steps::Discards);
         if part.choose.is_some() { out.push(SpellPayment::ChooseObject { origin, component, declaration: 0, cost: part, source_text: source_text }); }
         if part.behold.is_some_and(|(n, _, _)| n > 0) {
             out.push(SpellPayment::Behold { origin, component, cost: part, source_text: source_text });
         }
-        for (place, part) in part.parts.at_x(x).iter().enumerate() {
-            // Craft exiles its source with its materials, as one step (`SpellPayment::Craft`).
-            if crafting && part.rule.does.is(pay::What::Source, pay::Act::Remove, pay::Zones::EXILE) {
-                continue;
-            }
-            // The permanents chosen before the payment began are its, in the order its parts are printed.
-            let n = if part.rule.does.chooses_permanents() { part.n as usize } else { 0 };
-            let objects = if chosen.len() < at + n { &[] } else { &chosen[at..at + n] };
-            at += n;
-            // A part that takes none is no step (`Cost::times` of 0 leaves it out; a grouped cost to attack adds to it).
-            if (part.rule.does.chooses_permanents() || part.rule.does.adds) && part.n == 0 {
-                continue;
-            }
-            out.push(SpellPayment::Part { origin, component, place, part, objects, combat_attackers: None, source_text });
-        }
+        push_parts(out, Steps::Rest);
         if !matches!(scope, PaymentScope::Spell) {
             if let Some(VariableCost::RemoveAnyNumberOfCounters(kind)) = part.variable && x > 0 { out.push(SpellPayment::SourceCounters { origin, component, kind, n: x, source_text: source_text }); }
             if part.materials.is_some() { out.push(SpellPayment::Craft { origin, component, cost: part, source_text: source_text }); }
@@ -435,11 +480,6 @@ fn footprint(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, ta
             None => Footprint::NONE,
         },
         SpellPayment::Blight { .. } => Footprint::of(blight_candidates(cx, player), FOOT_BATTLEFIELD, 0, Act::Counters),
-        SpellPayment::ZoneExile { cost, part, .. } => match part {
-            CostPart::HandExile => Footprint::of(hand(), FOOT_HAND, 0, Act::Removes),
-            CostPart::GraveyardExile => Footprint::of(graveyard_exiles(cx, player, spell, cost, scope.by()), FOOT_GRAVEYARD, 0, Act::Removes),
-            _ => Footprint::of(graveyard(), FOOT_GRAVEYARD, 0, Act::Removes),
-        },
         SpellPayment::HandForLess { .. } => Footprint::of(hand(), FOOT_HAND, 0, Act::Removes),
         SpellPayment::Variable { cost, .. } => match cost.variable {
             Some(VariableCost::TapX(filter)) => Footprint::of(tap_x_candidates(cx, spell, player, filter, cost.taps(), scope.by()), FOOT_BATTLEFIELD, 0, Act::Tap),
@@ -588,10 +628,7 @@ fn canonical_step(remaining: &[SpellPayment<'_>], eligible: &[usize], mana_last:
         SpellPayment::Variable { cost, .. } if matches!(cost.variable, Some(VariableCost::TapX(_))) => 2,
         _ => 3,
     };
-    // Of two discards, the one that names a characteristic of the card first (CR 701.9c): the cards it leaves may still pay the
-    // other, never the other way round ("discard a land card" for retrace, beside "discard a card").
-    let named = |step: &SpellPayment<'_>| !matches!(step, SpellPayment::Part { part, .. } if part.filter.is_some() && part.rule.does.discards());
-    (0..eligible.len()).min_by_key(|&k| (rank(&remaining[eligible[k]]), named(&remaining[eligible[k]]), k)).unwrap_or(0)
+    (0..eligible.len()).min_by_key(|&k| (rank(&remaining[eligible[k]]), k)).unwrap_or(0)
 }
 
 const FOOT_LIBRARY: u8 = 8;
@@ -1072,20 +1109,6 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                 (available >= among.count).then_some(i)
             }
             SpellPayment::Blight { .. } => (!blight_candidates(cx, player).is_empty()).then_some(i),
-            SpellPayment::ZoneExile { cost, part, .. } => {
-                let available = match part {
-                    CostPart::GraveyardExile => {
-                        let eligible: Vec<ObjectId> = graveyard_exiles(cx, player, spell, cost, scope.by()).into_iter().filter(|id| !is_taken(id)).collect();
-                        most_in_one_graveyard(cx, cost, &eligible) >= cost.exile_from_graveyard as usize
-                    }
-                    CostPart::HandExile => {
-                        let (n, filter) = cost.exile_from_hand.expect("hand exile component");
-                        cx.s().zone(Zone::hand(player)).iter().filter(|&&id| id != spell && !is_taken(&id) && filter(cx, &asker, id)).count() >= n as usize
-                    }
-                    _ => false,
-                };
-                available.then_some(i)
-            }
             SpellPayment::HandForLess { cost, announced, .. } => {
                 let have = hand_exiles_for_less(cx, spell, player, *cost, None).into_iter().filter(|id| !is_taken(id)).count();
                 (have >= announced.chosen.len()).then_some(i)
@@ -1169,22 +1192,6 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                 SpellPayment::Energy { amount, .. } => CostPaymentChoice { label: format!("Pay {amount} energy — {source_text}"), objects: Vec::new(), kind: CostPaymentKind::Energy },
                 SpellPayment::CountersAmong { cost, .. } => CostPaymentChoice { label: format!("Remove {} counters — {source_text}", cost.remove_counters_among.expect("counter component").count), objects: Vec::new(), kind: CostPaymentKind::Counters },
                 SpellPayment::Blight { count, .. } => CostPaymentChoice { label: format!("Blight {count} — {source_text}"), objects: Vec::new(), kind: CostPaymentKind::Counters },
-                SpellPayment::ZoneExile { cost, part, .. } => {
-                    let action = match part {
-                        CostPart::GraveyardExile => format!(
-                            "Exile {} card{} from {}graveyard",
-                            cost.exile_from_graveyard,
-                            if cost.exile_from_graveyard == 1 { "" } else { "s" },
-                            if cost.exile_from_a_graveyard { "a single " } else { "" }
-                        ),
-                        CostPart::HandExile => {
-                            let n = cost.exile_from_hand.expect("hand exile component").0;
-                            format!("Exile {n} card{} from hand", if n == 1 { "" } else { "s" })
-                        }
-                        _ => unreachable!("no other part exiles from a zone here"),
-                    };
-                    CostPaymentChoice { label: format!("{action} — {source_text}"), objects: Vec::new(), kind: CostPaymentKind::Exile }
-                },
                 SpellPayment::HandForLess { announced, .. } => {
                     let n = announced.chosen.len();
                     CostPaymentChoice { label: format!("Exile {n} card{} from hand — {source_text}", if n == 1 { "" } else { "s" }), objects: announced.chosen.to_vec(), kind: CostPaymentKind::Exile }
@@ -1284,31 +1291,11 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                 pay_blight(cx, player, cost, chosen, x);
                 if let Some(object) = chosen { scope.record(cx, spell, object, origin, component, CostPart::Blight); }
             }
-            SpellPayment::ZoneExile { origin, component, cost, part, .. } if defers && part == CostPart::HandExile => {
-                let selected = choose_hand_exiles(cx, player, spell, &cost, scope.by(), &taken)?;
-                taken.extend_from_slice(&selected);
-                let wait = wait(cx, &taken, remaining, &Moves::of(cx, &selected, FOOT_EXILE));
-                pay_or_defer(cx, later, Later::Exile { spell, scope, cards: selected, origin, component, part }, wait)?;
-            }
             SpellPayment::HandForLess { origin, cost, announced, .. } => {
                 let selected = confirm_hand_exiles(cx, player, spell, cost, announced.chosen, announced.could, &taken)?;
                 taken.extend_from_slice(&selected);
                 let wait = wait(cx, &taken, remaining, &Moves::of(cx, &selected, FOOT_EXILE));
                 pay_or_defer(cx, later, Later::Exile { spell, scope, cards: selected, origin, component: 0, part: CostPart::HandExile }, wait)?;
-            }
-            SpellPayment::ZoneExile { origin, component, cost, part, .. } => {
-                let selected = if part == CostPart::HandExile { choose_hand_exiles(cx, player, spell, &cost, scope.by(), &taken)? }
-                    else { choose_exiles_by(cx, player, spell, &cost, &taken, scope.by())? };
-                // What an ability's cost exiles is exiled with the object whose ability it is (CR 607.2a), where a linked
-                // ability that says "exiled with it" finds it.
-                match scope.linked() {
-                    Some(by) => { ops::exile_with(cx, &selected, by, false); }
-                    None => { pay_exiles(cx, &selected); }
-                }
-                for object in selected {
-                    taken.push(object);
-                    scope.record(cx, spell, object, origin, component, part);
-                }
             }
             SpellPayment::Variable { origin, component, cost, amount, .. } => {
                 if let Some(VariableCost::TapX(filter)) = cost.variable {

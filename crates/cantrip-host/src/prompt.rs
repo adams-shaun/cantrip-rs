@@ -120,10 +120,11 @@ fn cost_text_of(cost: &Cost, name: &str) -> String {
     if cost.discards_self() {
         parts.push("Discard".to_string());
     }
-    if cost.exile_from_graveyard > 0 {
-        let n = cost.exile_from_graveyard;
+    let n = cost.parts.exiled_from_graveyard();
+    if n > 0 {
         let s = if n == 1 { "" } else { "s" };
-        parts.push(if cost.exile_from_a_graveyard { format!("Exile {n} card{s} from a single graveyard") } else { format!("Exile {n} other card{s} from your graveyard") });
+        let single = cost.parts.iter().any(|p| p.from_a_single_graveyard());
+        parts.push(if single { format!("Exile {n} card{s} from a single graveyard") } else { format!("Exile {n} other card{s} from your graveyard") });
     }
     parts.join(", ")
 }
@@ -152,8 +153,8 @@ fn cost_view(mana: &ManaCost, parts: &[Cost]) -> OptionCostView {
             if p.rule.does.chosen_verb() == "Tap" { v.tap_permanents += wire(p.n) } else { v.permanents += wire(p.n) }
         }
         v.discards += wire(cost.parts.discards());
-        v.exile_from_graveyard += wire(cost.exile_from_graveyard);
-        v.exile_from_hand += cost.exile_from_hand.map_or(0, |(n, _)| wire(n));
+        v.exile_from_graveyard += wire(cost.parts.exiled_from_graveyard());
+        v.exile_from_hand += wire(cost.parts.exiled_from_hand());
         v.energy += wire(cost.energy);
         // A loyalty cost of −X removes X, at least none (CR 107.3).
         let removed = match (cost.removes_counters(), cost.loyalty()) {

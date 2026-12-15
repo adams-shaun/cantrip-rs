@@ -17,7 +17,7 @@ pub const fn way(cost: Cost, text: &'static str) -> WayDef {
 
 /// The evoke cost "exile a card of the kind `filter` accepts from your hand".
 pub const fn exile_from_hand(filter: ObjectFilter) -> Cost {
-    Cost { exile_from_hand: Some((1, filter)), ..Cost::NONE }
+    cantrip_api::exile_from_hand(1, filter)
 }
 
 /// "If its evoke cost was paid" (CR 702.74a).

@@ -950,23 +950,9 @@ pub struct Cost {
     pub remove_counters_among: Option<CountersAmong>,
     /// Pay X life, X announced with the spell (CR 118.8, 601.2b): Toxic Deluge, Vicious Rivalry.
     pub pay_x_life: bool,
-    /// Exile this many cards from your graveyard, other than the source (CR 702.138a escape, and "exile three cards
-    /// from your graveyard"), chosen as the cost is chosen (CR 601.2h).
-    pub exile_from_graveyard: u32,
-    /// The cards `exile_from_graveyard` exiles must pass this filter: "Exile three creature cards from your graveyard"
-    /// (Drivnod, Carnage Dominus). `None` takes any card.
-    pub exile_from_graveyard_of: Option<ObjectFilter>,
-    /// The cards `exile_from_graveyard` exiles come from a single graveyard, any player's, rather than the payer's own:
-    /// "Exile two creature cards from a single graveyard" (Night Soil), "Exile a Fungus card from a graveyard" (Thelon of
-    /// Havenwood). Which graveyard is chosen with the cards, as the cost is chosen (CR 601.2h by way of 602.2b); payable
-    /// only while one graveyard holds that many such cards (CR 118.3).
-    pub exile_from_a_graveyard: bool,
     /// Emerge (CR 702.119a): the mana in this cost comes down by the mana value of the permanents its part sacrifices
     /// (`PayParts::chosen_permanents`), a cost reduction that takes generic mana only (CR 118.7).
     pub emerge: bool,
-    /// Exile this many cards from your hand that pass the filter, other than the source (CR 118.9: "exile a red card from
-    /// your hand"), chosen as the cost is chosen.
-    pub exile_from_hand: Option<(u32, ObjectFilter)>,
     /// "As an additional cost to cast this spell, you may exile any number of [white] cards from your hand. This spell costs
     /// {2} less to cast for each card exiled this way" (`ExileFromHandForLess`): a spell's additional cost only.
     pub exile_from_hand_for_less: Option<ExileFromHandForLess>,
@@ -1379,11 +1365,7 @@ impl Cost {
             energy,
             remove_counters_among,
             pay_x_life,
-            exile_from_graveyard,
-            exile_from_graveyard_of,
-            exile_from_a_graveyard,
             emerge,
-            exile_from_hand,
             exile_from_hand_for_less,
             reveal_secret_type,
             variable,
@@ -1404,11 +1386,7 @@ impl Cost {
             && energy == 0
             && remove_counters_among.is_none()
             && !pay_x_life
-            && exile_from_graveyard == 0
-            && exile_from_graveyard_of.is_none()
-            && !exile_from_a_graveyard
             && !emerge
-            && exile_from_hand.is_none()
             && exile_from_hand_for_less.is_none()
             && !reveal_secret_type
             && variable.is_none()
@@ -1430,16 +1408,14 @@ impl Cost {
     /// never a smaller cost than `n` payments.
     pub fn times(self, n: u32) -> Option<Cost> {
         // Paid over, each exile from a single graveyard would choose its own graveyard: not one exile of more cards.
-        debug_assert!(n <= 1 || !self.exile_from_a_graveyard, "an exile from a single graveyard can't be paid over");
+        debug_assert!(n <= 1 || !self.parts.iter().any(|p| std::ptr::eq(p.rule, &crate::pay::chosen::EXILE_FROM_A_GRAVEYARD)), "an exile from a single graveyard can't be paid over");
         let mut c = self;
         c.mana = self.mana.times(n)?;
         c.waterbend = self.waterbend.times(n)?;
         c.life = self.life * n;
         c.energy = self.energy * n;
-        c.exile_from_graveyard = self.exile_from_graveyard * n;
         c.blight = self.blight * n;
         c.remove_counters_among = self.remove_counters_among.map(|r| CountersAmong { count: r.count * n, ..r }).filter(|_| n > 0);
-        c.exile_from_hand = self.exile_from_hand.map(|(k, f)| (k * n, f)).filter(|_| n > 0);
         // A part given its object is paid once; one of objects chosen takes `n` times as many (`PayParts::times`).
         c.parts = self.parts.times(n);
         Some(c)
@@ -1494,21 +1470,6 @@ impl Cost {
         };
         c.life += other.life;
         c.energy += other.energy;
-        // Two exiles each from a single graveyard of its own choosing are not one exile from one graveyard.
-        assert!(
-            self.exile_from_graveyard == 0 || other.exile_from_graveyard == 0 || !self.exile_from_a_graveyard && !other.exile_from_a_graveyard,
-            "an exile from a single graveyard can't be combined with another exile from a graveyard"
-        );
-        c.exile_from_graveyard += other.exile_from_graveyard;
-        c.exile_from_a_graveyard |= other.exile_from_a_graveyard;
-        if c.exile_from_graveyard_of.is_none() {
-            c.exile_from_graveyard_of = other.exile_from_graveyard_of;
-        }
-        c.exile_from_hand = match (self.exile_from_hand, other.exile_from_hand) {
-            (Some((a, f)), Some((b, _))) => Some((a + b, f)),
-            (None, b) => b,
-            (a, None) => a,
-        };
         if c.exile_from_hand_for_less.is_none() {
             c.exile_from_hand_for_less = other.exile_from_hand_for_less;
         }
@@ -1551,11 +1512,7 @@ impl Cost {
             energy: 0,
             remove_counters_among: None,
             pay_x_life: false,
-            exile_from_graveyard: 0,
-            exile_from_graveyard_of: None,
-            exile_from_a_graveyard: false,
             emerge: false,
-            exile_from_hand: None,
             exile_from_hand_for_less: None,
 
             reveal_secret_type: false,

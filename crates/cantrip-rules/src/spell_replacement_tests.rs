@@ -688,7 +688,7 @@ static OSTEO_COSTED: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
-const EXILE_A_CARD: ExtraCost = ExtraCost { text: "Exile a card from your graveyard", cost: Cost { exile_from_graveyard: 1, ..Cost::NONE } };
+const EXILE_A_CARD: ExtraCost = ExtraCost { text: "Exile a card from your graveyard", cost: exile_from_graveyard(1) };
 const PAY_TWO_LIFE: ExtraCost = ExtraCost { text: "Pay 2 life", cost: life(2) };
 
 fn give_costed_way(g: &mut Game, giver: ObjectId, index: u8) {

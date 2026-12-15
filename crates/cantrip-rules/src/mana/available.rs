@@ -20,7 +20,7 @@ use crate::pay::offer::{
     can_pay_other_as, imposed_any, imposed_payable, Judged, life_by_payment, mana_ability_payable, takes_a_permanent,
 };
 use crate::pay::parts::{
-    atomic_costs, graveyard_exiles, life_fixed, life_restricted, parts_of, payable_life_for, pays_permanents,
+    atomic_costs, life_fixed, life_restricted, parts_of, payable_life_for, pays_permanents,
     source_counter_x_cost,
 };
 use crate::pay::window::{ManaWindow, UnderWay};
@@ -1195,7 +1195,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             takes.discards |= discards;
             takes.note(cx, &changers, player, costed, id, def);
             // Each card there is one activation, and one more there another.
-            takes.unmet |= cost.exile_from_graveyard > 0 && matches!(Repeat::of(&cost, def), Some(Repeat::Card(_)));
+            takes.unmet |= cost.parts.exiled_from_graveyard() > 0 && matches!(Repeat::of(&cost, def), Some(Repeat::Card(_)));
             // It makes more where its source's power is greater.
             takes.unmet |= matches!(def.mana_capability, Some(ManaCapability::CurrentPowerOneColor));
             // Whether its effect sacrifices its source: run only where the answer is used, for the boards reached from this one or a
@@ -2049,7 +2049,7 @@ impl Repeat {
             {
                 Some(Repeat::Tap(*cost, p))
             }
-            (None, None) if !cost.parts.chooses_permanents() && cards_taken(cost) == 1 && Cost { parts: cost.parts.retain(|p| !chooses_a_discard(p)), exile_from_hand: None, exile_from_graveyard: 0, exile_from_graveyard_of: None, exile_from_a_graveyard: false, ..*cost }.is_at_most_tap() => {
+            (None, None) if !cost.parts.chooses_permanents() && cards_taken(cost) == 1 && Cost { parts: cost.parts.retain(|p| !takes_a_card(p)), ..*cost }.is_at_most_tap() => {
                 Some(Repeat::Card(*cost))
             }
             _ => None,
@@ -2059,18 +2059,19 @@ impl Repeat {
 
 /// Whether paying `cost` takes cards of the hand.
 fn takes_from_hand(cost: &Cost) -> bool {
-    parts_of(cost).any(|p| p.parts.takes_from_hand() || p.exile_from_hand.is_some())
+    parts_of(cost).any(|p| p.parts.takes_from_hand())
 }
 
-/// Whether a part discards cards its payer chooses ("Discard a card"): not at random, not the hand, not the source
-/// (`PayParts::chosen_discards`).
-fn chooses_a_discard(p: &pay::PayPart) -> bool {
-    p.rule.does.discards() && p.rule.does.what == pay::What::Chosen
+/// Whether a part takes cards its payer chooses of a hand or a graveyard ("Discard a card", "Exile a card from your graveyard"):
+/// not at random, not the hand, not the source.
+fn takes_a_card(p: &pay::PayPart) -> bool {
+    let does = &p.rule.does;
+    does.what == pay::What::Chosen && does.act == pay::Act::Remove && (does.from == pay::Zones::HAND || does.from == pay::Zones::GRAVEYARD)
 }
 
 /// How many cards of the hand `cost` has to take.
 pub(crate) fn cards_of_hand(cost: &Cost) -> u32 {
-    parts_of(cost).map(|p| p.parts.discards() + p.exile_from_hand.map_or(0, |(n, _)| n)).sum()
+    parts_of(cost).map(|p| p.parts.discards() + p.parts.exiled_from_hand()).sum()
 }
 
 /// How many cards are in the player's hand, `skip` left out.
@@ -2088,18 +2089,16 @@ fn moves_unknown_cards(cx: &Cx, player: PlayerId) -> bool {
 
 /// How many cards `cost` takes from the hand and from a graveyard, by the parts of it that say how many.
 fn cards_taken(cost: &Cost) -> u32 {
-    cost.parts.chosen_discards() + cost.exile_from_hand.map_or(0, |(n, _)| n) + cost.exile_from_graveyard
+    cost.parts.iter().filter(takes_a_card).map(|p| p.n).sum()
 }
 
-/// The cards that one activation of the mana ability of `source` could take for `cost` (`Repeat::Card`).
+/// The cards that one activation of the mana ability of `source` could take for `cost` (`Repeat::Card`): those its part that
+/// takes a card of the hand or the graveyard may take (`takes_a_card`).
 fn cards_to_take(cx: &Cx, player: PlayerId, source: ObjectId, cost: &Cost, by: Option<Linked>) -> Vec<ObjectId> {
-    if cost.exile_from_graveyard > 0 {
-        return graveyard_exiles(cx, player, source, cost, by);
-    }
+    let Some(part) = cost.parts.iter().find(takes_a_card) else { return Vec::new() };
     let asker = Asker { instance: None, source, controller: player, by, spell: false };
-    let filter = cost.exile_from_hand.map(|(_, filter)| filter).or_else(|| cost.parts.iter().find(chooses_a_discard).and_then(|p| p.filter));
-    let takes = |id: &ObjectId| !crate::ops::moves_already(cx, *id) && filter.is_none_or(|f| f(cx, &asker, *id));
-    cx.s().zone(Zone::hand(player)).iter().copied().filter(takes).collect()
+    let take = (part.rule.takes)(cx, &pay::Payment::of(asker, by, &part, &[]));
+    take.rule.among.unwrap_or(take.from)
 }
 
 /// Adds `n` sources alike, each one of `alternatives`, to what a player has to pay with (`available_without`).

@@ -566,7 +566,7 @@ pub(crate) fn cast(
             targets_later: def.modal.is_some() || (!specs.is_empty() && (def.divide.is_some() || resolving || !targets_with_cast(cx.cards(), def))),
             mana_cost: mana_cost_share,
             any,
-            exiled: cost.exile_from_graveyard + extra.exile_from_graveyard,
+            exiled: cost.parts.exiled_from_graveyard() + extra.parts.exiled_from_graveyard(),
             bent: bent_generic,
             takes: takes_a_permanent(&cost) || takes_a_permanent(&extra) || extra_parts.iter().any(|(_, c)| takes_a_permanent(c)),
         });

@@ -220,7 +220,12 @@ fn cast_looks_payable(advice: &Advice, player: PlayerId, option: &ActionOption, 
         // The way's mana, what the permission adds; the face's additional cost is the least cost's own.
         let mut total = Cost { mana: parts.way.mana.plus(&parts.owed[1].mana), ..Cost::NONE };
         total.mana.generic += terms.more;
-        total.exile_from_graveyard = parts.owed[1].exile_from_graveyard + if own_way { parts.way.exile_from_graveyard } else { 0 };
+        // The cards they exile from the graveyard, which delve may not also exile (CR 118.3).
+        let exiling = |c: &Cost| c.parts.retain(|p| p.rule.does.moves(pay::Zones::GRAVEYARD, pay::Zones::EXILE));
+        total.parts = exiling(&parts.owed[1]);
+        if own_way && let Some(both) = total.parts.try_and(exiling(&parts.way)) {
+            total.parts = both;
+        }
         let harmonize = Cost { tap_to_reduce: true, ..Cost::NONE };
         let way = if terms.harmonize { Some(&harmonize) } else { own_way.then_some(&parts.way) };
         // The card's own "you may cast this spell as though it had flash if you pay {2} more" (CR 601.2b), owed where that

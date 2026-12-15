@@ -13,7 +13,7 @@ use cantrip_api::*;
 
 /// The escape cost: `cost` and the exiling of `exile` other cards from the graveyard (CR 702.138a).
 pub const fn cost(cost: ManaCost, exile: u32) -> Cost {
-    Cost { mana: cost, exile_from_graveyard: exile, ..Cost::NONE }
+    Cost { mana: cost, ..exile_from_graveyard(exile) }
 }
 
 /// The alternative cost of escape: cast from the graveyard for `cost`, exiling `exile` other cards from it. `text` is the

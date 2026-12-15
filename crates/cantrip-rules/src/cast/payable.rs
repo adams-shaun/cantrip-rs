@@ -1073,7 +1073,7 @@ fn way_covered(
     least_cost_parts(cx, a, player, card, def, total.mana, NO_SHARE, targets, earlier, taking, &mut |mut cost, least| {
         cost.generic = cost.generic.saturating_sub(emerge_reduction(cx, player, card, way));
         // The mana the permission lets pay it pays it (CR 609.4b), as `cast` pays it.
-        if covers_total(cx, a, player, card, def, at_least(cost, least), total.exile_from_graveyard, any, NO_SHARE, false, earlier.x, taking) {
+        if covers_total(cx, a, player, card, def, at_least(cost, least), total.parts.exiled_from_graveyard(), any, NO_SHARE, false, earlier.x, taking) {
             return true;
         }
         way.tap_to_reduce
@@ -1081,7 +1081,7 @@ fn way_covered(
                 let without = available_without(cx, player, Some(creature), ManaWindow::Payment);
                 let mut reduced = cost;
                 reduced.generic = reduced.generic.saturating_sub(reduction_of(cx, creature));
-                covers_total(cx, &without, player, card, def, at_least(reduced, least), total.exile_from_graveyard, any, NO_SHARE, false, earlier.x, taking)
+                covers_total(cx, &without, player, card, def, at_least(reduced, least), total.parts.exiled_from_graveyard(), any, NO_SHARE, false, earlier.x, taking)
             })
     })
 }
@@ -1215,7 +1215,7 @@ pub(crate) fn cast_looks_covered(cx: &Cx, a: &Available, player: PlayerId, card:
     let covered = match cast.way {
         Some(way) => way_covered(cx, a, player, card, face, &cast.total, way, cast.any, targets, &earlier, &|| false),
         None => least_cost(cx, a, player, card, face, cast.total.mana, cast.share, targets, &earlier, &|| false, &mut |least| {
-            covers_total(cx, a, player, card, face, least, cast.total.exile_from_graveyard, cast.any, cast.share, cast.routed_x, earlier.x, &|| false)
+            covers_total(cx, a, player, card, face, least, cast.total.parts.exiled_from_graveyard(), cast.any, cast.share, cast.routed_x, earlier.x, &|| false)
         }),
     };
     covered && added_life_payable(cx, a, player, card, face, targets, &earlier, &|| false)

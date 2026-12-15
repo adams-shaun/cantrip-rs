@@ -491,8 +491,21 @@ tests can be written in parallel beforehand.
      607.2q). Several such parts of one cost are parts apart, each choosing its own (CR 118.3), and the permanents chosen
      before the payment began - emerge's (CR 702.119c), a mana ability's option's, a cost to attack's - are the step's
      (`SpellPayment::Part::objects`). A part's receipt is its place (`CostPart::Part`). The offer judges them together,
-     each permanent paying one at most (`offer::permanent_costs_payable`), as before. Left for 4b: discard, the exiles
-     from a hand and a graveyard, behold, forage, craft, blight and counters from among, and #3848.
+     each permanent paying one at most (`offer::permanent_costs_payable`), as before. The cards are built too: `DISCARD`,
+     `DISCARD_AT_RANDOM` and `DISCARD_HAND` (`discard_cards`, `discard`, `discard_cards_at_random`, `DISCARD_HAND`), and
+     `EXILE_FROM_HAND`, `EXILE_FROM_GRAVEYARD` and `EXILE_FROM_A_GRAVEYARD` (`exile_from_hand`, `exile_from_graveyard`,
+     `exile_from_graveyard_of`, `exile_from_a_graveyard_of`: evoke's and a pitch spell's, escape's, Night Soil's one
+     graveyard); `Cost::discard`, `discard_at_random`, `discard_hand`, `exile_from_hand`, `exile_from_graveyard`,
+     `exile_from_graveyard_of` and `exile_from_a_graveyard`, the executor's `Discard` and `ZoneExile` steps and the receipts
+     `Discard`, `DiscardHand` and `GraveyardExile` gave way to them. `What::Random` takes its number at random as the part is
+     paid, `What::All` all it may (the hand); `Does::adds` says a join of two plain parts of one kind is one part of both
+     numbers (`PayParts::try_and`: "discard a card" twice is "discard two cards"), where two filtered ones stay apart. A part
+     that takes cards nobody else sees (a hand's) waits for the commit as the old steps did (RX-9). The offer judges the
+     parts that take objects of one zone away together (`offer::parts_payable`, `alike`), matched to them where each names
+     how many; a graveyard exile counts the cards the cost's discards put there. The executor lists the parts' steps where
+     the old steps were (`Steps`: the permanents first, the cards after the counters), so the order it pays them in where
+     their order can't matter is the one the scenarios answer. `Cost::sequence` keeps the parts a whole holds past four as
+     the components it pays (`try_and`). Left for 4b: behold, forage, craft, blight and counters from among, and #3848.
    - c. Numbers: life, energy, X and measured costs.
    - d. What pays for mana or lowers the total: convoke's family, delve, emerge's family.
 

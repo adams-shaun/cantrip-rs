@@ -134,9 +134,9 @@ pub const fn discard_cards_at_random(n: u32) -> Cost {
     part(&crate::pay::chosen::DISCARD_AT_RANDOM, n)
 }
 
-/// "Exile N cards that pass the filter from your hand", other than this one (CR 118.9).
+/// "Exile N cards that pass the filter from your hand", other than this one (CR 118.9; `pay::chosen::EXILE_FROM_HAND`).
 pub const fn exile_from_hand(n: u32, filter: ObjectFilter) -> Cost {
-    Cost { exile_from_hand: Some((n, filter)), ..Cost::NONE }
+    Cost { parts: crate::pay::PayParts::one_filtered(&crate::pay::chosen::EXILE_FROM_HAND, n, filter), ..Cost::NONE }
 }
 
 /// "Remove N [kind] counters from this permanent": a part of its own (`pay::source::REMOVE_COUNTERS`).
@@ -160,21 +160,21 @@ pub const fn put_counters(kind: CounterKind, n: u32) -> Cost {
     Cost { parts: crate::pay::PayParts::one_of(&crate::pay::source::PUT_COUNTERS, n, kind), ..Cost::NONE }
 }
 
-/// "Exile N cards from your graveyard" other than this one.
+/// "Exile N cards from your graveyard" other than this one (`pay::chosen::EXILE_FROM_GRAVEYARD`).
 pub const fn exile_from_graveyard(n: u32) -> Cost {
-    Cost { exile_from_graveyard: n, ..Cost::NONE }
+    part(&crate::pay::chosen::EXILE_FROM_GRAVEYARD, n)
 }
 
 /// "Exile N [quality] cards from your graveyard" other than this one: "Exile three creature cards from your graveyard".
 pub const fn exile_from_graveyard_of(n: u32, filter: ObjectFilter) -> Cost {
-    Cost { exile_from_graveyard: n, exile_from_graveyard_of: Some(filter), ..Cost::NONE }
+    Cost { parts: crate::pay::PayParts::one_filtered(&crate::pay::chosen::EXILE_FROM_GRAVEYARD, n, filter), ..Cost::NONE }
 }
 
 /// "Exile N [quality] cards from a single graveyard" (Night Soil) or "Exile a [quality] card from a graveyard" (Thelon of
 /// Havenwood): the cards of one graveyard, any player's, chosen as the cost is chosen (CR 601.2h by way of 602.2b), and
 /// payable only while one graveyard holds that many of them (CR 118.3).
 pub const fn exile_from_a_graveyard_of(n: u32, filter: ObjectFilter) -> Cost {
-    Cost { exile_from_graveyard: n, exile_from_graveyard_of: Some(filter), exile_from_a_graveyard: true, ..Cost::NONE }
+    Cost { parts: crate::pay::PayParts::one_filtered(&crate::pay::chosen::EXILE_FROM_A_GRAVEYARD, n, filter), ..Cost::NONE }
 }
 
 /// The part `rule` with its number `n` as a cost (`cantrip_api::pay`): "Crew 3" is `part(&CREW, 3)`. A payment one card
@@ -1786,14 +1786,17 @@ mod tests {
     #[test]
     fn a_cost_paid_over_counts_every_part_past_a_byte() {
         let squad = exile_from_graveyard(4).and(Cost { energy: 2, blight: 1, ..Cost::NONE }).and(discard_cards_at_random(1));
-        let squad = squad.and(discard_cards(1)).and(exile_from_hand(1, any_card)).and(remove_counters_among(3, any_card));
-        let paid = squad.and(life(2)).times(300).expect("no mana to pass a byte");
-        assert_eq!((paid.exile_from_graveyard, paid.energy, paid.blight, paid.life), (1200, 600, 300, 600));
+        let squad = squad.and(discard_cards(1)).and(remove_counters_among(3, any_card));
+        let paid = squad.and(exile_from_hand(1, any_card)).and(life(2)).times(300).expect("no mana to pass a byte");
+        let (graveyard, hand) = (paid.parts.exiled_from_graveyard(), paid.parts.exiled_from_hand());
+        assert_eq!((graveyard, paid.energy, paid.blight, paid.life), (1200, 600, 300, 600));
         assert_eq!(paid.parts.discards(), 600, "300 at random and 300 chosen");
-        assert_eq!(paid.exile_from_hand.map(|(n, _)| n), Some(300));
+        assert_eq!(hand, 300);
         assert_eq!(paid.remove_counters_among.map(|r| r.count), Some(900));
+        // Joined, the parts that say only how many add up; the filtered exile from the hand would be a part of its own.
+        let paid = squad.and(life(2)).times(300).expect("no mana to pass a byte");
         let both = paid.and(paid);
-        assert_eq!((both.exile_from_graveyard, both.energy, both.parts.discards()), (2400, 1200, 1200), "two such costs add in full");
+        assert_eq!((both.parts.exiled_from_graveyard(), both.energy, both.parts.discards()), (2400, 1200, 1200), "two such costs add in full");
     }
 
     #[test]

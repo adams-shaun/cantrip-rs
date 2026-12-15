@@ -124,6 +124,12 @@ impl Does {
         Does { last: true, what: What::Random, ..self }
     }
 
+    /// Whether it takes objects of `from` that are not given it and puts them into `to`: "Exile a card from your graveyard" moves
+    /// from `GRAVEYARD` to `EXILE`.
+    pub const fn moves(&self, from: Zones, to: Zones) -> bool {
+        self.act as u8 == Act::Remove as u8 && !self.what.given() && self.from.0 == from.0 && self.to.0 == to.0
+    }
+
     /// Whether it discards what it takes: takes a card from a hand to a graveyard (CR 701.9a).
     pub const fn discards(&self) -> bool {
         self.act as u8 == Act::Remove as u8 && self.from.0 == Zones::HAND.0 && self.to.0 == Zones::GRAVEYARD.0
@@ -309,6 +315,11 @@ impl PayPart {
     /// `rule` with its number `n`, and nothing else said of it.
     pub const fn new(rule: &'static PayRule, n: u32) -> PayPart {
         PayPart { rule, n, x: false, kind: None, filter: None, together: None, except: None }
+    }
+
+    /// Whether it exiles cards of a single graveyard, any player's (`chosen::EXILE_FROM_A_GRAVEYARD`): Night Soil's.
+    pub fn from_a_single_graveyard(&self) -> bool {
+        std::ptr::eq(self.rule, &chosen::EXILE_FROM_A_GRAVEYARD)
     }
 
     /// Whether it adds its number to another of its kind (`Does::adds`): it says nothing of what it takes, and its number is no X.
@@ -636,6 +647,22 @@ impl PayParts {
     /// whole hand (`discards_hand`), nor the source ("Discard this card").
     pub fn discards(&self) -> u32 {
         self.iter().filter(|p| p.rule.does.discards() && matches!(p.rule.does.what, What::Chosen | What::Random)).map(|p| p.n).sum()
+    }
+
+    /// How many objects they take from `from` into `to`, not what they are given (`Does::moves`): the cards exiled from a
+    /// graveyard ("Exile three cards from your graveyard", escape's), or from a hand (a pitch spell's).
+    pub fn moving(&self, from: Zones, to: Zones) -> u32 {
+        self.iter().filter(|p| p.rule.does.moves(from, to)).map(|p| p.n).sum()
+    }
+
+    /// How many cards they exile from a graveyard (`moving`): escape's, "Exile three cards from your graveyard".
+    pub fn exiled_from_graveyard(&self) -> u32 {
+        self.moving(Zones::GRAVEYARD, Zones::EXILE)
+    }
+
+    /// How many cards they exile from a hand (`moving`): a pitch spell's, evoke's.
+    pub fn exiled_from_hand(&self) -> u32 {
+        self.moving(Zones::HAND, Zones::EXILE)
     }
 
     /// How many cards they discard that their payer chooses: "Discard two cards", not "Discard a card at random".

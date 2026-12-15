@@ -42,7 +42,7 @@ pub static CARD: CardDef = CardDef {
         "When Q enters, shuffle your library, then exile cards from the top of your library until you exile a nonland card. That nonland card gains \"Exile a card from your hand: Create a copy of this card. You may cast the copy. Activate only during your turn and only if this card is exiled.\"",
     )],
     delayed: &[ability(
-        Cost { exile_from_hand: Some((1, any_card)), ..Cost::NONE },
+        exile_from_hand(1, any_card),
         copy_and_cast,
         "Exile a card from your hand: Create a copy of this card. You may cast the copy. Activate only during your turn and only if this card is exiled.",
     )

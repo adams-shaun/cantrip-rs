@@ -379,8 +379,9 @@ fn a_card_that_waits_to_be_moved_is_gone_for_the_parts_after() {
         b.answers([Answer::CostPayment(first)].into_iter().chain(vec![Answer::Cards(vec![card]); answers]).collect());
         b.pay(&cost).map(|_| ())
     };
-    assert_eq!(paid(1, 1), Err(Stop::Cancel));
-    assert_eq!(paid(0, 2), Ok(()), "revealed first, then exiled");
+    // The exile from the hand is listed before the behold, as its step always was (`Steps`).
+    assert_eq!(paid(0, 1), Err(Stop::Cancel));
+    assert_eq!(paid(1, 2), Ok(()), "revealed first, then exiled");
 }
 
 /// Where the order can't matter, what taps is paid before what is listed before it, as for every other cost.

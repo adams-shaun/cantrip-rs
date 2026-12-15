@@ -163,7 +163,7 @@ static BEAR: CardDef = CardDef { name: "X Paid Test Bear", cost: mana("{1}{G}"),
 static DELVED: CardDef = CardDef {
     name: "X Paid Test Delved",
     pay_with: PayWith { delve: true, ..PayWith::NONE },
-    ways: &[way(Cost { mana: mana("{X}{R}"), exile_from_graveyard: 2, ..Cost::NONE }, ZoneKind::Graveyard, "Escape")],
+    ways: &[way(Cost { mana: mana("{X}{R}"), ..exile_from_graveyard(2) }, ZoneKind::Graveyard, "Escape")],
     ..BLAST
 };
 

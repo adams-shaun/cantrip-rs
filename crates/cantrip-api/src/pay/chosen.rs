@@ -1,7 +1,7 @@
 //! The parts that take objects the payer chooses (`What::Chosen`, CR 601.2h, 118.3), or that the core takes for them (the whole
 //! hand, cards at random): permanents - "Sacrifice a creature", "Return a land you control to its owner's hand", "Exile a
 //! creature you control", "Tap an untapped creature you control" - and cards - "Discard a card", "Discard your hand", "Discard a
-//! card at random". Each is a rule
+//! card at random", "Exile a blue card from your hand", "Exile three cards from your graveyard". Each is a rule
 //! with the number it takes and a filter of what it may take (`PayPart::filter`), asked as the spell or ability whose cost it
 //! is; the cards write the constructors of `cantrip_api::ability` (`sacrifice(1, creature)`, `tap_untapped`, ...), which give
 //! these. What the rules forbid a part to take - a sacrifice a ban reaches, or a resolving spell can't cause - is the core's to
@@ -9,7 +9,7 @@
 //! (CR 601.2g): one that takes only tapped permanents may take one tapped for mana (`Does::tapped`).
 
 use super::{Act, Does, PayRule, Payment, Take, What, Zones};
-use crate::select::{Count, Selection};
+use crate::select::{Choice, Count, Part, SelectFn, Selection, Verdict};
 use crate::{PermanentAction, Query};
 use cantrip_state::ObjectId;
 
@@ -167,5 +167,84 @@ pub static DISCARD_HAND: PayRule = PayRule {
     },
     pay: discard_them,
     words: |_, _| "Discard your hand".into(),
+    ..PayRule::NOTHING
+};
+
+/// Exiles `chosen` together (CR 406.2): an ability's cost with the object whose ability it is (CR 607.2a), where a linked ability
+/// that says "exiled with it" finds them (`Payment::linked`).
+fn exile_them(g: &mut dyn crate::Game, p: &Payment, chosen: &[ObjectId]) -> Result<Option<Vec<ObjectId>>, crate::Suspend> {
+    if !chosen.is_empty() {
+        match p.linked {
+            Some(by) => { g.exile_with(chosen, by, false); }
+            None => { g.exile_all(chosen); }
+        }
+    }
+    Ok(Some(chosen.to_vec()))
+}
+
+/// What a part takes of `from`, the cards it starts from: exactly its number of those that pass its filter, all of `from` shown
+/// with them, together as it says.
+fn of_cards(q: &dyn Query, p: &Payment, from: Vec<ObjectId>) -> Take {
+    let mut rule = p.exactly(p.n);
+    if p.filtered() {
+        let eligible: Vec<ObjectId> = from.iter().copied().filter(|&c| p.passes(q, c)).collect();
+        rule.among = (eligible != from).then_some(eligible);
+    }
+    Take { from, rule }
+}
+
+/// "Exile N [kind of] cards from your hand" (CR 118.3), other than the source: a pitch spell's ("exile a blue card from your
+/// hand", Force of Will's) and evoke's (CR 702.74a). Shown only as the action is committed (RX-9: the core's, from `does`).
+pub static EXILE_FROM_HAND: PayRule = PayRule {
+    does: Does::new(Act::Remove, Zones::HAND, Zones::EXILE).counting().adding(),
+    takes: of_hand,
+    pay: exile_them,
+    words: |_, p| format!("Exile {} from hand", cards_words(p.n)),
+    ..PayRule::NOTHING
+};
+
+/// "Exile N [kind of] cards from your graveyard", other than the source (CR 118.3): escape's (CR 702.138a), squad's paid over
+/// and over (CR 702.157a), forage's three.
+pub static EXILE_FROM_GRAVEYARD: PayRule = PayRule {
+    does: Does::new(Act::Remove, Zones::GRAVEYARD, Zones::EXILE).counting().adding(),
+    takes: |q, p| of_cards(q, p, p.graveyard(q)),
+    pay: exile_them,
+    words: |_, p| format!("Exile {} from graveyard", cards_words(p.n)),
+    ..PayRule::NOTHING
+};
+
+/// "From a single graveyard" (CR 601.2h): the cards chosen are all of one graveyard. A selection part, so the answer is checked by
+/// it and a client offers only the cards of the graveyard of the first card chosen.
+fn of_one_graveyard(q: &dyn Query, choice: &Choice, _: u32) -> Verdict {
+    let Some(&first) = choice.selected.first() else { return Verdict::any(choice) };
+    let zone = q.obj(first).zone;
+    Verdict::each(choice, |c| q.obj(c).zone == zone)
+}
+
+const OF_ONE_GRAVEYARD: Part = crate::select::part(&(of_one_graveyard as SelectFn), 0, "from a single graveyard");
+
+/// "Exile N [kind of] cards from a single graveyard" (Night Soil) or "Exile a [kind of] card from a graveyard" (Thelon of
+/// Havenwood): the cards of one graveyard, any player's, the payer's first. Only the graveyards that hold that many of them are
+/// shown (CR 601.2h, 118.3), and where more than one does, the cards chosen are all of one of them.
+pub static EXILE_FROM_A_GRAVEYARD: PayRule = PayRule {
+    does: Does::new(Act::Remove, Zones::GRAVEYARD, Zones::EXILE).counting(),
+    takes: |q, p| {
+        let source = p.asker.source;
+        let payer = p.payer();
+        let seats = std::iter::once(payer).chain(q.state().seats().filter(|&s| s != payer));
+        let mut graveyards = 0;
+        let mut from = Vec::new();
+        for seat in seats {
+            let cards = p.others(q.state().zone(cantrip_state::Zone::graveyard(seat)).iter().copied().filter(|&c| c != source && p.passes(q, c)).collect());
+            if cards.len() >= p.n as usize {
+                graveyards += 1;
+                from.extend(cards);
+            }
+        }
+        let rule = p.exactly(p.n);
+        Take { from, rule: if graveyards > 1 { rule.with(OF_ONE_GRAVEYARD) } else { rule } }
+    },
+    pay: exile_them,
+    words: |_, p| format!("Exile {} from a single graveyard", cards_words(p.n)),
     ..PayRule::NOTHING
 };

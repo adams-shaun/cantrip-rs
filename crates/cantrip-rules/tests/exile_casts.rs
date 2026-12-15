@@ -69,7 +69,7 @@ static HAND_PROBE: CardDef = CardDef {
     name: "Exile Cast Hand Probe",
     oracle: true,
     types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { exile_from_hand: Some((1, any_card)), ..Cost::NONE }, sacrifice_this, "Exile a card from your hand: Sacrifice this.")],
+    abilities: &[ability(exile_from_hand(1, any_card), sacrifice_this, "Exile a card from your hand: Sacrifice this.")],
     ..CardDef::BLANK
 };
 

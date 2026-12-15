@@ -49,13 +49,13 @@ static OGRE: CardDef = CardDef {
 static COSTED_OGRE: CardDef = CardDef {
     name: "Takeback Test Costed Ogre", cost: mana("{R}{R}"), types: TypeSet::of(&[CardType::Creature]),
     power: Some(2), toughness: Some(2),
-    additional_cost: Some(Cost { life: 3, exile_from_graveyard: 1, ..Cost::NONE }), ..CardDef::BLANK
+    additional_cost: Some(Cost { life: 3, ..exile_from_graveyard(1) }), ..CardDef::BLANK
 };
 
 static CONVOKE_OGRE: CardDef = CardDef {
     name: "Takeback Test Convoke Ogre", cost: mana("{1}{R}"), types: TypeSet::of(&[CardType::Creature]),
     power: Some(2), toughness: Some(2), pay_with: PayWith { convoke: true, ..PayWith::NONE },
-    additional_cost: Some(Cost { life: 3, exile_from_graveyard: 1, ..Cost::NONE }), ..CardDef::BLANK
+    additional_cost: Some(Cost { life: 3, ..exile_from_graveyard(1) }), ..CardDef::BLANK
 };
 
 fn red_and_draw(g: &mut dyn cantrip_api::Game, asker: &Asker, _: Option<Color>) -> Result<(), Suspend> {
