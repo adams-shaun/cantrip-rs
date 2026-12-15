@@ -707,9 +707,70 @@ const LAYERS: [Layer; 8] =
 /// The characteristics with every layer before `stop` applied (CR 613.1): the copiable values, then each layer's
 /// static abilities and other continuous effects in turn, in the order the layer's pass gives them (CR 613.7, 613.8).
 pub fn chars_before(cards: &CardTable, state: &GameState, log: &[Record], id: ObjectId, stop: Layer) -> Chars {
-    let mut chars = worked_out(cards, state, log, id, stop);
+    let mut chars = worked_out(cards, state, log, id, stop, object(cards, state, id));
     noncreature_permanent_pt(state, id, stop, &mut chars);
     chars
+}
+
+/// An object's characteristics as `source_chars` gives them, borrowed where they are its card's own values that nothing
+/// changes (`Object::Bare`, the printed values made once per card), and worked out as `source_chars` works them out
+/// otherwise: the same values, without copying a card's printed values for a read of them.
+pub enum CharsRef<'a> {
+    Printed(&'a Chars),
+    Worked(Chars),
+}
+
+impl std::ops::Deref for CharsRef<'_> {
+    type Target = Chars;
+
+    #[inline]
+    fn deref(&self) -> &Chars {
+        match self {
+            CharsRef::Printed(chars) => chars,
+            CharsRef::Worked(chars) => chars,
+        }
+    }
+}
+
+/// `source_chars`, borrowed where nothing changes the card's own values (`CharsRef`).
+pub fn source_chars_ref<'a>(cards: &'a CardTable, state: &GameState, log: &[Record], id: ObjectId) -> CharsRef<'a> {
+    if state.phased_last_known(id).is_some() {
+        return CharsRef::Worked(source_chars(cards, state, log, id));
+    }
+    chars_ref(cards, state, log, id)
+}
+
+/// `chars`, borrowed where nothing changes the card's own values (`CharsRef`): `bare`'s values, taken in place where the
+/// printed row's `spell` is the object's, and where CR 208.3 takes nothing off them (`noncreature_permanent_pt`).
+pub fn chars_ref<'a>(cards: &'a CardTable, state: &GameState, log: &[Record], id: ObjectId) -> CharsRef<'a> {
+    let found = chars_ref_of(cards, state, log, id);
+    // With `CANTRIP_VERIFY`, every answer is what `chars` works out.
+    if verifying() {
+        assert!(*found == chars(cards, state, log, id), "the characteristics read in place are other than the layers work out");
+    }
+    found
+}
+
+/// `chars_ref`, unchecked.
+#[inline(always)]
+fn chars_ref_of<'a>(cards: &'a CardTable, state: &GameState, log: &[Record], id: ObjectId) -> CharsRef<'a> {
+    let stop = Layer::End;
+    match object(cards, state, id) {
+        Object::Bare(card, spell) if printed(cards, card, stop > Layer::Ability).spell == spell => {
+            let chars = printed(cards, card, stop > Layer::Ability);
+            if clears_noncreature_pt(state, id, stop, chars) {
+                let mut chars = *chars;
+                noncreature_permanent_pt(state, id, stop, &mut chars);
+                return CharsRef::Worked(chars);
+            }
+            CharsRef::Printed(chars)
+        }
+        o => {
+            let mut chars = worked_out(cards, state, log, id, stop, o);
+            noncreature_permanent_pt(state, id, stop, &mut chars);
+            CharsRef::Worked(chars)
+        }
+    }
 }
 
 /// CR 208.3: "A noncreature permanent has no power or toughness, even if it's a card with a power and toughness printed on
@@ -719,22 +780,28 @@ pub fn chars_before(cards: &CardTable, state: &GameState, log: &[Record], id: Ob
 /// 208.3), as the layers give it. An object that has ceased to be one is as it last was (`LastKnown`, taken through here).
 #[inline]
 fn noncreature_permanent_pt(state: &GameState, id: ObjectId, stop: Layer, chars: &mut Chars) {
-    if stop <= Layer::Type || chars.is(CardType::Creature) || (chars.power.is_none() && chars.toughness.is_none()) {
-        return;
-    }
-    let obj = state.obj(id);
-    if (obj.zone.is(ZoneKind::Battlefield) || obj.zone.is(ZoneKind::PhasedOut)) && obj.became.is_none() && obj.last_known.is_none() {
+    if clears_noncreature_pt(state, id, stop, chars) {
         chars.power = None;
         chars.toughness = None;
         chars.base_power = None;
     }
 }
 
+/// Whether `noncreature_permanent_pt` takes the power and toughness off `chars`.
+#[inline]
+fn clears_noncreature_pt(state: &GameState, id: ObjectId, stop: Layer, chars: &Chars) -> bool {
+    if stop <= Layer::Type || chars.is(CardType::Creature) || (chars.power.is_none() && chars.toughness.is_none()) {
+        return false;
+    }
+    let obj = state.obj(id);
+    (obj.zone.is(ZoneKind::Battlefield) || obj.zone.is(ZoneKind::PhasedOut)) && obj.became.is_none() && obj.last_known.is_none()
+}
+
 /// `chars_before` as the layers work it out, before what CR 208.3 makes of it (`noncreature_permanent_pt`).
 #[inline(always)]
-fn worked_out(cards: &CardTable, state: &GameState, log: &[Record], id: ObjectId, stop: Layer) -> Chars {
+fn worked_out(cards: &CardTable, state: &GameState, log: &[Record], id: ObjectId, stop: Layer, object: Object) -> Chars {
     let layers = LAYERS.iter().take_while(|&&l| l < stop).count();
-    match object(cards, state, id) {
+    match object {
         Object::Fixed(chars) => *chars,
         Object::Bare(card, spell) => bare(cards, card, spell, stop),
         Object::Full(o) => {

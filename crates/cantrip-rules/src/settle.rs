@@ -965,9 +965,9 @@ fn consider(
     // controlled it then, who controls the ability (CR 603.3a).
     // One that could have no look-back ability then (`Then`) looks back with none.
     let (chars, controller) = match then.and_then(|t| t.of(source)) {
-        Some(Some((chars, controller))) => (chars, controller),
+        Some(Some((chars, controller))) => (layers::CharsRef::Worked(chars), controller),
         Some(None) => return,
-        None => (layers::chars(cx.cards(), cx.s(), &cx.g.log, source), cx.s().obj(source).controller),
+        None => (layers::chars_ref(cx.cards(), cx.s(), &cx.g.log, source), cx.s().obj(source).controller),
     };
     // In the command zone, a card's (a commander's) abilities function only where they say so (`command_card`).
     let command_card = !permanent && command_card(cx, source);

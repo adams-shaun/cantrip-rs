@@ -3333,6 +3333,15 @@ impl Query for Cx<'_> {
 }
 
 impl Cx<'_> {
+    /// `Query::chars`, borrowed where the object has its card's own values and nothing changes them (`layers::CharsRef`):
+    /// for the hot reads that only look, so a card's printed values are not copied for each.
+    pub(crate) fn chars_ref(&self, id: ObjectId) -> layers::CharsRef<'_> {
+        match &self.entering {
+            Some(e) if e.object == id => layers::CharsRef::Printed(&e.chars),
+            _ => layers::source_chars_ref(self.g.cards, &self.g.state, &self.g.log, id),
+        }
+    }
+
     /// What a sacrifice or a destruction did (`LeftBattlefield`): the new objects it returned, and the permanents whose own
     /// moves made them, a merged permanent once (CR 731.2, 731.3c; `Query::permanents_left`).
     fn left_battlefield(&self, objects: Vec<ObjectId>) -> LeftBattlefield {

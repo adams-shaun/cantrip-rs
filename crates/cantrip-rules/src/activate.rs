@@ -228,7 +228,7 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, options: &mut Vec<Act
     let split = split_second(cx);
     for id in sources {
         let zone = cx.s().obj(id).zone.kind();
-        let chars = cx.chars(id);
+        let chars = cx.chars_ref(id);
         let givers = std::cell::OnceCell::new();
         for (index, ability) in chars.abilities().enumerate() {
             // Asked as the ability it is (CR 607.5): one an effect gave the source reads only its own links.

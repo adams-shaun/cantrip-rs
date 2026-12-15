@@ -70,7 +70,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
         if !activation_source(cx, id, player, given) || lands_only && !static_rules::land_of(cx, id, player) {
             continue;
         }
-        let chars = cx.chars(id);
+        let chars = cx.chars_ref(id);
         let givers = std::cell::OnceCell::new();
         for (index, ability) in chars.abilities().enumerate() {
             // Asked as the ability it is (CR 607.5): one an effect gave the source reads only its own links.
