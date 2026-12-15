@@ -191,6 +191,8 @@ mod control_at_once_tests;
 #[cfg(test)]
 mod control_ban_tests;
 #[cfg(test)]
+mod rule_sources_tests;
+#[cfg(test)]
 mod can_gain_life_tests;
 #[cfg(test)]
 mod life_together_tests;

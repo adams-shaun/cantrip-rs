@@ -3022,6 +3022,14 @@ nothing; one that lost all its abilities applies none (CR 613.1f). The rule is r
 card's, a copy effect's (CR 707.2), a merged permanent's components' - while it is on the battlefield; a card's rule that
 functions in another zone would add that zone to `StaticSources::targeting`.
 
+The other rules a card lists beside its abilities and that are asked of the permanents and emblems where they function
+(`cast_rules`, `loss_rules`, `granted_ways` and the rest of `static_rules`' and the casts' `given` lists, each a
+`RuleList`) are found the same way: `CardTable::rule_lists` says which kinds each card lists, and the layers' sources for a
+position list, in battlefield order and then the command zone's, the permanents and emblems whose texts
+(`CardTable::texts_linked`) list each kind (`StaticSources::rules`, `emblem_rules`; `layers::rule_sources`). The list is made with the rest of
+`StaticSources`, for one `epoch`, so it follows every write and undo; whether a source has lost its abilities, who controls
+it and what its rules say are still asked as the question is.
+
 The function is told which spell or ability is targeting, not only its source: `Asker::targeting` is the face of the card
 the spell is on the stack as (`CardTable::current`: a half or an Adventure cast, the card a copy of a spell copies), or
 the ability itself (`Asker::instance`), named by its card and its place in that card's list wherever it is - printed,

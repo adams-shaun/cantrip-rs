@@ -338,11 +338,11 @@ fn cast_limit(cx: &Cx) -> Option<u8> {
     if !cx.cards().any_cast_limit {
         return None;
     }
-    cx.s()
-        .battlefield()
-        .iter()
+    // The permanents with a limit, in battlefield order (`layers::rule_sources`).
+    layers::rule_sources(cx.cards(), cx.s(), RuleList::CastLimit.bit(), false)
+        .into_iter()
         // Every rules text a permanent has: a merged permanent's other components' too (CR 702.140e), the face up (CR 712.6c-e).
-        .flat_map(|&id| cx.cards().texts(cx.s(), cx.s().obj(id)).map(move |card| (id, cx.card(card).cast_limit)))
+        .flat_map(|id| cx.cards().texts(cx.s(), cx.s().obj(id)).map(move |card| (id, cx.card(card).cast_limit)))
         // A permanent that has lost all its abilities limits nothing (CR 613.1f).
         .filter(|&(id, n)| n > 0 && !cx.lost_all_abilities(id))
         .map(|(_, n)| n)
@@ -431,14 +431,15 @@ fn given<T>(
     cards: &CardTable,
     s: &GameState,
     log: &[Record],
+    kind: RuleList,
     list: fn(&'static CardDef) -> &'static [T],
     name: fn(CardId, usize) -> AbilityRef,
 ) -> Vec<Given<T>> {
     let mut all = Vec::new();
     // Of the command zone, the emblems alone (`CardTable::is_emblem`): anything else there (a commander) has these abilities
-    // function on the battlefield only (CR 113.6).
-    let emblems = s.zone(Zone::COMMAND).iter().filter(|&&id| cards.is_emblem(s.obj(id)));
-    for &id in s.battlefield().iter().chain(emblems) {
+    // function on the battlefield only (CR 113.6). Those of both whose texts list `kind`, in the order a walk of the
+    // battlefield and the command zone finds them (`layers::rule_sources`).
+    for id in layers::rule_sources(cards, s, kind.bit(), true) {
         let obj = s.obj(id);
         // A merged permanent's other components' are its own (CR 702.140e), each named by the card it is printed on.
         for (card, by) in cards.texts_linked(s, id) {
@@ -537,7 +538,7 @@ pub(crate) fn judging_cast<T>(cx: &Cx, card: ObjectId, by: Option<Grant>, player
 /// might have been given (`layers::ways_given_possible`). Then those a resolved spell or ability gave a player for a duration
 /// (`EffectKind::LastingWay`, CR 611.2a): the latter belong to the player, whatever has become of their source.
 pub(crate) fn granted_ways_of(cards: &CardTable, s: &GameState, log: &[Record]) -> Vec<Given<GrantedWay>> {
-    let mut all = given(cards, s, log, |d| d.granted_ways, AbilityRef::granted_way);
+    let mut all = given(cards, s, log, RuleList::GrantedWays, |d| d.granted_ways, AbilityRef::granted_way);
     if layers::ways_given_possible(cards, s) {
         for &id in s.battlefield() {
             let chars = layers::chars(cards, s, log, id);
@@ -570,7 +571,7 @@ pub(crate) fn granted_ways_of(cards: &CardTable, s: &GameState, log: &[Record]) 
 
 /// The permissions the permanents on the battlefield give to cast cards in exile (CR 601.3, 604.1).
 pub(crate) fn exile_casts_of(cards: &CardTable, s: &GameState, log: &[Record]) -> Vec<Given<ExileCast>> {
-    let mut all = given(cards, s, log, |d| d.exile_casts, AbilityRef::exile_cast);
+    let mut all = given(cards, s, log, RuleList::ExileCasts, |d| d.exile_casts, AbilityRef::exile_cast);
     // A card's own permission to cast it from its owner's graveyard is no permanent's to cast cards in exile by.
     all.retain(|c| c.what.from == ZoneKind::Exile);
     all
@@ -608,7 +609,7 @@ pub(crate) fn own_zone_casts(cards: &CardTable, s: &GameState, log: &[Record], c
 /// resolved spell or ability gave the next spell of a player for a duration (`EffectKind::SpellAlternative`, CR 611.2c): the
 /// latter belong to the player, whatever has become of their source.
 pub(crate) fn spell_alternatives_of(cards: &CardTable, s: &GameState, log: &[Record]) -> Vec<Given<SpellAlternative>> {
-    let mut all = given(cards, s, log, |d| d.spell_alternatives, AbilityRef::spell_alternative);
+    let mut all = given(cards, s, log, RuleList::SpellAlternatives, |d| d.spell_alternatives, AbilityRef::spell_alternative);
     for e in &s.effects {
         if let EffectKind::SpellAlternative { card, index, words, .. } = e.kind {
             let ability = AbilityRef::lasting_spell_alternative(card, index as usize);

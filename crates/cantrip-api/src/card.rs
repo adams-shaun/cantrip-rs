@@ -5615,6 +5615,115 @@ impl Listeners {
     }
 }
 
+/// Declares `RuleList`: each variant with what makes a card have it.
+macro_rules! rule_lists {
+    ($($name:ident => |$d:ident| $present:expr,)*) => {
+        /// The rules a card lists beside its abilities that are asked of the permanents (and emblems) where they function, one
+        /// kind of question each - "can't cast spells from" (`CardDef::cast_rules`), "can't lose the game" (`loss_rules`), a way
+        /// of casting it gives (`granted_ways`) - each named for the field of `CardDef` it is. What `CardTable::rule_lists` records
+        /// of each card, so that the layers' list of sources for a position (`StaticSources::rules`) knows which objects' texts
+        /// have each, and a question visits only those. A card has one exactly where `present` says, the one place that names
+        /// the field each reads.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        #[repr(u8)]
+        pub enum RuleList {
+            $($name,)*
+        }
+
+        impl RuleList {
+            /// Every kind, in order.
+            pub const ALL: &'static [RuleList] = &[$(RuleList::$name,)*];
+
+            /// Whether `d` lists rules of this kind.
+            pub fn present(self, d: &CardDef) -> bool {
+                match self {
+                    $(RuleList::$name => { let $d = d; $present })*
+                }
+            }
+        }
+    };
+}
+
+rule_lists! {
+    ManaKept => |d| !d.mana_kept.is_empty(),
+    ManaLostBecomes => |d| !d.mana_lost_becomes.is_empty(),
+    CastRules => |d| !d.cast_rules.is_empty(),
+    SpellRules => |d| !d.spell_rules.is_empty(),
+    EnterRules => |d| !d.enter_rules.is_empty(),
+    PermanentEnterRules => |d| !d.permanent_enter_rules.is_empty(),
+    LandPlayRules => |d| !d.land_play_rules.is_empty(),
+    UnpreventableDamage => |d| !d.unpreventable_damage.is_empty(),
+    UnredirectableDamage => |d| !d.unredirectable_damage.is_empty(),
+    UncounterableAbilities => |d| !d.uncounterable_abilities.is_empty(),
+    DamageStays => |d| !d.damage_stays.is_empty(),
+    ZeroLoyaltyStays => |d| !d.zero_loyalty_stays.is_empty(),
+    AttackLimits => |d| !d.attack_limits.is_empty(),
+    LegendRuleExempt => |d| !d.legend_rule_exempt.is_empty(),
+    AttacksAsThoughHaste => |d| !d.attacks_as_though_haste.is_empty(),
+    AttackCosts => |d| !d.attack_costs.is_empty(),
+    AttackCostRules => |d| !d.attack_cost_rules.is_empty(),
+    BlockCosts => |d| !d.block_costs.is_empty(),
+    SpendAnyMana => |d| !d.spend_any_mana.is_empty(),
+    SpendAsThough => |d| !d.spend_as_though.is_empty(),
+    ActivateAsThoughHaste => |d| !d.activate_as_though_haste.is_empty(),
+    StationsByToughness => |d| !d.stations_by_toughness.is_empty(),
+    DamageByToughness => |d| !d.damage_by_toughness.is_empty(),
+    DamageByAbsolutePower => |d| !d.damage_by_absolute_power.is_empty(),
+    FlashRules => |d| !d.flash_rules.is_empty(),
+    SpellGains => |d| !d.spell_gains.is_empty(),
+    AbilityAlternatives => |d| !d.ability_alternatives.is_empty(),
+    InstantActivation => |d| !d.instant_activation.is_empty(),
+    BlockRequirements => |d| !d.block_requirements.is_empty(),
+    MustBeBlocked => |d| !d.must_be_blocked.is_empty(),
+    SkipSteps => |d| !d.skip_steps.is_empty(),
+    CombatGroups => |d| !d.combat_groups.is_empty(),
+    ActivationAllowances => |d| !d.activation_allowances.is_empty(),
+    LifeForSymbols => |d| !d.life_for_symbols.is_empty(),
+    ControlBans => |d| !d.control_bans.is_empty(),
+    CantLoseLife => |d| !d.cant_lose_life.is_empty(),
+    LossRules => |d| !d.loss_rules.is_empty(),
+    CantDraw => |d| !d.cant_draw.is_empty(),
+    CoinFlipRules => |d| !d.coin_flip_rules.is_empty(),
+    WinRules => |d| !d.win_rules.is_empty(),
+    InfectDamageTo => |d| !d.infect_damage_to.is_empty(),
+    ColorlessDamageSources => |d| !d.colorless_damage_sources.is_empty(),
+    CounterBans => |d| !d.counter_bans.is_empty(),
+    PlayerCounterBans => |d| !d.player_counter_bans.is_empty(),
+    CostBans => |d| !d.cost_bans.is_empty(),
+    UntapBans => |d| !d.untap_bans.is_empty(),
+    PhaseInBans => |d| !d.phase_in_bans.is_empty(),
+    CantBecomeUntapped => |d| !d.cant_become_untapped.is_empty(),
+    FaceUpBans => |d| !d.face_up_bans.is_empty(),
+    SuspectBans => |d| !d.suspect_bans.is_empty(),
+    SacrificeBans => |d| !d.sacrifice_bans.is_empty(),
+    RegenerationBans => |d| !d.regeneration_bans.is_empty(),
+    GrantedWays => |d| !d.granted_ways.is_empty(),
+    ExileCasts => |d| !d.exile_casts.is_empty(),
+    SpellAlternatives => |d| !d.spell_alternatives.is_empty(),
+    ExhaustAsThoughUnactivated => |d| d.exhaust_as_though_unactivated,
+    CastLimit => |d| d.cast_limit > 0,
+}
+
+// A set of kinds is a `u64`, a bit each.
+const _: () = assert!(RuleList::ALL.len() <= 64);
+
+impl RuleList {
+    /// Its bit in a set of kinds (`RuleList::set`, `CardTable::rule_lists`).
+    pub const fn bit(self) -> u64 {
+        1 << self as u8
+    }
+
+    /// The set of these kinds, a bit each.
+    pub fn set(kinds: &[RuleList]) -> u64 {
+        kinds.iter().fold(0, |set, k| set | k.bit())
+    }
+
+    /// The kinds `d` lists rules of, a bit each.
+    pub fn of(d: &CardDef) -> u64 {
+        RuleList::ALL.iter().filter(|k| k.present(d)).fold(0, |set, k| set | k.bit())
+    }
+}
+
 /// Every card the game knows, built once per process and shared, never copied.
 pub struct CardTable {
     pub cards: Vec<&'static CardDef>,
@@ -5718,6 +5827,10 @@ pub struct CardTable {
     pub goads: Vec<bool>,
     /// Per card: it has a targeting rule. Read to find the few battlefield sources of one, never to ask the table.
     pub targeting_rules: Vec<bool>,
+    /// Per card: the kinds of rules it lists beside its abilities (`RuleList::of`), a bit each. Read to find the few
+    /// battlefield and emblem sources of each kind as the layers' sources for a position are found (`StaticSources::rules`),
+    /// never to ask the table.
+    pub rule_lists: Vec<u64>,
     /// Per card: it gives players keyword abilities (`CardDef::player_keywords`) or protection (`CardDef::player_protection`).
     /// Read to find the few battlefield sources of one.
     pub player_keywords: Vec<bool>,
@@ -6586,6 +6699,7 @@ impl CardTable {
         let attack_rules: Vec<bool> = cards.iter().map(|c| !c.attack_rules.is_empty()).collect();
         let goads: Vec<bool> = cards.iter().map(|c| !c.goads.is_empty()).collect();
         let targeting_rules: Vec<bool> = cards.iter().map(|c| !c.targeting_rules.is_empty()).collect();
+        let rule_lists: Vec<u64> = cards.iter().map(|c| RuleList::of(c)).collect();
         let player_keywords: Vec<bool> = cards.iter().map(|c| !c.player_keywords.is_empty() || !c.player_protection.is_empty()).collect();
         // Like `look_back`: one it prints, one it lists to give, or any a static ability of its own could give itself.
         let mana_triggers: Vec<bool> = cards
@@ -6701,6 +6815,7 @@ impl CardTable {
             attack_rules,
             goads,
             targeting_rules,
+            rule_lists,
             player_keywords,
             mana_triggers,
             activation_triggers,

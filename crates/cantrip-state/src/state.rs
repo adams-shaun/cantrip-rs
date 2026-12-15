@@ -274,6 +274,13 @@ pub struct StaticSources {
     /// The permanents on the battlefield whose card has targeting rules (`CardDef::targeting_rules`, CR 115.4, 609.4), in
     /// battlefield order, whatever abilities they have lost: what `can_target` asks, and nothing when there are none.
     pub targeting: Vec<ObjectId>,
+    /// The permanents on the battlefield whose texts list rules beside their abilities (`cantrip_api::RuleList`), each with
+    /// the kinds they list as a bit set (`CardTable::rule_lists` over every text it has), in battlefield order, whatever
+    /// abilities they have lost - which a question still asks of each as it is asked (CR 613.1f): every object a walk of
+    /// the battlefield for those rules would find them on, and no other.
+    pub rules: Vec<(ObjectId, u64)>,
+    /// `rules` for the emblems in the command zone (CR 113.6p, 114.4), in that zone's order.
+    pub emblem_rules: Vec<(ObjectId, u64)>,
     /// Whether a source of `list` has a static ability that continues an effect begun in an earlier layer
     /// (`StaticDef::continues`, CR 613.6): only then do the layers note which effects began to apply to an object.
     pub continuing: bool,
@@ -288,7 +295,7 @@ pub struct StaticSources {
 impl StaticSources {
     /// None found yet: found again at the next question.
     pub fn none() -> StaticSources {
-        StaticSources { epoch: u64::MAX, list: Vec::new(), strippers: Vec::new(), setters: Vec::new(), controllers: Vec::new(), honed: Vec::new(), granted: Vec::new(), targeting: Vec::new(), continuing: false, lingering: false, retained_layers: 0, retained_loses_all: false }
+        StaticSources { epoch: u64::MAX, list: Vec::new(), strippers: Vec::new(), setters: Vec::new(), controllers: Vec::new(), honed: Vec::new(), granted: Vec::new(), targeting: Vec::new(), rules: Vec::new(), emblem_rules: Vec::new(), continuing: false, lingering: false, retained_layers: 0, retained_loses_all: false }
     }
 }
 
