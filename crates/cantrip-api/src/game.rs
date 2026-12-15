@@ -2130,6 +2130,11 @@ pub trait Game: Query {
     fn untap_together(&mut self, permanents: &[ObjectId]);
     /// Exerts a permanent (CR 701.43a): it won't untap during its controller's next untap step.
     fn exert(&mut self, permanent: ObjectId);
+    /// `by` exerts a permanent to pay a cost ("Exert this permanent", CR 701.43a, `pay::source::EXERT`).
+    fn exert_by(&mut self, by: PlayerId, permanent: ObjectId);
+    /// `by` taps a permanent to pay a cost's {T} (CR 107.5, `pay::source::TAP`): one event of its own. Whether it became tapped:
+    /// not one that is gone, tapped already, or kept untapped by a replacement effect (CR 614.1).
+    fn tap_to_pay(&mut self, by: PlayerId, permanent: ObjectId) -> bool;
     /// Monstrosity N (CR 701.37a): if the permanent is not monstrous, it gets N +1/+1 counters and becomes monstrous,
     /// which abilities that watch for it see.
     fn monstrosity(&mut self, permanent: ObjectId, counters: i32);
@@ -2450,6 +2455,12 @@ pub trait Game: Query {
     /// Chooses one kind of counter already on `object`, without removing it (CR 122.1, 608.2d). No choice when the object
     /// has changed zones, phased out, or has no counters; otherwise the sole kind is automatic and several kinds are asked.
     fn choose_counter_kind(&mut self, player: PlayerId, source: ObjectId, object: ObjectId) -> Result<Option<CounterKind>, Suspend>;
+    /// `choose_counter_kind` for a cost that removes a counter of any kind from `object` (CR 118.3, `pay::source::REMOVE_A_COUNTER`):
+    /// the payer may give the payment up instead (CR 734.1), and `None` is that or no counter there.
+    fn choose_counter_kind_to_pay(&mut self, player: PlayerId, source: ObjectId, object: ObjectId) -> Result<Option<CounterKind>, Suspend>;
+    /// `payer` puts `amount` counters of `kind` on `object` to pay a cost (CR 118.3, 602.2b: `pay::source::PUT_COUNTERS`, a loyalty
+    /// cost's +N): through the replacement effects of counters being put (CR 614.1a), not those of counters an effect puts.
+    fn put_counters_to_pay(&mut self, payer: PlayerId, object: ObjectId, kind: CounterKind, amount: u32);
     /// A continuous effect from `source` on `affected` begins (CR 611.2). It is controlled by the controller of the spell or
     /// ability whose instruction makes it (CR 611.2a, 113.8) - or of the replacement effect or mana ability being carried
     /// out - whoever controls `source` by then: The One Ring's "you gain protection from everything" is its caster's though

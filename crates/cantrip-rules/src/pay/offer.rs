@@ -363,22 +363,8 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
     {
         return false;
     }
-    if let Some(loyalty) = cost.loyalty
-        && loyalty < 0
-        && loyalty != LOYALTY_MINUS_X
-        && obj.counters(CounterKind::Loyalty) < -(loyalty as i32)
-    {
-        return false;
-    }
-    // CR 101.2, 118.3: a cost that puts counters on a permanent that can't have them put on it can't be paid (Solemnity's
-    // ruling): a loyalty ability's plus, or "put a counter on this" as a cost.
-    let banned = |kind| obj.zone.is(ZoneKind::Battlefield) && static_rules::counters_banned(cx, cx.cards(), source, obj.controller, kind);
-    if cost.loyalty.is_some_and(|l| l > 0) && banned(CounterKind::Loyalty) {
-        return false;
-    }
-    if cost.put_counters.is_some_and(|(kind, n)| n > 0 && banned(kind)) {
-        return false;
-    }
+    // A loyalty cost's minus with too few counters, and counters put on its source where they can't be (CR 101.2, 118.3:
+    // Solemnity's ruling), are parts, judged with the others (`parts_payable`).
     // Energy is paid from the payer's counters (CR 107.14, 118.3): payable only with at least that many. Both are judged
     // again once the mana is paid (`rest_payable`).
     // A cost that takes a permanent - this one, or another part of the same total - may take away what bans its life. Judged
@@ -425,14 +411,6 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
     }
     // A type chosen in secret is revealed only by the player who chose it (CR 607.2d), and only by the permanent that chose it.
     if cost.reveal_secret_type && !secret_type_of(cx, source, by).is_some_and(|(_, chooser)| chooser == controller) {
-        return false;
-    }
-    if let Some((kind, n)) = cost.remove_counters
-        && obj.counters(kind) < n as i32
-    {
-        return false;
-    }
-    if cost.remove_any_counter && !obj.counter_array().iter().any(|&n| n > 0) {
         return false;
     }
     if parts_of(cost).any(|part| !part.discard.is_none() || part.discard_at_random > 0) {
@@ -527,11 +505,11 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
 fn parts_payable(cx: &Cx, asker: &Asker, parts: &PayParts, paid: Option<CostFor>, fed: &dyn Fn() -> ManaFeed) -> bool {
     parts.iter().enumerate().all(|(i, part)| {
         // Two parts of one rule take their objects apart (CR 118.3): judged once, for what they ask between them.
-        let alike = |p: &PayPart| std::ptr::eq(p.rule, part.rule);
+        let alike = |p: &PayPart| std::ptr::eq(p.rule, part.rule) && p.kind == part.kind;
         if parts.iter().take(i).any(|p| alike(&p)) {
             return true;
         }
-        let together: Vec<u32> = parts.iter().filter(alike).map(|p| p.n).collect();
+        let together: Vec<PayPart> = parts.iter().filter(alike).collect();
         let payable = |cx: &Cx| payable_between(cx, asker, part.rule, paid, &together);
         if payable(cx) {
             return true;
@@ -557,19 +535,19 @@ fn parts_payable(cx: &Cx, asker: &Asker, parts: &PayParts, paid: Option<CostFor>
     })
 }
 
-/// Whether parts of one rule, with the numbers `each`, could all be paid as the board stands for a cost paid for `paid`: each
+/// Whether parts of one rule, `each` with their numbers and kinds, could all be paid as the board stands for a cost paid for `paid`: each
 /// alone, and, for one that keeps its objects from the others, what they need between them; neither with what the rules
 /// forbid it to take (`bans`).
-fn payable_between(cx: &Cx, asker: &Asker, rule: &'static PayRule, paid: Option<CostFor>, each: &[u32]) -> bool {
-    let one = |n: u32| Payment::new(*asker, None, n, &[]).given_by(giver_of(asker));
-    if !each.iter().all(|&n| bans::payable(cx, paid, &one(n), rule)) {
+fn payable_between(cx: &Cx, asker: &Asker, rule: &'static PayRule, paid: Option<CostFor>, each: &[PayPart]) -> bool {
+    let one = |part: &PayPart| Payment::of(*asker, None, part, &[]).given_by(giver_of(asker));
+    if !each.iter().all(|p| bans::payable(cx, paid, &one(p), rule)) {
         return false;
     }
     if each.len() == 1 || !matches!(rule.does.act, Act::Tap | Act::Remove) {
         return true;
     }
     let (mut least, mut count, mut worth, mut from) = (0u64, 0usize, 0u64, Vec::new());
-    for take in each.iter().map(|&n| bans::takes(cx, paid, &one(n), rule)) {
+    for take in each.iter().map(|p| bans::takes(cx, paid, &one(p), rule)) {
         if let Some(goal) = &take.rule.goal {
             least += u64::from(goal.least);
             worth = worth.max(goal.worth.iter().map(|&w| w.max(0) as u64).sum());
@@ -755,7 +733,7 @@ fn mana_feed_here(cx: &Cx, player: PlayerId) -> (ManaFeed, FedCards, FedCards) {
         feed.leaves |= activation_takes_a_permanent(def);
         if cost.life > 0 {
             // One limited by nothing but life can be activated as often as its controller can pay it (CR 605.3a).
-            let repeatable = !cost.tap && !cost.sacrifices_self() && cost.permanents.is_none() && cost.remove_counters.is_none();
+            let repeatable = !cost.tap && !cost.sacrifices_self() && cost.permanents.is_none() && cost.removes_counters().is_none();
             feed.life = if repeatable || feed.life == u32::MAX { u32::MAX } else { feed.life + cost.life };
         }
         if cost.sacrifices_self() && cx.s().obj(source).zone.is(ZoneKind::Battlefield) {

@@ -45,9 +45,9 @@ static CREATURE: CardDef = CardDef { name: "Shared creature probe", types: TypeS
 static NORMAL: CardDef = CardDef { name: "Ordinary activation probe", abilities: &[ability(Cost::NONE, nothing, "{0}: Nothing.")], ..SHARED };
 static SORCERY: CardDef = CardDef { name: "Shared timing probe", abilities: &[ability(Cost::NONE, nothing, "{0}: Nothing. Activate only as a sorcery.").any_player_may_activate().sorcery_speed()], ..SHARED };
 static RETURN: CardDef = CardDef { name: "Shared return cost probe", abilities: &[ability(RETURN_THIS,nothing,"Return this: Nothing. Any player may activate.").any_player_may_activate()],..SHARED };
-static EXERT: CardDef = CardDef { name: "Shared exert cost probe", abilities: &[ability(Cost {exert:true,..Cost::NONE},nothing,"Exert this: Nothing. Any player may activate.").any_player_may_activate()],..SHARED };
+static EXERT: CardDef = CardDef { name: "Shared exert cost probe", abilities: &[ability(cantrip_api::EXERT,nothing,"Exert this: Nothing. Any player may activate.").any_player_may_activate()],..SHARED };
 static UNATTACH: CardDef = CardDef { name: "Shared unattach cost probe", subtypes:SubtypeSet::of(&[Subtype::Equipment]), abilities: &[ability(UNATTACH_THIS,nothing,"Unattach this: Nothing. Any player may activate.").any_player_may_activate()],..SHARED };
-static COUNTER: CardDef = CardDef { name: "Shared counter cost probe", abilities: &[ability(Cost {put_counters:Some((CounterKind::Charge,1)),..Cost::NONE},nothing,"Put a charge counter on this: Nothing. Any player may activate.").any_player_may_activate()],..SHARED };
+static COUNTER: CardDef = CardDef { name: "Shared counter cost probe", abilities: &[ability(put_counters(CounterKind::Charge,1),nothing,"Put a charge counter on this: Nothing. Any player may activate.").any_player_may_activate()],..SHARED };
 /// "Permanents you control can't have counters put on them": judged by the permanent's controller, not by who puts them.
 fn yours_banned(_: &dyn Query, a: &Asker, _: ObjectId, controller: PlayerId, _: CounterKind) -> bool { controller == a.controller }
 static BAN: CardDef = CardDef { name: "Controller counter ban probe", abilities: &[], counter_bans: &[yours_banned], ..SHARED };

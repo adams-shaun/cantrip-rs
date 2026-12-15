@@ -13,7 +13,7 @@ fn empower_jace(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 fn you_removed_two_or_more_loyalty_counters(q: &dyn Query, me: &Asker, event: &Event) -> Option<Fired> {
     triggers::loyalty_ability_you_activated(q, me, event)?;
     let Event::AbilityActivated { source, ability, .. } = *event else { return None };
-    let cost = q.activated_ability(ability)?.cost.loyalty?;
+    let cost = q.activated_ability(ability)?.cost.loyalty()?;
     let removed = if cost == LOYALTY_MINUS_X {
         q.state().stack.iter().rev().find(|i| i.kind == StackKind::Activated && i.object == source && i.ability == ability)?.x
     } else {

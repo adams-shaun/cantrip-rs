@@ -31,8 +31,8 @@ pub const DISCARD_THIS: Cost = part(&crate::pay::source::DISCARD, 1);
 /// "Exile this card" or "Exile this permanent", from the zone the ability functions in (`pay::source::EXILE`).
 pub const EXILE_THIS: Cost = part(&crate::pay::source::EXILE, 1);
 
-/// "Exert this permanent" (CR 701.43a).
-pub const EXERT: Cost = Cost { exert: true, ..Cost::NONE };
+/// "Exert this permanent" (CR 701.43a): a part of its own (`pay::source::EXERT`).
+pub const EXERT: Cost = part(&crate::pay::source::EXERT, 1);
 
 /// "Unattach this Equipment" (CR 701.3d): a part of its own (`pay::source::UNATTACH`).
 pub const UNATTACH_THIS: Cost = part(&crate::pay::source::UNATTACH, 1);
@@ -67,8 +67,8 @@ pub const TAP_GIVER: Cost = part(&crate::pay::given::TAP_GIVER, 1);
 /// "Discard your hand" (CR 701.9).
 pub const DISCARD_HAND: Cost = Cost { discard_hand: true, ..Cost::NONE };
 
-/// "Remove a counter from this permanent", of any kind.
-pub const REMOVE_A_COUNTER: Cost = Cost { remove_any_counter: true, ..Cost::NONE };
+/// "Remove a counter from this permanent", of any kind: a part of its own (`pay::source::REMOVE_A_COUNTER`).
+pub const REMOVE_A_COUNTER: Cost = part(&crate::pay::source::REMOVE_A_COUNTER, 1);
 
 /// "Sacrifice N [permanents]" that pass the filter (CR 701.21).
 pub const fn sacrifice(n: u32, filter: ObjectFilter) -> Cost {
@@ -133,9 +133,9 @@ pub const fn exile_from_hand(n: u32, filter: ObjectFilter) -> Cost {
     Cost { exile_from_hand: Some((n, filter)), ..Cost::NONE }
 }
 
-/// "Remove N [kind] counters from this permanent".
+/// "Remove N [kind] counters from this permanent": a part of its own (`pay::source::REMOVE_COUNTERS`).
 pub const fn remove_counters(kind: CounterKind, n: u8) -> Cost {
-    Cost { remove_counters: Some((kind, n)), ..Cost::NONE }
+    Cost { parts: crate::pay::PayParts::one_of(&crate::pay::source::REMOVE_COUNTERS, n as u32, kind), ..Cost::NONE }
 }
 
 /// "Remove N counters from among [permanents you control that pass the filter]", of any kinds (CR 118.3, 122.1).
@@ -151,7 +151,7 @@ pub const fn remove_kind_counters_among(kind: CounterKind, n: u32, filter: Objec
 
 /// "Put N [kind] counters on this [permanent]" as a cost (CR 118.3, 602.2b): Mazemind Tome's page counter.
 pub const fn put_counters(kind: CounterKind, n: u32) -> Cost {
-    Cost { put_counters: Some((kind, n)), ..Cost::NONE }
+    Cost { parts: crate::pay::PayParts::one_of(&crate::pay::source::PUT_COUNTERS, n, kind), ..Cost::NONE }
 }
 
 /// "Exile N cards from your graveyard" other than this one.
@@ -288,7 +288,15 @@ const fn color_of(symbol: u8) -> Color {
 /// A loyalty cost (CR 606.4): `loyalty(1)` for +1, `loyalty(-2)` for -2. Its ability is activated at sorcery speed
 /// (CR 606.3).
 pub const fn loyalty(n: i8) -> Cost {
-    Cost { loyalty: Some(n), ..Cost::NONE }
+    use crate::pay::{source, PayParts};
+    let parts = if n == LOYALTY_MINUS_X {
+        PayParts::one_x_of(&source::LOYALTY_DOWN, CounterKind::Loyalty)
+    } else if n < 0 {
+        PayParts::one_of(&source::LOYALTY_DOWN, n.unsigned_abs() as u32, CounterKind::Loyalty)
+    } else {
+        PayParts::one_of(&source::LOYALTY_UP, n as u32, CounterKind::Loyalty)
+    };
+    Cost { parts, ..Cost::NONE }
 }
 
 /// The loyalty cost "−X" (CR 606.4, 107.3): `loyalty_minus_x()`.
@@ -320,7 +328,7 @@ pub const fn ability(cost: Cost, effect: Effect, text: &'static str) -> AbilityD
         text,
         cost,
         effect,
-        timing: if cost.loyalty.is_some() { Timing::Sorcery } else { Timing::Instant },
+        timing: if cost.is_loyalty() { Timing::Sorcery } else { Timing::Instant },
         ..ActivatedDef::BLANK
     })
 }
@@ -516,7 +524,7 @@ pub const fn modal_ability(cost: Cost, modes: &'static ModalDef, text: &'static 
         text,
         cost,
         modal: Some(modes),
-        timing: if cost.loyalty.is_some() { Timing::Sorcery } else { Timing::Instant },
+        timing: if cost.is_loyalty() { Timing::Sorcery } else { Timing::Instant },
         ..ActivatedDef::BLANK
     })
 }
@@ -1681,11 +1689,9 @@ pub const fn multikicker_cost(cost: Cost) -> Option<Kicker> {
     assert!(
         !cost.tap
             && !cost.reveal_secret_type
-            && !cost.exert
             && !cost.discard_hand
             && cost.parts.is_empty()
             && cost.variable.is_none()
-            && cost.loyalty.is_none()
             && cost.mana.x == 0
     );
     Some(Kicker { cost: cost.mana, extra: Some(Cost { mana: ManaCost::ZERO, ..cost }), multi: true, waterbend: false })

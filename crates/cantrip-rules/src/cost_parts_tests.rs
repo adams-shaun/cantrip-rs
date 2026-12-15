@@ -475,11 +475,11 @@ fn ability_life_tax(_: &dyn Query, _: ObjectId, _: PlayerId, costed: Costed, _: 
 static ABILITY_LIFE_TAX: CardDef = CardDef { name: "Cost Test Ability Life Tax", types: TypeSet::of(&[CardType::Enchantment]), cost_changes: &[ability_life_tax], ..CardDef::BLANK };
 static ABILITY_WITH_LOYALTY_AND_SELF_SACRIFICE: CardDef = CardDef {
     name: "Cost Test Loyalty And Self Sacrifice", types: TypeSet::of(&[CardType::Planeswalker]),
-    abilities: &[ability(Cost { loyalty: Some(1), ..SACRIFICE_THIS }, gain_three, "+1, Sacrifice this: gain 3 life.")], ..CardDef::BLANK
+    abilities: &[ability(loyalty(1).and(SACRIFICE_THIS), gain_three, "+1, Sacrifice this: gain 3 life.")], ..CardDef::BLANK
 };
 static ABILITY_WITH_EXERT_AND_SELF_SACRIFICE: CardDef = CardDef {
     name: "Cost Test Exert And Self Sacrifice", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { exert: true, ..SACRIFICE_THIS }, gain_three, "Exert and sacrifice this: gain 3 life.")], ..CardDef::BLANK
+    abilities: &[ability(EXERT.and(SACRIFICE_THIS), gain_three, "Exert and sacrifice this: gain 3 life.")], ..CardDef::BLANK
 };
 static ABILITY_WITH_UNATTACH_AND_TAP: CardDef = CardDef {
     name: "Cost Test Unattach And Tap", types: TypeSet::of(&[CardType::Artifact]), subtypes: SubtypeSet::of(&[Subtype::Equipment]),
@@ -782,7 +782,7 @@ fn sacrifice_three_hundred(g: &mut dyn cantrip_api::Game, item: &StackItem) -> R
 
 /// A loyalty cost, which no resolving spell asks for (CR 606.4): never paid.
 fn loyalty_cost(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    may_pay_with(g, item, Cost { loyalty: Some(-1), ..Cost::NONE })
+    may_pay_with(g, item, loyalty(-1))
 }
 
 fn high_life_cost(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
@@ -1905,7 +1905,7 @@ fn source_counter_can_be_placed_before_sacrificing_it() {
     assert!(g.state.obj(source).became.is_some());
     assert_eq!(g.state.obj(source).counters(CounterKind::PlusOne), 1);
     let serial = g.state.stack.last().expect("the activation is on the stack").serial;
-    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::PutSourceCounters).collect::<Vec<_>>(), vec![source]);
+    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![source]);
 }
 
 #[test]
@@ -1939,7 +1939,7 @@ fn loyalty_can_be_paid_before_sacrificing_its_source() {
     assert!(g.state.obj(source).became.is_some());
     assert_eq!(g.state.obj(source).counters(CounterKind::Loyalty), 2);
     let serial = g.state.stack.last().expect("the activation is on the stack").serial;
-    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::Loyalty).collect::<Vec<_>>(), vec![source]);
+    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![source]);
 }
 
 #[test]
@@ -1954,7 +1954,7 @@ fn source_can_be_exerted_before_sacrificing_it() {
     assert!(g.state.obj(source).became.is_some());
     assert_eq!(g.state.obj(source).marks.exerted_by, 1 << YOU.0);
     let serial = g.state.stack.last().expect("the activation is on the stack").serial;
-    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::ExertSelf).collect::<Vec<_>>(), vec![source]);
+    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![source]);
 }
 
 #[test]

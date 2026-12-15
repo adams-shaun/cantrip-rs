@@ -34,7 +34,10 @@ pub(crate) fn source_counter_x_limit(cx: &Cx, source: ObjectId, kind: CounterKin
     // A count of counters is never below none (`Obj::remove_counters` stops there; the put path adds no negative count).
     let available = if live(cx.s(), source) && !obj.zone.is(ZoneKind::PhasedOut) { obj.counters(kind) as u32 } else { 0 };
     let (fixed, copies) = parts_of(cost).fold((0u32, 0u32), |(fixed, copies), part| {
-        let n = part.remove_counters.filter(|(k, _)| *k == kind).map_or(0, |(_, n)| u32::from(n));
+        let n = part.parts.iter()
+            .filter(|p| p.kind == Some(kind) && !p.rule.does.loyalty && p.rule.does.is(pay::What::Source, pay::Act::RemoveCounters, pay::Zones::NONE))
+            .map(|p| p.n)
+            .sum::<u32>();
         let variable = matches!(part.variable, Some(VariableCost::RemoveAnyNumberOfCounters(k)) if k == kind);
         (fixed + n, copies + u32::from(variable))
     });

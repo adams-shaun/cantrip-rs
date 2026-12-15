@@ -85,7 +85,7 @@ impl PaymentScope {
     }
     /// The payment of `part` of a cost of `source`'s by `player`, those in `taken`, in order, being another's.
     fn paying<'t>(self, source: ObjectId, player: PlayerId, part: &PayPart, taken: &'t [ObjectId]) -> Payment<'t> {
-        Payment::new(self.asker(source, player), self.linked(), part.n, taken).given_by(self.granter())
+        Payment::of(self.asker(source, player), self.linked(), part, taken).given_by(self.granter())
     }
     pub(super) fn record(self, cx: &mut Cx, source: ObjectId, object: ObjectId, origin: CostOrigin, component: usize, part: CostPart) {
         match self {
@@ -149,9 +149,9 @@ enum SpellPayment<'a> {
     ChooseObject { origin: CostOrigin, component: usize, declaration: usize, cost: &'a Cost, source_text: SourceText },
     /// A part that is a rule of its own (`cantrip_api::pay`), the `place`th of its component.
     Part { origin: CostOrigin, component: usize, place: usize, part: PayPart, source_text: SourceText },
-    SourceCounters { origin: CostOrigin, component: usize, action: SourceCounters, source_text: SourceText },
+    /// "Remove X [kind] counters from this" (`VariableCost::RemoveAnyNumberOfCounters`), X announced.
+    SourceCounters { origin: CostOrigin, component: usize, kind: CounterKind, n: u32, source_text: SourceText },
     Craft { origin: CostOrigin, component: usize, cost: &'a Cost, source_text: SourceText },
-    ExertSelf { origin: CostOrigin, component: usize, source_text: SourceText },
     RevealSecret { source_text: SourceText },
     TapSelf { origin: CostOrigin, component: usize, source_text: SourceText },
     /// The mana, once the mana abilities' window has closed (CR 601.2g-h): `by_life` where some of its symbols are paid with
@@ -160,14 +160,12 @@ enum SpellPayment<'a> {
     Reducer(ObjectId),
 }
 
-#[derive(Clone, Copy)]
-enum SourceCounters { Remove(CounterKind, u8), Put(CounterKind, u32), RemoveVariable(CounterKind, u32), Loyalty(i32), RemoveAny }
 
 impl SpellPayment<'_> {
     /// A step done to the source itself that leaves it where it is (`footprint`): paid before the other steps when their
     /// order cannot matter.
     fn self_first(&self) -> bool {
-        matches!(self, Self::SourceCounters { .. } | Self::ExertSelf { .. } | Self::TapSelf { .. } | Self::RevealSecret { .. })
+        matches!(self, Self::SourceCounters { .. } | Self::TapSelf { .. } | Self::RevealSecret { .. })
             || matches!(self, Self::Part { part, .. } if keeps_source(&part.rule.does))
     }
 
@@ -209,7 +207,7 @@ impl SpellPayment<'_> {
             | Self::HandForLess { source_text, .. }
             | Self::Discard { source_text, .. } | Self::Variable { source_text, .. } | Self::Behold { source_text, .. }
             | Self::ChooseObject { source_text, .. } | Self::Part { source_text, .. } | Self::SourceCounters { source_text, .. }
-            | Self::Craft { source_text, .. } | Self::ExertSelf { source_text, .. } | Self::RevealSecret { source_text }
+            | Self::Craft { source_text, .. } | Self::RevealSecret { source_text }
             | Self::TapSelf { source_text, .. } => *source_text,
             Self::Mana { .. } | Self::Reducer(_) => SourceText::Own,
         }
@@ -312,16 +310,8 @@ fn append_fixed_payments<'a>(out: &mut Vec<SpellPayment<'a>>, origin: CostOrigin
             out.push(SpellPayment::Part { origin, component, place, part, source_text });
         }
         if !matches!(scope, PaymentScope::Spell) {
-            if let Some((kind, n)) = part.remove_counters { out.push(SpellPayment::SourceCounters { origin, component, action: SourceCounters::Remove(kind, n), source_text: source_text }); }
-            if let Some((kind, n)) = part.put_counters { out.push(SpellPayment::SourceCounters { origin, component, action: SourceCounters::Put(kind, n), source_text: source_text }); }
-            if let Some(VariableCost::RemoveAnyNumberOfCounters(kind)) = part.variable && x > 0 { out.push(SpellPayment::SourceCounters { origin, component, action: SourceCounters::RemoveVariable(kind, x), source_text: source_text }); }
-            if let Some(loyalty) = part.loyalty {
-                let change = if loyalty == LOYALTY_MINUS_X { -(x as i32) } else { i32::from(loyalty) };
-                out.push(SpellPayment::SourceCounters { origin, component, action: SourceCounters::Loyalty(change), source_text: source_text });
-            }
-            if part.remove_any_counter { out.push(SpellPayment::SourceCounters { origin, component, action: SourceCounters::RemoveAny, source_text: source_text }); }
+            if let Some(VariableCost::RemoveAnyNumberOfCounters(kind)) = part.variable && x > 0 { out.push(SpellPayment::SourceCounters { origin, component, kind, n: x, source_text: source_text }); }
             if part.materials.is_some() { out.push(SpellPayment::Craft { origin, component, cost: part, source_text: source_text }); }
-            if part.exert { out.push(SpellPayment::ExertSelf { origin, component, source_text: source_text }); }
             if part.reveal_secret_type { out.push(SpellPayment::RevealSecret { source_text: source_text }); }
             if part.tap { out.push(SpellPayment::TapSelf { origin, component, source_text: source_text }); }
         }
@@ -511,7 +501,8 @@ fn footprint(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, ta
             let act = match does.act {
                 pay::Act::Nothing | pay::Act::Unattach => Act::Nothing,
                 pay::Act::Tap => Act::Tap,
-                pay::Act::Counters => Act::Counters,
+                pay::Act::PutCounters | pay::Act::RemoveCounters => Act::Counters,
+                pay::Act::Exert => Act::Nothing,
                 pay::Act::Remove => Act::Removes,
             };
             let reads = if does.what == pay::What::Chosen { does.from.0 } else { 0 };
@@ -525,7 +516,7 @@ fn footprint(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, ta
         // What is done to the source itself without moving it is paid before the others (`SpellPayment::self_first`),
         // which only ever leaves them the more to choose from: a source tapped first may still be sacrificed, never the
         // other way round.
-        SpellPayment::SourceCounters { .. } | SpellPayment::ExertSelf { .. } | SpellPayment::TapSelf { .. } | SpellPayment::RevealSecret { .. } => {
+        SpellPayment::SourceCounters { .. } | SpellPayment::TapSelf { .. } | SpellPayment::RevealSecret { .. } => {
             Footprint::NONE
         }
         SpellPayment::Reducer(object) => Footprint::of(vec![*object], 0, 0, Act::Tap),
@@ -897,7 +888,8 @@ fn part_kind(does: &pay::Does) -> (CostPaymentKind, Purpose) {
         pay::Act::Nothing => (CostPaymentKind::Choose, Purpose::Choose),
         pay::Act::Unattach => (CostPaymentKind::Unattach, Purpose::Choose),
         pay::Act::Tap => (CostPaymentKind::Tap, Purpose::TapToPay),
-        pay::Act::Counters => (CostPaymentKind::Counters, Purpose::Choose),
+        pay::Act::PutCounters | pay::Act::RemoveCounters => (CostPaymentKind::Counters, Purpose::Choose),
+        pay::Act::Exert => (CostPaymentKind::Exert, Purpose::Choose),
         pay::Act::Remove if does.to == Zones::HAND => (CostPaymentKind::Return, Purpose::ReturnToHand),
         pay::Act::Remove if does.to == Zones::LIBRARY => (CostPaymentKind::Library, Purpose::PutOnLibrary),
         pay::Act::Remove if does.to == Zones::GRAVEYARD && does.from == Zones::HAND => (CostPaymentKind::Discard, Purpose::Discard),
@@ -1137,24 +1129,18 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                 // Sacrificed, the source can't then pay its own {T} (CR 400.7): a mana ability pays its tap first.
                 let blocks_own_tap = matches!(scope, PaymentScope::ManaAbility { .. }) && source_tap_pending
                     && does.what == pay::What::Source && does.act == pay::Act::Remove;
+                // What taps or exerts the source, leaving it where it is, is its controller's to do but where an ability is
+                // activated, which may be another's (CR 602.2).
+                let kept_by_another = does.what == pay::What::Source && matches!(does.act, pay::Act::Tap | pay::Act::Exert) && !source_usable();
                 let paying = scope.paying(spell, player, part, &in_order).with_source(helpers.exiled_with_source);
-                (!blocks_own_tap && bans::payable(cx, scope.paid_for(), &paying, part.rule) && !(step.has_random_element() && has_nonrandom)).then_some(i)
+                (!blocks_own_tap && !kept_by_another && bans::payable(cx, scope.paid_for(), &paying, part.rule) && !(step.has_random_element() && has_nonrandom)).then_some(i)
             }
-            SpellPayment::SourceCounters { action, .. } => (live(cx.s(), spell) && match action {
-                SourceCounters::Remove(kind, n) => cx.s().obj(spell).counters(*kind) >= *n as i32,
-                SourceCounters::RemoveVariable(kind, n) => i64::from(cx.s().obj(spell).counters(*kind)) >= i64::from(*n),
-                SourceCounters::Put(kind, n) => *n == 0 || !static_rules::counters_banned(cx, cx.cards(), spell, cx.s().obj(spell).controller, *kind),
-                SourceCounters::Loyalty(change) => if *change < 0 {
-                    i32::from(cx.s().obj(spell).counters(CounterKind::Loyalty)) >= -*change
-                } else { *change == 0 || !static_rules::counters_banned(cx, cx.cards(), spell, cx.s().obj(spell).controller, CounterKind::Loyalty) },
-                SourceCounters::RemoveAny => cx.s().obj(spell).counter_array().iter().any(|n| *n > 0),
-            }).then_some(i),
+            SpellPayment::SourceCounters { kind, n, .. } => (live(cx.s(), spell) && i64::from(cx.s().obj(spell).counters(*kind)) >= i64::from(*n)).then_some(i),
             SpellPayment::Craft { cost, .. } => {
                 let m = cost.materials.expect("craft component");
                 let candidates = material_candidates(cx, spell, player, m, scope.by());
                 (live(cx.s(), spell) && candidates.len() >= usize::from(m.count) && parts_can_be_matched(cx, spell, player, m, &candidates, scope.by())).then_some(i)
             }
-            SpellPayment::ExertSelf { .. } => source_usable().then_some(i),
             SpellPayment::RevealSecret { .. } => secret_type_of(cx, spell, scope.by()).is_some_and(|(_, chooser)| chooser == player).then_some(i),
             SpellPayment::TapSelf { .. } => (source_usable() && !cx.s().obj(spell).tapped
                 && (!summoning_sick(cx.cards(), cx.s(), &cx.g.log, spell) || static_rules::activates_as_though_haste(cx, player, spell))).then_some(i),
@@ -1250,18 +1236,11 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                     let objects = if part.rule.does.what == pay::What::Chosen { Vec::new() } else { bans::takes(cx, scope.paid_for(), &paying, part.rule).from };
                     CostPaymentChoice { label: format!("{} — {source_text}", (part.rule.words)(cx, &paying)), objects, kind: part_kind(&part.rule.does).0 }
                 }
-                SpellPayment::SourceCounters { action, .. } => {
-                    let label = match action {
-                        SourceCounters::Remove(kind, n) => format!("Remove {n} {} counter{} from {name} — {source_text}", kind.name(), if *n == 1 { "" } else { "s" }),
-                        SourceCounters::RemoveVariable(kind, n) => format!("Remove {n} {} counter{} from {name} — {source_text}", kind.name(), if *n == 1 { "" } else { "s" }),
-                        SourceCounters::Put(kind, n) => format!("Put {n} {} counter{} on {name} — {source_text}", kind.name(), if *n == 1 { "" } else { "s" }),
-                        SourceCounters::Loyalty(change) => format!("Pay loyalty {change:+} — {source_text}"),
-                        SourceCounters::RemoveAny => format!("Remove a counter from {name} — {source_text}"),
-                    };
+                SpellPayment::SourceCounters { kind, n, .. } => {
+                    let label = format!("Remove {n} {} counter{} from {name} — {source_text}", kind.name(), if *n == 1 { "" } else { "s" });
                     CostPaymentChoice { label, objects: vec![spell], kind: CostPaymentKind::Counters }
                 },
                 SpellPayment::Craft { .. } => CostPaymentChoice { label: format!("Exile {name} and craft materials — {source_text}"), objects: vec![spell], kind: CostPaymentKind::Exile },
-                SpellPayment::ExertSelf { .. } => CostPaymentChoice { label: format!("Exert {name} — {source_text}"), objects: vec![spell], kind: CostPaymentKind::Exert },
                 SpellPayment::RevealSecret { .. } => CostPaymentChoice { label: format!("Reveal the creature type you chose — {source_text}"), objects: Vec::new(), kind: CostPaymentKind::Reveal },
                 SpellPayment::TapSelf { .. } => CostPaymentChoice { label: format!("Tap {name} — {source_text}"), objects: vec![spell], kind: CostPaymentKind::Tap },
                 SpellPayment::Mana { .. } => CostPaymentChoice { label: format!("Pay mana — cost of {name}"), objects: Vec::new(), kind: CostPaymentKind::Mana },
@@ -1452,6 +1431,11 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
             SpellPayment::Part { origin, component, place, part, .. } => {
                 let cards = choose_part(cx, scope.paid_for(), &scope.paying(spell, player, &part, &in_order).with_source(helpers.exiled_with_source), &part)?;
                 let does = part.rule.does;
+                // A loyalty ability is activated once each turn (CR 606.3): the turn its cost is paid is kept with the permanent.
+                if does.loyalty {
+                    let turn = cx.s().turn.number;
+                    cx.st().update_obj(spell, |o| o.loyalty_turn = turn);
+                }
                 // A mana ability that adds mana of a color the permanent it sacrifices could produce reads it as it is sacrificed
                 // (CR 106.7): the part that sacrifices it is the component the ability names.
                 if let PaymentScope::ManaAbility { colors: Some((which, color, colorless)), .. } = scope && which == component
@@ -1478,35 +1462,15 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                     part.run(cx)?;
                 }
             }
-            SpellPayment::SourceCounters { origin, component, action, .. } => {
-                let part = match action {
-                    SourceCounters::Remove(kind, n) => { counters::remove(cx, spell, kind, n as i32); CostPart::RemoveSourceCounters }
-                    SourceCounters::RemoveVariable(kind, n) => { counters::remove(cx, spell, kind, n as i32); CostPart::VariableSourceCounters }
-                    SourceCounters::Put(kind, n) => { counters::put(cx, spell, kind, n as i32, player, counters::How::Cost); CostPart::PutSourceCounters }
-                    SourceCounters::Loyalty(change) => {
-                        let turn = cx.s().turn.number;
-                        cx.st().update_obj(spell, |o| o.loyalty_turn = turn);
-                        if change > 0 { counters::put(cx, spell, CounterKind::Loyalty, change as i32, player, counters::How::Cost); }
-                        else if change < 0 { counters::remove(cx, spell, CounterKind::Loyalty, -change as i32); }
-                        CostPart::Loyalty
-                    }
-                    SourceCounters::RemoveAny => {
-                        let kind = counters::choose_kind(cx, player, spell, spell, true)?.ok_or(Stop::Cancel)?;
-                        counters::remove(cx, spell, kind, 1);
-                        CostPart::RemoveAnySourceCounter
-                    }
-                };
-                scope.record(cx, spell, spell, origin, component, part);
+            SpellPayment::SourceCounters { origin, component, kind, n, .. } => {
+                counters::remove(cx, spell, kind, n as i32);
+                scope.record(cx, spell, spell, origin, component, CostPart::VariableSourceCounters);
             }
             SpellPayment::Craft { origin, component, cost, .. } => {
                 let materials = choose_materials(cx, player, spell, cost, scope.by())?;
                 pay_materials(cx, spell, &materials);
                 scope.record(cx, spell, spell, origin, component, CostPart::CraftSource);
                 for object in materials { scope.record(cx, spell, object, origin, component, CostPart::CraftMaterial); }
-            }
-            SpellPayment::ExertSelf { origin, component, .. } => {
-                ops::exert(cx, spell, player);
-                scope.record(cx, spell, spell, origin, component, CostPart::ExertSelf);
             }
             SpellPayment::RevealSecret { .. } => {
                 // The type is told to everyone with the ability put on the stack (CR 601.2h): it goes with the ability, which the

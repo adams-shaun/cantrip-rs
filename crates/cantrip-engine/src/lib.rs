@@ -656,6 +656,12 @@ mod tests {
     /// X", as any part with X as its number (`PayParts::one_x`), is chosen only as a resolving payment is paid (CR 107.3f). A
     /// spell's additional or optional cost does not announce a measured X, and no cost a card states carries such a part: none
     /// does until a printed card needs one and the core judges it.
+    ///
+    /// The one part of X an activated ability's cost has is a "−X" loyalty cost (`pay::source::LOYALTY_DOWN` with X as its
+    /// number, `loyalty_minus_x`): its X is in the activation cost, so it is announced as the ability is activated, before
+    /// the targets that are chosen after it, up to the loyalty counters there are (CR 107.3a, 601.2b-c by way of 602.2b, 606.4,
+    /// 606.6, 118.3) - `activate.rs` announces it where the cost's `loyalty()` is `LOYALTY_MINUS_X` - and the part is paid
+    /// at the X announced (`PayParts::at_x` with the ability's X), which its effect reads on resolution. Never late.
     #[test]
     fn a_measured_cost_is_only_an_activation_cost_and_a_part_of_x_only_a_resolution_payment() {
         let measured = |c: &Cost| matches!(c.variable, Some(VariableCost::Measured(_)));
@@ -666,7 +672,9 @@ mod tests {
             }
             for ability in def.abilities.iter().chain(def.delayed.iter()) {
                 if let AbilityDef::Activated(a) = ability {
-                    assert!(!a.cost.parts.has_x(), "{}: an activated ability's cost has a part of X", def.name);
+                    // A "−X" loyalty cost is the only one, and the one the activation announces X for.
+                    let announced = a.cost.loyalty() == Some(LOYALTY_MINUS_X);
+                    assert!(a.cost.parts.iter().all(|p| !p.x || p.rule.does.loyalty && announced), "{}: an activated ability's cost has a part of X that is no loyalty cost", def.name);
                 }
             }
         }

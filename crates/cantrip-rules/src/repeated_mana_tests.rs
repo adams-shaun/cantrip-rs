@@ -699,7 +699,7 @@ static NOUGHT: CardDef = CardDef {
     types: CREATURE,
     abilities: &[
         mana_ability(Cost::NONE, add(Mana::U), "{0}: Add {U}. Activate only once each turn.").once_each_turn(),
-        mana_ability(Cost { put_counters: Some((CounterKind::PlusOne, 1)), ..Cost::NONE }, add(Mana::G), "Put a +1/+1 counter on this creature: Add {G}. Activate only once each turn.").once_each_turn(),
+        mana_ability(put_counters(CounterKind::PlusOne, 1), add(Mana::G), "Put a +1/+1 counter on this creature: Add {G}. Activate only once each turn.").once_each_turn(),
     ],
     ..CardDef::BLANK
 };
@@ -759,7 +759,7 @@ static LESS: CardDef = CardDef {
 static ROOTS: CardDef = CardDef {
     name: "Repeated Mana Roots",
     types: CREATURE,
-    abilities: &[mana_ability(Cost { put_counters: Some((CounterKind::PlusOne, 1)), ..cost("{1}") }, add(Mana::G), "{1}, Put a +1/+1 counter on this creature: Add {G}.")],
+    abilities: &[mana_ability(cost("{1}").and(put_counters(CounterKind::PlusOne, 1)), add(Mana::G), "{1}, Put a +1/+1 counter on this creature: Add {G}.")],
     ..CardDef::BLANK
 };
 /// Phial of Galadriel: life gained at 5 or less is gained twice.

@@ -318,7 +318,7 @@ impl Could {
     /// beside adding mana, and the counters its cost removes or puts (Channeler Initiate's -1/-1 counter).
     fn makes(&self, cx: &Cx, ability: AbilityRef, def: &ActivatedDef) -> ManaChanges {
         let by = if def.mana.is_some() { cx.cards().mana_changes[ability.card.0 as usize] } else { ManaChanges::default() };
-        let counters = def.cost.remove_counters.map(|(kind, _)| kind).into_iter().chain(def.cost.put_counters.map(|(kind, _)| kind));
+        let counters = def.cost.removes_counters().map(|(kind, _)| kind).into_iter().chain(def.cost.puts_counters().map(|(kind, _)| kind));
         ManaChanges { permanents: by.permanents || counters.into_iter().any(|kind| counter_read(kind, self.reads)), life: self.reads.life && by.life, ..by }
     }
 }
@@ -333,7 +333,7 @@ fn counter_read(kind: CounterKind, reads: StaticReads) -> bool {
 /// chooses (Haruspex), or of other permanents.
 fn counts_counters(def: &ActivatedDef, reads: StaticReads) -> bool {
     parts_of(&def.cost).any(|p| {
-        p.remove_any_counter || p.remove_counters_among.is_some() || matches!(p.variable, Some(VariableCost::RemoveAnyNumberOfCounters(kind)) if counter_read(kind, reads))
+        p.removes_any_counter() || p.remove_counters_among.is_some() || matches!(p.variable, Some(VariableCost::RemoveAnyNumberOfCounters(kind)) if counter_read(kind, reads))
     })
 }
 

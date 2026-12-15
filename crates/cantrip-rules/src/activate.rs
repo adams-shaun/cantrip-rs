@@ -270,17 +270,17 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, options: &mut Vec<Act
                 }
                 _ => {}
             }
-            let sorcery = def.timing == Timing::Sorcery || def.cost.loyalty.is_some();
+            let sorcery = def.timing == Timing::Sorcery || def.cost.is_loyalty();
             // A static ability, or an effect about the player, may lift the timing restriction of a loyalty ability (CR 606.3).
             if sorcery
                 && !sorcery_timing(cx, player)
-                && !(def.cost.loyalty.is_some() && static_rules::instant_loyalty(cx, player, id))
+                && !(def.cost.is_loyalty() && static_rules::instant_loyalty(cx, player, id))
                 && !static_rules::instant_activation(cx, player, id, index as u8)
             {
                 continue;
             }
             // A loyalty ability once per turn per permanent (CR 606.3).
-            if def.cost.loyalty.is_some() && !loyalty_available(cx, id) {
+            if def.cost.is_loyalty() && !loyalty_available(cx, id) {
                 continue;
             }
             let _text = ability_text(cx, id, index);
@@ -455,7 +455,7 @@ fn loyalty_available(cx: &Cx, id: ObjectId) -> bool {
         if let Event::AbilityActivated { ability, .. } = r.event {
             if ability.index == EXTRA_LOYALTY_ALLOWED {
                 allowed += 1;
-            } else if matches!(cx.cards().ability(ability), AbilityDef::Activated(d) if d.cost.loyalty.is_some()) {
+            } else if matches!(cx.cards().ability(ability), AbilityDef::Activated(d) if d.cost.is_loyalty()) {
                 used += 1;
             }
         }
@@ -614,7 +614,7 @@ fn activate_worded(
         item.x = n;
     }
     // CR 606.4, 107.3, 601.2b by way of 602.2b: "−X" announces X, up to the loyalty counters there are to remove (CR 118.3).
-    if whole.loyalty == Some(LOYALTY_MINUS_X) {
+    if whole.loyalty() == Some(LOYALTY_MINUS_X) {
         let cap = cx.s().obj(source).counters(CounterKind::Loyalty).max(0) as u32;
         item.x = announce_x(cx, player, source, mana, None, None, least_x(def.x_cant_be_zero), cap, true, 0, "")?;
     }

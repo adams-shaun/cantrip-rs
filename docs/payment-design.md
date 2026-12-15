@@ -462,8 +462,14 @@ tests can be written in parallel beforehand.
      receipts `SelfPermanent`, `ExileSelf`, `ReturnSelf`, `DiscardSelf`, `LibrarySelf` and `UnattachSelf` gave way to them;
      what read the fields asks `Cost::sacrifices_self` and its kin, which read the parts by what they do. "Exile it" takes
      every object a merged source is (`Payment::source_with`, CR 731.3c). Cycling's discard is its keyword's part
-     (`cantrip_mechanics::cycling`), paid by `Game::cycle`, so the scope no longer says it. Still to move: {T}, the source's
-     counters, loyalty, exert. {Q} is in no card the engine has.
+     (`cantrip_mechanics::cycling`), paid by `Game::cycle`, so the scope no longer says it. The source's counters, loyalty and
+     exert are parts too: `REMOVE_COUNTERS`, `PUT_COUNTERS`, `REMOVE_A_COUNTER`, `LOYALTY_UP`, `LOYALTY_DOWN` and `EXERT` of
+     `pay::source`, a part's counters of the kind it names (`PayPart::kind`, `Payment::kind`). `Does::loyalty` says a part is a
+     loyalty cost, which is all the core asks to keep a loyalty ability to sorcery speed and once a turn (CR 606.3, the turn
+     kept as the part is paid); a minus can't be paid with too few counters (the part's `able`), and counters put where they
+     can't be are a ban the core judges from `does` (`Act::PutCounters`, `bans`: Solemnity). What read the fields asks
+     `Cost::removes_counters`, `puts_counters`, `removes_any_counter`, `loyalty`, `is_loyalty` and `exerts_self`; counters put
+     or removed are never one part twice in a join, as {T} and {T} are. Still to move: {T}. {Q} is in no card the engine has.
    - b. Chosen objects: sacrifice, tap, return, discard, exile, behold, forage, craft, blight, counters from among.
    - c. Numbers: life, energy, X and measured costs.
    - d. What pays for mana or lowers the total: convoke's family, delve, emerge's family.

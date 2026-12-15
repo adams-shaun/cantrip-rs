@@ -1044,22 +1044,11 @@ pub struct Cost {
     /// Choose this many permanents you control that pass the filter, and sacrifice them, return them to their owners'
     /// hands or exile them (CR 601.2h, 118.3): chosen as the cost is chosen, moved as it is paid.
     pub permanents: Option<PermanentCost>,
-    /// A loyalty cost (CR 606.4): positive adds, negative removes.
-    pub loyalty: Option<i8>,
     /// Pay this much life (CR 119.4): payable only with at least that much, and not at all while the payer can't lose life
     /// (CR 119.8).
     pub life: u32,
     /// Pay energy counters (CR 107.14, 118.3): Primal Prayers, Amped Raptor.
     pub energy: u32,
-    /// Remove this many counters of this kind from the source (CR 602.1, 118.3).
-    pub remove_counters: Option<(CounterKind, u8)>,
-    /// Put this many counters of this kind on the source (CR 118.3, 602.2b): "{T}, Put a page counter on this artifact"
-    /// (Mazemind Tome). Payable only while nothing says counters of that kind can't be put on it (CR 101.2, 118.3:
-    /// Solemnity's ruling, `CardDef::counter_bans`); they are put by the activating player, so replacement effects on
-    /// counters being put apply (CR 614.1a), but not those of counters "an effect" puts (`CounterPlacement::effect`).
-    pub put_counters: Option<(CounterKind, u32)>,
-    /// Remove a counter of any kind from the source (CR 118.3): the payer names the kind when it has more than one.
-    pub remove_any_counter: bool,
     /// Remove counters from among the permanents the payer controls that pass the filter (CR 118.3, 122.1), of any kinds or
     /// of one (`CountersAmong`). Which counters, from which permanents, is chosen as the cost is chosen (CR 601.2h), and
     /// they are removed as it is paid. Payable only while there are that many such counters among them.
@@ -1084,8 +1073,6 @@ pub struct Cost {
     /// Havenwood). Which graveyard is chosen with the cards, as the cost is chosen (CR 601.2h by way of 602.2b); payable
     /// only while one graveyard holds that many such cards (CR 118.3).
     pub exile_from_a_graveyard: bool,
-    /// Exert this permanent (CR 701.43a): it won't untap during its controller's next untap step.
-    pub exert: bool,
     /// Emerge (CR 702.119a): the mana in this cost comes down by the mana value of the permanents it sacrifices
     /// (`permanents`), a cost reduction that takes generic mana only (CR 118.7).
     pub emerge: bool,
@@ -1425,6 +1412,59 @@ impl Cost {
         self.parts.any(crate::pay::What::Source, crate::pay::Act::Unattach, crate::pay::Zones::NONE)
     }
 
+    /// Whether a part exerts the cost's source: "Exert this permanent" (CR 701.43a, `pay::source::EXERT`).
+    pub const fn exerts_self(&self) -> bool {
+        self.parts.any(crate::pay::What::Source, crate::pay::Act::Exert, crate::pay::Zones::NONE)
+    }
+
+    /// The counters a part removes from the cost's source, of one kind: "Remove N [kind] counters from this permanent"
+    /// (`pay::source::REMOVE_COUNTERS`), not a loyalty cost. The first, where there are more.
+    pub const fn removes_counters(&self) -> Option<(CounterKind, u32)> {
+        match self.parts.find(crate::pay::What::Source, crate::pay::Act::RemoveCounters, crate::pay::Zones::NONE) {
+            Some(crate::pay::PayPart { kind: Some(kind), n, .. }) => Some((kind, n)),
+            _ => None,
+        }
+    }
+
+    /// The counters a part puts on the cost's source: "Put N [kind] counters on this permanent" (`pay::source::PUT_COUNTERS`),
+    /// not a loyalty cost. The first, where there are more.
+    pub const fn puts_counters(&self) -> Option<(CounterKind, u32)> {
+        match self.parts.find(crate::pay::What::Source, crate::pay::Act::PutCounters, crate::pay::Zones::NONE) {
+            Some(crate::pay::PayPart { kind: Some(kind), n, .. }) => Some((kind, n)),
+            _ => None,
+        }
+    }
+
+    /// Whether a part removes a counter of any kind from the cost's source, the payer naming which: "Remove a counter from this
+    /// permanent" (`pay::source::REMOVE_A_COUNTER`).
+    pub const fn removes_any_counter(&self) -> bool {
+        matches!(
+            self.parts.find(crate::pay::What::Source, crate::pay::Act::RemoveCounters, crate::pay::Zones::NONE),
+            Some(crate::pay::PayPart { kind: None, .. })
+        )
+    }
+
+    /// Whether a part of the cost touches the counters of its source: puts them or removes them, its loyalty's included.
+    pub fn touches_source_counters(&self) -> bool {
+        self.parts.iter().any(|p| p.rule.does.what == crate::pay::What::Source
+            && matches!(p.rule.does.act, crate::pay::Act::PutCounters | crate::pay::Act::RemoveCounters))
+    }
+
+    /// Whether it is a loyalty cost (CR 606.4): its ability is a loyalty ability (CR 606.3).
+    pub const fn is_loyalty(&self) -> bool {
+        self.parts.loyalty().is_some()
+    }
+
+    /// Its loyalty cost (CR 606.4), as `ability::loyalty` writes it: +N, 0, −N, or `LOYALTY_MINUS_X` for −X.
+    pub const fn loyalty(&self) -> Option<i8> {
+        match self.parts.loyalty() {
+            None => None,
+            Some(part) if part.x => Some(crate::ability::LOYALTY_MINUS_X),
+            Some(part) if part.rule.does.act as u8 == crate::pay::Act::RemoveCounters as u8 => Some(-(part.n as i8)),
+            Some(part) => Some(part.n as i8),
+        }
+    }
+
     /// Whether a part of the cost names the permanent that gave the ability (CR 201.5a): sacrificing, exiling or tapping it.
     /// Such a cost can be paid only by an activation that names what gave it (`ActionOption::granted_by`).
     pub const fn names_granter(&self) -> bool {
@@ -1452,12 +1492,8 @@ impl Cost {
             waterbend,
             tap,
             permanents,
-            loyalty,
             life,
             energy,
-            remove_counters,
-            put_counters,
-            remove_any_counter,
             remove_counters_among,
             discard,
             discard_at_random,
@@ -1465,7 +1501,6 @@ impl Cost {
             exile_from_graveyard,
             exile_from_graveyard_of,
             exile_from_a_graveyard,
-            exert,
             emerge,
             exile_from_hand,
             exile_from_hand_for_less,
@@ -1487,12 +1522,8 @@ impl Cost {
             && waterbend.is_zero()
             && waterbend.x == 0
             && permanents.is_none()
-            && loyalty.is_none()
             && life == 0
             && energy == 0
-            && remove_counters.is_none()
-            && put_counters.is_none()
-            && !remove_any_counter
             && remove_counters_among.is_none()
             && discard.is_none()
             && discard_at_random == 0
@@ -1500,7 +1531,6 @@ impl Cost {
             && exile_from_graveyard == 0
             && exile_from_graveyard_of.is_none()
             && !exile_from_a_graveyard
-            && !exert
             && !emerge
             && exile_from_hand.is_none()
             && exile_from_hand_for_less.is_none()
@@ -1580,13 +1610,6 @@ impl Cost {
         c.emerge |= other.emerge;
         c.tap_to_reduce |= other.tap_to_reduce;
         c.tap_permanents |= other.tap_permanents;
-        c.remove_any_counter |= other.remove_any_counter;
-        if c.loyalty.is_none() {
-            c.loyalty = other.loyalty;
-        }
-        if c.remove_counters.is_none() {
-            c.remove_counters = other.remove_counters;
-        }
         // Two removals from among permanents are one choice, of the first's permanents: no card has two with different filters.
         // Nor with different kinds, which one choice can't stand for.
         c.remove_counters_among = match (self.remove_counters_among, other.remove_counters_among) {
@@ -1597,9 +1620,6 @@ impl Cost {
             (None, b) => b,
             (a, None) => a,
         };
-        if c.put_counters.is_none() {
-            c.put_counters = other.put_counters;
-        }
         c.life += other.life;
         c.energy += other.energy;
         // Two exiles each from a single graveyard of its own choosing are not one exile from one graveyard.
@@ -1639,7 +1659,6 @@ impl Cost {
             (None, b) => b,
             (a, None) => a,
         };
-        c.exert |= other.exert;
         c.forage |= other.forage;
         c.reveal_secret_type |= other.reveal_secret_type;
         if c.variable.is_none() {
@@ -1678,12 +1697,8 @@ impl Cost {
             waterbend: ManaCost::ZERO,
             tap: false,
             permanents: None,
-            loyalty: None,
             life: 0,
             energy: 0,
-            remove_counters: None,
-            put_counters: None,
-            remove_any_counter: false,
             remove_counters_among: None,
             discard: Discards::NONE,
             discard_at_random: 0,
@@ -1691,7 +1706,6 @@ impl Cost {
             exile_from_graveyard: 0,
             exile_from_graveyard_of: None,
             exile_from_a_graveyard: false,
-            exert: false,
             emerge: false,
             exile_from_hand: None,
             exile_from_hand_for_less: None,
@@ -1985,7 +1999,7 @@ impl ActivatedDef {
 
     /// A loyalty ability (CR 606.2): an activated ability with a loyalty symbol in its cost.
     pub const fn is_loyalty_ability(&self) -> bool {
-        self.cost.loyalty.is_some()
+        self.cost.is_loyalty()
     }
 
     /// A mana ability (CR 605.1a): one with an effect of its own that adds mana, or one that lists the mana it adds.

@@ -1541,7 +1541,7 @@ fn choose_attack_options(cx: &mut Cx, active: PlayerId, attacks: &[(ObjectId, Ta
 }
 
 const ENLIST_COST: Cost = Cost::tap_untapped(1, enlist_cost_creature);
-const EXERT_COST: Cost = Cost { exert: true, ..Cost::NONE };
+const EXERT_COST: Cost = EXERT;
 
 /// The creature/haste part of a locked enlist payment's filter.
 fn enlist_cost_creature(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {

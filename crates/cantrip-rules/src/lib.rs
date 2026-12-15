@@ -4315,6 +4315,18 @@ impl cantrip_api::Game for Cx<'_> {
         ops::exert(self, permanent, player);
     }
 
+    fn exert_by(&mut self, by: PlayerId, permanent: ObjectId) {
+        ops::exert(self, permanent, by);
+    }
+
+    fn tap_to_pay(&mut self, by: PlayerId, permanent: ObjectId) -> bool {
+        if !ops::tap_quietly(self, permanent) {
+            return false;
+        }
+        self.emit(Event::Tapped { permanent, player: by });
+        true
+    }
+
     fn monstrosity(&mut self, permanent: ObjectId, counters: i32) {
         let by = self.doer();
         ops::monstrosity(self, permanent, counters, by);
@@ -4572,6 +4584,18 @@ impl cantrip_api::Game for Cx<'_> {
             return Ok(None);
         }
         counters::choose_kind(self, player, source, object, false).map_err(|_| Suspend)
+    }
+
+    fn choose_counter_kind_to_pay(&mut self, player: PlayerId, source: ObjectId, object: ObjectId) -> Result<Option<CounterKind>, Suspend> {
+        match counters::choose_kind(self, player, source, object, true) {
+            Ok(kind) => Ok(kind),
+            Err(Stop::Cancel) => Ok(None),
+            Err(Stop::Suspend) => Err(Suspend),
+        }
+    }
+
+    fn put_counters_to_pay(&mut self, payer: PlayerId, object: ObjectId, kind: CounterKind, amount: u32) {
+        counters::put(self, object, kind, amount as i32, payer, counters::How::Cost);
     }
 
     fn add_effect(&mut self, source: ObjectId, affected: ObjectId, kind: EffectKind, duration: Duration) {

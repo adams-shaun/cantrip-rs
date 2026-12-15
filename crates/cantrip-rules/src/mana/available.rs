@@ -1794,15 +1794,18 @@ fn hand_sources(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, window: ManaW
 /// To be counted with the first card that has it: Petalmane Baku's "{1}, Remove X ki counters", whose counters may be split between
 /// activations, each of its own color.
 fn activations_paid(cx: &Cx, id: ObjectId, def: &ActivatedDef, cost: &Cost, life: impl Fn() -> i64) -> Option<u32> {
-    let counters = cost.remove_counters.filter(|&(_, each)| each > 0);
+    let counters = cost.removes_counters().filter(|&(_, each)| each > 0);
+    // Its parts are no more than {T} and counters put on its source or removed from it, of a kind each.
+    let counted = cost.parts.retain(|p| !(p.rule.does.what == pay::What::Source && p.kind.is_some() && !p.rule.does.loyalty
+        && matches!(p.rule.does.act, pay::Act::PutCounters | pay::Act::RemoveCounters)));
     let again = def.cost_choice.is_empty()
         && def.cost.mana.x == 0
-        && Cost { tap: true, mana: ManaCost::ZERO, life: 0, remove_counters: None, put_counters: None, ..*cost }.is_tap_only();
+        && Cost { tap: true, mana: ManaCost::ZERO, life: 0, parts: counted, ..*cost }.is_tap_only();
     if !again {
         return Some(1);
     }
     let by_life = (cost.life > 0).then(|| life_activations(life(), cost.life));
-    let by_counters = counters.map(|(kind, each)| cx.s().obj(id).counters(kind).max(0) as u32 / u32::from(each));
+    let by_counters = counters.map(|(kind, each)| cx.s().obj(id).counters(kind).max(0) as u32 / each);
     let unending = cost.mana.is_zero().then_some(crate::MAX_GAME_EVENTS as u32);
     by_life.into_iter().chain(by_counters).chain(unending).min()
 }
@@ -2023,7 +2026,7 @@ impl Repeat {
         if cost.tap {
             return None;
         }
-        match (cost.permanents, cost.remove_counters) {
+        match (cost.permanents, cost.removes_counters()) {
             (Some(p), None) if p.count == 1 && !p.tapped && Cost { permanents: None, tap: true, ..*cost }.is_tap_only() => {
                 let makes = match def.mana_capability {
                     Some(ManaCapability::TakenManaValue(more)) => ByTaken::ManaValue(u32::from(more)),

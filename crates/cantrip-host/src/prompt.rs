@@ -156,8 +156,10 @@ fn cost_view(mana: &ManaCost, parts: &[Cost]) -> OptionCostView {
         v.exile_from_graveyard += wire(cost.exile_from_graveyard);
         v.exile_from_hand += cost.exile_from_hand.map_or(0, |(n, _)| wire(n));
         v.energy += wire(cost.energy);
-        let removed = match (cost.remove_counters, cost.loyalty) {
-            (Some((kind, n)), _) => Some((kind, u32::from(n))),
+        // A loyalty cost of −X removes X, at least none (CR 107.3).
+        let removed = match (cost.removes_counters(), cost.loyalty()) {
+            (Some((kind, n)), _) => Some((kind, n)),
+            (None, Some(LOYALTY_MINUS_X)) => Some((CounterKind::Loyalty, 0)),
             (None, Some(l)) if l < 0 => Some((CounterKind::Loyalty, u32::from(l.unsigned_abs()))),
             _ => None,
         };

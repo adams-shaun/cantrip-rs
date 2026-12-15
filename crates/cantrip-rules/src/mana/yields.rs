@@ -311,7 +311,7 @@ pub(super) fn effect_productions_as(cx: &Cx, id: ObjectId, player: PlayerId, def
         if def.cost.variable.is_some() && !variable_x {
             return unjudged("a counted non-X cost needs hypothetical cost-effect context".to_string());
         }
-        if def.cost.total_mana().x > 0 || def.cost.loyalty == Some(LOYALTY_MINUS_X) || variable_x {
+        if def.cost.total_mana().x > 0 || def.cost.loyalty() == Some(LOYALTY_MINUS_X) || variable_x {
             // The filter itself may read X, so its unannounced candidates cannot bound X. A required X slot
             // cannot name more distinct objects/players than exist, irrespective of that filter (CR 601.2c).
             let cap = if def.targets.iter().any(|s| s.min == TargetSpec::COUNTED) {
@@ -421,7 +421,7 @@ pub(super) fn effect_productions_as(cx: &Cx, id: ObjectId, player: PlayerId, def
                         if let Some(effect) = def.and_then(|d| d.mana) {
                             // ManaEffect callbacks read the announced X on their source (CR 107.3a, 605.3a).
                             // Only the advice copy is announced; the actual source and costs stay untouched.
-                            if def.is_some_and(|d| d.cost.total_mana().x > 0 || d.cost.loyalty == Some(LOYALTY_MINUS_X)
+                            if def.is_some_and(|d| d.cost.total_mana().x > 0 || d.cost.loyalty() == Some(LOYALTY_MINUS_X)
                                 || matches!(d.cost.variable, Some(VariableCost::SacrificeX(_) | VariableCost::SacrificeWithPowerX(_)
                                     | VariableCost::RemoveAnyNumberOfCounters(_) | VariableCost::BlightX | VariableCost::TapX(_)))) {
                                 // Only the advice copy is announced, never the actual source (CR 107.3a):

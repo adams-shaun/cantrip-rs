@@ -10,6 +10,8 @@
 //!   Herons; Tamiyo, Collector of Tales's ruling).
 //! - A part that takes a card from a hand to a graveyard discards it (CR 701.9a): not for a cost a resolving spell or ability
 //!   has its payer pay while that can't cause them to discard.
+//! - A part that puts counters on what it takes can't take what counters of its kind can't be put on (CR 101.2, 118.3; Solemnity's
+//!   ruling: a loyalty ability's plus, "put a page counter on this artifact"), but where it puts none.
 //! - Life paid to cast a spell or activate an ability (CR 119.4) is judged by `may_pay_life`, which every reader of a ban on
 //!   life asks; a part that draws on life asks it too as it comes (`Does::draws`, docs/payment-design.md, stage 4c).
 //!
@@ -28,7 +30,7 @@ pub(crate) fn takes(cx: &Cx, paid: Option<CostFor>, paying: &Payment, rule: &Pay
     if !judged(&rule.does) {
         return take;
     }
-    let keep: Vec<bool> = take.from.iter().map(|&id| may_take(cx, paid, paying.payer(), &rule.does, id)).collect();
+    let keep: Vec<bool> = take.from.iter().map(|&id| may_take(cx, paid, paying, &rule.does, id)).collect();
     if keep.iter().all(|&k| k) {
         return take;
     }
@@ -53,17 +55,24 @@ pub(crate) fn payable(cx: &Cx, paid: Option<CostFor>, paying: &Payment, rule: &P
     }
 }
 
-/// Whether a part that does `does` could be forbidden something it takes: it takes from the battlefield or a hand to a graveyard.
+/// Whether a part that does `does` could be forbidden something it takes: it takes from the battlefield or a hand to a graveyard,
+/// or puts counters.
 fn judged(does: &Does) -> bool {
     does.act == Act::Remove && does.to == Zones::GRAVEYARD && does.from.meets(Zones::BATTLEFIELD.and(Zones::HAND))
+        || does.act == Act::PutCounters
 }
 
-/// Whether `payer` may take `id` for a part that does `does`, of a cost paid for `paid`: a sacrifice or a discard the rules
-/// allow (the module's words). Anything else a part does no ban reaches.
-pub(crate) fn may_take(cx: &Cx, paid: Option<CostFor>, payer: PlayerId, does: &Does, id: ObjectId) -> bool {
+/// Whether the payer of `paying` may take `id` for a part that does `does`, of a cost paid for `paid`: a sacrifice, a discard or
+/// counters put that the rules allow (the module's words). Anything else a part does no ban reaches.
+fn may_take(cx: &Cx, paid: Option<CostFor>, paying: &Payment, does: &Does, id: ObjectId) -> bool {
     if !judged(does) {
         return true;
     }
+    if does.act == Act::PutCounters {
+        return paying.n == 0
+            || paying.kind().is_none_or(|kind| !static_rules::counters_banned(cx, cx.cards(), id, cx.s().obj(id).controller, kind));
+    }
+    let payer = paying.payer();
     match cx.s().obj(id).zone.kind() {
         ZoneKind::Battlefield => may_sacrifice_for(cx, payer, id, paid),
         ZoneKind::Hand => paid.is_some() || resolution_may_cause(cx, payer, CauseKind::Discard),

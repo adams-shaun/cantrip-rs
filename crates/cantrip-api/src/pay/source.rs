@@ -1,6 +1,7 @@
 //! The parts that take the object whose cost it is (`What::Source`), never chosen: "Sacrifice this permanent", "Exile this
 //! card", "Return this permanent to its owner's hand", "Discard this card", "Put this card on the bottom of its owner's
-//! library", "Unattach this Equipment". Each says what it does and to which, and the core pays it as any part: what the rules
+//! library", "Unattach this Equipment", "{T}", "Exert this permanent", the counters put on it or removed from it, and its
+//! loyalty (CR 606.4). Each says what it does and to which, and the core pays it as any part: what the rules
 //! forbid it to take - a sacrifice a ban reaches, a discard a resolving spell can't cause - is the core's to judge, from
 //! `does` (`cantrip_rules`' `pay::bans`), and nothing is asked for it. Cards write the constants of `cantrip_api::ability`
 //! (`SACRIFICE_THIS`, `EXILE_THIS`, ...), which are these.
@@ -8,7 +9,7 @@
 use super::{Act, Does, PayRule, Payment, Take, What, Zones};
 use crate::card::LibraryPlace;
 use crate::{is_live, Query};
-use cantrip_state::{ObjectId, Zone, ZoneKind};
+use cantrip_state::{CounterKind, ObjectId, Zone, ZoneKind};
 
 /// The zones an ability that moves its source may be activated from, as the zone it functions in (CR 113.6): the battlefield,
 /// a hand (channel, cycling) or a graveyard (scavenge, embalm).
@@ -174,4 +175,112 @@ pub static LIBRARY_FROM_TOP: PayRule = PayRule {
     pay: |g, p, given| put_into_library(g, given, LibraryPlace::FromTop(p.n as usize)),
     words: |q, p| format!("Put {} {} cards below the top of its owner's library", q.chars(p.asker.source).name, p.n),
     ..PayRule::NOTHING
+};
+
+/// "{T}" (CR 107.5): the source, while it is an untapped permanent, tapped as one event of its own. What else limits it is the
+/// core's, from `does` (`Does::taps_source`): a creature that hasn't been under its controller's control since their most
+/// recent turn began can't pay it (CR 302.6), and the moment it is tapped is kept with the ability, for what asks whether it
+/// untapped since. "Tap [the card that gives this ability]" is `given::TAP_GIVER`; "Tap an untapped creature you control" is
+/// chosen.
+pub static TAP: PayRule = PayRule {
+    does: Does::new(Act::Tap, Zones::BATTLEFIELD, Zones::NONE).to(What::Source),
+    takes: |q, p| Take::given(permanent(q, p).filter(|&s| !q.obj(s).tapped)),
+    pay: |g, p, given| Ok(given.iter().all(|&s| g.tap_to_pay(p.payer(), s)).then(|| given.to_vec())),
+    words: |q, p| words(q, p, "Tap", ""),
+    ..PayRule::NOTHING
+};
+
+/// "Exert this permanent" (CR 701.43a): the source, while it is on the battlefield. It won't untap during its controller's next
+/// untap step.
+pub static EXERT: PayRule = PayRule {
+    does: Does::new(Act::Exert, Zones::BATTLEFIELD, Zones::NONE).to(What::Source),
+    takes: |q, p| Take::given(permanent(q, p)),
+    pay: |g, p, given| {
+        for &it in given {
+            g.exert_by(p.payer(), it);
+        }
+        Ok(Some(given.to_vec()))
+    },
+    words: |q, p| words(q, p, "Exert", ""),
+    ..PayRule::NOTHING
+};
+
+/// The counters of the part's kind on the source, where it is still the object it was.
+fn counters_on(q: &dyn Query, p: &Payment) -> i32 {
+    match (source(q, p), p.kind()) {
+        (Some(s), Some(kind)) => q.obj(s).counters(kind),
+        _ => 0,
+    }
+}
+
+/// "N [kind] counters", as the words of a part say them.
+fn counters_words(n: u32, kind: Option<CounterKind>) -> String {
+    let kind = kind.map_or("", |k| k.name());
+    format!("{n} {kind} counter{}", if n == 1 { "" } else { "s" })
+}
+
+/// "Remove N [kind] counters from this permanent" (CR 118.3, 122.1): the source, while it has that many. The kind is the
+/// part's (`Payment::kind`).
+pub static REMOVE_COUNTERS: PayRule = PayRule {
+    does: Does::new(Act::RemoveCounters, Zones::NONE, Zones::NONE).to(What::Source),
+    takes: |q, p| Take::given(source(q, p)),
+    able: |q, p| i64::from(counters_on(q, p)) >= i64::from(p.n),
+    pay: |g, p, given| {
+        let kind = p.kind().expect("a removal of counters of a kind names it");
+        for &it in given {
+            g.remove_counters(it, kind, p.n as i32);
+        }
+        Ok(Some(given.to_vec()))
+    },
+    words: |q, p| format!("Remove {} from {}", counters_words(p.n, p.kind()), q.chars(p.asker.source).name),
+    ..PayRule::NOTHING
+};
+
+/// "Put N [kind] counters on this permanent" as a cost (CR 118.3, 602.2b): Mazemind Tome's page counter. Put by the payer, so the
+/// replacement effects of counters being put apply (CR 614.1a), but not those of counters an effect puts. Where counters of the
+/// kind can't be put on the source, it can't be paid (CR 101.2: Solemnity's ruling), which the core judges (`does`).
+pub static PUT_COUNTERS: PayRule = PayRule {
+    does: Does::new(Act::PutCounters, Zones::NONE, Zones::NONE).to(What::Source),
+    takes: |q, p| Take::given(source(q, p)),
+    pay: |g, p, given| {
+        let kind = p.kind().expect("a placement of counters names their kind");
+        for &it in given {
+            g.put_counters_to_pay(p.payer(), it, kind, p.n);
+        }
+        Ok(Some(given.to_vec()))
+    },
+    words: |q, p| format!("Put {} on {}", counters_words(p.n, p.kind()), q.chars(p.asker.source).name),
+    ..PayRule::NOTHING
+};
+
+/// "Remove a counter from this permanent", of any kind (CR 118.3, 122.1): the source, while it has one; where it has counters
+/// of more than one kind, the payer names which as it is paid.
+pub static REMOVE_A_COUNTER: PayRule = PayRule {
+    does: Does::new(Act::RemoveCounters, Zones::NONE, Zones::NONE).to(What::Source),
+    takes: |q, p| Take::given(source(q, p)),
+    able: |q, p| source(q, p).is_some_and(|s| q.obj(s).counter_array().iter().any(|&n| n > 0)),
+    pay: |g, p, given| {
+        for &it in given {
+            let Some(kind) = g.choose_counter_kind_to_pay(p.payer(), p.asker.source, it)? else { return Ok(None) };
+            g.remove_counters(it, kind, 1);
+        }
+        Ok(Some(given.to_vec()))
+    },
+    words: |q, p| format!("Remove a counter from {}", q.chars(p.asker.source).name),
+    ..PayRule::NOTHING
+};
+
+/// A loyalty cost of +N or 0 (CR 606.4): N loyalty counters put on the source, put by the payer as `PUT_COUNTERS` puts them.
+pub static LOYALTY_UP: PayRule = PayRule {
+    does: Does::new(Act::PutCounters, Zones::NONE, Zones::NONE).to(What::Source).of_loyalty(),
+    words: |_, p| format!("Pay loyalty +{}", p.n),
+    ..PUT_COUNTERS
+};
+
+/// A loyalty cost of −N or −X (CR 606.4, 107.3): N loyalty counters removed from the source, which can't be paid with fewer
+/// on it (CR 118.3).
+pub static LOYALTY_DOWN: PayRule = PayRule {
+    does: Does::new(Act::RemoveCounters, Zones::NONE, Zones::NONE).to(What::Source).of_loyalty(),
+    words: |_, p| format!("Pay loyalty -{}", p.n),
+    ..REMOVE_COUNTERS
 };

@@ -925,7 +925,7 @@ fn mana_report(a: &Args) -> Result<(), String> {
                 effects.push(format!("{}{mark}: {}", card.name, d.text));
             }
             let c = &d.cost;
-            if c.life > 0 || c.sacrifices_self() || c.remove_counters.is_some() || c.energy > 0 || c.permanents.is_some() || c.discards_self() {
+            if c.life > 0 || c.sacrifices_self() || c.removes_counters().is_some() || c.energy > 0 || c.permanents.is_some() || c.discards_self() {
                 costs.push(format!("{}{mark}: {}", card.name, d.text));
             }
         }

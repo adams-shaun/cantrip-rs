@@ -458,7 +458,7 @@ fn resolution_rest_payable(cx: &Cx, payer: PlayerId, source: ObjectId, with: &[O
         || ((cost.sacrifices_self() || cost.returns_self() || cost.unattaches_self()) && !yours_on_battlefield)
         || (cost.discards_self() && !in_your(Zone::hand(payer)))
         || (cost.exiles_self() && !(yours_on_battlefield || in_your(Zone::hand(payer)) || (live && obj.zone.is(ZoneKind::Graveyard))))
-        || ((cost.remove_counters.is_some() || cost.remove_any_counter || cost.put_counters.is_some()) && !live)
+        || (cost.touches_source_counters() && !live)
     {
         return false;
     }

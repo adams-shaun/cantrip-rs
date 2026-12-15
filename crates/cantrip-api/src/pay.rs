@@ -9,7 +9,7 @@
 
 use crate::select::{Count, Selection};
 use crate::{Asker, Event, Game, Query, Suspend};
-use cantrip_state::{Goal, Linked, ObjectId, PlayerId, Zone};
+use cantrip_state::{CounterKind, Goal, Linked, ObjectId, PlayerId, Zone};
 
 pub mod given;
 pub mod source;
@@ -21,8 +21,12 @@ pub enum Act {
     Nothing,
     /// Taps them.
     Tap,
-    /// Puts counters on them or removes some.
-    Counters,
+    /// Puts counters on them, of the part's kind (`Payment::kind`).
+    PutCounters,
+    /// Removes counters from them, of the part's kind, or of a kind the payer names where the part has none.
+    RemoveCounters,
+    /// Exerts them (CR 701.43a): they won't untap during their controller's next untap step.
+    Exert,
     /// Takes them from where they are. An object is taken for one part of a payment at most (CR 118.3).
     Remove,
     /// Unattaches them from what they are attached to (CR 701.3d), leaving them where they are.
@@ -77,13 +81,26 @@ pub struct Does {
     pub last: bool,
     /// What it takes: chosen, or given. A part given its object takes it with no question, and only that (`Take::given`).
     pub what: What,
+    /// It is a loyalty cost (CR 606.4): the ability whose cost it is is a loyalty ability, activated only at sorcery speed and
+    /// once each turn (CR 606.3), which the core keeps.
+    pub loyalty: bool,
 }
 
 impl Does {
     pub const NOTHING: Does = Does::new(Act::Nothing, Zones::NONE, Zones::NONE);
 
     pub const fn new(act: Act, from: Zones, to: Zones) -> Does {
-        Does { act, from, to, last: false, what: What::Chosen }
+        Does { act, from, to, last: false, what: What::Chosen, loyalty: false }
+    }
+
+    /// It is a loyalty cost (`Does::loyalty`).
+    pub const fn of_loyalty(self) -> Does {
+        Does { loyalty: true, ..self }
+    }
+
+    /// Whether it taps what it is given as its source: the {T} symbol (CR 107.5), what summoning sickness limits (CR 302.6).
+    pub const fn taps_source(&self) -> bool {
+        self.what as u8 == What::Source as u8 && self.act as u8 == Act::Tap as u8
     }
 
     /// It does this to what it is given (`What`), not to objects chosen.
@@ -122,6 +139,8 @@ pub struct Payment<'a> {
     /// battlefield (CR 731.3c), which a part that takes its source from there takes with it (Lamplight Phoenix's "exile it",
     /// `Game::may_pay_exiling`). None of them pays another part (CR 118.3).
     with: &'a [ObjectId],
+    /// The kind of counters the part puts or removes, where it says one (`PayPart::kind`).
+    kind: Option<CounterKind>,
 }
 
 /// What a part may take, and the rule a choice of it must meet: the same rule a search or a target slot has.
@@ -187,17 +206,25 @@ pub struct PayPart {
     pub n: u32,
     /// Its number is the X chosen (CR 107.3f).
     pub x: bool,
+    /// The kind of counters it puts or removes ("Remove a charge counter from this artifact"), where it says one
+    /// (`Payment::kind`).
+    pub kind: Option<CounterKind>,
 }
 
 impl PartialEq for PayPart {
     fn eq(&self, other: &PayPart) -> bool {
-        std::ptr::eq(self.rule, other.rule) && self.n == other.n && self.x == other.x
+        std::ptr::eq(self.rule, other.rule) && self.n == other.n && self.x == other.x && self.kind == other.kind
     }
 }
 
 /// The parts of one cost, in the order printed.
 #[derive(Clone, Copy, PartialEq)]
-pub struct PayParts([Option<PayPart>; PayParts::MOST]);
+pub struct PayParts {
+    parts: [Option<PayPart>; PayParts::MOST],
+    /// One of them taps the source ({T}, `Does::taps_source`): kept as the parts are joined, so that what asks it as often as the
+    /// mana abilities are looked through (`Cost::taps_self`) reads a bit rather than the parts.
+    taps_source: bool,
+}
 
 impl PayParts {
     /// The most one printed cost can have (`Cost::and` of a card's own pieces fails to compile past it). The most an
@@ -206,28 +233,47 @@ impl PayParts {
     /// four hold every printed cost with room for one more. What the core joins as it plays (a kicker on an additional
     /// cost) asks `try_and`, and a join past it is left to the payment, which pays each cost's parts as they are.
     pub const MOST: usize = 4;
-    pub const NONE: PayParts = PayParts([None; PayParts::MOST]);
+    pub const NONE: PayParts = PayParts { parts: [None; PayParts::MOST], taps_source: false };
 
     pub const fn one(rule: &'static PayRule, n: u32) -> PayParts {
-        let mut parts = PayParts::NONE;
-        parts.0[0] = Some(PayPart { rule, n, x: false });
-        parts
+        PayParts::first(PayPart { rule, n, x: false, kind: None })
     }
 
     /// The part with the X chosen as its number.
     pub const fn one_x(rule: &'static PayRule) -> PayParts {
+        PayParts::first(PayPart { rule, n: 0, x: true, kind: None })
+    }
+
+    /// The part with its number `n`, of counters of `kind` (`PayPart::kind`).
+    pub const fn one_of(rule: &'static PayRule, n: u32, kind: CounterKind) -> PayParts {
+        PayParts::first(PayPart { rule, n, x: false, kind: Some(kind) })
+    }
+
+    /// The part of counters of `kind`, with the X chosen as its number.
+    pub const fn one_x_of(rule: &'static PayRule, kind: CounterKind) -> PayParts {
+        PayParts::first(PayPart { rule, n: 0, x: true, kind: Some(kind) })
+    }
+
+    const fn first(part: PayPart) -> PayParts {
         let mut parts = PayParts::NONE;
-        parts.0[0] = Some(PayPart { rule, n: 0, x: true });
+        parts.taps_source = part.rule.does.taps_source();
+        parts.parts[0] = Some(part);
         parts
     }
 
     pub const fn is_empty(&self) -> bool {
-        self.0[0].is_none()
+        self.parts[0].is_none()
+    }
+
+    /// Whether one of them taps the source: the {T} symbol (CR 107.5).
+    pub const fn taps_source(&self) -> bool {
+        self.taps_source
     }
 
     /// Both, in order. A part that takes what it is given (`What`) that is among them already is that part once: "{T}" and "{T}"
-    /// are one tap, "sacrifice this" twice one sacrifice. A printed cost with more than `MOST` doesn't compile; what the core
-    /// adds together as it plays asks `try_and`, which never fails at a cost a card prints.
+    /// are one tap, "sacrifice this" twice one sacrifice; not one that puts or removes counters, which are so many more. A
+    /// printed cost with more than `MOST` doesn't compile; what the core adds together as it plays asks `try_and`, which never
+    /// fails at a cost a card prints.
     pub const fn and(self, other: PayParts) -> PayParts {
         match self.try_and(other) {
             Some(parts) => parts,
@@ -238,33 +284,35 @@ impl PayParts {
     /// `and`, or `None` where they come to more than `MOST` parts.
     pub const fn try_and(mut self, other: PayParts) -> Option<PayParts> {
         let mut at = 0;
-        while at < PayParts::MOST && self.0[at].is_some() {
+        while at < PayParts::MOST && self.parts[at].is_some() {
             at += 1;
         }
         let mut i = 0;
         while i < PayParts::MOST {
-            let Some(part) = other.0[i] else { break };
+            let Some(part) = other.parts[i] else { break };
             if !self.has_given(&part) {
                 if at == PayParts::MOST {
                     return None;
                 }
-                self.0[at] = Some(part);
+                self.parts[at] = Some(part);
                 at += 1;
             }
             i += 1;
         }
+        self.taps_source |= other.taps_source;
         Some(self)
     }
 
     /// Whether `part` takes what it is given and one of them is that part: it does the same to the same, with the same number.
+    /// Counters put or removed are never the same part: two are twice as many.
     const fn has_given(&self, part: &PayPart) -> bool {
         let does = &part.rule.does;
-        if does.what as u8 == What::Chosen as u8 {
+        if does.what as u8 == What::Chosen as u8 || matches!(does.act, Act::PutCounters | Act::RemoveCounters) {
             return false;
         }
         let mut i = 0;
         while i < PayParts::MOST {
-            if let Some(other) = &self.0[i] {
+            if let Some(other) = &self.parts[i] {
                 let o = &other.rule.does;
                 if o.is(does.what, does.act, does.to) && o.from.0 == does.from.0 && o.last == does.last && other.n == part.n {
                     return true;
@@ -276,12 +324,21 @@ impl PayParts {
     }
 
     pub fn iter(&self) -> impl Iterator<Item = PayPart> + '_ {
-        self.0.iter().map_while(|part| *part)
+        self.parts.iter().map_while(|part| *part)
+    }
+
+    /// Those of them `keep` keeps, in order.
+    pub fn retain(&self, mut keep: impl FnMut(&PayPart) -> bool) -> PayParts {
+        let mut kept = PayParts::NONE;
+        for part in self.iter().filter(|p| keep(p)) {
+            kept = kept.and(PayParts::first(part));
+        }
+        kept
     }
 
     /// The parts with X put in.
     pub fn at_x(mut self, x: u32) -> PayParts {
-        for part in self.0.iter_mut().flatten().filter(|p| p.x) {
+        for part in self.parts.iter_mut().flatten().filter(|p| p.x) {
             (part.n, part.x) = (x, false);
         }
         self
@@ -294,14 +351,20 @@ impl PayParts {
     /// Whether one of them does `act` to what it is given as `what`, putting it into `to` (`Does::is`): "Sacrifice
     /// [the card that gives this ability]" is `(What::Giver, Act::Remove, Zones::GRAVEYARD)`.
     pub const fn any(&self, what: What, act: Act, to: Zones) -> bool {
+        self.find(what, act, to).is_some()
+    }
+
+    /// The first of them that does `act` to what it is given as `what`, putting it into `to` (`Does::is`), but a loyalty cost
+    /// (`loyalty`): "Remove a charge counter from this artifact", not "−2".
+    pub const fn find(&self, what: What, act: Act, to: Zones) -> Option<PayPart> {
         let mut i = 0;
         while i < PayParts::MOST {
-            if let Some(part) = &self.0[i] && part.rule.does.is(what, act, to) {
-                return true;
+            if let Some(part) = self.parts[i] && part.rule.does.is(what, act, to) && !part.rule.does.loyalty {
+                return Some(part);
             }
             i += 1;
         }
-        false
+        None
     }
 
     /// Whether one of them does `act` to what it is given as `what`, taking it from a zone among `from` and putting it into
@@ -309,7 +372,7 @@ impl PayParts {
     pub const fn any_from(&self, what: What, act: Act, from: Zones, to: Zones) -> bool {
         let mut i = 0;
         while i < PayParts::MOST {
-            if let Some(part) = &self.0[i] && part.rule.does.is_from(what, act, from, to) {
+            if let Some(part) = &self.parts[i] && part.rule.does.is_from(what, act, from, to) {
                 return true;
             }
             i += 1;
@@ -321,12 +384,24 @@ impl PayParts {
     pub const fn takes(&self, what: What) -> bool {
         let mut i = 0;
         while i < PayParts::MOST {
-            if let Some(part) = &self.0[i] && part.rule.does.what as u8 == what as u8 {
+            if let Some(part) = &self.parts[i] && part.rule.does.what as u8 == what as u8 {
                 return true;
             }
             i += 1;
         }
         false
+    }
+
+    /// The loyalty cost among them, where there is one (CR 606.4, `Does::loyalty`).
+    pub const fn loyalty(&self) -> Option<PayPart> {
+        let mut i = 0;
+        while i < PayParts::MOST {
+            if let Some(part) = self.parts[i] && part.rule.does.loyalty {
+                return Some(part);
+            }
+            i += 1;
+        }
+        None
     }
 }
 
@@ -334,7 +409,17 @@ impl<'a> Payment<'a> {
     /// The payment of a part with its number `n`, where the others took `taken`, in order.
     pub fn new(asker: Asker, linked: Option<Linked>, n: u32, taken: &'a [ObjectId]) -> Payment<'a> {
         debug_assert!(taken.is_sorted(), "what the other parts took is looked up in order");
-        Payment { asker, linked, n, taken, giver: None, with: &[] }
+        Payment { asker, linked, n, taken, giver: None, with: &[], kind: None }
+    }
+
+    /// The payment of `part`, its number and its kind of counters, where the others took `taken`, in order.
+    pub fn of(asker: Asker, linked: Option<Linked>, part: &PayPart, taken: &'a [ObjectId]) -> Payment<'a> {
+        Payment { kind: part.kind, ..Payment::new(asker, linked, part.n, taken) }
+    }
+
+    /// The kind of counters the part puts or removes, where it says one: "Remove a charge counter" (`PayPart::kind`).
+    pub fn kind(&self) -> Option<CounterKind> {
+        self.kind
     }
 
     /// The payment, the ability whose cost it is given by `giver` (`Payment::giver`).

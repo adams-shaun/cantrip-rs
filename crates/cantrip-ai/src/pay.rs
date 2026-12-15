@@ -253,7 +253,7 @@ fn keep_score(game: &Game, option: &ActionOption, kinds: &[Mana]) -> (u8, u8, u8
         let c = &d.cost;
         c.life > 0
             || c.sacrifices_self()
-            || c.remove_counters.is_some()
+            || c.removes_counters().is_some()
             || c.energy > 0
             || c.permanents.is_some()
             || c.discards_self()
@@ -746,7 +746,7 @@ fn keep_score_classic(game: &Game, option: &ActionOption, kinds: &[Mana], need: 
         let c = &d.cost;
         c.life > 0
             || c.sacrifices_self()
-            || c.remove_counters.is_some()
+            || c.removes_counters().is_some()
             || c.energy > 0
             || c.permanents.is_some()
             || c.discards_self()
