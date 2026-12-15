@@ -115,7 +115,10 @@ fast-forwarded to that branch, so GitHub marks the PR merged with exactly the co
      If `maintainerCanModify` is false, comment on the PR asking the contributor to allow edits by maintainers, and
      wait; never close the PR to land it.
   2. In the main checkout, put the slot's final commits on `main` (`git fetch`, `git rebase origin/main`, cherry-pick
-     `origin/main..<slot branch>`), and run the test run step 5 names on exactly that head.
+     `origin/main..<slot branch>`), and run on exactly that head the full run the landing loop runs (`coordinator.md`
+     step 5: `cargo check --profile checked --workspace --tests`, then `cargo test --profile checked --workspace
+     --no-fail-fast` with `CANTRIP_VERIFY=1`, and the .NET side when `dotnet/` changed). A PR is the one landing
+     outside the loop, since its own branch has to end on `main` for GitHub to mark it merged.
   3. If it passes, `git fetch` again. If `origin/main` moved, rebase, and run only the touched cards' scenarios (the
      whole run again if the core moved).
   4. Force-push that head to the PR's branch:

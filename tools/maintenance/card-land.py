@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Lands a reviewed lease: its gate runs in the lease's own pool slot, and the main checkout only merges and pushes.
 
+REPLACED by the landing loop, `ci.py` (`coordinator.md` step 5): new work is queued (`ci.py queue <lease> --issue N
+--card "Name"`) and lands in a batch that one full run tests. This still works for work already in flight.
+
     python tools/maintenance/card-land.py <lease> --card "Name" [--card "Other"] [--issue N]
                                           [--workspace] [--dotnet] [--also "<command>"] [--keep]
 

@@ -24,8 +24,9 @@ core-feature agents and review agents run on Opus. Agents read only what their w
    - **One member at a time**: the next token is made only once the member has left (`leave`, or its agent stopping -
      the SubagentStop hook makes it leave). A long-running agent keeps its slot until then; nothing is ever started
      beside it. `evict` only a member whose agent you know has ended.
-   - **Release when it has landed**: `worktree.cmd release <lease>` - refused while a member is in, while the slot is
-     dirty or while its commits' patches are not on `origin/main`; `--discard --reason` only for work truly abandoned.
+   - **A reviewed lease is released by queueing it** (`ci.py queue`, step 5), which keeps its commits for the landing
+     loop. `worktree.cmd release <lease>` by hand is refused while a member is in, while the slot is dirty or while its
+     commits' patches are not on `origin/main`; `--discard --reason` only for work truly abandoned.
    - **`worktree.cmd status`** lists every lease, its purpose and member - read it rather than your memory of the pool
      (after a compaction, before every `acquire`). `reconcile` finds what is stale. A slot set aside as needing
      attention is the user's: `status pool-<n>` shows what it holds, and `clean pool-<n> --reason` empties it on
@@ -48,7 +49,7 @@ core-feature agents and review agents run on Opus. Agents read only what their w
    claim (`claim "Name"`), implements it, commits, reports and leaves. Never start several agents that each run
    `claim --format` themselves: eight started at once were all given Ancient Copper Dragon and built it eight times
    (2026-11-29). A token is copied whole into the prompt - it can end in a hyphen or an underscore. Its review and fixes follow in the same lease, each agent with its own token (4). When
-   the card has landed, `release`; the next card takes a new lease and a fresh agent: the finished card's history is no
+   the review passes, `ci.py queue` releases the lease (5); the next card takes a new lease and a fresh agent: the finished card's history is no
    help to the next one and only costs tokens. Cards go in list order, never pre-sorted by difficulty. The
    coordinator's job is the format and how many leases are out, not the claims, and it releases nothing an agent has
    not claimed.
@@ -97,8 +98,8 @@ core-feature agents and review agents run on Opus. Agents read only what their w
    the feature built to its rule for every card the rule describes, the benchmark run, its own commits
    (`Engine: ...`), no card work. Its tests are the impact surface of the change and no wider: the unit tests of the
    crates it changed, and the scenarios of the cards and categories the changed procedure serves (`corpus -- --card`,
-   `--scenario <word>`), named in its report so the reviewer and the landing run the same set - never the whole corpus
-   or `test.cmd`. Gaps several waiting cards share go to one feature agent; feature agents work on
+   `--scenario <word>`), and the workspace type-check, named in its report so the reviewer runs the same set - never the
+   whole corpus, a whole crate's suite or `test.cmd`: the landing loop's full run is the rest (5). Gaps several waiting cards share go to one feature agent; feature agents work on
    separate rules areas. As soon as the feature passes its review, a fresh card agent, given the gap report, finishes
    the waiting card in a new lease, cherry-picking the reviewed core commits rather than waiting for them to land. Other
    running agents are told what landed so they rebase. A pri-0/1 fix in progress pauses nothing else: card agents and
@@ -122,44 +123,47 @@ core-feature agents and review agents run on Opus. Agents read only what their w
    way, with a fresh token, and fixes any test-only remainder itself. **The reviewer's verdict is final:** the
    coordinator lands on it and does not review the card a second time - it reads the report for what it must act on
    (a code finding to dispatch, a core gap, a question only the user can answer) and checks only what landing needs.
-5. **Land as a pipeline does: merge to head, build, push.** A reviewed card or core change lands the moment its review
-   passes - never held for a batch, never behind a serial run of the whole suite (owner, 2026-11-29: a night of
-   landings each blocked on `test.cmd` cost 145 minutes a card).
-   - **The gate runs in the lease's own slot, never on `main`:** `python tools/maintenance/card-land.py <lease> --card
-     "<Name>" --issue <N>` (in the background) rebases the slot onto origin/main, runs the gate below there - the
-     build is warm, and several leases gate at once, each in its slot - then cherry-picks onto `main`, pushes, logs
-     `landed` and releases. `--workspace`, `--dotnet` and `--also "<command>"` add the wider steps. A gate built on
-     `main` holds every other landing behind it: one core gate of twenty minutes queued three reviewed cards.
-   - **Shared-code landings that are ready together land together:** `--workspace` landings take turns, one
-     type-check each. When a second one passes review while another is still waiting to start (or two pass at once),
-     start one landing with `--with <other lease>` (repeatable) and every lease's `--card`, `--issue` and `--also`:
-     the others' commits are picked onto its slot, the gate runs once, all land in one push and every lease is
-     released. A lease that does not apply over the ones before it is left out by name and lands on its own after.
-     Never hold a reviewed change back to wait for company.
-   - **Merge:** by hand only when the tool cannot: cherry-pick its commits onto `main` (a conflict stops for a look).
-   - **Build what the landing can break, and run what it touches - each test must be able to say something about
-     this change:**
-     - *A card alone* (its content JSON, its card file, its scenarios - nothing else): build the scenario runner
-       (`cargo build --profile cards -p cantrip-script --bin corpus`, which compiles every card) and run that card's
-       own scenarios, `corpus -- --card "<Name>"`. No other card's scenarios and no test build: a new card file cannot
-       break another crate's tests.
-     - *A shared mechanic, the harness, the core, the host or the client:* also type-check every crate and test,
-       `cargo check --profile checked --workspace --tests` (two reviewed changes that meet on `main` break at compile
-       time, most often in a test file; the full test build and run is the once-per-chunk `tools\test.cmd`, every
-       hundred cards - owner, 2026-11-30), `dotnet build` of the solution when `dotnet/` is touched, and run the set
-       its author and reviewer ran and named in their reports - the cards that call the mechanic, the unit tests of
-       the crates changed, the categories of a core change's impact surface. Nothing wider.
-     Read the result before pushing; a build or run that failed is never pushed.
+5. **Land through the queue: a passed review is queued, and the landing loop lands it** (owner, 2026-12-14: a card's
+   own review runs only that card's tests; one loop merges every change that is ready and runs a single full run for
+   the batch while other cards are in flight, and keeps repeating that while changes are ready - no author or reviewer
+   runs unrelated tests of the whole engine). `tools/maintenance/ci.py`, its docstring the whole model.
+   - **The loop runs all session:** `python tools/maintenance/ci.py run` in the background (once; a second is refused),
+     watched with Monitor on `.git/cantrip-ci/log.txt`, one line per event - `BATCH` (its changes), `LANDED` (the
+     pushed commit and each change's own), `EJECTED` (why, and the report), `MAIN BROKEN`, `FLAKY`, `ERROR`,
+     `WAITING`. It holds a lease of its own - taken when its first batch needs one, kept across runs until
+     `ci.py release` (at the end of a session, with the loop stopped) - so its slot's build stays warm; count it among
+     the build-heavy slots. `ci.py status` lists the queue, the batch running and its
+     stage, what was ejected and what landed; `ci.py stop` ends it between batches (a loop killed mid-batch loses
+     nothing: its changes stay queued).
+   - **Queue a passed review at once:** once the reviewer's verdict is PASS and `card-check.py status "<Name>"` shows
+     every check CLEAN, `python tools/maintenance/ci.py queue <lease> --issue <N> --card "<Name>"` (each repeatable;
+     a change under `dotnet/` or the host runs the .NET side by itself). It rebases the slot onto origin/main, keeps
+     its commits on `refs/ci/ready/<id>` and releases the lease - end the card's agents first, since a member in the
+     slot refuses it - so the next card takes a new lease at once (1). Nothing is tested at queue time. A queue refused
+     on a conflict: an agent in the slot rebases, resolves and runs its card's scenarios; then queue again. Never
+     hold a reviewed change back to wait for company, and never land it beside the loop.
+   - **What the loop does with a batch:** origin/main with every queued change picked onto it in queue order (one
+     that does not apply is ejected as conflicted); then the full run once - `cargo check --profile checked
+     --workspace --tests`, `cargo test --profile checked --workspace --no-fail-fast` with `CANTRIP_VERIFY=1` (every
+     crate's tests and the whole scenario corpus), and when a change touched `dotnet/` or the host, `dotnet build`
+     and the .NET tests that do not run on the wall clock. Green: pushed, rebased first if origin/main moved (and run
+     again if code moved), each issue logged `landed` with its own change's commit, the refs dropped.
+   - **Red, the loop finds the culprit itself**, never with a full run per change: each failing test is run again on
+     origin/main (failing there: `MAIN BROKEN` - main's own, a bug dispatched at once as step 3 says; it holds
+     nothing, unless main does not build at all, when the batch waits for main to move), then on the whole batch
+     (passing now: `FLAKY` - a nondeterministic test is a bug: file it), then bisected over the batch's prefixes; the
+     change whose arrival breaks it is ejected and the rest lands once the failing tests pass without it.
+   - **An ejected change goes back to an author:** the `EJECTED` line names the report (the failing tests, each one's
+     output run with the change and in the full run, the commits). `acquire` a new lease, `ci.py restore <id>
+     <lease>` puts the commits in its slot, and the card's author (SendMessage, a fresh token) or a fresh agent fixes
+     it with the report in its prompt; the fix is reviewed and queued like any change. `ci.py drop <id> --reason`
+     gives one up.
+   - **Nothing else pushes code:** no `test.cmd`, whole corpus or crate suite is run beside the loop, and no code is
+     pushed by hand. Docs and tools commits are pushed directly (`git fetch`, `git rebase origin/main`, push).
+     `card-land.py` still works for work already in flight; new work is queued.
    - **The checklist is the card's state** (`card-check.py status "<Name>"`, `SKILL.md`): read it before dispatching
-     a review and before landing - a reviewed card shows every check CLEAN - and never ask an agent to repeat what it
+     a review and before queueing - a reviewed card shows every check CLEAN - and never ask an agent to repeat what it
      shows CLEAN.
-   - **Push:** `git fetch` and `git rebase origin/main` right before every push. Then `card-issues.py log <N> landed
-     --commit <sha>` for each card (and `review-passed` first where the coordinator verified review fixes itself); end
-     the card's agents, then `worktree.cmd release <lease>`; the next card takes a new lease (1).
-   - **The whole suite runs per chunk or nightly, not per landing:** `tools\test.cmd` once when a chunk (or a
-     session's work) is done, and at most once a night, on a quiet machine - no agent building beside it. A failure
-     there is bisected over the landings since the last green run and fixed at once; it does not turn back into a
-     gate on every commit.
    - **Builds share one disk.** Every slot's `target/` and the main checkout's are on the same volume; concurrent
      builds queue on it long before the CPUs are busy (low CPU, a test binary sitting in a kernel wait, disk time far
      over 100%). Count builds, not agents: when landings or builds crawl at low CPU, stop starting agents rather than

@@ -363,10 +363,13 @@ its own code decides. The report gives that `status` output in place of a retell
    Working for a coordinator, **a card is tested in its own silo**: run your card's scenarios (`corpus -- --card
    "Name"`: for a new card those are the ones you wrote) and nothing else - no other card's scenarios, no crate's
    tests, no wider run - and the build shows no warning from your files. Only a change outside the card's own files
-   widens it, and only to what that change can reach: a shared mechanic you changed, the scenarios of the cards that
-   call it (`--card` each) and that crate's unit tests; a harness change, the harness's own tests. Say in the report
-   exactly what you ran. The coordinator lands on the same set (`coordinator.md` step 5); the whole suite is the
-   per-chunk and nightly run, never a step in writing a card. Working alone: `cargo run --profile cards -p cantrip-script
+   widens it, and only to what that change can reach: a shared mechanic or core code you changed, the unit tests of
+   what changed (`cargo test --profile checked -p <crate> <module or test name>`, never the crate's whole suite), the
+   scenarios of the cards that call it (`--card` each) and the workspace type-check (`cargo check --profile checked
+   --workspace --tests`); a harness change, the harness's own tests that cover it. Say in the report exactly what you
+   ran. Once reviewed, the change is queued and the landing loop runs the full run over it with every other change
+   that is ready (`coordinator.md` step 5): the whole corpus, a whole crate's suite and `test.cmd` are the loop's,
+   never a step in writing a card. Working alone, with no landing loop: `cargo run --profile cards -p cantrip-script
    --bin corpus` shows `0 fail`, `tools\test.cmd /engine` is green, `tools\test.cmd` if the core, host, protocol or
    client changed, and the benchmark if the core did.
 10. **Review, then commit.** `review.md` - by someone who did not write it. Then `Card: <Name>` - the content JSON, the

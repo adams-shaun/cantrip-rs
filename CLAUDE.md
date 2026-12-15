@@ -4,15 +4,16 @@ A Magic-like rules engine, server and web client. The rules engine is Rust: the 
 (`Cargo.toml`, `crates/`). The server, Discord bot and web client are C#, under `dotnet/`, and reach the engine through
 `IRulesHost`. `tools\test.cmd` builds everything and runs the fast tests - every test that does not run on the wall
 clock, the Rust workspace included (`cargo test --profile checked --workspace` with `CANTRIP_VERIFY=1`: the cards
-profile with the debug assertions on). **It is the per-chunk and nightly run, not a gate on every commit:** a change
-runs the tests of what it touches - a card its own scenarios (`corpus -- --card "Name"`), an engine change the unit
-tests of its crates and the scenario and test categories of its impact surface, a client change the tests that cover
-what it changed - and lands by merge to head and, when it changed more than a card, a type-check of every crate and
-test (`cargo check --profile checked --workspace --tests`, and `dotnet build` when `dotnet/` changed). **Building and
-running every engine test is a once-per-chunk job, never a landing's:** the whole suite (`tools\test.cmd`; `/engine`
-is the Rust workspace alone - `cargo test --profile checked --workspace`, built and run) runs when a chunk of work is
-done - every hundred cards - and at most nightly, on a machine with no other build running; what it finds is fixed at
-once. Wall-clock tests - the browser tests, and those marked `[Trait("Category", "WallClock")]` (real
+profile with the debug assertions on). **An author and a reviewer run only what says something about their change:**
+a card its own scenarios (`corpus -- --card "Name"`); a shared mechanic or the core the unit tests of what changed (by
+name or module), the scenarios of the cards that call it and the workspace type-check (`cargo check --profile checked
+--workspace --tests`); a client change the tests that cover what it changed - never the whole corpus, a whole crate's
+suite or `test.cmd`. **A passed review is queued, and the landing loop is the only full run and the only thing that
+pushes code** (`tools/maintenance/ci.py`, `coordinator.md` step 5): it merges every queued change onto head, runs the
+full run once for the batch - the type-check and every engine test, and `dotnet build` with the .NET tests that do not
+run on the wall clock when `dotnet/` or the host changed - pushes what passes, and ejects the change that broke a test
+with a report of what broke, while the next cards are built beside it. What it finds is fixed at once. Docs and tools
+are pushed directly. Wall-clock tests - the browser tests, and those marked `[Trait("Category", "WallClock")]` (real
 sockets, the engine host's whole games, the Discord bot's tables, whole events played by bots) - run only when the work
 touches what they cover: `test.cmd /filter "..."` for those, `/noweb` for all but the browser's, `/all` for everything.
 Never run them as a habit or to time the suite; a new test that waits on time takes a fake `TimeProvider` instead,
@@ -149,8 +150,8 @@ is cheaper than a seed hunt and it stays fixed.
 
 The repository is `origin`, https://github.com/cantrip-rs/cantrip-rs (public); `cantrip-private`,
 https://github.com/jschibel/cantrip, is the owner's older private copy. Push every commit as soon as it is made:
-`git push` after each `git commit` on `main`, without being asked. Work in an agent worktree lands on `main` first and
-is pushed from there. Card art never goes in: `content/*/images/` is gitignored and was stripped from the history.
+`git push` after each `git commit` on `main`, without being asked. Code from an agent worktree is queued for the landing
+loop (`ci.py queue`), which pushes it once its batch passes. Card art never goes in: `content/*/images/` is gitignored and was stripped from the history.
 
 ## Where things live
 

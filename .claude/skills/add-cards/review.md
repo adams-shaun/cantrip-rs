@@ -62,10 +62,13 @@ checked for sufficiency, not exhaustiveness:
   it offers is clickable with its cost, and a browser scenario proves each new user interaction (`client.md`) - or the
   card needs nothing the client did not already do, and no browser scenario is owed. The tactical bot is never checked.
 
-A reviewer runs only the card's scenarios and coverage (`corpus -- --card "Name"`, `python tools/maintenance/card-coverage.py "Name"`), and those of a
-card whose shared code the change touched - nothing wider, except that a card adding or granting a static ability also
+A reviewer runs only what says something about the change: the card's scenarios and coverage (`corpus -- --card "Name"`, `python tools/maintenance/card-coverage.py "Name"`), and for shared code the
+change touched, the scenarios of the cards that call it, the unit tests of what changed (by module or test name) and
+the workspace type-check (`cargo check --profile checked --workspace --tests`) - nothing wider, except that a card adding or granting a static ability also
 runs the layer contract check (`cargo test --profile checked -p cantrip-script --test layer_pass_cases`; an effect that
-changes no characteristic by design, such as a granted attack cap, is listed in its `INERT` table with the reason). It **breaks the card** to see which expectation catches each
+changes no characteristic by design, such as a granted attack cap, is listed in its `INERT` table with the reason).
+Never the whole corpus, a whole crate's suite or `test.cmd`: a PASS is queued, and the landing loop runs the full run
+over it with every other change that is ready (`coordinator.md` step 5). It **breaks the card** to see which expectation catches each
 decision its code makes (a number, a filter, whose objects, a condition): `card-mutate.py "Name"` makes the mechanical
 breaks and lists the survivors (it restores the file itself), and the breaks of meaning it cannot make are one
 temporary edit at a time in the card's own worktree, run, then restored at once with `git checkout -- <file>` (every run goes through `cargo run`, never a prebuilt `target/.../corpus` binary: after a restore that binary still holds the break, and a review once reported an engine bug that was only a stale build); a scenario it proposes is written to its scratchpad
@@ -99,6 +102,6 @@ a Rust test with test-only cards. Only a human may allow a deviation, in `docs/r
 A rules finding needs implemented cards that reach it (`CLAUDE.md`, "Bug priority"). Name them; a case only a card the
 engine doesn't implement could reach is not raised, and the printed cards are not searched for one.
 
-Report briefly: PASS (with the commits the card now stands at, ready to land, and each fix the reviewer made, with the
+Report briefly: PASS (with the commits the card now stands at, ready to queue, and each fix the reviewer made, with the
 break that proves it), or the blocking findings an author must fix - each with file:line, what is wrong and the rule -
 then any non-blocking notes apart.

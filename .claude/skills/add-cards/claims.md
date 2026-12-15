@@ -42,7 +42,7 @@ event's. Nothing is written by hand - an event takes at most one input.
 | `review-passed` | the reviewer (or the coordinator, verifying the fixes) | review ends, nothing blocking |
 | `blocked --rule <CR>` | the author | the card waits on an engine change |
 | `unblocked` | whoever resumes the card | the engine change is ready |
-| `landed --commit <sha>` | whoever lands it | it is on `main` |
+| `landed --commit <sha>` | the landing loop (`ci.py`), or whoever lands it outside the loop | it is on `main` |
 
 `card-issues.py times [--days 30]` reads the logs back: per card, the minutes from claim to commit (implementing),
 commit to review passed (review and fixes), passed to landed, the whole, and the time it waited on the engine, with
