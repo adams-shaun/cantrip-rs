@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::{effects, targets::{self, filters}};
+use cantrip_mechanics::{effects, mana_value_x, targets::{self, filters}};
 use cantrip_oracle as oracle;
 
 /// "Target artifact card with mana value X or less from your graveyard" (CR 107.3a, 202.3): X is the one announced for this
@@ -17,7 +17,7 @@ pub static CARD: CardDef = CardDef {
             "{T}: Add {W}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source.",
         ),
         ability(
-            cost("{2}{W}, {T}").and(measured(CostTake::ExilePermanents, CostMeasure::TotalManaValue, filters::another_artifact)),
+            cost("{2}{W}, {T}").and(measured(&mana_value_x::EXILE_TOTAL, filters::another_artifact)),
             effects::return_first_target_to_battlefield,
             "{2}{W}, {T}, Exile one or more other artifacts you control with total mana value X: Return target artifact card with mana value X or less from your graveyard to the battlefield. Activate only as a sorcery.",
         )

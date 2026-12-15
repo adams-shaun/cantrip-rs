@@ -15,7 +15,7 @@ use crate::mana::yields::advised_productions;
 use crate::pay::parts::{
     atomic_costs, can_pay_life_for, choose_candidates,
     group_allows, life_fixed, life_restricted,
-    parts_of, payable_life_for, pays_permanents,
+    measured_most_now, parts_of, payable_life_for, pays_permanents,
     permanent_allowed, permanent_parts, secret_type_of, variable_candidates,
     variable_payable,
 };
@@ -343,10 +343,8 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
         let hand = cx.s().zone(Zone::hand(controller)).iter().filter(|&&c| c != source).count();
         cost_parts.iter().map(|part| {
             let mut n = part.parts.chosen_discards() as usize;
-            match part.variable {
-                Some(VariableCost::Measured(MeasuredCost { take: CostTake::Discard, measure: CostMeasure::ManaValue, .. })) => n += 1,
-                Some(VariableCost::DiscardOneOrMore(_) | VariableCost::Measured(MeasuredCost { take: CostTake::Discard, .. })) => n = hand,
-                _ => {}
+            if let Some(VariableCost::DiscardOneOrMore(_)) = part.variable {
+                n = hand;
             }
             if part.parts.discards_hand() { n = hand; }
             if part.discards_self() { n += 1; }
@@ -401,7 +399,7 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
         && !variable_payable(cx, source, controller, variable, paid)
         && !match variable {
             VariableCost::ExileFromGraveyardWithTypes(_) => fed().graveyard_may_grow(),
-            VariableCost::DiscardOneOrMore(_) | VariableCost::Measured(MeasuredCost { take: CostTake::Discard, .. }) => fed().hand_may_grow(),
+            VariableCost::DiscardOneOrMore(_) => fed().hand_may_grow(),
             _ => false,
         }
     {
@@ -437,12 +435,19 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
 /// may take (CR 601.2h: the parts are paid in the order the payer chooses).
 fn parts_payable(cx: &Cx, asker: &Asker, parts: &PayParts, paid: Option<CostFor>, fed: &dyn Fn() -> ManaFeed, discarded: &dyn Fn() -> usize) -> bool {
     parts.iter().enumerate().all(|(i, part)| {
+        // One whose X measures what it takes ("Sacrifice a creature with mana value X") is announced with the activation (CR 107.3a,
+        // 601.2b by way of 602.2b): payable where some X is (`PayRule::most`), a count's X = 0 always; one of a hand where a mana
+        // ability could put a card there.
+        if part.measures_x() {
+            let one = Payment::of(*asker, None, &part, &[]).given_by(giver_of(asker));
+            return measured_most_now(cx, paid, &one, part.rule).is_some() || part.rule.does.from.meets(Zones::HAND) && fed().hand_may_grow();
+        }
         // Two parts of one rule take their objects apart (CR 118.3), and so do two that take objects of one zone away: judged
         // once, for what they ask between them.
-        if parts.iter().take(i).any(|p| alike(&p, &part)) {
+        if parts.iter().take(i).any(|p| alike(&p, &part) && !p.measures_x()) {
             return true;
         }
-        let together: Vec<PayPart> = parts.iter().filter(|p| alike(p, &part)).collect();
+        let together: Vec<PayPart> = parts.iter().filter(|p| alike(p, &part) && !p.measures_x()).collect();
         let payable = |cx: &Cx| payable_between(cx, asker, paid, &together);
         if payable(cx) {
             return true;

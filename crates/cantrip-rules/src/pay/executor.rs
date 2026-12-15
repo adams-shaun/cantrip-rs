@@ -16,8 +16,7 @@ use crate::pay::parts::{
     can_pay_life_for, choose_candidates,
     choose_object,
     choose_variable_by, confirm_hand_exiles, Discarding,
-    hand_exiles_for_less, life_paid, life_restricted, mana_values, measured_label,
-    measured_reaches, part_count, pay_discards,
+    hand_exiles_for_less, life_paid, life_restricted, part_count, pay_discards,
     pay_exiles, power_at_least, secret_type_of, tap_x_candidates, types_among, variable_candidates,
 };
 use crate::pay::window::{mana_activation_window, sacrificed_names};
@@ -238,8 +237,10 @@ fn source_label(cx: &Cx, scope: PaymentScope, permission: Option<Grant>, name: &
 /// graveyard (so many of them: not evidence's total, nor any other a goal decides), then from a hand, then those discarded -
 /// those that name a characteristic of the card first, then any cards, at random, the whole hand (`discard_order`); after the
 /// object a cost chooses, what is chosen from a hand and the battlefield both (behold, CR 701.4a); then the rest, what is done
-/// to the source among them. The engine pays them in that order where their order can't matter
-/// (`canonical_step`), as the scenarios' lines answer them.
+/// to the source among them; and last, after what is done to the source and what the old variable costs paid, a part whose X
+/// measures what it takes (`Measured`, `PayPart::measures_x`), where the old measured cost was. The engine pays them in that
+/// order where their order can't matter (`canonical_step`), as the scenarios' lines answer them, and asks the order in it
+/// where it can.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Steps {
     Permanents,
@@ -252,11 +253,15 @@ enum Steps {
     Discards,
     Behold,
     Rest,
+    Measured,
 }
 
 impl Steps {
-    fn of(does: &pay::Does) -> Steps {
-        if let Some(draws) = does.draws {
+    /// Where a part that does `does` is listed; `measured` where its X measures what it takes (`PayPart::measures_x`).
+    fn of(does: &pay::Does, measured: bool) -> Steps {
+        if measured {
+            Steps::Measured
+        } else if let Some(draws) = does.draws {
             match draws { pay::Draws::Life => Steps::Life, pay::Draws::Energy => Steps::Energy }
         } else if does.chooses_permanents() {
             Steps::Permanents
@@ -301,13 +306,18 @@ fn append_fixed_payments<'a>(out: &mut Vec<SpellPayment<'a>>, origin: CostOrigin
     for (component, part) in parts.into_iter().enumerate() {
         let component = component + component_offset;
         let cost = part;
+        // Which of the parts, as printed, have an X that measures what they take (`Steps::Measured`).
+        let mut measured = [false; pay::PayParts::MOST];
+        for (place, part) in cost.parts.iter().enumerate() {
+            measured[place] = part.measures_x();
+        }
         // The parts' steps, each kind where the steps are listed (`Steps`): the order `canonical_step` keeps where theirs can't matter.
         let mut push_parts = |out: &mut Vec<SpellPayment<'a>>, steps: Steps| {
             let parts = cost.parts.at_x(x);
             // The discards in their order (`discard_order`), each kind once over; every other kind once, as printed.
             let passes = if steps == Steps::Discards { 0..4u8 } else { 0..1 };
-            let listed = passes.flat_map(|pass| parts.iter().enumerate().filter(move |(_, part)| {
-                Steps::of(&part.rule.does) == steps && (steps != Steps::Discards || discard_order(part) == pass)
+            let listed = passes.flat_map(|pass| parts.iter().enumerate().filter(move |&(place, ref part)| {
+                Steps::of(&part.rule.does, measured[place]) == steps && (steps != Steps::Discards || discard_order(part) == pass)
             }));
             for (place, part) in listed {
                 // Craft exiles its source with its materials, as one step (`PayPart::crafts`, `cantrip_mechanics::craft`).
@@ -342,13 +352,12 @@ fn append_fixed_payments<'a>(out: &mut Vec<SpellPayment<'a>>, origin: CostOrigin
             if let Some(VariableCost::RemoveAnyNumberOfCounters(kind)) = part.variable && x > 0 { out.push(SpellPayment::SourceCounters { origin, component, kind, n: x, source_text: source_text }); }
             if part.reveal_secret_type { out.push(SpellPayment::RevealSecret { source_text: source_text }); }
         }
+        push_parts(out, Steps::Measured);
         if let Some(variable) = part.variable {
             let amount = if matches!(variable, VariableCost::SacrificeAnyNumber { .. }) { sacrificed_any_number } else { x };
             let nonempty = match variable {
                 VariableCost::SacrificeX(_) | VariableCost::SacrificeAnyNumber { .. } => amount > 0,
                 VariableCost::TapX(_) => amount > 0,
-                // Taking none for X = 0 is no payment where X is a count; a mana value or a total of X takes one at least.
-                VariableCost::Measured(m) => m.measure != CostMeasure::Count || amount > 0,
                 VariableCost::RemoveAnyNumberOfCounters(_) => false,
                 _ => true,
             };
@@ -470,9 +479,7 @@ fn footprint(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, ta
         SpellPayment::Variable { cost, .. } => match cost.variable {
             Some(VariableCost::TapX(filter)) => Footprint::of(tap_x_candidates(cx, spell, player, filter, cost.taps(), scope.by()), FOOT_BATTLEFIELD, 0, Act::Tap),
             Some(VariableCost::ExileFromGraveyardWithTypes(_)) => Footprint::of(graveyard(), FOOT_GRAVEYARD, 0, Act::Removes),
-            Some(VariableCost::DiscardOneOrMore(_) | VariableCost::Measured(MeasuredCost { take: CostTake::Discard, .. })) => Footprint::of(hand(), FOOT_HAND, FOOT_GRAVEYARD, Act::Removes),
-            Some(variable @ VariableCost::Measured(MeasuredCost { take: CostTake::ExileFromGraveyard, .. })) => Footprint::of(variable_candidates(cx, spell, player, variable, scope.paid_for(), scope.by()), FOOT_GRAVEYARD, 0, Act::Removes),
-            Some(variable @ VariableCost::Measured(MeasuredCost { take: CostTake::ExilePermanents, .. })) => Footprint::of(variable_candidates(cx, spell, player, variable, scope.paid_for(), scope.by()), FOOT_BATTLEFIELD, 0, Act::Removes),
+            Some(VariableCost::DiscardOneOrMore(_)) => Footprint::of(hand(), FOOT_HAND, FOOT_GRAVEYARD, Act::Removes),
             Some(variable) => Footprint::of(variable_candidates(cx, spell, player, variable, scope.paid_for(), scope.by()), FOOT_BATTLEFIELD, FOOT_GRAVEYARD, Act::Removes),
             None => Footprint::NONE,
         },
@@ -1134,7 +1141,6 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                     VariableCost::SacrificeX(_) | VariableCost::SacrificeAnyNumber { .. } | VariableCost::TapX(_) => candidates.len() >= *amount as usize,
                     VariableCost::SacrificeWithPowerX(_) => candidates.iter().any(|id| power_at_least(cx, *id, *amount)),
                     VariableCost::SacrificeOneOrMore(_) | VariableCost::DiscardOneOrMore(_) => !candidates.is_empty(),
-                    VariableCost::Measured(m) => measured_reaches(m.measure, &mana_values(cx, &candidates), *amount),
                     VariableCost::ExileFromGraveyardWithTypes(n) => types_among(cx, &candidates) >= usize::from(n.max(1)),
                     VariableCost::ExileAnyNumber(spec) => {
                         let by = cx.resolving().map(|item| Query::linked(cx, item));
@@ -1203,11 +1209,6 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                         VariableCost::SacrificeOneOrMore(_) => ("Sacrifice one or more permanents".into(), CostPaymentKind::Sacrifice),
                         VariableCost::ExileFromGraveyardWithTypes(n) => (format!("Exile cards with {n} card types"), CostPaymentKind::Exile),
                         VariableCost::ExileAnyNumber(_) => ("Exile chosen objects".into(), CostPaymentKind::Exile),
-                        VariableCost::Measured(m) => (measured_label(m, *amount), match m.take {
-                            CostTake::Sacrifice => CostPaymentKind::Sacrifice,
-                            CostTake::ExilePermanents | CostTake::ExileFromGraveyard => CostPaymentKind::Exile,
-                            CostTake::Discard => CostPaymentKind::Discard,
-                        }),
                         VariableCost::DiscardOneOrMore(_) => ("Discard one or more cards".into(), CostPaymentKind::Discard),
                         _ => unreachable!("other variable costs are not scheduled here"),
                     };
@@ -1300,7 +1301,7 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                 let part = Later::Variable { player, spell, scope, sacrifices, exiles, discards, origin, component };
                 if defers && all.iter().any(|&id| hidden(cx, id)) {
                     let to = match cost.variable {
-                        Some(VariableCost::DiscardOneOrMore(_) | VariableCost::Measured(MeasuredCost { take: CostTake::Discard, .. })) => FOOT_GRAVEYARD,
+                        Some(VariableCost::DiscardOneOrMore(_)) => FOOT_GRAVEYARD,
                         _ => FOOT_GRAVEYARD | FOOT_EXILE,
                     };
                     let wait = wait(cx, &taken, remaining, &Moves::of(cx, &all, to));

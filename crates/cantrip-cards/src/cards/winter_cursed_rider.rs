@@ -20,7 +20,7 @@ pub static CARD: CardDef = CardDef {
     abilities: &[
         WARD,
         ability(
-            cost("{2}{U}{B}, {T}").and(measured(CostTake::ExileFromGraveyard, CostMeasure::Count, filters::artifact)),
+            cost("{2}{U}{B}, {T}").and(measured(&pay::chosen::EXILE_FROM_GRAVEYARD, filters::artifact)),
             shrink_the_others,
             "Exhaust \u{2014} {2}{U}{B}, {T}, Exile X artifact cards from your graveyard: Each other nonartifact creature gets -X/-X until end of turn. (Activate each exhaust ability only once.)",
         )

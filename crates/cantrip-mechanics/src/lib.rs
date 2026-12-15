@@ -102,6 +102,7 @@ pub mod lands;
 pub mod land_until_cast;
 pub mod lasting_rules;
 pub mod mana;
+pub mod mana_value_x;
 pub mod manifest;
 pub mod manifest_dread;
 pub mod cloak;

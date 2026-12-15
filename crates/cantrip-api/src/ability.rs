@@ -111,10 +111,15 @@ pub const fn tap_x_untapped(filter: ObjectFilter) -> Cost {
     Cost { variable: Some(VariableCost::TapX(filter)), ..Cost::NONE }
 }
 
-/// An activated ability's cost taking objects whose measure is X (`VariableCost::Measured`): X announced as the ability is
-/// activated (CR 107.3a), and the ability's X (`StackItem::x`) for its effect and targets to read.
-pub const fn measured(take: CostTake, measure: CostMeasure, filter: ObjectFilter) -> Cost {
-    Cost { variable: Some(VariableCost::Measured(MeasuredCost { take, filter, measure })), ..Cost::NONE }
+/// An activated ability's cost that takes objects passing `filter` whose measure is X, the part `rule` with X as its number
+/// (`PayPart::measures_x`): "Sacrifice X Squirrels" is `measured(&pay::chosen::SACRIFICE, squirrel)`, "Exile X artifact cards
+/// from your graveyard" `measured(&pay::chosen::EXILE_FROM_GRAVEYARD, artifact)`; a mana value of X or a total of X is one of
+/// `cantrip_mechanics::mana_value_x`'s. X is announced as the ability is activated (CR 107.3a, 601.2b by way of 602.2b), up to
+/// the most what could pay it measures (`PayRule::most`), and is the ability's X (`StackItem::x`, one value for every X of it,
+/// CR 107.3i) for its effect and targets to read; what pays it is chosen as the cost is paid (CR 601.2h), its measure read then.
+pub const fn measured(rule: &'static crate::pay::PayRule, filter: ObjectFilter) -> Cost {
+    assert!(rule.most.is_some(), "a measured cost's rule says the most its X could be (`PayRule::most`)");
+    Cost { parts: crate::pay::PayParts::of(crate::pay::PayPart { x: true, filter: Some(filter), ..crate::pay::PayPart::new(rule, 0) }), ..Cost::NONE }
 }
 
 /// "Discard N cards" (CR 701.9): any cards of the hand (`pay::chosen::DISCARD`).
@@ -354,7 +359,7 @@ pub const fn ability(cost: Cost, effect: Effect, text: &'static str) -> AbilityD
 
 /// A mana ability (CR 605.1a): pay `cost`, and what `adds` says is added at once, never on the stack (CR 605.3).
 pub const fn mana_ability(cost: Cost, adds: Adds, text: &'static str) -> AbilityDef {
-    assert!(!matches!(cost.variable, Some(VariableCost::TapX(_) | VariableCost::Measured(_))), "a mana ability's tap X or measured cost is not supported yet");
+    assert!(!matches!(cost.variable, Some(VariableCost::TapX(_))) && !cost.parts.measures_x(), "a mana ability's tap X or measured cost is not supported yet");
     if matches!(adds.capability, Some(ManaCapability::FiniteBundles(..))) {
         assert!(adds.effect.is_none() && adds.any == 0 && !adds.any_color, "bundle choices cannot combine with a separate mana effect or color choice");
     }

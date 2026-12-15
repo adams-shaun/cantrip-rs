@@ -25,7 +25,7 @@ fn target_gets_plus_x_minus_x(g: &mut dyn Game, item: &StackItem) -> Result<(), 
 
 pub static CARD: CardDef = CardDef {
     abilities: &[ability(
-        cost("{B}").and(measured(CostTake::Sacrifice, CostMeasure::Count, squirrel)),
+        cost("{B}").and(measured(&pay::chosen::SACRIFICE, squirrel)),
         target_gets_plus_x_minus_x,
         "{B}, Sacrifice X Squirrels: Target creature gets +X/-X until end of turn.",
     )

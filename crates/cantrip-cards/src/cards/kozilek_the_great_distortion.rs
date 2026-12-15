@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::{cards_in_hand, effects, targets, triggers};
+use cantrip_mechanics::{cards_in_hand, effects, mana_value_x, targets, triggers};
 use cantrip_oracle as oracle;
 
 /// The intervening "if you have fewer than seven cards in hand" (CR 603.4): asked as the spell is cast, Kozilek on the stack
@@ -36,7 +36,7 @@ pub static CARD: CardDef = CardDef {
         )
         .condition(fewer_than_seven),
         ability(
-            measured(CostTake::Discard, CostMeasure::ManaValue, a_card),
+            measured(&mana_value_x::DISCARD, a_card),
             effects::counter_first_target,
             "Discard a card with mana value X: Counter target spell with mana value X.",
         )

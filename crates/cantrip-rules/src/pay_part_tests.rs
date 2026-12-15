@@ -179,6 +179,14 @@ impl Board {
         pay_scheduled_costs(&mut cx(&mut self.g), &Bill::of(YOU, source, scope, cost, ManaCost::ZERO, &helpers), &mut later)?;
         Ok(later)
     }
+    /// `pay`, with X announced as `x`.
+    fn pay_x(&mut self, cost: &Cost, x: u32) -> R<Deferred> {
+        let mut later = Deferred::default();
+        let (source, scope) = (self.source, self.scope());
+        let helpers = Helpers { abilities_closed: true, ..Helpers::NONE };
+        pay_scheduled_costs(&mut cx(&mut self.g), &Bill { x, ..Bill::of(YOU, source, scope, cost, ManaCost::ZERO, &helpers) }, &mut later)?;
+        Ok(later)
+    }
     fn moved(&self, id: ObjectId) -> bool {
         self.g.state.obj(id).became.is_some()
     }
@@ -244,6 +252,19 @@ fn a_part_that_is_paid_last_waits_for_the_others() {
     assert!(matches!(b.pay(&part(&EXILE_LAST, 1).and(part(&EXILE_A_CREATURE_CARD, 1))), Err(Stop::Suspend)));
     let RequestKind::ChooseCards { rule, .. } = b.asked() else { panic!("a part's cards") };
     assert_eq!(rule.pays.as_deref(), Some("Exile 1 from your graveyard"));
+}
+
+/// RX-9, CR 734.1: "Discard a card with mana value X" (Kozilek, the Great Distortion's, `mana_value_x::DISCARD`) discards the card
+/// chosen as the action is committed, as any discard of a hand does: a payment given up has shown nothing.
+#[test]
+fn a_discard_of_mana_value_x_waits_for_the_commit() {
+    let mut b = board(&BLANK, &[], &[], &[&ONE, &THREE]);
+    let three = b.hand[1];
+    b.answers(vec![Answer::Cards(vec![three])]);
+    let mut later = b.pay_x(&measured(&cantrip_mechanics::mana_value_x::DISCARD, any_creature), 3).expect("paid");
+    assert!(!b.moved(three), "still in the hand");
+    commit(&mut cx(&mut b.g), &mut later).expect("committed");
+    assert!(b.moved(three) && !b.moved(b.hand[0]), "the card of mana value 3 is discarded at the commit");
 }
 
 /// A card of the library is hidden too, though nothing is chosen: it is moved at the commit.

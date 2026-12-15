@@ -332,6 +332,14 @@ pub struct PayRule {
     /// What X counts where it is its number, for the player as X is announced (`RequestKind::PayCosts::governs`): blight X's
     /// "-1/-1 counters". Empty where the announcement says it otherwise (X life, `x_paid_in_life`).
     pub governs: &'static str,
+    /// Where X, its number, measures what it takes ("Sacrifice X Squirrels", "Discard a card with mana value X", "Exile one or
+    /// more other artifacts you control with total mana value X"; `PayPart::measures_x`): the most X `eligible` could pay - the
+    /// objects it may take as X is announced, its `takes` less what the rules forbid it, whatever X is - or `None` where no X
+    /// could ("a card with mana value X" with no card). X is announced with the rest of an activation (CR 107.3a, 601.2b by way
+    /// of 602.2b), up to that (the core adds what the mana abilities could bring by the time it is paid), and an X that what
+    /// is there as it is paid can't pay is taken back (CR 734.1). `None` for a rule whose X is no measure of what it takes:
+    /// blight X puts as many counters as X is on the one creature it takes, X life is life.
+    pub most: Option<fn(&dyn Query, &Payment, &[ObjectId]) -> Option<u32>>,
 }
 
 impl PayRule {
@@ -347,7 +355,12 @@ impl PayRule {
         told: None,
         announces: None,
         governs: "",
+        most: None,
     };
+
+    /// `most` for a rule that takes as many objects as its number (`Does::counts`): as many as there are to take.
+    pub const COUNTS: Option<fn(&dyn Query, &Payment, &[ObjectId]) -> Option<u32>> =
+        Some(|_, _, eligible| Some(u32::try_from(eligible.len()).unwrap_or(u32::MAX)));
 }
 
 /// A part of a cost: a rule and its number.
@@ -388,6 +401,18 @@ impl PayPart {
     /// Whether it exiles cards of a single graveyard, any player's (`chosen::EXILE_FROM_A_GRAVEYARD`): Night Soil's.
     pub fn from_a_single_graveyard(&self) -> bool {
         std::ptr::eq(self.rule, &chosen::EXILE_FROM_A_GRAVEYARD)
+    }
+
+    /// Whether its number is X and X measures what it takes (`PayRule::most`): "Sacrifice X Squirrels", "Sacrifice a creature with
+    /// mana value X". An activation announces that X with its cost (CR 107.3a, 601.2b by way of 602.2b), up to what could pay it.
+    pub const fn measures_x(&self) -> bool {
+        self.x && self.rule.most.is_some()
+    }
+
+    /// How many objects it takes, where it takes objects chosen, as its cost is written: its number, or one where that number is an
+    /// X yet to be announced that measures the one object it takes ("a card with mana value X") rather than counting them.
+    fn cards(&self) -> u32 {
+        if self.x && !self.rule.does.counts { 1 } else { self.n }
     }
 
     /// Whether it adds its number to another of its kind (`Does::adds`): it says nothing of what it takes, and its number is no X.
@@ -598,6 +623,18 @@ impl PayParts {
         kept
     }
 
+    /// Whether one of them has X as its number and X measures what it takes (`PayPart::measures_x`).
+    pub const fn measures_x(&self) -> bool {
+        let mut i = 0;
+        while i < PayParts::MOST {
+            if let Some(part) = &self.parts[i] && part.measures_x() {
+                return true;
+            }
+            i += 1;
+        }
+        false
+    }
+
     /// The parts with X put in.
     pub fn at_x(mut self, x: u32) -> PayParts {
         for part in self.parts.iter_mut().flatten().filter(|p| p.x) {
@@ -762,9 +799,10 @@ impl PayParts {
     }
 
     /// How many cards they discard, chosen or at random: "Discard two cards", "Discard a card at random" (CR 701.9). Not the
-    /// whole hand (`discards_hand`), nor the source ("Discard this card").
+    /// whole hand (`discards_hand`), nor the source ("Discard this card"). "Discard a card with mana value X" discards one
+    /// (`PayPart::cards`).
     pub fn discards(&self) -> u32 {
-        self.iter().filter(|p| p.rule.does.discards() && matches!(p.rule.does.what, What::Chosen | What::Random)).map(|p| p.n).sum()
+        self.iter().filter(|p| p.rule.does.discards() && matches!(p.rule.does.what, What::Chosen | What::Random)).map(|p| p.cards()).sum()
     }
 
     /// How many objects they take from `from` into `to`, not what they are given (`Does::moves`): the cards exiled from a
@@ -785,7 +823,7 @@ impl PayParts {
 
     /// How many cards they discard that their payer chooses: "Discard two cards", not "Discard a card at random".
     pub fn chosen_discards(&self) -> u32 {
-        self.iter().filter(|p| p.rule.does.discards() && p.rule.does.what == What::Chosen).map(|p| p.n).sum()
+        self.iter().filter(|p| p.rule.does.discards() && p.rule.does.what == What::Chosen).map(|p| p.cards()).sum()
     }
 
     /// Whether one of them discards the hand: "Discard your hand" (CR 701.9).

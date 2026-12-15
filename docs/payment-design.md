@@ -546,7 +546,22 @@ tests can be written in parallel beforehand.
      of X announces X (CR 601.2b), as the part's `PayRule::governs` words it, with no bound of the part's own. Soul
      Immolation's "X can't be greater than the greatest toughness among creatures you control" is its `x_rule` (`XRule::AtMost`),
      no longer the core's (`blight_x_most`). `VariableCost::BlightX`, `SpellPayment::Blight`, `CostPart::Blight`,
-     `choose_blight`, `pay_blight` and `blight_candidates` are gone. Left for 4c: measured costs (`VariableCost::Measured`).
+     `choose_blight`, `pay_blight` and `blight_candidates` are gone. **Measured costs built (2026-12-15):** a part whose X
+     measures what it takes (`PayPart::measures_x`) is a rule with `most`, the most its X could be (CR 107.3a): "Sacrifice X
+     Squirrels" and "Exile X artifact cards from your graveyard" are `chosen::SACRIFICE` and `chosen::EXILE_FROM_GRAVEYARD` with
+     X as their number, a count (`PayRule::COUNTS`); "a creature with mana value X", "a card with mana value X" and "one or more
+     artifacts with total mana value X" are `cantrip_mechanics::mana_value_x`'s `SACRIFICE`, `DISCARD` and `EXILE_TOTAL`, the
+     mana value a selection part of the question (`select::mana_value_exactly`, `total_mana_value_at_most`), the total checked
+     as it is paid. `measured(rule, filter)` gives them. An activation announces X up to `most` of what the rule may take less
+     what the bans forbid (`parts::measured_most_now`), more by what the mana abilities could bring where the total may include
+     mana (`parts::measured_most`: permanents by then, cards a count takes from the graveyard); the offer's guess calls one
+     payable where some X is. The executor lists them last (`Steps::Measured`), where the measured step was, and pays and
+     records them as any part (`CostPart::Part`); a discard waits for the commit as any discard does (RX-9). A part of X that
+     takes one object counts one where a cost's discards are counted (`PayPart::cards`). `VariableCost::Measured`,
+     `MeasuredCost`, `CostTake`, `CostMeasure`, `measured_candidates`, `choose_measured`, `measured_label` and their readers are
+     gone. What the AI observes moved in their questions alone, compared over the five cards' scenarios: a total's question
+     carries its tally (`Ask::total`, Fabrication Foundry), and a graveyard's shows the whole graveyard with the eligible
+     cards among it, as every graveyard part's does (Winter, Cursed Rider); no event or receipt moved in the window.
    - d. What pays for mana or lowers the total: convoke's family, delve, emerge's family.
 
 **5. One list of ways** (`cast/ways.rs`, its readers). Any time after 1, beside 2-4: they meet

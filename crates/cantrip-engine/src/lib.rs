@@ -636,28 +636,29 @@ mod tests {
     /// The ways of an activated ability's cost that names a choice (`ActivatedDef::cost_choice`) are chosen as it is
     /// announced (CR 601.2b by way of 602.2b), and a way's mana joins the total then (CR 601.2f) - but no way announces an X:
     /// whether the activation could be paid is judged with X at its least for the ability's own {X} only, and a way's
-    /// X life or measured X is not asked for. None carries an {X}, "pay X life" or a measured cost until a printed card needs
-    /// one and the core judges it.
+    /// X life or measured X is not asked for. None carries an {X} or a part of X ("pay X life", a measured cost) until a printed
+    /// card needs one and the core judges it.
     #[test]
     fn a_way_of_paying_an_ability_cost_announces_no_x() {
         for def in &cards().cards {
             for ability in def.abilities.iter().chain(def.delayed.iter()) {
                 if let AbilityDef::Activated(a) = ability {
                     for way in a.cost_choice {
-                        assert!(way.cost.mana.x == 0 && !way.cost.pays_x_life() && !matches!(way.cost.variable, Some(VariableCost::Measured(_))), "{}: a way of paying an ability's cost carries an X", def.name);
+                        assert!(way.cost.mana.x == 0 && !way.cost.parts.has_x(), "{}: a way of paying an ability's cost carries an X", def.name);
                     }
                 }
             }
         }
     }
 
-    /// A measured cost (`VariableCost::Measured`: "Exile X creature cards from your graveyard", "Sacrifice a creature with mana
-    /// value X") is announced with an activated ability's own cost (CR 107.3a, 601.2b by way of 602.2b), and "collect evidence
-    /// X", as any part with X as its number (`PayParts::one_x`), is chosen only as a resolving payment is paid (CR 107.3f). A
-    /// spell's additional or optional cost does not announce a measured X, and no cost a card states carries such a part: none
-    /// does until a printed card needs one and the core judges it.
+    /// A measured cost (`measured`, a part whose X measures what it takes, `PayPart::measures_x`: "Exile X creature cards from
+    /// your graveyard", "Sacrifice a creature with mana value X") is announced with an activated ability's own cost (CR 107.3a,
+    /// 601.2b by way of 602.2b), up to what could pay it (`PayRule::most`), and "collect evidence X", as any other part with X as
+    /// its number (`PayParts::one_x`), is chosen only as a resolving payment is paid (CR 107.3f). A spell's additional or
+    /// optional cost does not announce a measured X - `cast` announces a part's X with no bound of its own - and no cost a card
+    /// states carries such a part: none does until a printed card needs one and the core judges it.
     ///
-    /// The one part of X an activated ability's cost has is a "−X" loyalty cost (`pay::source::LOYALTY_DOWN` with X as its
+    /// A measured cost is one part of X an activated ability's cost has. Another is a "−X" loyalty cost (`pay::source::LOYALTY_DOWN` with X as its
     /// number, `loyalty_minus_x`): its X is in the activation cost, so it is announced as the ability is activated, before
     /// the targets that are chosen after it, up to the loyalty counters there are (CR 107.3a, 601.2b-c by way of 602.2b, 606.4,
     /// 606.6, 118.3) - `activate.rs` announces it where the cost's `loyalty()` is `LOYALTY_MINUS_X` - and the part is paid
@@ -669,7 +670,7 @@ mod tests {
     /// is a spell's additional cost (Soul Immolation), its X announced with the spell's (CR 601.2b) and paid at it.
     #[test]
     fn a_measured_cost_is_only_an_activation_cost_and_a_part_of_x_only_a_resolution_payment() {
-        let measured = |c: &Cost| matches!(c.variable, Some(VariableCost::Measured(_)));
+        let measured = |c: &Cost| c.parts.measures_x();
         let x_life = |p: cantrip_api::pay::PayPart| p.rule.does.draws == Some(cantrip_api::pay::Draws::Life);
         let x_blight = |p: cantrip_api::pay::PayPart| std::ptr::eq(p.rule, &cantrip_api::pay::chosen::BLIGHT);
         for def in &cards().cards {
@@ -679,9 +680,9 @@ mod tests {
             }
             for ability in def.abilities.iter().chain(def.delayed.iter()) {
                 if let AbilityDef::Activated(a) = ability {
-                    // A "−X" loyalty cost, the one the activation announces X for, and "Pay X life".
+                    // A measured cost, a "−X" loyalty cost, the ones the activation announces X for, and "Pay X life".
                     let announced = a.cost.loyalty() == Some(LOYALTY_MINUS_X);
-                    assert!(a.cost.parts.iter().all(|p| !p.x || p.rule.does.loyalty && announced || x_life(p)), "{}: an activated ability's cost has a part of X that is no loyalty cost or X life", def.name);
+                    assert!(a.cost.parts.iter().all(|p| !p.x || p.measures_x() || p.rule.does.loyalty && announced || x_life(p)), "{}: an activated ability's cost has a part of X that is no measured cost, loyalty cost or X life", def.name);
                 }
             }
         }

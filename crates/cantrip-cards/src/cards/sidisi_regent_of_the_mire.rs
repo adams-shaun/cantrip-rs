@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::{effects, targets::{self, filters}};
+use cantrip_mechanics::{effects, mana_value_x, targets::{self, filters}};
 use cantrip_oracle as oracle;
 
 /// "Target creature card with mana value X plus 1 from your graveyard" (CR 107.3a, 202.3, 115.1): X is the mana value of the creature
@@ -14,7 +14,7 @@ fn creature_card_in_your_graveyard_with_mana_value_x_plus_1(q: &dyn Query, asker
 
 pub static CARD: CardDef = CardDef {
     abilities: &[ability(
-        cost("{T}").and(measured(CostTake::Sacrifice, CostMeasure::ManaValue, filters::another_creature)),
+        cost("{T}").and(measured(&mana_value_x::SACRIFICE, filters::another_creature)),
         effects::return_first_target_to_battlefield,
         "{T}, Sacrifice a creature you control with mana value X other than Sidisi: Return target creature card with mana value X plus 1 from your graveyard to the battlefield. Activate only as a sorcery.",
     )

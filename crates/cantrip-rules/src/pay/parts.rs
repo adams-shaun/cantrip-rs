@@ -6,8 +6,8 @@ use cantrip_api::pay;
 use crate::{Cx, ops, R, Stop};
 use crate::cast::cost::{change_any, cost_change_sources};
 use crate::layers::live;
-use crate::pay::bans::{may_pay_life, may_sacrifice_for};
-use crate::pay::offer::{cards_represented, mana_feed};
+use crate::pay::bans::{self, may_pay_life, may_sacrifice_for};
+use crate::pay::offer::{cards_represented, mana_feed, most_by_then, permanents_at_most};
 
 /// The atomic cost components, in declaration order.
 pub(crate) fn atomic_costs<'a>(cost: &'a Cost, out: &mut Vec<&'a Cost>) {
@@ -308,94 +308,44 @@ pub(crate) fn variable_candidates(cx: &Cx, source: ObjectId, player: PlayerId, v
             cx.s().zone(Zone::hand(player)).iter().copied().filter(|&c| c != source && filter(cx, &asker, c)).collect()
         }
         VariableCost::TapX(filter) => tap_x_candidates(cx, source, player, filter, false, by),
-        VariableCost::Measured(measured) => measured_candidates(cx, source, player, measured, paid, by),
     }
 }
 
-/// The objects a measured cost may take (CR 601.2h): `player`'s permanents, or the other cards of their graveyard or of their
-/// hand, that pass its filter, a sacrifice a static ability forbids for `paid` none of them (CR 101.2, `may_sacrifice_for`).
-pub(crate) fn measured_candidates(cx: &Cx, source: ObjectId, player: PlayerId, measured: MeasuredCost, paid: Option<CostFor>, by: Option<Linked>) -> Vec<ObjectId> {
-    let asker = Asker { instance: None, source, controller: player, by, spell: false };
-    let filter = measured.filter;
-    let cards_of = |zone: Zone| -> Vec<ObjectId> { cx.s().zone(zone).iter().copied().filter(|&c| c != source && filter(cx, &asker, c)).collect() };
-    match measured.take {
-        CostTake::Sacrifice => cx.permanents_of(player).into_iter().filter(|&id| filter(cx, &asker, id) && may_sacrifice_for(cx, player, id, paid)).collect(),
-        CostTake::ExilePermanents => cx.permanents_of(player).into_iter().filter(|&id| filter(cx, &asker, id)).collect(),
-        CostTake::ExileFromGraveyard => cards_of(Zone::graveyard(player)),
-        CostTake::Discard => cards_of(Zone::hand(player)),
-    }
+/// The most X a part whose X measures what it takes (`PayPart::measures_x`) could be paid at as the board stands (`PayRule::most`,
+/// of what it may take whatever X is: its `takes` less what the rules forbid, `bans::takes`), or `None` where no X could pay it.
+pub(crate) fn measured_most_now(cx: &Cx, paid: Option<CostFor>, paying: &pay::Payment, rule: &pay::PayRule) -> Option<u32> {
+    let most = rule.most?;
+    let take = bans::takes(cx, paid, paying, rule);
+    most(cx, paying, take.rule.among.as_deref().unwrap_or(&take.from))
 }
 
-/// The mana values of `objects` (CR 202.3).
-pub(crate) fn mana_values(cx: &Cx, objects: &[ObjectId]) -> Vec<u32> {
-    objects.iter().map(|&id| cx.mana_value(id)).collect()
-}
-
-/// Whether objects with the mana values `values` could be taken to measure `x` (`CostMeasure`): that many of them; one of them
-/// of that value; one or more of them of that total.
-pub(super) fn measured_reaches(measure: CostMeasure, values: &[u32], x: u32) -> bool {
-    match measure {
-        CostMeasure::Count => values.len() >= x as usize,
-        CostMeasure::ManaValue => values.contains(&x),
-        CostMeasure::TotalManaValue => {
-            if x == 0 {
-                return values.contains(&0);
-            }
-            // Which totals up to x some of them make.
-            let mut makes = vec![false; x as usize + 1];
-            makes[0] = true;
-            for &v in values.iter().filter(|&&v| v > 0 && v <= x) {
-                for total in (v as usize..=x as usize).rev() {
-                    makes[total] |= makes[total - v as usize];
-                }
-            }
-            makes[x as usize]
-        }
+/// The most X a part whose X measures what it takes may be announced as (CR 107.3a, 601.2b by way of 602.2b): what it could take
+/// now measures (`measured_most_now`), 0 where nothing could pay it (any X is then an announcement taken back, CR 734.1). X is
+/// announced before the mana abilities of CR 601.2g are activated and what pays it is chosen after them (CR 601.2h), so where the
+/// total may include mana (`payment`: the activation cost has some, or a cost change may add it, CR 601.2f) it is more by what
+/// they could bring: of permanents, what there could be by then (`most_by_then`: as many as there could be for a count, any
+/// mana value for a measure of them, which those abilities may change); of the cards of a graveyard a count takes, those they
+/// could put there (`ManaFeed::graveyard`: Lotus Petal sacrificed for mana is an artifact card Winter, Cursed Rider's cost may
+/// exile), any card of the payer's outside their library where one may do anything. A count of cards, which every seat may
+/// know; an upper bound, the payment refusing an X the cards then there can't pay. Cards in a hand are read as they stand: no
+/// mana ability activated then returns one (Grinning Ignus's only as a sorcery).
+pub(crate) fn measured_most(cx: &Cx, paid: Option<CostFor>, paying: &pay::Payment, part: &pay::PayPart, payment: bool) -> u32 {
+    let now = measured_most_now(cx, paid, paying, part.rule).unwrap_or(0);
+    if !payment {
+        return now;
     }
-}
-
-/// The words for a measured cost at X = `x`, as the order its payment is asked in names it.
-pub(super) fn measured_label(measured: MeasuredCost, x: u32) -> String {
-    let (verb, things) = match measured.take {
-        CostTake::Sacrifice => ("Sacrifice", "permanent"),
-        CostTake::ExilePermanents => ("Exile", "permanent"),
-        CostTake::ExileFromGraveyard => ("Exile", "card"),
-        CostTake::Discard => ("Discard", "card"),
-    };
-    match measured.measure {
-        CostMeasure::Count => format!("{verb} {x} {things}{}", if x == 1 { "" } else { "s" }),
-        CostMeasure::ManaValue => format!("{verb} a {things} with mana value {x}"),
-        CostMeasure::TotalManaValue => format!("{verb} {things}s with total mana value {x}"),
+    let does = part.rule.does;
+    let player = paying.payer();
+    if does.from.meets(pay::Zones::BATTLEFIELD) {
+        return most_by_then(cx, player, now, if does.counts { permanents_at_most(cx) } else { i32::MAX as u32 });
     }
-}
-
-/// The most X a measured cost may be announced as (CR 601.2b): the most its candidates could measure, and 0 for a measure with
-/// no candidate to come to more (a mana value is none of theirs, CR 734.1: that is an announcement taken back).
-pub(crate) fn measured_most(measure: CostMeasure, values: &[u32]) -> u32 {
-    match measure {
-        CostMeasure::Count => count_u32(values.len()),
-        CostMeasure::ManaValue => values.iter().copied().max().unwrap_or(0),
-        CostMeasure::TotalManaValue => values.iter().sum(),
+    if does.counts && does.from == pay::Zones::GRAVEYARD {
+        let feed = mana_feed(cx, player);
+        // An ability whose effect may do anything may put there any card of its controller's outside their library (which a
+        // mana ability never moves a card from, CR 605.1a) and graveyard.
+        return now + if feed.opaque { graveyard_reach(cx, player) } else { feed.graveyard };
     }
-}
-
-/// The most X a measured cost may be announced as (CR 601.2b by way of 602.2b), `most` being what its candidates measure
-/// now. X is announced before the mana abilities of CR 601.2g are activated and the cards are chosen after them (CR 601.2h),
-/// so "Exile X [cards] from your graveyard" may take a card one of those abilities puts there - Lotus Petal sacrificed for
-/// mana is an artifact card Winter, Cursed Rider's cost may exile: for it, the most is more by the cards they could put
-/// there (`ManaFeed::graveyard`, what the offer's allowance `graveyard_may_grow` reads), where the total may include mana -
-/// the activation cost has some (`mana`), or a cost change may add it (CR 601.2f). A count of cards, which every seat may
-/// know; an upper bound, as the allowance is: an X the cards then chosen can't pay is taken back whole (`choose_measured`,
-/// CR 734.1). Of permanents, `most` is already what there could be by then (`most_by_then`). Cards in a hand are read as they
-/// stand: no mana ability activated then returns one (Grinning Ignus's only as a sorcery).
-pub(crate) fn measured_most_fed(cx: &Cx, player: PlayerId, measured: MeasuredCost, most: u32, mana: bool) -> u32 {
-    if measured.take != CostTake::ExileFromGraveyard || measured.measure != CostMeasure::Count || !mana && cost_change_sources(cx).is_empty() {
-        return most;
-    }
-    let feed = mana_feed(cx, player);
-    // An ability whose effect may do anything may put there any card of its controller's outside their library (which a
-    // mana ability never moves a card from, CR 605.1a) and graveyard.
-    most + if feed.opaque { graveyard_reach(cx, player) } else { feed.graveyard }
+    now
 }
 
 /// How many cards `player` owns outside their library and graveyard (`cards_represented`): what a mana ability whose effect
@@ -403,15 +353,6 @@ pub(crate) fn measured_most_fed(cx: &Cx, player: PlayerId, measured: MeasuredCos
 fn graveyard_reach(cx: &Cx, player: PlayerId) -> u32 {
     let zones = [Zone::hand(player), Zone::exile(player), Zone::BATTLEFIELD, Zone::PHASED_OUT, Zone::STACK, Zone::COMMAND];
     zones.iter().flat_map(|&zone| cx.s().zone(zone).iter().copied()).map(|id| cards_represented(cx, player, id)).sum()
-}
-
-/// Whether some X could pay a measured cost: X may be 0 for a count (CR 107.3a), but a mana value or a total of X needs an
-/// object to take.
-fn measured_payable(measure: CostMeasure, values: &[u32]) -> bool {
-    match measure {
-        CostMeasure::Count => true,
-        CostMeasure::ManaValue | CostMeasure::TotalManaValue => !values.is_empty(),
-    }
 }
 
 /// The permanents "Tap X untapped [permanents] you control" may tap (CR 118.3): those of `player`'s that pass the filter
@@ -456,7 +397,6 @@ pub(super) fn variable_payable(cx: &Cx, source: ObjectId, player: PlayerId, vari
             let asker = Asker { instance: None, source, controller: player, by, spell: false };
             (spec.valid)(cx, &asker, &variable_candidates(cx, source, player, variable, paid, by))
         }
-        VariableCost::Measured(measured) => measured_payable(measured.measure, &mana_values(cx, &variable_candidates(cx, source, player, variable, paid, None))),
     }
 }
 
@@ -490,65 +430,15 @@ pub(super) fn choose_variable_by(cx: &mut Cx, player: PlayerId, source: ObjectId
         }
         return Ok((Vec::new(), Vec::new(), Discarding { paying: cards.clone(), cards }));
     }
-    if let VariableCost::Measured(measured) = variable {
-        let chosen = choose_measured(cx, player, source, measured, candidates, x)?;
-        return Ok(match measured.take {
-            CostTake::Sacrifice => (chosen, Vec::new(), Discarding::default()),
-            CostTake::ExilePermanents | CostTake::ExileFromGraveyard => (Vec::new(), chosen, Discarding::default()),
-            // Each card pays an instruction that names a characteristic of it, its mana value (CR 701.9c).
-            CostTake::Discard => (Vec::new(), Vec::new(), Discarding { paying: chosen.clone(), cards: chosen }),
-        });
-    }
     let (sacrifices, exiles) = choose_variable_permanents(cx, player, source, variable, candidates, x)?;
     Ok((sacrifices, exiles, Discarding::default()))
-}
-
-/// What a measured cost takes at X = `x`, chosen as the cost is paid (CR 601.2h) from `candidates`. The measure is read then,
-/// after the mana abilities of CR 601.2g that may have changed what the candidates are worth: X announced that they can no
-/// longer make is taken back (CR 734.1). A discard is chosen from the hand shown whole, the cards that may pay it eligible.
-fn choose_measured(cx: &mut Cx, player: PlayerId, source: ObjectId, measured: MeasuredCost, candidates: Vec<ObjectId>, x: u32) -> R<Vec<ObjectId>> {
-    if !measured_reaches(measured.measure, &mana_values(cx, &candidates), x) {
-        return Err(Stop::Cancel);
-    }
-    let purpose = match measured.take {
-        CostTake::Sacrifice => Purpose::SacrificeCost,
-        CostTake::ExilePermanents | CostTake::ExileFromGraveyard => Purpose::ExileToPay,
-        CostTake::Discard => Purpose::Discard,
-    };
-    let ask = |cx: &mut Cx, eligible: Vec<ObjectId>, count: usize, up_to: bool| -> R<Vec<ObjectId>> {
-        let shown = if measured.take == CostTake::Discard { cx.s().zone(Zone::hand(player)).to_vec() } else { eligible.clone() };
-        let ask = RequestKind::choose_cards(source, purpose, shown, eligible, count_u32(count), up_to, "");
-        match cx.ask_core(player, ask, true)? {
-            Answer::Cards(cards) => Ok(cards),
-            _ => Err(Stop::Cancel),
-        }
-    };
-    Ok(match measured.measure {
-        CostMeasure::Count if x == 0 => Vec::new(),
-        CostMeasure::Count => ask(cx, candidates, x as usize, false)?,
-        CostMeasure::ManaValue => {
-            let eligible: Vec<ObjectId> = candidates.into_iter().filter(|&id| cx.mana_value(id) == x).collect();
-            ask(cx, eligible, 1, false)?
-        }
-        CostMeasure::TotalManaValue => {
-            let count = candidates.len();
-            let chosen = ask(cx, candidates, count, true)?;
-            let total: u64 = chosen.iter().map(|&id| u64::from(cx.mana_value(id))).sum();
-            // A choice that doesn't come to X does not pay: the announcement is rewound.
-            if total != u64::from(x) || chosen.is_empty() {
-                return Err(Stop::Cancel);
-            }
-            chosen
-        }
-    })
 }
 
 /// `choose_variable`'s sacrifices and exiles.
 fn choose_variable_permanents(cx: &mut Cx, player: PlayerId, source: ObjectId, variable: VariableCost, candidates: Vec<ObjectId>, x: u32) -> R<(Vec<ObjectId>, Vec<ObjectId>)> {
     match variable {
-        // A tap X cost is a tap cost by the time anything is chosen (`activate`). A discard and a measured cost are chosen by
-        // `choose_variable_by` and `choose_measured`.
-        VariableCost::DiscardOneOrMore(_) | VariableCost::RemoveAnyNumberOfCounters(_) | VariableCost::TapX(_) | VariableCost::Measured(_) => Ok((Vec::new(), Vec::new())),
+        // A tap X cost is a tap cost by the time anything is chosen (`activate`). A discard is chosen by `choose_variable_by`.
+        VariableCost::DiscardOneOrMore(_) | VariableCost::RemoveAnyNumberOfCounters(_) | VariableCost::TapX(_) => Ok((Vec::new(), Vec::new())),
         VariableCost::SacrificeX(_) | VariableCost::SacrificeAnyNumber { .. } => {
             if x == 0 {
                 return Ok((Vec::new(), Vec::new()));

@@ -43,12 +43,15 @@ fn pay_with(g: &mut dyn crate::Game, p: &Payment, how: PermanentAction, chosen: 
 }
 
 /// "Sacrifice N [permanents]" (CR 701.21a): that many the payer controls that pass the filter. None a ban forbids, nor one a
-/// resolving spell can't cause them to sacrifice (the core's, from `does`).
+/// resolving spell can't cause them to sacrifice (the core's, from `does`). "Sacrifice X Squirrels" is it with X as its number
+/// (`measured`, Chatterfang), X announced with the activation up to the permanents there are to sacrifice (`most`).
 pub static SACRIFICE: PayRule = PayRule {
     does: Does::new(Act::Remove, Zones::BATTLEFIELD, Zones::GRAVEYARD).counting(),
     takes: |q, p| take(p, permanents(q, p), ""),
     pay: |g, p, chosen| Ok(pay_with(g, p, PermanentAction::Sacrifice, chosen)),
     words: |_, p| format!("Sacrifice {}", permanents_words(p.n)),
+    governs: "the number of permanents you sacrifice",
+    most: PayRule::COUNTS,
     ..PayRule::NOTHING
 };
 
@@ -204,12 +207,16 @@ pub static EXILE_FROM_HAND: PayRule = PayRule {
 };
 
 /// "Exile N [kind of] cards from your graveyard", other than the source (CR 118.3): escape's (CR 702.138a), squad's paid over
-/// and over (CR 702.157a), forage's three.
+/// and over (CR 702.157a), forage's three. "Exile X artifact cards from your graveyard" is it with X as its number (`measured`,
+/// Winter, Cursed Rider), X announced with the activation up to the cards there are to exile (`most`) and those the mana
+/// abilities could put there first.
 pub static EXILE_FROM_GRAVEYARD: PayRule = PayRule {
     does: Does::new(Act::Remove, Zones::GRAVEYARD, Zones::EXILE).counting().adding(),
     takes: |q, p| of_cards(q, p, p.graveyard(q)),
     pay: exile_them,
     words: |_, p| format!("Exile {} from graveyard", cards_words(p.n)),
+    governs: "the number of cards you exile",
+    most: PayRule::COUNTS,
     ..PayRule::NOTHING
 };
 

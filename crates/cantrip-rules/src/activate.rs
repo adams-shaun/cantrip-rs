@@ -19,7 +19,7 @@ use crate::pay::offer::{
     activating, imposed_takes, life_payable_fed, mana_feed, most_by_then, permanents_at_most, takes_a_permanent, variable_most,
 };
 use crate::pay::parts::{
-    granter_pays, mana_values, measured_candidates, measured_most, measured_most_fed, payable_life_for, source_counter_x_limit,
+    granter_pays, measured_most, payable_life_for, source_counter_x_limit,
     tap_x_candidates, variable_candidates,
 };
 use crate::pay::window::{mana_activation_window, ManaWindow};
@@ -580,20 +580,18 @@ fn activate_worded(
     } else { None };
     // Whether mana abilities may be activated before the cost is paid (CR 601.2g): its total may include mana.
     let payment = !mana.is_zero() || mana.x > 0 || !cost_change_sources(cx).is_empty();
-    // A cost sized by X (`VariableCost::TapX`, `Measured`): the most X may be announced as, what its candidates could pay by then.
+    // A cost sized by X (`VariableCost::TapX`, a part whose X measures what it takes, `PayPart::measures_x`): the most X may be
+    // announced as, what could pay it by then, and what X governs in the player's words.
     let sized = match whole.variable {
         Some(variable @ VariableCost::TapX(filter)) => {
             let there = |cx: &Cx| count_u32(tap_x_candidates(cx, source, player, filter, whole.taps(), by).len());
-            Some((variable, if payment { most_by_then(cx, player, there(cx), permanents_at_most(cx)) } else { there(cx) }))
+            Some((variable.governs(), if payment { most_by_then(cx, player, there(cx), permanents_at_most(cx)) } else { there(cx) }))
         }
-        Some(variable @ VariableCost::Measured(measured)) => {
-            let there = |cx: &Cx| measured_most(measured.measure, &mana_values(cx, &measured_candidates(cx, source, player, measured, paid, by)));
-            let permanents = matches!(measured.take, CostTake::Sacrifice | CostTake::ExilePermanents);
-            let untold = if measured.measure == CostMeasure::Count { permanents_at_most(cx) } else { i32::MAX as u32 };
-            let most = if payment && permanents { most_by_then(cx, player, there(cx), untold) } else { there(cx) };
-            Some((variable, measured_most_fed(cx, player, measured, most, !mana.is_zero() || mana.x > 0)))
-        }
-        _ => None,
+        _ => whole.parts.iter().filter(|part| part.measures_x()).fold(None, |sized, part| {
+            let asker = Asker::ability(source, player, instance, by);
+            let most = measured_most(cx, paid, &cantrip_api::pay::Payment::of(asker, None, &part, &[]).given_by(granter), &part, payment);
+            Some(sized.map_or((part.rule.governs, most), |(governs, other): (&'static str, u32)| (governs, other.min(most))))
+        }),
     };
     // An X the text defines is not announced (CR 107.3c): it is determined with the total cost, below.
     if mana.x > 0 && def.x_defined.is_none() {
@@ -648,9 +646,9 @@ fn activate_worded(
     // chosen as the cost is paid (CR 601.2h). A measured cost ("Exile X artifact cards from your graveyard", "Sacrifice a creature
     // with mana value X") announces X the same way and takes what measures it as the cost is paid, so the targets chosen
     // next read the X announced (CR 601.2c).
-    if let Some((variable, most)) = sized {
+    if let Some((governs, most)) = sized {
         if mana.x == 0 {
-            item.x = announce_x(cx, player, source, mana, None, None, u32::from(least_x(def.x_cant_be_zero)), most, false, 0, variable.governs())?;
+            item.x = announce_x(cx, player, source, mana, None, None, u32::from(least_x(def.x_cant_be_zero)), most, false, 0, governs)?;
         }
     }
     // CR 118.13a, 601.2b by way of 602.2b: how each symbol that can be paid in more than one way is paid is announced as the
