@@ -935,9 +935,9 @@ pub(crate) enum Untold {
     WorkedOut,
     /// For a cast its player has to make if able (`required`): what it makes is worked out, and where its cost is not told (a
     /// symbol its player may pay with life or with mana) it is counted as costing no mana. Paying changes the board, so where a
-    /// mana ability reads it or does something besides adding mana (`unsure::mana_abilities_read`), or could take a permanent
-    /// whose leaving gives something back (`unsure::may_free`), it may pay anything. So what is counted is never less than there
-    /// could be, and what it doesn't cover can't be paid.
+    /// mana ability does something besides adding mana (`unsure::mana_abilities_act`), the others' conditions are counted as met
+    /// and mana by a power that could change is not worked out. What a permanent's leaving could give back is not counted
+    /// (`unsure::may_free`): no board after a mana ability's activation is made.
     AtMost,
 }
 
@@ -1140,6 +1140,11 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
     // What the mana abilities counted take off the battlefield, for what its leaving may let be made (`unsure::may_free`): some of them another
     // permanent, or only themselves; and whether one could not be activated for want of what a permanent's leaving may bring.
     let mut takes = unsure::Taking::default();
+    // For a cast that must be made, where a mana ability does something besides adding mana as it is activated, what the others
+    // read may be otherwise by then: their conditions are counted as met, and mana by a power that could change is not worked
+    // out (`unsure::mana_abilities_act`), so what is counted is never less than there could be. No board after an activation
+    // is made.
+    let acting = work_out == Untold::AtMost && unsure::mana_abilities_act(cx, player);
     // Whether one of them takes cards of the hand; and whether one that could be activated or not takes any, or cards of a graveyard.
     let (mut hand_taken, mut card_takers) = (false, false);
     // Each part of the cost being judged that taps permanents (`Claim`): a gang that makes nothing and needs `p.count` of the
@@ -1208,7 +1213,9 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
                 && !condition(cx, &Asker { instance: Some(AbilityInstance {ability,acquisition:instance_nth(cx,id,&chars,index)}), source: id, controller: player, by, spell: false })
             {
                 takes.unmet = true;
-                continue;
+                if !acting {
+                    continue;
+                }
             }
             // The card being cast, or whose own ability is being activated, is none of those it could take.
             if from_hand && cards_of_hand(&cost) > hand_beside(cx, player, skip) {
@@ -1240,6 +1247,11 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             // Its mana of one color named: so many (`Adds::any`), the power of its source (`ManaCapability::CurrentPowerOneColor`), or by
             // the permanent it takes, which each of those says where that is all its cost is (`ByTaken::ManaValue`).
             let one_color = match def.mana_capability {
+                // A power the mana abilities activated first could raise is not worked out (`acting`).
+                Some(ManaCapability::CurrentPowerOneColor) if acting && unsure::may_change_by_then(cx, player) => {
+                    effect_untold = true;
+                    0
+                }
                 Some(ManaCapability::CurrentPowerOneColor) => chars.power.unwrap_or(0).max(0) as u32,
                 Some(ManaCapability::TakenManaValue(_)) => u32::from(matches!(Repeat::of(&cost, def), Some(Repeat::Take(..)))),
                 _ => u32::from(def.adds_any),
@@ -1785,14 +1797,10 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
         }
         available.more.get_or_insert_default().cards = cards;
     }
-    // For a cast that must be made, a no has to be certain (CR 608.2g): where a mana ability reads the board or does something
-    // besides adding mana, what the others could make once it was activated is not worked out, and left to the payment.
-    if work_out == Untold::AtMost && !available.unknown && unsure::mana_abilities_read(cx, player) {
-        available.unknown = true;
-    }
     // Where a mana ability could take a permanent whose leaving gives something back (`unsure::may_free`), what there is by
-    // then is not worked out (no board after an activation is made): anything may be payable.
-    if !available.unknown && (takes.any() || takes.discards) && unsure::may_free(cx, player, viewer, skip, &takes, work_out) {
+    // then is not worked out (no board after an activation is made): anything may be payable. Not for a cast that must be made
+    // (`Untold::AtMost`), whose X would then have no bound (`x_bound`): there it is the board as it stands.
+    if work_out != Untold::AtMost && !available.unknown && (takes.any() || takes.discards) && unsure::may_free(cx, player, viewer, skip, &takes, work_out) {
         available.unknown = true;
     }
     available

@@ -8,7 +8,7 @@
 
 use cantrip_api::*;
 use crate::Cx;
-use crate::activate::activated;
+use crate::activate::{activated, activations_left};
 use crate::cast::cost::{cost_additions_as, mana_activation_cost};
 use crate::layers;
 use crate::mana::available::{Alternative, Available, Untold};
@@ -299,8 +299,14 @@ impl Could {
         let (mut takes, mut gives) = (imposed_any(cx), false);
         for id in cx.permanents_of(player) {
             gives |= gives_others(cx, id);
-            for ability in cx.chars(id).abilities() {
+            let chars = cx.chars(id);
+            let tapped = cx.s().obj(id).tapped;
+            for (index, ability) in chars.abilities().enumerate() {
                 let Some(def) = activated(cx, ability).filter(|def| def.is_mana_ability()) else { continue };
+                // One that can't be activated again now changes nothing more (its {T} with its source tapped, its limit reached).
+                if def.cost.tap && tapped || activations_left(cx, id, &chars, index, def) == Some(0) {
+                    continue;
+                }
                 takes |= cards.mana_effect_sacrifices[ability.card.0 as usize] || activation_takes_a_permanent(def);
                 could.tap |= reads.taps && (def.cost.tap || def.cost.tap_permanents);
                 let made = could.makes(cx, ability, def);
@@ -371,15 +377,16 @@ pub(crate) fn may_free_while_paying(cx: &Cx, player: PlayerId) -> bool {
     may_free(cx, player, player, None, &Taking { outlet: true, unmet: some_unmet(cx, player), ..Default::default() }, Untold::Anything)
 }
 
-/// Whether some untapped mana ability of `player`'s reads the board or does something besides adding mana - a condition, an
-/// effect of its own, mana by a count - so that what the others make once it was activated may be more than they make now
-/// (CR 601.2g: Llanowar Wastes's damage, with The Last Ride's power for Fanatic of Rhonas's condition). For a cast that must
-/// be made, a no has to be certain (CR 608.2g): where this holds, what can be paid is left to the payment.
-pub(crate) fn mana_abilities_read(cx: &Cx, player: PlayerId) -> bool {
+/// Whether some untapped mana ability of `player`'s does something besides adding mana as it is activated - an effect of its
+/// own, or life paid - so that what the others read may be otherwise once it was (CR 601.2g: Llanowar Wastes's damage, with The
+/// Last Ride's power for Fanatic of Rhonas's condition). For a cast that must be made, a no has to be certain (CR 608.2g): where
+/// this holds, a condition of a mana ability is counted as though it were met, and mana by a power that could change is not
+/// worked out.
+pub(crate) fn mana_abilities_act(cx: &Cx, player: PlayerId) -> bool {
     cx.permanents_of(player).into_iter().any(|id| {
         let tapped = cx.s().obj(id).tapped;
         cx.chars(id).abilities().filter_map(|a| activated(cx, a)).any(|def| {
-            def.is_mana_ability() && !(def.cost.tap && tapped) && (def.condition.is_some() || def.mana.is_some() || def.mana_capability.is_some())
+            def.is_mana_ability() && !(def.cost.tap && tapped) && (def.mana.is_some() || def.cost.life > 0)
         })
     })
 }
