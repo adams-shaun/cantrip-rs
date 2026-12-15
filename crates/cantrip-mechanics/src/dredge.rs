@@ -16,9 +16,10 @@ fn applies<const N: u8>(q: &dyn Query, asker: &Asker, proposal: &Proposal) -> bo
 
 /// "... mill N cards and return this card from your graveyard to your hand": the mill first, then the card; a card a
 /// replacement effect kept from the graveyard is no longer this card there, and is not returned (CR 400.7).
-fn mill_and_return<const N: u8>(g: &mut dyn Game, asker: &Asker, _: &Proposal, _: &Proposal) {
+fn mill_and_return<const N: u8>(g: &mut dyn Game, asker: &Asker, _: &[Replaced]) -> Vec<Together> {
     g.mill(asker.controller, N as u32);
     g.return_to_hand(&[asker.source]);
+    Vec::new()
 }
 
 /// What the owner is asked as their draw would be replaced (CR 614.1a: "you may instead"), N cards to mill its amount.

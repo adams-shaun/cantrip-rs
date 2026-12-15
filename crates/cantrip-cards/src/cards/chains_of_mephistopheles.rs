@@ -15,10 +15,11 @@ fn a_player_would_draw(q: &dyn Query, _: &Asker, proposal: &Proposal) -> bool {
 /// doesn't discard a card this way, they mill a card." The player chooses the card (CR 701.9b). The card drawn meets every
 /// draw replacement effect but this one (CR 614.5): a second Chains makes them discard again (its ruling). With an empty
 /// hand nothing is discarded, and the mill replaces the draw, so nothing is drawn at all.
-fn discard_instead(g: &mut dyn Game, asker: &Asker, before: &Proposal, _: &Proposal) {
-    if let Proposal::Draw(d) = before {
+fn discard_instead(g: &mut dyn Game, asker: &Asker, replaced: &[Replaced]) -> Vec<Together> {
+    if let [Replaced { before: Proposal::Draw(d), .. }] = replaced {
         let _ = discard_then_draw_or_mill(g, d.player, asker.source);
     }
+    Vec::new()
 }
 
 fn discard_then_draw_or_mill(g: &mut dyn Game, player: PlayerId, source: ObjectId) -> Result<(), Suspend> {

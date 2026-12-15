@@ -8,11 +8,12 @@ fn dealt_to_it(_: &dyn Query, asker: &Asker, d: &DamageEvent) -> bool {
 }
 
 /// "... prevent that damage and put that many +1/+1 counters on him" (CR 615.5, 122.1): as many counters as the damage was,
-/// as the effects applied before it have left it (CR 616.1f). Damage that can't be prevented is still dealt, but the counters
-/// are still put on him (CR 615.12).
-fn put_that_many_counters(g: &mut dyn Game, asker: &Asker, before: &Proposal, _: &Proposal) {
-    let Proposal::Damage(d) = before else { return };
-    g.add_counters(asker.source, CounterKind::PlusOne, d.amount as i32);
+/// as the effects applied before it have left it (CR 616.1f) - all the damage dealt to him at one time, from however many
+/// sources, which the effect is applied to once (CR 615.13; Phantom Nomad's ruling). Damage that can't be prevented is still
+/// dealt, but the counters are still put on him (CR 615.12).
+fn put_that_many_counters(_: &mut dyn Game, asker: &Asker, damage: &[Replaced]) -> Vec<Together> {
+    let count = damage.iter().map(|r| if let Proposal::Damage(d) = r.before { d.amount } else { 0 }).sum();
+    vec![Together::PutCounters { on: asker.source, kind: CounterKind::PlusOne, count }]
 }
 
 pub static CARD: CardDef = CardDef {

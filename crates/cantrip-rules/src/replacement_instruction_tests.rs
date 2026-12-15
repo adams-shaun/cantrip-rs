@@ -22,10 +22,9 @@ fn cancel(_: &dyn Query, _: &Asker, _: ObjectId, p: &mut Proposal) {
         z.replaced = true;
     }
 }
-fn heal(g: &mut dyn cantrip_api::Game, _: &Asker, _: ObjectId, before: &Proposal, _: &Proposal) {
-    if let Proposal::ZoneChange(z) = before {
-        g.heal(z.object);
-    }
+fn heal(g: &mut dyn cantrip_api::Game, _: &Asker, affected: ObjectId, _: &[Replaced]) -> Vec<Together> {
+    g.heal(affected);
+    Vec::new()
 }
 fn damage_to_you(_: &dyn Query, a: &Asker, _: ObjectId, p: &Proposal) -> bool {
     matches!(p, Proposal::Damage(d) if d.target == Target::Player(a.controller) && d.amount > 0)
@@ -39,11 +38,9 @@ fn one_more_counter(_: &dyn Query, _: &Asker, _: ObjectId, p: &mut Proposal) {
         c.counts[CounterKind::PlusOne as usize] += 1;
     }
 }
-fn reflect(g: &mut dyn cantrip_api::Game, a: &Asker, _: ObjectId, before: &Proposal, _: &Proposal) {
-    if let Proposal::Damage(d) = before {
-        let to = g.controller(d.source);
-        g.damage(a.source, Target::Player(to), d.amount);
-    }
+fn reflect(g: &mut dyn cantrip_api::Game, a: &Asker, _: ObjectId, parts: &[Replaced]) -> Vec<Together> {
+    let damage = parts.iter().filter_map(|r| if let Proposal::Damage(d) = r.before { Some(d) } else { None });
+    damage.map(|d| Together::Damage { source: a.source, to: Target::Player(g.controller(d.source)), amount: d.amount }).collect()
 }
 static GRANTER: CardDef = CardDef {
     name: "Replacement boundary grant",
@@ -87,7 +84,7 @@ fn printed_damage(_: &dyn Query, _: &Asker, p: &Proposal) -> bool {
     matches!(p, Proposal::Damage(d) if d.target == Target::Player(YOU) && d.amount > 0)
 }
 fn printed_unchanged(_: &dyn Query, _: &Asker, _: &mut Proposal) {}
-fn two_effects(g: &mut dyn cantrip_api::Game, a: &Asker, _: &Proposal, _: &Proposal) {
+fn two_effects(g: &mut dyn cantrip_api::Game, a: &Asker, _: &[Replaced]) -> Vec<Together> {
     g.add_effect(
         a.source,
         a.source,
@@ -100,11 +97,13 @@ fn two_effects(g: &mut dyn cantrip_api::Game, a: &Asker, _: &Proposal, _: &Propo
         EffectKind::AddKeywords(Keywords::of(&[Keyword::Haste])),
         Duration::EndOfTurn,
     );
+    Vec::new()
 }
-fn grouped_effects(g: &mut dyn cantrip_api::Game, a: &Asker, b: &Proposal, p: &Proposal) {
-    cantrip_api::instruction(g, |g| two_effects(g, a, b, p));
+fn grouped_effects(g: &mut dyn cantrip_api::Game, a: &Asker, parts: &[Replaced]) -> Vec<Together> {
+    cantrip_api::instruction(g, |g| { two_effects(g, a, parts); });
+    Vec::new()
 }
-fn separated_effects(g: &mut dyn cantrip_api::Game, a: &Asker, _: &Proposal, _: &Proposal) {
+fn separated_effects(g: &mut dyn cantrip_api::Game, a: &Asker, _: &[Replaced]) -> Vec<Together> {
     g.add_effect(
         a.source,
         a.source,
@@ -118,10 +117,11 @@ fn separated_effects(g: &mut dyn cantrip_api::Game, a: &Asker, _: &Proposal, _: 
         EffectKind::AddKeywords(Keywords::of(&[Keyword::Haste])),
         Duration::EndOfTurn,
     );
+    Vec::new()
 }
-fn leading_boundary(g: &mut dyn cantrip_api::Game, a: &Asker, before: &Proposal, after: &Proposal) {
+fn leading_boundary(g: &mut dyn cantrip_api::Game, a: &Asker, parts: &[Replaced]) -> Vec<Together> {
     g.end_sentence();
-    separated_effects(g, a, before, after);
+    separated_effects(g, a, parts)
 }
 static LEADING_BOUNDARY: CardDef = CardDef {
     name: "Replacement beginning with an explicit boundary",

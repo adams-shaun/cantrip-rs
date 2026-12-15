@@ -59,11 +59,15 @@ fn any_player_may_sacrifice_two_lands_or_take_five(g: &mut dyn Game, item: &Stac
     let mut either = false;
     g.one_event(&mut |g| {
         let whole = sacrificing.iter().filter(|(player, two)| two.iter().all(|&land| g.can_sacrifice(*player, land)));
-        let sacrifices: Vec<(PlayerId, ObjectId)> = whole.flat_map(|(player, two)| two.iter().map(|&land| (*player, land))).collect();
-        let dealt: Vec<(ObjectId, Target, u32)> =
-            damaged.iter().filter(|&&player| g.state().in_game(player)).map(|&player| (item.object, Target::Player(player), 5)).collect();
-        g.together(Together { sacrifices: &sacrifices, damage: &dealt, ..Together::default() });
-        either = !dealt.is_empty() || sacrifices.iter().any(|&(_, land)| !g.is_on_battlefield(land));
+        let mut parts: Vec<Together> =
+            whole.flat_map(|(player, two)| two.iter().map(|&permanent| Together::Sacrifice { player: *player, permanent })).collect();
+        let dealt = damaged.iter().filter(|&&player| g.state().in_game(player));
+        parts.extend(dealt.map(|&player| Together::Damage { source: item.object, to: Target::Player(player), amount: 5 }));
+        g.together(&parts);
+        either = parts.iter().any(|part| match *part {
+            Together::Sacrifice { permanent, .. } => !g.is_on_battlefield(permanent),
+            _ => true,
+        });
     });
     if either {
         g.destroy(item.object);

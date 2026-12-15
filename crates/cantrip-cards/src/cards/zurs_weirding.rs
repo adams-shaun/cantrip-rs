@@ -49,13 +49,13 @@ fn if_player_would_draw_card_then_steps(
 fn if_player_would_draw_card_then(
     g: &mut dyn Game,
     asker: &Asker,
-    before: &Proposal,
-    _: &Proposal,
-) {
-    let Proposal::Draw(d) = before else { return };
+    replaced: &[Replaced],
+) -> Vec<Together> {
+    let [Replaced { before: Proposal::Draw(d), .. }] = replaced else { return Vec::new() };
     let subject = Target::Player(d.player);
     let data = [1u32, u32::MAX];
     let _ = if_player_would_draw_card_then_steps(g, asker, subject, data);
+    Vec::new()
 }
 
 static PAY_QUESTION: Question = Question::new(

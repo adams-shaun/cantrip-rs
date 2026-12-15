@@ -11,10 +11,14 @@ fn make_a_wolf(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 }
 
 /// "If a creature an opponent controls would die, exile it instead. When you do, ...": the exile is the replacement
-/// (CR 614.1a), and having done it, its controller gets the reflexive trigger (CR 603.12).
-fn exiled_this_way(g: &mut dyn Game, asker: &Asker, _: &Proposal, _: &Proposal) {
+/// (CR 614.1a), and having done it, its controller gets the reflexive trigger (CR 603.12), one for each creature: each would
+/// die on its own ("a creature").
+fn exiled_this_way(g: &mut dyn Game, asker: &Asker, exiled: &[Replaced]) -> Vec<Together> {
     let me = g.card_id(&CARD);
-    g.reflexive_trigger(asker.source, asker.controller, AbilityRef::delayed(me, 0), Target::None);
+    for _ in exiled {
+        g.reflexive_trigger(asker.source, asker.controller, AbilityRef::delayed(me, 0), Target::None);
+    }
+    Vec::new()
 }
 
 pub static CARD: CardDef = CardDef {

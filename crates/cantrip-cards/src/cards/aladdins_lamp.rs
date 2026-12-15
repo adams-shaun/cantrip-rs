@@ -26,9 +26,10 @@ fn look_and_draw(g: &mut dyn Game, asker: &Asker, x: u32) -> Result<(), Suspend>
 }
 
 /// The X this effect fixed as its ability resolved (`Query::replacement_value`), not another activation's.
-fn then(g: &mut dyn Game, asker: &Asker, _: ObjectId, _: &Proposal, _: &Proposal) {
+fn then(g: &mut dyn Game, asker: &Asker, _: ObjectId, _: &[Replaced]) -> Vec<Together> {
     let x = g.replacement_value();
     let _ = look_and_draw(g, asker, x);
+    Vec::new()
 }
 
 /// "{X}, {T}: The next time you would draw a card this turn" captures this activation's X (CR 107.3a, 611.2d), lasting this turn (CR 611.2a).

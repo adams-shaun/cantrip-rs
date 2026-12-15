@@ -15,10 +15,11 @@ fn leave_it_unpaid(_: &dyn Query, _: &Asker, proposal: &mut Proposal) {
     if let Proposal::LifeChange(l) = proposal { l.amount = 0; }
 }
 /// What the replacement does in place of the payment: a gain of 1, so the tests see it applied.
-fn gain_one(g: &mut dyn Game, asker: &Asker, before: &Proposal, after: &Proposal) {
+fn gain_one(_: &mut dyn Game, asker: &Asker, parts: &[Replaced]) -> Vec<Together> {
+    let [Replaced { before, after }] = parts else { panic!("one payment") };
     assert!(matches!(before, Proposal::LifeChange(l) if l.paid && l.amount < 0), "it is told the payment as proposed");
     assert!(matches!(after, Proposal::LifeChange(l) if l.paid && l.amount == 0), "and as it left it, still a payment");
-    g.gain_life(asker.controller, 1);
+    vec![Together::Life { player: asker.controller, amount: 1 }]
 }
 static PAYMENT_REPLACER: CardDef = CardDef {
     name: "Pay life replacer", types: TypeSet::of(&[CardType::Enchantment]),

@@ -1,0 +1,32 @@
+# The Mindskinner attacks Bot2, who casts Fog. Both effects would prevent all 10 damage, and The Mindskinner's has each opponent mill
+# besides (CR 615.5), so Bot2, who would be dealt it, chooses which applies first (CR 616.1): Fog, which leaves The Mindskinner's no
+# damage to prevent. On Bot1's next turn there is no Fog, and Bot2 mills ten.
+[Bot1 Deck]
+The Mindskinner
+Black Lotus
+Island x20
+[Bot2 Deck]
+Mox Emerald
+Fog
+Island x40
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.The Mindskinner.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Emerald.Cast
+[T3 Bot1.Attackers]
+Bot1.Attack(The Mindskinner)
+Bot1.Pass
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Fog.Cast
+Bot2.Replace(Fog)
+[T3 Bot1.Main2]
+? Bot2.Graveyard = Fog
+? Prevented = 10 The Mindskinner > Bot2 by Fog
+[T5 Bot1.Attackers]
+Bot1.Attack(The Mindskinner)
+[T5 Bot1.Main2]
+[Expect]
+Bot2.Life = 20
+Bot2.Graveyard.Count = 11

@@ -33,7 +33,7 @@ fn discard_then_discard_it_again(g: &mut dyn Rules, item: &StackItem) -> Result<
     g.end_sentence();
     g.discard_together(&[card]);
     g.end_sentence();
-    g.together(Together { discards: &[card], ..Together::default() });
+    g.together(&[Together::Discard { card }]);
     Ok(())
 }
 

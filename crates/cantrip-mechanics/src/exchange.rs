@@ -16,7 +16,7 @@ pub fn life_totals(g: &mut dyn Game, a: PlayerId, b: PlayerId) -> u32 {
     let difference = (before_a - before_b).abs();
     // One simultaneous change of both life totals (CR 701.12c, 101.4): replaced in APNAP order before either changes, and
     // announced together.
-    g.together(Together { life: &[(loser, -difference), (gainer, difference)], ..Together::default() });
+    g.together(&[Together::Life { player: loser, amount: -difference }, Together::Life { player: gainer, amount: difference }]);
     (before_a - g.state().player(a).life).max(0).unsigned_abs()
 }
 

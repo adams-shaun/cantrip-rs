@@ -1,0 +1,58 @@
+# Two Kalitases under Mirror Gallery (no legend rule), and Pyroclasm destroys two Grizzly Bears in one event. Bot2, who controls
+# them, has one Kalitas exile the first and the other the second (CR 616.1): two effects, but one modified event (CR 614.6), so both
+# Zombies are created at once and Peregrin Took's "if one or more tokens would be created under your control" adds one Food.
+[Bot1 Deck]
+Black Lotus x3
+Mox Jet
+Mirror Gallery
+Kalitas, Traitor of Ghet
+Kalitas, Traitor of Ghet
+Black Lotus
+Black Lotus
+Peregrin Took
+Black Lotus
+Pyroclasm
+Island x20
+[Bot2 Deck]
+Black Lotus x2
+Grizzly Bears
+Grizzly Bears
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot1.Hand.Mirror Gallery.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Kalitas, Traitor of Ghet#1.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus#1.Activate(Color: Green)
+Bot2.Hand.Grizzly Bears#1.Cast
+Bot2.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Grizzly Bears.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Kalitas, Traitor of Ghet.Cast
+[T7 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Peregrin Took.Cast
+[T11 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Pyroclasm.Cast
+Bot2.Replace(1)
+Bot2.Replace(2)
+[T11 Bot1.Main2]
+[Expect]
+Exile = Grizzly Bears; Grizzly Bears
+Bot1.Battlefield = Food Token; Kalitas, Traitor of Ghet; Kalitas, Traitor of Ghet; Mirror Gallery; Mox Jet; Peregrin Took; Zombie Token; Zombie Token

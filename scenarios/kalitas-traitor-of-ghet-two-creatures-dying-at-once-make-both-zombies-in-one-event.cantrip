@@ -1,0 +1,53 @@
+# Pyroclasm destroys two Grizzly Bears in one event, which Kalitas replaces whole (CR 614.6): both are exiled and "you'll get that
+# many Zombies" (the ruling), created together, so Mister Fantastic's "whenever one or more tokens you control enter" triggers once
+# (CR 603.2c).
+[Bot1 Deck]
+Black Lotus x3
+Mox Jet
+Mox Sapphire
+Mox Ruby
+Kalitas, Traitor of Ghet
+Mister Fantastic, Reed Richards
+Pyroclasm
+Island x20
+[Bot2 Deck]
+Black Lotus x2
+Grizzly Bears
+Grizzly Bears
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Kalitas, Traitor of Ghet.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus#1.Activate(Color: Green)
+Bot2.Hand.Grizzly Bears#1.Cast
+Bot2.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Grizzly Bears.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.Mister Fantastic, Reed Richards.Cast
+[T5 Bot1.Main1]
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Pyroclasm.Cast
+Bot1.Pass
+Bot2.Pass
+? Exile = Grizzly Bears; Grizzly Bears
+? Bot1.Battlefield.Zombie Token#2.Power = 2
+Bot1.Pass
+? Stack.Count = 1
+Bot2.Pass
+Bot1.Accept
+[T5 Bot1.Main2]
+[Expect]
+Bot1.Hand.Count = 1

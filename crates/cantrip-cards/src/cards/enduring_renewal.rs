@@ -20,8 +20,8 @@ fn if_would_draw_card_reveal_apply(_: &dyn Query, _: &Asker, proposal: &mut Prop
 
 /// "If you would draw a card, reveal the top card of your library instead. If it's a creature card, put it into your graveyard. Otherwise, draw a card." (CR 614.1a, 614.5, 121.1, 701.20a): the draw that
 /// follows is part of the replaced event, so this effect does not apply to it again.
-fn if_would_draw_card_reveal_then(g: &mut dyn Game, _: &Asker, before: &Proposal, _: &Proposal) {
-    let Proposal::Draw(d) = before else { return };
+fn if_would_draw_card_reveal_then(g: &mut dyn Game, _: &Asker, replaced: &[Replaced]) -> Vec<Together> {
+    let [Replaced { before: Proposal::Draw(d), .. }] = replaced else { return Vec::new() };
     let top = top_of_library(g, d.player, 1);
     g.reveal(d.player, &top);
     if top.first().is_some_and(|&card| g.chars(card).is(CardType::Creature)) {
@@ -29,6 +29,7 @@ fn if_would_draw_card_reveal_then(g: &mut dyn Game, _: &Asker, before: &Proposal
     } else {
         g.draw(d.player, 1);
     }
+    Vec::new()
 }
 
 /// "Whenever a creature is put into your graveyard from the battlefield" (CR 603.2).

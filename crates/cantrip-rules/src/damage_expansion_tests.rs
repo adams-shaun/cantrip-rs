@@ -29,18 +29,19 @@ fn zero(_: &dyn Query, _: &Asker, p: &mut Proposal) {
         d.amount = 0;
     }
 }
-fn old_extra(g: &mut dyn Rules, a: &Asker, before: &Proposal, _: &Proposal) {
-    if let Proposal::Damage(d) = before {
-        g.damage_together(&[(a.source, Target::Player(g.controller(d.source)), d.amount)]);
-    }
+fn damage_of(parts: &[Replaced]) -> impl Iterator<Item = DamageEvent> + '_ {
+    parts.iter().filter_map(|r| if let Proposal::Damage(d) = r.before { Some(d) } else { None })
 }
-fn old_reformed(g: &mut dyn Rules, a: &Asker, before: &Proposal, _: &Proposal) {
-    if let Proposal::Damage(d) = before {
-        g.damage_together(&[
-            (d.source, d.target, d.amount),
-            (a.source, Target::Player(g.controller(d.source)), d.amount),
-        ]);
-    }
+fn old_extra(g: &mut dyn Rules, a: &Asker, parts: &[Replaced]) -> Vec<Together> {
+    damage_of(parts).map(|d| Together::Damage { source: a.source, to: Target::Player(g.controller(d.source)), amount: d.amount }).collect()
+}
+fn old_reformed(g: &mut dyn Rules, a: &Asker, parts: &[Replaced]) -> Vec<Together> {
+    damage_of(parts)
+        .flat_map(|d| {
+            let back = Target::Player(g.controller(d.source));
+            [(d.source, d.target), (a.source, back)].map(|(source, to)| Together::Damage { source, to, amount: d.amount })
+        })
+        .collect()
 }
 static OLD_EXTRA: CardDef = CardDef {
     name: "Damage expansion nested extra",
@@ -448,12 +449,8 @@ static SHIELD: CardDef = CardDef {
     granted_preventions: &[cantrip_mechanics::prevention::ANY_DAMAGE],
     ..SOURCE
 };
-fn deflect(g: &mut dyn Rules, a: &Asker, _: ObjectId, parts: &[Prevented]) {
-    g.damage(
-        a.source,
-        Target::Player(YOU),
-        Prevented::total(parts).try_into().unwrap(),
-    );
+fn deflect(_: &mut dyn Rules, a: &Asker, _: ObjectId, parts: &[Prevented]) -> Vec<Together> {
+    vec![Together::Damage { source: a.source, to: Target::Player(YOU), amount: Prevented::total(parts) }]
 }
 static DEFLECTION: CardDef = CardDef {
     name: "Damage expansion Divine Deflection",
@@ -1687,10 +1684,8 @@ fn lineage_relative_rounding_keeps_prior_and_new_opportunities_separate() {
         [1, 1]
     );
 }
-fn nested_same(g: &mut dyn Rules, _: &Asker, before: &Proposal, _: &Proposal) {
-    if let Proposal::Damage(d) = before {
-        g.damage(d.source, d.target, d.amount);
-    }
+fn nested_same(_: &mut dyn Rules, _: &Asker, parts: &[Replaced]) -> Vec<Together> {
+    damage_of(parts).map(|d| Together::Damage { source: d.source, to: d.target, amount: d.amount }).collect()
 }
 static NESTED_SAME_SOURCE: CardDef = CardDef {
     name: "Damage lineage separate imperative event",
@@ -1767,8 +1762,8 @@ fn lineage_pure_same_source_components_share_specific_allowance() {
 fn capacity(q: &dyn Query, a: &Asker, _: &DamageEvent) -> u32 {
     1 + q.obj(a.source).counters(CounterKind::Charge).max(0) as u32
 }
-fn add_capacity(g: &mut dyn Rules, a: &Asker, _: &Proposal, _: &Proposal) {
-    g.add_counters(a.source, CounterKind::Charge, 2);
+fn add_capacity(_: &mut dyn Rules, a: &Asker, _: &[Replaced]) -> Vec<Together> {
+    vec![Together::PutCounters { on: a.source, kind: CounterKind::Charge, count: 2 }]
 }
 static STATE_CAP: CardDef = CardDef {
     name: "Damage lineage state-computed specific capacity",

@@ -31,10 +31,9 @@ fn replace(q: &dyn Query, asker: &Asker, _: ObjectId, p: &mut Proposal) {
     }
 }
 
-fn after(g: &mut dyn cantrip_api::Game, asker: &Asker, _: ObjectId, _: &Proposal, _: &Proposal) {
-    if g.words(asker.source).color(Color::Red) == Color::Blue {
-        g.gain_life(YOU, 4);
-    }
+fn after(g: &mut dyn cantrip_api::Game, asker: &Asker, _: ObjectId, _: &[Replaced]) -> Vec<Together> {
+    let amount = if g.words(asker.source).color(Color::Red) == Color::Blue { 4 } else { 0 };
+    vec![Together::Life { player: YOU, amount }]
 }
 
 fn red_objects(q: &dyn Query, asker: &Asker, _: Target, id: ObjectId) -> bool {

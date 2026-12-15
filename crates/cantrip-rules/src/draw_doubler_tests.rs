@@ -37,8 +37,9 @@ fn your_opponents_cant_win(_: &dyn Query, asker: &Asker, player: PlayerId) -> bo
     player != asker.controller
 }
 
-fn gain_one(g: &mut dyn cantrip_api::Game, asker: &Asker, _: &Proposal, _: &Proposal) {
+fn gain_one(g: &mut dyn cantrip_api::Game, asker: &Asker, _: &[Replaced]) -> Vec<Together> {
     g.gain_life(asker.controller, 1);
+    Vec::new()
 }
 
 static FILLER: CardDef = CardDef { name: "Filler", types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
@@ -129,8 +130,9 @@ fn you_would_draw_with_a_card_to_mill(q: &dyn Query, asker: &Asker, proposal: &P
     matches!(proposal, Proposal::Draw(d) if d.player == asker.controller && q.state().library_cards(d.player).next().is_some())
 }
 
-fn mill_one(g: &mut dyn cantrip_api::Game, asker: &Asker, _: &Proposal, _: &Proposal) {
+fn mill_one(g: &mut dyn cantrip_api::Game, asker: &Asker, _: &[Replaced]) -> Vec<Together> {
     g.mill(asker.controller, 1);
+    Vec::new()
 }
 
 /// A game whose first player has `doublers` doublers on the battlefield and then each of `others`, seven Fillers in hand

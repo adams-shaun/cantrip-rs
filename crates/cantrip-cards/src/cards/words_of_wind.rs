@@ -15,8 +15,9 @@ fn instead(q: &dyn Query, asker: &Asker, _: ObjectId, proposal: &mut Proposal) {
 
 /// "... each player returns a permanent they control to its owner's hand instead" (CR 101.4): in turn order from the active
 /// player, each chooses one of their permanents (nothing is asked of a player with none), and they are returned together.
-fn each_returns(g: &mut dyn Game, asker: &Asker, _: ObjectId, _: &Proposal, _: &Proposal) {
+fn each_returns(g: &mut dyn Game, asker: &Asker, _: ObjectId, _: &[Replaced]) -> Vec<Together> {
     let _ = each_player_returns_a_permanent(g, asker.source);
+    Vec::new()
 }
 
 fn each_player_returns_a_permanent(g: &mut dyn Game, source: ObjectId) -> Result<(), Suspend> {

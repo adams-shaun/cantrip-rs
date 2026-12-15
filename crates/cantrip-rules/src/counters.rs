@@ -169,6 +169,11 @@ impl Batch {
         }
     }
 
+    /// Drops what would be put on an object that is gone (CR 400.7): one that left in the event these are put in.
+    pub(crate) fn retain_there(&mut self, cx: &Cx) {
+        self.prepared.retain(|p| can_put(cx, p.object));
+    }
+
     /// Validate all original counter results against one state after replacement continuations, before application.
     pub(crate) fn retain_allowed(&mut self, cx: &Cx) {
         retain_allowed(cx, &mut self.prepared);
@@ -277,22 +282,29 @@ fn place_prepared_with_limit(cx: &mut Cx, placements: &[Placement], limit: Optio
 /// (CR 702.62a) and a Siege's (CR 310.12b), which the layers give an object with suspend and a Siege
 /// (`intrinsic::SUSPEND_CAST`, `SIEGE_DEFEAT`).
 pub fn remove(cx: &mut Cx, id: ObjectId, kind: CounterKind, n: i32) {
-    if n <= 0 || !live(cx.s(), id) || cx.s().obj(id).zone.is(ZoneKind::PhasedOut) {
-        return;
-    }
-    let before = cx.s().obj(id).counters(kind);
-    if before <= 0 {
-        return;
-    }
-    cx.st().update_obj(id, |o| o.remove_counters(kind, n));
-    let total = cx.s().obj(id).counters(kind);
-    ops::end_lapsed_durations(cx, id);
     // What came off is recorded, with what removed it as the record's cause: "a mire counter has not been removed from with
     // this artifact" (Cyclopean Tomb) asks the history. And with the player who removed it, as counters put are with the player
     // who put them (CR 122.6a): the player whose action or cost it is, or the controller of the effect doing it; none for the
     // rules' own (CR 704.5q). "When you remove the last intervention counter" (Divine Intervention) asks it.
     let by = cx.acting_player();
-    cx.emit(Event::CountersRemoved { object: id, kind, amount: before - total, total, by });
+    if let Some(event) = take_off(cx, id, kind, n, by) {
+        cx.emit(event);
+    }
+}
+
+/// `remove` by `by`, its event left to the caller to announce with what happens at the same time. None where nothing came off.
+pub(crate) fn take_off(cx: &mut Cx, id: ObjectId, kind: CounterKind, n: i32, by: Option<PlayerId>) -> Option<Event> {
+    if n <= 0 || !can_put(cx, id) {
+        return None;
+    }
+    let before = cx.s().obj(id).counters(kind);
+    if before <= 0 {
+        return None;
+    }
+    cx.st().update_obj(id, |o| o.remove_counters(kind, n));
+    let total = cx.s().obj(id).counters(kind);
+    ops::end_lapsed_durations(cx, id);
+    Some(Event::CountersRemoved { object: id, kind, amount: before - total, total, by })
 }
 
 /// "Move" up to `n` counters of one kind from `from` onto `to` (CR 122.5): `move_among` with that one move. How many came
@@ -891,8 +903,9 @@ mod tests {
         assert_eq!(happened[first_put..].len(), 4, "b's and c's +1/+1 and charge counters");
     }
 
-    fn phase_recipient(g: &mut dyn cantrip_api::Game, _: &Asker, _: &Proposal, after: &Proposal) {
-        if let Proposal::Counters(c) = after { g.phase_out(&[c.object]); }
+    fn phase_recipient(g: &mut dyn cantrip_api::Game, _: &Asker, parts: &[Replaced]) -> Vec<Together> {
+        if let [Replaced { after: Proposal::Counters(c), .. }] = parts { g.phase_out(&[c.object]); }
+        Vec::new()
     }
 
     static PHASER: CardDef = CardDef {

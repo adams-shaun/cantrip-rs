@@ -1,5 +1,5 @@
 use cantrip_api::*;
-use cantrip_mechanics::{lands_you_control, sacrifice_chosen};
+use cantrip_mechanics::{chosen_to_sacrifice, lands_you_control, players};
 use cantrip_oracle as oracle;
 
 /// "If an opponent who controls at least as many lands as you do would put a land onto the battlefield" (CR 614.1a): the
@@ -21,11 +21,27 @@ fn puts_that_land_onto_the_battlefield(_: &dyn Query, _: &Asker, _: &mut Proposa
 
 /// "... then sacrifices a land of their choice": once the land is on the battlefield (CR 614.6), the player who put it there
 /// sacrifices a land they control (CR 701.21a), the one that just entered among those they may choose, before anyone could
-/// tap it for mana (the rulings) or anything triggered goes on the stack.
-fn then_sacrifices_a_land(g: &mut dyn Game, asker: &Asker, _: &Proposal, after: &Proposal) {
-    let Proposal::ZoneChange(z) = after else { return };
-    let Some(player) = z.put_by else { return };
-    let _ = sacrifice_chosen(g, player, asker.source, 1, |c| c.is(CardType::Land));
+/// tap it for mana (the rulings) or anything triggered goes on the stack. Of lands put there together, each is one to
+/// sacrifice a land for, all of them at once.
+fn then_sacrifices_a_land(g: &mut dyn Game, asker: &Asker, put: &[Replaced]) -> Vec<Together> {
+    let _ = sacrifice_a_land_for_each(g, asker.source, put);
+    Vec::new()
+}
+
+/// Each player who put lands there chooses, in turn order (CR 101.4), and then they are sacrificed together.
+fn sacrifice_a_land_for_each(g: &mut dyn Game, source: ObjectId, put: &[Replaced]) -> Result<(), Suspend> {
+    let players: Vec<PlayerId> = g.state().apnap().collect();
+    let mut chosen: Vec<(PlayerId, ObjectId)> = Vec::new();
+    players::each_in_turn(g, &players, |g, player| {
+        let count = put.iter().filter(|r| matches!(r.after, Proposal::ZoneChange(z) if z.put_by == Some(player))).count();
+        if count > 0 {
+            let lands = g.permanents_of(player).into_iter().filter(|&id| g.chars(id).is(CardType::Land)).collect();
+            chosen.extend(chosen_to_sacrifice(g, player, source, count as u32, lands)?.into_iter().map(|land| (player, land)));
+        }
+        Ok(())
+    })?;
+    g.sacrifice_each(&chosen);
+    Ok(())
 }
 
 pub static CARD: CardDef = CardDef {

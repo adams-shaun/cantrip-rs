@@ -22,21 +22,18 @@ static BEAR: CardDef = CardDef {
 
 /// "[The effect's source] deals that much damage to that source's controller" (Deflecting Palm): the chosen source's controller
 /// as it last existed (CR 608.2h).
-fn deflect(g: &mut dyn cantrip_api::Game, asker: &Asker, chosen: ObjectId, prevented: &[Prevented]) {
-    let to = g.controller(chosen);
-    let amount = u32::try_from(Prevented::total(prevented)).expect("test damage is small");
-    g.damage(asker.source, Target::Player(to), amount);
+fn deflect(g: &mut dyn cantrip_api::Game, asker: &Asker, chosen: ObjectId, prevented: &[Prevented]) -> Vec<Together> {
+    vec![Together::Damage { source: asker.source, to: Target::Player(g.controller(chosen)), amount: Prevented::total(prevented) }]
 }
 
 /// "[The effect's source] deals that much damage to [the other player]" (Refraction Trap's "any target", as a fixed one).
-fn to_them(g: &mut dyn cantrip_api::Game, asker: &Asker, _: ObjectId, prevented: &[Prevented]) {
-    let amount = u32::try_from(Prevented::total(prevented)).expect("test damage is small");
-    g.damage(asker.source, Target::Player(THEM), amount);
+fn to_them(_: &mut dyn cantrip_api::Game, asker: &Asker, _: ObjectId, prevented: &[Prevented]) -> Vec<Together> {
+    vec![Together::Damage { source: asker.source, to: Target::Player(THEM), amount: Prevented::total(prevented) }]
 }
 
 /// The parts it was told of, as life its controller gains: one for each part, so a test can count them.
-fn count_parts(g: &mut dyn cantrip_api::Game, asker: &Asker, _: ObjectId, prevented: &[Prevented]) {
-    g.gain_life(asker.controller, prevented.len().min(i32::MAX as usize) as i32);
+fn count_parts(_: &mut dyn cantrip_api::Game, asker: &Asker, _: ObjectId, prevented: &[Prevented]) -> Vec<Together> {
+    vec![Together::Life { player: asker.controller, amount: prevented.len() as i32 }]
 }
 
 static PALM: CardDef = CardDef {

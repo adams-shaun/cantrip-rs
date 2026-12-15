@@ -32,11 +32,11 @@ fn copy(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 fn plus_one(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let you = item.controller;
     let opponents: Vec<PlayerId> = g.state().apnap().filter(|&p| g.state().opponents(you).any(|o| o == p)).collect();
-    let (mut discards, mut losses) = (Vec::new(), Vec::new());
+    let mut chosen = Vec::new();
     players::each_in_turn(g, &opponents, |g, opponent| {
-        effects::choose_to_discard_a_card_or_lose_life(g, you, opponent, item.object, &DISCARD, 2, &mut discards, &mut losses)
+        effects::choose_to_discard_a_card_or_lose_life(g, you, opponent, item.object, &DISCARD, 2, &mut chosen)
     })?;
-    g.together(Together { discards: &discards, life: &losses, ..Default::default() });
+    g.together(&chosen);
     g.end_sentence();
     let words = g.words(item.object);
     let (demon, devil) = (words.subtype(Subtype::Demon), words.subtype(Subtype::Devil));

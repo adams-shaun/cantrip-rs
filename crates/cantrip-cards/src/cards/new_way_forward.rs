@@ -5,12 +5,11 @@ use cantrip_oracle as oracle;
 /// "When damage is prevented this way" (CR 603.12, 615.5): a reflexive ability, put on the stack once the damage is prevented,
 /// counting how much was (CR 603.12: "that much"), about the controller of the object that would have dealt it, as it last
 /// existed (CR 608.2h). It is controlled by the spell's controller and the spell is its source.
-fn when_prevented(g: &mut dyn Game, asker: &Asker, _chosen: ObjectId, prevented: &[Prevented]) {
-    let Some(first) = prevented.first() else { return };
-    let to = g.controller(first.source);
-    let amount = Prevented::total(prevented);
-    let this = g.card_id(&CARD);
-    g.reflexive_trigger_counted(asker.source, asker.controller, AbilityRef::delayed(this, 0), Target::Player(to), amount);
+fn when_prevented(g: &mut dyn Game, asker: &Asker, _chosen: ObjectId, prevented: &[Prevented]) -> Vec<Together> {
+    let Some(first) = prevented.first() else { return Vec::new() };
+    let (to, this) = (g.controller(first.source), g.card_id(&CARD));
+    g.reflexive_trigger_counted(asker.source, asker.controller, AbilityRef::delayed(this, 0), Target::Player(to), Prevented::total(prevented));
+    Vec::new()
 }
 
 /// "New Way Forward deals that much damage to that source's controller and you draw that many cards": the damage is dealt by the

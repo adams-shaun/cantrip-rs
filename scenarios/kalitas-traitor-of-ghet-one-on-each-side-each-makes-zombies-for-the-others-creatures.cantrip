@@ -1,0 +1,46 @@
+# Each player has a Kalitas and a Grizzly Bears, and Damnation destroys all four at once. Each Kalitas exiles the other player's two
+# creatures, itself among those destroyed with them, and each player creates two Zombies: one event for both (CR 614.6, 101.4).
+[Bot1 Deck]
+Black Lotus x3
+Kalitas, Traitor of Ghet
+Grizzly Bears
+Damnation
+Black Lotus
+Island x20
+[Bot2 Deck]
+Black Lotus x3
+Kalitas, Traitor of Ghet
+Grizzly Bears
+Mox Jet
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot1.Hand.Kalitas, Traitor of Ghet.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Grizzly Bears.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus#1.Cast
+Bot2.Hand.Black Lotus#1.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot2.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot2.Hand.Kalitas, Traitor of Ghet.Cast
+Bot2.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Grizzly Bears.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Black)
+Bot1.Hand.Island.Play
+Bot1.Battlefield.Island.Activate
+Bot1.Hand.Damnation.Cast
+[T3 Bot1.Main2]
+[Expect]
+Exile = Grizzly Bears; Grizzly Bears; Kalitas, Traitor of Ghet; Kalitas, Traitor of Ghet
+Bot1.Battlefield = Island; Zombie Token; Zombie Token
+Bot2.Battlefield = Zombie Token; Zombie Token

@@ -8,9 +8,8 @@ static SOURCE: CardDef = CardDef { name: "Linked creation source", types: TypeSe
 static TOKEN: CardDef = CardDef { name: "Linked creation token", types: TypeSet::of(&[CardType::Creature]), power: Some(1), toughness: Some(1), ..CardDef::BLANK };
 fn gain(_: &dyn Query, _: &Asker, p: &Proposal) -> bool { matches!(p, Proposal::LifeChange(l) if l.amount > 0) }
 fn gain_more(_: &dyn Query, _: &Asker, p: &mut Proposal) { if let Proposal::LifeChange(l) = p { l.amount += 1; } }
-fn replacement_token(g: &mut dyn cantrip_api::Game, a: &Asker, _: &Proposal, _: &Proposal) {
-    let token = g.card_id(&TOKEN);
-    g.create_tokens(token, a.controller, 1, false).unwrap();
+fn replacement_token(_: &mut dyn cantrip_api::Game, a: &Asker, _: &[Replaced]) -> Vec<Together> {
+    vec![Together::CreateTokens { token: &TOKEN, player: a.controller, count: 1 }]
 }
 static REPLACE: CardDef = CardDef { name: "Unrelated creation replacement", types: TypeSet::of(&[CardType::Enchantment]), replacements: &[replacement(ReplacementKind::LifeChange, gain, gain_more, "gain more and make a token").then(replacement_token)], ..CardDef::BLANK };
 fn cx(g: &mut Game) -> Cx<'_> { Cx { g, frame: 0, cursor: 0, mana_source: None, entering: None, lineage: vec![], damage: None, asked_at: None, doer: None, producing: None, reached: None } }

@@ -7,9 +7,10 @@ use cantrip_oracle as oracle;
 /// you reveal a card of the chosen kind. Put that card into your hand and put all other cards revealed this way on the bottom
 /// of your library in a random order." (CR 121.6, 614.1a, 701.20, 401.4) The draw is replaced, never also taken; the card put
 /// into the hand is not drawn (CR 121.5), and the rest go to the bottom at random.
-fn reveal_instead(g: &mut dyn Game, asker: &Asker, _: &Proposal, _: &Proposal) {
+fn reveal_instead(g: &mut dyn Game, asker: &Asker, _: &[Replaced]) -> Vec<Together> {
     let card = g.card_id(&CARD);
     let _ = library::reveal_until_land_or_nonland(g, asker.controller, asker.source, card, BottomOrder::Random);
+    Vec::new()
 }
 
 pub static CARD: CardDef = CardDef {

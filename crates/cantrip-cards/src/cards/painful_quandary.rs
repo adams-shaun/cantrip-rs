@@ -8,9 +8,9 @@ const DISCARD: Question = Question::new("DiscardInsteadOfLosingLife", "discard a
 /// ability resolves, before the spell does (the rulings); with no card in hand, or when this ability may not make them discard (CR 101.2: Tamiyo, Collector of Tales), they cannot discard, so they lose the life.
 fn lose_5_life_unless_discard(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Target::Player(player) = item.subject else { return Ok(()) };
-    let (mut discards, mut losses) = (Vec::new(), Vec::new());
-    effects::choose_to_discard_a_card_or_lose_life(g, item.controller, player, item.object, &DISCARD, 5, &mut discards, &mut losses)?;
-    g.together(Together { discards: &discards, life: &losses, ..Default::default() });
+    let mut chosen = Vec::new();
+    effects::choose_to_discard_a_card_or_lose_life(g, item.controller, player, item.object, &DISCARD, 5, &mut chosen)?;
+    g.together(&chosen);
     Ok(())
 }
 

@@ -10,13 +10,12 @@ fn damage_you_deal_to_an_opponent(q: &dyn Query, asker: &Asker, d: &DamageEvent)
 }
 
 /// "... prevent that damage and each opponent mills that many cards" (CR 615.5, 701.17a, 101.4): every opponent of the
-/// controller mills as many cards as the damage was, together (one instruction). The damage is read as the effect met it, as
-/// the effects applied before it have left it (CR 616.1f). Damage that can't be prevented is still dealt, but this still
-/// takes place (CR 615.12).
-fn each_opponent_mills_that_many(g: &mut dyn Game, asker: &Asker, before: &Proposal, _: &Proposal) {
-    let Proposal::Damage(d) = before else { return };
-    let mills: Vec<(PlayerId, u32)> = g.state().opponents(asker.controller).map(|p| (p, d.amount)).collect();
-    g.mill_together(&mills);
+/// controller mills as many cards as the damage was, together - all of the damage dealt at one time, whatever sources and
+/// opponents it was of (CR 615.13). The damage is read as the effect met it, as the effects applied before it have left it
+/// (CR 616.1f). Damage that can't be prevented is still dealt, but this still takes place (CR 615.12).
+fn each_opponent_mills_that_many(g: &mut dyn Game, asker: &Asker, damage: &[Replaced]) -> Vec<Together> {
+    let count = damage.iter().map(|r| if let Proposal::Damage(d) = r.before { d.amount } else { 0 }).sum();
+    g.state().opponents(asker.controller).map(|player| Together::Mill { player, count }).collect()
 }
 
 pub static CARD: CardDef = CardDef {

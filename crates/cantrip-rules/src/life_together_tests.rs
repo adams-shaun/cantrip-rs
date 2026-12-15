@@ -1940,10 +1940,11 @@ fn mixed_replacement_choices_can_alternate_between_one_players_events() {
     assert!(matches!(third.kind, RequestKind::OrderReplacementOccurrences { .. }), "the player may switch between events again");
 }
 
-fn take_land_after_replacement(g: &mut dyn cantrip_api::Game, asker: &Asker, _: &Proposal, _: &Proposal) {
+fn take_land_after_replacement(g: &mut dyn cantrip_api::Game, asker: &Asker, _: &[Replaced]) -> Vec<Together> {
     if let Some(land) = g.state().battlefield().iter().copied().find(|&id| g.chars(id).is(CardType::Land)) {
         g.add_effect(asker.source, land, EffectKind::Control(asker.controller), Duration::EndOfTurn);
     }
+    Vec::new()
 }
 static CONTROL_ON_LOSS: CardDef = CardDef {
     name: "Replacement continuation changes control", types: TypeSet::of(&[CardType::Enchantment]),
@@ -1979,9 +1980,8 @@ fn mixed_replacement_continuation_waits_for_the_lands_move_to_be_replaced() {
     assert_eq!(g.state.player(LAST).life, 20, "nothing of the event has happened yet");
 }
 
-fn create_exilers_after_replacement(g: &mut dyn cantrip_api::Game, asker: &Asker, _: &Proposal, _: &Proposal) {
-    let card = g.card_id(&LAND_EXILER_WATCHER);
-    let _ = g.create_tokens(card, asker.controller, 2, false);
+fn create_exilers_after_replacement(_: &mut dyn cantrip_api::Game, asker: &Asker, _: &[Replaced]) -> Vec<Together> {
+    vec![Together::CreateTokens { token: &LAND_EXILER_WATCHER, player: asker.controller, count: 2 }]
 }
 static CREATE_EXILERS_ON_LOSS: CardDef = CardDef {
     name: "Replacement continuation creates replacement effects", types: TypeSet::of(&[CardType::Enchantment]),
@@ -2083,8 +2083,9 @@ fn mixed_identical_life_occurrences_have_distinct_stable_ordering_identities() {
     assert!(occurrences.iter().any(|o| matches!(o, ReplacementOccurrence::Life { amount: -1, occurrence, .. } if *occurrence == ids[0])));
 }
 
-fn ask_controller_after_loss(g: &mut dyn cantrip_api::Game, asker: &Asker, _: &Proposal, _: &Proposal) {
+fn ask_controller_after_loss(g: &mut dyn cantrip_api::Game, asker: &Asker, _: &[Replaced]) -> Vec<Together> {
     let _ = g.ask(asker.controller, RequestKind::May { source: asker.source, purpose: Purpose::Ask(&OPTIONAL_EXILE) });
+    Vec::new()
 }
 static ASK_CONTROLLER_ON_LOSS: CardDef = CardDef {
     name: "Life replacement asks its controller", types: TypeSet::of(&[CardType::Enchantment]),
@@ -2118,7 +2119,9 @@ fn mixed_forced_replacements_contained_choice_waits_for_the_events_own_choices()
     assert_eq!((g.state.player(FIRST).life, g.state.zone(Zone::exile(FIRST)).len()), (18, 1), "the whole event has happened");
 }
 
-fn no_choice_after_land_replacement(_: &mut dyn cantrip_api::Game, _: &Asker, _: &Proposal, _: &Proposal) {}
+fn no_choice_after_land_replacement(_: &mut dyn cantrip_api::Game, _: &Asker, _: &[Replaced]) -> Vec<Together> {
+    Vec::new()
+}
 static MANDATORY_LAND_WITH_THEN: CardDef = CardDef {
     name: "Mandatory land replacement with a forced continuation", types: TypeSet::of(&[CardType::Enchantment]),
     replacements: &[replacement(ReplacementKind::ZoneChange, land_to_graveyard, exile_land_instead,

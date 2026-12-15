@@ -8,8 +8,9 @@ use cantrip_oracle as oracle;
 /// graveyard" (CR 614.1a, 401.2): no card is drawn (CR 121.5), so nothing that triggers on drawing does. A library of fewer
 /// than three shows what it has (CR 609.3), and an empty one shows nothing: the draw is replaced all the same, so its
 /// player does not lose for it (its ruling).
-fn look_instead(g: &mut dyn Game, asker: &Asker, _: &Proposal, _: &Proposal) {
+fn look_instead(g: &mut dyn Game, asker: &Asker, _: &[Replaced]) -> Vec<Together> {
     let _ = look_at_top_take_some_rest_to_graveyard(g, asker.controller, asker.source, 3, 1);
+    Vec::new()
 }
 
 pub static CARD: CardDef = CardDef {

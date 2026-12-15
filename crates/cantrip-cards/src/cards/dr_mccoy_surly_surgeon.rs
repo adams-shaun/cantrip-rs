@@ -11,7 +11,7 @@ fn counter_another(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 
 /// The destruction is replaced only while the creature is still being destroyed into its owner's graveyard, and only if
 /// it is another creature controlled by this source's controller with a +1/+1 counter. CR 614.6: if an earlier effect
-/// changes the destination, this effect no longer applies. `then` removes counters and heals after the move is replaced.
+/// changes the destination, this effect no longer applies.
 fn another_countered_creature_would_be_destroyed(q: &dyn Query, asker: &Asker, proposal: &Proposal) -> bool {
     let Proposal::ZoneChange(z) = proposal else { return false };
     z.destruction()
@@ -29,12 +29,16 @@ fn replace_destruction(_: &dyn Query, _: &Asker, proposal: &mut Proposal) {
     }
 }
 
-fn remove_counters_and_heal(g: &mut dyn Game, _: &Asker, before: &Proposal, _: &Proposal) {
-    if let Proposal::ZoneChange(z) = before {
-        let amount = g.obj(z.object).counters(CounterKind::PlusOne);
-        g.remove_counters(z.object, CounterKind::PlusOne, amount);
-        g.heal(z.object);
-    }
+/// "... remove all +1/+1 counters from it and heal it instead" (CR 122.1, 701.69a): each creature that would have been
+/// destroyed, of as many as it has.
+fn remove_counters_and_heal(g: &mut dyn Game, _: &Asker, spared: &[Replaced]) -> Vec<Together> {
+    let creatures = spared.iter().filter_map(|r| if let Proposal::ZoneChange(z) = r.before { Some(z.object) } else { None });
+    creatures
+        .map(|from| {
+            g.heal(from);
+            Together::RemoveCounters { from, kind: CounterKind::PlusOne, count: g.obj(from).counters(CounterKind::PlusOne).max(0) as u32 }
+        })
+        .collect()
 }
 
 pub static CARD: CardDef = CardDef {

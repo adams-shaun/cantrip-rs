@@ -1337,7 +1337,8 @@ Eye's added damage is noncombat: CR120.2a defines the creature's assigned combat
 spell source specified by its effect (CR120.2b; its2009-02-01 source ruling). Sharing the modified event does not
 change that source or classification. All components are recorded and announced together. Prevention's additional effects (`PreventionThen`) still happen
 immediately after that event (CR 615.5), so Divine Deflection remains a separate damage event. An ordinary replacement's
-`then` is done then too (`replace::event`); such callbacks keep their instruction verification and do not implicitly acquire simultaneous damage semantics.
+`then` is done then too (`replace::event`); such callbacks keep their instruction verification, and damage they return
+(`Together::Damage`) is a separate event from the one they replaced part of.
 
 A token creation grows the same way (CR 614.1a). Its tokens are one event per player, a group per definition and copy
 (`replace::token_batch`), and an effect that applies reshapes every group it applies to (`apply`: Doubling Season's count,
@@ -1646,28 +1647,55 @@ the one it replaced (`Cx::lineage`, CR 614.5) - so two Tekuthals make four, and 
 proliferate carried out is recorded, `Event::Proliferated { player }` - one in which nothing was chosen, or nothing had a counter to
 choose, included ("whenever you proliferate" triggers then too); a replaced one is not.
 
-What an effect does besides reshaping the event is its `then`, and **when that is done is decided in one place, from the kind of
-event alone** (`ReplacementKind::more_done`); no card says it, and there is one way for a card to say what it does. Life gained or
+What an effect does besides reshaping the event is its `then`, and **when that is run is decided in one place, from the kind of
+event alone** (`ReplacementKind::more_done`); no card says it, and there is one way for a card to say what it does. A draw is one at
+a time, what replaced one completed before the next (CR 121.2, 614.11a), and a connive, an explore and a proliferate are each one
+action replaced whole: their `then` is run as the effect applies, before what the effect leaves of the action. Life gained or
 lost, damage dealt and objects changing zones can be one event with several parts, so the whole event happens first, as the
-effects have left every part of it, and is announced; then each `then` is done, in the order the effects applied, before
-state-based actions are checked, before anything triggered goes on the stack and before the instruction or action that made the
-event goes on: the parts that haven't been replaced "occur first, then the card draws happen one at a time" (CR 121.7: Lich's
-draws follow the opponent's loss), "the rest of the effect takes place immediately afterward" (CR 615.5: Anti-Venom's counters,
-The Mindskinner's mill), Kalitas's Zombie, "puts that land onto the battlefield then sacrifices a land" (Land Equilibrium). A draw
-is one at a time, what replaced one completed before the next (CR 121.2, 614.11a), and a connive, an explore and a proliferate are
-each one action replaced whole: their `then` is done as the effect applies, before what the effect leaves of the action.
+effects have left every part of it, and is announced; then each `then` is run, before state-based actions are checked, before
+anything triggered goes on the stack and before the instruction or action that made the event goes on.
+
+A `then` is the card's own code, run on the game, **once for the event, told every part of it the effect applied to** (`Replaced`,
+`Prevented`). What it does that no other effect's has to be merged with, it just does: Lich draws (one card at a time, CR 121.2,
+after the parts that haven't been replaced, CR 121.7), Head of the Hunt's reflexive ability triggers, Firestorm Phoenix's rule
+begins, Pyramids heals, Land Equilibrium's "then sacrifices a land" is chosen and made. So a card whose effect does something
+new needs nothing of the core. What has to happen at one time with what the other effects on the event do - its tokens, counters,
+life, damage, exiled and milled cards - it **returns**, as parts of one event (`Together`), since effects' code run one after
+another could only make several. `replace::carry_out` runs the code of each effect, the active player's effects first, and then has
+everything returned happen at once:
+
+- what the replacement effects do instead is part of the modified event (CR 614.6), all of it one event: Kalitas's two Zombies for
+  two creatures dying at once ("you'll get that many Zombies", his ruling), and those of two Kalitases, one creation for each
+  player who creates some; the 2 life for each creature under The Darkness Crystal, one gain (its ruling);
+- what the prevention effects do "takes place immediately afterward" (CR 615.5), one event after that one. A prevention effect is
+  applied once to the damage several sources deal at the same time (CR 615.13; Phantom Nomad's ruling), so Anti-Venom gets that
+  many counters once, and The Mindskinner's opponents mill once.
+
+**`ops::together` is the one place that makes several things happen as one event**, whichever instruction or effects they are of:
+`Game::together` gives it an instruction's parts (CR 101.4), `carry_out` the effects', each with the effect it is of
+(`replace::Doing`: who does it, the words of its text, the effects that had their opportunity at the event, CR 614.5). The damage
+is formed and its results prepared first, then the replacement effects on each player's tokens, counters, life and mill worked out in
+APNAP order (CR 101.4, 616.1), then those on the moves - the changes of life ordered among them where objects were named to move
+(`replace::mixed_life_and_zone`) - and only then does any of it happen, announced as one batch for "one or more" abilities (CR
+603.2c). Each source's life gain stays a gain of its own, as the rules have it (CR 119.9); the tokens one player creates, the cards one
+player mills and the counters one player puts on one object are one creation, one mill and one placement, however many sources
+and effects they are of (Soul-Scar Mage's counters for two sources' damage to a creature: an effect that changes how many
+"doesn't apply separately for each creature dealing damage", Vizier of Remedies' ruling). `Together` holds only what has to be merged or seen together; running a card's ordinary verbs in a scope
+that collects them was the other way, and can't be had: a verb returns what it did (the tokens, what left, the life lost), and what
+the card reads after it would be the game before it.
 
 `replace::event` is the scope an event is carried out in: the outermost verb of the event opens one (`ops::change_life_as`,
-`lose_life_together`, `pay_life_with_permanents`, `together`, `move_together_entering_event`, `create_tokens_onto`,
+`lose_life_together`, `pay_life_with_permanents`, `together`, `move_together`, `create_tokens_onto`,
 `damage_batch`), what its effects have left to do is kept there (`replace::Afterward` on `Game::afterward`), and it is done as the
 scope closes. So the parts of one instruction wait for one another whatever they are (`together`'s damage, discards and changes of
 life), and an event made in the middle of another - a life payment as a permanent enters (CR 614.12a) - is its own, done whole. The
 counters the core's own prevention effects remove wait there too (`Afterward::CountersRemoved`: a shield counter, CR 122.1c, and
 `PreventionAmount::CounterForEach`, whose counters several sources' damage share, `replace::counters_left`): they are on the
-permanent as the damage is dealt, and come off before any `then`. What a regeneration shield or a shield counter does instead of a
+permanent as the damage is dealt, and come off with the rest of the prevention effects. What a regeneration shield or a shield counter does instead of a
 destruction (CR 701.19a, 122.1c) is done with the moves, so nothing that left in them sees it, and what was exiled until something
-left comes back last (CR 610.3). What a `then` does meets only the effects that had not yet applied to the event (`Cx::lineage`, CR
-614.5). No other kind of event has an effect with more to do, and the builders refuse one at compile time until its verb waits for
+left comes back last (CR 610.3). What a `then` does meets only the effects that had not yet applied to any part of the
+event it applied to (`Cx::lineage`, `replace::Doing`, CR 614.5), and what several do as one only those that had applied to none of
+theirs. No other kind of event has an effect with more to do, and the builders refuse one at compile time until its verb waits for
 it. An effect that changes what the event happens to says so itself, not in a `then`: Illusionary Mask's "instead it's turned face
 up and deals damage" is `GrantedReplacementDef::turns_face_up`, done before the event goes on.
 
@@ -1751,7 +1779,7 @@ left it (CR 616.1f). There are three kinds besides protection's (CR 702.16e, `re
   of the damage as it now is (Gisela, Blade of Goldnight's "prevent half that damage, rounded up"), which is then ordered with
   the others like a shield, or as much as its permanent has counters of a kind, each used up by 1 damage (Rock Hydra's
   "remove a +1/+1 counter from it and prevent that 1 damage", `PreventionAmount::CounterForEach`). What it does besides (CR
-  615.5), its `then`, is done once the damage event has been dealt, once for each part it applied to (`replace::event`; The
+  615.5), its `then`, is done once the damage event has been dealt, once for all the parts it applied to (`replace::event`; The
   Mindskinner's mill); such an effect still applies to damage that can't be prevented, preventing none, for that (CR 615.12);
 - one a resolving spell or ability made (CR 615.3, 611.2), `EffectKind::Prevention { card, index, to, shield }`: of damage to an
   object (which it ends with, CR 400.7), to a player, or to anyone (`Target::None`), and of the damage the making card's
@@ -1786,8 +1814,9 @@ left it (CR 616.1f). There are three kinds besides protection's (CR 702.16e, `re
 
 None applies to damage that can't be prevented (CR 615.12): it would prevent nothing, and a shield is not reduced by it; nor
 is the rest of an effect run (every printed one says "if damage is prevented this way" or counts the damage prevented). A
-player is not asked to order prevention effects that each prevent all the damage and use nothing up, since the order
-changes nothing - one with a `then` is told what it prevented, so it is ordered. Each prevention that prevents something records `Event::DamagePrevented { source, target, amount, combat,
+player is not asked to order prevention effects that each prevent all the damage, use nothing up and do nothing else, since the
+order changes nothing (`replace::prevents_all`) - one with a `then`, a static ability's or a resolved effect's, does something only
+if it is the one to prevent the damage, so it is ordered (Fog or The Mindskinner, protection or Anti-Venom's own). Each prevention that prevents something records `Event::DamagePrevented { source, target, amount, combat,
 by }` (CR 615.6, 615.13), protection's too, before what is left is dealt: what "if damage is prevented this way" (CR 615.5) would ask,
 and the scenario dump's `Prevented`. It is one record for each damage event an effect prevents some of, emitted as it is
 applied rather than with the damage batch, so a "whenever damage is prevented" trigger (CR 615.13: once each time an effect

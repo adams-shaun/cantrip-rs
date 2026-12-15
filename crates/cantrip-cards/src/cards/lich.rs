@@ -31,15 +31,14 @@ fn if_would_gain_life_draw_apply(_: &dyn Query, _: &Asker, proposal: &mut Propos
     l.amount = 0;
 }
 
-/// "If you would gain life, draw that many cards instead." (CR 608.2).
-fn if_would_gain_life_draw_then(
-    g: &mut dyn Game,
-    asker: &Asker,
-    before: &Proposal,
-    _: &Proposal,
-) {
-    let Proposal::LifeChange(l) = before else { return };
-    g.draw(asker.controller, l.amount.unsigned_abs());
+/// "If you would gain life, draw that many cards instead." (CR 121.7): for each gain there would have been.
+fn if_would_gain_life_draw_then(g: &mut dyn Game, asker: &Asker, gains: &[Replaced]) -> Vec<Together> {
+    for gain in gains {
+        if let Proposal::LifeChange(l) = gain.before {
+            g.draw(asker.controller, l.amount.unsigned_abs());
+        }
+    }
+    Vec::new()
 }
 
 /// The permanents chosen for Lich's sacrifice must be nontokens (CR 111.6).

@@ -21,11 +21,10 @@ fn pay_no_life(_: &dyn Query, _: &Asker, proposal: &mut Proposal) {
 }
 
 /// "... exile that many cards from the top of your library": as many as the life would have been, as the effects applied
-/// before it have left it (CR 616.1f), together (CR 101.4).
-fn exile_that_many_from_the_top(g: &mut dyn Game, _: &Asker, before: &Proposal, _: &Proposal) {
-    let Proposal::LifeChange(l) = before else { return };
-    let top = top_of_library(g, l.player, l.amount.unsigned_abs() as usize);
-    g.exile_all(&top);
+/// before it have left it (CR 616.1f), together (CR 101.4) - those of every payment made at that time.
+fn exile_that_many_from_the_top(_: &mut dyn Game, asker: &Asker, payments: &[Replaced]) -> Vec<Together> {
+    let count = payments.iter().map(|r| if let Proposal::LifeChange(l) = r.before { l.amount.unsigned_abs() } else { 0 }).sum();
+    vec![Together::ExileFromTop { player: asker.controller, count }]
 }
 
 /// "+1: Look at the top two cards of your library. Exile one of them and put the other into your hand" (CR 701.20e, 701.13):

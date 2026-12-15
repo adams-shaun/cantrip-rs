@@ -421,8 +421,11 @@ fn replace_gain(_: &dyn Query, a: &Asker, p: &Proposal) -> bool {
 fn no_gain(_: &dyn Query, _: &Asker, p: &mut Proposal) {
     if let Proposal::LifeChange(l) = p { l.amount = 0; }
 }
-fn draw_instead(g: &mut dyn cantrip_api::Game, _: &Asker, before: &Proposal, _: &Proposal) {
-    if let Proposal::LifeChange(l) = before { g.draw(l.player, l.amount as u32); }
+fn draw_instead(g: &mut dyn cantrip_api::Game, _: &Asker, gains: &[Replaced]) -> Vec<Together> {
+    for gain in gains {
+        if let Proposal::LifeChange(l) = gain.before { g.draw(l.player, l.amount as u32); }
+    }
+    Vec::new()
 }
 fn nothing(_: &mut dyn cantrip_api::Game, _: &StackItem) -> Result<(), Suspend> { Ok(()) }
 fn creature(q: &dyn Query, _: &Asker, id: ObjectId) -> bool { q.chars(id).is(CardType::Creature) }

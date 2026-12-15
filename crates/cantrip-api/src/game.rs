@@ -2280,16 +2280,16 @@ pub trait Game: Query {
     /// then carried out from its start, without them. Scavenger's Talent's three permanents; Wall of Shards's life for each age
     /// counter.
     fn one_event(&mut self, event: &mut dyn FnMut(&mut dyn Game));
-    /// One instruction whose sacrifices, discards, changes of life and damage happen at once (CR 101.4): each sacrifice judged
-    /// as `sacrifice_each` judges it, each discard as `discard_together`, each change of life its own occurrence, never added
-    /// to another (unlike `lose_life_together`'s) - replaced on its own, in APNAP order, and announced as its own `LifeChange`
-    /// (CR 603.2c: "whenever a player loses life" triggers for each, "whenever one or more players lose life" once) - and the
-    /// damage one damage event, as `damage_together` deals it (CR 120.2). Every replacement and prohibition of every part is
-    /// judged against the game as it is before any part happens (CR 616.1), then they all happen and are announced together:
-    /// a permanent that leaves in it doesn't see its damage (CR 603.10). Returns the life lost by the changes of life.
-    /// Rottenmouth Viper; an exchange of life totals (`exchange::life_totals`, CR 701.12c); Worms of the Earth's sacrifices
-    /// and damage.
-    fn together(&mut self, parts: Together) -> i32;
+    /// One instruction whose `parts` happen at once (CR 101.4; [`Together`] says what each is): each change of life its own
+    /// occurrence, never added to another (unlike `lose_life_together`'s) - replaced on its own, in APNAP order, and announced as
+    /// its own `LifeChange` (CR 603.2c: "whenever a player loses life" triggers for each, "whenever one or more players lose
+    /// life" once) - and the damage one damage event, as `damage_together` deals it (CR 120.2). Every replacement and
+    /// prohibition of every part is judged against the game as it is before any part happens (CR 616.1), then they all happen
+    /// and are announced together: a permanent that leaves in it doesn't see its damage (CR 603.10). Returns the life lost by
+    /// the changes of life. Rottenmouth Viper; an exchange of life totals (`exchange::life_totals`, CR 701.12c); Worms of the
+    /// Earth's sacrifices and damage. What a replacement or prevention effect does with the others on its event, its `then`
+    /// returns instead ([`ReplacementThen`]).
+    fn together(&mut self, parts: &[Together]) -> i32;
     /// "`player`'s life total becomes `total`" (CR 119.5): they gain or lose the difference, so a player who can't gain life
     /// keeps a total lower than `total` (CR 119.7).
     fn set_life_total(&mut self, player: PlayerId, total: i32);

@@ -2,12 +2,10 @@ use cantrip_api::*;
 use cantrip_mechanics::{effects, replacements, tokens};
 use cantrip_oracle as oracle;
 
-/// "... and create a 2/2 black Zombie creature token." (CR 608.2, 111.1). A replacement's `then` has no resolving cause, so the
-/// token is made with the words of Kalitas's text (CR 612), as `tokens::create` would lose them.
-fn create_a_zombie(g: &mut dyn Game, asker: &Asker, _: &Proposal, _: &Proposal) {
-    let zombie = g.card_id(&tokens::ZOMBIE);
-    let words = g.words(asker.source);
-    let _ = g.create_tokens_worded(&[(zombie, asker.controller)], false, None, words);
+/// "... and create a 2/2 black Zombie creature token" (CR 111.1), for each creature that would have died at that time: "you'll
+/// get that many Zombies" (the ruling).
+fn create_a_zombie_for_each(_: &mut dyn Game, asker: &Asker, exiled: &[Replaced]) -> Vec<Together> {
+    vec![Together::CreateTokens { token: &tokens::ZOMBIE, player: asker.controller, count: exiled.len() as u32 }]
 }
 
 /// "{2}{B}, Sacrifice another Vampire or Zombie: Put two +1/+1 counters on Kalitas." (CR 608.2).
@@ -32,7 +30,7 @@ pub static CARD: CardDef = CardDef {
             replacements::exile_instead_apply,
             "If a nontoken creature an opponent controls would die, instead exile that card and create a 2/2 black Zombie creature token.",
         )
-        .then(create_a_zombie),
+        .then(create_a_zombie_for_each),
     ],
     ..oracle::KALITAS_TRAITOR_OF_GHET
 };

@@ -4371,8 +4371,9 @@ impl cantrip_api::Game for Cx<'_> {
         Cx::one_event(self, |cx| event(cx));
     }
 
-    fn together(&mut self, parts: cantrip_api::Together) -> i32 {
-        ops::together(self, parts)
+    fn together(&mut self, parts: &[Together]) -> i32 {
+        let parts: Vec<_> = parts.iter().map(|&part| (None, part)).collect();
+        ops::together(self, &parts)
     }
 
     fn set_life_total(&mut self, player: PlayerId, total: i32) {

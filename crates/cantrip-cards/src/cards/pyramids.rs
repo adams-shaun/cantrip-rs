@@ -38,14 +38,9 @@ fn made_3_apply(_: &dyn Query, _: &Asker, _: ObjectId, proposal: &mut Proposal) 
 }
 
 /// "{2}: Choose one — • Destroy target Aura attached to a land. • The next time target land would be destroyed this turn, remove all damage marked on it instead." (CR 614.1a).
-fn made_3_then(
-    g: &mut dyn Game,
-    _: &Asker,
-    affected: ObjectId,
-    _: &Proposal,
-    _: &Proposal,
-) {
+fn made_3_then(g: &mut dyn Game, _: &Asker, affected: ObjectId, _: &[Replaced]) -> Vec<Together> {
     g.heal(affected);
+    Vec::new()
 }
 
 /// "{2}: Choose one — • Destroy target Aura attached to a land. • The next time target land would be destroyed this turn, remove all damage marked on it instead." (CR 608.2, 611.2a).

@@ -10,10 +10,11 @@ fn replaces(_: &dyn Query, asker: &Asker, p: &Proposal) -> bool {
 fn replace(_: &dyn Query, _: &Asker, p: &mut Proposal) {
     if let Proposal::LifeChange(change) = p { change.amount = 0; }
 }
-fn token_to_hand(g: &mut dyn Rules, asker: &Asker, _: &Proposal, _: &Proposal) {
+fn token_to_hand(g: &mut dyn Rules, asker: &Asker, _: &[Replaced]) -> Vec<Together> {
     let id = g.card_id(&TOKEN);
     let tokens = g.create_tokens(id, asker.controller, 1, false).unwrap();
     g.return_to_hand(&tokens);
+    Vec::new()
 }
 static TOKEN: CardDef = CardDef {
     name: "Pox probe token", types: TypeSet::of(&[CardType::Creature]), power: Some(1), toughness: Some(1), ..CardDef::BLANK

@@ -21,7 +21,7 @@ fn play(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
         let won = g.flip_coin(item.controller);
         let (winner, loser) = if won { (item.controller, opponent) } else { (opponent, item.controller) };
         // Each change is its own occurrence, replaced on its own and announced together (CR 101.4, 119.3).
-        g.together(Together { life: &[(winner, stake), (loser, -stake)], ..Together::default() });
+        g.together(&[Together::Life { player: winner, amount: stake }, Together::Life { player: loser, amount: -stake }]);
         let next = 2 * i64::from(stake);
         let fits = [item.controller, opponent].iter().all(|&p| i64::from(g.state().player(p).life).abs() + next <= LIFE_BOUND);
         if !fits || !effects::ask_may(g, winner, item.object, Purpose::Ask(&AGAIN))? { break; }

@@ -3,7 +3,7 @@
 use cantrip_state::*;
 
 use crate::history::Cast;
-use crate::card::PlayerCounter;
+use crate::card::{CardDef, PlayerCounter};
 
 /// What a coin flip came to (CR 705.2): a flip its player called is won or lost; one that cares only whether it comes up
 /// heads (Ral Zarek, Guest Lecturer's "the number of coins that came up heads") is heads or tails, and no one wins or
@@ -87,19 +87,39 @@ pub struct MillResult {
     pub count: u32,
 }
 
-/// The parts of one instruction several players carry out at once (CR 101.4), for `Game::together`: who sacrifices what (CR
-/// 701.21a), the cards discarded (CR 701.9), and the changes of life (CR 119.3), signed, each its own occurrence - a player
-/// who loses 4 life "the appropriate number of times" (Rottenmouth Viper) is named once for each, and the two halves of an
-/// exchange of life totals (CR 701.12c) are a gain and a loss - and the damage dealt (CR 120.2), each a source, a recipient and
-/// an amount, all of it one damage event (Worms of the Earth's "sacrifice two lands ... or have this enchantment deal 5 damage
-/// to that player", chosen by each player). Each part is chosen before the call, as the rules have it chosen (CR 101.4,
-/// 608.2h).
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Together<'a> {
-    pub sacrifices: &'a [(PlayerId, ObjectId)],
-    pub discards: &'a [ObjectId],
-    pub life: &'a [(PlayerId, i32)],
-    pub damage: &'a [(ObjectId, Target, u32)],
+/// One thing that happens at one time with others, as a part of one event: what several players do at once as an instruction
+/// says (CR 101.4, `Game::together`), and what the effects that replaced or prevented parts of an event do besides (CR 614.6,
+/// 615.5, [`ReplacementThen`](crate::ReplacementThen)). It holds the actions another's of the same kind has to be merged
+/// with, or be seen at once with; anything else a card does is its own code.
+///
+/// Each part is settled before it is named, as the rules have it chosen (CR 101.4, 608.2h). It is done by the player whose
+/// instruction or effect it is (CR 609.1) - who creates the tokens and puts the counters - in the words of its text (CR 612),
+/// and a part of nothing (an amount of 0) is none.
+#[derive(Clone, Copy)]
+pub enum Together {
+    /// `player` sacrifices `permanent` (CR 701.21a), judged as `Game::sacrifice_each` judges it.
+    Sacrifice { player: PlayerId, permanent: ObjectId },
+    /// `card` is discarded by its owner (CR 701.9), judged as `Game::discard_together` judges it.
+    Discard { card: ObjectId },
+    /// `player`'s life changes by `amount`, signed (CR 119.3). Each is its own occurrence, never added to another: a player who
+    /// loses 4 life "the appropriate number of times" (Rottenmouth Viper) is named once for each, the two halves of an exchange
+    /// of life totals (CR 701.12c) are a gain and a loss, and an effect that gains 2 life "for each of them" names one gain of
+    /// it all (Angel of Vitality's ruling).
+    Life { player: PlayerId, amount: i32 },
+    /// `source` deals `amount` damage to `to` (CR 120.2): all of it one damage event.
+    Damage { source: ObjectId, to: Target, amount: u32 },
+    /// `player` creates `count` tokens (CR 701.7a): all of them, whoever's effects they are, in one creation.
+    CreateTokens { token: &'static CardDef, player: PlayerId, count: u32 },
+    /// `count` counters are put on `on` (CR 122.6): one placement of all that player puts on it in the event, whichever sources and
+    /// effects they are for (Vizier of Remedies' ruling on several sources with wither).
+    PutCounters { on: ObjectId, kind: CounterKind, count: u32 },
+    /// `count` counters are removed from `from`, or as many as it has (CR 122.1).
+    RemoveCounters { from: ObjectId, kind: CounterKind, count: u32 },
+    /// The top `count` cards of `player`'s library are exiled (CR 406.2), or all of them when there are fewer: by number, so
+    /// that two effects that each exile some exile different ones.
+    ExileFromTop { player: PlayerId, count: u32 },
+    /// `player` mills `count` cards (CR 701.17a): one mill of all they mill in the event.
+    Mill { player: PlayerId, count: u32 },
 }
 
 /// What a verb that takes permanents off the battlefield did - `Game::sacrifice` (CR 701.21a), `Game::destroy_all` (CR

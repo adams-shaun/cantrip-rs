@@ -1,0 +1,37 @@
+# Two Grizzly Bears block Anti-Venom and deal him 2 damage each at once. "If damage would be dealt to [him]" is all of it: a
+# prevention effect applies once to damage dealt by several sources at the same time (the Phantom Nomad ruling, CR 615.13), so he
+# gets four +1/+1 counters in one putting, to which Hardened Scales adds one.
+[Bot1 Deck]
+Black Lotus x3
+Anti-Venom, Horrifying Healer
+Hardened Scales
+Island x20
+[Bot2 Deck]
+Black Lotus x2
+Grizzly Bears
+Grizzly Bears
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: White)
+Bot1.Battlefield.Black Lotus#1.Activate(Color: White)
+Bot1.Hand.Anti-Venom, Horrifying Healer.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Hardened Scales.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus#1.Activate(Color: Green)
+Bot2.Hand.Grizzly Bears#1.Cast
+Bot2.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Grizzly Bears.Cast
+[T3 Bot1.Attackers]
+Bot1.Attack(Anti-Venom, Horrifying Healer)
+Bot2.Block(Grizzly Bears#1 > Anti-Venom, Horrifying Healer; Grizzly Bears#2 > Anti-Venom, Horrifying Healer)
+[T3 Bot1.Main2]
+[Expect]
+Bot1.Battlefield.Anti-Venom, Horrifying Healer.Counters.PlusOnePlusOne = 5

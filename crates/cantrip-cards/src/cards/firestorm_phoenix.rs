@@ -20,7 +20,7 @@ fn that_card(q: &dyn Query, asker: &Asker, _: Target, id: ObjectId) -> bool {
 /// player's next turn begins (CR 611.2a), and the one about playing binds that player alone (the words' `about`), so another
 /// player an effect lets play the card (Sen Triplets) still may. Playing it is casting it or playing it as a land (CR
 /// 701.18b); putting it onto the battlefield is no play (the ruling), so an effect that does still may.
-fn revealed_and_unplayable(g: &mut dyn Game, asker: &Asker, _: &Proposal, _: &Proposal) {
+fn revealed_and_unplayable(g: &mut dyn Game, asker: &Asker, _: &[Replaced]) -> Vec<Together> {
     let me = g.card_id(&CARD);
     let owner = g.obj(asker.source).owner;
     instruction(g, |g| {
@@ -28,6 +28,7 @@ fn revealed_and_unplayable(g: &mut dyn Game, asker: &Asker, _: &Proposal, _: &Pr
             g.add_player_effect(asker.controller, asker.source, EffectKind::LastingRule { card: me, index, about: Target::Player(owner) }, Duration::UntilNextTurnOf(owner));
         }
     });
+    Vec::new()
 }
 
 const REVEALED: u8 = 0;

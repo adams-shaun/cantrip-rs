@@ -645,7 +645,7 @@ fn what_an_event_does_is_judged_without_the_player_who_concedes() {
         if verb == 0 {
             crate::ops::sacrifice(&mut cx, P1, &[bear]);
         } else {
-            crate::ops::together(&mut cx, Together { sacrifices: &[(P1, bear)], ..Together::default() });
+            crate::ops::together(&mut cx, &[(None, Together::Sacrifice { player: P1, permanent: bear })]);
         }
         assert!(there(&g, bear), "sacrificed by a player who had left");
     }

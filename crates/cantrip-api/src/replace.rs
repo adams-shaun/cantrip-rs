@@ -9,6 +9,7 @@
 use cantrip_state::*;
 
 use crate::card::{Asker, CounterTo};
+use crate::event::Together;
 use crate::game::{Game, Query};
 
 /// An object about to change zones (CR 614.1a, 614.1c, 614.12), as the effects of other permanents see it.
@@ -532,29 +533,47 @@ pub type ReplacementApplies = fn(&dyn Query, &Asker, &Proposal) -> bool;
 /// What an effect does to the event.
 pub type ReplacementApply = fn(&dyn Query, &Asker, &mut Proposal);
 
-/// What an effect does besides reshaping the event: the work of "instead you create a Treasure token" (CR 614.1a), done
-/// to the game. It is handed the event as it was proposed and as the effect left it, so it
-/// can act on the difference (Hullbreacher: a Treasure for the draw the effect replaced). What it does is the modified
-/// event (CR 614.6): a card it has drawn meets the replacement effects that have not yet had their one opportunity at the
-/// event (CR 614.5), so a second Thought Reflection doubles each of the two cards the first one draws, and the first doubles
-/// neither. A question it asks that has no answer yet suspends the run, which is redone with the answer (`Game::ask`): it
-/// returns there, doing nothing more.
+/// One part of an event - one creature's death, one change of life, one source's damage to one recipient - that an effect
+/// applied to: as it was proposed to the effect, and as the effect left it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Replaced {
+    pub before: Proposal,
+    pub after: Proposal,
+}
+
+/// What an effect does besides reshaping the event: the work of "instead you create a Treasure token" (CR 614.1a). It is card
+/// code, run on the game: it draws, asks, makes a reflexive ability trigger, begins a lasting rule. It is run once for the
+/// event, told every part of it the effect applied to, so "that many" and "for each of them" count them all (Kalitas: a
+/// Zombie for each creature that would have died).
 ///
-/// When it is done is the engine's to say, from the kind of event alone ([`ReplacementKind::more_done`]), never the card's:
+/// **What must happen at one time with what other effects do, it returns** ([`Together`]): all that the effects on an event do
+/// is one event, the modified one (CR 614.6; CR 615.5 for what preventions do), and effects' code run one after another can't
+/// make it one. So the tokens it creates, the counters, the life, the damage, the cards it mills are returned, never made by a
+/// call of its own, and an ability that triggers on "one or more" of anything sees two effects' together (CR 603.2c): two
+/// Kalitases' Zombies enter at once. Everything else - a draw is one at a time (CR 121.2), and "then" begins another action
+/// (Land Equilibrium's sacrifice) - it just does, and returns nothing for.
+///
+/// What it does is the modified event (CR 614.6): a card it has drawn meets the replacement effects that have not yet had
+/// their one opportunity at the event (CR 614.5), so a second Thought Reflection doubles each of the two cards the first one
+/// draws, and the first doubles neither. The effect's controller does it (CR 609.1). A question it asks that has no answer yet
+/// suspends the run, which is redone with the answer (`Game::ask`): it returns there, doing nothing more.
+///
+/// When it is run is the engine's to say, from the kind of event alone ([`ReplacementKind::more_done`]), never the card's:
 /// - Of life gained or lost, damage dealt and objects changing zones, the event happens first, as the effects have left all of
-///   it, and is announced; then this is done, before state-based actions are checked or anything triggered is put on the
-///   stack (CR 117.5), and before the instruction that made the event goes on.
-/// - Of a draw, a connive, an explore and a proliferate, this is done as the effect applies: before the action, where the
-///   effect leaves it to happen ("draw a card, then that creature connives").
-pub type ReplacementThen = fn(&mut dyn Game, &Asker, &Proposal, &Proposal);
+///   it, and is announced; then this is run, before state-based actions are checked or anything triggered is put on the
+///   stack (CR 117.5), and before the instruction that made the event goes on. Where several effects have more to do, each is
+///   run in turn, those of the active player's effects first (CR 101.4, 121.2c), and then what they returned happens.
+/// - Of a draw, a connive, an explore and a proliferate, this is run as the effect applies, to its one part: before the
+///   action, where the effect leaves it to happen ("draw a card, then that creature connives").
+pub type ReplacementThen = fn(&mut dyn Game, &Asker, &[Replaced]) -> Vec<Together>;
 
 /// Additional damage components of the modified damage event (CR 120.4b-d, 614.6),
 /// formed after `apply` and before damage has any results. Eye for an Eye adds
 /// damage by a second source; Harm's Way and Captain's Maneuver split damage to
 /// another recipient. These components inherit the effects already applied to
 /// their parent (CR 614.5), and meet remaining replacement and prevention effects.
-/// They are dealt simultaneously with every original component. An ordinary
-/// `then` that calls `Game::damage` instead deals a separate event.
+/// They are dealt simultaneously with every original component; damage an effect
+/// deals in its `then` (`Together::Damage`) is a separate event after that one.
 pub type ReplacementDamage = fn(&dyn Query, &Asker, &DamageEvent, &DamageEvent) -> Vec<DamageComponent>;
 
 /// The tokens an effect adds to a token creation (CR 614.1a), asked of each group of the event it applies to, as the effect
@@ -663,9 +682,9 @@ pub type GrantedApplies = fn(&dyn Query, &Asker, ObjectId, &Proposal) -> bool;
 /// What a replacement effect a spell or ability made does to the event.
 pub type GrantedApply = fn(&dyn Query, &Asker, ObjectId, &mut Proposal);
 
-/// What a replacement effect a spell or ability made does to the game besides reshaping the event: as a
-/// [`ReplacementThen`], done when one is, also told the object the effect is about.
-pub type GrantedThen = fn(&mut dyn Game, &Asker, ObjectId, &Proposal, &Proposal);
+/// What a replacement effect a spell or ability made does besides reshaping the event: a [`ReplacementThen`], run when one
+/// is, also told the object the effect is about.
+pub type GrantedThen = fn(&mut dyn Game, &Asker, ObjectId, &[Replaced]) -> Vec<Together>;
 
 /// [`ReplacementDamage`] for an effect made about an object.
 pub type GrantedDamage = fn(&dyn Query, &Asker, ObjectId, &DamageEvent, &DamageEvent) -> Vec<DamageComponent>;
@@ -754,9 +773,10 @@ pub struct PreventionDef {
     /// What the effect does besides preventing the damage (CR 615.5): Anti-Venom's "and put that many +1/+1 counters on him".
     /// "The prevention takes place at the time the original event would have happened; the rest of the effect takes place
     /// immediately afterward": once the whole damage event has been dealt, as a replacement effect's `then` is done
-    /// ([`ReplacementThen`]), once for each part of the damage the effect applied to, told that part as it was proposed to the
-    /// effect and as the effect left it. Where the damage can't be prevented the effect still applies, prevents none of it, and
-    /// this still takes place (CR 615.12), once for each part (CR 615.12a). None for an effect that only prevents.
+    /// ([`ReplacementThen`]). Run once for the event, as the effect is applied once to all the damage dealt at one time (CR
+    /// 615.13; Phantom Nomad's ruling: damage from several sources at once takes one counter), told each part of the damage it
+    /// applied to. Where the damage can't be prevented the effect still applies, prevents none of it, and this still takes
+    /// place (CR 615.12). None for an effect that only prevents.
     pub then: Option<ReplacementThen>,
 }
 
@@ -830,10 +850,9 @@ pub struct Prevented {
 /// source and recipient the effect prevented damage of, in the order it did) and the object the effect is about
 /// (`ContinuousEffect::affected`: a chosen source). Never run where the effect prevented nothing, as of damage that can't be
 /// prevented (CR 615.12): every printed such effect says "if damage is prevented this way" or counts "the damage prevented
-/// this way". What it does, the effect's controller does (CR 609.1), as the effect's source - the spell, as it last existed
-/// (CR 608.2h) - deals the damage it deals. A question it asks that has no answer yet suspends the run, which is redone
-/// with the answer: it returns there, doing nothing more.
-pub type PreventionThen = fn(&mut dyn Game, &Asker, ObjectId, &[Prevented]);
+/// this way". What it does and what it returns is as a [`ReplacementThen`]'s: the damage, the tokens, the counters are returned.
+/// The effect's source - the spell, as it last existed (CR 608.2h) - deals the damage it deals.
+pub type PreventionThen = fn(&mut dyn Game, &Asker, ObjectId, &[Prevented]) -> Vec<Together>;
 
 impl Prevented {
     /// How much the effect prevented in all, of these parts: "that much damage".

@@ -42,9 +42,8 @@ fn permitted_attackers_0(
 fn if_would_draw_card_during_then(
     g: &mut dyn Game,
     asker: &Asker,
-    _: &Proposal,
-    _: &Proposal,
-) {
+    _: &[Replaced],
+) -> Vec<Together> {
     instruction(
         g,
         |g| {
@@ -61,6 +60,7 @@ fn if_would_draw_card_during_then(
             );
         },
     );
+    Vec::new()
 }
 
 pub static CARD: CardDef = CardDef {

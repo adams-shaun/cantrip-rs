@@ -13,8 +13,9 @@ fn your_creature_would_explore(q: &dyn Query, asker: &Asker, proposal: &Proposal
 /// place of it (CR 614.6). Each such effect applies to it once (CR 614.5): two of them scry twice (the ruling).
 fn the_explore_goes_on(_: &dyn Query, _: &Asker, _: &mut Proposal) {}
 
-fn you_scry_one(g: &mut dyn Game, asker: &Asker, _: &Proposal, _: &Proposal) {
+fn you_scry_one(g: &mut dyn Game, asker: &Asker, _: &[Replaced]) -> Vec<Together> {
     let _ = cantrip_mechanics::scry(g, asker.controller, asker.source, 1);
+    Vec::new()
 }
 
 /// "Look at the top four cards of your library. You may reveal a creature card from among them and put that card into your hand. Put the

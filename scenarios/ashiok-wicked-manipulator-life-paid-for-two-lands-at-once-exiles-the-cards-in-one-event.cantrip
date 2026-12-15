@@ -1,0 +1,40 @@
+# Cleansing: Bot1 pays 1 life for each of two lands, both at once (CR 101.4). Ashiok has each exile a card from the top of Bot1's
+# library instead (CR 614.6): two cards in one event, so Laelia's "whenever one or more cards are put into exile from your library
+# and/or your graveyard, put a +1/+1 counter on Laelia" triggers once (CR 603.2c).
+[Bot1 Deck]
+Black Lotus x3
+Mox Jet
+Ashiok, Wicked Manipulator
+Laelia, the Blade Reforged
+Plains
+Plains
+Cleansing
+Black Lotus
+Island x20
+[Bot2 Deck]
+Island x30
+[Actions]
+Bot1.Hand.Plains.Play
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot1.Hand.Ashiok, Wicked Manipulator.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Laelia, the Blade Reforged.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Plains.Play
+[T7 Bot1.Main1]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Cleansing.Cast
+Bot1.Choose(Plains#1; Plains#2)
+[T7 Bot1.Main2]
+[Expect]
+Bot1.Life = 20
+Exile = Island; Island
+Bot1.Battlefield.Plains#2.Types = Land
+Bot1.Battlefield.Laelia, the Blade Reforged.Counters.PlusOnePlusOne = 1

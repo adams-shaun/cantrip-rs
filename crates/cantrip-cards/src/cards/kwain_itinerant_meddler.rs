@@ -28,12 +28,12 @@ fn each_player_may_draw_then_those_who_drew_gain_life(g: &mut dyn Game, item: &S
         g.draw(player, 1);
     }
     g.end_sentence();
-    let gains: Vec<(PlayerId, i32)> = everyone
+    let gains: Vec<Together> = everyone
         .into_iter()
         .filter(|&player| g.history().all()[before..].iter().any(|r| matches!(r.event, Event::Drew { player: p, .. } if p == player)))
-        .map(|player| (player, 1))
+        .map(|player| Together::Life { player, amount: 1 })
         .collect();
-    g.together(Together { life: &gains, ..Together::default() });
+    g.together(&gains);
     Ok(())
 }
 

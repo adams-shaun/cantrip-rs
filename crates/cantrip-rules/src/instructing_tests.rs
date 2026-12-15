@@ -35,8 +35,8 @@ fn any(_: &dyn Query, _: &Asker, _: ObjectId, _: &DamageEvent) -> bool {
 }
 
 /// "[This] deals that much damage to [that creature]": the rest of the prevention effect (CR 615.5), its own.
-fn strike_back(g: &mut dyn cantrip_api::Game, asker: &Asker, creature: ObjectId, parts: &[Prevented]) {
-    g.damage(asker.source, Target::Object(creature), Prevented::total(parts));
+fn strike_back(_: &mut dyn cantrip_api::Game, asker: &Asker, creature: ObjectId, parts: &[Prevented]) -> Vec<Together> {
+    vec![Together::Damage { source: asker.source, to: Target::Object(creature), amount: Prevented::total(parts) }]
 }
 
 static SHIELDS: CardDef = CardDef {

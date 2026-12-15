@@ -135,7 +135,7 @@ fn a_land_sacrificed_with_the_damage_does_not_see_it() {
     let barbed = put(&mut g, &BARBED, P0);
     let source = put(&mut g, &SOURCE, P0);
     let mut c = cx(&mut g);
-    c.together(Together { sacrifices: &[(P0, barbed_land), (P0, land)], damage: &[(source, Target::Player(P1), 5)], ..Together::default() });
+    c.together(&[Together::Sacrifice { player: P0, permanent: barbed_land }, Together::Sacrifice { player: P0, permanent: land }, Together::Damage { source: source, to: Target::Player(P1), amount: 5 }]);
     assert_eq!(g.state.player(P1).life, 15);
     assert!(g.state.obj(barbed_land).became.is_some_and(|new| g.state.obj(new).zone.is(ZoneKind::Graveyard)));
     assert_eq!(triggers_of(&g, barbed_land), 0, "it left in the same event as the damage");
@@ -149,7 +149,7 @@ fn a_land_that_stays_sees_the_damage() {
     let barbed_land = put(&mut g, &BARBED_LAND, P0);
     let source = put(&mut g, &SOURCE, P0);
     let mut c = cx(&mut g);
-    c.together(Together { damage: &[(source, Target::Player(P1), 5)], ..Together::default() });
+    c.together(&[Together::Damage { source: source, to: Target::Player(P1), amount: 5 }]);
     assert_eq!(g.state.player(P1).life, 15);
     assert_eq!(triggers_of(&g, barbed_land), 1);
 }
@@ -164,7 +164,7 @@ fn the_damage_is_judged_before_the_sacrifices_and_dealt_as_damage_is() {
     let land = put(&mut g, &LAND, P1);
     let source = put(&mut g, &SOURCE, P1);
     let mut c = cx(&mut g);
-    c.together(Together { sacrifices: &[(P1, shelter), (P1, land)], damage: &[(source, Target::Player(P0), 5)], ..Together::default() });
+    c.together(&[Together::Sacrifice { player: P1, permanent: shelter }, Together::Sacrifice { player: P1, permanent: land }, Together::Damage { source: source, to: Target::Player(P0), amount: 5 }]);
     assert_eq!(g.state.player(P0).life, 20);
     assert!(g.state.obj(shelter).became.is_some());
 
@@ -172,7 +172,7 @@ fn the_damage_is_judged_before_the_sacrifices_and_dealt_as_damage_is() {
     let land = put(&mut g, &LAND, P1);
     let lifelinker = put(&mut g, &LIFELINKER, P1);
     let mut c = cx(&mut g);
-    c.together(Together { sacrifices: &[(P1, land)], damage: &[(lifelinker, Target::Player(P0), 5)], ..Together::default() });
+    c.together(&[Together::Sacrifice { player: P1, permanent: land }, Together::Damage { source: lifelinker, to: Target::Player(P0), amount: 5 }]);
     assert_eq!(g.state.player(P0).life, 15);
     assert_eq!(g.state.player(P1).life, 25);
 }
@@ -185,7 +185,7 @@ fn the_damage_results_are_judged_before_the_sacrifices() {
     let doubler = put(&mut g, &DOUBLER_LAND, P0);
     let source = put(&mut g, &SOURCE, P0);
     let mut c = cx(&mut g);
-    c.together(Together { sacrifices: &[(P0, doubler)], damage: &[(source, Target::Player(P1), 5)], ..Together::default() });
+    c.together(&[Together::Sacrifice { player: P0, permanent: doubler }, Together::Damage { source: source, to: Target::Player(P1), amount: 5 }]);
     assert!(g.state.obj(doubler).became.is_some());
     assert_eq!(g.state.player(P1).life, 10);
 }

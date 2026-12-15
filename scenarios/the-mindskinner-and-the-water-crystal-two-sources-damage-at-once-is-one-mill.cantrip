@@ -1,0 +1,34 @@
+# The Mindskinner and Grizzly Bears deal Bot2 10 and 2 combat damage at once. Both are prevented, and the rest of the effect takes
+# place immediately afterward (CR 615.5) for both: Bot2 mills those 12 in one event, and The Water Crystal's "if an opponent would
+# mill one or more cards, they mill that many cards plus four instead" adds four once
+# (with the Island Bot2 discarded in turn 2's cleanup step, seventeen).
+[Bot1 Deck]
+The Mindskinner
+Black Lotus x3
+Mox Sapphire
+The Water Crystal
+Grizzly Bears
+Island x20
+[Bot2 Deck]
+Island x40
+[Actions]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Sapphire.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Blue)
+Bot1.Hand.The Mindskinner.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Blue)
+Bot1.Battlefield.Mox Sapphire.Activate
+Bot1.Hand.The Water Crystal.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Grizzly Bears.Cast
+[T3 Bot1.Attackers]
+? Bot2.Graveyard.Count = 1
+Bot1.Attack(The Mindskinner; Grizzly Bears)
+[T3 Bot1.Main2]
+[Expect]
+Bot2.Life = 20
+Bot2.Graveyard.Count = 17

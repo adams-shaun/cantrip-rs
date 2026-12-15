@@ -1,0 +1,44 @@
+# Bot1 attacks with The Mindskinner and Grizzly Bears, and Bot2's Healer's Hawk (lifelink) blocks the Bears. All the damage is one
+# event: the life Bot2 would gain is a card drawn instead, a part of the modified event (CR 614.6, 121.7), and the mill for The
+# Mindskinner's 10 "takes place immediately afterward" (CR 615.5). So Bot2 draws the Plains on top and then mills ten.
+[Bot1 Deck]
+The Mindskinner
+Black Lotus x2
+Grizzly Bears
+Island x20
+[Bot2 Deck]
+Black Lotus x2
+Lich
+Healer's Hawk
+Mox Pearl
+Island x2
+Island
+Plains
+Forest
+Island x40
+[Actions]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Blue)
+Bot1.Hand.The Mindskinner.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Grizzly Bears.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Battlefield.Mox Pearl.Activate
+Bot2.Hand.Healer's Hawk.Cast
+Bot2.Pass
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot2.Battlefield.Black Lotus.Activate(Color: Black)
+Bot2.Hand.Lich.Cast
+[T3 Bot1.Attackers]
+Bot1.Attack(The Mindskinner; Grizzly Bears)
+Bot2.Block(Healer's Hawk > Grizzly Bears)
+[T3 Bot1.Main2]
+? Bot2.Life = 0
+[Expect]
+Bot2.Hand = Island; Island; Island; Plains
+Bot2.Graveyard.Count = 13

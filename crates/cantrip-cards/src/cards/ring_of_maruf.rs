@@ -5,8 +5,9 @@ use cantrip_oracle as oracle;
 
 /// "... instead put a card you own from outside the game into your hand" (CR 400.11b, 614.6): the player puts one of the cards
 /// they own outside the game into their hand if there is one.
-fn from_outside_the_game(g: &mut dyn Game, asker: &Asker, _: ObjectId, _: &Proposal, _: &Proposal) {
+fn from_outside_the_game(g: &mut dyn Game, asker: &Asker, _: ObjectId, _: &[Replaced]) -> Vec<Together> {
     let _ = put_card_from_outside_the_game(g, asker);
+    Vec::new()
 }
 
 fn put_card_from_outside_the_game(g: &mut dyn Game, asker: &Asker) -> Result<(), Suspend> {

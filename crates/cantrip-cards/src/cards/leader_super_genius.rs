@@ -12,8 +12,9 @@ fn your_creature_would_connive(q: &dyn Query, asker: &Asker, proposal: &Proposal
 /// the effect does in place of it (CR 614.6). Another such effect applies to it once too (CR 614.5): two draw two cards.
 fn the_connive_goes_on(_: &dyn Query, _: &Asker, _: &mut Proposal) {}
 
-fn you_draw_a_card(g: &mut dyn Game, asker: &Asker, _: &Proposal, _: &Proposal) {
+fn you_draw_a_card(g: &mut dyn Game, asker: &Asker, _: &[Replaced]) -> Vec<Together> {
     g.draw(asker.controller, 1);
+    Vec::new()
 }
 
 pub static CARD: CardDef = CardDef {

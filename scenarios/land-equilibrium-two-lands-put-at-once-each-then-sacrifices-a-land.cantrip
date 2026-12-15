@@ -1,7 +1,7 @@
 # Land Equilibrium replaces the entry of each land an opponent with at least as many lands puts onto the battlefield: Bot2,
 # with one land to Bot1's none (more, not only as many), puts two lands onto the battlefield at once with Reach the Horizon.
 # Both enter together, each modified to "puts that land onto the battlefield then sacrifices a land" (CR 614.6), so both
-# are there when Bot2 makes the first of its two sacrifices - and it chooses the Plains first, then the Island. Reach the
+# are there when Bot2 sacrifices a land for each - the two in one event, the Plains and the Island. Reach the
 # Horizon goes on resolving only once both are sacrificed. Bot1's Leyline of the Void exiles every card on its way to Bot2's
 # graveyard; Reach the Horizon going there is put by no one, so Land Equilibrium is no replacement Bot2 is asked to order
 # with the Leyline's (CR 616.1).
@@ -50,8 +50,7 @@ Bot2.Battlefield.Forest.Activate
 Bot2.Hand.Reach the Horizon.Cast
 Bot2.Search(Island; Plains)
 ? Bot2.Battlefield.Count = 3
-Bot2.Choose(Plains)
-Bot2.Choose(Island)
+Bot2.Choose(Plains; Island)
 ! Bot2.Replace
 [T4 Bot2.End]
 [Expect]

@@ -1,0 +1,43 @@
+# Pyroclasm destroys two Grizzly Bears in one event: the Zombies Kalitas makes for them are created in that one modified event (CR
+# 614.6), so "if one or more tokens would be created under your control, those tokens plus an additional Food token are created
+# instead" (Peregrin Took) adds one Food to the two Zombies, not one to each.
+[Bot1 Deck]
+Black Lotus x3
+Mox Jet
+Mox Ruby
+Kalitas, Traitor of Ghet
+Peregrin Took
+Pyroclasm
+Island x20
+[Bot2 Deck]
+Black Lotus x2
+Grizzly Bears
+Grizzly Bears
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Kalitas, Traitor of Ghet.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Green)
+Bot1.Hand.Peregrin Took.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus#1.Activate(Color: Green)
+Bot2.Hand.Grizzly Bears#1.Cast
+Bot2.Pass
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Grizzly Bears.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Pyroclasm.Cast
+[T3 Bot1.Main2]
+[Expect]
+Exile = Grizzly Bears; Grizzly Bears
+Bot1.Battlefield = Food Token; Kalitas, Traitor of Ghet; Mox Jet; Mox Ruby; Peregrin Took; Zombie Token; Zombie Token

@@ -1,0 +1,43 @@
+# Holy Light (nonwhite creatures get -1/-1) kills two Llanowar Elves at once: The Darkness Crystal exiles both and Bot1 "gain[s] 2
+# life for each of them" (the ruling). Life gained "for each" of something is gained as one event, to which Angel of Vitality's "that
+# much life plus 1 instead" applies once (its ruling; CR 119.10: one source): 2 + 2 + 1.
+[Bot1 Deck]
+Black Lotus x3
+Mox Jet
+The Darkness Crystal
+Angel of Vitality
+Island
+Holy Light
+Island x20
+[Bot2 Deck]
+Mox Emerald
+Forest
+Llanowar Elves
+Llanowar Elves
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Mox Jet.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Black)
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.The Darkness Crystal.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus#1.Activate(Color: White)
+Bot1.Hand.Angel of Vitality.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Forest.Activate
+Bot2.Hand.Llanowar Elves#1.Cast
+Bot2.Pass
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Llanowar Elves.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Holy Light.Cast
+[T3 Bot1.Main2]
+[Expect]
+Exile = Llanowar Elves; Llanowar Elves
+Bot1.Life = 25

@@ -1,0 +1,32 @@
+# Mother of Runes gives Anti-Venom protection from red in response to Pyroclasm. Both protection and his own ability would prevent all
+# 2 of its damage to him, and only his own puts counters on him (CR 615.5), so Bot1 chooses which applies (CR 616.1): Anti-Venom's.
+[Bot1 Deck]
+Black Lotus x2
+Anti-Venom, Horrifying Healer
+Mother of Runes
+Island x20
+[Bot2 Deck]
+Black Lotus
+Pyroclasm
+Island x20
+[Actions]
+Bot1.Hand.Black Lotus#1.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: White)
+Bot1.Battlefield.Black Lotus.Activate(Color: White)
+Bot1.Hand.Anti-Venom, Horrifying Healer.Cast
+Bot1.Pass
+Bot1.Hand.Mother of Runes.Cast
+[T4 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: Red)
+Bot2.Hand.Pyroclasm.Cast
+Bot2.Pass
+Bot1.Battlefield.Mother of Runes.Activate(Anti-Venom, Horrifying Healer)
+Bot1.Colors(Red)
+Bot1.Replace(counters on him)
+[T4 Bot2.Main2]
+[Expect]
+Bot1.Battlefield.Anti-Venom, Horrifying Healer.Counters.PlusOnePlusOne = 2
+Bot1.Battlefield.Anti-Venom, Horrifying Healer.Damage = 0
+Prevented = 2 Pyroclasm > Anti-Venom, Horrifying Healer by Anti-Venom, Horrifying Healer

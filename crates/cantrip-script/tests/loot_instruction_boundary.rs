@@ -14,13 +14,14 @@ fn replace_draw(_: &dyn Query, _: &Asker, p: &mut Proposal) {
         d.replaced = true;
     }
 }
-fn mark(g: &mut dyn Rules, a: &Asker, _: &Proposal, _: &Proposal) {
+fn mark(g: &mut dyn Rules, a: &Asker, _: &[Replaced]) -> Vec<Together> {
     g.add_effect(
         a.source,
         a.source,
         EffectKind::AddKeywords(Keywords::of(&[Keyword::Flying])),
         Duration::EndOfTurn,
     );
+    Vec::new()
 }
 fn marked_with_one_card(q: &dyn Query, a: &Asker) -> bool {
     q.chars(a.source).keywords.has(Keyword::Flying)

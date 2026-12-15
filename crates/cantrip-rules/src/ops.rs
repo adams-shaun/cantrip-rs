@@ -6,6 +6,7 @@ use cantrip_state::{ChoiceRecord, Choices, Entered, Kept, PendingTrigger, TokenF
 
 use crate::layers::{self, live};
 use crate::takeback::{self, Rule};
+use crate::replace::Doing;
 use crate::timestamp_order::{self, Receiving};
 use crate::{Cx, R, counters, replace, settle};
 
@@ -301,7 +302,7 @@ pub fn move_together(cx: &mut Cx, moves: &[Moving], reason: ZoneReason) -> Vec<O
 fn move_together_seen(cx: &mut Cx, moves: &[Moving], reason: ZoneReason) -> (Vec<ObjectId>, Vec<ObjectId>) {
     // A simultaneous move, including its replacement bookkeeping, is one rules
     // instruction (CR 614.6, 603.2c), not one instruction per saved permanent.
-    let (created, seen, _) = cx.instruction(|cx| move_together_entering_event(cx, moves, reason, &[], false, &[]), |_| true);
+    let (created, seen, _) = cx.instruction(|cx| replace::event(cx, |cx| move_together_in_event(cx, moves, reason, Alongside::default())), |_| true);
     (created, seen)
 }
 
@@ -374,40 +375,17 @@ fn moving_proposal(cx: &Cx, mut m: Moving, reason: ZoneReason) -> (Moving, ZoneC
     (m, proposed)
 }
 
-/// The moves of `move_together`, and with them the changes of life `life` of the same simultaneous action
-/// (`together`, CR 101.4), each its own occurrence: replaced and judged allowed against the game as it is before any of the
-/// moves or changes is made (CR 616.1), applied with the moves and announced in their batch (CR 603.2c). The new objects,
-/// those seen by all as they moved, and the life lost.
-fn move_together_entering_event(
-    cx: &mut Cx,
-    moves: &[Moving],
-    reason: ZoneReason,
-    life: &[(PlayerId, i64)],
-    paid: bool,
-    with: &[Event],
-) -> (Vec<ObjectId>, Vec<ObjectId>, i32) {
-    replace::event(cx, |cx| move_together_in_event(cx, moves, reason, life, paid, with))
-}
-
-/// `move_together_entering_event` as one part of an event its caller carries out (`replace::event`).
-fn move_together_in_event(
-    cx: &mut Cx,
-    moves: &[Moving],
-    reason: ZoneReason,
-    life: &[(PlayerId, i64)],
-    paid: bool,
-    with: &[Event],
-) -> (Vec<ObjectId>, Vec<ObjectId>, i32) {
-    cx.one_event(|cx| move_together_entering_moves(cx, moves, reason, life, paid, with))
+/// The moves of `move_together`, as a part of an event its caller carries out (`replace::event`), and with them all that
+/// happens with them (`Alongside`, CR 101.4). The new objects, those seen by all as they moved, and the life lost.
+fn move_together_in_event(cx: &mut Cx, moves: &[Moving], reason: ZoneReason, with: Alongside) -> (Vec<ObjectId>, Vec<ObjectId>, i32) {
+    cx.one_event(|cx| move_together_entering_moves(cx, moves, reason, with))
 }
 
 fn move_together_entering_moves(
     cx: &mut Cx,
     moves: &[Moving],
     reason: ZoneReason,
-    life: &[(PlayerId, i64)],
-    paid: bool,
-    with: &[Event],
+    mut with: Alongside,
 ) -> (Vec<ObjectId>, Vec<ObjectId>, i32) {
     cx.g.one_event.planning += 1;
     // An object moves once however many times the batch names it: a permanent a spell targets twice ("destroy target
@@ -464,7 +442,7 @@ fn move_together_entering_moves(
     // Saved and put back as this move is done, so a move made while it is worked out (a replacement's) leaves it as it was.
     let outer_moving = std::mem::replace(&mut *cx.s().moving_together.borrow_mut(), moving);
     // Only life-plus-move instructions need a mixed replacement scheduler; ordinary moves keep their direct path.
-    let mut mixed = if life.is_empty() { None } else {
+    let mut mixed = if with.changes.is_empty() { None } else {
         let mut proposals: Vec<Proposal> = moves.iter().map(|m| {
             Proposal::ZoneChange(moving_proposal(cx, *m, m.reason.unwrap_or(reason)).1)
         }).collect();
@@ -481,12 +459,15 @@ fn move_together_entering_moves(
                 dependencies.push((child, parent));
             }
         }
-        proposals.extend(life.iter().filter_map(|&(player, amount)| {
+        let mut applied = Vec::new();
+        for &LifePart { player, amount, paid, by } in &with.changes {
             let delta = amount as i32;
-            (delta != 0 && cx.s().in_game(player) && !blocked(cx, player, delta) && !life_total_cant_change(cx.s(), player))
-                .then_some(Proposal::LifeChange(if paid { LifeChange::paying(player, delta) } else { LifeChange::of(player, delta) }))
-        }));
-        let replacements_possible = replace::mixed_life_and_zone(cx, &mut proposals, &dependencies);
+            if delta != 0 && cx.s().in_game(player) && !blocked(cx, player, delta) && !life_total_cant_change(cx.s(), player) {
+                applied.extend(by.map(|by| (proposals.len(), &by.applied[..])));
+                proposals.push(Proposal::LifeChange(if paid { LifeChange::paying(player, delta) } else { LifeChange::of(player, delta) }));
+            }
+        }
+        let replacements_possible = replace::mixed_life_and_zone(cx, &mut proposals, &dependencies, &applied);
         Some((proposals, component_indices, replacements_possible))
     };
     // A player may have conceded at a question of it, and what is theirs left with them (CR 800.4a). The look-back view of the
@@ -498,9 +479,8 @@ fn move_together_entering_moves(
         events.clear();
         events.extend(attachments_ending(cx, &before, |id| moves.iter().any(|m| m.id == id && live(cx.s(), id))));
     }
-    let mut prepared_life = Vec::new();
     if let Some((proposals, _, _)) = &mixed {
-        prepared_life.extend(proposals.iter().filter_map(|p| match *p {
+        with.life.extend(proposals.iter().filter_map(|p| match *p {
             Proposal::LifeChange(l) if l.amount != 0 => Some((l.player, l.amount)),
             _ => None,
         }));
@@ -668,7 +648,7 @@ fn move_together_entering_moves(
     plans.retain(|p| live(cx.s(), p.m.id) && p.m.entering.is_none_or(|e| cx.s().in_game(e.controller)));
     // The changes of life of the same action are replaced, and judged allowed, against the same game the moves were, before
     // any of them is made (CR 101.4, 616.1): a permanent leaving in this action still stops or replaces them.
-    retain_life_changes(cx, &mut prepared_life);
+    with.retain(cx);
     // The permanents regenerated, shielded or otherwise replaced instead of moving stay (CR 701.19a, 614.6): no attachment
     // of theirs ends for their sake.
     if !regenerating.is_empty() || !shielded.is_empty() || !replaced.is_empty() || plans.len() < planned {
@@ -956,7 +936,12 @@ fn move_together_entering_moves(
     for permanent in entered {
         events.push(entered_event(cx, permanent));
     }
-    let lost = apply_life_changes(cx, prepared_life, &mut events);
+    // What happens with the moves (`Alongside`, CR 101.4), announced with them in one batch.
+    let dealt = with.dealt;
+    let lost = with.happen(cx, &mut events);
+    if !dealt.is_empty() {
+        events.splice(0..0, dealt.iter().copied());
+    }
     let hands_after = crate::hand_visibility::mask(cx, cx.cards());
     // A card a rule keeps public alone is judged by the rule as it now stands. One the rule finds through this very move's
     // record (Firestorm Phoenix's "that card", the object the Phoenix became) is not yet in the history here: its arrival is
@@ -970,11 +955,6 @@ fn move_together_entering_moves(
             *in_order = !arranged.is_empty() && arranged.contains(new);
             *arranged_first = *in_order && std::mem::take(&mut first);
         }
-    }
-    // The events of the instruction's other parts that happen with the moves (`together`'s damage, CR 101.4): announced with
-    // them, one batch.
-    if !with.is_empty() {
-        events.splice(0..0, with.iter().copied());
     }
     let start = cx.emit_batch_at(&events, Some(crate::settle::Before { battlefield: &before, then: &then, seen_by_all: &seen }));
     // Each shuffle names the move it happened with, whose cards on the library's ends kept their place (CR 701.24g): by how
@@ -3756,9 +3736,23 @@ fn create_tokens_entering(
     {
         cx.st().update_obj(spell.object, |o| o.became = None);
     }
+    let mut events = Vec::new();
+    let created = tokens_enter(cx, &arriving, spell, defender, &mut events);
     // Tokens entering trigger no look-back ability (CR 603.10a).
     let then = crate::settle::Then::none();
-    let mut events = Vec::new();
+    cx.emit_batch(&events, Some(crate::settle::Before { battlefield: &before, then: &then, seen_by_all: &[] }));
+    Ok(created)
+}
+
+/// The tokens `arriving`, worked out, enter the battlefield together (CR 111.1), with what is to be announced of it added to
+/// `events`: they are all there, and attacking where they enter so, before anything is said of them.
+fn tokens_enter(
+    cx: &mut Cx,
+    arriving: &[TokenEntry],
+    spell: Option<&StackItem>,
+    defender: Option<AttackEntry<'_>>,
+    events: &mut Vec<Event>,
+) -> Vec<ObjectId> {
     let mut created = Vec::with_capacity(arriving.len());
     let mut told = Vec::new();
     let stamps = timestamps(cx, &arriving.iter().map(|token| (token.rank, 1)).collect::<Vec<_>>());
@@ -3804,8 +3798,7 @@ fn create_tokens_entering(
     for &permanent in &created {
         events.push(entered_event(cx, permanent));
     }
-    cx.emit_batch(&events, Some(crate::settle::Before { battlefield: &before, then: &then, seen_by_all: &[] }));
-    Ok(created)
+    created
 }
 
 /// A token about to enter, worked out before any of those created with it does (CR 614.12, 101.4).
@@ -5543,21 +5536,31 @@ pub fn each_opponent_loses_life(cx: &mut Cx, player: PlayerId, amount: i32) -> i
 /// before any of its life totals change, then announced as one event (CR 603.2c). Only the final losses count towards
 /// "life lost this way", not gains or what a replacement effect does besides, once the losses have happened.
 pub fn lose_life_together(cx: &mut Cx, losses: &[(PlayerId, i32)]) -> i32 {
-    let mut merged: Vec<(PlayerId, i64)> = Vec::with_capacity(losses.len());
+    let mut merged: Vec<LifePart> = Vec::with_capacity(losses.len());
     for &(player, n) in losses.iter().filter(|&&(_, n)| n > 0) {
-        match merged.iter_mut().find(|(p, _)| *p == player) {
-            Some(loss) => loss.1 -= i64::from(n),
-            None => merged.push((player, -i64::from(n))),
+        match merged.iter_mut().find(|loss| loss.player == player) {
+            Some(loss) => loss.amount -= i64::from(n),
+            None => merged.push(LifePart { player, amount: -i64::from(n), paid: false, by: None }),
         }
     }
-    replace::event(cx, |cx| life_together(cx, &merged, false))
+    replace::event(cx, |cx| life_together(cx, &merged))
+}
+
+/// A change of life that is a part of an event, before anything replaces it (CR 119.3): signed, whether it is life paid (CR
+/// 119.4), and the effect doing it, where the event is what effects do besides another (`Doing`).
+#[derive(Clone, Copy)]
+struct LifePart<'a> {
+    player: PlayerId,
+    amount: i64,
+    paid: bool,
+    by: Option<&'a Doing>,
 }
 
 /// The changes of life of one simultaneous event, each its own occurrence (CR 101.4, 119.3): replaced and judged allowed
 /// (`prepare_life_changes`, `retain_life_changes`) before any of them applies, then announced together (CR 603.2c), as a part
 /// of an event its caller carries out (`replace::event`). The life lost.
-fn life_together(cx: &mut Cx, life: &[(PlayerId, i64)], paid: bool) -> i32 {
-    let mut changes = prepare_life_changes(cx, life, paid);
+fn life_together(cx: &mut Cx, life: &[LifePart]) -> i32 {
+    let mut changes = prepare_life_changes(cx, life);
     retain_life_changes(cx, &mut changes);
     let mut events = Vec::with_capacity(changes.len());
     let total = apply_life_changes(cx, changes, &mut events);
@@ -5599,79 +5602,258 @@ fn pay_life_with_permanents_at_once(cx: &mut Cx, source: ObjectId, permanents: &
         let payment = cx.g.log.len() as u32;
         cx.record(Event::ResolutionPaymentBegan { payment, source, payer, resolving });
     }
-    let life: Vec<_> = made.iter().filter(|&&(_, n, _)| n != 0).map(|&(player, n, _)| (player, -i64::from(n))).collect();
+    let life: Vec<_> = made.iter().filter(|&&(_, n, _)| n != 0).map(|&(player, n, _)| LifePart { player, amount: -i64::from(n), paid: true, by: None }).collect();
     let moves: Vec<_> = permanents.iter().copied()
         .filter(|&id| !made.iter().any(|&(_, _, paid)| paid == id) && cx.can_destroy(id))
         .map(|id| Moving { reason: Some(ZoneReason::Destroy), ..Moving::to(id, Zone::graveyard(cx.s().obj(id).owner)) })
         .collect();
     if moves.is_empty() {
-        life_together(cx, &life, true);
+        life_together(cx, &life);
     } else {
-        cx.instruction(|cx| move_together_in_event(cx, &moves, ZoneReason::Other, &life, true, &[]), |_| true);
+        cx.instruction(|cx| move_together_in_event(cx, &moves, ZoneReason::Other, Alongside { changes: life, ..Alongside::default() }), |_| true);
     }
 }
 
-/// One instruction whose parts several players carry out at once (CR 101.4, `Game::together`): the sacrifices (CR 701.21a),
-/// the discards (CR 701.9), the changes of life (CR 119.3) and the damage (CR 120.2: one damage event, each assignment dealt
-/// by its own procedure) of `parts`, each change of life its own occurrence. Every replacement of every part is worked out
-/// against the game as it is before any of them happens, then they all happen and are announced together (CR 603.2c) - the
-/// discards' own events after them, as every discard's are (`discard_events`). The life lost by the changes of life (the
-/// damage's is its own result, CR 120.3a).
-pub fn together(cx: &mut Cx, parts: cantrip_api::Together) -> i32 {
-    replace::event(cx, |cx| cx.one_event(|cx| together_at_once(cx, parts)))
+/// What happens as one event (CR 101.4, 614.6, 615.5), each part with the effect it is of where it is what that does besides
+/// changing another event (`replace::carry_out`), and none where it is of the instruction under way (`Game::together`): the one
+/// place that works such parts out and makes them happen. Every replacement and prohibition of every part is judged against
+/// the game as it is before any of them happens, then they all happen and are announced together (CR 603.2c) - the discards'
+/// own events after them, as every discard's are (`discard_events`). What an effect does meets only the replacement effects
+/// that have not had their opportunity at the event it applied to (CR 614.5, `Doing`). The life lost by the changes of life
+/// (the damage's is its own result, CR 120.3a).
+pub(crate) fn together(cx: &mut Cx, parts: &[(Option<&Doing>, Together)]) -> i32 {
+    replace::event(cx, |cx| cx.one_event(|cx| together_at_once(cx, parts)).unwrap_or_else(|_| {
+        // A question with no answer yet leaves the run to be redone with it.
+        replace::event_stopped(cx);
+        0
+    }))
 }
 
-fn together_at_once(cx: &mut Cx, parts: cantrip_api::Together) -> i32 {
-    let life: Vec<(PlayerId, i64)> = parts.life.iter().filter(|&&(_, n)| n != 0).map(|&(player, n)| (player, i64::from(n))).collect();
-    let mut moves = discard_moves(cx, parts.discards, &[], false);
-    let discarding = moves.len();
-    moves.extend(sacrifice_moves(cx, parts.sacrifices));
-    // Zero damage is no event (CR 120.8).
-    let hits: Vec<(ObjectId, Target, u32)> = parts.damage.iter().copied().filter(|&(_, _, amount)| amount != 0).collect();
-    if hits.is_empty() {
-        if moves.is_empty() {
-            return life_together(cx, &life, false);
+fn together_at_once(cx: &mut Cx, parts: &[(Option<&Doing>, Together)]) -> R<i32> {
+    let (mut changes, mut discards, mut sacrifices, mut hits) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let mut more = false;
+    for &(by, part) in parts {
+        match part {
+            Together::Life { player, amount } if amount != 0 => changes.push(LifePart { player, amount: i64::from(amount), paid: false, by }),
+            Together::Discard { card } => discards.extend(doing(cx, by, |cx| discard_moves(cx, &[card], &[], false))),
+            Together::Sacrifice { player, permanent } => sacrifices.extend(doing(cx, by, |cx| sacrifice_moves(cx, &[(player, permanent)]))),
+            // Zero damage is no event (CR 120.8).
+            Together::Damage { source, to, amount } if amount != 0 => hits.push((source, to, amount)),
+            Together::Life { .. } | Together::Damage { .. } => {}
+            _ => more = true,
         }
-        let (_, seen, lost) = cx.instruction(|cx| move_together_in_event(cx, &moves, ZoneReason::Other, &life, false, &[]), |_| true);
-        let events = discarded_events(cx, &moves[..discarding], &seen);
-        if !events.is_empty() {
-            cx.emit_batch(&events, None);
-        }
-        return lost;
     }
-    // The damage is formed and every result of it prepared first - each replacement, prevention effect and prohibition judged
-    // against the game as it is before any part happens (CR 101.4, 120.4c, 616.1), nothing of it done yet. Then the moves and
-    // the changes of life are made and announced with the damage, one batch: the moves' look-back is taken before any part
-    // (CR 603.10a), and a permanent that leaves in the event doesn't see the damage (CR 603.10). Then the damage's results are
-    // applied and announced (CR 120.4d), over the history from before the instruction.
-    cx.instruction(
-        |cx| {
-            let start = cx.g.log.len();
-            let (_, mut dealt, mut batch) = damage_formed(cx, &hits, false);
-            let results = batch.dealt_events(cx, &mut dealt).map(|gains| batch.prepare_results(cx, gains));
-            let lost = if moves.is_empty() {
-                let lost = life_together(cx, &life, false);
-                if !dealt.is_empty() {
-                    cx.record_batch(&dealt);
-                    settle::collect_batch(cx, &dealt, None, start);
-                }
-                lost
-            } else {
-                let (_, seen, lost) = move_together_in_event(cx, &moves, ZoneReason::Other, &life, false, &dealt);
-                let events = discarded_events(cx, &moves[..discarding], &seen);
-                if !events.is_empty() {
-                    cx.emit_batch(&events, None);
-                }
-                lost
+    let discarding = discards.len();
+    let mut moves = discards;
+    moves.append(&mut sacrifices);
+    if moves.is_empty() && hits.is_empty() && !more {
+        return Ok(life_together(cx, &changes));
+    }
+    cx.instruction(|cx| {
+        let start = cx.g.log.len();
+        // The damage is formed and every result of it prepared first (CR 120.4c), and then the rest worked out, nothing of any of
+        // it done yet. Then the moves, the changes of life and all else are made and announced with the damage, one batch: the
+        // moves' look-back is taken before any part (CR 603.10a), and a permanent that leaves in the event doesn't see the damage
+        // (CR 603.10). Then the damage's results are applied and announced (CR 120.4d), over the history from before the event.
+        let mut dealt: Vec<Event> = Vec::new();
+        let (damage, mut with) = cx.working_out(|cx| {
+            let damage = if hits.is_empty() { None } else {
+                as_one(cx, parts, |part| matches!(part, Together::Damage { .. }), |cx| {
+                    let (_, events, mut batch) = damage_formed(cx, &hits, false);
+                    dealt = events;
+                    batch.dealt_events(cx, &mut dealt).map(|gains| (batch.prepare_results(cx, gains), batch))
+                })
             };
-            if let Some(results) = results {
-                let damage_count = dealt.len();
-                batch.apply_results(cx, results, &mut dealt, damage_count, start);
+            alongside(cx, parts, changes, &mut moves).map(|with| (damage, with))
+        })?;
+        let lost = if moves.is_empty() {
+            cx.event_happens();
+            with.retain(cx);
+            let before: Vec<ObjectId> = cx.s().battlefield().to_vec();
+            let mut events = dealt.clone();
+            let lost = with.happen(cx, &mut events);
+            if !events.is_empty() {
+                cx.record_batch(&events);
+                crate::library_visibility::sync(cx);
+                // Nothing leaves, so nothing looks back (CR 603.10a).
+                let then = settle::Then::none();
+                settle::collect_batch(cx, &events, Some(settle::Before { battlefield: &before, then: &then, seen_by_all: &[] }), start);
             }
             lost
-        },
-        |_| true,
-    )
+        } else {
+            with.dealt = &dealt;
+            let moved = |part: &Together| matches!(part, Together::Sacrifice { .. } | Together::Discard { .. } | Together::ExileFromTop { .. } | Together::Mill { .. });
+            let (_, seen, lost) = as_one(cx, parts, moved, |cx| move_together_in_event(cx, &moves, ZoneReason::Other, with));
+            let events = discarded_events(cx, &moves[..discarding], &seen);
+            if !events.is_empty() {
+                cx.emit_batch(&events, None);
+            }
+            lost
+        };
+        if let Some((results, mut batch)) = damage {
+            let damage_count = dealt.len();
+            batch.apply_results(cx, results, &mut dealt, damage_count, start);
+        }
+        Ok(lost)
+    }, |done| done.is_ok())
+}
+
+/// What happens in one event with the objects that move in it, worked out before any of it happens.
+#[derive(Default)]
+struct Alongside<'a> {
+    /// The damage dealt (`DamageBatch::dealt_events`): its results are the caller's to apply after the event (CR 120.4c-d).
+    dealt: &'a [Event],
+    /// The changes of life whose replacements are still to be worked out, with the moves' (`replace::mixed_life_and_zone`).
+    changes: Vec<LifePart<'a>>,
+    /// Those worked out.
+    life: Vec<(PlayerId, i32)>,
+    tokens: Vec<TokenEntry>,
+    counters: Vec<counters::Batch>,
+    /// The counters removed, each with who removes them.
+    removed: Vec<(Option<PlayerId>, ObjectId, CounterKind, i32)>,
+}
+
+impl Alongside<'_> {
+    /// Judged once more when every question of the event is answered, before any of it happens (CR 101.2, 101.4): a player
+    /// who conceded at one has left (CR 800.4a-b).
+    fn retain(&mut self, cx: &Cx) {
+        self.tokens.retain(|token| cx.s().in_game(token.entering.controller));
+        for counters in &mut self.counters {
+            counters.retain_allowed(cx);
+        }
+        retain_life_changes(cx, &mut self.life);
+    }
+
+    /// It happens, but for the damage, already dealt: what is to be announced of it is added to `events`. The life lost.
+    fn happen(self, cx: &mut Cx, events: &mut Vec<Event>) -> i32 {
+        if !self.tokens.is_empty() {
+            tokens_enter(cx, &self.tokens, None, None, events);
+        }
+        for mut counters in self.counters {
+            counters.retain_there(cx);
+            events.extend(counters.place(cx));
+        }
+        let lost = apply_life_changes(cx, self.life, events);
+        for (by, object, kind, n) in self.removed {
+            events.extend(counters::take_off(cx, object, kind, n, by));
+        }
+        lost
+    }
+}
+
+/// What happens with `moves`, the objects of `parts` that were named, and the damage: each player's parts worked out in APNAP
+/// order (CR 101.4, 616.1) - what would change the tokens they create, the counters put on what is theirs, the changes of their
+/// life (`changes`) and the cards they mill. The cards moved from the top of a library are added to `moves`.
+fn alongside<'a>(cx: &mut Cx, parts: &[(Option<&Doing>, Together)], changes: Vec<LifePart<'a>>, moves: &mut Vec<Moving>) -> R<Alongside<'a>> {
+    // With objects named to move, whose replacements are ordered among those of the changes of life, those wait for the moves.
+    let (changes, with_moves) = if moves.is_empty() { (changes, Vec::new()) } else { (Vec::new(), changes) };
+    let mut with = Alongside { changes: with_moves, ..Alongside::default() };
+    // What one player puts on an object is one placement, as an instruction's is (`Cx::put_counters_together`), whatever several
+    // sources and effects it is of: an effect that changes how many "doesn't apply separately for each" (Vizier of Remedies'
+    // ruling on several sources with wither). Each is prepared as the player whose object it is on comes (`counters::Batch`).
+    let mut placements: Vec<counters::Placement> = Vec::new();
+    for &(by, part) in parts {
+        if let Together::PutCounters { on, kind, count: count @ 1.. } = part {
+            let putter = doing(cx, by, |cx| cx.doer());
+            let at = placements.iter().position(|p| p.object == on && p.by == putter).unwrap_or_else(|| {
+                placements.push(counters::Placement { object: on, counts: [0; CounterKind::COUNT], by: putter });
+                placements.len() - 1
+            });
+            placements[at].counts[kind as usize] += count as i32;
+        }
+    }
+    let mut counters: Vec<(ObjectId, counters::Batch)> = placements
+        .into_iter()
+        .map(|placement| {
+            let mut batch = counters::Batch::default();
+            batch.push(placement);
+            (placement.object, batch)
+        })
+        .collect();
+    let apnap: Vec<PlayerId> = cx.s().apnap().collect();
+    for player in apnap {
+        let creates = |part: &Together| matches!(*part, Together::CreateTokens { player: p, count: 1.., .. } if p == player);
+        let mut tokens: Vec<(CardId, Option<Copiable>, PlayerId)> = Vec::new();
+        for &(by, part) in parts {
+            if let Together::CreateTokens { token, count, .. } = part
+                && creates(&part)
+            {
+                let card = cx.cards().id_of(token);
+                let words = by.map_or_else(|| creating_words(cx, None), |by| by.words);
+                tokens.extend(std::iter::repeat_n((card, token_copy(cx.cards(), card, None, words), player), tokens_asked(count)));
+            }
+        }
+        if !tokens.is_empty() {
+            let entering = as_one(cx, parts, creates, |cx| {
+                let tokens = replace::token_batch(cx, &tokens).map_or(tokens, |(tokens, _)| tokens);
+                token_entries(cx, &tokens, false, &[], None, &[], &|_| None)
+            })?;
+            with.tokens.extend(entering);
+        }
+        for (object, batch) in &mut counters {
+            let puts = |part: &Together| matches!(*part, Together::PutCounters { on, .. } if on == *object);
+            while batch.next_player(cx, |_| false) == Some(player) {
+                as_one(cx, parts, puts, |cx| batch.prepare_next(cx, player, counters::How::Effect));
+            }
+        }
+        prepare_life_changes_of(cx, player, &changes, &mut with.life);
+        let (mut exiled, mut milled) = (0, 0);
+        for (_, part) in parts {
+            match *part {
+                Together::ExileFromTop { player: p, count } if p == player => exiled += count,
+                Together::Mill { player: p, count } if p == player => milled += count,
+                _ => {}
+            }
+        }
+        if milled > 0 {
+            let mills = |part: &Together| matches!(*part, Together::Mill { player: p, .. } if p == player);
+            milled = as_one(cx, parts, mills, |cx| replace::mill_count(cx, player, milled));
+        }
+        // The top cards, a token there being none (CR 108.2b): the ones exiled, then the ones milled from under them.
+        let mut top = cx.s().library_cards(player);
+        moves.extend(top.by_ref().take(exiled as usize).map(|id| Moving { reason: Some(ZoneReason::Exile), ..Moving::to(id, Zone::exile(player)) }));
+        moves.extend(top.take(milled as usize).map(|id| Moving { reason: Some(ZoneReason::Mill), ..Moving::to(id, Zone::graveyard(player)) }));
+    }
+    with.counters = counters.into_iter().map(|(_, batch)| batch).collect();
+    // The tokens receive their timestamps at once, whoever creates them (CR 613.7m).
+    let receiving: Vec<Receiving> = with.tokens.iter().map(|token| Receiving::entering(cx, &token.entering)).collect();
+    for (rank, place) in timestamp_order::chosen(cx, &receiving)?.into_iter().enumerate() {
+        with.tokens[place].rank = rank;
+    }
+    for &(by, part) in parts {
+        if let Together::RemoveCounters { from, kind, count } = part {
+            with.removed.push((doing(cx, by, |cx| cx.acting_player()), from, kind, count as i32));
+        }
+    }
+    Ok(with)
+}
+
+/// `f` as the doing of the effect `by` (`Doing::run`), or of the instruction under way where there is none.
+fn doing<T>(cx: &mut Cx, by: Option<&Doing>, f: impl FnOnce(&mut Cx) -> T) -> T {
+    match by {
+        Some(by) => by.run(cx, f),
+        None => f(cx),
+    }
+}
+
+/// `f` as the doing of those whose parts `theirs` picks, all of them done as one thing - the tokens a player creates, the cards
+/// they mill. What several effects do so meets only the replacement effects that had their opportunity at no event of theirs
+/// (CR 614.5).
+fn as_one<T>(cx: &mut Cx, parts: &[(Option<&Doing>, Together)], theirs: impl Fn(&Together) -> bool, f: impl FnOnce(&mut Cx) -> T) -> T {
+    let mut of: Vec<&Doing> = Vec::new();
+    for by in parts.iter().filter(|(_, part)| theirs(part)).filter_map(|&(by, _)| by) {
+        if !of.iter().any(|same| std::ptr::eq(*same, by)) {
+            of.push(by);
+        }
+    }
+    if let [] | [_] = of[..] {
+        return doing(cx, of.first().copied(), f);
+    }
+    let applied = of.iter().flat_map(|by| by.applied.iter().copied()).collect();
+    let outer = std::mem::replace(&mut cx.lineage, applied);
+    let result = f(cx);
+    cx.lineage = outer;
+    result
 }
 
 /// Life results of one simultaneous event (CR 101.4, 120.4c, 616.1), with signed amounts, each its own occurrence: a player
@@ -5680,23 +5862,25 @@ fn together_at_once(cx: &mut Cx, parts: cantrip_api::Together) -> i32 {
 /// results are one loss for each player merges them first (`lose_life_together`); damage's are one loss for each player and
 /// one lifelink gain for each source (CR 119.9-10, 702.15e). Replacements run in APNAP order, each player's results in the
 /// order given, before any original life update, including when a replacement changes a result's sign.
-fn prepare_life_changes(cx: &mut Cx, changes: &[(PlayerId, i64)], paid: bool) -> Vec<(PlayerId, i32)> {
+fn prepare_life_changes(cx: &mut Cx, changes: &[LifePart]) -> Vec<(PlayerId, i32)> {
     let mut prepared = Vec::with_capacity(changes.len());
     if changes.is_empty() {
         return prepared;
     }
     for player in cx.s().apnap() {
-        for &(p, amount) in changes {
-            if p != player {
-                continue;
-            }
-            let delta = prepare_life_change(cx, player, amount, paid);
-            if delta != 0 {
-                prepared.push((player, delta));
-            }
-        }
+        prepare_life_changes_of(cx, player, changes, &mut prepared);
     }
     prepared
+}
+
+/// `prepare_life_changes` for the changes of `player`'s life among `changes`.
+fn prepare_life_changes_of(cx: &mut Cx, player: PlayerId, changes: &[LifePart], prepared: &mut Vec<(PlayerId, i32)>) {
+    for &LifePart { amount, paid, by, .. } in changes.iter().filter(|c| c.player == player) {
+        let delta = doing(cx, by, |cx| prepare_life_change(cx, player, amount, paid));
+        if delta != 0 {
+            prepared.push((player, delta));
+        }
+    }
 }
 
 /// One player's life results of one damage event (CR 120.4c), signed, each with whether it is the loss the damage dealt to

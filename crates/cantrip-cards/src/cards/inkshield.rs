@@ -14,8 +14,8 @@ fn prevent_combat_damage_to_you(g: &mut dyn Game, item: &StackItem) -> Result<()
 /// immediately after each damage event the effect prevented some of, by the effect's controller (CR 609.1), one token for
 /// each 1 damage it prevented of that event, all together (CR 111.1). Nothing where it prevented nothing, as of damage that
 /// can't be prevented (CR 615.12).
-fn inklings(g: &mut dyn Game, asker: &Asker, _: ObjectId, prevented: &[Prevented]) {
-    let _ = tokens::create(g, asker.controller, &tokens::INKLING_2_1, Prevented::total(prevented));
+fn inklings(_: &mut dyn Game, asker: &Asker, _: ObjectId, prevented: &[Prevented]) -> Vec<Together> {
+    vec![Together::CreateTokens { token: &tokens::INKLING_2_1, player: asker.controller, count: Prevented::total(prevented) }]
 }
 
 pub static CARD: CardDef = CardDef {

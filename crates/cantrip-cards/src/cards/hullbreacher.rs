@@ -5,8 +5,8 @@ use cantrip_oracle as oracle;
 
 /// "Instead you create a Treasure token": one for the draw that did not happen (CR 614.6). Each draw of an instruction to
 /// draw several is replaced on its own (CR 121.6).
-fn treasure(g: &mut dyn Game, asker: &Asker, _: &Proposal, _: &Proposal) {
-    let _ = tokens::create_treasure(g, asker.controller);
+fn treasure(_: &mut dyn Game, asker: &Asker, _: &[Replaced]) -> Vec<Together> {
+    vec![Together::CreateTokens { token: &tokens::TREASURE, player: asker.controller, count: 1 }]
 }
 
 pub static CARD: CardDef = CardDef {

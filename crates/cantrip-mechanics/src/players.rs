@@ -68,7 +68,7 @@ const NEITHER: u8 = 2;
 /// loss for each time it was chosen, each its own occurrence (`Game::together`).
 pub fn each_opponent_loses_life_unless_sacrifices_or_discards(g: &mut dyn Game, item: &StackItem, card: &'static CardDef, sacrifice: ObjectFilter, times: u32, life: i32) -> Result<(), Suspend> {
     let card = g.card_id(card);
-    let mut chosen = Chosen::default();
+    let mut chosen = Vec::new();
     let opponents: Vec<PlayerId> = g.state().apnap().filter(|&p| g.state().opponents(item.controller).any(|o| o == p)).collect();
     each_in_turn(g, &opponents, |g, opponent| {
         for i in 0..times {
@@ -77,12 +77,12 @@ pub fn each_opponent_loses_life_unless_sacrifices_or_discards(g: &mut dyn Game, 
                 break;
             }
             if !sacrifices_or_discards(g, item, card, opponent, sacrifice, &mut chosen)? {
-                chosen.losses.push((opponent, -life));
+                chosen.push(Together::Life { player: opponent, amount: -life });
             }
         }
         Ok(())
     })?;
-    chosen.happen(g);
+    g.together(&chosen);
     Ok(())
 }
 
@@ -95,7 +95,7 @@ pub fn each_opponent_loses_life_unless_sacrifices_or_discards(g: &mut dyn Game, 
 /// (CR 608.2c). `card` is the card whose `labels` are the sacrifice, "Discard a card" and giving neither, in that order.
 pub fn each_opponent_may_sacrifice_or_discard(g: &mut dyn Game, item: &StackItem, card: &'static CardDef, sacrifice: ObjectFilter) -> Result<Vec<PlayerId>, Suspend> {
     let card = g.card_id(card);
-    let mut chosen = Chosen::default();
+    let mut chosen = Vec::new();
     let mut neither = Vec::new();
     let opponents: Vec<PlayerId> = g.state().apnap().filter(|&p| g.state().opponents(item.controller).any(|o| o == p)).collect();
     each_in_turn(g, &opponents, |g, opponent| {
@@ -104,7 +104,7 @@ pub fn each_opponent_may_sacrifice_or_discard(g: &mut dyn Game, item: &StackItem
         }
         Ok(())
     })?;
-    chosen.happen(g);
+    g.together(&chosen);
     Ok(neither)
 }
 
@@ -116,40 +116,26 @@ pub fn each_opponent_may_sacrifice_or_discard(g: &mut dyn Game, item: &StackItem
 /// nonland permanent", "Discard a card" and "Lose N life", in that order. Thornplate Intimidator and Starseer Mentor print it.
 pub fn target_player_loses_life_unless_sacrifices_or_discards<const LIFE: i32>(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(player) = item.target(0).player() else { return Ok(()) };
-    let mut chosen = Chosen::default();
+    let mut chosen = Vec::new();
     if !sacrifices_or_discards(g, item, item.ability.card, player, nonland, &mut chosen)? {
-        chosen.losses.push((player, -LIFE));
+        chosen.push(Together::Life { player, amount: -LIFE });
     }
-    chosen.happen(g);
+    g.together(&chosen);
     Ok(())
-}
-
-/// The sacrifices, discards and losses of life chosen so far, done together once every choice is made (`Game::together`).
-#[derive(Default)]
-struct Chosen {
-    sacrificed: Vec<(PlayerId, ObjectId)>,
-    discarded: Vec<ObjectId>,
-    losses: Vec<(PlayerId, i32)>,
-}
-
-impl Chosen {
-    fn happen(&self, g: &mut dyn Game) {
-        g.together(Together { sacrifices: &self.sacrificed, discards: &self.discarded, life: &self.losses, ..Together::default() });
-    }
 }
 
 /// One choice of `player` to sacrifice a permanent (`sacrifice`) of their choice, to discard a card, or neither, asked with `card`'s
 /// labels, a permanent or card already in `chosen` not offered again, and neither the one choice left (asked nothing) to a player with
 /// nothing to give. The permanent or card chosen goes into `chosen`; false when they gave neither.
-fn sacrifices_or_discards(g: &mut dyn Game, item: &StackItem, card: CardId, player: PlayerId, sacrifice: ObjectFilter, chosen: &mut Chosen) -> Result<bool, Suspend> {
+fn sacrifices_or_discards(g: &mut dyn Game, item: &StackItem, card: CardId, player: PlayerId, sacrifice: ObjectFilter, chosen: &mut Vec<Together>) -> Result<bool, Suspend> {
     let asker = g.item_asker(item, player);
     let permanents: Vec<ObjectId> = g
         .permanents_of(player)
         .into_iter()
-        .filter(|&id| sacrifice(g, &asker, id) && !chosen.sacrificed.iter().any(|&(_, s)| s == id) && g.can_sacrifice(player, id))
+        .filter(|&id| sacrifice(g, &asker, id) && !chosen.iter().any(|part| matches!(*part, Together::Sacrifice { permanent, .. } if permanent == id)) && g.can_sacrifice(player, id))
         .collect();
     let hand = g.state().zone(Zone::hand(player)).to_vec();
-    let cards: Vec<ObjectId> = hand.iter().copied().filter(|c| !chosen.discarded.contains(c)).collect();
+    let cards: Vec<ObjectId> = hand.iter().copied().filter(|&c| !chosen.iter().any(|part| matches!(*part, Together::Discard { card } if card == c))).collect();
     let mut options = Vec::new();
     if !permanents.is_empty() {
         options.push(SACRIFICE);
@@ -165,8 +151,8 @@ fn sacrifices_or_discards(g: &mut dyn Game, item: &StackItem, card: CardId, play
         options[crate::choose::one_of(g, player, item.object, labels)? as usize]
     };
     match choice {
-        SACRIFICE => chosen.sacrificed.extend(crate::choose::cards(g, player, item.object, Purpose::Sacrifice, permanents, 1, false)?.into_iter().map(|id| (player, id))),
-        DISCARD => chosen.discarded.extend(crate::choose::cards_from(g, player, item.object, Purpose::Discard, hand, cards, 1, false)?),
+        SACRIFICE => chosen.extend(crate::choose::cards(g, player, item.object, Purpose::Sacrifice, permanents, 1, false)?.into_iter().map(|permanent| Together::Sacrifice { player, permanent })),
+        DISCARD => chosen.extend(crate::choose::cards_from(g, player, item.object, Purpose::Discard, hand, cards, 1, false)?.into_iter().map(|card| Together::Discard { card })),
         _ => return Ok(false),
     }
     Ok(true)

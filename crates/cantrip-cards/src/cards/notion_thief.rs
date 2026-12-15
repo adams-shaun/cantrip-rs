@@ -6,8 +6,9 @@ use cantrip_oracle as oracle;
 /// Thief's controller draws one, which meets every draw replacement effect that has not yet had its opportunity at the
 /// opponent's draw (CR 614.5) - their own, or another player's Notion Thief, so that with one on each side the card comes
 /// back to the player who would have drawn it (its ruling). The opponent's other instructions still happen.
-fn you_draw(g: &mut dyn Game, asker: &Asker, _: &Proposal, _: &Proposal) {
+fn you_draw(g: &mut dyn Game, asker: &Asker, _: &[Replaced]) -> Vec<Together> {
     g.draw(asker.controller, 1);
+    Vec::new()
 }
 
 pub static CARD: CardDef = CardDef {

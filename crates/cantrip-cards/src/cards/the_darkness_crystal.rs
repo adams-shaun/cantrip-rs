@@ -13,9 +13,10 @@ fn black_spells_cost_less(q: &dyn Query, source: ObjectId, player: PlayerId, cos
     if q.chars(spell).colors.has(q.words(source).color(Color::Black)) { CostDelta::less(1) } else { CostDelta::NONE }
 }
 
-/// "... and you gain 2 life" (CR 614.6): part of the event that replaced the creature's dying, once the card is exiled.
-fn gain_two_life(g: &mut dyn Game, asker: &Asker, _: &Proposal, _: &Proposal) {
-    g.gain_life(asker.controller, 2);
+/// "... and you gain 2 life" (CR 614.6), "for each of them" that would have died at that time (the ruling): one gain of it
+/// all, as of any life gained for each of something.
+fn gain_two_life_for_each(_: &mut dyn Game, asker: &Asker, exiled: &[Replaced]) -> Vec<Together> {
+    vec![Together::Life { player: asker.controller, amount: 2 * exiled.len() as i32 }]
 }
 
 /// "Put target creature card exiled with The Darkness Crystal onto the battlefield tapped under your control with two
@@ -35,7 +36,7 @@ pub static CARD: CardDef = CardDef {
         replacements::exile_instead_linked_apply,
         "If a nontoken creature an opponent controls would die, instead exile it and you gain 2 life.",
     )
-    .then(gain_two_life)],
+    .then(gain_two_life_for_each)],
     abilities: &[ability(
         cost("{4}{B}{B}, {T}"),
         put_onto_the_battlefield,

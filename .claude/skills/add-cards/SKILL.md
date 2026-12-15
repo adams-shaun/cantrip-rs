@@ -269,8 +269,10 @@ its own code decides. The report gives that `status` output in place of a retell
    ..oracle::LIGHTNING_BOLT }`). Ask questions with `g.ask(..)` in the order the rules ask them, offering options in
    the order the engine and the implemented cards do. Doc comments quote the Oracle sentence each function implements
    and cite the CR. A replacement that does another thing "instead" leaves its event at nothing and does the other
-   thing in its `then` (`ReplacementThen`; Hullbreacher, Soul-Scar Mage) - that is the design, not a workaround, and the
-   engine, never the card, says when it happens.
+   thing in its `then` (`ReplacementThen`; Lich, Soul-Scar Mage) - that is the design, not a workaround, and the engine,
+   never the card, says when it is run. It is run once, told every part of the event; the tokens, counters, life, damage,
+   mills and exiles it makes are **returned** (`Together`), to happen as one event with what other effects do, and the rest -
+   draws, reflexive triggers, rules, questions - it just does.
    Where a resolution makes more than one change with no event (effects beginning, copy effects, control), say between
    each two whether they are one instruction (`instruction(g, |g| ..)`: "gets +2/+2 and gains trample", "each creature
    you control ...") or an instruction ends there (`g.end_sentence()`, at a sentence's end or a "then"; CR 608.2c,

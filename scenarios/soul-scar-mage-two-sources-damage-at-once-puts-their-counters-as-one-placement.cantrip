@@ -1,0 +1,46 @@
+# Coordinated Clobbering: two Llanowar Elves would each deal 1 damage to Bot2's Vorinclex at once. Soul-Scar Mage puts -1/-1
+# counters instead, and what is put on a creature at one time is one placement, however many sources it is for ("its effect
+# doesn't apply separately for each creature dealing damage", Vizier of Remedies' ruling): Vorinclex halves the two to one
+# counter, not each one to none (CR 614.1a, 614.6).
+[Bot1 Deck]
+Mox Ruby
+Mox Emerald
+Black Lotus
+Soul-Scar Mage
+Llanowar Elves
+Llanowar Elves
+Coordinated Clobbering
+Island x20
+[Bot2 Deck]
+Black Lotus x2
+Vorinclex, Monstrous Raider
+Island x20
+[Actions]
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Soul-Scar Mage.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Llanowar Elves.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus#1.Activate(Color: Green)
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Vorinclex, Monstrous Raider.Cast
+[T3 Bot1.Main1]
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Llanowar Elves.Cast
+Bot1.Pass
+Bot1.Hand.Coordinated Clobbering.Cast
+Bot1.Target(Bot1.Battlefield.Llanowar Elves#1; Bot1.Battlefield.Llanowar Elves#2)
+Bot1.Target(Bot2.Battlefield.Vorinclex, Monstrous Raider)
+[T3 Bot1.Main2]
+[Expect]
+Bot1.Battlefield.Llanowar Elves#1.Tapped = true
+Bot1.Battlefield.Llanowar Elves#2.Tapped = true
+Bot2.Battlefield.Vorinclex, Monstrous Raider.Counters.MinusOneMinusOne = 1
+Bot2.Battlefield.Vorinclex, Monstrous Raider.Damage = 0
+Bot2.Battlefield.Vorinclex, Monstrous Raider.Power = 5

@@ -168,24 +168,24 @@ fn pay(g: &mut dyn Game, item: &StackItem, payment: Payment, age: u32) -> Result
                 return Ok(false);
             }
             // As above: an opponent who leaves the game gains none, and another is chosen.
-            let mut gains: Vec<(PlayerId, i32)> = Vec::new();
+            let mut gains: Vec<PlayerId> = Vec::new();
             while g.state().in_game(payer) {
                 let candidates = can(g);
-                gains.retain(|(opponent, _)| candidates.contains(opponent));
+                gains.retain(|opponent| candidates.contains(opponent));
                 if gains.len() < age as usize {
                     let chosen = match candidates.as_slice() {
                         [only] => Some(*only),
                         _ => choose::player(g, payer, this, candidates, "GainLife", u32::from(life))?,
                     };
                     let Some(opponent) = chosen else { return Ok(false) };
-                    gains.push((opponent, i32::from(life)));
+                    gains.push(opponent);
                     continue;
                 }
                 let mut paid = false;
                 g.one_event(&mut |g| {
-                    paid = gains.iter().all(|(opponent, _)| can(g).contains(opponent));
+                    paid = gains.iter().all(|opponent| can(g).contains(opponent));
                     if paid {
-                        g.together(Together { life: &gains, ..Together::default() });
+                        g.together(&gains.iter().map(|&player| Together::Life { player, amount: i32::from(life) }).collect::<Vec<_>>());
                     }
                 });
                 if paid {

@@ -22,8 +22,8 @@ fn any_damage(_: &dyn Query, _: &Asker, proposal: &Proposal) -> bool {
 
 fn unchanged(_: &dyn Query, _: &Asker, _: &mut Proposal) {}
 
-fn bonus(g: &mut dyn cantrip_api::Game, asker: &Asker, _: &Proposal, _: &Proposal) {
-    g.gain_life(asker.controller, 7);
+fn bonus(_: &mut dyn cantrip_api::Game, asker: &Asker, _: &[Replaced]) -> Vec<Together> {
+    vec![Together::Life { player: asker.controller, amount: 7 }]
 }
 
 static REPLACER: CardDef = CardDef {

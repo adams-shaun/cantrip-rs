@@ -35,8 +35,9 @@ fn your_creature_would_explore(q: &dyn Query, asker: &Asker, proposal: &Proposal
     matches!(proposal, Proposal::Explore(e) if q.state().obj(e.creature).controller == asker.controller)
 }
 fn the_explore_goes_on(_: &dyn Query, _: &Asker, _: &mut Proposal) {}
-fn you_scry_one(g: &mut dyn cantrip_api::Game, asker: &Asker, _: &Proposal, _: &Proposal) {
+fn you_scry_one(g: &mut dyn cantrip_api::Game, asker: &Asker, _: &[Replaced]) -> Vec<Together> {
     let _ = cantrip_mechanics::scry(g, asker.controller, asker.source, 1);
+    Vec::new()
 }
 static TWIST: CardDef = CardDef {
     name: "Explore Event Twist",

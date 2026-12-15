@@ -5,11 +5,9 @@ use cantrip_oracle as oracle;
 /// "If damage is prevented this way, Deflecting Palm deals that much damage to that source's controller" (CR 615.5): the
 /// controller of the object that would have dealt the damage, as it last existed (CR 608.2h) - the chosen source, or the
 /// permanent a chosen permanent spell became (CR 609.7a) - the damage the Palm itself deals.
-fn deflect(g: &mut dyn Game, asker: &Asker, _chosen: ObjectId, prevented: &[Prevented]) {
-    let Some(first) = prevented.first() else { return };
-    let to = g.controller(first.source);
-    let amount = Prevented::total(prevented);
-    g.damage(asker.source, Target::Player(to), amount);
+fn deflect(g: &mut dyn Game, asker: &Asker, _chosen: ObjectId, prevented: &[Prevented]) -> Vec<Together> {
+    let Some(first) = prevented.first() else { return Vec::new() };
+    vec![Together::Damage { source: asker.source, to: Target::Player(g.controller(first.source)), amount: Prevented::total(prevented) }]
 }
 
 pub static CARD: CardDef = CardDef {
