@@ -88,6 +88,12 @@ pub const fn sacrifice_one_or_more(filter: ObjectFilter) -> Cost {
     Cost { parts: crate::pay::PayParts::one_filtered(&crate::pay::chosen::SACRIFICE_ONE_OR_MORE, 1, filter), ..Cost::NONE }
 }
 
+/// "Remove any number of [kind] counters from this permanent": as many as X, announced as the ability is activated up to the
+/// counters there are, or chosen as a resolving payment is paid (`pay::source::REMOVE_X_COUNTERS`); the ability's X.
+pub const fn remove_any_number_of_counters(kind: CounterKind) -> Cost {
+    Cost { parts: crate::pay::PayParts::one_x_of(&crate::pay::source::REMOVE_X_COUNTERS, kind), ..Cost::NONE }
+}
+
 /// "Discard one or more [kind of] cards" with nothing announced: as many as the payer chooses as the cost is paid, one at least
 /// (`pay::chosen::DISCARD_ONE_OR_MORE`: Loamcrafter Faun's).
 pub const fn discard_one_or_more(filter: ObjectFilter) -> Cost {
@@ -373,7 +379,9 @@ pub const fn ability(cost: Cost, effect: Effect, text: &'static str) -> AbilityD
 
 /// A mana ability (CR 605.1a): pay `cost`, and what `adds` says is added at once, never on the stack (CR 605.3).
 pub const fn mana_ability(cost: Cost, adds: Adds, text: &'static str) -> AbilityDef {
-    assert!(!cost.parts.measures_x(), "a mana ability's measured cost is not supported yet");
+    // "Remove any number of storage counters" is the one measured part a mana ability has (CR 605.3a: announced as it is
+    // activated).
+    assert!(cost.parts.measures_only_counters(), "a mana ability's measured cost other than counters removed is not supported yet");
     if matches!(adds.capability, Some(ManaCapability::FiniteBundles(..))) {
         assert!(adds.effect.is_none() && adds.any == 0 && !adds.any_color, "bundle choices cannot combine with a separate mana effect or color choice");
     }
@@ -1727,7 +1735,7 @@ pub const fn multikicker_cost(cost: Cost) -> Option<Kicker> {
     assert!(
         !cost.reveal_secret_type
             && cost.parts.all_counting()
-            && cost.variable.is_none()
+            && !cost.parts.has_x()
             && cost.mana.x == 0
     );
     Some(Kicker { cost: cost.mana, extra: Some(Cost { mana: ManaCost::ZERO, ..cost }), multi: true, waterbend: false })

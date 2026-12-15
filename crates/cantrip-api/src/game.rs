@@ -2663,8 +2663,8 @@ pub trait Game: Query {
     /// it"), the payer pays it at that X or declines. `cost` is the cost with its {X} (`cost("{X}")`), and `question` what
     /// paying does, as for `may_pay`. The X paid - 0 included, which is still paying (CR 118.5) - or `None` when the payer
     /// declined or could not pay: "if you do" and "when you do" ask whether it was paid (CR 118.12, 603.12), and a reflexive
-    /// ability that reads X is given it (`reflexive_trigger_counted`). A variable source-counter removal chooses only
-    /// counters actually available, including fixed removals in the same cost; it asks for no mana abilities unless the
+    /// ability that reads X is given it (`reflexive_trigger_counted`). A removal of X counters from the source
+    /// (`pay::source::REMOVE_X_COUNTERS`) chooses only counters actually available, including fixed removals in the same cost; it asks for no mana abilities unless the
     /// cost also includes mana.
     fn may_pay_x(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: crate::card::Cost, x: crate::card::PayX, question: &'static Question) -> Result<Option<u32>, Suspend>;
     /// `may_pay_x` whose words are chosen afresh each time the payment asks, as `may_pay_worded`'s are.

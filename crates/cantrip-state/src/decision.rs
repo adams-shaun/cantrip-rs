@@ -642,7 +642,7 @@ pub enum RequestKind {
     /// `DecreaseX` change the number within 1 to `most`.
     ///
     /// `removes` is the kind of counter `x` counts when the X is "remove any number of [kind] counters from" the source
-    /// (`VariableCost::RemoveAnyNumberOfCounters`, CR 118.3) rather than mana - paying removes X of them, and `total` has no
+    /// (`pay::source::REMOVE_X_COUNTERS`, CR 118.3) rather than mana - paying removes X of them, and `total` has no
     /// part of it. `None` for any other cost.
     ///
     /// `parts` is what the cost asks by rules of its own (`Cost::parts`), each in its words with the X so far put in ("Collect

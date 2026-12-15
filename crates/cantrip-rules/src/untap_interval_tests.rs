@@ -827,10 +827,7 @@ fn phasing_breaks_the_interval_and_only_a_restart_during_resolution_can_begin_ag
     }
 }
 
-const CHARGE_X: Cost = Cost {
-    variable: Some(VariableCost::RemoveAnyNumberOfCounters(CounterKind::Charge)),
-    ..Cost::NONE
-};
+const CHARGE_X: Cost = remove_any_number_of_counters(CounterKind::Charge);
 fn inner_retap_mana(
     g: &mut dyn cantrip_api::Game,
     a: &Asker,

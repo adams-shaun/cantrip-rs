@@ -1,7 +1,8 @@
 # The Astonishing Ant-Man: "Whenever you draw a card, put a +1/+1 counter on The Astonishing Ant-Man" (the turn-3 draw, then
 # Ancestral Recall's three) and "{2}{G}, {T}, Remove any number of +1/+1 counters from The Astonishing Ant-Man: Create that
-# many 1/1 green Insect creature tokens" (CR 118.3, 602.2b). Four counters, three removed: three Insect tokens and a 2/2
-# Ant-Man with one counter left, tapped, the mana paid ({2}{G}: the Emerald, the Ruby and the Pearl).
+# many 1/1 green Insect creature tokens" (CR 118.3, 602.2b). Four counters, so no more than four may be announced; three
+# removed: three Insect tokens and a 2/2 Ant-Man with one counter left, tapped, the mana paid ({2}{G}: the Emerald, the
+# Ruby and the Pearl).
 
 [Bot1 Deck]
 Mox Emerald
@@ -42,6 +43,7 @@ Bot1.Battlefield.Mox Emerald.Activate
 Bot1.Battlefield.Mox Ruby.Activate
 Bot1.Battlefield.Mox Pearl.Activate
 Bot1.Battlefield.The Astonishing Ant-Man.Activate(X: 3)
+! Bot1.Battlefield.The Astonishing Ant-Man.Activate(X: 5)
 Bot1.Pass
 Bot2.Pass
 

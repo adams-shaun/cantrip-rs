@@ -18,7 +18,7 @@ use crate::pay::mana::{ability_payment, activation_any, Helpers, Paying};
 use crate::pay::offer::{
     activating, imposed_takes, life_payable_fed, mana_feed, takes_a_permanent,
 };
-use crate::pay::parts::{granter_pays, measured_most, payable_life_for, source_counter_x_limit};
+use crate::pay::parts::{granter_pays, measured_most, payable_life_for, source_counter_x_cost};
 use crate::pay::window::{mana_activation_window, ManaWindow};
 use crate::permissions::{cast_barred, cast_only_if_met, flash_if_met};
 use crate::resolve::announced_x;
@@ -581,10 +581,19 @@ fn activate_worded(
     // could pay it by then, the least ("one or more", `PayRule::least`), and what X governs in the player's words. What the
     // cost's {T} taps, the source, no part that taps chosen permanents takes (CR 118.3, `Payment::tapping`).
     let tapping = if whole.taps() { vec![source] } else { Vec::new() };
+    // "Remove any number of [kind] counters from this" (CR 118.3): up to the counters there are, less those its removals of a
+    // fixed number take first, which leave none to pay where they take more than there are.
+    let counters_most = match source_counter_x_cost(cx, source, &whole) {
+        Some(None) => return Err(Stop::Cancel),
+        most => most.flatten(),
+    };
     let sized = whole.parts.iter().filter(|part| part.measures_x()).fold(None, |sized, part| {
         let asker = Asker::ability(source, player, instance, by);
         let paying = cantrip_api::pay::Payment::of(asker, None, &part, &[]).given_by(granter).tapping(&tapping);
-        let most = measured_most(cx, paid, &paying, &part, payment);
+        let most = match counters_most.filter(|_| part.x_counters().is_some()) {
+            Some(most) => most,
+            None => measured_most(cx, paid, &paying, &part, payment),
+        };
         let least = part.rule.least;
         Some(sized.map_or((part.rule.governs, most, least), |(governs, other, at_least): (&'static str, u32, u32)| (governs, other.min(most), at_least.max(least))))
     });
@@ -614,19 +623,9 @@ fn activate_worded(
         let cap = cx.s().obj(source).counters(CounterKind::Loyalty).max(0) as u32;
         item.x = announce_x(cx, player, source, mana, None, None, least_x(def.x_cant_be_zero), cap, true, 0, "")?;
     }
-    // CR 118.3, 602.2b: "Remove any number of [kind] counters from this" announces how many, up to the counters there are; the
-    // number is the ability's X (CR 107.3), which its effect reads as "that many".
-    let _removes = match whole.variable {
-        Some(VariableCost::RemoveAnyNumberOfCounters(kind)) => {
-            // Fixed removals of the same kind beyond the counters there are leave no X to pay (CR 118.3).
-            let Some(cap) = source_counter_x_limit(cx, source, kind, &whole) else { return Err(Stop::Cancel) };
-            item.x = announce_x(cx, player, source, mana, None, None, 0, cap, false, 0, VariableCost::RemoveAnyNumberOfCounters(kind).governs())? ;
-            Some((kind, item.x))
-        }
-        _ => None,
-    };
     // CR 107.3a, 601.2b by way of 602.2b: a measured cost ("Sacrifice X Squirrels", "Sacrifice one or more artifacts", "Tap X
-    // untapped artifacts you control", "Exile X artifact cards from your graveyard", "Sacrifice a creature with mana value X")
+    // untapped artifacts you control", "Exile X artifact cards from your graveyard", "Sacrifice a creature with mana value X",
+    // "Remove any number of +1/+1 counters from this")
     // announces X with the rest, once for every X of the ability (CR 107.3i: an {X} in its mana cost has announced it already),
     // up to what could pay it, and takes what measures it as the cost is paid (CR 601.2h), so the targets chosen next read the
     // X announced (CR 601.2c). The number is the ability's X, which its effect reads ("for each ... sacrificed this way").

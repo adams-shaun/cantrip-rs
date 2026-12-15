@@ -5168,7 +5168,7 @@ Known gaps:
 ### X in activated mana abilities
 
 A mana activation announces its own X, including the amount removed by
-`VariableCost::RemoveAnyNumberOfCounters`. The cost removes exactly that many
+`pay::source::REMOVE_X_COUNTERS` (`remove_any_number_of_counters`). The cost removes exactly that many
 counters before its effect resolves immediately. The source's casting X remains
 independent (CR 107.3k, 602.2b, 605.3a). `Query::mana_ability_x` reads the
 activation's value after sacrifice or exile; a nested mana activation temporarily

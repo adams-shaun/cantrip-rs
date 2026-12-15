@@ -917,7 +917,7 @@ pub const fn storage_land<const M: u8>(text: &'static str) -> [AbilityDef; 2] {
         )
         .condition(triggers::this_is_tapped),
         mana_ability(
-            TAP.and(Cost { variable: Some(VariableCost::RemoveAnyNumberOfCounters(CounterKind::Storage)), ..Cost::NONE }),
+            TAP.and(remove_any_number_of_counters(CounterKind::Storage)),
             add_by(add_for_each_storage_counter_removed::<M>),
             text,
         )

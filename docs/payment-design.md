@@ -584,7 +584,15 @@ tests can be written in parallel beforehand.
      question as before. `Game::may_pay_counted` counts the payment's receipts (`resolution_cost_objects`), where it read
      `Paid::variable`. `VariableCost::ExileFromGraveyardWithTypes`, `DiscardOneOrMore` and `ExileAnyNumber`, `ExileSelection`,
      `SpellPayment::Variable`, `Later::Variable`, `CostPart::Variable`, `Paid::variable`, `variable_candidates`,
-     `variable_payable`, `choose_variable_by` and `Discarding` are gone.
+     `variable_payable`, `choose_variable_by` and `Discarding` are gone. **Counters removed as many as X built, and
+     `VariableCost` gone (2026-12-15):** "remove any number of [kind] counters from this" is `source::REMOVE_X_COUNTERS`
+     (`remove_any_number_of_counters`): `REMOVE_COUNTERS` with X as its number, measured by the counters there are, less those
+     a removal of a fixed number takes first (`parts::source_counter_x_limit`, which reads the parts). An activation announces
+     it with the measured parts (CR 602.2b), a mana ability with its own X (CR 605.3a); a resolving payment chooses it as it
+     pays (Tetravus, CR 107.3f), shown as the counters X removes (`removes`), not as a part's words. It is a part as any other
+     where it is paid, its receipt `CostPart::Part(place)`; `removes_counters` and `touches_source_counters` leave it out, as
+     they left the variable cost out. The Astonishing Ant-Man, Tetravus, the storage lands and the mana batteries use it.
+     `VariableCost`, `Cost::variable`, `SpellPayment::SourceCounters` and `CostPart::VariableSourceCounters` are gone.
    - d. What pays for mana or lowers the total: convoke's family, delve, emerge's family.
 
 **5. One list of ways** (`cast/ways.rs`, its readers). Any time after 1, beside 2-4: they meet
@@ -630,7 +638,7 @@ only in `cast/mod.rs`, where stage 2 moves the cast's tail. **Built for casting 
 stage 3b's.) Any time after
 3, but not beside 4d.
 
-**7. The end:** what is left of `Cost`'s fields, `VariableCost`, `components`, `CostPart`'s variants (a receipt names
+**7. The end:** what is left of `Cost`'s fields, `components`, `CostPart`'s variants (a receipt names
 the part's place) and `parts.rs` are deleted; `Asker::instance` too. `engine-design.md` is brought up to date and this
 file folded into it.
 

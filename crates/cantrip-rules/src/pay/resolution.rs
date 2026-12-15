@@ -203,9 +203,10 @@ fn pay_during_resolution_inner(
     let mut first = true;
     loop {
         // A part whose number is X ("collect evidence X", CR 107.3f) is that part with the X chosen so far. X life is the life's
-        // (`life_of`), as far as the life there is to pay it with.
-        let part_x = cost.parts.iter().any(|p| p.x && p.rule.does.draws != Some(cantrip_api::pay::Draws::Life));
-        let at_x = |x: u32| Cost { parts: cost.parts.at_x(x), ..*cost };
+        // (`life_of`), as far as the life there is to pay it with. A removal of X counters from the source is judged by the
+        // counters there are (`counter_limit`), and paid at the X chosen.
+        let part_x = cost.parts.iter().any(|p| p.x && p.rule.does.draws != Some(cantrip_api::pay::Draws::Life) && p.x_counters().is_none());
+        let at_x = |x: u32| Cost { parts: cost.parts.map(|p| if p.x && p.x_counters().is_none() { pay::PayPart { n: x, x: false, ..p } } else { p }), ..*cost };
         let now;
         let cost = if part_x {
             now = at_x(x.unwrap_or(0));
@@ -291,7 +292,7 @@ fn pay_during_resolution_inner(
             }
         } else if let Some(n) = x
             && x_chosen
-            && (may_become || cost.pays_x_life() || cost.variable.is_some())
+            && (may_become || cost.pays_x_life() || counter_limit.is_some())
         {
             // X no higher than the text lets it be ("X can't be greater than ...", `PayX::Chosen`; CR 107.3f), and below
             // that bound no higher than what pays it can reach:
@@ -316,11 +317,11 @@ fn pay_during_resolution_inner(
         // The X the payer is choosing, if they are choosing one: an X the text defines is shown in the cost, not chosen.
         let shown_x = x.filter(|_| x_chosen);
         // A counter count is X's when the X removes counters from the source: the payer reads what X removes, not mana.
-        let removes = match cost.variable { Some(VariableCost::RemoveAnyNumberOfCounters(kind)) if shown_x.is_some() => Some(kind), _ => None };
-        // What a part of its own asks, in its words: an X that is its number is no mana.
+        let removes = cost.removes_x_counters().filter(|_| shown_x.is_some());
+        // What a part of its own asks, in its words: an X that is its number is no mana. The counters X removes are X's (`removes`).
         let asker = asking(cx, payer, source);
         // The life is the question's own (`life`), said once.
-        let parts = cost.parts.iter().filter(|part| part.rule.does.draws != Some(cantrip_api::pay::Draws::Life))
+        let parts = cost.parts.iter().filter(|part| part.rule.does.draws != Some(cantrip_api::pay::Draws::Life) && part.x_counters().is_none())
             .map(|part| (part.rule.words)(cx, &Payment::new(asker, None, part.n, &[]))).collect();
         let shown_most = x_most.filter(|_| x_chosen && times.is_none());
         // The words as they stand now: a mana ability activated since the last ask may have changed what declining does

@@ -956,8 +956,6 @@ pub struct Cost {
     /// `StackItem::announced_type`) for its resolution, which is no longer where the choice was kept if the cost sacrificed
     /// the permanent (CR 608.2h, 400.7). A kind of cost that only an activated ability has.
     pub reveal_secret_type: bool,
-    /// A part of the cost whose size the payer decides (CR 601.2b, 601.2h).
-    pub variable: Option<VariableCost>,
     /// Its parts that are rules of their own (`cantrip_api::pay`): each kind of cost is to become one
     /// (docs/payment-design.md).
     pub parts: crate::pay::PayParts,
@@ -1012,26 +1010,6 @@ impl PayX {
 pub struct ExileFromHandForLess {
     pub filter: ObjectFilter,
     pub less_each: u8,
-}
-
-/// A cost part whose size is the payer's to set, chosen as the cost is chosen.
-#[derive(Clone, Copy)]
-pub enum VariableCost {
-    /// An activated ability's "Remove any number of [kind] counters from this permanent" (CR 118.3, 602.2b): how many is
-    /// announced as the ability is activated, up to the counters there are, and is the ability's X (`StackItem::x`), which
-    /// its effect reads as "that many" (CR 107.3). The Astonishing Ant-Man.
-    RemoveAnyNumberOfCounters(CounterKind),
-}
-
-impl VariableCost {
-    /// What the X announced with this cost governs, in words for the player (`RequestKind::PayCosts::governs`), where it is
-    /// not mana's: casualty X's is the least power of the creature sacrificed (CR 702.153a). Empty for the costs whose
-    /// announcement is captioned by what it counts.
-    pub const fn governs(&self) -> &'static str {
-        match self {
-            VariableCost::RemoveAnyNumberOfCounters(_) => "the number of counters you remove",
-        }
-    }
 }
 
 /// What a part of a cost does with the permanents it chose (`Game::pay_with_permanents`): how the core pays it.
@@ -1095,12 +1073,16 @@ impl Cost {
     }
 
     /// The counters a part removes from the cost's source, of one kind: "Remove N [kind] counters from this permanent"
-    /// (`pay::source::REMOVE_COUNTERS`), not a loyalty cost. The first, where there are more.
+    /// (`pay::source::REMOVE_COUNTERS`), not a loyalty cost, nor one of X yet to be announced (`removes_x_counters`). The
+    /// first, where there are more.
     pub const fn removes_counters(&self) -> Option<(CounterKind, u32)> {
-        match self.parts.find(crate::pay::What::Source, crate::pay::Act::RemoveCounters, crate::pay::Zones::NONE) {
-            Some(crate::pay::PayPart { kind: Some(kind), n, .. }) => Some((kind, n)),
-            _ => None,
-        }
+        self.parts.removes_counters()
+    }
+
+    /// The kind of counters a part removes from the cost's source as many as X, X yet to be announced: "Remove any number of
+    /// charge counters from this artifact" (`pay::source::REMOVE_X_COUNTERS`).
+    pub fn removes_x_counters(&self) -> Option<CounterKind> {
+        self.parts.iter().find_map(|p| p.x_counters())
     }
 
     /// The counters a part puts on the cost's source: "Put N [kind] counters on this permanent" (`pay::source::PUT_COUNTERS`),
@@ -1189,9 +1171,11 @@ impl Cost {
         )
     }
 
-    /// Whether a part of the cost touches the counters of its source: puts them or removes them, its loyalty's included.
+    /// Whether a part of the cost touches the counters of its source: puts them or removes them, its loyalty's included. Not
+    /// one that removes X of them, X yet to be chosen (`removes_x_counters`): what the source has, none where it is gone, says
+    /// how many it may.
     pub fn touches_source_counters(&self) -> bool {
-        self.parts.iter().any(|p| p.rule.does.what == crate::pay::What::Source
+        self.parts.iter().any(|p| p.rule.does.what == crate::pay::What::Source && p.x_counters().is_none()
             && matches!(p.rule.does.act, crate::pay::Act::PutCounters | crate::pay::Act::RemoveCounters))
     }
 
@@ -1244,7 +1228,6 @@ impl Cost {
             exile_from_hand_for_less,
             less_each: _,
             reveal_secret_type,
-            variable,
             parts,
             choose,
             tap_to_reduce,
@@ -1255,7 +1238,6 @@ impl Cost {
             && !emerge
             && exile_from_hand_for_less.is_none()
             && !reveal_secret_type
-            && variable.is_none()
             && parts.is_at_most_source_tap()
             && choose.is_none()
             && !tap_to_reduce
@@ -1338,9 +1320,6 @@ impl Cost {
             c.less_each = other.less_each;
         }
         c.reveal_secret_type |= other.reveal_secret_type;
-        if c.variable.is_none() {
-            c.variable = other.variable;
-        }
         c.parts = match self.parts.try_and(other.parts) {
             Some(parts) => parts,
             None => return None,
@@ -1364,7 +1343,6 @@ impl Cost {
             less_each: 0,
 
             reveal_secret_type: false,
-            variable: None,
             parts: crate::pay::PayParts::NONE,
             choose: None,
             tap_to_reduce: false,

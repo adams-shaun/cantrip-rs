@@ -33,7 +33,7 @@ use crate::pay::offer::{
     takes_a_permanent,
 };
 use crate::pay::parts::{
-    atomic_costs, can_pay_life, color_sacrifice_component, granter_pays, pays_permanents, permanent_parts, source_counter_x_limit,
+    atomic_costs, can_pay_life, color_sacrifice_component, granter_pays, pays_permanents, permanent_parts, source_counter_x_cost,
 };
 use crate::special::{granted_special_actions, mana_special_action, SPECIAL_ACTION_LIMIT, take_mana_special_action};
 
@@ -409,18 +409,19 @@ fn activate_mana_worded(
     // Whether its cost contains {X} (CR 602.2b, 605.3a, 107.3): the ability's own or the way chosen, before X is announced.
     // Nothing has been paid yet: the source is where it was as the activation began.
     let paying = ability_payment(cx, source, &chars, false, mana.x > 0);
-    let removes = match def.cost.variable {
-        Some(VariableCost::RemoveAnyNumberOfCounters(kind)) => {
-            let Some(cap) = source_counter_x_limit(cx, source, kind, &def.cost) else { return Err(Stop::Cancel) };
-            let n = announce_x(cx, player, source, mana, None, None, u32::from(least_x(def.x_cant_be_zero)), cap, false, 0,
-                VariableCost::RemoveAnyNumberOfCounters(kind).governs())?;
-            Some((kind, n))
+    // "Remove any number of storage counters" (`pay::source::REMOVE_X_COUNTERS`): X announced up to the counters there are, less
+    // those its removals of a fixed number take first, which leave none to pay where they take more than there are (CR 118.3).
+    let removes = match source_counter_x_cost(cx, source, &def.cost) {
+        Some(Some(cap)) => {
+            let governs = pay::source::REMOVE_X_COUNTERS.governs;
+            Some(announce_x(cx, player, source, mana, None, None, u32::from(least_x(def.x_cant_be_zero)), cap, false, 0, governs)?)
         }
-        _ => None,
+        Some(None) => return Err(Stop::Cancel),
+        None => None,
     };
     let paid_x = untargeted_x(mana.with_x_mana(x_mana(def.x_mana, || Query::words(&*cx, source))), XCosted::Ability(instance, by));
-    let x = if let Some((_, n)) = removes {
-        Some(n)
+    let x = if removes.is_some() {
+        removes
     } else if mana.x > 0 {
         Some(announce(cx, player, source, &paid_x, least_x(def.x_cant_be_zero), u32::MAX)?)
     } else { None };

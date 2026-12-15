@@ -413,6 +413,12 @@ impl PayPart {
         self.x && self.rule.most.is_some()
     }
 
+    /// The kind of counters it removes from its source as many as X, X yet to be announced or chosen: "Remove any number of
+    /// storage counters from this land" (`source::REMOVE_X_COUNTERS`). Not a "−X" loyalty cost.
+    pub const fn x_counters(&self) -> Option<CounterKind> {
+        if self.x && self.rule.does.is(What::Source, Act::RemoveCounters, Zones::NONE) && !self.rule.does.loyalty { self.kind } else { None }
+    }
+
     /// How many objects it takes, where it takes objects chosen, as its cost is written: its number, or one where that number is an
     /// X yet to be announced that measures the one object it takes ("a card with mana value X") rather than counting them.
     fn cards(&self) -> u32 {
@@ -647,8 +653,28 @@ impl PayParts {
         self
     }
 
-    pub fn has_x(&self) -> bool {
-        self.iter().any(|p| p.x)
+    pub const fn has_x(&self) -> bool {
+        let mut i = 0;
+        while i < PayParts::MOST {
+            if let Some(part) = &self.parts[i] && part.x {
+                return true;
+            }
+            i += 1;
+        }
+        false
+    }
+
+    /// Whether every one of them that has X as its number measuring what it takes removes counters from the source
+    /// (`PayPart::x_counters`): the one measured part a mana ability has.
+    pub const fn measures_only_counters(&self) -> bool {
+        let mut i = 0;
+        while i < PayParts::MOST {
+            if let Some(part) = &self.parts[i] && part.measures_x() && part.x_counters().is_none() {
+                return false;
+            }
+            i += 1;
+        }
+        true
     }
 
     /// Whether one of them does `act` to what it is given as `what`, putting it into `to` (`Does::is`): "Sacrifice
@@ -659,6 +685,24 @@ impl PayParts {
 
     /// The first of them that does `act` to what it is given as `what`, putting it into `to` (`Does::is`), but a loyalty cost
     /// (`loyalty`): "Remove a charge counter from this artifact", not "−2".
+    /// The counters the first of them that removes a number of counters of a kind from the source removes, that number no X
+    /// yet to be announced (`PayPart::x_counters`), and no loyalty cost: `Cost::removes_counters`.
+    pub const fn removes_counters(&self) -> Option<(CounterKind, u32)> {
+        let mut i = 0;
+        while i < PayParts::MOST {
+            if let Some(part) = self.parts[i]
+                && part.rule.does.is(What::Source, Act::RemoveCounters, Zones::NONE)
+                && !part.rule.does.loyalty
+                && !part.x
+                && let Some(kind) = part.kind
+            {
+                return Some((kind, part.n));
+            }
+            i += 1;
+        }
+        None
+    }
+
     pub const fn find(&self, what: What, act: Act, to: Zones) -> Option<PayPart> {
         let mut i = 0;
         while i < PayParts::MOST {

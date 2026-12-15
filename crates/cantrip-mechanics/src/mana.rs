@@ -442,7 +442,7 @@ pub const fn mana_battery<const M: u8>(text: &'static str) -> [AbilityDef; 2] {
     [
         ability(cost("{2}").and(TAP), put_charge_counter, "{2}, {T}: Put a charge counter on this artifact."),
         mana_ability(
-            TAP.and(Cost { variable: Some(VariableCost::RemoveAnyNumberOfCounters(CounterKind::Charge)), ..Cost::NONE }),
+            TAP.and(remove_any_number_of_counters(CounterKind::Charge)),
             add(Mana::ALL[M as usize]).by(add_one_then_one_for_each_charge_counter_removed::<M>),
             text,
         )

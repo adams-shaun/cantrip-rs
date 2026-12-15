@@ -5,7 +5,7 @@ use crate::Game as RulesGame;
 use cantrip_state::{Frame, FrameKind};
 use std::sync::OnceLock;
 const YOU: PlayerId = PlayerId(0);
-const COUNTERS: Cost = Cost { variable: Some(VariableCost::RemoveAnyNumberOfCounters(CounterKind::Charge)), ..Cost::NONE };
+const COUNTERS: Cost = remove_any_number_of_counters(CounterKind::Charge);
 const TWICE: Cost = Cost { components: &[COUNTERS,COUNTERS], ..COUNTERS };
 const ASK: Question = Question::new("RemoveCounters", "remove counters?", "", "Remove them", "Decline");
 static STORE: CardDef = CardDef { name: "Resolution counter store", types: TypeSet::of(&[CardType::Artifact]), ..CardDef::BLANK };
@@ -63,7 +63,7 @@ fn fixed_removals_beyond_the_counters_leave_no_payment_to_ask() {
     let cx=cx(&mut g);
     assert_eq!(source_counter_x_limit(&cx,source,CounterKind::Charge,&cost),None,"no X, not X = 0 or a wrapped count");
     assert_eq!(source_counter_x_limit(&cx,source,CounterKind::Charge,&COUNTERS.and(remove_counters(CounterKind::Charge,1))),Some(0));
-    assert_eq!(source_counter_x_cost(&cx,source,&remove_counters(CounterKind::Charge,1)),None,"no variable counter part");
+    assert_eq!(source_counter_x_cost(&cx,source,&remove_counters(CounterKind::Charge,1)),None,"no part removes X counters");
 }
 #[test]
 fn available_counter_counts_are_not_limited_by_the_mana_x_picker() {

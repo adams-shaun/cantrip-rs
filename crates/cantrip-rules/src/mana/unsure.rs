@@ -43,7 +43,6 @@ impl Taking {
         let another = def.cost.parts.chooses_permanents_to(pay::Act::Remove)
             || !def.cost.components.is_empty() && takes_a_permanent(&def.cost)
             || def.cost.parts.iter().any(|p| p.rule.does.what == pay::What::Giver && p.rule.does.act == pay::Act::Remove)
-            || def.cost.variable.is_some()
             || def.cost_choice.iter().any(|way| takes_a_permanent(&way.cost))
             || imposed_takes(cx, changers, cx, player, costed);
         self.outlet |= another;
@@ -335,7 +334,7 @@ fn counter_read(kind: CounterKind, reads: StaticReads) -> bool {
 /// chooses (Haruspex), or of other permanents.
 fn counts_counters(def: &ActivatedDef, reads: StaticReads) -> bool {
     parts_of(&def.cost).any(|p| {
-        p.removes_any_counter() || p.removes_counters_among() > 0 || matches!(p.variable, Some(VariableCost::RemoveAnyNumberOfCounters(kind)) if counter_read(kind, reads))
+        p.removes_any_counter() || p.removes_counters_among() > 0 || p.removes_x_counters().is_some_and(|kind| counter_read(kind, reads))
     })
 }
 

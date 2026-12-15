@@ -33,25 +33,28 @@ pub(crate) fn source_counter_x_limit(cx: &Cx, source: ObjectId, kind: CounterKin
     let obj = cx.s().obj(source);
     // A count of counters is never below none (`Obj::remove_counters` stops there; the put path adds no negative count).
     let available = if live(cx.s(), source) && !obj.zone.is(ZoneKind::PhasedOut) { obj.counters(kind) as u32 } else { 0 };
-    let (fixed, copies) = parts_of(cost).fold((0u32, 0u32), |(fixed, copies), part| {
-        let n = part.parts.iter()
-            .filter(|p| p.kind == Some(kind) && !p.rule.does.loyalty && p.rule.does.is(pay::What::Source, pay::Act::RemoveCounters, pay::Zones::NONE))
-            .map(|p| p.n)
-            .sum::<u32>();
-        let variable = matches!(part.variable, Some(VariableCost::RemoveAnyNumberOfCounters(k)) if k == kind);
-        (fixed + n, copies + u32::from(variable))
+    // Each component's parts, which the whole may hold only some of (`Cost::sequence`).
+    let (fixed, copies) = parts_of(cost).flat_map(|part| part.parts.iter()).fold((0u32, 0u32), |(fixed, copies), p| {
+        if p.x_counters() == Some(kind) {
+            (fixed, copies + 1)
+        } else if p.kind == Some(kind) && !p.x && !p.rule.does.loyalty && p.rule.does.is(pay::What::Source, pay::Act::RemoveCounters, pay::Zones::NONE) {
+            (fixed + p.n, copies)
+        } else {
+            (fixed, copies)
+        }
     });
     if fixed > available {
         return None;
     }
-    // A cost made of parts whose own variable part is only the whole's still removes X once.
+    // A cost made of parts whose removal of X is only the whole's still removes X once.
     let copies = if copies == 0 { 1 } else { copies };
     Some((available - fixed) / copies)
 }
 
-/// `source_counter_x_limit` for a cost whose variable part removes counters from its source; `None` for any other cost.
+/// `source_counter_x_limit` for a cost with a part that removes X counters from its source (`Cost::removes_x_counters`,
+/// `pay::source::REMOVE_X_COUNTERS`); `None` for any other cost.
 pub(crate) fn source_counter_x_cost(cx: &Cx, source: ObjectId, cost: &Cost) -> Option<Option<u32>> {
-    let Some(VariableCost::RemoveAnyNumberOfCounters(kind)) = cost.variable else { return None };
+    let kind = cost.removes_x_counters().or_else(|| parts_of(cost).find_map(Cost::removes_x_counters))?;
     Some(source_counter_x_limit(cx, source, kind, cost))
 }
 

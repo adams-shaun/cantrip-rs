@@ -150,8 +150,7 @@ fn payable_by_then(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judged, paid
         return false;
     }
     let parts = || costs.iter().flat_map(|cost| parts_of(cost));
-    let chooses = |p: &Cost| p.parts.chooses_permanents() || p.choose.is_some() || !p.parts.asks_nothing()
-        || p.variable.is_some();
+    let chooses = |p: &Cost| p.parts.chooses_permanents() || p.choose.is_some() || !p.parts.asks_nothing();
     // An ability's cost is its own here, which a static ability may yet add mana to (CR 601.2f by way of 602.2b).
     let no_mana = judged == Judged::Activation && costs.iter().all(|c| c.mana.is_zero()) && (paid != Some(CostFor::Ability) || cost_change_sources(cx).is_empty());
     if no_mana || !parts().any(chooses) {
@@ -189,7 +188,7 @@ fn payable_after_life(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid:
         return false;
     }
     let chooses = parts_of(cost).any(|p| {
-        p.parts.chooses_permanents() || p.choose.is_some() || !p.parts.asks_nothing() || p.variable.is_some()
+        p.parts.chooses_permanents() || p.choose.is_some() || !p.parts.asks_nothing()
     });
     if !chooses {
         return false;
@@ -694,7 +693,7 @@ fn mana_feed_here(cx: &Cx, player: PlayerId) -> (ManaFeed, FedCards, FedCards) {
             continue;
         };
         let cost = &def.cost;
-        feed.opaque |= def.mana.is_some() || cost.variable.is_some() || cost.parts.taking_from(Zones::HAND).any(|p| p.rule.does.what == What::Random);
+        feed.opaque |= def.mana.is_some() || cost.parts.taking_from(Zones::HAND).any(|p| p.rule.does.what == What::Random);
         feed.leaves |= activation_takes_a_permanent(def);
         if cost.life() > 0 {
             // One limited by nothing but life can be activated as often as its controller can pay it (CR 605.3a).
@@ -736,10 +735,9 @@ fn mana_feed_here(cx: &Cx, player: PlayerId) -> (ManaFeed, FedCards, FedCards) {
 /// Whether paying `cost` may take a permanent off the battlefield: its source sacrificed, exiled, returned or put into its
 /// library, a permanent that granted it sacrificed or exiled, permanents it names sacrificed, returned or exiled (emerge's
 /// and offering's included; not those it only taps), a permanent beheld and exiled or one of craft's materials (a part that
-/// takes it from there); or a part whose payment the card defines (`Cost::variable`), which may be anything.
+/// takes it from there).
 pub(crate) fn takes_a_permanent(cost: &Cost) -> bool {
     cost.parts.iter().any(|p| p.rule.does.act == Act::Remove && p.rule.does.from.meets(Zones::BATTLEFIELD))
-        || cost.variable.is_some()
         || cost.components.iter().any(takes_a_permanent)
 }
 
@@ -850,7 +848,7 @@ fn mana_may_gain_life(cx: &Cx, player: PlayerId) -> bool {
         let Some(ability) = chars.abilities().nth(index) else { return true };
         let Some(def) = activated(cx, ability) else { return true };
         def.mana.is_some()
-            && (def.cost.variable.is_some()
+            && (def.cost.parts.has_x()
                 || def.cost.total_mana().x > 0
                 || advised_productions(cx, source, player, ability, index, cx.link_nth(source, &chars, index)).is_none_or(|e| e.life_gain))
     })

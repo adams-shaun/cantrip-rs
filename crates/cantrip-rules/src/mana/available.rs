@@ -1225,7 +1225,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
                 && !matches!(def.mana_capability, Some(ManaCapability::FiniteBundles(..) | ManaCapability::CurrentPowerOneColor));
             // What such an ability makes is worked out by running it for every answer it asks (`effect_productions`). For any
             // payment, so is a mana battery with counters on it, which makes more for each (CR 601.2g).
-            let more = def.x_is_mana_amount && !unstated && matches!(def.cost.variable, Some(VariableCost::RemoveAnyNumberOfCounters(kind)) if cx.s().obj(id).counters(kind) > 0);
+            let more = def.x_is_mana_amount && !unstated && def.cost.removes_x_counters().is_some_and(|kind| cx.s().obj(id).counters(kind) > 0);
             let mut combined = None;
             let worked_out = (unstated && work_out != Untold::Anything || more)
                 && worked_out_yields(cx, id, player, viewer, ability, index, by, &mut worked, &mut combined);

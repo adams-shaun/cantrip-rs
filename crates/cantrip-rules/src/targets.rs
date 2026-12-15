@@ -490,7 +490,7 @@ pub(crate) fn divided_slots(specs: &[TargetSpec], total: u32) -> Option<Vec<Targ
 /// have targets, and, where the total is read now and not from an X yet to be announced, it has something to give a target
 /// its slot requires. An X that comes to too little is taken back as it is announced.
 pub(crate) fn divided_activation_possible(cx: &Cx, asker: &Asker, def: &ActivatedDef, divide: Divide) -> bool {
-    let announces_x = def.cost.mana.x > 0 || def.cost.parts.has_x() || def.cost.variable.is_some() || !def.cost_choice.is_empty();
+    let announces_x = def.cost.mana.x > 0 || def.cost.parts.has_x() || !def.cost_choice.is_empty();
     slots_satisfiable(cx, asker, def.targets)
         && (announces_x || !def.targets.first().is_some_and(TargetSpec::required) || divide.total_for(cx, asker, 0) > 0)
 }

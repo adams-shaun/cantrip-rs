@@ -356,7 +356,7 @@ static ABILITY_WITH_COUNTER_AND_SELF_SACRIFICE: CardDef = CardDef {
 };
 static ABILITY_WITH_VARIABLE_COUNTER_AND_SELF_SACRIFICE: CardDef = CardDef {
     name: "Cost Test Variable Counter And Self Sacrifice", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { variable: Some(VariableCost::RemoveAnyNumberOfCounters(CounterKind::Charge)), ..SACRIFICE_THIS }, gain_three, "Remove any number of charge counters from this, sacrifice it: gain 3 life.")], ..CardDef::BLANK
+    abilities: &[ability(remove_any_number_of_counters(CounterKind::Charge).and(SACRIFICE_THIS), gain_three, "Remove any number of charge counters from this, sacrifice it: gain 3 life.")], ..CardDef::BLANK
 };
 fn gain_x(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
     g.gain_life(item.controller, item.x as i32);
@@ -2010,7 +2010,7 @@ fn variable_source_counter_can_be_removed_before_sacrificing_it() {
     assert!(g.state.obj(source).became.is_some());
     assert_eq!(g.state.obj(source).counters(CounterKind::Charge), 0);
     let serial = g.state.stack.last().expect("the activation is on the stack").serial;
-    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::VariableSourceCounters).collect::<Vec<_>>(), vec![source]);
+    assert_eq!(g.history().ability_cost_objects(serial, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![source]);
 }
 
 #[test]

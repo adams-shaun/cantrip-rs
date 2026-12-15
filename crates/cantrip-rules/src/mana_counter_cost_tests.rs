@@ -3,7 +3,7 @@ use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
 
 const YOU: PlayerId = PlayerId(0);
-const COUNTER_COST: Cost = Cost { variable: Some(VariableCost::RemoveAnyNumberOfCounters(CounterKind::Charge)), ..Cost::NONE };
+const COUNTER_COST: Cost = remove_any_number_of_counters(CounterKind::Charge);
 
 fn add_x(g: &mut dyn cantrip_api::Game, asker: &Asker, _: Option<Color>) -> Result<(), Suspend> {
     g.add_mana(asker.controller, Mana::G, g.mana_ability_x().unwrap_or(0));

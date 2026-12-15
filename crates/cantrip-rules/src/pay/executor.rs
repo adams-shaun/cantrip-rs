@@ -4,7 +4,7 @@
 use cantrip_api::*;
 use cantrip_api::pay::{self, PayPart, Payment};
 
-use crate::{counters, Cx, ops, R, static_rules, Stop};
+use crate::{Cx, ops, R, static_rules, Stop};
 use crate::activate::reveal_if_hidden;
 use crate::cast::announce::{announce_life_for, announce_symbol_life, announce_twobrids_for};
 use crate::layers::{self, live};
@@ -146,8 +146,6 @@ enum SpellPayment<'a> {
     /// option names; enlist's creature to tap, CR 702.154a), and `combat_attackers` the attack each of them pays for, where the
     /// part is a cost to attack grouped for several (CR 508.1h).
     Part { origin: CostOrigin, component: usize, place: usize, part: PayPart, objects: &'a [ObjectId], combat_attackers: Option<&'a [ObjectId]>, source_text: SourceText },
-    /// "Remove X [kind] counters from this" (`VariableCost::RemoveAnyNumberOfCounters`), X announced.
-    SourceCounters { origin: CostOrigin, component: usize, kind: CounterKind, n: u32, source_text: SourceText },
     RevealSecret { source_text: SourceText },
     /// The mana, once the mana abilities' window has closed (CR 601.2g-h): `by_life` where some of its symbols are paid with
     /// life as a static ability lets the payer (`SymbolLifePaid`), whose source must still be there as it is paid.
@@ -160,7 +158,7 @@ impl SpellPayment<'_> {
     /// A step done to the source itself that leaves it where it is (`footprint`): paid before the other steps when their
     /// order cannot matter.
     fn self_first(&self) -> bool {
-        matches!(self, Self::SourceCounters { .. } | Self::RevealSecret { .. })
+        matches!(self, Self::RevealSecret { .. })
             || matches!(self, Self::Part { part, .. } if keeps_source(&part.rule.does))
     }
 
@@ -198,7 +196,7 @@ impl SpellPayment<'_> {
         match self {
             Self::Life { source_text, .. } | Self::Energy { source_text, .. }
             | Self::HandForLess { source_text, .. }
-            | Self::ChooseObject { source_text, .. } | Self::Part { source_text, .. } | Self::SourceCounters { source_text, .. }
+            | Self::ChooseObject { source_text, .. } | Self::Part { source_text, .. }
             | Self::RevealSecret { source_text } => *source_text,
             Self::Mana { .. } | Self::Reducer(_) => SourceText::Own,
         }
@@ -348,7 +346,6 @@ fn append_fixed_payments<'a>(out: &mut Vec<SpellPayment<'a>>, origin: CostOrigin
         push_parts(out, Steps::Behold);
         push_parts(out, Steps::Rest);
         if !matches!(scope, PaymentScope::Spell) {
-            if let Some(VariableCost::RemoveAnyNumberOfCounters(kind)) = part.variable && x > 0 { out.push(SpellPayment::SourceCounters { origin, component, kind, n: x, source_text: source_text }); }
             if part.reveal_secret_type { out.push(SpellPayment::RevealSecret { source_text: source_text }); }
         }
         push_parts(out, Steps::Measured);
@@ -501,7 +498,7 @@ fn footprint(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, ta
         // What is done to the source itself without moving it is paid before the others (`SpellPayment::self_first`),
         // which only ever leaves them the more to choose from: a source tapped first may still be sacrificed, never the
         // other way round.
-        SpellPayment::SourceCounters { .. } | SpellPayment::RevealSecret { .. } => {
+        SpellPayment::RevealSecret { .. } => {
             Footprint::NONE
         }
         SpellPayment::Reducer(object) => Footprint::of(vec![*object], 0, 0, Act::Tap),
@@ -1125,7 +1122,6 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                 };
                 (!blocks_own_tap && !kept_by_another && !conflicts && payable && !(step.has_random_element() && has_nonrandom)).then_some(i)
             }
-            SpellPayment::SourceCounters { kind, n, .. } => (live(cx.s(), spell) && i64::from(cx.s().obj(spell).counters(*kind)) >= i64::from(*n)).then_some(i),
             SpellPayment::RevealSecret { .. } => secret_type_of(cx, spell, scope.by()).is_some_and(|(_, chooser)| chooser == player).then_some(i),
             SpellPayment::Mana { .. } => Some(i),
             SpellPayment::Reducer(object) => (controls(*object) && !cx.s().obj(*object).tapped).then_some(i),
@@ -1163,10 +1159,6 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                     };
                     CostPaymentChoice { label: format!("{words} — {source_text}"), objects, kind: part_kind(part.rule).0 }
                 }
-                SpellPayment::SourceCounters { kind, n, .. } => {
-                    let label = format!("Remove {n} {} counter{} from {name} — {source_text}", kind.name(), if *n == 1 { "" } else { "s" });
-                    CostPaymentChoice { label, objects: vec![spell], kind: CostPaymentKind::Counters }
-                },
                 SpellPayment::RevealSecret { .. } => CostPaymentChoice { label: format!("Reveal the creature type you chose — {source_text}"), objects: Vec::new(), kind: CostPaymentKind::Reveal },
                 SpellPayment::Mana { .. } => CostPaymentChoice { label: format!("Pay mana — cost of {name}"), objects: Vec::new(), kind: CostPaymentKind::Mana },
                 SpellPayment::Reducer(object) => CostPaymentChoice { label: format!("Tap {} — cost of {name}", cx.chars(*object).name), objects: vec![*object], kind: CostPaymentKind::Tap },
@@ -1331,10 +1323,6 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                 } else {
                     part.run(cx)?;
                 }
-            }
-            SpellPayment::SourceCounters { origin, component, kind, n, .. } => {
-                counters::remove(cx, spell, kind, n as i32);
-                scope.record(cx, spell, spell, origin, component, CostPart::VariableSourceCounters);
             }
             SpellPayment::RevealSecret { .. } => {
                 // The type is told to everyone with the ability put on the stack (CR 601.2h): it goes with the ability, which the

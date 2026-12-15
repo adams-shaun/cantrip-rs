@@ -236,6 +236,18 @@ pub static REMOVE_COUNTERS: PayRule = PayRule {
     ..PayRule::NOTHING
 };
 
+/// "Remove any number of [kind] counters from this permanent" (CR 118.3, 602.2b): `REMOVE_COUNTERS` with X as its number
+/// (`PayParts::one_x_of`), announced as the ability is activated up to the counters of its kind on the source (`most`), less
+/// those a removal of a fixed number of them in the same cost takes first (the core's), and the ability's X, which its effect
+/// reads as "that many" (CR 107.3): The Astonishing Ant-Man, the storage lands, the mana batteries. As a spell or ability
+/// resolves, X is chosen as it is paid (CR 107.3f, Tetravus). X = 0 removes none, and is no step.
+pub static REMOVE_X_COUNTERS: PayRule = PayRule {
+    does: Does::new(Act::RemoveCounters, Zones::NONE, Zones::NONE).to(What::Source).counting(),
+    governs: "the number of counters you remove",
+    most: Some(|q, p, _| u32::try_from(counters_on(q, p)).ok()),
+    ..REMOVE_COUNTERS
+};
+
 /// "Put N [kind] counters on this permanent" as a cost (CR 118.3, 602.2b): Mazemind Tome's page counter. Put by the payer, so the
 /// replacement effects of counters being put apply (CR 614.1a), but not those of counters an effect puts. Where counters of the
 /// kind can't be put on the source, it can't be paid (CR 101.2: Solemnity's ruling), which the core judges (`does`).
