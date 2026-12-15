@@ -1345,7 +1345,7 @@ pub(crate) fn add_extra_totals(mut a: Cost, mut b: Cost) -> Cost {
     // choice and its filter; merging two choice fields would discard an operation or panic.
     if a.choose.is_some() { b.choose = None; }
     // Likewise the parts that are rules of their own, where the two have more between them than a cost holds.
-    if a.parts.iter().count() + b.parts.iter().count() > cantrip_api::pay::PayParts::MOST { b.parts = cantrip_api::pay::PayParts::NONE; }
+    if a.parts.try_and(b.parts).is_none() { b.parts = cantrip_api::pay::PayParts::NONE; }
     a.and(b)
 }
 

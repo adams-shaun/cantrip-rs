@@ -200,7 +200,11 @@ impl PartialEq for PayPart {
 pub struct PayParts([Option<PayPart>; PayParts::MOST]);
 
 impl PayParts {
-    /// The most one cost can have, the costs a payment adds together included (`Cost::and`).
+    /// The most one printed cost can have (`Cost::and` of a card's own pieces fails to compile past it). The most an
+    /// implemented card's cost has, counting every piece that isn't mana as the part it is or will be, is three ({T},
+    /// "Pay 1 life", "Sacrifice this land": the fetch lands; Blood tokens' "{T}, Discard a card, Sacrifice this token"), so
+    /// four hold every printed cost with room for one more. What the core joins as it plays (a kicker on an additional
+    /// cost) asks `try_and`, and a join past it is left to the payment, which pays each cost's parts as they are.
     pub const MOST: usize = 4;
     pub const NONE: PayParts = PayParts([None; PayParts::MOST]);
 

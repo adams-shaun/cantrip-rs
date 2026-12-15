@@ -504,8 +504,11 @@ pub(crate) fn cast(
             let kicker_mana = def.kicker.map_or(ManaCost::ZERO, |k| k.cost);
             let bound = multikick_most(cx, player, spell, &more, &feed, most_x(base.plus(&kicker_mana), kicker_mana.mana_value()));
             let payable = |n: u32| {
+                // Kicks whose parts and the rest's come to more than a cost holds are left to the payment to judge (the
+                // owner's decision of 2026-12-14: what may begin is offered), never joined past what the list holds.
                 more.times(n).is_some_and(|kicked| {
-                    can_pay_other_known(cx, &Asker::spell(spell, player), &paid_with.and(kicked), Judged::Cast, Some(CostFor::Spell), true, Some(feed))
+                    paid_with.parts.try_and(kicked.parts).is_none()
+                        || can_pay_other_known(cx, &Asker::spell(spell, player), &paid_with.and(kicked), Judged::Cast, Some(CostFor::Spell), true, Some(feed))
                 })
             };
             // `low` is payable (none at all always is), and nothing past `high` is.
