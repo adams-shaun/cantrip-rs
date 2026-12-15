@@ -378,6 +378,9 @@ public sealed partial class MainPage
                             : card.Choices.Count == 1 ? card.Choices[0].Value : string.Empty);
                         // What its tooltip says of it, below its rules ("Exiled with The Darkness Crystal.").
                         json.WriteString("note", shown?.Note ?? string.Empty);
+                        // Whether it is outlined as offering something that looks payable (LooksPayable): an unlit card's
+                        // actions are offered and clicked all the same.
+                        json.WriteBoolean("lit", shown?.Actionable ?? false);
                         WriteBox(json, toPage.TransformBounds(box));
                         if (lower is { } down && raise is { } up)
                         {

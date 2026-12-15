@@ -589,7 +589,8 @@ public sealed record CardState(
     string Share = "",
     string FaceDownName = "",
     bool Picked = false,
-    int Pile = 1);
+    int Pile = 1,
+    bool Lit = false);
 
 /// <summary>A card named in a line of text - the game log, a draft's picks - where its name is, and whether it is in view.</summary>
 public sealed record MentionState(string Name, bool Visible, float X, float Y, float W, float H);

@@ -1,0 +1,33 @@
+# Browser
+# What looks payable is the client's own look (Cantrip.Client.LooksPayable), from what each play costs: with a Mountain's {R}
+# in Bot1's pool, Lightning Bolt ({R}) is lit and Opt ({U}) is not. Every play the rules let be begun is offered whatever it
+# costs (the owner's decision of 2026-12-14), so Opt is still clicked and cast: its payment can't be finished from the {R}
+# (! Bot1.PayCost(Mana: short)) and is cancelled, the game taken back (CR 734.1) with the {R} still in the pool. The Bolt
+# then pays with it, and Bot2 is at 17.
+
+[Bot1 Deck]
+Mountain
+Lightning Bolt
+Opt
+Mountain x12
+
+[Bot2 Deck]
+Island x15
+
+[Actions]
+Bot1.Hand.Mountain.Play
+Bot1.Battlefield.Mountain.Activate
+? Client.Bot1.Hand.Lightning Bolt.Lit = true
+? Client.Bot1.Hand.Opt.Lit = false
+Bot1.Hand.Opt.Cast(Mana: short)
+! Bot1.PayCost(Mana: short)
+Bot1.Cancel
+? Bot1.Mana = {R}
+Bot1.Hand.Lightning Bolt.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+
+[Expect]
+Bot2.Life = 17
+Bot1.Graveyard.Count = 1
+Stack.Count = 0
