@@ -1,8 +1,9 @@
 //! Static abilities that forbid some payments of the costs to cast spells and activate abilities (`CardDef::cost_bans`, CR
 //! 101.2, 118.3, 601.2h, 602.2b), on a table of test-only cards. A cost that can only be paid by a forbidden payment can't be
-//! paid, so its ability is not offered; one with an allowed way (a land for "sacrifice a land") still is; a mana ability is
-//! an ability too, unless the ban leaves mana abilities out (Karn's Sylex); and what a resolving ability has a player pay is
-//! untouched. The printed case is Yasharn, Implacable Earth (`scenarios/yasharn-*.cantrip`).
+//! paid: its ability is offered whatever it costs (docs/payment-design.md), looks unpayable to the naive guess
+//! (`looks_payable`), and tried is taken back; one with an allowed way (a land for "sacrifice a land") can be paid; a mana
+//! ability is an ability too, unless the ban leaves mana abilities out (Karn's Sylex); and what a resolving ability has a
+//! player pay is untouched. The printed case is Yasharn, Implacable Earth (`scenarios/yasharn-*.cantrip`).
 
 use std::sync::OnceLock;
 
@@ -132,7 +133,8 @@ fn setup(ban: Option<&str>) -> Vec<(ActionKind, &'static str, u8)> {
     steps
 }
 
-/// Plays Bot1's turn 1: each (kind, name, index of the cast or ability) in order, as it is offered; everything else passes.
+/// Plays Bot1's turn 1: each (kind, name, index of the cast or ability) in order, as it is offered with the stack empty;
+/// everything else passes.
 /// A cost's choice of permanents takes the first, a payment asked as an ability resolves is paid, and Phyrexian symbols are
 /// announced to be paid with life where they may be. The game.
 fn play(steps: &[(ActionKind, &str, u8)]) -> Game {
@@ -170,8 +172,10 @@ fn play_announcing(steps: &[(ActionKind, &str, u8)], held: Option<&str>, life: b
         }
         let Some(request) = game.pending().cloned() else { panic!("the game ended") };
         let answer = match &request.kind {
+            // Each step once the one before it has resolved: every play is offered whatever it costs, so one whose mana a
+            // permanent still on the stack is to make is offered before it is there.
             RequestKind::Priority { options } if request.player == PlayerId(0) => {
-                let option = todo.peek().and_then(|&&(kind, name, index)| {
+                let option = todo.peek().filter(|_| game.state.stack.is_empty()).and_then(|&&(kind, name, index)| {
                     options.iter().find(|o| o.kind == kind && o.index == index && o.source.is_some_and(|s| game.name(s) == name))
                 });
                 match option {
@@ -189,8 +193,13 @@ fn play_announcing(steps: &[(ActionKind, &str, u8)], held: Option<&str>, life: b
             }
             // Every Phyrexian symbol it may is announced to be paid with life, or none.
             RequestKind::ChooseModes { eligible, at_most, .. } => Answer::Modes(eligible.iter().copied().take(if life { usize::from(*at_most) } else { 0 }).collect()),
-            // Mana is paid from the pool, or by tapping for it.
-            RequestKind::PayCosts { options, .. } => match options.iter().find(|o| o.kind == ActionKind::AssignMana).or_else(|| options.iter().find(|o| o.kind == ActionKind::ActivateAbility)) {
+            // Mana is paid from the pool, or by tapping for it; a payment that can't be finished is given up (CR 601.2h, 734.1).
+            RequestKind::PayCosts { options, .. } => match options
+                .iter()
+                .find(|o| o.kind == ActionKind::AssignMana)
+                .or_else(|| options.iter().find(|o| o.kind == ActionKind::ActivateAbility))
+                .or_else(|| options.iter().find(|o| o.kind == ActionKind::CancelCasting).filter(|_| options.len() == 1))
+            {
                 Some(pay) => Answer::Act(Action::of(pay)),
                 None => panic!("nothing pays the cost: {options:?}"),
             },
@@ -221,24 +230,80 @@ fn offered(game: &mut Game, name: &str) -> Vec<u8> {
     options.iter().filter(|o| o.kind == ActionKind::ActivateAbility && o.source.is_some_and(|s| game.name(s) == name)).map(|o| o.index).collect()
 }
 
+/// Of those, the abilities that look payable to the naive guess (`looks_payable`), which reads each part of the cost - a ban
+/// on paying it included - against the board as it stands.
+fn looking(game: &mut Game, name: &str) -> Vec<u8> {
+    game.run();
+    let request = game.pending().cloned().expect("Bot1's priority");
+    let RequestKind::Priority { options } = &request.kind else { panic!("a priority") };
+    let advice = Advice::new(game);
+    options
+        .iter()
+        .filter(|o| o.kind == ActionKind::ActivateAbility && o.source.is_some_and(|s| game.name(s) == name) && looks_payable(&advice, request.player, o))
+        .map(|o| o.index)
+        .collect()
+}
+
+/// Bot1 activates `name`'s ability `index`, and it is taken back unpaid (CR 601.2h, 734.1): no life paid, nothing on the
+/// stack or moved, and Bot1 has priority again.
+fn refused(game: &mut Game, name: &str, index: u8) {
+    refused_as(game, ActionKind::ActivateAbility, name, index);
+}
+
+/// `refused`, of the `kind` of play (`ActionKind::CastSpell` for a cast, `index` its way).
+fn refused_as(game: &mut Game, kind: ActionKind, name: &str, index: u8) {
+    game.run();
+    let request = game.pending().cloned().expect("Bot1's priority");
+    let RequestKind::Priority { options } = &request.kind else { panic!("a priority") };
+    let option = options.iter().find(|o| o.kind == kind && o.index == index && o.source.is_some_and(|s| game.name(s) == name)).expect("offered").clone();
+    let (life, battlefield) = (game.state.player(PlayerId(0)).life, game.state.battlefield().len());
+    game.answer(request.id, request.player, Answer::Act(Action::of(&option))).unwrap();
+    for _ in 0..6 {
+        game.run();
+        let request = game.pending().cloned().expect("asked");
+        let answer = match &request.kind {
+            RequestKind::Priority { .. } => break,
+            // Every Phyrexian symbol it may is announced to be paid with life: what the ban refuses.
+            RequestKind::ChooseModes { eligible, at_most, .. } => Answer::Modes(eligible.iter().copied().take(usize::from(*at_most)).collect()),
+            RequestKind::ChooseCards { cards, rule, .. } => Answer::Cards(rule.among.clone().unwrap_or_else(|| cards.clone()).into_iter().take(1).collect()),
+            RequestKind::PayCosts { options, .. } => {
+                assert!(!options.iter().any(|o| o.kind == ActionKind::ConfirmCasting), "{name} {index}: the cost can't be paid: {options:?}");
+                Answer::Act(Action::of(options.iter().find(|o| o.kind == ActionKind::CancelCasting).expect("given up")))
+            }
+            other => panic!("unexpected question {other:?}"),
+        };
+        game.answer(request.id, request.player, answer).unwrap();
+    }
+    assert!(matches!(game.pending().map(|r| &r.kind), Some(RequestKind::Priority { .. })) && game.state.stack.is_empty(), "{name} {index}: taken back");
+    assert_eq!((game.state.player(PlayerId(0)).life, game.state.battlefield().len()), (life, battlefield), "{name} {index}: nothing paid");
+}
+
 /// The positive control: with no ban, every cost is payable - the life, the creature, the land, the artifact itself, a
 /// Phyrexian symbol with life, there being no blue mana - and the mana ability that pays life is offered.
 #[test]
 fn with_no_ban_every_cost_is_offered() {
     let mut game = play(&setup(None));
     assert_eq!(offered(&mut game, "Probe Costs"), vec![0, 1, 2, 3, 4, 5]);
+    assert_eq!(looking(&mut game, "Probe Costs"), vec![0, 1, 2, 3, 4, 5]);
     assert_eq!(offered(&mut game, "Probe Well"), vec![0]);
+    assert_eq!(looking(&mut game, "Probe Well"), vec![0]);
 }
 
 /// CR 101.2, 602.2b: under "players can't pay life or sacrifice nonland permanents to cast spells or activate abilities", an
-/// ability that pays life, sacrifices a creature or sacrifices its nonland self is not offered, nor is a mana ability that
-/// pays life, nor one whose {U/P} only life could pay; one that sacrifices a land still is, and so is the one whose payment
-/// comes as it resolves.
+/// ability that pays life, sacrifices a creature or sacrifices its nonland self can't be paid for, nor can a mana ability that
+/// pays life, nor one whose {U/P} only life could pay; one that sacrifices a land still can, and so can the one whose payment
+/// comes as it resolves. Each is offered whatever it costs; the guess says which can be paid, and each that can't, tried, is
+/// taken back.
 #[test]
 fn a_ban_refuses_life_and_nonland_sacrifices_but_not_a_land() {
     let mut game = play(&setup(Some("Probe Ban")));
-    assert_eq!(offered(&mut game, "Probe Costs"), vec![2, 4]);
+    assert_eq!(offered(&mut game, "Probe Costs"), vec![0, 1, 2, 3, 4, 5]);
+    assert_eq!(looking(&mut game, "Probe Costs"), vec![2, 4]);
+    // A mana ability is offered only where the rest of its cost can be paid (`mana_ability_payable`).
     assert_eq!(offered(&mut game, "Probe Well"), Vec::<u8>::new());
+    for index in [0, 1, 3, 5] {
+        refused(&mut game, "Probe Costs", index);
+    }
 }
 
 /// The land is sacrificed for "Sacrifice a land" under the ban: the cost is paid, not only offered.
@@ -265,12 +330,16 @@ fn a_payment_as_an_ability_resolves_is_untouched() {
 }
 
 /// A ban that leaves mana abilities out ("abilities that aren't mana abilities", Karn's Sylex) refuses the ability that
-/// pays life (with its {U/P} too), offers the mana ability that does, and leaves sacrifices alone.
+/// pays life (with its {U/P} too), lets the mana ability that does be paid for, and leaves sacrifices alone.
 #[test]
 fn a_ban_on_life_for_abilities_that_arent_mana_abilities_leaves_mana_abilities() {
     let mut game = play(&setup(Some("Probe Sylex")));
-    assert_eq!(offered(&mut game, "Probe Costs"), vec![1, 2, 3, 4]);
+    assert_eq!(looking(&mut game, "Probe Costs"), vec![1, 2, 3, 4]);
     assert_eq!(offered(&mut game, "Probe Well"), vec![0]);
+    assert_eq!(looking(&mut game, "Probe Well"), vec![0]);
+    for index in [0, 5] {
+        refused(&mut game, "Probe Costs", index);
+    }
 }
 
 /// CR 116.2: a special action is no activated ability, so a ban on paying life to activate abilities does not reach it:
@@ -284,24 +353,28 @@ fn a_special_action_pays_life_under_the_ban() {
 }
 
 
-/// Whether Bot1 is offered to cast `name` at its next priority.
-fn cast_offered(game: &mut Game, name: &str) -> bool {
+/// Whether Bot1 is offered to cast `name` at its next priority, and whether it looks payable (`looks_payable`).
+fn cast_offered(game: &mut Game, name: &str) -> (bool, bool) {
     game.run();
     let request = game.pending().cloned().expect("Bot1's priority");
     let RequestKind::Priority { options } = &request.kind else { panic!("a priority") };
-    options.iter().any(|o| o.kind == ActionKind::CastSpell && o.source.is_some_and(|s| game.name(s) == name))
+    let advice = Advice::new(game);
+    let casts: Vec<&ActionOption> = options.iter().filter(|o| o.kind == ActionKind::CastSpell && o.source.is_some_and(|s| game.name(s) == name)).collect();
+    (!casts.is_empty(), casts.iter().any(|o| looks_payable(&advice, request.player, o)))
 }
 
 /// A variable sacrifice ("sacrifice one or more creatures", `VariableCost`) is a sacrifice like any other: under the ban
-/// the Bear can't pay it and the spell is not offered; without it, it is (the positive control).
+/// the Bear can't pay it - the spell, offered whatever it costs, looks unpayable, and tried it is taken back with the Bear
+/// still there; without it, it looks payable (the positive control).
 #[test]
 fn a_ban_refuses_a_variable_sacrifice() {
     let mut steps = vec![(ActionKind::PlayLand, "Filler", 0), (ActionKind::CastSpell, "Probe Bear", 0)];
     let mut game = play_holding(&steps, Some("Probe Offering"));
-    assert!(cast_offered(&mut game, "Probe Offering"));
+    assert_eq!(cast_offered(&mut game, "Probe Offering"), (true, true));
     steps.insert(1, (ActionKind::CastSpell, "Probe Ban", 0));
     let mut game = play_holding(&steps, Some("Probe Offering"));
-    assert!(!cast_offered(&mut game, "Probe Offering"));
+    assert_eq!(cast_offered(&mut game, "Probe Offering"), (true, false));
+    refused_as(&mut game, ActionKind::CastSpell, "Probe Offering", 0);
 }
 
 /// CR 107.4f, 601.2b and 601.2h by way of 602.2b: under the ban, an ability's {U/P} with blue mana there to pay it is paid
@@ -327,5 +400,5 @@ fn a_phyrexian_symbol_of_an_ability_is_paid_with_mana_under_the_ban() {
     assert_eq!(refused.state.player(PlayerId(0)).life, 20);
     assert!(!blue_tapped(&refused));
     assert_eq!(refused.log.len(), events, "the activation was taken back whole");
-    assert_eq!(offered(&mut refused, "Probe Costs"), vec![2, 4, 5], "and with blue mana there it can still be activated");
+    assert_eq!(looking(&mut refused, "Probe Costs"), vec![2, 4, 5], "and with blue mana there it can still be activated");
 }

@@ -27,8 +27,9 @@ fn table() -> &'static CardTable {
 
 /// A Commander game with the Shadow Bot1's commander: Bot1 has Mox Jet, Mox Sapphire and Ornithopter on the battlefield, and
 /// Ornithopter attacks Bot2 alone on turn 3, unblocked; then `lines` are played in the declare blockers step, and `expect`
-/// judged in the second main phase. With no unblocked attacker to return, in the first main phase, the ability isn't
-/// offered (CR 602.2b, 118.3), with all the mana in the world.
+/// judged in the second main phase. With no unblocked attacker to return, in the first main phase, the ability's cost can't be
+/// paid (CR 602.2b, 118.3), with the mana for it there: offered whatever it costs, it looks unpayable for the attacker it lacks
+/// (`Cost: short`).
 fn play(lines: &str, expect: &str) {
     let script = format!(
         "[Format]
@@ -54,7 +55,7 @@ Bot1.Pass
 Bot1.Hand.Ornithopter.Cast
 Bot1.Pass
 [T3 Bot1.Main1]
-! Bot1.Command.Commander Ninjutsu Shadow.Activate(Ability: Commander ninjutsu)
+! Bot1.Command.Commander Ninjutsu Shadow.Activate(Ability: Commander ninjutsu; Cost: short)
 Bot1.Attack(Ornithopter > Bot2)
 [T3 Bot1.Blockers]
 {lines}

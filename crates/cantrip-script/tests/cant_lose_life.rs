@@ -88,8 +88,8 @@ fn play(first: &[&str], steps: &[(ActionKind, &str, u8)]) -> Game {
     game
 }
 
-/// CR 119.8: a player who can't lose life loses none to an effect, and can't pay life: the ability that costs 1 life is not
-/// offered (CR 602.2b, 118.3), while the one that doesn't is.
+/// CR 119.8: a player who can't lose life loses none to an effect, and can't pay life: the ability that costs 1 life can't be
+/// paid for (CR 602.2b, 118.3), while the one that doesn't is activated.
 #[test]
 fn a_player_who_cant_lose_life_loses_none_and_pays_none() {
     let game = play(
@@ -109,24 +109,38 @@ fn a_player_who_can_lose_life_pays_and_loses() {
     assert_eq!(game.state.player(PlayerId(0)).life, 19);
 }
 
-/// CR 119.8: with the static ability, the ability that pays life is never offered.
+/// CR 119.8: with the static ability, the ability that pays life can never be paid for. It is offered whatever it costs
+/// (docs/payment-design.md) and looks unpayable to the naive guess (`looks_payable`); tried, it is taken back with no life
+/// paid (CR 601.2h, 734.1).
 #[test]
-fn a_player_who_cant_lose_life_is_not_offered_a_life_payment() {
-    let drain_abilities = |first: &[&str], steps: &[(ActionKind, &str, u8)]| -> Vec<u8> {
-        let mut game = play(first, steps);
+fn a_player_who_cant_lose_life_cant_pay_life_for_a_cost() {
+    // The Drain's abilities offered, and those that look payable.
+    let drain_abilities = |game: &mut Game| -> (Vec<u8>, Vec<u8>) {
         game.run();
         let request = game.pending().cloned().expect("Bot1's priority");
         assert_eq!(request.player, PlayerId(0));
         let RequestKind::Priority { options } = &request.kind else { panic!("a priority") };
-        options
-            .iter()
-            .filter(|o| o.kind == ActionKind::ActivateAbility && o.source.is_some_and(|s| game.name(s) == "Probe Drain"))
-            .map(|o| o.index)
-            .collect()
+        let drain: Vec<&ActionOption> = options.iter().filter(|o| o.kind == ActionKind::ActivateAbility && o.source.is_some_and(|s| game.name(s) == "Probe Drain")).collect();
+        let advice = Advice::new(game);
+        (drain.iter().map(|o| o.index).collect(), drain.iter().filter(|o| looks_payable(&advice, request.player, o)).map(|o| o.index).collect())
     };
-    assert_eq!(drain_abilities(&["Probe Drain"], &[(ActionKind::CastSpell, "Probe Drain", 0)]), vec![0, 1]);
-    assert_eq!(
-        drain_abilities(&["Probe Stasis", "Probe Drain"], &[(ActionKind::CastSpell, "Probe Stasis", 0), (ActionKind::CastSpell, "Probe Drain", 0)]),
-        vec![1]
-    );
+    let mut game = play(&["Probe Drain"], &[(ActionKind::CastSpell, "Probe Drain", 0)]);
+    assert_eq!(drain_abilities(&mut game), (vec![0, 1], vec![0, 1]));
+    let mut game = play(&["Probe Stasis", "Probe Drain"], &[(ActionKind::CastSpell, "Probe Stasis", 0), (ActionKind::CastSpell, "Probe Drain", 0)]);
+    assert_eq!(drain_abilities(&mut game), (vec![0, 1], vec![1]));
+    // Tried, the life payment is refused: the ability is taken back, and Bot1 has priority again with all their life.
+    let request = game.pending().cloned().expect("Bot1's priority");
+    let RequestKind::Priority { options } = &request.kind else { panic!("a priority") };
+    let pay_life = options.iter().find(|o| o.kind == ActionKind::ActivateAbility && o.index == 0 && o.source.is_some_and(|s| game.name(s) == "Probe Drain")).unwrap().clone();
+    game.answer(request.id, request.player, Answer::Act(Action::of(&pay_life))).unwrap();
+    for _ in 0..4 {
+        game.run();
+        let request = game.pending().cloned().expect("asked");
+        let RequestKind::PayCosts { options, .. } = &request.kind else { break };
+        assert!(!options.iter().any(|o| o.kind == ActionKind::ConfirmCasting), "the life can't be paid: {options:?}");
+        let cancel = options.iter().find(|o| o.kind == ActionKind::CancelCasting).expect("given up").clone();
+        game.answer(request.id, request.player, Answer::Act(Action::of(&cancel))).unwrap();
+    }
+    assert!(matches!(game.pending().map(|r| &r.kind), Some(RequestKind::Priority { .. })) && game.state.stack.is_empty(), "taken back");
+    assert_eq!(game.state.player(PlayerId(0)).life, 20);
 }

@@ -1,6 +1,7 @@
-//! What can be cast counts a mana ability without {T} as many times as its cost can be paid (CR 602.2, 605): Ashnod's Altar
-//! with four creatures makes {C}{C} four times, and Myr Battlesphere ({7}) is offered; with three it is not. A creature two
-//! altars could sacrifice is sacrificed to one of them only.
+//! What looks payable counts a mana ability without {T} as many times as its cost can be paid (CR 602.2, 605): Ashnod's Altar
+//! with four creatures makes {C}{C} four times, and Myr Battlesphere ({7}) looks payable; with three it does not. A creature
+//! two altars could sacrifice is sacrificed to one of them only. Every play is offered whatever it costs
+//! (docs/payment-design.md); this is the naive guess a client lights it by (`looks_payable`).
 
 use std::sync::OnceLock;
 
@@ -59,7 +60,8 @@ fn table() -> &'static CardTable {
     TABLE.get_or_init(|| CardTable::new(cantrip_cards::all().into_iter().chain([&BEAR, &FOUR_BLUE, &THREE_AND_BLUE, &ONE_WHITE, &TWO_GREEN, &TAPPER])))
 }
 
-/// Whether, with `permanents` on Bot1's battlefield and `card` in hand, `card` is offered at Bot1's first main phase.
+/// Whether, with `permanents` on Bot1's battlefield and `card` in hand, `card` looks payable at Bot1's first main phase - it is
+/// offered whatever it costs.
 fn offered(permanents: &[&str], card: &str) -> bool {
     offered_as(permanents, card, ActionKind::CastSpell)
 }
@@ -81,7 +83,8 @@ fn offered_as(permanents: &[&str], card: &str, kind: ActionKind) -> bool {
             && request.player == PlayerId(0)
             && game.state.turn.step() == Step::PrecombatMain
         {
-            return options.iter().any(|o| o.kind == kind && o.source.is_some_and(|c| game.name(c) == card));
+            let option = options.iter().find(|o| o.kind == kind && o.source.is_some_and(|c| game.name(c) == card)).expect("offered whatever it costs");
+            return looks_payable(&Advice::new(&game), PlayerId(0), option);
         }
         game.answer(request.id, request.player, Answer::Pass).unwrap();
     }

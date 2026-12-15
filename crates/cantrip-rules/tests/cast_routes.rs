@@ -550,8 +550,8 @@ static NO_COST_SPELL: CardDef = CardDef { name: "Route No Cost Probe", cost: Man
 fn its_mana_value(q: &dyn Query, asker: &Asker, card: ObjectId, caster: PlayerId) -> Option<Cost> {
     (caster == asker.controller).then(|| Cost::mana(ManaCost { generic: q.mana_value(card), ..ManaCost::ZERO }))
 }
-fn fifty_life(_: &dyn Query, _: &Asker, _: ObjectId, _: PlayerId) -> Option<Cost> {
-    Some(Cost { life: 50, ..Cost::NONE })
+fn fifty_life(_: &dyn Query, asker: &Asker, _: ObjectId, caster: PlayerId) -> Option<Cost> {
+    (caster == asker.controller).then_some(Cost { life: 50, ..Cost::NONE })
 }
 static GIVEN_COST: GrantedWay = GrantedWay { text: "Warp", cost: its_mana_value, from: ZoneKind::Hand, ..GrantedWay::CAST };
 static GIVEN_PERMISSION: GrantedWay = GrantedWay { text: "permission", permission: true, ..GIVEN_COST };
@@ -693,7 +693,10 @@ fn begin(game: &mut RulesGame, colorless: u8) {
         t.set_step(Step::PrecombatMain);
         t.began = true;
     });
-    game.state.update_player(ME, |p| p.pool.0[Mana::C as usize] = u32::from(colorless));
+    // Mana in the pool as a mana ability adds it, from a source (CR 106.4): what a payment spends.
+    if colorless > 0 {
+        game.state.add_mana(ME, Mana::C, u32::from(colorless), ObjectId::NONE, None, ManaLasts::Step, false);
+    }
     game.state.frame_push(Frame::new(FrameKind::Priority));
 }
 
@@ -717,6 +720,41 @@ fn casts_of(game: &RulesGame, card: ObjectId) -> Vec<ActionOption> {
 
 fn by(option: &ActionOption) -> Option<ObjectId> {
     option.granted_by.map(|g| g.object)
+}
+
+/// Whether `option` looks payable to the naive guess (`looks_payable`): every play the rules let be begun is offered whatever
+/// it costs (docs/payment-design.md), and the guess reads each part of its cost on the board as it stands.
+fn looks(game: &RulesGame, option: &ActionOption) -> bool {
+    cantrip_rules::looks_payable(&cantrip_rules::Advice::new(game), ME, option)
+}
+
+/// Tries `option`, with its first targets: answers each question on the way with its first choice and each payment with the pool, and gives the cast
+/// up where the payment can't be finished. Whether it was made: the game is back at its priority either way, the attempt that
+/// was given up undone (CR 601.2h, 734.1).
+fn pays(game: &mut RulesGame, option: &ActionOption) -> bool {
+    let request = game.pending().unwrap().clone();
+    let targets = option.target_candidates.iter().copied().take(option.targets_required as usize).collect();
+    game.answer(request.id, request.player, Answer::Act(Action { targets, ..Action::of(option) })).unwrap();
+    for _ in 0..12 {
+        game.run();
+        let request = game.pending().cloned().expect("asked");
+        let answer = match &request.kind {
+            RequestKind::Priority { .. } => return game.log.iter().any(|r| matches!(r.event, Event::SpellCast { player: ME, .. } | Event::AbilityActivated { .. })),
+            RequestKind::ChooseModes { eligible, .. } => Answer::Modes(vec![eligible[0]]),
+            RequestKind::PayCosts { options, .. } => {
+                let pick = options
+                    .iter()
+                    .find(|o| o.kind == ActionKind::AssignMana)
+                    .or_else(|| options.iter().find(|o| o.kind == ActionKind::ConfirmCasting))
+                    .or_else(|| options.iter().find(|o| o.kind == ActionKind::CancelCasting))
+                    .unwrap_or_else(|| panic!("unexpected payment options: {options:?}"));
+                Answer::Act(Action::of(pick))
+            }
+            other => panic!("unexpected request: {other:?}"),
+        };
+        game.answer(request.id, request.player, answer).unwrap();
+    }
+    panic!("the attempt never ended");
 }
 
 fn take(game: &mut RulesGame, option: &ActionOption) {
@@ -838,26 +876,29 @@ fn a_cast_as_an_effect_resolves_is_open_to_the_cards_costs_and_to_no_permission_
 
 /// CR 608.2g, 400.7g, 702.185a, 113.6d: the same of the ways a permanent gives the cards in its controller's hand: a cost is open to
 /// an effect that has the card cast from there, the cost of the face cast (CR 709.3a), and to a card with no mana cost (CR 118.6a);
-/// a permission is not, nor a cost that can't be paid (50 life), nor one for any time an instant could be cast, nor a way from the
-/// graveyard (Underworld Breach's escape); and nothing is given to a card that is not in that hand.
+/// a permission is not, nor one for any time an instant could be cast, nor a way from the graveyard (Underworld Breach's escape);
+/// and nothing is given to a card that is not in that hand. A cost that can't be paid (50 life, {2} with one mana) is open as
+/// any other is, whether the cast is required or not: it is tried, and given up or made again for another (CR 601.2h, 734.1-2);
+/// whether a required cast can be made at all is its effect's to judge (Word of Command, docs/rules-exceptions.md RX-13).
 #[test]
 fn a_cast_as_an_effect_resolves_is_open_to_a_cost_given_to_the_cards_in_hand() {
     let given = |generic| Label::GivenWay(AbilityRef::granted_way(table().find("Route Hand Grantor").unwrap(), 3), ManaCost { generic, ..ManaCost::ZERO });
+    let dear = Label::GivenWay(AbilityRef::granted_way(table().find("Route Hand Grantor").unwrap(), 4), ManaCost::ZERO);
     let (may, must) = ("Route Cast First Probe", "Route Cast First If Able Probe");
     let them = PlayerId(1);
     for (instruction, name, zone, mana, grantor, expected) in [
-        (may, "Route Probe", Zone::hand as fn(PlayerId) -> Zone, 2, ME, vec![Label::ManaCost, given(2)]),
-        (must, "Route Probe", Zone::hand, 2, ME, vec![Label::ManaCost, given(2)]),
+        (may, "Route Probe", Zone::hand as fn(PlayerId) -> Zone, 2, ME, vec![Label::ManaCost, given(2), dear.clone()]),
+        (must, "Route Probe", Zone::hand, 2, ME, vec![Label::ManaCost, given(2), dear.clone()]),
         (may, "Route Probe", Zone::hand, 2, them, vec![]),
         (may, "Route Probe", Zone::graveyard, 2, ME, vec![]),
-        (may, "Route Split Probe", Zone::hand, 4, ME, vec![Label::ManaCost, given(4)]),
-        (must, "Route No Cost Probe", Zone::hand, 0, ME, vec![given(0)]),
+        (may, "Route Split Probe", Zone::hand, 4, ME, vec![Label::ManaCost, given(4), dear.clone()]),
+        (must, "Route No Cost Probe", Zone::hand, 0, ME, vec![given(0), dear.clone()]),
         (must, "Route No Cost Probe", Zone::hand, 0, them, vec![]),
         // A cost with no X in it leaves X 0 (CR 107.3b), which this card's can't be.
         (may, "Route X Not Zero Probe", Zone::hand, 2, ME, vec![]),
-        // Required, it is open only where it can be paid (CR 601.2f-h).
-        (must, "Route Probe", Zone::hand, 1, ME, vec![]),
-        (may, "Route Probe", Zone::hand, 1, ME, vec![Label::ManaCost, given(2)]),
+        // What can't be paid is open, required or not: the payment says so (CR 601.2f-h).
+        (must, "Route Probe", Zone::hand, 1, ME, vec![Label::ManaCost, given(2), dear.clone()]),
+        (may, "Route Probe", Zone::hand, 1, ME, vec![Label::ManaCost, given(2), dear.clone()]),
     ] {
         assert_eq!(costs_asked(instruction, name, zone, mana, Some(grantor)), expected, "{instruction}: {name} from {:?}, {mana} mana, {grantor:?}'s", zone(ME));
     }
@@ -1269,7 +1310,8 @@ fn an_energy_cost_is_judged_again_after_the_mana_abilities() {
 }
 
 /// CR 118.9, 602.2b: each cost a permanent lets a player pay rather than an ability's activation cost is an activation of its
-/// own, made by that permanent (`paid_by`), beside the ability for its own cost where that can be paid; the one chosen is paid.
+/// own, made by that permanent (`paid_by`), beside the ability for its own cost, which is offered whatever it costs and looks
+/// payable where it can be paid; the one chosen is paid.
 #[test]
 fn each_alternative_cost_of_an_ability_is_an_activation_of_its_own() {
     for pool in [0u8, 2] {
@@ -1280,8 +1322,10 @@ fn each_alternative_cost_of_an_ability_is_an_activation_of_its_own() {
         game.run();
         let options = activations_of(&game, ability);
         let payers: Vec<Option<ObjectId>> = options.iter().map(|o| o.paid_by.map(|g| g.object)).collect();
+        assert_eq!(payers, [None, Some(first), Some(second)], "the opponent's gives nothing to this player");
+        let looking: Vec<Option<ObjectId>> = options.iter().filter(|o| looks(&game, o)).map(|o| o.paid_by.map(|g| g.object)).collect();
         let own = if pool == 0 { vec![] } else { vec![None] };
-        assert_eq!(payers, [own, vec![Some(first), Some(second)]].concat(), "the opponent's gives nothing to this player");
+        assert_eq!(looking, [own, vec![Some(first), Some(second)]].concat(), "its own cost looks payable with {pool} mana");
         let texts: Vec<String> = options.iter().map(|o| describe(&game, o)).collect();
         assert!(texts.iter().filter(|t| t.contains("paying {0} rather than its cost (Route Ability Free)")).count() == 2, "{texts:?}");
         let chosen = options.iter().find(|o| o.paid_by.is_some_and(|g| g.object == second)).unwrap().clone();
@@ -1381,10 +1425,11 @@ fn an_ability_that_taps_what_gave_it_taps_its_own_untapped_giver() {
     assert_eq!(recorded, [Some(second)]);
 }
 
-/// CR 701.26a, 118.3: only an untapped permanent can be tapped, so an instance whose giver is tapped is not offered and one
-/// whose giver is untapped is - whoever controls the giver, the land that has the ability being no part of the cost.
+/// CR 701.26a, 118.3: only an untapped permanent can be tapped, so an instance whose giver is tapped can't be paid for and one
+/// whose giver is untapped can - whoever controls the giver, the land that has the ability being no part of the cost. Each is
+/// offered whatever it costs; the guess reads the giver's tap, and the payment refuses the tapped giver's.
 #[test]
-fn an_ability_that_taps_what_gave_it_is_offered_only_while_that_giver_is_untapped() {
+fn an_ability_that_taps_what_gave_it_is_paid_only_while_that_giver_is_untapped() {
     for second_tapped in [false, true] {
         let (mut game, _) = game_with("Route Filler", Zone::hand, 0);
         let land = put(&mut game, "Route Land", ME);
@@ -1393,8 +1438,25 @@ fn an_ability_that_taps_what_gave_it_is_offered_only_while_that_giver_is_untappe
         game.state.update_obj(first, |o| o.tapped = true);
         game.state.update_obj(second, |o| o.tapped = second_tapped);
         game.run();
-        let offered: Vec<Option<ObjectId>> = activations_of(&game, land).iter().map(|o| o.granted_by.map(|g| g.object)).collect();
-        assert_eq!(offered, if second_tapped { vec![] } else { vec![Some(second)] });
+        let options = activations_of(&game, land);
+        let offered: Vec<Option<ObjectId>> = options.iter().map(|o| o.granted_by.map(|g| g.object)).collect();
+        assert_eq!(offered, [Some(first), Some(second)], "each instance, whatever it costs");
+        let looking: Vec<Option<ObjectId>> = options.iter().filter(|o| looks(&game, o)).map(|o| o.granted_by.map(|g| g.object)).collect();
+        assert_eq!(looking, if second_tapped { vec![] } else { vec![Some(second)] });
+        // The tapped giver's instance, tried, can't be paid: it is taken back, and the game is as it was (CR 601.2h, 734.1).
+        let tried = options[0].clone();
+        let request = game.pending().unwrap().clone();
+        game.answer(request.id, request.player, Answer::Act(Action::of(&tried))).unwrap();
+        game.run();
+        if let Some(RequestKind::PayCosts { options, .. }) = game.pending().map(|r| r.kind.clone()) {
+            assert!(!options.iter().any(|o| o.kind == ActionKind::ConfirmCasting), "the tapped giver can't be tapped: {options:?}");
+            let cancel = options.iter().find(|o| o.kind == ActionKind::CancelCasting).expect("given up").clone();
+            let request = game.pending().unwrap().clone();
+            game.answer(request.id, request.player, Answer::Act(Action::of(&cancel))).unwrap();
+            game.run();
+        }
+        assert!(game.state.stack.is_empty() && matches!(game.pending().map(|r| &r.kind), Some(RequestKind::Priority { .. })), "not activated");
+        assert!(game.state.obj(first).tapped && game.state.obj(second).tapped == second_tapped, "nothing tapped or untapped");
     }
 }
 
@@ -1506,11 +1568,11 @@ fn describe(game: &RulesGame, option: &ActionOption) -> String {
 }
 
 /// CR 106.12, 605.1b: a triggered mana ability that waits on a tap counts towards what can be paid only for a mana ability
-/// that taps its permanent. "Whenever you tap a creature for mana, add an additional {G}" makes a {G} spell castable from a
-/// creature's "{T}: Add {C}" (the {G} pays it), and not from its "Pay 1 life: Add {C}".
+/// that taps its permanent. "Whenever you tap a creature for mana, add an additional {G}" makes a {G} spell look payable from a
+/// creature's "{T}: Add {C}" (the {G} pays it), and not from its "Pay 1 life: Add {C}"; the spell is offered either way.
 #[test]
 fn a_tap_trigger_counts_only_for_a_mana_ability_that_taps() {
-    for (creature, offered) in [("Route Untapped Mana Creature", false), ("Route Tapped Mana Creature", true)] {
+    for (creature, payable) in [("Route Untapped Mana Creature", false), ("Route Tapped Mana Creature", true)] {
         let (mut game, spell) = game_with("Route Green Spell", Zone::hand, 0);
         let id = put(&mut game, creature, ME);
         // Under its controller's control since before their turn began: no summoning sickness (CR 302.6).
@@ -1518,7 +1580,9 @@ fn a_tap_trigger_counts_only_for_a_mana_ability_that_taps() {
         game.state.update_obj(id, |o| o.controlled_since = 0);
         put(&mut game, "Route Creature Tap Extra", ME);
         game.run();
-        assert_eq!(!casts_of(&game, spell).is_empty(), offered, "{creature}");
+        let casts = casts_of(&game, spell);
+        assert!(!casts.is_empty(), "{creature}: offered whatever it costs");
+        assert_eq!(casts.iter().any(|o| looks(&game, o)), payable, "{creature}");
     }
 }
 
@@ -1535,16 +1599,21 @@ fn emblem(game: &mut RulesGame, name: &str, player: PlayerId) -> ObjectId {
 /// and a card in the command zone (a commander) gives nothing.
 #[test]
 fn an_emblem_gives_an_alternative_cost_and_a_way() {
+    // With no mana the card's own cast, for its mana cost, is offered and looks unpayable; nothing else casts it.
+    let own_alone = |game: &RulesGame, spell| {
+        let casts = casts_of(game, spell);
+        casts.len() == 1 && casts[0].paid_by.is_none() && by(&casts[0]).is_none() && !looks(game, &casts[0])
+    };
     let (mut game, spell) = game_with("Route Probe", Zone::hand, 0);
-    assert!(casts_of(&{ game.run(); game.clone() }, spell).is_empty(), "with no mana and no emblem, nothing casts it");
+    assert!(own_alone(&{ game.run(); game.clone() }, spell), "with no mana and no emblem, nothing casts it");
     let (mut game, spell) = game_with("Route Probe", Zone::hand, 0);
     emblem(&mut game, "Route Free Emblem", PlayerId(1));
     game.run();
-    assert!(casts_of(&game, spell).is_empty(), "the opponent's emblem gives its owner's spells alone");
+    assert!(own_alone(&game, spell), "the opponent's emblem gives its owner's spells alone");
     let (mut game, spell) = game_with("Route Probe", Zone::hand, 0);
     emblem(&mut game, "Route Free Alternative", ME);
     game.run();
-    assert!(casts_of(&game, spell).is_empty(), "a card in the command zone, no emblem, gives nothing (CR 113.6)");
+    assert!(own_alone(&game, spell), "a card in the command zone, no emblem, gives nothing (CR 113.6)");
     let (mut game, spell) = game_with("Route Probe", Zone::hand, 0);
     let free = emblem(&mut game, "Route Free Emblem", ME);
     game.run();
@@ -1715,15 +1784,15 @@ fn alternate_way_discard_can_feed_permission_graveyard_exile() {
 
 /// CR 702.180a, 601.2b-f: harmonize a permission gives (Songcrafter Mage) is an alternative cost - the card's mana cost - that
 /// an untapped creature's power comes off, the creature tapped as the cost is chosen, and the spell cast by it is exiled
-/// instead of put anywhere else as it leaves the stack. It is offered only where some creature's power covers what the mana
-/// in the pool does not; the same permission without harmonize is not offered at all.
+/// instead of put anywhere else as it leaves the stack. It is offered whatever it costs, and looks payable only where some
+/// creature's power covers what the mana in the pool does not; the same permission without harmonize is paid by no creature.
 #[test]
 fn a_harmonize_a_permission_gives_taps_a_creature_for_its_power_and_exiles_the_spell() {
     let harmonize = PlayGrant { harmonize: true, ..PlayGrant::CAST };
     // The mana cost is {2}: no creature does not cover it, one with power 1 does not - its own {T}: Add {C} is the tap that
     // reduces the cost (CR 702.180b) - unless it makes the rest without being tapped, one with power 2 does, and a cast without
     // harmonize is not paid by it.
-    for (creature, grant, offered) in [
+    for (creature, grant, payable) in [
         (None, harmonize, false),
         (Some("Route Tapped Mana Creature"), harmonize, false),
         (Some("Route Untapped Mana Creature"), harmonize, true),
@@ -1740,9 +1809,10 @@ fn a_harmonize_a_permission_gives_taps_a_creature_for_its_power_and_exiles_the_s
         }
         game.state.permission_push(permission(spell, source, grant));
         game.run();
-        let options = casts_of(&game, spell);
-        assert_eq!(options.iter().any(|o| by(o) == Some(source)), offered, "{creature:?} {grant:?}");
-        if !offered || creature != Some("Route Bear") {
+        let options: Vec<ActionOption> = casts_of(&game, spell).into_iter().filter(|o| by(o) == Some(source)).collect();
+        assert!(!options.is_empty(), "{creature:?} {grant:?}: offered whatever it costs");
+        assert_eq!(options.iter().any(|o| looks(&game, o)), payable, "{creature:?} {grant:?}");
+        if !payable || creature != Some("Route Bear") {
             continue;
         }
         assert_eq!(describe(&game, &options[0]), "Harmonize {2}", "named as the card's own harmonize would be");
@@ -1783,12 +1853,46 @@ fn offered_by(game: &RulesGame, spell: ObjectId, source: ObjectId) -> Option<Act
     casts_of(game, spell).into_iter().find(|o| by(o) == Some(source))
 }
 
+/// Whether the cast of `spell` by `source`'s permission looks payable (`looks`): it is offered whatever it costs.
+fn looks_by(game: &RulesGame, spell: ObjectId, source: ObjectId) -> bool {
+    let option = offered_by(game, spell, source).expect("offered whatever it costs");
+    looks(game, &option)
+}
+
+/// Tries the cast `option` of `spell` by `source`'s permission, tapping for its waterbend costs whatever the payment lets be
+/// tapped for them (CR 701.67a), then paying from the pool, and giving the cast up where that can't finish it (CR 601.2h,
+/// 734.1): whether it was cast. Given up, the card is back in exile and nothing but the permission's source is left tapped.
+fn bends(game: &mut RulesGame, option: &ActionOption, spell: ObjectId, source: ObjectId) -> bool {
+    take(game, option);
+    for _ in 0..16 {
+        game.run();
+        let request = game.pending().cloned().expect("asked");
+        let RequestKind::PayCosts { options, .. } = &request.kind else {
+            let made = game.log.iter().any(|r| matches!(r.event, Event::SpellCast { player: ME, .. }));
+            if !made {
+                assert_eq!(game.state.obj(spell).zone, Zone::exile(ME), "taken back");
+                assert!(game.state.battlefield().iter().all(|&id| !game.state.obj(id).tapped || id == source), "nothing left tapped");
+            }
+            return made;
+        };
+        let pick = options
+            .iter()
+            .find(|o| o.kind == ActionKind::TapToPay && o.index == PAY_WATERBEND)
+            .or_else(|| options.iter().find(|o| matches!(o.kind, ActionKind::AssignMana | ActionKind::ConfirmCasting)))
+            .or_else(|| options.iter().find(|o| o.kind == ActionKind::CancelCasting))
+            .expect("a way to go on")
+            .clone();
+        game.answer(request.id, request.player, Answer::Act(Action::of(&pick))).unwrap();
+    }
+    panic!("the attempt never ended");
+}
+
 /// CR 701.67a-b, 118.9: a permission whose alternative cost is a waterbend cost lets an untapped creature be tapped for each
-/// of its generic mana: the card is offered where the taps pay it, by that permission, and not where they cannot; and the same
-/// permission that is no waterbend lets no creature pay.
+/// of its generic mana: the card's cast by that permission, offered whatever it costs, looks payable where the taps pay it and
+/// not where they cannot, and tried is cast or given up so; and the same permission that is no waterbend lets no creature pay.
 #[test]
-fn a_waterbend_alternative_cost_is_offered_where_the_taps_pay_it() {
-    for (bears, grant, offered) in [
+fn a_waterbend_alternative_cost_looks_payable_where_the_taps_pay_it() {
+    for (bears, grant, payable) in [
         (0, waterbending(2, 0, None), false),
         (1, waterbending(2, 0, None), false),
         (2, waterbending(2, 0, None), true),
@@ -1798,15 +1902,17 @@ fn a_waterbend_alternative_cost_is_offered_where_the_taps_pay_it() {
         (1, PlayGrant { waterbend: false, ..waterbending(1, 0, None) }, false),
         (1, waterbending(1, 0, None), true),
     ] {
-        let (game, spell, source, _) = waterbend_game(grant, bears, 0);
-        assert_eq!(offered_by(&game, spell, source).is_some(), offered, "{bears} Bears, {grant:?}");
+        let (mut game, spell, source, _) = waterbend_game(grant, bears, 0);
+        assert_eq!(looks_by(&game, spell, source), payable, "{bears} Bears, {grant:?}");
+        let option = offered_by(&game, spell, source).unwrap();
+        assert_eq!(bends(&mut game, &option, spell, source), payable, "{bears} Bears, {grant:?}: tried");
     }
 }
 
 /// CR 701.67a: an untapped artifact pays {1} of a waterbend cost as a creature does, and either alone or both together may pay.
 #[test]
 fn an_untapped_artifact_pays_the_waterbend_cost_too() {
-    for (cost, bears, artifacts, offered) in [(1, 0, 0, false), (1, 0, 1, true), (2, 1, 1, true), (2, 0, 1, false), (2, 1, 0, false), (2, 0, 2, true)] {
+    for (cost, bears, artifacts, payable) in [(1, 0, 0, false), (1, 0, 1, true), (2, 1, 1, true), (2, 0, 1, false), (2, 1, 0, false), (2, 0, 2, true)] {
         let (mut game, spell) = game_with("Route Probe", Zone::exile, 0);
         let source = put(&mut game, "Route Permission Source", ME);
         game.state.update_obj(source, |o| o.tapped = true);
@@ -1818,7 +1924,9 @@ fn an_untapped_artifact_pays_the_waterbend_cost_too() {
         }
         game.state.permission_push(permission(spell, source, waterbending(cost, 0, None)));
         game.run();
-        assert_eq!(offered_by(&game, spell, source).is_some(), offered, "{cost} to pay with {bears} Bears and {artifacts} artifacts");
+        assert_eq!(looks_by(&game, spell, source), payable, "{cost} to pay with {bears} Bears and {artifacts} artifacts");
+        let option = offered_by(&game, spell, source).unwrap();
+        assert_eq!(bends(&mut game, &option, spell, source), payable, "{cost} to pay with {bears} Bears and {artifacts} artifacts: tried");
     }
 }
 
@@ -1826,7 +1934,7 @@ fn an_untapped_artifact_pays_the_waterbend_cost_too() {
 /// pays {1} per tap: with the permission's {1} and the card's own {1}, two creatures are needed, and no more.
 #[test]
 fn a_waterbend_cost_of_the_card_and_the_permissions_are_both_paid_by_taps() {
-    for (bears, offered) in [(0, false), (1, false), (2, true), (3, true)] {
+    for (bears, payable) in [(0, false), (1, false), (2, true), (3, true)] {
         let (mut game, spell) = game_with("Route Bender", Zone::exile, 0);
         let source = put(&mut game, "Route Permission Source", ME);
         game.state.update_obj(source, |o| o.tapped = true);
@@ -1835,7 +1943,9 @@ fn a_waterbend_cost_of_the_card_and_the_permissions_are_both_paid_by_taps() {
         }
         game.state.permission_push(permission(spell, source, waterbending(1, 0, None)));
         game.run();
-        assert_eq!(offered_by(&game, spell, source).is_some(), offered, "{bears} Bears");
+        assert_eq!(looks_by(&game, spell, source), payable, "{bears} Bears");
+        let option = offered_by(&game, spell, source).unwrap();
+        assert_eq!(bends(&mut game, &option, spell, source), payable, "{bears} Bears: tried");
     }
 }
 
@@ -1843,7 +1953,7 @@ fn a_waterbend_cost_of_the_card_and_the_permissions_are_both_paid_by_taps() {
 /// the card's own {1}: any two of them).
 #[test]
 fn artifacts_pay_a_waterbend_cost_of_the_card_too() {
-    for (bears, artifacts, offered) in [(0, 1, false), (1, 1, true), (0, 2, true), (0, 3, true)] {
+    for (bears, artifacts, payable) in [(0, 1, false), (1, 1, true), (0, 2, true), (0, 3, true)] {
         let (mut game, spell) = game_with("Route Bender", Zone::exile, 0);
         let source = put(&mut game, "Route Permission Source", ME);
         game.state.update_obj(source, |o| o.tapped = true);
@@ -1855,7 +1965,9 @@ fn artifacts_pay_a_waterbend_cost_of_the_card_too() {
         }
         game.state.permission_push(permission(spell, source, waterbending(1, 0, None)));
         game.run();
-        assert_eq!(offered_by(&game, spell, source).is_some(), offered, "{bears} Bears and {artifacts} artifacts");
+        assert_eq!(looks_by(&game, spell, source), payable, "{bears} Bears and {artifacts} artifacts");
+        let option = offered_by(&game, spell, source).unwrap();
+        assert_eq!(bends(&mut game, &option, spell, source), payable, "{bears} Bears and {artifacts} artifacts: tried");
     }
 }
 
@@ -1863,7 +1975,7 @@ fn artifacts_pay_a_waterbend_cost_of_the_card_too() {
 /// Bear taps for the {1} of a waterbend cost of {1}{R}, and a second red Bear does not pay the {R}.
 #[test]
 fn a_tap_for_a_waterbend_pays_no_colored_symbol() {
-    for (bears, pool, offered) in [(1, 0u8, false), (2, 0, false), (3, 0, false), (0, 1, false), (1, 1, true), (2, 1, true)] {
+    for (bears, pool, payable) in [(1, 0u8, false), (2, 0, false), (3, 0, false), (0, 1, false), (1, 1, true), (2, 1, true)] {
         let (mut game, spell) = game_with("Route Probe", Zone::exile, 0);
         let source = put(&mut game, "Route Permission Source", ME);
         game.state.update_obj(source, |o| o.tapped = true);
@@ -1876,7 +1988,9 @@ fn a_tap_for_a_waterbend_pays_no_colored_symbol() {
         let grant = PlayGrant { instead: Some(ManaCost { generic: 1, symbols: [0, 0, 0, 1, 0, 0], ..ManaCost::ZERO }), waterbend: true, ..PlayGrant::CAST };
         game.state.permission_push(permission(spell, source, grant));
         game.run();
-        assert_eq!(offered_by(&game, spell, source).is_some(), offered, "{bears} red Bears and {pool} red mana");
+        assert_eq!(looks_by(&game, spell, source), payable, "{bears} red Bears and {pool} red mana");
+        let option = offered_by(&game, spell, source).unwrap();
+        assert_eq!(bends(&mut game, &option, spell, source), payable, "{bears} red Bears and {pool} red mana: tried");
     }
 }
 
@@ -1884,7 +1998,7 @@ fn a_tap_for_a_waterbend_pays_no_colored_symbol() {
 /// there are for the {1}{R} of its mana cost.
 #[test]
 fn the_taps_of_a_cards_own_waterbend_pay_no_colored_symbol() {
-    for (bears, red, colorless, offered) in [(1, 0u8, 0u8, false), (2, 0, 0, false), (3, 0, 0, false), (0, 1, 1, false), (1, 1, 1, true), (1, 2, 0, true)] {
+    for (bears, red, colorless, payable) in [(1, 0u8, 0u8, false), (2, 0, 0, false), (3, 0, 0, false), (0, 1, 1, false), (1, 1, 1, true), (1, 2, 0, true)] {
         let (mut game, spell) = game_with("Route Red Bender", Zone::exile, colorless);
         let source = put(&mut game, "Route Permission Source", ME);
         game.state.update_obj(source, |o| o.tapped = true);
@@ -1896,17 +2010,23 @@ fn the_taps_of_a_cards_own_waterbend_pay_no_colored_symbol() {
         }
         game.state.permission_push(permission(spell, source, PlayGrant::CAST));
         game.run();
-        assert_eq!(offered_by(&game, spell, source).is_some(), offered, "{bears} red Bears, {red} red and {colorless} colorless mana");
+        assert_eq!(looks_by(&game, spell, source), payable, "{bears} red Bears, {red} red and {colorless} colorless mana");
+        let option = offered_by(&game, spell, source).unwrap();
+        assert_eq!(bends(&mut game, &option, spell, source), payable, "{bears} red Bears, {red} red and {colorless} colorless mana: tried");
     }
 }
 
 /// CR 701.67b: the taps pay only the waterbend cost's generic mana, never mana that is added to the cost (Elite Spellbinder's
-/// "costs {2} more"): with one Bear for the waterbend {1} and a tax of {1}, the tax takes mana.
+/// "costs {2} more"): with one Bear for the waterbend {1} and a tax of {1}, the tax takes mana. Each cast is tried, every Bear
+/// the payment lets be tapped tapped: a second Bear pays none of the tax, though the naive guess counts it (`looks`, which
+/// judges each part of the cost alone).
 #[test]
 fn a_creature_pays_the_waterbend_cost_and_not_the_tax_on_it() {
-    for (bears, pool, offered) in [(2, 0, false), (1, 0, false), (1, 1, true), (0, 1, false), (2, 1, true)] {
-        let (game, spell, source, _) = waterbend_game(waterbending(1, 1, None), bears, pool);
-        assert_eq!(offered_by(&game, spell, source).is_some(), offered, "{bears} Bears and {pool} mana");
+    for (bears, pool, payable) in [(2, 0, false), (1, 0, false), (1, 1, true), (0, 1, false), (2, 1, true)] {
+        let (mut game, spell, source, _) = waterbend_game(waterbending(1, 1, None), bears, pool);
+        let option = offered_by(&game, spell, source).expect("offered whatever it costs");
+        assert_eq!(looks(&game, &option), payable || bears == 2, "{bears} Bears and {pool} mana: the guess");
+        assert_eq!(bends(&mut game, &option, spell, source), payable, "{bears} Bears and {pool} mana");
     }
 }
 
@@ -2036,25 +2156,27 @@ fn offered_way(game: &RulesGame, card: ObjectId, way: u8, source: Option<ObjectI
 
 /// CR 118.9, 118.9a, 702.96a, 702.103a, 601.3: overload and bestow are alternative costs, open by a permission that names no
 /// cost - with what it adds owed besides, at the time it says - and by none that names one: nothing, life, a flashback, a
-/// harmonize or a waterbend cost. The overloaded spell needs nothing to target (CR 702.96b), where the card has no target.
+/// harmonize or a waterbend cost. The overloaded spell needs nothing to target (CR 702.96b), where the card has no target. Open,
+/// it is offered whatever it costs, and looks payable only where the mana pays it.
 #[test]
 fn an_overload_or_bestow_cost_is_open_by_each_permission_that_names_no_cost() {
     let one = ManaCost { generic: 1, ..ManaCost::ZERO };
-    let cases: [(&str, PlayGrant, u8, bool); 11] = [
-        ("cast", PlayGrant::CAST, 1, true),
-        ("cast, too little mana", PlayGrant::CAST, 0, false),
-        ("as a sorcery", PlayGrant { sorcery_speed: true, ..PlayGrant::CAST }, 1, true),
-        ("for {1} more", PlayGrant { more: 1, ..PlayGrant::CAST }, 2, true),
-        ("for {1} more, too little mana", PlayGrant { more: 1, ..PlayGrant::CAST }, 1, false),
-        ("for another cost", PlayGrant { instead: Some(one), ..PlayGrant::CAST }, 4, false),
-        ("for life", PlayGrant { life_for_mana_value: true, ..PlayGrant::CAST }, 4, false),
-        ("flashback", PlayGrant { flashback: true, ..PlayGrant::CAST }, 4, false),
-        ("harmonize", PlayGrant { harmonize: true, ..PlayGrant::CAST }, 4, false),
-        ("waterbend", waterbending(1, 0, None), 4, false),
-        ("as its Adventure", PlayGrant { adventure_only: true, ..PlayGrant::CAST }, 4, false),
+    // Each case: whether the way is open, and whether it then looks payable.
+    let cases: [(&str, PlayGrant, u8, bool, bool); 11] = [
+        ("cast", PlayGrant::CAST, 1, true, true),
+        ("cast, too little mana", PlayGrant::CAST, 0, true, false),
+        ("as a sorcery", PlayGrant { sorcery_speed: true, ..PlayGrant::CAST }, 1, true, true),
+        ("for {1} more", PlayGrant { more: 1, ..PlayGrant::CAST }, 2, true, true),
+        ("for {1} more, too little mana", PlayGrant { more: 1, ..PlayGrant::CAST }, 1, true, false),
+        ("for another cost", PlayGrant { instead: Some(one), ..PlayGrant::CAST }, 4, false, false),
+        ("for life", PlayGrant { life_for_mana_value: true, ..PlayGrant::CAST }, 4, false, false),
+        ("flashback", PlayGrant { flashback: true, ..PlayGrant::CAST }, 4, false, false),
+        ("harmonize", PlayGrant { harmonize: true, ..PlayGrant::CAST }, 4, false, false),
+        ("waterbend", waterbending(1, 0, None), 4, false, false),
+        ("as its Adventure", PlayGrant { adventure_only: true, ..PlayGrant::CAST }, 4, false, false),
     ];
     for (name, way) in [("Route Overloader", WAY_OVERLOAD), ("Route Bestower", WAY_BESTOW)] {
-        for (case, grant, pool, open) in cases {
+        for (case, grant, pool, open, payable) in cases {
             let (mut game, spell) = game_with(name, Zone::exile, pool);
             let source = put(&mut game, "Route Permission Source", ME);
             put(&mut game, "Route Bear", ME);
@@ -2062,13 +2184,14 @@ fn an_overload_or_bestow_cost_is_open_by_each_permission_that_names_no_cost() {
             game.run();
             let offered = offered_way(&game, spell, way, Some(source));
             assert_eq!(offered.is_some(), open, "{name}: {case}");
+            assert_eq!(offered.is_some_and(|o| looks(&game, &o)), payable, "{name}: {case}: looks payable");
             assert!(offered_way(&game, spell, way, None).is_none(), "{name}: {case}: from exile only by the permission");
         }
     }
 }
 
 /// CR 118.8, 118.9d, 601.2f: what a permission adds that is no mana is owed with an overload or a bestow cost: without the
-/// artifact to return to hand, the cast is not offered.
+/// artifact to return to hand, the cast, offered whatever it costs, looks unpayable, and tried it can't be paid.
 #[test]
 fn an_overload_or_bestow_cast_owes_what_the_permission_adds() {
     for (name, way) in [("Route Overloader", WAY_OVERLOAD), ("Route Bestower", WAY_BESTOW)] {
@@ -2080,7 +2203,13 @@ fn an_overload_or_bestow_cast_owes_what_the_permission_adds() {
                 put(&mut game, "Route Return Material", ME);
             }
             game.run();
-            assert_eq!(offered_way(&game, spell, way, Some(source)).is_some(), material, "{name}");
+            let option = offered_way(&game, spell, way, Some(source)).expect("offered whatever it costs");
+            assert_eq!(looks(&game, &option), material, "{name}");
+            if !material {
+                assert!(!pays(&mut game, &option), "{name}: nothing to return");
+                assert_eq!(game.state.obj(spell).zone, Zone::exile(ME), "{name}: taken back to exile");
+                assert_eq!(game.state.player(ME).pool.0[Mana::C as usize], 1, "{name}: the mana kept");
+            }
         }
     }
 }

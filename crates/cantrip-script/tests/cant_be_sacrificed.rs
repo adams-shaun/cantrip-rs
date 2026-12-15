@@ -227,6 +227,45 @@ fn offered(game: &mut Game, name: &str) -> Vec<u8> {
     options.iter().filter(|o| o.kind == ActionKind::ActivateAbility && o.source.is_some_and(|s| game.name(s) == name)).map(|o| o.index).collect()
 }
 
+/// Of those, the abilities that look payable to the naive guess (`looks_payable`): every ability is offered whatever it costs
+/// (docs/payment-design.md), and the guess reads each part of its cost against the board as it stands.
+fn looking(game: &mut Game, name: &str) -> Vec<u8> {
+    game.run();
+    let request = game.pending().cloned().expect("Bot1's priority");
+    let RequestKind::Priority { options } = &request.kind else { panic!("a priority") };
+    let advice = Advice::new(game);
+    options
+        .iter()
+        .filter(|o| o.kind == ActionKind::ActivateAbility && o.source.is_some_and(|s| game.name(s) == name) && looks_payable(&advice, request.player, o))
+        .map(|o| o.index)
+        .collect()
+}
+
+/// Bot1 activates the ability `index` of the first permanent named `name`, and its cost can't be paid: it is taken back
+/// (CR 601.2h, 734.1) - nothing on the stack, nothing moved - and Bot1 has priority again.
+fn refused(game: &mut Game, name: &str, index: u8) {
+    game.run();
+    let request = game.pending().cloned().expect("Bot1's priority");
+    let RequestKind::Priority { options } = &request.kind else { panic!("a priority") };
+    let option = options
+        .iter()
+        .find(|o| o.kind == ActionKind::ActivateAbility && o.index == index && o.source.is_some_and(|s| game.name(s) == name))
+        .expect("offered whatever it costs")
+        .clone();
+    let (battlefield, graveyard) = (battlefield(game), graveyard(game));
+    game.answer(request.id, request.player, Answer::Act(Action::of(&option))).unwrap();
+    for _ in 0..4 {
+        game.run();
+        let request = game.pending().cloned().expect("asked");
+        let RequestKind::PayCosts { options, .. } = &request.kind else { break };
+        assert!(!options.iter().any(|o| o.kind == ActionKind::ConfirmCasting), "the cost can't be paid: {options:?}");
+        let cancel = options.iter().find(|o| o.kind == ActionKind::CancelCasting).expect("given up").clone();
+        game.answer(request.id, request.player, Answer::Act(Action::of(&cancel))).unwrap();
+    }
+    assert!(matches!(game.pending().map(|r| &r.kind), Some(RequestKind::Priority { .. })) && game.state.stack.is_empty(), "taken back");
+    assert_eq!((self::battlefield(game), self::graveyard(game)), (battlefield, graveyard), "nothing sacrificed");
+}
+
 /// The names of the cards in Bot1's zone.
 fn names(game: &Game, zone: Zone) -> Vec<&'static str> {
     let mut names: Vec<&'static str> = game.state.zone(zone).iter().map(|&id| game.name(id)).filter(|&n| n != "Filler").collect();
@@ -243,15 +282,19 @@ fn graveyard(game: &Game) -> Vec<&'static str> {
 }
 
 /// CR 118.3, 701.21a: a permanent that can't be sacrificed pays no cost that sacrifices it - neither its own "sacrifice
-/// this" nor another's "sacrifice an artifact" - while one that can pays both (the positive control).
+/// this" nor another's "sacrifice an artifact" - while one that can pays both (the positive control). Each is offered whatever
+/// it costs: the guess says which can be paid, and the Rope's own, tried, is taken back.
 #[test]
 fn it_pays_no_sacrifice_cost() {
     let (mut game, _) = play(&["Probe Lab", "Probe Rope"], &[]);
-    assert_eq!(offered(&mut game, "Probe Rope"), Vec::<u8>::new());
-    assert!(!offered(&mut game, "Probe Lab").contains(&0));
+    assert_eq!(offered(&mut game, "Probe Rope"), vec![0]);
+    assert_eq!(looking(&mut game, "Probe Rope"), Vec::<u8>::new());
+    assert!(offered(&mut game, "Probe Lab").contains(&0) && !looking(&mut game, "Probe Lab").contains(&0));
+    refused(&mut game, "Probe Rope", 0);
+    refused(&mut game, "Probe Lab", 0);
     let (mut game, _) = play(&["Probe Lab", "Probe Plain"], &[]);
-    assert_eq!(offered(&mut game, "Probe Plain"), vec![0]);
-    assert!(offered(&mut game, "Probe Lab").contains(&0));
+    assert_eq!(looking(&mut game, "Probe Plain"), vec![0]);
+    assert!(looking(&mut game, "Probe Lab").contains(&0));
 }
 
 /// CR 101.2: "sacrifice an artifact" with only one that can't be sacrificed sacrifices nothing; with another there, that one
@@ -306,7 +349,8 @@ fn the_effect_outlasts_its_abilities() {
 fn a_static_ability_bans_it_while_its_source_has_its_abilities() {
     let (mut game, _) = play(&["Probe Lab", "Probe Suit", "Probe Bear"], &[6]);
     assert_eq!(battlefield(&game), vec!["Probe Bear", "Probe Lab", "Probe Suit"]);
-    assert!(!offered(&mut game, "Probe Lab").contains(&5));
+    assert!(offered(&mut game, "Probe Lab").contains(&5) && !looking(&mut game, "Probe Lab").contains(&5));
+    refused(&mut game, "Probe Lab", 5);
     let (game, _) = play(&["Probe Lab", "Probe Suit", "Probe Bear"], &[3, 6]);
     assert_eq!(graveyard(&game), vec!["Probe Bear"]);
 }

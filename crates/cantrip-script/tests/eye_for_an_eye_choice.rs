@@ -20,9 +20,12 @@ fn eye_asks_for_exactly_one_source_of_damage() {
                 assert!(cards.iter().any(|&id| game.name(id) == "Mox Pearl"));
                 return;
             }
+            // Every play is offered whatever it costs (docs/payment-design.md): Bot1 takes one that looks payable, as a client
+            // lights up (`looks_payable`) - the Eye once both Moxen can pay its {W}{W}.
             RequestKind::Priority { options } if req.player == PlayerId(0) => {
-                let action = options.iter().find(|o| o.kind == ActionKind::CastSpell && o.source.is_some_and(|id| game.name(id) == "Mox Pearl"))
-                    .or_else(|| options.iter().find(|o| o.kind == ActionKind::CastSpell && o.source.is_some_and(|id| game.name(id) == "Eye for an Eye")));
+                let advice = Advice::new(&game);
+                let castable = |name: &str| options.iter().find(|o| o.kind == ActionKind::CastSpell && o.source.is_some_and(|id| game.name(id) == name) && looks_payable(&advice, req.player, o));
+                let action = castable("Mox Pearl").or_else(|| castable("Eye for an Eye"));
                 action.map_or(Answer::Pass, |a| Answer::Act(Action::of(a)))
             }
             RequestKind::Priority { .. } => Answer::Pass,

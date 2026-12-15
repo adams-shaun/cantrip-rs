@@ -120,6 +120,47 @@ fn cast_on_offer(game: &Game, name: &str) -> Option<ActionOption> {
     options.iter().find(|o| o.kind == ActionKind::CastSpell && o.source.is_some_and(|s| game.name(s) == name)).cloned()
 }
 
+/// Whether the cast of `name` on offer looks payable to the naive guess (`looks_payable`): every cast the rules let be begun is
+/// offered whatever it costs (docs/payment-design.md). None where it is not on offer at all.
+fn looks_on_offer(game: &Game, name: &str) -> Option<bool> {
+    let option = cast_on_offer(game, name)?;
+    Some(looks_payable(&Advice::new(game), YOU, &option))
+}
+
+/// Tries to cast `name`, at its first targets, paying no optional cost, and gives it up where the payment can't be finished (CR 601.2h, 734.1):
+/// whether it was cast. Given up, it is back in the hand and the pool is as it was.
+fn tried(game: &mut Game, name: &str) -> bool {
+    let option = cast_on_offer(game, name).unwrap_or_else(|| panic!("{name} is not on offer"));
+    let (before, stack) = (pool(game), game.state.stack.len());
+    let request = game.pending().cloned().unwrap();
+    let targets = option.target_candidates.iter().copied().take(option.targets_required as usize).collect();
+    game.answer(request.id, YOU, Answer::Act(Action { targets, ..Action::of(&option) })).unwrap();
+    for _ in 0..20 {
+        game.run();
+        let request = game.pending().cloned().unwrap();
+        let answer = match &request.kind {
+            RequestKind::ChooseModes { additional_cost: true, .. } => Answer::Modes(vec![0]),
+            RequestKind::ChooseCards { cards, rule, .. } => Answer::Cards(rule.among.clone().unwrap_or_else(|| cards.clone()).into_iter().take(1).collect()),
+            RequestKind::PayCosts { options, .. } => {
+                let pay = options.iter().find(|o| matches!(o.kind, ActionKind::ConfirmCasting | ActionKind::AssignMana))
+                    .or_else(|| options.iter().find(|o| o.kind == ActionKind::CancelCasting));
+                Answer::Act(Action::of(pay.expect("a way on")))
+            }
+            RequestKind::Priority { .. } => {
+                let made = game.state.stack.len() > stack;
+                if !made {
+                    assert_eq!(pool(game), before, "{name}: the mana is back");
+                    assert!(game.state.zone(Zone::hand(YOU)).iter().any(|&id| game.name(id) == name), "{name}: back in the hand");
+                }
+                return made;
+            }
+            other => panic!("unexpected question {other:?}"),
+        };
+        game.answer(request.id, request.player, answer).unwrap();
+    }
+    panic!("the attempt did not finish");
+}
+
 /// What casting asked, as `cast` saw it: the answers on offer to each question of the optional cost.
 #[derive(Debug, Default)]
 struct Asked {
@@ -180,16 +221,18 @@ fn at_instant_speed_the_extra_cost_is_owed() {
     assert_eq!(pool(&game), 0, "its {{1}} and the {{2}}, whatever the caster would answer");
 }
 
-/// It is on offer only where the {2} could be paid too.
+/// It can be cast only where the {2} could be paid too: offered whatever it costs, it looks payable only then, and with too
+/// little it is tried and given up.
 #[test]
 fn at_instant_speed_it_is_not_offered_for_its_cost_alone() {
-    let game = at(THEY, Step::PrecombatMain, &[&PROBE], 2);
-    assert!(cast_on_offer(&game, "Flash Cost Probe").is_none(), "{{1}} is in the pool but {{3}} is owed");
+    let mut game = at(THEY, Step::PrecombatMain, &[&PROBE], 2);
+    assert_eq!(looks_on_offer(&game, "Flash Cost Probe"), Some(false), "{{1}} is in the pool but {{3}} is owed");
+    assert!(!tried(&mut game, "Flash Cost Probe"), "{{1}} is in the pool but {{3}} is owed");
     let game = at(THEY, Step::PrecombatMain, &[&PROBE], 3);
-    assert!(cast_on_offer(&game, "Flash Cost Probe").is_some());
+    assert_eq!(looks_on_offer(&game, "Flash Cost Probe"), Some(true));
     // At sorcery speed, the cost alone is enough.
     let game = at(YOU, Step::PrecombatMain, &[&PROBE], 1);
-    assert!(cast_on_offer(&game, "Flash Cost Probe").is_some());
+    assert_eq!(looks_on_offer(&game, "Flash Cost Probe"), Some(true));
 }
 
 /// With something on the stack, even on its caster's own turn, a sorcery could not be cast: the {2} is owed.
@@ -200,7 +243,8 @@ fn with_a_spell_on_the_stack_the_extra_cost_is_owed_on_its_casters_own_turn() {
     assert_eq!(asked.optional, vec![vec![0, 1]]);
     assert_eq!(game.state.stack.len(), 1);
     assert_eq!(pool(&game), 2, "the first, for {{1}}");
-    assert!(cast_on_offer(&game, "Flash Cost Probe").is_none(), "{{2}} remains, {{3}} is owed");
+    assert_eq!(looks_on_offer(&game, "Flash Cost Probe"), Some(false), "{{2}} remains, {{3}} is owed");
+    assert!(!tried(&mut game, "Flash Cost Probe"), "{{2}} remains, {{3}} is owed");
 
     let mut game = at(YOU, Step::PrecombatMain, &[&PROBE, &PROBE], 4);
     cast(&mut game, "Flash Cost Probe", false);
@@ -227,24 +271,28 @@ fn the_extra_cost_is_not_part_of_the_mana_value() {
     assert_eq!(game.mana_value(spell), 1);
 }
 
-/// The extra cost need not be mana (CR 118.8): a permission bought with a behold is on offer at instant speed only where
-/// something could be beheld (CR 601.2b, 701.4a), the card being cast beheld by nothing.
+/// The extra cost need not be mana (CR 118.8): a permission bought with a behold can be used at instant speed only where
+/// something could be beheld (CR 601.2b, 701.4a), the card being cast beheld by nothing. Offered whatever it costs, it looks
+/// payable only then, and with nothing to behold it is tried and given up.
 #[test]
 fn at_instant_speed_a_behold_that_cannot_be_paid_is_not_offered() {
-    let game = at(THEY, Step::PrecombatMain, &[&BEHOLDER], 1);
-    assert!(cast_on_offer(&game, "Flash Cost Beholder").is_none(), "the {{1}} is in the pool but there is nothing to behold");
-    let game = at(THEY, Step::PrecombatMain, &[&BEHOLDER, &PROBE], 1);
-    assert!(cast_on_offer(&game, "Flash Cost Beholder").is_some(), "a creature card in the hand may be revealed");
+    let mut game = at(THEY, Step::PrecombatMain, &[&BEHOLDER], 1);
+    assert_eq!(looks_on_offer(&game, "Flash Cost Beholder"), Some(false), "the {{1}} is in the pool but there is nothing to behold");
+    assert!(!tried(&mut game, "Flash Cost Beholder"), "the {{1}} is in the pool but there is nothing to behold");
+    let mut game = at(THEY, Step::PrecombatMain, &[&BEHOLDER, &PROBE], 1);
+    assert_eq!(looks_on_offer(&game, "Flash Cost Beholder"), Some(true), "a creature card in the hand may be revealed");
+    assert!(tried(&mut game, "Flash Cost Beholder"), "a creature card in the hand is revealed");
     // At sorcery speed it needs no permission, and so no behold.
     let game = at(YOU, Step::PrecombatMain, &[&BEHOLDER], 1);
-    assert!(cast_on_offer(&game, "Flash Cost Beholder").is_some());
+    assert_eq!(looks_on_offer(&game, "Flash Cost Beholder"), Some(true));
 }
 
 /// Judged with its target and a cost change, the owed behold still has to be payable.
 #[test]
 fn at_instant_speed_a_behold_that_cannot_be_paid_is_not_offered_with_a_target_and_a_cost_change() {
-    let game = at(THEY, Step::PrecombatMain, &[&AIMED], 1);
-    assert!(cast_on_offer(&game, "Flash Cost Aimed").is_none(), "the {{1}} is in the pool but there is nothing to behold");
+    let mut game = at(THEY, Step::PrecombatMain, &[&AIMED], 1);
+    assert_eq!(looks_on_offer(&game, "Flash Cost Aimed"), Some(false), "the {{1}} is in the pool but there is nothing to behold");
+    assert!(!tried(&mut game, "Flash Cost Aimed"), "the {{1}} is in the pool but there is nothing to behold");
     let game = at(THEY, Step::PrecombatMain, &[&AIMED, &PROBE], 1);
-    assert!(cast_on_offer(&game, "Flash Cost Aimed").is_some(), "a creature card in the hand may be revealed");
+    assert_eq!(looks_on_offer(&game, "Flash Cost Aimed"), Some(true), "a creature card in the hand may be revealed");
 }

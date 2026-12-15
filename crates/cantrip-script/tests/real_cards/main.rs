@@ -39,5 +39,5 @@ fn pay(options: &[cantrip_engine::ActionOption], remaining: &cantrip_engine::Man
     let confirm = options.iter().find(|o| o.kind == ActionKind::ConfirmCasting);
     let assign = options.iter().find(|o| o.kind == ActionKind::AssignMana);
     let choice = if mana_abilities && !remaining.is_zero() { preferred.or(confirm) } else { assign.or(confirm) };
-    Answer::Act(Action::of(choice.expect("the chosen payment can proceed")))
+    Answer::Act(Action::of(choice.unwrap_or_else(|| panic!("the chosen payment can proceed: {remaining} {mana_abilities} {options:?}"))))
 }

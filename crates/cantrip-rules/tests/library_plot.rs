@@ -125,6 +125,12 @@ fn plots(game: &RulesGame) -> Vec<ActionOption> {
     }
 }
 
+/// Whether `option` looks payable to the naive guess (`looks_payable`): every action the rules let be begun is offered whatever
+/// it costs (docs/payment-design.md), and the guess reads its cost against the board as it stands.
+fn looks(game: &RulesGame, option: &ActionOption) -> bool {
+    cantrip_rules::looks_payable(&cantrip_rules::Advice::new(game), ME, option)
+}
+
 fn take(game: &mut RulesGame, option: &ActionOption) {
     let request = game.pending().unwrap().clone();
     game.answer(request.id, request.player, Answer::Act(Action::of(option))).unwrap();
@@ -174,10 +180,26 @@ fn only_the_rules_controller_plots_from_their_library() {
     assert!(plots(&game("Plot Probe Spell", 4, Some(OPPONENT)).0).is_empty(), "the opponent's rule");
 }
 
-/// The cost must be payable: {2} with one mana is not offered.
+/// The cost must be paid (CR 601.2h, 116.2k): {2} with one mana is offered, as every action the rules let be begun is, and
+/// looks unpayable; tried, it can't be paid, and it is taken back - the card on top of the library and the mana in the pool.
 #[test]
-fn a_plot_cost_that_cannot_be_paid_is_not_offered() {
-    assert!(plots(&game("Plot Probe Spell", 1, Some(ME)).0).is_empty());
+fn a_plot_cost_that_cannot_be_paid_is_tried_and_taken_back() {
+    let (mut game, top) = game("Plot Probe Spell", 1, Some(ME));
+    let [option] = plots(&game).try_into().expect("one plot action");
+    assert!(!looks(&game, &option), "{{2}} with one mana");
+    let request = game.pending().unwrap().clone();
+    game.answer(request.id, request.player, Answer::Act(Action::of(&option))).unwrap();
+    game.run();
+    let request = game.pending().unwrap().clone();
+    let RequestKind::PayCosts { options, .. } = &request.kind else { panic!("asked to pay, got {:?}", request.kind) };
+    assert!(!options.iter().any(|o| matches!(o.kind, ActionKind::ConfirmCasting)), "it can't be finished: {options:?}");
+    let cancel = options.iter().find(|o| o.kind == ActionKind::CancelCasting).expect("given up").clone();
+    game.answer(request.id, request.player, Answer::Act(Action::of(&cancel))).unwrap();
+    game.run();
+    assert!(matches!(game.pending().map(|r| &r.kind), Some(RequestKind::Priority { .. })));
+    assert_eq!(game.state.zone(Zone::library(ME)).first(), Some(&top), "still on top");
+    assert_eq!(colorless(&game), 1);
+    assert!(!game.log.iter().any(|r| matches!(r.event, Event::Plotted { .. })));
 }
 
 /// CR 107.3g-h: an X in the mana cost is 0 when the card is plotted: {X}{1} costs {1}.
@@ -217,7 +239,9 @@ fn a_card_with_plot_may_use_its_own_cost_or_the_rules() {
     take(&mut g, &options[0]);
     assert_eq!(colorless(&g), 0, "its mana cost {{2}} paid");
     assert_eq!(plots(&game("Plot Probe Same Plotter", 2, Some(ME)).0).len(), 1, "one cost, one action");
-    assert_eq!(plots(&game("Plot Probe Plotter", 1, Some(ME)).0).len(), 1, "only the cheaper, where one mana is all there is");
+    let (g, _) = game("Plot Probe Plotter", 1, Some(ME));
+    let looking: Vec<String> = plots(&g).iter().filter(|o| looks(&g, o)).map(|o| describe(g.cards, &g.state, &g.log, o).to_string()).collect();
+    assert_eq!(looking, ["Plot {1}"], "only the cheaper looks payable, where one mana is all there is");
 }
 
 /// An effect of `controller`'s that lets them take the action "Probe action {1}" later, from a permanent of the same player's:

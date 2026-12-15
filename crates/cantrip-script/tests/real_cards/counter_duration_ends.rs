@@ -93,7 +93,8 @@ fn table() -> &'static CardTable {
     TABLE.get_or_init(|| CardTable::new(cantrip_cards::all().into_iter().chain([&SEIZE, &MARK, &WALKER, &BORROW, &BOLT_WALKER, &MOURNER])))
 }
 
-/// What a seat does, in order, each as soon as it is offered and its turn has come: cast a card or activate an ability
+/// What a seat does, in order, each as soon as its turn has come and it looks payable (`looks_payable`: a play is offered
+/// whatever it costs, and the seat takes it once it looks payable, as a client lights it): cast a card or activate an ability
 /// (its `index`) of a permanent, at a creature named.
 enum Step {
     Cast(usize, u32, &'static str, Option<&'static str>),
@@ -133,8 +134,14 @@ fn play(hands: [&[&str]; 2], steps: Vec<Step>, until: u32, mut watch: impl FnMut
                     }
                     _ => None,
                 };
+                let advice = Advice::new(&game);
                 let option = wanted.and_then(|(kind, name, index, _)| {
-                    options.iter().find(|o| o.kind == kind && (kind == ActionKind::CastSpell || o.index == index) && o.source.is_some_and(|s| game.name(s) == name))
+                    options.iter().find(|o| {
+                        o.kind == kind
+                            && (kind == ActionKind::CastSpell || o.index == index)
+                            && o.source.is_some_and(|s| game.name(s) == name)
+                            && looks_payable(&advice, request.player, o)
+                    })
                 });
                 match (option, wanted) {
                     (Some(option), Some((_, _, _, aimed))) => {

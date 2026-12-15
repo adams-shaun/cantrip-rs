@@ -96,21 +96,65 @@ fn play(first: &[&str], casts: &[&str], activate: bool, answer: &[&str]) -> (Gam
     (game, asked, refused)
 }
 
+/// The Press's ability at Bot1's priority, offered whatever it costs (docs/payment-design.md): whether it looks payable to the
+/// naive guess (`looks_payable`).
 fn offered(game: &mut Game) -> bool {
     game.run();
     let request = game.pending().cloned().expect("Bot1's priority");
     let RequestKind::Priority { options } = &request.kind else { panic!("a priority") };
-    options.iter().any(|o| o.kind == ActionKind::ActivateAbility && o.source.is_some_and(|s| game.name(s) == "Probe Press"))
+    let option = options.iter().find(|o| o.kind == ActionKind::ActivateAbility && o.source.is_some_and(|s| game.name(s) == "Probe Press")).expect("offered whatever it costs");
+    looks_payable(&Advice::new(game), request.player, option)
 }
 
-/// CR 118.3, 601.2h: two artifacts with one name are no group the cost allows, so the ability is not offered; a third with
-/// another name makes one.
+/// Tries the Press's ability, giving it up where its payment can't be finished (CR 602.2b, 601.2h, 734.1): whether it was
+/// activated. Given up, every artifact is still there.
+fn tried(game: &mut Game) -> bool {
+    game.run();
+    let before = game.state.battlefield().len();
+    let request = game.pending().cloned().expect("Bot1's priority");
+    let RequestKind::Priority { options } = &request.kind else { panic!("a priority") };
+    let option = options.iter().find(|o| o.kind == ActionKind::ActivateAbility && o.source.is_some_and(|s| game.name(s) == "Probe Press")).unwrap().clone();
+    game.answer(request.id, request.player, Answer::Act(Action::of(&option))).unwrap();
+    for _ in 0..8 {
+        game.run();
+        let request = game.pending().cloned().expect("asked");
+        let answer = match &request.kind {
+            RequestKind::Priority { .. } => {
+                let made = !game.state.stack.is_empty();
+                if !made {
+                    assert_eq!(game.state.battlefield().len(), before, "nothing sacrificed");
+                }
+                return made;
+            }
+            RequestKind::PayCosts { options, .. } => {
+                let on = options.iter().find(|o| matches!(o.kind, ActionKind::ConfirmCasting | ActionKind::AssignMana));
+                Answer::Act(Action::of(on.or_else(|| options.iter().find(|o| o.kind == ActionKind::CancelCasting)).expect("a way on")))
+            }
+            // Two with different names where there are, else any two: a group the rule refuses is the core's to refuse.
+            RequestKind::ChooseCards { cards, .. } => {
+                let mut names: Vec<&str> = Vec::new();
+                let mut two: Vec<ObjectId> = cards.iter().copied().filter(|&c| { let n = game.name(c); let fresh = !names.contains(&n); names.push(n); fresh }).take(2).collect();
+                let rest: Vec<ObjectId> = cards.iter().copied().filter(|c| !two.contains(c)).take(2 - two.len()).collect();
+                two.extend(rest);
+                Answer::Cards(two)
+            }
+            other => panic!("unexpected question {other:?}"),
+        };
+        game.answer(request.id, request.player, answer).unwrap();
+    }
+    panic!("the attempt did not finish");
+}
+
+/// CR 118.3, 601.2h: two artifacts with one name are no group the cost allows, so the ability can't be activated - it looks
+/// unpayable, and tried it is given up with nothing sacrificed; a third with another name makes one.
 #[test]
-fn the_ability_is_offered_only_when_a_group_with_different_names_can_pay() {
+fn the_ability_can_be_paid_only_when_a_group_with_different_names_can_pay() {
     let (mut same, ..) = play(&["Probe Press", "Probe Rock", "Probe Rock"], &["Probe Press", "Probe Rock", "Probe Rock"], false, &[]);
     assert!(!offered(&mut same), "two Rocks share a name");
+    assert!(!tried(&mut same), "two Rocks share a name");
     let (mut different, ..) = play(&["Probe Press", "Probe Rock", "Probe Rock", "Probe Gem"], &["Probe Press", "Probe Rock", "Probe Rock", "Probe Gem"], false, &[]);
     assert!(offered(&mut different), "a Rock and the Gem have different names");
+    assert!(tried(&mut different), "a Rock and the Gem have different names");
 }
 
 /// The question carries the rule of the group; the core refuses the two Rocks and takes a Rock and the Gem, sacrificing both.

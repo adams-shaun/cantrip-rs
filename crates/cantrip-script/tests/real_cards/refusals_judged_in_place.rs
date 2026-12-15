@@ -30,8 +30,9 @@ fn a_refused_activation_of_a_permanent_still_on_the_stack_proves_nothing() {
 
 #[test]
 fn the_same_refusal_judged_once_the_permanent_has_resolved_holds() {
-    // No land to sacrifice: the Orb's ability is refused for its cost, with the Orb on the battlefield.
-    play("Bot1.Hand.Zuran Orb.Cast\nBot1.Pass\n! Bot1.Battlefield.Zuran Orb.Activate", 20, 20).unwrap();
+    // No land to sacrifice: the Orb's ability is refused for its cost, with the Orb on the battlefield - offered whatever it
+    // costs, it looks unpayable (`Cost: short`).
+    play("Bot1.Hand.Zuran Orb.Cast\nBot1.Pass\n! Bot1.Battlefield.Zuran Orb.Activate(Cost: short)", 20, 20).unwrap();
 }
 
 #[test]

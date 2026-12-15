@@ -147,27 +147,43 @@ fn a_loyalty_cost_is_counters_its_controller_puts() {
 }
 
 /// CR 101.2, 118.3 (Solemnity's ruling): a cost that would put counters on a permanent that can't have them can't be paid, so a
-/// loyalty ability with a plus is not offered while its minus is. Without the ban both are (the positive control).
+/// loyalty ability with a plus can't be activated while its minus can. Both are offered whatever they cost
+/// (docs/payment-design.md); the naive guess (`looks_payable`) reads the plus as unpayable, and tried it is taken back with
+/// no counter put (CR 601.2h, 734.1). Without the ban both look payable (the positive control).
 #[test]
-fn a_loyalty_plus_is_not_offered_where_its_counters_cant_be_put() {
-    let walker_abilities = |first: &[&str], steps: &[(ActionKind, &str, u8)]| -> Vec<u8> {
-        let mut game = play(first, steps);
+fn a_loyalty_plus_cant_be_paid_where_its_counters_cant_be_put() {
+    // The walker's abilities offered, and those that look payable.
+    let walker_abilities = |game: &mut Game| -> (Vec<u8>, Vec<u8>) {
         game.run();
         let request = game.pending().cloned().expect("Bot1's priority");
         assert_eq!(request.player, PlayerId(0));
         let RequestKind::Priority { options } = &request.kind else { panic!("a priority") };
-        options
-            .iter()
-            .filter(|o| o.kind == ActionKind::ActivateAbility && o.source.is_some_and(|s| game.name(s) == "Probe Artifact Walker"))
-            .map(|o| o.index)
-            .collect()
+        let walker: Vec<&ActionOption> = options.iter().filter(|o| o.kind == ActionKind::ActivateAbility && o.source.is_some_and(|s| game.name(s) == "Probe Artifact Walker")).collect();
+        let advice = Advice::new(game);
+        (walker.iter().map(|o| o.index).collect(), walker.iter().filter(|o| looks_payable(&advice, request.player, o)).map(|o| o.index).collect())
     };
-    assert_eq!(walker_abilities(&["Probe Artifact Walker"], &[(ActionKind::CastSpell, "Probe Artifact Walker", 0)]), vec![0, 1]);
-    assert_eq!(
-        walker_abilities(
-            &["Probe Artifact Walker", "Probe Ban"],
-            &[(ActionKind::CastSpell, "Probe Artifact Walker", 0), (ActionKind::CastSpell, "Probe Ban", 0)]
-        ),
-        vec![1]
+    let mut game = play(&["Probe Artifact Walker"], &[(ActionKind::CastSpell, "Probe Artifact Walker", 0)]);
+    assert_eq!(walker_abilities(&mut game), (vec![0, 1], vec![0, 1]));
+    let mut game = play(
+        &["Probe Artifact Walker", "Probe Ban"],
+        &[(ActionKind::CastSpell, "Probe Artifact Walker", 0), (ActionKind::CastSpell, "Probe Ban", 0)],
     );
+    assert_eq!(walker_abilities(&mut game), (vec![0, 1], vec![1]));
+    // Tried, the plus is taken back: no ability on the stack, the loyalty as it was, and Bot1 has priority again.
+    let walker = *game.state.battlefield().iter().find(|&&id| game.name(id) == "Probe Artifact Walker").expect("the walker");
+    let loyalty = game.state.obj(walker).counters(CounterKind::Loyalty);
+    let request = game.pending().cloned().expect("Bot1's priority");
+    let RequestKind::Priority { options } = &request.kind else { panic!("a priority") };
+    let plus = options.iter().find(|o| o.kind == ActionKind::ActivateAbility && o.index == 0 && o.source == Some(walker)).unwrap().clone();
+    game.answer(request.id, request.player, Answer::Act(Action::of(&plus))).unwrap();
+    for _ in 0..4 {
+        game.run();
+        let request = game.pending().cloned().expect("asked");
+        let RequestKind::PayCosts { options, .. } = &request.kind else { break };
+        assert!(!options.iter().any(|o| o.kind == ActionKind::ConfirmCasting), "the counter can't be put: {options:?}");
+        let cancel = options.iter().find(|o| o.kind == ActionKind::CancelCasting).expect("given up").clone();
+        game.answer(request.id, request.player, Answer::Act(Action::of(&cancel))).unwrap();
+    }
+    assert!(matches!(game.pending().map(|r| &r.kind), Some(RequestKind::Priority { .. })) && game.state.stack.is_empty(), "taken back");
+    assert_eq!(game.state.obj(walker).counters(CounterKind::Loyalty), loyalty);
 }

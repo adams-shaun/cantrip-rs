@@ -71,12 +71,35 @@ fn main_phase(game: &mut Game) -> Request {
 
 #[test]
 fn a_foreign_graveyard_cast_needs_the_right_permission_and_its_normal_mana() {
-    for (recipient, enough_mana) in [(None, true), (Some(PlayerId(1)), true), (Some(PlayerId(0)), false)] {
+    // Without the permission, or with another player's, it is not offered at all; with too little mana it is offered whatever it
+    // costs (docs/payment-design.md), looks unpayable to the naive guess (`looks_payable`), and tried it is given up (CR
+    // 601.2h, 734.1), the Bear back in its owner's graveyard.
+    for (recipient, enough_mana) in [(None, true), (Some(PlayerId(1)), true)] {
         let (mut game, bear, _) = setup(recipient, enough_mana);
         let request = main_phase(&mut game);
         let RequestKind::Priority { options } = request.kind else { panic!("priority") };
         assert!(!options.iter().any(|o| o.kind == ActionKind::CastSpell && o.source == Some(bear)));
     }
+    let (mut game, bear, bank) = setup(Some(PlayerId(0)), false);
+    let request = main_phase(&mut game);
+    let RequestKind::Priority { options } = &request.kind else { panic!("priority") };
+    let cast = options.iter().find(|o| o.kind == ActionKind::CastSpell && o.source == Some(bear)).expect("offered whatever it costs").clone();
+    assert!(!looks_payable(&Advice::new(&game), PlayerId(0), &cast), "{{G}} for {{1}}{{G}}");
+    game.answer(request.id, request.player, Answer::Act(Action::of(&cast))).unwrap();
+    for _ in 0..8 {
+        game.run();
+        let request = game.pending().cloned().expect("the attempt goes on");
+        let RequestKind::PayCosts { options, .. } = &request.kind else { break };
+        assert!(!options.iter().any(|o| o.kind == ActionKind::ConfirmCasting), "{{G}} can't pay {{1}}{{G}}: {options:?}");
+        let option = options.iter().find(|o| o.kind == ActionKind::ActivateAbility && o.source == Some(bank))
+            .or_else(|| options.iter().find(|o| o.kind == ActionKind::AssignMana))
+            .or_else(|| options.iter().find(|o| o.kind == ActionKind::CancelCasting))
+            .expect("a way on");
+        game.answer(request.id, request.player, Answer::Act(Action::of(option))).unwrap();
+    }
+    assert!(game.state.stack.is_empty() && matches!(game.pending().map(|r| &r.kind), Some(RequestKind::Priority { .. })), "given up");
+    assert_eq!(game.state.obj(bear).zone, Zone::graveyard(PlayerId(1)));
+    assert!(!game.state.obj(bank).tapped, "the mana ability taken back with it");
 
     let (mut game, bear, bank) = setup(Some(PlayerId(0)), true);
     let request = main_phase(&mut game);

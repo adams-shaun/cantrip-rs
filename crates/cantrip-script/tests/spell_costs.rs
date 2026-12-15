@@ -169,9 +169,14 @@ fn main_phase(game: &mut Game, turn: u32) -> Vec<ActionOption> {
     panic!("never reached the main phase of turn {turn}");
 }
 
-/// Whether Bot1 is offered the cast of the card named.
+/// Whether Bot1's cast of the card named looks payable to the naive guess (`looks_payable`): it is offered whatever it costs
+/// (docs/payment-design.md), and a client lights it by this.
 fn offered(game: &Game, options: &[ActionOption], name: &str) -> bool {
-    options.iter().any(|o| o.kind == ActionKind::CastSpell && o.index == 0 && o.source.is_some_and(|s| game.name(s) == name))
+    let option = options
+        .iter()
+        .find(|o| o.kind == ActionKind::CastSpell && o.index == 0 && o.source.is_some_and(|s| game.name(s) == name))
+        .unwrap_or_else(|| panic!("{name} is offered whatever it costs"));
+    looks_payable(&Advice::new(game), PlayerId(0), option)
 }
 
 /// Bot1 casts the card named from its options, paying with improvise where it is asked to pay, and the spell resolves. The
@@ -199,6 +204,24 @@ fn cast(game: &mut Game, options: &[ActionOption], name: &str) -> Vec<ActionOpti
     }
     let turn = game.state.turn.number;
     main_phase(game, turn)
+}
+
+/// Bot1 tries to cast the card named, with nothing to pay its cost: the payment can't be finished, so the cast is given up
+/// (CR 601.2h, 734.1) and the card is back in the hand, nothing on the stack.
+fn refused(game: &mut Game, options: &[ActionOption], name: &str) {
+    let option = options.iter().find(|o| o.kind == ActionKind::CastSpell && o.index == 0 && o.source.is_some_and(|s| game.name(s) == name)).unwrap().clone();
+    let card = option.source.unwrap();
+    let request = game.pending().cloned().unwrap();
+    game.answer(request.id, request.player, Answer::Act(Action::of(&option))).unwrap();
+    loop {
+        game.run();
+        let request = game.pending().cloned().unwrap();
+        let RequestKind::PayCosts { options, .. } = &request.kind else { break };
+        assert!(options.iter().all(|o| o.kind == ActionKind::CancelCasting), "nothing pays any of {name}: {options:?}");
+        let cancel = options.iter().find(|o| o.kind == ActionKind::CancelCasting).expect("given up").clone();
+        game.answer(request.id, request.player, Answer::Act(Action::of(&cancel))).unwrap();
+    }
+    assert!(game.state.stack.is_empty() && game.state.zone(Zone::hand(PlayerId(0))).contains(&card), "{name}: taken back");
 }
 
 fn on_battlefield(game: &Game, name: &str) -> Option<ObjectId> {
@@ -265,9 +288,11 @@ fn a_granted_improvise_pays_for_a_noncreature_spell_and_not_a_creature_spell() {
     let options = cast(&mut game, &options, "Probe Bauble");
     // The control: an untapped artifact, and no improvise yet.
     assert!(!offered(&game, &options, "Probe Rock"));
+    refused(&mut game, &options, "Probe Rock");
     let options = cast(&mut game, &options, "Probe Heart");
     assert!(offered(&game, &options, "Probe Rock"));
     assert!(!offered(&game, &options, "Probe Beast"), "a creature spell is not given improvise");
+    refused(&mut game, &options, "Probe Beast");
     cast(&mut game, &options, "Probe Rock");
     let bauble = on_battlefield(&game, "Probe Bauble").unwrap();
     assert!(game.state.obj(bauble).tapped, "the artifact paid for it");
@@ -303,6 +328,7 @@ fn a_next_spell_cost_change_not_used_ends_with_the_turn() {
     let options = main_phase(&mut game, 3);
     assert_eq!(lasting(&game), 0);
     assert!(!offered(&game, &options, "Probe Rock"));
+    refused(&mut game, &options, "Probe Rock");
 }
 
 /// CR 611.2a, 601.2f: two "next noncreature spell" effects made in one turn both change the first noncreature spell and both
@@ -316,4 +342,5 @@ fn two_next_spell_cost_changes_are_both_used_up_by_the_same_spell() {
     let options = cast(&mut game, &options, "Probe Rock");
     assert_eq!(lasting(&game), 0, "the first noncreature spell used up both");
     assert!(!offered(&game, &options, "Probe Rock"), "the second pays its {{1}}");
+    refused(&mut game, &options, "Probe Rock");
 }

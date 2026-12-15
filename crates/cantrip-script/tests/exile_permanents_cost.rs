@@ -144,14 +144,34 @@ fn an_activated_ability_exiles_the_creature_chosen_and_reads_it() {
     assert_eq!(game.state.player(PlayerId(0)).life, 25);
 }
 
-/// CR 118.3: with no creature to exile the ability is not offered (the stone is the only permanent besides the land).
-#[test]
-fn the_ability_is_not_offered_without_a_creature_to_exile() {
-    let (mut game, _) = play(&["Probe Stone"], &[(ActionKind::CastSpell, "Probe Stone", 0)], "");
+/// Bot1's `kind` of `name` with nothing to exile for it: offered whatever it costs (docs/payment-design.md), it looks unpayable
+/// to the naive guess (`looks_payable`), and tried it is taken back (CR 601.2h, 734.1) - nothing on the stack, the card where
+/// it was, and Bot1 has priority again.
+fn refused_with_nothing_to_exile(game: &mut Game, kind: ActionKind, name: &str) {
     game.run();
     let request = game.pending().cloned().expect("Bot1's priority");
     let RequestKind::Priority { options } = &request.kind else { panic!("a priority") };
-    assert!(!options.iter().any(|o| o.kind == ActionKind::ActivateAbility && o.source.is_some_and(|s| game.name(s) == "Probe Stone")));
+    let option = options.iter().find(|o| o.kind == kind && o.source.is_some_and(|s| game.name(s) == name)).expect("offered whatever it costs").clone();
+    assert!(!looks_payable(&Advice::new(game), request.player, &option), "{name}: looks unpayable");
+    let zone = game.state.obj(option.source.unwrap()).zone;
+    game.answer(request.id, request.player, Answer::Act(Action::of(&option))).unwrap();
+    for _ in 0..4 {
+        game.run();
+        let request = game.pending().cloned().expect("asked");
+        let RequestKind::PayCosts { options, .. } = &request.kind else { break };
+        assert!(!options.iter().any(|o| o.kind == ActionKind::ConfirmCasting), "{name}: nothing to exile: {options:?}");
+        let cancel = options.iter().find(|o| o.kind == ActionKind::CancelCasting).expect("given up").clone();
+        game.answer(request.id, request.player, Answer::Act(Action::of(&cancel))).unwrap();
+    }
+    assert!(matches!(game.pending().map(|r| &r.kind), Some(RequestKind::Priority { .. })) && game.state.stack.is_empty(), "{name}: taken back");
+    assert_eq!(game.state.obj(option.source.unwrap()).zone, zone, "{name}: where it was");
+}
+
+/// CR 118.3: with no creature to exile the ability can't be activated (the stone is the only permanent besides the land).
+#[test]
+fn the_ability_cant_be_activated_without_a_creature_to_exile() {
+    let (mut game, _) = play(&["Probe Stone"], &[(ActionKind::CastSpell, "Probe Stone", 0)], "");
+    refused_with_nothing_to_exile(&mut game, ActionKind::ActivateAbility, "Probe Stone");
 }
 
 /// A spell's additional cost exiles the creature as the spell is cast (CR 601.2h): not linked to the spell, which is no
@@ -172,10 +192,7 @@ fn a_spells_additional_cost_exiles_a_creature_you_control() {
 
 /// CR 601.2h, 118.3: the spell can't be cast with no creature to exile.
 #[test]
-fn the_spell_is_not_castable_without_a_creature_to_exile() {
+fn the_spell_cant_be_cast_without_a_creature_to_exile() {
     let (mut game, _) = play(&["Probe Stone", "Probe Exchange"], &[(ActionKind::CastSpell, "Probe Stone", 0)], "");
-    game.run();
-    let request = game.pending().cloned().expect("Bot1's priority");
-    let RequestKind::Priority { options } = &request.kind else { panic!("a priority") };
-    assert!(!options.iter().any(|o| o.kind == ActionKind::CastSpell && o.source.is_some_and(|s| game.name(s) == "Probe Exchange")));
+    refused_with_nothing_to_exile(&mut game, ActionKind::CastSpell, "Probe Exchange");
 }

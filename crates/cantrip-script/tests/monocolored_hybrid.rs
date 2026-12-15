@@ -61,12 +61,13 @@ struct Played {
     game: Game,
     /// The `affordable` advice of each announcement asked.
     advised: Vec<Vec<u8>>,
-    /// Whether the Severance was offered at the last priority Bot1 had.
-    offered: bool,
+    /// Whether the Severance looked payable (`looks_payable`) as Bot1 cast it: it is offered whatever it costs.
+    looked: bool,
 }
 
-/// Bot1's opening hand is `hand`; it casts every Mox, taps each for mana, then casts the Severance if offered, answering
-/// the announcement with `answer` (given the advice). Everything else passes.
+/// Bot1's opening hand is `hand`; it casts every Mox, taps each for mana, then casts the Severance - once, offered whatever it
+/// costs (docs/payment-design.md) - answering the announcement with `answer` (given the advice), and gives the cast up where
+/// the pool can't pay it (CR 601.2h, 734.1). Everything else passes.
 fn play(hand: &[&str], answer: fn(&[u8]) -> Vec<u8>) -> Played {
     let filler = table().find("Filler").unwrap();
     let mut deck: Vec<CardId> = hand.iter().map(|n| table().find(n).unwrap()).collect();
@@ -74,7 +75,7 @@ fn play(hand: &[&str], answer: fn(&[u8]) -> Vec<u8>) -> Played {
     let mut game = Game::new(table(), &Setup { decks: vec![deck, vec![filler; 30]], seed: 1, shuffle: false, opening_chooser: None, ..Default::default() });
     game.verify = true;
     let mut advised = Vec::new();
-    let mut offered = false;
+    let mut looked = false;
     let mut cast = false;
     let mut acted = false;
     for _ in 0..200 {
@@ -89,14 +90,17 @@ fn play(hand: &[&str], answer: fn(&[u8]) -> Vec<u8>) -> Played {
                 let named = |kind: ActionKind, prefix: &str| {
                     options.iter().find(|o| o.kind == kind && o.index == 0 && o.source.is_some_and(|s| game.name(s).starts_with(prefix)))
                 };
-                offered = named(ActionKind::CastSpell, "Probe Severance").is_some();
-                match named(ActionKind::CastSpell, "Probe ").filter(|o| game.name(o.source.unwrap()).ends_with("Mox"))
+                let mox = options.iter().find(|o| o.kind == ActionKind::CastSpell && o.source.is_some_and(|s| game.name(s).ends_with("Mox")));
+                match mox
                     .or_else(|| named(ActionKind::ActivateAbility, "Probe "))
-                    .or_else(|| named(ActionKind::CastSpell, "Probe Severance"))
+                    .or_else(|| named(ActionKind::CastSpell, "Probe Severance").filter(|_| !cast))
                 {
                     Some(option) => {
                         acted = true;
-                        cast |= game.name(option.source.unwrap()) == "Probe Severance";
+                        if game.name(option.source.unwrap()) == "Probe Severance" {
+                            cast = true;
+                            looked = looks_payable(&Advice::new(&game), PlayerId(0), option);
+                        }
                         Answer::Act(Action::of(option))
                     }
                     // Nothing to do yet before the main phase; nothing left to do after acting.
@@ -109,11 +113,16 @@ fn play(hand: &[&str], answer: fn(&[u8]) -> Vec<u8>) -> Played {
                 advised.push(affordable.clone());
                 Answer::Modes(answer(affordable))
             }
+            RequestKind::PayCosts { options, .. } => {
+                let pay = options.iter().find(|o| matches!(o.kind, ActionKind::ConfirmCasting | ActionKind::AssignMana))
+                    .or_else(|| options.iter().find(|o| o.kind == ActionKind::CancelCasting));
+                Answer::Act(Action::of(pay.expect("a way on")))
+            }
             other => panic!("unexpected question {other:?}"),
         };
         game.answer(request.id, request.player, reply).unwrap();
     }
-    Played { game, advised, offered }
+    Played { game, advised, looked }
 }
 
 fn spent_all(game: &Game) -> bool {
@@ -126,6 +135,7 @@ fn spent_all(game: &Game) -> bool {
 fn each_symbol_paid_with_its_color() {
     let played = play(&["Probe Severance", "Probe White Mox", "Probe Black Mox", "Probe Green Mox"], |advice| advice.to_vec());
     assert_eq!(played.advised, vec![Vec::<u8>::new()]);
+    assert!(played.looked);
     assert_eq!(played.game.state.player(PlayerId(0)).life, 21);
     assert!(spent_all(&played.game));
 }
@@ -137,18 +147,21 @@ fn symbols_without_their_color_paid_with_two_generic() {
     let hand = ["Probe Severance", "Probe White Mox", "Probe Blue Mox", "Probe Blue Mox", "Probe Blue Mox", "Probe Blue Mox"];
     let played = play(&hand, |advice| advice.to_vec());
     assert_eq!(played.advised, vec![vec![1, 2]]);
+    assert!(played.looked);
     assert_eq!(played.game.state.player(PlayerId(0)).life, 21);
     assert!(spent_all(&played.game));
 }
 
-/// The refusal: with a white Mox and three blue ones (one short of {W}{2}{2}), the Severance is not offered; the
-/// positive control is the case above, with a fourth.
+/// The refusal: with a white Mox and three blue ones (one short of {W}{2}{2}), the Severance can't be cast: offered whatever it
+/// costs, it looks unpayable, and tried it is given up, still in the hand; the positive control is the case above, with a
+/// fourth.
 #[test]
-fn not_offered_one_mana_short() {
+fn not_cast_one_mana_short() {
     let played = play(&["Probe Severance", "Probe White Mox", "Probe Blue Mox", "Probe Blue Mox", "Probe Blue Mox"], |advice| advice.to_vec());
-    assert!(!played.offered);
-    assert!(played.advised.is_empty());
+    assert!(!played.looked);
     assert_eq!(played.game.state.player(PlayerId(0)).life, 20);
+    assert!(played.game.state.zone(Zone::hand(PlayerId(0))).iter().any(|&id| played.game.name(id) == "Probe Severance"), "given up");
+    assert!(played.game.state.stack.is_empty());
 }
 
 /// The mana value counts each {2/W} as 2 (CR 202.3f), and the card is each of the three colors (CR 202.2d).
