@@ -45,6 +45,17 @@ pub const fn put_self_into_library(place: LibraryPlace) -> Cost {
     Cost { put_self_into_library: Some(place), ..Cost::NONE }
 }
 
+/// "Sacrifice [the card that gives this ability]" in an ability another permanent gives (CR 201.5a: the name means that object,
+/// not any of that name): Deconstruction Hammer's. Paid with the permanent the activation names as what gave the ability
+/// (`ActionOption::granted_by`); an ability no permanent gave can't pay it.
+pub const SACRIFICE_GIVER: Cost = part(&crate::pay::given::SACRIFICE_GIVER, 1);
+
+/// "Exile [the card that gives this ability]" in an ability another permanent gives (CR 201.5a, 406.2): The Dominion Bracelet's.
+pub const EXILE_GIVER: Cost = part(&crate::pay::given::EXILE_GIVER, 1);
+
+/// "Tap [the card that gives this ability]" in an ability another permanent gives (CR 201.5a, 701.26a): Fishing Pole's.
+pub const TAP_GIVER: Cost = part(&crate::pay::given::TAP_GIVER, 1);
+
 /// "Discard your hand" (CR 701.9).
 pub const DISCARD_HAND: Cost = Cost { discard_hand: true, ..Cost::NONE };
 
@@ -1662,9 +1673,6 @@ pub const fn multikicker_cost(cost: Cost) -> Option<Kicker> {
     assert!(
         !cost.tap
             && !cost.sacrifice_self
-            && !cost.sacrifice_granter
-            && !cost.exile_granter
-            && !cost.tap_granter
             && !cost.discard_self
             && !cost.exile_self
             && !cost.return_self

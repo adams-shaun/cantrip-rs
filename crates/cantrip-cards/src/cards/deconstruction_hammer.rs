@@ -12,7 +12,7 @@ pub static CARD: CardDef = CardDef {
     abilities: &[equip(mana("{1}"), "Equip {1}")],
     // "Sacrifice Deconstruction Hammer" in the ability a Hammer gives (CR 118.3, 201.5a): the Hammer that gave this
     // instance, not another Hammer on the same creature.
-    delayed: &[ability(cost("{3}, {T}").and(Cost { sacrifice_granter: true, ..Cost::NONE }), destroy_it, "{3}, {T}, Sacrifice Deconstruction Hammer: Destroy target artifact or enchantment.")
+    delayed: &[ability(cost("{3}, {T}").and(SACRIFICE_GIVER), destroy_it, "{3}, {T}, Sacrifice Deconstruction Hammer: Destroy target artifact or enchantment.")
         .targets(&[targets::ARTIFACT_OR_ENCHANTMENT])],
     statics: &[
         static_ability(Layer::PtModify, attached_object, cantrip_mechanics::statics::plus_pt::<1, 1>, "Equipped creature gets +1/+1."),

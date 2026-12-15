@@ -1042,23 +1042,6 @@ pub struct Cost {
     /// {T} (CR 107.5).
     pub tap: bool,
     pub sacrifice_self: bool,
-    /// "Sacrifice [the card that gives this ability]" in an ability another permanent gives (CR 201.5a: the name means that
-    /// object, not any of that name): Deconstruction Hammer's "{3}, {T}, Sacrifice Deconstruction Hammer", which the Hammer
-    /// gives the equipped creature. Paid by sacrificing the permanent the activation names as what gave the ability
-    /// (`ActionOption::granted_by`), which the payer must control (CR 701.21a); an ability no permanent gave can't pay it.
-    pub sacrifice_granter: bool,
-    /// "Exile [the card that gives this ability]" in an ability another permanent gives (CR 201.5a, 406.2): The Dominion
-    /// Bracelet's "{15}, Exile The Dominion Bracelet", which the Bracelet gives the equipped creature. Paid by exiling the
-    /// permanent the activation names as what gave the ability (`ActionOption::granted_by`), while it is on the battlefield -
-    /// whoever controls it, since only a sacrifice is limited to the payer's permanents (CR 701.21a); an ability no permanent
-    /// gave can't pay it.
-    pub exile_granter: bool,
-    /// "Tap [the card that gives this ability]" in an ability another permanent gives (CR 201.5a, 118.3, 701.26a): Fishing
-    /// Pole's "{1}, {T}, Tap Fishing Pole", which the Pole gives the equipped creature. Paid by tapping the permanent the
-    /// activation names as what gave the ability (`ActionOption::granted_by`), while it is on the battlefield and untapped -
-    /// whoever controls it, since only a sacrifice is limited to the payer's permanents - and with no summoning-sickness
-    /// limit, which only the {T} symbol has (CR 302.6); an ability no permanent gave can't pay it.
-    pub tap_granter: bool,
     /// Discard this card (cycling, CR 702.29a).
     pub discard_self: bool,
     /// Choose this many permanents you control that pass the filter, and sacrifice them, return them to their owners'
@@ -1427,7 +1410,7 @@ impl Cost {
     /// Whether a part of the cost names the permanent that gave the ability (CR 201.5a): sacrificing, exiling or tapping it.
     /// Such a cost can be paid only by an activation that names what gave it (`ActionOption::granted_by`).
     pub const fn names_granter(&self) -> bool {
-        self.sacrifice_granter || self.exile_granter || self.tap_granter
+        self.parts.takes(crate::pay::What::Giver)
     }
 
     /// Whether the cost is mana and permanents to tap or remove and nothing else (CR 118.3): the parts a spell's optional cost
@@ -1451,9 +1434,6 @@ impl Cost {
             waterbend,
             tap,
             sacrifice_self,
-            sacrifice_granter,
-            exile_granter,
-            tap_granter,
             discard_self,
             permanents,
             loyalty,
@@ -1495,9 +1475,6 @@ impl Cost {
             && waterbend.is_zero()
             && waterbend.x == 0
             && !sacrifice_self
-            && !sacrifice_granter
-            && !exile_granter
-            && !tap_granter
             && !discard_self
             && permanents.is_none()
             && loyalty.is_none()
@@ -1594,9 +1571,6 @@ impl Cost {
         c.waterbend = self.waterbend.plus(&other.waterbend);
         c.tap |= other.tap;
         c.sacrifice_self |= other.sacrifice_self;
-        c.sacrifice_granter |= other.sacrifice_granter;
-        c.exile_granter |= other.exile_granter;
-        c.tap_granter |= other.tap_granter;
         c.discard_self |= other.discard_self;
         c.exile_self |= other.exile_self;
         if c.put_self_into_library.is_none() {
@@ -1706,9 +1680,6 @@ impl Cost {
             waterbend: ManaCost::ZERO,
             tap: false,
             sacrifice_self: false,
-            sacrifice_granter: false,
-            exile_granter: false,
-            tap_granter: false,
             discard_self: false,
             permanents: None,
             loyalty: None,

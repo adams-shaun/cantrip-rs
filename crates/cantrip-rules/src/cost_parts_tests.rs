@@ -619,7 +619,7 @@ static MANA_WITH_LIFE_AND_SACRIFICE: CardDef = CardDef {
 };
 static GRANTED_COLOR_MANA: CardDef = CardDef {
     name: "Granted sacrifice color mana",
-    delayed: &[mana_ability(Cost { sacrifice_granter: true, ..Cost::NONE }, add_any_color(1), "Sacrifice the granting permanent: Add mana it could produce.").colors_from_sacrifice()],
+    delayed: &[mana_ability(SACRIFICE_GIVER, add_any_color(1), "Sacrifice the granting permanent: Add mana it could produce.").colors_from_sacrifice()],
     ..CardDef::BLANK
 };
 static SELF_COLOR_MANA: CardDef = CardDef {

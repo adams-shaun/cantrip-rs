@@ -42,8 +42,7 @@ impl Taking {
     pub(crate) fn note(&mut self, cx: &Cx, changers: &[ObjectId], player: PlayerId, costed: Costed, id: ObjectId, def: &ActivatedDef) -> bool {
         let another = def.cost.permanents.is_some() && !def.cost.tap_permanents
             || !def.cost.components.is_empty() && takes_a_permanent(&def.cost)
-            || def.cost.sacrifice_granter
-            || def.cost.exile_granter
+            || def.cost.parts.iter().any(|p| p.rule.does.what == pay::What::Giver && p.rule.does.act == pay::Act::Remove)
             || def.cost.variable.is_some()
             || def.cost_choice.iter().any(|way| takes_a_permanent(&way.cost))
             || imposed_takes(cx, changers, cx, player, costed);

@@ -451,6 +451,13 @@ ban on a keyword's act, not on what it does: its part (4b) says so to `bans` bes
 **4. The families**, one after another, since each removes its arms of the executor and the offer; their rules and unit
 tests can be written in parallel beforehand.
    - a. The source and the giver: {T}, {Q}, sacrifice, exile, return, discard this, its counters, loyalty, exert.
+     The giver's are built: `Does::what` says a part takes what it is given (`What::Source`, `What::Giver`) and nothing is
+     asked for it (`Take::given`); `Payment::giver` is the permanent that gave the ability (the scope's granter in a payment,
+     `AbilityAcquisition::granter` in the offer); `cantrip_api::pay::given` holds `SACRIFICE_GIVER`, `EXILE_GIVER` and
+     `TAP_GIVER`, which `Cost`'s three fields, the executor's `TapGranter` and `MoveSelf::ExileGranter` and their readers
+     gave way to. What a given part takes is no cost object kept with the ability (`Query::cost_objects`), and its receipt
+     is its place (`CostPart::Part`). Still to move: the source's (sacrifice, exile, return, discard, put into a library
+     this; {T}, {Q}, its counters, loyalty, exert).
    - b. Chosen objects: sacrifice, tap, return, discard, exile, behold, forage, craft, blight, counters from among.
    - c. Numbers: life, energy, X and measured costs.
    - d. What pays for mana or lowers the total: convoke's family, delve, emerge's family.

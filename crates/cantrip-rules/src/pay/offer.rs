@@ -2,7 +2,7 @@
 //! to pay its mana have been.
 
 use cantrip_api::*;
-use cantrip_api::pay::{Act, Payment, PayPart, PayParts, PayRule, Zones};
+use cantrip_api::pay::{Act, Payment, PayPart, PayParts, PayRule, What, Zones};
 
 use crate::{Cx, static_rules};
 use crate::mana::unsure;
@@ -70,12 +70,13 @@ fn permanent_components_payable(cx: &Cx, asker: &Asker, cost: &Cost, judged: Jud
 
 /// Match all independent runtime costs jointly, retaining every component's own filter and action.
 fn permanent_costs_payable(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judged, paid: Option<CostFor>) -> bool {
-    let Asker { source, controller, by, .. } = *asker;
+    let Asker { source, controller, .. } = *asker;
     let mut components = Vec::new();
     for cost in costs { atomic_costs(cost, &mut components); }
     let source_tapped = costs.iter().any(|c| c.tap);
     let source_moved = costs.iter().any(|c| c.sacrifice_self || c.return_self || c.exile_self);
-    let granter_sacrificed = costs.iter().any(|c| c.sacrifice_granter);
+    // The permanent that gave the ability, where a part takes it away, pays nothing else (CR 118.3).
+    let granter_taken = costs.iter().any(|c| c.parts.iter().any(|p| p.rule.does.what == What::Giver && p.rule.does.act == Act::Remove));
     let objects = cx.permanents_of(controller);
     let tappable = if judged == Judged::Nested || !components.iter().any(|c| c.permanents.is_some_and(|p| p.tapped)) {
         Vec::new()
@@ -111,7 +112,7 @@ fn permanent_costs_payable(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judg
     }
     let mut gone = Vec::new();
     if source_moved { gone.push(source); }
-    if granter_sacrificed && let Some(g) = by { gone.push(g.object); }
+    if granter_taken && let Some(g) = giver_of(asker) { gone.push(g); }
     assign(&parts, 0, &mut Vec::new(), &mut gone)
 }
 
@@ -569,7 +570,7 @@ fn parts_payable(cx: &Cx, asker: &Asker, parts: &PayParts, paid: Option<CostFor>
 /// alone, and, for one that keeps its objects from the others, what they need between them; neither with what the rules
 /// forbid it to take (`bans`).
 fn payable_between(cx: &Cx, asker: &Asker, rule: &'static PayRule, paid: Option<CostFor>, each: &[u32]) -> bool {
-    let one = |n: u32| Payment::new(*asker, None, n, &[]);
+    let one = |n: u32| Payment::new(*asker, None, n, &[]).given_by(giver_of(asker));
     if !each.iter().all(|&n| bans::payable(cx, paid, &one(n), rule)) {
         return false;
     }
@@ -590,6 +591,12 @@ fn payable_between(cx: &Cx, asker: &Asker, rule: &'static PayRule, paid: Option<
     from.sort_unstable();
     from.dedup();
     worth >= least && from.len() >= count
+}
+
+/// The permanent that gave the ability `asker` asks as, where one did (CR 201.5a, `AbilityAcquisition::granter`): what a part
+/// given it takes (`Payment::giver`).
+fn giver_of(asker: &Asker) -> Option<ObjectId> {
+    asker.instance.map(|i| i.acquisition.granter).filter(|&g| g != ObjectId::NONE)
 }
 
 /// Whether materials named one by one can each be a separate object of the candidates (the Throne of the Grim Captain
@@ -797,8 +804,7 @@ pub(crate) fn takes_a_permanent(cost: &Cost) -> bool {
         || cost.return_self
         || cost.exile_self
         || cost.put_self_into_library.is_some()
-        || cost.sacrifice_granter
-        || cost.exile_granter
+        || cost.parts.iter().any(|p| p.rule.does.act == Act::Remove && p.rule.does.from.meets(Zones::BATTLEFIELD))
         || cost.variable.is_some()
         || cost.permanents.is_some() && !cost.tap_permanents
         || cost.behold.is_some() && cost.behold_exile

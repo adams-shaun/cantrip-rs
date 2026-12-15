@@ -273,7 +273,9 @@ fn activation_looks_payable(advice: &Advice, player: PlayerId, option: &ActionOp
         if whole.names_granter() {
             let granted = granted_by(cx, source, None, index, ability, &std::cell::OnceCell::new());
             let Some(granter) = granted.map(|g| g.object).filter(|&g| granter_pays(cx, &whole, player, g)) else { return false };
-            if whole.tap_granter && cx.s().obj(granter).tapped || whole.sacrifice_granter && !may_sacrifice_for(cx, player, granter, paid) {
+            if whole.parts.any(pay::What::Giver, pay::Act::Tap, pay::Zones::NONE) && cx.s().obj(granter).tapped
+                || whole.parts.any(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD) && !may_sacrifice_for(cx, player, granter, paid)
+            {
                 return false;
             }
         }

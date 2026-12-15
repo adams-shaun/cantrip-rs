@@ -48,7 +48,7 @@ pub static CARD: CardDef = CardDef {
     // The ability the equipped creature has (CR 613.1f), its own, so its controller controls and pays for it (CR 113.8). "Tap
     // Fishing Pole" taps the Pole that gave this instance (CR 201.5a, 118.3), and no other Pole; the creature's {T} is its own.
     delayed: &[ability(
-        cost("{1}").and(TAP).and(Cost { tap_granter: true, ..Cost::NONE }),
+        cost("{1}").and(TAP).and(TAP_GIVER),
         put_a_bait_counter_on_the_pole,
         "{1}, {T}, Tap Fishing Pole: Put a bait counter on Fishing Pole.",
     )],

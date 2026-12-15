@@ -11,6 +11,8 @@ use crate::select::{Count, Selection};
 use crate::{Asker, Event, Game, Query, Suspend};
 use cantrip_state::{Goal, Linked, ObjectId, PlayerId, Zone};
 
+pub mod given;
+
 /// What paying a part does to the objects it takes, as far as another part of the payment could tell (CR 601.2h).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Act {
@@ -47,6 +49,16 @@ impl Zones {
     }
 }
 
+/// What a part takes: objects chosen for it, or the one it is given, which nothing is asked for (CR 601.2h): the object whose
+/// cost it is ("{T}", "Sacrifice this artifact"), or the permanent that gave it the ability ("Sacrifice Deconstruction Hammer",
+/// CR 201.5a: `Payment::giver`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum What {
+    Chosen,
+    Source,
+    Giver,
+}
+
 /// What a part does, said once. From it the core works out whether the order of two parts can matter, what waits for the action
 /// to be committed because it would show a hidden card, whether a mana ability could bring what the part takes, and what the
 /// rules forbid it to take: a permanent taken from the battlefield to a graveyard is sacrificed, a card taken from a hand to a
@@ -60,13 +72,25 @@ pub struct Does {
     pub to: Zones,
     /// It has a random element, or moves a library's cards to a public zone: paid after every other part (CR 601.2h).
     pub last: bool,
+    /// What it takes: chosen, or given. A part given its object takes it with no question, and only that (`Take::given`).
+    pub what: What,
 }
 
 impl Does {
     pub const NOTHING: Does = Does::new(Act::Nothing, Zones::NONE, Zones::NONE);
 
     pub const fn new(act: Act, from: Zones, to: Zones) -> Does {
-        Does { act, from, to, last: false }
+        Does { act, from, to, last: false, what: What::Chosen }
+    }
+
+    /// It does this to what it is given (`What`), not to objects chosen.
+    pub const fn to(self, what: What) -> Does {
+        Does { what, ..self }
+    }
+
+    /// Whether it does `act` to what it is given as `what`, putting it into `to`.
+    pub const fn is(&self, what: What, act: Act, to: Zones) -> bool {
+        self.what as u8 == what as u8 && self.act as u8 == act as u8 && self.to.0 == to.0
     }
 }
 
@@ -82,6 +106,9 @@ pub struct Payment<'a> {
     pub n: u32,
     /// What the other parts of the payment took already (CR 118.3), in order: `permanents` and `graveyard` leave it out.
     taken: &'a [ObjectId],
+    /// The permanent that gave the ability whose cost it is, where one did and the activation names it (CR 201.5a,
+    /// `ActionOption::granted_by`): what "Sacrifice [the card that gives this ability]" takes.
+    giver: Option<ObjectId>,
 }
 
 /// What a part may take, and the rule a choice of it must meet: the same rule a search or a target slot has.
@@ -94,6 +121,12 @@ impl Take {
     /// No objects.
     pub const fn nothing() -> Take {
         Take { from: Vec::new(), rule: Selection::new(Count::Exactly(0)) }
+    }
+
+    /// The one object a part is given (`What`), where it is there to take: nothing is asked for it, and with none the part
+    /// can't be paid.
+    pub fn given(object: Option<ObjectId>) -> Take {
+        Take { from: object.into_iter().collect(), rule: Selection::new(Count::Exactly(1)) }
     }
 
     /// "Any number of" them "with total [of] `least` or more": each worth `worth` towards it, one worth less than nothing taking
@@ -204,13 +237,48 @@ impl PayParts {
     pub fn has_x(&self) -> bool {
         self.iter().any(|p| p.x)
     }
+
+    /// Whether one of them does `act` to what it is given as `what`, putting it into `to` (`Does::is`): "Sacrifice
+    /// [the card that gives this ability]" is `(What::Giver, Act::Remove, Zones::GRAVEYARD)`.
+    pub const fn any(&self, what: What, act: Act, to: Zones) -> bool {
+        let mut i = 0;
+        while i < PayParts::MOST {
+            if let Some(part) = &self.0[i] && part.rule.does.is(what, act, to) {
+                return true;
+            }
+            i += 1;
+        }
+        false
+    }
+
+    /// Whether one of them takes what it is given as `what`.
+    pub const fn takes(&self, what: What) -> bool {
+        let mut i = 0;
+        while i < PayParts::MOST {
+            if let Some(part) = &self.0[i] && part.rule.does.what as u8 == what as u8 {
+                return true;
+            }
+            i += 1;
+        }
+        false
+    }
 }
 
 impl<'a> Payment<'a> {
     /// The payment of a part with its number `n`, where the others took `taken`, in order.
     pub fn new(asker: Asker, linked: Option<Linked>, n: u32, taken: &'a [ObjectId]) -> Payment<'a> {
         debug_assert!(taken.is_sorted(), "what the other parts took is looked up in order");
-        Payment { asker, linked, n, taken }
+        Payment { asker, linked, n, taken, giver: None }
+    }
+
+    /// The payment, the ability whose cost it is given by `giver` (`Payment::giver`).
+    pub fn given_by(self, giver: Option<ObjectId>) -> Payment<'a> {
+        Payment { giver, ..self }
+    }
+
+    /// The permanent that gave the ability whose cost it is, where one did (CR 201.5a).
+    pub fn giver(&self) -> Option<ObjectId> {
+        self.giver
     }
 
     /// The player who pays.

@@ -1,6 +1,7 @@
 //! The parts of a cost other than mana, each its own way: what may pay it, choosing that, and paying it (CR 601.2h).
 
 use cantrip_api::*;
+use cantrip_api::pay;
 
 use crate::{counters, Cx, ops, R, static_rules, Stop};
 use crate::cast::cost::{change_any, cost_change_sources};
@@ -60,7 +61,7 @@ pub(super) fn part_count(cost: &Cost) -> usize {
 pub(super) fn color_sacrifice_component(def: &ActivatedDef) -> Option<usize> {
     let mut parts = Vec::new();
     atomic_costs(&def.cost, &mut parts);
-    let sacrifices = |part: &&Cost| part.sacrifice_self || part.sacrifice_granter
+    let sacrifices = |part: &&Cost| part.sacrifice_self || part.parts.any(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD)
         || !part.tap_permanents && part.permanents.is_some_and(|p| p.count > 0 && p.action == PermanentAction::Sacrifice);
     match def.colors_from_sacrifice_component {
         Some(component) => parts.get(component).filter(|part| sacrifices(part)).map(|_| component),
@@ -608,10 +609,11 @@ fn chosen_still_pay(cx: &Cx, cost: &Cost, chosen: &[ObjectId]) -> bool {
 /// Whether the permanent that gave an ability can pay its "Sacrifice [the card that gives this ability]", "Exile [it]" or
 /// "Tap [it]" cost (CR 201.5a): still the permanent it was, on the battlefield (`chosen_still_pay`, CR 400.7); for a
 /// sacrifice the payer's (CR 701.21a). An exile has no such limit, nor a tap here: that the giver is untapped is asked
-/// by the payment itself (`SpellPayment::TapGranter`), once the mana is paid, since tapping the giver for that mana
+/// by the payment itself (`pay::given::TAP_GIVER`), once the mana is paid, since tapping the giver for that mana
 /// leaves it unable to pay (CR 601.2g-h by way of 602.2b, 701.26a). Asked as the ability is activated.
 pub(crate) fn granter_pays(cx: &Cx, cost: &Cost, player: PlayerId, granter: ObjectId) -> bool {
-    chosen_still_pay(cx, &Cost::NONE, &[granter]) && (!cost.sacrifice_granter || cx.s().obj(granter).controller == player)
+    chosen_still_pay(cx, &Cost::NONE, &[granter])
+        && (!cost.parts.any(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD) || cx.s().obj(granter).controller == player)
 }
 
 /// Whether `eligible` hold `p.count` permanents `p.together`, the cost's rule of the group (CR 601.2h), allows to be chosen

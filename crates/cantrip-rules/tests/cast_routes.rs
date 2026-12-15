@@ -408,7 +408,7 @@ static GREEN_SPELL: CardDef = CardDef { name: "Route Green Spell", cost: ManaCos
 static SACRIFICING_GIVER: CardDef = CardDef {
     name: "Route Sacrificing Giver",
     types: TypeSet::of(&[CardType::Artifact]),
-    delayed: &[cantrip_api::ability(Cost { sacrifice_granter: true, ..Cost::NONE }, nothing_happens, "Sacrifice Route Sacrificing Giver: Nothing.")],
+    delayed: &[cantrip_api::ability(cantrip_api::SACRIFICE_GIVER, nothing_happens, "Sacrifice Route Sacrificing Giver: Nothing.")],
     statics: &[static_ability(Layer::Ability, your_lands, grant_first_delayed, "Lands you control have \"Sacrifice Route Sacrificing Giver: Nothing.\"")],
     ..CardDef::BLANK
 };
@@ -418,7 +418,7 @@ static SACRIFICING_GIVER: CardDef = CardDef {
 static TAPPING_GIVER: CardDef = CardDef {
     name: "Route Tapping Giver",
     types: TypeSet::of(&[CardType::Artifact]),
-    delayed: &[cantrip_api::ability(Cost { tap_granter: true, ..Cost::NONE }, nothing_happens, "Tap Route Tapping Giver: Nothing.")],
+    delayed: &[cantrip_api::ability(cantrip_api::TAP_GIVER, nothing_happens, "Tap Route Tapping Giver: Nothing.")],
     statics: &[static_ability(Layer::Ability, your_lands, grant_first_delayed, "Lands you control have \"Tap Route Tapping Giver: Nothing.\"")],
     ..CardDef::BLANK
 };
@@ -430,7 +430,7 @@ static TAPPING_MANA_GIVER: CardDef = CardDef {
     types: TypeSet::of(&[CardType::Artifact]),
     abilities: &[mana_ability(TAP, add(Mana::C), "{T}: Add {C}.")],
     delayed: &[cantrip_api::ability(
-        Cost::mana(ManaCost { generic: 1, ..ManaCost::ZERO }).and(Cost { tap_granter: true, ..Cost::NONE }),
+        Cost::mana(ManaCost { generic: 1, ..ManaCost::ZERO }).and(cantrip_api::TAP_GIVER),
         nothing_happens,
         "{1}, Tap Route Tapping Mana Giver: Nothing.",
     )],

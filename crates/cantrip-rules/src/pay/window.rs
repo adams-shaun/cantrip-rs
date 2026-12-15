@@ -138,7 +138,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
                 for (component, part) in parts.into_iter().enumerate() {
                     if component != color_component { continue; }
                     if part.sacrifice_self { candidates.push(id); }
-                    if part.sacrifice_granter {
+                    if part.parts.any(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD) {
                         if let Some(grant) = option.granted_by.and_then(|g| g.some()) { candidates.push(grant.object); }
                     }
                     if let Some(p) = part.permanents.filter(|p| p.action == PermanentAction::Sacrifice && !part.tap_permanents) {
@@ -388,7 +388,7 @@ fn activate_mana_worded(
     let by_itself = color_component.is_some_and(|at| {
         let mut parts = Vec::new();
         atomic_costs(&def.cost, &mut parts);
-        parts.get(at).is_some_and(|part| part.sacrifice_self || part.sacrifice_granter)
+        parts.get(at).is_some_and(|part| part.sacrifice_self || part.parts.any(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD))
     });
     let dynamic = late || by_itself || !def.cost.components.is_empty() || def.cost_change.is_some() || !cost_change_sources(cx).is_empty();
     let chosen: Vec<ObjectId> = if dynamic { Vec::new() } else { sacrifice.iter().filter_map(|t| t.object()).collect() };

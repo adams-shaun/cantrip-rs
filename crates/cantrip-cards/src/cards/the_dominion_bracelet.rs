@@ -15,7 +15,7 @@ pub static CARD: CardDef = CardDef {
     // "Exile The Dominion Bracelet" in the ability a Bracelet gives (CR 201.5a): the Bracelet that gave this instance,
     // whoever controls it (only a sacrifice needs the payer's permanent, CR 701.21a).
     delayed: &[ability(
-        cost("{15}").and(Cost { exile_granter: true, ..Cost::NONE }),
+        cost("{15}").and(EXILE_GIVER),
         effects::control_target_player_next_turn,
         "{15}, Exile The Dominion Bracelet: You control target opponent during their next turn. This ability costs {X} less to activate, where X is this creature's power. Activate only as a sorcery.",
     )
