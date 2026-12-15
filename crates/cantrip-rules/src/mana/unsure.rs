@@ -145,7 +145,7 @@ fn changes_mana_abilities(cx: &Cx, player: PlayerId, id: ObjectId) -> bool {
             activated(cx, ability).filter(|def| def.is_mana_ability()).is_some_and(|def| {
                 let costed = Costed::Ability(source, ability, if given { cx.link_nth(source, &chars, index) } else { None });
                 let (with, without) = (mana_activation_cost(cx, &[id], player, costed, def), mana_activation_cost(cx, &[], player, costed, def));
-                with.mana != without.mana || with.life != without.life || !cost_additions_as(cx, &[id], cx, player, costed).is_empty()
+                with.mana != without.mana || with.life() != without.life() || !cost_additions_as(cx, &[id], cx, player, costed).is_empty()
             })
         })
     })
@@ -375,7 +375,7 @@ pub(crate) fn mana_abilities_act(cx: &Cx, player: PlayerId) -> bool {
     cx.permanents_of(player).into_iter().any(|id| {
         let tapped = cx.s().obj(id).tapped;
         cx.chars(id).abilities().filter_map(|a| activated(cx, a)).any(|def| {
-            def.is_mana_ability() && !(def.cost.taps() && tapped) && (def.mana.is_some() || def.cost.life > 0)
+            def.is_mana_ability() && !(def.cost.taps() && tapped) && (def.mana.is_some() || def.cost.life() > 0)
         })
     })
 }

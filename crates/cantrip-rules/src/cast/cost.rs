@@ -36,7 +36,7 @@ pub(crate) fn mana_activation_cost(cx: &Cx, changers: &[ObjectId], player: Playe
         return *printed;
     }
     let (mana, life) = change_total(cx, changers, player, costed, printed.mana, None, &[]);
-    Cost { mana, life: printed.life + life, ..*printed }
+    Cost { mana, ..*printed }.plus_life(life)
 }
 
 /// `apply_cost_changes_total` with the least the total may come to (`CostDelta::at_least`) not yet applied but returned, for
@@ -202,7 +202,7 @@ pub(super) fn cast_parts_by(
         paid: (granted || by.alternative.is_some()).then_some(cost),
         granted,
         for_life: by.life_for_mana_value.then_some(u32::from(life)),
-        life: cost.life + u32::from(life) + extra.life,
+        life: cost.life() + u32::from(life) + extra.life(),
         base,
         way: cost,
         owed: [def.additional_cost.unwrap_or(Cost::NONE), by.additional],
@@ -257,7 +257,7 @@ pub(super) fn cast_way_costs(
     // additional cost with it (CR 118.9d).
     let instead = instead.or(by.alternative.map(|a| a.mana));
     // Life equal to the face's mana value rather than its mana cost (CR 118.9, 119.4), of the face cast (CR 716.3a).
-    let (instead, life) = if by.life_for_mana_value { (Some(ManaCost::ZERO), u8::try_from(life_for_mana_value(def).life).unwrap_or(u8::MAX)) } else { (instead, life) };
+    let (instead, life) = if by.life_for_mana_value { (Some(ManaCost::ZERO), u8::try_from(life_for_mana_value(def).life()).unwrap_or(u8::MAX)) } else { (instead, life) };
     let cost = match (way, instead) {
         (_, Some(instead)) => Cost { mana: instead, ..by.alternative.unwrap_or(Cost::NONE) },
         // Judged on the face being cast, as the offer was.
@@ -1329,7 +1329,7 @@ pub(crate) fn phyrexian_with_life(cx: &Cx, player: PlayerId, cost: ManaCost, oth
 /// "Pay life equal to its mana value rather than pay its mana cost" (CR 118.9, 119.4): the life, as a cost, for a card or the
 /// face of it cast, its X counted as 0 (CR 107.3). Bolas's Citadel's rule and Inside Information's permission pay it.
 pub(crate) fn life_for_mana_value(def: &CardDef) -> Cost {
-    Cost { life: def.cost.mana_value(), ..Cost::NONE }
+    Cost::pay_life(def.cost.mana_value())
 }
 
 /// Totals for independently retained extra cost components. Permanent selection and payment use the original components;

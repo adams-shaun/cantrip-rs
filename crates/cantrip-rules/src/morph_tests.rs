@@ -76,7 +76,7 @@ static CUTTHROAT: CardDef = CardDef {
     power: Some(3),
     toughness: Some(4),
     text: "Morph\u{2014}Pay 5 life.",
-    ways: &[face_down_way(WayKind::Morph, Cost { life: 5, ..Cost::NONE }, "Morph\u{2014}Pay 5 life.")],
+    ways: &[face_down_way(WayKind::Morph, Cost::pay_life(5), "Morph\u{2014}Pay 5 life.")],
     ..CardDef::BLANK
 };
 

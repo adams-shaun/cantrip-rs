@@ -12,6 +12,7 @@ use crate::{Asker, CostPayment, Event, Game, ObjectFilter, Query, Suspend};
 use cantrip_state::{CounterKind, Goal, Linked, ObjectId, PlayerId, Subtype, Zone};
 
 pub mod chosen;
+pub mod drawn;
 pub mod given;
 pub mod source;
 
@@ -77,6 +78,28 @@ impl What {
     }
 }
 
+/// What a part draws on that is no object: a player's life (CR 119.4) or their energy (CR 107.14). Several parts of one payment
+/// that draw on the same are paid from one total (CR 118.3, 119.4), which the core adds up (`PayParts::drawn`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Draws {
+    /// Life paid (CR 119.4): payable only with that much life, 0 always (CR 119.4b), and not while a ban on paying it applies
+    /// to what the cost is paid for or the payer can't lose life (CR 119.8), which the core judges (`bans`).
+    Life,
+    /// Energy counters paid (CR 107.14, 122.1): payable only with that many.
+    Energy,
+}
+
+impl Draws {
+    /// Whether `a` and `b` are the same, as the compiler can ask it.
+    const fn same(a: Option<Draws>, b: Option<Draws>) -> bool {
+        match (a, b) {
+            (Some(a), Some(b)) => a as u8 == b as u8,
+            (None, None) => true,
+            _ => false,
+        }
+    }
+}
+
 /// What a part does, said once. From it the core works out whether the order of two parts can matter, what waits for the action
 /// to be committed because it would show a hidden card, whether a mana ability could bring what the part takes, and what the
 /// rules forbid it to take: a permanent taken from the battlefield to a graveyard is sacrificed, a card taken from a hand to a
@@ -106,13 +129,21 @@ pub struct Does {
     /// numbers added (`PayParts::and`): "discard a card" and "discard two cards" of one payment are one choice of three, as
     /// "discard three cards" is.
     pub adds: bool,
+    /// What it draws on that is no object (`Draws`): its number is that much life or energy, taken from its payer. A cost paid
+    /// over pays it that many times (`PayParts::times`).
+    pub draws: Option<Draws>,
 }
 
 impl Does {
     pub const NOTHING: Does = Does::new(Act::Nothing, Zones::NONE, Zones::NONE);
 
     pub const fn new(act: Act, from: Zones, to: Zones) -> Does {
-        Does { act, from, to, last: false, what: What::Chosen, loyalty: false, tapped: false, counts: false, adds: false }
+        Does { act, from, to, last: false, what: What::Chosen, loyalty: false, tapped: false, counts: false, adds: false, draws: None }
+    }
+
+    /// It draws on `draws` (`Does::draws`), taking no object, and two of it are one part of both numbers (`Does::adds`).
+    pub const fn drawing(draws: Draws) -> Does {
+        Does { draws: Some(draws), adds: true, ..Does::NOTHING }
     }
 
     /// Two of it that say nothing of what they take are one part (`Does::adds`).
@@ -539,7 +570,7 @@ impl PayParts {
             if let Some(other) = &self.parts[i] {
                 let o = &other.rule.does;
                 if other.plain() && o.what as u8 == does.what as u8 && o.act as u8 == does.act as u8 && o.from.0 == does.from.0
-                    && o.to.0 == does.to.0 && o.last == does.last
+                    && o.to.0 == does.to.0 && o.last == does.last && Draws::same(o.draws, does.draws)
                 {
                     return Some(i);
                 }
@@ -644,12 +675,12 @@ impl PayParts {
         None
     }
 
-    /// Whether every one of them counts the objects it takes (`Does::counts`): what a cost paid any number of times over holds
-    /// (`Cost::times`), none of them paid once whatever the number.
+    /// Whether every one of them counts the objects it takes (`Does::counts`) or draws a number on life or energy (`Does::draws`),
+    /// none of them X: what a cost paid any number of times over holds (`Cost::times`), none of them paid once whatever the number.
     pub const fn all_counting(&self) -> bool {
         let mut i = 0;
         while i < PayParts::MOST {
-            if let Some(part) = &self.parts[i] && !part.rule.does.counts {
+            if let Some(part) = &self.parts[i] && !(part.rule.does.counts || part.rule.does.draws.is_some() && !part.x) {
                 return false;
             }
             i += 1;
@@ -683,13 +714,41 @@ impl PayParts {
         self
     }
 
-    /// The parts, each that counts the objects chosen it takes (`Does::counts`: "Sacrifice a creature") taking `n` times as
-    /// many, none where `n` is 0; the others are paid once (`Cost::times`).
+    /// The parts, each that counts the objects chosen it takes (`Does::counts`: "Sacrifice a creature") or draws on life or energy
+    /// (`Does::draws`: "Pay 2 life") taking `n` times as many, none where `n` is 0; the others are paid once (`Cost::times`).
     pub fn times(self, n: u32) -> PayParts {
+        let over = |p: &PayPart| p.rule.does.counts || p.rule.does.draws.is_some();
         if n == 0 {
-            return self.retain(|p| !p.rule.does.counts);
+            return self.retain(|p| !over(p));
         }
-        self.map(|p| if p.rule.does.counts { PayPart { n: p.n * n, ..p } } else { p })
+        self.map(|p| if over(&p) { PayPart { n: p.n * n, ..p } } else { p })
+    }
+
+    /// How much they draw on `draws` between them, X apart (`Does::draws`): the life "Pay 2 life" and "Pay 1 life" ask together.
+    pub const fn drawn(&self, draws: Draws) -> u32 {
+        let mut total = 0;
+        let mut i = 0;
+        while i < PayParts::MOST {
+            let Some(part) = &self.parts[i] else { break };
+            if Draws::same(part.rule.does.draws, Some(draws)) && !part.x {
+                total += part.n;
+            }
+            i += 1;
+        }
+        total
+    }
+
+    /// Whether one of them draws X on `draws` (`Does::draws`, `PayPart::x`): "Pay X life".
+    pub const fn draws_x(&self, draws: Draws) -> bool {
+        let mut i = 0;
+        while i < PayParts::MOST {
+            let Some(part) = &self.parts[i] else { break };
+            if Draws::same(part.rule.does.draws, Some(draws)) && part.x {
+                return true;
+            }
+            i += 1;
+        }
+        false
     }
 
     /// Those of them that take objects of a zone among `from`, chosen, all of them or at random, not what they are given: "Discard a
@@ -741,6 +800,23 @@ impl PayParts {
     /// an exile from it.
     pub fn takes_from_hand(&self) -> bool {
         self.taking_from(Zones::HAND).next().is_some()
+    }
+
+    /// Whether every one of them is {T} (`is_at_most_source_tap`) or draws on life or energy (`Does::draws`): none asks a question,
+    /// or reads which instance of its ability it is.
+    pub const fn asks_nothing(&self) -> bool {
+        if self.overflowed {
+            return false;
+        }
+        let mut i = 0;
+        while i < PayParts::MOST {
+            let Some(part) = &self.parts[i] else { break };
+            if !part.rule.does.taps_source() && part.rule.does.draws.is_none() {
+                return false;
+            }
+            i += 1;
+        }
+        true
     }
 
     /// The parts without those that take permanents chosen from the battlefield (`chosen_permanents`).

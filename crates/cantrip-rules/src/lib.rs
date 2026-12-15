@@ -4621,6 +4621,14 @@ impl cantrip_api::Game for Cx<'_> {
         counters::put(self, object, kind, amount as i32, payer, counters::How::Cost);
     }
 
+    fn pay_life(&mut self, payer: PlayerId, amount: u32) {
+        ops::pay_life(self, payer, pay::parts::life_paid(amount));
+    }
+
+    fn pay_energy(&mut self, payer: PlayerId, amount: u32) {
+        ops::pay_energy(self, payer, amount);
+    }
+
     fn add_effect(&mut self, source: ObjectId, affected: ObjectId, kind: EffectKind, duration: Duration) {
         // One change, though control and the "for as long as" durations it ends are settled with it.
         self.instruction(|cx| cx.begin_effect(source, affected, kind, duration), |_| true);

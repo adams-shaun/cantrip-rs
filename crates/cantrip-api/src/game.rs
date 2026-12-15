@@ -2472,6 +2472,11 @@ pub trait Game: Query {
     /// `payer` puts `amount` counters of `kind` on `object` to pay a cost (CR 118.3, 602.2b: `pay::source::PUT_COUNTERS`, a loyalty
     /// cost's +N): through the replacement effects of counters being put (CR 614.1a), not those of counters an effect puts.
     fn put_counters_to_pay(&mut self, payer: PlayerId, object: ObjectId, kind: CounterKind, amount: u32);
+    /// `payer` pays `amount` life as a cost (CR 119.4, 118.3: `pay::drawn::LIFE`), which they can pay, the core having judged it: a
+    /// life payment, which the effects that replace paying life see (Ashiok, Wicked Manipulator).
+    fn pay_life(&mut self, payer: PlayerId, amount: u32);
+    /// `payer` pays `amount` energy counters as a cost (CR 107.14, 122.1: `pay::drawn::ENERGY`), which they have.
+    fn pay_energy(&mut self, payer: PlayerId, amount: u32);
     /// A continuous effect from `source` on `affected` begins (CR 611.2). It is controlled by the controller of the spell or
     /// ability whose instruction makes it (CR 611.2a, 113.8) - or of the replacement effect or mana ability being carried
     /// out - whoever controls `source` by then: The One Ring's "you gain protection from everything" is its caster's though

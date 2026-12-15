@@ -153,7 +153,7 @@ static MANA_TOP: CardDef = CardDef {
 static PERMISSION_SOURCE: CardDef = CardDef { name: "Route Permission Source", types: TypeSet::of(&[CardType::Artifact]), ..CardDef::BLANK };
 
 fn one_life(_: &dyn Query, _: &Asker, _: ObjectId, _: PlayerId) -> Option<Cost> {
-    Some(Cost { life: 1, ..Cost::NONE })
+    Some(Cost::pay_life(1))
 }
 
 fn nothing(_: &dyn Query, _: &Asker, _: ObjectId, _: PlayerId) -> Option<Cost> {
@@ -284,7 +284,7 @@ static SPLIT_SECOND_PROBE: CardDef =
     CardDef { name: "Route Split Second Probe", cost: ManaCost::ZERO, keywords: Keywords::of(&[Keyword::SplitSecond]), ..PROBE_SPELL };
 
 /// "{T}, Pay {E}: Add {C}" (Aether Hub's kind): a mana ability that costs energy.
-static ENERGY_MANA_ABILITY: [AbilityDef; 1] = [mana_ability(Cost { energy: 1, ..TAP }, add(Mana::C), "{T}, Pay {E}: Add {C}.")];
+static ENERGY_MANA_ABILITY: [AbilityDef; 1] = [mana_ability(TAP.and(Cost::pay_energy(1)), add(Mana::C), "{T}, Pay {E}: Add {C}.")];
 
 static ENERGY_SOURCE: CardDef =
     CardDef { name: "Route Energy Source", types: TypeSet::of(&[CardType::Artifact]), abilities: &ENERGY_MANA_ABILITY, ..CardDef::BLANK };
@@ -293,7 +293,7 @@ static ENERGY_SOURCE: CardDef =
 static ENERGY_SPELL: CardDef = CardDef {
     name: "Route Energy Spell",
     cost: ManaCost { generic: 1, ..ManaCost::ZERO },
-    additional_cost: Some(Cost { energy: 1, ..Cost::NONE }),
+    additional_cost: Some(Cost::pay_energy(1)),
     ..PROBE_SPELL
 };
 
@@ -386,7 +386,7 @@ static UNTAPPED_MANA_CREATURE: CardDef = CardDef {
     types: TypeSet::of(&[CardType::Creature]),
     power: Some(1),
     toughness: Some(1),
-    abilities: &[mana_ability(Cost { life: 1, ..Cost::NONE }, add(Mana::C), "Pay 1 life: Add {C}.")],
+    abilities: &[mana_ability(Cost::pay_life(1), add(Mana::C), "Pay 1 life: Add {C}.")],
     ..CardDef::BLANK
 };
 
@@ -551,7 +551,7 @@ fn its_mana_value(q: &dyn Query, asker: &Asker, card: ObjectId, caster: PlayerId
     (caster == asker.controller).then(|| Cost::mana(ManaCost { generic: q.mana_value(card), ..ManaCost::ZERO }))
 }
 fn fifty_life(_: &dyn Query, asker: &Asker, _: ObjectId, caster: PlayerId) -> Option<Cost> {
-    (caster == asker.controller).then_some(Cost { life: 50, ..Cost::NONE })
+    (caster == asker.controller).then_some(Cost::pay_life(50))
 }
 static GIVEN_COST: GrantedWay = GrantedWay { text: "Warp", cost: its_mana_value, from: ZoneKind::Hand, ..GrantedWay::CAST };
 static GIVEN_PERMISSION: GrantedWay = GrantedWay { text: "permission", permission: true, ..GIVEN_COST };
@@ -1732,7 +1732,7 @@ fn every_way_a_permanent_gives_is_a_cast_of_its_own_with_its_own_terms() {
         assert_eq!(options.iter().filter(|o| by(o) == Some(g)).count(), 1);
     }
     let first = options.iter().find(|o| by(o) == Some(grantors[0])).unwrap();
-    assert_eq!(cantrip_rules::granted_cast_cost(&cantrip_rules::Advice::new(&game), ME, first).map(|c| c.life), Some(1));
+    assert_eq!(cantrip_rules::granted_cast_cost(&cantrip_rules::Advice::new(&game), ME, first).map(|c| c.life()), Some(1));
     let last = options.iter().find(|o| by(o) == Some(grantors[8])).unwrap().clone();
     take(&mut game, &last);
     resolve(&mut game);

@@ -37,6 +37,13 @@ fn every_printed_cost_holds_all_its_parts() {
                 wrong.push(format!("{}: {what}", card.name));
             }
         }
+        // Life is a part (`pay::drawn::LIFE`), and a cast adds to the cost of the way it is cast the life that way asks and the
+        // life a cost change adds (CR 118.8, Terror of the Peaks's "an additional 3 life"): each way's cost holds it besides.
+        for way in card.ways {
+            if way.cost.try_plus_life(1).is_none() {
+                wrong.push(format!("{}: {} with life added", card.name, way.text));
+            }
+        }
     }
     assert!(wrong.is_empty(), "costs with more parts than a cost holds: {wrong:#?}");
 }

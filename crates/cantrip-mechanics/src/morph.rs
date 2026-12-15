@@ -11,7 +11,7 @@
 //!
 //! ```ignore
 //! ways: &[morph::way(Cost::mana(mana("{4}{W}")), "Morph {4}{W}")],
-//! ways: &[morph::way(Cost { life: 5, ..Cost::NONE }, "Morph\u{2014}Pay 5 life.")],
+//! ways: &[morph::way(Cost::pay_life(5), "Morph\u{2014}Pay 5 life.")],
 //! ```
 
 use cantrip_api::*;

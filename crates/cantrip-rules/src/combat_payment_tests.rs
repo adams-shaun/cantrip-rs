@@ -234,6 +234,6 @@ fn a_permanent_an_enlist_chose_is_kept_for_its_tap_while_other_costs_take_others
 #[test]
 #[should_panic(expected = "a fixed cost to attack is mana and one sacrifice of permanents")]
 fn a_cost_to_attack_with_another_kind_of_part_is_refused_by_the_card_table() {
-    static LIFE_TAX: CardDef = CardDef { name: "Combat payment life tax", attack_cost_rules: &[AttackPayment { applies: all, cost: Cost { life: 2, ..Cost::sacrifice(1, land) }, grouped: true, one: "a land", many: "lands" }], ..TAX };
+    static LIFE_TAX: CardDef = CardDef { name: "Combat payment life tax", attack_cost_rules: &[AttackPayment { applies: all, cost: Cost::sacrifice(1, land).plus_life(2), grouped: true, one: "a land", many: "lands" }], ..TAX };
     CardTable::new([&LIFE_TAX]);
 }

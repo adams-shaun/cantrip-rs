@@ -236,7 +236,7 @@ pub(crate) fn cast(
     // The {X} of the cost this way pays: the face's mana cost, or the card's own alternative cost (CR 118.9: flashback,
     // overload, bestow, a way of its own), X included (CR 107.3a).
     let way_x = cost.mana.x;
-    cost.life += u32::from(life);
+    cost = cost.try_plus_life(u32::from(life)).ok_or(Stop::Cancel)?;
     cost.mana.generic += more;
 
     // CR 601.2a: the card moves to the stack first. Its permanent remains prepared until the copy becomes cast
@@ -468,14 +468,14 @@ pub(crate) fn cast(
     if !crate::x_rules::defines(def.x_rule) && x_only_zero(def.x_cant_be_zero, def.cost.x, x_symbols) {
         return Err(Stop::Cancel);
     }
-    if x_symbols > 0 || def.kicker.is_some() || extra.pay_x_life || sacrifices_x || crate::x_rules::defines(def.x_rule) {
+    if x_symbols > 0 || def.kicker.is_some() || extra.pays_x_life() || sacrifices_x || crate::x_rules::defines(def.x_rule) {
         // "Spend only black mana on X" (CR 107.3, 601.2h): the X announced, its mana cost's or its kicker's, is generic mana
         // only that mana may pay (`ManaCost::plus_x`).
         cost.mana = cost.mana.with_x_mana(spell_x_mana(cx, spell, def));
         let base = cost.mana;
         // X paid in life is announced up to the life there is (CR 119.4), and X creatures sacrificed up to the creatures there
         // could be once the mana is made (CR 601.2b, 601.2g-h).
-        let cap: u32 = if extra.pay_x_life {
+        let cap: u32 = if extra.pays_x_life() {
             payable_life_for(cx, player, Some(CostFor::Spell)).max(0) as u32
         } else if matches!(extra.variable, Some(VariableCost::SacrificeWithPowerX(_))) {
             // A power read as the cost is paid (CR 601.2h), after the mana abilities that may change it (CR 601.2g): X up
@@ -653,7 +653,7 @@ pub(crate) fn cast(
             }
         }
     }
-    let x_life = if extra.pay_x_life { item.x } else { 0 };
+    let x_life = if extra.pays_x_life() { item.x } else { 0 };
 
     // CR 601.2b, 107.4f: which Phyrexian symbols are paid with life is announced before any target.
     let before = cost.mana;
@@ -789,11 +789,11 @@ pub(crate) fn cast(
     // (CR 601.2h), after the mana abilities that may gain life first (CR 601.2g): the cast is taken back now where none
     // of them could make the whole of it payable (CR 119.4, 118.3) - the offer's question (`life_payable_fed`) - and
     // otherwise the payment refuses it where the life total then can't cover it.
-    cost.life += added_life;
+    cost = cost.try_plus_life(added_life).ok_or(Stop::Cancel)?;
     // What may take a permanent first is what this cast pays: the way's or alternative cost (emerge's), the additional and
     // optional costs chosen and what the permission adds (`extra`), the parts the targets and the static abilities add.
     let takes = || takes_a_permanent(&cost) || takes_a_permanent(&extra) || extra_parts.iter().any(|(_, c)| takes_a_permanent(c));
-    if added_life > 0 && !life_payable_fed(cx, player, cost.life + extra.life + life + x_life, Some(CostFor::Spell), takes, || mana_feed(cx, player)) {
+    if added_life > 0 && !life_payable_fed(cx, player, cost.life() + extra.life() + life + x_life, Some(CostFor::Spell), takes, || mana_feed(cx, player)) {
         return Err(Stop::Cancel);
     }
     // CR 702.180a, 601.2f: the total cost comes down by generic mana equal to the tapped creature's power, read as the total
@@ -840,7 +840,7 @@ pub(crate) fn cast(
     let waterbend = def.kicker.filter(|k| k.waterbend).map_or(0, |k| k.cost.generic * item.kicked)
         + extra.waterbend.generic
         + extra.waterbend.x as u32 * u32::from(item.x);
-    let life_owed = cost.life + extra.life + life + u32::from(x_life);
+    let life_owed = cost.life() + extra.life() + life + u32::from(x_life);
     // CR 601.2f-h: what besides mana may pay for it, its own convoke, delve and improvise and what a permanent gives the spell.
     let with = pay_with(cx, &pay_with_grantors(cx), player, spell, def, None);
     let no_mana = def.keywords.has(Keyword::CantSpendManaToCast);
@@ -923,7 +923,6 @@ pub(crate) fn cast(
             options: &options_paid,
             permission: by.by,
             life,
-            x_life: u32::from(x_life),
             x: u32::from(item.x),
             sacrificed_any_number,
             reducer,

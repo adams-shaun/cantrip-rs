@@ -33,7 +33,7 @@ static DRAIN: CardDef = CardDef {
     name: "Probe Drain",
     types: TypeSet::of(&[CardType::Artifact]),
     abilities: &[
-        ability(cost("{T}").and(Cost { life: 1, ..Cost::NONE }), nothing, "{T}, Pay 1 life: Nothing happens."),
+        ability(cost("{T}").and(Cost::pay_life(1)), nothing, "{T}, Pay 1 life: Nothing happens."),
         ability(cost("{T}"), lose_two, "{T}: You lose 2 life."),
     ],
     ..CardDef::BLANK

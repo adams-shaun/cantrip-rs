@@ -211,7 +211,7 @@ pub(crate) fn special_action(cx: &mut Cx, player: PlayerId, source: ObjectId, in
     let split = announce_reduction(cx, player, source, costed, &printed, &[], AnyMana::No)?;
     let (mana, _, least) = change_parts_split(cx, &cost_change_sources(cx), player, costed, printed, None, &[], &split, 0);
     let mana = at_least(mana, least);
-    let helpers = Helpers { purpose: special_action_paying(cx, source, ability, def), life: life + whole.life, ..Helpers::NONE };
+    let helpers = Helpers { purpose: special_action_paying(cx, source, ability, def), life: life + whole.life(), ..Helpers::NONE };
     let scope = PaymentScope::SpecialAction { asker: Asker::ability(source, player, instance, by) };
     pay_bill(cx, &Bill { life, x: x.unwrap_or(0), ..Bill::of(player, source, scope, &whole, mana, &helpers) })?;
     if let Some(n) = x {
@@ -329,10 +329,10 @@ pub(crate) fn take_mana_special_action(cx: &mut Cx, player: PlayerId, source: Ob
     if static_rules::land_mana_only(cx, player) {
         return Err(Stop::Cancel);
     }
-    let Some(def) = activated(cx, ability).filter(|def| def.special_action && def.cost.life > 0) else {
+    let Some(def) = activated(cx, ability).filter(|def| def.special_action && def.cost.life() > 0) else {
         return Err(Stop::Cancel);
     };
-    if !can_pay_life(cx, player, def.cost.life) {
+    if !can_pay_life(cx, player, def.cost.life()) {
         return Err(Stop::Cancel);
     }
     let scope = PaymentScope::SpecialAction { asker: Asker::ability(source, player, AbilityInstance::new(ability, Acquired::OWN), None) };

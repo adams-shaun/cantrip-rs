@@ -523,7 +523,24 @@ tests can be written in parallel beforehand.
      an object of their own, `slots_filled`); `pay` exiles the source with them in one move, the cost's "exile this" left
      to it (`PayPart::crafts`), and its question is `ChooseCards` with `Purpose::Craft`, which the AI still observes as
      `AskKind::Craft` and the host still sends as the craft prompt. Their receipts are the parts' places. Left for 4b: #3848.
-   - c. Numbers: life, energy, X and measured costs.
+   - c. Numbers: life, energy, X and measured costs. **Life and energy built (2026-12-15):** "Pay N life" and "Pay N
+     energy" are `drawn::LIFE` and `drawn::ENERGY`, parts of `Does::draws` (`Draws::Life`, `Draws::Energy`), which add into
+     one as plain parts do and are paid over with their cost (`PayParts::times`); "Pay X life" is `drawn::LIFE` with X as its
+     number (`pay_x_life`), announced with the spell's or the ability's X up to the life there is (CR 107.3a, 119.4) and
+     paid at it. `Cost::life`, `life_at`, `pays_x_life` and `energy` read the parts; `Cost::pay_life`, `pay_energy` and
+     `plus_life` (`try_plus_life` where the core adds life as it plays: a way's life, a cost change's, CR 118.8) build them.
+     `bans::payable` judges a part that draws from what it draws (CR 118.3, 119.4: 0 life is payable, a life total that
+     can't change can pay none but 0, Platinum Emperion, Teferi's Protection, Yasharn), and the offer's life and energy
+     totals stay where they were, fed by the mana abilities that may gain life (`offer::payable_after_life`). The executor
+     lists their steps after the permanents (`Steps::Life`, `Energy`), where the life and energy steps were; X life is now
+     among them rather than last, an order nothing can tell: the engine picks the order only where every order pays the same
+     (`order_matters`, life paid first tried against what the other steps may take, CR 601.2h), the payer picks it elsewhere, and
+     no implemented cost has X life beside another part listed after it. A life part waits as the old step did where a replacement
+     may change it (`Moves::replaced_life`, RX-9). Phyrexian life, a cost change's added life and the life a way of casting
+     asks beside its cost stay `SpellPayment::Life` until mana (stage 6). The fields `Cost::life`, `energy` and
+     `pay_x_life`, `Bill::x_life` and `SourceText::XLife` are gone. Life now takes a part's place in the cost, so a
+     receipt read by place (`CostPart::Part`) counts it, and a cost's ways each hold a life part besides
+     (`printed_costs_hold_their_parts`). The host says an X paid in life alone is life (KI-175, its rest open).
    - d. What pays for mana or lowers the total: convoke's family, delve, emerge's family.
 
 **5. One list of ways** (`cast/ways.rs`, its readers). Any time after 1, beside 2-4: they meet
@@ -607,7 +624,7 @@ write a cost read as they do, and almost none changes. Counted at cd6c7fe3e3:
 | The causes of #4136, #4204 | Stage 2 for payments, the sweep and stage 7 for the rest |
 | KI-108 | Stage 3: an over-offer is how every play is offered now, by decision; the guess says `Unsure` |
 | KI-116, KI-172 | `words`: the host from stage 2, each kind of cost with its family in 4 |
-| KI-175 | Stage 4c: an X drawn from life says so |
+| KI-175 | Stage 4c: an X paid in life alone says so (built); one paid in mana as well is the client's |
 | KI-183 | Stage 3: the marks ask the one offer |
 
 ## The prototype

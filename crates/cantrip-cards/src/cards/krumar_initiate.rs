@@ -10,7 +10,7 @@ fn endures_x(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 
 pub static CARD: CardDef = CardDef {
     abilities: &[ability(
-        cost("{X}{B}, {T}").and(Cost { pay_x_life: true, ..Cost::NONE }),
+        cost("{X}{B}, {T}").and(cantrip_api::pay_x_life()),
         endures_x,
         "{X}{B}, {T}, Pay X life: This creature endures X. Activate only as a sorcery. (Put X +1/+1 counters on it or create an X/X white Spirit creature token.)",
     )

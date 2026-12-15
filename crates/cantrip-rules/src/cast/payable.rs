@@ -651,7 +651,7 @@ pub(super) fn added_life_payable(cx: &Cx, a: &Available, player: PlayerId, card:
     }
     let added = deltas_as(cx, &a.changers, player, Costed::Spell(card), face_of(cx, card, def), targets, earlier.spell.as_ref()).life;
     added == 0
-        || life_payable_fed(cx, player, added + def.additional_cost.map_or(0, |c| c.life), Some(CostFor::Spell), || taking() || spell_takes(cx, player, card, def), || mana_feed(cx, player))
+        || life_payable_fed(cx, player, added + def.additional_cost.map_or(0, |c| c.life()), Some(CostFor::Spell), || taking() || spell_takes(cx, player, card, def), || mana_feed(cx, player))
 }
 
 /// What `player` has to pay for the announcement `paid` with, X announced as `n`, as the cast or activation pays it: never
@@ -708,7 +708,7 @@ pub(crate) fn x_payable(cx: &Cx, a: &Available, player: PlayerId, source: Object
         Costed::Spell(_) => Some(CostFor::Spell),
         _ => ability.and_then(activating),
     };
-    let own_life = card.and_then(|d| d.additional_cost).map_or(0, |c| c.life) + ability.map_or(0, |d| d.cost.life);
+    let own_life = card.and_then(|d| d.additional_cost).map_or(0, |c| c.life()) + ability.map_or(0, |d| d.cost.life());
     let of_targets = card.and_then(|d| d.cost_of_targets);
     // What mana may pay for the activation (CR 609.4b), as its payment asks, its cost having the {X} being announced; for a
     // spell, what the permission it is cast by lets be spent, a static ability's being asked of it on the stack

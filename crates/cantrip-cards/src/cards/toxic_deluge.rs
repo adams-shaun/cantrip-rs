@@ -12,6 +12,6 @@ fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 pub static CARD: CardDef = CardDef {
     spell: spell(&[], effect),
     // As an additional cost to cast this spell, pay X life.
-    additional_cost: Some(Cost { pay_x_life: true, ..Cost::NONE }),
+    additional_cost: Some(cantrip_api::pay_x_life()),
     ..oracle::TOXIC_DELUGE
 };

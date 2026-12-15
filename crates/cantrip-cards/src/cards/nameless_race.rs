@@ -39,10 +39,7 @@ fn as_creature_enters_pay_any_enters(
                 payer_0,
                 entering.object,
                 entering.object,
-                Cost {
-                    life: selected_0,
-                    ..Cost::NONE
-                },
+                Cost::pay_life(selected_0),
                 &PAY_QUESTION,
             )?;
     entering.chosen_number = Some(if paid_0 { selected_0 } else { 0 });

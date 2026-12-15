@@ -123,8 +123,6 @@ enum SourceText {
     Granted(AbilityRef, ObjectId),
     /// The life of Phyrexian mana symbols (CR 107.4f).
     ManaCost,
-    /// The life an X is paid in.
-    XLife,
     /// The static source and the attack for which this separate fixed cost is due.
     Combat { source: ObjectId, attacker: ObjectId, by: Option<Linked> },
 }
@@ -234,16 +232,12 @@ fn source_label(cx: &Cx, scope: PaymentScope, permission: Option<Grant>, name: &
         },
         SourceText::Granted(ability, giver) => format!("{}: {}", cx.chars(giver).name, cx.cards().ability(ability).text()),
         SourceText::ManaCost => format!("mana cost of {name}"),
-        SourceText::XLife => match scope {
-            PaymentScope::Ability { .. } | PaymentScope::ManaAbility { .. } => format!("activation cost of {name}"),
-            _ => format!("additional cost of {name}"),
-        },
         SourceText::Combat { source, attacker, .. } => format!("{} attacking — {}", cx.chars(attacker).name, cx.chars(source).name),
     }
 }
 
 /// Where the steps of a cost's parts are listed among its others, where the old executor's steps were: the permanents chosen
-/// first; after life and energy the counters removed from among permanents, and after the blight the cards exiled from a
+/// first; then the life, then the energy (`Does::draws`); then the counters removed from among permanents, and after the blight the cards exiled from a
 /// graveyard (so many of them: not evidence's total, nor any other a goal decides), then from a hand, then those discarded -
 /// those that name a characteristic of the card first, then any cards, at random, the whole hand (`discard_order`); after the
 /// object a cost chooses, what is chosen from a hand and the battlefield both (behold, CR 701.4a); then the rest, what is done
@@ -252,6 +246,8 @@ fn source_label(cx: &Cx, scope: PaymentScope, permission: Option<Grant>, name: &
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Steps {
     Permanents,
+    Life,
+    Energy,
     CountersAmong,
     Blight,
     GraveyardExiles,
@@ -263,7 +259,9 @@ enum Steps {
 
 impl Steps {
     fn of(does: &pay::Does) -> Steps {
-        if does.chooses_permanents() {
+        if let Some(draws) = does.draws {
+            match draws { pay::Draws::Life => Steps::Life, pay::Draws::Energy => Steps::Energy }
+        } else if does.chooses_permanents() {
             Steps::Permanents
         } else if does.what.given() {
             Steps::Rest
@@ -331,14 +329,10 @@ fn append_fixed_payments<'a>(out: &mut Vec<SpellPayment<'a>>, origin: CostOrigin
             }
         };
         push_parts(out, Steps::Permanents);
-        if part.life > 0 {
-            component_life += part.life;
-            out.push(SpellPayment::Life { amount: part.life, source_text: source_text });
-        }
-        if part.energy > 0 {
-            component_energy += part.energy;
-            out.push(SpellPayment::Energy { amount: part.energy, source_text: source_text });
-        }
+        component_life += part.life();
+        component_energy += part.energy();
+        push_parts(out, Steps::Life);
+        push_parts(out, Steps::Energy);
         push_parts(out, Steps::CountersAmong);
         push_parts(out, Steps::Blight);
         // Blight X still requires a creature when X is zero (CR 701.68a-b).
@@ -368,10 +362,10 @@ fn append_fixed_payments<'a>(out: &mut Vec<SpellPayment<'a>>, origin: CostOrigin
             if nonempty { out.push(SpellPayment::Variable { origin, component, cost: part, amount, source_text: source_text }); }
         }
     }
-    // A cost increase can add life to the aggregate after its static components were constructed.
-    let added = cost.life - component_life.min(cost.life);
+    // A cost increase can add life to the aggregate after its static components were constructed: its parts' beyond theirs.
+    let added = cost.life() - component_life.min(cost.life());
     if added > 0 { out.push(SpellPayment::Life { amount: added, source_text: source_text }); }
-    let added_energy = cost.energy - component_energy.min(cost.energy);
+    let added_energy = cost.energy() - component_energy.min(cost.energy());
     if added_energy > 0 { out.push(SpellPayment::Energy { amount: added_energy, source_text }); }
 }
 
@@ -500,6 +494,9 @@ fn footprint(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, ta
         ),
         // What is done to the source itself without moving it is paid before the others (`SpellPayment::self_first`), as below.
         SpellPayment::Part { part, .. } if keeps_source(&part.rule.does) => Footprint::NONE,
+        // Life, as any step that pays it (`life_footprint`); energy takes nothing another step reads.
+        SpellPayment::Part { part, .. } if part.rule.does.draws == Some(pay::Draws::Life) => life_footprint(cx, player, scope.paid_for(), Vec::new()),
+        SpellPayment::Part { part, .. } if part.rule.does.draws.is_some() => Footprint::NONE,
         // What it says it does (`Does`), to what it may take now. One given its object chooses from no zone.
         SpellPayment::Part { part, objects, .. } => {
             let does = part.rule.does;
@@ -544,6 +541,11 @@ fn order_matters(cx: &mut Cx, player: PlayerId, spell: ObjectId, scope: PaymentS
         let (life, energy) = match remaining[i] {
             SpellPayment::Life { amount, .. } => (amount, 0),
             SpellPayment::Energy { amount, .. } => (0, amount),
+            SpellPayment::Part { part, .. } => match part.rule.does.draws {
+                Some(pay::Draws::Life) => (part.n, 0),
+                Some(pay::Draws::Energy) => (0, part.n),
+                None => continue,
+            },
             _ => continue,
         };
         // What the other steps could choose, and what each of those is (a sacrificed creature's power is read as it is
@@ -993,9 +995,8 @@ pub(crate) struct Bill<'a> {
     /// The mana owed, and how it may be paid.
     pub mana: ManaCost,
     pub helpers: &'a Helpers<'a>,
-    /// Life owed beside what the costs print: that of Phyrexian symbols and of cost changes; and an X paid in life.
+    /// Life owed beside what the costs print: that of Phyrexian symbols and of cost changes.
     pub life: u32,
-    pub x_life: u32,
     pub x: u32,
     /// How many an "any number" sacrifice announced takes.
     pub sacrificed_any_number: u32,
@@ -1019,7 +1020,7 @@ impl<'a> Bill<'a> {
     /// `cost` of `source`'s paid by `player` with `mana` owed, and nothing beside it.
     pub(crate) fn of(player: PlayerId, source: ObjectId, scope: PaymentScope, cost: &'a Cost, mana: ManaCost, helpers: &'a Helpers<'a>) -> Bill<'a> {
         Bill {
-            player, source, scope, cost, mana, helpers, chosen: &[], extra: &[], options: &[], permission: None, life: 0, x_life: 0, x: 0,
+            player, source, scope, cost, mana, helpers, chosen: &[], extra: &[], options: &[], permission: None, life: 0, x: 0,
             sacrificed_any_number: 0, reducer: None, hand: HandAnnounced::default(), combat: &[],
         }
     }
@@ -1047,7 +1048,7 @@ pub(crate) struct Paid {
 /// their window (CR 601.2g), and the order is asked only where it could matter (`order_matters`). What would show a hidden card
 /// is left in `later` for the action's commit (`commit`).
 pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred) -> R<Paid> {
-    let &Bill { player, source: spell, scope, cost, chosen, extra, options, permission, mana: owed, helpers, life, x_life, x, sacrificed_any_number, reducer, hand, combat } = bill;
+    let &Bill { player, source: spell, scope, cost, chosen, extra, options, permission, mana: owed, helpers, life, x, sacrificed_any_number, reducer, hand, combat } = bill;
     // A cost joined with more than a cost holds (`Cost::overflowed`) is not all it asks: it can't be paid, and the action is
     // taken back (CR 734.1), never paid as less.
     if cost.overflowed() || extra.iter().any(|(_, c)| c.overflowed()) || options.iter().any(|(_, c, _)| c.overflowed())
@@ -1091,7 +1092,6 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
         if let SpellPayment::ChooseObject { declaration, .. } = payment { *declaration = position; }
     }
     if life > 0 { remaining.push(SpellPayment::Life { amount: life, source_text: SourceText::ManaCost }); }
-    if x_life > 0 { remaining.push(SpellPayment::Life { amount: x_life, source_text: SourceText::XLife }); }
     // The mana, and with it the life of the symbols paid with life rather than mana (`SymbolLifePaid`), however few are left.
     let by_life = helpers.symbol_life.life > 0;
     if !owed.is_zero() || by_life { remaining.push(SpellPayment::Mana { by_life }); }
@@ -1347,6 +1347,15 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
             }
             // The part's own functions say what it may take now and pay it; the order, what waits for the commit, the
             // take-back and the receipts are the core's.
+            // Life a replacement effect would make another event (Ashiok, Wicked Manipulator's exile of the top of the
+            // library, CR 119.4, 614.1a) is paid as the rest is committed, as any life is (`SpellPayment::Life`).
+            SpellPayment::Part { origin, component, place, part, .. } if defers && part.rule.does.draws == Some(pay::Draws::Life)
+                && !crate::replace::paying_life_replacers(cx, player, part.n).is_empty() =>
+            {
+                let wait = wait(cx, &taken, remaining, &Moves::replaced_life(crate::replace::paying_life_replacers(cx, player, part.n)));
+                let part = Later::Part { player, spell, scope, part, cards: Vec::new(), origin, component, place, scopes: Vec::new(), source: None };
+                pay_or_defer(cx, later, part, wait)?;
+            }
             SpellPayment::Part { origin, component, place, part, objects, combat_attackers, .. } => {
                 let does = part.rule.does;
                 let cards = if !objects.is_empty() {

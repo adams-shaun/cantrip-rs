@@ -24,7 +24,7 @@
 //! as something resolves, a special action's (CR 116.2) or a cost to attack or block, which the bans on costs leave alone.
 
 use cantrip_api::*;
-use cantrip_api::pay::{Act, PayRule, Payment, Take, Zones};
+use cantrip_api::pay::{Act, Draws, PayRule, Payment, Take, Zones};
 
 use crate::{static_rules, Cx};
 
@@ -58,7 +58,16 @@ pub(crate) fn takes(cx: &Cx, paid: Option<CostFor>, paying: &Payment, rule: &Pay
 
 /// Whether `rule`'s part can be paid for `paying` as the board stands (CR 118.3, 601.2h): it is `able`, and what it may take
 /// (`takes`, the bans' leave of it) can meet its rule, each object it names one by one a different one (`Take::slots`).
+///
+/// A part that draws on life or energy (`Does::draws`) takes no object: it is payable where its payer has that much as it is paid
+/// - life only where nothing forbids paying it for what the cost is paid for (CR 119.4, 119.8, `may_pay_life`), 0 always (CR
+/// 119.4b) - each part as it comes, after the others paid before it (CR 601.2h).
 pub(crate) fn payable(cx: &Cx, paid: Option<CostFor>, paying: &Payment, rule: &PayRule) -> bool {
+    match rule.does.draws {
+        Some(Draws::Life) if !crate::pay::parts::can_pay_life_for(cx, paying.payer(), paying.n, paid) => return false,
+        Some(Draws::Energy) if cx.s().player(paying.payer()).energy() < paying.n => return false,
+        _ => {}
+    }
     (rule.able)(cx, paying) && {
         let take = takes(cx, paid, paying, rule);
         cantrip_api::select::reachable(cx, &take.rule, paying.payer(), paying.asker.source, &take.from)

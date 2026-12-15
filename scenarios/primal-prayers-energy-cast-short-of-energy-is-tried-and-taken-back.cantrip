@@ -1,0 +1,44 @@
+# CR 107.14, 118.3, 734.1: energy is paid only with that many energy counters. Primal Prayers' two {E} pay for two Grizzly
+# Bears cast by paying {E} rather than their mana cost; the third, with no energy left, is offered all the same (the owner's
+# decision of 2026-12-14, docs/payment-design.md) and looks unpayable, is tried, and is taken back: no energy below none,
+# the Bears still in hand.
+
+[Bot1 Deck]
+Island
+Black Lotus
+Show and Tell
+Primal Prayers
+Grizzly Bears
+Grizzly Bears
+Grizzly Bears
+Island x20
+
+[Bot2 Deck]
+Mountain x20
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Show and Tell.Cast
+Bot1.Choose(Primal Prayers)
+Bot2.Choose()
+Bot1.Pass
+Bot2.Pass
+? Bot1.Energy = 2
+Bot1.Hand.Grizzly Bears.Cast(Ability: Pay {E})
+Bot1.Pass
+Bot2.Pass
+Bot1.Hand.Grizzly Bears.Cast(Ability: Pay {E})
+Bot1.Pass
+Bot2.Pass
+? Bot1.Energy = 0
+Bot1.Hand.Grizzly Bears.Cast(Ability: Pay {E}; Cost: short)
+? Stack.Count = 0
+? Bot1.Energy = 0
+[Bot1.Main2]
+
+[Expect]
+Bot1.Energy = 0
+Bot1.Battlefield = Island; Primal Prayers; Grizzly Bears; Grizzly Bears
+Bot1.Hand.Count = 1

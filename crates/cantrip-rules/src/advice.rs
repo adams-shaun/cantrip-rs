@@ -112,7 +112,7 @@ pub fn option_costs(advice: &Advice, player: PlayerId, option: &ActionOption) ->
             let life = own_special_actions(game, game.cards, player)
                 .get(usize::from(option.index - PLAYER_SPECIAL_ACTION))
                 .and_then(|action| match game.cards.ability(action.ability) {
-                    AbilityDef::Activated(def) => Some(special_action_whole_cost(game, game.cards, action.source, action.ability, def).life),
+                    AbilityDef::Activated(def) => Some(special_action_whole_cost(game, game.cards, action.source, action.ability, def).life()),
                     _ => None,
                 })
                 .unwrap_or(0);
@@ -329,7 +329,7 @@ fn special_action_looks_payable(cx: &Cx, advice: &Advice, player: PlayerId, sour
     let payment = payment_for(cx, player, source, special_action_paying(cx, source, ability, def));
     let any = static_rules::spend_any_mana_for(cx, player, source, || SpendingFor::Other);
     let a = advice.available(cx, player);
-    some_cost_covered(cx, player, None, &[(mana, whole.life)], def.x_cant_be_zero, &mana_covered(&a, &payment, any))
+    some_cost_covered(cx, player, None, &[(mana, whole.life())], def.x_cant_be_zero, &mana_covered(&a, &payment, any))
 }
 
 /// What a menu row says an action costs (`option_costs`), worked out on the prompt's advice (`Advice`).
@@ -437,10 +437,10 @@ fn activation_option_costs(advice: &Advice, player: PlayerId, option: &ActionOpt
     let Some(ability) = game.chars(source).abilities().nth(usize::from(option.index)) else { return OptionCosts::default() };
     let AbilityDef::Activated(def) = game.cards.ability(ability) else { return OptionCosts::default() };
     if def.special_action {
-        return OptionCosts { life: special_action_whole_cost(game, game.cards, source, ability, def).life, base: def.cost.mana, ..OptionCosts::default() };
+        return OptionCosts { life: special_action_whole_cost(game, game.cards, source, ability, def).life(), base: def.cost.mana, ..OptionCosts::default() };
     }
     let Some((base, whole)) = activation_cost(game, player, source, def, option.paid_by) else { return OptionCosts::default() };
-    let own = whole.life;
+    let own = whole.life();
     let mut costs = OptionCosts { life: own, own_life: own, base, ..OptionCosts::default() };
     if !(advice.changers() || def.cost_change.is_some() || def.x_defined.is_some()) {
         return costs;
@@ -824,7 +824,7 @@ pub fn life_for_cast(q: &dyn Query, cards: &CardTable, player: PlayerId, option:
     let card = option.source?;
     let way = Way::named(q, cards, player, card, option.index, option.granted_by, None)?;
     let By::Route(route) = way.by else { return None };
-    route.life().then(|| u8::try_from(life_for_mana_value(way.face).life).unwrap_or(u8::MAX))
+    route.life().then(|| u8::try_from(life_for_mana_value(way.face).life()).unwrap_or(u8::MAX))
 }
 
 /// The text an option is matched by and a menu row shows: an alternative cost's, a granted way's or an ability's. A cast a
@@ -954,7 +954,7 @@ fn describe_cast(cards: &'static CardTable, state: &GameState, log: &[Record], o
             // A permission's own alternative cost, for the face cast (CR 118.9): life equal to its mana value, nothing, other
             // mana, or flashback.
             if face_cost && route.life() {
-                let life = life_for_mana_value(face).life;
+                let life = life_for_mana_value(face).life();
                 return match option.index {
                     0 => format!("Cast by paying {life} life instead").into(),
                     _ => format!("{face_label}: cast by paying {life} life instead").into(),

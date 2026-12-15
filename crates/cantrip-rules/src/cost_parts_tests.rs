@@ -129,7 +129,7 @@ fn positive_creature(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
 static SPELL_WITH_LIFE_AND_POWER_COST: CardDef = CardDef {
     name: "Cost Test Dynamic Power Cost", types: TypeSet::of(&[CardType::Sorcery]), has_cost: true, cost: ManaCost::ZERO,
     spell: spell(&[], damage_from_paid_power),
-    additional_cost: Some(life(3).and(Cost::sacrifice(1, positive_creature))), ..CardDef::BLANK
+    additional_cost: Some(Cost::sacrifice(1, positive_creature).plus_life(3)), ..CardDef::BLANK
 };
 
 static LIFE_MANA_SOURCE: CardDef = CardDef {
@@ -174,7 +174,7 @@ static SPELL_WITH_POWER_AND_OPTIONAL_LIFE: CardDef = CardDef {
 static SPELL_WITH_LIFE_AND_SACRIFICE: CardDef = CardDef {
     name: "Cost Test Life And Sacrifice", types: TypeSet::of(&[CardType::Sorcery]), has_cost: true, cost: ManaCost::ZERO,
     spell: spell(&[], damage_from_paid_power),
-    additional_cost: Some(life(3).and(Cost::sacrifice(1, is_life_star))), ..CardDef::BLANK
+    additional_cost: Some(Cost::sacrifice(1, is_life_star).plus_life(3)), ..CardDef::BLANK
 };
 
 fn creature_while_one_mana_remains(q: &dyn Query, a: &Asker, id: ObjectId) -> bool {
@@ -248,7 +248,7 @@ static ENERGY_STAR: CardDef = CardDef {
 };
 static SPELL_WITH_ENERGY_AND_POWER_COST: CardDef = CardDef {
     name: "Cost Test Energy And Power", types: TypeSet::of(&[CardType::Sorcery]), has_cost: true, cost: ManaCost::ZERO,
-    spell: spell(&[], gain_three), additional_cost: Some(Cost { energy: 2, ..Cost::sacrifice(1, positive_creature) }), ..CardDef::BLANK
+    spell: spell(&[], gain_three), additional_cost: Some(Cost::sacrifice(1, positive_creature).and(Cost::pay_energy(2))), ..CardDef::BLANK
 };
 fn power_three(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
     q.chars(id).is(CardType::Creature) && q.chars(id).power.is_some_and(|n| n >= 3)
@@ -344,7 +344,7 @@ static SPELL_WITH_CONVOKE_AND_SACRIFICE: CardDef = CardDef {
 };
 static ABILITY_WITH_LIFE_AND_SACRIFICE: CardDef = CardDef {
     name: "Cost Test Ability Life And Sacrifice", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(life(3).and(Cost::sacrifice(1, is_life_star)), gain_three, "Pay 3 life, sacrifice the creature: gain 3 life.")], ..CardDef::BLANK
+    abilities: &[ability(Cost::sacrifice(1, is_life_star).plus_life(3), gain_three, "Pay 3 life, sacrifice the creature: gain 3 life.")], ..CardDef::BLANK
 };
 static ABILITY_WITH_TAP_AND_SELF_SACRIFICE: CardDef = CardDef {
     name: "Cost Test Tap And Self Sacrifice", types: TypeSet::of(&[CardType::Artifact]),
@@ -440,13 +440,13 @@ static MEASURE_X_2: CardDef = CardDef { cost: ManaCost { generic: 2, x: 1, ..Man
 /// "{X}, Pay X life: You gain X life." (Krumar Initiate's cost.)
 static ABILITY_PAYING_X_LIFE: CardDef = CardDef {
     name: "Cost Test Pay X Life", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { mana: ManaCost { x: 1, ..ManaCost::ZERO }, pay_x_life: true, ..Cost::NONE }, gain_x, "{X}, Pay X life: You gain X life.")],
+    abilities: &[ability(Cost::mana(ManaCost { x: 1, ..ManaCost::ZERO }).and(cantrip_api::pay_x_life()), gain_x, "{X}, Pay X life: You gain X life.")],
     ..CardDef::BLANK
 };
 /// "{X}, Pay 1 life, Pay X life: You gain X life.": a fixed life payment beside the X life.
 static ABILITY_PAYING_ONE_AND_X_LIFE: CardDef = CardDef {
     name: "Cost Test Pay One And X Life", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { mana: ManaCost { x: 1, ..ManaCost::ZERO }, life: 1, pay_x_life: true, ..Cost::NONE }, gain_x, "{X}, Pay 1 life, Pay X life: You gain X life.")],
+    abilities: &[ability(Cost::mana(ManaCost { x: 1, ..ManaCost::ZERO }).plus_life(1).and(cantrip_api::pay_x_life()), gain_x, "{X}, Pay 1 life, Pay X life: You gain X life.")],
     ..CardDef::BLANK
 };
 /// "Discard a card, Exile X creature cards from your graveyard: You gain X life.": the card discarded may be exiled.
@@ -486,15 +486,15 @@ static ABILITY_WITH_UNATTACH_AND_TAP: CardDef = CardDef {
 };
 static ABILITY_WITH_CRAFT_AND_LIFE: CardDef = CardDef {
     name: "Cost Test Craft And Life", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { life: 3, ..cantrip_mechanics::craft::cost(&cantrip_mechanics::craft::ARTIFACT) }, gain_three, "Pay 3 life, exile this and an artifact: gain 3 life.")], ..CardDef::BLANK
+    abilities: &[ability(cantrip_mechanics::craft::cost(&cantrip_mechanics::craft::ARTIFACT).plus_life(3), gain_three, "Pay 3 life, exile this and an artifact: gain 3 life.")], ..CardDef::BLANK
 };
 static ABILITY_WITH_LIFE_AND_LIBRARY_TOP: CardDef = CardDef {
     name: "Cost Test Life And Library Top", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { life: 3, ..put_self_into_library(LibraryPlace::Top) }, gain_three, "Pay 3 life, put this on top of its owner's library: gain 3 life.")], ..CardDef::BLANK
+    abilities: &[ability(put_self_into_library(LibraryPlace::Top).plus_life(3), gain_three, "Pay 3 life, put this on top of its owner's library: gain 3 life.")], ..CardDef::BLANK
 };
 static ABILITY_WITH_LIFE_AND_RANDOM_LIBRARY: CardDef = CardDef {
     name: "Cost Test Life And Shuffle", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { life: 3, ..put_self_into_library(LibraryPlace::ShuffledIn) }, gain_three, "Pay 3 life, shuffle this into its owner's library: gain 3 life.")], ..CardDef::BLANK
+    abilities: &[ability(put_self_into_library(LibraryPlace::ShuffledIn).plus_life(3), gain_three, "Pay 3 life, shuffle this into its owner's library: gain 3 life.")], ..CardDef::BLANK
 };
 fn power_ten(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
     q.chars(id).is(CardType::Creature) && q.chars(id).power.is_some_and(|n| n >= 10)
@@ -529,7 +529,7 @@ static SPELL_WITH_OVERFULL_COST: CardDef = CardDef {
 
 static ABILITY_WITH_RANDOM_AND_DYNAMIC_SACRIFICE: CardDef = CardDef {
     name: "Cost Test Shuffle And Dynamic Sacrifice", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost::sacrifice(1, power_ten).and(Cost { life: 3, ..put_self_into_library(LibraryPlace::ShuffledIn) }), gain_three, "Pay 3 life, sacrifice a creature with power 10 or greater, shuffle this into its owner's library: gain 3 life.")], ..CardDef::BLANK
+    abilities: &[ability(Cost::sacrifice(1, power_ten).and(put_self_into_library(LibraryPlace::ShuffledIn).plus_life(3)), gain_three, "Pay 3 life, sacrifice a creature with power 10 or greater, shuffle this into its owner's library: gain 3 life.")], ..CardDef::BLANK
 };
 static ABILITY_WITH_TAP_AND_SELF_RETURN: CardDef = CardDef {
     name: "Cost Test Tap And Self Return", types: TypeSet::of(&[CardType::Artifact]),
@@ -621,15 +621,15 @@ static DYNAMIC_COLOR_STAR: CardDef = CardDef {
 };
 static MANA_WITH_DYNAMIC_COLOR: CardDef = CardDef {
     name: "Mana with dynamic color", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[mana_ability(life(3).and(Cost::sacrifice(1, positive_creature)), add_any_color(1), "Pay 3 life, sacrifice a positive-power creature: Add mana it could produce.").colors_from_sacrifice()], ..CardDef::BLANK
+    abilities: &[mana_ability(Cost::sacrifice(1, positive_creature).plus_life(3), add_any_color(1), "Pay 3 life, sacrifice a positive-power creature: Add mana it could produce.").colors_from_sacrifice()], ..CardDef::BLANK
 };
 static MANA_WITH_LIFE_AND_DYNAMIC_SACRIFICE: CardDef = CardDef {
     name: "Mana with life and dynamic sacrifice", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[mana_ability(life(3).and(Cost::sacrifice(1, positive_creature)), add(Mana::G), "Pay 3 life, sacrifice a positive-power creature: Add {G}.")], ..CardDef::BLANK
+    abilities: &[mana_ability(Cost::sacrifice(1, positive_creature).plus_life(3), add(Mana::G), "Pay 3 life, sacrifice a positive-power creature: Add {G}.")], ..CardDef::BLANK
 };
 static MANA_WITH_LIFE_AND_SACRIFICE: CardDef = CardDef {
     name: "Mana with life and sacrifice", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[mana_ability(life(3).and(Cost::sacrifice(1, is_life_star)), add_by(mana_from_paid_power), "Pay 3 life, sacrifice the creature: Add green mana equal to its power.")], ..CardDef::BLANK
+    abilities: &[mana_ability(Cost::sacrifice(1, is_life_star).plus_life(3), add_by(mana_from_paid_power), "Pay 3 life, sacrifice the creature: Add green mana equal to its power.")], ..CardDef::BLANK
 };
 static GRANTED_COLOR_MANA: CardDef = CardDef {
     name: "Granted sacrifice color mana",
@@ -796,7 +796,7 @@ fn return_tapped(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), 
 
 /// "You may discard a card and pay 1 energy. If you do, you gain 5 life."
 fn discard_and_energy(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    may_pay_with(g, item, discard_cards(1).and(Cost { energy: 1, ..Cost::NONE }))
+    may_pay_with(g, item, discard_cards(1).and(Cost::pay_energy(1)))
 }
 
 /// "You may pay {B/P}. If you do, you gain 5 life." - a Phyrexian symbol in a cost paid as a spell resolves, as Ice Cave's
@@ -826,15 +826,15 @@ fn loyalty_cost(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), S
 }
 
 fn high_life_cost(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    may_pay_with(g, item, Cost { life: 65_536, ..Cost::NONE })
+    may_pay_with(g, item, Cost::pay_life(65_536))
 }
 
 fn impossible_life_cost(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    may_pay_with(g, item, Cost { life: i32::MAX as u32 + 1, ..Cost::NONE })
+    may_pay_with(g, item, Cost::pay_life(i32::MAX as u32 + 1))
 }
 
 fn resolution_life_then_sacrifice(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    may_pay_with(g, item, life(3).and(Cost::sacrifice(1, positive_creature)))
+    may_pay_with(g, item, Cost::sacrifice(1, positive_creature).plus_life(3))
 }
 fn resolution_one_payment(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
     may_pay_with(g, item, Cost::sacrifice(1, is_creature))

@@ -14,6 +14,6 @@ pub static CARD: CardDef = CardDef {
     spell: spell(&[targets::CREATURE.between(0, TargetSpec::COUNTED)], effect),
     divide: Some(Divide { total: TargetSpec::COUNTED, reads: None }),
     // As an additional cost to cast this spell, pay X life.
-    additional_cost: Some(Cost { pay_x_life: true, ..Cost::NONE }),
+    additional_cost: Some(cantrip_api::pay_x_life()),
     ..oracle::FIRE_COVENANT
 };

@@ -28,7 +28,7 @@ static PAYMENT_REPLACER: CardDef = CardDef {
 };
 static PAYER: CardDef = CardDef {
     name: "Pay life probe", types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[ability(Cost { life: 2, ..Cost::NONE }, nothing, "Pay 2 life: Nothing.")],
+    abilities: &[ability(Cost::pay_life(2), nothing, "Pay 2 life: Nothing.")],
     ..CardDef::BLANK
 };
 fn board() -> RulesGame {

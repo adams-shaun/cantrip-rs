@@ -150,7 +150,7 @@ fn payable_by_then(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judged, paid
         return false;
     }
     let parts = || costs.iter().flat_map(|cost| parts_of(cost));
-    let chooses = |p: &Cost| p.parts.chooses_permanents() || p.choose.is_some() || !p.parts.is_at_most_source_tap()
+    let chooses = |p: &Cost| p.parts.chooses_permanents() || p.choose.is_some() || !p.parts.asks_nothing()
         || p.variable.is_some();
     // An ability's cost is its own here, which a static ability may yet add mana to (CR 601.2f by way of 602.2b).
     let no_mana = judged == Judged::Activation && costs.iter().all(|c| c.mana.is_zero()) && (paid != Some(CostFor::Ability) || cost_change_sources(cx).is_empty());
@@ -195,16 +195,16 @@ fn payable_after_life(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid:
         return false;
     }
     let chooses = parts_of(cost).any(|p| {
-        p.parts.chooses_permanents() || p.choose.is_some() || !p.parts.is_at_most_source_tap() || p.variable.is_some()
+        p.parts.chooses_permanents() || p.choose.is_some() || !p.parts.asks_nothing() || p.variable.is_some()
     });
     if !chooses {
         return false;
     }
     // A cost of separate parts keeps each part's life and energy with it.
     let (required, energy) = if cost.components.is_empty() {
-        (cost.life, cost.energy)
+        (cost.life(), cost.energy())
     } else {
-        parts_of(cost).fold((0, 0), |(l, e), p| (l + p.life, e + p.energy))
+        parts_of(cost).fold((0, 0), |(l, e), p| (l + p.life(), e + p.energy()))
     };
     let mut phyrexian: u64 = u64::from(cost.mana.phyrexian_symbols());
     let mut mana_owed = !cost.mana.is_zero();
@@ -219,7 +219,7 @@ fn payable_after_life(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid:
         phyrexian += u64::from(def.cost.phyrexian_symbols());
         mana_owed |= !def.cost.is_zero();
         symbols = symbols.plus(&def.cost);
-        let life_of = |c: &Cost| -> u64 { if c.components.is_empty() { u64::from(c.life) } else { parts_of(c).map(|p| u64::from(p.life)).sum() } };
+        let life_of = |c: &Cost| -> u64 { if c.components.is_empty() { u64::from(c.life()) } else { parts_of(c).map(|p| u64::from(p.life())).sum() } };
         elsewhere += def.additional_cost.as_ref().map_or(0, life_of);
         elsewhere += def.additional_choice.iter().map(|c| life_of(&c.cost)).max().unwrap_or(0);
         elsewhere += def.optional_cost.as_ref().map_or(0, |o| life_of(&o.cost));
@@ -227,7 +227,7 @@ fn payable_after_life(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid:
     // The mana abilities activated before the costs are paid (CR 601.2g) - of a mana ability's own mana cost too - are
     // looked at only where an ability that pays life could be one: printed on a permanent of the payer's, given by an
     // effect, or a player's own special action taken at mana-ability times (Channel's).
-    let pays_life = |a: &AbilityDef| matches!(a, AbilityDef::Activated(d) if d.cost.life > 0 && d.is_mana_ability());
+    let pays_life = |a: &AbilityDef| matches!(a, AbilityDef::Activated(d) if d.cost.life() > 0 && d.is_mana_ability());
     let life_mana = mana_owed && (feeds || paid == Some(CostFor::ManaAbility)) && (
         cx.s().battlefield().iter().any(|&id| {
             cx.s().obj(id).controller == controller && cx.cards().texts(cx.s(), cx.s().obj(id)).any(|c| cx.card(c).abilities.iter().any(pays_life))
@@ -382,7 +382,7 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
                 && (imposed_any(cx)
                     || cx.chars(source).abilities().filter_map(|a| activated(cx, a)).any(|def| !def.cost_choice.is_empty() && activation_takes_a_permanent(def)))
     };
-    if !life_paid && (cx.s().player(controller).energy() < cost.energy && !fed().opaque || cost.life > 0 && !life_payable_fed(cx, controller, cost.life, paid, takes, &fed)) {
+    if !life_paid && (cx.s().player(controller).energy() < cost.energy() && !fed().opaque || cost.life() > 0 && !life_payable_fed(cx, controller, cost.life(), paid, takes, &fed)) {
         return false;
     }
     // "Sacrifice this", "return this", "unattach this" and the rest that take the source are parts, judged with the others
@@ -419,8 +419,9 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
     if parts_of(cost).any(|part| part.choose.is_some() && choose_candidates(cx, controller, part, source, by, judged == Judged::Cast).is_empty()) {
         return false;
     }
-    // {T} alone was judged above, and the parts that take permanents chosen with each other (`permanent_costs_payable`).
-    let others = cost.parts.without_chosen_permanents();
+    // {T} alone was judged above, the parts that take permanents chosen with each other (`permanent_costs_payable`), and life
+    // and energy, which the mana abilities may feed, as the cost's total of each.
+    let others = cost.parts.retain(|p| !p.rule.does.chooses_permanents() && p.rule.does.draws.is_none());
     if !others.is_at_most_source_tap() && !parts_payable(cx, asker, &others, paid, &fed, &discarded_for_graveyard) {
         return false;
     }
@@ -705,10 +706,10 @@ fn mana_feed_here(cx: &Cx, player: PlayerId) -> (ManaFeed, FedCards, FedCards) {
         let cost = &def.cost;
         feed.opaque |= def.mana.is_some() || cost.variable.is_some() || cost.parts.taking_from(Zones::HAND).any(|p| p.rule.does.what == What::Random);
         feed.leaves |= activation_takes_a_permanent(def);
-        if cost.life > 0 {
+        if cost.life() > 0 {
             // One limited by nothing but life can be activated as often as its controller can pay it (CR 605.3a).
             let repeatable = !cost.taps() && !cost.sacrifices_self() && !cost.parts.chooses_permanents() && cost.removes_counters().is_none();
-            feed.life = if repeatable || feed.life == u32::MAX { u32::MAX } else { feed.life + cost.life };
+            feed.life = if repeatable || feed.life == u32::MAX { u32::MAX } else { feed.life + cost.life() };
         }
         if cost.sacrifices_self() && cx.s().obj(source).zone.is(ZoneKind::Battlefield) {
             graveyard.push(source);

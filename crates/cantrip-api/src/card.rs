@@ -939,13 +939,6 @@ pub struct Cost {
     /// Spirit Water Revival's kicker is
     /// `Kicker::waterbend`; this is a cost that must be paid: Benevolent River Spirit, Waterbending Lesson, ward--waterbend.
     pub waterbend: ManaCost,
-    /// Pay this much life (CR 119.4): payable only with at least that much, and not at all while the payer can't lose life
-    /// (CR 119.8).
-    pub life: u32,
-    /// Pay energy counters (CR 107.14, 118.3): Primal Prayers, Amped Raptor.
-    pub energy: u32,
-    /// Pay X life, X announced with the spell (CR 118.8, 601.2b): Toxic Deluge, Vicious Rivalry.
-    pub pay_x_life: bool,
     /// Emerge (CR 702.119a): the mana in this cost comes down by the mana value of the permanents its part sacrifices
     /// (`PayParts::chosen_permanents`), a cost reduction that takes generic mana only (CR 118.7).
     pub emerge: bool,
@@ -1230,6 +1223,53 @@ impl Cost {
         self.parts.iter().find(crate::pay::PayPart::crafts)
     }
 
+    /// The life its parts pay, X apart: "Pay N life" (`pay::drawn::LIFE`, CR 119.4), of each.
+    pub const fn life(&self) -> u32 {
+        self.parts.drawn(crate::pay::Draws::Life)
+    }
+
+    /// The life its parts pay with X at `x`: "Pay 2 life" and "Pay X life" together.
+    pub fn life_at(&self, x: u32) -> u32 {
+        self.parts.at_x(x).drawn(crate::pay::Draws::Life)
+    }
+
+    /// Whether a part pays X life, X announced with the spell or ability (CR 107.3a, 601.2b): Toxic Deluge, Krumar Initiate.
+    pub const fn pays_x_life(&self) -> bool {
+        self.parts.draws_x(crate::pay::Draws::Life)
+    }
+
+    /// The energy its parts pay: "Pay {E}{E}" (`pay::drawn::ENERGY`, CR 107.14), of each.
+    pub const fn energy(&self) -> u32 {
+        self.parts.drawn(crate::pay::Draws::Energy)
+    }
+
+    /// This cost with `n` more life to pay, as a cost change adds it (CR 118.8: Terror of the Peaks's "cost an additional 3
+    /// life"): one part with the life it has (`Does::adds`), and where it has none and can't hold another part, marked as a cost
+    /// that can't be paid (`and`), never less. What the core joins as it plays asks `try_plus_life` and refuses the action itself.
+    pub const fn plus_life(self, n: u32) -> Cost {
+        if n == 0 { self } else { self.and(Cost::pay_life(n)) }
+    }
+
+    /// `plus_life`, or `None` where the life can't be held with the rest (`try_and`).
+    pub const fn try_plus_life(self, n: u32) -> Option<Cost> {
+        if n == 0 { Some(self) } else { self.try_and(Cost::pay_life(n)) }
+    }
+
+    /// This cost without the life it pays, X life too.
+    pub fn without_life(self) -> Cost {
+        Cost { parts: self.parts.retain(|p| p.rule.does.draws != Some(crate::pay::Draws::Life)), ..self }
+    }
+
+    /// "Pay N life" (CR 119.4): `pay::drawn::LIFE`.
+    pub const fn pay_life(n: u32) -> Cost {
+        Cost { parts: crate::pay::PayParts::one(&crate::pay::drawn::LIFE, n), ..Cost::NONE }
+    }
+
+    /// "Pay N energy" (CR 107.14): `pay::drawn::ENERGY`.
+    pub const fn pay_energy(n: u32) -> Cost {
+        Cost { parts: crate::pay::PayParts::one(&crate::pay::drawn::ENERGY, n), ..Cost::NONE }
+    }
+
     /// How many -1/-1 counters its parts blight for (`pay::chosen::BLIGHT`): "blight N", of each.
     pub fn blights(&self) -> u32 {
         self.parts.iter().filter(|p| std::ptr::eq(p.rule, &crate::pay::chosen::BLIGHT)).map(|p| p.n).sum()
@@ -1300,9 +1340,6 @@ impl Cost {
             components,
             mana,
             waterbend,
-            life,
-            energy,
-            pay_x_life,
             emerge,
             exile_from_hand_for_less,
             reveal_secret_type,
@@ -1314,9 +1351,6 @@ impl Cost {
         components.is_empty() && mana.is_zero() && mana.x == 0
             && waterbend.is_zero()
             && waterbend.x == 0
-            && life == 0
-            && energy == 0
-            && !pay_x_life
             && !emerge
             && exile_from_hand_for_less.is_none()
             && !reveal_secret_type
@@ -1337,9 +1371,8 @@ impl Cost {
         let mut c = self;
         c.mana = self.mana.times(n)?;
         c.waterbend = self.waterbend.times(n)?;
-        c.life = self.life * n;
-        c.energy = self.energy * n;
-        // A part given its object is paid once; one of objects chosen takes `n` times as many (`PayParts::times`).
+        // A part given its object is paid once; one of objects chosen takes `n` times as many, and so does one of life or energy
+        // (`PayParts::times`).
         c.parts = self.parts.times(n);
         Some(c)
     }
@@ -1395,11 +1428,8 @@ impl Cost {
         // The mana added symbol by symbol, every kind (`ManaCost::plus`, CR 601.2f).
         c.mana = self.mana.plus(&other.mana);
         c.waterbend = self.waterbend.plus(&other.waterbend);
-        c.pay_x_life |= other.pay_x_life;
         c.emerge |= other.emerge;
         c.tap_to_reduce |= other.tap_to_reduce;
-        c.life += other.life;
-        c.energy += other.energy;
         if c.exile_from_hand_for_less.is_none() {
             c.exile_from_hand_for_less = other.exile_from_hand_for_less;
         }
@@ -1425,9 +1455,6 @@ impl Cost {
             components: &[],
             mana: ManaCost::ZERO,
             waterbend: ManaCost::ZERO,
-            life: 0,
-            energy: 0,
-            pay_x_life: false,
             emerge: false,
             exile_from_hand_for_less: None,
 
@@ -2664,7 +2691,7 @@ impl InsteadOfManaCost {
     /// The whole of what is paid rather than the mana cost: its mana, its energy and anything else it names.
     pub const fn cost(self) -> Cost {
         match self {
-            InsteadOfManaCost::Energy(n) => Cost { energy: n as u32, ..Cost::NONE },
+            InsteadOfManaCost::Energy(n) => Cost::pay_energy(n as u32),
             InsteadOfManaCost::Cost(cost) => cost,
             other => Cost::mana(other.mana()),
         }

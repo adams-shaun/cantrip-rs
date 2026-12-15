@@ -9,7 +9,7 @@ fn destroy_unless_paid(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend
     let Some(creature) = targets::object(g, item, 0) else { return Ok(()) };
     let payer = g.controller(creature);
     let toughness = g.chars(creature).toughness.unwrap_or(0).max(0) as u32;
-    let paid = g.may_pay(payer, item.object, item.object, Cost { life: toughness, ..Cost::NONE }, &PAY_QUESTION)?;
+    let paid = g.may_pay(payer, item.object, item.object, Cost::pay_life(toughness), &PAY_QUESTION)?;
     g.end_sentence();
     if !paid {
         destroy_target_no_regen(g, item, 0);

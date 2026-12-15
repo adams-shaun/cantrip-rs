@@ -318,9 +318,20 @@ pub const fn loyalty_minus_x() -> Cost {
     loyalty(LOYALTY_MINUS_X)
 }
 
-/// "Pay N life" (CR 119.4).
-pub const fn life(n: u8) -> Cost {
-    Cost { life: n as u32, ..Cost::NONE }
+/// "Pay N life" (CR 119.4): `pay::drawn::LIFE`.
+pub const fn life(n: u32) -> Cost {
+    Cost::pay_life(n)
+}
+
+/// "Pay X life" (CR 119.4, 107.3a): X announced with the spell or ability, its life `pay::drawn::LIFE` (Toxic Deluge, Krumar
+/// Initiate).
+pub const fn pay_x_life() -> Cost {
+    Cost { parts: crate::pay::PayParts::one_x(&crate::pay::drawn::LIFE), ..Cost::NONE }
+}
+
+/// "Pay {E}{E}" (CR 107.14): `n` energy counters, `pay::drawn::ENERGY`.
+pub const fn energy(n: u32) -> Cost {
+    Cost::pay_energy(n)
 }
 
 /// A cost of this mana alone, worked out as the effect runs: Override's {1} per artifact, Flash's creature's mana cost
@@ -366,7 +377,7 @@ pub const fn mana_ability(cost: Cost, adds: Adds, text: &'static str) -> Ability
 /// Grant it with `SpecialActionTiming::ManaAbility`; its creating spell or ability supplies the mana's source.
 pub const fn life_for_mana_action(life_paid: u8, adds: ManaPool, text: &'static str) -> AbilityDef {
     assert!(life_paid > 0, "a repeatable life-for-mana action must cost life");
-    AbilityDef::Activated(ActivatedDef { text, cost: life(life_paid), adds, special_action: true, ..ActivatedDef::BLANK })
+    AbilityDef::Activated(ActivatedDef { text, cost: life(life_paid as u32), adds, special_action: true, ..ActivatedDef::BLANK })
 }
 
 /// When a triggered ability triggers (CR 603.2): the events it listens to, and whether one of them is its trigger event.
@@ -1746,7 +1757,7 @@ mod tests {
     #[test]
     fn costs_join() {
         let c = TAP.and(life(1)).and(SACRIFICE_THIS);
-        assert!(c.taps() && c.sacrifices_self() && c.life == 1);
+        assert!(c.taps() && c.sacrifices_self() && c.life() == 1);
         assert_eq!(cost("{1}").and(cost("{U}")).mana, ManaCost { generic: 1, symbols: [0, 1, 0, 0, 0, 0], ..ManaCost::ZERO });
     }
 
@@ -1769,12 +1780,12 @@ mod tests {
 
     #[test]
     fn energy_is_paid_in_additional_and_repeated_costs() {
-        let energy = Cost { energy: 1, ..Cost::NONE };
+        let energy = Cost::pay_energy(1);
         let total = TAP.and(energy).and(energy.times(3).expect("fits"));
-        assert_eq!(total.energy, 4);
+        assert_eq!(total.energy(), 4);
         assert!(total.taps());
         assert!(!total.is_tap_only(), "a mana ability with an energy cost is not a plain land tap");
-        assert_eq!(energy.times(0).expect("fits").energy, 0);
+        assert_eq!(energy.times(0).expect("fits").energy(), 0);
         assert!(TAP.and(energy.times(0).expect("fits")).is_tap_only());
     }
 
@@ -1787,22 +1798,23 @@ mod tests {
     /// 1,200 cards, not a count stopped at a byte.
     #[test]
     fn a_cost_paid_over_counts_every_part_past_a_byte() {
-        let squad = exile_from_graveyard(4).and(Cost { energy: 2, ..Cost::NONE }).and(discard_cards_at_random(1));
+        let squad = exile_from_graveyard(4).and(Cost::pay_energy(2)).and(discard_cards_at_random(1));
         let squad = squad.and(discard_cards(1));
-        let paid = squad.and(exile_from_hand(1, any_card)).and(life(2)).times(300).expect("no mana to pass a byte");
-        let (graveyard, hand) = (paid.parts.exiled_from_graveyard(), paid.parts.exiled_from_hand());
-        assert_eq!((graveyard, paid.energy, paid.life), (1200, 600, 600));
+        let paid = squad.times(300).expect("no mana to pass a byte");
+        assert_eq!((paid.parts.exiled_from_graveyard(), paid.energy()), (1200, 600));
         assert_eq!(paid.parts.discards(), 600, "300 at random and 300 chosen");
-        assert_eq!(hand, 300);
+        // Life is a part as energy is (`Does::draws`): paid over, it is paid as many times.
+        let other = exile_from_hand(1, any_card).and(life(2)).times(300).expect("no mana to pass a byte");
+        assert_eq!((other.parts.exiled_from_hand(), other.life()), (300, 600));
+        assert!(life(2).times(0).is_some_and(|none| none.life() == 0 && none.parts.is_empty()));
         // Counters from among permanents and blight's are counted as the objects are (`Does::counts`): three a kick, 900 for 300.
         let blight = Cost { parts: crate::pay::PayParts::one_of(&crate::pay::chosen::BLIGHT, 1, CounterKind::MinusOne), ..Cost::NONE };
         let counters = remove_counters_among(3, any_card).and(blight).and(TAP).times(300).expect("no mana to pass a byte");
         assert_eq!((counters.removes_counters_among(), counters.blights(), counters.taps()), (900, 300, true), "the counters paid over, the tap once");
         assert!(remove_counters_among(3, any_card).times(0).is_some_and(|none| none.removes_counters_among() == 0 && none.parts.is_empty()));
         // Joined, the parts that say only how many add up; the filtered exile from the hand would be a part of its own.
-        let paid = squad.and(life(2)).times(300).expect("no mana to pass a byte");
         let both = paid.and(paid);
-        assert_eq!((both.parts.exiled_from_graveyard(), both.energy, both.parts.discards()), (2400, 1200, 1200), "two such costs add in full");
+        assert_eq!((both.parts.exiled_from_graveyard(), both.energy(), both.parts.discards()), (2400, 1200, 1200), "two such costs add in full");
     }
 
     /// Costs joined past what a cost holds (`PayParts::MOST`) as a game is played: `try_and` says they can't be one cost, and

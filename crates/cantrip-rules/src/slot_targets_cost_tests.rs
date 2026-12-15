@@ -207,7 +207,7 @@ static BARGAIN: CardDef = CardDef {
     has_cost: true,
     types: TypeSet::of(&[CardType::Sorcery]),
     spell: spell(&BARGAINED_TARGET, gain_three),
-    optional_cost: Some(OptionalCost::new(Cost { life: 1, ..Cost::NONE })),
+    optional_cost: Some(OptionalCost::new(Cost::pay_life(1))),
     labels: &["Cast without bargain", "Bargain: pay 1 life"],
     own_cost_changes: &[less_if_yours],
     ..CardDef::BLANK
@@ -223,7 +223,7 @@ static BARGAIN_UP_TO: CardDef = CardDef {
     has_cost: true,
     types: TypeSet::of(&[CardType::Sorcery]),
     spell: spell(&TARGET_OR_BARGAINED_NONE, gain_three),
-    optional_cost: Some(OptionalCost::new(Cost { life: 1, ..Cost::NONE })),
+    optional_cost: Some(OptionalCost::new(Cost::pay_life(1))),
     labels: &["Cast without bargain", "Bargain: pay 1 life"],
     ..CardDef::BLANK
 };
@@ -456,7 +456,7 @@ static COVENANT: CardDef = CardDef {
     has_cost: true,
     types: TypeSet::of(&[CardType::Instant]),
     spell: spell(&X_DIVIDED, gain_three),
-    additional_cost: Some(Cost { pay_x_life: true, ..Cost::NONE }),
+    additional_cost: Some(cantrip_api::pay_x_life()),
     divide: Some(Divide { total: TargetSpec::COUNTED, reads: None }),
     own_cost_changes: &[less_if_yours],
     ..CardDef::BLANK

@@ -179,7 +179,7 @@ fn pay_during_resolution_inner(
         cost
     };
     // "Pay X life" (CR 119.4) is paid with the X chosen; without an {X} to choose it, X is 0.
-    let life_of = |x: Option<u32>| if cost.pay_x_life { cost.life + u32::from(x.unwrap_or(0)) } else { cost.life };
+    let life_of = |x: Option<u32>| cost.life_at(x.unwrap_or(0));
     if !can_pay_life(cx, payer, life_of(x)) {
         return Ok(None);
     }
@@ -203,8 +203,9 @@ fn pay_during_resolution_inner(
     // Whether the payer has not been asked yet.
     let mut first = true;
     loop {
-        // A part whose number is X ("collect evidence X", CR 107.3f) is that part with the X chosen so far.
-        let part_x = cost.parts.has_x();
+        // A part whose number is X ("collect evidence X", CR 107.3f) is that part with the X chosen so far. X life is the life's
+        // (`life_of`), as far as the life there is to pay it with.
+        let part_x = cost.parts.iter().any(|p| p.x && p.rule.does.draws != Some(cantrip_api::pay::Draws::Life));
         let at_x = |x: u32| Cost { parts: cost.parts.at_x(x), ..*cost };
         let now;
         let cost = if part_x {
@@ -291,7 +292,7 @@ fn pay_during_resolution_inner(
             }
         } else if let Some(n) = x
             && x_chosen
-            && (may_become || cost.pay_x_life || cost.variable.is_some())
+            && (may_become || cost.pays_x_life() || cost.variable.is_some())
         {
             // X no higher than the text lets it be ("X can't be greater than ...", `PayX::Chosen`; CR 107.3f), and below
             // that bound no higher than what pays it can reach:
@@ -303,7 +304,7 @@ fn pay_during_resolution_inner(
                 // X paid in life no further than the life there is to pay it with (CR 119.4), and X paid in mana as far as
                 // an X announced for a cast goes (`most_x`): no bound play can reach, the mana abilities activated while
                 // paying making what the pool lacks (CR 605.3a).
-                None => (!cost.pay_x_life || can_pay_life(cx, payer, life_of(Some(n + 1)))) && n < most_x(cost.mana, u32::from(cost.mana.x)),
+                None => (!cost.pays_x_life() || can_pay_life(cx, payer, life_of(Some(n + 1)))) && n < most_x(cost.mana, u32::from(cost.mana.x)),
             };
             if more {
                 options.push(ActionOption::simple(ActionKind::IncreaseX));
@@ -319,7 +320,9 @@ fn pay_during_resolution_inner(
         let removes = match cost.variable { Some(VariableCost::RemoveAnyNumberOfCounters(kind)) if shown_x.is_some() => Some(kind), _ => None };
         // What a part of its own asks, in its words: an X that is its number is no mana.
         let asker = asking(cx, payer, source);
-        let parts = cost.parts.iter().map(|part| (part.rule.words)(cx, &Payment::new(asker, None, part.n, &[]))).collect();
+        // The life is the question's own (`life`), said once.
+        let parts = cost.parts.iter().filter(|part| part.rule.does.draws != Some(cantrip_api::pay::Draws::Life))
+            .map(|part| (part.rule.words)(cx, &Payment::new(asker, None, part.n, &[]))).collect();
         let shown_most = x_most.filter(|_| x_chosen && times.is_none());
         // The words as they stand now: a mana ability activated since the last ask may have changed what declining does
         // (`Wording`); the payment stays the one it is.
@@ -412,7 +415,9 @@ pub(super) fn pay_resolution_cost(cx: &mut Cx, payer: PlayerId, source: ObjectId
     // The payer has already had the 605.3a mana-ability window in UnlessPays. All remaining operations, including
     // individual mana units, may be paid in any order; a failed payment is reversed by the enclosing payment journal.
     let helpers = Helpers { waterbend: cost.waterbend.generic, waterbends: u32::from(cost.waterbend.generic > 0 || cost.waterbend.x > 0), abilities_closed: true, purpose, exiled_with_source: with, life: symbol_life.life, symbol_life, ..Helpers::NONE };
-    let extra_life = life - cost.life.min(life);
+    // Its parts pay their own life, X's at the X paid: what is beside them is the Phyrexian symbols'.
+    let own_life = cost.life_at(x);
+    let extra_life = life - own_life.min(life);
     let payment = cx.g.log.len() as u32;
     let resolving = if cx.g.mana_interval.is_none() {
         cx.s().agenda.get(cx.frame).and_then(|frame| match frame.kind { cantrip_state::FrameKind::Resolve { serial } => Some(serial), _ => None })

@@ -104,7 +104,7 @@ own judgement is pri-3: the engine is right, and the bot only plays less well.
 | [KI-172](#ki-172-a-resolutions-unless-pays-question-for-a-tap-cost-reads-pay-0) | A resolution's "unless pays" question for a tap cost reads "pay {0}?" | Pri-2 | Open |
 | [KI-173](#ki-173-a-scenarios-casttap--key-is-ignored-for-an-additional-tap-cost) | A scenario's `Cast(Tap: ...)` key is ignored for an additional tap cost | Pri-2 | Open |
 | [KI-174](#ki-174-vizier-of-the-menageries-any-type-rule-has-no-scenario-that-tells-it-from-any-color) | Vizier of the Menagerie's any-type rule has no scenario that tells it from any-color | Pri-2 | Open |
-| [KI-175](#ki-175-the-x-announcement-never-says-when-x-is-paid-in-life) | The X announcement never says when X is paid in life | Pri-2 | Open |
+| [KI-175](#ki-175-an-x-paid-in-both-mana-and-life-is-announced-as-mana-alone) | An X paid in both mana and life is announced as mana alone | Pri-2 | Open |
 | [KI-183](#ki-183-the-choices-a-cast-announces-are-marked-payable-by-mana-alone-and-without-north-star) | The choices a cast announces are marked payable by mana alone, and without North Star | Pri-2 | Open |
 | [KI-178](#ki-178-a-hideaway-cards-play-question-says-it-uses-a-land-play-when-the-card-may-instead-be-cast) | A hideaway card's "Play?" question says it uses a land play when the card may instead be cast | Pri-2 | Open |
 | [KI-180](#ki-180-a-creation-makes-a-player-no-more-tokens-than-bring-them-to-512-tokens) | A creation makes a player no more tokens than bring them to 512 tokens | Pri-3 | Allowed exception (RX-11) |
@@ -376,15 +376,18 @@ the X and the payment are right. A fix has `announcement_affordable` and `announ
 - **Fix:** caption the two rows differently in the host prompt, and let the payment key name which one.
 - **Scenarios:** `hama-the-bloodbender-waterbends-for-a-convoke-spell-tapping-noncreature-artifacts` (the convoke path only).
 
-### KI-175: The X announcement never says when X is paid in life
+### KI-175: An X paid in both mana and life is announced as mana alone
 
 | Priority | Status | Area | Found |
 | --- | --- | --- | --- |
 | Pri-2 | Open | client | 2026-11-21, review of PR #3243 |
 
-**Notes.** `PayCostsPrompt.x_paid_in_life` exists on the wire but `crates/cantrip-host/src/prompt.rs` never sets it, so it
-is always false and the X announcement for an X paid in life (Krumar Initiate, Toxic Deluge, Fire Covenant) reads as if X
-were mana. The engine pays the right cost; the caption should say the X is life.
+**Notes.** The host sets `PayCostsPrompt.x_paid_in_life` for an X paid in life alone (Toxic Deluge, Fire Covenant), with
+as much as leaves the player alive as `most_affordable` (`crates/cantrip-host/src/prompt.rs`, `x_paid_in_life`). An X paid
+in mana as well (Krumar Initiate's "{X}{B}, {T}, Pay X life") is still sent as mana's, because the client reads
+`XPaidInLife` as "the total does not change with X" (`Announcement.TotalAt`) and its reach as the life's
+(`MainPage.Prompts.cs`): the caption says the mana and its reach but not the X life. The engine pays the right cost; the
+client should show both, the mana's total at each X and the life beside it, with the lesser reach.
 
 ### KI-174: Vizier of the Menagerie's any-type rule has no scenario that tells it from any-color
 

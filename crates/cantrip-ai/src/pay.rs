@@ -251,10 +251,10 @@ fn keep_score(game: &Game, option: &ActionOption, kinds: &[Mana]) -> (u8, u8, u8
     let def = producing_def(game, option);
     let costly = def.is_some_and(|d| {
         let c = &d.cost;
-        c.life > 0
+        c.life() > 0
             || c.sacrifices_self()
             || c.removes_counters().is_some()
-            || c.energy > 0
+            || c.energy() > 0
             || c.parts.chooses_permanents()
             || c.discards_self()
             || !c.mana.is_zero()
@@ -744,10 +744,10 @@ fn keep_score_classic(game: &Game, option: &ActionOption, kinds: &[Mana], need: 
     });
     let costly = def.is_some_and(|d| {
         let c = &d.cost;
-        c.life > 0
+        c.life() > 0
             || c.sacrifices_self()
             || c.removes_counters().is_some()
-            || c.energy > 0
+            || c.energy() > 0
             || c.parts.chooses_permanents()
             || c.discards_self()
             || !c.mana.is_zero()

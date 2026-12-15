@@ -194,8 +194,10 @@ fn combined_mana_and_life_keyword_cost_spends_restricted_mana() {
     let (mut g, source, producer) = board_with(&LIFE_SOURCE);
     g.state.add_mana(YOU, Mana::U, 1, producer, Some(ManaRestriction::CumulativeUpkeep), ManaLasts::Step, false);
     g.run();
-    let RequestKind::UnlessPays { options, life, .. } = &g.pending().unwrap().kind else { panic!("payment") };
+    let RequestKind::UnlessPays { options, life, parts, .. } = &g.pending().unwrap().kind else { panic!("payment") };
     assert_eq!(*life, 1);
+    // The life is said once, as the question's life: not again among the parts' words ("{U} and 1 life", not "and pay 1 life").
+    assert!(parts.is_empty(), "the life said twice: {parts:?}");
     assert!(options.iter().any(|o| o.kind == ActionKind::PayCost));
     answer(&mut g, ActionKind::PayCost, None);
     assert_eq!(g.state.player(YOU).life, 19);

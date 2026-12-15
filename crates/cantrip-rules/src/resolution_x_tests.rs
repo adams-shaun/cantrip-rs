@@ -10,7 +10,7 @@ use cantrip_state::{Frame, FrameKind};
 use std::sync::OnceLock;
 const YOU: PlayerId = PlayerId(0);
 const X_MANA: Cost = Cost { mana: ManaCost { x: 1, ..ManaCost::ZERO }, ..Cost::NONE };
-const X_LIFE: Cost = Cost { pay_x_life: true, ..Cost::NONE };
+const X_LIFE: Cost = cantrip_api::pay_x_life();
 const ASK: Question = Question::new("Pay", "pay X?", "", "Pay", "Decline");
 static SOURCE: CardDef = CardDef { name: "Resolution X source", types: TypeSet::of(&[CardType::Artifact]), ..CardDef::BLANK };
 

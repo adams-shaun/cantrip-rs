@@ -13,7 +13,7 @@ pub static CARD: CardDef = CardDef {
     // As an additional cost to cast this spell, discard a card or pay 3 life (CR 601.2b).
     additional_choice: &[
         ExtraCost { text: "Discard a card", cost: discard_cards(1) },
-        ExtraCost { text: "Pay 3 life", cost: Cost { life: 3, ..Cost::NONE } },
+        ExtraCost { text: "Pay 3 life", cost: Cost::pay_life(3) },
     ],
     ..oracle::BITTER_TRIUMPH
 };

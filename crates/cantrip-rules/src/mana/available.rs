@@ -1065,9 +1065,9 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
         for action in granted_special_actions(cx.s(), player).take(SPECIAL_ACTION_LIMIT) {
             if action.timing == SpecialActionTiming::ManaAbility
                 && let Some(def) = activated(cx, action.ability)
-                && def.cost.life > 0
+                && def.cost.life() > 0
             {
-                let times = life_activations(life_by_payment(cx, player, None, &|| false), def.cost.life);
+                let times = life_activations(life_by_payment(cx, player, None, &|| false), def.cost.life());
                 for (available, &adds) in from_actions.iter_mut().zip(&def.adds.0) {
                     // Multiple grants compete for the same life total.
                     *available = adds.saturating_mul(times).max(*available);
@@ -1172,7 +1172,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             let from_hand = takes_from_hand(&cost);
             card_takers |= from_hand || unsure::pays_from_graveyard(def, &cost);
             // One whose life falls short now may be activated once another has gained it (CR 601.2g: The Great Henge's).
-            if !payable(&cost) && !(cost.life > 0 && life_first() >= i64::from(cost.life) && payable(&Cost { life: 0, ..cost })) {
+            if !payable(&cost) && !(cost.life() > 0 && life_first() >= i64::from(cost.life()) && payable(&cost.without_life())) {
                 takes.unmet |= unsure::pays_from_graveyard(def, &cost);
                 continue;
             }
@@ -1810,11 +1810,11 @@ fn activations_paid(cx: &Cx, id: ObjectId, def: &ActivatedDef, cost: &Cost, life
         && matches!(p.rule.does.act, pay::Act::PutCounters | pay::Act::RemoveCounters)));
     let again = def.cost_choice.is_empty()
         && def.cost.mana.x == 0
-        && Cost { mana: ManaCost::ZERO, life: 0, parts: counted, ..*cost }.is_at_most_tap();
+        && Cost { mana: ManaCost::ZERO, parts: counted, ..*cost }.without_life().is_at_most_tap();
     if !again {
         return Some(1);
     }
-    let by_life = (cost.life > 0).then(|| life_activations(life(), cost.life));
+    let by_life = (cost.life() > 0).then(|| life_activations(life(), cost.life()));
     let by_counters = counters.map(|(kind, each)| cx.s().obj(id).counters(kind).max(0) as u32 / each);
     let unending = cost.mana.is_zero().then_some(crate::MAX_GAME_EVENTS as u32);
     by_life.into_iter().chain(by_counters).chain(unending).min()

@@ -20,7 +20,7 @@ fn actor_is_opponent(q: &dyn Query, a: &Asker) -> bool { a.controller != q.state
 static SHARED: CardDef = CardDef {
     name: "Shared activation probe", types: TypeSet::of(&[CardType::Artifact]),
     abilities: &[
-        ability(Cost { life: 2, ..Cost::NONE }, reward, "Pay 2 life: Gain 3 life. Any player may activate this ability.").any_player_may_activate().once_each_turn(),
+        ability(Cost::pay_life(2), reward, "Pay 2 life: Gain 3 life. Any player may activate this ability.").any_player_may_activate().once_each_turn(),
         ability(Cost::NONE, nothing, "{0}: Nothing."),
         ability(Cost::NONE, nothing, "{0}: Nothing. Only opponents may activate.").activated_by(opponent).condition(actor_is_opponent),
         ability(Cost::NONE, nothing, "{0}: Nothing. Only its owner may activate.").activated_by(owner),

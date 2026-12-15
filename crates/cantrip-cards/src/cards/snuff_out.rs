@@ -23,7 +23,7 @@ fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 
 pub static CARD: CardDef = CardDef {
     spell: spell(&[target(nonblack_creature)], effect),
-    ways: &[way(Cost { life: 4, ..Cost::NONE }, ZoneKind::Hand, "Pay 4 life")
+    ways: &[way(Cost::pay_life(4), ZoneKind::Hand, "Pay 4 life")
         .condition(control_a_swamp)],
     ..oracle::SNUFF_OUT
 };

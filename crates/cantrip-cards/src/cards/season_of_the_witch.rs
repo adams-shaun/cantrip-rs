@@ -4,7 +4,7 @@ use cantrip_oracle as oracle;
 
 /// "At the beginning of your upkeep, sacrifice this enchantment unless you pay 2 life." (CR 608.2c, 701.21a, 118.1, 119.4).
 fn sacrifice_unless_pay_2_life(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    effects::sacrifice_this_unless_pay(g, item, Cost { life: 2, ..Cost::NONE })
+    effects::sacrifice_this_unless_pay(g, item, Cost::pay_life(2))
 }
 
 /// "Destroy all untapped creatures that didn't attack this turn, except for creatures that couldn't attack." Untapped is read as

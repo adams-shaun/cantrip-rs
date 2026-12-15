@@ -29,7 +29,7 @@ static TAXED: CardDef = CardDef {
     has_cost: true,
     types: TypeSet::of(&[CardType::Planeswalker]),
     loyalty: Some(4),
-    additional_cost: Some(Cost { life: 2, ..Cost::NONE }),
+    additional_cost: Some(Cost::pay_life(2)),
     ..CardDef::BLANK
 };
 

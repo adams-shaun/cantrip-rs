@@ -54,7 +54,7 @@ const PAY: Question = Question::new("PayLife", "pay {cost}?", "", "Pay {cost}", 
 
 /// "You may pay 1 life and sacrifice a creature. If you do, you lose 5 life": a cost paid as the ability resolves (CR 118.12).
 fn pay_as_it_resolves(g: &mut dyn Rules, item: &StackItem) -> Result<(), Suspend> {
-    let cost = Cost { life: 1, ..Cost::sacrifice(1, creature) };
+    let cost = Cost::sacrifice(1, creature).plus_life(1);
     if g.may_pay(item.controller, item.object, item.object, cost, &PAY)? {
         g.lose_life(item.controller, 5);
     }

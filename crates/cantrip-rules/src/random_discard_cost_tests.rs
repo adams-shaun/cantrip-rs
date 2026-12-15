@@ -10,7 +10,7 @@ const YOU:PlayerId=PlayerId(0);
 static SOURCE:CardDef=CardDef {name:"Random discard cost probe",types:TypeSet::of(&[CardType::Artifact]),..CardDef::BLANK};
 static CARD:CardDef=CardDef {name:"Random discarded card probe",types:TypeSet::of(&[CardType::Creature]),power:Some(1),toughness:Some(1),..CardDef::BLANK};
 static SPECIAL:CardDef=CardDef {name:"Random special-action probe",abilities:&[ability(Cost::sequence(&[
-    Cost {life:2,..Cost::NONE},discard_cards_at_random(1)]),|_,_|Ok(()),"Pay 2 life, discard a card at random: Do nothing.").special_action()],..SOURCE};
+    Cost::pay_life(2),discard_cards_at_random(1)]),|_,_|Ok(()),"Pay 2 life, discard a card at random: Do nothing.").special_action()],..SOURCE};
 fn board(n:usize)->(RulesGame,ObjectId,Vec<ObjectId>) {
     let cards=Box::leak(Box::new(CardTable::new([&SOURCE,&CARD,&SPECIAL])));
     let mut g=RulesGame::new(cards,&crate::Setup {decks:vec![vec![],vec![]],..Default::default()});
@@ -22,7 +22,7 @@ fn board(n:usize)->(RulesGame,ObjectId,Vec<ObjectId>) {
 fn cx(g:&mut RulesGame)->Cx<'_>{Cx {g,frame:0,cursor:0,mana_source:None,entering:None,lineage:Vec::new(),damage:None,asked_at:None,doer:Some(YOU),producing:None,reached:None}}
 #[test]
 fn random_discard_is_after_life_and_gives_no_card_choice() {
-    let (mut g,source,hand)=board(3);let cost=Cost {life:2,..Cost::NONE}.and(discard_cards_at_random(1));
+    let (mut g,source,hand)=board(3);let cost=discard_cards_at_random(1).plus_life(2);
     assert!(can_pay_other(&cx(&mut g),source,YOU,&cost));
     pay_resolution_cost(&mut cx(&mut g),YOU,source,&[],&cost,ManaCost::ZERO,0,0,Paying::OTHER,crate::cast::announce::SymbolLifePaid::NONE).unwrap();
     assert_eq!(g.state.player(YOU).life,18);assert_eq!(g.state.zone(Zone::hand(YOU)).len(),2);
@@ -35,7 +35,7 @@ fn random_discard_is_after_life_and_gives_no_card_choice() {
 #[test]
 fn a_random_discard_printed_first_waits_for_the_life_printed_after_it() {
     let (mut g, source, _) = board(3);
-    const COST: Cost = Cost::sequence(&[discard_cards_at_random(1), Cost { life: 2, ..Cost::NONE }]);
+    const COST: Cost = Cost::sequence(&[discard_cards_at_random(1), Cost::pay_life(2)]);
     let cost = COST;
     pay_resolution_cost(&mut cx(&mut g), YOU, source, &[], &cost, ManaCost::ZERO, 0, 0, Paying::OTHER, crate::cast::announce::SymbolLifePaid::NONE).unwrap();
     assert_eq!(g.state.player(YOU).life, 18);

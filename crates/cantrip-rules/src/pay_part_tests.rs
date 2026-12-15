@@ -389,7 +389,7 @@ fn a_card_that_waits_to_be_moved_is_gone_for_the_parts_after() {
 fn a_part_that_taps_is_paid_first() {
     let mut b = board(&BLANK, &[&ONE], &[], &[]);
     b.answers(vec![Answer::Cards(vec![b.creatures[0]])]);
-    b.pay(&Cost { life: 2, ..Cost::NONE }.and(part(&CREW, 1))).expect("paid");
+    b.pay(&Cost::pay_life(2).and(part(&CREW, 1))).expect("paid");
     assert!(b.at(|e| matches!(e, Event::Tapped { .. })) < b.at(|e| matches!(e, Event::LifeChange { .. })));
 }
 

@@ -393,7 +393,7 @@ pub(crate) fn acquired_nth(cx: &Cx, source: ObjectId, index: usize) -> Acquired 
 /// characteristics out again (`layers::instance`), and this is asked of every ability on the table.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn cost_asker(cx: &Cx, player: PlayerId, source: ObjectId, chars: &Chars, index: usize, ability: AbilityRef, by: Option<Linked>, def: &ActivatedDef, whole: &Cost) -> Asker {
-    let asks = !whole.parts.is_at_most_source_tap() || def.cost_choice.iter().any(|way| !way.cost.parts.is_at_most_source_tap());
+    let asks = !whole.parts.asks_nothing() || def.cost_choice.iter().any(|way| !way.cost.parts.asks_nothing());
     let acquisition = if asks { instance_nth(cx, source, chars, index) } else { AbilityAcquisition::OWN };
     Asker::ability(source, player, AbilityInstance { ability, acquisition }, by)
 }
@@ -601,7 +601,7 @@ fn activate_worded(
         let cap = x_target_cap(cx, &Asker { instance: None, source, controller: player, by, spell: false }, def);
         let cap = sized.map_or(cap, |(_, most)| cap.min(most)).min(most_x(mana, u32::from(mana.x)));
         // "Pay X life" (CR 107.3a, 119.4, 118.3): X is announced up to the life there is to pay beside the cost's other life.
-        let cap = if whole.pay_x_life { cap.min((payable_life_for(cx, player, paid) - i32::try_from(whole.life).unwrap_or(i32::MAX)).max(0) as u32) } else { cap };
+        let cap = if whole.pays_x_life() { cap.min((payable_life_for(cx, player, paid) - i32::try_from(whole.life()).unwrap_or(i32::MAX)).max(0) as u32) } else { cap };
         // "Spend only black mana on X" (CR 107.3, 601.2h by way of 602.2b): X's generic mana only that mana may pay.
         mana = mana.with_x_mana(x_mana(def.x_mana, || item.words));
         // What the total comes to at each X (`x_total`), with the targets still to be chosen and the cost changes they may
@@ -723,16 +723,16 @@ fn activate_worded(
     // What may take a permanent first: its cost and the way chosen with it, each read on its own (their total keeps no
     // permanents, `add_extra_totals`), and the additional costs static abilities apply.
     let takes = || takes_a_permanent(&base) || chosen_cost.as_ref().is_some_and(takes_a_permanent) || imposed_takes(cx, &changers, cx, player, Costed::Ability(source, ability, by));
-    if added_life > 0 && !life_payable_fed(cx, player, life + added_life + whole.life, paid, takes, || mana_feed(cx, player)) {
+    if added_life > 0 && !life_payable_fed(cx, player, life + added_life + whole.life(), paid, takes, || mana_feed(cx, player)) {
         return Err(Stop::Cancel);
     }
     let life = life + added_life;
     // CR 118.8: the additional costs static abilities apply to it are part of the total, determined and locked in with it
     // (CR 601.2f, 602.2b), and paid with the rest of it.
     let imposed = cost_additions(cx, &changers, player, Costed::Ability(source, ability, by));
-    let x_life = if whole.pay_x_life { u32::from(item.x) } else { 0 };
+    let x_life = if whole.pays_x_life() { u32::from(item.x) } else { 0 };
     // The life its total asks besides its mana, paid once the mana abilities are done (CR 601.2g-h).
-    let owed_life = life + whole.life + x_life + imposed.iter().map(|(_, part)| part.life).sum::<u32>();
+    let owed_life = life + whole.life() + x_life + imposed.iter().map(|(_, part)| part.life()).sum::<u32>();
     // CR 601.2h by way of 602.2b: the symbols of the total a static ability lets the activator pay with life rather than mana
     // (K'rrik's), chosen before the mana abilities' window and paid with the mana.
     let symbol_life = announce_symbol_life(cx, player, source, &mut mana, Paying::Activating(paying, instance), paid, owed_life, true)?;
@@ -757,7 +757,7 @@ fn activate_worded(
     let scope = PaymentScope::Ability { serial, linked: cx.linked(&item), paid, asker: Asker::ability(source, player, instance, by), granter };
     let mut extra: Vec<_> = chosen_cost.into_iter().map(|part| (CostOrigin::CastingWay, part)).collect();
     extra.extend(imposed);
-    let bill = Bill { extra: &extra, life, x_life, x: item.x, ..Bill::of(player, source, scope, &base, mana, &helpers) };
+    let bill = Bill { extra: &extra, life, x: item.x, ..Bill::of(player, source, scope, &base, mana, &helpers) };
     let Paid { members: chosen, attacking, .. } = pay_scheduled_costs(cx, &bill, &mut later)?;
     // The activation is committed (CR 602.2b, 601.2h-i).
     commit(cx, &mut later)?;

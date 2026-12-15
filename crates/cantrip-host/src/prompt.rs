@@ -99,11 +99,11 @@ fn cost_text_of(cost: &Cost, name: &str) -> String {
     if cost.taps() {
         parts.push("{T}".to_string());
     }
-    if cost.energy > 0 {
-        parts.push(format!("Pay {}", "{E}".repeat(cost.energy as usize)));
+    if cost.energy() > 0 {
+        parts.push(format!("Pay {}", "{E}".repeat(cost.energy() as usize)));
     }
-    if cost.life > 0 {
-        parts.push(format!("Pay {} life", cost.life));
+    if cost.life() > 0 {
+        parts.push(format!("Pay {} life", cost.life()));
     }
     if cost.sacrifices_self() {
         parts.push(format!("Sacrifice {name}"));
@@ -155,7 +155,7 @@ fn cost_view(mana: &ManaCost, parts: &[Cost]) -> OptionCostView {
         v.discards += wire(cost.parts.discards());
         v.exile_from_graveyard += wire(cost.parts.exiled_from_graveyard());
         v.exile_from_hand += wire(cost.parts.exiled_from_hand());
-        v.energy += wire(cost.energy);
+        v.energy += wire(cost.energy());
         // A loyalty cost of −X removes X, at least none (CR 107.3).
         let removed = match (cost.removes_counters(), cost.loyalty()) {
             (Some((kind, n)), _) => Some((kind, n)),
@@ -332,7 +332,7 @@ fn option_message(advice: &Advice, handles: &mut HandleSpace, o: &ActionOption) 
                 // paid instead (Primal Prayers' {E}) is a cost, so no cast for nothing: the row's words say it.
                 let face = granted_face.unwrap_or(def);
                 m.without_paying_mana_cost =
-                    paid.energy == 0 && paid.mana == ManaCost::ZERO && (face.cost != ManaCost::ZERO || !face.has_cost);
+                    paid.energy() == 0 && paid.mana == ManaCost::ZERO && (face.cost != ManaCost::ZERO || !face.has_cost);
                 m.cost_text = total.to_string();
                 paid.mana
             } else if let Some((way, total)) = granted {
@@ -511,12 +511,12 @@ fn option_message(advice: &Advice, handles: &mut HandleSpace, o: &ActionOption) 
                     if !o.color_choices.is_empty() {
                         m.produces_of_any_one_color = wire(any);
                     }
-                    let mut cost = Cost { life, ..d.cost };
+                    let mut cost = d.cost.without_life().plus_life(life);
                     // A mana ability has no alternative cost (`activated_options` offers none for one).
                     if let Some((total, whole_life)) = costs.total {
                         cost.mana = total;
                         if cost.mana != d.cost.mana || whole_life > costs.own_life {
-                            let total = if cost.life > 0 { format!("{total} and {} life", cost.life) } else { total.to_string() };
+                            let total = if cost.life() > 0 { format!("{total} and {} life", cost.life()) } else { total.to_string() };
                             m.description = format!("{} (costs {total})", m.description);
                         }
                     }
@@ -751,6 +751,15 @@ fn purpose_view(purpose: Purpose, opening: bool) -> CardChoicePurposeView {
 fn costs_of(game: &Game, source: ObjectId) -> Vec<Cost> {
     let def = game.cards.get(game.state.obj(source).card);
     def.optional_cost.map(|o| o.cost).into_iter().chain(def.additional_cost).chain(def.additional_choice.iter().map(|c| c.cost)).collect()
+}
+
+/// Whether the X being announced for `source` is paid in life ("Pay X life", CR 107.3, 119.4): its spell's costs, or the
+/// ability being activated (CR 602.2b).
+fn x_paid_in_life(game: &Game, source: ObjectId) -> bool {
+    match game.activation_under_way() {
+        Some(a) if a.source == source => game.activated_ability(a.ability).is_some_and(|d| d.cost.pays_x_life()),
+        _ => costs_of(game, source).iter().any(|c| c.pays_x_life()),
+    }
 }
 
 /// "Behold" or "Blight" for an additional cost that is that keyword action, else nothing.
@@ -1282,6 +1291,9 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
             let spends_no_mana = game.chars(*source).has(Keyword::CantSpendManaToCast);
             // "You may sacrifice any number of ... This spell costs {1} less for each" (CR 601.2b): what the number announced is.
             let sacrifices = if *announcing { sacrifices_for_reduction(&advice, *source, request.player) } else { None };
+            // An X paid in life alone (Toxic Deluge, Fire Covenant); one paid in mana as well (Krumar Initiate) is announced as
+            // mana's, for the total the client works out at each X (KI-175).
+            let x_life = *announcing && total.x == 0 && x_paid_in_life(game, *source);
             PromptPayload::PayCostsPromptMessage(PayCostsPrompt {
                 player,
                 spell: source_handle(game, handles, *source),
@@ -1294,7 +1306,7 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
                 remaining_hybrid: remaining_hybrid(remaining),
                 options: options_messages(&advice, handles, options),
                 mana_abilities: *mana_abilities,
-                has_x: total.x > 0 || (*announcing && kicker.is_some()),
+                has_x: total.x > 0 || (*announcing && kicker.is_some()) || x_life,
                 x: wire(*x),
                 // The kicker's cost: its mana, and in words what it is beside mana (Squad--Exile four cards, CR 702.157a), which
                 // the client reads for its mana symbols alone.
@@ -1312,6 +1324,10 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
                     i32::from(game.state.obj(*source).counters(CounterKind::Loyalty).max(0))
                 } else if let Some((_, could)) = sacrifices {
                     could.min(i32::MAX as usize) as i32
+                } else if x_life {
+                    // An X paid in life alone: as much as leaves the player alive (CR 119.4, 704.5a), and no more than may be
+                    // announced - none where they may pay no life (CR 119.8: Yasharn, Platinum Emperion).
+                    game.state.player(request.player).life.saturating_sub(1).max(0).min(wire(*most))
                 } else if let Some(paid) = x_cost.as_deref().filter(|_| *announcing && governs.is_empty()) {
                     // An X paid in mana: the most the mana at hand could pay for, with the total the cast or activation
                     // would lock in at each X - the cost changes applied (CR 601.2f) - and split between X and the rest as
@@ -1327,6 +1343,7 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
                 most_announced: wire(*most),
                 least_announced: wire(*least),
                 x_removes_loyalty: *loyalty,
+                x_paid_in_life: x_life,
                 x_governs: (*governs).into(),
                 spends_no_mana,
                 attackers: handles_of(handles, attackers),
@@ -2560,7 +2577,7 @@ mod tests {
         }
         static SOURCE: CardDef = CardDef {
             name: "Life row source", types: TypeSet::of(&[CardType::Artifact]),
-            abilities: &[ability(Cost { life: 2, ..Cost::mana(mana("{1}")) }, nothing, "{1}, Pay 2 life: Nothing happens to target creature.")
+            abilities: &[ability(Cost::mana(mana("{1}")).plus_life(2), nothing, "{1}, Pay 2 life: Nothing happens to target creature.")
                 .targets(&[target(a_creature)])],
             ..CardDef::BLANK
         };
@@ -2788,6 +2805,32 @@ mod tests {
         assert_eq!((p.most_x, p.total.as_str()), (None, "{2}"));
         assert!(!serde_json::to_string(&p).unwrap().contains("MostX"));
     }
+    /// An X paid in life (Toxic Deluge's "As an additional cost to cast this spell, pay X life", CR 107.3, 119.4) is announced
+    /// saying so, with as much as leaves the player alive as the most the dock advises (KI-175); an X paid in mana is not.
+    #[test]
+    fn an_x_paid_in_life_is_announced_as_life() {
+        let (game, hand) = game_with(&["Toxic Deluge", "Forest"]);
+        let announcing = |source: ObjectId| Request { id: 1, player: PlayerId(0), may_cancel: true, words: None,
+            kind: RequestKind::PayCosts { source, total: mana("{2}{B}"), remaining: mana("{2}{B}"), options: Vec::new(), mana_abilities: false,
+                announcing: true, x: 3, most: 20, least: 0, loyalty: false, attackers: Vec::new(), blockers: None, life: 0, governs: "",
+                assist: AssistStep::None, x_cost: None } };
+        let deluge = hand.iter().copied().find(|&id| game.chars(id).name == "Toxic Deluge").expect("the Deluge in hand");
+        let (payload, _) = prompt(&game, &announcing(deluge), &mut HandleSpace::new()).unwrap();
+        let PromptPayload::PayCostsPromptMessage(p) = payload else { panic!("an announcement") };
+        assert!(p.x_paid_in_life && p.has_x);
+        assert_eq!(p.most_affordable, game.state.player(PlayerId(0)).life - 1);
+        // Where no life may be paid the engine announces X up to 0 (CR 119.8: Yasharn), and the advice is none either.
+        let mut banned = announcing(deluge);
+        if let RequestKind::PayCosts { most, .. } = &mut banned.kind { *most = 0; }
+        let (payload, _) = prompt(&game, &banned, &mut HandleSpace::new()).unwrap();
+        let PromptPayload::PayCostsPromptMessage(p) = payload else { panic!("an announcement") };
+        assert_eq!((p.x_paid_in_life, p.most_affordable), (true, 0));
+        let forest = hand.iter().copied().find(|&id| game.chars(id).name == "Forest").expect("a Forest in hand");
+        let (payload, _) = prompt(&game, &announcing(forest), &mut HandleSpace::new()).unwrap();
+        let PromptPayload::PayCostsPromptMessage(p) = payload else { panic!("an announcement") };
+        assert!(!p.x_paid_in_life);
+    }
+
     /// A part of a cost says what it is in its own words: where its objects are chosen, with the total they must come to, and in the
     /// question whether to pay it as something resolves, where an X that is its number is said to be.
     #[test]

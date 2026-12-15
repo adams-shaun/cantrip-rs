@@ -176,7 +176,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
         for (n, action) in granted_special_actions(cx.s(), player).take(SPECIAL_ACTION_LIMIT).enumerate() {
             if action.timing == SpecialActionTiming::ManaAbility
                 && let Some(def) = activated(cx, action.ability)
-                && can_pay_life(cx, player, def.cost.life)
+                && can_pay_life(cx, player, def.cost.life())
             {
                 options.push(ActionOption::on(ActionKind::ActivateAbility, action.source, PLAYER_SPECIAL_ACTION + n as u8));
             }
@@ -451,7 +451,7 @@ fn activate_mana_worded(
     // Its cost and the way chosen with it, each read on its own (`add_extra_totals` keeps no permanents), and the additional
     // costs static abilities apply.
     let takes = || takes_a_permanent(&def.cost) || chosen_cost.as_ref().is_some_and(takes_a_permanent) || imposed_takes(cx, &changers, cx, player, costed);
-    if !life_payable_fed(cx, player, life + whole.life, paid, takes, || if mana.is_zero() { ManaFeed::NONE } else { mana_feed(cx, player) }) {
+    if !life_payable_fed(cx, player, life + whole.life(), paid, takes, || if mana.is_zero() { ManaFeed::NONE } else { mana_feed(cx, player) }) {
         return Err(Stop::Cancel);
     }
     // CR 118.8, 605.3a: the additional costs static abilities apply to it, part of the total (CR 601.2f, 602.2b).
@@ -466,7 +466,7 @@ fn activate_mana_worded(
     let scope = PaymentScope::ManaAbility { linked: Linked { object: source, text: cx.g.cards.linked_card(ability.card), acquired }, asker: Asker::ability(source, player, instance, by), granter, colors };
     // The life its total asks besides its mana, paid once the mana abilities that pay its mana are done (CR 601.2g-h).
     // Its own cost's, the way chosen's and the additional costs' (`imposed` holds both).
-    let life_owed = life + def.cost.life + imposed.iter().map(|(_, part)| part.life).sum::<u32>();
+    let life_owed = life + def.cost.life() + imposed.iter().map(|(_, part)| part.life()).sum::<u32>();
     // CR 601.2h by way of 602.2b, 605.3a: the symbols of its total a static ability lets the activator pay with life rather
     // than mana (K'rrik's), chosen before the window of the mana abilities that pay its mana, and paid with that mana.
     let symbol_life = announce_symbol_life(cx, player, source, &mut mana, Paying::Activating(paying, instance), paid, life_owed, true)?;

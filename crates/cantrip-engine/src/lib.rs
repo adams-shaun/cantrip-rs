@@ -644,7 +644,7 @@ mod tests {
             for ability in def.abilities.iter().chain(def.delayed.iter()) {
                 if let AbilityDef::Activated(a) = ability {
                     for way in a.cost_choice {
-                        assert!(way.cost.mana.x == 0 && !way.cost.pay_x_life && !matches!(way.cost.variable, Some(VariableCost::Measured(_))), "{}: a way of paying an ability's cost carries an X", def.name);
+                        assert!(way.cost.mana.x == 0 && !way.cost.pays_x_life() && !matches!(way.cost.variable, Some(VariableCost::Measured(_))), "{}: a way of paying an ability's cost carries an X", def.name);
                     }
                 }
             }
@@ -662,19 +662,24 @@ mod tests {
     /// the targets that are chosen after it, up to the loyalty counters there are (CR 107.3a, 601.2b-c by way of 602.2b, 606.4,
     /// 606.6, 118.3) - `activate.rs` announces it where the cost's `loyalty()` is `LOYALTY_MINUS_X` - and the part is paid
     /// at the X announced (`PayParts::at_x` with the ability's X), which its effect reads on resolution. Never late.
+    ///
+    /// "Pay X life" (`pay_x_life`, `pay::drawn::LIFE` with X as its number) is the other: a spell's additional cost (Toxic
+    /// Deluge) or an ability's (Krumar Initiate), whose X is announced with the spell's or the ability's, up to the life there
+    /// is (CR 107.3a, 119.4, 601.2b), and paid at it.
     #[test]
     fn a_measured_cost_is_only_an_activation_cost_and_a_part_of_x_only_a_resolution_payment() {
         let measured = |c: &Cost| matches!(c.variable, Some(VariableCost::Measured(_)));
+        let x_life = |p: cantrip_api::pay::PayPart| p.rule.does.draws == Some(cantrip_api::pay::Draws::Life);
         for def in &cards().cards {
             for cost in def.additional_cost.iter().chain(def.optional_cost.iter().map(|o| &o.cost)) {
                 assert!(!measured(cost), "{}: a spell's additional or optional cost is a measured cost", def.name);
-                assert!(!cost.parts.has_x(), "{}: a spell's cost has a part of X", def.name);
+                assert!(cost.parts.iter().all(|p| !p.x || x_life(p)), "{}: a spell's cost has a part of X that is no X life", def.name);
             }
             for ability in def.abilities.iter().chain(def.delayed.iter()) {
                 if let AbilityDef::Activated(a) = ability {
-                    // A "−X" loyalty cost is the only one, and the one the activation announces X for.
+                    // A "−X" loyalty cost, the one the activation announces X for, and "Pay X life".
                     let announced = a.cost.loyalty() == Some(LOYALTY_MINUS_X);
-                    assert!(a.cost.parts.iter().all(|p| !p.x || p.rule.does.loyalty && announced), "{}: an activated ability's cost has a part of X that is no loyalty cost", def.name);
+                    assert!(a.cost.parts.iter().all(|p| !p.x || p.rule.does.loyalty && announced || x_life(p)), "{}: an activated ability's cost has a part of X that is no loyalty cost or X life", def.name);
                 }
             }
         }
