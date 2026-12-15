@@ -4,12 +4,11 @@
 use cantrip_api::*;
 use cantrip_state::{XCost, XCosted};
 
-use crate::{Cx, ops, static_rules};
+use crate::{Cx, static_rules};
 use crate::mana::unsure;
 use crate::activate::{activated, activation_available};
-use crate::advice::advice_game;
 use crate::cast::announce::least_x;
-use crate::cast::as_cast::{AsFace, cast_face_id, face_of, spell_chars};
+use crate::cast::as_cast::{AsFace, face_of, spell_chars};
 use crate::cast::cost::{
     at_least, change_any, Deltas, deltas_as, deltas_watched, lasting_changes, least_cost, least_cost_parts, modal_cost,
     NO_SHARE, Share, x_total,
@@ -22,14 +21,13 @@ use crate::pay::mana::{
     ability_payment, activation_any, any_type_part, as_paid_on, convoked, mana_cost_share_judged, spell_payment,
 };
 use crate::pay::offer::{
-    activating, activation_takes, can_pay_other, imposed_takes, life_payable_fed, mana_feed, spell_takes, variable_most,
+    activating, activation_takes, can_pay_other, imposed_takes, life_payable_fed, mana_feed, spell_takes,
 };
-use crate::pay::parts::{blight_x_most, emerge_reduction, payable_life_for, reducer_candidates, reduction_of};
+use crate::pay::parts::{emerge_reduction, reducer_candidates, reduction_of};
 use crate::pay::window::ManaWindow;
-use crate::permissions::{judging_cast, MOST_MANA_VALUE_TRIED};
+use crate::permissions::MOST_MANA_VALUE_TRIED;
 use crate::targets::{
-    candidates, divided_slots, divided_x_bound, eligible_modes, mode_specs, offer_spell, target_candidates,
-    targets_with_cast, within_together,
+    candidates, divided_slots, eligible_modes, mode_specs, offer_spell, within_together,
 };
 
 /// How many steps - target announcements, choices toward one, and announcements made before the targets - the search for a
@@ -65,13 +63,12 @@ pub(super) struct Announcing<'a> {
     pub(super) q: &'a dyn Query,
     pub(super) spell: ObjectId,
     pub(super) obj: Obj,
-    /// The X its targets are judged with (`Query::announced_x`): none where they may be any that some X allows.
-    pub(super) x: Option<u32>,
 }
 
 impl Query for Announcing<'_> {
+    /// None: its targets may be any that some X allows.
     fn announced_x(&self) -> Option<u32> {
-        self.x
+        None
     }
 
     fn words(&self, id: ObjectId) -> Words {
@@ -603,30 +600,6 @@ fn named_by_changes(cx: &Cx, a: &Available, costed: ObjectId) -> Vec<ObjectId> {
     named
 }
 
-/// Whether a slot's number of targets, or a part of the rule of its targets together ("with total mana value X or less",
-/// "mana value X or less"), is counted by X or the kicker (CR 601.2b-c), unkicked or kicked.
-fn reads_count(spec: &TargetSpec) -> bool {
-    [*spec, spec.when_paid(1)].iter().any(|s| s.min == TargetSpec::COUNTED || s.max == TargetSpec::COUNTED || s.together_counted())
-}
-
-/// The most X (or times kicked) that could make a difference to the targets of slots counted by it (`reads_count`): the
-/// candidates there are, or their mana values together for a slot whose rule of its targets together reads it - a mana
-/// value of the targets' (each at most X, or all of them together), which no X past their total changes; past that more
-/// only costs more. A part reading X as anything but a mana value (a total power) must widen this bound.
-fn count_bound<'a>(cx: &Cx, asker: &Asker, specs: impl Iterator<Item = &'a TargetSpec>) -> u32 {
-    let mut bound = 0u32;
-    for spec in specs.filter(|s| reads_count(s)) {
-        let candidates = target_candidates(cx, asker, &spec.when_paid(1));
-        let n = if spec.together_counted() {
-            candidates.iter().map(|&t| if let Target::Object(id) = t { cx.mana_value(id) } else { 0 }).sum::<u32>()
-        } else {
-            cantrip_state::count_u32(candidates.len())
-        };
-        bound = bound.max(n);
-    }
-    bound
-}
-
 /// The choices of modes `modal` could be cast or activated with, between `range`'s numbers (CR 700.2), as masks: of the
 /// modes that could be chosen now (`eligible_modes`), each once, or for a modal that repeats up to its most each
 /// (CR 700.2d).
@@ -659,253 +632,11 @@ fn mode_masks(cx: &Cx, asker: &Asker, modal: &ModalDef, range: (u8, u8)) -> Vec<
     out
 }
 
-/// The cards in `player`'s hand that could be spliced onto the Arcane spell `card` (CR 702.47a) and bring targets: one without
-/// adds to the cost and changes nothing a cost change reads.
-fn splice_cards(cx: &Cx, player: PlayerId, card: ObjectId) -> Vec<ObjectId> {
-    if !cx.chars(card).has_subtype(Subtype::Arcane) {
-        return Vec::new();
-    }
-    let targeted = |c: ObjectId| {
-        let def = cx.card(cx.s().obj(c).card);
-        c != card && def.splice.is_some() && def.spell.is_some_and(|s| !s.targets.is_empty())
-    };
-    cx.s().zone(Zone::hand(player)).iter().copied().filter(|&c| targeted(c)).collect()
-}
-
-/// `f` for each order of the `cards` that could be spliced (CR 702.47b: each once, in the order chosen), none first, walked
-/// one at a time so the search's budget bounds it: stops at the first answer that is not no.
-fn each_splice_order(cards: &[ObjectId], now: &mut Vec<ObjectId>, f: &mut dyn FnMut(&[ObjectId]) -> Found) -> Found {
-    let found = f(now);
-    if found != Found::No {
-        return found;
-    }
-    for &c in cards {
-        if !now.contains(&c) {
-            now.push(c);
-            let found = each_splice_order(cards, now, f);
-            now.pop();
-            if found != Found::No {
-                return found;
-            }
-        }
-    }
-    Found::No
-}
-
-/// Whether casting `def` of `asker.source` could be paid for at some legal announcement (CR 601.2b-c, 601.2f): its modes, X,
-/// kicker, optional cost, gift and splices, then the targets they bring, its total cost determined from all of them -
-/// This Town Ain't Big Enough ("costs {3} less to cast if it targets a permanent you control", up to two targets) is
-/// cast for {1}{U} aimed at a permanent of its caster's, and Fireball ("costs {1} more to cast for each target beyond the
-/// first", any number of targets) for its {R} with one target or none. `prefix` is the target announced with the cast, where
-/// it is (`targets_with_cast`): the kicker, optional cost and splices are judged with it, and X at its least, which is all
-/// its target needs. `x_symbols` is the {X} of the cost being paid; `raised`, the larger X that limited mana or a cost change
-/// asks for (`raised_x`), each judged too. `owed` is whether the optional cost is owed (`looks_payable`), so that it is announced as
-/// paid. Past `ANNOUNCEMENT_BUDGET` it answers yes.
-#[allow(clippy::too_many_arguments)]
-fn some_cast(
-    cx: &Cx,
-    a: &Available,
-    asker: &Asker,
-    def: &'static CardDef,
-    x_symbols: u8,
-    raised: &[u32],
-    owed: bool,
-    prefix: Option<&[Target]>,
-    budget: &mut u32,
-    covered: &dyn Fn(&[Target], &Earlier) -> bool,
-) -> bool {
-    let (player, card) = (asker.controller, asker.source);
-    let face = face_of(cx, card, def);
-    let splices = splice_cards(cx, player, card);
-    let named = named_by_changes(cx, a, card);
-    let own = cx.cards().spell_targets_of(def);
-    let open = prefix.is_none();
-    // Promised to each opponent in the game, or not (CR 702.174a-b).
-    let mut gifts: Vec<Option<PlayerId>> = vec![None];
-    if open && def.gift.is_some() {
-        gifts.extend(cx.s().opponents(player).filter(|&p| !cx.s().player(p).lost).map(Some));
-    }
-    // The optional cost, paid or not - or paid, where it is the cost of the permission that lets the cast be made (`owed`).
-    let paid: &[bool] = match (def.optional_cost, owed) {
-        (None, _) => &[false],
-        (Some(_), true) => &[true],
-        (Some(_), false) => &[false, true],
-    };
-    let mode_specs_all = def.modal.iter().flat_map(|m| m.modes.iter().flat_map(|mode| mode.targets.iter()));
-    let splice_specs = splices.iter().flat_map(|&c| cx.card(cx.s().obj(c).card).spell.map_or(&[][..], |s| s.targets).iter());
-    let mut bound = count_bound(cx, asker, own.iter().chain(mode_specs_all).chain(splice_specs));
-    // A total divided that X sets (CR 601.2d): as many targets as there are candidates need a total that large.
-    bound = bound.max(divided_x_bound(cx, asker, def.divide, own));
-    let kicks = match def.kicker {
-        Some(k) if k.multi || k.cost.x > 0 => 0..=bound.max(1),
-        Some(_) => 0..=1,
-        _ => 0..=0,
-    };
-    // A kicker takes the X announced (CR 601.2b, `cast`); otherwise X from its least, up to what changes the targets. X is
-    // announced for the {X} of the cost, or for an additional cost that pays X life or sacrifices X permanents (CR 601.2b,
-    // 107.3), up to the life or permanents there are.
-    let least = least_x(def.x_cant_be_zero);
-    let variable = def.additional_cost.and_then(|c| c.variable);
-    let x_life = def.additional_cost.is_some_and(|c| c.pay_x_life);
-    let x_sacrifices = matches!(variable, Some(VariableCost::SacrificeX(_) | VariableCost::SacrificeWithPowerX(_) | VariableCost::BlightX));
-    let cap = if x_life {
-        payable_life_for(cx, player, Some(CostFor::Spell)).max(0) as u32
-    } else if matches!(variable, Some(VariableCost::BlightX)) {
-        blight_x_most(cx, player)
-    } else if let Some(v @ VariableCost::SacrificeX(_)) = variable {
-        variable_most(cx, card, player, v, Some(CostFor::Spell), None)
-    } else {
-        u32::MAX
-    };
-    let most = bound.max(least).min(cap).max(least);
-    let (x_least, x_most) = if def.kicker.is_some() || (x_symbols == 0 && !x_life && !x_sacrifices && !crate::x_rules::defines(def.x_rule)) {
-        (0, 0)
-    } else if open { (least, most) } else { (least, least) };
-    let raised_most = if raised.is_empty() { 0 } else { cap.min(crate::x_rules::upper(cx, asker, def.x_rule, prefix.unwrap_or(&[]))) };
-    let raised = || raised.iter().copied().filter(|&x| x > x_most && x <= raised_most);
-    for &paid in paid {
-        // CR 601.2b, 118.3: the optional cost's other parts (a sacrifice) can be paid only if there is something to pay them with.
-        if paid && def.optional_cost.is_some_and(|o| !can_pay_other(cx, card, player, &o.cost)) {
-            continue;
-        }
-        for kicks in kicks.clone() {
-            for x in crate::x_rules::values(cx, asker, def.x_rule, prefix.unwrap_or(&[]), x_least, x_most).chain(raised()) {
-                // A kicker with {X} announces X and is kicked when it is not 0 (CR 702.33a, 107.3).
-                let (x, kicked) = match def.kicker {
-                    Some(k) if k.cost.x > 0 => (kicks, u32::from(kicks > 0)),
-                    _ => (x, kicks),
-                };
-                let counted = if x > 0 { x } else { kicked };
-                let mut obj = *cx.s().obj(card);
-                (obj.x, obj.kicked, obj.paid) = (x, kicked, u32::from(paid));
-                // A kicker that is not mana is kicked by paying it (CR 702.33a).
-                if paid && def.optional_cost.is_some_and(|o| o.kicker) {
-                    (obj.kicked, obj.paid) = (1, 0);
-                }
-                let masks: Vec<Option<u32>> = match def.modal {
-                    Some(modal) if open => {
-                        let range = match modal.when_paid {
-                            Some(range) if paid || kicked > 0 => range,
-                            _ => (modal.min, modal.max),
-                        };
-                        mode_masks(cx, asker, modal, range).into_iter().map(Some).collect()
-                    }
-                    _ => vec![None],
-                };
-                for &gift in &gifts {
-                    obj.gift = gift;
-                    let view = Announcing { q: cx, spell: card, obj: obj, x: None };
-                    let key = |targets: &[Target], watching: &Watching| {
-                        deltas_watched(cx, &a.changers, player, Costed::Spell(card), face, targets, Some(&obj), Some(watching))
-                    };
-                    for &mask in &masks {
-                        let mine: Vec<TargetSpec> = match (prefix, def.modal, def.divide) {
-                            (Some(_), _, _) => Vec::new(),
-                            (None, Some(modal), _) => mode_specs(modal, mask.unwrap_or(0)),
-                            (None, None, Some(divide)) => match divided_slots(own, divide.total_for(cx, asker, x)) {
-                                Some(slots) => slots,
-                                None => continue,
-                            },
-                            (None, None, None) => own.to_vec(),
-                        };
-                        let found = each_splice_order(&splices, &mut Vec::new(), &mut |order| {
-                            let mut segments = vec![mine.clone()];
-                            let mut splice = ManaCost::ZERO;
-                            for &c in order {
-                                let spliced = cx.card(cx.s().obj(c).card);
-                                segments.push(spliced.spell.map_or(Vec::new(), |s| s.targets.to_vec()));
-                                splice = splice.plus(&spliced.splice.unwrap_or(ManaCost::ZERO));
-                            }
-                            let earlier = Earlier { modes: mask, x, kicks, paid, splice, spell: Some(obj) };
-                            some_announcement(
-                                &view,
-                                cx,
-                                asker,
-                                prefix.unwrap_or(&[]),
-                                &segments,
-                                (counted, kicked.max(u32::from(paid)), gift.is_some()),
-                                budget,
-                                &named,
-                                &key,
-                                &mut |t| covered(t, &earlier),
-                            )
-                        });
-                        if found != Found::No || *budget == 0 {
-                            return true;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    false
-}
-
 /// Whether a cast may be begun (CR 601.2a-c): where its modes and targets could be announced (`offer_spell`), whatever its cost
 /// (the owner's decision of 2026-12-14). Overloaded, it has no targets and no modes to announce (CR 702.96b): offered though
 /// there is nothing the card could target.
 pub(crate) fn offer_begun(cx: &Cx, asker: &Asker, def: &'static CardDef, option: &mut ActionOption) -> bool {
     option.index == WAY_OVERLOAD || offer_spell(cx, asker, def, option)
-}
-
-/// Whether a cast `offer_begun` lets be begun could be paid on the board as it stands, for a cast that must be made
-/// (`could_pay_cast_here`). The total cost is determined once the targets are announced (CR 601.2c, 601.2f), after what is
-/// announced before them (CR 601.2b): where something could change the cost, a cast whose one target is announced with it is
-/// payable if it is for some candidate (`covered`), with the cards that could be spliced onto it and their targets; any other if
-/// some legal announcement is (`some_cast`). Otherwise it is judged once, with no target. `owed` is whether the optional cost of
-/// the card's own "you may cast this spell as though it had flash if you pay {2} more" is owed with this cast
-/// (`flash_cost_needed`): every announcement pays it, so the one judged with nothing announced does.
-///
-/// Each judgment is made at the least X, and at each larger one that brings the spell to a mana value some mana at hand
-/// asks for, or at which the cost changes come to something else (`raised_x`): X is announced before the total is determined
-/// (CR 601.2b, 601.2f), so what reduces the total, and what pays instead of mana, has that X to take from.
-#[allow(clippy::too_many_arguments)]
-fn looks_payable(
-    cx: &Cx,
-    a: &Available,
-    asker: &Asker,
-    def: &'static CardDef,
-    x_symbols: u8,
-    owed: bool,
-    option: &ActionOption,
-    covered: impl Fn(&[Target], &Earlier) -> bool,
-) -> bool {
-    let covered = |targets: &[Target], earlier: &Earlier| covered(targets, &Earlier { paid: earlier.paid || owed, ..earlier.clone() });
-    // CR 107.3a: the {X} of a waterbend cost an additional cost has is announced with the spell's own.
-    let x_symbols = x_symbols + def.additional_cost.map_or(0, |c| c.waterbend.x);
-    let changes = !a.changers.is_empty() || !def.own_cost_changes.is_empty() || lasting_changes(cx) || def.x_rule.is_some();
-    // The optional cost that is owed is paid by every announcement, so its parts that are not mana (a behold, CR 701.4a) must look
-    // payable for the cast to: `covered` judges the mana, with the cost paid, and so do the targets it asks of.
-    if owed && def.optional_cost.is_some_and(|o| !can_pay_other(cx, asker.source, asker.controller, &o.cost)) {
-        return false;
-    }
-    let raised = || raised_x(cx, a, asker.controller, asker.source, def, x_symbols);
-    // Overloaded, it is judged with no targets, with the X of the overload cost announced, which counts in the mana value its mana
-    // cost's {X} gives it (CR 118.9c, 202.3e).
-    if option.index == WAY_OVERLOAD {
-        let at = |x: u32| {
-            let mut spell = *cx.s().obj(asker.source);
-            spell.x = x;
-            covered(&[], &Earlier { x, spell: Some(spell), ..Earlier::NONE })
-        };
-        return at(least_x(def.x_cant_be_zero)) || raised().into_iter().any(at);
-    }
-    if !changes {
-        return covered(&[], &Earlier::NONE) || raised().into_iter().any(|x| covered(&[], &Earlier { x, ..Earlier::NONE }));
-    }
-    let raised = raised();
-    // A kicker, an optional cost or a splice announced after the target announced with the cast (CR 601.2b-c) may change
-    // what a change reads ("if this spell was kicked") or bring targets of its own.
-    // So may an X that can't be 0 (CR 107.3a): nothing announced is judged with X 0.
-    let announces = def.kicker.is_some() || def.optional_cost.is_some() || def.x_cant_be_zero || !splice_cards(cx, asker.controller, asker.source).is_empty() || def.x_rule.is_some() || !raised.is_empty();
-    let mut budget = ANNOUNCEMENT_BUDGET;
-    if targets_with_cast(cx.cards(), def) {
-        let mut judge =
-            |prefix: &[Target]| covered(prefix, &Earlier::NONE) || announces && some_cast(cx, a, asker, def, x_symbols, &raised, owed, Some(prefix), &mut budget, &covered);
-        option.targets_optional && judge(&[]) || option.target_candidates.iter().any(|&t| judge(&[t]))
-    } else {
-        some_cast(cx, a, asker, def, x_symbols, &raised, owed, None, &mut budget, &covered)
-    }
 }
 
 /// Whether the life the cost changes add to casting `card` as `def` with these targets (CR 118.8, 601.2f: "cost an
@@ -950,13 +681,11 @@ pub(crate) fn x_available(cx: &Cx, player: PlayerId, source: ObjectId, paid: &XC
 /// could announce a reduction's hybrid symbols), the life they add payable (CR 118.8, 119.4), the reduction announced
 /// before X, and the least the total may come to. Past `ANNOUNCEMENT_BUDGET` it answers no: never more X than can be paid.
 pub(crate) fn defined_x_payable(cx: &Cx, player: PlayerId, source: ObjectId, paid: &XCost, n: u32) -> bool {
-    x_payable(cx, &x_available(cx, player, source, paid, n), player, source, paid, n, false)
+    x_payable(cx, &x_available(cx, player, source, paid, n), player, source, paid, n)
 }
 
-/// `defined_x_payable` by `a`, what there is to pay with. `required`: for a cast that must be made if able (`required_x`), the
-/// answer is no only where none of it could be: past `ANNOUNCEMENT_BUDGET` it is yes, and there have to be legal targets though
-/// no cost follows them - but for a spell with gift, promised after X (CR 702.174m), which its targets may turn on.
-pub(crate) fn x_payable(cx: &Cx, a: &Available, player: PlayerId, source: ObjectId, paid: &XCost, n: u32, required: bool) -> bool {
+/// `defined_x_payable` by `a`, what there is to pay with.
+pub(crate) fn x_payable(cx: &Cx, a: &Available, player: PlayerId, source: ObjectId, paid: &XCost, n: u32) -> bool {
     let (costed, by, spell, ability) = match paid.costed {
         XCosted::Spell => (Costed::Spell(source), None, true, None),
         XCosted::Ability(AbilityInstance { ability, .. }, by) => (Costed::Ability(source, ability, by), by, false, activated(cx, ability)),
@@ -974,8 +703,7 @@ pub(crate) fn x_payable(cx: &Cx, a: &Available, player: PlayerId, source: Object
         }
     }
     let earlier = spell.then_some(&announced);
-    let aimed = required && card.is_some_and(|d| d.gift.is_none());
-    let view = Announcing { q: cx, spell: source, obj: announced, x: aimed.then_some(n) };
+    let view = Announcing { q: cx, spell: source, obj: announced };
     let pays_for = match costed {
         Costed::Spell(_) => Some(CostFor::Spell),
         _ => ability.and_then(activating),
@@ -1075,7 +803,7 @@ pub(crate) fn x_payable(cx: &Cx, a: &Available, player: PlayerId, source: Object
             _ => pre,
         };
         // Targets the action announced, or none to choose: the total is judged once.
-        if !paid.targets_later || !aimed && !changes && of_targets.is_none() && !card.is_some_and(|d| crate::x_rules::defines(d.x_rule)) {
+        if !paid.targets_later || !changes && of_targets.is_none() && !card.is_some_and(|d| crate::x_rules::defines(d.x_rule)) {
             if covered(cost, &paid.targets) {
                 return true;
             }
@@ -1096,7 +824,7 @@ pub(crate) fn x_payable(cx: &Cx, a: &Available, player: PlayerId, source: Object
             (None, None) => own.to_vec(),
         };
         let found = some_announcement(&view, cx, &asker, &[], &[specs], (counted, announced.kicked.max(u32::from(announced.paid > 0)), false), &mut budget, &named, &key, &mut |t| covered(cost, t));
-        if found == Found::Yes || required && found == Found::Spent {
+        if found == Found::Yes {
             return true;
         }
     }
@@ -1316,12 +1044,6 @@ impl JudgedCast<'_> {
         let kind = spell_kind(cx, a, self.player, self.card, self.def, self.x_cost, self.x);
         a.covers_here(cost, &kind, &|cost| as_paid_on(any, self.share.0, &self.share.1, cost), takes)
     }
-}
-
-/// Whether the additional costs a card has (CR 118.8) could be paid, whatever way it is cast.
-pub(super) fn extra_payable(cx: &Cx, id: ObjectId, player: PlayerId, def: &CardDef) -> bool {
-    def.additional_cost.is_none_or(|extra| can_pay_other(cx, id, player, &extra))
-        && (def.additional_choice.is_empty() || def.additional_choice.iter().any(|c| can_pay_other(cx, id, player, &c.cost)))
 }
 
 /// Whether a way of casting `card` is worth offering (advice, CR 601.2g): the least its mana can come to, with emerge's
@@ -1639,75 +1361,4 @@ fn assist_could_pay(cx: &Cx, a: &Available, helper: PlayerId, card: ObjectId, de
     let kind = spell_kind(cx, a, helper, card, def, x_cost, x);
     let hidden = count_u32(cx.s().zone(Zone::hand(helper)).len());
     of.rev().find(|&n| a.covers_for(&ManaCost { generic: n.saturating_sub(hidden), ..ManaCost::ZERO }, &kind)).unwrap_or(0)
-}
-
-/// Whether `player` could pay `mana`, what casting `face` of `card`, its way `way`, as an effect resolves pays as its mana
-/// cost, with what the terms add (advice, CR 601.2f-h, as a cast is offered): the least it could come to, with the cost changes, paid from the
-/// pool and what the mana abilities `player` may activate add.
-///
-/// It judges what the priority offers once judged (`looks_payable`): the card's own additional costs that are not mana
-/// (`extra_payable`: Bone Splinters' creature to sacrifice), the targets it could be announced with and what they make the
-/// cost (a cost change that reads them: Terror of the Peaks' 3 life, `added_life_payable`), and the least total the choices
-/// before the targets could make it. Where it can't tell, it says the cast could be paid; the search a required cast is made
-/// by (`required`) ends whatever it says. `mana_cost`: whether `mana` is the face's mana cost, whose share a rule of the
-/// caster's for paying one spell's mana cost reaches as the cast keeps it apart (`mana_cost_share_judged`, CR 601.2f, 609.4b):
-/// the same share the priority offers judge (`Offer::offer`). `taking`: the cost cast for takes a permanent beside the card's
-/// own costs (`spell_takes`). `by`: the way a permanent gives it that the cost is (`CostFrom::Way`), which the spell has (CR
-/// 400.7g, `judging_cast`).
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn could_pay_cast(
-    cx: &Cx,
-    card: ObjectId,
-    player: PlayerId,
-    face: &'static CardDef,
-    way: u8,
-    by: Option<Grant>,
-    mana: ManaCost,
-    mana_cost: bool,
-    terms: CastTerms,
-    taking: bool,
-) -> bool {
-    if could_pay_cast_here(cx, card, player, face, way, by, mana, mana_cost, terms, taking) {
-        return true;
-    }
-    // Announcing it puts it on the stack before anything is paid (CR 601.2a, 601.2g): a hand of one card fewer lets a mana ability
-    // be activated, or a cost be reduced, that isn't now (Carnage Interpreter's power, read by Fanatic of Rhonas's and Ghalta's).
-    let mut copy = advice_game(cx.g);
-    if crate::required::under_way(cx.g) {
-        crate::required::begin(&mut copy, cx.frame);
-    }
-    let mut there = Cx { g: &mut copy, entering: None, lineage: Vec::new(), damage: None, producing: None, reached: None, ..*cx };
-    let judged = cast_face_id(cx, card, way);
-    ops::as_cast(&mut there, card, judged, by, player, |cx| could_pay_cast_here(cx, card, player, face, way, by, mana, mana_cost, terms, taking))
-}
-
-/// `could_pay_cast` of the card where it is.
-#[allow(clippy::too_many_arguments)]
-fn could_pay_cast_here(
-    cx: &Cx,
-    card: ObjectId,
-    player: PlayerId,
-    face: &'static CardDef,
-    way: u8,
-    by: Option<Grant>,
-    mana: ManaCost,
-    mana_cost: bool,
-    terms: CastTerms,
-    taking: bool,
-) -> bool {
-    if !extra_payable(cx, card, player, face) {
-        return false;
-    }
-    let mut base = mana;
-    base.generic += terms.more;
-    let a = available(cx, player);
-    let any = AnyMana::of(terms.any_type, terms.any_color);
-    let share = if mana_cost { mana_cost_share_judged(cx, player, card, face, &face.cost) } else { NO_SHARE };
-    let asker = Asker { instance: None, source: card, controller: player, by: None, spell: true };
-    let mut option = ActionOption::on(ActionKind::CastSpell, card, way);
-    let covered = |targets: &[Target], earlier: &Earlier| {
-        least_cost(cx, &a, player, card, face, base, share, targets, earlier, &|| taking, &mut |least| covers_total(cx, &a, player, card, face, least, 0, any, share, terms.instead_x && terms.instead.is_some(), earlier.x, &|| taking))
-            && added_life_payable(cx, &a, player, card, face, targets, earlier, &|| taking)
-    };
-    judging_cast(cx, card, by, player, || offer_begun(cx, &asker, face, &mut option) && looks_payable(cx, &a, &asker, face, base.x, false, &option, covered))
 }

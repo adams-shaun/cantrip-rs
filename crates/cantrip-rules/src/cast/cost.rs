@@ -713,7 +713,7 @@ fn deltas_each(
     let patched;
     let announced_q: &dyn Query = match (announced, costed) {
         (Some(obj), Costed::Spell(spell)) => {
-            patched = Announcing { q: as_face, spell, obj: *obj, x: None };
+            patched = Announcing { q: as_face, spell, obj: *obj };
             &patched
         }
         _ => as_face,

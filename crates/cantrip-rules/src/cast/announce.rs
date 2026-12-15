@@ -12,7 +12,7 @@ use crate::cast::cost::{
     first_announcement, kicker_total, met_hybrids, modal_cost, order_losses, reach_with_colored, reduced,
     reduced_in_order, reduction_choices, reduction_effects, reduction_reach, room_for, split_reduction, x_total,
 };
-use crate::cast::payable::{deltas_by_x, pay_with, pay_with_grantors, x_available, x_payable};
+use crate::cast::payable::{deltas_by_x, pay_with, pay_with_grantors};
 use crate::layers;
 use crate::mana::available::{Available, available, available_in_public, can_afford_as};
 use crate::pay::mana::{Helpers, Paying, payment_for, spend_any_now, spending_for, stands_for};
@@ -1039,10 +1039,6 @@ pub(crate) fn announce_x(cx: &mut Cx, player: PlayerId, spell: ObjectId, base: M
     if least > most {
         return Err(Stop::Cancel);
     }
-    let (least, most) = match paid {
-        Some(paid) if matches!(paid.costed, XCosted::Spell) && crate::required::searching(cx.g, cx.frame) => required_x(cx, player, spell, paid, least, most)?,
-        _ => (least, most),
-    };
     // The X the reduction pays for: the most X whose generic mana it takes off whole.
     let paid_for = match paid {
         Some(c) if c.kicker.is_none() && c.per > 0 => c.reduced / c.per,
@@ -1089,32 +1085,13 @@ pub(crate) fn announce_x(cx: &mut Cx, player: PlayerId, spell: ObjectId, base: M
     }
 }
 
-/// `least` to `most` narrowed to the first and the last X that a cast which must be made if able could be made with: one at which
-/// the spell has no legal targets (CR 601.2c), or a total nothing could pay (CR 601.2h), can't complete it, and is not asked for.
-/// With none left the cast can't be made, whatever its caster would choose (CR 608.2g). Each X up to the bound (`x_bound`) is judged,
-/// as a target's mana value may be X, and is taken as one it could be made with where the judgment can't tell. Where X has no bound
-/// the range is left as it is.
-#[cold]
-#[inline(never)]
-fn required_x(cx: &Cx, player: PlayerId, spell: ObjectId, paid: &XCost, least: u32, most: u32) -> R<(u32, u32)> {
-    let Some(bound) = x_bound(cx, player, spell, paid.base, paid.per, &paid.targets, paid.reduced + paid.less) else {
-        return Ok((least, most));
-    };
-    let most = most.min(bound);
-    let a = x_available(cx, player, spell, paid, least);
-    let able = |&n: &u32| x_payable(cx, &a, player, spell, paid, n, true);
-    let first = (least..=most).find(able).ok_or(Stop::Cancel)?;
-    let last = (first..=most).rev().find(able).unwrap_or(first);
-    Ok((first, last))
-}
-
 /// More than any X paid in mana (`{X}`, a kicker's {X}, a kicker paid any number of times) of casting `spell` for `base` could
 /// be announced as and paid (CR 107.3a, 601.2b, 601.2f-h), `per` the generic mana each X adds: everything that could pay its
 /// generic mana together - the mana its caster could make (`Available::most`), and every other player's where it has assist, which
 /// alone lets another pay some (CR 702.132a), a {1} for each permanent that could be tapped and each graveyard card that could be exiled in its place (convoke,
 /// improvise, waterbend, delve), the power of every creature (harmonize), and what the cost changes could take off it - so no
 /// X a payment could complete is above it. None where some mana ability's yield can't be told (`Available::unknown`): then X is
-/// not bounded. For a cast that must be made, what can't be told is counted at the most it could be (`Untold::AtMost`).
+/// not bounded.
 #[cold]
 #[inline(never)]
 pub(crate) fn x_bound(cx: &Cx, player: PlayerId, spell: ObjectId, base: ManaCost, per: u32, targets: &[Target], reduced: u32) -> Option<u32> {

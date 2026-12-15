@@ -11,7 +11,7 @@ use crate::Cx;
 use crate::activate::{activated, activations_left};
 use crate::cast::cost::{cost_additions_as, mana_activation_cost};
 use crate::layers;
-use crate::mana::available::{Alternative, Available, Untold};
+use crate::mana::available::{Alternative, Available};
 use crate::pay::offer::{activation_takes_a_permanent, imposed_any, imposed_takes, takes_a_permanent};
 use crate::pay::parts::parts_of;
 
@@ -194,19 +194,13 @@ fn graveyards_read(cx: &Cx) -> bool {
         || s.seats().flat_map(|p| s.zone(Zone::exile(p))).any(|&id| s.obj(id).exiled.is_some_and(|link| link.until_leaves) && (s.obj(id).face_down || reads(id)))
 }
 
-/// Whether something may ask of the cards that go to a graveyard as mana is paid: `graveyards_read`, and for a cast that must be
-/// made always, as they may go elsewhere and be asked of there (Rest in Peace, with Cosmogoyf's power for a condition).
-fn cards_read(cx: &Cx, work_out: Untold) -> bool {
-    work_out == Untold::AtMost || graveyards_read(cx)
-}
-
 /// Whether taking one of the permanents the mana abilities could take (`takes`) may let more mana be made: where it may, what is
 /// counted of the board as it stands is not all there could be.
-pub(crate) fn may_free(cx: &Cx, player: PlayerId, viewer: PlayerId, skip: Option<ObjectId>, takes: &Taking, work_out: Untold) -> bool {
+pub(crate) fn may_free(cx: &Cx, player: PlayerId, viewer: PlayerId, skip: Option<ObjectId>, takes: &Taking) -> bool {
     let whose = [player];
-    let frees = frees(cx, &whose, viewer, takes.unmet, work_out);
+    let frees = frees(cx, &whose, viewer, takes.unmet);
     let frees = |id: ObjectId| skip != Some(id) && frees(id);
-    if takes.discards && may_lend_cards(cx, player, viewer, skip, takes.unmet, work_out) {
+    if takes.discards && may_lend_cards(cx, player, viewer, skip, takes.unmet) {
         return true;
     }
     if takes.outlet {
@@ -218,17 +212,17 @@ pub(crate) fn may_free(cx: &Cx, player: PlayerId, viewer: PlayerId, skip: Option
 }
 
 /// `may_lend` of the cards in the player's hand, for an ability that discards them.
-fn may_lend_cards(cx: &Cx, player: PlayerId, viewer: PlayerId, skip: Option<ObjectId>, unmet: bool, work_out: Untold) -> bool {
-    let read = cards_read(cx, work_out);
+fn may_lend_cards(cx: &Cx, player: PlayerId, viewer: PlayerId, skip: Option<ObjectId>, unmet: bool) -> bool {
+    let read = graveyards_read(cx);
     cx.s().zone(Zone::hand(player)).iter().any(|&id| skip != Some(id) && may_lend(cx, viewer, id, unmet, || read))
 }
 
 /// Whether a permanent's leaving may let one of `players` make more mana, as `viewer` may be told (`holds_back`, `may_lend`).
-fn frees<'a>(cx: &'a Cx, players: &'a [PlayerId], viewer: PlayerId, unmet: bool, work_out: Untold) -> impl Fn(ObjectId) -> bool + use<'a> {
+fn frees<'a>(cx: &'a Cx, players: &'a [PlayerId], viewer: PlayerId, unmet: bool) -> impl Fn(ObjectId) -> bool + use<'a> {
     let lasting = lasted_for(cx);
     let read = std::cell::OnceCell::new();
     move |id| {
-        may_lend(cx, viewer, id, unmet, || *read.get_or_init(|| cards_read(cx, work_out))) || players.iter().any(|&p| holds_back(cx, p, id, &lasting, unmet, false))
+        may_lend(cx, viewer, id, unmet, || *read.get_or_init(|| graveyards_read(cx))) || players.iter().any(|&p| holds_back(cx, p, id, &lasting, unmet, false))
     }
 }
 
@@ -256,11 +250,6 @@ fn may_take_some(cx: &Cx, player: PlayerId) -> bool {
     imposed_any(cx) || cx.permanents_of(player).into_iter().any(|id| cx.chars(id).abilities().any(takes))
 }
 
-/// How what a player has is counted: at the most it could be while a cast that must be made is.
-fn work_out_by_now(cx: &Cx) -> Untold {
-    if crate::required::under_way(cx.g) { Untold::AtMost } else { Untold::Anything }
-}
-
 /// What the mana abilities of a player could change that a cost paid after them could hang on.
 #[derive(Clone, Copy, Default)]
 struct Could {
@@ -280,7 +269,7 @@ struct Could {
 }
 
 impl Could {
-    fn of(cx: &Cx, player: PlayerId, work_out: Untold) -> Could {
+    fn of(cx: &Cx, player: PlayerId) -> Could {
         let cards = cx.cards();
         let mut reads = StaticReads::default();
         for &id in cx.s().battlefield() {
@@ -318,7 +307,7 @@ impl Could {
         could.untold |= reads.cards && cx.s().zone(Zone::hand(player)).iter().any(|&id| cards.hand_mana[cx.s().obj(id).card.0 as usize]);
         could.takes = takes;
         could.take = takes && (reads.board || gives);
-        could.free = takes && may_free(cx, player, player, None, &Taking { outlet: true, unmet: some_unmet(cx, player), ..Default::default() }, work_out);
+        could.free = takes && may_free(cx, player, player, None, &Taking { outlet: true, unmet: some_unmet(cx, player), ..Default::default() });
         could
     }
 
@@ -368,20 +357,19 @@ fn gives_others(cx: &Cx, id: ObjectId) -> bool {
 /// what the cost takes is chosen after them): a permanent whose leaving gives something back, or one that is read, tapped,
 /// changed, life, or cards (`Could`). Where they could, a judgment of the cost on the board as it stands is not the last word.
 pub(crate) fn may_change_by_then(cx: &Cx, player: PlayerId) -> bool {
-    Could::of(cx, player, work_out_by_now(cx)).any()
+    Could::of(cx, player).any()
 }
 
 /// Whether a mana ability `player` could activate while paying a cost may take a permanent whose leaving gives something back
 /// (`may_free`), which lets more be fed to the cost than the board as it stands shows (`ManaFeed`).
 pub(crate) fn may_free_while_paying(cx: &Cx, player: PlayerId) -> bool {
-    may_free(cx, player, player, None, &Taking { outlet: true, unmet: some_unmet(cx, player), ..Default::default() }, Untold::Anything)
+    may_free(cx, player, player, None, &Taking { outlet: true, unmet: some_unmet(cx, player), ..Default::default() })
 }
 
 /// Whether some untapped mana ability of `player`'s does something besides adding mana as it is activated - an effect of its
 /// own, or life paid - so that what the others read may be otherwise once it was (CR 601.2g: Llanowar Wastes's damage, with The
-/// Last Ride's power for Fanatic of Rhonas's condition). For a cast that must be made, a no has to be certain (CR 608.2g): where
-/// this holds, a condition of a mana ability is counted as though it were met, and mana by a power that could change is not
-/// worked out.
+/// Last Ride's power for Fanatic of Rhonas's condition). Where this holds, what the board as it stands has to pay with is not the
+/// most there could be (`cast::announce::x_bound` for a required cast).
 pub(crate) fn mana_abilities_act(cx: &Cx, player: PlayerId) -> bool {
     cx.permanents_of(player).into_iter().any(|id| {
         let tapped = cx.s().obj(id).tapped;

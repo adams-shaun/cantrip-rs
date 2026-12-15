@@ -727,8 +727,8 @@ fn most_affordable_x_in(cx: &Cx, player: PlayerId, source: ObjectId, paid: &XCos
     };
     let once = (!bends).then(|| x_available(cx, player, source, paid, least));
     let pays = |n: u32| match &once {
-        Some(a) => x_payable(cx, a, player, source, paid, n, false),
-        None => x_payable(cx, &x_available(cx, player, source, paid, n), player, source, paid, n, false),
+        Some(a) => x_payable(cx, a, player, source, paid, n),
+        None => x_payable(cx, &x_available(cx, player, source, paid, n), player, source, paid, n),
     };
     if least > most {
         return None;

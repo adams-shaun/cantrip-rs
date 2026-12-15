@@ -743,6 +743,31 @@ impl Game {
             effect_scope: None, choices_announced: false, casting: None, asking_anew: None, one_event: OneEvent::NONE,
         }
     }
+
+    /// A copy made by `hypothetical`, its state rolled back to where it was made, readied for another run from there: the
+    /// bookkeeping of a call as `hypothetical` begins it, what the call it was made in was reading (`own_text`,
+    /// `effect_words`) as it was then, and the state triggers standing as `check` (`speculate::Trial`).
+    pub(crate) fn hypothetical_again(&mut self, own_text: bool, effect_words: Option<(ObjectId, Words, u32)>, check: StateCheck) {
+        self.tree = tree::Tree::new();
+        self.at = tree::NodeId::ROOT;
+        self.check = check;
+        self.spells_as_cast = Default::default();
+        self.own_text.set(own_text);
+        self.producible_path = Default::default();
+        self.hypothetical_chance = None;
+        self.effect_words.set(effect_words);
+        self.afterward = None;
+        self.mana_activation_x = None;
+        self.mana_rider = 0;
+        self.mana_interval = None;
+        self.activation = None;
+        self.takeback = Default::default();
+        self.effect_scope = None;
+        self.choices_announced = false;
+        self.casting = None;
+        self.asking_anew = None;
+        self.one_event = OneEvent::NONE;
+    }
 }
 
 /// What dealing a game needs.
@@ -4738,6 +4763,10 @@ impl cantrip_api::Game for Cx<'_> {
 
     fn cast_during_resolution_as(&mut self, card: ObjectId, terms: CastTerms) -> Result<bool, Suspend> {
         cast::cast_during_resolution(self, card, terms).map_err(|_| Suspend)
+    }
+
+    fn cast_trial(&self, card: ObjectId, terms: CastTerms) -> Box<dyn cantrip_api::CastTrial> {
+        Box::new(speculate::cast_trial(self, card, terms))
     }
 
     fn create_copy_in_exile(&mut self, of: ObjectId, player: PlayerId) -> Option<ObjectId> {

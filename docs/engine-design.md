@@ -2007,33 +2007,26 @@ What the controlled player is made to play: "the player plays that card if able"
 the effect resolves (`Game::land_ways_during_resolution_by` and `play_land_during_resolution_by`: only in that player's
 own turn, with a land play left, CR 305.2-3; the land back face of a modal double-faced card too, CR 712.9) or a cast
 that is required, `CastTerms::if_able` (Omen Machine and Wild Evocation print "casts it ... if able" as well). The player
-must cast it if some sequence of choices completes the cast, and casts nothing if none does. A required cast is offered only
-the ways and costs the advice the priority offers are judged by calls payable (`cost_choices`, `could_pay_cast` over
-`offer_costed`: the mana with the cost changes, the targets and what they make the cost - Terror of the Peaks' 3 life - the
-card's own additional costs, `extra_payable`, and, for its mana cost alone, the share a rule of the caster's for paying one
-spell's mana cost reaches, `mana_cost_share_judged`: North Star's) - an alternative cost where only that one could be paid, as Word of
-Command's pitch-spell ruling has it - and its caster may not give it up (`takeback::require`, read by `may_take_back`).
-That advice only keeps it short; what makes it exact and finite is its search (`required`): each attempt is a path through
-the tree of its answers, an attempt that can't be completed is reversed (CR 734.1) and marks its path dead, the remake
-(CR 734.2) is offered no dead answer (`required::narrow`; `Game::answer` refuses one the question could not leave out), and a
-question with no answer left that the game accepts and that is not dead is never asked: it is a dead end that marks the path
-to it (`required::alive`, which tries the answers lazily, for every kind of question a cast asks, and stops at the first
-live one), so no seat is ever left with only answers that will be refused. A land whose own restriction keeps its mana
-from paying for the card (Mishra's Workshop for a spell that is no artifact) is not offered either. The tree is finite - an X has as many answers
-as the rules let it be announced: paid in life up to the life there is, paid in mana up to all that could pay for it
-(`x_bound`) - so the search ends: with the cast, or with every first choice dead, when the card can't be
-cast. It is also short. While the cast is made, what its caster has to pay with is counted at the most it could be
-(`Untold::AtMost`: a yield not stated is worked out, and a cost paid with life or mana counts as no mana), so what it doesn't
-cover can't be paid. Paying changes what is there to pay with, and no board after a mana ability's activation is made: where
-one that can still be activated does something besides adding mana (Llanowar Wastes's damage turns The Last Ride 4/4 for
-Fanatic of Rhonas; `unsure::mana_abilities_act`), the other mana abilities' conditions are counted as met and a yield read from
-a power that could change is left to the attempt, which keeps the count an upper bound and X bounded. What a permanent's leaving
-could give back (`unsure::may_free`) is not counted here, as the X of such a cast would then have no bound; and
-whether the card can be cast at all is judged with it on the stack too, its hand one card fewer (`could_pay_cast`). X is asked for only from the first to the last it could be cast with, each judged with its targets
-(`required_x`: Repeal's X is a target's mana value), and a payment that no mana abilities could complete is reversed at once and
-not after every order of tapping the lands (`mana_activation_window`). Where X has no bound even so (a yield hidden or left to
-chance, which no implemented card has; KI-189) the search has no practical end. A failure that asked nothing ends it at once. `Game::cast_ways_during_resolution_as` gives the ways such a cast may be
-made by.
+must cast it if some sequence of choices completes the cast, and casts nothing if none does. Whether some sequence does is
+Word of Command's own question, asked in its card file alone and nowhere in the core's procedures (docs/rules-exceptions.md,
+RX-13): a search, before the play is chosen, of every answer to every question the cast asks - its modes, X, targets, costs,
+and each mana ability activated while it is paid for, in every order, so that Phyrexian Tower sacrificing Collector Ouphe frees
+Seat of the Synod's {U} - each tried on a hidden copy of the game (`Game::cast_trial`, `speculate::Trial`: the copy is made once
+and played back to its start for each try, a frame resolving the card's stack item making the cast with the answers given), until
+one completes the cast. Within its fixed cap of work it is exact; past it the card is not able to be played. The ways it offers
+are those it finds able (an alternative cost where only that one could be paid, as Word of Command's pitch-spell ruling has it),
+and the cast it makes is required: its caster may not give it up (`takeback::require`, read by `may_take_back`) and may make
+any choice that is legal. What makes that cast end is its search (`required`): each attempt is a path through the tree of its
+answers, an attempt that can't be completed is reversed (CR 734.1) and marks its path dead, the remake (CR 734.2) is offered no
+dead answer (`required::narrow`; `Game::answer` refuses one the question could not leave out), and a question with no answer
+left that the game accepts and that is not dead is never asked: it is a dead end that marks the path to it (`required::alive`,
+which tries the answers lazily, for every kind of question a cast asks, and stops at the first live one), so no seat is ever
+left with only answers that will be refused. A land whose own restriction keeps its mana from paying for the card (Mishra's
+Workshop for a spell that is no artifact) is not offered either. The tree is finite - an X has as many answers as the rules let
+it be announced: paid in life up to the life there is, paid in mana up to all that could pay for it (`x_bound`, where the board
+as it stands tells it: not where a mana ability does something besides adding mana, `unsure::mana_abilities_act`) - and a path
+that completes the cast exists, so the search ends with the cast. `Game::cast_ways_during_resolution_as` gives the ways such a
+cast may be made by, whatever their costs.
 
 "While doing so, the player can activate mana abilities only if they're from lands that player controls and only if mana
 they produce is spent to activate other mana abilities of lands the player controls and/or to play that card" (CR 724.7)
@@ -2326,8 +2319,8 @@ Whether a cost can be paid is tried by the player, never decided by the engine b
 be begun - its timing, its zone, the permission that lets it be played, the bans on it, its targets (CR 601.2c) and its own
 conditions - whatever its mana, life, sacrifices, discards, taps, counters or X. One that can't be paid is tried and given
 up, and the game is taken back (CR 734.1, below). A mana ability's own cost is still judged (CR 605.3a: a tapped land's
-is not offered), as is a cast that must be made if able (CR 608.2g, `required.rs`) and a cost a resolving effect lets a
-player pay (CR 118.3): there a rule asks whether it can be paid.
+is not offered), as is a cast that must be made if able (CR 608.2g: Word of Command's own search, RX-13) and a cost a
+resolving effect lets a player pay (CR 118.3): there a rule asks whether it can be paid.
 
 An option carries no guess of whether it can be paid: the offer computes none. The guess is a function of its own, off the
 offer path, for whoever wants it (`advice::looks_payable`): naive, each part of the cost judged once against the board as it
@@ -3649,8 +3642,8 @@ Where a mana ability that can be activated takes a permanent that may hold mana 
 (`lasted_for`), by what kind of static ability it has (`CardTable::holds_mana_back`, `changes_moves`, or what it changes of the
 mana abilities' costs), by its card where a graveyard is read (`may_lend`) - or does something besides adding mana that others
 read (`Could`: a color, counters, life, cards moved; `CardTable::statics_read`, `mana_changes`), what is counted of the board is
-not all there could be (`Available::unknown`), which a cast that must be made if able reads (CR 608.2g); the payment shows what
-there is. A mana ability whose own effect takes its source (Gemstone Mine's "If there are no mining counters on this land,
+not all there could be (`Available::unknown`), which the X a required cast is asked for reads (`x_bound`, CR 608.2g); the
+payment shows what there is. A mana ability whose own effect takes its source (Gemstone Mine's "If there are no mining counters on this land,
 sacrifice it") is one that takes, where it would now; and what the payment puts into a graveyard (`mana_feed`) is opaque where a
 permanent's leaving may give more. What pays a cost besides the mana itself - spending mana as though it were other mana (Agatha's
 Soul Cauldron, CR 609.4b), life for a symbol (K'rrik), convoke a permanent gives - is asked of the board as it stands, as is mana

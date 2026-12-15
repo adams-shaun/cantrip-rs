@@ -75,6 +75,31 @@ pub enum Speculation<R> {
     NotOnStack,
 }
 
+/// Where a cast tried on a hidden copy of the game came to (`CastTrial::try_answers`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Tried {
+    /// The cast was made: the spell is on the stack, its costs paid (CR 601.2i).
+    Cast,
+    /// The cast was reversed or given up (CR 734.1): these answers don't make it.
+    Failed,
+    /// The cast asks `request` next. `answers` are the answers to it the game accepts, in order - a set of cards or targets
+    /// once, in no order - the first that fit in the budget the trial was given, every one where `all`. `position` is the
+    /// game as it waits for the answer, told apart by everything but the answers given to reach it and the order of the
+    /// mana in pools (CR 106.4): two tries that come to the same position after the same answers to what the cast asked before
+    /// its payment began go on alike, whatever mana abilities each activated in what order.
+    Asks { request: Request, answers: Vec<Answer>, all: bool, position: u64 },
+    /// The cast met chance, or a question whose answers aren't listed: what it comes to can't be told by trying answers.
+    Unjudged,
+}
+
+/// A cast an effect makes as it resolves (CR 608.2g), tried on a hidden copy of the game as it is now
+/// (`Game::cast_trial`), as many times as asked: each try begins at the same position and is given its answers in order,
+/// the questions the cast asks answered by them (CR 601.2). Nothing of it reaches the game.
+pub trait CastTrial {
+    /// Makes the cast once more with `answers` (`Tried`), listing no more than `budget` answers to a question it asks next.
+    fn try_answers(&mut self, answers: &[Answer], budget: usize) -> Tried;
+}
+
 /// Visits each way the spell or ability `item` would come out if it resolved now (`Query::speculate_resolution`, CR 608.2):
 /// `visit` sees each outcome and breaks off with a value once that value is decided. What a card says it "would" do is
 /// every outcome doing it (break with `false` on the first that does not; `Undecided` then means it would); what it
@@ -179,11 +204,10 @@ pub struct CastTerms {
     /// `cast_ways_during_resolution_by` with the same player.
     pub caster: Option<PlayerId>,
     /// "[The player] casts it if able" (CR 608.2g): the cast is required, not offered. Its caster can't give it up; one that
-    /// can't be completed for a choice they made is reversed (CR 734.1) and made again, as the effect still says (CR 734.2);
-    /// and it is cast for a cost they could pay - an alternative cost where only that one could be (Word of Command's
-    /// ruling: "if there is a non-mana way to cast a spell, ... you may require that way to be used"). Only a card that can't
-    /// be cast at all is not. Omen Machine's and Wild Evocation's "the player casts it without paying its mana cost if able",
-    /// Word of Command's "the player plays that card if able".
+    /// can't be completed for a choice they made is reversed (CR 734.1) and made again, as the effect still says (CR 734.2),
+    /// never by a path of choices that failed before, until it is made. Whether it can be made at all is the effect's to judge
+    /// before it casts: Word of Command's own search (docs/rules-exceptions.md, RX-13). Word of Command's "the player plays
+    /// that card if able".
     pub if_able: bool,
     /// "While doing so, the player can activate mana abilities only if they're from lands that player controls and only if
     /// mana they produce is spent to activate other mana abilities of lands the player controls and/or to play that card"
@@ -2657,6 +2681,10 @@ pub trait Game: Query {
     /// The same, with terms (CR 608.2g): mana of any type may pay for it, an instant or sorcery is exiled instead of
     /// going to a graveyard.
     fn cast_during_resolution_as(&mut self, card: ObjectId, terms: CastTerms) -> Result<bool, Suspend>;
+    /// The cast `cast_during_resolution_as` would make of `card` by `terms` now, to be tried on a hidden copy of the game with
+    /// answers of the caller's choosing (`CastTrial`): its caster may give it up there, whatever the terms (`CastTerms::if_able`).
+    /// Word of Command's search of whether its card can be played asks it (docs/rules-exceptions.md, RX-13).
+    fn cast_trial(&self, card: ObjectId, terms: CastTerms) -> Box<dyn CastTrial>;
     /// Creates a copy of an object in exile, owned and controlled by `player` (CR 707.12, 702.192a: "create a copy of this
     /// object in exile"), and returns it. `of` may have left the zone it was in, a spell that has resolved: the copy is of it
     /// as it last existed (CR 608.2h). The copy is a copy of a card, which ceases to exist as a state-based action unless it
@@ -2672,10 +2700,8 @@ pub trait Game: Query {
     fn cast_ways_during_resolution_by(&mut self, card: ObjectId, player: PlayerId) -> Vec<CastWay>;
     /// The ways `card` could be cast by `terms` now (CR 608.2g): `cast_ways_during_resolution_by` for the caster they name, its
     /// morph or disguise casting it face down and its bestow cost beside them where its own costs are paid (CR 118.9a, 601.3e),
-    /// as is the card itself where only its overload cost could cast it, with nothing to target (CR 702.96b), and for
-    /// a cast the effect requires (`CastTerms::if_able`) only the ways some cost of which the caster could pay (CR 601.2f-h),
-    /// with the mana of their lands alone where the terms say so (`CastTerms::land_mana_only`). Each is one the cast may be
-    /// made by (`CastTerms::way`). A cast whose terms pay a cost with {X} may be begun where some X it could announce lifts
+    /// as is the card itself where only its overload cost could cast it, with nothing to target (CR 702.96b), whatever their
+    /// costs: one that can't be paid is tried and taken back (CR 734.1). Each is one the cast may be made by (`CastTerms::way`). A cast whose terms pay a cost with {X} may be begun where some X it could announce lifts
     /// a ban on casting it (CR 601.3a); the X announced is judged again once its proposal is complete (CR 601.6).
     fn cast_ways_during_resolution_as(&mut self, card: ObjectId, terms: CastTerms) -> Vec<CastWay>;
     /// The characteristics `card` cast by `player` its way `way` (`CastWay::way`) would have as the spell on the stack (CR

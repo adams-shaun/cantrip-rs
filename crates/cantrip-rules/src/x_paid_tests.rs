@@ -5,7 +5,7 @@
 //! where it could not be paid.
 
 use crate::advice::{most_affordable_x, Advice};
-use crate::{Cx, Game, Setup};
+use crate::{Game, Setup};
 use cantrip_api::*;
 use cantrip_state::{Frame, FrameKind};
 
@@ -435,20 +435,6 @@ fn three_life_for_a_creature(q: &dyn Query, _: ObjectId, _: PlayerId, _: Costed,
 }
 
 static PEAKS: CardDef = CardDef { name: "X Paid Test Peaks", cost_changes: &[three_life_for_a_creature], ..BEAR };
-
-/// CR 106.6, 107.3c, 202.3e: a cast an effect asks for if able (Word of Command's) is judged at the X its text defines too.
-#[test]
-fn a_cast_required_if_able_is_judged_at_its_defined_x() {
-    for (x, payable) in [(3, true), (2, false)] {
-        let mut g = game();
-        let card = defined(&mut g, &SPOILS, Zone::hand(YOU), x);
-        add(&mut g, YOU, Mana::R, 4, FOUR_OR_MORE);
-        let terms = CastTerms { if_able: true, ..CastTerms::default() };
-        let cx = Cx { g: &mut g, frame: usize::MAX, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
-        let judged = crate::cast::payable::could_pay_cast(&cx, card, YOU, &SPOILS, 0, None, SPOILS.cost, true, terms, false);
-        assert_eq!(judged, payable, "mana value {}", x + 1);
-    }
-}
 
 /// "Spells with mana value 4 or greater cost {2} less to cast": The Scarlet Witch's kind.
 static WITCH: CardDef = CardDef { name: "X Paid Test Witch", types: TypeSet::of(&[CardType::Artifact]), cost_changes: &[two_less_from_four], ..CardDef::BLANK };

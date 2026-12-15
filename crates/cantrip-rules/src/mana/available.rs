@@ -883,20 +883,6 @@ fn uncombined(pools: &[[u32; 6]], k: u32, types: u8) -> Option<[u32; 6]> {
     (pools.len() == colors().count() && colors().all(|m| pools.contains(&with(m)))).then_some(base)
 }
 
-/// The most a cost reduction takes off the cost of the mana ability `costed` (CR 601.2f), whatever the size of the cost: what "{X},
-/// {T}, Sacrifice this artifact: Add X mana in any combination of colors" (Wizard's Rockets) makes more than is paid for it.
-#[cold]
-#[inline(never)]
-fn most_off(cx: &Cx, changers: &[ObjectId], player: PlayerId, costed: Costed) -> u32 {
-    const MUCH: u32 = 1 << 20;
-    let mut off = 0;
-    change_any(cx, changers, player, costed, ManaCost { generic: MUCH, ..ManaCost::ZERO }, None, &[], None, &mut |total, least| {
-        off = off.max(MUCH.saturating_sub(at_least(total, least).mana_value()));
-        false
-    });
-    off
-}
-
 /// The alternatives of a mana ability whose yields were worked out (`worked_out_yields`): one for each pool it could make,
 /// as `alternative` otherwise is, each once.
 #[cold]
@@ -923,12 +909,6 @@ pub(crate) enum Untold {
     Anything,
     /// What it makes is worked out (`worked_out_yields`); with a cost not told it may pay anything.
     WorkedOut,
-    /// For a cast its player has to make if able (`required`): what it makes is worked out, and where its cost is not told (a
-    /// symbol its player may pay with life or with mana) it is counted as costing no mana. Paying changes the board, so where a
-    /// mana ability does something besides adding mana (`unsure::mana_abilities_act`), the others' conditions are counted as met
-    /// and mana by a power that could change is not worked out. What a permanent's leaving could give back is not counted
-    /// (`unsure::may_free`): no board after a mana ability's activation is made.
-    AtMost,
 }
 
 /// What `player` has to pay with, `skip` kept untapped: a permanent whose own {T} is in the cost being paid cannot also be
@@ -1070,7 +1050,6 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
     // While a card is played with the mana of lands alone (Word of Command, CR 724.7), none of these, and only the player's lands
     // make mana for it (`lands_only` below).
     let lands_only = static_rules::land_mana_only(cx, player);
-    let work_out = if lands_only || crate::required::under_way(cx.g) { Untold::AtMost } else { work_out };
     if !lands_only {
         let mut from_actions = [0; 6];
         for action in granted_special_actions(cx.s(), player).take(SPECIAL_ACTION_LIMIT) {
@@ -1130,11 +1109,6 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
     // What the mana abilities counted take off the battlefield, for what its leaving may let be made (`unsure::may_free`): some of them another
     // permanent, or only themselves; and whether one could not be activated for want of what a permanent's leaving may bring.
     let mut takes = unsure::Taking::default();
-    // For a cast that must be made, where a mana ability does something besides adding mana as it is activated, what the others
-    // read may be otherwise by then: their conditions are counted as met, and mana by a power that could change is not worked
-    // out (`unsure::mana_abilities_act`), so what is counted is never less than there could be. No board after an activation
-    // is made.
-    let acting = work_out == Untold::AtMost && unsure::mana_abilities_act(cx, player);
     // Whether one of them takes cards of the hand; and whether one that could be activated or not takes any, or cards of a graveyard.
     let (mut hand_taken, mut card_takers) = (false, false);
     // Each part of the cost being judged that taps permanents (`Claim`): a gang that makes nothing and needs `p.count` of the
@@ -1151,10 +1125,8 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
     // The permanents that may let mana be spent as though it were mana of another kind (CR 609.4b), found once: first asked of
     // a mana ability with a mana cost of its own.
     let spenders = std::cell::OnceCell::new();
-    // The yields of a land's mana ability worked out while a card is played with the mana of lands alone (`worked_out_yields`).
+    // The yields of a mana ability worked out (`worked_out_yields`).
     let mut worked: Vec<[u32; 6]> = Vec::new();
-    // The abilities that make as much mana as is paid for them (Wizard's Rockets), as there are then.
-    let mut turned: Vec<Filter> = Vec::new();
     for &id in cx.s().battlefield() {
         // One whose mana abilities may not be activated may still be tapped for the cost (convoke, CR 702.51a).
         let closed = lands_only && !static_rules::land_of(cx, id, player);
@@ -1203,9 +1175,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
                 && !condition(cx, &Asker { instance: Some(AbilityInstance {ability,acquisition:instance_nth(cx,id,&chars,index)}), source: id, controller: player, by, spell: false })
             {
                 takes.unmet = true;
-                if !acting {
-                    continue;
-                }
+                continue;
             }
             // The card being cast, or whose own ability is being activated, is none of those it could take.
             if from_hand && cards_of_hand(&cost) > hand_beside(cx, player, skip) {
@@ -1237,43 +1207,18 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             // Its mana of one color named: so many (`Adds::any`), the power of its source (`ManaCapability::CurrentPowerOneColor`), or by
             // the permanent it takes, which each of those says where that is all its cost is (`ByTaken::ManaValue`).
             let one_color = match def.mana_capability {
-                // A power the mana abilities activated first could raise is not worked out (`acting`).
-                Some(ManaCapability::CurrentPowerOneColor) if acting && unsure::may_change_by_then(cx, player) => {
-                    effect_untold = true;
-                    0
-                }
                 Some(ManaCapability::CurrentPowerOneColor) => chars.power.unwrap_or(0).max(0) as u32,
                 Some(ManaCapability::TakenManaValue(_)) => u32::from(matches!(Repeat::of(&cost, def), Some(Repeat::Take(..)))),
                 _ => u32::from(def.adds_any),
             };
             let unstated = def.adds.0.iter().all(|&n| n == 0) && one_color == 0
-                && !matches!(def.mana_capability, Some(ManaCapability::FiniteBundles(..) | ManaCapability::CurrentPowerOneColor))
-                // What a mana battery lists is the least it makes.
-                || work_out == Untold::AtMost && def.x_is_mana_amount;
-            // While a card is played with the mana of lands alone (Word of Command, `EffectKind::LandManaOnly`), what such an
-            // ability makes is worked out by running it for every answer it asks (`effect_productions`): the few lands there
-            // are, judged exactly, as whether the card can be played at all asks (owner ruling 2026-11-27).
-            // For a cast that must be made, so is one that does more than add what it lists, which may make more than that (Nykthos's
-            // devotion, listed as one mana of the color named). For any payment, so is a mana battery with counters on it, which makes
-            // more for each (CR 601.2g).
-            let more = work_out == Untold::AtMost
-                && def.mana.is_some()
-                && !matches!(def.mana_capability, Some(ManaCapability::FiniteBundles(..) | ManaCapability::CurrentPowerOneColor | ManaCapability::TakenManaValue(_)))
-                || def.x_is_mana_amount && !unstated && matches!(def.cost.variable, Some(VariableCost::RemoveAnyNumberOfCounters(kind)) if cx.s().obj(id).counters(kind) > 0);
-            let turns = match def.mana_capability {
-                Some(ManaCapability::AnnouncedXCombination(colors)) if work_out == Untold::AtMost && (def.cost.tap || def.cost.sacrifice_self) => Some(colors),
-                _ => None,
-            };
+                && !matches!(def.mana_capability, Some(ManaCapability::FiniteBundles(..) | ManaCapability::CurrentPowerOneColor));
+            // What such an ability makes is worked out by running it for every answer it asks (`effect_productions`). For any
+            // payment, so is a mana battery with counters on it, which makes more for each (CR 601.2g).
+            let more = def.x_is_mana_amount && !unstated && matches!(def.cost.variable, Some(VariableCost::RemoveAnyNumberOfCounters(kind)) if cx.s().obj(id).counters(kind) > 0);
             let mut combined = None;
             let worked_out = (unstated && work_out != Untold::Anything || more)
-                && turns.is_none()
                 && worked_out_yields(cx, id, player, viewer, ability, index, by, &mut worked, &mut combined);
-            // One that works out how much it makes may make more once a permanent has left (The Core's, for each permanent card in its
-            // owner's graveyard).
-            takes.unmet |= worked_out && work_out == Untold::AtMost && {
-                let listed = def.adds.0.iter().sum::<u32>() + one_color;
-                unstated || worked.iter().any(|made| made.iter().sum::<u32>() > listed)
-            };
             // A mana ability that does more than add its mana (The Great Henge's life) may gain life for symbols paid with it.
             gains |= def.mana.is_some();
             // One whose cost takes a permanent off the battlefield (Phyrexian Altar's sacrifice), or whose effect may do
@@ -1291,11 +1236,9 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
                 // open rather than treating its first hybrid announcement as the only payable one.
                 || (!changers.is_empty() || def.cost_change.is_some()) && change_any(cx, &changers, player, costed, def.cost.mana, None, &[], None,
                     &mut |other, least| at_least(other, least) != cost.mana);
-            // One its source's {T} or sacrifice pays for is activated once, so it makes no more than it would for nothing.
-            let for_nothing = cost_untold && work_out == Untold::AtMost && (def.cost.tap || def.cost.sacrifice_self);
-            if unstated && !worked_out && turns.is_none()
+            if unstated && !worked_out
                 || effect_untold
-                || cost_untold && !for_nothing
+                || cost_untold
                 || def.cost.permanents.is_some_and(|p| p.tapped)
                 || def.cost_choice.iter().any(|way| way.cost.permanents.is_some_and(|p| p.tapped))
             {
@@ -1324,7 +1267,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             }
             let source = ability_payment(cx, id, &chars, false, cost.mana.x > 0);
             // Its own cost, as the mana that may pay for this ability pays it (CR 609.4b, 605.3a).
-            let mut owed = if for_nothing || turns.is_some() { ManaCost::ZERO } else { ManaCost { x: 0, ..cost.mana } };
+            let mut owed = ManaCost { x: 0, ..cost.mana };
             if !owed.is_zero() {
                 let spenders = spenders.get_or_init(|| static_rules::any_mana_spenders(cx));
                 if !spenders.is_empty() {
@@ -1369,20 +1312,6 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             let earlier = (gang.is_some() || own_source).then(|| std::mem::take(&mut alternatives));
             let from = alternatives.len();
             'yields: {
-            // "{X}, ...: Add X mana in any combination of colors" turns as much mana as is put into it into as much (`Filter`), of
-            // any type where a replacement effect may change it, and makes besides what a reduction takes off its cost and what
-            // its tap triggers: counted at the most it could be.
-            if let Some(colors) = turns {
-                let of_colors = Color::ALL.into_iter().filter(|&c| colors.has(c)).fold(0, |types, c| types | 1 << c.mana() as u8);
-                let types = if replaceable && def.cost.tap { 63 } else { of_colors };
-                turned.push(Filter { from: 63, from_snow: false, source, types, snow: chars.supertypes.snow });
-                if def.cost.tap && !waiting.is_empty() {
-                    tap_triggers(cx, &waiting, &statics, id, player, types, &mut alternative);
-                }
-                let k = most_off(cx, &changers, player, costed) + alternative.produced + alternative.produced_snow;
-                alternatives.push(Alternative { k, types, combination: true, produced: 0, produced_snow: 0, tapped: def.cost.tap, ..alternative });
-                break 'yields;
-            }
             if worked_out {
                 // What the replacement effects on its mana would leave of each pool (CR 106.12b), as of a yield stated below.
                 if replaceable && def.cost.tap {
@@ -1772,9 +1701,6 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
         if symbol_life.is_none() { SymbolBudget::default() } else { SymbolBudget::of(cx, player, gains, leaves || imposed_any(cx)) },
         ),
     };
-    if !turned.is_empty() {
-        available.more.get_or_insert_default().filters.extend(turned);
-    }
     if !repeated.is_empty() {
         available.add_repeated(repeated);
     }
@@ -1788,9 +1714,8 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
         available.more.get_or_insert_default().cards = cards;
     }
     // Where a mana ability could take a permanent whose leaving gives something back (`unsure::may_free`), what there is by
-    // then is not worked out (no board after an activation is made): anything may be payable. Not for a cast that must be made
-    // (`Untold::AtMost`), whose X would then have no bound (`x_bound`): there it is the board as it stands.
-    if work_out != Untold::AtMost && !available.unknown && (takes.any() || takes.discards) && unsure::may_free(cx, player, viewer, skip, &takes, work_out) {
+    // then is not worked out (no board after an activation is made): anything may be payable.
+    if !available.unknown && (takes.any() || takes.discards) && unsure::may_free(cx, player, viewer, skip, &takes) {
         available.unknown = true;
     }
     available

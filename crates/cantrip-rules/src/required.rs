@@ -7,16 +7,13 @@
 //! the same. The remake is offered no dead choice, and a question every answer of which is dead is a dead end itself - the
 //! attempt is reversed there, marking the path that led to it. So every remake ends at a path no attempt has taken, the tree
 //! is finite, and the search ends: with a cast, or with the root dead, when no choice is left that could complete it and the
-//! card can't be cast. Nothing is capped and nothing is guessed: a path is dead only because it was walked and failed, every way
-//! on from it was, or nothing the caster has could complete it.
+//! card can't be cast. Nothing is capped and nothing is guessed: a path is dead only because it was walked and failed, or every
+//! way on from it was.
 //!
-//! Finite is not short: an X has billions of numbers, and lands can be tapped in any order. What keeps it short is judged with
-//! what the caster has to pay with counted at the most it could be (`mana::available::Untold::AtMost`), on the board as it is and on those
-//! that paying could leave, and the card judged both where it is and announced (`cast::payable::could_pay_cast`), so that a no is certain. The X
-//! asked for runs from the first to the last it could be cast with, and with none the cast is reversed unasked
-//! (`cast::announce::required_x`); a payment that no mana abilities could complete is reversed at once, not after each order of
-//! activating them (`pay::window::mana_activation_window`). An X that nothing bounds (`narrow`) has no practical end. The advice
-//! that narrows what a required cast offers first (`cast::ways::cost_choices`) keeps the search short too.
+//! Finite is not short, so the search is begun only for a cast its caster is able to make: Word of Command judges that before
+//! it casts (its own search on a hidden copy of the game, `Game::cast_trial`; docs/rules-exceptions.md, RX-13), so a path that
+//! completes the cast exists and the search ends with it. The X asked for runs no higher than all that could pay it
+//! (`cast::announce::x_bound`), where the board as it stands tells that.
 //!
 //! The search is bookkeeping of a run (`Takeback::search`), redone with the run's answers on every re-run, and read by
 //! `Game::answer` to refuse a dead answer the question could not leave out.
@@ -71,12 +68,6 @@ fn of(g: &Game, frame: usize) -> Option<&Search> {
 #[inline]
 pub(crate) fn searching(g: &Game, frame: usize) -> bool {
     of(g, frame).is_some()
-}
-
-/// Whether a required cast is being made.
-#[inline]
-pub(crate) fn under_way(g: &Game) -> bool {
-    !g.takeback.search.is_empty()
 }
 
 /// The answer as the search compares it: what was chosen, in no order where the choice has none (targets, modes, cards),
@@ -344,10 +335,9 @@ fn dead_here(s: &Search) -> Vec<&Answer> {
 /// life up to the life there is, one of permanents up to those there are (the announcement's own bounds, `cast::cast`),
 /// one paid in mana up to all that could pay for it (`cast::announce::x_bound`: the caster's mana, every player's with assist, the
 /// permanents and cards that could pay instead, the creatures' power, and what the cost changes take off), and one no payment
-/// bounds up to the most its count holds: a power read as the cost is paid (casualty X, which may be declined), or mana that can't
-/// be told though it is counted at the most it could be - a yield that is hidden or left to chance, or that takes more than
-/// `mana::yields::MOST_RUNS` answers to work out; an ability that may be activated again whose cost isn't told. No ability
-/// implemented makes such mana (KI-189).
+/// bounds up to the most its count holds: a power read as the cost is paid (casualty X, which may be declined), or mana the board
+/// as it stands doesn't tell - a yield that is hidden or left to chance, one that a mana ability activated first may change
+/// (`unsure::mana_abilities_act`, `unsure::may_free`), an ability that may be activated again whose cost isn't told.
 ///
 /// **What deciding costs.** `each_answer` hands on, for every kind, only candidates of the question's own shape - targets of
 /// the slot's counts, cards of the selection's count, subsets of cards whose total reaches the minimum (a branch that can't

@@ -2,7 +2,7 @@
 //! Underworld Breach's escape, Tannuk's warp, Six's retrace, Molecule Man's miracle, Taigam's suspend, Amazing Spider-Man's
 //! web-slinging. A spell has the one it was cast by and no other its card had; a permission to cast it (Lurrus, Yawgmoth's Will)
 //! is no ability of it. The reader is Jasmine Boreal of the Seven's question, "creature spells with no abilities", in a cost
-//! change and a ban: the offer, the payment and the ban give one answer.
+//! change and a ban: the payment and the ban give one answer.
 
 use cantrip_api::*;
 use cantrip_mechanics::{evoke, morph, retrace, targets};
@@ -140,7 +140,7 @@ static USHER: CardDef = CardDef {
     spell: spell(&[], |g, item| {
         let hand = g.state().zone(Zone::hand(item.controller)).to_vec();
         if let Some(&card) = hand.iter().find(|&&c| g.chars(c).is(CardType::Creature)) {
-            g.cast_during_resolution_as(card, CastTerms { if_able: true, ..CastTerms::default() })?;
+            g.cast_during_resolution_as(card, CastTerms::default())?;
         }
         Ok(())
     }),
@@ -209,7 +209,7 @@ static RAISER: CardDef = CardDef {
         let yard = Zone::graveyard(item.controller);
         let first = g.state().zone(yard).iter().copied().find(|&c| g.chars(c).is(CardType::Creature));
         if let Some(card) = first {
-            g.cast_during_resolution_as(card, CastTerms { if_able: true, ..CastTerms::default() })?;
+            g.cast_during_resolution_as(card, CastTerms::default())?;
             if g.state().obj(card).zone == yard && targets::has_no_abilities(&*g, card) {
                 g.gain_life(item.controller, 1);
             }
@@ -284,6 +284,14 @@ impl Table {
         options.iter().filter(|o| o.kind == ActionKind::CastSpell && o.source == Some(card)).cloned().collect()
     }
 
+    /// The casts of `card` offered that look payable to the naive guess (`looks_payable`): offered whatever they cost, the
+    /// guess is what reads the cost on the board as it stands.
+    fn looking(&mut self, card: ObjectId) -> Vec<ActionOption> {
+        let casts = self.casts(card);
+        let advice = cantrip_rules::Advice::new(&self.g);
+        casts.into_iter().filter(|o| cantrip_rules::looks_payable(&advice, YOU, o)).collect()
+    }
+
     fn answer(&mut self, answer: Answer) {
         let r = self.g.pending().cloned().expect("a question");
         self.g.answer(r.id, r.player, answer).expect("a legal answer");
@@ -301,9 +309,11 @@ impl Table {
             let r = self.g.pending().cloned().expect("a question");
             let answer = match &r.kind {
                 RequestKind::Priority { .. } => return,
-                RequestKind::PayCosts { options, .. } => {
-                    Answer::Act(Action::of(options.iter().find(|o| o.kind == ActionKind::ConfirmCasting).expect("the pool pays it")))
-                }
+                // The pool pays it, or the cast, which an effect lets be made, is given up (CR 608.2g, 734.1).
+                RequestKind::PayCosts { options, .. } => match options.iter().find(|o| o.kind == ActionKind::ConfirmCasting) {
+                    Some(confirm) => Answer::Act(Action::of(confirm)),
+                    None => Answer::Act(Action::of(options.iter().find(|o| o.kind == ActionKind::CancelCasting).expect("the cast can be given up"))),
+                },
                 RequestKind::May { .. } => Answer::Yes,
                 RequestKind::ChooseModes { modes, .. } => {
                     let wanted = |label: &Label| matches!(label, Label::ManaCost) != given;
@@ -355,8 +365,8 @@ impl Table {
 }
 
 /// The Bear cast from `zone` with `board` on the battlefield, by the cast `pick` names, has an ability given (`has`) or none:
-/// the offer, which finds it payable with no mana only where the Reader makes it free; the payment, which takes {2} or nothing;
-/// the ban, which lets only a creature spell with an ability be cast. The permanent it becomes has none.
+/// the payment, which takes {2} or nothing; the ban, which lets only a creature spell with an ability be cast. The permanent it
+/// becomes has none.
 fn check(board: &[&'static CardDef], zone: Zone, pick: impl Fn(&CardTable, &ActionOption) -> bool, has: bool) {
     let with = |extra: &'static CardDef, mana: u32| {
         let mut t = Table::new(board, mana);
@@ -366,8 +376,6 @@ fn check(board: &[&'static CardDef], zone: Zone, pick: impl Fn(&CardTable, &Acti
         let bear = t.put(&BEAR, zone);
         (t, bear)
     };
-    let (mut t, bear) = with(&READER, 0);
-    assert_eq!(t.casts(bear).iter().any(|o| pick(t.cards, o)), !has, "offered with no mana");
     let (mut t, bear) = with(&BAN, 2);
     assert_eq!(t.casts(bear).iter().any(|o| pick(t.cards, o)), has, "offered under the ban");
     let (mut t, bear) = with(&READER, 2);
@@ -474,8 +482,7 @@ fn a_spell_cast_by_an_ability_its_card_prints_was_given_none() {
     assert!(!t.g.has_granted_way(t.bear_spell()), "miracle");
 }
 
-/// Cast as an effect resolves, for the warp its card was given or for its mana cost (CR 608.2g): where the cast must be made if
-/// able, with no mana only the free one can be.
+/// Cast as an effect resolves, for the warp its card was given or for its mana cost (CR 608.2g).
 #[test]
 fn a_spell_cast_as_an_effect_resolves_has_the_warp_it_is_cast_for() {
     for (given, left) in [(true, 0), (false, 2)] {
@@ -484,11 +491,6 @@ fn a_spell_cast_as_an_effect_resolves_has_the_warp_it_is_cast_for() {
         t.resolve(&USHER, given);
         assert_eq!((t.mana(), t.plain(t.bear_spell())), (left, !given), "given {given}");
     }
-    // With no mana its mana cost, free, is all it can be cast for, and nothing is asked.
-    let mut t = Table::new(&[&WARPER, &READER], 0);
-    t.put(&BEAR, Zone::hand(YOU));
-    t.resolve(&USHER, true);
-    assert!(t.plain(t.bear_spell()));
 }
 
 #[test]
@@ -556,7 +558,7 @@ fn a_card_cast_face_down_is_judged_as_the_spell_with_no_abilities_it_is() {
     let offered = t.casts(card);
     assert!(!offered.iter().any(face_down) && !offered.is_empty(), "the ban forbids only the face-down cast");
     let (mut t, card) = with(&READER, 1);
-    assert_eq!(t.casts(card).iter().map(face_down).collect::<Vec<_>>(), [true], "{{3}} less {{2}}, and {{2}} for the card itself");
+    assert_eq!(t.looking(card).iter().map(face_down).collect::<Vec<_>>(), [true], "{{3}} less {{2}}, and {{2}} for the card itself");
     t.cast(card, face_down);
     assert_eq!(t.mana(), 0);
     let spell = t.g.state.stack[0].object;
@@ -570,7 +572,7 @@ fn a_card_cast_face_down_is_judged_as_the_spell_with_no_abilities_it_is() {
 }
 
 /// "Creature spells you cast gain evoke {2} as you cast them" (CR 610.5): the spell has it, once, whatever it is cast for, the
-/// evoke cost or its mana cost; judged so before it is cast.
+/// evoke cost or its mana cost.
 #[test]
 fn a_spell_that_gains_evoke_as_it_is_cast_has_it_whatever_it_is_cast_for() {
     for evoked in [true, false] {
@@ -580,8 +582,6 @@ fn a_spell_that_gains_evoke_as_it_is_cast_has_it_whatever_it_is_cast_for() {
             let bear = t.put(&BEAR, Zone::hand(YOU));
             (t, bear)
         };
-        let (mut t, bear) = with(&READER, 0);
-        assert!(!t.casts(bear).iter().any(pick), "evoked {evoked}: not free");
         let (mut t, bear) = with(&BAN, 2);
         assert!(t.casts(bear).iter().any(pick), "evoked {evoked}: under the ban");
         let (mut t, bear) = with(&READER, 2);
@@ -603,8 +603,8 @@ fn another_card_asked_about_while_a_cast_is_judged_is_the_card_it_is() {
     }
 }
 
-/// And only while it is judged: a card whose cast, judged as an effect resolves, could not be paid for is afterwards the card with
-/// an escape given to it that it is.
+/// And only while it is judged: a card whose cast as an effect resolves is begun and taken back, unpaid for (CR 734.1), is
+/// afterwards the card with an escape given to it that it is.
 #[test]
 fn a_card_whose_cast_was_judged_is_the_card_it_is_afterwards() {
     for (board, gained) in [(&[][..], 1), (&[&BREACH][..], 0)] {

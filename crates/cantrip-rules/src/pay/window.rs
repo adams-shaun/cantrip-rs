@@ -1020,8 +1020,9 @@ pub(crate) fn mana_activation_window(cx: &mut Cx, player: PlayerId, source: Obje
             land_mana_options(cx, player, source, helpers, &due, &as_though, &mut options);
         }
         // A cast that must be made is given up here where no mana abilities could bring what is owed, whichever of them are
-        // activated first (CR 734.1).
-        if !covered && !helpers.mana_ability && !helpers.any() && crate::required::searching(cx.g, cx.frame) {
+        // activated first (CR 734.1): where none does something besides adding mana (`unsure::mana_abilities_act`), what the
+        // board as it stands has to pay with is the most there could be.
+        if !covered && !helpers.mana_ability && !helpers.any() && crate::required::searching(cx.g, cx.frame) && !crate::mana::unsure::mana_abilities_act(cx, player) {
             let payment = payment_for(cx, player, source, helpers.purpose);
             let covered = available(cx, player).of_mana_alone().covers_here(&due, &payment, &|cost| *cost, &|| false);
             if !covered {

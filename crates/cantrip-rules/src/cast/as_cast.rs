@@ -1231,7 +1231,7 @@ mod view_text_tests {
                 ("the game", cx),
                 ("as a spell", &AsSpell { q: cx, spell, chars: cx.chars(spell) }),
                 ("with another's words", &WithWords { q: cx, source: spell, words: Words::NONE, into: Target::None, value: 0, player: None }),
-                ("announcing", &Announcing { q: cx, spell, obj: *cx.s().obj(spell), x: None }),
+                ("announcing", &Announcing { q: cx, spell, obj: *cx.s().obj(spell) }),
                 ("watched", &Watch { q: cx, w: &watching, spell: None }),
                 ("as a face", &AsFace { cx, spell, face }),
                 ("as a face, of a view", &QueryAsFace { q: cx, cards: cx.cards(), spell, face }),

@@ -25,7 +25,7 @@ use crate::cast::cost::{
 use crate::cast::payable::{pay_with, pay_with_grantors};
 use crate::cast::ways::{
     cost_choices, CostFrom, could_cast_face_down_during_resolution, could_cast_transformed_during_resolution,
-    payable_ways, pays_its_own_costs,
+    terms_ways, pays_its_own_costs,
 };
 use crate::pay::executor::{Bill, commit, Deferred, HandAnnounced, Paid, pay_scheduled_costs, PaymentScope};
 use crate::pay::mana::{
@@ -527,8 +527,11 @@ pub(crate) fn cast(
             let most = most_x(def.kicker.map_or(base, |k| base.plus(&ManaCost { x: 0, ..k.cost })), per);
             // A required cast's X paid in mana is no more than all that could pay it (`x_bound`), which no completed payment
             // passes: its search (`required`) has as many X to try as could be paid. One sacrificing permanents for {1} less
-            // each is bounded by the permanents (`x_bound` counts them).
-            match (crate::required::searching(cx.g, cx.frame) && per > 0).then(|| x_bound(cx, player, spell, base, per, targets, hand_reduction + less)).flatten() {
+            // each is bounded by the permanents (`x_bound` counts them). Where a mana ability does something besides adding mana
+            // as it is activated (`unsure::mana_abilities_act`), what the others make may be otherwise by then, which the board as
+            // it stands doesn't tell: X is not bounded.
+            let bounded = crate::required::searching(cx.g, cx.frame) && per > 0 && !crate::mana::unsure::mana_abilities_act(cx, player);
+            match bounded.then(|| x_bound(cx, player, spell, base, per, targets, hand_reduction + less)).flatten() {
                 Some(bound) => most.min(bound),
                 None => most,
             }
@@ -1263,7 +1266,7 @@ fn land_mana_begins(cx: &mut Cx, item: &StackItem, player: PlayerId, card: Objec
 fn cast_during_resolution_inner(cx: &mut Cx, card: ObjectId, terms: CastTerms) -> R<bool> {
     let Some(player) = terms.caster.or_else(|| cx.resolving().map(|i| i.controller)) else { return Ok(false) };
     let pays_mana_cost = terms.instead.is_none() && terms.life == 0 && terms.discard == 0;
-    let ways = payable_ways(cx, card, player, terms);
+    let ways = terms_ways(cx, card, player, terms);
     // CR 709.3, 716.3, 712.6a: which face is cast is chosen as it is cast, before it goes on the stack.
     let mut way = match (terms.way, ways.len()) {
         (_, 0) => return Ok(false),
@@ -1303,7 +1306,7 @@ fn cast_during_resolution_inner(cx: &mut Cx, card: ObjectId, terms: CastTerms) -
     let mut paid_by: Option<(Grant, Acquired)> = None;
     let mut given_way: Option<Given<GrantedWay>> = None;
     if pays_its_own_costs(&terms) {
-        let choices = cost_choices(cx, card, player, way, terms);
+        let choices = cost_choices(cx, card, player, way);
         // Its mana cost alone is no choice to ask about; an alternative cost is announced, even the only one (CR 601.2b).
         let chosen = match choices.len() {
             0 => return Ok(false),

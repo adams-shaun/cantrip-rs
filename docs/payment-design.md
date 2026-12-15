@@ -271,10 +271,10 @@ note, where the layers' pass would keep it.
 | Priority: spells, abilities, special actions, the companion | offers it. A person opens an action that can't be finished and sees it taken back, as today beside an unstated yield; `AutoPass` stops for it |
 | Inside a payment: the mana abilities with a cost | offered by the same `judge`; taken back, the window stays |
 | A cost asked in a resolution (ward, "unless pays") | puts the question, as today to a player short of mana. "Pay" is in it only while the board as it stands pays, so it says what is owed and what declining does, never that it can be paid. Refused, it is put again without "Pay" until something changes. Declining is always there |
-| A cast that must be made if able (`required.rs`) | tries it: its questions are asked, a dead end is taken back and not offered again, and nothing is cast only when every way is dead (CR 608.2g). Not begun where even the most mana there could be is too little (`x_bound`'s row) |
+| A cast that must be made if able (`required.rs`) | begun only where Word of Command's own search finds a way to make it (RX-13); then tried: its questions are asked, a dead end is taken back and not offered again, until it is made (CR 608.2g) |
 | Costs to attack or block (`attack_total_payable`) | its "can't be judged", as now: declared, taken back if refused. "If able" never makes a player pay (CR 508.1d) |
 | The X advised (`most_affordable_x`) | the most that is Yes; today it is the cap. The host says when more is Maybe, and the page then says "at least", never "not enough mana". No X is refused for it |
-| The X a required cast tries (`required_x`, `x_bound`) | as #4228 has it: up to the most the caster's own mana could be (others' only with assist), each X judged with its targets, a payment nothing could complete reversed at once. That count (`Untold::AtMost`) says no too, and works yields and conditions out on the board as it stands: from 3b its no is `judge`'s, with the same notes |
+| The X a required cast tries (`x_bound`) | up to the most the caster's own mana could be (others' only with assist) on the board as it stands; no bound where a mana ability does something besides adding mana (`unsure::mana_abilities_act`) |
 | How many to sacrifice or take (`variable_most`, `most_by_then`) | the cap is the count of permanents, as now; the prompt's "up to N" is what is there now (`sacrifices_for_reduction`) |
 | Modes, ways, kickers, hybrid and Phyrexian symbols (`can_afford_as`) | marked affordable; only No is unmarked |
 | The bots | try it: `Affordable` includes Maybe. `TakenBack`, `XCosts` and `cancel.rs` keep them from repeating it, so each costs `cantrip-ai` one line of search |
@@ -421,7 +421,7 @@ first planned.
      engine it runs in the page (`crates/cantrip-wasm` serves the same requests). An offer's targets ask only that a legal
      announcement exists, looking no further than the `min`th candidate (`targets::has_candidates`).
    - Still asked, because a rule asks it: a cast that must be made if able (CR 608.2g: Word of Command, its exactness
-     bounded by RX-13 in `rules-exceptions.md`; today `required.rs`, `could_pay_cast` and `cost_choices` with `if_able`),
+     bounded by RX-13 in `rules-exceptions.md`: its own capped search on a hidden copy, `Game::cast_trial`, then `required.rs`),
      a cost a resolving effect asks "you may pay" of (CR 118.3), and a mana ability's own cost (CR 605.3a: a tapped land is
      not offered).
    - `later_boards.rs` (1,682 lines) and its tests (2,494) are gone, and with them every board made after a mana
@@ -479,7 +479,7 @@ write a cost read as they do, and almost none changes. Counted at cd6c7fe3e3:
 | #4207 | Stage 6, the list of sources |
 | #4230, #4231, #4232, #4241 | Stage 3: offered, and paid as the player activates their mana abilities |
 | #4193, #4229, Ghalta's total, Cosmogoyf's exile | Stage 3: offered whatever the guess says |
-| #4228 | Fixed, in review. `required_x` stays; 3b gives its no the same proof |
+| #4228 | Superseded: Word of Command's search (RX-13) judges whether the cast can be made; `required_x` is gone |
 | #4189, #4200, #4220 | Landed. Parts add nothing to a take-back |
 | #3334, #3802 | Stage 6 |
 | #3318 | Stage 3, by decision: an unstated yield is Maybe, and the X advised is the most that is Yes |

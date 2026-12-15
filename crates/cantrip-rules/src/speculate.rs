@@ -447,16 +447,7 @@ fn explore(game: &Game, serial: u32, settled: &dyn Fn(&Speculated<'_>) -> bool, 
             let began = given.iter().rposition(|(_, _, kind)| !same(kind)).map_or(0, |at| at + 1);
             // The chance outcomes met so far are replayed by every run from here, as the answers before the payment are.
             let before = hash_of(&(&branch.answers[..began], chance.chosen()));
-            // The position without the answers the payment took to reach it, its pool as the set it is (CR 106.4: a pool
-            // has no order; which of its mana pays is the payer's to say wherever the rules tell it apart, `mana_told_apart`).
-            let top = copy.state.agenda.len() - 1;
-            let answers = std::mem::take(&mut copy.state.agenda[top].answers);
-            let pool = std::mem::take(&mut copy.state.mana_from);
-            let mut units: Vec<u64> = pool.iter().map(hash_of).collect();
-            units.sort_unstable();
-            let position = hash_of(&(&copy.state, units));
-            copy.state.mana_from = pool;
-            copy.state.agenda[top].answers = answers;
+            let position = payment_position(&mut copy);
             if !met.insert((before, position)) {
                 continue;
             }
@@ -470,9 +461,103 @@ fn explore(game: &Game, serial: u32, settled: &dyn Fn(&Speculated<'_>) -> bool, 
     Speculation::Undecided
 }
 
+/// The position `copy` waits at a payment's question in, without the answers its top frame took to reach it, its pool as the set
+/// it is (CR 106.4: a pool has no order; which of its mana pays is the payer's to say wherever the rules tell it apart,
+/// `mana_told_apart`): what a payment goes on from, the answers given before it began aside.
+fn payment_position(copy: &mut Game) -> u64 {
+    let top = copy.state.agenda.len() - 1;
+    let answers = std::mem::take(&mut copy.state.agenda[top].answers);
+    let pool = std::mem::take(&mut copy.state.mana_from);
+    let mut units: Vec<u64> = pool.iter().map(hash_of).collect();
+    units.sort_unstable();
+    let position = hash_of(&(&copy.state, units));
+    copy.state.mana_from = pool;
+    copy.state.agenda[top].answers = answers;
+    position
+}
+
 fn hash_of<T: std::hash::Hash + ?Sized>(value: &T) -> u64 {
     use std::hash::Hasher;
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     value.hash(&mut hasher);
     hasher.finish()
+}
+
+/// A cast an effect makes as it resolves, tried on a hidden copy of the game (`Game::cast_trial`, `cantrip_api::CastTrial`):
+/// the copy, made once and played back to where it was made before each try, nothing it does forgotten from its journal; the
+/// stack item resolving, in whose resolution the cast is made (a frame resolving it, above the copy's own, makes it); and what
+/// the call the trial was made in was reading, which each try begins with again. Nothing of it reaches the game: its questions
+/// are answered by the answers each try is given, and are asked of no one.
+pub(crate) struct Trial {
+    copy: Game,
+    base: Mark,
+    base_log: usize,
+    serial: Option<u32>,
+    card: ObjectId,
+    terms: cantrip_api::CastTerms,
+    own_text: bool,
+    effect_words: Option<(ObjectId, Words, u32)>,
+    check: crate::StateCheck,
+}
+
+/// `Game::cast_trial` of the game `cx` runs in.
+pub(crate) fn cast_trial(cx: &Cx, card: ObjectId, terms: cantrip_api::CastTerms) -> Trial {
+    let mut copy = cx.g.hypothetical();
+    copy.state.journal.holds += 1;
+    let base = copy.state.mark();
+    let base_log = copy.log.len();
+    Trial {
+        copy,
+        base,
+        base_log,
+        serial: cx.resolving().map(|i| i.serial),
+        card,
+        terms,
+        own_text: cx.g.own_text.get(),
+        effect_words: cx.g.effect_words.get(),
+        check: cx.g.check,
+    }
+}
+
+impl cantrip_api::CastTrial for Trial {
+    fn try_answers(&mut self, answers: &[Answer], budget: usize) -> cantrip_api::Tried {
+        use cantrip_api::Tried;
+        // Outside a resolution there is no cast an effect makes.
+        let Some(serial) = self.serial else { return Tried::Failed };
+        let copy = &mut self.copy;
+        copy.state.rollback(self.base);
+        copy.log.truncate(self.base_log);
+        copy.hypothetical_again(self.own_text, self.effect_words, self.check);
+        let mut frame = Frame::new(FrameKind::Resolve { serial });
+        frame.answers = answers.iter().cloned().map(|a| (None, a)).collect();
+        copy.state.frame_push(frame);
+        let at = copy.state.agenda.len() - 1;
+        copy.hypothetical_chance = Some(HypotheticalChance::new(Vec::new()));
+        // Given up or not, it is tried as the caster makes it: one they may give up, made once.
+        let terms = cantrip_api::CastTerms { if_able: false, ..self.terms };
+        let made = {
+            let mut run = Cx { g: copy, frame: at, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
+            crate::cast::cast_during_resolution(&mut run, self.card, terms)
+        };
+        // Chance is no answer to try: what the cast comes to then is not the caster's to choose.
+        if copy.hypothetical_chance.take().is_none_or(|c| c.chosen_len() > 0 || !c.alternatives.is_empty()) {
+            return Tried::Unjudged;
+        }
+        match made {
+            Ok(true) => Tried::Cast,
+            Err(crate::Stop::Suspend) => {
+                let Some(request) = copy.state.agenda.get(at).and_then(|f| f.pending.clone()) else { return Tried::Unjudged };
+                // Whether a cast can be made never turns on the order of a set chosen for it.
+                match answers_to_try(copy.cards, &request.kind, false, budget) {
+                    Ok((listed, all)) => {
+                        let answers = listed.into_iter().filter(|a| crate::validate::check(copy, &request, a).is_ok()).collect();
+                        let position = payment_position(copy);
+                        Tried::Asks { request, answers, all, position }
+                    }
+                    Err(_) => Tried::Unjudged,
+                }
+            }
+            _ => Tried::Failed,
+        }
+    }
 }

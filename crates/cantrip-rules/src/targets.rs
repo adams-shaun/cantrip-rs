@@ -486,15 +486,6 @@ pub(crate) fn divided_slots(specs: &[TargetSpec], total: u32) -> Option<Vec<Targ
     Some(slots)
 }
 
-/// How far the X of a divided total needs to be looked at for its legal announcements: until the total is large enough for
-/// every candidate of the divided slot to be given one (CR 601.2d). 0 for a total X doesn't set.
-pub(crate) fn divided_x_bound(cx: &Cx, asker: &Asker, divide: Option<Divide>, specs: &[TargetSpec]) -> u32 {
-    let Some(divide) = divide.filter(|d| d.reads.is_some() || d.total == TargetSpec::COUNTED) else { return 0 };
-    let Some(spec) = specs.first() else { return 0 };
-    let there = cantrip_state::count_u32(target_candidates(cx, asker, spec).len());
-    (0..=1000u32).find(|&x| divide.total_for(cx, asker, x) >= there).unwrap_or(1000)
-}
-
 /// Whether activating an ability that divides a total could be announced (CR 601.2c-d by way of 602.2b): its required slots
 /// have targets, and, where the total is read now and not from an X yet to be announced, it has something to give a target
 /// its slot requires. An X that comes to too little is taken back as it is announced.

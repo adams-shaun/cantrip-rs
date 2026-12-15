@@ -889,23 +889,18 @@ fn a_land_on_top_of_the_library_is_offered_as_what_each_permission_allows() {
 
 /// CR 601.3e, 702.37c, 708.4, 118.9a: as an effect has a card cast for its own costs, its morph is a way of its own, judged as
 /// the face-down spell: the only one of a land card, beside the card itself for a creature card, with a mana value of 0 and the
-/// characteristics of a nameless 2/2. Cast without paying its mana cost, or for another cost, it has none. One that has to be
-/// cast if able has only those that could be paid for.
+/// characteristics of a nameless 2/2. Cast without paying its mana cost, or for another cost, it has none.
 #[test]
 fn a_cast_as_an_effect_resolves_has_the_face_down_way_apart_and_only_for_the_cards_own_costs() {
     let free = CastTerms { instead: Some(ManaCost::ZERO), ..CastTerms::default() };
     let discarding = CastTerms { discard: 1, ..CastTerms::default() };
-    let required = CastTerms { if_able: true, ..CastTerms::default() };
     for (def, terms, mana, expected) in [
         (&CAVERN, CastTerms::default(), 0, &[(1, 0)][..]),
         (&CAVERN, free, 0, &[][..]),
         (&CAVERN, discarding, 0, &[][..]),
-        (&CAVERN, required, 2, &[][..]),
-        (&CAVERN, required, 3, &[(1, 0)][..]),
         (&FILLER, CastTerms::default(), 0, &[][..]),
         (&SKYWARDEN, CastTerms::default(), 0, &[(0, 5), (1, 0)][..]),
         (&SKYWARDEN, free, 0, &[(0, 5)][..]),
-        (&SKYWARDEN, required, 4, &[(1, 0)][..]),
         (&BEAR, CastTerms::default(), 0, &[(0, 1)][..]),
     ] {
         let mut g = game();
@@ -922,17 +917,17 @@ fn a_cast_as_an_effect_resolves_has_the_face_down_way_apart_and_only_for_the_car
 }
 
 /// CR 118.9a, 702.37c: a card cast face down as an effect resolves is cast for its morph's {3}, its one alternative cost, so a
-/// permanent that has creature spells cast for nothing (Primal Prayers' for {E}) is no way to pay for it: without {3}, an effect
-/// that requires the cast has none, while a creature card is cast as itself.
+/// permanent that has creature spells cast for nothing (Primal Prayers' for {E}) is no way to pay for it, while a creature card
+/// cast as itself may be cast for it.
 #[test]
 fn a_card_cast_face_down_by_an_effect_is_cast_for_no_other_alternative_cost() {
-    for (def, mana, expected) in [(&CAVERN, 0, &[][..]), (&CAVERN, 3, &[1][..]), (&SKYWARDEN, 0, &[0][..])] {
+    for (def, way, alternative) in [(&CAVERN, 1, false), (&SKYWARDEN, 1, false), (&SKYWARDEN, 0, true)] {
         let mut g = game();
         put(&mut g, &PRAYERS, Zone::BATTLEFIELD);
-        add(&mut g, Mana::C, mana);
         let card = put(&mut g, def, Zone::exile(YOU));
-        let ways = crate::cast::ways::cast_ways_as(&mut resolving(&mut g), card, CastTerms { if_able: true, ..CastTerms::default() });
-        assert_eq!(ways.iter().map(|w| w.way).collect::<Vec<_>>(), expected, "{}, {mana} mana", def.name);
+        let labels = crate::cast::ways::cost_labels(&mut resolving(&mut g), card, YOU, way);
+        assert_eq!(labels.iter().any(|l| matches!(l, Label::AlternativeCost(..))), alternative, "{} by way {way}: {labels:?}", def.name);
+        assert!(!labels.is_empty(), "{} by way {way}", def.name);
     }
 }
 
