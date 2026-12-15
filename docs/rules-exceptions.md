@@ -362,3 +362,25 @@ draws left from an empty library (`replace::draws_only_repeat_an_attempt_from_an
 skips the questions that would order the effects at it, which is allowed only where they are one set of identical
 effects. The same question for triggered abilities that trigger at once (CR 603.3b) is not covered: it is one question
 already, a whole order at once.
+
+### RX-13: Whether Word of Command's chosen card can be played is judged by a capped search
+
+| Rule | Category | Decided by | Date |
+| --- | --- | --- | --- |
+| CR 608.2g, 601.2, 605 | niche and complex: one card, played in no format Cantrip supports but Old School | jschibel (repository owner) | 2026-12-15 |
+
+**What the rules say.** Word of Command's chosen player "plays that card if able". The card is playable if there is some
+way to pay it, including mana abilities activated in an order where one frees or makes the mana another needs (Phyrexian
+Tower sacrificing Collector Ouphe so that Seat of the Synod can make {U}). Whether a card is "able" to be played is exact:
+the player must play it whenever any way exists.
+
+**What the engine does instead, and why.** The owner's ruling: "add a very expensive search within Word of Command that
+does an exhaustive search of mana ability ordering to determine if the spell is able to be played... it doesn't have to be
+perfect. cap the cost, keep it in the code for that god forsaken card. Silo it and NEVER look at word of command again...
+just do a best-effort and let's move on." Offers and payments never judge payability by searching (`docs/payment-design.md`,
+the owner's decision of 2026-12-14); Word of Command alone keeps a search over orders of mana-ability activation, in its own
+siloed code, called only as it resolves, under a fixed cap on the boards it tries. Within the cap it is exact; past the cap
+it answers "not able", and the card is not played. No other card and no other path uses it, and nothing else pays for it.
+
+**Cards and cases it covers.** Word of Command only. A later card that must be cast "if able" is not covered by this
+entry: its own case is put to the owner.
