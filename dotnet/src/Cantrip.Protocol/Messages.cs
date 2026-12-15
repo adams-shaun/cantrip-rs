@@ -2749,6 +2749,13 @@ public sealed class ActionOptionMessage
     [Key(40)]
     public string SourceWas { get; set; } = string.Empty;
 
+    /// <summary>
+    /// For a cast, an activation (a mana ability's included), a special action or a companion taken: what it costs, as the
+    /// engine has it for the row - facts, no verdict (<see cref="OptionCostView"/>). Its life is <see cref="LifeCost"/>.
+    /// </summary>
+    [Key(41)]
+    public OptionCostView Cost { get; set; } = new();
+
 
 }
 
@@ -3096,6 +3103,72 @@ public sealed class HybridSymbolView
     public int LifeCost { get; set; }
 
     public bool Accepts(ColorView color) => Colors.Contains(color);
+}
+
+/// <summary>
+/// What an option costs, for a client's own naive look at whether it can pay it (<c>Cantrip.Client.LooksPayable</c>): the
+/// mana of the total it comes to now - with the cost changes in play (CR 601.2f), the least of its target candidates' where
+/// one decides it, any {X} as none (CR 107.3) - and how much each other part of its cost takes. Every action the rules let
+/// be begun is offered whatever it costs: this gates nothing.
+/// </summary>
+[MessagePackObject]
+public sealed class OptionCostView
+{
+    /// <summary>Generic mana. A {2/W} symbol is counted as its color, the least it may be paid with (CR 107.4e).</summary>
+    [Key(0)]
+    public int Generic { get; set; }
+
+    /// <summary>Colored symbols, one entry per symbol.</summary>
+    [Key(1)]
+    public List<ColorView> Colored { get; set; } = [];
+
+    /// <summary>Hybrid and Phyrexian symbols, each payable with one of its colors (or life, a Phyrexian one).</summary>
+    [Key(2)]
+    public List<HybridSymbolView> Hybrid { get; set; } = [];
+
+    /// <summary>{C} symbols (CR 107.4c), which only colorless mana pays.</summary>
+    [Key(3)]
+    public int Colorless { get; set; }
+
+    /// <summary>{S} symbols (CR 107.4h), each paid with mana from a snow source.</summary>
+    [Key(4)]
+    public int Snow { get; set; }
+
+    /// <summary>{T} (CR 107.5): its source taps, so it is untapped, and a creature without summoning sickness (CR 302.6).</summary>
+    [Key(5)]
+    public bool Tap { get; set; }
+
+    /// <summary>Permanents its payer chooses to sacrifice, return or exile (CR 118.3): how many.</summary>
+    [Key(6)]
+    public int Permanents { get; set; }
+
+    /// <summary>Untapped permanents its payer chooses to tap ("Tap an untapped creature you control"): how many.</summary>
+    [Key(7)]
+    public int TapPermanents { get; set; }
+
+    /// <summary>Cards discarded from its payer's hand, chosen or at random: how many.</summary>
+    [Key(8)]
+    public int Discards { get; set; }
+
+    /// <summary>Other cards exiled from a graveyard: how many.</summary>
+    [Key(9)]
+    public int ExileFromGraveyard { get; set; }
+
+    /// <summary>Other cards exiled from its payer's hand: how many.</summary>
+    [Key(10)]
+    public int ExileFromHand { get; set; }
+
+    /// <summary>Energy paid (CR 107.14).</summary>
+    [Key(11)]
+    public int Energy { get; set; }
+
+    /// <summary>Counters removed from its source (CR 118.3), a loyalty cost's included (CR 606.4): their kind, as a view names it.</summary>
+    [Key(12)]
+    public string Counter { get; set; } = string.Empty;
+
+    /// <summary>How many of <see cref="Counter"/>.</summary>
+    [Key(13)]
+    public int Counters { get; set; }
 }
 
 /// <summary>Something a spell may target: a player, or an object named by handle.</summary>

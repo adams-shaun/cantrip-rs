@@ -919,6 +919,49 @@ pub struct ActionOptionMessage {
     /// Mutually exclusive full bundles from one mana activation, chosen as it resolves.
     #[serde(default)]
     pub produces_alternatives: Vec<Vec<ManaTypeView>>,
+    /// For a cast, an activation (a mana ability's included), a special action or a companion taken: what it costs, as data
+    /// (`OptionCostView`). Facts the engine already has for the row, no verdict: whether it looks payable is the client's to
+    /// work out (`Cantrip.Client.LooksPayable`). Empty for anything else.
+    #[serde(default)]
+    pub cost: OptionCostView,
+}
+
+/// What an option costs, for a client's own naive look at whether it can pay it (`Cantrip.Client.LooksPayable`): the mana of
+/// the total it comes to now - with the cost changes in play (CR 601.2f), the least of its target candidates' where one
+/// decides it, any {X} as none (CR 107.3) - and how much each other part of its cost takes, one number each. Its life is the
+/// option's `life_cost`. Every action the rules let be begun is offered whatever it costs (the owner's decision of
+/// 2026-12-14): this gates nothing.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "PascalCase", default)]
+pub struct OptionCostView {
+    /// Generic mana; a {2/W} symbol is counted as its color, the least it may be paid with (CR 107.4e).
+    pub generic: i32,
+    /// Colored symbols, one entry per symbol.
+    pub colored: Vec<ColorView>,
+    /// Hybrid and Phyrexian symbols, each payable with one of its colors (or life, a Phyrexian one).
+    pub hybrid: Vec<HybridSymbolView>,
+    /// {C} symbols (CR 107.4c), which only colorless mana pays.
+    pub colorless: i32,
+    /// {S} symbols (CR 107.4h), each paid with mana from a snow source.
+    pub snow: i32,
+    /// {T} (CR 107.5): its source taps, so it is untapped, and a creature without summoning sickness (CR 302.6).
+    pub tap: bool,
+    /// Permanents its payer chooses to sacrifice, return or exile (CR 118.3): how many.
+    pub permanents: i32,
+    /// Untapped permanents its payer chooses to tap ("Tap an untapped creature you control"): how many.
+    pub tap_permanents: i32,
+    /// Cards discarded from its payer's hand, chosen or at random: how many.
+    pub discards: i32,
+    /// Other cards exiled from a graveyard (escape, delve's like): how many.
+    pub exile_from_graveyard: i32,
+    /// Other cards exiled from its payer's hand: how many.
+    pub exile_from_hand: i32,
+    /// Energy paid (CR 107.14).
+    pub energy: i32,
+    /// Counters removed from its source (CR 118.3), a loyalty cost's included (CR 606.4): their kind, as a view names it.
+    pub counter: String,
+    /// How many of `counter`.
+    pub counters: i32,
 }
 
 impl ActionOptionMessage {
@@ -964,6 +1007,7 @@ impl ActionOptionMessage {
             rider: 0,
             source_was: String::new(),
             produces_alternatives: Vec::new(),
+            cost: OptionCostView::default(),
         }
     }
 }

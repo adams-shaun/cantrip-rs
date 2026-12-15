@@ -129,6 +129,51 @@ fn cost_text_of(cost: &Cost, name: &str) -> String {
     parts.join(", ")
 }
 
+/// What an option costs as data (`OptionCostView`): `mana`, the total it comes to, any {X} as none (CR 107.3); and how much
+/// each other part of `parts` takes, added up. No judgment of whether it can be paid: that is the client's
+/// (`Cantrip.Client.LooksPayable`).
+fn cost_view(mana: &ManaCost, parts: &[Cost]) -> OptionCostView {
+    let mut v = OptionCostView {
+        generic: wire(mana.generic),
+        colored: remaining_colored(mana),
+        hybrid: remaining_hybrid(mana),
+        colorless: wire(mana.symbols[Mana::C as usize]),
+        snow: wire(mana.snow),
+        ..OptionCostView::default()
+    };
+    // {2/W}: the least it may be paid with is one mana of its color (CR 107.4e).
+    for (color, &n) in Color::ALL.iter().zip(&mana.twobrid) {
+        for _ in 0..n {
+            v.colored.push(color_view(*color));
+        }
+    }
+    for cost in parts {
+        v.tap |= cost.tap;
+        if let Some(p) = cost.permanents.filter(|p| !p.tapped) {
+            if cost.tap_permanents { v.tap_permanents += wire(p.count) } else { v.permanents += wire(p.count) }
+        }
+        v.discards += wire(cost.discard.count() + cost.discard_at_random);
+        v.exile_from_graveyard += wire(cost.exile_from_graveyard);
+        v.exile_from_hand += cost.exile_from_hand.map_or(0, |(n, _)| wire(n));
+        v.energy += wire(cost.energy);
+        let removed = match (cost.remove_counters, cost.loyalty) {
+            (Some((kind, n)), _) => Some((kind, u32::from(n))),
+            (None, Some(l)) if l < 0 => Some((CounterKind::Loyalty, u32::from(l.unsigned_abs()))),
+            _ => None,
+        };
+        if let Some((kind, n)) = removed {
+            v.counter = kind.name().to_string();
+            v.counters += wire(n);
+        }
+    }
+    v
+}
+
+/// Of the totals an action comes to with each candidate of its one target (`OptionCosts::each`), the least by mana value.
+fn least_total(each: &[(ManaCost, u32)]) -> Option<ManaCost> {
+    each.iter().map(|&(mana, _)| mana).min_by_key(ManaCost::mana_value)
+}
+
 /// An option of a prompt as the wire's: what it costs is the engine's (`option_costs`), asked of the prompt's one advice
 /// copy (`Advice`), which every option of it shares.
 fn option_message(advice: &Advice, handles: &mut HandleSpace, o: &ActionOption) -> ActionOptionMessage {
@@ -163,6 +208,7 @@ fn option_message(advice: &Advice, handles: &mut HandleSpace, o: &ActionOption) 
             let door = if a.index == intrinsic::UNLOCK_LEFT { left } else { right };
             m.kind = ActionKindView::UnlockDoor;
             m.cost_text = door.cost.to_string();
+            m.cost = cost_view(&door.cost, &[]);
             m.spell_name = door.name.to_string();
         }
     }
@@ -187,6 +233,7 @@ fn option_message(advice: &Advice, handles: &mut HandleSpace, o: &ActionOption) 
         m.description = format!("Turn face up: {}", way.text);
         m.cost_text = cost_text_of(&way.turn_up, "");
         m.has_x = way.turn_up.mana.x > 0;
+        m.cost = cost_view(&way.turn_up.mana, &[way.turn_up]);
     }
     if let Some(mana) = o.mana {
         m.produces = vec![mana_view(mana)];
@@ -216,9 +263,11 @@ fn option_message(advice: &Advice, handles: &mut HandleSpace, o: &ActionOption) 
             m.description = players_own_text(game, asked, ability, about);
             m.cost_text = cost_text_of(&d.cost, name);
             // The plot action a rule gives for the top card of the library costs that card's mana cost, changes included.
-            if let Some(cost) = own_special_action_cost(advice, asked, o.index) {
+            let own = own_special_action_cost(advice, asked, o.index);
+            if let Some(cost) = own {
                 m.cost_text = cost.to_string();
             }
+            m.cost = cost_view(&own.unwrap_or(d.cost.mana), &[d.cost]);
             m.life_cost = i32::try_from(option_costs(advice, asked, o).life).unwrap_or(i32::MAX);
             for mana in Mana::ALL.into_iter().filter(|_| o.mana.is_none()) {
                 for _ in 0..d.adds.get(mana) {
@@ -312,6 +361,11 @@ fn option_message(advice: &Advice, handles: &mut HandleSpace, o: &ActionOption) 
                 None => None,
             };
             m.tapped_after_mana = way.is_some_and(|c| c.permanents.is_some_and(|p| p.tapped));
+            // What it costs as data, for the client's own look: the least total, the parts of the cost it is cast for (an
+            // alternative cost another object gives, a granted way, its own way) and of its additional cost (CR 601.2f).
+            let parts: Vec<Cost> = alternative.map(|(paid, _)| paid).or(way).into_iter().chain(def.additional_cost).collect();
+            let least = if costs.for_life.is_some() { ManaCost::ZERO } else { least_total(&costs.each).unwrap_or(total) };
+            m.cost = cost_view(&least, &parts);
             // Paid in life rather than its mana cost (CR 118.9, 119.4: Inside Information, Bolas's Citadel): the life is the
             // cost the row shows, and no mana cost, which is not paid; an X in it is 0 (CR 107.3).
             let for_life = costs.for_life;
@@ -365,6 +419,14 @@ fn option_message(advice: &Advice, handles: &mut HandleSpace, o: &ActionOption) 
                 let costs = option_costs(advice, asked, o);
                 let life = costs.life;
                 m.life_cost = i32::try_from(life).unwrap_or(i32::MAX);
+                // What it costs as data, for the client's own look: the least total, and the parts of the cost it is activated
+                // for - its own, or an alternative cost another permanent gives (CR 118.9, 602.2b). A face-down permanent's turn
+                // and a door's unlocking said theirs above.
+                if m.kind == ActionKindView::ActivateAbility {
+                    let least = least_total(&costs.each).or(costs.total.map(|(total, _)| total)).unwrap_or(costs.base);
+                    let parts = if o.paid_by.is_some() { costs.paid } else { Some(d.cost) };
+                    m.cost = cost_view(&least, parts.as_slice());
+                }
                 // A cost that returns tapped permanents, chosen once the mana is paid (CR 602.2b, 601.2g-h: Urban Retreat).
                 m.tapped_after_mana = !d.is_mana_ability() && d.cost.permanents.is_some_and(|p| p.tapped);
                 // A special action whose cost a static ability changes (CR 116.2k, 118.7: "plotting cards from your hand costs
@@ -373,6 +435,9 @@ fn option_message(advice: &Advice, handles: &mut HandleSpace, o: &ActionOption) 
                     && let Some(cost) = special_action_costs(advice, game.state.obj(src).controller, src, o.index)
                 {
                     m.description = format!("{} (costs {cost})", m.description);
+                    if m.kind == ActionKindView::ActivateAbility {
+                        m.cost = cost_view(&cost, &[d.cost]);
+                    }
                 }
                 // A changed total for an ability whose cost no target decides (CR 601.2f by way of 602.2b), told apart from the
                 // cost it starts from: the ability's mana cost, or for an activation for an alternative cost another permanent
@@ -467,6 +532,11 @@ fn option_message(advice: &Advice, handles: &mut HandleSpace, o: &ActionOption) 
                     m.description = format!("{} (costs {})", m.description, costs_by_target(game, &o.target_candidates, &costs.each));
                 }
             }
+            m.target_candidates = candidates;
+        }
+        // {3} (CR 702.139a).
+        ActionKind::TakeCompanion => {
+            m.cost = OptionCostView { generic: 3, ..OptionCostView::default() };
             m.target_candidates = candidates;
         }
         ActionKind::TapToPay | ActionKind::ExileToPay => {
@@ -2593,6 +2663,10 @@ mod tests {
         let (copies, rows) = rows_of(&game, &options);
         assert_eq!(copies, 1, "one copy, for the guess");
         assert_eq!(rows.iter().map(|r| r.life_cost).collect::<Vec<_>>(), [0, 3, 0, 0, 4, 0, 0, 0]);
+        // What each costs goes as data: Lightning Bolt's {R}, Snuff Out's 4 life rather than its mana, an Island's {T}.
+        assert_eq!((rows[0].cost.generic, rows[0].cost.colored.clone()), (0, vec![ColorView::Red]));
+        assert!(rows[4].cost.generic == 0 && rows[4].cost.colored.is_empty(), "{:?}", rows[4].cost);
+        assert!(rows[5].cost.tap && !rows[0].cost.tap);
         // War Room's own change is in play: one copy, and its draw says its 5 life.
         let room = put(&mut game, "War Room", Zone::BATTLEFIELD);
         game.state.see_statics();
@@ -2607,6 +2681,7 @@ mod tests {
         let (copies, rows) = rows_of(&game, &options);
         assert_eq!(copies, 1, "one copy for every row");
         assert!(rows[0].description.contains("costs {1}{R}"), "{}", rows[0].description);
+        assert_eq!((rows[0].cost.generic, rows[0].cost.colored.clone()), (1, vec![ColorView::Red]), "the total, tax and all");
         assert!(!rows[3].description.contains("costs"), "a creature spell is not taxed: {}", rows[3].description);
     }
 
