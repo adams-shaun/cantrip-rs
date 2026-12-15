@@ -5154,7 +5154,8 @@ pub struct DamageBatch {
     /// long as you have 0 or less life"): judged once, as the event begins for that player, since all of it is dealt at once
     /// (CR 120.2, 510.2) - a life total the event itself takes to 0 makes none of it poison.
     as_infect: Vec<(PlayerId, bool)>,
-    /// The permanent and player counters damage produces (CR 120.3b, 120.3d, 120.3g), one occurrence per source.
+    /// The permanent and player counters damage produces (CR 120.3b, 120.3d, 120.3g): what one player puts on one recipient,
+    /// one placement however many sources' damage it is of (`counters::Batch::push`).
     /// The shared counter batch prepares them alongside this damage's life results and applies them only afterward.
     counters: counters::Batch,
     /// The permanents whose shield counter has applied to this event (CR 122.1c): one replacement for the simultaneous event
@@ -5748,28 +5749,21 @@ fn alongside<'a>(cx: &mut Cx, parts: &[(Option<&Doing>, Together)], changes: Vec
     // With objects named to move, whose replacements are ordered among those of the changes of life, those wait for the moves.
     let (changes, with_moves) = if moves.is_empty() { (changes, Vec::new()) } else { (Vec::new(), changes) };
     let mut with = Alongside { changes: with_moves, ..Alongside::default() };
-    // What one player puts on an object is one placement, as an instruction's is (`Cx::put_counters_together`), whatever several
-    // sources and effects it is of: an effect that changes how many "doesn't apply separately for each" (Vizier of Remedies'
-    // ruling on several sources with wither). Each is prepared as the player whose object it is on comes (`counters::Batch`).
-    let mut placements: Vec<counters::Placement> = Vec::new();
+    // What one player puts on an object is one placement, whatever several sources and effects it is of (`counters::Batch::push`).
+    // Each is prepared as the player whose object it is on comes.
+    let mut counters: Vec<(ObjectId, counters::Batch)> = Vec::new();
     for &(by, part) in parts {
         if let Together::PutCounters { on, kind, count: count @ 1.. } = part {
             let putter = doing(cx, by, |cx| cx.doer());
-            let at = placements.iter().position(|p| p.object == on && p.by == putter).unwrap_or_else(|| {
-                placements.push(counters::Placement { object: on, counts: [0; CounterKind::COUNT], by: putter });
-                placements.len() - 1
+            let mut counts = [0; CounterKind::COUNT];
+            counts[kind as usize] = count as i32;
+            let at = counters.iter().position(|(object, _)| *object == on).unwrap_or_else(|| {
+                counters.push((on, counters::Batch::default()));
+                counters.len() - 1
             });
-            placements[at].counts[kind as usize] += count as i32;
+            counters[at].1.push(counters::Placement { object: on, counts, by: putter });
         }
     }
-    let mut counters: Vec<(ObjectId, counters::Batch)> = placements
-        .into_iter()
-        .map(|placement| {
-            let mut batch = counters::Batch::default();
-            batch.push(placement);
-            (placement.object, batch)
-        })
-        .collect();
     let apnap: Vec<PlayerId> = cx.s().apnap().collect();
     for player in apnap {
         let creates = |part: &Together| matches!(*part, Together::CreateTokens { player: p, count: 1.., .. } if p == player);

@@ -1,0 +1,36 @@
+# Vorinclex, Monstrous Raider: "If an opponent would put one or more counters on a permanent or player, they put half that many
+# ... instead, rounded down." Bot1's two Glistener Elves (1/1, infect) hit Bot2, Vorinclex's controller, at once: Bot1 gives Bot2
+# the two poison counters in one event (CR 120.3b, 120.4c), one placement that the halving applies to once - one poison counter,
+# not none for each (as Vizier of Remedies' ruling has it for -1/-1 counters: "its effect doesn't apply separately for each
+# creature dealing damage").
+
+[Bot1 Deck]
+Black Lotus
+Glistener Elf
+Glistener Elf
+Island x20
+
+[Bot2 Deck]
+Black Lotus x2
+Vorinclex, Monstrous Raider
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Green)
+Bot1.Hand.Glistener Elf#1.Cast
+Bot1.Pass
+Bot1.Hand.Glistener Elf.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus#1.Activate(Color: Green)
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Vorinclex, Monstrous Raider.Cast
+[T3 Bot1.DeclareAttackers]
+Bot1.Attack(Glistener Elf#1; Glistener Elf#2 > Bot2)
+[T3 Bot1.Main2]
+
+[Expect]
+Bot2.Poison = 1
+Bot2.Life = 20

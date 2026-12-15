@@ -1016,9 +1016,10 @@ fn life_choices_precede_later_players_infect_and_toxic_counter_choices() {
     }
 }
 
-/// CR 120.3d: the same putter's two infect sources remain two placement occurrences, not a merged addition.
+/// CR 120.3d, 120.4c: the same putter's two infect sources' counters on one creature are one placement (Vizier of Remedies'
+/// ruling), doubled once and put as one.
 #[test]
-fn simultaneous_infect_keeps_separate_source_counter_placements() {
+fn simultaneous_infect_of_one_putter_is_one_counter_placement() {
     let mut g = game();
     let one = put(&mut g, &INFECT, ACTIVE);
     let two = put(&mut g, &INFECT, ACTIVE);
@@ -1031,7 +1032,7 @@ fn simultaneous_infect_keeps_separate_source_counter_placements() {
         Event::CountersPut { object, kind: CounterKind::MinusOne, amount, total, by, .. } if object == target => Some((amount, total, by)),
         _ => None,
     }).collect();
-    assert_eq!(counters, vec![(2, 2, ACTIVE), (2, 4, ACTIVE)]);
+    assert_eq!(counters, vec![(4, 4, ACTIVE)]);
     assert_eq!(g.state.obj(target).counters(CounterKind::MinusOne), 4);
     assert_eq!(g.log.iter().filter(|r| matches!(r.event, Event::Damage { recipient_excess: 0, .. })).count(), 2,
         "counter doubling changes results, not the actual damage or its excess");

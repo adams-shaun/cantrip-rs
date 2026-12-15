@@ -1,0 +1,39 @@
+# Vorinclex, Monstrous Raider: "If an opponent would put one or more counters on a permanent or player, they put half that many
+# ... instead, rounded down." Two Rustrazor Butchers (1/2, first strike, wither) block him and deal him 1 damage each at once.
+# Bot1 puts the two -1/-1 counters on him in one event (CR 120.3d, 120.4c), one placement that his halving applies to once: one
+# counter, not none for each (Vizier of Remedies' ruling: "If multiple creatures with wither and/or infect deal damage to a
+# creature at once, ... its effect doesn't apply separately for each creature dealing damage").
+
+[Bot1 Deck]
+Black Lotus x2
+Rustrazor Butcher
+Rustrazor Butcher
+Island x20
+
+[Bot2 Deck]
+Black Lotus x2
+Vorinclex, Monstrous Raider
+Island x20
+
+[Actions]
+Bot1.Hand.Black Lotus.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus#1.Activate(Color: Red)
+Bot1.Hand.Rustrazor Butcher#1.Cast
+Bot1.Pass
+Bot1.Battlefield.Black Lotus.Activate(Color: Red)
+Bot1.Hand.Rustrazor Butcher.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Black Lotus.Cast
+Bot2.Battlefield.Black Lotus#1.Activate(Color: Green)
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Vorinclex, Monstrous Raider.Cast
+[T2 Bot2.Attackers]
+Bot2.Attack(Vorinclex, Monstrous Raider)
+Bot1.Block(Rustrazor Butcher#1 > Vorinclex, Monstrous Raider; Rustrazor Butcher#2 > Vorinclex, Monstrous Raider)
+[T2 Bot2.Main2]
+
+[Expect]
+Bot2.Battlefield.Vorinclex, Monstrous Raider.Counters.MinusOneMinusOne = 1
+Bot2.Battlefield.Vorinclex, Monstrous Raider.Power = 5

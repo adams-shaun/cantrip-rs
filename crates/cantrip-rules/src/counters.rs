@@ -64,7 +64,8 @@ pub fn put_all(cx: &mut Cx, id: ObjectId, counts: [i32; CounterKind::COUNT], by:
 }
 
 /// Counters put on one object as one result (CR 122.6), of each kind, and the player who puts them (CR 122.6a): all one
-/// instruction puts on it, or one source's damage dealt as counters (CR 120.3d), each its own though one player puts both.
+/// player puts on it in one event, one instruction's or the damage of several sources dealt as counters (CR 120.3d,
+/// `Batch::push`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Placement {
     pub object: ObjectId,
@@ -101,8 +102,7 @@ fn pay_whole(cx: &mut Cx, payer: PlayerId, puts: &[(ObjectId, CounterKind, i32)]
 
 /// Counters put on several objects by one instruction, or of several kinds on one (CR 608.2, 101.4): one simultaneous
 /// event, which a "one or more" ability sees once (CR 603.2c, 122.6). Each placement is its own: the replacement effects of
-/// counters being put apply to each (CR 614.1a), so two on one object - two infect sources' damage, CR 120.3d - are each
-/// replaced ("that many plus one" adds one to each), and the caller makes what one instruction puts on an object one
+/// counters being put apply to each (CR 614.1a), and the caller makes what one instruction puts on an object one
 /// placement (`Game::add_counters_together`). Each object's counters are first what the replacement effects of counters being put on it leave (CR 614.1a,
 /// 616.1), every object's worked out before any counter goes on (CR 614.6: a replacement modifies the event before it
 /// happens); then they are all put on, and all announced together.
@@ -111,7 +111,7 @@ pub fn put_together(cx: &mut Cx, placements: &[Placement], how: How) {
 }
 
 /// One simultaneous instruction's permanent and player counters (CR 701.34a, 101.4, 616.1). All kinds on one
-/// recipient form one placement; damage instead supplies separate occurrences per source. Nothing is added until
+/// recipient form one placement. Nothing is added until
 /// every replacement is prepared. Proliferate, ordinary placements and damage use this same batch/put path.
 pub(crate) fn put_mixed_together(cx: &mut Cx, placements: &[Placement], players: &[PlayerPlacement], how: How) {
     let events = cx.instruction(|cx| place_mixed(cx, placements, players, how), |_| true);
@@ -140,12 +140,30 @@ pub(crate) struct Batch {
 }
 
 impl Batch {
+    /// What one player puts on one object in one event is one placement, whatever several sources and effects it is of
+    /// (CR 120.4c, 122.6): Vizier of Remedies' ruling, "If multiple creatures with wither and/or infect deal damage to a
+    /// creature at once, Vizier of Remedies causes only one counter fewer to be put on that creature. Its effect doesn't
+    /// apply separately for each creature dealing damage." Another player's counters on it are a placement of their own.
     pub(crate) fn push(&mut self, placement: Placement) {
-        self.pending.push(placement);
+        match self.pending.iter_mut().find(|p| p.object == placement.object && p.by == placement.by) {
+            Some(same) => {
+                for (n, more) in same.counts.iter_mut().zip(placement.counts) {
+                    *n += more;
+                }
+            }
+            None => self.pending.push(placement),
+        }
     }
 
+    /// What one player gives another in one event, as `push`: the poison counters of several sources with infect (CR 120.3b).
     pub(crate) fn push_player(&mut self, placement: PlayerPlacement) {
-        self.player_pending.push(placement);
+        match self.player_pending.iter_mut().find(|p| p.player == placement.player && p.by == placement.by) {
+            Some(same) => {
+                let (c, more) = (&mut same.counts, placement.counts);
+                (c.poison, c.energy, c.experience, c.rad) = (c.poison + more.poison, c.energy + more.energy, c.experience + more.experience, c.rad + more.rad);
+            }
+            None => self.player_pending.push(placement),
+        }
     }
 
     /// Re-read controllers between occurrences: concessions/continuations can return an unprepared recipient to an
@@ -204,8 +222,7 @@ fn can_put(cx: &Cx, id: ObjectId) -> bool {
     live(cx.s(), id) && !cx.s().obj(id).zone.is(ZoneKind::PhasedOut)
 }
 
-/// Apply replacements to one occurrence, putting nothing yet (CR 614.6). Separate infect sources remain separate
-/// placements even on the same creature: "that many plus one" adds one to each (CR 120.3d).
+/// Apply replacements to one placement, putting nothing yet (CR 614.6).
 pub(crate) fn prepare(cx: &mut Cx, placement: &mut Placement, how: How) {
     placement.counts = placement.counts.map(|n| n.max(0));
     if !can_put(cx, placement.object) {
@@ -571,7 +588,8 @@ pub struct PlayerCounts {
     pub rad: u32,
 }
 
-/// One occurrence of counters given to a player, kept separate from other sources' occurrences (CR 120.3b, 120.3g).
+/// Counters given to a player as one result (CR 122.6): all one player gives them in one event (`Batch::push_player`), the
+/// poison counters of several sources' damage among them (CR 120.3b, 120.3g).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct PlayerPlacement {
     pub player: PlayerId,

@@ -225,18 +225,18 @@ fn what_one_instruction_puts_on_one_object_is_one_placement() {
     assert_eq!(announced(&g), vec![(bear, CounterKind::PlusOne, 3), (bear, CounterKind::Flying, 2)]);
 }
 
-/// Each source's damage has its own result (CR 120.3d, 120.4c): two infect sources of one controller dealing damage to one
-/// creature at once put two placements of -1/-1 counters on it, each replaced on its own - "that many plus one" adds one
-/// for each - and both are announced with the damage, in one event (CR 603.2c).
+/// Two infect sources of one controller dealing damage to one creature at once: that player puts the -1/-1 counters on it in one
+/// event (CR 120.3d, 120.4c), one placement, which "that many plus one" adds one to once (Vizier of Remedies' ruling: "Its
+/// effect doesn't apply separately for each creature dealing damage"), announced with the damage (CR 603.2c).
 #[test]
-fn two_infect_sources_on_one_creature_are_each_replaced() {
+fn two_infect_sources_on_one_creature_are_one_placement() {
     let mut g = game();
     put(&mut g, &PLUS_ONE, YOU);
     let watcher = put(&mut g, &WATCHER, THEM);
     let (one, two) = (put(&mut g, &BLIGHTER, YOU), put(&mut g, &BLIGHTER, YOU));
     let bear = put(&mut g, &BEAR, THEM);
     ops::damage_together(&mut cx(&mut g), &[(one, Target::Object(bear), 1), (two, Target::Object(bear), 1)]);
-    assert_eq!(g.state.obj(bear).counters(CounterKind::MinusOne), 4);
-    assert_eq!(announced(&g), vec![(bear, CounterKind::MinusOne, 2), (bear, CounterKind::MinusOne, 2)]);
+    assert_eq!(g.state.obj(bear).counters(CounterKind::MinusOne), 3);
+    assert_eq!(announced(&g), vec![(bear, CounterKind::MinusOne, 3)]);
     assert_eq!(waiting(&g, watcher), vec![vec![bear]]);
 }
