@@ -327,8 +327,12 @@ pub fn bound(ask: &Ask) -> usize {
                 None => 1,
             })
             .sum(),
-        // A step for each creature at most: whether it is dealt lethal damage (`divide`).
-        AskKind::AssignCombatDamage { divisions } => divisions.iter().map(|d| d.creatures.len()).sum(),
+        // A step for each creature at most, whether it is dealt lethal damage, and one for whether the rest tramples over
+        // (`divide`).
+        AskKind::AssignCombatDamage { divisions } => divisions
+            .iter()
+            .map(|d| d.creatures.len() + usize::from(d.may_assign_to_defender && !d.creatures.is_empty()))
+            .sum(),
         AskKind::OrderTriggers { sources, .. } => sources.len(),
         AskKind::DistributeCards { cards, .. } => cards.len() + 1,
         AskKind::ChooseName { .. }
@@ -514,11 +518,12 @@ fn names_with(ask: &Ask, names: &[String]) -> Vec<String> {
 /// each creature it may be dealt to, in order, whether it is dealt lethal damage. `kill(i)` is asked only where both are
 /// possible: the damage left is lethal to it, and sparing it still leaves the rest somewhere to go. A creature the damage
 /// left can't kill is spared, and one whose lethal is nothing (already dealt lethal damage) counts as dealt it, without a
-/// step. Then the rest goes, with no step of its own: to the defender where it may (trample) and every creature was dealt
-/// lethal; otherwise onto the first creature dealt lethal damage, where more changes nothing; with none, spread under
-/// lethal over the spared ones. The engine still asks for the division point by point, as a person divides it as they
-/// please (CR 510.1c); what the AI chooses is what changes the game - which blockers die, and so whether any tramples
-/// over - in as many steps as there are blockers, however much damage there is.
+/// step. Then the rest goes: where it may go to the defender (trample) and every creature was dealt lethal, `kill(n)` (one
+/// past the creatures) asks whether it does - a trampler may keep it on a blocker all the same (CR 702.19b); otherwise, with
+/// no step, onto the first creature dealt lethal damage, where more changes nothing; with none, spread under lethal over the
+/// spared ones. The engine still asks for the division point by point, as a person divides it as they please (CR 510.1c);
+/// what the AI chooses is what changes the game - which blockers die, and whether any damage tramples over - in at most a
+/// step a blocker and one more, however much damage there is.
 fn divide<E>(d: &DivisionObs, mut kill: impl FnMut(usize) -> Result<bool, E>) -> Result<Vec<(Ref, Option<Ref>, u32)>, E> {
     let n = d.creatures.len();
     let lethal = |i: usize| d.lethal.get(i).copied().unwrap_or(0);
@@ -547,7 +552,8 @@ fn divide<E>(d: &DivisionObs, mut kill: impl FnMut(usize) -> Result<bool, E>) ->
     }
     let mut to_defender = 0u32;
     if left > 0 {
-        if d.may_assign_to_defender && killed.iter().all(|&k| k) {
+        // Unblocked, or every blocker dealt lethal: the rest may trample over, or stay on the first blocker.
+        if d.may_assign_to_defender && killed.iter().all(|&k| k) && (n == 0 || kill(n)?) {
             to_defender = left;
         } else if let Some(i) = killed.iter().position(|&k| k) {
             dealt[i] += left;
@@ -1198,9 +1204,11 @@ fn program(ask: &Ask, names: &[String], p: &mut Picker) -> Flow<FactoredAnswer> 
             let mut shares = Vec::new();
             for d in divisions {
                 shares.extend(divide(d, |i| {
+                    // One past the creatures is the defender: whether the rest tramples over.
+                    let to = d.creatures.get(i).copied().unwrap_or(d.defender);
                     let mut step = Step::default();
-                    step.push(Token::of(Tok::Damage, d.source, d.creatures[i], i as u32), true);
-                    step.push(Token::of(Tok::No, d.source, d.creatures[i], i as u32), true);
+                    step.push(Token::of(Tok::Damage, d.source, to, i as u32), true);
+                    step.push(Token::of(Tok::No, d.source, to, i as u32), true);
                     Ok(p.pick(step)?.kind == Tok::Damage)
                 })?);
             }
@@ -1606,7 +1614,12 @@ pub fn decompose(
             // damage or not. What it did with the rest is no choice of the AI's.
             for d in divisions {
                 divide(d, |i| -> Result<bool, String> {
-                    let c = d.creatures[i];
+                    // One past the creatures: whether any damage went to the defender.
+                    let Some(&c) = d.creatures.get(i) else {
+                        let over = shares.iter().any(|s| s.0 == d.source && s.1.is_none() && s.2 > 0);
+                        push(Token::of(if over { Tok::Damage } else { Tok::No }, d.source, d.defender, i as u32));
+                        return Ok(over);
+                    };
                     let given: u32 = shares.iter().filter(|s| s.0 == d.source && s.1 == Some(c)).map(|s| s.2).sum();
                     let lethal = given >= d.lethal.get(i).copied().unwrap_or(0);
                     push(Token::of(if lethal { Tok::Damage } else { Tok::No }, d.source, c, i as u32));
@@ -2272,12 +2285,18 @@ mod tests {
         Token::of(Tok::No, o(1), o(2 + i), i)
     }
 
+    /// Whether the rest of the damage tramples over to the defender (`divide`'s step one past the creatures).
+    fn over(n: u32, yes: bool) -> Token {
+        Token::of(if yes { Tok::Damage } else { Tok::No }, o(1), Ref::Player(1), n)
+    }
+
     #[test]
     fn combat_damage_is_decided_a_blocker_at_a_time_and_trample_reaches_the_player_past_lethal_to_all() {
-        // A 5-power trampler blocked by two creatures needing 2 and 1: a step a blocker, never one a point.
+        // A 5-power trampler blocked by two creatures needing 2 and 1: a step a blocker, never one a point, and one for
+        // whether the rest tramples over.
         let a = division(5, vec![2, 1], true);
-        assert_eq!(Machine::new(&a, &[]).bound(), 2);
-        let both = walk(&a, &[kill(0), kill(1)]);
+        assert_eq!(Machine::new(&a, &[]).bound(), 3);
+        let both = walk(&a, &[kill(0), kill(1), over(2, true)]);
         assert_eq!(
             both.answer(),
             Some(&FactoredAnswer::Shares(vec![(o(1), Some(o(2)), 2), (o(1), Some(o(3)), 1), (o(1), None, 2)]))
@@ -2296,6 +2315,25 @@ mod tests {
     }
 
     #[test]
+    fn a_trampler_may_keep_the_rest_on_a_blocker_it_kills() {
+        // Jetmir's double-striking Warrior: 4 trample damage, blocked by White Knight needing 2, all 4 assigned to the Knight
+        // (CR 702.19b: a trampler may assign more than lethal to a blocker). Kept on the blocker, not split with the player.
+        // The Knight must die (4 can't stay under its 2), so the one step is whether the rest tramples over.
+        let a = division(4, vec![2], true);
+        let kept = walk(&a, &[over(1, false)]);
+        assert_eq!(kept.answer(), Some(&FactoredAnswer::Shares(vec![(o(1), Some(o(2)), 4)])));
+        let over_it = walk(&a, &[over(1, true)]);
+        assert_eq!(over_it.answer(), Some(&FactoredAnswer::Shares(vec![(o(1), Some(o(2)), 2), (o(1), None, 2)])));
+        for answer in [kept.answer(), over_it.answer()] {
+            round_trip(&a, answer.unwrap());
+        }
+        // Without trample there is nothing to ask: the Knight must die, and the rest stays on it.
+        let plain = division(4, vec![2], false);
+        assert_eq!(Machine::new(&plain, &[]).bound(), 1);
+        assert_eq!(walk(&plain, &[]).answer(), Some(&FactoredAnswer::Shares(vec![(o(1), Some(o(2)), 4)])));
+    }
+
+    #[test]
     fn a_blocker_the_damage_cannot_kill_is_no_choice() {
         // 3 damage, no trample, blockers needing 5 and 2: only the second can die.
         let a = division(3, vec![5, 2], false);
@@ -2311,8 +2349,8 @@ mod tests {
     fn enormous_damage_takes_a_step_a_blocker() {
         // A creature with billions of power, its counters doubled turn after turn: as few steps as one with 3.
         let a = division(4_000_000_000, vec![3, 4], true);
-        assert_eq!(Machine::new(&a, &[]).bound(), 2);
-        let m = walk(&a, &[kill(0), kill(1)]);
+        assert_eq!(Machine::new(&a, &[]).bound(), 3);
+        let m = walk(&a, &[kill(0), kill(1), over(2, true)]);
         assert_eq!(
             m.answer(),
             Some(&FactoredAnswer::Shares(vec![(o(1), Some(o(2)), 3), (o(1), Some(o(3)), 4), (o(1), None, 3_999_999_993)]))
