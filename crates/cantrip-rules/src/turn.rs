@@ -2927,7 +2927,8 @@ pub fn priority(cx: &mut Cx) -> R<Flow> {
     if crate::loops::at_priority(cx) {
         return Ok(Flow::Done);
     }
-    let options = actions::priority_options(cx, player);
+    // What may be done is worked out for the question as it is put; the run redone with its answer gives that back (`Cx::answered_before`).
+    let options = if cx.answered_before(player) { Vec::new() } else { actions::priority_options(cx, player) };
     // What working out the options asked of the history is no read that tells rounds of a loop of passes apart: while every
     // player passes, what they could have done changes nothing (`loops`).
     cantrip_api::history::take_reads();

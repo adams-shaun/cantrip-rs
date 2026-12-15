@@ -1967,6 +1967,18 @@ impl<'a> Cx<'a> {
         }
     }
 
+    /// Whether the question this run puts `player` next is one answered before, which `ask_core` gives back whatever the question
+    /// lists: a run is redone from its start once its question is answered (`Game::answer`), so what it works out to ask was
+    /// worked out for the answer already, and checked against it then (`validate::check`). Not where a player conceded in the
+    /// run, whose question is worked out again without them, nor in a required cast's search, which narrows what is asked.
+    pub(crate) fn answered_before(&self, player: PlayerId) -> bool {
+        let frame = &self.g.state.agenda[self.frame];
+        frame.conceded.is_empty()
+            && !self.g.state.player(player).lost
+            && !required::searching(self.g, self.frame)
+            && frame.answers.get(self.cursor).is_some_and(|&(by, _)| by.is_none_or(|by| by == player))
+    }
+
     /// A question a rule procedure asks a player about their own game action - priority, attacks, blocks, the discard to hand
     /// size, a mulligan, the order of their triggers, a choice of the rules about their own objects: None when the player has
     /// left the game, whether before or as it is asked (a concession at this point of the run), for the action ends with them
