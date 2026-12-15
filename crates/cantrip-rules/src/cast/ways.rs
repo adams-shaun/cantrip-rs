@@ -377,9 +377,9 @@ impl<'a> Ways<'a> {
         let speed = self.speed(card);
         let mut whole_allowed = false;
         for (way, face) in faces_to_cast(def) {
-            // A land card is played, never cast (CR 305.1, 305.9); an aftermath half only from a graveyard (CR 702.127a), which
-            // its own say-so lets its owner do with priority (`aftermath`).
-            if (way == 0 && land) || face.aftermath && !self.aftermath_open(card) {
+            // A land card is played, never cast (CR 305.1, 305.9); an aftermath half only from a graveyard (CR 702.127a), by
+            // any permission to cast it from there - its own lets its owner (`aftermath`).
+            if (way == 0 && land) || face.aftermath && !cx.s().obj(card).zone.is(ZoneKind::Graveyard) {
                 continue;
             }
             if way != 0 && route.kind != RouteKind::Permission {
@@ -420,15 +420,6 @@ impl<'a> Ways<'a> {
             }
         }
         self.bestow(card, def, route, out);
-    }
-
-    /// Whether an aftermath half of `card` may be cast by any permission (CR 702.127a): with priority, none but its own from its
-    /// owner's graveyard (`aftermath`); as an effect resolves, the effect's, from a graveyard.
-    fn aftermath_open(&self, card: ObjectId) -> bool {
-        match self.when {
-            When::Priority { .. } => false,
-            When::Resolution { .. } => self.cx.s().obj(card).zone.is(ZoneKind::Graveyard),
-        }
     }
 
     /// Every cast `player` may begin of `card` in `zone` on this pass: by the rules from their hand, by the card's own ways
@@ -1653,5 +1644,42 @@ pub(crate) mod tests {
         let mut cx = Cx { g: &mut game, frame, cursor: 0, mana_source: None, entering: None, lineage: Vec::new(), damage: None, asked_at: None, doer: None, producing: None, reached: None };
         assert_eq!(cast_during_resolution(&mut cx, ids[1], CastTerms::default()).ok(), Some(false));
         assert!(cx.s().stack.len() == 1);
+    }
+
+    static CLAIM: CardDef = CardDef { name: "Aftermath Test Claim", types: TypeSet::of(&[CardType::Sorcery]), cost: mana("{B}"), has_cost: true, ..CardDef::BLANK };
+    static FAME: CardDef = CardDef { name: "Aftermath Test Fame", cost: mana("{1}{R}"), aftermath: true, ..CLAIM };
+    static CLAIM_FAME: CardDef = CardDef { name: "Aftermath Test Claim // Aftermath Test Fame", cost: mana("{1}{B}{R}"), split: Some((&CLAIM, &FAME)), ..CLAIM };
+
+    /// CR 702.127a, 601.3: an aftermath half is cast from a graveyard and from nowhere else, by any permission to cast the card
+    /// from there. Its own lets its owner cast it from their graveyard; a permission to cast the card ("you may cast target
+    /// instant or sorcery card from your graveyard this turn") lets either half be cast from there by it, from another
+    /// player's graveyard too; from exile or a hand only the other half is cast.
+    #[test]
+    fn an_aftermath_half_is_cast_from_a_graveyard_by_any_permission_to_cast_it_from_there() {
+        let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&CLAIM, &FAME, &CLAIM_FAME])));
+        let offered = |zone: Zone, permitted: bool| -> Vec<(u8, bool)> {
+            let mut game = Game::new(table, &crate::Setup { decks: vec![Vec::new(), Vec::new()], ..Default::default() });
+            game.state.update_turn(|t| {
+                t.number = 2;
+                t.active = ME;
+                t.priority = ME;
+                t.set_step(Step::PrecombatMain);
+            });
+            let card = game.state.push_obj(Obj::new(table.id_of(&CLAIM_FAME), zone.player, zone));
+            game.state.zone_push(zone, card);
+            if permitted {
+                game.state.permission_push(permission(card, PlayGrant::CAST));
+            }
+            crate::actions::priority_options(&mut cx(&mut game), ME)
+                .into_iter()
+                .filter(|o| o.kind == ActionKind::CastSpell && o.source == Some(card))
+                .map(|o| (o.index, o.granted_by.is_some()))
+                .collect()
+        };
+        assert_eq!(offered(Zone::graveyard(ME), false), [(WAY_SPLIT_RIGHT, false)]);
+        assert_eq!(offered(Zone::graveyard(ME), true), [(WAY_SPLIT_RIGHT, false), (WAY_SPLIT_LEFT, true), (WAY_SPLIT_RIGHT, true)]);
+        assert_eq!(offered(Zone::graveyard(THEM), true), [(WAY_SPLIT_LEFT, true), (WAY_SPLIT_RIGHT, true)]);
+        assert_eq!(offered(Zone::exile(ME), true), [(WAY_SPLIT_LEFT, true)]);
+        assert_eq!(offered(Zone::hand(ME), false), [(WAY_SPLIT_LEFT, false)]);
     }
 }

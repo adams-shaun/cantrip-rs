@@ -478,7 +478,9 @@ only in `cast/mod.rs`, where stage 2 moves the cast's tail. **Built for casting 
      `forbidden_as_cast`, the targets where the card is and as the spell, `targets_as_cast`; overload needs no target). The
      faces a choice among them names are the list's (`faces_of`), and a face's costs come in one order (`Way::order`).
      `cast_ways_where_it_is`, `costs_of_face`, `overload_and_bestow_ways`, `face_down_ways_during_resolution` and
-     `given_ways_during_resolution` are gone.
+     `given_ways_during_resolution` are gone. An aftermath half is cast from a graveyard by any permission to cast the card
+     from there (CR 702.127a), as an effect resolves did already: with priority, Songcrafter Mage's harmonize or a
+     permission to cast it from another player's graveyard no longer leave it out.
    - Not in the list: `cast` still takes the way's number, its terms and what it is made by, since a cast as an effect
      resolves is made on the effect's terms (life, a discard, a copy, X, "if able"), one for cards discarded is paid for no
      way, and a transformed or face-down cast by an effect is no way of the card's; so `cast_way_costs` still finds a way's
