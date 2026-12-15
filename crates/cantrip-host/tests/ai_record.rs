@@ -91,7 +91,7 @@ fn choose(prompt: &PromptPayload) -> AnswerPayload {
                 .options
                 .iter()
                 // What looks payable, as a client tries: every play the rules let be begun is offered whatever it costs.
-                .filter(|o| o.affordable && o.kind == ActionKindView::CastSpell && o.ability_index == 0 && !o.has_x)
+                .filter(|o| looks_payable(&p.options, o) && o.kind == ActionKindView::CastSpell && o.ability_index == 0 && !o.has_x)
             {
                 if o.targets_required > 0 && o.target_candidates.len() < o.targets_required as usize
                 {
@@ -303,4 +303,14 @@ fn reports(dir: &Path) -> usize {
         .filter_map(|e| e.ok())
         .filter(|e| e.file_name().to_string_lossy().starts_with("report-"))
         .count()
+}
+
+/// Whether a cast looks payable, crudely, as a client judges it from what it costs (`OptionCostView`): the mana abilities the
+/// prompt offers, one mana each, as many as its symbols, and one of each colored symbol's color among them.
+fn looks_payable(options: &[ActionOptionMessage], o: &ActionOptionMessage) -> bool {
+    let makes: Vec<String> =
+        options.iter().filter(|m| m.kind == ActionKindView::ActivateAbility && !m.produces.is_empty()).map(|m| format!("{:?}", m.produces[0])).collect();
+    let c = &o.cost;
+    let symbols = c.generic + c.colorless + c.snow + c.colored.len() as i32 + c.hybrid.len() as i32;
+    symbols <= makes.len() as i32 && c.colored.iter().all(|color| makes.contains(&format!("{color:?}")))
 }

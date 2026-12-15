@@ -66,7 +66,7 @@ fn choose(prompt: &PromptPayload) -> AnswerPayload {
                 return AnswerPayload::TakeActionAnswer(TakeActionAnswer::take(o));
             }
             // What looks payable, as a client tries: every play the rules let be begun is offered whatever it costs.
-            for o in p.options.iter().filter(|o| o.affordable && o.kind == ActionKindView::CastSpell && o.ability_index == 0 && !o.has_x) {
+            for o in p.options.iter().filter(|o| looks_payable(&p.options, o) && o.kind == ActionKindView::CastSpell && o.ability_index == 0 && !o.has_x) {
                 if o.targets_required > 0 && o.target_candidates.len() < o.targets_required as usize {
                     continue;
                 }
@@ -268,4 +268,14 @@ fn stale_and_foreign_answers_are_refused() {
     assert_eq!(expect_ok(&oracle)["Card"]["Name"], "Lightning Bolt");
     let conceded = host.call(json!({ "Cmd": "Concede", "GameId": game, "Seat": seat }));
     assert_eq!(expect_ok(&conceded)["Finished"], true);
+}
+
+/// Whether a cast looks payable, crudely, as a client judges it from what it costs (`OptionCostView`): the mana abilities the
+/// prompt offers, one mana each, as many as its symbols, and one of each colored symbol's color among them.
+fn looks_payable(options: &[ActionOptionMessage], o: &ActionOptionMessage) -> bool {
+    let makes: Vec<String> =
+        options.iter().filter(|m| m.kind == ActionKindView::ActivateAbility && !m.produces.is_empty()).map(|m| format!("{:?}", m.produces[0])).collect();
+    let c = &o.cost;
+    let symbols = c.generic + c.colorless + c.snow + c.colored.len() as i32 + c.hybrid.len() as i32;
+    symbols <= makes.len() as i32 && c.colored.iter().all(|color| makes.contains(&format!("{color:?}")))
 }

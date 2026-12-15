@@ -14,8 +14,8 @@ namespace Cantrip.Client;
 /// few other cards beside one of them is offered all the same. Announced, it is taken back as it is paid (CR 601.2h, 734.1),
 /// and the seat is asked the same priority again with the same action on it and nothing told (no event of a run given up
 /// reaches anyone, <c>docs/host-protocol.md</c>). A seat that took it again would go round until <see cref="LoopGuard"/>
-/// stepped in, thousands of answers later (issue #3320). <see cref="ActionOptionMessage.Affordable"/> is no help: it is true
-/// of every action offered.
+/// stepped in, thousands of answers later (issue #3320). <see cref="ActionOptionMessage.Affordable"/> is no help: it is the
+/// client's own one-step look (<see cref="LooksPayable"/>), which says nothing of what a mana ability's activation changes.
 /// </para>
 /// <para>
 /// So once a seat that took an action is asked priority again in the same turn and step with nothing told since

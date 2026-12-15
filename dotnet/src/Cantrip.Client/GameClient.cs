@@ -1383,6 +1383,9 @@ public sealed class GameClient
                 KeepUnchanged(state.View);
                 View = state.View;
 
+                // What looks payable at a priority still asked is judged again on the board as it now is.
+                LooksPayable.Judge(Prompt?.Prompt, View);
+
                 // A seat out of a game that goes on - it lost, conceded or ran out of time (CR 800.4a) - is asked nothing more.
                 if (state.View.Players.FirstOrDefault(player => player.Seat == Seat) is { Status: not PlayerStatusView.Active })
                 {
@@ -1399,6 +1402,9 @@ public sealed class GameClient
                 _settling = null;
                 _blocks.Reset();
                 _attacks.Reset();
+                // Which of its options look payable is this client's own look (LooksPayable): the server sends what each
+                // costs, never a verdict.
+                LooksPayable.Judge(prompt.Prompt, View);
                 if (Table?.Phase != TablePhase.Abandoned) Prompt = prompt;
                 break;
 

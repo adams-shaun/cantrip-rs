@@ -2539,15 +2539,16 @@ public sealed class ActionOptionMessage
     public List<ManaTypeView> Produces { get; set; } = [];
 
     /// <summary>
-    /// Whether the action looks payable on the board as it stands: advice, which gates nothing. Every action the rules let
-    /// the player begin is offered whatever it costs; one that can't be paid is cancelled as it is paid and taken back (CR
-    /// 601.2h, 734.1), the seat asked the same priority again with nothing told (<c>docs/host-protocol.md</c>). The engine's
-    /// naive guess off its offer path (<c>looks_payable</c>, the host's <c>CheckPayable</c>): each part of the cost judged
-    /// once against the board as it stands, the mana abilities in no order. True on every prompt but a priority. Never a
-    /// guarantee either way: a client lights up what has it, and a seat that
-    /// announces actions by itself tries only those, and not again once one is taken back (<c>Cantrip.Client.TakenBack</c>).
+    /// Whether the action looks payable to this client: advice, which gates nothing. Never sent: the client works it out
+    /// as the prompt arrives (<c>Cantrip.Client.LooksPayable</c>, which <c>GameClient</c> asks), on a priority from
+    /// <see cref="Cost"/>, the other options' mana abilities and its view - each part of the cost one step, as the owner
+    /// ruled; true on every other prompt. Every action the rules let the player begin is offered whatever it costs; one that
+    /// can't be paid is cancelled as it is paid and taken back (CR 601.2h, 734.1), the seat asked the same priority again with
+    /// nothing told (<c>docs/host-protocol.md</c>). Never a guarantee either way: a client lights up what has it, and a seat
+    /// that announces actions by itself tries only those, and not again once one is taken back (<c>Cantrip.Client.TakenBack</c>).
     /// </summary>
-    [Key(6)]
+    [IgnoreMember]
+    [System.Text.Json.Serialization.JsonIgnore]
     public bool Affordable { get; set; }
 
     /// <summary>

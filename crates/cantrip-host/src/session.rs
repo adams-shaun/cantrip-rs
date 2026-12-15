@@ -929,21 +929,6 @@ impl Session {
         }
     }
 
-    /// Which options of the outstanding priority `request_id` look payable to its seat (`looks_payable`, the naive guess: each
-    /// part of the cost judged once against what there is now, CR 118.3), by the option ids the prompt numbered them with
-    /// (`OptionId`): what a client lights up. Every play the rules let be begun is offered whatever it costs; this gates
-    /// nothing, and the game does not move.
-    pub fn check_payable(&mut self, request_id: u32, seat_number: i32) -> Result<Value, Rejection> {
-        let request = self.outstanding_for(request_id, seat_number)?;
-        let RequestKind::Priority { options } = &request.kind else {
-            return Err(Rejection::new("IllegalAnswer", format!("request {request_id} is not a priority")));
-        };
-        let advice = Advice::new(&self.game);
-        let payable: Vec<i32> =
-            options.iter().enumerate().filter(|(_, o)| looks_payable(&advice, request.player, o)).map(|(i, _)| i as i32 + 1).collect();
-        Ok(json!({ "Payable": payable }))
-    }
-
     /// What the rules make of the declaration of blockers `blocks`, as the seat's handles name them, for the outstanding
     /// declaration (CR 509.1a-d, `BlockRequirements::judge`): whether it may be declared as it is (`Complete`), why not
     /// (`Issue`), what it costs (`Cost`) and the blocks some legal declaration extending it has (`Addable`). The client asks
@@ -1656,7 +1641,7 @@ Bot1.Battlefield.Ornithopter.Power = 0
             if step["Events"].as_object().unwrap().values().any(|list| !of_type(list.as_array().unwrap(), "StepBeganEvent").is_empty()) {
                 allow_cast = true;
             }
-            let answer = choose(&prompt, &mut allow_cast);
+            let answer = choose(&looks_payable_ids(&session, id), &prompt, &mut allow_cast);
             step = match session.answer(id, seat, &answer) {
                 Ok(step) => step,
                 Err(_) => session.answer(id, seat, &prompt.default_answer()).ok().expect("the default answer is taken"),
@@ -1666,11 +1651,20 @@ Bot1.Battlefield.Ornithopter.Power = 0
         panic!("the awaited event never came; last events {:?}; pending {}", &kinds[kinds.len().saturating_sub(12)..], step["Requests"][0]["Prompt"]);
     }
 
-    fn choose(prompt: &PromptPayload, allow_cast: &mut bool) -> AnswerPayload {
+    /// The option ids of the outstanding priority `request_id` that look payable to its seat by the engine's naive guess
+    /// (`looks_payable`), asked in-process as the AI's seat asks it: what these tests' seats try. Nothing for any other request.
+    fn looks_payable_ids(session: &Session, request_id: u32) -> Vec<i32> {
+        let Some(request) = session.pending().filter(|r| r.id == request_id) else { return Vec::new() };
+        let RequestKind::Priority { options } = &request.kind else { return Vec::new() };
+        let advice = Advice::new(&session.game);
+        options.iter().enumerate().filter(|(_, o)| looks_payable(&advice, request.player, o)).map(|(i, _)| i as i32 + 1).collect()
+    }
+
+    fn choose(payable: &[i32], prompt: &PromptPayload, allow_cast: &mut bool) -> AnswerPayload {
         match prompt {
             PromptPayload::PriorityPromptMessage(p) => {
-                // What a client lights up: every play is offered whatever it costs, and says whether it looks payable.
-                let pick = |kind: ActionKindView, quiet: bool| p.options.iter().find(|o| o.affordable && o.kind == kind && (!quiet || !AutoMana::is(o)));
+                // Every play is offered whatever it costs: these seats try what the engine's naive guess says looks payable.
+                let pick = |kind: ActionKindView, quiet: bool| p.options.iter().find(|o| payable.contains(&o.option_id) && o.kind == kind && (!quiet || !AutoMana::is(o)));
                 match pick(ActionKindView::PlayLand, false).or(pick(ActionKindView::CastSpell, false).filter(|_| *allow_cast)).or(pick(ActionKindView::ActivateAbility, true)) {
                     Some(o) => AnswerPayload::TakeActionAnswer(TakeActionAnswer::take(o)),
                     None => AnswerPayload::PassAnswer(PassAnswer {}),
@@ -2009,7 +2003,7 @@ Bot1.Battlefield.Ornithopter.Power = 0
                 assert_eq!((shown("1"), shown("2")), (0, 0));
                 assert_eq!(hand_of(&step["Views"]["1"], 2), 0, "turn {turn}: South's hand is South's");
             }
-            let answer = choose(&prompt, &mut allow_cast);
+            let answer = choose(&looks_payable_ids(&session, id), &prompt, &mut allow_cast);
             step = match session.answer(id, seat, &answer) {
                 Ok(step) => step,
                 Err(_) => session.answer(id, seat, &prompt.default_answer()).ok().expect("the default answer is taken"),
@@ -2031,7 +2025,7 @@ Bot1.Battlefield.Ornithopter.Power = 0
             let r = step["Requests"][0].clone();
             let (id, seat) = (r["RequestId"].as_u64().unwrap() as u32, r["Seat"].as_i64().unwrap() as i32);
             let prompt: PromptPayload = serde_json::from_value(r["Prompt"].clone()).unwrap();
-            step = session.answer(id, seat, &choose(&prompt, &mut allow_cast)).ok().unwrap();
+            step = session.answer(id, seat, &choose(&looks_payable_ids(&session, id), &prompt, &mut allow_cast)).ok().unwrap();
         }
         let over = session.concede(2).ok().unwrap();
         assert_eq!(over["Outcome"], "TeamWon");
@@ -2270,35 +2264,6 @@ Bot1.Battlefield.Ornithopter.Power = 0
         }
     }
 
-    /// `CheckPayable` names the options of each priority that look payable (`looks_payable`): those its prompt says are
-    /// `affordable`, by their option ids, as lands are played.
-    #[test]
-    fn check_payable_names_the_options_that_look_payable() {
-        let mut session = Session::new(deal(&["Llanowar Elves"], "Forest", 19)).ok().unwrap();
-        let mut step = session.step();
-        let mut checked = 0;
-        for _ in 0..200 {
-            let r = &step["Requests"][0];
-            let prompt: PromptPayload = serde_json::from_value(r["Prompt"].clone()).unwrap();
-            let (id, seat) = (r["RequestId"].as_u64().unwrap() as u32, r["Seat"].as_i64().unwrap() as i32);
-            let answer = match prompt {
-                PromptPayload::PriorityPromptMessage(p) => {
-                    let payable = session.check_payable(id, seat).ok().unwrap();
-                    let said: Vec<i32> = p.options.iter().filter(|o| o.affordable).map(|o| o.option_id).collect();
-                    assert_eq!(payable["Payable"], json!(said));
-                    checked += 1;
-                    match p.options.iter().find(|o| o.kind == ActionKindView::PlayLand) {
-                        Some(land) => AnswerPayload::TakeActionAnswer(TakeActionAnswer::take(land)),
-                        None => AnswerPayload::PassAnswer(PassAnswer {}),
-                    }
-                }
-                other => other.default_answer(),
-            };
-            step = session.answer(id, seat, &answer).ok().unwrap();
-        }
-        assert!(checked > 20, "priorities were checked: {checked}");
-    }
-
     /// A mana ability is taken back: the game returns to before it, the land untapped and its mana gone, and nothing
     /// more is offered to take back. One that finishes paying for a spell is not offered: the spell is cast.
     #[test]
@@ -2352,7 +2317,7 @@ Bot1.Battlefield.Ornithopter.Power = 0
                 assert!(taken_back);
                 return;
             }
-            let answer = choose(&prompt, &mut allow_cast);
+            let answer = choose(&looks_payable_ids(&session, id), &prompt, &mut allow_cast);
             step = match session.answer(id, seat, &answer) {
                 Ok(step) => step,
                 Err(_) => session.answer(id, seat, &prompt.default_answer()).ok().expect("the default answer is taken"),
@@ -2415,7 +2380,7 @@ Bot1.Battlefield.Ornithopter.Power = 0
             let named = |h: ViewHandle| step["Views"]["1"]["Objects"].as_array().unwrap().iter().any(|o| o["Handle"] == json!(h) && o["Name"] == name);
             if seat == 1
                 && let PromptPayload::PriorityPromptMessage(p) = &prompt
-                && let Some(mana) = p.options.iter().find(|o| o.affordable && AutoMana::is(o) && named(o.source))
+                && let Some(mana) = p.options.iter().find(|o| looks_payable_ids(session, id).contains(&o.option_id) && AutoMana::is(o) && named(o.source))
             {
                 let mut answer = TakeActionAnswer::take(mana);
                 answer.color = mana.color_choices.contains(&ColorView::Green).then_some(ColorView::Green);
@@ -2425,14 +2390,14 @@ Bot1.Battlefield.Ornithopter.Power = 0
                     let prompt: PromptPayload = serde_json::from_value(r["Prompt"].clone()).unwrap();
                     if matches!(prompt, PromptPayload::PriorityPromptMessage(_)) { return (mana.clone(), after); }
                     let (id, seat) = (r["RequestId"].as_u64().unwrap() as u32, r["Seat"].as_i64().unwrap() as i32);
-                    let answer = choose(&prompt, &mut allow_cast);
+                    let answer = choose(&looks_payable_ids(&session, id), &prompt, &mut allow_cast);
                     after = session.answer(id, seat, &answer).unwrap_or_else(|e| panic!("{name}: {prompt:?}: {}", e.detail));
                 }
                 panic!("{name}'s activation did not finish");
             }
             let answer = match &prompt {
                 PromptPayload::MayPromptMessage(_) if seat == 1 => AnswerPayload::MayChosenAnswer(MayChosenAnswer { accept: true }),
-                _ => choose(&prompt, &mut allow_cast),
+                _ => choose(&looks_payable_ids(&session, id), &prompt, &mut allow_cast),
             };
             step = match session.answer(id, seat, &answer) {
                 Ok(step) => step,
@@ -2489,7 +2454,7 @@ Bot1.Battlefield.Ornithopter.Power = 0
                 break;
             }
             let (id, seat) = (r["RequestId"].as_u64().unwrap() as u32, r["Seat"].as_i64().unwrap() as i32);
-            step = session.answer(id, seat, &choose(&prompt, &mut allow_cast)).ok().unwrap();
+            step = session.answer(id, seat, &choose(&looks_payable_ids(&session, id), &prompt, &mut allow_cast)).ok().unwrap();
         }
         assert_eq!(green_in_pool(&step), 1, "the Star's mana");
         assert!(!options_of(&step).iter().any(|o| o.kind == ActionKindView::UndoManaAbility), "no Undo");
@@ -2553,7 +2518,7 @@ Bot1.Battlefield.Ornithopter.Power = 0
             let (id, seat) = (r["RequestId"].as_u64().unwrap() as u32, r["Seat"].as_i64().unwrap() as i32);
             assert!(!matches!(prompt, PromptPayload::ChooseCardsPromptMessage(_)), "nothing is asked of a companion");
             let answer = match &prompt {
-                PromptPayload::PriorityPromptMessage(p) if seat == 1 && p.options.iter().any(|o| o.kind == ActionKindView::TakeCompanion && o.affordable) => {
+                PromptPayload::PriorityPromptMessage(p) if seat == 1 && p.options.iter().any(|o| o.kind == ActionKindView::TakeCompanion && looks_payable_ids(&session, id).contains(&o.option_id)) => {
                     assert!(!taken, "offered only once");
                     let take = p.options.iter().find(|o| o.kind == ActionKindView::TakeCompanion).unwrap();
                     assert_eq!(take.description, "{3}: Put Lurrus of the Dream-Den in hand.");
@@ -2573,7 +2538,7 @@ Bot1.Battlefield.Ornithopter.Power = 0
                     answer.color = Some(ColorView::Blue);
                     AnswerPayload::TakeActionAnswer(answer)
                 }
-                _ => choose(&prompt, &mut allow_cast),
+                _ => choose(&looks_payable_ids(&session, id), &prompt, &mut allow_cast),
             };
             step = match session.answer(id, seat, &answer) {
                 Ok(step) => step,
@@ -2698,7 +2663,7 @@ Bot1.Battlefield.Ornithopter.Power = 0
                 }
             }
             let (id, seat) = (request["RequestId"].as_u64().unwrap() as u32, request["Seat"].as_i64().unwrap() as i32);
-            let answer = choose(&prompt, &mut allow_cast);
+            let answer = choose(&looks_payable_ids(&session, id), &prompt, &mut allow_cast);
             step = match session.answer(id, seat, &answer) {
                 Ok(step) => step,
                 Err(_) => session.answer(id, seat, &prompt.default_answer()).ok().expect("the default answer is taken"),

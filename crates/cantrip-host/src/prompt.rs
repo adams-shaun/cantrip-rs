@@ -1263,15 +1263,10 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
                 objects: c.objects.iter().map(|&object| offered_handle(game, handles, object)).collect(),
             }).collect(),
         }),
+        // Every action the rules let be begun is offered whatever it costs (CR 601.2a, 602.2); what each costs goes with it as
+        // data (`OptionCostView`), and whether it looks payable is the client's to work out (docs/payment-design.md).
         RequestKind::Priority { options } => {
-            let mut messages = options_messages(&advice, handles, options);
-            // How payable each looks (`looks_payable`, the naive guess): every action the rules let be begun is offered
-            // whatever it costs (CR 601.2a, 602.2). Worked out here, for the wire, until the client works it out itself
-            // through the engine it runs (`docs/payment-design.md`).
-            for (m, o) in messages.iter_mut().zip(options) {
-                m.affordable = looks_payable(&advice, request.player, o);
-            }
-            PromptPayload::PriorityPromptMessage(PriorityPrompt { player, options: messages })
+            PromptPayload::PriorityPromptMessage(PriorityPrompt { player, options: options_messages(&advice, handles, options) })
         }
         RequestKind::ActivateManaAbility { source, options } => PromptPayload::ActivateManaAbilityPromptMessage(ActivateManaAbilityPrompt {
             player,
@@ -2658,10 +2653,10 @@ mod tests {
             let PromptPayload::PriorityPromptMessage(p) = payload else { panic!("a priority prompt") };
             (advice_copies() - before, p.options)
         };
-        // No cost changer in play: the rows ask a copy only for how payable each looks (`looks_payable`), one for them all, and
-        // say the life their costs ask.
+        // No cost changer in play: the rows ask nothing of a copy, and say the life their costs ask. No row guesses whether it
+        // can be paid: its cost goes as data, and that is the client's to judge.
         let (copies, rows) = rows_of(&game, &options);
-        assert_eq!(copies, 1, "one copy, for the guess");
+        assert_eq!(copies, 0, "no copy without a cost changer");
         assert_eq!(rows.iter().map(|r| r.life_cost).collect::<Vec<_>>(), [0, 3, 0, 0, 4, 0, 0, 0]);
         // What each costs goes as data: Lightning Bolt's {R}, Snuff Out's 4 life rather than its mana, an Island's {T}.
         assert_eq!((rows[0].cost.generic, rows[0].cost.colored.clone()), (0, vec![ColorView::Red]));
