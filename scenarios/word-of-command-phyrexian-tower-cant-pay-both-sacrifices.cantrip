@@ -1,10 +1,8 @@
 # Word of Command (CR 724.2, 608.2g, 734.1): Bone Splinters forced on Bot2, whose only {B} is Phyrexian Tower's "{T},
 # Sacrifice a creature: Add {B}{B}" and whose only creature, Memnite, is also what Bone Splinters must sacrifice. The
-# cast can never be completed. Bot1 tries the Tower, sacrificing Memnite to it; the attempt is reversed, Memnite back. Made
-# again, the Tower is tried again, and its sacrifice has only the dead Memnite to offer: the engine ends the attempt there itself,
-# and then every answer above it is dead - the Tower, then the target -
-# so nothing is cast, nothing is asked that will be refused, and the game goes on - both cards where
-# they were, Memnite alive, the Ornithopter unharmed.
+# cast can never be completed: Word of Command's search of every way to make it (docs/rules-exceptions.md, RX-13) finds
+# none, so nothing is cast and nothing is asked, and the game goes on - both cards where they were, Memnite alive, the
+# Ornithopter unharmed.
 
 [Bot1 Deck]
 Black Lotus
@@ -33,10 +31,7 @@ Bot1.Hand.Word of Command.Cast(Bot2)
 Bot1.Pass
 Bot2.Pass
 Bot1.Choose(Bone Splinters)
-Bot2.Target(Ornithopter)
-Bot2.Battlefield.Phyrexian Tower.Activate(Ability: Sacrifice)
-Bot2.Target(Ornithopter)
-Bot2.Battlefield.Phyrexian Tower.Activate(Ability: Sacrifice)
+? Stack.Count = 0
 [T3 Bot1.Main2]
 
 [Expect]

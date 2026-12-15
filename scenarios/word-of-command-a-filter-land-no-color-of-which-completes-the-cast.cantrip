@@ -1,7 +1,7 @@
 # Word of Command (CR 608.2g, 734.1): at 1 life Bot2 can't pay 2 life for the {B/R} of Graven Cairns, whatever K'rrik allows,
-# and the Cairns and a Mountain make two mana: the forced Gray Ogre can't be cast. Bot2 tries every way. Once each color the
-# Cairns could add has failed, the activation that asks for one is a dead end: the cast is reversed there and goes on from
-# another way, and when none is left the Ogre stays in hand and the game goes on.
+# and the Cairns and a Mountain make two mana: the forced Gray Ogre can't be cast. Word of Command's search of every way to
+# make it (docs/rules-exceptions.md, RX-13) - each order of the two lands, each mode and color of the Cairns - finds none, so
+# nothing is asked, the Ogre stays in hand and the game goes on.
 
 [Life]
 Bot2: 7
@@ -47,50 +47,6 @@ Bot1.Hand.Word of Command.Cast(Bot2)
 Bot1.Pass
 Bot2.Pass
 Bot1.Choose(Gray Ogre)
-Bot2.Battlefield.Graven Cairns.Activate(Ability: {T}: Add {C})
-Bot2.Battlefield.Graven Cairns.Activate(Ability: {B/R}, {T})
-Bot2.Modes()
-Bot2.Battlefield.Mountain.Activate
-Bot2.Colors(Black; Black)
-Bot2.Battlefield.Graven Cairns.Activate(Ability: {B/R}, {T})
-Bot2.Modes()
-Bot2.Battlefield.Mountain.Activate
-Bot2.Colors(Black; Red)
-Bot2.Battlefield.Graven Cairns.Activate(Ability: {B/R}, {T})
-Bot2.Modes()
-Bot2.Battlefield.Mountain.Activate
-Bot2.Colors(Red; Red)
-Bot2.Battlefield.Graven Cairns.Activate(Ability: {B/R}, {T})
-Bot2.Modes()
-Bot2.Battlefield.Mountain.Activate
-Bot2.Battlefield.Graven Cairns.Activate(Ability: {B/R}, {T})
-Bot2.Modes()
-Bot2.Battlefield.Graven Cairns.Activate(Ability: {B/R}, {T})
-Bot2.Modes(Pay 2 life for {B/R})
-Bot2.Battlefield.Graven Cairns.Activate(Ability: {B/R}, {T})
-Bot2.Battlefield.Mountain.Activate
-Bot2.Battlefield.Graven Cairns.Activate(Ability: {T}: Add {C})
-Bot2.Battlefield.Mountain.Activate
-Bot2.Battlefield.Graven Cairns.Activate(Ability: {B/R}, {T})
-Bot2.Modes()
-Bot2.Colors(Black; Black)
-Bot2.Battlefield.Mountain.Activate
-Bot2.Battlefield.Graven Cairns.Activate(Ability: {B/R}, {T})
-Bot2.Modes()
-Bot2.Colors(Black; Red)
-Bot2.Battlefield.Mountain.Activate
-Bot2.Battlefield.Graven Cairns.Activate(Ability: {B/R}, {T})
-Bot2.Modes()
-Bot2.Colors(Red; Red)
-Bot2.Battlefield.Mountain.Activate
-Bot2.Battlefield.Graven Cairns.Activate(Ability: {B/R}, {T})
-Bot2.Modes()
-Bot2.Battlefield.Mountain.Activate
-Bot2.Battlefield.Graven Cairns.Activate(Ability: {B/R}, {T})
-Bot2.Modes(Pay 2 life for {B/R})
-Bot2.Battlefield.Mountain.Activate
-Bot2.Battlefield.Graven Cairns.Activate(Ability: {B/R}, {T})
-Bot2.Battlefield.Mountain.Activate
 ? Stack =
 [T5 Bot1.Main2]
 

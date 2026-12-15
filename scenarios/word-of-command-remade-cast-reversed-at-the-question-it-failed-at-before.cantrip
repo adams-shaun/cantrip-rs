@@ -37,7 +37,6 @@ Bot1.Hand.Word of Command.Cast(Bot2)
 Bot1.Pass
 Bot2.Pass
 Bot1.Choose(Disintegrate)
-! Bot2.PayCost(X: 4)
 Bot2.PayCost(X: 2)
 Bot2.Target(Bot1)
 Bot2.PayCost(X: 2)

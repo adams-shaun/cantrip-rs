@@ -1,6 +1,7 @@
 # Word of Command (CR 608.2g, 601.2b-c, 107.3a): the forced Repeal returns a nonland permanent of mana value X, and the only one
-# is Bot2's Mind Stone, so X 2 is the one it can be cast with, which Bot2's three Islands pay for: no other X is offered, though
-# what Bot1's Tolarian Academy makes is worked out only as it resolves. Bot2's Mind Stone goes back to their hand.
+# is Bot2's Mind Stone, so X 2 is the one it can be cast with, which Bot2's three Islands pay for: Word of Command's search
+# (docs/rules-exceptions.md, RX-13) finds it, though what Bot1's Tolarian Academy makes is worked out only as it resolves, and
+# Bot1 announces it. Bot2's Mind Stone goes back to their hand.
 
 [Bot1 Deck]
 Black Lotus
@@ -35,8 +36,6 @@ Bot1.Hand.Word of Command.Cast(Bot2)
 Bot1.Pass
 Bot2.Pass
 Bot1.Choose(Repeal)
-! Bot2.PayCost(X: 1)
-! Bot2.PayCost(X: 3)
 Bot2.PayCost(X: 2)
 Bot2.Target(Bot2.Battlefield.Mind Stone)
 Bot2.Battlefield.Island#1.Activate

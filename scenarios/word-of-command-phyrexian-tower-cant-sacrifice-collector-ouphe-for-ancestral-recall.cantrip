@@ -1,0 +1,55 @@
+# Word of Command (CR 608.2g, 724.7): Ancestral Recall ({U}) forced on Bot2, whose only blue source is Seat of the Synod, an
+# artifact land Collector Ouphe stops. Phyrexian Tower could sacrifice the Ouphe, but its {B}{B} could be spent neither on the
+# Recall nor on another land's mana ability, so Word of Command lets it not be activated: no way of casting the Recall is left
+# (docs/rules-exceptions.md, RX-13), nothing is asked, and the Recall stays in Bot2's hand, the Ouphe alive.
+
+[Bot1 Deck]
+Word of Command
+Swamp x19
+
+[Bot2 Deck]
+Black Lotus
+Forest
+Collector Ouphe
+Seat of the Synod
+Phyrexian Tower
+Ancestral Recall
+Island x14
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Collector Ouphe.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Seat of the Synod.Play
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Pass
+[T6 Bot2.Main1]
+Bot2.Hand.Phyrexian Tower.Play
+Bot2.Pass
+[T7 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Swamp#2.Activate
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Ancestral Recall)
+? Stack.Count = 0
+[T7 Bot1.Main2]
+
+[Expect]
+Bot2.Hand.Ancestral Recall.Colors = Blue
+Bot2.Battlefield.Collector Ouphe.Tapped = false
+Bot2.Battlefield.Seat of the Synod.Tapped = false
+Bot2.Battlefield.Phyrexian Tower.Tapped = false

@@ -1,8 +1,8 @@
 # Word of Command (CR 724.2, 118.9; the ruling "if there is a non-mana way to cast a spell, as with Pitch Spells, you may
 # require that way to be used if it is possible to do so"): Bot2's two Islands can't pay Gush's {4}{U}, but Gush may be
-# cast by returning two Islands instead, so Bot2 is able to cast it and must: the mana cost is no choice, the return is.
-# Both Islands go back to Bot2's hand and Bot2 draws two. The way is left to the default answer, the first offered: offered
-# the mana cost too, the default would take it, and the cast could not be paid.
+# cast by returning two Islands instead, so Bot2 is able to cast it (Word of Command's search, docs/rules-exceptions.md RX-13)
+# and must. Both costs are offered; Bot1, choosing for Bot2, requires the return (the second). Both Islands go back to Bot2's
+# hand and Bot2 draws two.
 
 [Bot1 Deck]
 Black Lotus
@@ -32,6 +32,7 @@ Bot1.Hand.Word of Command.Cast(Bot2)
 Bot1.Pass
 Bot2.Pass
 Bot1.Choose(Gush)
+Bot2.Modes(2)
 Bot2.Choose(Island; Island)
 [T5 Bot1.Main2]
 

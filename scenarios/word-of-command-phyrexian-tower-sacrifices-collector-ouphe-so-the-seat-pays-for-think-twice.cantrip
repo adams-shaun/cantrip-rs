@@ -1,0 +1,57 @@
+# Word of Command (CR 608.2g): Think Twice ({1}{U}) forced on Bot2, whose only blue source is Seat of the Synod, an artifact
+# land Collector Ouphe stops ("Activated abilities of artifacts can't be activated"). Phyrexian Tower's "{T}, Sacrifice a
+# creature: Add {B}{B}" may sacrifice the Ouphe while Think Twice is paid for (CR 601.2g), a {B} of it spent on the {1} as
+# Word of Command's restriction asks, and then the Seat makes {U}: the card can be played, so it is (CR 608.2g,
+# docs/rules-exceptions.md RX-13), Bot1 making Bot2's choices. The other {B} is left as ordinary mana.
+
+[Bot1 Deck]
+Word of Command
+Swamp x19
+
+[Bot2 Deck]
+Black Lotus
+Forest
+Collector Ouphe
+Seat of the Synod
+Phyrexian Tower
+Think Twice
+Island x14
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Forest.Play
+Bot2.Battlefield.Black Lotus.Activate(Color: Green)
+Bot2.Hand.Collector Ouphe.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Pass
+[T4 Bot2.Main1]
+Bot2.Hand.Seat of the Synod.Play
+Bot2.Pass
+[T5 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Pass
+[T6 Bot2.Main1]
+Bot2.Hand.Phyrexian Tower.Play
+Bot2.Pass
+[T7 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Swamp#2.Activate
+Bot1.Hand.Word of Command.Cast(Bot2)
+Bot1.Pass
+Bot2.Pass
+Bot1.Choose(Think Twice)
+Bot2.Battlefield.Phyrexian Tower.Activate(Ability: Sacrifice)
+Bot2.Battlefield.Seat of the Synod.Activate
+? Stack.Count = 1
+? Stack = Think Twice
+
+[Expect]
+Bot2.Graveyard = Think Twice; Collector Ouphe; Black Lotus
+Bot2.Battlefield.Seat of the Synod.Tapped = true
+Bot2.Battlefield.Phyrexian Tower.Tapped = true

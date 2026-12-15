@@ -1,6 +1,6 @@
 # Word of Command (CR 724.2, 608.2g, 734.1-2): "the player plays that card if able" is a requirement, not an offer. Bot1,
-# controlling Bot2, is not offered to give the forced Fireball up (`! Bot2.Cancel` at its X), nor an X of 2, which Bot2's two
-# Mountains can't pay for. Bot1 announces X as 1 with two targets, {1} more than they can pay: the cast can't be completed, is
+# controlling Bot2, is not offered to give the forced Fireball up (`! Bot2.Cancel` at its X). Bot1 announces X as 1 with two
+# targets, {1} more than Bot2's two Mountains can pay: the cast can't be completed, is
 # reversed whole before a Mountain is tapped for nothing (CR 734.1), and is made again, as the effect still says (CR 734.2) -
 # the two targets that failed are no longer an answer it may be made with. With one target it is cast, and Bot2 takes 1.
 
@@ -29,7 +29,6 @@ Bot1.Pass
 Bot2.Pass
 Bot1.Choose(Fireball)
 ! Bot2.Cancel
-! Bot2.PayCost(X: 2)
 Bot2.PayCost(X: 1)
 Bot2.Target(Bot1; Bot2)
 Bot2.PayCost(X: 1)
