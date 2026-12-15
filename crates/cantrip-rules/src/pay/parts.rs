@@ -270,33 +270,23 @@ pub(crate) fn blight_candidates(cx: &Cx, controller: PlayerId) -> Vec<ObjectId> 
         .collect()
 }
 
-/// How many -1/-1 counters a cost blights for: its fixed N, and X where it is a blight X (`VariableCost::BlightX`, the X announced).
-pub(super) fn blight_count(cost: &Cost, x: u32) -> u32 {
-    cost.blight + if matches!(cost.variable, Some(VariableCost::BlightX)) { x } else { 0 }
-}
-
-/// Chooses the creature a cost blights (CR 701.68a, 601.2h), always asked, even when the choice is forced.
-pub(crate) fn choose_blight(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, x: u32) -> R<Option<ObjectId>> {
-    if blight_count(cost, x) == 0 && !matches!(cost.variable, Some(VariableCost::BlightX)) {
-        return Ok(None);
-    }
+/// Chooses the creature a blight X blights (`VariableCost::BlightX`, CR 701.68a, 601.2h), always asked, even when the choice is
+/// forced, and X 0 too (CR 701.68b). "Blight N" is a part (`pay::chosen::BLIGHT`).
+pub(crate) fn choose_blight(cx: &mut Cx, player: PlayerId, source: ObjectId) -> R<ObjectId> {
     let eligible = blight_candidates(cx, player);
     if eligible.is_empty() {
         return Err(Stop::Cancel);
     }
     let ask = RequestKind::choose_cards(source, Purpose::Blight, eligible.clone(), eligible, 1, false, "");
     match cx.ask_core(player, ask, true)? {
-        Answer::Cards(cards) => cards.first().copied().map(Some).ok_or(Stop::Cancel),
+        Answer::Cards(cards) => cards.first().copied().ok_or(Stop::Cancel),
         _ => Err(Stop::Cancel),
     }
 }
 
-/// Pays the blight part of a cost (CR 701.68a): the -1/-1 counters go on the creature chosen, put by the player paying
-/// (CR 118.3, 122.6a).
-pub(crate) fn pay_blight(cx: &mut Cx, player: PlayerId, cost: &Cost, chosen: Option<ObjectId>, x: u32) {
-    if let Some(creature) = chosen {
-        counters::put(cx, creature, CounterKind::MinusOne, blight_count(cost, x) as i32, player, counters::How::Cost);
-    }
+/// Pays a blight X (CR 701.68a): the X -1/-1 counters go on the creature chosen, put by the player paying (CR 118.3, 122.6a).
+pub(crate) fn pay_blight(cx: &mut Cx, player: PlayerId, creature: ObjectId, x: u32) {
+    counters::put(cx, creature, CounterKind::MinusOne, x as i32, player, counters::How::Cost);
 }
 
 /// The creature type `source` chose in secret as the text `by` (its own, if none) and who chose it, while it is still the

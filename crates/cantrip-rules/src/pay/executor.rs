@@ -12,7 +12,7 @@ use crate::pay::bans;
 use crate::pay::mana::{commit_mana_helpers, Helpers, pay_mana_used, Paying};
 use crate::pay::offer::parts_can_be_matched;
 use crate::pay::parts::{
-    add_revealed_to_item, ask_cards, atomic_costs, behold_candidates, behold_types, blight_candidates, blight_count,
+    add_revealed_to_item, ask_cards, atomic_costs, behold_candidates, behold_types, blight_candidates,
     can_pay_life_for, choose_behold_apart, choose_blight, choose_candidates,
     choose_materials, choose_object,
     choose_variable_by, confirm_hand_exiles, Discarding,
@@ -141,7 +141,8 @@ fn reserved_by_others(remaining: &[SpellPayment<'_>], except: usize) -> Vec<Obje
 enum SpellPayment<'a> {
     Life { amount: u32, source_text: SourceText },
     Energy { amount: u32, source_text: SourceText },
-    Blight { origin: CostOrigin, component: usize, cost: &'a Cost, count: u32, source_text: SourceText },
+    /// Blight X (`VariableCost::BlightX`), X -1/-1 counters on one creature; "blight N" is a part (`pay::chosen::BLIGHT`).
+    Blight { origin: CostOrigin, component: usize, count: u32, source_text: SourceText },
     /// The cards of the hand announced to pay less (`Cost::exile_from_hand_for_less`).
     HandForLess { origin: CostOrigin, cost: ExileFromHandForLess, announced: HandAnnounced<'a>, source_text: SourceText },
     Variable { origin: CostOrigin, component: usize, cost: &'a Cost, amount: u32, source_text: SourceText },
@@ -244,7 +245,7 @@ fn source_label(cx: &Cx, scope: PaymentScope, permission: Option<Grant>, name: &
 }
 
 /// Where the steps of a cost's parts are listed among its others, where the old executor's steps were: the permanents chosen
-/// first; after life and energy the counters removed from among permanents, and after the counters the cards exiled from a
+/// first; after life and energy the counters removed from among permanents, and after the blight the cards exiled from a
 /// graveyard (so many of them: not evidence's total, nor any other a goal decides), then from a hand, then those discarded -
 /// those that name a characteristic of the card first, then any cards, at random, the whole hand (`discard_order`); then the
 /// rest, what is done to the source among them. The engine pays them in that order where their order can't matter
@@ -253,6 +254,7 @@ fn source_label(cx: &Cx, scope: PaymentScope, permission: Option<Grant>, name: &
 enum Steps {
     Permanents,
     CountersAmong,
+    Blight,
     GraveyardExiles,
     HandExiles,
     Discards,
@@ -267,6 +269,8 @@ impl Steps {
             Steps::Rest
         } else if does.act == pay::Act::RemoveCounters {
             Steps::CountersAmong
+        } else if does.act == pay::Act::PutCounters {
+            Steps::Blight
         } else if does.counts && does.moves(pay::Zones::GRAVEYARD, pay::Zones::EXILE) {
             Steps::GraveyardExiles
         } else if does.moves(pay::Zones::HAND, pay::Zones::EXILE) {
@@ -334,10 +338,10 @@ fn append_fixed_payments<'a>(out: &mut Vec<SpellPayment<'a>>, origin: CostOrigin
             out.push(SpellPayment::Energy { amount: part.energy, source_text: source_text });
         }
         push_parts(out, Steps::CountersAmong);
-        let count = blight_count(part, x);
+        push_parts(out, Steps::Blight);
         // Blight X still requires a creature when X is zero (CR 701.68a-b).
-        if count > 0 || matches!(part.variable, Some(VariableCost::BlightX)) {
-            out.push(SpellPayment::Blight { origin, component, cost: part, count, source_text: source_text });
+        if matches!(part.variable, Some(VariableCost::BlightX)) {
+            out.push(SpellPayment::Blight { origin, component, count: x, source_text: source_text });
         }
         push_parts(out, Steps::GraveyardExiles);
         push_parts(out, Steps::HandExiles);
@@ -894,9 +898,14 @@ fn keeps_source(does: &pay::Does) -> bool {
     does.what == pay::What::Source && does.act != pay::Act::Remove
 }
 
-/// How a part that does this (`Does`) is told of: where the order of the parts is asked, and where its objects are.
-fn part_kind(does: &pay::Does) -> (CostPaymentKind, Purpose) {
+/// How a part is told of: where the order of the parts is asked, and where its objects are. As its rule says (`PayRule::told`),
+/// or as what it does (`Does`) says.
+fn part_kind(rule: &pay::PayRule) -> (CostPaymentKind, Purpose) {
     use pay::Zones;
+    if let Some(told) = rule.told {
+        return told;
+    }
+    let does = &rule.does;
     match does.act {
         pay::Act::Nothing => (CostPaymentKind::Choose, Purpose::Choose),
         pay::Act::Unattach => (CostPaymentKind::Unattach, Purpose::Choose),
@@ -945,7 +954,7 @@ pub(crate) fn choose_part(cx: &mut Cx, paid: Option<CostFor>, paying: &Payment, 
         return Ok(eligible);
     }
     rule.pays = Some((part.rule.words)(cx, paying));
-    let ask = RequestKind::ChooseCards { source: paying.asker.source, purpose: part_kind(&part.rule.does).1, cards: from, rule: Box::new(rule) };
+    let ask = RequestKind::ChooseCards { source: paying.asker.source, purpose: part_kind(part.rule).1, cards: from, rule: Box::new(rule) };
     match cx.ask_core(paying.payer(), ask, true)? {
         Answer::Cards(cards) => Ok(cards),
         _ => Err(Stop::Cancel),
@@ -1236,7 +1245,7 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                     } else {
                         ((part.rule.words)(cx, &paying), bans::takes(cx, scope.paid_for(), &paying, part.rule).from)
                     };
-                    CostPaymentChoice { label: format!("{words} — {source_text}"), objects, kind: part_kind(&part.rule.does).0 }
+                    CostPaymentChoice { label: format!("{words} — {source_text}"), objects, kind: part_kind(part.rule).0 }
                 }
                 SpellPayment::SourceCounters { kind, n, .. } => {
                     let label = format!("Remove {n} {} counter{} from {name} — {source_text}", kind.name(), if *n == 1 { "" } else { "s" });
@@ -1276,10 +1285,10 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
             }
             SpellPayment::Life { amount, .. } => { ops::pay_life(cx, player, life_paid(amount)); }
             SpellPayment::Energy { amount, .. } => { ops::pay_energy(cx, player, amount); }
-            SpellPayment::Blight { origin, component, cost, .. } => {
-                let chosen = choose_blight(cx, player, spell, cost, x)?;
-                pay_blight(cx, player, cost, chosen, x);
-                if let Some(object) = chosen { scope.record(cx, spell, object, origin, component, CostPart::Blight); }
+            SpellPayment::Blight { origin, component, count, .. } => {
+                let chosen = choose_blight(cx, player, spell)?;
+                pay_blight(cx, player, chosen, count);
+                scope.record(cx, spell, chosen, origin, component, CostPart::Blight);
             }
             SpellPayment::HandForLess { origin, cost, announced, .. } => {
                 let selected = confirm_hand_exiles(cx, player, spell, cost, announced.chosen, announced.could, &taken)?;

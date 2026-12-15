@@ -985,10 +985,6 @@ pub struct Cost {
     /// payable. The spell's effect names it with `Query::cost_objects` ("the chosen creature or card"), and a copy of the
     /// spell has the same (CR 707.10). The name is what the prompt says.
     pub choose: Option<(ObjectFilter, &'static str)>,
-    /// Blight N (CR 701.68a): put this many -1/-1 counters on a creature you control, chosen as the cost is chosen and
-    /// put as it is paid. Payable only with a creature to put them on (CR 701.68b). A spell's (Requiting Hex, Cinder
-    /// Strike) or an activated ability's (Dawnhand Dissident, Gristle Glutton, Sting-Slinger).
-    pub blight: u32,
     /// Harmonize's additional part (CR 702.180a-b): tap up to one untapped creature you control, and the total cost comes down
     /// by generic mana equal to its power (never by colored mana, CR 601.2f). The creature is chosen as the cost is chosen
     /// (CR 601.2b), its power read as the total cost is determined (CR 601.2f), and it is tapped as the cost is paid. It is not
@@ -1108,7 +1104,7 @@ pub enum VariableCost {
     RemoveAnyNumberOfCounters(CounterKind),
     /// Blight X (CR 701.68a), X announced with the spell though its mana cost has no {X} (CR 107.3a, 601.2b), "X can't be greater
     /// than the greatest toughness among creatures you control": Soul Immolation. X is the spell's X (CR 107.3i, its `x`), the
-    /// -1/-1 counters it puts on the one creature chosen as the cost is chosen (`Cost::blight` is the fixed N of "blight N").
+    /// -1/-1 counters it puts on the one creature chosen as the cost is chosen (`pay::chosen::BLIGHT` is "blight N" of a fixed N).
     BlightX,
     /// An activated ability's "Tap X untapped [permanents] you control" (CR 118.3, 602.2b): X is announced as the ability is
     /// activated (CR 107.3a, 601.2b), up to the permanents there are that could pay it, and is the ability's X
@@ -1272,6 +1268,11 @@ impl Cost {
         }
     }
 
+    /// How many -1/-1 counters its parts blight for (`pay::chosen::BLIGHT`): "blight N", of each.
+    pub fn blights(&self) -> u32 {
+        self.parts.iter().filter(|p| std::ptr::eq(p.rule, &crate::pay::chosen::BLIGHT)).map(|p| p.n).sum()
+    }
+
     /// How many counters its parts remove from among permanents (`pay::chosen::REMOVE_COUNTERS_AMONG`), of any kinds or one.
     pub fn removes_counters_among(&self) -> u32 {
         self.parts.iter().filter(|p| p.rule.does.act == crate::pay::Act::RemoveCounters && !p.rule.does.what.given()).map(|p| p.n).sum()
@@ -1349,7 +1350,6 @@ impl Cost {
             behold_exile,
             behold_type,
             choose,
-            blight,
             tap_to_reduce,
             materials,
             forage,
@@ -1369,7 +1369,6 @@ impl Cost {
             && !behold_exile
             && !behold_type
             && choose.is_none()
-            && blight == 0
             && !tap_to_reduce
             && materials.is_none()
             && !forage
@@ -1388,7 +1387,6 @@ impl Cost {
         c.waterbend = self.waterbend.times(n)?;
         c.life = self.life * n;
         c.energy = self.energy * n;
-        c.blight = self.blight * n;
         // A part given its object is paid once; one of objects chosen takes `n` times as many (`PayParts::times`).
         c.parts = self.parts.times(n);
         Some(c)
@@ -1482,7 +1480,6 @@ impl Cost {
             (None, b) => b,
             (a, None) => a,
         };
-        c.blight += other.blight;
         if c.materials.is_none() {
             c.materials = other.materials;
         }
@@ -1507,7 +1504,6 @@ impl Cost {
             behold_exile: false,
             behold_type: false,
             choose: None,
-            blight: 0,
             tap_to_reduce: false,
             materials: None,
             forage: false,

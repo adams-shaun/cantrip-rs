@@ -946,7 +946,7 @@ pub(super) fn multikick_most(cx: &Cx, player: PlayerId, spell: ObjectId, more: &
         }
     }
     // What the cost paid `most` times counts, each part in 32 bits.
-    let largest = cards_needed.into_iter().chain(counts).chain([more.blight]).max().unwrap_or(0);
+    let largest = cards_needed.into_iter().chain(counts).chain([more.blights()]).max().unwrap_or(0);
     most.min(u32::MAX / largest.max(1))
 }
 

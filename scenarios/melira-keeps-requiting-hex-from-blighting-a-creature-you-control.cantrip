@@ -1,0 +1,47 @@
+# Melira, Sylvok Outcast: "Creatures you control can't have -1/-1 counters put on them." To blight 1 is to put a -1/-1 counter
+# on a creature you control (CR 701.68a); a cost that would put counters where they can't be put can't be paid (CR 118.3, 101.2,
+# Solemnity's ruling of the same kind). Bot1's one creature is Melira, so Requiting Hex's "you may blight 1" is not offered (the
+# refusal) and the Hex is cast plain: the Elves dies, no life is gained and Melira has no counter. The positive control is
+# requiting-hex-blighting-your-own-creature-puts-the-counter-on-it-and-gains-two-life; Solemnity's twin is
+# solemnity-keeps-requiting-hex-from-blighting-a-creature.
+
+[Bot1 Deck]
+Forest
+Mox Emerald
+Mox Jet
+Melira, Sylvok Outcast
+Requiting Hex
+Island x10
+
+[Bot2 Deck]
+Mox Emerald
+Llanowar Elves
+Island x13
+
+[Actions]
+Bot1.Hand.Forest.Play
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Forest.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Hand.Melira, Sylvok Outcast.Cast
+Bot1.Pass
+[T2 Bot2.Main1]
+Bot2.Hand.Mox Emerald.Cast
+Bot2.Pass
+Bot2.Battlefield.Mox Emerald.Activate
+Bot2.Hand.Llanowar Elves.Cast
+Bot2.Pass
+[T3 Bot1.Main1]
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Requiting Hex.Cast
+! Bot1.Modes(Blight 1)
+Bot1.Target(Bot2.Battlefield.Llanowar Elves)
+[T3 Bot1.Main2]
+
+[Expect]
+Bot1.Life = 20
+Bot2.Graveyard = Llanowar Elves
+Bot1.Battlefield.Melira, Sylvok Outcast.Counters.MinusOneMinusOne = (absent)

@@ -757,7 +757,7 @@ fn cost_kind(game: &Game, source: ObjectId) -> &'static str {
     let costs = costs_of(game, source);
     if costs.iter().any(|c| c.behold.is_some()) {
         "Behold"
-    } else if costs.iter().any(|c| c.blight > 0) {
+    } else if costs.iter().any(|c| c.blights() > 0) {
         "Blight"
     } else {
         ""

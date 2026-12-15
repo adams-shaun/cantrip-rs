@@ -277,6 +277,9 @@ pub struct PayRule {
     /// a static ability forbids by name, as Marooned's "can't be beamed up" forbids beam me up's return (CR 101.2) and no
     /// other return to hand.
     pub banned_as: Option<fn(ObjectId) -> CostPayment>,
+    /// How the part is told of where what it does (`Does::act`) doesn't say it: the kind of step it is where the order of the
+    /// parts is asked, and what its question is for - blight's creature (`Purpose::Blight`, CR 701.68a).
+    pub told: Option<(crate::CostPaymentKind, crate::Purpose)>,
 }
 
 impl PayRule {
@@ -289,6 +292,7 @@ impl PayRule {
         reports: |_, _| Vec::new(),
         words: |_, _| String::new(),
         banned_as: None,
+        told: None,
     };
 }
 

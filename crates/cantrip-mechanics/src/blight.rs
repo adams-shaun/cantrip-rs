@@ -5,7 +5,7 @@
 //! A spell or ability that blights as it resolves ("you may blight 2. If you do, ...") uses `in_effect` or `may_in_effect`.
 //! Rule 701.68d ("whenever a player blights") has no event yet.
 //!
-//! Choosing the creature and putting the counters is the core's (`Cost::blight`, CR 601.2h by way of 602.2b for an ability); a
+//! Choosing the creature and putting the counters is the core's (`pay::chosen::BLIGHT`, CR 601.2h by way of 602.2b for an ability); a
 //! player who controls no creature can't choose to blight (CR 701.68b). A card with the optional kind gives `optional(n)` as its
 //! `optional_cost`, and "if this spell's additional cost was paid" is `blighted` of the resolving spell; an ability puts
 //! `cost(n)` into its cost with `.and`.
@@ -39,9 +39,9 @@ pub fn may_in_effect(g: &mut dyn Game, player: PlayerId, source: ObjectId, n: u8
     in_effect(g, player, source, n)
 }
 
-/// The cost "blight N" as a part of a cost.
+/// The cost "blight N" as a part of a cost (`pay::chosen::BLIGHT`, its counters -1/-1).
 pub const fn cost(n: u32) -> Cost {
-    Cost { blight: n, ..Cost::NONE }
+    Cost { parts: pay::PayParts::one_of(&pay::chosen::BLIGHT, n, CounterKind::MinusOne), ..Cost::NONE }
 }
 
 /// "As an additional cost to cast this spell, you may blight N."

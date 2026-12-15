@@ -264,7 +264,7 @@ fn power_two(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
 }
 static SPELL_WITH_BLIGHT_AND_POWER_COST: CardDef = CardDef {
     name: "Cost Test Blight And Power", types: TypeSet::of(&[CardType::Sorcery]), has_cost: true, cost: ManaCost::ZERO,
-    spell: spell(&[], gain_three), additional_cost: Some(Cost { blight: 1, ..Cost::sacrifice(1, power_two) }), ..CardDef::BLANK
+    spell: spell(&[], gain_three), additional_cost: Some(Cost::sacrifice(1, power_two).and(cantrip_mechanics::blight::cost(1))), ..CardDef::BLANK
 };
 static SPELL_WITH_MANA_AND_GRAVEYARD_EXILE: CardDef = CardDef {
     name: "Cost Test Mana And Graveyard Exile", types: TypeSet::of(&[CardType::Sorcery]), has_cost: true,
@@ -2376,7 +2376,7 @@ fn blight_and_sacrifice_order_changes_eligibility_and_retries() {
     assert!(g.state.obj(bear).became.is_some());
     assert_eq!(g.state.obj(dork).counters(CounterKind::MinusOne), 1);
     let cast = g.state.stack.last().expect("the spell was cast").object;
-    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Blight).collect::<Vec<_>>(), vec![dork]);
+    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Part(1)).collect::<Vec<_>>(), vec![dork]);
 }
 
 #[test]
