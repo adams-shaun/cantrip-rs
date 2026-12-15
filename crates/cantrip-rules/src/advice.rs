@@ -263,7 +263,9 @@ fn activation_looks_payable(advice: &Advice, player: PlayerId, option: &ActionOp
         let chars = cx.chars(source);
         let by = cx.link_nth(source, &chars, index);
         let asker = cost_asker(cx, player, source, &chars, index, ability, by, def, &whole);
-        let paid = activating(def);
+        // A mana ability's cost is paid for a mana ability, which a ban on paying for "abilities that aren't mana abilities"
+        // leaves alone (Karn's Sylex, CR 605.3a), as `mana_ability_payable` judges it where it is offered.
+        let paid = if def.is_mana_ability() { Some(CostFor::ManaAbility) } else { activating(def) };
         let other = |cost: &Cost| can_pay_other_now(cx, &asker, cost, Judged::Activation, paid);
         // "Sacrifice [the card that gives this ability]", "Tap [it]" (CR 201.5a): the permanent that gave it, still there,
         // untapped where it is tapped, and the payer's to sacrifice (CR 701.21a, 101.2).
