@@ -2,6 +2,16 @@
 
 Status 2026-12-14: designed and proved by a prototype. Stage 1 is done, the rest isn't built.
 
+**The owner's decision, 2026-12-14, over everything below about the offer:** whether a cost can be paid is not the
+engine's to decide before the player tries. Every spell or ability a player may begin (its timing, its permission, the
+zone it is in) is offered whatever its cost; the player tries, and if it can't be paid they cancel and the game is taken
+back, as Arena does. If the engine would have guessed wrong and it can be paid, it is paid. The engine does no search of
+the orders mana abilities could be activated in to decide an offer. A cheap guess may be kept for the client to light up
+what looks castable, and for the bots to prune with, and it gates nothing; what a guess is worth to the AI's search is
+the AI's matter, never the engine's load. So "payable and not offered" is no longer a kind of bug, stage 3's `judge`,
+`Seen` and the notes (3a, kept unlanded on `hold/payments-3a`) are not built, and `later_boards.rs` and the search of
+orders go. The parts and the one executor (stage 2, stage 4) stand.
+
 This replaces how a cost is represented, offered and
 paid. The goal is the owner's: "make the payments and validations thereof match the targeting and search validation code
 shape. it should allow for fully custom payments backed by one-off code whenever it makes sense, and for shared, narrow,
