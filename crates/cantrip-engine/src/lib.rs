@@ -602,12 +602,12 @@ mod tests {
         for def in &cards().cards {
             for ability in def.abilities.iter().chain(def.delayed.iter()) {
                 if let AbilityDef::Activated(a) = ability {
-                    assert!(a.cost.materials.is_none() || a.cost.exiles_self(), "{}: craft exiles its source with its materials", def.name);
+                    assert!(a.cost.crafts().is_none() || a.cost.exiles_self(), "{}: craft exiles its source with its materials", def.name);
                 }
             }
             let spell_costs = def.ways.iter().map(|w| w.cost).chain(def.additional_cost).chain(def.optional_cost.map(|o| o.cost));
             for cost in spell_costs.chain(def.additional_choice.iter().map(|c| c.cost)) {
-                assert!(cost.materials.is_none(), "{}: a spell's cost can't exile craft materials", def.name);
+                assert!(cost.crafts().is_none(), "{}: a spell's cost can't exile craft materials", def.name);
             }
         }
     }

@@ -50,15 +50,19 @@ pub(crate) fn takes(cx: &Cx, paid: Option<CostFor>, paying: &Payment, rule: &Pay
     if let Some(among) = &mut take.rule.among {
         among.retain(|id| take.from.contains(id));
     }
+    for slot in &mut take.slots {
+        slot.from.retain(|id| take.from.contains(id));
+    }
     take
 }
 
 /// Whether `rule`'s part can be paid for `paying` as the board stands (CR 118.3, 601.2h): it is `able`, and what it may take
-/// (`takes`, the bans' leave of it) can meet its rule.
+/// (`takes`, the bans' leave of it) can meet its rule, each object it names one by one a different one (`Take::slots`).
 pub(crate) fn payable(cx: &Cx, paid: Option<CostFor>, paying: &Payment, rule: &PayRule) -> bool {
     (rule.able)(cx, paying) && {
         let take = takes(cx, paid, paying, rule);
         cantrip_api::select::reachable(cx, &take.rule, paying.payer(), paying.asker.source, &take.from)
+            && super::offer::slots_filled(&take.slots.iter().map(|s| s.from.as_slice()).collect::<Vec<_>>())
     }
 }
 

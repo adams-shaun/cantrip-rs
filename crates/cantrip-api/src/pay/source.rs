@@ -57,7 +57,7 @@ pub static EXILE: PayRule = PayRule {
             Some(s) if with.iter().all(|&o| is_live(q, o) && !q.obj(o).zone.is(ZoneKind::PhasedOut)) => {
                 let from: Vec<ObjectId> = std::iter::once(s).chain(with.iter().copied()).collect();
                 let rule = crate::select::Selection::new(crate::select::Count::Exactly(from.len() as u32));
-                Take { from, rule }
+                Take { from, rule, slots: Vec::new() }
             }
             _ => Take::given(None),
         }

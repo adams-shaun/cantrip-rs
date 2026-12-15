@@ -38,16 +38,20 @@ fn any_of_them(q: &dyn Query, asker: &Asker, id: ObjectId) -> bool {
 
 /// "Craft with a Dinosaur, a Merfolk, a Pirate, and a Vampire": four separate objects (the card's ruling: one changeling is
 /// not enough), each chosen as what it is for.
-static FOUR: Materials = craft::materials_each(
-    &[
-        MaterialPart { filter: dinosaur, quality: "Dinosaur" },
-        MaterialPart { filter: merfolk, quality: "Merfolk" },
-        MaterialPart { filter: pirate, quality: "Pirate" },
-        MaterialPart { filter: vampire, quality: "Vampire" },
-    ],
-    any_of_them,
-    "Dinosaur, Merfolk, Pirate or Vampire",
-);
+static PARTS: [craft::MaterialPart; 4] = [
+    craft::MaterialPart { filter: dinosaur, quality: "Dinosaur" },
+    craft::MaterialPart { filter: merfolk, quality: "Merfolk" },
+    craft::MaterialPart { filter: pirate, quality: "Pirate" },
+    craft::MaterialPart { filter: vampire, quality: "Vampire" },
+];
+
+fn four(q: &dyn Query, p: &pay::Payment) -> pay::Take {
+    craft::each(q, p, &PARTS)
+}
+
+static FOUR_RULE: pay::PayRule = craft::one_by_one(four);
+
+static FOUR: craft::Materials = craft::materials_each(&FOUR_RULE, 4, any_of_them, "Dinosaur, Merfolk, Pirate or Vampire");
 
 /// "Each opponent sacrifices a nonland permanent of their choice. Then you may put an exiled creature card used to craft The
 /// Grim Captain onto the battlefield under your control tapped and attacking." (CR 702.167c, 508.4) The card enters

@@ -475,8 +475,12 @@ fn identity(game: &Game, id: ObjectId) -> &'static str {
     game.cards.get(game.chars(id).card).name
 }
 
-/// A request's kind by name: its variant.
+/// A request's kind by name: its variant. Craft's materials, a choice of cards (`Purpose::Craft`), keep the name of the question of
+/// their own they were, as the observation and the records have had it (`AskKind::Craft`).
 pub fn kind_name(kind: &RequestKind) -> String {
+    if let RequestKind::ChooseCards { purpose: Purpose::Craft, .. } = kind {
+        return "Craft".into();
+    }
     let debug = format!("{kind:?}");
     let end = debug.find(['{', '(', ' ']).unwrap_or(debug.len());
     debug[..end].to_string()

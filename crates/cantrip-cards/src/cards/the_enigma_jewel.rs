@@ -11,7 +11,7 @@ fn nonland_with_activated_ability(q: &dyn Query, _: &Asker, id: ObjectId) -> boo
     !c.is(CardType::Land) && c.abilities().any(|a| q.activated_ability(a).is_some_and(|d| !d.special_action))
 }
 
-static FOUR_OR_MORE: Materials = craft::materials(4, true, nonland_with_activated_ability, "nonland with activated abilities");
+static FOUR_OR_MORE: craft::Materials = craft::materials(4, true, nonland_with_activated_ability, "nonland with activated abilities");
 
 /// "Locus of Enlightenment has each activated ability of the exiled cards used to craft it" (CR 702.167c, 613.1f): the
 /// cards still in exile, each ability Locus's own, so Locus is its source and an ability that names its card means Locus

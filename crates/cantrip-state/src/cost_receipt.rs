@@ -22,7 +22,7 @@ pub enum CostOrigin {
 /// the component's (`cantrip_api::pay::PayParts`); independently composed `Cost::sequence` components keep their separate
 /// `usize` component ids.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum CostPart { Variable, Blight, HandExile, Part(usize), VariableSourceCounters, CraftSource, CraftMaterial, Convoke, Delve, Improvise, Waterbend, TapForMana, Choose }
+pub enum CostPart { Variable, Blight, HandExile, Part(usize), VariableSourceCounters, Convoke, Delve, Improvise, Waterbend, TapForMana, Choose }
 
 /// Immutable provenance shared by a recorded cost-object event and history queries.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

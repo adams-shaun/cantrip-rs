@@ -3057,21 +3057,22 @@ permanent at once remove each other.
 ### Craft
 
 Craft with [materials] [cost] (CR 702.167a) is an activated ability whose cost exiles its source and its materials
-(`Cost::materials`, with `exile_self`): `count` objects, or `count` or more, from among the permanents the activator
-controls and the cards in their graveyard, the source apart, each passing the materials' filter, which reads where the
-object is (a type alone is a permanent or a card of that type, CR 702.167b). They are chosen with the rest of the cost,
-before the mana, as a question of their own (`RequestKind::Craft`, minimum and maximum), and exiled together as the last
-of the cost, the source first, so the history holds the source's exile and then the materials' just before the
-activation. The ability is `cantrip_mechanics::craft`'s: it returns the card the cost exiled transformed under its owner's
+(`craft::cost`: "exile this" and a part of `craft::EXACTLY`, `OR_MORE` or a card's own, `PayPart::crafts`): `count`
+objects, or `count` or more, from among the permanents the activator controls and the cards in their graveyard, the
+source apart, each passing the materials' filter, which reads where the object is (a type alone is a permanent or a card
+of that type, CR 702.167b). They are chosen as the part is paid, a choice of cards (`ChooseCards`, `Purpose::Craft`),
+and exiled together with the source in one move, the source first, so the history holds the source's exile and then the
+materials' just before the activation; the cost's "exile this" is left to that part. The ability is
+`cantrip_mechanics::craft`'s: it returns the card the cost exiled transformed under its owner's
 control (CR 712.11a; a token, or a card that was only a copy of a craft card, stays where it is). Before it moves, the
-materials, read from that stretch of the history, are linked to the craft card in exile as exiled with it
+materials, the part's receipts, are linked to the craft card in exile as exiled with it
 (`Game::link_exiled`, CR 607.2a), so "the exiled cards used to craft it" (CR 702.167c, `craft::used_to_craft`) are the
 exiled cards linked to the object that became the permanent: there from the moment it enters, readable by a
 characteristic-defining ability through the state (Mastercraft Raptor), and none once it leaves or they do. Such an
 ability reads the cards' power with their own defining abilities applied (`LayerQuery::chars_with_defined_pt`, CR 613.8a:
 a Barrowgoyf used to craft Wretched Bonemass counts as it is in exile). Materials named one by one ("a Dinosaur, a Merfolk,
-a Pirate, and a Vampire", `Materials::parts`) must be separate objects: payable only when each part can be matched to a
-distinct candidate, and asked for in turn. Only an activated ability pays materials
+a Pirate, and a Vampire", `craft::each`, `Take::slots`) must be separate objects: payable only when each can be matched to
+a distinct candidate, and asked for in turn. Only an activated ability pays materials
 (`only_an_activated_ability_that_exiles_its_source_exiles_materials`). No card in content copies an activated ability, so
 a copy of a craft ability (which would find the card already returned) has no scenario.
 

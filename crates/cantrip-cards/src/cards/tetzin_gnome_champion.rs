@@ -34,7 +34,7 @@ fn mill_three_take_artifact(g: &mut dyn Game, item: &StackItem) -> Result<(), Su
 }
 
 /// "Craft with six artifacts": six from among other permanents you control and/or cards from your graveyard (CR 702.167b).
-static SIX_ARTIFACTS: Materials = craft::materials(6, false, craft::artifact, "artifact");
+static SIX_ARTIFACTS: craft::Materials = craft::materials(6, false, craft::artifact, "artifact");
 
 /// "Up to one other target double-faced artifact you control."
 fn other_double_faced_artifact_you_control(q: &dyn Query, asker: &Asker, t: Target) -> bool {

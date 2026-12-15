@@ -709,6 +709,7 @@ fn purpose_view(purpose: Purpose, opening: bool) -> CardChoicePurposeView {
         Purpose::Attach => V::Attach,
         Purpose::Encode => V::Encode,
         Purpose::Behold => V::Behold,
+        Purpose::Craft => V::Craft,
         Purpose::ChooseAsEnters => V::ChooseAsEnters,
         Purpose::Choose => V::Choose,
         Purpose::Pair => V::Pair,
@@ -1395,6 +1396,27 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
         }
         // What a part of a cost takes, with a total to come to (crew's power, the mana value of evidence): what each counts for, a
         // negative power taking from it (CR 107.1b).
+        // Craft's materials (CR 702.167a): permanents and graveyard cards together, of the quality the ability names; an exact
+        // number, or at least so many ("one or more").
+        RequestKind::ChooseCards { source, purpose: Purpose::Craft, cards, rule } => {
+            let (minimum, maximum) = match (&rule.goal, rule.count) {
+                (Some(goal), _) => (goal.least, u32::try_from(cards.len()).unwrap_or(u32::MAX)),
+                (None, count) => (count.most().unwrap_or(0), count.most().unwrap_or(0)),
+            };
+            PromptPayload::ChooseCardsPromptMessage(ChooseCardsPrompt {
+                player,
+                owner: player,
+                source: source_handle(game, handles, *source),
+                purpose: CardChoicePurposeView::Craft,
+                cards: handles_of(handles, cards),
+                verdict: verdict_of(game, request, &[], handles).unwrap_or_default(),
+                count: wire(maximum),
+                count_kind: if minimum < maximum { CountKindView::UpTo } else { CountKindView::Exactly },
+                minimum: if minimum < maximum { wire(minimum) } else { 0 },
+                kind: worded(game, *source, request.words(), rule.kind),
+                ..Default::default()
+            })
+        }
         RequestKind::ChooseCards { source, purpose, cards, rule } if let Some(goal) = &rule.goal => {
             let power = goal.of == "power";
             let (least, worth) = (wire(goal.least), goal.worth.clone());
@@ -1496,23 +1518,6 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
                 count_kind: CountKindView::UpTo,
                 powers: powers.clone(),
                 powers_up_to: *up_to,
-                ..Default::default()
-            })
-        }
-        // Craft's materials (CR 702.167a): permanents and graveyard cards together, of the quality the ability names; an exact
-        // number, or at least so many ("one or more").
-        RequestKind::Craft { source, cards, minimum, maximum, quality } => {
-            PromptPayload::ChooseCardsPromptMessage(ChooseCardsPrompt {
-                player,
-                owner: player,
-                source: source_handle(game, handles, *source),
-                purpose: CardChoicePurposeView::Craft,
-                cards: handles_of(handles, cards),
-                verdict: verdict_view(game, request, handles),
-                count: wire(*maximum),
-                count_kind: if minimum < maximum { CountKindView::UpTo } else { CountKindView::Exactly },
-                minimum: if minimum < maximum { wire(*minimum) } else { 0 },
-                kind: worded(game, *source, request.words(), quality),
                 ..Default::default()
             })
         }

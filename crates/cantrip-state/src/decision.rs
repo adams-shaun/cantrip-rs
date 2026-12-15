@@ -736,10 +736,6 @@ pub enum RequestKind {
     /// total cost, exactly, or, with `up_to`, the most it could take, the total not yet settled as the creature is chosen (CR
     /// 702.180b, 601.2b: X, a kicker and the targets come after it).
     TapToReduce { source: ObjectId, cards: Vec<ObjectId>, powers: Vec<i32>, up_to: bool },
-    /// Craft's materials (CR 702.167a): exile `minimum` to `maximum` of `cards`, which are permanents the player controls
-    /// and cards in their graveyard, each one of what `quality` names ("artifact", "creature"). An exact number of
-    /// materials has `minimum == maximum`; "one or more" has `maximum` of every card offered.
-    Craft { source: ObjectId, cards: Vec<ObjectId>, minimum: u32, maximum: u32, quality: &'static str },
     /// Remove `total` counters from among permanents (CR 118.3, 122.1): "remove three counters from among creatures you
     /// control" (Dawnhand Dissident; Tayam, Luminous Enigma). Each of `pools` is the counters of one kind on one permanent,
     /// with how many there are; any of them may be taken, of any kind and from any of the permanents, adding up to `total`.
@@ -869,7 +865,6 @@ impl RequestKind {
             {
                 Some(*source)
             }
-            RequestKind::Craft { source, quality, .. } if !quality.is_empty() => Some(*source),
             RequestKind::ChooseModes { source, modes, .. } if modes.iter().any(Label::in_asking_words) => Some(*source),
             _ => None,
         }
@@ -895,7 +890,6 @@ impl RequestKind {
             | K::May { source, .. }
             | K::ChoosePlayer { source, .. }
             | K::TapToReduce { source, .. }
-            | K::Craft { source, .. }
             | K::RemoveCounters { source, .. }
             | K::ChooseDividedTargets { source, .. }
             | K::DistributeCards { source, .. }
@@ -915,7 +909,7 @@ impl RequestKind {
 
     /// Whether the question is the paying of a cost, or whether to pay one (CR 118, 800.4f): the costs of a spell or ability
     /// being paid, a cost paid as one resolves ("unless [a player] pays", "[a player] may pay"), what a part of a cost takes
-    /// (`Selection::pays`), and a cost's tapping for less and crafting.
+    /// (`Selection::pays`), craft's materials among them, and a cost's tapping for less.
     pub fn is_cost(&self) -> bool {
         matches!(
             self,
@@ -923,7 +917,6 @@ impl RequestKind {
                 | RequestKind::PayCosts { .. }
                 | RequestKind::UnlessPays { .. }
                 | RequestKind::TapToReduce { .. }
-                | RequestKind::Craft { .. }
         ) || matches!(self, RequestKind::ChooseCards { rule, .. } if rule.pays.is_some())
     }
 
@@ -990,7 +983,7 @@ impl RequestKind {
                 add(&[*source]);
                 add(looked_at);
             }
-            RequestKind::TapToReduce { source, cards, .. } | RequestKind::Craft { source, cards, .. } => {
+            RequestKind::TapToReduce { source, cards, .. } => {
                 add(&[*source]);
                 add(cards);
             }
@@ -1203,12 +1196,6 @@ pub fn without_departed(state: &crate::GameState, mut kind: RequestKind, may_can
             }
         }
         RequestKind::TapToReduce { cards, powers, .. } => keep(cards, powers, gone),
-        RequestKind::Craft { cards, minimum, .. } => {
-            cards.retain(|&c| !gone(c));
-            if cards.len() < *minimum as usize {
-                return short;
-            }
-        }
         // What each place takes at least is judged with the cards there are left, the places in their order (CR 608.2c, 609.3).
         RequestKind::DistributeCards { cards, destinations, .. } => {
             cards.retain(|&c| !gone(c));
@@ -2131,6 +2118,8 @@ pub enum Purpose {
     /// Cards in the chooser's hand drawn this turn, for each of which they will pay this much life or put it on top of their
     /// library (Sylvan Library): which of them the choice is about, not which go back.
     PayLifeOrPutOnTop(u8),
+    /// Craft's materials (CR 702.167a): permanents the chooser controls and cards in their graveyard, exiled with the source.
+    Craft,
 }
 
 /// One option's meaning: usually an index into fixed text; a pile carries the objects the chooser sees.
@@ -2380,7 +2369,6 @@ mod size_tests {
         assert_eq!(target("", None).worded_by(), None);
         let replacing = Retargeting { index: 0, current: Target::None, copy: None };
         assert_eq!(target("Choose a new target or none to keep the current one.", Some(replacing)).worded_by(), None);
-        assert_eq!(RequestKind::Craft { source, cards: Vec::new(), minimum: 1, maximum: 1, quality: "Dinosaur" }.worded_by(), Some(source));
     }
 
     /// #3851: a choice of a modal spell's or ability's modes, or of the ways of paying a cost its text names, reads its

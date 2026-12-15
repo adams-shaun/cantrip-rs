@@ -710,8 +710,8 @@ fn every_kind_of_question_listed_before_a_concession_loses_what_left() {
         assert_eq!((cards, rule.goal.unwrap().worth), (vec![mine], vec![left as i32]));
         assert_eq!((cost(asked(left + 1)).err(), filter(asked(left + 1)).err()), (Some(Answer::Cancel), Some(Answer::Pass)));
     }
-    let craft = |minimum| RequestKind::Craft { source, cards: both.clone(), minimum, maximum: 2, quality: "" };
-    let Ok(RequestKind::Craft { cards, .. }) = cost(craft(1)) else { panic!() };
+    let craft = |n| RequestKind::ChooseCards { source, purpose: Purpose::Craft, cards: both.clone(), rule: Box::new(Selection::new(Count::Exactly(n))) };
+    let Ok(RequestKind::ChooseCards { cards, .. }) = cost(craft(1)) else { panic!() };
     assert_eq!(cards, vec![mine]);
     assert_eq!(cost(craft(2)).err(), Some(Answer::Cancel));
     let pool = |object| CounterPool { object, kind: CounterKind::PlusOne, count: 1 };

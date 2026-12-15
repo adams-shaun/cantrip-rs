@@ -23,7 +23,7 @@ pub fn permanents(q: &dyn Query, p: &Payment) -> Vec<ObjectId> {
 
 /// What a part takes of `from`: exactly its number, together as it says (`PayPart::together`), the cards called `kind`.
 fn take(p: &Payment, from: Vec<ObjectId>, kind: &'static str) -> Take {
-    Take { from, rule: p.exactly(p.n).called(kind) }
+    Take { from, rule: p.exactly(p.n).called(kind), slots: Vec::new() }
 }
 
 /// "N permanent(s)", as the words of a part say how many it takes.
@@ -124,7 +124,7 @@ pub fn of_hand(q: &dyn Query, p: &Payment) -> Take {
         let eligible: Vec<ObjectId> = from.iter().copied().filter(|&c| p.passes(q, c)).collect();
         rule.among = (eligible != from).then_some(eligible);
     }
-    Take { from, rule }
+    Take { from, rule, slots: Vec::new() }
 }
 
 /// Discards `chosen` together (CR 701.9a); those a filtered part took pay an instruction that names a characteristic of them,
@@ -163,7 +163,7 @@ pub static DISCARD_HAND: PayRule = PayRule {
     takes: |q, p| {
         let from = p.hand(q);
         let rule = Selection::new(Count::Exactly(from.len() as u32));
-        Take { from, rule }
+        Take { from, rule, slots: Vec::new() }
     },
     pay: discard_them,
     words: |_, _| "Discard your hand".into(),
@@ -190,7 +190,7 @@ fn of_cards(q: &dyn Query, p: &Payment, from: Vec<ObjectId>) -> Take {
         let eligible: Vec<ObjectId> = from.iter().copied().filter(|&c| p.passes(q, c)).collect();
         rule.among = (eligible != from).then_some(eligible);
     }
-    Take { from, rule }
+    Take { from, rule, slots: Vec::new() }
 }
 
 /// "Exile N [kind of] cards from your hand" (CR 118.3), other than the source: a pitch spell's ("exile a blue card from your
@@ -242,7 +242,7 @@ pub static EXILE_FROM_A_GRAVEYARD: PayRule = PayRule {
             }
         }
         let rule = p.exactly(p.n);
-        Take { from, rule: if graveyards > 1 { rule.with(OF_ONE_GRAVEYARD) } else { rule } }
+        Take { from, rule: if graveyards > 1 { rule.with(OF_ONE_GRAVEYARD) } else { rule }, slots: Vec::new() }
     },
     pay: exile_them,
     words: |_, p| format!("Exile {} from a single graveyard", cards_words(p.n)),
@@ -285,7 +285,7 @@ pub static BLIGHT: PayRule = PayRule {
     takes: |q, p| {
         let mut from = permanents(q, p);
         from.retain(|&id| q.chars(id).is(crate::CardType::Creature));
-        Take { from, rule: p.exactly(1) }
+        Take { from, rule: p.exactly(1), slots: Vec::new() }
     },
     pay: |g, p, chosen| {
         for &creature in chosen {
@@ -325,7 +325,7 @@ fn beholdable(q: &dyn Query, p: &Payment) -> Vec<ObjectId> {
 
 /// What a behold takes: exactly its number of those it may take (`beholdable`), called as the card calls them ("Dragon").
 fn behold_take(q: &dyn Query, p: &Payment) -> Take {
-    Take { from: beholdable(q, p), rule: p.exactly(p.n).called(p.called()) }
+    Take { from: beholdable(q, p), rule: p.exactly(p.n).called(p.called()), slots: Vec::new() }
 }
 
 /// Reveals the cards of a hand among `chosen` (CR 701.4a): a permanent beheld is only chosen.

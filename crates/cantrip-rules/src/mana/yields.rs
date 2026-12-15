@@ -661,7 +661,7 @@ pub(crate) fn answers_to_try(cards: &CardTable, kind: &RequestKind, ordered: boo
             let all = removals(pools, *total as u32, *up_to, 0, &mut Vec::new(), budget, &mut out);
             Ok((out, all))
         }
-        RequestKind::TapToReduce { cards: offered, .. } | RequestKind::Craft { cards: offered, .. } => {
+        RequestKind::TapToReduce { cards: offered, .. } => {
             let mut sets = Vec::new();
             let all = choices(offered.len(), 0, offered.len(), false, budget, &mut sets);
             Ok((sets.into_iter().map(|set| Answer::Cards(set.into_iter().map(|i| offered[i]).collect())).collect(), all))

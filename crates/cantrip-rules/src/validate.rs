@@ -151,7 +151,7 @@ fn refusal(game: &Game, rule: &Selection, n: usize) -> String {
 /// selection against as its player picks (the host's `Check`): a choice of cards and a library search judge by their rule
 /// (`Selection`, the same check `check` makes of an answer), a target slot whose targets together are judged by the rule
 /// of its targets together (`TargetSpec::together`, its objects the cards: a player chosen is no card to check), and a
-/// cost's tapping for less and crafting by theirs. `None` for any other question.
+/// cost's tapping for less by its own. `None` for any other question.
 pub fn selection_verdict(game: &Game, request: &Request, selected: &[ObjectId]) -> Option<(Vec<ObjectId>, Verdict)> {
     let unchosen = |cards: &[ObjectId]| Bits::of(cards.len(), |i| !selected.contains(&cards[i]));
     let among = |cards: &[ObjectId]| distinct(selected) && selected.iter().all(|c| cards.contains(c));
@@ -178,12 +178,6 @@ pub fn selection_verdict(game: &Game, request: &Request, selected: &[ObjectId]) 
         RequestKind::TapToReduce { cards, .. } => {
             let addable = if selected.is_empty() { unchosen(cards) } else { Bits::new(cards.len(), false) };
             (cards.clone(), Verdict { complete: among(cards) && selected.len() <= 1, addable })
-        }
-        // Craft's materials (CR 702.167a): `minimum` to `maximum` of them.
-        RequestKind::Craft { cards, minimum, maximum, .. } => {
-            let n = selected.len();
-            let addable = if n < *maximum as usize { unchosen(cards) } else { Bits::new(cards.len(), false) };
-            (cards.clone(), Verdict { complete: among(cards) && n >= *minimum as usize && n <= *maximum as usize, addable })
         }
         _ => return None,
     };
@@ -293,16 +287,6 @@ pub fn check(game: &Game, request: &Request, answer: &Answer) -> Result<(), Reje
                 no("up to one creature may be tapped (CR 702.180a)")
             } else if !chosen.iter().all(|c| cards.contains(c)) {
                 no("not among the creatures that may be tapped")
-            } else {
-                Ok(())
-            }
-        }
-        (RequestKind::Craft { cards, minimum, maximum, .. }, Answer::Cards(chosen)) => {
-            let n = chosen.len();
-            if !distinct(chosen) || !chosen.iter().all(|c| cards.contains(c)) {
-                no("not among the materials that may be exiled")
-            } else if n < *minimum as usize || n > *maximum as usize {
-                no(format!("{n} chosen, {minimum} to {maximum} wanted (CR 702.167a)"))
             } else {
                 Ok(())
             }

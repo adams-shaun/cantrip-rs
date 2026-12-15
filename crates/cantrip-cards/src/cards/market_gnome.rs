@@ -10,7 +10,7 @@ fn exiled_while_you_activate_a_craft_ability(q: &dyn Query, source: ObjectId, ev
     match event {
         Event::ZoneChange { old, to, .. } if *old == source && to.is(ZoneKind::Exile) => q
             .activation_under_way()
-            .filter(|a| a.player == q.obj(source).controller && q.activated_ability(a.ability).is_some_and(|d| d.cost.materials.is_some()))
+            .filter(|a| a.player == q.obj(source).controller && q.activated_ability(a.ability).is_some_and(|d| d.cost.crafts().is_some()))
             .and(Fired::PLAIN),
         _ => None,
     }

@@ -11,7 +11,7 @@ fn red_instant_or_sorcery_card(q: &dyn Query, asker: &Asker, id: ObjectId) -> bo
         && (c.is(CardType::Instant) || c.is(CardType::Sorcery))
 }
 
-static FOUR_OR_MORE: Materials = craft::materials(4, true, red_instant_or_sorcery_card, "red instant and/or sorcery card");
+static FOUR_OR_MORE: craft::Materials = craft::materials(4, true, red_instant_or_sorcery_card, "red instant and/or sorcery card");
 
 /// "Choose an exiled card used to craft this artifact at random. You may cast that card without paying its mana cost."
 /// (CR 702.167c, 608.2g) The card is chosen among those still in exile, its timing waived; the controller is asked

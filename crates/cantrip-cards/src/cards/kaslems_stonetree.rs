@@ -15,7 +15,7 @@ fn cave(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
     q.chars(id).has_subtype(Subtype::Cave)
 }
 
-static CAVE: Materials = craft::materials(1, false, cave, "Cave");
+static CAVE: craft::Materials = craft::materials(1, false, cave, "Cave");
 
 pub static CARD: CardDef = CardDef {
     abilities: &[

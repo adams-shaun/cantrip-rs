@@ -203,6 +203,11 @@ pub fn decide(game: &Game, random: &mut Random, request: &Request) -> Answer {
             }
             Answer::Act(Action::of(options.iter().find(|o| o.kind == ActionKind::DeclineCost).expect("decline")))
         }
+        // Craft's materials (CR 702.167a): the fewest it takes, the first offered.
+        RequestKind::ChooseCards { cards, rule, purpose: Purpose::Craft, .. } => {
+            let least = rule.goal.as_ref().map_or_else(|| rule.count.most().unwrap_or(0), |goal| goal.least);
+            Answer::Cards(cards[..least as usize].to_vec())
+        }
         // What a part of a cost takes, "with total [of] N or more": all that may be, always enough if anything is, but those that
         // would tap for nothing.
         RequestKind::ChooseCards { cards, rule, purpose, .. } if let Some(goal) = &rule.goal => {
@@ -315,7 +320,6 @@ pub fn decide(game: &Game, random: &mut Random, request: &Request) -> Answer {
             Answer::Divided(if *total > 0 && !candidates.is_empty() { vec![(candidates[0], *total)] } else { Vec::new() })
         }
         RequestKind::ChoosePlayer { candidates, .. } => Answer::Player(candidates[random.below(candidates.len())]),
-        RequestKind::Craft { cards, minimum, .. } => Answer::Cards(cards[..*minimum as usize].to_vec()),
         // As many as there are from each pool in turn.
         RequestKind::RemoveCounters { pools, total, .. } => {
             let mut left = *total;

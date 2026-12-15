@@ -505,7 +505,7 @@ fn answers(verb: ScriptVerb, kind: &RequestKind) -> bool {
         V::PayCost => matches!(kind, RequestKind::PayCosts { .. }),
         V::Undo => matches!(kind, RequestKind::Priority { .. } | RequestKind::PayCosts { .. }),
         V::Accept | V::Decline => matches!(kind, RequestKind::May { .. } | RequestKind::UnlessPays { .. }),
-        V::Choose => matches!(kind, RequestKind::ChooseCostPayment { .. } | RequestKind::ChooseCards { .. } | RequestKind::TapToReduce { .. } | RequestKind::Craft { .. }),
+        V::Choose => matches!(kind, RequestKind::ChooseCostPayment { .. } | RequestKind::ChooseCards { .. } | RequestKind::TapToReduce { .. }),
         V::ChoosePlayer => matches!(kind, RequestKind::ChoosePlayer { .. }),
         V::Discard => matches!(kind, RequestKind::DiscardToHandSize { .. }),
         V::Attack => matches!(kind, RequestKind::DeclareAttackers { .. }),
@@ -542,7 +542,6 @@ fn kind_name(kind: &RequestKind) -> &'static str {
         RequestKind::May { .. } => "May",
         RequestKind::ChoosePlayer { .. } => "ChoosePlayer",
         RequestKind::TapToReduce { .. } => "TapToReduce",
-        RequestKind::Craft { .. } => "Craft",
         RequestKind::RemoveCounters { .. } => "RemoveCounters",
         RequestKind::DeclareAttackers { .. } => "DeclareAttackers",
         RequestKind::DeclareBlockers { .. } => "DeclareBlockers",
@@ -628,9 +627,6 @@ impl<'s> Run<'s> {
                     })
                     .collect();
                 format!("ChooseTarget {least} to {count} of [{}]: {label}", list.join("; "))
-            }
-            RequestKind::Craft { cards, minimum, maximum, .. } => {
-                format!("Craft {minimum} to {maximum} of [{}]", cards.iter().map(|&i| name(i)).collect::<Vec<_>>().join(", "))
             }
             RequestKind::RemoveCounters { pools, total, up_to, .. } => {
                 let list: Vec<String> = pools.iter().map(|p| format!("{}: {} {}", name(p.object), p.kind.token(), p.count)).collect();
@@ -2190,9 +2186,12 @@ impl<'s> Run<'s> {
             RequestKind::ChoosePlayer { candidates, .. } => Answer::Player(candidates[0]),
             // What a part of a cost takes, with a total to come to: the first offered that do.
             RequestKind::TapToReduce { .. } => Answer::Cards(Vec::new()),
-            RequestKind::ChooseCards { cards, rule, .. } if let Some(goal) = &rule.goal => Answer::Cards(goal.first(cards)),
             // Craft's materials (CR 702.167a): the fewest it takes, the first offered - the permanents before the graveyard.
-            RequestKind::Craft { cards, minimum, .. } => Answer::Cards(cards.iter().take(*minimum as usize).copied().collect()),
+            RequestKind::ChooseCards { cards, rule, purpose: Purpose::Craft, .. } => {
+                let least = rule.goal.as_ref().map_or_else(|| rule.count.most().unwrap_or(0), |goal| goal.least);
+                Answer::Cards(cards.iter().take(least as usize).copied().collect())
+            }
+            RequestKind::ChooseCards { cards, rule, .. } if let Some(goal) = &rule.goal => Answer::Cards(goal.first(cards)),
             RequestKind::DiscardToHandSize { count, hand } => Answer::Cards(hand[hand.len() - *count as usize..].to_vec()),
             // An optional cost to attack (CR 508.1g) is paid only where the script says so: enlist nothing.
             RequestKind::ChooseCards { purpose: Purpose::Enlist, .. } => Answer::Cards(Vec::new()),
@@ -2359,10 +2358,14 @@ impl<'s> Run<'s> {
                 if found.len() != 1 { return fail(format!("line {}: {spec} does not identify exactly one payment", step.line)); }
                 Some(Answer::CostPayment(found[0]))
             }
+            // Craft's materials (CR 702.167a): as many as it takes at most, each named.
+            (V::Choose, RequestKind::ChooseCards { cards, rule, purpose: Purpose::Craft, .. }) => {
+                let most = if rule.goal.is_some() { cards.len() } else { rule.count.most().unwrap_or(0) as usize };
+                Some(self.pick(step, cards, most, false)?)
+            }
             (V::Choose, RequestKind::ChooseCards { .. }) => Some(self.pick_by_rule(step, request)?),
             // Harmonize's creature is up to one (CR 702.180a): unless the script taps one, none is.
             (V::Choose, RequestKind::TapToReduce { cards, .. }) => Some(self.pick(step, cards, 1, false)?),
-            (V::Choose, RequestKind::Craft { cards, maximum, .. }) => Some(self.pick(step, cards, *maximum as usize, false)?),
             (V::ChoosePlayer, RequestKind::ChoosePlayer { candidates, .. }) => {
                 let Some(spec) = step.positional().next() else {
                     return fail(format!("line {}: ChoosePlayer needs a player", step.line));
@@ -3052,6 +3055,22 @@ impl<'s> Run<'s> {
                     }
                 }
             }
+            // `! Bot1.Choose(Ornithopter)` for craft: no such material may be chosen. Naming only materials that may be, it is
+            // one answer the question must refuse instead: too few for "two creatures" (CR 702.167a).
+            RequestKind::ChooseCards { cards, purpose: Purpose::Craft, .. }
+                if !action.positional().next().is_none()
+                    && action.positional().all(|spec| self.objects(action, spec.trim(), cards).is_ok_and(|found| !found.is_empty())) =>
+            {
+                let mut chosen: Vec<ObjectId> = Vec::new();
+                for spec in action.positional() {
+                    if let Some(id) = self.objects(action, spec.trim(), cards)?.into_iter().find(|id| !chosen.contains(id)) {
+                        chosen.push(id);
+                    }
+                }
+                if check_answer(&self.game, request, &Answer::Cards(chosen)).is_ok() {
+                    return fail(format!("line {line} says {text} must not be an answer the question accepts, but it is"));
+                }
+            }
             // `! Bot1.Choose(A; B)` for a part of a cost with a total to come to (collect evidence, crew): the cards named are one
             // answer the question must refuse - their total short of the least, a negative power taking from it - or a card it does
             // not offer (one the cost cannot take: another colour, another graveyard) that is in the game.
@@ -3071,23 +3090,7 @@ impl<'s> Run<'s> {
                     return fail(format!("line {line} says {text} must not be an answer the question accepts, but it is"));
                 }
             }
-            // `! Bot1.Choose(Ornithopter)` for craft: no such material may be chosen. Naming only materials that may be, it is
-            // one answer the question must refuse instead: too few for "two creatures" (CR 702.167a).
-            RequestKind::Craft { cards, .. }
-                if !action.positional().next().is_none()
-                    && action.positional().all(|spec| self.objects(action, spec.trim(), cards).is_ok_and(|found| !found.is_empty())) =>
-            {
-                let mut chosen: Vec<ObjectId> = Vec::new();
-                for spec in action.positional() {
-                    if let Some(id) = self.objects(action, spec.trim(), cards)?.into_iter().find(|id| !chosen.contains(id)) {
-                        chosen.push(id);
-                    }
-                }
-                if check_answer(&self.game, request, &Answer::Cards(chosen)).is_ok() {
-                    return fail(format!("line {line} says {text} must not be an answer the question accepts, but it is"));
-                }
-            }
-            RequestKind::ChooseCards { .. } | RequestKind::TapToReduce { .. } | RequestKind::Craft { .. } => {
+            RequestKind::ChooseCards { .. } | RequestKind::TapToReduce { .. } => {
                 // What may be chosen at all: the cards its rule lets be picked first.
                 let eligible = &first_choices(&self.game, request);
                 let everything: Vec<ObjectId> = (0..self.game.state.objects.len() as u32).map(ObjectId).collect();

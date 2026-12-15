@@ -73,7 +73,7 @@ fn hand(q: &dyn Query, p: &Payment) -> Vec<ObjectId> {
     p.others(q.state().zone(Zone::hand(p.payer())).to_vec())
 }
 fn exactly(from: Vec<ObjectId>, n: u32) -> Take {
-    Take { from, rule: Selection::new(Count::Exactly(n)) }
+    Take { from, rule: Selection::new(Count::Exactly(n)), slots: Vec::new() }
 }
 
 static EXILE_A_CREATURE_CARD: PayRule = PayRule {

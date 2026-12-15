@@ -7,7 +7,7 @@ use crate::{counters, Cx, ops, R, static_rules, Stop};
 use crate::cast::cost::{change_any, cost_change_sources};
 use crate::layers::live;
 use crate::pay::bans::{may_pay_life, may_sacrifice_for};
-use crate::pay::offer::{cards_represented, mana_feed, slots_filled};
+use crate::pay::offer::{cards_represented, mana_feed};
 
 /// The atomic cost components, in declaration order.
 pub(crate) fn atomic_costs<'a>(cost: &'a Cost, out: &mut Vec<&'a Cost>) {
@@ -76,83 +76,6 @@ pub(super) fn color_sacrifice_component(def: &ActivatedDef) -> Option<usize> {
             if ambiguous { None } else { first }
         }
     }
-}
-
-/// What craft may exile as its materials (CR 702.167a): the permanents the payer controls, then the cards in their
-/// graveyard, that pass the materials' filter, the source apart (it is exiled as itself, not as a material).
-pub(super) fn material_candidates(cx: &Cx, source: ObjectId, controller: PlayerId, m: &Materials, by: Option<Linked>) -> Vec<ObjectId> {
-    let asker = Asker { instance: None, source, controller, by, spell: false };
-    let mut out = cx.permanents_of(controller);
-    // Cards in the graveyard: a token put there (a Treasure sacrificed for the mana) is no card, and ceases to exist there
-    // (CR 111.7, 704.5d).
-    out.extend(cx.s().zone(Zone::graveyard(controller)).iter().copied().filter(|&id| !cx.s().obj(id).token));
-    out.retain(|&id| id != source && (m.filter)(cx, &asker, id));
-    out
-}
-
-/// Chooses craft's materials (CR 702.167a, 601.2h), always asked, even when the choice is forced: exactly `count` of
-/// them, or `count` or more. Too few left to choose among (one gone since the ability was offered) is a cost that can't
-/// be paid, and the activation is taken back.
-pub(super) fn choose_materials(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, by: Option<Linked>) -> R<Vec<ObjectId>> {
-    let Some(m) = cost.materials else { return Ok(Vec::new()) };
-    // The source is exiled with them: one a mana ability moved while paying can't be (CR 601.2h).
-    if !live(cx.s(), source) {
-        return Err(Stop::Cancel);
-    }
-    let cards = material_candidates(cx, source, player, m, by);
-    if cards.len() < m.count as usize {
-        return Err(Stop::Cancel);
-    }
-    // Materials named one by one: each asked in turn among what is left that passes its filter and still leaves each later
-    // one a separate object, so no choice offered is one that can't be finished. With none (one gone since the ability was
-    // offered) the cost can't be paid, and the activation is taken back (CR 602.2b, 601.2h).
-    if !m.parts.is_empty() {
-        let asker = Asker { instance: None, source, controller: player, by, spell: false };
-        let mut chosen: Vec<ObjectId> = Vec::new();
-        for (i, part) in m.parts.iter().enumerate() {
-            let left: Vec<ObjectId> = cards
-                .iter()
-                .copied()
-                .filter(|&c| {
-                    !chosen.contains(&c) && (part.filter)(cx, &asker, c) && {
-                        // Each later part a slot of what is left once `c` is taken (`slots_filled`).
-                        let later: Vec<Vec<ObjectId>> = m.parts[i + 1..].iter()
-                            .map(|p| cards.iter().copied().filter(|&d| d != c && !chosen.contains(&d) && (p.filter)(cx, &asker, d)).collect())
-                            .collect();
-                        slots_filled(&later.iter().map(Vec::as_slice).collect::<Vec<_>>())
-                    }
-                })
-                .collect();
-            if left.is_empty() {
-                return Err(Stop::Cancel);
-            }
-            let ask = RequestKind::Craft { source, cards: left, minimum: 1, maximum: 1, quality: part.quality };
-            match cx.ask_core(player, ask, true)? {
-                Answer::Cards(one) => chosen.extend(one),
-                _ => return Err(Stop::Cancel),
-            }
-        }
-        return Ok(chosen);
-    }
-    let maximum = if m.or_more { u32::try_from(cards.len()).unwrap_or(u32::MAX) } else { u32::from(m.count) };
-    let ask = RequestKind::Craft { source, cards, minimum: u32::from(m.count), maximum, quality: m.quality };
-    match cx.ask_core(player, ask, true)? {
-        Answer::Cards(cards) => Ok(cards),
-        _ => Err(Stop::Cancel),
-    }
-}
-
-/// Pays craft's exile (CR 702.167a): the source and the materials chosen, from the battlefield and the graveyard, all at
-/// once (CR 601.2h). The source goes first, so the history holds it and then the materials, just before the activation:
-/// what `cantrip_mechanics::craft` reads to find the exiled cards used to craft a permanent (CR 702.167c).
-pub(super) fn pay_materials(cx: &mut Cx, source: ObjectId, chosen: &[ObjectId]) {
-    // Nothing that is no longer the object it was is moved (CR 400.7).
-    let moves: Vec<ops::Moving> = std::iter::once(source)
-        .chain(chosen.iter().copied())
-        .filter(|&id| live(cx.s(), id))
-        .map(|id| ops::Moving::to(id, Zone::exile(cx.s().obj(id).owner)))
-        .collect();
-    ops::move_together(cx, &moves, ZoneReason::Exile);
 }
 
 /// What a cost that chooses an object may choose among (`Cost::choose`, CR 601.2h): the permanents on the battlefield and the

@@ -239,25 +239,35 @@ pub struct Payment<'a> {
 pub struct Take {
     pub from: Vec<ObjectId>,
     pub rule: Selection,
+    /// Where it names its objects one by one ("a Dinosaur, a Merfolk, a Pirate, and a Vampire", CR 702.167a): what each may be,
+    /// in order, every one a different object of `from` (CR 118.3). The core asks for them one at a time, each among those that
+    /// still leave every later one an object of its own. Empty for a part that takes its objects alike.
+    pub slots: Vec<Slot>,
+}
+
+/// One of the objects a part names one by one (`Take::slots`): those of the part's that may be it, and what the card calls it.
+pub struct Slot {
+    pub from: Vec<ObjectId>,
+    pub called: &'static str,
 }
 
 impl Take {
     /// No objects.
     pub const fn nothing() -> Take {
-        Take { from: Vec::new(), rule: Selection::new(Count::Exactly(0)) }
+        Take { from: Vec::new(), rule: Selection::new(Count::Exactly(0)), slots: Vec::new() }
     }
 
     /// The one object a part is given (`What`), where it is there to take: nothing is asked for it, and with none the part
     /// can't be paid.
     pub fn given(object: Option<ObjectId>) -> Take {
-        Take { from: object.into_iter().collect(), rule: Selection::new(Count::Exactly(1)) }
+        Take { from: object.into_iter().collect(), rule: Selection::new(Count::Exactly(1)), slots: Vec::new() }
     }
 
     /// "Any number of" them "with total [of] `least` or more": each worth `worth` towards it, one worth less than nothing taking
     /// from it (CR 107.1b).
     pub fn adding_up(from: Vec<ObjectId>, of: &'static str, least: u32, worth: impl FnMut(ObjectId) -> i32) -> Take {
         let worth = from.iter().copied().map(worth).collect();
-        Take { from, rule: Selection { goal: Some(Goal { least, of, worth }), ..Selection::new(Count::AnyNumber) } }
+        Take { from, rule: Selection { goal: Some(Goal { least, of, worth }), ..Selection::new(Count::AnyNumber) }, slots: Vec::new() }
     }
 }
 
@@ -332,6 +342,12 @@ impl PayPart {
     /// `rule` with its number `n`, and nothing else said of it.
     pub const fn new(rule: &'static PayRule, n: u32) -> PayPart {
         PayPart { rule, n, x: false, kind: None, filter: None, together: None, except: None, called: "" }
+    }
+
+    /// Whether it is craft's exile of its source and its materials (CR 702.167a), as its rule tells it (`Purpose::Craft`):
+    /// `cantrip_mechanics::craft`'s.
+    pub const fn crafts(&self) -> bool {
+        matches!(self.rule.told, Some((_, crate::Purpose::Craft)))
     }
 
     /// Whether it exiles cards of a single graveyard, any player's (`chosen::EXILE_FROM_A_GRAVEYARD`): Night Soil's.

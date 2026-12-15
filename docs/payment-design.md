@@ -151,7 +151,8 @@ pub static EMERGE: PayRule = PayRule {
 };
 ```
 
-None needs a line of its own in the core; nor does craft (two zones, a `Selection`, an exile).
+None needs a line of its own in the core; craft (two zones, a `Selection`, an exile) needs one: its part exiles the source
+with the materials in one move, so the executor leaves the cost's "exile this" to it (`PayPart::crafts`).
 
 ## Who asks and who pays
 
@@ -512,9 +513,16 @@ tests can be written in parallel beforehand.
      (`What::All`, a goal of N counters) and `pay` asks which counters (`Game::remove_counters_to_pay`); a part that leaves
      what it took where it is is recorded as `pay` answers. "Blight N" is `chosen::BLIGHT`, its question still blight's
      (`PayRule::told`); blight X stays a step until 4c, its X a variable cost's. Forage's two ways are
-     `chosen::FORAGE_BY_EXILING` and `FORAGE_BY_SACRIFICING`, each reporting `Event::Foraged` as it is paid. Left for 4b:
-     behold (its type through `announces`, RX-9 from `does`), craft (its `RequestKind::Craft` as `ChooseCards`, which the
-     AI's observation and the host's protocol read too), and #3848.
+     `chosen::FORAGE_BY_EXILING` and `FORAGE_BY_SACRIFICING`, each reporting `Event::Foraged` as it is paid. Behold is
+     `chosen::BEHOLD`, `BEHOLD_AND_EXILE` (linked to the spell, CR 607.2q) and `BEHOLD_OF_A_TYPE`, whose creature type is
+     announced before anything is taken (`PayRule::announces`, asked as `ChooseSubtype`, read as `Payment::announced`, kept
+     with the spell); what the card calls the objects is `PayPart::called`, and a hand's card shown waits for the commit
+     (RX-9, from `does`) and stays revealed with the spell or ability (`add_revealed_to_item`). Craft is
+     `cantrip_mechanics::craft`'s `EXACTLY` and `OR_MORE` (a goal of so many, each counting one), or a card's own that names
+     its materials one by one (`one_by_one`: `Take::slots`, asked one at a time, each among those that leave the later ones
+     an object of their own, `slots_filled`); `pay` exiles the source with them in one move, the cost's "exile this" left
+     to it (`PayPart::crafts`), and its question is `ChooseCards` with `Purpose::Craft`, which the AI still observes as
+     `AskKind::Craft` and the host still sends as the craft prompt. Their receipts are the parts' places. Left for 4b: #3848.
    - c. Numbers: life, energy, X and measured costs.
    - d. What pays for mana or lowers the total: convoke's family, delve, emerge's family.
 

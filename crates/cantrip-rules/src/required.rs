@@ -237,9 +237,6 @@ fn each_answer(kind: &RequestKind, f: &mut dyn FnMut(Answer) -> bool) -> Option<
         RequestKind::TapToReduce { cards, .. } => {
             each_choice(cards.len(), 0, 1, false, &mut |at| f(Answer::Cards(at.iter().map(|&i| cards[i]).collect())))
         }
-        RequestKind::Craft { cards, minimum, maximum, .. } => {
-            each_choice(cards.len(), *minimum as usize, *maximum as usize, false, &mut |at| f(Answer::Cards(at.iter().map(|&i| cards[i]).collect())))
-        }
         RequestKind::ChooseModes { modes, count, at_most, repeat, .. } => {
             // Any set of the modes - a multiset where a mode may be chosen again, of up to as many as may be chosen.
             let most = if *repeat { usize::from((*count).max(*at_most)) } else { modes.len() };

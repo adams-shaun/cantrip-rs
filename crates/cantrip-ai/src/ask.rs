@@ -93,6 +93,16 @@ fn options(
 }
 
 /// A `Purpose` by name: its variant, and for a question its verb.
+/// How many of `offered` materials a craft takes (CR 702.167a), fewest and most: its exact number, or its number or more
+/// ("one or more"), as many as are offered at most.
+pub(crate) fn craft_bounds(rule: &Selection, offered: usize) -> (u32, u32) {
+    match (&rule.goal, rule.count) {
+        (Some(goal), _) => (goal.least, u32::try_from(offered).unwrap_or(u32::MAX)),
+        (None, cantrip_engine::Count::Exactly(n)) => (n, n),
+        (None, count) => (0, count.most().unwrap_or_else(|| u32::try_from(offered).unwrap_or(u32::MAX))),
+    }
+}
+
 pub(crate) fn purpose_name(p: &Purpose) -> String {
     // A worded question is the same question whatever damage it is about.
     if let Purpose::Ask(q) | Purpose::AskDamage(q, _) | Purpose::AskMove(q, _) = p {
@@ -528,6 +538,21 @@ pub(crate) fn ask_of(
                 x_most,
             }
         }
+        // Craft's materials (CR 702.167a), as the observation has had them: so many, or so many or more of what is offered.
+        RequestKind::ChooseCards {
+            source: s,
+            purpose: Purpose::Craft,
+            cards,
+            rule,
+        } => {
+            source = r(*s);
+            let (minimum, maximum) = craft_bounds(rule, cards.len());
+            AskKind::Craft {
+                cards: rs(cards),
+                minimum,
+                maximum,
+            }
+        }
         // What a part of a cost takes, with a total to come to: the two kinds the observation has had for it, power tapped and
         // anything else counted.
         RequestKind::ChooseCards {
@@ -718,20 +743,6 @@ pub(crate) fn ask_of(
                 cards,
                 powers,
                 minimum: 0,
-            }
-        }
-        RequestKind::Craft {
-            source: s,
-            cards,
-            minimum,
-            maximum,
-            ..
-        } => {
-            source = r(*s);
-            AskKind::Craft {
-                cards: rs(cards),
-                minimum: *minimum,
-                maximum: *maximum,
             }
         }
         RequestKind::RemoveCounters {

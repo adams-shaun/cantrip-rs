@@ -8,7 +8,7 @@ fn anything(_: &dyn Query, _: &Asker, _: ObjectId) -> bool {
     true
 }
 
-static ONE_OR_MORE: Materials = craft::materials(1, true, anything, "");
+static ONE_OR_MORE: craft::Materials = craft::materials(1, true, anything, "");
 
 /// The colors among the exiled cards used to craft `effigy` (CR 105.2, 702.167c), each card's colors as it is in exile.
 fn crafted_colors(s: &GameState, chars_of: impl Fn(ObjectId) -> Chars, effigy: ObjectId) -> ColorSet {

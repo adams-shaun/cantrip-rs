@@ -11,7 +11,7 @@ fn dinosaur(q: &dyn Query, asker: &Asker, id: ObjectId) -> bool {
 }
 
 /// "Craft with one or more Dinosaurs."
-static DINOSAURS: Materials = craft::materials(1, true, dinosaur, "Dinosaur");
+static DINOSAURS: craft::Materials = craft::materials(1, true, dinosaur, "Dinosaur");
 
 pub static BACK: CardDef = CardDef {
     statics: &[characteristic_defining(Layer::PtDefine, craft::power_of_total_crafted_power, "Mastercraft Raptor's power is equal to the total power of the exiled cards used to craft it.").lost_pt(0, 4)],

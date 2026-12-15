@@ -94,8 +94,8 @@ pub fn filter(game: &Game, request: &Request) -> Request {
     // A choice of cards towards a total (tapping creatures for power, collecting evidence, crafting) can be out of reach,
     // and the cancel its only answer: those keep it.
     let total = match &r.kind {
-        RequestKind::ChooseCards { rule, .. } => rule.goal.is_some(),
-        RequestKind::TapToReduce { .. } | RequestKind::Craft { .. } => true,
+        RequestKind::ChooseCards { rule, purpose, .. } => rule.goal.is_some() || *purpose == Purpose::Craft,
+        RequestKind::TapToReduce { .. } => true,
         _ => false,
     };
     if payable && !total {
