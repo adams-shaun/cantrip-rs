@@ -187,7 +187,7 @@ pub const fn part(rule: &'static crate::pay::PayRule, n: u32) -> Cost {
 /// `cost("{1}, {T}")`. Read as the card is compiled: a symbol it doesn't know fails the build.
 pub const fn cost(symbols: &str) -> Cost {
     let (mana, tap) = parse_symbols(symbols);
-    Cost { mana, ..Cost::NONE }.with_tap(tap)
+    Cost { mana, ..if tap { TAP } else { Cost::NONE } }
 }
 
 /// A mana cost written in its symbols as printed: `mana("{2}{G}")`, `mana("{X}{R}")`, `mana("{W/U}")`, `mana("{G/P}")`.
@@ -1797,6 +1797,37 @@ mod tests {
         let paid = squad.and(life(2)).times(300).expect("no mana to pass a byte");
         let both = paid.and(paid);
         assert_eq!((both.parts.exiled_from_graveyard(), both.energy, both.parts.discards()), (2400, 1200, 1200), "two such costs add in full");
+    }
+
+    /// Costs joined past what a cost holds (`PayParts::MOST`) as a game is played: `try_and` says they can't be one cost, and
+    /// `and` marks the cost as one no payment pays (`Cost::overflowed`) - never a panic, never a cost of less. So do two that no
+    /// one field can stand for.
+    #[test]
+    fn costs_joined_past_what_a_cost_holds_are_refused_without_a_panic() {
+        fn bear(q: &dyn crate::Query, _: &Asker, id: ObjectId) -> bool { q.chars(id).is(CardType::Creature) }
+        fn land(q: &dyn crate::Query, _: &Asker, id: ObjectId) -> bool { q.chars(id).is(CardType::Land) }
+        let four = std::hint::black_box(discard_cards(1).and(discard(1, land)).and(exile_from_hand(1, bear)).and(TAP));
+        assert!(!four.overflowed() && four.parts.iter().count() == 4);
+        let fifth = std::hint::black_box(exile_from_graveyard_of(1, land));
+        assert!(four.try_and(fifth).is_none(), "five parts are more than a cost holds");
+        let joined = four.and(fifth);
+        assert!(joined.overflowed() && !joined.is_mana_only() && !joined.parts.is_empty());
+        // What is made of it stays marked: the part of it kept, paid over, joined again.
+        assert!(joined.parts.retain(|p| p.rule.does.taps_source()).overflowed());
+        assert!(joined.times(2).is_some_and(|c| c.overflowed()));
+        assert!(joined.try_and(Cost::NONE).is_none() && TAP.and(joined).overflowed());
+        // A part that adds to one already there takes no room: "discard a card" joined to four parts with one is still four.
+        let more = four.and(discard_cards(1)).and(discard_cards(1));
+        assert!(!more.overflowed() && more.parts.discards() == 4);
+        // Two removals of counters from among permanents of different kinds, two beholds of different qualities, two choices.
+        let charge = Cost { remove_counters_among: Some(CountersAmong { count: 1, filter: bear, kind: Some(CounterKind::Charge) }), ..Cost::NONE };
+        let oil = Cost { remove_counters_among: Some(CountersAmong { count: 1, filter: bear, kind: Some(CounterKind::Oil) }), ..Cost::NONE };
+        assert!(charge.try_and(oil).is_none() && charge.and(oil).overflowed());
+        let dragon = Cost { behold: Some((1, bear, "Dragon")), ..Cost::NONE };
+        let elf = Cost { behold: Some((1, bear, "Elf")), ..Cost::NONE };
+        assert!(dragon.and(elf).overflowed() && !dragon.and(dragon).overflowed());
+        let choose = Cost { choose: Some((bear, "creature")), ..Cost::NONE };
+        assert!(choose.and(choose).overflowed());
     }
 
     #[test]

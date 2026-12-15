@@ -1027,6 +1027,13 @@ pub(crate) struct Paid {
 /// is left in `later` for the action's commit (`commit`).
 pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred) -> R<Paid> {
     let &Bill { player, source: spell, scope, cost, chosen, extra, options, permission, mana: owed, helpers, life, x_life, x, sacrificed_any_number, reducer, hand, combat } = bill;
+    // A cost joined with more than a cost holds (`Cost::overflowed`) is not all it asks: it can't be paid, and the action is
+    // taken back (CR 734.1), never paid as less.
+    if cost.overflowed() || extra.iter().any(|(_, c)| c.overflowed()) || options.iter().any(|(_, c, _)| c.overflowed())
+        || combat.iter().any(|c| c.cost.overflowed())
+    {
+        return Err(Stop::Cancel);
+    }
     let mut remaining = Vec::new();
     let crafting = cost.materials.is_some();
     append_fixed_payments(&mut remaining, CostOrigin::CastingWay, cost, chosen, SourceText::Own, x, sacrificed_any_number, scope, crafting, 0);

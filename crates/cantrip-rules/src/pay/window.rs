@@ -116,7 +116,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
                 option.target_candidates = cx
                     .permanents_of(player)
                     .into_iter()
-                    .filter(|&o| pays_permanents(cx, &def.cost, &p, &asker, o, Some(CostFor::ManaAbility)))
+                    .filter(|&o| pays_permanents(cx, def.cost.taps(), &p, &asker, o, Some(CostFor::ManaAbility)))
                     .map(Target::Object)
                     .collect();
                 option.targets_required = p.n;
@@ -145,7 +145,7 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
                     }
                     for p in permanent_parts(part).filter(|p| p.rule.does.sacrifices()) {
                         candidates.extend(cx.permanents_of(player).into_iter().filter(|&o|
-                            pays_permanents(cx, part, &p, &asker, o, Some(CostFor::ManaAbility))));
+                            pays_permanents(cx, part.taps(), &p, &asker, o, Some(CostFor::ManaAbility))));
                     }
                 }
                 for land in candidates {
@@ -375,7 +375,10 @@ fn activate_mana_worded(
     // CR 601.2b by way of 602.2b, 605.3a: the way of paying a cost that names a choice ("{T}, Forage") is chosen first, as
     // for any activated ability; its mana joins the total below and its other parts are paid with the rest of the cost.
     let chosen_cost = choose_cost_way(cx, &Asker::ability(source, player, instance, by), def, def.cost.mana, Some(CostFor::ManaAbility), any)?;
-    let whole = chosen_cost.map_or(def.cost, |part| add_extra_totals(def.cost, part));
+    let whole = match chosen_cost {
+        Some(part) => add_extra_totals(def.cost, part).ok_or(Stop::Cancel)?,
+        None => def.cost,
+    };
     // "Sacrifice a creature: Add ..." (Phyrexian Altar): the permanents come with the activation, as its option's
     // candidates (a mana ability never targets, CR 605.1a, so the slots are free for them), and are judged again as they
     // are paid. Tapped ones ("return a tapped creature you control") are chosen once the ability's own mana is paid, as a

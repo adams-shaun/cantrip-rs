@@ -1260,19 +1260,6 @@ impl Cost {
         self.parts.taps_source()
     }
 
-    /// This cost with {T}, where `tap` and it hasn't it already (`TAP`): what a piece of a cost is judged as where another piece
-    /// of the same payment taps the source. A cost holds every printed cost's parts and one more (`PayParts::MOST`), so the tap
-    /// always fits; one that could not hold it would be kept as it is.
-    pub const fn with_tap(self, tap: bool) -> Cost {
-        if !tap || self.taps() {
-            return self;
-        }
-        match self.parts.try_and(crate::ability::TAP.parts) {
-            Some(parts) => Cost { parts, ..self },
-            None => self,
-        }
-    }
-
     /// This cost without its {T}: what is left of it to judge where the tap is judged apart.
     pub fn without_tap(self) -> Cost {
         Cost { parts: self.parts.retain(|p| !p.rule.does.taps_source()), ..self }
@@ -1449,8 +1436,26 @@ impl Cost {
     }
 
     /// This cost and another paid together: the parts of the same kind add (an additional cost's discard and an
-    /// escalate cost's discard are discards of one choice). A card writes "{1}, {T}" as `cost("{1}").and(TAP)`.
+    /// escalate cost's discard are discards of one choice). A card writes "{1}, {T}" as `cost("{1}").and(TAP)`. Where the two
+    /// can't be held as one cost (`try_and`), this cost marked as one that can't be paid (`overflowed`): never a panic, and
+    /// never a cost of less than both. What the core joins as it plays asks `try_and` and refuses the action itself.
     pub const fn and(self, other: Cost) -> Cost {
+        match self.try_and(other) {
+            Some(both) => both,
+            None => Cost { parts: self.parts.overflowing(), ..self },
+        }
+    }
+
+    /// Whether it was joined with more than a cost holds (`and`, `PayParts::overflowed`), here or in one of its components: it
+    /// can't be paid, and the payment refuses it.
+    pub fn overflowed(&self) -> bool {
+        self.parts.overflowed() || self.components.iter().any(Cost::overflowed)
+    }
+
+    /// `and`, or `None` where the two can't be held as one cost: more parts between them than a cost holds
+    /// (`PayParts::MOST`), two removals of counters from among permanents of different kinds, two beholds of different
+    /// qualities, or two choices of an object - none of which one field can stand for.
+    pub const fn try_and(self, other: Cost) -> Option<Cost> {
         let mut c = self;
         // The mana added symbol by symbol, every kind (`ManaCost::plus`, CR 601.2f).
         c.mana = self.mana.plus(&other.mana);
@@ -1462,7 +1467,9 @@ impl Cost {
         // Nor with different kinds, which one choice can't stand for.
         c.remove_counters_among = match (self.remove_counters_among, other.remove_counters_among) {
             (Some(a), Some(b)) => {
-                assert!(same_kind(a.kind, b.kind), "two removals of counters from among permanents of different kinds can't be combined");
+                if !same_kind(a.kind, b.kind) {
+                    return None;
+                }
                 Some(CountersAmong { count: a.count + b.count, ..a })
             }
             (None, b) => b,
@@ -1478,11 +1485,16 @@ impl Cost {
         if c.variable.is_none() {
             c.variable = other.variable;
         }
-        c.parts = self.parts.and(other.parts);
+        c.parts = match self.parts.try_and(other.parts) {
+            Some(parts) => parts,
+            None => return None,
+        };
         // Two beholds add only when they ask for the same quality (CR 701.4a): one filter can't stand for two.
         c.behold = match (self.behold, other.behold) {
             (Some((a, f, name)), Some((b, _, other_name))) => {
-                assert!(same_str(name, other_name), "two beholds of different qualities can't be combined");
+                if !same_str(name, other_name) {
+                    return None;
+                }
                 Some((a + b, f, name))
             }
             (None, b) => b,
@@ -1492,7 +1504,7 @@ impl Cost {
         c.behold_type |= other.behold_type;
         // One object is chosen for each choice a card prints; two can't be told apart by what it names.
         c.choose = match (self.choose, other.choose) {
-            (Some(_), Some(_)) => panic!("two choices of an object can't be combined"),
+            (Some(_), Some(_)) => return None,
             (None, b) => b,
             (a, None) => a,
         };
@@ -1500,7 +1512,7 @@ impl Cost {
         if c.materials.is_none() {
             c.materials = other.materials;
         }
-        c
+        Some(c)
     }
 
     pub const NONE: Cost =

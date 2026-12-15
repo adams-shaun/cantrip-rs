@@ -40,7 +40,7 @@ pub(super) fn cast_modes(
     // CR 702.120a: the rest of the escalate cost (a discard) is an additional cost, chosen and paid with the others.
     let mut escalate = escalate_cost(modal, mask).ok_or(Stop::Cancel)?;
     escalate.mana = ManaCost::ZERO;
-    *extra = add_extra_totals(*extra, escalate);
+    *extra = add_extra_totals(*extra, escalate).ok_or(Stop::Cancel)?;
     Ok(mask)
 }
 

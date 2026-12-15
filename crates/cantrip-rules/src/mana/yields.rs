@@ -376,7 +376,7 @@ pub(super) fn effect_productions_as(cx: &Cx, id: ObjectId, player: PlayerId, def
     let paid_with: Vec<Option<ObjectId>> = match chosen {
         Some((d, _, p)) if p.n == 1 => {
             let asker = Asker { instance: None, source: id, controller: player, by, spell: false };
-            let pays = |t: &ObjectId| pays_permanents(cx, &d.cost, &p, &asker, *t, Some(CostFor::ManaAbility));
+            let pays = |t: &ObjectId| pays_permanents(cx, d.cost.taps(), &p, &asker, *t, Some(CostFor::ManaAbility));
             cx.permanents_of(player).into_iter().filter(pays).map(Some).collect()
         }
         _ => vec![None],

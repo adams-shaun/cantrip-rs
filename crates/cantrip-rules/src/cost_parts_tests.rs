@@ -513,6 +513,21 @@ static SPELL_WITH_OPTIONAL_FORAGE: CardDef = CardDef {
     ..CardDef::BLANK
 };
 
+/// Three filtered parts as its additional cost, and two more as its optional cost: paid together, five parts, more than one cost
+/// holds (`PayParts::MOST`).
+const THREE_FILTERED: Cost = discard(1, is_bear).and(discard(1, is_dork)).and(exile_from_hand(1, is_bear));
+const TWO_FILTERED: Cost = exile_from_graveyard_of(1, is_bear).and(exile_from_graveyard_of(1, is_dork));
+static SPELL_WITH_OVERFULL_OPTIONAL: CardDef = CardDef {
+    name: "Cost Test Overfull Optional", types: TypeSet::of(&[CardType::Sorcery]), has_cost: true, cost: ManaCost::ZERO,
+    spell: spell(&[], gain_three), additional_cost: Some(THREE_FILTERED), optional_cost: Some(OptionalCost::new(TWO_FILTERED)),
+    labels: &["Without optional cost", "With optional cost"], ..CardDef::BLANK
+};
+/// The five joined as one printed cost: marked as more than a cost holds (`Cost::overflowed`).
+static SPELL_WITH_OVERFULL_COST: CardDef = CardDef {
+    name: "Cost Test Overfull Cost", types: TypeSet::of(&[CardType::Sorcery]), has_cost: true, cost: ManaCost::ZERO,
+    spell: spell(&[], gain_three), additional_cost: Some(THREE_FILTERED.and(TWO_FILTERED)), ..CardDef::BLANK
+};
+
 static ABILITY_WITH_RANDOM_AND_DYNAMIC_SACRIFICE: CardDef = CardDef {
     name: "Cost Test Shuffle And Dynamic Sacrifice", types: TypeSet::of(&[CardType::Artifact]),
     abilities: &[ability(Cost::sacrifice(1, power_ten).and(Cost { life: 3, ..put_self_into_library(LibraryPlace::ShuffledIn) }), gain_three, "Pay 3 life, sacrifice a creature with power 10 or greater, shuffle this into its owner's library: gain 3 life.")], ..CardDef::BLANK
@@ -1019,7 +1034,7 @@ static EXILING_MANA: CardDef = CardDef {
 
 /// Your precombat main phase with priority, nothing anywhere.
 fn game() -> Game {
-    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&CHOOSE_ONLY_SPELL, &LIFE_THEN_CHOOSE_SPELL, &GRANTED_CONTEXT_CHOOSE, &ARCANE_CHOOSE_PAIR, &FILLER, &BEAR, &DORK, &SEER, &GAZER, &RETURNER, &OFFER, &RECALL, &TITHE, &VOW, &RECOILER, &LIBRARIAN, &RITE, &GRAFT, &STOWER, &TOLL, &HOARD, &HIGH_LIFE, &IMPOSSIBLE_LIFE, &MASS_OFFER, &WITHERER, &RESOLUTION_LIFE_AND_SACRIFICE, &RESOLUTION_ONE_PAYMENT_ABILITY, &RESOLUTION_ONE_PAYMENT, &RESOLUTION_TWO_PAYMENTS, &TWO_DISTINCT_COSTS, &CHOSEN_DIFFERENT_COSTS, &MULTIKICK_DIFFERENT_COSTS, &MANA_FROM_PAID, &MANA_WITH_LIFE_AND_SACRIFICE, &MANA_WITH_LIFE_AND_DYNAMIC_SACRIFICE, &DYNAMIC_COLOR_STAR, &MANA_WITH_DYNAMIC_COLOR, &MANA_WITH_NESTED_DYNAMIC_SACRIFICE, &MANA_WITH_TAXED_DYNAMIC_SACRIFICE, &GRANTED_COLOR_MANA, &SELF_COLOR_MANA, &RED_DORK, &TWO_SACRIFICE_COLOR_MANA, &RETURN_THEN_COLOR_MANA, &OVERLAPPING_COSTS, &MANA_AFTER_OTHER_SACRIFICE, &MANA_WITH_TWO_COSTS, &TAP_AND_SACRIFICE_COSTS, &SPELL_WITH_TWO_COSTS, &SPELL_WITH_TWO_ACTIONS, &OUTER_MANA_COST, &INNER_MANA_COST, &EXILE_SACRIFICES, &SPELL_WITH_OVERLAPPING_COSTS, &SPELL_WITH_TAP_AND_SACRIFICE, &PREVENT_SACRIFICES, &COLOR_MANA, &STATE_WATCHER, &PAYMENT_BOUNDARY, &LIFE_STAR, &SPELL_WITH_LIFE_AND_SACRIFICE, &REVERSE_LIFE_STAR, &SPELL_WITH_LIFE_AND_POWER_COST, &SPELL_WITH_MANA_AND_LIFE, &SPELL_WITH_TWO_MANA_AND_MIDPAYMENT_SACRIFICE, &SPELL_WITH_SNOW_MANA_AND_LIFE, &SPELL_WITH_MANA_RECEIPT_SACRIFICE, &SPELL_WITH_CONVOKE_MIDPAYMENT_SACRIFICE, &SPELL_WITH_DELVE_MIDPAYMENT_SACRIFICE, &SPELL_WITH_IMPROVISE_MIDPAYMENT_SACRIFICE, &SPELL_WITH_WATERBEND_MIDPAYMENT_SACRIFICE, &TAP_BATCH_WATCHER, &SPELL_WITH_HARMONIZE, &SPELL_WITH_LIFE_AND_OPTIONAL_POWER, &LIFE_MANA_SOURCE, &LIFE_FOR_MANA_ACTION, &SPELL_WITH_MANA_AND_OPTIONAL_POWER, &SPELL_WITH_MANA_AND_POWER_CHOICE, &SPELL_WITH_MANA_AND_DYNAMIC_BEHOLD, &SPELL_WITH_POWER_AND_OPTIONAL_LIFE, &ENERGY_STAR, &SPELL_WITH_ENERGY_AND_POWER_COST, &SPELL_WITH_COUNTER_AND_POWER_COST, &SPELL_WITH_BLIGHT_AND_POWER_COST, &SPELL_WITH_MANA_AND_GRAVEYARD_EXILE, &SPELL_WITH_MANA_AND_HAND_EXILE, &SPELL_WITH_MANA_AND_EVIDENCE, &SPELL_WITH_DISCARD_AND_GRAVEYARD_EXILE, &SPELL_WITH_DISCARD_AND_TARGET_EXILE, &SPELL_WITH_TARGET_EXILE_ONLY, &SPELL_WITH_DISCARD_AND_EXILE_CHOICE, &SPELL_WITH_LIFE_AND_EXILE_CHOICE, &SPELL_WITH_LIFE_AND_VARIABLE_SACRIFICE, &SPELL_WITH_BEHOLD_AND_DISCARD, &SPELL_WITH_SEVEN_DISCARDS, &SPELL_WITH_TEAMWORK_AND_SACRIFICE, &SPELL_WITH_CONVOKE_AND_SACRIFICE, &ABILITY_WITH_LIFE_AND_SACRIFICE, &ABILITY_WITH_TAP_AND_SELF_SACRIFICE, &ABILITY_WITH_TAP_AND_SELF_RETURN, &ABILITY_WITH_COUNTER_AND_SELF_SACRIFICE, &ABILITY_WITH_VARIABLE_COUNTER_AND_SELF_SACRIFICE, &ABILITY_SACRIFICING_ONE_OR_MORE, &ABILITY_SACRIFICING_X, &MEASURE_0, &MEASURE_1, &MEASURE_2, &MEASURE_3, &ABILITY_EXILING_X_FROM_GRAVEYARD, &ABILITY_SACRIFICING_MANA_VALUE_X, &ABILITY_EXILING_TOTAL_X, &ABILITY_DISCARDING_MANA_VALUE_X, &MEASURE_X_2, &ABILITY_PAYING_X_LIFE, &ABILITY_PAYING_ONE_AND_X_LIFE, &ABILITY_LIFE_TAX, &ABILITY_DISCARDING_AND_EXILING_X, &ABILITY_EXILING_FROM_HAND_AND_GRAVEYARD_X, &ABILITY_EXILING_FROM_HAND_AND_TOTAL_X, &ABILITY_WITH_LOYALTY_AND_SELF_SACRIFICE, &ABILITY_WITH_EXERT_AND_SELF_SACRIFICE, &ABILITY_WITH_UNATTACH_AND_TAP, &ABILITY_WITH_CRAFT_AND_LIFE, &ABILITY_WITH_LIFE_AND_LIBRARY_TOP, &ABILITY_WITH_LIFE_AND_RANDOM_LIBRARY, &ABILITY_WITH_RANDOM_AND_DYNAMIC_SACRIFICE, &EVIDENCE_CARD, &SPELL_WITH_TWO_GRAVEYARD_EXILES, &FORAGE_WAY_ABILITY, &SPELL_WITH_OPTIONAL_FORAGE, &ACTIVATION_WATCHER, &CRAFT_FOR_MANA, &EXILING_MANA, &ABILITY_EXILING_X_WITH_MANA, &ABILITY_EXILING_X_PAYING_X, &CREATURE_SACRIFICED_FOR_MANA, &EXILE_X_MANA_TAX, &MANA_WITH_TWO_CHOSEN_PARTS, &ABILITY_SACRIFICING_AND_DISCARDING, &ABILITY_TAPPING_AN_ARTIFACT_AND_SACRIFICING, &TRINKET, &STEEL_BEAR])));
+    let table: &'static CardTable = Box::leak(Box::new(CardTable::new([&CHOOSE_ONLY_SPELL, &LIFE_THEN_CHOOSE_SPELL, &GRANTED_CONTEXT_CHOOSE, &ARCANE_CHOOSE_PAIR, &FILLER, &BEAR, &DORK, &SEER, &GAZER, &RETURNER, &OFFER, &RECALL, &TITHE, &VOW, &RECOILER, &LIBRARIAN, &RITE, &GRAFT, &STOWER, &TOLL, &HOARD, &HIGH_LIFE, &IMPOSSIBLE_LIFE, &MASS_OFFER, &WITHERER, &RESOLUTION_LIFE_AND_SACRIFICE, &RESOLUTION_ONE_PAYMENT_ABILITY, &RESOLUTION_ONE_PAYMENT, &RESOLUTION_TWO_PAYMENTS, &TWO_DISTINCT_COSTS, &CHOSEN_DIFFERENT_COSTS, &MULTIKICK_DIFFERENT_COSTS, &MANA_FROM_PAID, &MANA_WITH_LIFE_AND_SACRIFICE, &MANA_WITH_LIFE_AND_DYNAMIC_SACRIFICE, &DYNAMIC_COLOR_STAR, &MANA_WITH_DYNAMIC_COLOR, &MANA_WITH_NESTED_DYNAMIC_SACRIFICE, &MANA_WITH_TAXED_DYNAMIC_SACRIFICE, &GRANTED_COLOR_MANA, &SELF_COLOR_MANA, &RED_DORK, &TWO_SACRIFICE_COLOR_MANA, &RETURN_THEN_COLOR_MANA, &OVERLAPPING_COSTS, &MANA_AFTER_OTHER_SACRIFICE, &MANA_WITH_TWO_COSTS, &TAP_AND_SACRIFICE_COSTS, &SPELL_WITH_TWO_COSTS, &SPELL_WITH_TWO_ACTIONS, &OUTER_MANA_COST, &INNER_MANA_COST, &EXILE_SACRIFICES, &SPELL_WITH_OVERLAPPING_COSTS, &SPELL_WITH_TAP_AND_SACRIFICE, &PREVENT_SACRIFICES, &COLOR_MANA, &STATE_WATCHER, &PAYMENT_BOUNDARY, &LIFE_STAR, &SPELL_WITH_LIFE_AND_SACRIFICE, &REVERSE_LIFE_STAR, &SPELL_WITH_LIFE_AND_POWER_COST, &SPELL_WITH_MANA_AND_LIFE, &SPELL_WITH_TWO_MANA_AND_MIDPAYMENT_SACRIFICE, &SPELL_WITH_SNOW_MANA_AND_LIFE, &SPELL_WITH_MANA_RECEIPT_SACRIFICE, &SPELL_WITH_CONVOKE_MIDPAYMENT_SACRIFICE, &SPELL_WITH_DELVE_MIDPAYMENT_SACRIFICE, &SPELL_WITH_IMPROVISE_MIDPAYMENT_SACRIFICE, &SPELL_WITH_WATERBEND_MIDPAYMENT_SACRIFICE, &TAP_BATCH_WATCHER, &SPELL_WITH_HARMONIZE, &SPELL_WITH_LIFE_AND_OPTIONAL_POWER, &LIFE_MANA_SOURCE, &LIFE_FOR_MANA_ACTION, &SPELL_WITH_MANA_AND_OPTIONAL_POWER, &SPELL_WITH_MANA_AND_POWER_CHOICE, &SPELL_WITH_MANA_AND_DYNAMIC_BEHOLD, &SPELL_WITH_POWER_AND_OPTIONAL_LIFE, &ENERGY_STAR, &SPELL_WITH_ENERGY_AND_POWER_COST, &SPELL_WITH_COUNTER_AND_POWER_COST, &SPELL_WITH_BLIGHT_AND_POWER_COST, &SPELL_WITH_MANA_AND_GRAVEYARD_EXILE, &SPELL_WITH_MANA_AND_HAND_EXILE, &SPELL_WITH_MANA_AND_EVIDENCE, &SPELL_WITH_DISCARD_AND_GRAVEYARD_EXILE, &SPELL_WITH_DISCARD_AND_TARGET_EXILE, &SPELL_WITH_TARGET_EXILE_ONLY, &SPELL_WITH_DISCARD_AND_EXILE_CHOICE, &SPELL_WITH_LIFE_AND_EXILE_CHOICE, &SPELL_WITH_LIFE_AND_VARIABLE_SACRIFICE, &SPELL_WITH_BEHOLD_AND_DISCARD, &SPELL_WITH_SEVEN_DISCARDS, &SPELL_WITH_TEAMWORK_AND_SACRIFICE, &SPELL_WITH_CONVOKE_AND_SACRIFICE, &ABILITY_WITH_LIFE_AND_SACRIFICE, &ABILITY_WITH_TAP_AND_SELF_SACRIFICE, &ABILITY_WITH_TAP_AND_SELF_RETURN, &ABILITY_WITH_COUNTER_AND_SELF_SACRIFICE, &ABILITY_WITH_VARIABLE_COUNTER_AND_SELF_SACRIFICE, &ABILITY_SACRIFICING_ONE_OR_MORE, &ABILITY_SACRIFICING_X, &MEASURE_0, &MEASURE_1, &MEASURE_2, &MEASURE_3, &ABILITY_EXILING_X_FROM_GRAVEYARD, &ABILITY_SACRIFICING_MANA_VALUE_X, &ABILITY_EXILING_TOTAL_X, &ABILITY_DISCARDING_MANA_VALUE_X, &MEASURE_X_2, &ABILITY_PAYING_X_LIFE, &ABILITY_PAYING_ONE_AND_X_LIFE, &ABILITY_LIFE_TAX, &ABILITY_DISCARDING_AND_EXILING_X, &ABILITY_EXILING_FROM_HAND_AND_GRAVEYARD_X, &ABILITY_EXILING_FROM_HAND_AND_TOTAL_X, &ABILITY_WITH_LOYALTY_AND_SELF_SACRIFICE, &ABILITY_WITH_EXERT_AND_SELF_SACRIFICE, &ABILITY_WITH_UNATTACH_AND_TAP, &ABILITY_WITH_CRAFT_AND_LIFE, &ABILITY_WITH_LIFE_AND_LIBRARY_TOP, &ABILITY_WITH_LIFE_AND_RANDOM_LIBRARY, &ABILITY_WITH_RANDOM_AND_DYNAMIC_SACRIFICE, &EVIDENCE_CARD, &SPELL_WITH_TWO_GRAVEYARD_EXILES, &FORAGE_WAY_ABILITY, &SPELL_WITH_OPTIONAL_FORAGE, &SPELL_WITH_OVERFULL_OPTIONAL, &SPELL_WITH_OVERFULL_COST, &ACTIVATION_WATCHER, &CRAFT_FOR_MANA, &EXILING_MANA, &ABILITY_EXILING_X_WITH_MANA, &ABILITY_EXILING_X_PAYING_X, &CREATURE_SACRIFICED_FOR_MANA, &EXILE_X_MANA_TAX, &MANA_WITH_TWO_CHOSEN_PARTS, &ABILITY_SACRIFICING_AND_DISCARDING, &ABILITY_TAPPING_AN_ARTIFACT_AND_SACRIFICING, &TRINKET, &STEEL_BEAR])));
     let deck = || vec![table.id_of(&FILLER); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
     while !g.state.agenda.is_empty() {
@@ -3799,6 +3814,61 @@ fn an_optional_forage_paid_to_cast_a_spell_is_one_forage_and_unpaid_is_none() {
         assert_eq!(g.state.obj(bear).became.is_some(), pay);
         assert_eq!(forages(&g), usize::from(pay), "paid: {pay}");
     }
+}
+
+/// A cast whose costs come to more parts than a cost holds (`PayParts::MOST`) can't be paid: taken back with nothing paid, never a
+/// panic and never paid as less (docs/known-issues.md, KI-129). Its additional cost alone is paid as ever.
+#[test]
+fn a_cast_whose_costs_join_past_what_a_cost_holds_is_taken_back() {
+    for optional in [false, true] {
+        let mut g = game();
+        let spell = put(&mut g, &SPELL_WITH_OVERFULL_OPTIONAL, Zone::hand(YOU));
+        let hand: Vec<ObjectId> = [&BEAR, &DORK, &BEAR].into_iter().map(|def| put(&mut g, def, Zone::hand(YOU))).collect();
+        let graveyard: Vec<ObjectId> = [&BEAR, &DORK].into_iter().map(|def| put(&mut g, def, Zone::graveyard(YOU))).collect();
+        let r = next(&mut g);
+        let cast = option_of(&g, &r, spell).expect("the spell is offered");
+        answer(&mut g, &r, Answer::Act(Action::of(&cast)));
+        let r = next(&mut g);
+        answer(&mut g, &r, Answer::Modes(vec![u8::from(optional)]));
+        let mut r = next(&mut g);
+        let all: Vec<ObjectId> = hand.iter().chain(&graveyard).copied().collect();
+        while !matches!(r.kind, RequestKind::Priority { .. }) {
+            match &r.kind {
+                RequestKind::ChooseCostPayment { .. } => answer(&mut g, &r, Answer::CostPayment(0)),
+                RequestKind::ChooseCards { cards, rule, .. } => {
+                    let eligible = rule.among.as_ref().unwrap_or(cards);
+                    let pick = all.iter().copied().find(|id| eligible.contains(id));
+                    answer(&mut g, &r, Answer::Cards(pick.into_iter().collect()));
+                }
+                other => panic!("unexpected question {other:?}"),
+            }
+            r = next(&mut g);
+        }
+        if optional {
+            assert!(g.state.stack.is_empty(), "the cast was taken back");
+            assert!(all.iter().all(|&c| g.state.obj(c).became.is_none()), "nothing was paid");
+            assert!(option_of(&g, &r, spell).is_some(), "it can be cast again");
+        } else {
+            assert!(hand.iter().all(|&c| g.state.obj(c).became.is_some()), "the additional cost alone was paid");
+        }
+    }
+}
+
+/// A printed cost joined past what a cost holds is marked (`Cost::overflowed`), never a panic, and no payment pays it.
+#[test]
+fn a_cost_joined_past_what_a_cost_holds_is_never_paid() {
+    assert!(SPELL_WITH_OVERFULL_COST.additional_cost.is_some_and(|c| c.overflowed()));
+    let mut g = game();
+    let spell = put(&mut g, &SPELL_WITH_OVERFULL_COST, Zone::hand(YOU));
+    let mut all: Vec<ObjectId> = [&BEAR, &DORK, &BEAR].into_iter().map(|def| put(&mut g, def, Zone::hand(YOU))).collect();
+    all.extend([&BEAR, &DORK].into_iter().map(|def| put(&mut g, def, Zone::graveyard(YOU))));
+    let r = next(&mut g);
+    let cast = option_of(&g, &r, spell).expect("the spell is offered, whatever its cost");
+    answer(&mut g, &r, Answer::Act(Action::of(&cast)));
+    let r = next(&mut g);
+    assert!(matches!(r.kind, RequestKind::Priority { .. }), "taken back before anything is asked: {:?}", r.kind);
+    assert!(g.state.stack.is_empty(), "the cast was taken back");
+    assert!(all.iter().all(|&c| g.state.obj(c).became.is_none()), "nothing was paid");
 }
 
 /// Answers each question of cards the payment asks with the one of `wanted` it offers, until the next is another kind of question.

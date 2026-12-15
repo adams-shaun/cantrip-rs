@@ -366,7 +366,7 @@ pub(crate) fn cast(
         let (picked, pick) = choose_additional(cx, player, spell, face, def)?;
         extra_parts.push((CostOrigin::AdditionalChoice(picked), pick));
         // With what is owed already (a permission's additional cost, CR 118.8), not instead of it.
-        extra = add_extra_totals(extra, pick);
+        extra = add_extra_totals(extra, pick).ok_or(Stop::Cancel)?;
         cost.mana = cost.mana.plus(&pick.mana);
     }
     // The same for what a way of casting it adds (CR 118.8): Osteomancer Adept's forage.
@@ -374,7 +374,7 @@ pub(crate) fn cast(
         let labels: Vec<Label> = (0..by.additional_choice.len() as u8).map(|i| Label::WayExtra(grant.ability, i)).collect();
         let (picked, pick) = choose_one_additional(cx, player, spell, by.additional_choice, &labels)?;
         extra_parts.push((CostOrigin::AdditionalChoice(picked), pick));
-        extra = add_extra_totals(extra, pick);
+        extra = add_extra_totals(extra, pick).ok_or(Stop::Cancel)?;
         cost.mana = cost.mana.plus(&pick.mana);
     }
 
@@ -383,7 +383,7 @@ pub(crate) fn cast(
         && announce_optional(cx, player, spell, face, def, &optional, flash_owed)?
     {
         extra_parts.push((CostOrigin::Optional, optional.cost));
-        extra = add_extra_totals(extra, optional.cost);
+        extra = add_extra_totals(extra, optional.cost).ok_or(Stop::Cancel)?;
         cost.mana = cost.mana.plus(&optional.cost.mana);
         if optional.kicker {
             // Kicker with a cost that is not mana (CR 702.33a): paying it is kicking the spell, once (CR 702.33d).
@@ -504,11 +504,10 @@ pub(crate) fn cast(
             let kicker_mana = def.kicker.map_or(ManaCost::ZERO, |k| k.cost);
             let bound = multikick_most(cx, player, spell, &more, &feed, most_x(base.plus(&kicker_mana), kicker_mana.mana_value()));
             let payable = |n: u32| {
-                // Kicks whose parts and the rest's come to more than a cost holds are left to the payment to judge (the
-                // owner's decision of 2026-12-14: what may begin is offered), never joined past what the list holds.
-                more.times(n).is_some_and(|kicked| {
-                    paid_with.parts.try_and(kicked.parts).is_none()
-                        || can_pay_other_known(cx, &Asker::spell(spell, player), &paid_with.and(kicked), Judged::Cast, Some(CostFor::Spell), true, Some(feed))
+                // Kicks whose parts and the rest's come to more than a cost holds can't be paid (`add_extra_totals`, which
+                // takes such a cast back).
+                more.times(n).and_then(|kicked| paid_with.try_and(kicked)).is_some_and(|both| {
+                    can_pay_other_known(cx, &Asker::spell(spell, player), &both, Judged::Cast, Some(CostFor::Spell), true, Some(feed))
                 })
             };
             // `low` is payable (none at all always is), and nothing past `high` is.
@@ -594,7 +593,7 @@ pub(crate) fn cast(
                 if let Some(more) = k.extra {
                     let kicked = more.times(n).ok_or(Stop::Cancel)?;
                     for i in 0..usize::try_from(n).map_err(|_| Stop::Cancel)? { extra_parts.push((CostOrigin::Kicker(i), more)); }
-                    extra = add_extra_totals(extra, kicked);
+                    extra = add_extra_totals(extra, kicked).ok_or(Stop::Cancel)?;
                 }
                 item.kicked = n;
                 cx.st().update_obj(spell, |o| o.kicked = n);
@@ -758,7 +757,7 @@ pub(crate) fn cast(
         // Another cost or a mana ability may change which objects can pay this part before 601.2h.
         // The scheduler checks it at payment and rolls back the whole cast if it cannot be paid.
         extra_parts.push((CostOrigin::Targets, added));
-        extra = add_extra_totals(extra, added);
+        extra = add_extra_totals(extra, added).ok_or(Stop::Cancel)?;
         cost.mana = cost.mana.plus(&added.mana);
     }
     // CR 601.2f, 107.3: whether the total cost contains {X}, for the mana that may be spent only on such costs (CR 106.6;

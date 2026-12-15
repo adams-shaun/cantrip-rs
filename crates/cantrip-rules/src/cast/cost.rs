@@ -281,7 +281,7 @@ pub(super) fn cast_way_costs(
     };
     // CR 118.8: an additional cost is owed with every way of casting it, and what the permission adds (a permanent's
     // permission's, retrace's discard).
-    let extra = add_extra_totals(def.additional_cost.unwrap_or(Cost::NONE), by.additional);
+    let extra = add_extra_totals(def.additional_cost.unwrap_or(Cost::NONE), by.additional)?;
     Some(WayCosts { instead, life, cost, extra })
 }
 
@@ -1333,18 +1333,18 @@ pub(crate) fn life_for_mana_value(def: &CardDef) -> Cost {
 }
 
 /// Totals for independently retained extra cost components. Permanent selection and payment use the original components;
-/// combining their filters or actions here would lose their identity and can assert for different actions.
-pub(crate) fn add_extra_totals(mut a: Cost, mut b: Cost) -> Cost {
+/// combining their filters or actions here would lose their identity. `None` where the two can't be held as one total
+/// (`Cost::try_and`: more parts between them than a cost holds, `PayParts::MOST`), which no cast of a card implemented
+/// reaches (docs/known-issues.md, KI-129): the action can't be paid then, and is taken back, never judged by less than it asks.
+pub(crate) fn add_extra_totals(mut a: Cost, mut b: Cost) -> Option<Cost> {
     a.parts = a.parts.without_chosen_permanents();
     a.components = &[];
     b.parts = b.parts.without_chosen_permanents();
     b.components = &[];
     // The aggregate is only advice and mana accounting. The independently scheduled components retain each
-    // choice and its filter; merging two choice fields would discard an operation or panic.
+    // choice and its filter; merging two choice fields would discard an operation.
     if a.choose.is_some() { b.choose = None; }
-    // Likewise the parts that are rules of their own, where the two have more between them than a cost holds.
-    if a.parts.try_and(b.parts).is_none() { b.parts = cantrip_api::pay::PayParts::NONE; }
-    a.and(b)
+    a.try_and(b)
 }
 
 /// The cost of choosing these modes on top of `base` (CR 601.2f): each mode's own cost (spree, CR 702.172a), and the

@@ -505,7 +505,10 @@ tests can be written in parallel beforehand.
      how many; a graveyard exile counts the cards the cost's discards put there. The executor lists the parts' steps where
      the old steps were (`Steps`: the permanents first, the cards after the counters), so the order it pays them in where
      their order can't matter is the one the scenarios answer. `Cost::sequence` keeps the parts a whole holds past four as
-     the components it pays (`try_and`). Left for 4b: behold, forage, craft, blight and counters from among, and #3848.
+     the components it pays (`try_and`). No join panics: what the core joins as it plays asks `Cost::try_and`, and a cast
+     or an activation whose costs can't be held together is taken back (`add_extra_totals`); `Cost::and` past four gives a
+     cost marked `overflowed`, which the payment refuses. The most an implemented cast joins is three (KI-129). Left for 4b:
+     behold, forage, craft, blight and counters from among, and #3848.
    - c. Numbers: life, energy, X and measured costs.
    - d. What pays for mana or lowers the total: convoke's family, delve, emerge's family.
 

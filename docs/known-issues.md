@@ -73,7 +73,7 @@ own judgement is pri-3: the engine is right, and the bot only plays less well.
 | [KI-124](#ki-124-what-a-permanent-could-produce-is-judged-for-at-most-4096-answers-to-its-abilitys-questions) | What a permanent could produce is judged for at most 4,096 answers to its ability's questions | Pri-3 | Won't fix: beyond practical scale |
 | [KI-125](#ki-125-a-mana-abilitys-row-can-show-what-its-ability-lists-or-the-best-of-several-outcomes-under-replacement-effects-on-its-mana) | A mana ability's row can show what its ability lists, or the best of several outcomes, under replacement effects on its mana | Pri-2 | Open |
 | [KI-128](#ki-128-the-non-tactical-bots-drop-an-attack-whose-phyrexian-cost-only-life-could-pay) | The non-tactical bots drop an attack whose Phyrexian cost only life could pay | Pri-2 | Open |
-| [KI-129](#ki-129-a-cost-holds-at-most-six-discard-instructions) | A cost holds at most six discard instructions | Pri-3 | Won't fix: beyond practical scale |
+| [KI-129](#ki-129-a-cost-holds-at-most-four-parts) | A cost holds at most four parts | Pri-3 | Won't fix: beyond practical scale |
 | [KI-130](#ki-130-an-unless-pays-prompts-remaining-hint-lists-a-phyrexian-symbol-under-its-color-when-any-color-may-pay-it) | An "unless pays" prompt's remaining hint lists a Phyrexian symbol under its color when any color may pay it | Pri-2 | Open |
 | [KI-131](#ki-131-harmonizes-tap-a-creature-caption-says-up-to-or-an-exact-amount-a-little-off-in-rare-costs) | Harmonize's tap-a-creature caption says "up to", or an exact amount, a little off in rare costs | Pri-2 | Open |
 | [KI-134](#ki-134-the-browser-scenario-for-lands-planned-for-x-fails-on-main) | The browser scenario for lands planned for X fails on main | Pri-2 | Open |
@@ -1098,20 +1098,34 @@ opponent asks. Even then the first sets tried find the {R} it would add.
 **Scenarios.** `exotic-orchard-asks-what-wizards-rockets-made-a-land-could-produce-under-deep-water` (the replacement
 path that once panicked); the bound itself in `mana_producible_tests::an_ability_with_too_many_answers_is_judged_in_bounded_time`.
 
-### KI-129: A cost holds at most six discard instructions
+### KI-129: A cost holds at most four parts
 
 | Priority | Status | Area | Found |
 | --- | --- | --- | --- |
-| Pri-3 | Won't fix: beyond practical scale | engine | 2026-10-24, review of the CR 701.9c discard costs |
+| Pri-3 | Won't fix: beyond practical scale | engine (`cantrip_api::pay::PayParts::MOST`, `Cost::and`, `Cost::try_and`; `cantrip_rules`' `add_extra_totals`) | 2026-10-24, review of the CR 701.9c discard costs; 2026-12-15, payments 4b |
 
-**Notes.** A cost keeps each discard instruction that names a characteristic apart from the others (`cantrip_api::Discards`:
-retrace's "discard a land card" and escalate's "discard a card" are a land card and any card, CR 702.81a, 702.120a), the
-instructions of any cards adding up into one, in six parts. Past six, the cost asks for a discard no hand can pay, so the
-spell or ability can't be cast or activated: never a wrong discard. A cast merges at most six sources of cost (its own
-additional cost, a permission's such as retrace, a chosen additional cost, an optional cost, escalate and a cost its targets
-define), and no printed cost has two discard instructions, so play cannot reach it.
+**Notes.** A cost keeps what it asks besides mana as parts (`docs/payment-design.md`), four at most (`PayParts::MOST`). Two
+parts that say only how many they take add into one ("discard a card" and escalate's "discard a card" are "discard two
+cards"); a filtered one ("discard a land card", retrace's, CR 702.81a), a part of another kind, each takes its own place.
+Where costs are joined past four the join is no cost: `Cost::try_and` says `None`, and `Cost::and` gives a cost marked
+`overflowed`, which the payment refuses (`pay_scheduled_costs`). A cast or an activation whose costs can't be held together
+(`add_extra_totals`: its additional costs, a permission's, a chosen one, an optional one, its kickers', escalate's, the cost
+its targets define) is taken back, and the advice of a mode, a kicker or a way of paying judges it unpayable: never a
+panic, and never paid or judged as less than it asks. A cost printed with more than four is kept as its components, each
+paid in full (`Cost::sequence`).
 
-**Scenarios.** None: no printed card reaches it.
+Play cannot reach it. A printed cost has three parts at most (the fetch lands' "{T}, Pay 1 life, Sacrifice this land"; a
+card's test holds every printed cost to four, `printed_costs_hold_their_parts`), and a join, permanents chosen apart (which
+each cost keeps on its own), comes to three at most for every card implemented, cast every way any permission allows
+(counted 2026-12-15, behold, forage, blight, craft and counters from among counted as the parts they become). The same test
+proves it on the whole card table (`every_join_a_cast_or_an_activation_makes_holds_all_its_parts`): each card's additional cost
+joined with what every permission in the table adds, escalate's, each of its ways of paying, its optional cost, its kicker's
+and the cost its targets define, and each activated ability's cost with each of its ways of paying it - more than any game
+allows: two at most today, held to three.
+
+**Scenarios.** None: no printed card reaches it. Unit tests: `costs_joined_past_what_a_cost_holds_are_refused_without_a_panic`
+(`cantrip-api`), `a_cast_whose_costs_join_past_what_a_cost_holds_is_taken_back` and
+`a_cost_joined_past_what_a_cost_holds_is_never_paid` (`cost_parts_tests`).
 
 ### KI-125: A mana ability's row can show what its ability lists, or the best of several outcomes, under replacement effects on its mana
 

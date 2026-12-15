@@ -567,7 +567,10 @@ fn activate_worded(
     // Its mana is part of the activation cost (CR 602.2b), so of the total determined below, which the cost changes and the
     // announcements of how its symbols are paid meet (CR 601.2f).
     let chosen_cost = if paid_by.is_some() { None } else { choose_cost_way(cx, &Asker::ability(source, player, instance, by), def, mana, paid, any)? };
-    let whole = chosen_cost.map_or(base, |part| add_extra_totals(base, part));
+    let whole = match chosen_cost {
+        Some(part) => add_extra_totals(base, part).ok_or(Stop::Cancel)?,
+        None => base,
+    };
     if let Some(part) = chosen_cost { mana = mana.plus(&part.mana); }
     let granter = if whole.names_granter() {
         match granted.map(|g| g.object).filter(|&g| granter_pays(cx, &whole, player, g)) {

@@ -378,7 +378,7 @@ pub(crate) fn pay_exiles(cx: &mut Cx, chosen: &[ObjectId]) -> Vec<ObjectId> {
     ops::move_together(cx, &moves, ZoneReason::Exile)
 }
 
-/// Whether `id` may pay `part` of `cost`, a part that takes permanents chosen (`Does::chooses_permanents`), as the board stands
+/// Whether `id` may pay `part` of a cost that has {T} where `taps`, a part that takes permanents chosen (`Does::chooses_permanents`), as the board stands
 /// (CR 601.2h): it is what the part says (`Payment::passes`: its filter, asked as `asker`, and not the object it excepts); it is
 /// tapped where the part takes tapped permanents ("return a tapped creature you control", CR 702.188a), and not the source
 /// where the part taps permanents and the cost has {T} ("{T}, Tap an untapped creature you control": the {T} part taps it, and
@@ -387,16 +387,16 @@ pub(crate) fn pay_exiles(cx: &mut Cx, chosen: &[ObjectId]) -> Vec<ObjectId> {
 /// a tapped creature you control" may return itself). And the rules let the payer take it for the cost (`bans`: a sacrifice a
 /// ban reaches, a beaming up Marooned forbids), the cost paid for `paid`. Whether it is untapped, for a part that taps, is
 /// asked apart: the mana abilities activated first may tap it (CR 601.2g).
-pub(crate) fn pays_permanents(cx: &Cx, cost: &Cost, part: &pay::PayPart, asker: &Asker, id: ObjectId, paid: Option<CostFor>) -> bool {
-    let by_tap = cost.taps() && id == asker.source;
-    (!part.rule.does.tapped || cx.s().obj(id).tapped || by_tap) && permanent_allowed(cx, cost, part, asker, id, paid)
+pub(crate) fn pays_permanents(cx: &Cx, taps: bool, part: &pay::PayPart, asker: &Asker, id: ObjectId, paid: Option<CostFor>) -> bool {
+    let by_tap = taps && id == asker.source;
+    (!part.rule.does.tapped || cx.s().obj(id).tapped || by_tap) && permanent_allowed(cx, taps, part, asker, id, paid)
 }
 
 /// `pays_permanents`, whether `id` is tapped apart: for a part that takes tapped permanents, one a mana ability activated first
 /// may tap (CR 601.2g).
-pub(crate) fn permanent_allowed(cx: &Cx, cost: &Cost, part: &pay::PayPart, asker: &Asker, id: ObjectId, paid: Option<CostFor>) -> bool {
+pub(crate) fn permanent_allowed(cx: &Cx, taps: bool, part: &pay::PayPart, asker: &Asker, id: ObjectId, paid: Option<CostFor>) -> bool {
     let paying = pay::Payment::of(*asker, None, part, &[]);
-    !(part.rule.does.act == pay::Act::Tap && cost.taps() && id == asker.source)
+    !(part.rule.does.act == pay::Act::Tap && taps && id == asker.source)
         && paying.passes(cx, id)
         && crate::pay::bans::may_take_for(cx, paid, &paying, part.rule, id)
 }
@@ -420,7 +420,7 @@ pub(crate) fn sacrifice_candidates(cx: &Cx, player: PlayerId, source: ObjectId, 
     let Some(part) = cost.parts.chosen_permanents() else { return Vec::new() };
     let asker = Asker { instance: None, source, controller: player, by, spell: false };
     cx.s().battlefield().iter().copied()
-        .filter(|&id| live(cx.s(), id) && cx.s().obj(id).controller == player && pays_permanents(cx, cost, &part, &asker, id, None))
+        .filter(|&id| live(cx.s(), id) && cx.s().obj(id).controller == player && pays_permanents(cx, cost.taps(), &part, &asker, id, None))
         .collect()
 }
 
@@ -896,7 +896,7 @@ pub(crate) fn emerge_reduction(cx: &Cx, player: PlayerId, card: ObjectId, cost: 
     let Some(p) = cost.parts.chosen_permanents().filter(|_| cost.emerge) else { return 0 };
     let asker = Asker { instance: None, source: card, controller: player, by: None, spell: true };
     let mut values: Vec<u32> =
-        cx.permanents_of(player).into_iter().filter(|&id| pays_permanents(cx, cost, &p, &asker, id, Some(CostFor::Spell))).map(|id| cx.mana_value(id)).collect();
+        cx.permanents_of(player).into_iter().filter(|&id| pays_permanents(cx, cost.taps(), &p, &asker, id, Some(CostFor::Spell))).map(|id| cx.mana_value(id)).collect();
     values.sort_unstable_by(|a, b| b.cmp(a));
     values.iter().take(p.n as usize).sum::<u32>()
 }

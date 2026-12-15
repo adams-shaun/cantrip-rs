@@ -353,16 +353,21 @@ pub struct PayParts {
     /// One of them taps the source ({T}, `Does::taps_source`): kept as the parts are joined, so that what asks it as often as the
     /// mana abilities are looked through (`Cost::taps_self`) reads a bit rather than the parts.
     taps_source: bool,
+    /// They were joined with more than `MOST` hold (`PayParts::and`): what they are is not all the cost asks, so the cost can't be
+    /// paid (the payment refuses it, `Cost::overflowed`), never paid as less.
+    overflowed: bool,
 }
 
 impl PayParts {
-    /// The most one printed cost can have (`Cost::and` of a card's own pieces fails to compile past it). The most an
-    /// implemented card's cost has, counting every piece that isn't mana as the part it is or will be, is three ({T},
-    /// "Pay 1 life", "Sacrifice this land": the fetch lands; Blood tokens' "{T}, Discard a card, Sacrifice this token"), so
-    /// four hold every printed cost with room for one more. What the core joins as it plays (a kicker on an additional
-    /// cost) asks `try_and`, and a join past it is left to the payment, which pays each cost's parts as they are.
+    /// The most one cost holds. The most an implemented card's printed cost has, counting every piece that isn't mana as the
+    /// part it is or will be, is three ({T}, "Pay 1 life", "Sacrifice this land": the fetch lands; Blood tokens' "{T}, Discard
+    /// a card, Sacrifice this token"), and a card's test says none has more (`printed_costs_hold_their_parts`). What the core
+    /// joins as it plays - a cast's additional costs, a permission's, its kicker's and the like together (`Cost::try_and`) - is
+    /// three at most for the cards implemented, every way they can be cast counted (docs/known-issues.md, KI-129). Past four, a
+    /// join is no cost that can be paid: `Cost::try_and` says `None`, and `Cost::and` a cost marked `overflowed`, which the
+    /// payment refuses. Never a panic, never a cost of less.
     pub const MOST: usize = 4;
-    pub const NONE: PayParts = PayParts { parts: [None; PayParts::MOST], taps_source: false };
+    pub const NONE: PayParts = PayParts { parts: [None; PayParts::MOST], taps_source: false, overflowed: false };
 
     pub const fn one(rule: &'static PayRule, n: u32) -> PayParts {
         PayParts::first(PayPart::new(rule, n))
@@ -401,7 +406,7 @@ impl PayParts {
     }
 
     pub const fn is_empty(&self) -> bool {
-        self.parts[0].is_none()
+        self.parts[0].is_none() && !self.overflowed
     }
 
     /// Whether one of them taps the source: the {T} symbol (CR 107.5).
@@ -413,22 +418,36 @@ impl PayParts {
     /// {T} asks nothing - nothing is chosen for it, it reads no instance of its ability - so what asks whether a cost has parts
     /// that ask leaves it out.
     pub const fn is_at_most_source_tap(&self) -> bool {
-        self.parts[1].is_none() && (self.parts[0].is_none() || self.taps_source)
+        !self.overflowed && self.parts[1].is_none() && (self.parts[0].is_none() || self.taps_source)
     }
 
-    /// Both, in order. A part that takes what it is given (`What`) that is among them already is that part once: "{T}" and "{T}"
-    /// are one tap, "sacrifice this" twice one sacrifice; not one that puts or removes counters, which are so many more. A
-    /// printed cost with more than `MOST` doesn't compile; what the core adds together as it plays asks `try_and`, which never
-    /// fails at a cost a card prints.
+    /// Both, in order: `try_and`, or where they come to more than `MOST` parts, those that fit, marked `overflowed`, which
+    /// no payment pays. Never a panic.
     pub const fn and(self, other: PayParts) -> PayParts {
         match self.try_and(other) {
             Some(parts) => parts,
-            None => panic!("a cost holds at most PayParts::MOST parts"),
+            None => self.overflowing(),
         }
     }
 
-    /// `and`, or `None` where they come to more than `MOST` parts.
+    /// Them, marked as more than they hold (`overflowed`): a cost that can't be paid.
+    pub const fn overflowing(mut self) -> PayParts {
+        self.overflowed = true;
+        self
+    }
+
+    /// Whether they were joined with more than they hold (`PayParts::overflowed`): the cost can't be paid.
+    pub const fn overflowed(&self) -> bool {
+        self.overflowed
+    }
+
+    /// Both, in order. A part that takes what it is given (`What`) that is among them already is that part once: "{T}" and "{T}"
+    /// are one tap, "sacrifice this" twice one sacrifice; not one that puts or removes counters, which are so many more. `None`
+    /// where they come to more than `MOST` parts, or either was marked so already (`overflowed`).
     pub const fn try_and(mut self, other: PayParts) -> Option<PayParts> {
+        if self.overflowed || other.overflowed {
+            return None;
+        }
         let mut at = 0;
         while at < PayParts::MOST && self.parts[at].is_some() {
             at += 1;
@@ -499,11 +518,12 @@ impl PayParts {
         self.parts.iter().map_while(|part| *part)
     }
 
-    /// Those of them `keep` keeps, in order.
+    /// Those of them `keep` keeps, in order: marked `overflowed` where they are.
     pub fn retain(&self, mut keep: impl FnMut(&PayPart) -> bool) -> PayParts {
-        let mut kept = PayParts::NONE;
-        for part in self.iter().filter(|p| keep(p)) {
-            kept = kept.and(PayParts::first(part));
+        let mut kept = PayParts { overflowed: self.overflowed, ..PayParts::NONE };
+        for (at, part) in self.iter().filter(|p| keep(p)).enumerate() {
+            kept.taps_source |= part.rule.does.taps_source();
+            kept.parts[at] = Some(part);
         }
         kept
     }

@@ -82,13 +82,13 @@ fn permanent_costs_payable(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judg
     } else { tappable_for_mana(cx, controller) };
     let mut parts = Vec::new();
     for c in components {
-        let effective = c.with_tap(source_tapped);
+        let effective = source_tapped || c.taps();
         for p in permanent_parts(c).filter(|p| p.n > 0) {
             if p.n as usize > objects.len() { return false; }
             let eligible: Vec<ObjectId> = objects.iter().copied().filter(|&id| {
-                pays_permanents(cx, &effective, &p, asker, id, paid)
+                pays_permanents(cx, effective, &p, asker, id, paid)
                 || p.rule.does.tapped && (judged == Judged::Nested || tappable.contains(&id))
-                    && permanent_allowed(cx, &effective, &p, asker, id, paid)
+                    && permanent_allowed(cx, effective, &p, asker, id, paid)
             }).collect();
             if eligible.is_empty() { return false; }
             // A rule of the group (CR 601.2h): some of the permanents that could pay are a set it allows.
@@ -942,7 +942,7 @@ pub(crate) fn imposed_payable(cx: &Cx, sources: &[ObjectId], q: &dyn Query, play
         // What may pay it is the static ability's filter's to say, in its own text.
         let _others = cx.others_text();
         let asker = Asker { instance: None, source: *by, controller: player, by: None, spell: false };
-        permanent_parts(cost).all(|p| cx.permanents_of(player).into_iter().filter(|&id| pays_permanents(cx, cost, &p, &asker, id, paid)).count() >= p.n as usize)
+        permanent_parts(cost).all(|p| cx.permanents_of(player).into_iter().filter(|&id| pays_permanents(cx, cost.taps(), &p, &asker, id, paid)).count() >= p.n as usize)
     });
     if added.is_empty() || pays(cx) {
         return true;
@@ -958,7 +958,8 @@ pub(crate) fn imposed_payable(cx: &Cx, sources: &[ObjectId], q: &dyn Query, play
 /// (`add_extra_totals`: the cards, life and the like they take between them, a discard of one feeding a graveyard exile of
 /// the other), and their permanents by distinct objects, each by its own filter.
 pub(super) fn can_pay_both(cx: &Cx, asker: &Asker, a: &Cost, b: &Cost, judged: Judged, paid: Option<CostFor>) -> bool {
-    let total = add_extra_totals(*a, *b);
+    // Two that can't be held as one total can't be paid (`add_extra_totals`).
+    let Some(total) = add_extra_totals(*a, *b) else { return false };
     // The aggregate keeps one choice (`add_extra_totals`): the other's is judged on its own.
     let both_choose = a.choose.is_some() && b.choose.is_some();
     can_pay_other_as(cx, asker, &total, judged, paid)

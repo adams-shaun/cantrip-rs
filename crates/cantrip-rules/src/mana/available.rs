@@ -433,7 +433,7 @@ impl Available {
             let asker = Asker { instance: None, source: claim.source, controller: player, by: claim.by, spell: false };
             cx.permanents_of(player).into_iter().any(|t| {
                 !cx.s().obj(t).tapped
-                    && pays_permanents(cx, &claim.cost, &claim.p, &asker, t, None)
+                    && pays_permanents(cx, claim.taps, &claim.p, &asker, t, None)
                     && (self.spent.contains(&t) || has_mana_source(cx, t, player) || may_tap && {
                         let chars = cx.chars(t);
                         chars.is(CardType::Creature) || chars.is(CardType::Artifact)
@@ -950,7 +950,8 @@ pub(crate) fn claimed_covers(cx: &Cx, player: PlayerId, source: ObjectId, cost: 
 /// cost is what is left once `p.count` of them are kept for it (`Available::claiming`, `Gang::need`).
 #[derive(Clone, Copy)]
 pub(crate) struct Claim {
-    cost: Cost,
+    /// Whether the cost it is a part of has {T}, its source tapped by that and not by the part (CR 118.3).
+    taps: bool,
     pub(crate) p: PayPart,
     source: ObjectId,
     by: Option<Linked>,
@@ -960,7 +961,7 @@ impl Claim {
     /// The untapped permanents of `player`'s it could tap, `skip` apart.
     pub(crate) fn eligible(&self, cx: &Cx, player: PlayerId, skip: Option<ObjectId>) -> Vec<ObjectId> {
         let asker = Asker { instance: None, source: self.source, controller: player, by: self.by, spell: false };
-        let taps = |t: &ObjectId| skip != Some(*t) && !cx.s().obj(*t).tapped && pays_permanents(cx, &self.cost, &self.p, &asker, *t, None);
+        let taps = |t: &ObjectId| skip != Some(*t) && !cx.s().obj(*t).tapped && pays_permanents(cx, self.taps, &self.p, &asker, *t, None);
         cx.permanents_of(player).into_iter().filter(taps).collect()
     }
 }
@@ -984,8 +985,8 @@ pub(crate) fn claims_of(costs: &[&Cost], source: ObjectId, by: Option<Linked>) -
     parts
         .into_iter()
         .flat_map(|part| {
-            let cost = part.with_tap(tap);
-            crate::pay::parts::permanent_parts(part).filter(|p| p.rule.does.act == pay::Act::Tap && p.n > 0).map(move |p| Claim { cost, p, source, by }).collect::<Vec<_>>()
+            let taps = tap || part.taps();
+            crate::pay::parts::permanent_parts(part).filter(|p| p.rule.does.act == pay::Act::Tap && p.n > 0).map(move |p| Claim { taps, p, source, by }).collect::<Vec<_>>()
         })
         .collect()
 }
@@ -1523,7 +1524,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
         taps.iter()
             .filter(|(_, source, cost, p, by, words)| {
                 let _text = cx.ability_text(*source, || words.words());
-                pays_permanents(cx, cost, p, &Asker { instance: None, source: *source, controller: player, by: *by, spell: false }, target, Some(CostFor::ManaAbility))
+                pays_permanents(cx, cost.taps(), p, &Asker { instance: None, source: *source, controller: player, by: *by, spell: false }, target, Some(CostFor::ManaAbility))
             })
             .map(|&(a, ..)| a)
             .collect()
@@ -1551,7 +1552,7 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             .filter_map(|&(a, source, repeat, by, words)| match repeat {
                 Repeat::Take(cost, p, makes) if {
                     let _text = cx.ability_text(source, || words.words());
-                    pays_permanents(cx, &cost, &p, &Asker { instance: None, source, controller: player, by, spell: false }, target, Some(CostFor::ManaAbility))
+                    pays_permanents(cx, cost.taps(), &p, &Asker { instance: None, source, controller: player, by, spell: false }, target, Some(CostFor::ManaAbility))
                 } => {
                     let how = unsure::Taken::by(&p.rule.does);
                     let a = if waiting.is_empty() || how != unsure::Taken::Sacrificed {
@@ -1994,7 +1995,7 @@ fn join_gang(
     let eligible: Vec<ObjectId> = cx
         .permanents_of(player)
         .into_iter()
-        .filter(|&t| skip != Some(t) && !cx.s().obj(t).tapped && pays_permanents(cx, cost, p, &asker, t, Some(CostFor::ManaAbility)))
+        .filter(|&t| skip != Some(t) && !cx.s().obj(t).tapped && pays_permanents(cx, cost.taps(), p, &asker, t, Some(CostFor::ManaAbility)))
         .collect();
     let gang = Gang { makes, taps: p.n.max(1), sourced, fodder: 0, sources: 0, need: 0 };
     match gangs.iter().zip(tappable.iter()).position(|(g, e)| *g == gang && *e == eligible) {
@@ -2333,7 +2334,7 @@ fn sacrificed_alternatives(
     // Only the triggered mana of these is read.
     let mut yields: Vec<Alternative> = Vec::new();
     for t in cx.permanents_of(player) {
-        if !pays_permanents(cx, cost, p, &asker, t, Some(CostFor::ManaAbility)) {
+        if !pays_permanents(cx, cost.taps(), p, &asker, t, Some(CostFor::ManaAbility)) {
             continue;
         }
         let mut y = Alternative::tapping(Tap::Bends);
