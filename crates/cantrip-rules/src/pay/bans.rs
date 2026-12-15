@@ -1,0 +1,108 @@
+//! What the rules let a payment take, judged once, by the core, from what a part does (CR 101.2, 118.3, 118.12a, 701.21a): a
+//! part never asks it. A part says what it may take (`PayRule::takes`) and what paying it does (`PayRule::does`); what a ban
+//! forbids of that is taken away here, for every part alike, whether a mechanic shares it or a card writes it, and for every
+//! asker of it - the question, the check of its answer (which reads the question's cards), the payment and the offer.
+//!
+//! - A part that takes a permanent from the battlefield to a graveyard sacrifices it (CR 701.21a): only one its payer controls,
+//!   not one that can't be sacrificed (Hithlain Rope), not to cast a spell or activate an ability while a static ability
+//!   forbids that sacrifice for it (`CardDef::cost_bans`: Yasharn, Implacable Earth), and not for a cost a resolving spell or
+//!   ability has its payer pay while that spell or ability can't cause them to sacrifice (CR 118.12a; Sigarda, Host of
+//!   Herons; Tamiyo, Collector of Tales's ruling).
+//! - A part that takes a card from a hand to a graveyard discards it (CR 701.9a): not for a cost a resolving spell or ability
+//!   has its payer pay while that can't cause them to discard.
+//! - Life paid to cast a spell or activate an ability (CR 119.4) is judged by `may_pay_life`, which every reader of a ban on
+//!   life asks; a part that draws on life asks it too as it comes (`Does::draws`, docs/payment-design.md, stage 4c).
+//!
+//! `paid` is what the cost is paid for (`PaymentScope::paid_for`): a spell, an ability, a mana ability, or `None` for a cost paid
+//! as something resolves, a special action's (CR 116.2) or a cost to attack or block, which the bans on costs leave alone.
+
+use cantrip_api::*;
+use cantrip_api::pay::{Act, Does, PayRule, Payment, Take, Zones};
+
+use crate::{static_rules, Cx};
+
+/// What `rule` may take for `paying` now (`PayRule::takes`), but what the rules forbid it to take (`may_take`), the total each
+/// object is worth to its goal kept beside it.
+pub(crate) fn takes(cx: &Cx, paid: Option<CostFor>, paying: &Payment, rule: &PayRule) -> Take {
+    let mut take = (rule.takes)(cx, paying);
+    if !judged(&rule.does) {
+        return take;
+    }
+    let keep: Vec<bool> = take.from.iter().map(|&id| may_take(cx, paid, paying.payer(), &rule.does, id)).collect();
+    if keep.iter().all(|&k| k) {
+        return take;
+    }
+    let mut at = 0;
+    take.from.retain(|_| { at += 1; keep[at - 1] });
+    if let Some(goal) = &mut take.rule.goal {
+        let mut at = 0;
+        goal.worth.retain(|_| { at += 1; keep[at - 1] });
+    }
+    if let Some(among) = &mut take.rule.among {
+        among.retain(|id| take.from.contains(id));
+    }
+    take
+}
+
+/// Whether `rule`'s part can be paid for `paying` as the board stands (CR 118.3, 601.2h): it is `able`, and what it may take
+/// (`takes`, the bans' leave of it) can meet its rule.
+pub(crate) fn payable(cx: &Cx, paid: Option<CostFor>, paying: &Payment, rule: &PayRule) -> bool {
+    (rule.able)(cx, paying) && {
+        let take = takes(cx, paid, paying, rule);
+        cantrip_api::select::reachable(cx, &take.rule, paying.payer(), paying.asker.source, &take.from)
+    }
+}
+
+/// Whether a part that does `does` could be forbidden something it takes: it takes from the battlefield or a hand to a graveyard.
+fn judged(does: &Does) -> bool {
+    does.act == Act::Remove && does.to == Zones::GRAVEYARD && does.from.meets(Zones::BATTLEFIELD.and(Zones::HAND))
+}
+
+/// Whether `payer` may take `id` for a part that does `does`, of a cost paid for `paid`: a sacrifice or a discard the rules
+/// allow (the module's words). Anything else a part does no ban reaches.
+pub(crate) fn may_take(cx: &Cx, paid: Option<CostFor>, payer: PlayerId, does: &Does, id: ObjectId) -> bool {
+    if !judged(does) {
+        return true;
+    }
+    match cx.s().obj(id).zone.kind() {
+        ZoneKind::Battlefield => may_sacrifice_for(cx, payer, id, paid),
+        ZoneKind::Hand => paid.is_some() || resolution_may_cause(cx, payer, CauseKind::Discard),
+        _ => true,
+    }
+}
+
+/// Whether `player` may sacrifice `id` to pay a cost paid for `paid` (CR 701.21a, 118.3): only a permanent they control ("a
+/// player can't sacrifice ... a permanent they don't control"); not a permanent that can't be sacrificed at all (CR 101.2,
+/// `static_rules::cant_be_sacrificed`: Hithlain Rope), whatever the cost is for; not to cast a spell or activate an ability
+/// while a static ability says it can't be sacrificed for that (`CardDef::cost_bans`: Yasharn, Implacable Earth's nonland
+/// permanents, Angel of Jubilation's creatures), which leave a cost paid for anything else (`None`) alone; and, for a cost a
+/// resolving spell or ability has the player pay ("unless [they] sacrifice", "you may sacrifice ... If you do", CR 118.12),
+/// not when that spell or ability can't cause them to sacrifice (CR 101.2, Tamiyo, Collector of Tales's ruling: "something
+/// happens unless you sacrifice" can't be paid).
+pub(crate) fn may_sacrifice_for(cx: &Cx, player: PlayerId, id: ObjectId, paid: Option<CostFor>) -> bool {
+    cx.s().obj(id).controller == player
+        && !static_rules::cant_be_sacrificed(cx, cx.cards(), id)
+        && match paid {
+            Some(f) => !banned(cx, player, f, CostPayment::Sacrifice(id)),
+            None => resolution_may_cause(cx, player, CauseKind::Sacrifice),
+        }
+}
+
+/// Whether `player` may pay life, any amount but 0, for a cost paid for `paid`, as far as the bans on costs go (CR 101.2,
+/// 119.4b; `CardDef::cost_bans`: Yasharn, Implacable Earth; Karn's Sylex, for abilities that aren't mana abilities). A cost paid
+/// for anything else (`None`: as something resolves, Yasharn's ruling "Other things may still cause players to pay life"; a
+/// special action's) they leave alone.
+pub(crate) fn may_pay_life(cx: &Cx, player: PlayerId, paid: Option<CostFor>) -> bool {
+    paid.is_none_or(|f| !banned(cx, player, f, CostPayment::Life))
+}
+
+/// Whether a static ability forbids `player` to make `payment` for a cost paid for `paid_for` (`static_rules::cost_banned`).
+pub(crate) fn banned(cx: &Cx, player: PlayerId, paid_for: CostFor, payment: CostPayment) -> bool {
+    static_rules::cost_banned(cx, cx.cards(), player, paid_for, payment)
+}
+
+/// Whether the spell or ability resolving now, if any, may cause `player` to do `kind` (CR 101.2, `cantrip_api::may_cause`):
+/// what a cost it has them pay may take (CR 118.12). Nothing is resolving for a special action's cost, which it leaves alone.
+pub(crate) fn resolution_may_cause(cx: &Cx, player: PlayerId, kind: CauseKind) -> bool {
+    cx.effect_controller().is_none_or(|by| cantrip_api::may_cause(cx, by, player, kind))
+}

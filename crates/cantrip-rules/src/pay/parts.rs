@@ -5,6 +5,7 @@ use cantrip_api::*;
 use crate::{counters, Cx, ops, R, static_rules, Stop};
 use crate::cast::cost::{change_any, cost_change_sources};
 use crate::layers::live;
+use crate::pay::bans::{banned, may_pay_life, may_sacrifice_for};
 use crate::pay::offer::{assign_parts, cards_represented, mana_feed};
 
 /// The atomic cost components, in declaration order.
@@ -588,7 +589,7 @@ pub(super) fn permanent_allowed(cx: &Cx, cost: &Cost, p: &PermanentCost, player:
     }
     match p.action {
         PermanentAction::Sacrifice => may_sacrifice_for(cx, player, id, paid),
-        PermanentAction::BeamUp => !paid.is_some_and(|f| static_rules::cost_banned(cx, cx.cards(), player, f, CostPayment::BeamUp(id))),
+        PermanentAction::BeamUp => !paid.is_some_and(|f| banned(cx, player, f, CostPayment::BeamUp(id))),
         _ => true,
     }
 }
@@ -1283,7 +1284,7 @@ pub fn can_pay_life_for(cx: &Cx, player: PlayerId, life: u32, paid: Option<CostF
 /// paid as a spell or ability resolves (Yasharn's ruling: "Other things may still cause players to pay life"), a special
 /// action's - which they leave alone.
 pub fn payable_life_for(cx: &Cx, player: PlayerId, paid: Option<CostFor>) -> i32 {
-    if paid.is_some_and(|f| static_rules::cost_banned(cx, cx.cards(), player, f, CostPayment::Life)) {
+    if !may_pay_life(cx, player, paid) {
         0
     } else {
         payable_life(cx, player)
@@ -1293,7 +1294,7 @@ pub fn payable_life_for(cx: &Cx, player: PlayerId, paid: Option<CostFor>) -> i32
 /// Whether something stops `player` paying any life for a cost paid for `paid`, whatever their life total: a ban on paying
 /// it for that (`payable_life_for`), or their life total unable to go down (CR 119.8, `payable_life`).
 pub(crate) fn life_restricted(cx: &Cx, player: PlayerId, paid: Option<CostFor>) -> bool {
-    paid.is_some_and(|f| static_rules::cost_banned(cx, cx.cards(), player, f, CostPayment::Life)) || !cantrip_api::Game::can_lose_life(cx, player)
+    !may_pay_life(cx, player, paid) || !cantrip_api::Game::can_lose_life(cx, player)
 }
 
 /// Whether `player`'s life total can't change for the whole of a payment, whatever is activated or paid first (CR 119.8): a
@@ -1303,28 +1304,6 @@ pub(crate) fn life_restricted(cx: &Cx, player: PlayerId, paid: Option<CostFor>) 
 pub(crate) fn life_fixed(cx: &Cx, player: PlayerId) -> bool {
     let s = cx.s();
     !s.effects.is_empty() && s.effects.iter().any(|e| e.kind == EffectKind::LifeTotalCantChange(player) && e.duration != Duration::WhileSourceOnBattlefield)
-}
-
-/// Whether `player` may sacrifice `id` to pay a cost paid for `paid` (CR 701.21a, 118.3): only a permanent they control ("a
-/// player can't sacrifice ... a permanent they don't control"); not a permanent that can't be sacrificed at all (CR 101.2, `static_rules::cant_be_sacrificed`: Hithlain Rope), whatever the cost is for; not to cast
-/// a spell or activate an ability while a static ability says it can't be sacrificed for that (`CardDef::cost_bans`:
-/// Yasharn, Implacable Earth's nonland permanents, Angel of Jubilation's creatures), which leave a cost paid for anything
-/// else (`None`) alone; and, for a cost a resolving spell or ability has the player pay ("unless [they] sacrifice", "you
-/// may sacrifice ... If you do", CR 118.12), not when that spell or ability can't cause them to sacrifice (CR 101.2,
-/// Tamiyo, Collector of Tales's ruling: "something happens unless you sacrifice" can't be paid).
-pub(crate) fn may_sacrifice_for(cx: &Cx, player: PlayerId, id: ObjectId, paid: Option<CostFor>) -> bool {
-    cx.s().obj(id).controller == player
-        && !static_rules::cant_be_sacrificed(cx, cx.cards(), id)
-        && match paid {
-            Some(f) => !static_rules::cost_banned(cx, cx.cards(), player, f, CostPayment::Sacrifice(id)),
-            None => resolution_may_cause(cx, player, CauseKind::Sacrifice),
-        }
-}
-
-/// Whether the spell or ability resolving now, if any, may cause `player` to do `kind` (CR 101.2, `cantrip_api::may_cause`):
-/// what a cost it has them pay may take (CR 118.12). Nothing is resolving for a special action's cost, which it leaves alone.
-pub(super) fn resolution_may_cause(cx: &Cx, player: PlayerId, kind: CauseKind) -> bool {
-    cx.effect_controller().is_none_or(|by| cantrip_api::may_cause(cx, by, player, kind))
 }
 
 /// The most life `player` may pay (CR 119.4): their life total, or none at all while they can't lose life (CR 119.8: "a cost

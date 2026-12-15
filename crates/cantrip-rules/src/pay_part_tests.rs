@@ -22,6 +22,20 @@ static MINUS: CardDef = creature("Pay part minus", -1, &[]);
 static CREWS: CardDef = creature("Pay part crews", 1, &[Keyword::CrewsAsThoughPowerTwoGreater]);
 static SADDLES: CardDef = creature("Pay part saddles", 1, &[Keyword::SaddlesAsThoughPowerTwoGreater]);
 static BLANK: CardDef = CardDef { name: "Pay part source", types: TypeSet::of(&[CardType::Artifact]), ..CardDef::BLANK };
+static LAND: CardDef = CardDef { name: "Pay part land", types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
+/// Yasharn, Implacable Earth's "Players can't pay life or sacrifice nonland permanents to cast spells or activate abilities"
+/// (CR 101.2), and a rule that no spell or ability may cause a player to discard (CR 118.12a).
+static FORBIDS: CardDef = CardDef {
+    name: "Pay part bans",
+    types: TypeSet::of(&[CardType::Enchantment]),
+    cost_bans: &[|q, _, _, _, payment| match payment {
+        CostPayment::Life => true,
+        CostPayment::Sacrifice(permanent) => !q.chars(permanent).is(CardType::Land),
+        CostPayment::BeamUp(_) => false,
+    }],
+    cause_rules: &[|_, _, _, _, kind| kind != CauseKind::Discard],
+    ..CardDef::BLANK
+};
 /// "Sacrifice a creature, exile a creature card from your graveyard": a special action whose one part may feed the other.
 static FLIPS: CardDef = CardDef {
     name: "Pay part special action",
@@ -92,6 +106,19 @@ static EXILE_FROM_HAND_LAST: PayRule = PayRule { does: Does { last: true, ..EXIL
 /// As a card exiled at random is: nothing hidden, and paid after the rest.
 static EXILE_LAST: PayRule = PayRule { does: Does { last: true, ..EXILE_A_CREATURE_CARD.does }, words: |_, _| "The last".into(), ..EXILE_A_CREATURE_CARD };
 static FAILS: PayRule = PayRule { pay: |_, _, _| Ok(None), ..PayRule::NOTHING };
+/// "Sacrifice a creature or a land", written as a card would write its own part: it says what it takes and what that does, and
+/// nothing of what may forbid it.
+static SACRIFICE: PayRule = PayRule {
+    does: Does::new(Act::Remove, Zones::BATTLEFIELD, Zones::GRAVEYARD),
+    takes: |q, p| {
+        let mut from = p.permanents(q);
+        from.retain(|&id| q.chars(id).is(CardType::Creature) || q.chars(id).is(CardType::Land));
+        exactly(from, p.n)
+    },
+    pay: |g, p, chosen| Ok((g.sacrifice(p.payer(), chosen).permanents().len() == chosen.len()).then(|| chosen.to_vec())),
+    words: |_, p| format!("Sacrifice {}", p.n),
+    ..PayRule::NOTHING
+};
 
 struct Board {
     g: RulesGame,
@@ -103,7 +130,7 @@ struct Board {
 
 /// The source on the battlefield with `creatures`, and the cards of each other zone.
 fn board(source: &'static CardDef, creatures: &[&'static CardDef], graveyard: &[&'static CardDef], hand: &[&'static CardDef]) -> Board {
-    let cards = Box::leak(Box::new(CardTable::new([&BLANK, &FLIPS, &TAPS_ITSELF, &ONE, &THREE, &MINUS, &CREWS, &SADDLES])));
+    let cards = Box::leak(Box::new(CardTable::new([&BLANK, &FLIPS, &TAPS_ITSELF, &ONE, &THREE, &MINUS, &CREWS, &SADDLES, &LAND, &FORBIDS])));
     let mut g = RulesGame::new(cards, &crate::Setup { decks: vec![vec![], vec![]], ..Default::default() });
     while !g.state.agenda.is_empty() { g.state.frame_remove(0); }
     g.state.update_turn(|t| { t.active = YOU; t.priority = YOU; t.set_step(Step::PrecombatMain); });
@@ -133,8 +160,13 @@ impl Board {
     }
     /// Pays `cost` up to the commit, and what waits for it.
     fn pay(&mut self, cost: &Cost) -> R<Deferred> {
+        let scope = self.scope();
+        self.pay_as(cost, scope)
+    }
+    /// `pay`, the cost paid for what `scope` says.
+    fn pay_as(&mut self, cost: &Cost, scope: PaymentScope) -> R<Deferred> {
         let mut later = Deferred::default();
-        let (source, scope) = (self.source, self.scope());
+        let source = self.source;
         let helpers = Helpers { abilities_closed: true, ..Helpers::NONE };
         pay_scheduled_costs(&mut cx(&mut self.g), &Bill::of(YOU, source, scope, cost, ManaCost::ZERO, &helpers), &mut later)?;
         Ok(later)
@@ -153,8 +185,8 @@ impl Board {
         let source = self.source;
         let cx = cx(&mut self.g);
         let p = Payment::new(Asker::new(source, YOU), None, n, taken);
-        let take = (rule.takes)(&cx, &p);
-        (take.from, take.rule.goal.map_or_else(Vec::new, |g| g.worth), p.payable(&cx, rule), (rule.words)(&cx, &p))
+        let take = crate::pay::bans::takes(&cx, None, &p, rule);
+        (take.from, take.rule.goal.map_or_else(Vec::new, |g| g.worth), crate::pay::bans::payable(&cx, None, &p, rule), (rule.words)(&cx, &p))
     }
 }
 
@@ -426,4 +458,45 @@ fn evidence_takes_the_graveyards_cards_by_their_mana_values() {
     let source = b.source;
     let p = Payment::new(Asker::new(source, YOU), None, 0, &[]);
     assert_eq!((EVIDENCE.reports)(&p, &[]), vec![Event::CollectedEvidence { player: YOU, by: source }]);
+}
+
+/// CR 101.2, 118.3: a ban on sacrifices to cast spells takes what it forbids from what a card's own sacrifice part may take, for
+/// the question, the payment and the offer alike; a land is still there to take. The part says nothing of bans (Village Rites,
+/// "As an additional cost to cast this spell, sacrifice a creature", under Yasharn, Implacable Earth).
+#[test]
+fn a_ban_takes_what_it_forbids_from_every_part() {
+    let mut b = board(&BLANK, &[&FORBIDS, &ONE, &LAND], &[], &[]);
+    let (source, creature, land) = (b.source, b.creatures[1], b.creatures[2]);
+    let p = Payment::new(Asker::spell(source, YOU), None, 1, &[]);
+    let taken = |b: &mut Board, paid| crate::pay::bans::takes(&cx(&mut b.g), paid, &p, &SACRIFICE).from;
+    assert_eq!(taken(&mut b, Some(CostFor::Spell)), vec![land], "a nonland permanent can't be sacrificed to cast a spell");
+    assert_eq!(taken(&mut b, Some(CostFor::Ability)), vec![land], "nor to activate an ability");
+    assert_eq!(taken(&mut b, None), vec![creature, land], "what a resolving spell has a player pay is untouched (the rulings)");
+    assert!(matches!(b.pay_as(&part(&SACRIFICE, 1), PaymentScope::Spell), Err(Stop::Suspend)));
+    let RequestKind::ChooseCards { cards, .. } = b.asked() else { panic!("what to sacrifice") };
+    assert_eq!(*cards, vec![land], "the question offers the land alone");
+
+    // With only a creature, the cost can't be paid: it is not offered, and a payment begun is taken back with nothing asked.
+    let mut b = board(&BLANK, &[&FORBIDS, &ONE], &[], &[]);
+    let (source, creature) = (b.source, b.creatures[1]);
+    assert!(!crate::pay::offer::can_pay_other(&cx(&mut b.g), source, YOU, &part(&SACRIFICE, 1)));
+    assert!(matches!(b.pay_as(&part(&SACRIFICE, 1), PaymentScope::Spell), Err(Stop::Cancel)));
+    assert!(!b.moved(creature));
+    // Paid as something resolves, the sacrifice is the player's to make.
+    b.answers(vec![Answer::Cards(vec![creature])]);
+    b.pay(&part(&SACRIFICE, 1)).expect("paid");
+    assert!(b.moved(creature));
+}
+
+/// CR 118.12a, 101.2: a card discarded for a cost a resolving spell or ability asks is a discard that spell or ability causes,
+/// which a rule may forbid; to cast a spell it is no such thing.
+#[test]
+fn a_discard_a_resolving_spell_cant_cause_cant_be_paid() {
+    let mut b = board(&BLANK, &[&FORBIDS], &[], &[&ONE]);
+    let card = b.hand[0];
+    assert!(matches!(b.pay(&part(&DISCARD, 1)), Err(Stop::Cancel)));
+    assert!(!b.moved(card));
+    let p = Payment::new(Asker::spell(b.source, YOU), None, 1, &[]);
+    let payable = |b: &mut Board, paid| crate::pay::bans::payable(&cx(&mut b.g), paid, &p, &DISCARD);
+    assert!(payable(&mut b, Some(CostFor::Spell)) && !payable(&mut b, None));
 }

@@ -48,8 +48,9 @@ impl Zones {
 }
 
 /// What a part does, said once. From it the core works out whether the order of two parts can matter, what waits for the action
-/// to be committed because it would show a hidden card, and whether a mana ability could bring what the part takes: one that
-/// says too little here is paid wrong.
+/// to be committed because it would show a hidden card, whether a mana ability could bring what the part takes, and what the
+/// rules forbid it to take: a permanent taken from the battlefield to a graveyard is sacrificed, a card taken from a hand to a
+/// graveyard discarded (CR 701.21a, 701.9a), which a ban may forbid (CR 101.2). One that says too little here is paid wrong.
 #[derive(Clone, Copy, Debug)]
 pub struct Does {
     pub act: Act,
@@ -215,14 +216,6 @@ impl<'a> Payment<'a> {
     /// The player who pays.
     pub fn payer(&self) -> PlayerId {
         self.asker.controller
-    }
-
-    /// Whether `rule`'s part can be paid as the board stands (CR 118.3, 601.2h).
-    pub fn payable(&self, q: &dyn Query, rule: &PayRule) -> bool {
-        (rule.able)(q, self) && {
-            let take = (rule.takes)(q, self);
-            crate::select::reachable(q, &take.rule, self.payer(), self.asker.source, &take.from)
-        }
     }
 
     /// The permanents the payer controls, but those another part took.

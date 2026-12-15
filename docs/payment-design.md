@@ -436,11 +436,17 @@ first planned.
    - Left for later: `mana/available.rs` still finds sources of its own rather than reading the one list of mana
      abilities (`pay::window::mana_ability_options`); that is stage 6's.
 
-**Before 4b (found in stage 2's review):** a part can't yet judge whether what it takes is allowed - `takes` gets a
+**Before 4b (found in stage 2's review): done.** A part can't judge whether what it takes is allowed - `takes` gets a
 `&dyn Query`, `can_sacrifice` is only on `Game`, and `Payment` doesn't say what the cost pays for, so `cost_banned` and
-`may_cause` can't be asked. A sacrifice written as a rule today let Village Rites sacrifice under Yasharn (CR 101.2).
-The core judges the bans from what a part `does` (a removal from the battlefield to the graveyard is a sacrifice; life
-with 4c), in one place, before the first family that takes permanents moves.
+`may_cause` can't be asked; a sacrifice written as a rule let Village Rites sacrifice under Yasharn (CR 101.2). So no part
+asks it: the core judges it from what the part `does`, in one place, `pay/bans.rs`, which knows what the cost is paid for
+(`PaymentScope::paid_for`). Every reader of a part - the payment, the question and so the check of its answer, the order's
+footprints and the offer - asks `bans::takes` and `bans::payable`, never `PayRule::takes` alone. A permanent a part takes
+from the battlefield to a graveyard is sacrificed (`may_sacrifice_for`: the payer's, none that can't be, none a ban on costs
+forbids to cast or activate, none a resolving spell can't cause them to sacrifice); a card it takes from a hand to a
+graveyard is discarded (none a resolving spell can't cause them to discard, CR 118.12a). Life is `bans::may_pay_life`,
+which every reader of a ban on life asks now, and which `Does::draws` will ask in 4c. Beam me up's ban (Marooned) is a
+ban on a keyword's act, not on what it does: its part (4b) says so to `bans` beside `does`.
 
 **4. The families**, one after another, since each removes its arms of the executor and the offer; their rules and unit
 tests can be written in parallel beforehand.

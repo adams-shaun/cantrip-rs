@@ -8,6 +8,7 @@ use crate::{counters, Cx, ops, R, static_rules, Stop};
 use crate::activate::reveal_if_hidden;
 use crate::cast::announce::{announce_life_for, announce_symbol_life, announce_twobrids_for};
 use crate::layers::{self, live, summoning_sick};
+use crate::pay::bans::{self, may_sacrifice_for};
 use crate::pay::mana::{commit_mana_helpers, Helpers, pay_mana_used, Paying};
 use crate::pay::offer::parts_can_be_matched;
 use crate::pay::parts::{
@@ -15,7 +16,7 @@ use crate::pay::parts::{
     can_pay_life_for, choose_behold_apart, choose_blight, choose_candidates, choose_counters_among_by,
     choose_discards_apart, choose_exiles_by, choose_hand_exiles, choose_materials, choose_object,
     choose_permanents_apart, choose_variable_by, confirm_hand_exiles, counter_pools, Discarding, discards_payable,
-    graveyard_exiles, hand_exiles_for_less, life_paid, life_restricted, mana_values, material_candidates, may_sacrifice_for, measured_label,
+    graveyard_exiles, hand_exiles_for_less, life_paid, life_restricted, mana_values, material_candidates, measured_label,
     measured_reaches, most_in_one_graveyard, part_count, pay_behold, pay_blight, pay_counters_among, pay_discards,
     pay_exiles, pay_materials, pay_permanents, pays_permanents, power_at_least, secret_type_of, tap_x_candidates, types_among, variable_candidates,
 };
@@ -518,7 +519,7 @@ fn footprint(cx: &Cx, player: PlayerId, spell: ObjectId, scope: PaymentScope, ta
             let does = part.rule.does;
             let mut apart = taken.to_vec();
             apart.sort_unstable();
-            let objects = (part.rule.takes)(cx, &scope.paying(spell, player, part, &apart)).from;
+            let objects = bans::takes(cx, scope.paid_for(), &scope.paying(spell, player, part, &apart), part.rule).from;
             let act = match does.act {
                 pay::Act::Nothing => Act::Nothing,
                 pay::Act::Tap => Act::Tap,
@@ -956,14 +957,14 @@ fn part_kind(does: &pay::Does) -> (CostPaymentKind, Purpose) {
     }
 }
 
-/// Asks which objects a part takes (`PayRule::takes`), always, even when the choice is forced. Where no answer would do, the
-/// cost can't be paid (CR 601.2h) and the action is taken back (CR 734.1), nothing asked; nor is anything asked where there is
-/// nothing to take.
-pub(crate) fn choose_part(cx: &mut Cx, paying: &Payment, part: &PayPart) -> R<Vec<ObjectId>> {
-    if !paying.payable(cx, part.rule) {
+/// Asks which objects a part takes (`PayRule::takes`, less what the rules forbid it, `bans::takes`), always, even when the choice
+/// is forced. Where no answer would do, the cost can't be paid (CR 601.2h) and the action is taken back (CR 734.1), nothing
+/// asked; nor is anything asked where there is nothing to take. `paid` is what the cost is paid for (`PaymentScope::paid_for`).
+pub(crate) fn choose_part(cx: &mut Cx, paid: Option<CostFor>, paying: &Payment, part: &PayPart) -> R<Vec<ObjectId>> {
+    if !bans::payable(cx, paid, paying, part.rule) {
         return Err(Stop::Cancel);
     }
-    let pay::Take { from, mut rule } = (part.rule.takes)(cx, paying);
+    let pay::Take { from, mut rule } = bans::takes(cx, paid, paying, part.rule);
     if from.is_empty() {
         return Ok(Vec::new());
     }
@@ -1181,7 +1182,7 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                 let available = if cost.behold_type { !behold_types(cx, &have, n).is_empty() } else { have.len() >= usize::from(n) };
                 available.then_some(i)
             }
-            SpellPayment::Part { part, .. } => (scope.paying(spell, player, part, &in_order).payable(cx, part.rule) && !(step.has_random_element() && has_nonrandom)).then_some(i),
+            SpellPayment::Part { part, .. } => (bans::payable(cx, scope.paid_for(), &scope.paying(spell, player, part, &in_order), part.rule) && !(step.has_random_element() && has_nonrandom)).then_some(i),
             SpellPayment::SourceCounters { action, .. } => (live(cx.s(), spell) && match action {
                 SourceCounters::Remove(kind, n) => cx.s().obj(spell).counters(*kind) >= *n as i32,
                 SourceCounters::RemoveVariable(kind, n) => i64::from(cx.s().obj(spell).counters(*kind)) >= i64::from(*n),
@@ -1531,7 +1532,7 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
             // The part's own functions say what it may take now and pay it; the order, what waits for the commit, the
             // take-back and the receipts are the core's.
             SpellPayment::Part { origin, component, place, part, .. } => {
-                let cards = choose_part(cx, &scope.paying(spell, player, &part, &in_order), &part)?;
+                let cards = choose_part(cx, scope.paid_for(), &scope.paying(spell, player, &part, &in_order), &part)?;
                 let does = part.rule.does;
                 // The library's cards are taken by where they lie ("exile the top card"), so `pay` finds them itself.
                 let library = does.from.0 & FOOT_LIBRARY;

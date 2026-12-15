@@ -91,7 +91,7 @@ fn paying_it_offers_the_cards_and_counts_the_symbols_of_the_changed_color() {
     change(&mut cx, source, Color::Black, Color::Red);
     let one = BLACK_SYMBOLS.parts.iter().next().unwrap();
     let asker = Asker { instance: None, source, controller: YOU, by: None, spell: false };
-    assert_eq!(choose_part(&mut cx, &Payment::new(asker, None, one.n, &[]), &one), Err(crate::Stop::Suspend));
+    assert_eq!(choose_part(&mut cx, None, &Payment::new(asker, None, one.n, &[]), &one), Err(crate::Stop::Suspend));
     let RequestKind::ChooseCards { cards: offered, rule, .. } = &g.pending().unwrap().kind else { panic!("the cards are asked") };
     let goal = rule.goal.clone().unwrap();
     assert_eq!((offered.clone(), goal.worth, goal.least), (vec![cards[1]], vec![3], 3), "the red card, its red symbols counted");

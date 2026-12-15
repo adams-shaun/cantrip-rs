@@ -27,7 +27,9 @@ fn it_takes_the_black_cards_of_the_graveyard_each_worth_its_black_symbols() {
     let judged = |n: u32, taken: &[ObjectId]| {
         let payment = Payment::new(asker, None, n, taken);
         let take = (part.rule.takes)(&game, &payment);
-        (take.from, take.rule.goal.unwrap().worth, payment.payable(&game, part.rule))
+        // Payable: able, and what it may take can meet its rule (no ban reaches an exile from a graveyard).
+        let payable = (part.rule.able)(&game, &payment) && cantrip_api::select::reachable(&game, &take.rule, you, source, &take.from);
+        (take.from, take.rule.goal.unwrap().worth, payable)
     };
     assert_eq!(part.n, 15);
     assert_eq!(judged(15, &[]), (black.clone(), vec![4, 6, 5], true), "four, six and five, and no red card");

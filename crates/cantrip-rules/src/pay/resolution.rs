@@ -7,6 +7,7 @@ use crate::{Cx, R, static_rules, Stop};
 use crate::cast::announce::{announce_life_for, announce_symbol_life, announce_twobrids_for, most_x, SymbolLifePaid};
 use crate::cast::payable::bendable;
 use crate::layers::{self, live};
+use crate::pay::bans::resolution_may_cause;
 use crate::pay::executor::{Bill, commit, Deferred, pay_scheduled_costs, PaymentScope};
 use crate::pay::mana::{
     Helpers, Paying, pool_announcements_pay, pool_pays, quality_groups, quality_plan, quality_uncovered, spendable,
@@ -14,7 +15,7 @@ use crate::pay::mana::{
 };
 use crate::pay::offer::{can_pay_other_fed, Judged};
 use crate::pay::parts::{
-    can_pay_life, life_paid, payable_life, resolution_may_cause, rest_payable, source_counter_x_cost,
+    can_pay_life, life_paid, payable_life, rest_payable, source_counter_x_cost,
     variable_candidates,
 };
 use crate::pay::window::{activate_mana, mana_options_while_paying};

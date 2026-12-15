@@ -6,6 +6,7 @@ use cantrip_api::pay::{Act, Payment, PayPart, PayParts, PayRule, Zones};
 
 use crate::{Cx, static_rules};
 use crate::mana::unsure;
+use crate::pay::bans::{self, may_sacrifice_for};
 use crate::activate::activated;
 use crate::cast::as_cast::{AsFace, face_of};
 use crate::cast::cost::{add_extra_totals, cost_addition_sources, cost_additions_as, cost_change_sources};
@@ -14,7 +15,7 @@ use crate::mana::yields::advised_productions;
 use crate::pay::parts::{
     atomic_costs, behold_candidates, behold_types, blight_candidates, can_pay_life_for, choose_candidates,
     counters_among_payable, discard_instructions_payable, graveyard_exiles, group_allows, life_fixed, life_restricted,
-    material_candidates, may_sacrifice_for, most_in_one_graveyard, parts_of, payable_life_for, pays_permanents,
+    material_candidates, most_in_one_graveyard, parts_of, payable_life_for, pays_permanents,
     permanent_allowed, secret_type_of, variable_candidates,
     variable_payable,
 };
@@ -515,7 +516,7 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
     if !counters_among_payable(cx, source, controller, cost) {
         return false;
     }
-    if !cost.parts.is_empty() && !parts_payable(cx, asker, &cost.parts, &fed) {
+    if !cost.parts.is_empty() && !parts_payable(cx, asker, &cost.parts, paid, &fed) {
         return false;
     }
     if let Some(m) = cost.materials {
@@ -531,7 +532,7 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
 /// board stands, or, where one takes cards of a graveyard, once the mana abilities activated before it is paid have put more
 /// there (CR 601.2g-h, `ManaFeed`): a choice the rules refuse where it can't be paid ("you can't choose to collect evidence",
 /// CR 701.59a) is asked this.
-fn parts_payable(cx: &Cx, asker: &Asker, parts: &PayParts, fed: &dyn Fn() -> ManaFeed) -> bool {
+fn parts_payable(cx: &Cx, asker: &Asker, parts: &PayParts, paid: Option<CostFor>, fed: &dyn Fn() -> ManaFeed) -> bool {
     parts.iter().enumerate().all(|(i, part)| {
         // Two parts of one rule take their objects apart (CR 118.3): judged once, for what they ask between them.
         let alike = |p: &PayPart| std::ptr::eq(p.rule, part.rule);
@@ -539,7 +540,7 @@ fn parts_payable(cx: &Cx, asker: &Asker, parts: &PayParts, fed: &dyn Fn() -> Man
             return true;
         }
         let together: Vec<u32> = parts.iter().filter(alike).map(|p| p.n).collect();
-        let payable = |cx: &Cx| payable_between(cx, asker, part.rule, &together);
+        let payable = |cx: &Cx| payable_between(cx, asker, part.rule, paid, &together);
         if payable(cx) {
             return true;
         }
@@ -564,18 +565,19 @@ fn parts_payable(cx: &Cx, asker: &Asker, parts: &PayParts, fed: &dyn Fn() -> Man
     })
 }
 
-/// Whether parts of one rule, with the numbers `each`, could all be paid as the board stands: each alone, and, for one that
-/// keeps its objects from the others, what they need between them.
-fn payable_between(cx: &Cx, asker: &Asker, rule: &'static PayRule, each: &[u32]) -> bool {
+/// Whether parts of one rule, with the numbers `each`, could all be paid as the board stands for a cost paid for `paid`: each
+/// alone, and, for one that keeps its objects from the others, what they need between them; neither with what the rules
+/// forbid it to take (`bans`).
+fn payable_between(cx: &Cx, asker: &Asker, rule: &'static PayRule, paid: Option<CostFor>, each: &[u32]) -> bool {
     let one = |n: u32| Payment::new(*asker, None, n, &[]);
-    if !each.iter().all(|&n| one(n).payable(cx, rule)) {
+    if !each.iter().all(|&n| bans::payable(cx, paid, &one(n), rule)) {
         return false;
     }
     if each.len() == 1 || !matches!(rule.does.act, Act::Tap | Act::Remove) {
         return true;
     }
     let (mut least, mut count, mut worth, mut from) = (0u64, 0usize, 0u64, Vec::new());
-    for take in each.iter().map(|&n| (rule.takes)(cx, &one(n))) {
+    for take in each.iter().map(|&n| bans::takes(cx, paid, &one(n), rule)) {
         if let Some(goal) = &take.rule.goal {
             least += u64::from(goal.least);
             worth = worth.max(goal.worth.iter().map(|&w| w.max(0) as u64).sum());
