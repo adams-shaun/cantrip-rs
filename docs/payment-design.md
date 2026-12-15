@@ -268,7 +268,14 @@ note, where the layers' pass would keep it.
   board.
 - **An {X} the text defines** (#3802): `ManaCost::defined_x(n)` with a bit saying it is defined, not announced.
   `PayX::Is` and `PlayGrant::instead_x` go.
-- **One list of mana sources** by zone - battlefield, hand, graveyard (#4207) - read by the search and by the window.
+- **One list of the mana abilities a player could activate now**, and it is the one priority and the payment window
+  already present (`pay::window::mana_ability_options`). It walks every object in a zone where its abilities function
+  (CR 113.6: an ability says where it works, so no zone is a special case - the hand's Elvish Spirit Guide is not one).
+  What can be paid is judged from that list and nothing else: `mana/available.rs` lists no sources of its own, and
+  neither does any other reader (the owner, 2026-12-14: "the game state changes and we enumerate what abilities are
+  available for presentation already, why not just use that list?"). From the list the judgement adds up what each
+  ability states it makes on the board as it is, and where an activation changes what another reads it is Maybe and the
+  real payment, through the same list, decides (below). Done in stage 3b.
 
 ## One list of ways, and an asker that names its ability
 
@@ -365,7 +372,8 @@ join the executor; payments' askers are named; the host sends the parts' `words`
    - a. `Seen`, `position()`, and the `Query` methods `Cx` overrides, each starting as "everything". About 20 core files,
      no card's. It decides nothing, so nothing changes. Can be done beside 2.
    - b. `judge`, the three acts with `arriving`, the function over `CardDef`, the effects as data: the holes above close.
-     `later_boards.rs` goes (964 lines, more with #4173's). About 49 scenarios change. Its speed
+     `later_boards.rs` goes (964 lines, more with #4173's), and `mana/available.rs` reads the one list of mana
+     abilities ("Mana" above) instead of finding sources itself. About 49 scenarios change. Its speed
      counts toward the total above.
    - c. Any time after: the reads the counter shows matter are placed, each alone.
 
@@ -379,7 +387,8 @@ tests can be written in parallel beforehand.
 **5. One list of ways** (`cast/ways.rs`, its readers). Any time after 1, beside 2-4: they meet
 only in `cast/mod.rs`, where stage 2 moves the cast's tail.
 
-**6. Mana** (`mana/`, `pay/mana.rs`): the relation, the defined {X}, the list of sources; three landings. Any time after
+**6. Mana** (`mana/`, `pay/mana.rs`): the relation and the defined {X}; two landings. (The one list of mana abilities is
+stage 3b's.) Any time after
 3, but not beside 4d.
 
 **7. The end:** what is left of `Cost`'s fields, `VariableCost`, `components`, `CostPart`'s variants (a receipt names
