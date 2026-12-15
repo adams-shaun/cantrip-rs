@@ -114,8 +114,29 @@ own judgement is pri-3: the engine is right, and the bot only plays less well.
 | [KI-188](#ki-188-the-prompt-that-orders-triggers-and-the-summarys-waiting-effects-show-an-abilitys-printed-words) | The prompt that orders triggers, and the summary's waiting effects, show an ability's printed words | Pri-2 | Open |
 | [KI-190](#ki-190-a-bestowed-aura-with-32-abilities-already-gets-no-enchant-creature) | A bestowed Aura with 32 abilities already gets no "enchant creature" | Pri-3 | Won't fix: beyond practical scale |
 | [KI-191](#ki-191-a-play-that-mana-abilities-acting-make-payable-looks-unpayable) | A play that mana abilities acting make payable looks unpayable | Pri-2 | By design |
+| [KI-192](#ki-192-the-naive-guess-of-what-looks-payable-misses-some-one-step-cost-facts) | The naive guess of what looks payable misses some one-step cost facts | Pri-2 | Open |
 
 ## Issues
+
+### KI-192: The naive guess of what looks payable misses some one-step cost facts
+
+| Priority | Status | Area | Found |
+| --- | --- | --- | --- |
+| Pri-2 | Open | engine (`crates/cantrip-rules/src/advice.rs`, `looks_payable`, `option_costs`) | 2026-12-15, review of the payments redesign's stage 3 |
+
+**Notes.** The guess judges each part of a cost once against the board as it stands (docs/payment-design.md, stage 3); what
+takes more than one step is not accounted for by design (KI-191). It also says unpayable where one step would do, so the
+client does not light the play up and the in-process seats skip it (it is still offered, and paid when tried): an activation
+with {X} under a cost change, whose total `option_costs` leaves at its base while X waits to be announced (Stature, Size
+Shifter's power-up the turn she enters, its {U} off not applied; the `Cost` sent to the client is that base too); Asinine
+Antics cast under Teferi, Time Raveler's flash for sorceries, judged as owing its own {2} for flash; a bargained spell's
+reduction (Hamlet Glutton, Johann's Stopgap). Nothing in the rules depends on it.
+
+**Scenarios.** Each takes the play with `Looks: unpayable` and pays it:
+`stature-size-shifter-power-up-the-turn-it-enters-takes-a-blue-off-and-puts-x-counters`,
+`asinine-antics-under-teferi-time-ravelers-flash-for-sorceries-owes-nothing-and-is-cast-for-2uu`,
+`hamlet-glutton-bargained-costs-two-less-and-gains-three-life-when-it-enters`,
+`johanns-stopgap-bargained-costs-two-less-so-two-mana-bounces-and-draws`.
 
 ### KI-191: A play that mana abilities acting make payable looks unpayable
 

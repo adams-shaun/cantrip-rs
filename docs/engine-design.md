@@ -2322,11 +2322,14 @@ up, and the game is taken back (CR 734.1, below). A mana ability's own cost is s
 is not offered), as is a cast that must be made if able (CR 608.2g: Word of Command's own search, RX-13) and a cost a
 resolving effect lets a player pay (CR 118.3): there a rule asks whether it can be paid.
 
-An option carries no guess of whether it can be paid: the offer computes none. The guess is a function of its own, off the
-offer path, for whoever wants it (`advice::looks_payable`): naive, each part of the cost judged once against the board as it
-stands - mana from the pool and what the mana abilities state they make (`mana/available.rs`), in no order and with no board
-after one is activated; a sacrifice, discard, tap or life whether there is something to pay it with now. It gates nothing:
-the bots leave out what looks unpayable, and the web client outlines what looks payable (the host's `CheckPayable`).
+An option carries no guess of whether it can be paid: the offer computes none. The engine's guess is a function of its own,
+off the offer path, for whoever runs the engine in-process (`advice::looks_payable`: the AI's seat, the bench seat, the
+scenario harness): naive, each part of the cost judged once against the board as it stands - mana from the pool and what the
+mana abilities state they make (`mana/available.rs`), in no order and with no board after one is activated; a sacrifice,
+discard, tap or life whether there is something to pay it with now. A client works out its own (the owner's ruling of
+2026-12-15): each option of a priority carries what it costs as data (`OptionCostView`), and `Cantrip.Client.LooksPayable`
+judges it one step a part against the pool, the prompt's mana abilities and the seat's view. Neither gates anything: the
+bots leave out what looks unpayable, and the web client outlines what looks payable.
 
 ### Casting: when a cost's choices are made
 

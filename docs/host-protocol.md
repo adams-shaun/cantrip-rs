@@ -19,7 +19,6 @@ Requests and replies (a reply is `{"Ok": {...}}` or `{"Rejected": {"Code": "..."
 | `{"Cmd":"Start","GameId":1}` | a step |
 | `{"Cmd":"Answer","GameId":1,"RequestId":7,"Seat":1,"Answer":{AnswerPayload}}` | a step, or `Rejected` with `IllegalAnswer`, `StaleReply`, `UnknownHandle` or `NotYourTurnToAnswer`, after which the request is still outstanding |
 | `{"Cmd":"Check","GameId":1,"RequestId":7,"Seat":1,"Selected":[12, 15]}` | `{"Complete":true,"Addable":[18, 21]}` - what the rule of the outstanding choice of cards says of a partial selection (below); nothing advances. `Rejected` with `StaleReply`, `NotYourTurnToAnswer`, `UnknownHandle`, or `IllegalAnswer` for a question that picks no cards |
-| `{"Cmd":"CheckPayable","GameId":1,"RequestId":7,"Seat":1}` | `{"Payable":[1, 3]}` - the `OptionId`s of the outstanding priority's options that look payable ("What a priority offers is not a promise it can be paid", below); nothing advances. `Rejected` with `StaleReply`, `NotYourTurnToAnswer`, or `IllegalAnswer` for a question that is not a priority |
 | `{"Cmd":"CheckBlocks","GameId":1,"RequestId":7,"Seat":1,"Blocks":[{"Blocker":12,"Attacker":3}]}` | `{"Complete":false,"Addable":[{"Blocker":15,"Attacker":3}],"Issue":{"Creature":3,"Words":"can't be blocked except by two or more creatures","Other":0,"Rule":"509.1b"},"Cost":""}` (captioned "Boggart Brute can't be blocked except by two or more creatures": Grizzly Bears, 12, blocks the menace Boggart Brute, 3, alone, and Llanowar Elves, 15, may join it) - what the rules make of a declaration of blockers for the outstanding declaration (below); nothing advances. `Rejected` with `StaleReply`, `NotYourTurnToAnswer`, `UnknownHandle`, or `IllegalAnswer` for a question that is not a declaration of blockers |
 | `{"Cmd":"CheckAttacks","GameId":1,"RequestId":7,"Seat":1,"Attacks":[]}` | `{"Complete":false,"Addable":[{"Attacker":12,"TargetPlayer":2,"TargetPermanent":0},{"Attacker":12,"TargetPlayer":3,"TargetPermanent":0}],"Issue":{"Creature":12,"Words":"must attack","OtherPlayer":0,"OtherPermanent":0,"Rule":"508.1d"},"Cost":""}` (captioned "Ursine Monstrosity must attack": goaded by seat 2 and told to attack seat 2, it may attack either opponent) - what the rules make of a declaration of attackers for the outstanding declaration (below); nothing advances. `Rejected` as for `CheckBlocks` |
 | `{"Cmd":"Concede","GameId":1,"Seat":1}` | a step |
@@ -143,17 +142,25 @@ seat of its game is `Rejected` with `InvalidSetup`.
 whatever it costs (the owner's decision of 2026-12-14, `docs/payment-design.md`): its timing, zone, permission, bans,
 targets and conditions decide it, its mana, life, sacrifices and the rest of its cost don't. Announced and found
 unpayable, it is cancelled or taken back as it is paid (CR 601.2h, 734.1), and the seat is asked the same priority again,
-with the same action on it and no events (a run given up is told to nobody). An option carries no judgment of its cost from the
-engine's offer. What looks payable is a naive guess off the offer path (`looks_payable`, each part of the cost judged once
-against the board as it stands, the mana abilities in no order), asked for with `CheckPayable` (above); until the web
-client asks for it itself, a priority prompt's `Affordable` is that guess. It is advice, which gates nothing, and an action
-whose `Affordable` is false may still be paid. A seat that announces actions by itself must not take one again at the same
-position: the client's bots leave out what doesn't look affordable, remember an action taken back with nothing told since
+with the same action on it and no events (a run given up is told to nobody). An option carries no judgment of its cost: the
+host sends what it costs as data (`Cost`, below), and whether it looks payable is the client's to work out (the owner's
+ruling of 2026-12-15): `Cantrip.Client.LooksPayable` judges each part one step against the pool, the prompt's mana
+abilities and the seat's view, and sets the client's own `Affordable` on each option as the prompt arrives. It is advice,
+which gates nothing, and an action that doesn't look affordable may still be paid. A seat that announces actions by itself
+must not take one again at the same position: the client's bots leave out what doesn't look affordable, remember an action
+taken back with nothing told since
 and leave it alone until an event arrives (`Cantrip.Client.TakenBack`), and the web page outlines only what looks
 affordable, and says on its dock that an action was taken back, and why as far as it knows (`TakenBack.CameBack`,
 `PaymentWords.TakenBack`), so the click does not look as if it did nothing.
 
-**An option's cost fields.** `LifeCost`, on a cast or an activation (a player's own special action and turning a permanent
+**An option's cost fields.** `Cost`, on a cast, an activation (a mana ability's included), a special action or a companion
+taken (`OptionCostView`), is what it costs as data, for a client's own look: the mana of the total it comes to now - the
+cost changes in play applied, the least of its target candidates' where one decides it, any {X} as none, a {2/W} as its
+color - as `Generic`, `Colored`, `Hybrid` (a Phyrexian symbol with its `LifeCost`), `Colorless` and `Snow`; whether it taps
+its source (`Tap`); and how many permanents it sacrifices, returns or exiles (`Permanents`), untapped ones it taps
+(`TapPermanents`), cards it discards (`Discards`), other cards it exiles from a graveyard (`ExileFromGraveyard`) or the hand
+(`ExileFromHand`), energy (`Energy`) and counters of its source (`Counter`, `Counters`; a loyalty cost's too). Facts the
+host already has for the row, no verdict: what a part's filter asks of the permanents or cards is not in it. `LifeCost`, on a cast or an activation (a player's own special action and turning a permanent
 face up included), is the life the action pays whatever is announced, as the engine reckons it from the parts the payment
 pays (`cantrip_rules::option_costs`, #3859): the cost's own life - an activation's (none for an alternative cost paid rather
 than it, CR 118.9), a morph cost's, the way a spell is cast by (Snuff Out's "Pay 4 life"), life equal to the mana value a

@@ -277,7 +277,7 @@ note, where the layers' pass would keep it.
 | The X a required cast tries (`x_bound`) | up to the most the caster's own mana could be (others' only with assist) on the board as it stands; no bound where a mana ability does something besides adding mana (`unsure::mana_abilities_act`) |
 | How many to sacrifice or take (`variable_most`, `most_by_then`) | the cap is the count of permanents, as now; the prompt's "up to N" is what is there now (`sacrifices_for_reduction`) |
 | Modes, ways, kickers, hybrid and Phyrexian symbols (`can_afford_as`) | marked affordable; only No is unmarked |
-| The bots | try it: `Affordable` includes Maybe. `TakenBack`, `XCosts` and `cancel.rs` keep them from repeating it, so each costs `cantrip-ai` one line of search |
+| The bots | try it: `Affordable` (the client's own look, `LooksPayable`) includes Maybe. `TakenBack`, `XCosts` and `cancel.rs` keep them from repeating it, so each costs `cantrip-ai` one line of search |
 
 ## Mana
 
@@ -416,9 +416,14 @@ first planned.
      `cantrip-engine`), naive and per part, one step each - mana from the pool and the mana abilities on the board as it
      stands, in no order (`mana/available.rs`); a sacrifice, discard, tap, life, counters or exile whether there is
      something to pay it with now; the additional costs static abilities impose; X at its least. No search. It gates
-     nothing. Whoever wants it calls it: the bots and the bench seat in-process, the host's `CheckPayable` request (and,
-     until the web client asks that itself, the host's `affordable` on a priority prompt), the web client through the
-     engine it runs in the page (`crates/cantrip-wasm` serves the same requests). An offer's targets ask only that a legal
+     nothing. Whoever runs the engine in-process calls it: the AI's seat, the bench seat and the scenario harness.
+   - A client works out its own (the owner's ruling of 2026-12-15: "the auto-pay options can come from the engine, but we
+     don't need to account for cases that require multiple steps to achieve"). The host sends each option's cost as data
+     (`OptionCostView`: its mana as it comes to now, {T}, and how many permanents, cards, energy or counters each other part
+     takes), no verdict and no copy of the game for it; `Cantrip.Client.LooksPayable` judges it one step a part against the
+     pool, one activation of each mana ability the prompt offers (none that costs mana), and the seat's view, and every
+     client - the web page, its auto-pass, the auto, random, language-model and tactical seats - reads the `Affordable` it
+     sets. What takes more than one step is not accounted for: it may come out unlit, and can still be tried. An offer's targets ask only that a legal
      announcement exists, looking no further than the `min`th candidate (`targets::has_candidates`).
    - Still asked, because a rule asks it: a cast that must be made if able (CR 608.2g: Word of Command, its exactness
      bounded by RX-13 in `rules-exceptions.md`: its own capped search on a hidden copy, `Game::cast_trial`, then `required.rs`),
