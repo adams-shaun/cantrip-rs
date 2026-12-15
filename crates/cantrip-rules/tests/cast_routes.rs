@@ -585,6 +585,26 @@ static CAST_FIRST_IF_ABLE: CardDef = CardDef {
     ..CAST_FIRST
 };
 
+/// A split card with fuse (CR 702.102a): its combined mana cost, {6}, is what it is cast fused for (CR 702.102c).
+static FUSE_SPLIT: CardDef =
+    CardDef { name: "Route Fuse Probe", fuse: true, cost: ManaCost { generic: 6, ..ManaCost::ZERO }, has_cost: true, types: TypeSet::of(&[CardType::Instant]), ..SPLIT };
+
+/// A split card whose second half has aftermath (CR 702.127a).
+static AFTERMATH_RIGHT: CardDef = CardDef { name: "Route Aftermath Right", aftermath: true, ..SPLIT_RIGHT };
+static AFTERMATH_SPLIT: CardDef = CardDef { name: "Route Aftermath Probe", split: Some((&SPLIT_LEFT, &AFTERMATH_RIGHT)), ..SPLIT };
+
+/// "You may cast Spirit spells as though they had flash" (Rattlechains), judged on the spell (CR 601.3e).
+fn spirit_you_cast(q: &dyn Query, asker: &Asker, spell: ObjectId, caster: PlayerId) -> bool {
+    caster == asker.controller && q.chars(spell).has_subtype(Subtype::Spirit)
+}
+static SPIRIT_FLASH: CardDef =
+    CardDef { name: "Route Spirit Flash", types: TypeSet::of(&[CardType::Enchantment]), flash_rules: &[spirit_you_cast], ..CardDef::BLANK };
+/// A way a permanent gives the cards in its controller's hand to be cast, by which the spell is a Spirit (CR 601.2a, 205.1b).
+static SPIRIT_WAY: GrantedWay =
+    GrantedWay { text: "Spirit way", cost: its_mana_value, from: ZoneKind::Hand, spell_effects: &[EffectKind::AddSubtype(Subtype::Spirit)], ..GrantedWay::CAST };
+static SPIRIT_GRANTOR: CardDef =
+    CardDef { name: "Route Spirit Grantor", types: TypeSet::of(&[CardType::Artifact]), granted_ways: &[SPIRIT_WAY], ..CardDef::BLANK };
+
 static FILLER: CardDef = CardDef { name: "Route Filler", has_cost: false, ..CardDef::BLANK };
 
 static LAND: CardDef = CardDef { name: "Route Land", oracle: true, types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
@@ -661,6 +681,11 @@ fn table() -> &'static CardTable {
             &HAND_GRANTOR,
             &CAST_FIRST,
             &CAST_FIRST_IF_ABLE,
+            &FUSE_SPLIT,
+            &AFTERMATH_RIGHT,
+            &AFTERMATH_SPLIT,
+            &SPIRIT_FLASH,
+            &SPIRIT_GRANTOR,
         ])
     })
 }
@@ -826,6 +851,11 @@ fn a_cast_as_an_effect_resolves_is_never_for_the_cards_own_flashback() {
 /// The costs asked about as `instruction` has the first card of yours, `name` in `zone`, cast with `mana` in the pool: none where
 /// nothing is asked. `grantor` controls a permanent that gives cards ways to be cast. Of two faces, the second is cast.
 fn costs_asked(instruction: &str, name: &str, zone: fn(PlayerId) -> Zone, mana: u32, grantor: Option<PlayerId>) -> Vec<Label> {
+    costs_asked_beside(instruction, name, zone, mana, grantor.map(|player| ("Route Hand Grantor", player)).as_slice())
+}
+
+/// `costs_asked` with each of `permanents` on the battlefield, under the player beside it.
+fn costs_asked_beside(instruction: &str, name: &str, zone: fn(PlayerId) -> Zone, mana: u32, permanents: &[(&str, PlayerId)]) -> Vec<Label> {
     let cards = table();
     let (probe, card, filler) = (cards.find(instruction).unwrap(), cards.find(name).unwrap(), cards.find("Route Filler").unwrap());
     let mut game = RulesGame::new(cards, &Setup { decks: vec![vec![probe, card, filler, filler, filler, filler, filler], vec![filler; 7]], seed: 1, ..Setup::default() });
@@ -833,8 +863,8 @@ fn costs_asked(instruction: &str, name: &str, zone: fn(PlayerId) -> Zone, mana: 
     if zone(ME) != Zone::hand(ME) {
         move_to(&mut game, card, zone(ME));
     }
-    if let Some(player) = grantor {
-        put(&mut game, "Route Hand Grantor", player);
+    for &(permanent, player) in permanents {
+        put(&mut game, permanent, player);
     }
     begin(&mut game, 0);
     if mana > 0 {
@@ -2323,4 +2353,130 @@ fn only_the_overload_cost_is_a_choice_as_an_effect_resolves_where_nothing_can_be
         }
     }
     panic!("the cost was not asked for");
+}
+
+/// Whether `instruction`, resolving, has the first card of yours, `name` in `zone`, cast from there with `mana` in the pool: its
+/// costs chosen and paid as `resolve` answers.
+fn cast_as_it_resolves(instruction: &str, name: &str, zone: fn(PlayerId) -> Zone, mana: u32) -> bool {
+    let cards = table();
+    let (probe, card, filler) = (cards.find(instruction).unwrap(), cards.find(name).unwrap(), cards.find("Route Filler").unwrap());
+    let mut game = RulesGame::new(cards, &Setup { decks: vec![vec![probe, card, filler, filler, filler, filler, filler], vec![filler; 7]], seed: 1, ..Setup::default() });
+    let (probe, card) = (game.state.zone(Zone::hand(ME))[0], game.state.zone(Zone::hand(ME))[1]);
+    if zone(ME) != Zone::hand(ME) {
+        move_to(&mut game, card, zone(ME));
+    }
+    begin(&mut game, 0);
+    game.state.add_mana(ME, Mana::C, mana, ObjectId::NONE, None, ManaLasts::Step, false);
+    game.run();
+    let option = casts_of(&game, probe).into_iter().find(|o| o.granted_by.is_none()).expect("the instruction is castable");
+    take(&mut game, &option);
+    resolve(&mut game);
+    let from = zone(ME).kind();
+    game.log.iter().any(|r| matches!(r.event, Event::Cast(c) if c.from == from))
+}
+
+/// CR 608.2g, 601.3 (Underworld Breach's ruling: "you choose which one to apply. The others have no effect"): a card an effect
+/// has cast as it resolves is cast by that effect alone, so another permission to cast it from where it is - here the card's
+/// own "you may cast this card from your graveyard" - is no second way to cast it for its mana cost: nothing is asked, and it
+/// is cast.
+#[test]
+fn a_cast_as_an_effect_resolves_is_made_by_that_effect_alone() {
+    assert_eq!(costs_asked("Route Cast First Probe", "Route Intrinsic Graveyard Probe", Zone::graveyard, 2, None), []);
+    assert!(cast_as_it_resolves("Route Cast First Probe", "Route Intrinsic Graveyard Probe", Zone::graveyard, 2));
+}
+
+/// CR 608.2g, 601.3: what a card says of when it may be cast ("cast this spell only ...") holds for a cast an effect makes as it
+/// resolves: one whose condition is not met is not cast, though its cost could be paid.
+#[test]
+fn a_cast_as_an_effect_resolves_is_not_made_where_the_card_says_it_cant_be() {
+    assert!(cast_as_it_resolves("Route Cast First Probe", "Route Probe", Zone::graveyard, 2), "the control");
+    assert!(!cast_as_it_resolves("Route Cast First Probe", "Route Suspend Never Probe", Zone::graveyard, 2));
+}
+
+/// CR 601.2b, 118.9: the costs a card an effect has cast as it resolves may be cast for are asked in one order: its mana cost,
+/// its own alternative costs, those permanents give it, then the alternative costs other objects give.
+#[test]
+fn the_costs_of_a_cast_as_an_effect_resolves_are_asked_in_one_order() {
+    let cards = table();
+    let (card, grantor, free) = (cards.find("Route Costs Probe").unwrap(), cards.find("Route Hand Grantor").unwrap(), cards.find("Route Free Alternative").unwrap());
+    let given = |n, generic| Label::GivenWay(AbilityRef::granted_way(grantor, n), ManaCost { generic, ..ManaCost::ZERO });
+    assert_eq!(
+        costs_asked_beside("Route Cast First Probe", "Route Costs Probe", Zone::hand, 2, &[("Route Free Alternative", ME), ("Route Hand Grantor", ME)]),
+        [Label::ManaCost, Label::Way(card, 0), Label::Way(card, 1), given(3, 2), given(4, 0), Label::AlternativeCost(free, 0)]
+    );
+}
+
+/// CR 702.102a: a split card with fuse is cast fused only from its owner's hand; cast from anywhere else it is cast as one
+/// half (the ruling: "If you cast a split card with fuse from any zone other than your hand, you can't cast both halves").
+#[test]
+fn a_fuse_card_is_cast_fused_only_from_its_owners_hand() {
+    let (mut game, card) = game_with("Route Fuse Probe", Zone::hand, 0);
+    game.run();
+    let ways: Vec<u8> = casts_of(&game, card).iter().map(|o| o.index).collect();
+    assert_eq!(ways, [WAY_SPLIT_LEFT, WAY_SPLIT_RIGHT, WAY_FUSED]);
+    let (mut game, card) = game_with("Route Fuse Probe", Zone::graveyard, 0);
+    let source = put(&mut game, "Route Permission Source", ME);
+    game.state.permission_push(permission(card, source, PlayGrant::CAST));
+    game.run();
+    let ways: Vec<u8> = casts_of(&game, card).iter().map(|o| o.index).collect();
+    assert_eq!(ways, [WAY_SPLIT_LEFT, WAY_SPLIT_RIGHT]);
+    // As an effect resolves (the ruling: a fuse card cast from a hand without paying its mana cost may be cast fused).
+    let (left, right) = (table().find("Route Split Left").unwrap(), table().find("Route Split Right").unwrap());
+    let fuse = table().find("Route Fuse Probe").unwrap();
+    assert_eq!(faces_asked("Route Cast First Probe", "Route Fuse Probe", Zone::hand), [Label::Face(left), Label::Face(right), Label::Fused(fuse)]);
+    assert_eq!(faces_asked("Route Cast First Probe", "Route Fuse Probe", Zone::graveyard), [Label::Face(left), Label::Face(right)]);
+}
+
+/// The faces asked about as `instruction` has the first card of yours, `name` in `zone`, cast with 6 mana in the pool.
+fn faces_asked(instruction: &str, name: &str, zone: fn(PlayerId) -> Zone) -> Vec<Label> {
+    let cards = table();
+    let (probe, card, filler) = (cards.find(instruction).unwrap(), cards.find(name).unwrap(), cards.find("Route Filler").unwrap());
+    let mut game = RulesGame::new(cards, &Setup { decks: vec![vec![probe, card, filler, filler, filler, filler, filler], vec![filler; 7]], seed: 1, ..Setup::default() });
+    let (probe, card) = (game.state.zone(Zone::hand(ME))[0], game.state.zone(Zone::hand(ME))[1]);
+    if zone(ME) != Zone::hand(ME) {
+        move_to(&mut game, card, zone(ME));
+    }
+    begin(&mut game, 6);
+    game.run();
+    let option = casts_of(&game, probe).into_iter().find(|o| o.granted_by.is_none()).expect("the instruction is castable");
+    take(&mut game, &option);
+    for _ in 0..4 {
+        game.run();
+        let request = game.pending().cloned().expect("asked");
+        match request.kind {
+            RequestKind::ChooseModes { modes, .. } => return modes,
+            RequestKind::Priority { .. } if !game.state.stack.is_empty() => game.answer(request.id, request.player, Answer::Pass).unwrap(),
+            other => panic!("unexpected request: {other:?}"),
+        }
+    }
+    panic!("no face was asked for");
+}
+
+/// CR 702.127a: an aftermath half "can't be cast from any zone other than a graveyard", so a way a permanent gives the cards
+/// in a hand casts the other half alone - with priority, and as an effect resolves.
+#[test]
+fn a_way_given_to_cards_in_a_hand_never_casts_an_aftermath_half() {
+    let (mut game, card) = game_with("Route Aftermath Probe", Zone::hand, 0);
+    let grantor = put(&mut game, "Route Hand Grantor", ME);
+    game.run();
+    let ways: Vec<(u8, Option<ObjectId>)> = casts_of(&game, card).iter().map(|o| (o.index, by(o))).collect();
+    assert!(ways.contains(&(WAY_SPLIT_LEFT, Some(grantor))), "{ways:?}");
+    assert!(!ways.iter().any(|&(way, _)| way == WAY_SPLIT_RIGHT), "{ways:?}");
+    // One face is left, so none is asked for: the costs asked are that half's.
+    let given = |n, generic| Label::GivenWay(AbilityRef::granted_way(table().find("Route Hand Grantor").unwrap(), n), ManaCost { generic, ..ManaCost::ZERO });
+    assert_eq!(costs_asked("Route Cast First Probe", "Route Aftermath Probe", Zone::hand, 2, Some(ME)), [Label::ManaCost, given(3, 2), given(4, 0)]);
+}
+
+/// CR 601.3e, 601.2a, 307.5: with priority, a cast by a way a permanent gives is judged as the spell that way makes: a creature
+/// card the way makes a Spirit spell may be cast by it as though it had flash where Spirit spells may be, outside a main phase;
+/// by nothing else.
+#[test]
+fn a_way_a_permanent_gives_is_judged_as_the_spell_it_makes() {
+    let (mut game, card) = game_with("Route Bear", Zone::hand, 0);
+    let grantor = put(&mut game, "Route Spirit Grantor", ME);
+    put(&mut game, "Route Spirit Flash", ME);
+    game.state.update_turn(|t| t.set_step(Step::Upkeep));
+    game.run();
+    let ways: Vec<(u8, Option<ObjectId>)> = casts_of(&game, card).iter().map(|o| (o.index, by(o))).collect();
+    assert_eq!(ways, [(0, Some(grantor))]);
 }

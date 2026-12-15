@@ -461,15 +461,30 @@ only in `cast/mod.rs`, where stage 2 moves the cast's tail. **Built for casting 
      `cast_made_by`): the act, the menu rows' costs and the payability guess (`advice`), and the menu rows' words
      (`describe`, `life_for_cast`) all read it.
    - As an effect resolves the list is `resolution_ways`: the faces where the card is, and for a cast paying its own costs
-     each cost of each face as a way (`costs_of_face`: mana cost, a way of its own, overload, a way a permanent gives, an
-     alternative cost another object gives). `cast_ways_as` gives its faces and the cast asks the face, then the cost, from
+     each cost of each face as a way (mana cost, a way of its own, overload, a way a permanent gives, an alternative
+     cost another object gives). `cast_ways_as` gives its faces and the cast asks the face, then the cost, from
      it; a cost's words are the way's (`Way::cost_label`). `terms_ways`, `cost_choices` and `CostFrom` are gone. A face
      with no cost to be cast for is no way to cast the card (CR 118.6a), so an effect no longer asks "may you cast it" of a
      card that can't be cast (Chandra, Torch of Defiance and Lotus Bloom), as priority never offered it.
-   - Left: the priority and resolution producers are still two procedures over the same kinds of way (a face, a way of the
-     card's own, overload, bestow, a way a permanent gives, an alternative cost), each with its own timing and permission
-     checks; one producer taking `When` is the next step. Playing a land (`lands.rs`) and the companion's special action are
-     not ways in the list. The `Asking` of an asker is stage 7's.
+   - One producer makes the list (`Ways`): a face for its mana cost, a way of the card's own, overload, bestow, fuse,
+     aftermath, a way a permanent gives, an alternative cost another object gives, each once. When the card would be cast
+     (`When::Priority { instants }` or `When::Resolution { own, x }`) decides what differs: the speed (with priority each
+     way on its own pass, the lazy `Speed::of_judged` kept; as an effect resolves none), which permissions there are (every
+     route from where the card is, or the effect alone, `Route::effect`, which names the one cost where the cast is not for
+     the card's own, CR 118.9a), which of the card's own ways are open (`way_open_during_resolution`), the ways permanents
+     give (as an effect resolves, those to a card in its caster's hand), an X that can't be 0 with a cost that has none
+     (`keeps_x`), and how the spell is judged: with priority by the offer (`judging_cast`, `SpellsAsCast`, `begun`), as an
+     effect resolves after the list is made, each face once (`judged_as_it_resolves`: `cast_only_if_met`,
+     `forbidden_as_cast`, the targets where the card is and as the spell, `targets_as_cast`; overload needs no target). The
+     faces a choice among them names are the list's (`faces_of`), and a face's costs come in one order (`Way::order`).
+     `cast_ways_where_it_is`, `costs_of_face`, `overload_and_bestow_ways`, `face_down_ways_during_resolution` and
+     `given_ways_during_resolution` are gone.
+   - Not in the list: `cast` still takes the way's number, its terms and what it is made by, since a cast as an effect
+     resolves is made on the effect's terms (life, a discard, a copy, X, "if able"), one for cards discarded is paid for no
+     way, and a transformed or face-down cast by an effect is no way of the card's; so `cast_way_costs` still finds a way's
+     cost by its number. Playing a land (`lands.rs`) is a special action with no cost but what a way a permanent gives
+     asks, no speed of its own and permissions of its own (`lands`, the land plays left), so it is not a way in the list;
+     nor is the companion's special action. The `Asking` of an asker is stage 7's.
 
 **6. Mana** (`mana/`, `pay/mana.rs`): the relation and the defined {X}; two landings. (The one list of mana abilities is
 stage 3b's.) Any time after
