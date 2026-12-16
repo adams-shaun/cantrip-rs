@@ -187,8 +187,10 @@ impl Available {
         if self.unknown {
             return u32::MAX;
         }
-        // Restricted mana that may pay for turning it into other mana (`Filter`) pays as that.
-        let pays = |r: Option<ManaRestriction>| r.is_none_or(|r| payment.is_some_and(|p| r.may_pay(p)) || self.filters().iter().any(|f| r.may_pay(&f.source)));
+        // Restricted mana that may pay for turning it into other mana (`Filter`) pays as that. Asked of the one relation
+        // (`Spending::admits`, CR 106.6).
+        let how = Spending::of(payment.copied());
+        let pays = |r: Option<ManaRestriction>| how.admits(r) || self.filters().iter().any(|f| Spending::of(Some(f.source)).admits(r));
         // What an alternative could pay of it, net of its own cost: nothing where its mana may not.
         // What its activation triggers is mana of no restriction of its own (`Search::within`).
         let net = |a: &Alternative| {

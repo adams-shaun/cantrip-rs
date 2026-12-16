@@ -394,7 +394,11 @@ impl Available {
         while at < costed.len() {
             let (of, before) = (&costed[at].0, &costed[..at]);
             let again = before.iter().any(|(by, _)| {
-                of.limit.is_none() && by.limit.is_none() && by.makes.iter().map(alike).eq(of.makes.iter().map(alike)) && kinds.iter().all(|r| !r.may_pay(&of.makes[0].source) || r.may_pay(&by.makes[0].source))
+                of.limit.is_none() && by.limit.is_none() && by.makes.iter().map(alike).eq(of.makes.iter().map(alike)) && kinds.iter().all(|&r| {
+                    // Asked of the one relation (`Spending::admits`, CR 106.6): mana for what pays for the one, and for the other.
+                    let admits = |a: &Alternative| Spending::of(Some(a.source)).admits(Some(r));
+                    !admits(&of.makes[0]) || admits(&by.makes[0])
+                })
             });
             if again {
                 costed.remove(at);

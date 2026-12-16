@@ -271,6 +271,19 @@ fn what_it_makes_has_its_own_restriction_and_snow() {
     judged(&[&PRIEST, &SNOW_GREEN], &["{S}", "{W}"], &["{S}{W}"]);
 }
 
+/// CR 106.6: the most that could pay for something counts the restricted mana that may be spent on it, and only that, as the
+/// one relation says (`Spending::admits`): mana to activate abilities with for an ability, never for a cost to attack or for
+/// nothing in particular; mana to cast creature spells with for none of them.
+#[test]
+fn the_most_that_could_pay_counts_restricted_mana_only_where_it_may_be_spent() {
+    let (mut g, _) = board(&[&WORKSHOP, &FOR_CREATURES, &GREEN]);
+    let a = available(&cx(&mut g), YOU);
+    let ability = ManaPayment::Ability { source: ARTIFACT, subtypes: SubtypeSet::NONE, colors: ColorSet::NONE, on_battlefield: true, equip: false, x_cost: false };
+    assert_eq!(a.most_unrestricted(), 1, "the Emerald's {{G}} alone");
+    assert_eq!(a.most_for(&ManaPayment::OTHER), 1, "nor the Workshop's {{C}}{{C}} for a cost to attack");
+    assert_eq!(a.most_for(&ability), 3, "the Workshop's {{C}}{{C}} for an ability, and never the creature spells' {{G}}");
+}
+
 /// CR 609.4b: white mana spent as though it were red pays Agent's {R}, and what the Priest makes is spent so too; with mana
 /// spent as though it were of any color to activate abilities of creatures, {G} pays it.
 #[test]
