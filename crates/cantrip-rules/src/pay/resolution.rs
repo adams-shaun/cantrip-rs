@@ -414,7 +414,7 @@ fn pay_announced(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[ObjectI
 pub(super) fn pay_resolution_cost(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[ObjectId], cost: &Cost, total: ManaCost, life: u32, x: u32, purpose: Paying, symbol_life: SymbolLifePaid) -> R<u32> {
     // The payer has already had the 605.3a mana-ability window in UnlessPays. All remaining operations, including
     // individual mana units, may be paid in any order; a failed payment is reversed by the enclosing payment journal.
-    let helpers = Helpers { waterbend: cost.waterbend.generic, waterbends: u32::from(cost.waterbend.generic > 0 || cost.waterbend.x > 0), abilities_closed: true, purpose, exiled_with_source: with, life: symbol_life.life, symbol_life, ..Helpers::NONE };
+    let helpers = Helpers { for_mana: pay::for_mana::of(PayWith::NONE, cost.waterbend.generic), waterbends: u32::from(cost.waterbend.generic > 0 || cost.waterbend.x > 0), abilities_closed: true, purpose, exiled_with_source: with, life: symbol_life.life, symbol_life, ..Helpers::NONE };
     // Its parts pay their own life, X's at the X paid: what is beside them is the Phyrexian symbols'.
     let own_life = cost.life_at(x);
     let extra_life = life - own_life.min(life);

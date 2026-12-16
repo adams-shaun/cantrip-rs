@@ -3016,7 +3016,7 @@ fn convoke_can_tap_a_creature_before_another_cost_sacrifices_it() {
     next(&mut g);
     let cast = g.state.stack.last().expect("the spell was cast").object;
     assert!(g.history().convoked(cast).any(|object| object == bear));
-    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::ManaTotal, 0, CostPart::Convoke).collect::<Vec<_>>(), vec![bear]);
+    assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::ManaTotal, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
     assert_eq!(g.history().spell_cost_objects(cast, CostOrigin::PrintedAdditional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![bear]);
 }
 

@@ -1,0 +1,51 @@
+# A spell with convoke and improvise may have an artifact creature tapped for either (CR 702.51a, 702.126a, 601.2h): for convoke
+# it pays a mana of its color. Ironheart gives noncreature spells improvise. On turn 3 Bot1 has no white mana. Swords to
+# Plowshares ({W}) has improvise alone, which pays generic mana only (CR 702.126a): the white Esper Sentinel can't pay its {W},
+# so its payment can't be finished and it is cancelled. Conclave Tribunal ({3}{W}) has convoke too: the Sentinel, tapped for
+# convoke, pays its {W}, two Ornithopters and Ironheart the {3}. Offered for improvise alone, the Sentinel would pay {1} and
+# leave the {W} unpaid. Bot2 controls only a Plains, so the Tribunal's trigger has no target (CR 603.3d).
+
+[Bot1 Deck]
+Black Lotus
+Lotus Petal
+Ornithopter
+Ornithopter
+Ironheart, Clever Champion
+Esper Sentinel
+Swords to Plowshares
+Conclave Tribunal
+Island x12
+
+[Bot2 Deck]
+Plains x14
+
+[Actions]
+Bot1.Hand.Lotus Petal.Cast
+Bot1.Battlefield.Lotus Petal.Activate(Color: White)
+Bot1.Hand.Esper Sentinel.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Ornithopter.Cast
+Bot1.Hand.Black Lotus.Cast
+Bot1.Battlefield.Black Lotus.Activate(Color: Blue)
+Bot1.Hand.Ironheart, Clever Champion.Cast(Convoke: Ornithopter, Ornithopter)
+[T2 Bot2.Main1]
+Bot2.Hand.Plains.Play
+[T3 Bot1.Main1]
+Bot1.Hand.Swords to Plowshares.Cast(Bot1.Battlefield.Ornithopter#1; Mana: short)
+! Bot1.PayCost(Mana: short)
+Bot1.Cancel
+? Bot1.Hand = Swords to Plowshares; Conclave Tribunal
+? Bot1.Battlefield.Esper Sentinel.Tapped = false
+Bot1.Hand.Conclave Tribunal.Cast(Convoke: Esper Sentinel, Ornithopter, Ornithopter, Ironheart, Clever Champion)
+! Bot1.Target
+[T3 Bot1.Main2]
+
+[Expect]
+Bot1.Battlefield = Ironheart, Clever Champion; Esper Sentinel; Ornithopter; Ornithopter; Conclave Tribunal
+Bot1.Hand = Swords to Plowshares
+Bot1.Battlefield.Esper Sentinel.Tapped = true
+Bot1.Battlefield.Ornithopter#1.Tapped = true
+Bot1.Battlefield.Ornithopter#2.Tapped = true
+Bot1.Battlefield.Ironheart, Clever Champion.Tapped = true
+Exile.Count = 0
+Bot2.Battlefield = Plains

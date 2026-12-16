@@ -1494,9 +1494,10 @@ pub struct ActivatedDef {
     /// Its mana cost is a waterbend cost (CR 701.67a): each generic mana of it may be paid by tapping an untapped
     /// artifact or creature its controller has, instead.
     pub waterbend: bool,
-    /// "For each mana in this ability's activation cost, you may tap an untapped creature you control rather than pay that
-    /// mana" (CR 118.3, 601.2h): each generic mana of it may be paid by tapping an untapped creature (Heirloom Epic).
-    pub tap_creatures_for_mana: bool,
+    /// What else may pay for its activation cost's mana, where the card says (CR 118.3, 601.2h): a rule of the card's own whose
+    /// objects pay for mana (`pay::PayRule::for_mana`), paid with the mana - Heirloom Epic's "for each mana in this ability's
+    /// activation cost, you may tap an untapped creature you control rather than pay that mana".
+    pub paid_for_mana_by: Option<&'static crate::pay::PayRule>,
     /// A special action (CR 116.2): taken with priority, paid for and done at once, using no stack and with no chance to
     /// respond. Plot (CR 702.170a) is one. It is not an activation (CR 602): nothing triggers on it.
     pub special_action: bool,
@@ -1619,7 +1620,7 @@ impl ActivatedDef {
         restricted: None,
         mana_rider: None,
         waterbend: false,
-        tap_creatures_for_mana: false,
+        paid_for_mana_by: None,
         equip: false,
         late_targets: false,
         plot: false,

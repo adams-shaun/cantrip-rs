@@ -879,10 +879,10 @@ pub(crate) fn cast(
         AnyMana::No
     };
     let mut helpers = Helpers {
-        with,
-        waterbend,
+        // Its delve, convoke and improvise, and the waterbend cost's taps of its own generic mana (CR 701.67b): the parts that pay
+        // for its mana beside the mana (`PayRule::for_mana`).
+        for_mana: pay::for_mana::of(with, waterbend),
         waterbends,
-        creatures: false,
         no_mana,
         purpose: Paying::Casting { x_cost },
         attackers: &[],

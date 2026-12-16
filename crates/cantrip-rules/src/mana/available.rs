@@ -510,20 +510,22 @@ impl Available {
     }
 }
 
-/// What may be tapped to pay for part of the cost being judged rather than make mana for it (CR 601.2h): untapped artifacts
-/// for improvise (CR 702.126a), untapped creatures for convoke (CR 702.51a), each paying {1} of any of the generic mana or a
-/// convoke creature one mana of one of its colors; and untapped artifacts and creatures for a waterbend cost (CR 701.67a-b),
-/// each paying {1}, together no more than `bend` of the generic mana: the waterbend cost's own, never a tax on it. A spell
-/// with improvise or convoke cast by waterbending (Hama, the Bloodbender) has both: each permanent is tapped for one of them
-/// only (CR 601.2h), and one that improvise or convoke may tap pays at least what it would for the waterbend cost, so that is
-/// how it is judged (`payer`). A permanent tapped or sacrificed for mana can't then be tapped for it, mana abilities being
-/// activated before the cost is paid (CR 601.2g-h): one that could make mana is judged with being tapped for it as one more
-/// of its alternatives (`available_as`).
-#[derive(Clone, Copy, PartialEq, Eq)]
+/// What may be tapped to pay for part of the cost being judged rather than make mana for it (CR 601.2h): what the parts that pay
+/// for mana by tapping take (`PayRule::for_mana`) - untapped artifacts for improvise (CR 702.126a), untapped creatures for convoke
+/// (CR 702.51a), each paying {1} of any of the generic mana or a convoke creature one mana of one of its colors; and untapped
+/// artifacts and creatures for a waterbend cost (CR 701.67a-b), each paying {1}, together no more than `bend` of the generic mana:
+/// the waterbend cost's own, never a tax on it. A spell with improvise or convoke cast by waterbending (Hama, the Bloodbender) has
+/// both: each permanent is tapped for one of them only (CR 601.2h), and one that improvise or convoke may tap pays at least what
+/// it would for the waterbend cost, so that is how it is judged (`payer`). A permanent tapped or sacrificed for mana can't then be
+/// tapped for it, mana abilities being activated before the cost is paid (CR 601.2g-h): one that could make mana is judged with
+/// being tapped for it as one more of its alternatives (`available_as`).
+#[derive(Clone, Copy)]
 pub(crate) struct TapFor {
-    pub(crate) artifacts: bool,
-    pub(crate) creatures: bool,
-    pub(crate) convoke: bool,
+    /// What each part that pays any of the generic mana takes (`ForMana::may_take`), with whether what it takes pays a symbol of
+    /// its colors instead (`ForMana::colors`).
+    pays: [Option<(fn(&Chars) -> bool, bool)>; pay::PayParts::MOST],
+    /// What a part that pays generic mana of its own takes (`ForMana::own`: a waterbend cost's).
+    bends: Option<fn(&Chars) -> bool>,
     pub(crate) bend: u32,
 }
 
@@ -537,14 +539,26 @@ pub(crate) enum Tap {
 }
 
 impl TapFor {
-    /// A spell's own convoke and improvise, and those it is given (`pay_with`).
-    pub(crate) fn spell(with: PayWith) -> TapFor {
-        TapFor { artifacts: with.improvise, creatures: with.convoke, convoke: with.convoke, bend: 0 }
+    /// What the parts of `parts` that pay for mana by tapping take (`PayRule::for_mana`): a spell's own convoke and improvise and
+    /// those it is given (`pay::for_mana::of`), a waterbend cost's taps of `bend` of its own generic mana, a card's own (Heirloom
+    /// Epic's creatures).
+    pub(crate) fn of(parts: &pay::PayParts) -> TapFor {
+        let mut tap = TapFor { pays: [None; pay::PayParts::MOST], bends: None, bend: 0 };
+        for (at, part) in parts.iter().enumerate() {
+            let Some(for_mana) = part.rule.for_mana.filter(|_| part.rule.does.act == pay::Act::Tap) else { continue };
+            if for_mana.own {
+                tap.bends = Some(for_mana.may_take);
+                tap.bend += part.n;
+            } else {
+                tap.pays[at] = Some((for_mana.may_take, for_mana.colors));
+            }
+        }
+        tap
     }
 
     /// A waterbend cost's alone, of `bend` generic mana (CR 701.67a-b).
     pub(crate) fn bending(bend: u32) -> TapFor {
-        TapFor { artifacts: false, creatures: false, convoke: false, bend }
+        TapFor::of(&pay::for_mana::of(PayWith::NONE, bend))
     }
 
     /// What tapping `id` for it would pay: what convoke or improvise would (a creature's own colors, for convoke - an
@@ -554,13 +568,16 @@ impl TapFor {
         if cx.s().obj(id).tapped {
             return None;
         }
-        if self.creatures && chars.is(CardType::Creature) {
-            return Some(Tap::Pays(if self.convoke { chars.colors } else { ColorSet::NONE }));
+        let mut pays = None;
+        for &(may_take, colors) in self.pays.iter().flatten() {
+            if may_take(chars) {
+                pays = Some(ColorSet(if colors { chars.colors.0 } else { 0 } | pays.map_or(0, |c: ColorSet| c.0)));
+            }
         }
-        if self.artifacts && chars.is(CardType::Artifact) {
-            return Some(Tap::Pays(ColorSet::NONE));
+        if let Some(colors) = pays {
+            return Some(Tap::Pays(colors));
         }
-        (self.bend > 0 && (chars.is(CardType::Artifact) || chars.is(CardType::Creature))).then_some(Tap::Bends)
+        (self.bend > 0 && self.bends.is_some_and(|may_take| may_take(chars))).then_some(Tap::Bends)
     }
 }
 
@@ -939,7 +956,7 @@ pub(crate) fn claimed_covers(cx: &Cx, player: PlayerId, source: ObjectId, cost: 
     let claims = claims_of(&[cost], source, None);
     let plain = available(cx, player);
     let claimed = plain.claiming(cx, player, &claims, convoke).unwrap_or(plain);
-    let a = if convoke { claimed.tapping(cx, player, TapFor::spell(PayWith { convoke: true, ..PayWith::NONE })) } else { claimed };
+    let a = if convoke { claimed.tapping(cx, player, TapFor::of(&pay::for_mana::of(PayWith { convoke: true, ..PayWith::NONE }, 0))) } else { claimed };
     a.covers(mana)
 }
 

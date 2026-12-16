@@ -2609,11 +2609,20 @@ Kaza, Invasion of the Giants), which is used up by the spell it applies to, is n
 
 What besides mana may pay a spell's total cost (CR 601.2f-h: convoke 702.51, delve 702.66, improvise 702.126) is the card's
 own `pay_with` together with what the permanents on the battlefield give it (`CardDef.grants_pay_with`: Ironheart, Clever
-Champion's "noncreature spells you cast have improvise", Chief Engineer's convoke, Teval's delve): `cast::payable::pay_with`,
-read by the cast's payment (`Helpers::with`) and by the advice (`covers_total`, with the grantors found once per decision in
-`Available::grantors`). The advice judges an artifact or creature that could make mana as either tapped for the cost or
-spent for its mana, never both (CR 601.2g-h): `TapFor` names what may be tapped (convoke's creatures, improvise's
-artifacts, and both for a waterbend cost, CR 701.67a, capped at the waterbend cost's own generic mana; a spell with
+Champion's "noncreature spells you cast have improvise", Chief Engineer's convoke, Teval's delve): `cast::payable::pay_with`.
+Each is a part whose objects pay for mana (`PayRule::for_mana`, `pay::for_mana::{CONVOKE, IMPROVISE, DELVE, WATERBEND}`), and
+so is a waterbend cost's taps (CR 701.67b, `WATERBEND` with its own {N} as its number) and a card's own (Heirloom Epic's
+creatures, `ActivatedDef::paid_for_mana_by`): `pay::for_mana::of` gives a cast its delve, convoke, improvise and waterbend in
+that order, and the payment holds them apart from the cost's own parts (`Helpers::for_mana`) - they are paid with the mana,
+not as steps of their own, and four of them always fit, where joined to a cost's parts they could pass the four a cost holds.
+The mana step offers what each part may take that would pay something (`pay_candidates`: `takes`, less what the bans forbid),
+an object once for each part that may take it, by the part's `PAY_*` index (`ForMana::offered`), but for a waterbend cost
+where improvise pays the same {1} of any of the generic mana; it taps each as it is chosen, sets delve's cards apart to be
+exiled together, and records each object's receipt as its part's place among them (`CostOrigin::ManaTotal`,
+`CostPart::Part`). The advice reads the same parts (`covers_total`, with the grantors found once per decision in
+`Available::grantors`). It judges an artifact or creature that could make mana as either tapped for the cost or
+spent for its mana, never both (CR 601.2g-h): `TapFor` names what may be tapped (`TapFor::of` the parts: convoke's creatures,
+improvise's artifacts, and both for a waterbend cost, CR 701.67a, capped at the waterbend cost's own generic mana; a spell with
 improvise or convoke cast by waterbending, Hama's, has both, each permanent tapped for one of them, CR 601.2h: for improvise
 or convoke where it may be, which pays at least what the waterbend would, and otherwise for the waterbend, `Tap`), and
 `available_as` makes being tapped for it one more alternative of each such permanent's mana sources - its own abilities, an
@@ -4072,7 +4081,8 @@ as it does snow mana. The benchmark
 ### Creatures that convoked a spell
 
 A creature tapped to pay for mana in a spell's total cost convoked it (CR 702.51a, 702.51c). `pay::mana::pay_mana_used` records
-`Event::Convoked { creature, spell }` as it taps one for convoke, right after its `Tapped`, so a spell's come before its
+`Event::Convoked { creature, spell }` as it taps one for convoke (what `pay::for_mana::CONVOKE` reports of it), right after its
+`Tapped`, so a spell's come before its
 `Cast`; a creature tapped for mana or for improvise while paying convoked nothing. It is recorded only, and costs nothing
 where nothing convokes. "Creatures that convoked it" asks `History::convoked(object)`: the creatures, in the order they were
 tapped, of the spell `object` is, or of the spell a permanent was (its move from the stack, CR 608.3), counted whether or not

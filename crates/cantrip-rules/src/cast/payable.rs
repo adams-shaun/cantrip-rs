@@ -1126,11 +1126,26 @@ pub(crate) fn pay_with(cx: &Cx, grantors: &[ObjectId], player: PlayerId, spell: 
     with
 }
 
+/// The parts that pay for the mana of a spell cast as `def` beside the mana (`PayRule::for_mana`): its delve, convoke and improvise
+/// and those it is given (`pay_with`), as `pay::for_mana::of` gives them the cast. Not its waterbend cost's (`waterbend_tap`).
+pub(crate) fn for_mana_of(cx: &Cx, grantors: &[ObjectId], player: PlayerId, card: ObjectId, def: &CardDef, face: Option<CardId>) -> pay::PayParts {
+    pay::for_mana::of(pay_with(cx, grantors, player, card, def, face), 0)
+}
+
+/// Whether some of `parts` pays for mana by tapping permanents (`TapFor`).
+fn taps_for_mana(parts: &pay::PayParts) -> bool {
+    parts.iter().any(|p| p.rule.for_mana.is_some() && p.rule.does.act == pay::Act::Tap)
+}
+
+/// Whether some of `parts` pays for mana with cards of a graveyard (delve's, CR 702.66a).
+fn takes_graveyard_for_mana(parts: &pay::PayParts) -> bool {
+    parts.iter().any(|p| p.rule.for_mana.is_some() && p.rule.does.from.meets(pay::Zones::GRAVEYARD))
+}
+
 /// Whether a spell cast as `def` may have permanents tapped to pay for it: convoke's creatures, improvise's artifacts, a
-/// waterbend cost's (`pay_with`, `waterbend_tap`) - which a part of its cost that taps permanents shares them with (`Claim`).
+/// waterbend cost's (`for_mana_of`, `waterbend_tap`) - which a part of its cost that taps permanents shares them with (`Claim`).
 pub(crate) fn spell_may_tap(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId, def: &CardDef) -> bool {
-    let with = pay_with(cx, &a.grantors, player, card, def, face_of(cx, card, def));
-    with.convoke || with.improvise || waterbend_tap(def, 0, 0).is_some()
+    taps_for_mana(&for_mana_of(cx, &a.grantors, player, card, def, face_of(cx, card, def))) || waterbend_tap(def, 0, 0).is_some()
 }
 
 /// How many of the generic mana of a waterbend cost (CR 701.67a-b) of `generic` the artifacts and creatures `payer` has untapped
@@ -1261,8 +1276,7 @@ fn covers_spell(
     let apart = a.apart_from(cx, player, card);
     let a = apart.as_ref().unwrap_or(a);
     let no_mana = def.keywords.has(Keyword::CantSpendManaToCast);
-    let given = |cx: &Cx, a: &Available| pay_with(cx, &a.grantors, player, card, def, face_of(cx, card, def));
-    let with = given(cx, a);
+    let with = pay_with(cx, &a.grantors, player, card, def, face_of(cx, card, def));
     // Assist (CR 702.132a): another player may pay generic mana of it - as much as the one who could pay the most.
     let cost = if with.assist && !no_mana && cost.generic > 0 {
         let Some(paid) = assisted else {
@@ -1273,18 +1287,20 @@ fn covers_spell(
         cost
     };
     let cast = JudgedCast { player, card, def, x_cost, x, any, share };
+    // What pays for its mana beside the mana (`PayRule::for_mana`): its delve, convoke and improvise, and those it is given.
+    let parts = pay::for_mana::of(with, 0);
     if no_mana {
-        return covers_without_mana(cx, a, &cast, cost, exiled, with);
+        return covers_without_mana(cx, a, &cast, cost, exiled, &parts);
     }
     // Its other costs may take a permanent, and with it what stops life being paid (`covers_taking`): asked only there.
     let takes = || taking() || spell_takes(cx, player, card, def);
-    let covers = |by: PayWith| {
+    let covers = |by: &pay::PayParts| {
         // The artifacts and creatures that may be tapped for it, each for one thing only (CR 601.2h): for improvise or convoke
         // where it may be, and otherwise for the waterbend cost (CR 701.67a-b), whose taps pay its generic mana alone - the card's
         // own and the one the permission it is cast by names instead of the mana cost (`a.tap_cap`, Hama's).
         let own = waterbend_tap(def, a.tap_cap, x);
-        let tap = if by.improvise || by.convoke {
-            Some(TapFor { bend: own.map_or(a.tap_cap, |t| t.bend), ..TapFor::spell(by) })
+        let tap = if taps_for_mana(by) {
+            Some(TapFor::of(&by.and(pay::for_mana::of(PayWith::NONE, own.map_or(a.tap_cap, |t| t.bend)))))
         } else {
             own
         };
@@ -1297,7 +1313,7 @@ fn covers_spell(
             None => a,
         };
         let less = |generic: u32| cast.covered(cx, a, &ManaCost { generic: cost.generic.saturating_sub(generic), ..cost }, &takes);
-        if !by.delve {
+        if !takes_graveyard_for_mana(by) {
             return less(0);
         }
         // Delve exiles from the graveyard as the total cost is paid (CR 702.66a, 601.2h), after the mana abilities (CR 601.2g):
@@ -1309,7 +1325,7 @@ fn covers_spell(
             if feed.opaque { less(u32::MAX) } else { feed.graveyard > 0 && less(there + feed.graveyard) }
         }
     };
-    covers(with)
+    covers(&parts)
 }
 
 /// How many cards in `player`'s graveyard delve could exile for the cast of `card` (CR 702.66a), `exiled` of them exiled for
@@ -1322,11 +1338,11 @@ fn delvable(cx: &Cx, player: PlayerId, card: ObjectId, exiled: u32) -> u32 {
 /// `covers_spell` of a spell no mana can be spent to cast (Hogaak, Arisen Necropolis): every artifact and creature that may be
 /// is tapped for it, and the cards of the graveyard exiled, there as its cost is paid - on the board as it is; where the mana
 /// abilities activated first could change that (CR 601.2g-h, `unsure::may_change_by_then`), it may be paid.
-fn covers_without_mana(cx: &Cx, a: &Available, cast: &JudgedCast, cost: ManaCost, exiled: u32, with: PayWith) -> bool {
+fn covers_without_mana(cx: &Cx, a: &Available, cast: &JudgedCast, cost: ManaCost, exiled: u32, parts: &pay::PayParts) -> bool {
     let JudgedCast { player, card, def, x, .. } = *cast;
     let bend = waterbend_tap(def, a.tap_cap, x).map_or(a.tap_cap, |t| t.bend);
-    let covers = |cx: &Cx, with: PayWith| {
-        let tap = TapFor { bend, ..TapFor::spell(with) };
+    let covers = |cx: &Cx, parts: &pay::PayParts| {
+        let tap = TapFor::of(&parts.and(pay::for_mana::of(PayWith::NONE, bend)));
         let (mut creatures, mut bent): (Vec<ColorSet>, u32) = (Vec::new(), 0);
         for id in cx.permanents_of(player) {
             match tap.payer(cx, id, &cx.chars(id)) {
@@ -1336,13 +1352,13 @@ fn covers_without_mana(cx: &Cx, a: &Available, cast: &JudgedCast, cost: ManaCost
             }
         }
         let mut left = convoked(&ManaCost { generic: cost.generic - cost.generic.min(bent).min(bend), ..cost }, &creatures);
-        if with.delve {
+        if takes_graveyard_for_mana(parts) {
             let feed = mana_feed(cx, player);
             left.generic = if feed.opaque { 0 } else { left.generic.saturating_sub(delvable(cx, player, card, exiled) + feed.graveyard) };
         }
         left.is_zero()
     };
-    covers(cx, with) || unsure::may_change_by_then(cx, player)
+    covers(cx, parts) || unsure::may_change_by_then(cx, player)
 }
 
 /// The players who could be chosen to assist `caster` (CR 702.132a).

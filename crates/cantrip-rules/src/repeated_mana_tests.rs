@@ -103,6 +103,14 @@ static CAULDRON: CardDef = CardDef {
 fn nothing(_: &mut dyn cantrip_api::Game, _: &StackItem) -> Result<(), Suspend> {
     Ok(())
 }
+/// "You may tap an untapped creature you control rather than pay {1}" (Heirloom Epic's, CR 601.2h): a part whose creatures pay for
+/// the generic mana of the activation's cost.
+static TAP_CREATURES: pay::PayRule = pay::PayRule {
+    does: pay::Does::new(pay::Act::Tap, pay::Zones::BATTLEFIELD, pay::Zones::NONE),
+    takes: |q, p| pay::for_mana::untapped(q, p, |c| c.is(CardType::Creature)),
+    for_mana: Some(pay::ForMana { may_take: |c| c.is(CardType::Creature), colors: false, own: false, offered: PAY_WATERBEND }),
+    ..pay::PayRule::NOTHING
+};
 /// A creature with Farrelite Priest's ability, a {T} mana ability and "{W}{W}, {T}: ...".
 static TAPPING_PRIEST: CardDef = CardDef {
     name: "Repeated Mana Tapping Priest",
@@ -116,7 +124,7 @@ static KEPT: CardDef = CardDef {
     abilities: &[
         mana_ability(SACRIFICE_THIS, add(Mana::C), "Sacrifice this creature: Add {C}."),
         ability(cost("{1}, {T}"), nothing, "{1}, {T}: Do nothing."),
-        ability(cost("{1}, {T}"), nothing, "{1}, {T}: Do nothing. You may tap an untapped creature you control rather than pay {1}.").tap_creatures_for_mana(),
+        ability(cost("{1}, {T}"), nothing, "{1}, {T}: Do nothing. You may tap an untapped creature you control rather than pay {1}.").paid_for_mana_by(&TAP_CREATURES),
     ],
     ..CardDef::BLANK
 };

@@ -13,6 +13,7 @@ use cantrip_state::{CounterKind, Goal, Linked, ObjectId, PlayerId, Subtype, Zone
 
 pub mod chosen;
 pub mod drawn;
+pub mod for_mana;
 pub mod given;
 pub mod source;
 
@@ -320,6 +321,30 @@ pub struct Less {
     pub fixed: bool,
 }
 
+/// What a part pays of the total cost's mana, where it is paid with objects instead of mana (CR 601.2h): convoke's creatures (CR
+/// 702.51a), improvise's artifacts (CR 702.126a), delve's cards (CR 702.66a), a waterbend cost's artifacts and creatures (CR
+/// 701.67b). Each object taken for it stands for one mana symbol of the total, which is locked in by then (CR 601.2f), and is
+/// taken once (CR 118.3). These are not mana abilities: the objects are chosen as the mana is paid, beside the mana abilities'
+/// window and after it (CR 601.2g-h), one at a time with the mana, so one tapped or sacrificed for mana is no longer there to take.
+/// The core asks it of what `takes` gives, taps or moves each as `does` says - tapped as it is chosen and told with the others
+/// once the payment is made, moved together then (CR 603.2c) - and records what `reports` says of each as it is taken, for the
+/// history (Event::Convoked, CR 702.51c).
+#[derive(Clone, Copy)]
+pub struct ForMana {
+    /// Whether an object with these characteristics may be taken for it: what the advice reads of each permanent it could tap,
+    /// and `takes` of each of what it may take.
+    pub may_take: fn(&crate::Chars) -> bool,
+    /// An object taken pays a symbol of one of its colors, or else {1} (convoke, CR 702.51a): the core matches them to the
+    /// symbols together, as many paying a colored one as can. Otherwise each pays {1} of the generic mana, and nothing colored.
+    pub colors: bool,
+    /// It pays no more than its number of the total's generic mana: a waterbend cost its own {N} (CR 701.67b), never a tax on it.
+    /// Otherwise as much of what it may pay as there is.
+    pub own: bool,
+    /// The `PAY_*` index of the option an object is offered for it by (`ActionKind::TapToPay` for a part that taps,
+    /// `ExileToPay` for one that moves), which the host and the bots read.
+    pub offered: u8,
+}
+
 /// A part's functions. Each reads the game through what it is given and nothing else.
 pub struct PayRule {
     pub does: Does,
@@ -363,6 +388,9 @@ pub struct PayRule {
     pub least: u32,
     /// What it takes off the total cost, where it does (`Less`): chosen before the total is determined (CR 601.2b, 601.2f).
     pub less: Option<Less>,
+    /// What it pays of the total cost's mana, where its objects pay for mana (`ForMana`): such a part is paid with the mana, by the
+    /// core's mana step, never as a step of its own.
+    pub for_mana: Option<ForMana>,
 }
 
 impl PayRule {
@@ -381,6 +409,7 @@ impl PayRule {
         most: None,
         least: 0,
         less: None,
+        for_mana: None,
     };
 
     /// `most` for a rule that takes as many objects as its number (`Does::counts`): as many as there are to take.

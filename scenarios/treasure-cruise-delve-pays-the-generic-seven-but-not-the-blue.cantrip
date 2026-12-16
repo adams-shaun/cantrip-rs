@@ -1,8 +1,9 @@
 # Treasure Cruise: "Delve (Each card you exile from your graveyard while casting this spell pays for {1})" (CR 702.66a) - only
 # the generic part of {7}{U}. Three Thought Scours on Bot1 itself (with a Black Lotus's {U}{U}{U}) leave ten cards in its
 # graveyard (the Lotus, three Scours and six milled cards) and no blue mana: the cast is not offered, however many cards could be
-# exiled (the refusal). Playing an Island is the positive control: seven cards delved pay the {7}, the Island the {U}, and
-# three cards are drawn.
+# exiled (the refusal). Cast anyway, its payment can't be finished: a delved card pays generic mana only (CR 702.66a), and a
+# blue Thought Scour exiled pays no {U}; it is cancelled. Playing an Island is the positive control: seven cards delved pay the
+# {7}, the Island the {U}, and three cards are drawn.
 
 [Bot1 Deck]
 Black Lotus
@@ -31,6 +32,10 @@ Bot1.Pass
 Bot2.Pass
 ? Bot1.Graveyard.Count = 10
 ! Bot1.Hand.Treasure Cruise.Cast(Mana: short)
+Bot1.Hand.Treasure Cruise.Cast(Mana: short)
+! Bot1.PayCost(Mana: short)
+Bot1.Cancel
+? Bot1.Graveyard.Count = 10
 Bot1.Hand.Island.Play
 Bot1.Battlefield.Island.Activate
 Bot1.Hand.Treasure Cruise.Cast(Delve: 7)

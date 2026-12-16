@@ -420,11 +420,12 @@ pub(crate) fn activation_available<'a>(cx: &Cx, player: PlayerId, id: ObjectId, 
         let tap = TapFor::bending(bend);
         return Some(available_judged(cx, player, skip, ManaWindow::Payment, false, Some(tap), Untold::Anything, &claims));
     }
-    // "For each mana in this ability's activation cost, you may tap an untapped creature you control rather than pay that
-    // mana" (Heirloom Epic): each untapped creature may be tapped to pay {1} of the generic mana, as the payment offers it
-    // (`pay_candidates`), or make mana instead where it could (`TapFor`).
-    if def.tap_creatures_for_mana {
-        let tap = TapFor { artifacts: false, creatures: true, convoke: false, bend: 0 };
+    // What else the card says pays for its mana by tapping (`ActivatedDef::paid_for_mana_by`): Heirloom Epic's "for each mana in
+    // this ability's activation cost, you may tap an untapped creature you control rather than pay that mana" - each untapped
+    // creature may be tapped to pay {1} of the generic mana, as the payment offers it (`pay_candidates`), or make mana instead
+    // where it could (`TapFor`).
+    if let Some(rule) = def.paid_for_mana_by {
+        let tap = TapFor::of(&pay::PayParts::one(rule, 0));
         return Some(available_judged(cx, player, skip, ManaWindow::Payment, false, Some(tap), Untold::Anything, &claims));
     }
     if !claims.is_empty() {
@@ -723,10 +724,14 @@ fn activate_worded(
     let mut helpers = Helpers {
         life: owed_life + symbol_life.life,
         symbol_life,
-        // An alternative cost is paid rather than the waterbend cost (CR 118.9, 701.67a).
-        waterbend: if def.waterbend && paid_by.is_none() { def.cost.mana.generic + u32::from(item.x) * u32::from(def.cost.mana.x) } else { 0 },
+        // An alternative cost is paid rather than the waterbend cost (CR 118.9, 701.67a), whose taps pay its own generic mana (CR
+        // 701.67b); what else the card says pays for its mana is its own rule's (`ActivatedDef::paid_for_mana_by`).
+        for_mana: {
+            let bend = if def.waterbend && paid_by.is_none() { def.cost.mana.generic + u32::from(item.x) * u32::from(def.cost.mana.x) } else { 0 };
+            let own = def.paid_for_mana_by.map_or(pay::PayParts::NONE, |rule| pay::PayParts::one(rule, 0));
+            own.and(pay::for_mana::of(PayWith::NONE, bend))
+        },
         waterbends: u32::from(def.waterbend && paid_by.is_none()),
-        creatures: def.tap_creatures_for_mana,
         purpose: Paying::Activating(paying, instance),
         ..Helpers::NONE
     };

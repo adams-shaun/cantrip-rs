@@ -997,10 +997,10 @@ impl AbilityDef {
         AbilityDef::Activated(ActivatedDef { waterbend: true, ..activated(self, "only an activated ability has a mana cost to waterbend") })
     }
 
-    /// "For each mana in this ability's activation cost, you may tap an untapped creature you control rather than pay
-    /// that mana" (CR 118.3).
-    pub const fn tap_creatures_for_mana(self) -> AbilityDef {
-        AbilityDef::Activated(ActivatedDef { tap_creatures_for_mana: true, ..activated(self, "only an activated ability has an activation cost") })
+    /// What else may pay for its activation cost's mana: `rule`, a rule of the card's own whose objects pay for mana
+    /// (`ActivatedDef::paid_for_mana_by`, CR 118.3, 601.2h).
+    pub const fn paid_for_mana_by(self, rule: &'static crate::pay::PayRule) -> AbilityDef {
+        AbilityDef::Activated(ActivatedDef { paid_for_mana_by: Some(rule), ..activated(self, "only an activated ability has an activation cost") })
     }
 
     /// A special action (CR 116.2), not an activated ability.

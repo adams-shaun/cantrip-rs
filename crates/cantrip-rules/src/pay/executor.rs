@@ -9,7 +9,7 @@ use crate::activate::reveal_if_hidden;
 use crate::cast::announce::{announce_life_for, announce_symbol_life, announce_twobrids_for};
 use crate::layers::{self, live};
 use crate::pay::bans;
-use crate::pay::mana::{commit_mana_helpers, Helpers, pay_mana_used, Paying};
+use crate::pay::mana::{commit_for_mana, Helpers, PaidForMana, pay_mana_used, Paying};
 use crate::pay::offer::slots_filled;
 use crate::pay::parts::{
     add_revealed_to_item, atomic_costs,
@@ -36,7 +36,7 @@ pub(crate) enum PaymentScope {
 }
 
 impl PaymentScope {
-    fn paid_for(self) -> Option<CostFor> {
+    pub(super) fn paid_for(self) -> Option<CostFor> {
         match self {
             Self::Spell => Some(CostFor::Spell),
             Self::Resolution { .. } | Self::Combat { .. } | Self::SpecialAction { .. } => None,
@@ -83,7 +83,7 @@ impl PaymentScope {
         }
     }
     /// The payment of `part` of a cost of `source`'s by `player`, those in `taken`, in order, being another's.
-    fn paying<'t>(self, source: ObjectId, player: PlayerId, part: &PayPart, taken: &'t [ObjectId]) -> Payment<'t> {
+    pub(super) fn paying<'t>(self, source: ObjectId, player: PlayerId, part: &PayPart, taken: &'t [ObjectId]) -> Payment<'t> {
         self.paying_as(self.asker(source, player), part, taken)
     }
     /// `paying`, the part asked as `asker` (`SpellPayment::asker`: the permanent whose static ability applied it, where it did).
@@ -657,14 +657,18 @@ fn untracked_reads(step: &SpellPayment<'_>, print: &Footprint, mana: u8) -> u8 {
     }
 }
 
-/// What the mana's step of a payment reads (`untracked_reads`): the graveyard delve exiles from (CR 702.66a), the creatures
-/// and artifacts convoke, improvise and waterbend tap (CR 702.51a, 702.126a, 701.67b), and anything at all while the mana
-/// abilities' window is still to come (CR 601.2g: Lion's Eye Diamond discards the hand).
+/// What the mana's step of a payment reads (`untracked_reads`): the zones the parts that pay for mana take from (`Helpers::for_mana`:
+/// the graveyard delve exiles from, CR 702.66a; the creatures and artifacts convoke, improvise and waterbend tap, CR 702.51a,
+/// 702.126a, 701.67b), and anything at all while the mana abilities' window is still to come (CR 601.2g: Lion's Eye Diamond
+/// discards the hand).
 fn mana_reads(helpers: &Helpers) -> u8 {
     if !helpers.abilities_closed {
         return u8::MAX;
     }
-    (if helpers.with.delve { FOOT_GRAVEYARD } else { 0 }) | (if helpers.with.convoke || helpers.with.improvise || helpers.waterbend > 0 { FOOT_BATTLEFIELD } else { 0 })
+    helpers.for_mana.iter().fold(0, |reads, part| {
+        let from = part.rule.does.from;
+        reads | if from.meets(pay::Zones::GRAVEYARD) { FOOT_GRAVEYARD } else { 0 } | if from.meets(pay::Zones::BATTLEFIELD) { FOOT_BATTLEFIELD } else { 0 }
+    })
 }
 
 /// Whether `step`, paid before the part `moves` is carried out at the commit although the payer paid it after (CR 601.2h),
@@ -1341,9 +1345,9 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
             if remaining.is_empty() {
                 (paid.spent, paid.restrictions) = pay_mana_used(cx, player, spell, owed, helpers, scope, None)?;
             } else {
-                let mut checkpoint = |cx: &mut Cx, tapped: &mut Vec<Event>, helper_receipts: &mut Vec<(ObjectId, CostPart)>, delved: &mut Vec<ObjectId>| -> R<bool> {
-                    if !tapped.is_empty() || !delved.is_empty() {
-                        let objects = tapped.iter().filter_map(|event| match event { Event::Tapped { permanent, .. } => Some(*permanent), _ => None }).chain(delved.iter().copied()).collect();
+                let mut checkpoint = |cx: &mut Cx, for_mana: &mut PaidForMana| -> R<bool> {
+                    if !for_mana.is_empty() {
+                        let objects = for_mana.objects();
                         let name = cx.chars(spell).name;
                         let choices = vec![
                             CostPaymentChoice { label: format!("Continue paying mana — cost of {name}"), objects: Vec::new(), kind: CostPaymentKind::Mana },
@@ -1352,7 +1356,7 @@ pub(crate) fn pay_scheduled_costs(cx: &mut Cx, bill: &Bill, later: &mut Deferred
                         match cx.ask_core(player, RequestKind::ChooseCostPayment { source: spell, choices }, true)? {
                             Answer::CostPayment(0) => return Ok(true),
                             Answer::CostPayment(1) => {
-                                commit_mana_helpers(cx, spell, scope, tapped, helper_receipts, delved);
+                                commit_for_mana(cx, player, spell, scope, &helpers.for_mana, for_mana)?;
                             }
                             _ => return Err(Stop::Cancel),
                         }

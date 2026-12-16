@@ -593,7 +593,21 @@ tests can be written in parallel beforehand.
      where it is paid, its receipt `CostPart::Part(place)`; `removes_counters` and `touches_source_counters` leave it out, as
      they left the variable cost out. The Astonishing Ant-Man, Tetravus, the storage lands and the mana batteries use it.
      `VariableCost`, `Cost::variable`, `SpellPayment::SourceCounters` and `CostPart::VariableSourceCounters` are gone.
-   - d. What pays for mana or lowers the total: convoke's family, delve, emerge's family.
+   - d. What pays for mana or lowers the total: convoke's family, delve, emerge's family. **What pays for mana built
+     (2026-12-15):** convoke, improvise, delve and a waterbend cost's taps are rules with `for_mana` (`ForMana`: what an
+     object taken must be, whether it pays a symbol of its colors or generic mana alone, whether the part is held to its own
+     number, and the `PAY_*` index it is offered by), `pay::for_mana::{CONVOKE, IMPROVISE, DELVE, WATERBEND}`; Heirloom Epic's
+     "tap an untapped creature you control rather than pay {1}" is one too, in its file (`ActivatedDef::paid_for_mana_by`,
+     which replaced `tap_creatures_for_mana`). They are not mana abilities (CR 605.1a) and are paid in the mana's window
+     (CR 601.2g-h). A cast's are `for_mana::of(pay_with, waterbend)`, held beside the cost's parts (`Helpers::for_mana`), not
+     among them: they are paid with the mana rather than as steps, and four always fit there. The mana step offers each
+     object each part may take (`takes`, less the bans) that would pay a symbol still owed, by its part's index, so the host
+     and the AI see the same options; it taps each as chosen, keeps delve's cards to exile in one move with the commit
+     (`rule.pay`), and records each object's receipt as its part's place (`CostPart::Part`); convoke's `reports` give the
+     `Convoked` it records. The advice reads the same parts (`TapFor::of`). `PayWith` stays the card's data that says which
+     a spell has. `Helpers::with`, `waterbend` and `creatures`, `CostPart::Convoke`, `Delve`, `Improvise` and `Waterbend`,
+     and the executor's arms for them are gone. An artifact creature is now offered for convoke beside improvise (it was
+     offered for improvise alone, so it could not pay a colored symbol, CR 702.51a).
 
 **5. One list of ways** (`cast/ways.rs`, its readers). Any time after 1, beside 2-4: they meet
 only in `cast/mod.rs`, where stage 2 moves the cast's tail. **Built for casting spells (2026-12-15):**

@@ -1,5 +1,5 @@
 //! Paying the mana of a cost (CR 601.2g-h, 106.6): what each unit in the pool may pay and for what purpose, choosing between the
-//! ways, and spending it, with what may pay besides mana (convoke, delve).
+//! ways, and spending it, with the parts whose objects pay for mana besides (`PayRule::for_mana`: convoke, delve).
 
 use cantrip_api::*;
 use cantrip_state::{ManaPart, ManaTaken};
@@ -10,6 +10,7 @@ use crate::cast::announce::{
 };
 use crate::cast::as_cast::{AsFace, face_of};
 use crate::mana::search::{Demand, Supply, transport_flow, transport_flow_as, transports};
+use crate::pay::bans;
 use crate::pay::executor::PaymentScope;
 use crate::pay::parts::{life_paid, rest_payable};
 use crate::permissions::exile_casts_of;
@@ -902,18 +903,17 @@ fn take_mana(cx: &mut Cx, player: PlayerId, source: ObjectId, purpose: Paying, s
     used
 }
 
-/// What besides mana may pay a spell's total cost (CR 601.2f-h): convoke (CR 702.51a), delve (CR 702.66a), improvise
-/// (CR 702.126a), and whether mana may be spent on it at all ("You can't spend mana to cast this spell", CR 601.2h).
+/// What besides mana may pay a total cost (CR 601.2f-h): the parts whose objects pay for mana (`PayRule::for_mana`: convoke,
+/// delve, improvise, a waterbend cost's taps), and whether mana may be spent on it at all ("You can't spend mana to cast this
+/// spell", CR 601.2h).
 #[derive(Clone, Copy)]
 pub(crate) struct Helpers<'a> {
-    pub with: PayWith,
-    /// Waterbend (CR 701.67a-b): how many of the generic mana an untapped artifact or creature tapped may pay {1} of.
-    pub waterbend: u32,
+    /// The parts whose objects pay for mana (`PayRule::for_mana`), paid with the mana (`pay_mana_used`): the receipt of an object
+    /// one takes names its place among them (`CostOrigin::ManaTotal`, `CostPart::Part`). None but where something may.
+    pub for_mana: pay::PayParts,
     /// How many waterbend costs the payment pays, whatever they come to (a waterbend {X} announced as 0 is still one): each is a
     /// waterbend, recorded as the whole payment is made (CR 701.67c).
     pub waterbends: u32,
-    /// An untapped creature tapped pays {1} of the generic mana (Heirloom Epic).
-    pub creatures: bool,
     pub no_mana: bool,
     /// What the mana pays for (CR 106.6): casting `source`, a spell (CR 601.2g), activating one of its abilities (CR
     /// 602.2b, 605.3a), or anything else.
@@ -971,7 +971,7 @@ impl Helpers<'_> {
 
 impl Helpers<'static> {
     pub const NONE: Helpers<'static> =
-        Helpers { with: PayWith::NONE, waterbend: 0, waterbends: 0, creatures: false, no_mana: false, purpose: Paying::OTHER, attackers: &[], blockers: &[], life: 0, any: AnyMana::No, any_by: None, mana_cost: ManaCost::ZERO, mana_cost_any: AnyMana::No, abilities_closed: false, assist: AssistStep::None, mana_ability: false, exiled_with_source: &[], x_mana: XMana::ANY, symbol_life: SymbolLifePaid::NONE };
+        Helpers { for_mana: pay::PayParts::NONE, waterbends: 0, no_mana: false, purpose: Paying::OTHER, attackers: &[], blockers: &[], life: 0, any: AnyMana::No, any_by: None, mana_cost: ManaCost::ZERO, mana_cost_any: AnyMana::No, abilities_closed: false, assist: AssistStep::None, mana_ability: false, exiled_with_source: &[], x_mana: XMana::ANY, symbol_life: SymbolLifePaid::NONE };
 }
 
 /// What a mana payment is for, as far as restricted mana is concerned (CR 106.6): see `payment_for`. Each says whether the
@@ -1004,9 +1004,9 @@ impl Paying {
 }
 
 impl Helpers<'_> {
-    /// Whether anything besides mana may pay.
+    /// Whether anything besides mana may pay (`for_mana`).
     pub fn any(&self) -> bool {
-        self.with.any() || self.waterbend > 0 || self.creatures
+        !self.for_mana.is_empty()
     }
 }
 
@@ -1094,82 +1094,153 @@ fn can_convoke(cost: &ManaCost, creatures: &[ColorSet]) -> bool {
     creatures.len() - matched <= cost.generic as usize
 }
 
-/// The permanents and cards that could pay something of `due` instead of mana right now (CR 601.2h), in the order the
-/// C# engine offers them: delve's graveyard cards, then improvise's artifacts, then convoke's creatures; each once.
+/// What the parts that pay for mana (`Helpers::for_mana`) have taken so far, carried out together once the payment is made
+/// (`commit_for_mana`): what was tapped is tapped as it is chosen and told together then (CR 601.2h, 603.2c), what is moved
+/// (delve's cards) is moved together then. Each with its part's place, for its receipt.
+#[derive(Default)]
+pub(crate) struct PaidForMana {
+    tapped: Vec<Event>,
+    receipts: Vec<(ObjectId, usize)>,
+    moving: Vec<(ObjectId, usize)>,
+}
+
+impl PaidForMana {
+    /// Whether they have taken anything yet to be carried out.
+    pub(super) fn is_empty(&self) -> bool {
+        self.tapped.is_empty() && self.moving.is_empty()
+    }
+
+    /// What they have taken that is yet to be carried out: what was tapped, then what is to be moved.
+    pub(super) fn objects(&self) -> Vec<ObjectId> {
+        let tapped = self.tapped.iter().filter_map(|event| match event { Event::Tapped { permanent, .. } => Some(*permanent), _ => None });
+        tapped.chain(self.moving.iter().map(|&(id, _)| id)).collect()
+    }
+
+    /// What the parts moving cards took, in order (`Payment::taken`), for what another may take.
+    fn taken(&self) -> Vec<ObjectId> {
+        let mut taken: Vec<ObjectId> = self.moving.iter().map(|&(id, _)| id).collect();
+        taken.sort_unstable();
+        taken
+    }
+}
+
+/// An object that could pay something of what is owed instead of mana right now (`pay_candidates`): its option, and the place of
+/// the part it is offered for among `Helpers::for_mana`.
+struct Candidate {
+    option: ActionOption,
+    place: usize,
+}
+
+/// The objects that could pay something of `due` instead of mana right now (CR 601.2h): what each part that pays for mana may take
+/// (`Helpers::for_mana`, its `takes` less what the rules forbid it, `bans`) that would pay something - a part that pays {1} alone
+/// while generic mana is owed, one that pays a symbol of its object's colors (convoke) where it and the objects taken for it
+/// before could all pay a different symbol of the total (`can_convoke`, against `cost`), a part with a number of its own
+/// (waterbend's) while it has taken fewer than that (`took`). Each object is tapped or moved for one part only (CR 601.2h, 118.3),
+/// as the payer chooses: it is offered for each part that may take it, but for a part with a number of its own where one without
+/// pays the same {1} of any of the generic mana (improvise's artifact for a waterbend cost). In the order their zones list them -
+/// the graveyard's cards, then the permanents - each object's parts in their order, as the `PAY_*` index of its part
+/// (`ForMana::offered`).
+#[allow(clippy::too_many_arguments)]
 fn pay_candidates(
     cx: &Cx,
     player: PlayerId,
     source: ObjectId,
     helpers: &Helpers,
+    scope: PaymentScope,
     cost: &ManaCost,
     due: &ManaCost,
     tapped: &[ColorSet],
-    delved: &[ObjectId],
-    bent: u32,
-) -> Vec<ActionOption> {
-    let mut out: Vec<ActionOption> = Vec::new();
-    if helpers.with.delve && due.generic > 0 {
-        for &id in cx.s().zone(Zone::graveyard(player)) {
-            if id != source && !delved.contains(&id) {
-                out.push(ActionOption::on(ActionKind::ExileToPay, id, PAY_DELVE));
+    paid: &PaidForMana,
+    took: &[u32; pay::PayParts::MOST],
+) -> Vec<Candidate> {
+    let taken = paid.taken();
+    let mut takes: Vec<(usize, pay::ForMana, pay::Take)> = Vec::new();
+    for (place, part) in helpers.for_mana.iter().enumerate() {
+        let Some(for_mana) = part.rule.for_mana else { continue };
+        if !for_mana.colors && due.generic == 0 || for_mana.own && took[place] >= part.n {
+            continue;
+        }
+        let paying = scope.paying(source, player, &part, &taken);
+        takes.push((place, for_mana, bans::takes(cx, scope.paid_for(), &paying, part.rule)));
+    }
+    if takes.is_empty() {
+        return Vec::new();
+    }
+    // The objects in the order their zones list them: the graveyard's, then the permanents, then any other.
+    let graveyard = cx.s().zone(Zone::graveyard(player));
+    let permanents = cx.permanents_of(player);
+    let mut order: Vec<ObjectId> = Vec::new();
+    for &id in graveyard.iter().chain(permanents.iter()) {
+        if takes.iter().any(|(_, _, t)| t.from.contains(&id)) && !order.contains(&id) {
+            order.push(id);
+        }
+    }
+    for (_, _, take) in &takes {
+        for &id in &take.from {
+            if !order.contains(&id) {
+                order.push(id);
             }
         }
     }
-    if helpers.with.improvise || helpers.with.convoke || helpers.waterbend > 0 || helpers.creatures {
-        for id in cx.permanents_of(player) {
-            if cx.s().obj(id).tapped || out.iter().any(|o| o.source == Some(id)) {
+    let mut out: Vec<Candidate> = Vec::new();
+    for id in order {
+        let at = out.len();
+        for (place, for_mana, take) in &takes {
+            if !take.from.contains(&id) {
                 continue;
             }
-            let chars = cx.chars(id);
-            // Each is tapped for one thing only (CR 601.2h), as the payer chooses. Improvise's artifact pays {1} of any of the
-            // generic mana, so it is offered for that rather than for a waterbend cost, whose taps pay only its own generic
-            // mana (CR 701.67b, 702.126a); convoke's creature is offered for convoke and, while a waterbend cost has generic
-            // mana left, for that too: it then convokes nothing (CR 702.51c).
-            let improvise = helpers.with.improvise && due.generic > 0 && chars.is(CardType::Artifact);
-            let mut convoke = false;
-            if helpers.with.convoke && chars.is(CardType::Creature) {
+            if for_mana.colors {
                 let mut with = tapped.to_vec();
-                with.push(chars.colors);
-                convoke = can_convoke(cost, &with);
-            }
-            if helpers.waterbend > bent && due.generic > 0 && !improvise && (chars.is(CardType::Artifact) || chars.is(CardType::Creature)) {
-                if convoke {
-                    out.push(ActionOption::on(ActionKind::TapToPay, id, PAY_CONVOKE));
+                with.push(cx.chars(id).colors);
+                if !can_convoke(cost, &with) {
+                    continue;
                 }
-                out.push(ActionOption::on(ActionKind::TapToPay, id, PAY_WATERBEND));
-            } else if helpers.creatures && due.generic > 0 && chars.is(CardType::Creature) {
-                out.push(ActionOption::on(ActionKind::TapToPay, id, PAY_WATERBEND));
-            } else if improvise {
-                out.push(ActionOption::on(ActionKind::TapToPay, id, PAY_IMPROVISE));
-            } else if convoke {
-                out.push(ActionOption::on(ActionKind::TapToPay, id, PAY_CONVOKE));
+            }
+            let kind = if helpers.for_mana.iter().nth(*place).is_some_and(|p| p.rule.does.act == pay::Act::Tap) { ActionKind::TapToPay } else { ActionKind::ExileToPay };
+            out.push(Candidate { option: ActionOption::on(kind, id, for_mana.offered), place: *place });
+        }
+        // A part with a number of its own pays only the generic mana another without one pays as well: the object is offered for
+        // that other alone.
+        let generic_any = out[at..].iter().any(|c| takes.iter().any(|(p, f, _)| *p == c.place && !f.colors && !f.own));
+        if generic_any {
+            let mut i = at;
+            while i < out.len() {
+                if takes.iter().any(|(p, f, _)| *p == out[i].place && f.own) { out.remove(i); } else { i += 1; }
             }
         }
     }
     out
 }
 
-/// Commit the selected helper taps and delve exiles as their simultaneous groups, and retain the old objects paid.
-pub(super) fn commit_mana_helpers(cx: &mut Cx, source: ObjectId, scope: PaymentScope, tapped: &mut Vec<Event>, helper_receipts: &mut Vec<(ObjectId, CostPart)>, delved: &mut Vec<ObjectId>) {
-    if !tapped.is_empty() { cx.emit_batch(tapped, None); tapped.clear(); }
-    for (object, part) in helper_receipts.drain(..) { scope.record(cx, source, object, CostOrigin::ManaTotal, 0, part); }
-    if !delved.is_empty() {
-        ops::exile_all(cx, delved);
-        for &object in delved.iter() { scope.record(cx, source, object, CostOrigin::ManaTotal, 0, CostPart::Delve); }
-        delved.clear();
+/// Carries out what the parts that pay for mana took (`PaidForMana`) as their simultaneous groups: the taps told together (CR
+/// 603.2c), the receipts of what was tapped, what was set apart to be moved paid by its part (`PayRule::pay`: delve's exile),
+/// and their receipts, each by the object it was (CR 400.7).
+pub(super) fn commit_for_mana(cx: &mut Cx, player: PlayerId, source: ObjectId, scope: PaymentScope, parts: &pay::PayParts, paid: &mut PaidForMana) -> R<()> {
+    if !paid.tapped.is_empty() { cx.emit_batch(&paid.tapped, None); paid.tapped.clear(); }
+    for (object, place) in paid.receipts.drain(..) { scope.record(cx, source, object, CostOrigin::ManaTotal, 0, CostPart::Part(place)); }
+    if !paid.moving.is_empty() {
+        let moving = std::mem::take(&mut paid.moving);
+        for (place, part) in parts.iter().enumerate() {
+            let objects: Vec<ObjectId> = moving.iter().filter(|&&(_, p)| p == place).map(|&(id, _)| id).collect();
+            if objects.is_empty() { continue; }
+            let paying = scope.paying(source, player, &part, &[]);
+            (part.rule.pay)(cx, &paying, &objects)?;
+        }
+        for (object, place) in moving { scope.record(cx, source, object, CostOrigin::ManaTotal, 0, CostPart::Part(place)); }
     }
+    Ok(())
 }
 
 /// Commit the units spent so far before another cost may inspect the game, then resume that cost's scheduler. Whether the
 /// position changed meanwhile (`GameState::epoch`): another part of the cost paid can change what the mana may be spent as
 /// (`spend_any_now`); going straight back to the mana does not.
-fn checkpoint_mana(cx: &mut Cx, player: PlayerId, source: ObjectId, purpose: Paying, taken: &mut Vec<ManaTaken>, tapped: &mut Vec<Event>, helper_receipts: &mut Vec<(ObjectId, CostPart)>, delved: &mut Vec<ObjectId>, checkpoint: &mut Option<&mut dyn FnMut(&mut Cx, &mut Vec<Event>, &mut Vec<(ObjectId, CostPart)>, &mut Vec<ObjectId>) -> R<bool>>) -> R<bool> {
+fn checkpoint_mana(cx: &mut Cx, player: PlayerId, source: ObjectId, purpose: Paying, taken: &mut Vec<ManaTaken>, paid: &mut PaidForMana, checkpoint: &mut Option<&mut dyn FnMut(&mut Cx, &mut PaidForMana) -> R<bool>>) -> R<bool> {
     let Some(hook) = checkpoint.as_deref_mut() else { return Ok(false) };
     let cast = purpose.casting() && cx.s().obj(source).zone.is(ZoneKind::Stack);
     record_spent(cx, player, source, cast, taken);
     taken.clear();
     let epoch = cx.s().epoch;
-    if !hook(cx, tapped, helper_receipts, delved)? { *checkpoint = None; }
+    if !hook(cx, paid)? { *checkpoint = None; }
     Ok(cx.s().epoch != epoch)
 }
 
@@ -1212,7 +1283,7 @@ pub(super) fn uncovered_helps(after: &ManaCost, before: &ManaCost, as_though: &[
 /// How its Phyrexian symbols are paid, and those a static ability lets be paid with life, was announced before that window, or,
 /// paid as something resolves, just before this (CR 601.2b, 118.13b). The life of the first is a part of the cost of its own; that
 /// of the second (`Helpers::symbol_life`) is paid here.
-pub(crate) fn pay_mana_used(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: ManaCost, helpers: &Helpers, scope: PaymentScope, mut checkpoint: Option<&mut dyn FnMut(&mut Cx, &mut Vec<Event>, &mut Vec<(ObjectId, CostPart)>, &mut Vec<ObjectId>) -> R<bool>>) -> R<(ManaPool, u8)> {
+pub(crate) fn pay_mana_used(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: ManaCost, helpers: &Helpers, scope: PaymentScope, mut checkpoint: Option<&mut dyn FnMut(&mut Cx, &mut PaidForMana) -> R<bool>>) -> R<(ManaPool, u8)> {
     debug_assert!((helpers.abilities_closed || total.is_zero()) && !total.has_phyrexian());
     // A monocolored hybrid symbol not yet announced (a cost changed after the announcement, or paid a number of times) is announced
     // now, as the cost is paid (CR 118.13b).
@@ -1249,18 +1320,16 @@ pub(crate) fn pay_mana_used(cx: &mut Cx, player: PlayerId, source: ObjectId, mut
     let mut owed = total;
     let mut paid = ManaPool::default();
     let mut used = 0u8;
-    // What has paid instead of mana: creatures tapped for convoke (by their colors), and cards exiled or artifacts
-    // tapped for {1} each.
+    // What has paid instead of mana (`Helpers::for_mana`): the objects that pay a symbol of their colors (convoke's creatures,
+    // by their colors), and those that pay {1} each.
     let mut convoking: Vec<ColorSet> = Vec::new();
     let mut generic_paid: u32 = 0;
-    // The cards delve exiles: one payment (CR 702.66a, 601.2h), exiled together when the cost is paid, so that a
-    // "one or more cards are put into exile" ability triggers once (CR 603.2c).
-    let mut delved: Vec<ObjectId> = Vec::new();
-    // The tapping that has paid, announced together once it is all paid.
-    let mut tapped_to_pay: Vec<Event> = Vec::new();
-    let mut helper_receipts: Vec<(ObjectId, CostPart)> = Vec::new();
-    // How many of the generic mana tapping has paid for as waterbend (CR 701.67b), against what waterbend may pay.
-    let mut bent: u32 = 0;
+    // What they took, tapped as it was chosen or set apart to be moved, carried out together when the cost is paid: delve's
+    // cards are one payment (CR 702.66a, 601.2h), exiled together, so that a "one or more cards are put into exile" ability
+    // triggers once (CR 603.2c); the tapping is announced together.
+    let mut for_mana = PaidForMana::default();
+    // How many objects each of them has taken, against the number of one that pays no more than its own (waterbend's, CR 701.67b).
+    let mut took = [0u32; pay::PayParts::MOST];
     // The mana spent, unit by unit, with the source of each (CR 106.3).
     let mut taken: Vec<ManaTaken> = Vec::new();
     // The mana of each type spent on X's part, where only some mana may pay it (CR 107.3, 601.2h: `Event::SpentOnX`).
@@ -1285,7 +1354,7 @@ pub(crate) fn pay_mana_used(cx: &mut Cx, player: PlayerId, source: ObjectId, mut
         let due = as_paid_on(any, on_any, &on, &left);
         let pool = if helpers.no_mana { ManaPool::default() } else { spendable(cx, player, source, helpers.purpose) };
         let candidates =
-            if helpers.any() { pay_candidates(cx, player, source, helpers, &cost, &left, &convoking, &delved, bent) } else { Vec::new() };
+            if helpers.any() { pay_candidates(cx, player, source, helpers, scope, &cost, &left, &convoking, &for_mana, &took) } else { Vec::new() };
         let mut decided = ways(&pool, &due);
         let x_restricted = left.x_part() > 0 && !left.x_mana.is_any();
         // Every unit that could be spent on this is, as itself and from no snow source, and nothing else could pay instead:
@@ -1378,7 +1447,7 @@ pub(crate) fn pay_mana_used(cx: &mut Cx, player: PlayerId, source: ObjectId, mut
             let mut left = owed;
             left.generic -= generic_paid.min(left.generic);
             if !convoked(&left, &convoking).is_zero() {
-                read_any |= checkpoint_mana(cx, player, source, helpers.purpose, &mut taken, &mut tapped_to_pay, &mut helper_receipts, &mut delved, &mut checkpoint)?;
+                read_any |= checkpoint_mana(cx, player, source, helpers.purpose, &mut taken, &mut for_mana, &mut checkpoint)?;
             }
             continue;
         }
@@ -1393,7 +1462,9 @@ pub(crate) fn pay_mana_used(cx: &mut Cx, player: PlayerId, source: ObjectId, mut
                 None => assign_options(&cx.s().player(player).pool, &restricted, &told_mana, &due),
             });
         }
-        options.extend(candidates);
+        // Which part each object offered is for: its place among them.
+        let offered: Vec<(ActionKind, Option<ObjectId>, u8, usize)> = candidates.iter().map(|c| (c.option.kind, c.option.source, c.option.index, c.place)).collect();
+        options.extend(candidates.into_iter().map(|c| c.option));
         // An action whose payment has made hidden information known is not given up (`takeback::may_take_back`) - but for
         // a payment left with no other way on, which can't be completed and so is taken back (CR 601.2h, 734.1).
         if helpers.assist != AssistStep::HelperPays && (crate::takeback::may_take_back(cx.g) || options.is_empty()) {
@@ -1440,7 +1511,7 @@ pub(crate) fn pay_mana_used(cx: &mut Cx, player: PlayerId, source: ObjectId, mut
                         let mut left = owed;
                         left.generic -= generic_paid.min(left.generic);
                         if !convoked(&left, &convoking).is_zero() {
-                            read_any |= checkpoint_mana(cx, player, source, helpers.purpose, &mut taken, &mut tapped_to_pay, &mut helper_receipts, &mut delved, &mut checkpoint)?;
+                            read_any |= checkpoint_mana(cx, player, source, helpers.purpose, &mut taken, &mut for_mana, &mut checkpoint)?;
                         }
                         continue;
                     }
@@ -1465,7 +1536,7 @@ pub(crate) fn pay_mana_used(cx: &mut Cx, player: PlayerId, source: ObjectId, mut
                     let mut left = owed;
                     left.generic -= generic_paid.min(left.generic);
                     if !convoked(&left, &convoking).is_zero() {
-                        read_any |= checkpoint_mana(cx, player, source, helpers.purpose, &mut taken, &mut tapped_to_pay, &mut helper_receipts, &mut delved, &mut checkpoint)?;
+                        read_any |= checkpoint_mana(cx, player, source, helpers.purpose, &mut taken, &mut for_mana, &mut checkpoint)?;
                     }
                 }
                 ActionKind::ConfirmCasting => {
@@ -1474,44 +1545,36 @@ pub(crate) fn pay_mana_used(cx: &mut Cx, player: PlayerId, source: ObjectId, mut
                     add_on_x(&mut on_x, x_paid);
                     break;
                 }
-                ActionKind::TapToPay => {
+                ActionKind::TapToPay | ActionKind::ExileToPay => {
                     let id = action.source.expect("source");
+                    let Some(&(.., place)) = offered.iter().find(|&&(kind, source, index, _)| kind == action.kind && source == Some(id) && index == action.index) else {
+                        return Err(Stop::Cancel);
+                    };
+                    let Some(part) = helpers.for_mana.iter().nth(place) else { return Err(Stop::Cancel) };
+                    let Some(pays) = part.rule.for_mana else { return Err(Stop::Cancel) };
                     let colors = cx.chars(id).colors;
-                    // The creatures and artifacts tapped to pay are tapped as the cost is paid, all at once (CR 601.2h): their
-                    // events are announced together when it is (CR 603.2c).
-                    if ops::tap_quietly(cx, id) {
-                        read_any = true;
-                        tapped_to_pay.push(Event::Tapped { permanent: id, player });
-                        let part = if action.index == PAY_CONVOKE { CostPart::Convoke }
-                            else if action.index == PAY_IMPROVISE { CostPart::Improvise }
-                            else if bent < helpers.waterbend { CostPart::Waterbend }
-                            else { CostPart::TapForMana };
-                        helper_receipts.push((id, part));
-                    }
-                    if action.index == PAY_CONVOKE {
-                        convoking.push(colors);
-                        // CR 702.51c: it convoked the spell, for "creatures that convoked it" to ask the history.
-                        cx.record(Event::Convoked { creature: id, spell: source });
-                    } else {
-                        generic_paid += 1;
-                        if action.index == PAY_WATERBEND {
-                            bent += 1;
+                    if part.rule.does.act == pay::Act::Tap {
+                        // The creatures and artifacts tapped to pay are tapped as the cost is paid, all at once (CR 601.2h): their
+                        // events are announced together when it is (CR 603.2c).
+                        if ops::tap_quietly(cx, id) {
+                            read_any = true;
+                            for_mana.tapped.push(Event::Tapped { permanent: id, player });
+                            for_mana.receipts.push((id, place));
                         }
+                    } else {
+                        for_mana.moving.push((id, place));
+                    }
+                    took[place] += 1;
+                    if pays.colors { convoking.push(colors) } else { generic_paid += 1 }
+                    // What it says of each it takes, for the history: a creature tapped for convoke convoked the spell (CR 702.51c).
+                    let paying = scope.paying(source, player, &part, &[]);
+                    for event in (part.rule.reports)(&paying, &[id]) {
+                        cx.record(event);
                     }
                     let mut left = owed;
                     left.generic -= generic_paid.min(left.generic);
                     if !convoked(&left, &convoking).is_zero() {
-                        read_any |= checkpoint_mana(cx, player, source, helpers.purpose, &mut taken, &mut tapped_to_pay, &mut helper_receipts, &mut delved, &mut checkpoint)?;
-                    }
-                }
-                ActionKind::ExileToPay => {
-                    let id = action.source.expect("source");
-                    delved.push(id);
-                    generic_paid += 1;
-                    let mut left = owed;
-                    left.generic -= generic_paid.min(left.generic);
-                    if !convoked(&left, &convoking).is_zero() {
-                        read_any |= checkpoint_mana(cx, player, source, helpers.purpose, &mut taken, &mut tapped_to_pay, &mut helper_receipts, &mut delved, &mut checkpoint)?;
+                        read_any |= checkpoint_mana(cx, player, source, helpers.purpose, &mut taken, &mut for_mana, &mut checkpoint)?;
                     }
                 }
                 _ => return Err(Stop::Cancel),
@@ -1548,7 +1611,7 @@ pub(crate) fn pay_mana_used(cx: &mut Cx, player: PlayerId, source: ObjectId, mut
             cx.record(Event::SpentOnX { player, on: source, cast, mana, n: on_x[mana as usize] });
         }
     }
-    commit_mana_helpers(cx, source, scope, &mut tapped_to_pay, &mut helper_receipts, &mut delved);
+    commit_for_mana(cx, player, source, scope, &helpers.for_mana, &mut for_mana)?;
     Ok((paid, used))
 }
 

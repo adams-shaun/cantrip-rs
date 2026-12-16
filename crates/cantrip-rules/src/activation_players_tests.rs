@@ -120,7 +120,7 @@ fn granting_activation_permission_does_not_authorize_sacrifice_or_other_players_
 #[test]
 fn shared_sources_are_not_opponents_convoke_or_improvise_payers() {
     let mut g=board();let source=put(&mut g,&SHARED,YOU,Zone::BATTLEFIELD);
-    let advice=available_as(&cx(&mut g),THEM,None,ManaWindow::Payment,false,Some(TapFor::spell(PayWith {improvise:true,..PayWith::NONE})));
+    let advice=available_as(&cx(&mut g),THEM,None,ManaWindow::Payment,false,Some(TapFor::of(&pay::for_mana::of(PayWith {improvise:true,..PayWith::NONE},0))));
     assert!(!advice.covers(&mana("{1}")),"an opposing artifact is not an improvise payment");
     assert!(!g.state.obj(source).tapped);
 }

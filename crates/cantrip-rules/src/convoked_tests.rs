@@ -35,6 +35,24 @@ static ELF: CardDef = CardDef {
     abilities: &[mana_ability(TAP, add(Mana::C), "{T}: Add {C}.")],
     ..CardDef::BLANK
 };
+/// A {1}{G} sorcery with convoke and improvise.
+static GROWTH: CardDef = CardDef {
+    name: "Convoked Test Growth",
+    cost: ManaCost { generic: 1, symbols: [0, 0, 0, 0, 1, 0], ..ManaCost::ZERO },
+    has_cost: true,
+    types: TypeSet::of(&[CardType::Sorcery]),
+    pay_with: PayWith { convoke: true, improvise: true, ..PayWith::NONE },
+    ..CardDef::BLANK
+};
+/// A green artifact creature.
+static GOLEM: CardDef = CardDef {
+    name: "Convoked Test Golem",
+    types: TypeSet::of(&[CardType::Artifact, CardType::Creature]),
+    colors: Some(ColorSet::of(Color::Green)),
+    power: Some(2),
+    toughness: Some(2),
+    ..CardDef::BLANK
+};
 static LAND: CardDef = CardDef { name: "Convoked Test Land", has_cost: false, types: TypeSet::of(&[CardType::Land]), ..CardDef::BLANK };
 /// A land with "{T}: Add {C}".
 static WASTES: CardDef = CardDef { name: "Convoked Test Wastes", abilities: &[mana_ability(TAP, add(Mana::C), "{T}: Add {C}.")], ..LAND };
@@ -51,7 +69,13 @@ fn put(game: &mut Game, def: &'static CardDef, zone: Zone) -> ObjectId {
 
 /// A game at your first main phase with the Knight in your hand and two Bears, an Elf and two Wastes on the battlefield.
 fn game() -> (Game, ObjectId, [ObjectId; 5]) {
-    let table = Box::leak(Box::new(CardTable::new([&KNIGHT, &BEAR, &ELF, &LAND, &WASTES])));
+    let (game, knight, creatures, _) = game_with(&[]);
+    (game, knight, creatures)
+}
+
+/// `game`, with `extra` put where each says before the game begins.
+fn game_with(extra: &[(&'static CardDef, Zone)]) -> (Game, ObjectId, [ObjectId; 5], Vec<ObjectId>) {
+    let table = Box::leak(Box::new(CardTable::new([&KNIGHT, &BEAR, &ELF, &LAND, &WASTES, &GROWTH, &GOLEM])));
     let filler = table.id_of(&LAND);
     let mut game = Game::new(table, &Setup { decks: vec![vec![filler; 30], vec![filler; 30]], ..Default::default() });
     let knight = put(&mut game, &KNIGHT, Zone::hand(YOU));
@@ -62,17 +86,18 @@ fn game() -> (Game, ObjectId, [ObjectId; 5]) {
         put(&mut game, &WASTES, Zone::BATTLEFIELD),
         put(&mut game, &WASTES, Zone::BATTLEFIELD),
     ];
+    let extra: Vec<ObjectId> = extra.iter().map(|&(def, zone)| put(&mut game, def, zone)).collect();
     for _ in 0..150 {
         game.run();
         let r = game.pending().cloned().expect("a question");
         if r.player == YOU && game.state.turn.active == YOU && game.state.turn.step() == Step::PrecombatMain && matches!(r.kind, RequestKind::Priority { .. }) {
-            return (game, knight, creatures);
+            return (game, knight, creatures, extra);
         }
         let answer = match &r.kind {
             RequestKind::Priority { .. } => Answer::Pass,
             RequestKind::DeclareAttackers { .. } => Answer::Attack(Vec::new()),
             RequestKind::DeclareBlockers { .. } => Answer::Block(Vec::new()),
-            RequestKind::DiscardToHandSize { count, hand } => Answer::Cards(hand.iter().copied().filter(|&c| c != knight).take(*count as usize).collect()),
+            RequestKind::DiscardToHandSize { count, hand } => Answer::Cards(hand.iter().copied().filter(|&c| c != knight && !extra.contains(&c)).take(*count as usize).collect()),
             other => panic!("unexpected {other:?}"),
         };
         game.answer(r.id, r.player, answer).unwrap();
@@ -177,4 +202,29 @@ fn nothing_convoked_a_spell_paid_with_mana_or_a_permanent_never_cast() {
     assert!(!game.state.obj(bear).tapped);
     assert_eq!(convoked(&game, spell), []);
     assert_eq!(convoked(&game, bear), []);
+}
+
+/// CR 702.51a, 702.126a, 601.2h: a spell with convoke and improvise may have an artifact creature tapped for either, and for
+/// convoke it pays a symbol of its color: a green artifact creature pays the {G} of a {1}{G} spell, which improvise's {1} could
+/// not, while a Wastes's {C} pays the {1}. It is offered for both, and tapped for convoke it convoked the spell.
+#[test]
+fn an_artifact_creature_may_convoke_a_colored_symbol_of_a_spell_with_improvise_too() {
+    let (mut game, _, [_, _, _, wastes, other_wastes], extra) = game_with(&[(&GROWTH, Zone::hand(YOU)), (&GOLEM, Zone::BATTLEFIELD)]);
+    let [growth, golem] = extra[..] else { unreachable!() };
+    act(&mut game, |o| o.kind == ActionKind::CastSpell && o.source == Some(growth));
+    act(&mut game, |o| o.kind == ActionKind::ActivateAbility && o.source == Some(wastes));
+    if matches!(game.pending().map(|r| &r.kind), Some(RequestKind::PayCosts { mana_abilities: true, .. })) {
+        act(&mut game, |o| o.kind == ActionKind::ConfirmCasting);
+    }
+    let Some(RequestKind::PayCosts { options, .. }) = game.pending().map(|r| &r.kind) else { panic!("the Growth's cost is asked") };
+    let offered: Vec<u8> = options.iter().filter(|o| o.kind == ActionKind::TapToPay && o.source == Some(golem)).map(|o| o.index).collect();
+    assert_eq!(offered, [PAY_CONVOKE, PAY_IMPROVISE], "the Golem is offered for convoke and for improvise");
+    act(&mut game, |o| o.kind == ActionKind::TapToPay && o.index == PAY_CONVOKE && o.source == Some(golem));
+    while let Some(RequestKind::PayCosts { .. }) = game.pending().map(|r| &r.kind) {
+        act(&mut game, |o| matches!(o.kind, ActionKind::ConfirmCasting | ActionKind::AssignMana));
+    }
+    let spell = game.state.stack.last().expect("the Growth is on the stack").object;
+    assert!(matches!(game.pending().map(|r| &r.kind), Some(RequestKind::Priority { .. })), "the Golem and the {{C}} paid for it");
+    assert_eq!(convoked(&game, spell), [golem]);
+    assert!(game.state.obj(wastes).tapped && !game.state.obj(other_wastes).tapped, "one Wastes made the mana for it");
 }
