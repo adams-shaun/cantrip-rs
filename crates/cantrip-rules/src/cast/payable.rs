@@ -986,7 +986,7 @@ pub(super) fn deltas_by_x(cx: &Cx, sources: &[ObjectId], player: PlayerId, card:
 /// More than the cast may come to - it may leave the kicker unpaid - never less, so no cast mana for such costs could pay
 /// for goes unoffered; the payment judges the total the cast locks in (`cast`).
 pub(crate) fn spell_x_cost(def: &CardDef, cost: &ManaCost, routed: bool) -> bool {
-    cost.x > 0 || routed || def.additional_cost.is_some_and(|c| c.waterbend.x > 0) || def.kicker.is_some_and(|k| k.cost.x > 0)
+    cost.x > 0 || routed || def.additional_cost.is_some_and(|c| c.bends().x > 0) || def.kicker.is_some_and(|k| k.cost.x > 0)
 }
 
 /// What a static ability lets `player` spend as though it were mana of another kind to cast `card` as `def` (CR 609.4b:
@@ -1175,7 +1175,7 @@ pub(crate) fn bendable(cx: &Cx, payer: PlayerId, generic: u32) -> u32 {
 /// `routed` is the waterbend cost the permission it is cast by names beside the card's own (`Available::tap_cap`,
 /// `Route::terms`): its alternative cost (Hama).
 fn waterbend_tap(def: &CardDef, routed: u32, x: u32) -> Option<TapFor> {
-    let w = def.additional_cost.map(|c| c.waterbend).filter(|w| w.generic > 0 || w.x > 0)?;
+    let w = def.additional_cost.map(|c| c.bends()).filter(|w| w.generic > 0 || w.x > 0)?;
     Some(TapFor::bending(w.generic + u32::from(w.x) * u32::from(least_x(def.x_cant_be_zero)).max(x) + routed))
 }
 

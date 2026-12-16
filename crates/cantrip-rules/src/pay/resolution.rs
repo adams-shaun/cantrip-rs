@@ -47,7 +47,7 @@ fn chosen_x(cost: &Cost) -> Option<u32> {
 /// resolution of a spell or ability (such as Condescend)"), whatever X is paid at, chosen or defined - the {X} stays on the
 /// cost (`PayX`, `ManaCost::defined_x`).
 fn resolving(cost: &Cost) -> Paying {
-    Paying::Other { x_cost: cost.mana.x > 0 || cost.waterbend.x > 0 }
+    Paying::Other { x_cost: cost.mana.x > 0 || cost.bends().x > 0 }
 }
 
 /// `may_pay` whose "exile it" (`Cost::exile_self`) exiles `with` together with `source`: every object a merged permanent
@@ -166,15 +166,17 @@ fn pay_during_resolution_inner(
     purpose: Paying,
 ) -> R<Option<u32>> {
     // What a spell's caster announces as it is cast (CR 601.2b) is no part of a cost paid as something resolves.
-    debug_assert!(!cost.parts.lessens() && cost.waterbend.x == 0);
+    debug_assert!(!cost.parts.lessens() && cost.bends().x == 0);
     // Where the text bounds X to 0, the payer chooses no X, and the question shows none: only whether to pay the cost at it.
     // An X the text defines (CR 107.3c) is in the cost's generic mana already, and `x` is none.
     let x_chosen = x.is_some() && (times.is_some() || x_most != Some(0));
     // CR 701.67a-b: a waterbend cost is mana paid with the rest, which the payer may tap untapped artifacts and creatures for
-    // ({1} each, only for its generic mana, `Helpers::waterbend`): its mana joins the total, and it stays named for the payment.
+    // ({1} each, only for its generic mana, `Helpers::for_mana`): its mana joins the total, and its part is set apart for the
+    // payment (`bend`), no step of its own.
+    let bend = cost.bends();
     let folded;
-    let cost = if cost.waterbend.generic > 0 {
-        folded = Cost { mana: cost.total_mana(), ..*cost };
+    let cost = if cost.parts.iter().any(|p| p.rule.for_mana.is_some()) {
+        folded = Cost { mana: cost.total_mana(), ..cost.without_bends() };
         &folded
     } else {
         cost
@@ -240,7 +242,7 @@ fn pay_during_resolution_inner(
         let viewed = how.viewed();
         let pool = spendable(cx, payer, &how);
         // Waterbend's taps pay only its generic component; the remainder still observes snow provenance.
-        let bent = bendable(cx, payer, cost.waterbend.generic);
+        let bent = bendable(cx, payer, bend.generic);
         let judged = ManaCost { generic: total.generic - bent.min(total.generic), ..total };
         let life_room = payable_life(cx, payer) - life_paid(life);
         let flow = judged.snow > 0 || how.spends_as_though();
@@ -370,7 +372,7 @@ fn pay_during_resolution_inner(
             }
             ActionKind::PayCost => {
                 let (mark, log_mark, asked, since) = (cx.s().mark(), cx.g.log.len(), cx.cursor, crate::takeback::action_begins(cx.g));
-                match pay_announced(cx, payer, source, with, cost, total, life, x.unwrap_or(0), purpose) {
+                match pay_announced(cx, payer, source, with, cost, bend, total, life, x.unwrap_or(0), purpose) {
                     // Without an X, what was paid is how many objects its parts took (`may_pay_counted`).
                     Ok(taken) => {
                         crate::takeback::finished(cx.g, since);
@@ -395,7 +397,7 @@ fn pay_during_resolution_inner(
 /// Pays a resolution's cost with `total` its mana and `life` its life: its Phyrexian symbols are announced first, each
 /// paid with its color or 2 life, immediately before the cost is paid (CR 118.13b, 107.4f), and the life they take is paid
 /// with the rest. A choice of more life than the payer can pay gives the payment up, to be asked again.
-fn pay_announced(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[ObjectId], cost: &Cost, mut total: ManaCost, mut life: u32, x: u32, purpose: Paying) -> R<u32> {
+fn pay_announced(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[ObjectId], cost: &Cost, bend: ManaCost, mut total: ManaCost, mut life: u32, x: u32, purpose: Paying) -> R<u32> {
     if total.has_phyrexian() {
         life += announce_life_for(cx, payer, source, &mut total, AnyMana::No, None, Some(purpose), false)?;
         if !rest_payable(cx, payer, 0, life, None) {
@@ -406,7 +408,7 @@ fn pay_announced(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[ObjectI
     // time you pay mana, that's a cost"), chosen as the cost is paid - the mana abilities have had their window while the
     // payer was asked (CR 605.3a) - and paid with the mana.
     let symbol_life = announce_symbol_life(cx, payer, source, &mut total, purpose, None, life, false)?;
-    pay_resolution_cost(cx, payer, source, with, cost, total, life, x, purpose, symbol_life)
+    pay_resolution_cost(cx, payer, source, with, cost, bend, total, life, x, purpose, symbol_life)
 }
 
 /// Chooses what the parts of a resolution's cost other than mana and life take, then pays the whole (CR 118.3, 601.2h):
@@ -416,10 +418,10 @@ fn pay_announced(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[ObjectI
 /// `symbol_life`: the symbols of `total`'s mana announced to be paid with life rather than mana, already taken out of it
 /// (`announce_symbol_life`), their life paid with the mana.
 #[allow(clippy::too_many_arguments)]
-pub(super) fn pay_resolution_cost(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[ObjectId], cost: &Cost, total: ManaCost, life: u32, x: u32, purpose: Paying, symbol_life: SymbolLifePaid) -> R<u32> {
+pub(super) fn pay_resolution_cost(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[ObjectId], cost: &Cost, bend: ManaCost, total: ManaCost, life: u32, x: u32, purpose: Paying, symbol_life: SymbolLifePaid) -> R<u32> {
     // The payer has already had the 605.3a mana-ability window in UnlessPays. All remaining operations, including
     // individual mana units, may be paid in any order; a failed payment is reversed by the enclosing payment journal.
-    let helpers = Helpers { for_mana: pay::for_mana::of(PayWith::NONE, cost.waterbend.generic), waterbends: u32::from(cost.waterbend.generic > 0 || cost.waterbend.x > 0), abilities_closed: true, purpose, exiled_with_source: with, life: symbol_life.life, symbol_life, ..Helpers::NONE };
+    let helpers = Helpers { for_mana: pay::for_mana::of(PayWith::NONE, bend.generic), waterbends: u32::from(bend.generic > 0 || bend.x > 0), abilities_closed: true, purpose, exiled_with_source: with, life: symbol_life.life, symbol_life, ..Helpers::NONE };
     // Its parts pay their own life, X's at the X paid: what is beside them is the Phyrexian symbols'.
     let own_life = cost.life_at(x);
     let extra_life = life - own_life.min(life);

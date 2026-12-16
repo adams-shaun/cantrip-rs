@@ -311,6 +311,9 @@ fn append_fixed_payments<'a>(out: &mut Vec<SpellPayment<'a>>, origin: CostOrigin
             Steps::of(part, measured[place]) == steps && (steps != Steps::Discards || discard_order(part) == pass)
         }));
         for (place, part) in listed {
+            // What pays for mana (a waterbend cost's part) is paid with the mana (`Helpers::for_mana`), set apart before the cost
+            // gets here (`Cost::bends`): never a step.
+            debug_assert!(part.rule.for_mana.is_none(), "a part that pays for mana is paid with the mana");
             // Craft exiles its source with its materials, as one step (`PayPart::crafts`, `cantrip_mechanics::craft`).
             if crafting && part.rule.does.is(pay::What::Source, pay::Act::Remove, pay::Zones::EXILE) {
                 continue;

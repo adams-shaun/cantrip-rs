@@ -931,12 +931,6 @@ impl TargetSpec {
 #[derive(Clone, Copy)]
 pub struct Cost {
     pub mana: ManaCost,
-    /// A waterbend cost beside `mana` (CR 701.67a-b): "waterbend {5}" pays {5} as the rest of the cost's mana is paid, an untapped
-    /// artifact or creature tapped for each generic mana of it, which no other mana of the cost may be paid with. Its {X} is
-    /// announced with the spell's (CR 107.3a). Part of the total cost the spell or ability asks (`Cost::total_mana`).
-    /// Spirit Water Revival's kicker is
-    /// `Kicker::waterbend`; this is a cost that must be paid: Benevolent River Spirit, Waterbending Lesson, ward--waterbend.
-    pub waterbend: ManaCost,
     /// Its parts that are rules of their own (`cantrip_api::pay`): each kind of cost is to become one
     /// (docs/payment-design.md).
     pub parts: crate::pay::PayParts,
@@ -1180,13 +1174,10 @@ impl Cost {
     pub fn is_at_most_tap(&self) -> bool {
         let Cost {
             mana,
-            waterbend,
             parts,
             choose,
         } = *self;
         mana.is_zero() && mana.x == 0
-            && waterbend.is_zero()
-            && waterbend.x == 0
             && parts.is_at_most_source_tap()
             && choose.is_none()
     }
@@ -1194,17 +1185,25 @@ impl Cost {
     /// This cost paid `n` times over (escalate, CR 702.120a, once for each mode beyond the first; squad's, CR 702.157a): its
     /// mana (every symbol, `ManaCost::times`), life, discards, permanents and graveyard exiles each multiplied. The parts that
     /// can only be paid once are left as they are. Every count is 32-bit, multiplied plainly, as many times as play pays it.
-    /// `None` only where the mana paid over would pass a count `ManaCost` keeps in a byte (`ManaCost::times`, KI-181):
-    /// never a smaller cost than `n` payments.
+    /// `None` only where the mana paid over would pass a count `ManaCost` keeps in a byte (`ManaCost::times`, KI-181), or its
+    /// parts paid over would be more than a cost holds (`PayParts::MOST`): never a smaller cost than `n` payments.
     pub fn times(self, n: u32) -> Option<Cost> {
         // Paid over, each exile from a single graveyard would choose its own graveyard: not one exile of more cards.
         debug_assert!(n <= 1 || !self.parts.iter().any(|p| std::ptr::eq(p.rule, &crate::pay::chosen::EXILE_FROM_A_GRAVEYARD)), "an exile from a single graveyard can't be paid over");
         let mut c = self;
         c.mana = self.mana.times(n)?;
-        c.waterbend = self.waterbend.times(n)?;
-        // A part given its object is paid once; one of objects chosen takes `n` times as many, and so does one of life or energy
-        // (`PayParts::times`).
+        // A part given its object is paid once; one of objects chosen takes `n` times as many, and so does one of life or energy,
+        // and a waterbend cost's generic mana (`PayParts::times`).
         c.parts = self.parts.times(n);
+        // A waterbend {X} paid over is as many {X}s (CR 107.3a): such parts never add up (`PayPart::plain`), so each is joined
+        // again for each time past the first, until they would be more than a cost holds.
+        let bent_x = |p: &crate::pay::PayPart| p.x && p.rule.for_mana.is_some_and(|f| f.own);
+        if self.parts.iter().any(|p| bent_x(&p)) {
+            let bent_x = self.parts.iter().filter(bent_x).fold(crate::pay::PayParts::NONE, |xs, p| xs.and(crate::pay::PayParts::of(p)));
+            for _ in 1..n {
+                c.parts = c.parts.try_and(bent_x)?;
+            }
+        }
         Some(c)
     }
 
@@ -1231,7 +1230,6 @@ impl Cost {
         let mut c = self;
         // The mana added symbol by symbol, every kind (`ManaCost::plus`, CR 601.2f).
         c.mana = self.mana.plus(&other.mana);
-        c.waterbend = self.waterbend.plus(&other.waterbend);
         c.parts = match self.parts.try_and(other.parts) {
             Some(parts) => parts,
             None => return None,
@@ -1248,15 +1246,39 @@ impl Cost {
     pub const NONE: Cost =
         Cost {
             mana: ManaCost::ZERO,
-            waterbend: ManaCost::ZERO,
             parts: crate::pay::PayParts::NONE,
             choose: None,
         };
 
     /// "Waterbend {N}" (CR 701.67a-b): `generic` generic mana, each of which an untapped artifact or creature tapped may pay, and
-    /// `x` of them times X where it is "waterbend {X}" (an additional cost's X is announced with the spell, CR 107.3a).
+    /// `x` of them times X where it is "waterbend {X}" (an additional cost's X is announced with the spell, CR 107.3a): the part
+    /// `pay::for_mana::WATERBEND`, its number its own generic mana, one with X as its number for each {X}. Its mana is part of
+    /// the total cost (`Cost::total_mana`), paid with the rest of the cost's mana, which no tapping for it pays (CR 701.67b).
+    /// Spirit Water Revival's kicker is `Kicker::waterbend`, an activated ability's `ActivatedDef::waterbend`; this is a cost that
+    /// must be paid: Benevolent River Spirit, Waterbending Lesson, ward--waterbend.
     pub const fn waterbend(generic: u32, x: u8) -> Cost {
-        Cost { waterbend: ManaCost { generic, x, ..ManaCost::ZERO }, ..Cost::NONE }
+        use crate::pay::{for_mana::WATERBEND, PayParts};
+        let mut parts = if generic > 0 || x == 0 { PayParts::one(&WATERBEND, generic) } else { PayParts::NONE };
+        let mut i = 0;
+        while i < x {
+            parts = parts.and(PayParts::one_x(&WATERBEND));
+            i += 1;
+        }
+        Cost { parts, ..Cost::NONE }
+    }
+
+    /// The mana of its waterbend costs (CR 701.67a-b, `Cost::waterbend`): the generic mana they pay for, an {X} for each of
+    /// them that is "waterbend {X}" - mana the total asks besides `mana` (`total_mana`), which the artifacts and creatures tapped
+    /// for them pay and no other mana of the total (CR 701.67b). {0} for a cost with none.
+    pub const fn bends(&self) -> ManaCost {
+        let (generic, x) = self.parts.own_mana();
+        ManaCost { generic, x, ..ManaCost::ZERO }
+    }
+
+    /// The cost without its parts that are paid with the mana (`PayRule::for_mana`: a waterbend cost's, whose mana `bends` gives):
+    /// what is paid as steps of its own.
+    pub fn without_bends(self) -> Cost {
+        Cost { parts: self.parts.without_for_mana(), ..self }
     }
 
     /// The generic mana each object its part takes takes off the total (`PayPart::less_each`): "This spell costs {1} less to cast
@@ -1271,10 +1293,10 @@ impl Cost {
         Cost { parts: self.parts.less_for_each(n), ..self }
     }
 
-    /// The mana the whole cost asks for: `mana` and the waterbend cost's generic mana, which are paid together (CR 701.67b).
-    /// {X} is the number of X symbols, announced as the spell's own are.
+    /// The mana the whole cost asks for: `mana` and the waterbend costs' generic mana (`bends`), which are paid together (CR
+    /// 701.67b). {X} is the number of X symbols, announced as the spell's own are.
     pub const fn total_mana(&self) -> ManaCost {
-        self.mana.plus(&self.waterbend)
+        self.mana.plus(&self.bends())
     }
 
     /// The part `rule` of permanents chosen, `count` of them that pass `filter` (`pay::chosen`).

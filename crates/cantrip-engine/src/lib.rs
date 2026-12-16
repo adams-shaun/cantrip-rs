@@ -611,22 +611,24 @@ mod tests {
         }
     }
 
-    /// A waterbend cost (CR 701.67a-b) is paid by a spell's required additional cost and by a cost paid as a spell or ability
-    /// resolves (`Game::may_pay`): the one place a cost's `waterbend` is read when a spell is cast is `additional_cost`, so
-    /// one anywhere else - an alternative cost, an optional or a chosen additional cost, an activated ability's - would be
-    /// paid for nothing. An activated ability's waterbend is its own (`ActivatedDef::waterbend`), a kicker's `Kicker::waterbend`.
+    /// A waterbend cost (CR 701.67a-b, `Cost::waterbend`) is paid by a spell's required additional cost and by a cost paid as a
+    /// spell or ability resolves (`Game::may_pay`): the one place a cost's waterbend part is set apart to be paid with the mana
+    /// when a spell is cast (`Cost::bends`) is `additional_cost`, so one anywhere else - an alternative cost, an optional or a
+    /// chosen additional cost, an activated ability's - would not be paid as one. An activated ability's waterbend is its own
+    /// (`ActivatedDef::waterbend`), a kicker's `Kicker::waterbend`.
     #[test]
     fn a_waterbend_cost_is_only_a_required_additional_cost() {
+        let bends_nothing = |cost: &Cost| cost.parts.iter().all(|p| p.rule.for_mana.is_none());
         for def in &cards().cards {
             for way in def.ways {
-                assert!(way.cost.waterbend == ManaCost::ZERO, "{}: an alternative cost's waterbend would be paid for nothing", def.name);
+                assert!(bends_nothing(&way.cost), "{}: an alternative cost's waterbend would not be paid as one", def.name);
             }
             for cost in def.optional_cost.map(|o| o.cost).into_iter().chain(def.additional_choice.iter().map(|c| c.cost)) {
-                assert!(cost.waterbend == ManaCost::ZERO, "{}: an optional or chosen cost's waterbend would be paid for nothing", def.name);
+                assert!(bends_nothing(&cost), "{}: an optional or chosen cost's waterbend would not be paid as one", def.name);
             }
             for ability in def.abilities.iter().chain(def.delayed.iter()) {
                 if let AbilityDef::Activated(a) = ability {
-                    assert!(a.cost.waterbend == ManaCost::ZERO, "{}: an activated ability's waterbend is `ActivatedDef::waterbend`", def.name);
+                    assert!(bends_nothing(&a.cost), "{}: an activated ability's waterbend is `ActivatedDef::waterbend`", def.name);
                 }
             }
         }
@@ -665,14 +667,17 @@ mod tests {
     /// "Pay X life" (`pay_x_life`, `pay::drawn::LIFE` with X as its number) is another: a spell's additional cost (Toxic
     /// Deluge) or an ability's (Krumar Initiate), whose X is announced with the spell's or the ability's, up to the life there
     /// is (CR 107.3a, 119.4, 601.2b), and paid at it. "Blight X" (`blight::cost_x`, `pay::chosen::BLIGHT` with X as its number)
-    /// is a spell's additional cost (Soul Immolation), its X announced with the spell's (CR 601.2b) and paid at it.
+    /// is a spell's additional cost (Soul Immolation), its X announced with the spell's (CR 601.2b) and paid at it. "Waterbend
+    /// {X}" (`Cost::waterbend`, `pay::for_mana::WATERBEND` with X as its number) is one too (Crashing Wave): its {X} is mana of
+    /// the cost itself (`ForMana::own`), the spell's X, announced with it and paid with the mana (CR 701.67a-b).
     #[test]
     fn a_part_of_x_is_announced_or_only_a_resolution_payment() {
         let x_life = |p: cantrip_api::pay::PayPart| p.rule.does.draws == Some(cantrip_api::pay::Draws::Life);
         let x_blight = |p: cantrip_api::pay::PayPart| std::ptr::eq(p.rule, &cantrip_api::pay::chosen::BLIGHT);
+        let x_bent = |p: cantrip_api::pay::PayPart| p.rule.for_mana.is_some_and(|f| f.own);
         for def in &cards().cards {
             for cost in def.additional_cost.iter().chain(def.optional_cost.iter().map(|o| &o.cost)) {
-                assert!(cost.parts.iter().all(|p| !p.x || p.measures_x() || x_life(p) || x_blight(p)), "{}: a spell's cost has a part of X that is no measured cost, X life or blight X", def.name);
+                assert!(cost.parts.iter().all(|p| !p.x || p.measures_x() || x_life(p) || x_blight(p) || x_bent(p)), "{}: a spell's cost has a part of X that is no measured cost, X life, blight X or waterbend X", def.name);
             }
             for ability in def.abilities.iter().chain(def.delayed.iter()) {
                 if let AbilityDef::Activated(a) = ability {

@@ -1801,11 +1801,14 @@ mod tests {
         let seven = (0..6).fold(cost("{W/U}"), |c, _| c.and(cost("{W/U}")));
         assert_eq!(seven.mana.hybrid.count((Mana::W, Mana::U)), 7, "past the six a cost once held");
         let bent = Cost::waterbend(2, 1).and(Cost::waterbend(3, 0));
-        assert_eq!((bent.waterbend.generic, bent.waterbend.x), (5, 1));
+        assert_eq!((bent.bends().generic, bent.bends().x), (5, 1));
+        assert_eq!(bent.parts.iter().count(), 2, "the generic mana of two waterbend costs is one part, an {{X}} one of its own");
         assert_eq!(cost("{W/U}").and(Cost::waterbend(2, 1)).total_mana(), mana("{X}{2}{W/U}"));
+        assert!(Cost::waterbend(2, 1).without_bends().parts.is_empty(), "a waterbend cost is paid with the mana, no step of its own");
         // Paid over (escalate, squad): each symbol that many times.
         assert_eq!(cost("{W/U}{B/P}{2/G}").times(3).map(|c| c.mana), Some(mana("{W/U}{W/U}{W/U}{B/P}{B/P}{B/P}{2/G}{2/G}{2/G}")));
-        assert_eq!(Cost::waterbend(2, 1).times(2).map(|c| (c.waterbend.generic, c.waterbend.x)), Some((4, 2)));
+        assert_eq!(Cost::waterbend(2, 1).times(2).map(|c| (c.bends().generic, c.bends().x)), Some((4, 2)));
+        assert_eq!(Cost::waterbend(2, 1).times(0).map(|c| c.bends()), Some(ManaCost::ZERO));
     }
 
     #[test]

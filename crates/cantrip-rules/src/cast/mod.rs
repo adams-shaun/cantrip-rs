@@ -342,15 +342,18 @@ pub(crate) fn cast(
     // What the permission adds (CR 118.8): a permanent's permission's, retrace's discard (CR 702.81a).
     // Preserve the independently announced costs before their totals are combined.
     let mut extra_parts: Vec<(CostOrigin, Cost)> = Vec::new();
-    if let Some(printed) = def.additional_cost { extra_parts.push((CostOrigin::PrintedAdditional, printed)); }
-    extra_parts.push((CostOrigin::PermissionAdditional, by.additional));
+    // A waterbend cost among them (CR 701.67a-b) is paid with the mana (`PayRule::for_mana`), no step of its own: its mana is
+    // set apart (`Cost::bends`).
+    if let Some(printed) = def.additional_cost { extra_parts.push((CostOrigin::PrintedAdditional, printed.without_bends())); }
+    extra_parts.push((CostOrigin::PermissionAdditional, by.additional.without_bends()));
     // Their totals (`cast_way_costs`), as the menu row reckons them.
-    let mut extra = owed;
-    extra.waterbend.generic += bent_generic;
+    let mut bend = owed.bends();
+    let mut extra = owed.without_bends();
+    bend.generic += bent_generic;
     cost.mana = cost.mana.plus(&extra.mana);
     // CR 701.67a-b: a waterbend cost is mana paid with the rest, its taps helping with its generic mana (below); its {X} is
     // announced with the spell's own (CR 107.3a).
-    cost.mana.generic += extra.waterbend.generic;
+    cost.mana.generic += bend.generic;
 
     // CR 601.2b: a modal spell's modes are chosen first (CR 700.2), each adding its cost (spree, escalate) - unless how
     // many it chooses is defined by whether its optional additional cost is paid or it is kicked, which is announced in
@@ -468,7 +471,7 @@ pub(crate) fn cast(
         (Some(instead), _) => instead.x,
         (None, Some(x)) => x,
         (None, None) => way_x,
-    } + extra.waterbend.x;
+    } + bend.x;
     // A part of an additional cost whose X measures what it takes ("sacrifice X creatures", Immoral Bargain; casualty X's "a
     // creature with power X or greater") announces X with the spell though its mana cost has none (CR 107.3a, 601.2b), up to
     // what could pay it (`spell_measured_most`). Read from each cost as it stands: the totals leave out the parts that take
@@ -794,10 +797,10 @@ pub(crate) fn cast(
     // Rosheen Meanderer's ruling: "A spell's total cost includes either its mana cost ... or its alternative cost ..., as
     // well as any additional costs (such as kicker)"). The {X} of the mana cost or the alternative cost cast for, and of an
     // additional cost, a splice or a cost its targets define, is still in the total's (`ManaCost::plus`, `plus_x` keep it) at
-    // any X, 0 included; a waterbend's {X} is set apart from it (`extra.waterbend`), a kicker {X} is in it only kicked, and
+    // any X, 0 included; a waterbend's {X} is set apart from it (`bend`), a kicker {X} is in it only kicked, and
     // an {X} a permission defines is its generic mana (`ManaCost::x_defined`). What reduces the total takes no symbol off.
     let x_cost = cost.mana.x > 0
-        || extra.waterbend.x > 0
+        || bend.x > 0
         || (instead_x && !by.life_for_mana_value)
         || def.kicker.is_some_and(|k| k.cost.x > 0 && item.kicked > 0);
     // CR 118.8, 601.2f: an additional cost a static ability applies to the spell ("spells cost an additional 'Sacrifice a
@@ -855,8 +858,8 @@ pub(crate) fn cast(
     cost.mana = at_least(cost.mana, least);
     // CR 701.67b: the tapping pays only the generic mana of the waterbend cost, whatever else the total has.
     let waterbend = def.kicker.filter(|k| k.waterbend).map_or(0, |k| k.cost.generic * item.kicked)
-        + extra.waterbend.generic
-        + extra.waterbend.x as u32 * u32::from(item.x);
+        + bend.generic
+        + u32::from(bend.x) * u32::from(item.x);
     let life_owed = cost.life() + extra.life() + life + u32::from(x_life);
     // CR 601.2f-h: what besides mana may pay for it, its own convoke, delve and improvise and what a permanent gives the spell.
     let with = pay_with(cx, &pay_with_grantors(cx), player, spell, def, None);
@@ -874,7 +877,7 @@ pub(crate) fn cast(
     }
     // Each waterbend cost paid is one waterbend (CR 701.67c): the additional costs', a waterbend kicker's each time, and the alternative
     // cost a permission names as a waterbend (Hama, the Bloodbender's) apart from them, its {0} included (CR 118.5).
-    let waterbends = u32::from(extra.waterbend.generic > bent_generic || extra.waterbend.x > 0) + u32::from(bent) + if def.kicker.is_some_and(|k| k.waterbend) { item.kicked } else { 0 };
+    let waterbends = u32::from(bend.generic > bent_generic || bend.x > 0) + u32::from(bent) + if def.kicker.is_some_and(|k| k.waterbend) { item.kicked } else { 0 };
     // What the caster's rules for paying mana costs let be spent on the mana cost's share, asked of the spell as it is paid
     // for (CR 609.4b, 601.2h).
     let mana_cost_any = if any_type_part(&mana_cost_share) {

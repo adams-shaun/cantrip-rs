@@ -403,6 +403,11 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
 /// may take (CR 601.2h: the parts are paid in the order the payer chooses).
 fn parts_payable(cx: &Cx, asker: &Asker, parts: &PayParts, paid: Option<CostFor>, fed: &dyn Fn() -> ManaFeed, discarded: &dyn Fn() -> usize) -> bool {
     parts.iter().enumerate().all(|(i, part)| {
+        // What pays for mana (a waterbend cost's part, `PayRule::for_mana`) is paid with the mana, and asks nothing of its own:
+        // what it may take is any number of objects, none included (CR 701.67b).
+        if part.rule.for_mana.is_some() {
+            return true;
+        }
         // One whose X measures what it takes ("Sacrifice a creature with mana value X") is announced with the activation (CR 107.3a,
         // 601.2b by way of 602.2b): payable where some X is (`PayRule::most`), a count's X = 0 always; one of a hand where a mana
         // ability could put a card there.

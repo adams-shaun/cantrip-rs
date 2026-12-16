@@ -337,8 +337,10 @@ pub struct ForMana {
     /// An object taken pays a symbol of one of its colors, or else {1} (convoke, CR 702.51a): the core matches them to the
     /// symbols together, as many paying a colored one as can. Otherwise each pays {1} of the generic mana, and nothing colored.
     pub colors: bool,
-    /// It pays no more than its number of the total's generic mana: a waterbend cost its own {N} (CR 701.67b), never a tax on it.
-    /// Otherwise as much of what it may pay as there is.
+    /// Its number is generic mana of the cost itself, which the total asks besides the cost's mana (`Cost::total_mana`, X put in
+    /// where its number is X), and it pays no more than that of the total's generic mana: a waterbend cost's own {N} (CR
+    /// 701.67b), never a tax on it. Otherwise it is no mana of the cost, its number 0, and pays as much of what it may pay as
+    /// there is.
     pub own: bool,
     /// The `PAY_*` index of the option an object is offered for it by (`ActionKind::TapToPay` for a part that taps,
     /// `ExileToPay` for one that moves), which the host and the bots read.
@@ -674,6 +676,7 @@ impl PayParts {
                 let o = &other.rule.does;
                 if other.plain() && o.what as u8 == does.what as u8 && o.act as u8 == does.act as u8 && o.from.0 == does.from.0
                     && o.to.0 == does.to.0 && o.last == does.last && Draws::same(o.draws, does.draws)
+                    && other.rule.for_mana.is_some() == part.rule.for_mana.is_some()
                 {
                     return Some(i);
                 }
@@ -893,10 +896,11 @@ impl PayParts {
         self
     }
 
-    /// The parts, each that counts the objects chosen it takes (`Does::counts`: "Sacrifice a creature") or draws on life or energy
-    /// (`Does::draws`: "Pay 2 life") taking `n` times as many, none where `n` is 0; the others are paid once (`Cost::times`).
+    /// The parts, each that counts the objects chosen it takes (`Does::counts`: "Sacrifice a creature"), draws on life or energy
+    /// (`Does::draws`: "Pay 2 life") or is generic mana of the cost (`ForMana::own`: "waterbend {2}") taking `n` times as many,
+    /// none where `n` is 0; the others are paid once (`Cost::times`, which joins again a part whose number is X).
     pub fn times(self, n: u32) -> PayParts {
-        let over = |p: &PayPart| p.rule.does.counts || p.rule.does.draws.is_some();
+        let over = |p: &PayPart| p.rule.does.counts || p.rule.does.draws.is_some() || p.rule.for_mana.is_some_and(|f| f.own);
         if n == 0 {
             return self.retain(|p| !over(p));
         }
@@ -1015,6 +1019,26 @@ impl PayParts {
             i += 1;
         }
         false
+    }
+
+    /// The generic mana of those of them whose number is generic mana of the cost (`ForMana::own`: a waterbend cost's), X apart,
+    /// and how many of them have X as their number: what the total asks for them besides the cost's mana (`Cost::bends`).
+    pub const fn own_mana(&self) -> (u32, u8) {
+        let (mut generic, mut x) = (0, 0u8);
+        let mut i = 0;
+        while i < PayParts::MOST {
+            let Some(part) = &self.parts[i] else { break };
+            if let Some(f) = part.rule.for_mana && f.own {
+                if part.x { x += 1 } else { generic += part.n }
+            }
+            i += 1;
+        }
+        (generic, x)
+    }
+
+    /// The parts without those paid with the mana (`PayRule::for_mana`): those paid as steps of their own.
+    pub fn without_for_mana(&self) -> PayParts {
+        self.retain(|p| p.rule.for_mana.is_none())
     }
 
     /// The parts without those that take permanents chosen from the battlefield (`chosen_permanents`).

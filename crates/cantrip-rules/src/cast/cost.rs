@@ -206,7 +206,8 @@ pub(super) fn cast_parts_by(
         life: cost.life() + u32::from(life) + extra.life(),
         base,
         way: cost,
-        owed: [def.additional_cost.unwrap_or(Cost::NONE), by.additional],
+        // A waterbend cost among them is paid with the mana, which `base` has (`Cost::bends`), and no step of its own.
+        owed: [def.additional_cost.unwrap_or(Cost::NONE).without_bends(), by.additional.without_bends()],
     })
 }
 
@@ -1186,7 +1187,7 @@ pub(super) fn least_cost_parts(
     // The X announced, where it is more than the least (CR 107.3a, 601.2b).
     let more_x = u32::from(earlier.x.saturating_sub(least_x(def.x_cant_be_zero)));
     cost = cost.plus_x(more_x * u32::from(base.x), cost.x_mana);
-    cost.add_generic(more_x * u32::from(def.additional_cost.map_or(0, |c| c.waterbend.x)));
+    cost.add_generic(more_x * u32::from(def.additional_cost.map_or(0, |c| c.bends().x)));
     // The kicker, the optional additional cost and the cards spliced onto it, where they are announced (CR 601.2b, 601.2f).
     if let Some(k) = def.kicker.filter(|_| earlier.kicks > 0) {
         let Some(kicked) = kicker_total(cost, k, earlier.kicks) else { return false };
@@ -1199,7 +1200,8 @@ pub(super) fn least_cost_parts(
     if let Some(extra) = def.additional_cost {
         cost = cost.plus(&extra.mana);
         // A waterbend cost (CR 701.67a-b) is mana too, its X at the least X announced (CR 107.3a).
-        cost.add_generic(extra.waterbend.generic + u32::from(extra.waterbend.x) * least_x(def.x_cant_be_zero));
+        let bend = extra.bends();
+        cost.add_generic(bend.generic + u32::from(bend.x) * least_x(def.x_cant_be_zero));
     }
     // CR 601.2b: an additional cost that is one of several ("behold a Jace or pay {1}") costs at least the mana of the
     // cheapest of them that can be paid otherwise.

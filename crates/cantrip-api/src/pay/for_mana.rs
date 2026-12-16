@@ -1,7 +1,8 @@
 //! The parts whose objects pay for mana (`PayRule::for_mana`, CR 601.2h): convoke's creatures (CR 702.51a), improvise's artifacts
 //! (CR 702.126a), delve's cards (CR 702.66a) and a waterbend cost's artifacts and creatures (CR 701.67b). The core gives a spell
 //! the first three from its keywords and those a permanent gives it (`CardDef::pay_with`, `grants_pay_with`), and a spell, an
-//! ability or a cost paid as something resolves a waterbend cost's from the cost (`Cost::waterbend`, `ActivatedDef::waterbend`),
+//! ability or a cost paid as something resolves a waterbend cost's from the cost (`Cost::waterbend`, a part whose number is its own
+//! generic mana, `Cost::bends`; `ActivatedDef::waterbend`),
 //! so they are the api's rather than a mechanics module's. Several instances of one keyword are redundant (CR 702.51d, 702.66c,
 //! 702.126c): a spell has each once. None is a mana ability: what each takes is chosen as the mana is paid, after the mana
 //! abilities' window (CR 601.2g-h). Tapping an untapped creature for them is no {T} cost (CR 107.5, 302.6): one that came under
@@ -72,7 +73,8 @@ pub static DELVE: PayRule = PayRule {
 /// in, which the taps pay no more than, whatever else the total has (CR 701.67b). That it was paid is a waterbend (CR 701.67c),
 /// which the core records for each waterbend cost paid.
 pub static WATERBEND: PayRule = PayRule {
-    does: TAPS,
+    // Two waterbend costs of one cost are one, their generic mana added (`Cost::and`), as mana is.
+    does: TAPS.adding(),
     takes: |q, p| untapped(q, p, artifact_or_creature),
     words: |_, p| format!("Waterbend {{{}}}", p.n),
     for_mana: Some(ForMana { may_take: artifact_or_creature, colors: false, own: true, offered: PAY_WATERBEND }),
