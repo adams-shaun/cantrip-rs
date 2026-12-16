@@ -748,7 +748,7 @@ fn by(option: &ActionOption) -> Option<ObjectId> {
 }
 
 /// Whether `option` looks payable to the naive guess (`looks_payable`): every play the rules let be begun is offered whatever
-/// it costs (docs/payment-design.md), and the guess reads each part of its cost on the board as it stands.
+/// it costs (docs/engine-design.md, "Payments as parts"), and the guess reads each part of its cost on the board as it stands.
 fn looks(game: &RulesGame, option: &ActionOption) -> bool {
     cantrip_rules::looks_payable(&cantrip_rules::Advice::new(game), ME, option)
 }

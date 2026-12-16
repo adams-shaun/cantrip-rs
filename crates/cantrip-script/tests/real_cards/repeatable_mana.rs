@@ -1,7 +1,7 @@
 //! What looks payable counts a mana ability without {T} as many times as its cost can be paid (CR 602.2, 605): Ashnod's Altar
 //! with four creatures makes {C}{C} four times, and Myr Battlesphere ({7}) looks payable; with three it does not. A creature
 //! two altars could sacrifice is sacrificed to one of them only. Every play is offered whatever it costs
-//! (docs/payment-design.md); this is the naive guess a client lights it by (`looks_payable`).
+//! (docs/engine-design.md, "Payments as parts"); this is the naive guess a client lights it by (`looks_payable`).
 
 use std::sync::OnceLock;
 

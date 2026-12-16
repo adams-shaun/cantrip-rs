@@ -502,7 +502,7 @@ spell is still on the stack (`Bot1.Hand.Zuran Orb.Cast` then `! Bot1.Battlefield
 between, so that it resolves first), a card not yet or no longer there. To show that a card is not in a zone - it went
 to the graveyard instead of exile, a copy ceased to exist - check the zone (`? Exile.Count = 0`, `? Bot1.Graveyard =
 ...`) rather than refuse a cast from it. A play the rules let the player begin is offered whatever it costs (the owner's
-decision of 2026-12-14, `docs/payment-design.md`): one that can't be paid is tried and cancelled (`Bot1.Cancel`), and each
+decision of 2026-12-14, `docs/engine-design.md`, "Payments as parts"): one that can't be paid is tried and cancelled (`Bot1.Cancel`), and each
 the engine's naive guess says whether it looks payable on the board as it stands (`looks_payable`: each part of the cost
 judged once, the mana abilities in no order - advice that gates nothing, and that a cost read off the spell on the stack, a
 target or a mana ability acting can make wrong). So a

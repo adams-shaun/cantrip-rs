@@ -62,8 +62,8 @@ and self-play on every core in one process.
 The `cards` profile (release code, incremental) is the card loop's: an edit to one card rebuilds in about a second
 ([adding-cards.md](adding-cards.md)). Python bindings (`cantrip-py`, PyO3) are step 6.
 
-What a player does with priority, and paying for it, is cut by subsystem in `cantrip-rules/src` (stage 1 of
-[payment-design.md](payment-design.md)):
+What a player does with priority, and paying for it, is cut by subsystem in `cantrip-rules/src` (payments are parts,
+"Payments as parts" below):
 
 | Module | Holds |
 | --- | --- |
@@ -2322,10 +2322,138 @@ words besides; nothing bounds what it keeps but `MAX_GAME_EVENTS`. The fingerpri
 object's row hash is kept from one priority to the next while the row is the same (`loops::row`). A normal game pays a
 fingerprint per priority with something on the stack but the first two of each run, and a count per read of the history.
 
+### Payments as parts
+
+**The owner's decisions.** These stand over everything below.
+
+- The goal (2026-12-14): "make the payments and validations thereof match the targeting and search validation code shape.
+  it should allow for fully custom payments backed by one-off code whenever it makes sense, and for shared, narrow,
+  siloed code when it's a common payment mechanism", and complicated payments properly encapsulated, however many cards
+  that touches.
+- The offer (2026-12-14): whether a cost can be paid is not the engine's to decide before the player tries. Every spell
+  or ability a player may begin (its timing, its permission, the zone it is in) is offered whatever its cost; the player
+  tries, and if it can't be paid they cancel and the game is taken back, as Arena does. If the engine would have guessed
+  wrong and it can be paid, it is paid. The engine does no search of the orders mana abilities could be activated in to
+  decide an offer. A cheap guess may be kept for the client to light up what looks castable, and for the bots to prune
+  with, and it gates nothing; what a guess is worth to the AI's search is the AI's matter, never the engine's load.
+- Offers carry no judgment of whether they can be paid: the engine computes none on the offer path (2026-12-15). Of the
+  client's guess (2026-12-15): "the auto-pay options can come from the engine, but we don't need to account for cases
+  that require multiple steps to achieve".
+- Of the mana abilities (2026-12-14): "the game state changes and we enumerate what abilities are available for
+  presentation already, why not just use that list?"
+- Speed (2026-12-14): slightly slower execution is accepted if the new shape really makes payments easier to implement.
+  That was read as about 5% more "engine answering" time for the whole redesign, against main just before it began; a
+  cost that is cheap to avoid is still avoided.
+
+**What it comes to.** A cost is its mana and a short list of parts (`Cost { mana, parts }`). A part is a rule - a static
+struct of plain functions - and its number. The core runs the parts and knows none by name. What a part may take is one
+function, asked by the offer's guess, the question, the check of the answer (engine, client, harness) and the payment. A
+part several cards print is in `cantrip_api::pay` (`source`, `given`, `chosen`, `drawn`, `for_mana`) or a file of
+`cantrip-mechanics`; a card with a payment of its own writes the rule in its file (Baron Helmut Zemo's `BLACK_SYMBOLS`).
+Adding a payment touches that one file. Constructors keep their names (`cost("{1}{G}")`, `TAP`, `sacrifice(1, f)`,
+`.and(..)`), so a card writes a cost as it always did.
+
+```rust
+pub struct PayPart { pub rule: &'static PayRule, pub n: u32, pub x: bool, pub kind, pub filter, pub together, pub except, pub called, .. }
+pub struct PayRule {
+    pub does: Does,                                     // the act, the zones, last, what it takes, loyalty, counts, adds, draws
+    pub takes: fn(&dyn Query, &Payment) -> Take,        // what may be taken now, and the rule a choice of it must meet
+    pub able: fn(&dyn Query, &Payment) -> bool,         // what else must be so
+    pub pay: fn(&mut dyn Game, &Payment, &[ObjectId]) -> Result<Option<Vec<ObjectId>>, Suspend>,
+    pub reports: fn(&Payment, &[ObjectId]) -> Vec<Event>,
+    pub words: fn(&dyn Query, &Payment) -> String,
+    // and, each with the first part that needed it: banned_as, told, announces, governs, most, least, less, for_mana, reveals
+}
+pub struct Take { pub from: Vec<ObjectId>, pub rule: Selection, pub slots: Vec<Slot> }
+pub struct Payment<'a> { pub asker: Asker, pub n: u32, linked, taken: &'a [ObjectId], giver }
+```
+
+- `PayRule::NOTHING` is the base, so a rule states only what it has.
+- `Take::rule` is the `Selection` searches and targets use, with `goal: Option<Goal>` for "with total power N or more" and
+  each candidate's worth (a total of at least N is not downward-closed, so it can't be a `select::Part`).
+- What the other parts took (CR 118.3) is in the payment, and `takes` leaves it out. A card of a library is taken by its
+  place, so `takes` lists none and `pay` finds it; `does.from` says so, and the part waits for the commit.
+- `takes` and `words` read the game through `Query`: the words of a text may be changed (CR 612), and what a part says may
+  name what it finds. A part whose question is not "which objects" asks it in `pay` (counters from among permanents).
+- No state type holds a `Cost`. The journal, `goto`, hashing and saved positions hold the answer, the receipt (which of
+  the costs paid together it paid, `CostOrigin`, and the part's place in that cost, `CostPart`) and the events; a replay reads the part again from the card. Two
+  parts are the same when they name the same static (`ptr::eq`).
+- A part can't judge whether what it takes is allowed (`takes` gets a `&dyn Query`): the core judges it from what the part
+  `does`, in one place, `pay/bans.rs`, which knows what the cost is paid for (`PaymentScope::paid_for`). Every reader of a
+  part asks `bans::takes` and `bans::payable`, never `PayRule::takes` alone (Village Rites under Yasharn, CR 101.2).
+
+**Claims.** `Does::act` says what a part does to what it takes. Two parts can't both tap an object, nor both remove it;
+tapping it for one and then sacrificing it for another is legal. `Payment::taken` carries that while paying. Life and
+energy wanted by several parts are added up by `Does::draws` (CR 119.4).
+
+**Who asks and who pays.** One executor, `pay/executor.rs`, for a spell, an ability, a mana ability, a special action, a
+cost paid as something resolves and a cost to attack or block. What is paid for is a `PaymentScope`; what is owed, a
+`Bill`: the costs, the mana with what else may pay it, what was announced already, and the additional costs other
+permanents impose, each with the static ability imposing it (`Bill::extra`). `pay_scheduled_costs` pays a bill's parts;
+`pay_bill` is the whole of a payment that isn't a spell's or an activation's. For each part, in the order the payer
+chooses: whether it can be paid (`able`, and `Take::rule` reachable from `Take::from`; if not, the action is taken back);
+the question, `ChooseCards { cards: take.from, rule: take.rule }`, its answer judged by `select::answers`, which the
+client's check and the harness call too; then `pay` (None takes the action back), `reports` and the receipt. A part that
+would show a hidden card, as `does.from` and the cards chosen say, waits for the commit with the others of its kind
+(`Later::Part`, RX-9).
+
+The core keeps, by rules authority: locking the total (CR 601.2f); the mana-ability window (601.2g); the order, with random
+parts last (601.2h); the take-back (734.1, `takeback.rs`); simultaneous moves, replacement effects and last-known
+information, which are in the `Game` verbs `pay` calls; summoning sickness for {T} of the source (302.6) and loyalty's
+timing (606.3), read from `does`; and assist (702.132a), which is another player's window and no part. Derived from `does`
+and `takes`, with no flag on a card: whether the order can matter, what is put off to the commit, how often a mana ability
+can be paid for, what a sacrifice for mana could free. Convoke, improvise, delve and a waterbend cost's taps are parts
+with `for_mana`, paid in the mana's window beside the mana abilities (they are not mana abilities, CR 605.1a); emerge's
+family is `less`, chosen before the total is locked and judged again by `takes` as it is paid.
+
+**Mana.** One relation says which unit pays which symbol (`mana/spending.rs`, "Which mana pays which symbol"); an {X}
+the text defines is `ManaCost::defined_x(n)`, paid as what it comes to and never announced; and what can be paid is judged
+from the one list of the mana abilities a player could activate now (`pay::window::mana_ability_options`), which priority
+and the payment window present already.
+
+**Who is asking.** Every `Asker` says what is asking, `asks: Asking`, with no default: an asker that doesn't say does not
+compile.
+
+```rust
+pub enum Asking { Spell, Ability(AbilityInstance) }     // activated, triggered or static; a static one by its place in the text
+```
+
+A spell is `Asker::spell`; an ability `Asker::ability`, with which instance of it (CR 113.2c). A resolving spell or
+ability asks as `Query::item_asker`, and a payment it asks ("you may pay", "unless pays", `Game::may_pay` and its kin)
+names that asker, its controller the payer. A static ability is named by its place in its card's text: the abilities
+printed in its list where they are, and each rule beside the list - each kind `RuleList` names, its lists counted in
+order - in a band of `AbilityRef` of its own (`AbilityRef::RULE`, `CardTable::rule`, `Asker::rule`), its instance as the
+object has the text (`CardTable::instance_of`). So, for the hooks that had no place in an ability list:
+
+- A rule beside the ability list (`CardDef::cause_rules`, `attack_rules`, `replacements`, `cost_additions`,
+  `cost_changes` and the rest) is the `k`th of its kind (`Query::rule_asker`, `static_rules::RuleText::asker`). A
+  replacement that changes how its own card enters (`CardDef::enters`) is the `Enters` rule of the text applying it
+  (`Entering::own`, `Query::enters_asker`), so a payment it asks (a shockland's life, Mox Diamond's discard) is that
+  static ability's.
+- A cost a static ability imposes on another's spell or ability (`CostOrigin::Imposed`, "spells cost {2} more unless",
+  Drought's sacrifice) is asked by the imposing ability, carried with the bill beside the receipt's origin
+  (`Bill::extra`, `SourceText::Imposed`); its payer is the asker's controller.
+- A cost to attack or block (Propaganda, Ghostly Prison, Sphere of Safety) is asked by the static ability imposing it,
+  by its place among its card's rules; a total of several is paid as the first's. Enlist and exert are their attacker's
+  own triggered abilities (`Cx::triggered_instance`).
+- The companion's {3} (CR 702.139a: "Once per game, any time you could cast a sorcery during your main phase, you may pay
+  {3} and put that card into your hand. This is a special action") is asked by the companion ability of the card in the
+  command zone (`RuleList::Companion`): the special action is that keyword ability's, and the {3} has no ability of its
+  own.
+- A rule a resolved spell or ability made for a duration (`CardDef::lasting_rules` and their kin) is asked by its place
+  in the making card's list (`static_rules::lasting_asker`), its source and controller the effect's.
+- An enchant ability is asked per enchant ability (`AbilityRef::enchant`, `enchant_given`), a play rule by the rule that
+  permits the play (`Grant::ability`).
+
+**Turned down.** Exploring the boards after each mana ability exactly (each new card adds a case, and it refuses what it
+misreads); a view of the state on which a read nobody placed doesn't compile (440 files, for what a wrapper gives with
+none); a trait with an object per part (a `const` cost can't hold it); new parts beside the old fields for good (two
+systems for one job); and, by the owner's decision above, any judgment of payability on the offer path.
+
 ### Offers: what may be begun, and a guess of what can be paid
 
 Whether a cost can be paid is tried by the player, never decided by the engine before (the owner's decision of 2026-12-14,
-`docs/payment-design.md`). A cast, an activation, a special action or taking a companion is offered whenever the rules let it
+"Payments as parts" above). A cast, an activation, a special action or taking a companion is offered whenever the rules let it
 be begun - its timing, its zone, the permission that lets it be played, the bans on it, its targets (CR 601.2c) and its own
 conditions - whatever its mana, life, sacrifices, discards, taps, counters or X. One that can't be paid is tried and given
 up, and the game is taken back (CR 734.1, below). A mana ability's own cost is still judged (CR 605.3a: a tapped land's
@@ -2364,8 +2492,8 @@ every X and every other number a cost has. So:
 
 The parts of the total are paid in the order the player chooses (CR 601.2h, `pay_scheduled_costs`), each asked for as its turn
 comes: a spell's, an ability's, a mana ability's, a special action's, a cost's paid as something resolves and a cost's to attack
-or block (`PaymentScope`), all by that one executor. A part that is a rule of its own (`PayRule`, `docs/payment-design.md`) says
-what it may take, how it is paid and what it does; the rest are still fields of `Cost`. A Lotus Petal sacrificed for an escape cost's mana is a card it may exile, a Rebel Springleaf Drum tapped for the mana is
+or block (`PaymentScope`), all by that one executor. Each part is a rule of its own (`PayRule`, "Payments as parts" above) that says
+what it may take, how it is paid and what it does; a `Cost` is its mana and its parts. A Lotus Petal sacrificed for an escape cost's mana is a card it may exile, a Rebel Springleaf Drum tapped for the mana is
 not offered as the Rebel Otharri's return taps, nor a Lotus Petal sacrificed for the {1} as Hungering Puppetbeast's
 artifact (CR 118.3). A permanent chosen before the mana (emerge's or harmonize's, `PayRule::less`, or a mana ability's, which comes with its activation) is
 judged again once it is paid (the step's `objects`, each still one its part may take): one a mana ability sacrificed or tapped meanwhile can't pay the cost,
@@ -2740,7 +2868,7 @@ however many times it is named (`move_together`), by the first of its moves (a l
 permanent a spell targets in two slots is destroyed once.
 
 A cost that exiles graveyard cards by a total other than mana value is a part of the card's own (`PayRule`,
-`docs/payment-design.md`): "exile any number of black cards from your graveyard with fifteen or more black mana symbols among
+"Payments as parts" above): "exile any number of black cards from your graveyard with fifteen or more black mana symbols among
 their mana costs" (Baron Helmut Zemo's boast) offers the graveyard's cards of the color with each one's symbols of it
 (`Query::mana_symbols`, as devotion counts them, CR 700.5) as what each is worth towards the total (`Goal`). The cards it
 exiled, as they are in exile, are the activated ability's `Query::cost_objects`. The color is a word of its source's text, used
@@ -3672,7 +3800,7 @@ A permanent a mana ability takes off the battlefield can let more mana be made b
 change it imposed ends (Collector Ouphe, Magus of the Moon, Damping Sphere), what it had exiled or phased out until it leaves is
 back (Pinnacle Starcage, CR 610.3), an effect that lasts for it ends (CR 611.2b), or its card in the graveyard meets a condition
 or lends an ability (Lys Alana Dignitary, Necrotic Ooze, Anger). No board after a mana ability is made to see what (the owner's
-decision of 2026-12-14, `docs/payment-design.md`): `mana::unsure` asks only whether it may happen, of the board as it stands.
+decision of 2026-12-14, "Payments as parts" above): `mana::unsure` asks only whether it may happen, of the board as it stands.
 Where a mana ability that can be activated takes a permanent that may hold mana back - by what something lasts for
 (`lasted_for`), by what kind of static ability it has (`CardTable::holds_mana_back`, `changes_moves`, or what it changes of the
 mana abilities' costs), by its card where a graveyard is read (`may_lend`) - or does something besides adding mana that others
@@ -5077,8 +5205,6 @@ nearly every object leaves empty. A game allocates about 13 MB, because the path
 would shrink it.
 
 ## Plan
-
-**Payments** are being rebuilt as parts: the design, its stages and the open issues it settles are in `docs/payment-design.md`.
 
 1. **Measure the C# engine.** Done (the numbers above).
 2. **Spike.** Done: nineteen cards passed all 49 of their scenarios at 1.95 us per decision, 143 times faster than

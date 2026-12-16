@@ -139,7 +139,7 @@ for it is `Rejected` (257 is never seat 1), and a `NewGame` whose `FirstPlayer`,
 seat of its game is `Rejected` with `InvalidSetup`.
 
 **What a priority offers is not a promise it can be paid.** Every action the rules let the player begin is offered,
-whatever it costs (the owner's decision of 2026-12-14, `docs/payment-design.md`): its timing, zone, permission, bans,
+whatever it costs (the owner's decision of 2026-12-14, `docs/engine-design.md`, "Payments as parts"): its timing, zone, permission, bans,
 targets and conditions decide it, its mana, life, sacrifices and the rest of its cost don't. Announced and found
 unpayable, it is cancelled or taken back as it is paid (CR 601.2h, 734.1), and the seat is asked the same priority again,
 with the same action on it and no events (a run given up is told to nobody). An option carries no judgment of its cost: the
@@ -325,7 +325,7 @@ changed, so no new version.
 them ("+1/+1"): paying removes `X` of them, and `Total` is `{0}`, the payment having no mana. Empty for any other payment.
 The web client captions the X with it ("X = 2, so remove 2 +1/+1 counters from Tetravus"). Version 235.
 
-**A part of a cost says what it is.** A part of a cost that is a rule of its own (`PayRule`, `docs/payment-design.md`) goes out in
+**A part of a cost says what it is.** A part of a cost that is a rule of its own (`PayRule`, `docs/engine-design.md`, "Payments as parts") goes out in
 that rule's words, with its number and its X put in and the words of its source's text as they are now (CR 612): "Collect evidence
 4", "Tap creatures with total power 3 or greater". `ChooseCardsPromptMessage.Pays` (key 26) has them where the cards chosen pay
 such a part, and is empty for every other choice. `UnlessPaysPromptMessage.Parts` (key 25) lists them for a payment asked as

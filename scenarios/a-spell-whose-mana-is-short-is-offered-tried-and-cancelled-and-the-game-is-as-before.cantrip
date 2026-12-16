@@ -1,4 +1,4 @@
-# A spell its caster can't pay for is offered all the same (the owner's decision of 2026-12-14, docs/payment-design.md):
+# A spell its caster can't pay for is offered all the same (the owner's decision of 2026-12-14, docs/engine-design.md, "Payments as parts"):
 # whether a cost can be paid is tried by the player, never decided by the engine before. Lightning Helix ({R}{W}) with only
 # Mox Ruby to pay is offered and looks unpayable (`Mana: short`); Bot1 tries it, taps the Mox in the window for mana
 # abilities (CR 601.2g), finds the payment can't be finished (CR 601.2h) and cancels, and the game is taken back to before

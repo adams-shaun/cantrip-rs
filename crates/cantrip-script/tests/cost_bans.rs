@@ -1,6 +1,6 @@
 //! Static abilities that forbid some payments of the costs to cast spells and activate abilities (`CardDef::cost_bans`, CR
 //! 101.2, 118.3, 601.2h, 602.2b), on a table of test-only cards. A cost that can only be paid by a forbidden payment can't be
-//! paid: its ability is offered whatever it costs (docs/payment-design.md), looks unpayable to the naive guess
+//! paid: its ability is offered whatever it costs (docs/engine-design.md, "Payments as parts"), looks unpayable to the naive guess
 //! (`looks_payable`), and tried is taken back; one with an allowed way (a land for "sacrifice a land") can be paid; a mana
 //! ability is an ability too, unless the ban leaves mana abilities out (Karn's Sylex); and what a resolving ability has a
 //! player pay is untouched. The printed case is Yasharn, Implacable Earth (`scenarios/yasharn-*.cantrip`).

@@ -6,7 +6,7 @@ namespace Cantrip.Client;
 /// Whether an option of a priority looks payable to its seat: the client's own naive look, for lighting plays up and for
 /// the seats that try only what looks payable. Every play the rules let be begun is offered whatever it costs, and an
 /// unpayable one is cancelled as it is paid (CR 601.2h, 734.1), so this gates nothing; it is presentation, worked out here
-/// from what the seat knows (the owner's decision of 2026-12-15, <c>docs/payment-design.md</c>): the option's cost as the
+/// from what the seat knows (the owner's decision of 2026-12-15, <c>docs/engine-design.md</c>, "Payments as parts"): the option's cost as the
 /// engine sends it (<see cref="ActionOptionMessage.Cost"/>, <see cref="ActionOptionMessage.LifeCost"/>), the prompt's own
 /// mana abilities, and the seat's view.
 /// <para>

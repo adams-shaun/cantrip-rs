@@ -110,7 +110,7 @@ fn a_player_who_can_lose_life_pays_and_loses() {
 }
 
 /// CR 119.8: with the static ability, the ability that pays life can never be paid for. It is offered whatever it costs
-/// (docs/payment-design.md) and looks unpayable to the naive guess (`looks_payable`); tried, it is taken back with no life
+/// (docs/engine-design.md, "Payments as parts") and looks unpayable to the naive guess (`looks_payable`); tried, it is taken back with no life
 /// paid (CR 601.2h, 734.1).
 #[test]
 fn a_player_who_cant_lose_life_cant_pay_life_for_a_cost() {

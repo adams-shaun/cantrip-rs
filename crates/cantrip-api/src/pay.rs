@@ -1,4 +1,4 @@
-//! What a cost is made of beside its mana (docs/payment-design.md): parts, each a rule of plain functions (`PayRule`) with the
+//! What a cost is made of beside its mana (docs/engine-design.md, "Payments as parts"): parts, each a rule of plain functions (`PayRule`) with the
 //! one number it takes (`PayPart`). The core runs the parts and knows none of them by name. What one takes (`PayRule::takes`)
 //! is one function, asked by the offer, by the question, by the check of the answer and by the payment itself, and
 //! `PayRule::pay` pays it. A part several cards print is in `cantrip_mechanics`; a card with a payment of its own writes the

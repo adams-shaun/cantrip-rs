@@ -962,8 +962,8 @@ impl TargetSpec {
 #[derive(Clone, Copy)]
 pub struct Cost {
     pub mana: ManaCost,
-    /// Its parts that are rules of their own (`cantrip_api::pay`): each kind of cost is to become one
-    /// (docs/payment-design.md).
+    /// Everything it asks besides mana, each part a rule of its own (`cantrip_api::pay`; docs/engine-design.md, "Payments
+    /// as parts").
     pub parts: crate::pay::PayParts,
 }
 

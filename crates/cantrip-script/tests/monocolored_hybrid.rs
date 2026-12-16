@@ -66,7 +66,7 @@ struct Played {
 }
 
 /// Bot1's opening hand is `hand`; it casts every Mox, taps each for mana, then casts the Severance - once, offered whatever it
-/// costs (docs/payment-design.md) - answering the announcement with `answer` (given the advice), and gives the cast up where
+/// costs (docs/engine-design.md, "Payments as parts") - answering the announcement with `answer` (given the advice), and gives the cast up where
 /// the pool can't pay it (CR 601.2h, 734.1). Everything else passes.
 fn play(hand: &[&str], answer: fn(&[u8]) -> Vec<u8>) -> Played {
     let filler = table().find("Filler").unwrap();

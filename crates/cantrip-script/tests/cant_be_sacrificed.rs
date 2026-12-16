@@ -228,7 +228,7 @@ fn offered(game: &mut Game, name: &str) -> Vec<u8> {
 }
 
 /// Of those, the abilities that look payable to the naive guess (`looks_payable`): every ability is offered whatever it costs
-/// (docs/payment-design.md), and the guess reads each part of its cost against the board as it stands.
+/// (docs/engine-design.md, "Payments as parts"), and the guess reads each part of its cost against the board as it stands.
 fn looking(game: &mut Game, name: &str) -> Vec<u8> {
     game.run();
     let request = game.pending().cloned().expect("Bot1's priority");

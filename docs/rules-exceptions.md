@@ -377,7 +377,7 @@ the player must play it whenever any way exists.
 **What the engine does instead, and why.** The owner's ruling: "add a very expensive search within Word of Command that
 does an exhaustive search of mana ability ordering to determine if the spell is able to be played... it doesn't have to be
 perfect. cap the cost, keep it in the code for that god forsaken card. Silo it and NEVER look at word of command again...
-just do a best-effort and let's move on." Offers and payments never judge payability by searching (`docs/payment-design.md`,
+just do a best-effort and let's move on." Offers and payments never judge payability by searching (`docs/engine-design.md`, "Payments as parts",
 the owner's decision of 2026-12-14); Word of Command alone keeps a search over orders of mana-ability activation, in its own
 siloed code, called only as it resolves, under a fixed cap on the boards it tries. Within the cap it is exact; past the cap
 it answers "not able", and the card is not played. No other card and no other path uses it, and nothing else pays for it.

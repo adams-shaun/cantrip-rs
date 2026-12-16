@@ -121,7 +121,7 @@ fn cast_on_offer(game: &Game, name: &str) -> Option<ActionOption> {
 }
 
 /// Whether the cast of `name` on offer looks payable to the naive guess (`looks_payable`): every cast the rules let be begun is
-/// offered whatever it costs (docs/payment-design.md). None where it is not on offer at all.
+/// offered whatever it costs (docs/engine-design.md, "Payments as parts"). None where it is not on offer at all.
 fn looks_on_offer(game: &Game, name: &str) -> Option<bool> {
     let option = cast_on_offer(game, name)?;
     Some(looks_payable(&Advice::new(game), YOU, &option))

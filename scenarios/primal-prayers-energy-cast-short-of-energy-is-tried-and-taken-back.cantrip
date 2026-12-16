@@ -1,6 +1,6 @@
 # CR 107.14, 118.3, 734.1: energy is paid only with that many energy counters. Primal Prayers' two {E} pay for two Grizzly
 # Bears cast by paying {E} rather than their mana cost; the third, with no energy left, is offered all the same (the owner's
-# decision of 2026-12-14, docs/payment-design.md) and looks unpayable, is tried, and is taken back: no energy below none,
+# decision of 2026-12-14, docs/engine-design.md, "Payments as parts") and looks unpayable, is tried, and is taken back: no energy below none,
 # the Bears still in hand.
 
 [Bot1 Deck]

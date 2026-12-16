@@ -72,7 +72,7 @@ fn main_phase(game: &mut Game) -> Request {
 #[test]
 fn a_foreign_graveyard_cast_needs_the_right_permission_and_its_normal_mana() {
     // Without the permission, or with another player's, it is not offered at all; with too little mana it is offered whatever it
-    // costs (docs/payment-design.md), looks unpayable to the naive guess (`looks_payable`), and tried it is given up (CR
+    // costs (docs/engine-design.md, "Payments as parts"), looks unpayable to the naive guess (`looks_payable`), and tried it is given up (CR
     // 601.2h, 734.1), the Bear back in its owner's graveyard.
     for (recipient, enough_mana) in [(None, true), (Some(PlayerId(1)), true)] {
         let (mut game, bear, _) = setup(recipient, enough_mana);

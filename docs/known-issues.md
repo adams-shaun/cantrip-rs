@@ -124,7 +124,7 @@ own judgement is pri-3: the engine is right, and the bot only plays less well.
 | --- | --- | --- | --- |
 | Pri-2 | Open | engine (`crates/cantrip-rules/src/advice.rs`, `looks_payable`, `option_costs`) | 2026-12-15, review of the payments redesign's stage 3 |
 
-**Notes.** The guess judges each part of a cost once against the board as it stands (docs/payment-design.md, stage 3); what
+**Notes.** The guess judges each part of a cost once against the board as it stands (docs/engine-design.md, "Payments as parts"); what
 takes more than one step is not accounted for by design (KI-191). It also says unpayable where one step would do, so the
 client does not light the play up and the in-process seats skip it (it is still offered, and paid when tried): an activation
 with {X} under a cost change, whose total `option_costs` leaves at its base while X waits to be announced (Stature, Size
@@ -153,7 +153,7 @@ Rhonas's ferocious ability (#4230), the spell's own announcement growing Carnage
 creature its additional cost sacrificed (#4231). The client does not light those plays up and the bots never try them.
 
 **Resolution, 2026-12-15 (the owner's decision).** Offers carry no guess any more; the guess is a naive check off the offer
-path (`advice::looks_payable`, docs/payment-design.md, stage 3), each part judged once against the board as it stands, the
+path (`advice::looks_payable`, docs/engine-design.md, "Payments as parts"), each part judged once against the board as it stands, the
 mana abilities in no order. A play the mana abilities make payable only once one has acted is therefore not lit up, by
 design: the play is offered, and paid when tried. Nothing in the rules depends on the guess.
 
@@ -422,7 +422,7 @@ is right; the harness should either honour the key or reject it.
 **Notes.** `effects::sacrifice_this_unless_pay` asks "pay {cost}?", and the client's `CostText` renders a cost with no mana
 part (such as Hecatomb's "tap an untapped Swamp you control") as "{0}", so the question reads "pay {0}?". The engine
 pays the right cost; the caption should name the tap. Public Thoroughfare asks its own question for this reason. Settled with
-KI-116: once the tap is a part of its own (`docs/payment-design.md`, stage 4b), its words are in the question.
+KI-116: once the tap is a part of its own (`docs/engine-design.md`, "Payments as parts"), its words are in the question.
 
 **Scenarios.**
 - none checks the caption; Hecatomb's scenarios cover the engine side.
@@ -833,7 +833,7 @@ questions until the departed seat is told.
 | Pri-2 | Open | engine | 2026-10-21, review of the exact payability check |
 
 **Notes.** Every play the rules let be begun is offered whatever it costs (the owner's decision of 2026-12-14,
-`docs/payment-design.md`), and a naive guess off the offer path says how payable it looks (`advice::looks_payable`), which gates nothing: a play that looks
+`docs/engine-design.md`, "Payments as parts"), and a naive guess off the offer path says how payable it looks (`advice::looks_payable`), which gates nothing: a play that looks
 payable, or can't be told, and then can't be paid is tried and taken back (CR 734.1), so no game state is wrong. What follows
 is where that guess says payable (or unsure) of a cost that can't be paid: it lights up what the client shows and what the
 bots try, nothing else; "offered" and "counts as payable" below mean the guess says so. A mana ability whose yield is not stated (Sunken Ruins, X costs, Phyrexian or {2/W} symbols in its cost) makes
@@ -968,7 +968,7 @@ asks for (`pay_during_resolution`, KI-113's fix): permanents, discard, exile, co
 client's `{cost}` text in the `UnlessPays` question is built from the mana and life parts alone (`Messages.cs`,
 `CostText`), so a card whose cost has other parts must spell them out in its own question text. The prompt now sends the parts
 that are rules of their own (`UnlessPays::parts`: collect evidence), and the client writes them; every other part
-is sent once it is one too, with its family (`docs/payment-design.md`, stage 4).
+is sent once it is one too, with its family (`docs/engine-design.md`, "Payments as parts").
 
 Spelling a part out in the card's own text also fixes its wording: Mold Demon's "sacrifice two Swamps, or sacrifice
 {subject}?" (`mold_demon.rs`, PR #2597) still says Swamps after a text-changing effect makes its filter read Islands. The
@@ -1109,7 +1109,7 @@ path that once panicked); the bound itself in `mana_producible_tests::an_ability
 | --- | --- | --- | --- |
 | Pri-3 | Won't fix: beyond practical scale | engine (`cantrip_api::pay::PayParts::MOST`, `Cost::and`, `Cost::try_and`; `cantrip_rules`' `add_extra_totals`) | 2026-10-24, review of the CR 701.9c discard costs; 2026-12-15, payments 4b |
 
-**Notes.** A cost keeps what it asks besides mana as parts (`docs/payment-design.md`), four at most (`PayParts::MOST`). Two
+**Notes.** A cost keeps what it asks besides mana as parts (`docs/engine-design.md`, "Payments as parts"), four at most (`PayParts::MOST`). Two
 parts that say only how many they take add into one ("discard a card" and escalate's "discard a card" are "discard two
 cards"); a filtered one ("discard a land card", retrace's, CR 702.81a), a part of another kind, each takes its own place.
 Where costs are joined past four the join is no cost: `Cost::try_and` says `None`, and `Cost::and` gives a cost marked

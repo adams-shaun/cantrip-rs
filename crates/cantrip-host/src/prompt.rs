@@ -1276,7 +1276,7 @@ pub fn prompt(game: &Game, request: &Request, handles: &mut HandleSpace) -> Resu
             }).collect(),
         }),
         // Every action the rules let be begun is offered whatever it costs (CR 601.2a, 602.2); what each costs goes with it as
-        // data (`OptionCostView`), and whether it looks payable is the client's to work out (docs/payment-design.md).
+        // data (`OptionCostView`), and whether it looks payable is the client's to work out (docs/engine-design.md, "Payments as parts").
         RequestKind::Priority { options } => {
             PromptPayload::PriorityPromptMessage(PriorityPrompt { player, options: options_messages(&advice, handles, options) })
         }

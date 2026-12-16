@@ -96,7 +96,7 @@ fn play(first: &[&str], casts: &[&str], activate: bool, answer: &[&str]) -> (Gam
     (game, asked, refused)
 }
 
-/// The Press's ability at Bot1's priority, offered whatever it costs (docs/payment-design.md): whether it looks payable to the
+/// The Press's ability at Bot1's priority, offered whatever it costs (docs/engine-design.md, "Payments as parts"): whether it looks payable to the
 /// naive guess (`looks_payable`).
 fn offered(game: &mut Game) -> bool {
     game.run();

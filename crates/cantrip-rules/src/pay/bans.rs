@@ -18,7 +18,7 @@
 //! - A part a ban on costs reads as a keyword's act (`PayRule::banned_as`: beam me up's return) can't take what a static ability
 //!   forbids that act for a cost to cast or activate (Marooned's "can't be beamed up", CR 101.2).
 //! - Life paid to cast a spell or activate an ability (CR 119.4) is judged by `may_pay_life`, which every reader of a ban on
-//!   life asks; a part that draws on life asks it too as it comes (`Does::draws`, docs/payment-design.md, stage 4c).
+//!   life asks; a part that draws on life asks it too as it comes (`Does::draws`, docs/engine-design.md, "Payments as parts", stage 4c).
 //!
 //! `paid` is what the cost is paid for (`PaymentScope::paid_for`): a spell, an ability, a mana ability, or `None` for a cost paid
 //! as something resolves, a special action's (CR 116.2) or a cost to attack or block, which the bans on costs leave alone.

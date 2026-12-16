@@ -170,7 +170,7 @@ fn main_phase(game: &mut Game, turn: u32) -> Vec<ActionOption> {
 }
 
 /// Whether Bot1's cast of the card named looks payable to the naive guess (`looks_payable`): it is offered whatever it costs
-/// (docs/payment-design.md), and a client lights it by this.
+/// (docs/engine-design.md, "Payments as parts"), and a client lights it by this.
 fn offered(game: &Game, options: &[ActionOption], name: &str) -> bool {
     let option = options
         .iter()

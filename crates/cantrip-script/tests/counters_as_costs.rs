@@ -148,7 +148,7 @@ fn a_loyalty_cost_is_counters_its_controller_puts() {
 
 /// CR 101.2, 118.3 (Solemnity's ruling): a cost that would put counters on a permanent that can't have them can't be paid, so a
 /// loyalty ability with a plus can't be activated while its minus can. Both are offered whatever they cost
-/// (docs/payment-design.md); the naive guess (`looks_payable`) reads the plus as unpayable, and tried it is taken back with
+/// (docs/engine-design.md, "Payments as parts"); the naive guess (`looks_payable`) reads the plus as unpayable, and tried it is taken back with
 /// no counter put (CR 601.2h, 734.1). Without the ban both look payable (the positive control).
 #[test]
 fn a_loyalty_plus_cant_be_paid_where_its_counters_cant_be_put() {

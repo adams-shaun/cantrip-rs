@@ -1,5 +1,5 @@
 # A cost of more life than the player has is offered all the same (the owner's decision of 2026-12-14,
-# docs/payment-design.md), and looks unpayable (`Cost: short`): a player can pay life only up to their life total (CR
+# docs/engine-design.md, "Payments as parts"), and looks unpayable (`Cost: short`): a player can pay life only up to their life total (CR
 # 119.4). At 3 life with a Swamp, Bot1 tries Snuff Out for its 4 life; the life can't be paid (CR 601.2h), the cast is
 # taken back (CR 734.1), and Bot1 is at 3 life, Snuff Out in hand and Bot2's Llanowar Elves alive.
 

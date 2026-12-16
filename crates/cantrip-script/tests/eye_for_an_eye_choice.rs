@@ -20,7 +20,7 @@ fn eye_asks_for_exactly_one_source_of_damage() {
                 assert!(cards.iter().any(|&id| game.name(id) == "Mox Pearl"));
                 return;
             }
-            // Every play is offered whatever it costs (docs/payment-design.md): Bot1 takes one that looks payable, as a client
+            // Every play is offered whatever it costs (docs/engine-design.md, "Payments as parts"): Bot1 takes one that looks payable, as a client
             // lights up (`looks_payable`) - the Eye once both Moxen can pay its {W}{W}.
             RequestKind::Priority { options } if req.player == PlayerId(0) => {
                 let advice = Advice::new(&game);

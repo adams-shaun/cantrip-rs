@@ -144,7 +144,7 @@ fn an_activated_ability_exiles_the_creature_chosen_and_reads_it() {
     assert_eq!(game.state.player(PlayerId(0)).life, 25);
 }
 
-/// Bot1's `kind` of `name` with nothing to exile for it: offered whatever it costs (docs/payment-design.md), it looks unpayable
+/// Bot1's `kind` of `name` with nothing to exile for it: offered whatever it costs (docs/engine-design.md, "Payments as parts"), it looks unpayable
 /// to the naive guess (`looks_payable`), and tried it is taken back (CR 601.2h, 734.1) - nothing on the stack, the card where
 /// it was, and Bot1 has priority again.
 fn refused_with_nothing_to_exile(game: &mut Game, kind: ActionKind, name: &str) {

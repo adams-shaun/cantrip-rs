@@ -1,4 +1,4 @@
-# A cost that takes what isn't there is offered all the same (the owner's decision of 2026-12-14, docs/payment-design.md),
+# A cost that takes what isn't there is offered all the same (the owner's decision of 2026-12-14, docs/engine-design.md, "Payments as parts"),
 # and looks unpayable (`Cost: short`). Village Rites ("As an additional cost to cast this spell, sacrifice a creature") with
 # no creature, and Goblin Bombardment's "Sacrifice a creature:" with none, are each tried: the sacrifice can't be paid (CR
 # 601.2h, 602.2b, 118.3), and the cast or the activation is taken back whole (CR 734.1), the Mox Jet that paid for the
