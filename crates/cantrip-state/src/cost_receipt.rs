@@ -18,11 +18,11 @@ pub enum CostOrigin {
     Imposed(crate::ObjectId),
 }
 
-/// The part of a cost an object paid. `Part` names a part that is a rule of its own by its place among the cost's
-/// (`cantrip_api::pay::PayParts`) - an object that paid for mana (convoke's creature, delve's card) by its part's place among
-/// those that pay for the mana total's (`CostOrigin::ManaTotal`).
+/// The part of a cost an object paid: its place among the cost's parts (`cantrip_api::pay::PayParts`) - an object that paid for
+/// mana (convoke's creature, delve's card) by its part's place among those that pay for the mana total's
+/// (`CostOrigin::ManaTotal`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum CostPart { Part(usize), Choose }
+pub struct CostPart(pub usize);
 
 /// Immutable provenance shared by a recorded cost-object event and history queries.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

@@ -934,7 +934,7 @@ fn mana_position(
         since: 0,
         tapped_since: 0,
         resolution: 0,
-        cost_objects: vec![(CostOrigin::CastingWay, CostPart::Part(4), outer)],
+        cost_objects: vec![(CostOrigin::CastingWay, CostPart(4), outer)],
         nested: Vec::new(),
         found: Vec::new(),
     };

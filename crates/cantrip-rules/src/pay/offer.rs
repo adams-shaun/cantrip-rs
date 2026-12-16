@@ -13,7 +13,7 @@ use crate::cast::cost::{add_extra_totals, cost_addition_sources, cost_additions_
 use crate::layers::summoning_sick;
 use crate::mana::yields::advised_productions;
 use crate::pay::parts::{
-    can_pay_life_for, choose_candidates,
+    can_pay_life_for,
     group_allows, life_fixed, life_restricted,
     measured_most_now, payable_life_for, pays_permanents,
     permanent_allowed, permanent_parts,
@@ -149,7 +149,7 @@ fn payable_by_then(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judged, paid
         return false;
     }
     let parts = || costs.iter().copied();
-    let chooses = |p: &Cost| p.parts.chooses_permanents() || p.choose.is_some() || !p.parts.asks_nothing();
+    let chooses = |p: &Cost| p.parts.chooses_permanents() || !p.parts.asks_nothing();
     // An ability's cost is its own here, which a static ability may yet add mana to (CR 601.2f by way of 602.2b).
     let no_mana = judged == Judged::Activation && costs.iter().all(|c| c.mana.is_zero()) && (paid != Some(CostFor::Ability) || cost_change_sources(cx).is_empty());
     if no_mana || !parts().any(chooses) {
@@ -187,7 +187,7 @@ fn payable_after_life(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid:
     if judged == Judged::Nested {
         return false;
     }
-    let chooses = cost.parts.chooses_permanents() || cost.choose.is_some() || !cost.parts.asks_nothing();
+    let chooses = cost.parts.chooses_permanents() || !cost.parts.asks_nothing();
     if !chooses {
         return false;
     }
@@ -291,7 +291,7 @@ pub(crate) fn life_payable_fed(cx: &Cx, player: PlayerId, life: u32, paid: Optio
 /// `can_pay_other_fed` as the cost stands, its life and energy already paid where `life_paid` (`payable_after_life`).
 #[allow(clippy::too_many_arguments)]
 fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid: Option<CostFor>, feeds: bool, life_paid: bool, known: Option<ManaFeed>) -> bool {
-    let Asker { source, controller, by, .. } = *asker;
+    let Asker { source, controller, .. } = *asker;
     let obj = cx.s().obj(source);
     let feed = std::cell::OnceCell::new();
     if let Some(known) = known {
@@ -380,9 +380,6 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
     }
     // The parts that take permanents chosen are judged together, each permanent paying one of them (CR 118.3).
     if cost.parts.chooses_permanents() && !permanent_costs_payable(cx, asker, &[cost], judged, paid) {
-        return false;
-    }
-    if cost.choose.is_some() && choose_candidates(cx, controller, cost, source, by, judged == Judged::Cast).is_empty() {
         return false;
     }
     // {T} alone was judged above, the parts that take permanents chosen with each other (`permanent_costs_payable`), and life
@@ -892,10 +889,7 @@ pub(crate) fn imposed_payable(cx: &Cx, sources: &[ObjectId], q: &dyn Query, play
 pub(super) fn can_pay_both(cx: &Cx, asker: &Asker, a: &Cost, b: &Cost, judged: Judged, paid: Option<CostFor>) -> bool {
     // Two that can't be held as one total can't be paid (`add_extra_totals`).
     let Some(total) = add_extra_totals(*a, *b) else { return false };
-    // The aggregate keeps one choice (`add_extra_totals`): the other's is judged on its own.
-    let both_choose = a.choose.is_some() && b.choose.is_some();
     can_pay_other_as(cx, asker, &total, judged, paid)
-        && (!both_choose || can_pay_other_as(cx, asker, b, judged, paid))
         && permanent_costs_payable(cx, asker, &[a, b], judged, paid)
         // Together on one board there could be once the mana is made, where not as things stand.
         || payable_by_then(cx, asker, &[a, b], judged, paid, true)

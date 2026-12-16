@@ -67,37 +67,8 @@ pub(super) fn color_sacrifice_place(def: &ActivatedDef) -> Option<usize> {
     }
 }
 
-/// What a cost that chooses an object may choose among (`Cost::choose`, CR 601.2h): the permanents on the battlefield and the
-/// cards in exile that pass its filter, which says whose. The spell's own card is in neither as it is judged, from where it
-/// is cast, or chosen, on the stack.
-pub(super) fn choose_candidates(cx: &Cx, controller: PlayerId, cost: &Cost, source: ObjectId, by: Option<Linked>, spell: bool) -> Vec<ObjectId> {
-    let Some((filter, _)) = cost.choose else { return Vec::new() };
-    let asker = Asker { instance: None, source, controller, by, spell };
-    let mut out = cx.s().zone(Zone::BATTLEFIELD).to_vec();
-    for p in cx.s().seats() {
-        out.extend(cx.s().zone(Zone::exile(p)).iter().copied());
-    }
-    out.retain(|&id| filter(cx, &asker, id));
-    out
-}
-
-/// Chooses the object a spell's cost chooses (`Cost::choose`, CR 601.2h), always asked, even when the choice is forced.
-/// None for a cost without one.
-pub(super) fn choose_object(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, by: Option<Linked>, spell: bool) -> R<Option<ObjectId>> {
-    let Some((_, name)) = cost.choose else { return Ok(None) };
-    let eligible = choose_candidates(cx, player, cost, source, by, spell);
-    if eligible.is_empty() {
-        return Err(Stop::Cancel);
-    }
-    let ask = RequestKind::choose_cards(source, Purpose::Choose, eligible.clone(), eligible, 1, false, name);
-    match cx.ask_core(player, ask, true)? {
-        Answer::Cards(cards) => Ok(cards.first().copied()),
-        _ => Err(Stop::Cancel),
-    }
-}
-
 /// The objects the cost or announcement of the spell or ability at `at` on the stack chose or revealed, added to its
-/// `StackItem::members`: the object a spell's cost chose (`Cost::choose`), which its effect names, and the cards revealed
+/// `StackItem::members`: the cards revealed
 /// from a hand (behold, CR 701.4a; splice, CR 702.47a), as they stay revealed until it leaves the stack (CR 701.20a,
 /// `ops::seen_by_all`).
 pub(super) fn add_revealed_to_item(cx: &mut Cx, at: usize, revealed: &[ObjectId]) {

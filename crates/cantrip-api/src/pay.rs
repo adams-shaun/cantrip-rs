@@ -187,6 +187,15 @@ impl Does {
             && matches!(self.act, Act::Tap | Act::Remove)
     }
 
+    /// Whether it only chooses objects of a zone and does nothing to them, showing nothing hidden: "choose a creature you control"
+    /// (`chosen::CHOOSE`). Its question is the choice the card words, and the spell or ability keeps what it chose for its effect
+    /// to name (`Query::cost_objects`). Not behold's, which shows a hand's cards (CR 701.4a), nor a part that reveals a choice
+    /// made in secret, which takes nothing.
+    pub const fn chooses_only(&self) -> bool {
+        self.act as u8 == Act::Nothing as u8 && self.what as u8 == What::Chosen as u8 && self.from.0 != Zones::NONE.0
+            && !self.from.meets(Zones::HAND)
+    }
+
     /// Whether it sacrifices what it takes: takes a permanent from the battlefield to a graveyard (CR 701.21a).
     pub const fn sacrifices(&self) -> bool {
         self.act as u8 == Act::Remove as u8 && self.from.meets(Zones::BATTLEFIELD) && self.to.0 == Zones::GRAVEYARD.0

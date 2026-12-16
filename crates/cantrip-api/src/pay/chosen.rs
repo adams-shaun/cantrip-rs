@@ -448,7 +448,7 @@ pub static BEHOLD_OF_A_TYPE: PayRule = PayRule {
 /// after the mana: it is not a {T} ability's cost (CR 107.5), so one with summoning sickness may be tapped. Its question shows
 /// what tapping each takes off (`Purpose::TapToReduce`). `cantrip_mechanics::harmonize` writes it into a harmonize way; the
 /// core gives it to a spell a permission lets be cast by harmonize (Songcrafter Mage's, `CastTerms::harmonize`). `pay` answers
-/// nothing it took, so the creature has no receipt (`CostPart::Part`): nothing reads it once its power has come off the total,
+/// nothing it took, so the creature has no receipt (`CostPart`): nothing reads it once its power has come off the total,
 /// and the events the AI observes stay what they were before harmonize was a part.
 pub static HARMONIZE: PayRule = PayRule {
     does: Does::new(Act::Tap, Zones::BATTLEFIELD, Zones::NONE),
@@ -461,5 +461,28 @@ pub static HARMONIZE: PayRule = PayRule {
     pay: |g, p, chosen| Ok(chosen.iter().all(|&c| g.tap_to_pay(p.payer(), c)).then(Vec::new)),
     words: |_, _| "Tap up to one untapped creature for harmonize".into(),
     told: Some((crate::CostPaymentKind::Tap, crate::Purpose::TapToReduce)),
+    ..PayRule::NOTHING
+};
+
+/// "Choose [an object]" as an additional cost (CR 601.2b, 601.2h): one object the part's filter accepts (`PayPart::filter`), called
+/// as the card calls it (`PayPart::called`), chosen as the cost is paid and nothing done to it. It is chosen among the permanents on
+/// the battlefield and the cards in exile, whoever's; the filter says whose and which (Close Encounter's "a creature you control or
+/// a warped creature card you own in exile"). Payable only with one to choose (CR 601.2h, 118.3). The question is the choice its
+/// card words, no payment's words beside it (`Does::chooses_only`). The spell or ability keeps what it chose, for its effect to
+/// name with `Query::cost_objects` ("the chosen creature or card"), and a copy of the spell has the same (CR 707.10).
+/// `Cost::choose` gives it.
+pub static CHOOSE: PayRule = PayRule {
+    does: Does::new(Act::Nothing, Zones::BATTLEFIELD.and(Zones::EXILE), Zones::NONE),
+    takes: |q, p| {
+        let state = q.state();
+        let mut from = state.zone(crate::Zone::BATTLEFIELD).to_vec();
+        for seat in state.seats() {
+            from.extend(state.zone(crate::Zone::exile(seat)).iter().copied());
+        }
+        from.retain(|&id| p.passes(q, id));
+        let rule = Selection::listed(Count::Exactly(1), &from, from.clone()).called(p.called()).or_fewer();
+        Take { from, rule, slots: Vec::new() }
+    },
+    words: |_, p| format!("Choose {}", p.called()),
     ..PayRule::NOTHING
 };

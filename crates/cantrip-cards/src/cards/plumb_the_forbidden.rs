@@ -11,7 +11,7 @@ fn sacrificed_creatures(q: &dyn Query, asker: &Asker) -> bool {
 
 /// Copy this spell for each creature sacrificed this way (CR 707.10): each one its optional cost's part took.
 fn copy_for_each(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    let sacrificed = g.history().spell_cost_objects(item.object, CostOrigin::Optional, CostPart::Part(0)).count();
+    let sacrificed = g.history().spell_cost_objects(item.object, CostOrigin::Optional, CostPart(0)).count();
     for _ in 0..sacrificed {
         g.copy_spell(item.object, item.controller, false)?;
     }

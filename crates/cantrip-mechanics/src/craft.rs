@@ -135,7 +135,7 @@ fn return_transformed(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend>
 /// was paid (CR 601.2h, 707.10).
 fn exiled_materials(g: &dyn Game, item: &StackItem) -> Vec<ObjectId> {
     let Some(place) = g.activated_ability(item.ability).and_then(|d| d.cost.parts.iter().position(|p| p.crafts())) else { return Vec::new() };
-    g.history().ability_cost_objects(item.serial, CostPart::Part(place))
+    g.history().ability_cost_objects(item.serial, CostPart(place))
         .flat_map(|object| g.found_all_after_move(object))
         .filter(|&id| g.obj(id).zone.is(ZoneKind::Exile) && !g.obj(id).token)
         .collect()

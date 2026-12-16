@@ -1786,8 +1786,8 @@ fn alternate_way_and_permission_keep_distinct_permanent_costs() {
     assert!(game.state.obj(sacrifice).became.is_some_and(|id| game.state.obj(id).zone == Zone::graveyard(ME)));
     let item = game.state.stack.last().expect("the spell was cast");
     assert_eq!(item.kind, StackKind::Spell);
-    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::CastingWay, CostPart::Part(0)).collect::<Vec<_>>(), vec![sacrifice]);
-    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::PermissionAdditional, CostPart::Part(0)).collect::<Vec<_>>(), vec![returned]);
+    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::CastingWay, CostPart(0)).collect::<Vec<_>>(), vec![sacrifice]);
+    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::PermissionAdditional, CostPart(0)).collect::<Vec<_>>(), vec![returned]);
 }
 
 #[test]
@@ -1808,8 +1808,8 @@ fn alternate_way_discard_can_feed_permission_graveyard_exile() {
     game.run();
     let item = game.state.stack.last().expect("the spell was cast");
     assert_eq!(item.kind, StackKind::Spell);
-    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::CastingWay, CostPart::Part(0)).collect::<Vec<_>>(), vec![card]);
-    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::PermissionAdditional, CostPart::Part(0)).collect::<Vec<_>>(), vec![discarded]);
+    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::CastingWay, CostPart(0)).collect::<Vec<_>>(), vec![card]);
+    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::PermissionAdditional, CostPart(0)).collect::<Vec<_>>(), vec![discarded]);
 }
 
 /// CR 702.180a, 601.2b-f: harmonize a permission gives (Songcrafter Mage) is an alternative cost - the card's mana cost - that

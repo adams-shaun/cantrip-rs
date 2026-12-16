@@ -897,7 +897,7 @@ fn take_mana(cx: &mut Cx, player: PlayerId, source: ObjectId, purpose: Paying, h
 #[derive(Clone, Copy)]
 pub(crate) struct Helpers<'a> {
     /// The parts whose objects pay for mana (`PayRule::for_mana`), paid with the mana (`pay_mana_used`): the receipt of an object
-    /// one takes names its place among them (`CostOrigin::ManaTotal`, `CostPart::Part`). None but where something may.
+    /// one takes names its place among them (`CostOrigin::ManaTotal`, `CostPart`). None but where something may.
     pub for_mana: pay::PayParts,
     /// How many waterbend costs the payment pays, whatever they come to (a waterbend {X} announced as 0 is still one): each is a
     /// waterbend, recorded as the whole payment is made (CR 701.67c).
@@ -1205,7 +1205,7 @@ fn pay_candidates(
 /// and their receipts, each by the object it was (CR 400.7).
 pub(super) fn commit_for_mana(cx: &mut Cx, player: PlayerId, source: ObjectId, scope: PaymentScope, parts: &pay::PayParts, paid: &mut PaidForMana) -> R<()> {
     if !paid.tapped.is_empty() { cx.emit_batch(&paid.tapped, None); paid.tapped.clear(); }
-    for (object, place) in paid.receipts.drain(..) { scope.record(cx, source, object, CostOrigin::ManaTotal, CostPart::Part(place)); }
+    for (object, place) in paid.receipts.drain(..) { scope.record(cx, source, object, CostOrigin::ManaTotal, CostPart(place)); }
     if !paid.moving.is_empty() {
         let moving = std::mem::take(&mut paid.moving);
         for (place, part) in parts.iter().enumerate() {
@@ -1214,7 +1214,7 @@ pub(super) fn commit_for_mana(cx: &mut Cx, player: PlayerId, source: ObjectId, s
             let paying = scope.paying(source, player, &part, &[]);
             (part.rule.pay)(cx, &paying, &objects)?;
         }
-        for (object, place) in moving { scope.record(cx, source, object, CostOrigin::ManaTotal, CostPart::Part(place)); }
+        for (object, place) in moving { scope.record(cx, source, object, CostOrigin::ManaTotal, CostPart(place)); }
     }
     Ok(())
 }

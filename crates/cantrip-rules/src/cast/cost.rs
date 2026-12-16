@@ -1337,11 +1337,9 @@ pub(crate) fn life_for_mana_value(def: &CardDef) -> Cost {
 /// (`Cost::try_and`: more parts between them than a cost holds, `PayParts::MOST`), which no cast of a card implemented
 /// reaches (docs/known-issues.md, KI-129): the action can't be paid then, and is taken back, never judged by less than it asks.
 pub(crate) fn add_extra_totals(mut a: Cost, mut b: Cost) -> Option<Cost> {
+    // The aggregate is only advice and mana accounting. The costs scheduled apart retain each choice and its filter.
     a.parts = a.parts.without_chosen_permanents();
     b.parts = b.parts.without_chosen_permanents();
-    // The aggregate is only advice and mana accounting. The costs scheduled apart retain each choice and its filter; merging
-    // two choice fields would discard an operation.
-    if a.choose.is_some() { b.choose = None; }
     a.try_and(b)
 }
 

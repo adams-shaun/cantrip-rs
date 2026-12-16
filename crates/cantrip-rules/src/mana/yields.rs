@@ -393,7 +393,7 @@ pub(super) fn effect_productions_as(cx: &Cx, id: ObjectId, player: PlayerId, def
                     let mut copy = advice_game(cx.g);
                     if let Some(paid) = paid {
                         let now = copy.log.len() as u32;
-                        let cost_objects = vec![(CostOrigin::CastingWay, CostPart::Part(place), paid)];
+                        let cost_objects = vec![(CostOrigin::CastingWay, CostPart(place), paid)];
                         copy.mana_interval = Some(crate::ManaInterval { source: id, since: now, tapped_since: now, resolution: now, cost_objects, nested: Vec::new(), found: Vec::new() });
                     }
                     copy.hypothetical_chance = Some(HypotheticalChance::new(chance_route));

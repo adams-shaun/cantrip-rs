@@ -49,14 +49,10 @@ fn every_printed_cost_holds_all_its_parts() {
 }
 
 /// What a cast or an activation joins as it is made (`cantrip_rules`' `add_extra_totals`): each cost's parts but those that take
-/// permanents chosen, which each cost keeps on its own, joined with `try_and`; the first choice of an object kept.
+/// permanents chosen, which each cost keeps on its own, joined with `try_and`.
 fn join(a: Cost, b: Cost) -> Option<Cost> {
     let strip = |c: Cost| Cost { parts: c.parts.without_chosen_permanents(), ..c };
-    let (a, mut b) = (strip(a), strip(b));
-    if a.choose.is_some() {
-        b.choose = None;
-    }
-    a.try_and(b)
+    strip(a).try_and(strip(b))
 }
 
 fn any_card(_: &dyn Query, _: &Asker, _: ObjectId) -> bool {

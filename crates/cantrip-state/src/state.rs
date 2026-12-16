@@ -2957,7 +2957,7 @@ mod tests {
         s.random(100);
         s.timestamp();
         s.members_push(&[a, b]);
-        s.cost_receipt_push(CostReceiptDetails { origin: None, part: CostPart::Part(2) });
+        s.cost_receipt_push(CostReceiptDetails { origin: None, part: CostPart(2) });
         s.set_blockers(vec![b]);
         s.set_shown_hands(1);
         s.see_statics();
@@ -3047,7 +3047,7 @@ mod tests {
     fn receipt_details_survive_clone_rollback_and_redo_without_index_narrowing() {
         let mut state = GameState::new(2, 1);
         let mark = state.mark();
-        let receipt = CostReceiptDetails { origin: Some(CostOrigin::AdditionalChoice(700)), part: CostPart::Part(1000) };
+        let receipt = CostReceiptDetails { origin: Some(CostOrigin::AdditionalChoice(700)), part: CostPart(1000) };
         let id = state.cost_receipt_push(receipt) as usize;
         assert_eq!(state.cost_receipts[id], receipt);
         let mut copy = state.clone_with_journal();

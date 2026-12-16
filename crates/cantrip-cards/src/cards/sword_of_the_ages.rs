@@ -10,7 +10,7 @@ const SACRIFICED: usize = 2;
 /// the cost sacrificed (the ability's object, a copy's too), counts if it was a creature when sacrificed. Keep the first arrivals before dealing damage,
 /// so a card that moves again during damage is not found as a new object (CR 400.7j).
 fn damage_then_exile(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
-    let mut sacrificed: Vec<ObjectId> = g.history().ability_cost_objects(item.serial, CostPart::Part(SACRIFICED)).collect();
+    let mut sacrificed: Vec<ObjectId> = g.history().ability_cost_objects(item.serial, CostPart(SACRIFICED)).collect();
     let source = vec![item.object];
     let mut power: i32 = sacrificed.iter().map(|&id| g.chars(id).power.unwrap_or(0)).sum();
     for &id in &source {

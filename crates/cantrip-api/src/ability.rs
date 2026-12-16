@@ -1878,8 +1878,9 @@ mod tests {
         let behold = |called| Cost { parts: crate::pay::PayParts::of(crate::pay::PayPart { filter: Some(bear), called, ..crate::pay::PayPart::new(&crate::pay::chosen::BEHOLD, 1) }), ..Cost::NONE };
         let both = behold("Dragon").and(behold("Elf"));
         assert!(!both.overflowed() && both.parts.iter().count() == 2 && both.beholds().is_some_and(|p| p.called == "Dragon"));
-        let choose = Cost { choose: Some((bear, "creature")), ..Cost::NONE };
-        assert!(choose.and(choose).overflowed());
+        // Two choices of an object are two parts, each choosing its own: Arcane splicing onto a spell with one adds another.
+        let both = Cost::choose(bear, "Bear").and(Cost::choose(bear, "creature"));
+        assert!(!both.overflowed() && both.parts.iter().count() == 2);
     }
 
     #[test]

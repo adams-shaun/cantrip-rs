@@ -15,7 +15,7 @@ fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
 }
 
 /// "A creature you control or a warped creature card you own in exile" (CR 702.185b), among the permanents and the cards in
-/// exile the cost chooses from (`Cost::choose`).
+/// exile the cost chooses from (`Cost::choose`, `pay::chosen::CHOOSE`).
 fn creature_you_control_or_warped_creature_card(q: &dyn Query, asker: &Asker, id: ObjectId) -> bool {
     if !q.chars(id).is(CardType::Creature) {
         return false;
@@ -31,9 +31,6 @@ pub static CARD: CardDef = CardDef {
     spell: spell(&[targets::CREATURE], effect),
     // "As an additional cost to cast this spell, choose a creature you control or a warped creature card you own in exile"
     // (CR 601.2b, 601.2h): exactly one, and without one the spell can't be cast.
-    additional_cost: Some(Cost {
-        choose: Some((creature_you_control_or_warped_creature_card, "creature you control or warped creature card you own in exile")),
-        ..Cost::NONE
-    }),
+    additional_cost: Some(Cost::choose(creature_you_control_or_warped_creature_card, "creature you control or warped creature card you own in exile")),
     ..oracle::CLOSE_ENCOUNTER
 };

@@ -702,14 +702,14 @@ pub fn faced_a_dilemma(event: &Event) -> Option<PlayerId> {
 /// "The sacrificed creature's power" (CR 601.2h, 608.2h, 707.10): the creature paid for the spell's own first
 /// printed additional cost, as it last existed. A copy uses the original spell's cost object. Fling and Kazuul's Fury print it.
 pub fn sacrificed_creatures_power(q: &dyn Query, spell: ObjectId) -> i32 {
-    q.history().spell_cost_objects(spell, CostOrigin::PrintedAdditional, CostPart::Part(0))
+    q.history().spell_cost_objects(spell, CostOrigin::PrintedAdditional, CostPart(0))
         .next().map_or(0, |creature| q.chars(creature).power.unwrap_or(0) as i32)
 }
 
 /// "The sacrificed creature's mana value" (CR 601.2h, 608.2h, 202.3): the mana value of the creature paid for the spell's own first
 /// printed additional cost, as it last existed. A copy uses the original spell's cost object. Sacrifice and Burnt Offering print it.
 pub fn sacrificed_creatures_mana_value(q: &dyn Query, spell: ObjectId) -> u32 {
-    q.history().spell_cost_objects(spell, CostOrigin::PrintedAdditional, CostPart::Part(0))
+    q.history().spell_cost_objects(spell, CostOrigin::PrintedAdditional, CostPart(0))
         .next().map_or(0, |creature| q.mana_value(creature))
 }
 

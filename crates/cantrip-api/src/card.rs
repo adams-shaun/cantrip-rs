@@ -934,13 +934,6 @@ pub struct Cost {
     /// Its parts that are rules of their own (`cantrip_api::pay`): each kind of cost is to become one
     /// (docs/payment-design.md).
     pub parts: crate::pay::PayParts,
-    /// "Choose [an object]" as an additional cost (CR 601.2b, 601.2h): one object the filter accepts, chosen as the cost is
-    /// chosen, and nothing happens to it. It is chosen among the permanents on the battlefield and the cards in exile; the
-    /// filter says whose and which (Close Encounter's "a creature you control or a warped creature card you own in exile").
-    /// Payable only with one to choose (CR 601.2h, 118.3). Paid when a spell is cast only: an activation with it is never
-    /// payable. The spell's effect names it with `Query::cost_objects` ("the chosen creature or card"), and a copy of the
-    /// spell has the same (CR 707.10). The name is what the prompt says.
-    pub choose: Option<(ObjectFilter, &'static str)>,
 }
 
 /// The X of an {X} in a cost paid as a spell or ability resolves that the text leaves to the payer, who chooses it as they
@@ -1175,11 +1168,9 @@ impl Cost {
         let Cost {
             mana,
             parts,
-            choose,
         } = *self;
         mana.is_zero() && mana.x == 0
             && parts.is_at_most_source_tap()
-            && choose.is_none()
     }
 
     /// This cost paid `n` times over (escalate, CR 702.120a, once for each mode beyond the first; squad's, CR 702.157a): its
@@ -1225,7 +1216,7 @@ impl Cost {
     }
 
     /// `and`, or `None` where the two can't be held as one cost: more parts between them than a cost holds
-    /// (`PayParts::MOST`), or two choices of an object - which one field can't stand for.
+    /// (`PayParts::MOST`).
     pub const fn try_and(self, other: Cost) -> Option<Cost> {
         let mut c = self;
         // The mana added symbol by symbol, every kind (`ManaCost::plus`, CR 601.2f).
@@ -1234,12 +1225,6 @@ impl Cost {
             Some(parts) => parts,
             None => return None,
         };
-        // One object is chosen for each choice a card prints; two can't be told apart by what it names.
-        c.choose = match (self.choose, other.choose) {
-            (Some(_), Some(_)) => return None,
-            (None, b) => b,
-            (a, None) => a,
-        };
         Some(c)
     }
 
@@ -1247,7 +1232,6 @@ impl Cost {
         Cost {
             mana: ManaCost::ZERO,
             parts: crate::pay::PayParts::NONE,
-            choose: None,
         };
 
     /// "Waterbend {N}" (CR 701.67a-b): `generic` generic mana, each of which an untapped artifact or creature tapped may pay, and
@@ -1302,6 +1286,14 @@ impl Cost {
     /// The part `rule` of permanents chosen, `count` of them that pass `filter` (`pay::chosen`).
     const fn chosen(rule: &'static crate::pay::PayRule, count: u32, filter: ObjectFilter) -> Cost {
         Cost { parts: crate::pay::PayParts::one_filtered(rule, count, filter), ..Cost::NONE }
+    }
+
+    /// "Choose [an object]" as an additional cost (CR 601.2b, 601.2h): one permanent on the battlefield or card in exile that passes
+    /// the filter, which says whose and which, called `called` as the question says it, and nothing done to it
+    /// (`pay::chosen::CHOOSE`). The spell's effect names it with `Query::cost_objects`.
+    pub const fn choose(filter: ObjectFilter, called: &'static str) -> Cost {
+        let part = crate::pay::PayPart { filter: Some(filter), called, ..crate::pay::PayPart::new(&crate::pay::chosen::CHOOSE, 1) };
+        Cost { parts: crate::pay::PayParts::of(part), ..Cost::NONE }
     }
 
     /// Sacrifice `count` permanents you control that pass the filter (CR 701.21a): `pay::chosen::SACRIFICE`.
