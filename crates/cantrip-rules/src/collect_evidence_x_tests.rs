@@ -44,7 +44,7 @@ fn action(kind: ActionKind) -> Answer { Answer::Act(Action::of(&ActionOption::si
 /// The options of the question asked once X is `chosen`.
 fn offered(values: &[u8], chosen: u32) -> Vec<ActionOption> {
     let (mut g, source, _) = position(values, vec![]);
-    assert_eq!(pay_during_resolution(&mut cx(&mut g), YOU, source, source, &EVIDENCE_X, &ASK, Some(chosen), ANY_X, None, Paying::OTHER), Err(crate::Stop::Suspend));
+    assert_eq!(pay_during_resolution(&mut cx(&mut g), YOU, source, source, &EVIDENCE_X, &ASK, Some(chosen), None, None, Paying::OTHER), Err(crate::Stop::Suspend));
     let RequestKind::UnlessPays { options, .. } = &g.pending().unwrap().kind else { panic!("payment question") };
     options.clone()
 }

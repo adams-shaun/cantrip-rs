@@ -2674,10 +2674,15 @@ impl PlayGrant {
     pub const CAST: PlayGrant = PlayGrant { instead: None, x_is_mana_value: false, lands: false, expiry: Expiry::Never, any_type: false, any_color: false, more: 0, later_turns: false, flashback: false, harmonize: false, exile_instead: ExileInstead::Never, when: None, sorcery_speed: false, enters_tapped: false, adventure_only: false, life_for_mana_value: false, waterbend: false };
 
     /// The cost it names instead of the mana cost (CR 118.9) for a spell whose mana value is `mana_value` - the face cast
-    /// (`x_is_mana_value`) - its {X} that much generic mana, which no one announces (CR 107.3c). None where it names none.
+    /// (`x_is_mana_value`) - its {X} defined as that much generic mana (`ManaCost::defined_x`): no one announces it, and it
+    /// is still a cost that contains {X} (CR 107.3c, 601.2f). None where it names none.
     pub fn instead_for(&self, mana_value: u32) -> Option<ManaCost> {
         let instead = self.instead?;
-        Some(if self.x_is_mana_value { ManaCost { generic: instead.generic + u32::from(instead.x) * mana_value, x: 0, ..instead } } else { instead })
+        Some(if self.x_is_mana_value && instead.x > 0 {
+            ManaCost { generic: instead.generic + u32::from(instead.x) * mana_value, x_defined: true, ..instead }
+        } else {
+            instead
+        })
     }
 }
 

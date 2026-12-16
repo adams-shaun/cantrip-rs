@@ -884,13 +884,13 @@ pub fn counter_unless_pays_reporting(g: &mut dyn Game, item: &StackItem, slot: u
 
 /// "Counter target spell unless its controller pays {X}" where the text defines X (CR 107.3c, 118.12a): the X this spell
 /// was cast with (Spectral Denial; Condescend), or a number it names ("where X is this creature's power": Mausoleum
-/// Wanderer). The payment is the {X} at that X (`PayX::Is`), a cost that contains {X} - never that much generic mana - asked
+/// Wanderer). The payment is the {X} at that X (`ManaCost::defined_x`), a cost that contains {X} - never that much generic mana - asked
 /// even when X is 0 (CR 118.5). As `counter_unless_pays_reporting`: the spell and whether its controller paid, `None` if
 /// the target was no longer legal.
 pub fn counter_unless_pays_x(g: &mut dyn Game, item: &StackItem, slot: usize, x: u32) -> Result<Option<(ObjectId, bool)>, Suspend> {
     let Some(spell) = targets::object(g, item, slot) else { return Ok(None) };
     let payer = g.controller(spell);
-    let paid = g.may_pay_x_worded(payer, item.object, spell, cost("{X}"), PayX::Is(x), countered_unless_paid(Target::Object(spell)))?.is_some();
+    let paid = g.may_pay_worded(payer, item.object, spell, of_mana(ManaCost::defined_x(x)), countered_unless_paid(Target::Object(spell)))?;
     if !paid {
         g.counter(spell);
     }

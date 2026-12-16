@@ -1727,9 +1727,19 @@ and "if they do" asks whether they paid (CR 118.12). "You may pay {X}" where the
 (`pay::resolution::may_pay_x`): the same question with its `x`, raised and lowered (`IncreaseX`, `DecreaseX`) while mana is made, any
 X from 0 up, and the X paid is what it returns, for "when you do" to carry (Fire Lord Sozin). Its `PayX` says what the text
 says of X: `PayX::up_to(n)` stops the raise at the text's bound ("X can't be greater than ...", Well of Lost Dreams, Shanna,
-Purifying Blade; `UnlessPays::x_most`), and `PayX::Is(n)` is an X the text defines (CR 107.3c: Primordial Ooze's counters,
-Syncopate's X) - paid at it, no X to choose. Either way the cost stays `{X}`, a cost that contains {X} (Rosheen Meanderer's
-ruling), never `generic(n)`. A variable source-counter
+Purifying Blade; `UnlessPays::x_most`). An X the text defines (CR 107.3c: Primordial Ooze's counters, Syncopate's X) is no
+choice: its cost is `ManaCost::defined_x(n)`, paid with `Game::may_pay` - at it, or declined. Either way the cost keeps its
+{X}, a cost that contains {X} (Rosheen Meanderer's ruling), never `generic(n)`.
+
+**An {X} the text defines has one shape** (#3802): `ManaCost::defined_x(n)`, one {X} symbol with its X already `n` generic
+mana and `x_defined` set - no one announces or chooses it, and it is still a cost that contains {X} at any X, 0 included. It
+is paid as the generic mana it comes to (`ManaCost::comes_to`), the payment keeping whether it contained {X} in its `Paying`.
+So are an "unless pays {X}, where X is ..." as something resolves (Power Sink, Esper Sentinel, `counter_unless_pays_x`), a
+cost to attack or block (Sphere of Safety; `AttackCost` holds what it comes to and `contains_x`), and a cost paid rather
+than the mana cost (Hama, the Bloodbender's "waterbending {X} ..., where X is its mana value": `PlayGrant::instead_for`,
+read by the cast as it begins, by `terms_announce_x` and by the advice's `LooksCast::routed_x`). Written, it is what it comes
+to (`Display`); its `Debug` and `Hash` name the bit only where it is set. An activated ability's X its text defines
+(`ActivatedDef::x_defined`) is read as its targets are announced and folded in as an announced X is. A variable source-counter
 removal uses the available-counter bound shared with storage-land activations (`source_counter_x_limit`), including
 fixed removals and repeated components. Its count is not capped by the mana-X picker, and a counter-only payment
 offers no mana abilities. Paying zero still returns `Some(0)`; declining returns `None`. "You may pay {G} up to three
@@ -3603,7 +3613,7 @@ an ability of a source in any zone - a mana ability's own mana cost too (CR 605.
 `Paying` - a cast for its total cost (CR 601.2f: the mana cost or the alternative cost it is cast for, and the additional
 costs paid, a kicker {X} only kicked, an {X} a permission defines as the mana value of the face cast, `PlayGrant::x_is_mana_value`), an activation for its cost, a
 special action for its cost or the mana cost it pays (X 0 there and still an {X}), a resolving payment for the cost it was
-given (`PayX`), a cost to attack or block for its total (`ManaCost::defined_x`) - at any X, 0 included, a reduction taking
+given (`PayX`, `ManaCost::defined_x`), a cost to attack or block for its total (`ManaCost::defined_x`) - at any X, 0 included, a reduction taking
 no symbol off. `ManaRestriction::may_pay` is the one rule, read by the payment (`restricted_for`), by the advice whether a
 cost can be paid (`Available::covers_for`), and by the options offered while paying: a mana ability whose mana could pay
 nothing of this cost is still offered (CR 601.2g) and is marked `pays_nothing`, which the bots read. The restriction's

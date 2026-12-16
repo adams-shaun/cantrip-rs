@@ -153,12 +153,11 @@ pub fn defending_player_of(state: &GameState, attack: Target) -> Option<PlayerId
 /// What a cast made as an effect resolves (CR 608.2g) is cast for, beyond its being cast.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct CastTerms {
-    /// The cost paid instead of the mana cost (CR 118.9).
+    /// The cost paid instead of the mana cost (CR 118.9). An {X} of it that the text defines is `ManaCost::defined_x`'s
+    /// (`ManaCost::x_defined`): no one announces it, and it is a cost that contains {X} (CR 107.3c, 601.2f; Rosheen
+    /// Meanderer's ruling) - Hama, the Bloodbender's "waterbending {X} rather than paying its mana cost, where X is its mana
+    /// value", read of the face cast (`PlayGrant::instead_for`).
     pub instead: Option<ManaCost>,
-    /// `instead` is an {X} its text defines (CR 107.3c), its X there as its generic mana: no one announces it, and it is a
-    /// cost that contains {X} (CR 601.2f; Rosheen Meanderer's ruling). Hama, the Bloodbender's "waterbending {X} rather
-    /// than paying its mana cost, where X is its mana value", read of the face cast (`PlayGrant::x_is_mana_value`).
-    pub instead_x: bool,
     /// Mana of any type may pay for it (CR 609.4b, 118.14).
     pub any_type: bool,
     /// Mana may be spent as though it were mana of any color for it (CR 609.4b): a {C} symbol still takes colorless mana.
@@ -2642,7 +2641,9 @@ pub trait Game: Query {
     /// asked, and one whose mana ability costs them the life they needed (a painland) can only decline. `subject` is what
     /// the payment is about, and `question` says what paying does, in the card's words (`{cost}` and `{subject}` where
     /// the cost and the subject's name go), its verb what the bots read it by. Whether it was paid: "if they do" (CR
-    /// 118.12) asks exactly that, not what the paid-for effect did.
+    /// 118.12) asks exactly that, not what the paid-for effect did. An {X} the text defines ("unless its controller pays
+    /// {X}, where X is ...", CR 107.3c) is `ManaCost::defined_x`: the payer pays it at that X or declines, and chooses nothing,
+    /// and it is a cost that contains {X} at any X, 0 included, asked even then (CR 118.5).
     fn may_pay(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: crate::card::Cost, question: &'static Question) -> Result<bool, Suspend>;
     /// `may_pay` whose words are chosen afresh each time the payment asks (`Wording`): a mana ability activated while it
     /// is paid may change what declining does (sacrificing Frenzied Baloth to Ashnod's Altar makes the creature spell it
@@ -2656,11 +2657,11 @@ pub trait Game: Query {
     fn may_pay_exiling(&mut self, payer: PlayerId, source: ObjectId, with: &[ObjectId], cost: crate::card::Cost, question: &'static Question) -> Result<bool, Suspend>;
     /// Pay the cumulative upkeep cost while its keyword ability resolves (CR 702.24a, 106.6).
     fn may_pay_cumulative_upkeep(&mut self, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: crate::card::Cost, question: &'static Question) -> Result<bool, Suspend>;
-    /// "You may pay {X}" and "unless [payer] pays {X}" (CR 118.12, 608.2d), the cost keeping its {X} whatever X is (`PayX`).
-    /// Where the text leaves X to the payer (`PayX::Chosen`, CR 107.3f), X is chosen as it is paid, in one question that
-    /// raises and lowers it and makes mana: any X from 0 up, and no higher than the text's bound where it has one ("X can't
-    /// be greater than ..."). Where the text defines X (`PayX::Is`, CR 107.3c: "where X is the number of +1/+1 counters on
-    /// it"), the payer pays it at that X or declines. `cost` is the cost with its {X} (`cost("{X}")`), and `question` what
+    /// "You may pay {X}" and "unless [payer] pays {X}" (CR 118.12, 608.2d) where the text leaves X to the payer (CR 107.3f),
+    /// the cost keeping its {X} whatever X is (`PayX`): X is chosen as it is paid, in one question that raises and lowers it
+    /// and makes mana - any X from 0 up, and no higher than the text's bound where it has one ("X can't be greater than
+    /// ..."). An X the text defines (CR 107.3c: "where X is the number of +1/+1 counters on it") is no choice: that cost is
+    /// `ManaCost::defined_x`, paid with `may_pay`. `cost` is the cost with its {X} (`cost("{X}")`), and `question` what
     /// paying does, as for `may_pay`. The X paid - 0 included, which is still paying (CR 118.5) - or `None` when the payer
     /// declined or could not pay: "if you do" and "when you do" ask whether it was paid (CR 118.12, 603.12), and a reflexive
     /// ability that reads X is given it (`reflexive_trigger_counted`). A removal of X counters from the source

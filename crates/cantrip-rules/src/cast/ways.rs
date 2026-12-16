@@ -141,7 +141,8 @@ impl Route {
 
     /// What it names to pay instead of the mana cost (CR 118.9) for the spell `face` is, as that spell's total cost is
     /// determined (CR 601.2f): an {X} defined as its mana value is the face's own, its X 0 (CR 107.3b, 202.3;
-    /// `PlayGrant::x_is_mana_value`, Hama's), as life equal to its mana value is (`life_for_mana_value`).
+    /// `PlayGrant::x_is_mana_value`, Hama's), as life equal to its mana value is (`life_for_mana_value`) - an {X} the text
+    /// defines (`ManaCost::x_defined`).
     pub(crate) fn instead(&self, face: &CardDef) -> Option<ManaCost> {
         self.terms.instead_for(face.cost.mana_value())
     }
@@ -858,7 +859,6 @@ impl Way {
         // that face's mana value (Hama, the Bloodbender, CR 107.3c, 709.3a).
         let terms = CastTerms {
             instead: if route.life() { Some(ManaCost::ZERO) } else { route.instead(self.face) },
-            instead_x: route.terms.x_is_mana_value && !route.life(),
             any_type: route.terms.any_type,
             any_color: route.terms.any_color,
             more: u32::from(route.terms.more),

@@ -1186,7 +1186,7 @@ fn waterbend_tap(def: &CardDef, routed: u32, x: u32) -> Option<TapFor> {
 /// cards another part of the cost exiles from the graveyard, which delve cannot also use. `any`: what mana the permission
 /// it is cast by lets pay it (CR 609.4b), out of what is left once the others have paid their share.
 /// `routed_x`: the cost the permission it is cast by names instead of its mana cost is an {X} that permission defines
-/// (`CastTerms::instead_x`, Hama's). `x`: the X announced, which `cost` has in it (`Earlier::x`).
+/// (`ManaCost::x_defined`, Hama's). `x`: the X announced, which `cost` has in it (`Earlier::x`).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn covers_total(cx: &Cx, a: &Available, player: PlayerId, card: ObjectId, def: &CardDef, cost: ManaCost, exiled: u32, any: AnyMana, share: Share, routed_x: bool, x: u32, taking: &dyn Fn() -> bool) -> bool {
     let x_cost = spell_x_cost(def, &cost, routed_x);
@@ -1202,7 +1202,7 @@ pub(crate) struct LooksCast<'a> {
     pub(crate) way: Option<&'a Cost>,
     pub(crate) share: Share,
     pub(crate) any: AnyMana,
-    /// An {X} its permission's text defines (`CastTerms::instead_x`).
+    /// An {X} its permission's text defines (`ManaCost::x_defined`).
     pub(crate) routed_x: bool,
     /// The card's own "as though it had flash if you pay {2} more" is owed (`flash_cost_needed`).
     pub(crate) owed: bool,

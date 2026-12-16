@@ -9,7 +9,7 @@ fn upkeep(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     // If the source has left the battlefield, the object's last known counters are used. X is defined by the text (CR
     // 107.3c), and the cost is still {X}: a cost that contains {X} (Rosheen Meanderer's ruling), paid at that X.
     let x = g.state().obj(item.object).counters(CounterKind::PlusOne) as u32;
-    let paid = g.may_pay_x(item.controller, item.object, item.object, cost("{X}"), PayX::Is(x), &PAY_QUESTION)?.is_some();
+    let paid = g.may_pay(item.controller, item.object, item.object, of_mana(ManaCost::defined_x(x)), &PAY_QUESTION)?;
     g.end_sentence();
     if !paid {
         g.tap_together(&[item.object]);

@@ -238,7 +238,7 @@ fn cast_looks_payable(advice: &Advice, player: PlayerId, option: &ActionOption, 
         let claimed = if claims.is_empty() { None } else { plain.claiming(cx, player, &claims, spell_may_tap(cx, &plain, player, card, parts.def)) };
         let bent = terms.waterbend.then(|| claimed.as_ref().unwrap_or(&plain).tapping(cx, player, TapFor::bending(total.mana.generic)));
         let a = bent.as_ref().or(claimed.as_ref()).unwrap_or(&plain);
-        let cast = LooksCast { total, way, share, any, routed_x: terms.instead_x && terms.instead.is_some(), owed, overload: option.index == WAY_OVERLOAD };
+        let cast = LooksCast { total, way, share, any, routed_x: terms.instead.is_some_and(|c| c.x_defined), owed, overload: option.index == WAY_OVERLOAD };
         // Judged as the spell it would be (CR 601.2f): what the way gives it as it is cast, read by the cost changes.
         // A cost its one target announced with the cast changes (CR 601.2c, 601.2f: "costs {3} less if it targets a tapped
         // creature") looks payable where it does for some candidate the option names, as its menu row says each.

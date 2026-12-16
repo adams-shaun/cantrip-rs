@@ -295,3 +295,61 @@ fn ai_seats_with_an_enlisted_dryad_arbor_under_flooded_woodlands_play_the_game_t
     assert_eq!(game.state.attackers.len(), 2, "both attack, paid for with the Arbor");
     play_to_the_end(game);
 }
+
+/// Bot2 has Sphere of Safety ("creatures can't attack you ... unless their controller pays {X} for each of those creatures,
+/// where X is the number of enchantments you control"), its one enchantment; Bot1 has Memnite and two Islands.
+const SPHERE: &str = "\
+[Bot1 Deck]
+Island
+Memnite
+Island x18
+
+[Bot2 Deck]
+Black Lotus
+Mox Pearl
+Mox Pearl
+Sphere of Safety
+Island x16
+
+[Actions]
+Bot1.Hand.Island.Play
+Bot1.Hand.Memnite.Cast
+[T2 Bot2.Main1]
+Bot2.Hand.Black Lotus.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Hand.Mox Pearl.Cast
+Bot2.Battlefield.Black Lotus.Activate(Color: White)
+Bot2.Battlefield.Mox Pearl#1.Activate
+Bot2.Battlefield.Mox Pearl#2.Activate
+Bot2.Hand.Sphere of Safety.Cast
+[T3 Bot1.Main1]
+Bot1.Hand.Island.Play
+[Handover Bot1.Attack]
+
+[Expect]
+Turn = 3
+Step = Attackers
+";
+
+/// An {X} the text defines (CR 107.3c: Sphere of Safety's) is asked as the generic mana it comes to (`ManaCost::comes_to`):
+/// the payment of the declaration's total shows {1}, with no {X} symbol for the payer, or the AI player's observation of the
+/// question, to read as an X still to be chosen - whether it contained {X} is the payment's to know (CR 106.6), not the cost
+/// shown.
+#[test]
+fn a_cost_to_attack_whose_x_the_text_defines_is_asked_as_what_it_comes_to() {
+    let script = GameScript::parse(SPHERE, "sphere-of-safety-total-comes-to").expect("the script parses");
+    let result = cantrip_script::run(&script).unwrap_or_else(|f| panic!("{}\n{}", f.message, f.report));
+    assert!(result.handed_over, "handed over at the declaration of attackers");
+    let mut game = result.game;
+    let request = game.pending().cloned().expect("a declaration of attackers");
+    let RequestKind::DeclareAttackers { eligible, costs, .. } = &request.kind else { panic!("{request:?}") };
+    let one = generic(1);
+    assert!(costs.iter().all(|c| c.cost == one && c.contains_x()), "{costs:?}");
+    let attack: Vec<(ObjectId, Target)> = eligible.iter().map(|&id| (id, Target::Player(PlayerId(1)))).collect();
+    assert_eq!(attack.len(), 1);
+    game.answer(request.id, request.player, Answer::Attack(attack)).expect("the declaration is taken");
+    game.run();
+    let request = game.pending().cloned().expect("the payment");
+    let RequestKind::PayCosts { total, remaining, .. } = &request.kind else { panic!("not the payment: {request:?}") };
+    assert_eq!((*total, *remaining), (one, one), "{{1}}, no {{X}} left on it");
+}

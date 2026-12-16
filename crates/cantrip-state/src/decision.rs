@@ -1272,7 +1272,8 @@ pub enum SearchDestination {
 pub struct AttackCost {
     pub attacker: ObjectId,
     pub target: Target,
-    /// What it comes to: an {X} its text defines is in the generic mana already (`ManaCost::defined_x`), and its `x` is 0.
+    /// What it comes to (`ManaCost::comes_to`): an {X} its text defines (`ManaCost::defined_x`) is in the generic mana
+    /// already, and its `x` is 0.
     pub cost: ManaCost,
     /// The first permanent whose static ability asks it, or the source of the first rule a resolved spell or ability made
     /// that does (`LastingRuleKind::AttackingYouCosts`, which may have left the battlefield): what the payment is shown as

@@ -8,7 +8,7 @@ fn effect(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(spell) = targets::object(g, item, 0) else { return Ok(()) };
     let payer = g.controller(spell);
     let wording = Wording::chosen(&PAY_QUESTION, Target::Object(spell), words);
-    let paid = g.may_pay_x_worded(payer, item.object, spell, cost("{X}"), PayX::Is(item.x as u32), wording)?.is_some();
+    let paid = g.may_pay_worded(payer, item.object, spell, of_mana(ManaCost::defined_x(item.x as u32)), wording)?;
     if !paid {
         g.counter(spell);
     }

@@ -22,7 +22,7 @@ fn opposing_unmatched_creature(q: &dyn Query, asker: &Asker, event: &Event) -> O
 fn counter_unless_paid(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let Some(spell) = item.subject.object() else { return Ok(()) };
     let x = g.mana_value(spell);
-    if g.may_pay_x_worded(PlayerId(item.data[0] as u8), item.object, spell, cost("{X}"), PayX::Is(x), countered_unless_paid(item.subject))?.is_none() {
+    if !g.may_pay_worded(PlayerId(item.data[0] as u8), item.object, spell, of_mana(ManaCost::defined_x(x)), countered_unless_paid(item.subject))? {
         g.counter(spell);
     }
     Ok(())

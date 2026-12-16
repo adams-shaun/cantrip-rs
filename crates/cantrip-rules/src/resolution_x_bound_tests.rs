@@ -1,7 +1,7 @@
 //! "You may pay {X}" as a spell or ability resolves, with X bounded by the text or defined by it (CR 107.3c, 107.3f, 118.12):
 //! `Game::may_pay_x` with `PayX::up_to` - Well of Lost Dreams's "where X is less than or equal to the amount of life you
-//! gained", Shanna, Purifying Blade's "X can't be greater than the amount of life you gained this turn" - and with `PayX::Is`
-//! - Primordial Ooze's "where X is the number of +1/+1 counters on it". The cost keeps its {X} either way; the payment is one
+//! gained", Shanna, Purifying Blade's "X can't be greater than the amount of life you gained this turn" - and `Game::may_pay`
+//! with `ManaCost::defined_x` - Primordial Ooze's "where X is the number of +1/+1 counters on it". The cost keeps its {X} either way; the payment is one
 //! question, X raised no further than the bound and not chosen at all where the text defines it. Over test sorceries whose
 //! effect is "if you do, you gain 10 + X life", so that paying X = 0 is told from declining.
 
@@ -23,8 +23,8 @@ fn up_to_three(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Su
 
 /// "You may pay {X}, where X is 2. If you do, you gain 10 + X life."
 fn exactly_two(g: &mut dyn cantrip_api::Game, item: &StackItem) -> Result<(), Suspend> {
-    if let Some(x) = g.may_pay_x(item.controller, item.object, item.object, cost("{X}"), PayX::Is(2), &ASK)? {
-        g.gain_life(item.controller, 10 + x as i32);
+    if g.may_pay(item.controller, item.object, item.object, of_mana(ManaCost::defined_x(2)), &ASK)? {
+        g.gain_life(item.controller, 10 + 2);
     }
     Ok(())
 }

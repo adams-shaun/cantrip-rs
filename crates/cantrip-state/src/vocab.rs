@@ -653,7 +653,7 @@ impl AnyMana {
 
 /// A mana cost (CR 202): generic, and a count of each colored symbol; hybrid, monocolored hybrid, Phyrexian, hybrid
 /// Phyrexian and {X} symbols, and snow-source requirements ({S}, CR 107.4h), which are not mana types.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
 pub struct ManaCost {
     pub generic: u32,
     /// {S} symbols: each requires one mana of any type produced by a snow source (CR 107.4h).
@@ -685,10 +685,14 @@ pub struct ManaCost {
     /// both its colors (CR 107.4f, 202.2d). A byte each: a cost is copied on every judgement of a payment, and only a mana
     /// cost printed with one has them - one symbol on each such card, and nothing adds more (KI-181).
     pub hybrid_phyrexian: [u8; 10],
+    /// Its {X} is one the text defines (CR 107.3c: "{X}, where X is ..."), not one announced: X is in `generic` already, and
+    /// no one announces or chooses it (`defined_x`). Its `x` symbols are kept, so it is still a cost that contains {X} at any
+    /// X, 0 included (CR 106.6; Rosheen Meanderer's ruling). It is paid as what it comes to (`comes_to`).
+    pub x_defined: bool,
 }
 
-/// As the derived form would write it, with `hybrid_phyrexian` only where the cost has such a symbol: a cost without one
-/// reads as it always has, wherever its words are kept (a label's name, a log).
+/// As the derived form would write it, with `hybrid_phyrexian` only where the cost has such a symbol and `x_defined` only
+/// where its X is defined: a cost without them reads as it always has, wherever its words are kept (a label's name, a log).
 impl fmt::Debug for ManaCost {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let mut s = f.debug_struct("ManaCost");
@@ -704,13 +708,37 @@ impl fmt::Debug for ManaCost {
         if self.hybrid_phyrexian != [0; 10] {
             s.field("hybrid_phyrexian", &self.hybrid_phyrexian);
         }
+        if self.x_defined {
+            s.field("x_defined", &self.x_defined);
+        }
         s.finish()
+    }
+}
+
+/// As the derived form would hash it, with `x_defined` only where it is set: a cost whose X is not defined hashes as it
+/// always has.
+impl std::hash::Hash for ManaCost {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        let ManaCost { generic, snow, symbols, hybrid, twobrid, phyrexian, x, x_mana, not_x, hybrid_phyrexian, x_defined } = self;
+        generic.hash(state);
+        snow.hash(state);
+        symbols.hash(state);
+        hybrid.hash(state);
+        twobrid.hash(state);
+        phyrexian.hash(state);
+        x.hash(state);
+        x_mana.hash(state);
+        not_x.hash(state);
+        hybrid_phyrexian.hash(state);
+        if *x_defined {
+            x_defined.hash(state);
+        }
     }
 }
 
 impl ManaCost {
     pub const ZERO: ManaCost =
-        ManaCost { generic: 0, snow: 0, symbols: [0; 6], hybrid: Hybrids::NONE, twobrid: [0; 5], phyrexian: [0; 5], x: 0, x_mana: XMana::ANY, not_x: 0, hybrid_phyrexian: [0; 10] };
+        ManaCost { generic: 0, snow: 0, symbols: [0; 6], hybrid: Hybrids::NONE, twobrid: [0; 5], phyrexian: [0; 5], x: 0, x_mana: XMana::ANY, not_x: 0, hybrid_phyrexian: [0; 10], x_defined: false };
 
     /// How many Phyrexian symbols it has (CR 107.4f, 107.4g: any of the fifteen), each paid with mana or 2 life: of one
     /// color and hybrid ones alike.
@@ -768,12 +796,21 @@ impl ManaCost {
         out
     }
 
-    /// "{X}, where X is `n`" (CR 107.3c): an {X} the text defines, so no one announces it - one {X} symbol, its X already `n`
-    /// generic mana, as `plus_x` adds an announced one. A cost that contains {X} at any `n`, 0 included (Rosheen Meanderer's
-    /// ruling), paid as the `n` generic mana it comes to once the payment knows that (`x` set to 0). Sphere of Safety's cost to
-    /// attack.
+    /// "{X}, where X is `n`" (CR 107.3c): an {X} the text defines, so no one announces or chooses it (`x_defined`) - one {X}
+    /// symbol, its X already `n` generic mana, as `plus_x` adds an announced one. A cost that contains {X} at any `n`, 0
+    /// included (Rosheen Meanderer's ruling), paid as the `n` generic mana it comes to (`comes_to`). The one shape of a
+    /// defined {X} wherever it is paid: as a spell or ability resolves ("unless its controller pays {X}, where X is ...":
+    /// Power Sink, Esper Sentinel), to attack (Sphere of Safety), and rather than a mana cost (`PlayGrant::instead_for`,
+    /// Hama, the Bloodbender).
     pub const fn defined_x(n: u32) -> ManaCost {
-        ManaCost { generic: n, x: 1, ..ManaCost::ZERO }
+        ManaCost { generic: n, x: 1, x_defined: true, ..ManaCost::ZERO }
+    }
+
+    /// What a cost whose {X} the text defines comes to (`x_defined`): its X is in its generic mana already, so it has no {X}
+    /// left to show or pay. Whether it contained {X} is for the payment to keep beside it (`Paying`, `ManaPayment::contains_x`).
+    /// A cost whose X is not defined is itself.
+    pub const fn comes_to(self) -> ManaCost {
+        if self.x_defined { ManaCost { x: 0, x_defined: false, ..self } } else { self }
     }
 
     /// `n` generic mana added that is not X's (a cost increase, CR 601.2f; another cost's generic mana).
@@ -1035,8 +1072,12 @@ impl ManaCost {
     /// count a game reaches: 32-bit counts, plain arithmetic; the bytes (X symbols, hybrid Phyrexian ones) only printed mana
     /// costs and the {X} of a cost add to (KI-181).
     pub const fn plus(&self, other: &ManaCost) -> ManaCost {
-        let ManaCost { generic, snow, symbols, hybrid, twobrid, phyrexian, x, x_mana, not_x: _, hybrid_phyrexian } = *other;
+        let ManaCost { generic, snow, symbols, hybrid, twobrid, phyrexian, x, x_mana, not_x: _, hybrid_phyrexian, x_defined } = *other;
+        // An {X} the text defines is added only to others it defines (costs to attack, each with its own X): one beside an X
+        // still to be announced would leave the sum's X neither.
+        debug_assert!(self.x == 0 || x == 0 || self.x_defined == x_defined, "a defined X added to one announced");
         let mut sum = *self;
+        sum.x_defined = self.x_defined || x_defined;
         sum.generic += generic;
         // X's part stays X's, whichever side has it; the rest of the generic mana is not X's.
         if !x_mana.is_any() && self.x_mana.is_any() {
@@ -1072,7 +1113,7 @@ impl ManaCost {
     /// field named as in `plus`. `None` where a count kept in a byte would pass it - {X} symbols, or hybrid Phyrexian ones
     /// of one pair - which no printed cost paid over comes to (KI-181): never a smaller cost than `n` payments.
     pub fn times(&self, n: u32) -> Option<ManaCost> {
-        let ManaCost { generic, snow, symbols, hybrid, twobrid, phyrexian, x, x_mana, not_x, hybrid_phyrexian } = *self;
+        let ManaCost { generic, snow, symbols, hybrid, twobrid, phyrexian, x, x_mana, not_x, hybrid_phyrexian, x_defined } = *self;
         let mut out = ManaCost {
             generic: generic * n,
             snow: snow * n,
@@ -1084,6 +1125,7 @@ impl ManaCost {
             x_mana,
             not_x: not_x * n,
             hybrid_phyrexian: [0; 10],
+            x_defined,
         };
         for (out, &k) in out.hybrid_phyrexian.iter_mut().zip(&hybrid_phyrexian) {
             *out = u8::try_from(u32::from(k) * n).ok()?;
@@ -1123,6 +1165,10 @@ impl ManaCost {
 impl fmt::Display for ManaCost {
     /// As the C# engine writes a cost: `{2}{R}`, and `{0}` for nothing.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // An {X} the text defines is written as the mana it comes to: there is no X for the reader to choose.
+        if self.x_defined {
+            return fmt::Display::fmt(&self.comes_to(), f);
+        }
         for _ in 0..self.x {
             f.write_str("{X}")?;
         }
@@ -3185,6 +3231,40 @@ mod tests {
         assert_eq!((total.generic, total.x_part(), total.plain_generic()), (5, 3, 2));
         let total = ManaCost { generic: 2, ..ManaCost::ZERO }.plus(&black_x);
         assert_eq!((total.generic, total.x_part(), total.plain_generic()), (5, 3, 2));
+    }
+
+    /// CR 107.3c: "{X}, where X is 3" is one {X} symbol at 3, which no one announces - a cost that contains {X} - paid as the
+    /// {3} it comes to and written so; costs to attack add up with their X defined. A cost whose X is not defined reads and
+    /// hashes as it did before the bit was kept.
+    #[test]
+    fn an_x_the_text_defines_is_one_symbol_at_that_x() {
+        let three = ManaCost::defined_x(3);
+        assert_eq!((three.generic, three.x, three.x_defined, three.mana_value()), (3, 1, true, 3));
+        assert_eq!(three.comes_to(), ManaCost { generic: 3, ..ManaCost::ZERO });
+        assert_eq!(ManaCost::defined_x(0).comes_to(), ManaCost::ZERO, "X 0 is still a cost with {{X}} until it is paid");
+        assert_eq!(three.to_string(), "{3}");
+        assert_eq!(ManaCost { generic: 3, x: 1, ..ManaCost::ZERO }.to_string(), "{X}{3}");
+        let two = three.plus(&ManaCost::defined_x(2));
+        assert_eq!((two.generic, two.x, two.x_defined), (5, 2, true));
+        assert_eq!(three.times(2), Some(ManaCost::defined_x(3).plus(&three)));
+        // Its words and its hash name the bit only where it is set.
+        let undefined = ManaCost { generic: 3, x: 1, ..ManaCost::ZERO };
+        assert!(!format!("{undefined:?}").contains("x_defined") && format!("{three:?}").contains("x_defined: true"));
+        let hash = |c: &ManaCost| {
+            use std::hash::{Hash, Hasher};
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            c.hash(&mut h);
+            h.finish()
+        };
+        let derived = {
+            use std::hash::{Hash, Hasher};
+            let ManaCost { generic, snow, symbols, hybrid, twobrid, phyrexian, x, x_mana, not_x, hybrid_phyrexian, x_defined: _ } = undefined;
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            (generic, snow, symbols, hybrid, twobrid, phyrexian, x, x_mana, not_x, hybrid_phyrexian).hash(&mut h);
+            h.finish()
+        };
+        assert_eq!(hash(&undefined), derived, "as the derived hash had it");
+        assert_ne!(hash(&undefined), hash(&ManaCost { x_defined: true, ..undefined }));
     }
 
     /// CR 702.33c: a multikicker {W/U} kicked any number of times is that many hybrid symbols, each payable with either color -

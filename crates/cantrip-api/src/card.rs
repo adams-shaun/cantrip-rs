@@ -962,27 +962,25 @@ pub struct Cost {
     pub choose: Option<(ObjectFilter, &'static str)>,
 }
 
-/// The X of an {X} in a cost paid as a spell or ability resolves (`Game::may_pay_x`, CR 107.3, 118.12): the cost keeps its
-/// {X} whatever X is, so it stays a cost that contains {X} (Rosheen Meanderer's ruling: "a cost you're asked to pay as part
-/// of the resolution of a spell or ability"), never a number of generic mana.
+/// The X of an {X} in a cost paid as a spell or ability resolves that the text leaves to the payer, who chooses it as they
+/// pay (`Game::may_pay_x`, CR 107.3f, 118.12): the cost keeps its {X} whatever X is, so it stays a cost that contains {X}
+/// (Rosheen Meanderer's ruling: "a cost you're asked to pay as part of the resolution of a spell or ability"), never a
+/// number of generic mana. An X the text defines is no choice: `ManaCost::defined_x`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PayX {
-    /// The text leaves X to the payer, who chooses it as they pay (CR 107.3f): any X from 0 up to `most`, where the text
-    /// bounds it ("X can't be greater than the amount of life you gained this turn", "where X is less than or equal to the
-    /// amount of life you gained"), or with no bound but what the payer can pay where it is `None`.
-    Chosen { most: Option<u32> },
-    /// The text defines X (CR 107.3c: "where X is the number of +1/+1 counters on it", "where X is its mana value"): the
-    /// payer pays it at that X or declines, and chooses nothing.
-    Is(u32),
+pub struct PayX {
+    /// The most X may be where the text bounds it ("X can't be greater than the amount of life you gained this turn", "where
+    /// X is less than or equal to the amount of life you gained"), any X from 0 up to it; `None`, no bound but what the payer
+    /// can pay.
+    pub most: Option<u32>,
 }
 
 impl PayX {
     /// "You may pay {X}" with nothing in the text to bound it.
-    pub const ANY: PayX = PayX::Chosen { most: None };
+    pub const ANY: PayX = PayX { most: None };
 
     /// "You may pay {X}" where X can't be greater than `most`.
     pub const fn up_to(most: u32) -> PayX {
-        PayX::Chosen { most: Some(most) }
+        PayX { most: Some(most) }
     }
 }
 

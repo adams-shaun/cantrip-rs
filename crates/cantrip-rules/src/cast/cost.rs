@@ -191,7 +191,8 @@ pub(super) fn cast_parts_by(
     let def = cast_face(whole, option.index);
     // The card's own id where it is cast as itself; a face's is looked up.
     let id = if std::ptr::eq(def, whole) { printed } else { cards.id_of(def) };
-    let WayCosts { life, cost, extra, .. } = cast_way_costs(option.index, whole, def, terms.instead, terms.life, &by, |way| granted(way, id))?;
+    // An {X} the cost paid instead defines is the generic mana it comes to, as the cast pays it (`ManaCost::comes_to`).
+    let WayCosts { life, cost, extra, .. } = cast_way_costs(option.index, whole, def, terms.instead.map(ManaCost::comes_to), terms.life, &by, |way| granted(way, id))?;
     let mut base = cost.mana;
     base.generic += terms.more;
     let base = base.plus(&extra.total_mana());

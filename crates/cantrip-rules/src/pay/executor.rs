@@ -1408,11 +1408,11 @@ pub(crate) fn pay_bill(cx: &mut Cx, bill: &Bill) -> R<Paid> {
 /// Pays the total cost to attack (CR 508.1h-j) or to block (CR 509.1d-f) as it was locked in, though a permanent asking for some of
 /// it leaves while mana is being made: `total`, its mana, and `fixed`, what else it asks for each creature. `Stop::Cancel` when the
 /// player gives it up. It contains {X} where a cost to attack or block in it does (CR 107.3c: Sphere of Safety's "{X} for each of
-/// those creatures, where X is ..."), its {X} symbols kept and its X already among the generic mana (`ManaCost::defined_x`): the
-/// mana for costs that contain {X} may pay it (CR 106.6), and the total is paid as the generic mana it comes to.
-pub(crate) fn pay_combat_costs(cx: &mut Cx, player: PlayerId, source: ObjectId, mut total: ManaCost, fixed: &[static_rules::LockedAttackPayment], attackers: &[ObjectId], blockers: &[ObjectId]) -> R<()> {
+/// those creatures, where X is ..."), an {X} the text defines (`ManaCost::defined_x`): the mana for costs that contain {X} may
+/// pay it (CR 106.6), and the total is paid as the generic mana it comes to (`ManaCost::comes_to`).
+pub(crate) fn pay_combat_costs(cx: &mut Cx, player: PlayerId, source: ObjectId, total: ManaCost, fixed: &[static_rules::LockedAttackPayment], attackers: &[ObjectId], blockers: &[ObjectId]) -> R<()> {
     let purpose = Paying::Other { x_cost: total.x > 0 };
-    total.x = 0;
+    let mut total = total.comes_to();
     let life = if total.has_phyrexian() { announce_life_for(cx, player, source, &mut total, AnyMana::No, None, Some(purpose), true)? } else { 0 };
     if total.twobrid != [0; 5] {
         announce_twobrids_for(cx, player, source, &mut total, AnyMana::No, Some(purpose), None)?;

@@ -31,8 +31,8 @@ fn at_most_two(g: &mut dyn Rules, item: &StackItem) -> Result<(), Suspend> {
 /// "You may pay {X}, where X is 2" (CR 107.3c): nothing to choose; paying gains 2 more than X, declining nothing.
 fn exactly_two(g: &mut dyn Rules, item: &StackItem) -> Result<(), Suspend> {
     g.add_mana(item.controller, Mana::C, 3);
-    if let Some(x) = g.may_pay_x(item.controller, item.object, item.object, of_mana(mana("{X}")), PayX::Is(2), &ASK)? {
-        g.gain_life(item.controller, 2 + i32::try_from(x).expect("test payment fits life"));
+    if g.may_pay(item.controller, item.object, item.object, of_mana(ManaCost::defined_x(2)), &ASK)? {
+        g.gain_life(item.controller, 2 + 2);
     }
     Ok(())
 }

@@ -170,7 +170,11 @@ pub(crate) fn cast(
     by: CastBy,
     resolving: bool,
 ) -> R<()> {
-    let CastTerms { instead, instead_x, any_type, any_color, exile_instead, flashback, harmonize, life, discard: _, waterbend: bent, more, less, copy: _, way: _, caster: _, if_able: _, land_mana_only: _ } = terms;
+    let CastTerms { instead, any_type, any_color, exile_instead, flashback, harmonize, life, discard: _, waterbend: bent, more, less, copy: _, way: _, caster: _, if_able: _, land_mana_only: _ } = terms;
+    // An {X} the cost paid instead defines (`ManaCost::x_defined`, CR 107.3c: Hama, the Bloodbender's "where X is its mana
+    // value") is announced by no one: the cast pays the generic mana it comes to, and the total contains {X} (below).
+    let instead_x = instead.is_some_and(|c| c.x_defined);
+    let instead = instead.map(ManaCost::comes_to);
     let any = AnyMana::of(any_type, any_color);
     // CR 406.3a: a card exiled face down is turned face up just before it is announced.
     ops::turn_up_to_play(cx, card);
@@ -791,10 +795,10 @@ pub(crate) fn cast(
     // well as any additional costs (such as kicker)"). The {X} of the mana cost or the alternative cost cast for, and of an
     // additional cost, a splice or a cost its targets define, is still in the total's (`ManaCost::plus`, `plus_x` keep it) at
     // any X, 0 included; a waterbend's {X} is set apart from it (`extra.waterbend`), a kicker {X} is in it only kicked, and
-    // an {X} a permission defines is its generic mana (`CastTerms::instead_x`). What reduces the total takes no symbol off.
+    // an {X} a permission defines is its generic mana (`ManaCost::x_defined`). What reduces the total takes no symbol off.
     let x_cost = cost.mana.x > 0
         || extra.waterbend.x > 0
-        || (instead_x && instead.is_some() && !by.life_for_mana_value)
+        || (instead_x && !by.life_for_mana_value)
         || def.kicker.is_some_and(|k| k.cost.x > 0 && item.kicked > 0);
     // CR 118.8, 601.2f: an additional cost a static ability applies to the spell ("spells cost an additional 'Sacrifice a
     // Swamp' to cast", Drought) joins the total as one of its own parts, its permanents chosen as it is paid (CR 601.2h); a

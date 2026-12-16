@@ -286,8 +286,8 @@ note, where the layers' pass would keep it.
   built once for a payment from its restrictions and the "as though" permissions. The search, the pool's options, the
   check and the payment take it. For plain mana the search keeps its count by color, built through the relation once a
   board.
-- **An {X} the text defines** (#3802): `ManaCost::defined_x(n)` with a bit saying it is defined, not announced.
-  `PayX::Is` and `PlayGrant::instead_x` go.
+- **An {X} the text defines** (#3802): `ManaCost::defined_x(n)` with a bit saying it is defined, not announced
+  (`ManaCost::x_defined`). `PayX::Is` and `CastTerms::instead_x` go. Done in stage 6b.
 - **One list of the mana abilities a player could activate now**, and it is the one priority and the payment window
   already present (`pay::window::mana_ability_options`). It walks every object in a zone where its abilities function
   (CR 113.6: an ability says where it works, so no zone is a special case - the hand's Elvish Spirit Guide is not one).
@@ -653,7 +653,13 @@ stage 3b's.) Any time after
 3, but not beside 4d. **6a, the relation: built (2026-12-15)**, `mana/spending.rs` (`engine-design.md`, "Which mana pays
 which symbol"); the API's question to a `spend_any_mana` rule is `SpendingAsked`, the name `Spending` being the
 relation's. Auto-pay's choices on the scenarios of every mana-restriction, "as though", any-color and defined-X card are
-unchanged, event for event.
+unchanged, event for event. **6b, the defined {X}: built (2026-12-15)**: `ManaCost::defined_x(n)` sets `x_defined`, an {X}
+no one announces or chooses, paid as what it comes to (`ManaCost::comes_to`); the resolving payments where the text defines
+X pay it with `may_pay` (`PayX` is the bound of a chosen X alone), a permission's (`PlayGrant::instead_for`, Hama's) is the
+same shape, read by the cast as it begins and by the advice, and a cost to attack or block keeps it until it is paid.
+`PayX::Is` and `CastTerms::instead_x` are gone. Auto-pay's choices, every event, every request and the AI's observations
+and their encoded bytes on the 103 scenarios of the defined-X cards, Rosheen Meanderer's and the activations whose X the
+text defines are byte-identical before and after.
 
 **7. The end:** what is left of `Cost`'s fields, `components`, `CostPart`'s variants (a receipt names
 the part's place) and `parts.rs` are deleted; `Asker::instance` too. `engine-design.md` is brought up to date and this

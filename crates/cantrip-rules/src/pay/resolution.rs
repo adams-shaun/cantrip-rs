@@ -27,16 +27,25 @@ use crate::pay::window::{activate_mana, mana_options_while_paying};
 /// the life is judged as it is paid (CR 119.4): a player without that much life, or who can't pay another part (too few
 /// permanents to sacrifice, CR 118.3), is not asked at all, and one whose mana
 /// ability takes it below that (Mana Confluence's life, a painland's damage) can no longer pay, and is offered only
-/// declining. An {X} the text does not define is chosen by the payer as they pay (CR 107.3f), as `may_pay_x` chooses it.
-/// The question's words are chosen at every ask (`Wording`). Whether it was paid.
+/// declining. An {X} the text does not define is chosen by the payer as they pay (CR 107.3f), as `may_pay_x` chooses it;
+/// one it defines (`ManaCost::defined_x`, CR 107.3c) is no choice, and the payer pays the cost at that X or declines. The
+/// question's words are chosen at every ask (`Wording`). Whether it was paid.
 pub fn may_pay(cx: &mut Cx, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: &Cost, question: impl Into<Wording>) -> R<bool> {
-    let x = (cost.mana.x > 0).then_some(0);
-    Ok(pay_during_resolution(cx, payer, source, subject, cost, question, x, ANY_X, None, resolving(cost))?.is_some())
+    Ok(pay_during_resolution(cx, payer, source, subject, cost, question, chosen_x(cost), None, None, resolving(cost))?.is_some())
+}
+
+/// The X chosen so far of a cost paid as something resolves (`pay_during_resolution`): from 0 where it has an {X} the payer
+/// chooses (CR 107.3f), none where it has none or the text defines it (`ManaCost::x_defined`, CR 107.3c) - that X is in its
+/// generic mana already, and no part or life of it reads an X.
+fn chosen_x(cost: &Cost) -> Option<u32> {
+    debug_assert!(!cost.mana.x_defined || !(cost.parts.iter().any(|p| p.x) || cost.pays_x_life()), "a part reads the X of an {{X}} the text defines");
+    (cost.mana.x > 0 && !cost.mana.x_defined).then_some(0)
 }
 
 /// What paying `cost` as a spell or ability resolves is (CR 118.12, 106.6): anything else, a cost that contains {X} where its
 /// mana or its waterbend has one (CR 107.3; Rosheen Meanderer's ruling: "a cost you're asked to pay as part of the
-/// resolution of a spell or ability (such as Condescend)"), whatever X is paid at - the {X} stays on the cost (`PayX`).
+/// resolution of a spell or ability (such as Condescend)"), whatever X is paid at, chosen or defined - the {X} stays on the
+/// cost (`PayX`, `ManaCost::defined_x`).
 fn resolving(cost: &Cost) -> Paying {
     Paying::Other { x_cost: cost.mana.x > 0 || cost.waterbend.x > 0 }
 }
@@ -45,9 +54,9 @@ fn resolving(cost: &Cost) -> Paying {
 /// became (CR 731.3c). None of them pays another part of the cost (CR 118.3), and paying is offered only while each can be
 /// exiled. Whether it was paid.
 pub fn may_pay_exiling(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[ObjectId], cost: &Cost, question: &'static Question) -> R<bool> {
-    let x = (cost.mana.x > 0).then_some(0);
+    let x = chosen_x(cost);
     let before = cx.cursor;
-    let result = pay_during_resolution_inner(cx, payer, source, source, with, cost, question.into(), x, ANY_X, None, resolving(cost));
+    let result = pay_during_resolution_inner(cx, payer, source, source, with, cost, question.into(), x, None, None, resolving(cost));
     published_payment(cx, payer, source, before, &result);
     if result.is_ok() { cx.judge_if_due(); }
     Ok(result?.is_some())
@@ -55,33 +64,30 @@ pub fn may_pay_exiling(cx: &mut Cx, payer: PlayerId, source: ObjectId, with: &[O
 
 /// The cumulative upkeep keyword's payment (CR 702.24a), distinguishable for restricted mana (CR 106.6).
 pub fn may_pay_cumulative_upkeep(cx: &mut Cx, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: &Cost, question: &'static Question) -> R<bool> {
-    let x = (cost.mana.x > 0).then_some(0);
-    Ok(pay_during_resolution(cx, payer, source, subject, cost, question, x, ANY_X, None, Paying::CumulativeUpkeep)?.is_some())
+    Ok(pay_during_resolution(cx, payer, source, subject, cost, question, chosen_x(cost), None, None, Paying::CumulativeUpkeep)?.is_some())
 }
 
 /// `may_pay` for a cost of one part whose size the payer sets as they pay it (`pay::chosen::DISCARD_ONE_OR_MORE`): how many
 /// objects it took (`pay_resolution_cost`), or `None` declined.
 pub fn may_pay_counted(cx: &mut Cx, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: &Cost, question: &'static Question) -> R<Option<u32>> {
-    pay_during_resolution(cx, payer, source, subject, cost, question, None, ANY_X, None, resolving(cost))
+    pay_during_resolution(cx, payer, source, subject, cost, question, None, None, None, resolving(cost))
 }
 
-/// "You may pay {X}" and "unless [payer] pays {X}" as a spell or ability resolves (CR 118.12, 608.2d), the cost keeping its
-/// {X} whatever X is (`PayX`): it is paid as the cost it is, so mana that may be spent only on costs that contain {X} may pay
-/// it (Rosheen Meanderer's ruling), and a number of generic mana is never put in its place.
+/// "You may pay {X}" and "unless [payer] pays {X}" as a spell or ability resolves (CR 118.12, 608.2d) where the text leaves X
+/// to the payer (CR 107.3f), the cost keeping its {X} whatever X is (`PayX`): it is paid as the cost it is, so mana that may
+/// be spent only on costs that contain {X} may pay it (Rosheen Meanderer's ruling), and a number of generic mana is never
+/// put in its place.
 ///
-/// Where the text leaves X to the payer (`PayX::Chosen`, CR 107.3f), one question (`RequestKind::UnlessPays` with its `x`)
-/// raises and lowers X, makes mana (CR 605.3a), and pays {X} once the pool covers it, or declines. Any X may be chosen from 0
-/// up (paying {0} is still paying, CR 118.5), no higher than the text's bound where it has one ("X can't be greater than
-/// ...": `x_most`, and no raise offered past it). Where the text defines X (`PayX::Is`, CR 107.3c), the X is that number and
-/// the payer chooses only whether to pay - as where the bound leaves X nothing to choose. The X paid, or `None` when the payer
-/// declined: "if you do" and "when you do" (CR 118.12, 603.12) ask whether it was paid, and "X" afterwards is the X paid.
-/// `cost` is the cost with its {X} (and any other mana or life beside it).
+/// One question (`RequestKind::UnlessPays` with its `x`) raises and lowers X, makes mana (CR 605.3a), and pays {X} once the
+/// pool covers it, or declines. Any X may be chosen from 0 up (paying {0} is still paying, CR 118.5), no higher than the
+/// text's bound where it has one ("X can't be greater than ...": `x_most`, and no raise offered past it); a bound of 0 leaves
+/// X nothing to choose, and the payer chooses only whether to pay. An X the text defines is no choice (`ManaCost::defined_x`,
+/// paid with `may_pay`). The X paid, or `None` when the payer declined: "if you do" and "when you do" (CR 118.12, 603.12)
+/// ask whether it was paid, and "X" afterwards is the X paid. `cost` is the cost with its {X} (and any other mana or life
+/// beside it).
 pub fn may_pay_x(cx: &mut Cx, payer: PlayerId, source: ObjectId, subject: ObjectId, cost: &Cost, x: PayX, question: impl Into<Wording>) -> R<Option<u32>> {
-    let range = match x {
-        PayX::Chosen { most } => (0, most),
-        PayX::Is(n) => (n, Some(n)),
-    };
-    pay_during_resolution(cx, payer, source, subject, cost, question, Some(range.0), range, None, resolving(cost))
+    debug_assert!(!cost.mana.x_defined, "an {{X}} the text defines is paid with `may_pay`");
+    pay_during_resolution(cx, payer, source, subject, cost, question, Some(0), x.most, None, resolving(cost))
 }
 
 /// "You may pay [mana] up to `most` times" (`ANY_NUMBER_OF_TIMES`: "any number of times") as a spell or ability resolves
@@ -96,17 +102,13 @@ pub fn may_pay_times(cx: &mut Cx, payer: PlayerId, source: ObjectId, subject: Ob
         return Ok(0);
     }
     let cost = Cost { mana, ..Cost::NONE };
-    Ok(pay_during_resolution(cx, payer, source, subject, &cost, question, Some(1), ANY_X, Some(most), resolving(&cost))?.unwrap_or(0))
+    Ok(pay_during_resolution(cx, payer, source, subject, &cost, question, Some(1), None, Some(most), resolving(&cost))?.unwrap_or(0))
 }
 
-/// The range of an X chosen as a resolving payment is paid (`x_range`) where the text says nothing of it: from 0, with no
-/// bound but what the payer can pay.
-const ANY_X: (u32, Option<u32>) = (0, None);
-
 /// The payment `may_pay`, `may_pay_x` and `may_pay_times` ask: with `x` the X chosen so far for a cost with an {X}, else
-/// none (a cost without one has an X of 0). `x_range` is the least X may be and the most, where the text bounds it (`PayX`):
-/// a least that is also the most leaves nothing to choose - an X the text defines (CR 107.3c) - and the payer is asked only
-/// whether to pay. With `times` (`Some(most)`), `x` is instead how many times the cost's mana is paid, 1 to `most`, and the
+/// none (a cost without one, or with one the text defines, `ManaCost::x_defined`, has nothing to choose). X is chosen from 0
+/// up to `x_most`, where the text bounds it (`PayX`), and with no bound but what the payer can pay where it is `None`: a bound
+/// of 0 leaves nothing to choose, and the payer is asked only whether to pay. With `times` (`Some(most)`), `x` is instead how many times the cost's mana is paid, 1 to `most`, and the
 /// mana paid is that many times over (`ManaCost::times`). What was paid: the X or the number of times (0 for a cost with
 /// neither), or `None` declined.
 ///
@@ -124,12 +126,12 @@ fn pay_during_resolution(
     cost: &Cost,
     question: impl Into<Wording>,
     x: Option<u32>,
-    x_range: (u32, Option<u32>),
+    x_most: Option<u32>,
     times: Option<u32>,
     purpose: Paying,
 ) -> R<Option<u32>> {
     let before = cx.cursor;
-    let result = pay_during_resolution_inner(cx, payer, source, subject, &[], cost, question.into(), x, x_range, times, purpose);
+    let result = pay_during_resolution_inner(cx, payer, source, subject, &[], cost, question.into(), x, x_most, times, purpose);
     published_payment(cx, payer, source, before, &result);
     // A completed payment procedure, including declining it, is a rules instruction boundary. Any non-event state
     // changes made while paying must be judged before the resolving effect continues (CR 603.8, 601.2g-h, 118.12).
@@ -159,15 +161,15 @@ fn pay_during_resolution_inner(
     cost: &Cost,
     wording: Wording,
     mut x: Option<u32>,
-    (x_least, x_most): (u32, Option<u32>),
+    x_most: Option<u32>,
     times: Option<u32>,
     purpose: Paying,
 ) -> R<Option<u32>> {
     // What a spell's caster announces as it is cast (CR 601.2b) is no part of a cost paid as something resolves.
     debug_assert!(!cost.parts.lessens() && cost.waterbend.x == 0);
-    // Where the least X may be is also the most - an X the text defines (CR 107.3c) - the payer chooses no X, and the
-    // question shows none: only whether to pay the cost at it.
-    let x_chosen = x.is_some() && (times.is_some() || x_most != Some(x_least));
+    // Where the text bounds X to 0, the payer chooses no X, and the question shows none: only whether to pay the cost at it.
+    // An X the text defines (CR 107.3c) is in the cost's generic mana already, and `x` is none.
+    let x_chosen = x.is_some() && (times.is_some() || x_most != Some(0));
     // CR 701.67a-b: a waterbend cost is mana paid with the rest, which the payer may tap untapped artifacts and creatures for
     // ({1} each, only for its generic mana, `Helpers::waterbend`): its mana joins the total, and it stays named for the payment.
     let folded;
@@ -214,13 +216,14 @@ fn pay_during_resolution_inner(
         } else {
             cost
         };
-        // The cost as X now stands: each {X} is X generic mana (CR 107.3f).
+        // The cost as X now stands: each {X} is X generic mana (CR 107.3f), and one the text defines is in it already, the
+        // generic mana it comes to (CR 107.3c, `ManaCost::comes_to`).
         let total = match x {
             Some(_) if times.is_some() => times_total,
             Some(n) => {
                 ManaCost { generic: cost.mana.generic + u32::from(n) * u32::from(cost.mana.x), x: 0, ..cost.mana }
             }
-            None => cost.mana,
+            None => cost.mana.comes_to(),
         };
         let life = life_of(x);
         // Once a mana ability has cost the payer the life the payment needs, or what another part takes, there is nothing
@@ -296,7 +299,7 @@ fn pay_during_resolution_inner(
             && x_chosen
             && (may_become || cost.pays_x_life() || counter_limit.is_some())
         {
-            // X no higher than the text lets it be ("X can't be greater than ...", `PayX::Chosen`; CR 107.3f), and below
+            // X no higher than the text lets it be ("X can't be greater than ...", `PayX::most`; CR 107.3f), and below
             // that bound no higher than what pays it can reach:
             let more = x_most.is_none_or(|most| n < most) && match counter_limit {
                 Some(Some(limit)) => n < limit,
@@ -311,7 +314,7 @@ fn pay_during_resolution_inner(
             if more {
                 options.push(ActionOption::simple(ActionKind::IncreaseX));
             }
-            if n > x_least {
+            if n > 0 {
                 options.push(ActionOption::simple(ActionKind::DecreaseX));
             }
         }
