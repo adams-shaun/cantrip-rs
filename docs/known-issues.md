@@ -853,9 +853,11 @@ candidates no change tells apart are judged by how many of them there are (Fireb
 or optional cost's parts other than mana are left out of that judgment, which may offer a kicked announcement whose
 life or other cost then can't be paid. The permanents a cast's or activation's own cost taps - an alternative cost's
 (Sephara's fliers), an additional cost's (Fear of Exposure's), an ability's ("{1}, {T}, Tap another untapped creature you
-control") - are kept for it out of what pays its mana (`mana::available::Claim`), one use each; but not: the permanents a cost
-sacrifices or returns (each judged apart from the mana, as before), a tap of X permanents, the creature a harmonize cost
-taps to reduce it, and an optional cost's taps (conspire's question is asked when its creatures are there, not whether they
+control") - are kept for it out of what pays its mana (`mana::available::Claim`), one use each, and the creature a harmonize
+cost taps to reduce it is judged apart from the mana it could make (`way_covered`: the cast looks payable with no creature
+tapped, or with one tapped and its mana gone; `the_creature_harmonize_taps_is_not_also_mana_in_what_looks_payable`); but not:
+the permanents a cost sacrifices or returns (each judged apart from the mana, as before), a tap of X permanents, and an
+optional cost's taps (conspire's question is asked when its creatures are there, not whether they
 and the mana could both be paid). Each of those may still offer a payment that then fails.
 
 What a cost takes of what is only there, or only is what it asks for, once the mana abilities have been activated (Natural
