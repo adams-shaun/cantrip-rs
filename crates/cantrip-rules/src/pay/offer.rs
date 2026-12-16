@@ -10,14 +10,9 @@ use crate::pay::bans;
 use crate::activate::activated;
 use crate::cast::as_cast::{AsFace, face_of};
 use crate::cast::cost::{add_extra_totals, cost_addition_sources, cost_additions_as, cost_change_sources};
-use crate::layers::summoning_sick;
+use crate::layers::{live, summoning_sick};
 use crate::mana::yields::advised_productions;
-use crate::pay::parts::{
-    can_pay_life_for,
-    group_allows, life_fixed, life_restricted,
-    measured_most_now, payable_life_for, pays_permanents,
-    permanent_allowed, permanent_parts,
-};
+use crate::pay::bans::{can_pay_life_for, life_fixed, life_restricted, payable_life_for};
 use crate::pay::window::{mana_ability_options_as, ManaWindow};
 use crate::permissions::{exile_casts_of, granted_ways_of, own_zone_casts, spell_alternatives_of};
 
@@ -908,4 +903,153 @@ pub(crate) fn mana_ability_payable(cx: &Cx, asker: &Asker, def: &ActivatedDef, c
         return can_pay_other_as(cx, asker, cost, judged, paid);
     }
     def.cost_choice.iter().any(|way| can_pay_both(cx, asker, cost, &way.cost, judged, paid))
+}
+
+/// The largest X a source-counter payment can take (CR 118.3), shared by Tetravus's resolving payment and the
+/// storage lands' activations. Fixed removals consume their counters first; repeated variable parts share X.
+/// A departed incarnation or phased-out source supplies no counters. No mana-X picker limit applies to this count.
+/// `None` when the fixed removals alone take more counters than the source has: no X at all is payable (CR 118.3).
+pub(crate) fn source_counter_x_limit(cx: &Cx, source: ObjectId, kind: CounterKind, cost: &Cost) -> Option<u32> {
+    let obj = cx.s().obj(source);
+    // A count of counters is never below none (`Obj::remove_counters` stops there; the put path adds no negative count).
+    let available = if live(cx.s(), source) && !obj.zone.is(ZoneKind::PhasedOut) { obj.counters(kind) as u32 } else { 0 };
+    let (fixed, copies) = cost.parts.iter().fold((0u32, 0u32), |(fixed, copies), p| {
+        if p.x_counters() == Some(kind) {
+            (fixed, copies + 1)
+        } else if p.kind == Some(kind) && !p.x && !p.rule.does.loyalty && p.rule.does.is(pay::What::Source, pay::Act::RemoveCounters, pay::Zones::NONE) {
+            (fixed + p.n, copies)
+        } else {
+            (fixed, copies)
+        }
+    });
+    if fixed > available {
+        return None;
+    }
+    // A cost made of parts whose removal of X is only the whole's still removes X once.
+    let copies = if copies == 0 { 1 } else { copies };
+    Some((available - fixed) / copies)
+}
+
+/// `source_counter_x_limit` for a cost with a part that removes X counters from its source (`Cost::removes_x_counters`,
+/// `pay::source::REMOVE_X_COUNTERS`); `None` for any other cost.
+pub(crate) fn source_counter_x_cost(cx: &Cx, source: ObjectId, cost: &Cost) -> Option<Option<u32>> {
+    let kind = cost.removes_x_counters()?;
+    Some(source_counter_x_limit(cx, source, kind, cost))
+}
+
+/// Whether `id` may pay `part` of a cost that has {T} where `taps`, a part that takes permanents chosen (`Does::chooses_permanents`), as the board stands
+/// (CR 601.2h): it is what the part says (`Payment::passes`: its filter, asked as `asker`, and not the object it excepts); it is
+/// tapped where the part takes tapped permanents ("return a tapped creature you control", CR 702.188a), and not the source
+/// where the part taps permanents and the cost has {T} ("{T}, Tap an untapped creature you control": the {T} part taps it, and
+/// one permanent can't be tapped to pay both, CR 118.3, 602.2b). Where it takes tapped permanents and the cost has {T}, the
+/// source is one: the parts of a cost are paid in any order (CR 601.2h by way of 602.2b), so {T} may tap it first ("{T}, Return
+/// a tapped creature you control" may return itself). And the rules let the payer take it for the cost (`bans`: a sacrifice a
+/// ban reaches, a beaming up Marooned forbids), the cost paid for `paid`. Whether it is untapped, for a part that taps, is
+/// asked apart: the mana abilities activated first may tap it (CR 601.2g).
+pub(crate) fn pays_permanents(cx: &Cx, taps: bool, part: &pay::PayPart, asker: &Asker, id: ObjectId, paid: Option<CostFor>) -> bool {
+    let by_tap = taps && id == asker.source;
+    (!part.rule.does.tapped || cx.s().obj(id).tapped || by_tap) && permanent_allowed(cx, taps, part, asker, id, paid)
+}
+
+/// `pays_permanents`, whether `id` is tapped apart: for a part that takes tapped permanents, one a mana ability activated first
+/// may tap (CR 601.2g).
+pub(crate) fn permanent_allowed(cx: &Cx, taps: bool, part: &pay::PayPart, asker: &Asker, id: ObjectId, paid: Option<CostFor>) -> bool {
+    let paying = pay::Payment::of(*asker, None, part, &[]);
+    !(part.rule.does.act == pay::Act::Tap && taps && id == asker.source)
+        && paying.passes(cx, id)
+        && bans::may_take_for(cx, paid, &paying, part.rule, id)
+}
+
+/// Whether `eligible` hold `p.n` permanents `p.together`, the part's rule of the group, allows to be chosen together (CR
+/// 601.2h): exact, as a target slot's rule is (`select::first_targets`). A part with no rule asks nothing of the group.
+pub(crate) fn group_allows(cx: &Cx, source: ObjectId, player: PlayerId, p: &pay::PayPart, eligible: &[ObjectId]) -> bool {
+    let candidates: Vec<Target> = eligible.iter().copied().map(Target::Object).collect();
+    p.together.is_none() || select::first_targets(cx, p.together, player, source, &candidates, p.n as usize).is_some()
+}
+
+/// The parts of `cost` that take permanents chosen (`Does::chooses_permanents`), each with its place among them.
+pub(crate) fn permanent_parts(cost: &Cost) -> impl Iterator<Item = pay::PayPart> + '_ {
+    cost.parts.iter().filter(|p| p.rule.does.chooses_permanents())
+}
+
+/// The permanents `player` controls that could pay the one part of `cost` that takes permanents, a cost to attack imposed by
+/// `source` (CR 508.1h): those the combat payment's own step would let them choose (`pay_scheduled_costs`), as it asks them -
+/// the payer's permanents, by the rule's filter read from its source and linked text.
+pub(crate) fn sacrifice_candidates(cx: &Cx, player: PlayerId, source: ObjectId, by: Option<Linked>, cost: &Cost) -> Vec<ObjectId> {
+    let Some(part) = cost.parts.chosen_permanents() else { return Vec::new() };
+    let asker = Asker { instance: None, source, controller: player, by, spell: false };
+    cx.s().battlefield().iter().copied()
+        .filter(|&id| live(cx.s(), id) && cx.s().obj(id).controller == player && pays_permanents(cx, cost.taps(), &part, &asker, id, None))
+        .collect()
+}
+
+/// Whether the permanent that gave an ability can pay its "Sacrifice [the card that gives this ability]", "Exile [it]" or
+/// "Tap [it]" cost (CR 201.5a): still the permanent it was, on the battlefield (CR 400.7); for a
+/// sacrifice the payer's (CR 701.21a). An exile has no such limit, nor a tap here: that the giver is untapped is asked
+/// by the payment itself (`pay::given::TAP_GIVER`), once the mana is paid, since tapping the giver for that mana
+/// leaves it unable to pay (CR 601.2g-h by way of 602.2b, 701.26a). Asked as the ability is activated.
+pub(crate) fn granter_pays(cx: &Cx, cost: &Cost, player: PlayerId, granter: ObjectId) -> bool {
+    live(cx.s(), granter) && cx.s().obj(granter).zone.is(ZoneKind::Battlefield)
+        && (!cost.parts.any(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD) || cx.s().obj(granter).controller == player)
+}
+
+/// Whether `player` can still pay this much energy (CR 107.14) and life (CR 119.4) once the mana of the cost is paid: the
+/// mana abilities activated while paying it (CR 601.2g) may have spent energy or life the rest of the cost needs. `paid` is
+/// what the cost is paid for (`payable_life_for`).
+pub(crate) fn rest_payable(cx: &Cx, player: PlayerId, energy: u32, life: u32, paid: Option<CostFor>) -> bool {
+    cx.s().player(player).energy() >= energy && can_pay_life_for(cx, player, life, paid)
+}
+
+/// The most X a part whose X measures what it takes (`PayPart::measures_x`) could be paid at as the board stands (`PayRule::most`,
+/// of what it may take whatever X is: its `takes` less what the rules forbid, `bans::takes`), or `None` where no X could pay it.
+pub(crate) fn measured_most_now(cx: &Cx, paid: Option<CostFor>, paying: &pay::Payment, rule: &pay::PayRule) -> Option<u32> {
+    let most = rule.most?;
+    let take = bans::takes(cx, paid, paying, rule);
+    most(cx, paying, take.rule.among.as_deref().unwrap_or(&take.from))
+}
+
+/// The most X a part whose X measures what it takes may be announced as (CR 107.3a, 601.2b by way of 602.2b): what it could take
+/// now measures (`measured_most_now`), 0 where nothing could pay it (any X is then an announcement taken back, CR 734.1). X is
+/// announced before the mana abilities of CR 601.2g are activated and what pays it is chosen after them (CR 601.2h), so where the
+/// total may include mana (`payment`: the activation cost has some, or a cost change may add it, CR 601.2f) it is more by what
+/// they could bring: of permanents, what there could be by then (`most_by_then`: as many as there could be for a count, any
+/// mana value for a measure of them, which those abilities may change); of the cards of a graveyard a count takes, those they
+/// could put there (`ManaFeed::graveyard`: Lotus Petal sacrificed for mana is an artifact card Winter, Cursed Rider's cost may
+/// exile), any card of the payer's outside their library where one may do anything. A count of cards, which every seat may
+/// know; an upper bound, the payment refusing an X the cards then there can't pay. Cards in a hand are read as they stand: no
+/// mana ability activated then returns one (Grinning Ignus's only as a sorcery).
+pub(crate) fn measured_most(cx: &Cx, paid: Option<CostFor>, paying: &pay::Payment, part: &pay::PayPart, payment: bool) -> u32 {
+    let now = measured_most_now(cx, paid, paying, part.rule).unwrap_or(0);
+    if !payment {
+        return now;
+    }
+    let does = part.rule.does;
+    let player = paying.payer();
+    if does.from.meets(pay::Zones::BATTLEFIELD) {
+        return most_by_then(cx, player, now, if does.counts { permanents_at_most(cx) } else { i32::MAX as u32 });
+    }
+    if does.counts && does.from == pay::Zones::GRAVEYARD {
+        let feed = mana_feed(cx, player);
+        // An ability whose effect may do anything may put there any card of its controller's outside their library (which a
+        // mana ability never moves a card from, CR 605.1a) and graveyard.
+        return now + if feed.opaque { graveyard_reach(cx, player) } else { feed.graveyard };
+    }
+    now
+}
+
+/// The most X a spell may be announced with where parts of `cost`, its additional costs, have an X that measures what they take
+/// (CR 107.3a, 601.2b): the least of what each could take once the mana abilities have had their chance (`measured_most`).
+pub(crate) fn spell_measured_most(cx: &Cx, spell: ObjectId, player: PlayerId, parts: impl IntoIterator<Item = pay::PayPart>) -> u32 {
+    let asker = Asker::spell(spell, player);
+    parts.into_iter().filter(|p| p.measures_x())
+        .map(|part| measured_most(cx, Some(CostFor::Spell), &pay::Payment::of(asker, None, &part, &[]), &part, true))
+        .min()
+        .unwrap_or(0)
+}
+
+/// How many cards `player` owns outside their library and graveyard (`cards_represented`): what a mana ability whose effect
+/// may do anything (`ManaFeed::opaque`) could put into that graveyard.
+fn graveyard_reach(cx: &Cx, player: PlayerId) -> u32 {
+    let zones = [Zone::hand(player), Zone::exile(player), Zone::BATTLEFIELD, Zone::PHASED_OUT, Zone::STACK, Zone::COMMAND];
+    zones.iter().flat_map(|&zone| cx.s().zone(zone).iter().copied()).map(|id| cards_represented(cx, player, id)).sum()
 }

@@ -5596,7 +5596,7 @@ fn pay_life_with_permanents_at_once(cx: &mut Cx, source: ObjectId, permanents: &
         if !cx.s().in_game(payer) { continue; }
         let i = match left.iter().position(|&(p, _)| p == payer) {
             Some(i) => i,
-            None => { left.push((payer, crate::pay::parts::payable_life(cx, payer).max(0) as u32)); left.len() - 1 }
+            None => { left.push((payer, crate::pay::bans::payable_life(cx, payer).max(0) as u32)); left.len() - 1 }
         };
         let Some(rest) = left[i].1.checked_sub(amount) else { continue };
         left[i].1 = rest;
@@ -5944,7 +5944,7 @@ pub fn change_life(cx: &mut Cx, player: PlayerId, delta: impl Into<i64>) {
 
 /// `player` pays `amount` life (CR 119.4, 118.3): losing it (CR 119.4), as `change_life` does, but a change the effects that
 /// replace "paying life" can see (`LifeChange::paid`), and one an effect that leaves nothing of it pays in full - the cost is paid
-/// (Ashiok, Wicked Manipulator). Whether it can be paid is judged before it is made (`pay::parts::can_pay_life`).
+/// (Ashiok, Wicked Manipulator). Whether it can be paid is judged before it is made (`pay::bans::can_pay_life`).
 pub fn pay_life(cx: &mut Cx, player: PlayerId, amount: i32) {
     change_life_as(cx, player, -i64::from(amount), true);
 }

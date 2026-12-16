@@ -64,7 +64,7 @@ pub(crate) fn takes(cx: &Cx, paid: Option<CostFor>, paying: &Payment, rule: &Pay
 /// 119.4b) - each part as it comes, after the others paid before it (CR 601.2h).
 pub(crate) fn payable(cx: &Cx, paid: Option<CostFor>, paying: &Payment, rule: &PayRule) -> bool {
     match rule.does.draws {
-        Some(Draws::Life) if !crate::pay::parts::can_pay_life_for(cx, paying.payer(), paying.n, paid) => return false,
+        Some(Draws::Life) if !crate::pay::bans::can_pay_life_for(cx, paying.payer(), paying.n, paid) => return false,
         Some(Draws::Energy) if cx.s().player(paying.payer()).energy() < paying.n => return false,
         _ => {}
     }
@@ -159,3 +159,123 @@ pub(crate) fn banned(cx: &Cx, player: PlayerId, paid_for: CostFor, payment: Cost
 pub(crate) fn resolution_may_cause(cx: &Cx, player: PlayerId, kind: CauseKind) -> bool {
     cx.effect_controller().is_none_or(|by| cantrip_api::may_cause(cx, by, player, kind))
 }
+
+/// Life being paid, as the change to a life total: never more than the payer has (CR 119.4, judged before it is paid), so
+/// it is a life total's width.
+pub(crate) fn life_paid(life: u32) -> i32 {
+    i32::try_from(life).unwrap_or(i32::MAX)
+}
+
+/// Whether `player` could pay `life` life now (CR 119.4): any amount of 0 (CR 119.4b), otherwise only with a life total
+/// at least that high, and not while they can't lose life or their life total can't change (CR 119.8).
+pub fn can_pay_life(cx: &Cx, player: PlayerId, life: u32) -> bool {
+    // CR 119.4b: 0 life can always be paid.
+    life == 0 || i64::from(payable_life(cx, player)) >= i64::from(life)
+}
+
+/// Whether `player` could pay `life` life now for a cost paid for `paid` (CR 119.4): as `can_pay_life` says, and any amount
+/// but 0 not at all where a static ability says life can't be paid for it (`payable_life_for`).
+pub fn can_pay_life_for(cx: &Cx, player: PlayerId, life: u32, paid: Option<CostFor>) -> bool {
+    // CR 119.4b: 0 life can always be paid, "even if an effect says players can't pay life".
+    life == 0 || i64::from(payable_life_for(cx, player, paid)) >= i64::from(life)
+}
+
+/// The most life `player` may pay for a cost paid for `paid` (CR 119.4): `payable_life`, or none at all to cast a spell or
+/// activate an ability while a static ability says life can't be paid for it (CR 101.2, `CardDef::cost_bans`: Yasharn,
+/// Implacable Earth; Karn's Sylex, for abilities that aren't mana abilities). `None` is a payment for anything else - a cost
+/// paid as a spell or ability resolves (Yasharn's ruling: "Other things may still cause players to pay life"), a special
+/// action's - which they leave alone.
+pub fn payable_life_for(cx: &Cx, player: PlayerId, paid: Option<CostFor>) -> i32 {
+    if !may_pay_life(cx, player, paid) {
+        0
+    } else {
+        payable_life(cx, player)
+    }
+}
+
+/// Whether something stops `player` paying any life for a cost paid for `paid`, whatever their life total: a ban on paying
+/// it for that (`payable_life_for`), or their life total unable to go down (CR 119.8, `payable_life`).
+pub(crate) fn life_restricted(cx: &Cx, player: PlayerId, paid: Option<CostFor>) -> bool {
+    !may_pay_life(cx, player, paid) || !cantrip_api::Game::can_lose_life(cx, player)
+}
+
+/// Whether `player`'s life total can't change for the whole of a payment, whatever is activated or paid first (CR 119.8): a
+/// resolved effect says so for a time (Teferi's Protection's "until your next turn", CR 611.2a-b), which no permanent leaving
+/// the battlefield and no life gained ends. Not one that lasts only while its source stays (`Duration::WhileSourceOnBattlefield`),
+/// nor a static ability's (Platinum Emperion's), which end as the permanent leaves (CR 611.2b, 611.3a).
+pub(crate) fn life_fixed(cx: &Cx, player: PlayerId) -> bool {
+    let s = cx.s();
+    !s.effects.is_empty() && s.effects.iter().any(|e| e.kind == EffectKind::LifeTotalCantChange(player) && e.duration != Duration::WhileSourceOnBattlefield)
+}
+
+/// The most life `player` may pay (CR 119.4): their life total, or none at all while they can't lose life (CR 119.8: "a cost
+/// that involves having that player pay life can't be paid") or their life total can't change (Teferi's Protection's ruling:
+/// "You can't pay a cost that includes the payment of any amount of life other than 0 life").
+pub fn payable_life(cx: &Cx, player: PlayerId) -> i32 {
+    if cantrip_api::Game::can_lose_life(cx, player) {
+        cx.s().player(player).life
+    } else {
+        0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::counters;
+    use crate::cast::ways::tests::{BEAR, cx, ME, table};
+    use crate::Game;
+
+    fn creatures(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
+        q.chars(id).is(CardType::Creature)
+    }
+
+    /// Two creatures of the first player's: one with two -1/-1 counters and a stun counter, the other with one +1/+1
+    /// counter.
+    fn countered_creatures() -> (Game, ObjectId, ObjectId) {
+        let (mut game, ids) = table(&[(&BEAR, Zone::BATTLEFIELD, ME), (&BEAR, Zone::BATTLEFIELD, ME)]);
+        let mut c = cx(&mut game);
+        counters::put(&mut c, ids[0], CounterKind::MinusOne, 2, ME, counters::How::Cost);
+        counters::put(&mut c, ids[0], CounterKind::Stun, 1, ME, counters::How::Cost);
+        counters::put(&mut c, ids[1], CounterKind::PlusOne, 1, ME, counters::How::Cost);
+        (game, ids[0], ids[1])
+    }
+
+    /// What a removal of counters from among permanents may take (`pay::chosen::REMOVE_COUNTERS_AMONG`), and whether that is enough:
+    /// the permanents with counters of its kind, each worth those counters toward its number.
+    fn counters_among(c: &Cx, source: ObjectId, cost: &Cost) -> (Vec<(ObjectId, i32)>, bool) {
+        let part = cost.parts.iter().next().expect("a removal");
+        let asker = Asker { instance: None, source, controller: ME, by: None, spell: false };
+        let paying = pay::Payment::of(asker, None, &part, &[]);
+        let take = crate::pay::bans::takes(c, None, &paying, part.rule);
+        let worth = take.rule.goal.as_ref().expect("a total of counters").worth.clone();
+        (take.from.iter().copied().zip(worth).collect(), crate::pay::bans::payable(c, None, &paying, part.rule))
+    }
+
+    /// CR 118.3, 122.1: "remove two +1/+1 counters from among creatures you control" (Hopeful Initiate) can't be paid with
+    /// -1/-1 or stun counters, so one +1/+1 counter among them is too few, and only the +1/+1 counters count.
+    #[test]
+    fn a_cost_of_one_kind_of_counters_from_among_creatures_takes_only_that_kind() {
+        let (mut game, shrunk, grown) = countered_creatures();
+        let cost = cantrip_api::remove_kind_counters_among(CounterKind::PlusOne, 2, creatures);
+        let c = cx(&mut game);
+        assert_eq!(counters_among(&c, grown, &cost), (vec![(grown, 1)], false));
+        let mut c = cx(&mut game);
+        counters::put(&mut c, shrunk, CounterKind::PlusOne, 1, ME, counters::How::Cost);
+        assert_eq!(counters_among(&c, grown, &cost), (vec![(shrunk, 1), (grown, 1)], true));
+    }
+
+    /// CR 118.3, 122.1: "remove three counters from among creatures you control" (Tayam, Luminous Enigma) takes counters of
+    /// any kinds, -1/-1 and stun counters too.
+    #[test]
+    fn a_cost_of_any_counters_from_among_creatures_takes_every_kind() {
+        let (mut game, shrunk, grown) = countered_creatures();
+        let c = cx(&mut game);
+        assert_eq!(counters_among(&c, grown, &cantrip_api::remove_counters_among(4, creatures)), (vec![(shrunk, 3), (grown, 1)], true));
+        assert!(!counters_among(&c, grown, &cantrip_api::remove_counters_among(5, creatures)).1);
+    }
+}
+
+#[cfg(test)]
+#[path = "../pay_life_replacement_tests.rs"]
+mod pay_life_replacement_tests;

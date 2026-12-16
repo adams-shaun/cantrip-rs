@@ -1509,7 +1509,7 @@ A loss does not happen while the player can't lose life (CR 119.8, `static_rules
 dealt - lifelink still gains, "whenever damage is dealt to you" still triggers - and only the life it would take is not lost (the
 Emperion rulings). `change_life` asks both rules before the replacement effects and again of what they leave, so an effect that
 would turn the event into a gain or a loss the player can't have leaves nothing. Such a player can't pay life (CR 119.8, 119.4b:
-`pay::parts::payable_life` is 0 for them): a cost with life in it looks unpayable (and is tried and taken back), Phyrexian
+`pay::bans::payable_life` is 0 for them): a cost with life in it looks unpayable (and is tried and taken back), Phyrexian
 symbols are paid with mana, and X paid in life is announced at 0. The host shows "You can't lose life." or, with both, "Your life total can't change." beside the total.
 
 Losses one instruction causes for several players use `Game::lose_life_together` (Gul Dukat, Colonial Prefect;
@@ -1713,7 +1713,7 @@ ruling). The shared effects are in `cantrip_mechanics::replacements`. A cost's p
 not on what a replacement makes of the loss. A cost paid as an effect resolves - "you may pay {W}{B} and 2 life. When you
 do", "counter it unless its controller pays {3}", a shockland's "you may pay 2 life" (CR 118.12, 608.2d) - is one payment,
 `Game::may_pay` (`pay::resolution::may_pay`, asked as `RequestKind::UnlessPays` with its `life` and the card's `Question`): the
-payer is not asked without the life (`pay::parts::can_pay_life`), may activate mana abilities while there is mana to pay (CR
+payer is not asked without the life (`pay::bans::can_pay_life`), may activate mana abilities while there is mana to pay (CR
 605.3a), and may pay once the pool covers the mana and the life total still covers the life, so a mana ability that costs
 life (Mana Confluence) can leave only declining. The life a cost pays is a `u32` in `Cost` and in the request, so a
 variable amount ("pay that much life", Niv-Mizzet, Ghost Counsel) is kept whole however large, and it is compared with the
@@ -2091,7 +2091,7 @@ normal placements on cards in other zones still work. Identity liveness is uncha
 change or erase a source's history. A failed counter placement never stops the rest of a card's effect.
 
 "Your life total can't change" (CR 119.7, 119.8) is `EffectKind::LifeTotalCantChange`, a player effect `ops::change_life`
-asks before any replacement (nothing replaces what can't happen) and `pay::parts::can_pay_life` asks of a cost of more than 0
+asks before any replacement (nothing replaces what can't happen) and `pay::bans::can_pay_life` asks of a cost of more than 0
 life. Damage is still dealt; only its loss of life doesn't happen.
 
 ### Exiled or phased out until a permanent leaves
@@ -2352,7 +2352,7 @@ every X and every other number a cost has. So:
   activated) and offering's (CR 702.48b, no card of which the engine has), and the creature harmonize taps (CR 702.180b): each
   determines the total (CR 601.2f), and each is only sacrificed or tapped as the total is paid; and the cards exiled from a hand
   to cost less (March of Otherworldly Light's), whose number does. Each is a part that takes something off the total
-  (`PayRule::less`), chosen as its cost is announced (`pay::parts::announce_less`, before X and the targets) and paid with the
+  (`PayRule::less`), chosen as its cost is announced (`cast::announce::announce_less`, before X and the targets) and paid with the
   rest (the step's `objects`); one whose number alone was announced (`Less::fixed` false) is chosen again as it is paid where
   what may pay it changed meanwhile.
 - **Chosen as the cost is paid, after the mana abilities:** every other permanent, card or counter - an additional cost's

@@ -18,7 +18,8 @@ use crate::pay::mana::{ability_payment, activation_any, Helpers, Paying};
 use crate::pay::offer::{
     activating, imposed_takes, life_payable_fed, mana_feed, takes_a_permanent,
 };
-use crate::pay::parts::{granter_pays, measured_most, payable_life_for, source_counter_x_cost};
+use crate::pay::offer::{granter_pays, measured_most, source_counter_x_cost};
+use crate::pay::bans::payable_life_for;
 use crate::pay::window::{mana_activation_window, ManaWindow};
 use crate::permissions::{cast_barred, cast_only_if_met, flash_if_met};
 use crate::resolve::announced_x;

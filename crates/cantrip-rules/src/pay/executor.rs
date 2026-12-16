@@ -11,12 +11,8 @@ use crate::layers::{self, live};
 use crate::pay::bans;
 use crate::pay::mana::{commit_for_mana, Helpers, PaidForMana, pay_mana_used, Paying};
 use crate::pay::offer::slots_filled;
-use crate::pay::parts::{
-    add_revealed_to_item,
-    can_pay_life_for,
-    Lessened,
-    life_paid, life_restricted,
-};
+use crate::pay::bans::{can_pay_life_for, life_paid, life_restricted};
+use crate::cast::announce::Lessened;
 use crate::pay::window::{mana_activation_window, sacrificed_names};
 
 /// What a payment is of: one spell, activation, special action, payment as something resolves, or combat declaration. Its receipts
@@ -1391,6 +1387,54 @@ pub(crate) fn pay_combat_costs(cx: &mut Cx, player: PlayerId, source: ObjectId, 
     pay_bill(cx, &Bill { life, combat: fixed, ..Bill::of(player, source, scope, &Cost::NONE, total, &helpers) })?;
     Ok(())
 }
+
+/// The objects the cost or announcement of the spell or ability at `at` on the stack chose or revealed, added to its
+/// `StackItem::members`: the cards revealed
+/// from a hand (behold, CR 701.4a; splice, CR 702.47a), as they stay revealed until it leaves the stack (CR 701.20a,
+/// `ops::seen_by_all`).
+pub(crate) fn add_revealed_to_item(cx: &mut Cx, at: usize, revealed: &[ObjectId]) {
+    if revealed.is_empty() {
+        return;
+    }
+    let mut with = cx.s().stack[at];
+    let mut objects = cx.s().members(with.members).to_vec();
+    objects.extend_from_slice(revealed);
+    with.members = cx.st().members_push(&objects);
+    cx.st().stack_set(at, with);
+}
+
+/// Pays a part of a cost with the permanents `player` chose (`Game::pay_with_permanents`): as one event, and only where `player`
+/// still controls every one of them. Those paid: each one whose new object this very move made (a replacement's destination
+/// among them, CR 118.11), never one moved by something else. An exile is linked to `by` where the cost links it (CR 607.2a,
+/// 607.2q). Where a player leaves the game at a question of the payment, it is made whole by what `player` still controls, or
+/// not at all (CR 118.3, 800.4a, 800.4f, `Cx::one_event`).
+pub(crate) fn pay_permanents(cx: &mut Cx, player: PlayerId, how: PermanentAction, chosen: &[ObjectId], by: Option<Linked>) -> Vec<ObjectId> {
+    cx.one_event(|cx| {
+        let theirs = |&id: &ObjectId| live(cx.s(), id) && cx.s().obj(id).controller == player;
+        if !chosen.iter().all(theirs) {
+            return Vec::new();
+        }
+        let moved = match how {
+            PermanentAction::Tap => return ops::tap_together_with(cx, &mut Vec::new(), chosen, player),
+            PermanentAction::ReturnToHand => ops::move_toward_hand(cx, chosen, false),
+            PermanentAction::Sacrifice => ops::sacrifice(cx, player, chosen),
+            PermanentAction::Exile => match by {
+                Some(source) => {
+                    let still: Vec<ObjectId> = chosen.iter().copied().filter(|&id| live(cx.s(), id) && cx.s().obj(id).zone.is(ZoneKind::Battlefield)).collect();
+                    ops::exile_with(cx, &still, source, false)
+                }
+                None => ops::exile_all(cx, chosen),
+            },
+        };
+        // The verb returns the new objects made by this very action (including replacement destinations), not nested moves.
+        // Match through each chosen object's exact new incarnation, rather than a coincidentally adjacent history record.
+        chosen.iter().copied().filter(|&id| cx.s().obj(id).became.is_some_and(|new| moved.contains(&new))).collect()
+    })
+}
+
+#[cfg(test)]
+#[path = "../symbol_exile_words_tests.rs"]
+mod symbol_exile_words_tests;
 
 #[cfg(test)]
 #[path = "../pay_part_tests.rs"]

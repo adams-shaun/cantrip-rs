@@ -4314,7 +4314,7 @@ impl cantrip_api::Game for Cx<'_> {
     }
 
     fn pay_with_permanents(&mut self, player: PlayerId, how: PermanentAction, chosen: &[ObjectId], by: Option<Linked>) -> bool {
-        crate::pay::parts::pay_permanents(self, player, how, chosen, by).len() == chosen.len()
+        crate::pay::executor::pay_permanents(self, player, how, chosen, by).len() == chosen.len()
     }
 
     fn untap(&mut self, permanent: ObjectId) {
@@ -4408,7 +4408,7 @@ impl cantrip_api::Game for Cx<'_> {
     }
 
     fn payable_resolution_life(&self, player: PlayerId) -> u32 {
-        pay::parts::payable_life(self, player).max(0) as u32
+        pay::bans::payable_life(self, player).max(0) as u32
     }
 
     fn pay_life_with_permanents(&mut self, source: ObjectId, permanents: &[ObjectId], payments: &[(PlayerId, u32, ObjectId)]) {
@@ -4622,7 +4622,7 @@ impl cantrip_api::Game for Cx<'_> {
     }
 
     fn pay_life(&mut self, payer: PlayerId, amount: u32) {
-        ops::pay_life(self, payer, pay::parts::life_paid(amount));
+        ops::pay_life(self, payer, pay::bans::life_paid(amount));
     }
 
     fn pay_energy(&mut self, payer: PlayerId, amount: u32) {

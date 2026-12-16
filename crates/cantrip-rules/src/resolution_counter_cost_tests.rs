@@ -1,6 +1,6 @@
 //! Resolving counter payments use the same available-counter bound as storage-land activations (CR 118.3).
 use super::*;
-use crate::pay::parts::source_counter_x_limit;
+use crate::pay::offer::source_counter_x_limit;
 use crate::Game as RulesGame;
 use cantrip_state::{Frame, FrameKind};
 use std::sync::OnceLock;

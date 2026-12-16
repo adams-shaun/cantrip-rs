@@ -12,7 +12,7 @@ use crate::layers;
 use crate::mana::available::replaced_yields;
 use crate::mana::search::{ANY_COLOR, any_types};
 use crate::pay::mana::restriction_from;
-use crate::pay::parts::pays_permanents;
+use crate::pay::offer::pays_permanents;
 use crate::resolve::announced_x;
 use crate::targets::{announce_divided, choose_slots, eligible_modes, mode_specs, set_item_targets};
 

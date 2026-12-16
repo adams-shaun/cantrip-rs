@@ -33,9 +33,8 @@ use crate::pay::offer::{
     can_pay_other_as, imposed_payable, imposed_takes, Judged, life_payable_fed, mana_ability_payable, mana_feed, ManaFeed,
     takes_a_permanent,
 };
-use crate::pay::parts::{
-    can_pay_life, color_sacrifice_place, granter_pays, pays_permanents, permanent_parts, source_counter_x_cost,
-};
+use crate::pay::bans::can_pay_life;
+use crate::pay::offer::{granter_pays, pays_permanents, permanent_parts, source_counter_x_cost};
 use crate::special::{granted_special_actions, mana_special_action, SPECIAL_ACTION_LIMIT, take_mana_special_action};
 
 /// CR 304.5, 602.5e, 605.3a: a mana ability may be used while paying unless it explicitly requires priority.
@@ -1120,6 +1119,32 @@ pub fn activate_mana_ability_of(cx: &mut Cx, player: PlayerId, source: ObjectId,
                 cx.judge_if_due();
             }
             Err(stop) => return Err(stop),
+        }
+    }
+}
+
+/// Whether `part` sacrifices the permanent whose producible mana a mana ability refers to (CR 106.7): its source, the permanent
+/// that gave it the ability, or permanents chosen.
+fn sacrifices_for_colors(part: &pay::PayPart) -> bool {
+    let does = &part.rule.does;
+    does.is_from(pay::What::Source, pay::Act::Remove, pay::Zones::BATTLEFIELD, pay::Zones::GRAVEYARD)
+        || does.is(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD)
+        || does.chooses_permanents() && part.n > 0 && does.sacrifices()
+}
+
+/// The place among its cost's parts of the part that sacrifices the permanent whose producible mana the ability refers to
+/// (`sacrifices_for_colors`): the one the ability names (`ActivatedDef::colors_from_sacrifice_part`), or the only one.
+fn color_sacrifice_place(def: &ActivatedDef) -> Option<usize> {
+    let parts: Vec<pay::PayPart> = def.cost.parts.iter().collect();
+    let sacrifices = |part: &pay::PayPart| sacrifices_for_colors(part);
+    match def.colors_from_sacrifice_part {
+        Some(place) => parts.get(place).filter(|part| sacrifices(part)).map(|_| place),
+        None => {
+            let mut matches = parts.iter().enumerate().filter(|(_, part)| sacrifices(part));
+            let first = matches.next().map(|(index, _)| index);
+            let ambiguous = matches.next().is_some();
+            debug_assert!(!ambiguous, "a mana ability with several parts that sacrifice must name the one that determines its colors");
+            if ambiguous { None } else { first }
         }
     }
 }

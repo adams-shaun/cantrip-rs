@@ -13,7 +13,8 @@ use crate::mana::search::{Demand, Supply, transport_flow, transport_flow_as, tra
 use crate::mana::spending::{ManaGroup, pays, pays_only_as, pays_owed, Spending, stands_for, Symbol};
 use crate::pay::bans;
 use crate::pay::executor::PaymentScope;
-use crate::pay::parts::{life_paid, rest_payable};
+use crate::pay::bans::life_paid;
+use crate::pay::offer::rest_payable;
 use crate::permissions::exile_casts_of;
 
 // --- Paying ----------------------------------------------------------------------------------------------------------

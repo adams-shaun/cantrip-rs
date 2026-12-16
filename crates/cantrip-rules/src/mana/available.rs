@@ -20,10 +20,8 @@ use crate::pay::mana::{ability_payment, restriction_from, spell_payment};
 use crate::pay::offer::{
     can_pay_other_as, imposed_any, imposed_payable, Judged, life_by_payment, mana_ability_payable, takes_a_permanent,
 };
-use crate::pay::parts::{
-    life_fixed, life_restricted, payable_life_for, pays_permanents,
-    source_counter_x_cost,
-};
+use crate::pay::bans::{life_fixed, life_restricted, payable_life_for};
+use crate::pay::offer::{pays_permanents, source_counter_x_cost};
 use crate::pay::window::{ManaWindow, UnderWay};
 use crate::special::{granted_special_actions, SPECIAL_ACTION_LIMIT};
 
@@ -726,7 +724,7 @@ fn gang_shape(cost: &Cost) -> Option<(PayPart, bool)> {
 
 /// The one part of `cost` that takes permanents chosen (`Does::chooses_permanents`), where it has one and no other.
 fn only_chosen(cost: &Cost) -> Option<PayPart> {
-    let mut chosen = crate::pay::parts::permanent_parts(cost);
+    let mut chosen = crate::pay::offer::permanent_parts(cost);
     let first = chosen.next()?;
     chosen.next().is_none().then_some(first)
 }
@@ -1005,7 +1003,7 @@ pub(crate) fn claims_of(costs: &[&Cost], source: ObjectId, by: Option<Linked>) -
         .copied()
         .flat_map(|part| {
             let taps = tap || part.taps();
-            crate::pay::parts::permanent_parts(part).filter(|p| p.rule.does.act == pay::Act::Tap && p.n > 0).map(move |p| Claim { taps, p, source, by }).collect::<Vec<_>>()
+            crate::pay::offer::permanent_parts(part).filter(|p| p.rule.does.act == pay::Act::Tap && p.n > 0).map(move |p| Claim { taps, p, source, by }).collect::<Vec<_>>()
         })
         .collect()
 }
@@ -1268,8 +1266,8 @@ pub(crate) fn available_on(cx: &Cx, player: PlayerId, skip: Option<ObjectId>, wi
             if unstated && !worked_out
                 || effect_untold
                 || cost_untold
-                || crate::pay::parts::permanent_parts(&def.cost).any(|p| p.rule.does.tapped)
-                || def.cost_choice.iter().any(|way| crate::pay::parts::permanent_parts(&way.cost).any(|p| p.rule.does.tapped))
+                || crate::pay::offer::permanent_parts(&def.cost).any(|p| p.rule.does.tapped)
+                || def.cost_choice.iter().any(|way| crate::pay::offer::permanent_parts(&way.cost).any(|p| p.rule.does.tapped))
             {
                 return Available {
                     snow,

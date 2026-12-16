@@ -15,7 +15,7 @@ use crate::cast::ways::Way;
 use crate::layers;
 use crate::mana::available::Available;
 use crate::pay::offer::{can_pay_other, life_by_payment, spell_takes};
-use crate::pay::parts::{most_less, payable_life_for};
+use crate::pay::bans::payable_life_for;
 use crate::permissions::{Given, usable_cost};
 use crate::special::turn_up_changes;
 
@@ -1237,7 +1237,7 @@ pub(super) fn least_cost_parts(
     // "Costs {1} less for each permanent sacrificed this way": as little as sacrificing every permanent that could be.
     let off = match def.additional_cost {
         Some(c) if c.less_each() > 0 && c.parts.measures_x() => {
-            crate::pay::parts::spell_measured_most(cx, card, player, c.parts.iter()) * u32::from(c.less_each())
+            crate::pay::offer::spell_measured_most(cx, card, player, c.parts.iter()) * u32::from(c.less_each())
         }
         _ => 0,
     };
@@ -1396,6 +1396,59 @@ pub(super) fn kicker_total(base: ManaCost, k: Kicker, n: u32) -> Option<ManaCost
         return Some(kicker_x_total(base, ManaCost { x: 0, ..k.cost }, u32::from(k.cost.x), n));
     }
     Some(base.plus(&k.cost.times(n)?))
+}
+
+/// The generic mana `player`'s total could most come down by for the parts of `cost` that take something off it (`PayRule::less`)
+/// and take nothing a mana ability could have used first (not those that tap, `tapped_less`), right now, for casting `card`: of
+/// what each may take, the most it may that are worth the most. What it comes down by is not known until the player has chosen,
+/// so this is only what makes the cast look payable (advice).
+pub(crate) fn most_less(cx: &Cx, player: PlayerId, card: ObjectId, cost: &Cost) -> u32 {
+    let asker = Asker::spell(card, player);
+    cost.parts.lessening().filter(|(_, p)| p.rule.does.act != pay::Act::Tap).map(|(_, part)| {
+        let Some(less) = part.rule.less else { return 0 };
+        let paying = pay::Payment::of(asker, None, &part, &[]);
+        let take = crate::pay::bans::takes(cx, Some(CostFor::Spell), &paying, part.rule);
+        let mut could = take.rule.among.unwrap_or(take.from);
+        let most = match take.rule.count {
+            Count::Exactly(n) | Count::UpTo(n) => n as usize,
+            _ => could.len(),
+        };
+        could.sort_by_cached_key(|&c| std::cmp::Reverse((less.by)(cx, &paying, &[c])));
+        could.truncate(most);
+        (less.by)(cx, &paying, &could)
+    }).sum()
+}
+
+/// What the parts of `cost` that take something off its total by tapping permanents (`PayRule::less`, harmonize's creature) may
+/// tap for `card`, each with what tapping it takes off: one tapped so makes no mana for the cost (CR 601.2h), so the advice
+/// judges each apart, the permanent kept out of what makes the mana (`available_without`).
+pub(crate) fn tapped_less(cx: &Cx, player: PlayerId, card: ObjectId, cost: &Cost) -> Vec<(ObjectId, u32)> {
+    let asker = Asker::spell(card, player);
+    cost.parts.lessening().filter(|(_, p)| p.rule.does.act == pay::Act::Tap).flat_map(|(_, part)| {
+        let Some(less) = part.rule.less else { return Vec::new() };
+        let paying = pay::Payment::of(asker, None, &part, &[]);
+        let take = crate::pay::bans::takes(cx, Some(CostFor::Spell), &paying, part.rule);
+        take.rule.among.unwrap_or(take.from).into_iter().map(|c| (c, (less.by)(cx, &paying, &[c]))).collect()
+    }).collect()
+}
+
+/// The generic mana the total cost of casting `source` for `cost` will have, where nothing announced after the parts that take
+/// something off it are chosen could change it (CR 601.2b-f): `later`, X, a kicker, the modes a payment decides, splicing onto
+/// Arcane or a cost its targets define being still to come; `targeted`, a spell with targets a cost change could read. Every way
+/// a reduction by hybrid mana is split and the hybrid symbols are announced (CR 118.7e, 601.2b), asked after it, comes to the same
+/// generic mana, or it is unsettled too. The least the total may come to (Trinisphere) is applied after the reductions (CR
+/// 601.2f), so not here.
+pub(crate) fn settled_generic(cx: &Cx, player: PlayerId, source: ObjectId, cost: &Cost, later: bool, targeted: bool) -> Option<u32> {
+    if later || targeted {
+        return None;
+    }
+    let (mut most, mut fewest) = (0u32, u32::MAX);
+    change_any(cx, &cost_change_sources(cx), player, Costed::Spell(source), cost.mana, None, &[], None, &mut |c, _least| {
+        most = most.max(c.generic);
+        fewest = fewest.min(c.generic);
+        false
+    });
+    (most == fewest).then_some(most)
 }
 
 #[cfg(test)]

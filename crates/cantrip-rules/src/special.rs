@@ -14,7 +14,7 @@ use crate::cast::cost::{at_least, change_parts_split, change_with, cost_change_s
 use crate::layers::live;
 use crate::pay::executor::{Bill, pay_bill, PaymentScope};
 use crate::pay::mana::{Helpers, Paying};
-use crate::pay::parts::can_pay_life;
+use crate::pay::bans::can_pay_life;
 use crate::permissions::each_play_rule;
 
 /// What taking a companion costs (CR 702.139a, 116.2g).

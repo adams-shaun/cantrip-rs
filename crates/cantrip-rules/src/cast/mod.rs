@@ -35,7 +35,10 @@ use crate::pay::mana::{
 use crate::pay::offer::{
     can_pay_other, can_pay_other_known, Judged, life_payable_fed, mana_feed, takes_a_permanent,
 };
-use crate::pay::parts::{announce_less, Lessened, payable_life_for, settled_generic, spell_measured_most};
+use crate::cast::announce::{announce_less, Lessened};
+use crate::pay::bans::payable_life_for;
+use crate::cast::cost::settled_generic;
+use crate::pay::offer::spell_measured_most;
 use crate::pay::window::{activate_mana, mana_activation_window, mana_options_while_paying};
 use crate::permissions::{
     flash_cost_needed, give_spell_gains, give_way_spell_effects, Given, named_exile_cast, named_way,

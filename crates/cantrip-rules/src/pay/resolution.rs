@@ -14,9 +14,8 @@ use crate::pay::mana::{
     symbols_paid_with_life, uncovered,
 };
 use crate::pay::offer::{can_pay_other_fed, Judged};
-use crate::pay::parts::{
-    can_pay_life, life_paid, payable_life, rest_payable, source_counter_x_cost,
-};
+use crate::pay::bans::{can_pay_life, life_paid, payable_life};
+use crate::pay::offer::{rest_payable, source_counter_x_cost};
 use crate::pay::window::{activate_mana, mana_options_while_paying};
 
 /// A cost paid as a spell or ability resolves (CR 118.12, 608.2d): "[payer] may pay [cost]. If they do", and "unless
@@ -510,6 +509,10 @@ fn resolution_rest_payable(cx: &Cx, payer: PlayerId, source: ObjectId, with: &[O
 fn is_live(cx: &Cx, id: ObjectId) -> bool {
     live(cx.s(), id)
 }
+
+#[cfg(test)]
+#[path = "../random_discard_cost_tests.rs"]
+mod random_discard_cost_tests;
 
 #[cfg(test)]
 #[path = "../resolution_counter_cost_tests.rs"]

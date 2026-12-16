@@ -23,7 +23,7 @@ use crate::pay::mana::{
 use crate::pay::offer::{
     activating, activation_takes, can_pay_other, imposed_takes, life_payable_fed, mana_feed, spell_takes,
 };
-use crate::pay::parts::{most_less, tapped_less};
+use crate::cast::cost::{most_less, tapped_less};
 use crate::pay::window::ManaWindow;
 use crate::permissions::MOST_MANA_VALUE_TRIED;
 use crate::targets::{

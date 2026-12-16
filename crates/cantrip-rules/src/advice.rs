@@ -23,7 +23,8 @@ use crate::mana::yields::advised_productions;
 use crate::pay::mana::{ability_payment, activation_any, mana_cost_share_judged, payment_for, restriction_from};
 use crate::pay::offer::{activating, can_pay_other_now, imposed_payable, Judged};
 use crate::pay::bans::may_sacrifice_for;
-use crate::pay::parts::{can_pay_life_for, granter_pays};
+use crate::pay::bans::can_pay_life_for;
+use crate::pay::offer::granter_pays;
 use crate::pay::window::{mana_ability_options, ManaWindow};
 use crate::permissions::{Allows, named_alternative, play_rule_at};
 use crate::special::{COMPANION_COST, own_special_actions, special_action_cost, special_action_paying, special_action_whole_cost};
@@ -699,7 +700,7 @@ pub fn sacrifices_for_reduction(advice: &Advice, spell: ObjectId, player: Player
     let obj = game.state.obj(spell);
     let def = game.cards.get(game.cards.cast_as(obj));
     let cost = def.additional_cost.filter(|c| c.less_each() > 0 && c.parts.measures_x())?;
-    Some((cost.less_each(), advice.with(|cx| crate::pay::parts::spell_measured_most(cx, spell, player, cost.parts.iter())) as usize))
+    Some((cost.less_each(), advice.with(|cx| crate::pay::offer::spell_measured_most(cx, spell, player, cost.parts.iter())) as usize))
 }
 
 /// For an announcement of an X paid in mana (CR 601.2b) - an {X} in a spell's mana cost or an activation cost, or a kicker
