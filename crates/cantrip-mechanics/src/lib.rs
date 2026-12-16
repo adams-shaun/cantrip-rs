@@ -19,6 +19,7 @@ pub mod battlefront;
 pub mod backup;
 pub mod beam_me_up;
 pub mod dash;
+pub mod emerge;
 pub mod discover;
 pub mod combat;
 pub mod companion;

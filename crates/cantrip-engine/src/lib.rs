@@ -235,8 +235,7 @@ pub fn label_text_in(table: &'static CardTable, label: &Label) -> Cow<'static, s
         // A slot's text, in the words of the spell or ability whose target it is (CR 612.1, 113.7a).
         Label::TargetSlot(text, _, card, words) if !words.is_printed() => Cow::Owned(text::changed_text(text, table.get(card), table, words)),
         // An order of the cost reductions, by what it leaves to pay (CR 601.2f).
-        Label::ReductionOrder(total, false) => Cow::Owned(format!("Apply the cost reductions so {total} is left to pay")),
-        Label::ReductionOrder(total, true) => Cow::Owned(format!("Apply the cost reductions so {total} is left to pay before emerge's sacrifice")),
+        Label::ReductionOrder(total, _) => Cow::Owned(format!("Apply the cost reductions so {total} is left to pay")),
         // A symbol paid with life rather than its mana, as a static ability lets its payer (CR 601.2h: K'rrik's).
         Label::PayLifeFor(a, b, life) if a == b => Cow::Owned(format!("Pay {life} life for {{{}}}", a.symbol())),
         Label::PayLifeFor(a, b, life) => Cow::Owned(format!("Pay {life} life for {{{}/{}}}", a.symbol(), b.symbol())),

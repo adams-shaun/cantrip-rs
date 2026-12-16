@@ -100,11 +100,31 @@ fn enchantment_card(q: &dyn Query, _: &Asker, id: ObjectId) -> bool {
     q.chars(id).is(CardType::Enchantment)
 }
 
+/// The Marches' "you may exile any number of [white] cards from your hand. This spell costs {2} less to cast for each card exiled
+/// this way" (March of Otherworldly Light's part, `PayRule::less` by how many alone), the part's filter saying which cards.
+static EXILE_FOR_LESS: pay::PayRule = pay::PayRule {
+    does: pay::Does::new(pay::Act::Remove, pay::Zones::HAND, pay::Zones::EXILE),
+    takes: |q, p| {
+        let from = p.hand(q);
+        let eligible: Vec<ObjectId> = from.iter().copied().filter(|&c| p.passes(q, c)).collect();
+        pay::Take { rule: Selection::listed(Count::UpTo(eligible.len() as u32), &from, eligible).or_fewer(), from, slots: Vec::new() }
+    },
+    less: Some(pay::Less { by: |_, _, exiled| 2 * exiled.len() as u32, fixed: false }),
+    pay: |g, p, chosen| {
+        if !chosen.is_empty() {
+            p.exile(g, chosen);
+        }
+        Ok(Some(chosen.to_vec()))
+    },
+    words: |_, _| "Exile any number of cards from your hand".into(),
+    ..pay::PayRule::NOTHING
+};
+
 /// Drain with the Marches' "As an additional cost to cast this spell, you may exile any number of [enchantment] cards from
 /// your hand. This spell costs {2} less to cast for each card exiled this way."
 static MARCH: CardDef = CardDef {
     name: "X Mana Test March",
-    additional_cost: Some(Cost { exile_from_hand_for_less: Some(ExileFromHandForLess { filter: enchantment_card, less_each: 2 }), ..Cost::NONE }),
+    additional_cost: Some(Cost { parts: pay::PayParts::one_filtered(&EXILE_FOR_LESS, 0, enchantment_card), ..Cost::NONE }),
     ..DRAIN
 };
 
@@ -615,7 +635,17 @@ static PROBE_RHYTHM: CardDef = CardDef {
     cost: mana("{X}{G}"),
     types: TypeSet::of(&[CardType::Sorcery]),
     spell: spell(&[], nothing),
-    ways: &[way(Cost { mana: mana("{X}{G}"), tap_to_reduce: true, ..Cost::NONE }, ZoneKind::Graveyard, "Harmonize {X}{G}").exile_after()],
+    ways: &[way(Cost { mana: mana("{X}{G}"), parts: pay::PayParts::one(&pay::chosen::HARMONIZE, 1), ..Cost::NONE }, ZoneKind::Graveyard, "Harmonize {X}{G}").exile_after()],
+    ..CardDef::BLANK
+};
+
+/// "Harmonize {2}{G}", with no X: what the cast's offer looks like turns on the creature tapped for it.
+static PROBE_CHARGE: CardDef = CardDef {
+    name: "X Mana Probe Charge",
+    cost: mana("{2}{G}"),
+    types: TypeSet::of(&[CardType::Sorcery]),
+    spell: spell(&[], nothing),
+    ways: &[way(Cost { mana: mana("{2}{G}"), parts: pay::PayParts::one(&pay::chosen::HARMONIZE, 1), ..Cost::NONE }, ZoneKind::Graveyard, "Harmonize {2}{G}").exile_after()],
     ..CardDef::BLANK
 };
 
@@ -639,7 +669,7 @@ static PROBE_BENDER: CardDef = CardDef {
 
 fn probe_game() -> Game {
     let table: &'static CardTable = Box::leak(Box::new(CardTable::new([
-        &PROBE_FOREST, &PROBE_DORK, &PROBE_BIG_DORK, &PROBE_RHYTHM, &PROBE_RUN, &PROBE_BENDER, &MOUNTAIN, &SWAMP, &BEAR,
+        &PROBE_FOREST, &PROBE_DORK, &PROBE_BIG_DORK, &PROBE_RHYTHM, &PROBE_CHARGE, &PROBE_RUN, &PROBE_BENDER, &MOUNTAIN, &SWAMP, &BEAR,
     ])));
     let deck = || vec![table.id_of(&SWAMP); 20];
     let mut g = Game::new(table, &Setup { decks: vec![deck(), deck()], ..Default::default() });
@@ -669,6 +699,31 @@ fn harmonize(g: &mut Game, spell: ObjectId, creature: ObjectId) -> Request {
     let r = next(g);
     assert!(matches!(r.kind, RequestKind::PayCosts { announcing: true, .. }), "expected the announcement of X, got {:?}", r.kind);
     r
+}
+
+/// Whether harmonize's offer from the graveyard looks payable (`advice::looks_payable`).
+fn harmonize_looks_payable(g: &mut Game, spell: ObjectId) -> bool {
+    let r = next(g);
+    let RequestKind::Priority { options } = &r.kind else { panic!("expected priority, got {:?}", r.kind) };
+    let option = options.iter().find(|o| o.source == Some(spell)).expect("harmonize offered");
+    crate::actions::looks(g, YOU, option)
+}
+
+/// The creature harmonize taps is kept out of the mana it judges the cast by (#3848, CR 601.2g-h, 702.180a-b): the Big Dork alone
+/// can't both tap for harmonize and make the {G} left, nor make all of {2}{G}; with a Forest beside it, it taps for harmonize and
+/// the Forest pays the {G}.
+#[test]
+fn the_creature_harmonize_taps_is_not_also_mana_in_what_looks_payable() {
+    let mut g = probe_game();
+    put(&mut g, &PROBE_BIG_DORK, Zone::BATTLEFIELD);
+    let spell = put(&mut g, &PROBE_CHARGE, Zone::graveyard(YOU));
+    assert!(!harmonize_looks_payable(&mut g, spell));
+
+    let mut g = probe_game();
+    put(&mut g, &PROBE_BIG_DORK, Zone::BATTLEFIELD);
+    put(&mut g, &PROBE_FOREST, Zone::BATTLEFIELD);
+    let spell = put(&mut g, &PROBE_CHARGE, Zone::graveyard(YOU));
+    assert!(harmonize_looks_payable(&mut g, spell));
 }
 
 #[test]

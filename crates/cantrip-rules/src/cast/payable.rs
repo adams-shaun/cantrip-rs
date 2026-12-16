@@ -23,7 +23,7 @@ use crate::pay::mana::{
 use crate::pay::offer::{
     activating, activation_takes, can_pay_other, imposed_takes, life_payable_fed, mana_feed, spell_takes,
 };
-use crate::pay::parts::{emerge_reduction, reducer_candidates, reduction_of};
+use crate::pay::parts::{most_less, tapped_less};
 use crate::pay::window::ManaWindow;
 use crate::permissions::MOST_MANA_VALUE_TRIED;
 use crate::targets::{
@@ -661,7 +661,7 @@ pub(super) fn added_life_payable(cx: &Cx, a: &Available, player: PlayerId, card:
 pub(crate) fn x_available(cx: &Cx, player: PlayerId, source: ObjectId, paid: &XCost, n: u32) -> Available {
     let def = match paid.costed {
         XCosted::Spell => {
-            let a = available_without(cx, player, paid.reducer, ManaWindow::Payment);
+            let a = available_without(cx, player, paid.tapped, ManaWindow::Payment);
             return if paid.bent > 0 { a.tapping(cx, player, TapFor::bending(paid.bent)) } else { a };
         }
         XCosted::Ability(AbilityInstance { ability, .. }, _) | XCosted::SpecialAction(ability) => activated(cx, ability),
@@ -752,7 +752,7 @@ pub(crate) fn x_payable(cx: &Cx, a: &Available, player: PlayerId, source: Object
             let mut total = total;
             // A reduction announced before X comes off once the total is determined (CR 601.2f, 118.7a), as the cast takes it:
             // the cards exiled for it, and the power of the creature harmonize taps (CR 702.180a).
-            total.generic = total.generic.saturating_sub(paid.reduced).saturating_sub(paid.reducer.map_or(0, |c| reduction_of(cx, c)));
+            total.generic = total.generic.saturating_sub(paid.reduced).saturating_sub(paid.off);
             // An X paid in mana is an {X} of the cost, whatever X is - but a kicker {X} at 0, which leaves it unkicked (CR
             // 702.33a, 601.2f: an additional cost not paid is no part of the total) - so the cost contains {X} (CR 107.3).
             let x_cost = paid.kicker.is_none() || n > 0 || paid.base.x > 0;
@@ -1071,18 +1071,17 @@ fn way_covered(
     // A way of its own is an alternative cost (CR 118.9): no mana cost is paid, so no share of it is kept apart.
     // `taking`: the way's cost and what the permission adds may take a permanent (emerge's sacrifice, `covers_taking`).
     least_cost_parts(cx, a, player, card, def, total.mana, NO_SHARE, targets, earlier, taking, &mut |mut cost, least| {
-        cost.generic = cost.generic.saturating_sub(emerge_reduction(cx, player, card, way));
+        cost.generic = cost.generic.saturating_sub(most_less(cx, player, card, way));
         // The mana the permission lets pay it pays it (CR 609.4b), as `cast` pays it.
         if covers_total(cx, a, player, card, def, at_least(cost, least), total.parts.exiled_from_graveyard(), any, NO_SHARE, false, earlier.x, taking) {
             return true;
         }
-        way.tap_to_reduce
-            && reducer_candidates(cx, player).into_iter().any(|creature| {
-                let without = available_without(cx, player, Some(creature), ManaWindow::Payment);
-                let mut reduced = cost;
-                reduced.generic = reduced.generic.saturating_sub(reduction_of(cx, creature));
-                covers_total(cx, &without, player, card, def, at_least(reduced, least), total.parts.exiled_from_graveyard(), any, NO_SHARE, false, earlier.x, taking)
-            })
+        tapped_less(cx, player, card, way).into_iter().any(|(creature, off)| {
+            let without = available_without(cx, player, Some(creature), ManaWindow::Payment);
+            let mut reduced = cost;
+            reduced.generic = reduced.generic.saturating_sub(off);
+            covers_total(cx, &without, player, card, def, at_least(reduced, least), total.parts.exiled_from_graveyard(), any, NO_SHARE, false, earlier.x, taking)
+        })
     })
 }
 

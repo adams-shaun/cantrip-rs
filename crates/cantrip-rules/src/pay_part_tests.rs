@@ -453,17 +453,39 @@ fn what_an_abilitys_part_exiles_is_exiled_with_its_source() {
     assert_eq!(Query::exiled_with(&cx(&mut b.g), linked), vec![exiled]);
 }
 
-/// The cards of the hand announced to pay less (the Marches) are a step like any other: no other part takes them (CR 118.3), and
-/// they leave the hand at the commit.
+/// The Marches' "you may exile any number of [white] cards from your hand. This spell costs {2} less to cast for each card exiled
+/// this way" (March of Otherworldly Light's part, `PayRule::less` by how many alone), the part's filter saying which cards.
+static EXILE_FOR_LESS: PayRule = PayRule {
+    does: Does::new(Act::Remove, Zones::HAND, Zones::EXILE),
+    takes: |q, p| {
+        let from = p.hand(q);
+        let eligible: Vec<ObjectId> = from.iter().copied().filter(|&c| p.passes(q, c)).collect();
+        Take { rule: Selection::listed(Count::UpTo(eligible.len() as u32), &from, eligible).or_fewer(), from, slots: Vec::new() }
+    },
+    less: Some(pay::Less { by: |_, _, exiled| 2 * exiled.len() as u32, fixed: false }),
+    pay: |g, p, chosen| {
+        if !chosen.is_empty() {
+            p.exile(g, chosen);
+        }
+        Ok(Some(chosen.to_vec()))
+    },
+    words: |_, _| "Exile any number of cards from your hand".into(),
+    ..PayRule::NOTHING
+};
+
+/// The cards of the hand announced to pay less (the Marches, `PayRule::less`) are a step like any other: no other part takes them
+/// (CR 118.3), and they leave the hand at the commit.
 #[test]
 fn the_cards_exiled_from_the_hand_to_pay_less_are_a_step_of_the_payment() {
     let mut b = board(&BLANK, &[], &[], &[&ONE, &THREE]);
     let (source, hand) = (b.source, b.hand.clone());
-    let cost = Cost { exile_from_hand_for_less: Some(ExileFromHandForLess { filter: any_creature, less_each: 2 }), ..Cost::NONE }.and(part(&EXILE_FROM_HAND_LAST, 1));
+    let cost = Cost { parts: pay::PayParts::one_filtered(&EXILE_FOR_LESS, 0, any_creature), ..Cost::NONE }.and(part(&EXILE_FROM_HAND_LAST, 1));
     let helpers = Helpers { abilities_closed: true, ..Helpers::NONE };
     let scope = b.scope();
     let extra = [(CostOrigin::PrintedAdditional, cost)];
-    let bill = Bill { extra: &extra, hand: HandAnnounced { chosen: &hand[..1], could: &hand }, ..Bill::of(YOU, source, scope, &Cost::NONE, ManaCost::ZERO, &helpers) };
+    let less = cost.parts.iter().next().unwrap();
+    let lessened = [Lessened { origin: CostOrigin::PrintedAdditional, component: 0, place: 0, part: less, objects: vec![hand[0]], could: hand.clone() }];
+    let bill = Bill { extra: &extra, lessened: &lessened, ..Bill::of(YOU, source, scope, &Cost::NONE, ManaCost::ZERO, &helpers) };
     assert!(matches!(pay_scheduled_costs(&mut cx(&mut b.g), &bill, &mut Deferred::default()), Err(Stop::Suspend)));
     let RequestKind::ChooseCards { cards, .. } = b.asked() else { panic!("the other part's card") };
     assert_eq!(*cards, vec![hand[1]]);

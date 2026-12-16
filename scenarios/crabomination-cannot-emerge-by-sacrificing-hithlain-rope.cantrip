@@ -1,0 +1,54 @@
+# Crabomination's "Emerge from artifact {5}{B}{B}" and Hithlain Rope: "This artifact can't be sacrificed" (CR 101.2,
+# 701.21a, 702.119a-c). The artifact is chosen as the emerge cost is announced (CR 702.119c, 601.2b), and the Rope is no
+# choice. On turn 5 Bot1 has three Swamps and two Moxen: five mana, all that emerging from the Rope (mana value 2) would
+# cost, but a Mox (mana value 0) leaves seven to pay. So emerge looks unpayable (the refusal), and tried, the Rope is
+# not offered for it (! Bot1.Choose); Bot1, its mana made first, chooses Mox Jet, can't finish the payment, and cancels:
+# everything is as before, the mana still in its pool.
+
+[Bot1 Deck]
+Swamp
+Mox Jet
+Mox Ruby
+Hithlain Rope
+Crabomination
+Swamp
+Swamp
+Swamp x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Hand.Mox Ruby.Cast
+Bot1.Pass
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+Bot1.Hand.Hithlain Rope.Cast
+Bot1.Pass
+[T3 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+[T5 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Swamp#2.Activate
+Bot1.Battlefield.Swamp#3.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Battlefield.Mox Ruby.Activate
+! Bot1.Hand.Crabomination.Cast(Ability: Emerge; Cost: short)
+Bot1.Hand.Crabomination.Cast(Ability: Emerge; Cost: short)
+! Bot1.Choose(Hithlain Rope)
+Bot1.Choose(Mox Jet)
+! Bot1.PayCost(Mana: short)
+Bot1.Cancel
+? Stack.Count = 0
+? Bot1.Mana = {B}{B}{B}{B}{R}
+? Bot1.Battlefield = Swamp; Swamp; Swamp; Mox Jet; Mox Ruby; Hithlain Rope
+[T5 Bot1.Main2]
+
+[Expect]
+Bot1.Hand = Crabomination; Swamp; Swamp
+Bot1.Battlefield = Swamp; Swamp; Swamp; Mox Jet; Mox Ruby; Hithlain Rope
+Bot1.Graveyard.Count = 0

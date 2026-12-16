@@ -302,6 +302,24 @@ impl Take {
     }
 }
 
+/// What a part takes off the total cost (CR 601.2f, 118.7a): emerge's sacrifice (CR 702.119a), harmonize's creature tapped (CR
+/// 702.180a), "you may exile any number of white cards from your hand. This spell costs {2} less to cast for each card exiled
+/// this way". Such a part is chosen as its payer announces they will pay the cost it is part of (CR 601.2b: 702.119c,
+/// 702.180b), before the total is determined, which is then determined knowing it (CR 601.2f); it is paid with the rest (CR
+/// 601.2h), what it takes judged again by `takes` then. A spell's cost alone has one.
+#[derive(Clone, Copy)]
+pub struct Less {
+    /// The generic mana the total comes down by where the part takes `chosen`, read as the total is determined (CR 601.2f): never
+    /// colored mana (CR 118.7a), and never below nothing.
+    pub by: fn(&dyn Query, &Payment, &[ObjectId]) -> u32,
+    /// The objects chosen as it is announced are the ones it takes (emerge's permanent, CR 702.119c; harmonize's creature,
+    /// 702.180b): one of them gone or changed by the time it is paid leaves the cost unpaid, and the action is taken back (CR
+    /// 601.2h, 734.1). Where false, only how many is announced with them, the total coming down by how many alone ("{2} less for
+    /// each card exiled this way"): where what it may take has changed by the time it is paid, the payer chooses as many again
+    /// from what it may take then.
+    pub fixed: bool,
+}
+
 /// A part's functions. Each reads the game through what it is given and nothing else.
 pub struct PayRule {
     pub does: Does,
@@ -343,6 +361,8 @@ pub struct PayRule {
     /// Where X measures what it takes (`most`), the least X may be announced as: "Sacrifice one or more artifacts" (Radiant
     /// Lotus), whose number the activation announces as its X, takes 1 at least. 0 for any other.
     pub least: u32,
+    /// What it takes off the total cost, where it does (`Less`): chosen before the total is determined (CR 601.2b, 601.2f).
+    pub less: Option<Less>,
 }
 
 impl PayRule {
@@ -360,6 +380,7 @@ impl PayRule {
         governs: "",
         most: None,
         least: 0,
+        less: None,
     };
 
     /// `most` for a rule that takes as many objects as its number (`Does::counts`): as many as there are to take.
@@ -907,6 +928,24 @@ impl PayParts {
             i += 1;
         }
         true
+    }
+
+    /// Those of them that take something off the total cost (`PayRule::less`), each with its place among them: chosen before the
+    /// total is determined (CR 601.2b, 601.2f).
+    pub fn lessening(&self) -> impl Iterator<Item = (usize, PayPart)> + '_ {
+        self.iter().enumerate().filter(|(_, p)| p.rule.less.is_some())
+    }
+
+    /// Whether one of them takes something off the total cost (`lessening`).
+    pub const fn lessens(&self) -> bool {
+        let mut i = 0;
+        while i < PayParts::MOST {
+            if let Some(part) = &self.parts[i] && part.rule.less.is_some() {
+                return true;
+            }
+            i += 1;
+        }
+        false
     }
 
     /// The parts without those that take permanents chosen from the battlefield (`chosen_permanents`).

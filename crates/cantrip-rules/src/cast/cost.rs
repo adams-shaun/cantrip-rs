@@ -15,7 +15,7 @@ use crate::cast::ways::Way;
 use crate::layers;
 use crate::mana::available::Available;
 use crate::pay::offer::{can_pay_other, life_by_payment, spell_takes};
-use crate::pay::parts::{hand_exiles_for_less, payable_life_for};
+use crate::pay::parts::{most_less, payable_life_for};
 use crate::permissions::{Given, usable_cost};
 use crate::special::turn_up_changes;
 
@@ -1238,11 +1238,8 @@ pub(super) fn least_cost_parts(
         }
         _ => 0,
     };
-    // "Costs {2} less for each card exiled this way": as little as exiling every card that could be.
-    let off = match def.additional_cost.and_then(|c| c.exile_from_hand_for_less) {
-        Some(e) => off + hand_exiles_for_less(cx, card, player, e, None).len() as u32 * u32::from(e.less_each),
-        None => off,
-    };
+    // "Costs {2} less for each card exiled this way" (`PayRule::less`): as little as exiling every card that could be.
+    let off = off + def.additional_cost.map_or(0, |c| most_less(cx, player, card, &c));
     finish(cx, available, player, card, def, cost, targets, earlier.spell.as_ref(), taking, &mut |mut cost, least| {
         cost.generic = cost.generic.saturating_sub(off);
         covered(cost, least)

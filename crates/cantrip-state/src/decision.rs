@@ -489,12 +489,15 @@ pub struct XCost {
     pub kicker: Option<ManaCost>,
     /// What a cost paid instead was reduced by that its own generic mana could not take, which comes off X's (CR 118.7a).
     pub less: u32,
-    /// The generic mana a reduction announced before X takes off once the total is determined (CR 601.2f, 118.7a): the
-    /// cards exiled from the hand for "{2} less for each".
+    /// The generic mana a reduction announced before X by how many it takes alone takes off once the total is determined (CR
+    /// 601.2f, 118.7a): the cards exiled from the hand for "{2} less for each". The announcement shows the total without it.
     pub reduced: u32,
-    /// The creature harmonize taps, chosen before X (CR 702.180b, 601.2b): its power comes off the total once it is
-    /// determined (CR 702.180a), and it is tapped for the cost, so it makes no mana for it (CR 601.2h).
-    pub reducer: Option<ObjectId>,
+    /// The generic mana the objects a part chose before X take off once the total is determined (CR 601.2f, 118.7a): harmonize's
+    /// creature's power (CR 702.180a-b), emerge's permanent's mana value (CR 702.119a, c), read as X is announced.
+    pub off: u32,
+    /// The permanent such a part taps for the cost, chosen before X (harmonize's creature, CR 702.180b, 601.2b): it makes no mana
+    /// for it (CR 601.2h). One at most: harmonize taps up to one.
+    pub tapped: Option<ObjectId>,
     /// What the X is announced for, as the cost changes know it.
     pub costed: XCosted,
     /// The modes chosen before X (CR 601.2b, 700.2), as `StackItem::modes` holds them; `None` where the modes are chosen
@@ -2166,7 +2169,9 @@ pub enum Label {
     ReduceAs(Mana, Mana, Mana),
     /// "Apply the cost reductions so {2} is left to pay": an order of applying a cost's reductions (CR 601.2f, "the player may
     /// apply them in any order"), named by the total it locks in, where the orders lock in different totals
-    /// (`announce_order`); `true` where emerge's sacrifice, chosen as the mana is paid, is still to come off it.
+    /// (`announce_order`). The flag is always `false`: every reduction a cast makes is known before the order is asked (emerge's
+    /// sacrifice is chosen as the emerge cost is, CR 702.119c). It stays for the AI's observation, which keys the label by its
+    /// form.
     ReductionOrder(ManaCost, bool),
     /// "Reduce by {2} for {2/W}": a {2/C} symbol of a reduction taken as two generic mana (CR 118.7e).
     ReduceGeneric(Color),

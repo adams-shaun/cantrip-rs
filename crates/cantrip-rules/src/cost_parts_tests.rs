@@ -2550,6 +2550,38 @@ fn harmonize_creature_is_not_tapped_until_after_the_mana_window() {
     assert_eq!(g.state.player(YOU).pool.total(), 0);
 }
 
+/// The creature chosen for harmonize (CR 702.180b) and then tapped for mana as the mana abilities are activated (CR 601.2g)
+/// can't be tapped for harmonize as the total is paid (CR 601.2h): the cast is taken back (CR 734.1), never paid without it.
+#[test]
+fn a_harmonize_creature_tapped_for_mana_meanwhile_takes_the_cast_back() {
+    let mut g = game();
+    let spell = put(&mut g, &SPELL_WITH_HARMONIZE, Zone::graveyard(YOU));
+    let dork = put(&mut g, &DORK, Zone::BATTLEFIELD);
+    let source = put(&mut g, &COLOR_MANA, Zone::BATTLEFIELD);
+    let r = next(&mut g);
+    let cast = option_of(&g, &r, spell).expect("harmonize is offered");
+    answer(&mut g, &r, Answer::Act(Action::of(&cast)));
+    let r = next(&mut g);
+    assert!(matches!(r.kind, RequestKind::TapToReduce { .. }));
+    answer(&mut g, &r, Answer::Cards(vec![dork]));
+    // {3} less the dork's power 1: {2}, which the dork's {G} and the artifact's make.
+    let r = next(&mut g);
+    let activate = option_of(&g, &r, dork).expect("the dork's mana ability is offered");
+    answer(&mut g, &r, Answer::Act(Action::of(&activate)));
+    let r = next(&mut g);
+    let activate = option_of(&g, &r, source).expect("the artifact's mana ability is offered");
+    answer(&mut g, &r, Answer::Act(Action::of(&activate)));
+    let r = next(&mut g);
+    let r = close_window(&mut g, r);
+    let r = pay_first(&mut g, r, |_| None);
+    assert!(matches!(r.kind, RequestKind::Priority { .. }), "the cast is over, got {:?}", r.kind);
+    assert!(g.state.stack.is_empty(), "the cast was taken back");
+    assert!(g.state.zone(Zone::graveyard(YOU)).contains(&spell), "the card is back in the graveyard");
+    assert!(!g.events().iter().any(|e| matches!(e.event, Event::Cast(_))), "nothing was cast");
+    resolve_all(&mut g);
+    assert_eq!(g.state.player(YOU).life, 20);
+}
+
 #[test]
 fn player_can_sacrifice_a_life_dependent_creature_before_paying_life() {
     let mut g = game();

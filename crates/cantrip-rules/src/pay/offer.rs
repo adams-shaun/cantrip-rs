@@ -143,7 +143,8 @@ pub(crate) fn can_pay_other_known(cx: &Cx, asker: &Asker, cost: &Cost, judged: J
 /// made: where they could change what the cost hangs on (`unsure::may_change_by_then`), the payment is left to judge it.
 /// `costs` are its parts judged together. A payment that includes no mana gives no such chance (CR 601.2g).
 ///
-/// What emerge sacrifices is chosen with the decision to cast for it (CR 702.119c), before them: it has to be there now.
+/// What a part that takes something off the total takes (`PayRule::less`: emerge's sacrifice) is chosen with the decision to pay
+/// its cost (CR 601.2b, 702.119c), before them: it has to be there now.
 fn payable_by_then(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judged, paid: Option<CostFor>, feeds: bool) -> bool {
     let controller = asker.controller;
     if !feeds || judged == Judged::Nested {
@@ -156,7 +157,8 @@ fn payable_by_then(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judged, paid
     if no_mana || !parts().any(chooses) {
         return false;
     }
-    if judged == Judged::Cast && costs.iter().any(|c| c.emerge && !permanents_after_mana(c) && !permanent_costs_payable(cx, asker, &[c], judged, paid)) {
+    let now = |c: &Cost| Cost { parts: c.parts.retain(|p| p.rule.less.is_some()), ..Cost::NONE };
+    if judged == Judged::Cast && costs.iter().any(|c| c.parts.lessens() && !permanent_costs_payable(cx, asker, &[&now(c)], judged, paid)) {
         return false;
     }
     unsure::may_change_by_then(cx, controller)
@@ -873,14 +875,6 @@ fn cards_of<'c>(cx: &'c Cx, player: PlayerId, id: ObjectId) -> impl Iterator<Ite
     };
     let parts = merge.into_iter().flat_map(|merge| merge.parts.iter().filter(|p| !p.token).map(|p| p.card));
     own.then_some(o.card).into_iter().chain(parts)
-}
-
-/// Whether even emerge's permanents would be chosen once the mana is paid (CR 601.2h), as every other cost's are
-/// (`pay_scheduled_costs`): those that must be tapped, and those it taps ("tap an untapped creature you control"), which a mana
-/// ability activated while paying (CR 601.2g) may have tapped. What emerge sacrifices is chosen before, with the decision to cast
-/// for it (CR 702.119c), and its mana value is part of what determines the total (CR 601.2f).
-pub(crate) fn permanents_after_mana(cost: &Cost) -> bool {
-    permanent_parts(cost).any(|p| p.rule.does.tapped || p.rule.does.act == Act::Tap) || cost.components.iter().any(permanents_after_mana)
 }
 
 /// Whether `player` controls permanents enough to pay each additional cost of permanents static abilities would apply to

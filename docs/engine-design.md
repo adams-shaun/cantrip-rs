@@ -1872,7 +1872,7 @@ the cost a permission names instead may be defined the same way (`PlayGrant::x_i
 the Bloodbender's "waterbending {X} rather than paying its mana cost, where X is its mana value"): read of the face cast as its
 total cost is determined (CR 601.2f, 709.3a, 716.3a), never of the card where it is, so a split card's half costs its own.
 A permission may give harmonize (`PlayGrant::harmonize`, CR 702.180a: Songcrafter Mage): the card's mana cost, or the one `instead` names, with
-the creature to tap for its power chosen as the cost is chosen (`Cost::tap_to_reduce`, as a printed harmonize way's is), and the spell
+the creature to tap for its power chosen as the cost is chosen (`pay::chosen::HARMONIZE`, as a printed harmonize way's is), and the spell
 exiled as it leaves the stack, as flashback is; it is an alternative cost, so no other goes with it.
 
 The cleanup step removes all marked damage (CR 514.2) except from a permanent a static ability keeps it on:
@@ -2341,7 +2341,10 @@ every X and every other number a cost has. So:
   permanent emerge sacrifices (CR 702.119c; the rulings have it still there while the total is determined and mana abilities are
   activated) and offering's (CR 702.48b, no card of which the engine has), and the creature harmonize taps (CR 702.180b): each
   determines the total (CR 601.2f), and each is only sacrificed or tapped as the total is paid; and the cards exiled from a hand
-  to cost less (`Cost::exile_from_hand_for_less`), whose number does.
+  to cost less (March of Otherworldly Light's), whose number does. Each is a part that takes something off the total
+  (`PayRule::less`), chosen as its cost is announced (`pay::parts::announce_less`, before X and the targets) and paid with the
+  rest (the step's `objects`); one whose number alone was announced (`Less::fixed` false) is chosen again as it is paid where
+  what may pay it changed meanwhile.
 - **Chosen as the cost is paid, after the mana abilities:** every other permanent, card or counter - an additional cost's
   sacrifice (Natural Order), bargain's and casualty's (CR 702.166a, 702.153a: the rules for additional costs, 601.2b and
   601.2f-h), what teamwork, crew and conspire tap, the creature web-slinging and sneak return ("must be tapped at the time you
@@ -2354,7 +2357,7 @@ comes: a spell's, an ability's, a mana ability's, a special action's, a cost's p
 or block (`PaymentScope`), all by that one executor. A part that is a rule of its own (`PayRule`, `docs/payment-design.md`) says
 what it may take, how it is paid and what it does; the rest are still fields of `Cost`. A Lotus Petal sacrificed for an escape cost's mana is a card it may exile, a Rebel Springleaf Drum tapped for the mana is
 not offered as the Rebel Otharri's return taps, nor a Lotus Petal sacrificed for the {1} as Hungering Puppetbeast's
-artifact (CR 118.3). A permanent chosen before the mana (emerge's, or a mana ability's, which comes with its activation) is
+artifact (CR 118.3). A permanent chosen before the mana (emerge's or harmonize's, `PayRule::less`, or a mana ability's, which comes with its activation) is
 judged again once it is paid (the step's `objects`, each still one its part may take): one a mana ability sacrificed or tapped meanwhile can't pay the cost,
 and the cast or activation is taken back (CR 734.1), never paid with less.
 
@@ -2701,8 +2704,9 @@ what the number is (`PayCostsPromptMessage::SacrificeReduces`). A spell's mana v
 for each {X} in its mana cost (CR 202.3e), and not at all for an X a cost defines without one.
 
 "As an additional cost to cast this spell, you may exile any number of white cards from your hand. This spell costs {2} less
-to cast for each card exiled this way" (the five Marches) is `Cost::exile_from_hand_for_less`. The cards themselves are
-chosen first, with the generic choice of cards from the hand (CR 601.2b: the intention to pay, which fixes how many), nothing
+to cast for each card exiled this way" (the five Marches; March of Otherworldly Light's part, in its file) is a part that takes
+something off the total by how many it takes (`PayRule::less`, `Less::fixed` false). The cards themselves are
+chosen first, with the question of what a part takes (CR 601.2b: the intention to pay, which fixes how many), nothing
 moved; X is then announced with the existing announcement, which starts at the X their reduction pays for; the targets
 follow, judged by that X; the reduction comes off the total once it is determined, after any increase (CR 601.2f, 118.7a);
 and the cards are exiled as the cost is paid (CR 601.2h). Which cards pay is the payer's choice as it is paid: if a mana
@@ -3757,8 +3761,8 @@ applies what the cast applies before locking it in (CR 601.2f) - the cost a spel
 (`change_any`), the life they add, the reduction announced before X, and the least the total may come to - at some legal
 announcement of the targets still to be chosen (`some_announcement`, as the menu's advice finds one), so a tax (Thalia, a
 Sphere) lowers it, a reducer raises it, and a change its targets bring is counted. The mana it judges with is what the
-payment has (`x_available`): never the creature harmonize taps, chosen before X (`XCost::reducer`, CR 702.180b), whose
-power comes off the total instead; and with the taps of a waterbend cost paid instead of the mana cost (`XCost::bent`,
+payment has (`x_available`): never the creature harmonize taps, chosen before X (`XCost::tapped`, CR 702.180b), whose
+power comes off the total instead (`XCost::off`); and with the taps of a waterbend cost paid instead of the mana cost (`XCost::bent`,
 Hama's). A spell's is judged by the function its offer is judged by (`covers_spell`, under `covers_total`), so an X its
 text defines (CR 107.3c) is never taken back as it is announced where the cast was rightly offered: its convoke, delve
 (but not the cards another part of the cost exiles, `XCost::exiled`), improvise, assist and waterbend taps pay, mana is

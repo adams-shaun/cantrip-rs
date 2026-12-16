@@ -77,7 +77,7 @@ pub fn auto_pay(
     if *announcing {
         // X, or how many times it is kicked, announced in one answer within what the question allows; a plan that says
         // none announces the value the question starts at, as a page does: the least it may be (an X that can't be 0 is
-        // 1), or the X a reduction already announced pays for (`ExileFromHandForLess`).
+        // 1), or the X a reduction already announced pays for ("{2} less for each card exiled this way", `PayRule::less`).
         let want = plan.x.map_or(*x, u32::from);
         return Ok((*least..=*most).contains(&want).then_some(Answer::Announce(want)));
     }

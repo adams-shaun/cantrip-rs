@@ -164,7 +164,7 @@ fn pay_during_resolution_inner(
     purpose: Paying,
 ) -> R<Option<u32>> {
     // What a spell's caster announces as it is cast (CR 601.2b) is no part of a cost paid as something resolves.
-    debug_assert!(!cost.tap_to_reduce && cost.waterbend.x == 0);
+    debug_assert!(!cost.parts.lessens() && cost.waterbend.x == 0);
     // Where the least X may be is also the most - an X the text defines (CR 107.3c) - the payer chooses no X, and the
     // question shows none: only whether to pay the cost at it.
     let x_chosen = x.is_some() && (times.is_some() || x_most != Some(x_least));

@@ -441,3 +441,25 @@ pub static BEHOLD_OF_A_TYPE: PayRule = PayRule {
     announces: Some(shared_types),
     ..BEHOLD
 };
+
+/// Harmonize's "tapping up to one untapped creature you control" (CR 702.180a): the total cost comes down by generic mana equal
+/// to the creature's power, read as the total is determined (never colored mana, CR 601.2f, 118.7a). The creature is chosen as
+/// the harmonize cost is (CR 702.180b, 601.2b), before X and any target, and tapped as the total cost is paid (CR 601.2h),
+/// after the mana: it is not a {T} ability's cost (CR 107.5), so one with summoning sickness may be tapped. Its question shows
+/// what tapping each takes off (`Purpose::TapToReduce`). `cantrip_mechanics::harmonize` writes it into a harmonize way; the
+/// core gives it to a spell a permission lets be cast by harmonize (Songcrafter Mage's, `CastTerms::harmonize`). `pay` answers
+/// nothing it took, so the creature has no receipt (`CostPart::Part`): nothing reads it once its power has come off the total,
+/// and the events the AI observes stay what they were before harmonize was a part.
+pub static HARMONIZE: PayRule = PayRule {
+    does: Does::new(Act::Tap, Zones::BATTLEFIELD, Zones::NONE),
+    takes: |q, p| {
+        let mut from = p.permanents(q);
+        from.retain(|&id| !q.obj(id).tapped && !p.tapped_by_others().contains(&id) && q.chars(id).is(crate::CardType::Creature));
+        Take { from, rule: Selection::new(Count::UpTo(p.n)), slots: Vec::new() }
+    },
+    less: Some(super::Less { by: |q, _, chosen| chosen.iter().map(|&c| q.chars(c).power.unwrap_or(0).max(0) as u32).sum(), fixed: true }),
+    pay: |g, p, chosen| Ok(chosen.iter().all(|&c| g.tap_to_pay(p.payer(), c)).then(Vec::new)),
+    words: |_, _| "Tap up to one untapped creature for harmonize".into(),
+    told: Some((crate::CostPaymentKind::Tap, crate::Purpose::TapToReduce)),
+    ..PayRule::NOTHING
+};

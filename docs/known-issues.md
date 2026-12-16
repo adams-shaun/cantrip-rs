@@ -1173,10 +1173,10 @@ listed as needing black. A fix converts the Phyrexian symbols' colored halves to
 | Pri-2 | Open | engine (display) | 2026-10-24, review of Nature's Rhythm |
 
 **Notes.** The reduction harmonize's tapped creature makes is right (its power off the total cost after X and increases,
-before a minimum; CR 702.180a, 601.2f); only what `choose_reducer` shows can be imprecise. (1) A targeted harmonize spell
+before a minimum; CR 702.180a, 601.2f); only what its question (`pay::parts::announce_less`) shows can be imprecise. (1) A targeted harmonize spell
 says "up to" whenever any cost changer is in play, though most changers don't read targets; `Watching` / `deltas_watched`
 already knows which do. A spell with the Arcane subtype says "up to" with no splice card in hand. (2) It shows an exact
-amount though the cost can still change when the harmonize cost has {2/C} symbols, an `exile_from_hand_for_less`
+amount though the cost can still change when the harmonize cost has {2/C} symbols, a "{2} less for each card exiled"
 reduction or a `Cost::less_each` sacrifice. No printed harmonize card reaches (2), and (1) is never
 false, only less precise.
 

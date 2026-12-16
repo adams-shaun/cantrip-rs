@@ -134,16 +134,6 @@ pub(super) fn secret_type_of(cx: &Cx, source: ObjectId, by: Option<Linked>) -> O
     cx.s().secret_subtype(by.unwrap_or_else(|| cx.text_linked(source)))
 }
 
-/// Pays the exile part of a cost: the chosen cards, together. Returns the cards as they are in exile, new objects
-/// (CR 400.7).
-pub(crate) fn pay_exiles(cx: &mut Cx, chosen: &[ObjectId]) -> Vec<ObjectId> {
-    if chosen.is_empty() {
-        return Vec::new();
-    }
-    let moves: Vec<ops::Moving> = chosen.iter().map(|&id| ops::Moving::to(id, Zone::exile(cx.s().obj(id).owner))).collect();
-    ops::move_together(cx, &moves, ZoneReason::Exile)
-}
-
 /// Whether `id` may pay `part` of a cost that has {T} where `taps`, a part that takes permanents chosen (`Does::chooses_permanents`), as the board stands
 /// (CR 601.2h): it is what the part says (`Payment::passes`: its filter, asked as `asker`, and not the object it excepts); it is
 /// tapped where the part takes tapped permanents ("return a tapped creature you control", CR 702.188a), and not the source
@@ -200,72 +190,11 @@ pub(crate) fn granter_pays(cx: &Cx, cost: &Cost, player: PlayerId, granter: Obje
         && (!cost.parts.any(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD) || cx.s().obj(granter).controller == player)
 }
 
-/// Chooses the permanents the parts of `cost` that take them name (CR 601.2h), always asked, even when the choice is forced: what
-/// emerge sacrifices, chosen with the decision to cast for it (CR 702.119c). Too few to choose among is a cost that can't be paid:
-/// the announcement is taken back. `paid` is what the cost is paid for (`bans`).
-pub(crate) fn choose_permanents(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, paid: Option<CostFor>, by: Option<Linked>) -> R<Vec<ObjectId>> {
-    let asker = Asker { instance: None, source, controller: player, by, spell: false };
-    let tapping: Vec<ObjectId> = if cost.taps() { vec![source] } else { Vec::new() };
-    let mut all: Vec<ObjectId> = Vec::new();
-    for part in permanent_parts(cost) {
-        let mut taken = all.clone();
-        taken.sort_unstable();
-        let paying = pay::Payment::of(asker, None, &part, &taken).tapping(&tapping);
-        all.extend(crate::pay::executor::choose_part(cx, paid, &paying, &part)?);
-    }
-    Ok(all)
-}
-
 /// Whether `player` can still pay this much energy (CR 107.14) and life (CR 119.4) once the mana of the cost is paid: the
 /// mana abilities activated while paying it (CR 601.2g) may have spent energy or life the rest of the cost needs. `paid` is
 /// what the cost is paid for (`payable_life_for`).
 pub(crate) fn rest_payable(cx: &Cx, player: PlayerId, energy: u32, life: u32, paid: Option<CostFor>) -> bool {
     cx.s().player(player).energy() >= energy && can_pay_life_for(cx, player, life, paid)
-}
-
-/// The other cards of `player`'s hand that could pay "exile any number of [white] cards from your hand" (`ExileFromHandForLess`).
-pub(crate) fn hand_exiles_for_less(cx: &Cx, source: ObjectId, player: PlayerId, cost: ExileFromHandForLess, by: Option<Linked>) -> Vec<ObjectId> {
-    let asker = Asker { instance: None, source, controller: player, by, spell: false };
-    cx.s().zone(Zone::hand(player)).iter().copied().filter(|&c| c != source && (cost.filter)(cx, &asker, c)).collect()
-}
-
-/// "You may exile any number of [white] cards from your hand" (`ExileFromHandForLess`), as the intention to pay it is
-/// announced (CR 601.2b): which of the cards that could pay will, any number of them or none, so the total cost is
-/// determined knowing how many (CR 601.2f). Nothing moves yet. Not asked when no card could pay.
-pub(crate) fn announce_hand_exiles(cx: &mut Cx, player: PlayerId, spell: ObjectId, could: &[ObjectId]) -> R<Vec<ObjectId>> {
-    if could.is_empty() {
-        return Ok(Vec::new());
-    }
-    let hand = cx.s().zone(Zone::hand(player)).to_vec();
-    let ask = RequestKind::choose_cards(spell, Purpose::ExileToPay, hand, could.to_vec(), count_u32(could.len()), true, "");
-    match cx.ask_core(player, ask, true)? {
-        Answer::Cards(cards) => Ok(cards),
-        _ => Err(Stop::Cancel),
-    }
-}
-
-/// The cards `announce_hand_exiles` chose, as the cost is paid (CR 601.2h): the same cards while the cards that could pay are
-/// the ones that could as they were chosen (`could`). A mana ability activated while paying (CR 601.2g) may have taken one
-/// from the hand, put another there or changed one's color; then as many as were announced, which the total cost was locked
-/// in with (CR 601.2f), are chosen again from the cards that could pay now, since which ones pay is chosen as it is paid.
-/// With too few, the cost can't be paid, and the cast is taken back (CR 601.2h, 734.1).
-pub(crate) fn confirm_hand_exiles(cx: &mut Cx, player: PlayerId, spell: ObjectId, cost: ExileFromHandForLess, chosen: &[ObjectId], could: &[ObjectId], taken: &[ObjectId]) -> R<Vec<ObjectId>> {
-    if chosen.is_empty() {
-        return Ok(Vec::new());
-    }
-    let now: Vec<ObjectId> = hand_exiles_for_less(cx, spell, player, cost, None).into_iter().filter(|id| !taken.contains(id)).collect();
-    if now.as_slice() == could {
-        return Ok(chosen.to_vec());
-    }
-    if now.len() < chosen.len() {
-        return Err(Stop::Cancel);
-    }
-    let hand = cx.s().zone(Zone::hand(player)).to_vec();
-    let ask = RequestKind::choose_cards(spell, Purpose::ExileToPay, hand, now, count_u32(chosen.len()), false, "");
-    match cx.ask_core(player, ask, true)? {
-        Answer::Cards(cards) => Ok(cards),
-        _ => Err(Stop::Cancel),
-    }
 }
 
 /// The most X a part whose X measures what it takes (`PayPart::measures_x`) could be paid at as the board stands (`PayRule::most`,
@@ -352,66 +281,127 @@ pub(crate) fn pay_permanents(cx: &mut Cx, player: PlayerId, how: PermanentAction
     })
 }
 
-/// The most an emerge cost could come down by right now (CR 702.119a): the mana values of the richest permanents it could
-/// sacrifice. What it comes down by is not known until the player has chosen, so this is only what makes the cast worth
-/// offering.
-pub(crate) fn emerge_reduction(cx: &Cx, player: PlayerId, card: ObjectId, cost: &Cost) -> u32 {
-    let Some(p) = cost.parts.chosen_permanents().filter(|_| cost.emerge) else { return 0 };
-    let asker = Asker { instance: None, source: card, controller: player, by: None, spell: true };
-    let mut values: Vec<u32> =
-        cx.permanents_of(player).into_iter().filter(|&id| pays_permanents(cx, cost.taps(), &p, &asker, id, Some(CostFor::Spell))).map(|id| cx.mana_value(id)).collect();
-    values.sort_unstable_by(|a, b| b.cmp(a));
-    values.iter().take(p.n as usize).sum::<u32>()
+/// What a part that takes something off the total cost (`PayRule::less`) took as its payer announced they would pay its cost
+/// (CR 601.2b): the objects, and, where only how many was announced (`Less::fixed`), those that could have paid then. The total is
+/// determined knowing them (CR 601.2f), and the part is paid with them (CR 601.2h, `Bill::lessened`).
+#[derive(Clone)]
+pub(crate) struct Lessened {
+    pub origin: CostOrigin,
+    /// Its cost's component (`atomic_costs`), and its place among that component's parts (`PayParts::lessening`).
+    pub component: usize,
+    pub place: usize,
+    pub part: pay::PayPart,
+    pub objects: Vec<ObjectId>,
+    pub could: Vec<ObjectId>,
 }
 
-/// The creatures a cost that taps one to reduce its mana may tap (CR 702.180a): the controller's untapped creatures. A
-/// creature with summoning sickness may be tapped, since this is not its own {T} ability (CR 302.6, 107.5).
-pub(crate) fn reducer_candidates(cx: &Cx, controller: PlayerId) -> Vec<ObjectId> {
-    cx.permanents_of(controller).into_iter().filter(|&id| !cx.s().obj(id).tapped && cx.chars(id).is(CardType::Creature)).collect()
-}
-
-/// What tapping `creature` takes off the generic mana of the total cost (CR 702.180a): its power, none if that is below 0.
-pub(crate) fn reduction_of(cx: &Cx, creature: ObjectId) -> u32 {
-    cx.chars(creature).power.unwrap_or(0).max(0) as u32
-}
-
-/// Chooses the creature a cost taps to reduce its mana (CR 702.180b, 601.2b): up to one untapped creature, asked as the cost
-/// is chosen, before any target. Nothing is asked when there is no creature to tap.
-///
-/// The prompt says what tapping each creature takes off: its power, but never more than the generic mana the total cost will
-/// have (CR 702.180a), since colored mana does not come down (CR 601.2f). That total is only settled once X, a kicker, the
-/// modes a payment decides, splicing and the targets are announced (CR 601.2b-f), all after this question: while any of them
-/// could still change it, or the hybrid symbols could be announced into different generic mana (CR 107.4e, 118.7e), the most
-/// tapping it could take is its power, and the prompt says "up to" (`up_to`). Settled, the cost changes in play are applied
-/// and the prompt says exactly min(power, generic).
-pub(crate) fn choose_reducer(cx: &mut Cx, player: PlayerId, source: ObjectId, cost: &Cost, later: bool, targeted: bool) -> R<Option<ObjectId>> {
-    if !cost.tap_to_reduce {
-        return Ok(None);
+impl Lessened {
+    /// The generic mana it takes off the total (`Less::by`), read now: as the total is determined (CR 601.2f), or as X is
+    /// advised.
+    pub(crate) fn off(&self, cx: &Cx, player: PlayerId, spell: ObjectId) -> u32 {
+        let Some(less) = self.part.rule.less else { return 0 };
+        if self.objects.is_empty() {
+            return 0;
+        }
+        (less.by)(cx, &pay::Payment::of(Asker::spell(spell, player), None, &self.part, &[]), &self.objects)
     }
-    let eligible = reducer_candidates(cx, player);
-    if eligible.is_empty() {
-        return Ok(None);
+}
+
+/// Chooses what the parts of `cost` that take something off the total take (`PayRule::less`), as `player` announces they will
+/// pay it (CR 601.2b: emerge's permanent, CR 702.119c; harmonize's creature, 702.180b; the cards a March exiles), before X and
+/// the targets, so that the total is determined knowing them (CR 601.2f). Nothing moves yet. A part with nothing it may take
+/// asks nothing and takes nothing, but one that must take something can't be paid then, and the cast is taken back (CR 601.2h,
+/// 734.1). `settled`: the generic mana the total will have, where nothing announced after this could change it - what a question
+/// that shows each object's worth says tapping it takes off (`Purpose::TapToReduce`: its worth but never more than that, CR
+/// 118.7a) - or `None`, where it says "up to".
+pub(crate) fn announce_less(cx: &mut Cx, player: PlayerId, spell: ObjectId, origin: CostOrigin, cost: &Cost, settled: &mut dyn FnMut(&mut Cx) -> Option<u32>, out: &mut Vec<Lessened>) -> R<()> {
+    let asker = Asker::spell(spell, player);
+    for (component, c) in parts_of(cost).enumerate() {
+    for (place, part) in c.parts.lessening() {
+        let Some(less) = part.rule.less else { continue };
+        let mut taken: Vec<ObjectId> = out.iter().flat_map(|l| l.objects.iter().copied()).collect();
+        taken.sort_unstable();
+        let paying = pay::Payment::of(asker, None, &part, &taken);
+        if !(part.rule.able)(cx, &paying) {
+            return Err(Stop::Cancel);
+        }
+        let take = crate::pay::bans::takes(cx, Some(CostFor::Spell), &paying, part.rule);
+        if !cantrip_api::select::reachable(cx, &take.rule, player, spell, &take.from) {
+            return Err(Stop::Cancel);
+        }
+        let could = take.rule.among.clone().unwrap_or_else(|| take.from.clone());
+        let objects = if could.is_empty() {
+            Vec::new()
+        } else if crate::pay::executor::part_kind(part.rule).1 == Purpose::TapToReduce {
+            // What each would take off, as the question shows it: exactly, where the total is settled, otherwise up to that.
+            let most = settled(cx);
+            let worth = |cx: &Cx, c: ObjectId| (less.by)(cx, &paying, &[c]);
+            let powers = could.iter().map(|&c| most.map_or(worth(cx, c), |most| worth(cx, c).min(most)) as i32).collect();
+            let ask = RequestKind::TapToReduce { source: spell, cards: could.clone(), powers, up_to: most.is_none() };
+            match cx.ask_core(player, ask, true)? {
+                Answer::Cards(cards) => cards,
+                _ => return Err(Stop::Cancel),
+            }
+        } else {
+            crate::pay::executor::choose_part(cx, Some(CostFor::Spell), &paying, &part)?
+        };
+        out.push(Lessened { origin, component, place, part, objects, could });
     }
-    // Before any target is chosen (CR 601.2b), so a change that reads the targets is not in it: `targeted` is a spell with
-    // targets that a cost change (its own, or one in play) could read. Every way a reduction by hybrid mana is split and the
-    // hybrid symbols are announced (CR 118.7e, 601.2b), asked after it, comes to the same generic mana, or it is unsettled
-    // too. The least the total may come to (Trinisphere) is applied after the reduction (CR 601.2f), so not here.
+    }
+    Ok(())
+}
+
+/// The generic mana `player`'s total could most come down by for the parts of `cost` that take something off it (`PayRule::less`)
+/// and take nothing a mana ability could have used first (not those that tap, `tapped_less`), right now, for casting `card`: of
+/// what each may take, the most it may that are worth the most. What it comes down by is not known until the player has chosen,
+/// so this is only what makes the cast look payable (advice).
+pub(crate) fn most_less(cx: &Cx, player: PlayerId, card: ObjectId, cost: &Cost) -> u32 {
+    let asker = Asker::spell(card, player);
+    parts_of(cost).flat_map(|c| c.parts.lessening()).filter(|(_, p)| p.rule.does.act != pay::Act::Tap).map(|(_, part)| {
+        let Some(less) = part.rule.less else { return 0 };
+        let paying = pay::Payment::of(asker, None, &part, &[]);
+        let take = crate::pay::bans::takes(cx, Some(CostFor::Spell), &paying, part.rule);
+        let mut could = take.rule.among.unwrap_or(take.from);
+        let most = match take.rule.count {
+            Count::Exactly(n) | Count::UpTo(n) => n as usize,
+            _ => could.len(),
+        };
+        could.sort_by_cached_key(|&c| std::cmp::Reverse((less.by)(cx, &paying, &[c])));
+        could.truncate(most);
+        (less.by)(cx, &paying, &could)
+    }).sum()
+}
+
+/// What the parts of `cost` that take something off its total by tapping permanents (`PayRule::less`, harmonize's creature) may
+/// tap for `card`, each with what tapping it takes off: one tapped so makes no mana for the cost (CR 601.2h), so the advice
+/// judges each apart, the permanent kept out of what makes the mana (`available_without`).
+pub(crate) fn tapped_less(cx: &Cx, player: PlayerId, card: ObjectId, cost: &Cost) -> Vec<(ObjectId, u32)> {
+    let asker = Asker::spell(card, player);
+    parts_of(cost).flat_map(|c| c.parts.lessening()).filter(|(_, p)| p.rule.does.act == pay::Act::Tap).flat_map(|(_, part)| {
+        let Some(less) = part.rule.less else { return Vec::new() };
+        let paying = pay::Payment::of(asker, None, &part, &[]);
+        let take = crate::pay::bans::takes(cx, Some(CostFor::Spell), &paying, part.rule);
+        take.rule.among.unwrap_or(take.from).into_iter().map(|c| (c, (less.by)(cx, &paying, &[c]))).collect()
+    }).collect()
+}
+
+/// The generic mana the total cost of casting `source` for `cost` will have, where nothing announced after the parts that take
+/// something off it are chosen could change it (CR 601.2b-f): `later`, X, a kicker, the modes a payment decides, splicing onto
+/// Arcane or a cost its targets define being still to come; `targeted`, a spell with targets a cost change could read. Every way
+/// a reduction by hybrid mana is split and the hybrid symbols are announced (CR 118.7e, 601.2b), asked after it, comes to the same
+/// generic mana, or it is unsettled too. The least the total may come to (Trinisphere) is applied after the reductions (CR
+/// 601.2f), so not here.
+pub(crate) fn settled_generic(cx: &Cx, player: PlayerId, source: ObjectId, cost: &Cost, later: bool, targeted: bool) -> Option<u32> {
+    if later || targeted {
+        return None;
+    }
     let (mut most, mut fewest) = (0u32, u32::MAX);
     change_any(cx, &cost_change_sources(cx), player, Costed::Spell(source), cost.mana, None, &[], None, &mut |c, _least| {
         most = most.max(c.generic);
         fewest = fewest.min(c.generic);
         false
     });
-    let up_to = later || most != fewest || targeted;
-    let powers = eligible
-        .iter()
-        .map(|&c| (if up_to { reduction_of(cx, c) } else { reduction_of(cx, c).min(most) }) as i32)
-        .collect();
-    let ask = RequestKind::TapToReduce { source, cards: eligible, powers, up_to };
-    match cx.ask_core(player, ask, true)? {
-        Answer::Cards(cards) => Ok(cards.first().copied()),
-        _ => Err(Stop::Cancel),
-    }
+    (most == fewest).then_some(most)
 }
 
 /// Life being paid, as the change to a life total: never more than the payer has (CR 119.4, judged before it is paid), so

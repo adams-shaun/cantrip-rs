@@ -226,7 +226,7 @@ fn cast_looks_payable(advice: &Advice, player: PlayerId, option: &ActionOption, 
         if own_way && let Some(both) = total.parts.try_and(exiling(&parts.way)) {
             total.parts = both;
         }
-        let harmonize = Cost { tap_to_reduce: true, ..Cost::NONE };
+        let harmonize = Cost { parts: pay::PayParts::one(&pay::chosen::HARMONIZE, 1), ..Cost::NONE };
         let way = if terms.harmonize { Some(&harmonize) } else { own_way.then_some(&parts.way) };
         // The card's own "you may cast this spell as though it had flash if you pay {2} more" (CR 601.2b), owed where that
         // permission is all that lets it be cast now.

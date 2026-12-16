@@ -246,12 +246,11 @@ pub(crate) fn announce_reduction(cx: &mut Cx, player: PlayerId, source: ObjectId
 /// exile for each, emerge's sacrifice: `off`, the generic mana they take off) - so each option names the total it locks in:
 /// the cost changes' total in that order, less `off` (generic reductions commute with every other), with the least it may
 /// come to applied (`CostDelta::at_least`). The cheapest is first and the default (`Label::ReductionOrder`); a player may want
-/// a dearer one to spend more mana ("for each color of mana spent", converge). Where emerge's permanent is chosen only as the
-/// mana is paid (`pending_emerge`), each total is the one before it, and says so. `cost` is the total as announced, before the
+/// a dearer one to spend more mana ("for each color of mana spent", converge). `cost` is the total as announced, before the
 /// cost changes. The generic mana the order chosen takes off less than the cheapest; 0, asking nothing, where every order
 /// locks in the same total.
 #[allow(clippy::too_many_arguments)]
-pub(super) fn announce_order(cx: &mut Cx, player: PlayerId, source: ObjectId, costed: Costed, cost: &ManaCost, targets: &[Target], split: &[bool], any: AnyMana, off: u32, pending_emerge: bool) -> R<u32> {
+pub(super) fn announce_order(cx: &mut Cx, player: PlayerId, source: ObjectId, costed: Costed, cost: &ManaCost, targets: &[Target], split: &[bool], any: AnyMana, off: u32) -> R<u32> {
     let sources = cost_change_sources(cx);
     let d = deltas(cx, &sources, player, costed, None, targets);
     if !d.ordered {
@@ -265,7 +264,7 @@ pub(super) fn announce_order(cx: &mut Cx, player: PlayerId, source: ObjectId, co
     for lost in order_losses(&first, &effects, split) {
         let mut total = reduced_in_order(first, &less, &d.colored, lost, d.discount);
         total.generic = total.generic.saturating_sub(off);
-        let total = if pending_emerge { total } else { at_least(total, d.least) };
+        let total = at_least(total, d.least);
         if !totals.iter().any(|(t, _)| *t == total) {
             totals.push((total, lost));
         }
@@ -277,7 +276,7 @@ pub(super) fn announce_order(cx: &mut Cx, player: PlayerId, source: ObjectId, co
     let affordable: Vec<u8> = totals.iter().position(|(t, _)| can_afford_as(cx, player, source, t, any)).map(|i| vec![i as u8]).unwrap_or_default();
     let ask = RequestKind::ChooseModes {
         source,
-        modes: totals.iter().map(|&(t, _)| Label::ReductionOrder(t, pending_emerge)).collect(),
+        modes: totals.iter().map(|&(t, _)| Label::ReductionOrder(t, false)).collect(),
         eligible: (0..totals.len() as u8).collect(),
         count: 1,
         at_most: 1,
@@ -884,7 +883,7 @@ pub(crate) fn announce(cx: &mut Cx, player: PlayerId, spell: ObjectId, paid: &XC
 /// What an X paid in mana of an ability or a special action with no targets announced costs at each X (`XCost`): `base`
 /// and `base.x` generic mana for each X.
 pub(crate) fn untargeted_x(base: ManaCost, costed: XCosted) -> XCost {
-    XCost { base, per: u32::from(base.x), kicker: None, less: 0, reduced: 0, reducer: None, costed, modes: Some(0), targets: Vec::new(), targets_later: false, mana_cost: ManaCost::ZERO, any: AnyMana::No, exiled: 0, bent: 0, takes: false }
+    XCost { base, per: u32::from(base.x), kicker: None, less: 0, reduced: 0, off: 0, tapped: None, costed, modes: Some(0), targets: Vec::new(), targets_later: false, mana_cost: ManaCost::ZERO, any: AnyMana::No, exiled: 0, bent: 0, takes: false }
 }
 
 /// The most an X paid in mana may be announced as where nothing else bounds it (CR 107.3, 601.2b): no bound play can reach,
@@ -1024,7 +1023,7 @@ pub(crate) fn at_least_x(cost: ManaCost, x_cant_be_zero: bool) -> ManaCost {
 }
 
 /// `announce`, for an X paid in mana (`paid`: what the total is at each X, a reduction already announced taken off what is
-/// shown, the cards chosen for `ExileFromHandForLess`, CR 601.2b, 601.2f, 118.7a) or not (`None`, the total shown from
+/// shown, the cards a March chose to exile, `XCost::reduced`, CR 601.2b, 601.2f, 118.7a) or not (`None`, the total shown from
 /// `base`), saying whether the X is a "−X" loyalty cost's (`RequestKind::PayCosts::loyalty`) and how much generic mana
 /// each one announced takes off the total shown (`Cost::less_each`). The value starts at
 /// `least` (1 for an X that can't be 0, CR 107.3a), or at the X the reduction pays for where that is more, and never goes

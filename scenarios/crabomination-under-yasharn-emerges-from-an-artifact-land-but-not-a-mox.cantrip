@@ -1,0 +1,65 @@
+# Crabomination's "Emerge from artifact {5}{B}{B}" under Yasharn, Implacable Earth: "Players can't ... sacrifice nonland
+# permanents to cast spells" (CR 101.2, 118.3, 702.119a-c). The artifact is chosen as the emerge cost is announced (CR
+# 702.119c, 601.2b), and Yasharn leaves no nonland one to choose: Bot1's three Moxen are artifacts, but not one is offered.
+# Seat of the Synod is an artifact land, which Yasharn allows: Bot1 chooses it, taps it for {U} with the rest of its
+# mana before the costs are paid (the ruling: it is still there while the mana abilities are activated) and sacrifices it
+# for the emerge, paying all seven of {5}{B}{B} (its mana value is 0). Crabomination resolves; its trigger exiles only
+# Islands, so nothing is cast.
+
+[Bot1 Deck]
+Savannah
+Mox Emerald
+Mox Pearl
+Mox Jet
+Yasharn, Implacable Earth
+Crabomination
+Seat of the Synod
+Swamp x20
+
+[Bot2 Deck]
+Island x20
+
+[Actions]
+Bot1.Hand.Savannah.Play
+Bot1.Hand.Mox Emerald.Cast
+Bot1.Pass
+Bot1.Hand.Mox Pearl.Cast
+Bot1.Pass
+Bot1.Hand.Mox Jet.Cast
+Bot1.Pass
+Bot1.Battlefield.Savannah.Activate(Ability: {W})
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+Bot1.Hand.Yasharn, Implacable Earth.Cast
+Bot1.Pass
+Bot1.Search()
+[T3 Bot1.Main1]
+Bot1.Hand.Seat of the Synod.Play
+[T5 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+[T7 Bot1.Main1]
+Bot1.Hand.Swamp.Play
+Bot1.Hand.Crabomination.Cast(Ability: Emerge)
+! Bot1.Choose(Mox Jet)
+! Bot1.Choose(Mox Pearl)
+! Bot1.Choose(Mox Emerald)
+Bot1.Choose(Seat of the Synod)
+Bot1.Battlefield.Savannah.Activate(Ability: {G})
+Bot1.Battlefield.Seat of the Synod.Activate
+Bot1.Battlefield.Swamp.Activate
+Bot1.Battlefield.Swamp#2.Activate
+Bot1.Battlefield.Mox Emerald.Activate
+Bot1.Battlefield.Mox Pearl.Activate
+Bot1.Battlefield.Mox Jet.Activate
+? Bot1.Graveyard = Seat of the Synod
+Bot1.Pass
+Bot1.Pass
+! Bot1.Choose
+[T7 Bot1.Main2]
+
+[Expect]
+Bot1.Graveyard = Seat of the Synod
+Bot1.Battlefield = Savannah; Mox Emerald; Mox Pearl; Mox Jet; Yasharn, Implacable Earth; Swamp; Swamp; Crabomination
+Bot1.Mana =
+Exile = Island; Island; Island

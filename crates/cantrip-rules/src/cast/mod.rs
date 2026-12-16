@@ -27,17 +27,14 @@ use crate::cast::ways::{
     By, cost_label, could_cast_face_down_during_resolution, could_cast_transformed_during_resolution, pays_its_own_costs,
     resolution_ways,
 };
-use crate::pay::executor::{Bill, commit, Deferred, HandAnnounced, Paid, pay_scheduled_costs, PaymentScope};
+use crate::pay::executor::{Bill, commit, Deferred, Paid, pay_scheduled_costs, PaymentScope};
 use crate::pay::mana::{
     any_type_part, has_mana_cost_spend_rules, Helpers, mana_cost_spending, pay_mana_used, Paying, spendable,
 };
 use crate::pay::offer::{
-    can_pay_other, can_pay_other_known, Judged, life_payable_fed, mana_feed, permanents_after_mana, takes_a_permanent,
+    can_pay_other, can_pay_other_known, Judged, life_payable_fed, mana_feed, takes_a_permanent,
 };
-use crate::pay::parts::{
-    announce_hand_exiles, choose_permanents, choose_reducer, hand_exiles_for_less, payable_life_for, reduction_of,
-    spell_measured_most,
-};
+use crate::pay::parts::{announce_less, Lessened, payable_life_for, settled_generic, spell_measured_most};
 use crate::pay::window::{activate_mana, mana_activation_window, mana_options_while_paying};
 use crate::permissions::{
     flash_cost_needed, give_spell_gains, give_way_spell_effects, Given, named_exile_cast, named_way,
@@ -225,7 +222,10 @@ pub(crate) fn cast(
         && !alternative_by_permission
         && matches!(way, 0 | WAY_ADVENTURE | WAY_OMEN | WAY_BACK_FACE | WAY_SPLIT_LEFT | WAY_SPLIT_RIGHT | WAY_PROTOTYPE | WAY_FUSED);
     let mut mana_cost_share = if pays_mana_cost && has_mana_cost_spend_rules(cx.s(), player) { cost.mana } else { ManaCost::ZERO };
-    cost.tap_to_reduce |= harmonize;
+    // A permission to cast it by harmonize (Songcrafter Mage's, CR 702.180a) gives the way its creature to tap, once.
+    if harmonize && !cost.parts.lessening().any(|(_, p)| std::ptr::eq(p.rule, &pay::chosen::HARMONIZE)) {
+        cost.parts = cost.parts.and(pay::PayParts::one(&pay::chosen::HARMONIZE, 1));
+    }
     // A waterbend cost an alternative cost is (CR 701.67a-b, 118.9: "by waterbending {X} rather than paying its mana cost") is
     // paid as one is: its generic mana is the waterbend cost's, which an artifact or creature may be tapped for, set apart
     // from the mana cost here and folded back into the total with the additional costs' (below).
@@ -416,8 +416,9 @@ pub(crate) fn cast(
         }
     }
 
-    // CR 702.180b, 601.2b: the creature harmonize taps is chosen as the harmonize cost is, before any target. What is announced
-    // after it could still change the generic mana its power comes off (CR 601.2b-f): X, a kicker, the modes a payment
+    // CR 601.2b: what the parts that take something off the total take is chosen as their costs are, before X and any target
+    // (`PayRule::less`): emerge's permanent (CR 702.119c), harmonize's creature (CR 702.180b), the cards a March exiles. What is
+    // announced after them could still change the generic mana they come off (CR 601.2b-f): X, a kicker, the modes a payment
     // decides, splicing onto Arcane, a cost its targets define, and the targets themselves where a cost change could read them.
     let later = cost.mana.x > 0
         || def.kicker.is_some()
@@ -425,7 +426,29 @@ pub(crate) fn cast(
         || def.cost_of_targets.is_some()
         || cx.chars(spell).has_subtype(Subtype::Arcane);
     let targeted = !specs.is_empty() && (!cost_change_sources(cx).is_empty() || !def.own_cost_changes.is_empty() || lasting_changes(cx));
-    let reducer = choose_reducer(cx, player, spell, &cost, later, targeted)?;
+    let mut lessened: Vec<Lessened> = Vec::new();
+    {
+        let way_cost = cost;
+        let mut settled = |cx: &mut Cx| settled_generic(cx, player, spell, &way_cost, later, targeted);
+        announce_less(cx, player, spell, CostOrigin::CastingWay, &way_cost, &mut settled, &mut lessened)?;
+        for (origin, part) in &extra_parts {
+            announce_less(cx, player, spell, *origin, part, &mut settled, &mut lessened)?;
+        }
+        for (origin, part, _) in &options_paid {
+            announce_less(cx, player, spell, *origin, part, &mut settled, &mut lessened)?;
+        }
+    }
+    // What they take off as things stand before X is announced (CR 601.2f): what X's advice judges the total by. Where only how
+    // many was announced ("{2} less for each card exiled this way", `Less::fixed`), the total the announcement shows has it off
+    // already, and the X it pays for is where the announcement starts.
+    let (mut fixed_off, mut reduced) = (0u32, 0u32);
+    for l in &lessened {
+        let off = l.off(cx, player, spell);
+        if l.part.rule.less.is_some_and(|less| less.fixed) { fixed_off += off } else { reduced += off }
+    }
+    // The permanent such a part taps for the cost (harmonize's creature), which makes no mana for it (CR 601.2h): one at most, as
+    // harmonize taps up to one (CR 702.180a).
+    let tapped_less = lessened.iter().filter(|l| l.part.rule.does.act == pay::Act::Tap).flat_map(|l| l.objects.iter().copied()).next();
 
     // CR 601.2b: X, and how many times it is kicked, are announced, and the total cost follows (CR 601.2f).
     // CR 107.3a, 601.2b: X is announced for a cost that includes it. A way that casts the face itself (an Adventure,
@@ -457,19 +480,6 @@ pub(crate) fn cast(
     // 107.3), up to every permanent that could be sacrificed (CR 601.2b), kept here for the reduction, and the number of the
     // part that sacrifices them.
     let mut sacrificed_any_number: u32 = 0;
-    // "You may exile any number of [white] cards from your hand. This spell costs {2} less to cast for each card exiled this
-    // way" (the Marches): the cards are chosen as the intention to pay is announced (CR 601.2b), before X, which is announced
-    // from the value their reduction pays for; the reduction comes off the total cost once it is determined (CR 601.2f), and
-    // the cards are exiled as it is paid (CR 601.2h). `hand_could` is which cards could have paid as they were chosen.
-    let (hand_could, hand_chosen, hand_reduction) = match extra.exile_from_hand_for_less {
-        Some(for_less) => {
-            let could = hand_exiles_for_less(cx, spell, player, for_less, None);
-            let chosen = announce_hand_exiles(cx, player, spell, &could)?;
-            let reduction = count_u32(chosen.len()).saturating_mul(u32::from(for_less.less_each));
-            (could, chosen, reduction)
-        }
-        None => (Vec::new(), Vec::new(), 0),
-    };
     // "X can't be 0" (CR 107.3a): cast where X can only be 0 (CR 107.3b: without paying its mana cost, or for an
     // alternative cost with no {X}), there is no X it may be cast with, and it can't be cast (Mind Grind's ruling).
     if !crate::x_rules::defines(def.x_rule) && x_only_zero(def.x_cant_be_zero, def.cost.x, x_symbols) {
@@ -539,7 +549,7 @@ pub(crate) fn cast(
             // as it is activated (`unsure::mana_abilities_act`), what the others make may be otherwise by then, which the board as
             // it stands doesn't tell: X is not bounded.
             let bounded = crate::required::searching(cx.g, cx.frame) && per > 0 && !crate::mana::unsure::mana_abilities_act(cx, player);
-            match bounded.then(|| x_bound(cx, player, spell, base, per, targets, hand_reduction + less)).flatten() {
+            match bounded.then(|| x_bound(cx, player, spell, base, per, targets, reduced + fixed_off + less)).flatten() {
                 Some(bound) => most.min(bound),
                 None => most,
             }
@@ -565,8 +575,9 @@ pub(crate) fn cast(
             per,
             kicker,
             less,
-            reduced: hand_reduction,
-            reducer,
+            reduced,
+            off: fixed_off,
+            tapped: tapped_less,
             costed: XCosted::Spell,
             modes: (!modes_after_costs).then_some(mask),
             targets: targets.to_vec(),
@@ -810,12 +821,13 @@ pub(crate) fn cast(
     if added_life > 0 && !life_payable_fed(cx, player, cost.life() + extra.life() + life + x_life, Some(CostFor::Spell), takes, || mana_feed(cx, player)) {
         return Err(Stop::Cancel);
     }
-    // CR 702.180a, 601.2f: the total cost comes down by generic mana equal to the tapped creature's power, read as the total
-    // cost is determined, after what raises it; colored mana never comes down.
     // The generic mana the cast's own reductions take off after the cost changes', all of it known before the order is.
+    // CR 601.2f, 118.7a: what the parts that take something off the total take off, read as the total cost is determined, after
+    // what raises it (harmonize's creature's power, CR 702.180a; emerge's permanent's mana value, 702.119a; {2} for each card a
+    // March exiles); colored mana never comes down.
     let mut off = 0u32;
-    if let Some(creature) = reducer {
-        let reduction = reduction_of(cx, creature);
+    for l in &lessened {
+        let reduction = l.off(cx, player, spell);
         off += reduction;
         cost.mana.generic = cost.mana.generic.saturating_sub(reduction);
     }
@@ -825,24 +837,10 @@ pub(crate) fn cast(
         off += sacrificed_any_number * u32::from(less_each);
         cost.mana.generic = cost.mana.generic.saturating_sub(sacrificed_any_number * u32::from(less_each));
     }
-    // "This spell costs {2} less to cast for each card exiled this way" (CR 601.2f, 118.7a): by the cards chosen, the same way.
-    off += hand_reduction;
-    cost.mana.generic = cost.mana.generic.saturating_sub(hand_reduction);
-    // Emerge's permanent is chosen while determining the cost: its mana value determines the reduction (CR 702.119a).
-    // Other fixed-permanent choices are made as their payment operation is selected.
-    let late = permanents_after_mana(&cost);
-    let mut chosen = if cost.emerge && !late { choose_permanents(cx, player, spell, &cost, Some(CostFor::Spell), None)? } else { Vec::new() };
-    // CR 702.119a: emerge's mana comes down by the mana value of what was just chosen to be sacrificed. Nothing has
-    // moved yet, so the permanents are still there to be read.
-    if cost.emerge {
-        let reduction: u32 = chosen.iter().map(|&id| cx.mana_value(id)).sum();
-        off += reduction;
-        cost.mana.generic = cost.mana.generic.saturating_sub(reduction);
-    }
     // CR 601.2f: the order the reductions apply in, the player's where the orders lock in different totals - asked now that
     // every other reduction is known, so each option names the total it locks in. Generic reductions commute with every
     // other, so the cost changes' total in the order chosen less `off` is that order's.
-    let lost = announce_order(cx, player, spell, Costed::Spell(spell), &announced, &targets, &split, any, off, late && cost.emerge)?;
+    let lost = announce_order(cx, player, spell, Costed::Spell(spell), &announced, &targets, &split, any, off)?;
     if lost > 0 {
         cost.mana = apply_cost_changes_before_least(cx, player, Costed::Spell(spell), announced, &targets, &split, lost).0;
         cost.mana.generic = cost.mana.generic.saturating_sub(off);
@@ -922,24 +920,19 @@ pub(crate) fn cast(
     let mut later;
     let paid = loop {
         helpers.abilities_closed = closed;
-        // Mana abilities precede payment (CR 601.2g-h); the reducer's tap is an operation after this window.
+        // Mana abilities precede payment (CR 601.2g-h); harmonize's tap is an operation after this window.
         if !helpers.abilities_closed && !owed.is_zero() {
             mana_activation_window(cx, player, spell, owed, &helpers, 0)?;
             helpers.abilities_closed = true;
         }
-        if late && cost.emerge {
-            chosen = choose_permanents(cx, player, spell, &cost, Some(CostFor::Spell), None)?;
-        }
         later = Deferred::default();
         let bill = Bill {
-            chosen: &chosen,
             extra: &extra_parts,
             options: &options_paid,
             permission: by.by,
             life,
             x: u32::from(item.x),
-            reducer,
-            hand: HandAnnounced { chosen: &hand_chosen, could: &hand_could },
+            lessened: &lessened,
             ..Bill::of(player, spell, PaymentScope::Spell, &cost, owed, &helpers)
         };
         let paid = pay_scheduled_costs(cx, &bill, &mut later)?;

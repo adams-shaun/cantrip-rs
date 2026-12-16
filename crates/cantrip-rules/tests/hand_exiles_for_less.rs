@@ -1,5 +1,5 @@
 //! "As an additional cost to cast this spell, you may exile any number of [white] cards from your hand. This spell costs {2}
-//! less to cast for each card exiled this way" (`Cost::exile_from_hand_for_less`, the Marches). The cards are chosen as the
+//! less to cast for each card exiled this way" (a part that takes something off the total by how many it takes, the Marches). The cards are chosen as the
 //! intention to pay is announced (CR 601.2b), before X, and the total cost is locked in knowing how many (CR 601.2f); which
 //! cards pay is the payer's choice as the cost is paid (CR 601.2h). These tests are of what no printed card the engine has
 //! can reach: a mana ability activated while paying (CR 601.2g) that takes a chosen card out of the hand. The cards here are
@@ -22,6 +22,26 @@ fn nothing_happens(_: &mut dyn cantrip_api::Game, _: &StackItem) -> Result<(), S
     Ok(())
 }
 
+/// The Marches' "you may exile any number of [white] cards from your hand. This spell costs {2} less to cast for each card exiled
+/// this way" (March of Otherworldly Light's part, `PayRule::less` by how many alone), the part's filter saying which cards.
+static EXILE_FOR_LESS: pay::PayRule = pay::PayRule {
+    does: pay::Does::new(pay::Act::Remove, pay::Zones::HAND, pay::Zones::EXILE),
+    takes: |q, p| {
+        let from = p.hand(q);
+        let eligible: Vec<ObjectId> = from.iter().copied().filter(|&c| p.passes(q, c)).collect();
+        pay::Take { rule: Selection::listed(Count::UpTo(eligible.len() as u32), &from, eligible).or_fewer(), from, slots: Vec::new() }
+    },
+    less: Some(pay::Less { by: |_, _, exiled| 2 * exiled.len() as u32, fixed: false }),
+    pay: |g, p, chosen| {
+        if !chosen.is_empty() {
+            p.exile(g, chosen);
+        }
+        Ok(Some(chosen.to_vec()))
+    },
+    words: |_, _| "Exile any number of cards from your hand".into(),
+    ..pay::PayRule::NOTHING
+};
+
 /// {X}{1}, "you may exile any number of enchantment cards from your hand; this spell costs {2} less for each".
 static PROBE: CardDef = CardDef {
     name: "Hand Exile Probe",
@@ -29,7 +49,7 @@ static PROBE: CardDef = CardDef {
     cost: ManaCost { generic: 1, x: 1, ..ManaCost::ZERO },
     has_cost: true,
     types: TypeSet::of(&[CardType::Instant]),
-    additional_cost: Some(Cost { exile_from_hand_for_less: Some(ExileFromHandForLess { filter: enchantment_card, less_each: 2 }), ..Cost::NONE }),
+    additional_cost: Some(Cost { parts: pay::PayParts::one_filtered(&EXILE_FOR_LESS, 0, enchantment_card), ..Cost::NONE }),
     spell: Some(SpellDef { targets: &[], effect: nothing_happens }),
     ..CardDef::BLANK
 };

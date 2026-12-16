@@ -939,12 +939,6 @@ pub struct Cost {
     /// Spirit Water Revival's kicker is
     /// `Kicker::waterbend`; this is a cost that must be paid: Benevolent River Spirit, Waterbending Lesson, ward--waterbend.
     pub waterbend: ManaCost,
-    /// Emerge (CR 702.119a): the mana in this cost comes down by the mana value of the permanents its part sacrifices
-    /// (`PayParts::chosen_permanents`), a cost reduction that takes generic mana only (CR 118.7).
-    pub emerge: bool,
-    /// "As an additional cost to cast this spell, you may exile any number of [white] cards from your hand. This spell costs
-    /// {2} less to cast for each card exiled this way" (`ExileFromHandForLess`): a spell's additional cost only.
-    pub exile_from_hand_for_less: Option<ExileFromHandForLess>,
     /// "This spell costs {N} less to cast for each permanent sacrificed this way" (Rottenmouth Viper's, CR 601.2f, 118.7a): a
     /// spell's additional cost whose part takes as many as its caster announces as the intention to pay it is (CR 601.2b) - a
     /// part with X as its number that measures what it takes (`PayPart::measures_x`), its number no X of the spell's (its mana
@@ -966,11 +960,6 @@ pub struct Cost {
     /// payable. The spell's effect names it with `Query::cost_objects` ("the chosen creature or card"), and a copy of the
     /// spell has the same (CR 707.10). The name is what the prompt says.
     pub choose: Option<(ObjectFilter, &'static str)>,
-    /// Harmonize's additional part (CR 702.180a-b): tap up to one untapped creature you control, and the total cost comes down
-    /// by generic mana equal to its power (never by colored mana, CR 601.2f). The creature is chosen as the cost is chosen
-    /// (CR 601.2b), its power read as the total cost is determined (CR 601.2f), and it is tapped as the cost is paid. It is not
-    /// a {T} ability's cost (CR 107.5), so a summoning-sick creature may be tapped. Only a spell's way of casting carries it.
-    pub tap_to_reduce: bool,
 }
 
 /// The X of an {X} in a cost paid as a spell or ability resolves (`Game::may_pay_x`, CR 107.3, 118.12): the cost keeps its
@@ -995,21 +984,6 @@ impl PayX {
     pub const fn up_to(most: u32) -> PayX {
         PayX::Chosen { most: Some(most) }
     }
-}
-
-/// "As an additional cost to cast this spell, you may exile any number of [white] cards from your hand. This spell costs {2}
-/// less to cast for each card exiled this way": the Marches of Kamigawa: Neon Dynasty (March of Otherworldly Light, March of
-/// Swirling Mist, March of Wretched Sorrow, March of Reckless Joy, March of Burgeoning Life). The cards, other cards of the
-/// caster's hand that pass the filter, are chosen as the intention to pay is announced (CR 601.2b), before X, so the total
-/// cost is determined knowing how many (CR 601.2f): `less_each` generic mana off for each, a reduction applied after any
-/// increase, never below {0} and never off colored mana (CR 118.7a). X is announced from the value that reduction pays for.
-/// The cards are exiled as the cost is paid (CR 601.2h), chosen again there only if the mana abilities activated while
-/// paying (CR 601.2g) changed which cards could pay. How many is no X: the spell's X is its {X}'s alone, and its mana value
-/// on the stack X plus the rest of its mana cost (CR 202.3e), whatever was paid.
-#[derive(Clone, Copy)]
-pub struct ExileFromHandForLess {
-    pub filter: ObjectFilter,
-    pub less_each: u8,
 }
 
 /// What a part of a cost does with the permanents it chose (`Game::pay_with_permanents`): how the core pays it.
@@ -1224,23 +1198,17 @@ impl Cost {
             components,
             mana,
             waterbend,
-            emerge,
-            exile_from_hand_for_less,
             less_each: _,
             reveal_secret_type,
             parts,
             choose,
-            tap_to_reduce,
         } = *self;
         components.is_empty() && mana.is_zero() && mana.x == 0
             && waterbend.is_zero()
             && waterbend.x == 0
-            && !emerge
-            && exile_from_hand_for_less.is_none()
             && !reveal_secret_type
             && parts.is_at_most_source_tap()
             && choose.is_none()
-            && !tap_to_reduce
     }
 
     /// This cost paid `n` times over (escalate, CR 702.120a, once for each mode beyond the first; squad's, CR 702.157a): its
@@ -1311,11 +1279,6 @@ impl Cost {
         // The mana added symbol by symbol, every kind (`ManaCost::plus`, CR 601.2f).
         c.mana = self.mana.plus(&other.mana);
         c.waterbend = self.waterbend.plus(&other.waterbend);
-        c.emerge |= other.emerge;
-        c.tap_to_reduce |= other.tap_to_reduce;
-        if c.exile_from_hand_for_less.is_none() {
-            c.exile_from_hand_for_less = other.exile_from_hand_for_less;
-        }
         if c.less_each == 0 {
             c.less_each = other.less_each;
         }
@@ -1338,14 +1301,11 @@ impl Cost {
             components: &[],
             mana: ManaCost::ZERO,
             waterbend: ManaCost::ZERO,
-            emerge: false,
-            exile_from_hand_for_less: None,
             less_each: 0,
 
             reveal_secret_type: false,
             parts: crate::pay::PayParts::NONE,
             choose: None,
-            tap_to_reduce: false,
         };
 
     /// "Waterbend {N}" (CR 701.67a-b): `generic` generic mana, each of which an untapped artifact or creature tapped may pay, and
