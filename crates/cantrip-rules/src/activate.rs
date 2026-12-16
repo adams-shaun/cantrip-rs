@@ -318,14 +318,15 @@ pub(crate) fn activated_options(cx: &Cx, player: PlayerId, options: &mut Vec<Act
                     .collect()
             };
             let mut option = ActionOption { granted_by: granted_by(cx, id, Some(&chars), index, ability, &givers), ..ActionOption::on(ActionKind::ActivateAbility, id, index as u8) };
-            // Its targets are judged as the very ability it is (`Asker::targeting`).
-            let asker = asker();
+            // Its targets are judged as the very ability it is (`Asker::targeting`); one with no modes and no targets has
+            // nothing to judge.
             let possible = match def.modal {
-                Some(modal) => modes_possible(cx, &asker, modal),
-                None if def.late_targets => slots_satisfiable(cx, &asker, def.targets),
+                Some(modal) => modes_possible(cx, &asker(), modal),
+                None if def.targets.is_empty() && def.divide.is_none() => true,
+                None if def.late_targets => slots_satisfiable(cx, &asker(), def.targets),
                 None => match def.divide {
-                    Some(divide) => divided_activation_possible(cx, &asker, def, divide),
-                    None => with_targets(cx, &asker, def.targets, &mut option),
+                    Some(divide) => divided_activation_possible(cx, &asker(), def, divide),
+                    None => with_targets(cx, &asker(), def.targets, &mut option),
                 },
             };
             if !possible {
