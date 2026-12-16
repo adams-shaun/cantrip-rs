@@ -32,7 +32,7 @@ static SPENT_PLATE: CardDef = CardDef {
 static PLATE_PAID_FIRST: CardDef = CardDef {
     name: "Sacrifice Test Plate Paid First",
     types: TypeSet::of(&[CardType::Artifact]),
-    abilities: &[mana_ability(Cost::sequence(&[cost("{1}"), SACRIFICE_THIS]), add(Mana::G), "{1}, Sacrifice this artifact: Add {G}.")],
+    abilities: &[mana_ability(cost("{1}").and(SACRIFICE_THIS), add(Mana::G), "{1}, Sacrifice this artifact: Add {G}.")],
     ..CardDef::BLANK
 };
 

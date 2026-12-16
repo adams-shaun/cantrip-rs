@@ -438,7 +438,7 @@ pub(super) fn pay_resolution_cost(cx: &mut Cx, payer: PlayerId, source: ObjectId
         return Err(Stop::Cancel);
     }
     let history = Query::history(cx);
-    Ok(count_u32(cost.parts.iter().enumerate().map(|(place, _)| history.resolution_cost_objects(payment, 0, CostPart::Part(place)).count()).sum()))
+    Ok(count_u32(cost.parts.iter().enumerate().map(|(place, _)| history.resolution_cost_objects(payment, CostPart::Part(place)).count()).sum()))
 }
 
 /// What a cost of `source`'s paid by `payer` as a spell or ability resolves is asked as: that spell or ability, where it is

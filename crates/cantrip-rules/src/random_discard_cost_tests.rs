@@ -9,8 +9,7 @@ use cantrip_state::{Frame,FrameKind};
 const YOU:PlayerId=PlayerId(0);
 static SOURCE:CardDef=CardDef {name:"Random discard cost probe",types:TypeSet::of(&[CardType::Artifact]),..CardDef::BLANK};
 static CARD:CardDef=CardDef {name:"Random discarded card probe",types:TypeSet::of(&[CardType::Creature]),power:Some(1),toughness:Some(1),..CardDef::BLANK};
-static SPECIAL:CardDef=CardDef {name:"Random special-action probe",abilities:&[ability(Cost::sequence(&[
-    Cost::pay_life(2),discard_cards_at_random(1)]),|_,_|Ok(()),"Pay 2 life, discard a card at random: Do nothing.").special_action()],..SOURCE};
+static SPECIAL:CardDef=CardDef {name:"Random special-action probe",abilities:&[ability(Cost::pay_life(2).and(discard_cards_at_random(1)),|_,_|Ok(()),"Pay 2 life, discard a card at random: Do nothing.").special_action()],..SOURCE};
 fn board(n:usize)->(RulesGame,ObjectId,Vec<ObjectId>) {
     let cards=Box::leak(Box::new(CardTable::new([&SOURCE,&CARD,&SPECIAL])));
     let mut g=RulesGame::new(cards,&crate::Setup {decks:vec![vec![],vec![]],..Default::default()});
@@ -35,7 +34,7 @@ fn random_discard_is_after_life_and_gives_no_card_choice() {
 #[test]
 fn a_random_discard_printed_first_waits_for_the_life_printed_after_it() {
     let (mut g, source, _) = board(3);
-    const COST: Cost = Cost::sequence(&[discard_cards_at_random(1), Cost::pay_life(2)]);
+    const COST: Cost = discard_cards_at_random(1).and(Cost::pay_life(2));
     let cost = COST;
     pay_resolution_cost(&mut cx(&mut g), YOU, source, &[], &cost, ManaCost::ZERO, 0, 0, Paying::OTHER, crate::cast::announce::SymbolLifePaid::NONE).unwrap();
     assert_eq!(g.state.player(YOU).life, 18);

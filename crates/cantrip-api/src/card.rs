@@ -930,8 +930,6 @@ impl TargetSpec {
 /// A cost (CR 118).
 #[derive(Clone, Copy)]
 pub struct Cost {
-    /// Independently identified, static component costs. Empty for an atomic cost.
-    pub components: &'static [Cost],
     pub mana: ManaCost,
     /// A waterbend cost beside `mana` (CR 701.67a-b): "waterbend {5}" pays {5} as the rest of the cost's mana is paid, an untapped
     /// artifact or creature tapped for each generic mana of it, which no other mana of the cost may be paid with. Its {X} is
@@ -939,17 +937,6 @@ pub struct Cost {
     /// Spirit Water Revival's kicker is
     /// `Kicker::waterbend`; this is a cost that must be paid: Benevolent River Spirit, Waterbending Lesson, ward--waterbend.
     pub waterbend: ManaCost,
-    /// "This spell costs {N} less to cast for each permanent sacrificed this way" (Rottenmouth Viper's, CR 601.2f, 118.7a): a
-    /// spell's additional cost whose part takes as many as its caster announces as the intention to pay it is (CR 601.2b) - a
-    /// part with X as its number that measures what it takes (`PayPart::measures_x`), its number no X of the spell's (its mana
-    /// cost has none, CR 107.3) - the total {N} less for each. 0 for any other cost.
-    pub less_each: u8,
-    /// "Reveal the creature type you chose" (CR 118.3, 701.20a): the creature type this permanent's ability chose in secret
-    /// (`Game::remember_secret_subtype`), shown to all as the ability is put on the stack. Payable only by the player who chose
-    /// it, and only while the permanent is the one that chose it. Kept on the ability (`StackItem::choice`, read with
-    /// `StackItem::announced_type`) for its resolution, which is no longer where the choice was kept if the cost sacrificed
-    /// the permanent (CR 608.2h, 400.7). A kind of cost that only an activated ability has.
-    pub reveal_secret_type: bool,
     /// Its parts that are rules of their own (`cantrip_api::pay`): each kind of cost is to become one
     /// (docs/payment-design.md).
     pub parts: crate::pay::PayParts,
@@ -1175,8 +1162,7 @@ impl Cost {
     /// Whether the cost is mana and permanents to tap or remove and nothing else (CR 118.3): the parts a spell's optional cost
     /// an ability gave it (`TriggeredDef::cast_option`) pays. Judged by `is_tap_only`, which names every part of a cost.
     pub fn is_mana_and_permanents_only(&self) -> bool {
-        Cost { components: &[], mana: ManaCost::ZERO, parts: self.parts.without_chosen_permanents(), ..*self }.is_at_most_tap()
-            && self.components.iter().all(Cost::is_mana_and_permanents_only)
+        Cost { mana: ManaCost::ZERO, parts: self.parts.without_chosen_permanents(), ..*self }.is_at_most_tap()
     }
 
     /// Whether the cost is mana and nothing else (CR 118.1, 202.1): judged by `is_tap_only`, which names every part of a cost.
@@ -1193,18 +1179,14 @@ impl Cost {
     /// added to `Cost` must be judged here too.
     pub fn is_at_most_tap(&self) -> bool {
         let Cost {
-            components,
             mana,
             waterbend,
-            less_each: _,
-            reveal_secret_type,
             parts,
             choose,
         } = *self;
-        components.is_empty() && mana.is_zero() && mana.x == 0
+        mana.is_zero() && mana.x == 0
             && waterbend.is_zero()
             && waterbend.x == 0
-            && !reveal_secret_type
             && parts.is_at_most_source_tap()
             && choose.is_none()
     }
@@ -1226,33 +1208,6 @@ impl Cost {
         Some(c)
     }
 
-    /// Independent components of one cost, in declaration order (CR 118.3). Components remain available to the
-    /// payment procedure even when their mana and other totals are considered together.
-    pub const fn sequence(components: &'static [Cost]) -> Cost {
-        let mut whole = Cost::NONE;
-        let mut i = 0;
-        while i < components.len() {
-            let mut part = components[i];
-            // Permanents chosen are kept with each component, which is paid apart: the whole's parts are what judges them
-            // together, each with its own filter.
-            // Keep the first chooser as aggregate availability metadata. Every independent chooser and its
-            // filter remains in components and is scheduled separately; a second must not be merged into it.
-            if whole.choose.is_some() { part.choose = None; }
-            part.components = &[];
-            // So are the parts that are rules of their own: where the components have more between them than a cost holds
-            // (`PayParts::MOST`), the whole keeps those it has, and each component is still paid in full.
-            let joined = whole.parts.try_and(part.parts);
-            part.parts = crate::pay::PayParts::NONE;
-            whole = whole.and(part);
-            if let Some(joined) = joined {
-                whole.parts = joined;
-            }
-            i += 1;
-        }
-        whole.components = components;
-        whole
-    }
-
     /// This cost and another paid together: the parts of the same kind add (an additional cost's discard and an
     /// escalate cost's discard are discards of one choice). A card writes "{1}, {T}" as `cost("{1}").and(TAP)`. Where the two
     /// can't be held as one cost (`try_and`), this cost marked as one that can't be paid (`overflowed`): never a panic, and
@@ -1264,10 +1219,10 @@ impl Cost {
         }
     }
 
-    /// Whether it was joined with more than a cost holds (`and`, `PayParts::overflowed`), here or in one of its components: it
-    /// can't be paid, and the payment refuses it.
+    /// Whether it was joined with more than a cost holds (`and`, `PayParts::overflowed`): it can't be paid, and the payment
+    /// refuses it.
     pub fn overflowed(&self) -> bool {
-        self.parts.overflowed() || self.components.iter().any(Cost::overflowed)
+        self.parts.overflowed()
     }
 
     /// `and`, or `None` where the two can't be held as one cost: more parts between them than a cost holds
@@ -1277,10 +1232,6 @@ impl Cost {
         // The mana added symbol by symbol, every kind (`ManaCost::plus`, CR 601.2f).
         c.mana = self.mana.plus(&other.mana);
         c.waterbend = self.waterbend.plus(&other.waterbend);
-        if c.less_each == 0 {
-            c.less_each = other.less_each;
-        }
-        c.reveal_secret_type |= other.reveal_secret_type;
         c.parts = match self.parts.try_and(other.parts) {
             Some(parts) => parts,
             None => return None,
@@ -1296,12 +1247,8 @@ impl Cost {
 
     pub const NONE: Cost =
         Cost {
-            components: &[],
             mana: ManaCost::ZERO,
             waterbend: ManaCost::ZERO,
-            less_each: 0,
-
-            reveal_secret_type: false,
             parts: crate::pay::PayParts::NONE,
             choose: None,
         };
@@ -1310,6 +1257,18 @@ impl Cost {
     /// `x` of them times X where it is "waterbend {X}" (an additional cost's X is announced with the spell, CR 107.3a).
     pub const fn waterbend(generic: u32, x: u8) -> Cost {
         Cost { waterbend: ManaCost { generic, x, ..ManaCost::ZERO }, ..Cost::NONE }
+    }
+
+    /// The generic mana each object its part takes takes off the total (`PayPart::less_each`): "This spell costs {1} less to cast
+    /// for each permanent sacrificed this way" (Rottenmouth Viper). 0 for any other cost.
+    pub const fn less_each(&self) -> u8 {
+        self.parts.less_each()
+    }
+
+    /// This cost, its part whose X measures what it takes (`PayPart::measures_x`) taking {`n`} off the total for each object it
+    /// takes (`PayPart::less_each`).
+    pub const fn less_for_each(self, n: u8) -> Cost {
+        Cost { parts: self.parts.less_for_each(n), ..self }
     }
 
     /// The mana the whole cost asks for: `mana` and the waterbend cost's generic mana, which are paid together (CR 701.67b).
@@ -1441,8 +1400,8 @@ pub struct ActivatedDef {
     /// (CR 106.7): "add one mana of any type that land could produce". Named by colorless as `Action::mana` `Some(C)`; an
     /// ability that adds nothing when the permanent could produce nothing (CR 106.5).
     pub colors_from_sacrifice: bool,
-    /// The atomic cost component whose sacrifice supplies those mana types, when more than one component sacrifices.
-    pub colors_from_sacrifice_component: Option<usize>,
+    /// The place among its cost's parts of the part whose sacrifice supplies those mana types, when more than one part sacrifices.
+    pub colors_from_sacrifice_part: Option<usize>,
     /// The colors an `any_color` ability may name, worked out from the game when it is offered ("any of the exiled
     /// card's colors": a linked ability, CR 607.2a). With no colors there is none to choose: the ability is still
     /// offered, and adds no mana (CR 106.5). Overrides `colors`.
@@ -1602,7 +1561,7 @@ impl ActivatedDef {
         colors: ColorSet::NONE,
         colors_from: None,
         colors_from_sacrifice: false,
-        colors_from_sacrifice_component: None,
+        colors_from_sacrifice_part: None,
         from: ZoneKind::Battlefield,
         also_from: None,
         adds: ManaPool([0; 6]),
@@ -4416,7 +4375,7 @@ pub struct CardDef {
     /// the cost keeps its {X}, which mana for costs that contain {X} may pay (CR 107.3c, 106.6), never a number of generic
     /// mana in its place.
     pub attack_costs: &'static [AttackCostRule],
-    /// Fixed costs, including nonmana components, for individual attacks.
+    /// Fixed costs, including nonmana parts, for individual attacks.
     pub attack_cost_rules: &'static [AttackPayment],
     /// Its static abilities that limit how many creatures may attack a player, planeswalker or battle (CR 508.1c), while
     /// it is on the battlefield with its abilities: Judoon Enforcers' and, while she is tapped, Mirri, Weatherlight
@@ -5984,8 +5943,7 @@ impl CardTable {
             for rule in card.attack_cost_rules {
                 let c = rule.cost;
                 assert!(
-                    c.components.is_empty()
-                        && c.mana.x == 0
+                    c.mana.x == 0
                         && c.parts.chosen_permanents().is_some_and(|p| p.n > 0 && p.rule.does.sacrifices() && !p.rule.does.tapped && p.except.is_none())
                         && Cost { mana: ManaCost::ZERO, parts: c.parts.without_chosen_permanents(), ..c }.is_at_most_tap()
                         && c.parts.iter().count() == 1,

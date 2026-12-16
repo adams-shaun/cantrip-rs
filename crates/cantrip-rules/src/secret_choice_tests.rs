@@ -1,4 +1,4 @@
-//! A creature type chosen in secret and revealed as a cost (`Kept::SecretSubtype`, `Cost::reveal_secret_type`; CR 118.3,
+//! A creature type chosen in secret and revealed as a cost (`Kept::SecretSubtype`, `pay::source::REVEAL_SECRET_TYPE`; CR 118.3,
 //! 400.7, 601.2h, 607.2d, 608.2h), over a test permanent shaped as A Killer Among Us is: "Secretly choose Human or Goblin" and
 //! "Sacrifice this, Reveal the creature type you chose: Note the type revealed". No card in content has one yet, so no scenario
 //! can hold this: A Killer Among Us's own will.
@@ -51,8 +51,8 @@ static CHOOSER: CardDef = CardDef {
     types: TypeSet::of(&[CardType::Enchantment]),
     abilities: &[
         ability(cost("{0}"), choose_in_secret, "{0}: Secretly choose Human or Goblin."),
-        ability(SACRIFICE_THIS.and(Cost { reveal_secret_type: true, ..Cost::NONE }), note_the_type, "Sacrifice this enchantment, Reveal the creature type you chose: Note it."),
-        ability(cost("{0}").and(Cost { reveal_secret_type: true, ..Cost::NONE }), note_the_type, "{0}, Reveal the creature type you chose: Note it."),
+        ability(SACRIFICE_THIS.and(REVEAL_SECRET_TYPE), note_the_type, "Sacrifice this enchantment, Reveal the creature type you chose: Note it."),
+        ability(cost("{0}").and(REVEAL_SECRET_TYPE), note_the_type, "{0}, Reveal the creature type you chose: Note it."),
     ],
     ..CardDef::BLANK
 };

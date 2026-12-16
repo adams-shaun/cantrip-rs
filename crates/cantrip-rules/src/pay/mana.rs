@@ -1205,7 +1205,7 @@ fn pay_candidates(
 /// and their receipts, each by the object it was (CR 400.7).
 pub(super) fn commit_for_mana(cx: &mut Cx, player: PlayerId, source: ObjectId, scope: PaymentScope, parts: &pay::PayParts, paid: &mut PaidForMana) -> R<()> {
     if !paid.tapped.is_empty() { cx.emit_batch(&paid.tapped, None); paid.tapped.clear(); }
-    for (object, place) in paid.receipts.drain(..) { scope.record(cx, source, object, CostOrigin::ManaTotal, 0, CostPart::Part(place)); }
+    for (object, place) in paid.receipts.drain(..) { scope.record(cx, source, object, CostOrigin::ManaTotal, CostPart::Part(place)); }
     if !paid.moving.is_empty() {
         let moving = std::mem::take(&mut paid.moving);
         for (place, part) in parts.iter().enumerate() {
@@ -1214,7 +1214,7 @@ pub(super) fn commit_for_mana(cx: &mut Cx, player: PlayerId, source: ObjectId, s
             let paying = scope.paying(source, player, &part, &[]);
             (part.rule.pay)(cx, &paying, &objects)?;
         }
-        for (object, place) in moving { scope.record(cx, source, object, CostOrigin::ManaTotal, 0, CostPart::Part(place)); }
+        for (object, place) in moving { scope.record(cx, source, object, CostOrigin::ManaTotal, CostPart::Part(place)); }
     }
     Ok(())
 }

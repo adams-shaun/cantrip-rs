@@ -903,9 +903,9 @@ pub trait Query {
         None
     }
 
-    /// Objects paid to a specific component and part of the immediate mana ability currently resolving
-    /// (CR 605.3, 608.2h), as they were paid. Empty outside its callback.
-    fn mana_ability_cost_objects(&self, _component: usize, _part: crate::CostPart) -> Vec<ObjectId> { Vec::new() }
+    /// Objects paid to a part of the own cost of the immediate mana ability currently resolving (CR 605.3, 608.2h), as they were
+    /// paid. Empty outside its callback.
+    fn mana_ability_cost_objects(&self, _part: crate::CostPart) -> Vec<ObjectId> { Vec::new() }
 
     /// The X announced for the mana ability currently being activated (CR 107.3k, 605.3). This is that activation's
     /// value, including a variable counter-removal cost, even after paying a cost moves its source. None outside it;
@@ -2273,7 +2273,7 @@ pub trait Game: Query {
     /// A creature type `player` chose in secret as `by`, an ability of a permanent, resolved: "secretly choose Human, Merfolk, or
     /// Goblin" (A Killer Among Us). Kept as `remember_chosen_name` keeps a name, and read with `GameState::secret_subtype`, but
     /// no other player is shown it - not in their view of the permanent, nor in what they are asked or told - until it is
-    /// revealed as a cost is paid (`Cost::reveal_secret_type`). A later choice by the same ability replaces it. Nothing if the
+    /// revealed as a cost is paid (`pay::source::REVEAL_SECRET_TYPE`). A later choice by the same ability replaces it. Nothing if the
     /// permanent is no longer on the battlefield.
     fn remember_secret_subtype(&mut self, by: Linked, subtype: Subtype, player: PlayerId);
     fn exile(&mut self, object: ObjectId) -> ObjectId {

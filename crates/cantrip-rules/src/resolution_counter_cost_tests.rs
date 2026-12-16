@@ -6,7 +6,7 @@ use cantrip_state::{Frame, FrameKind};
 use std::sync::OnceLock;
 const YOU: PlayerId = PlayerId(0);
 const COUNTERS: Cost = remove_any_number_of_counters(CounterKind::Charge);
-const TWICE: Cost = Cost { components: &[COUNTERS,COUNTERS], ..COUNTERS };
+const TWICE: Cost = COUNTERS.and(COUNTERS);
 const ASK: Question = Question::new("RemoveCounters", "remove counters?", "", "Remove them", "Decline");
 static STORE: CardDef = CardDef { name: "Resolution counter store", types: TypeSet::of(&[CardType::Artifact]), ..CardDef::BLANK };
 static MANA: CardDef = CardDef { name: "Resolution counter mana", types: TypeSet::of(&[CardType::Artifact]),
@@ -103,8 +103,8 @@ fn departed_and_phased_out_sources_cannot_supply_their_old_counters() {
         assert!(!options.iter().any(|o|o.kind==ActionKind::IncreaseX),"last-known counters cannot be paid");
     }
 }
-/// Two fixed removals kept as separate components, with the variable removal on the whole only (`Cost::sequence(..).and`).
-const SPLIT: Cost = Cost::sequence(&[remove_counters(CounterKind::Charge,1),remove_counters(CounterKind::Charge,1)]).and(COUNTERS);
+/// Two fixed removals joined, with the variable removal beside them.
+const SPLIT: Cost = remove_counters(CounterKind::Charge,1).and(remove_counters(CounterKind::Charge,1)).and(COUNTERS);
 #[test]
 fn the_payable_limit_counts_every_fixed_component_and_refuses_an_x_above_it() {
     let (mut g,source)=position(3,vec![]);

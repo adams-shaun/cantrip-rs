@@ -18,17 +18,17 @@ pub enum CostOrigin {
     Imposed(crate::ObjectId),
 }
 
-/// The distinct part within a component that an object paid. `Part` names a part that is a rule of its own by its place among
-/// the component's (`cantrip_api::pay::PayParts`) - an object that paid for mana (convoke's creature, delve's card) by its
-/// part's place among those that pay for the mana total's (`CostOrigin::ManaTotal`); independently composed `Cost::sequence`
-/// components keep their separate `usize` component ids.
+/// The part of a cost an object paid. `Part` names a part that is a rule of its own by its place among the cost's
+/// (`cantrip_api::pay::PayParts`) - an object that paid for mana (convoke's creature, delve's card) by its part's place among
+/// those that pay for the mana total's (`CostOrigin::ManaTotal`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CostPart { Part(usize), Choose }
 
 /// Immutable provenance shared by a recorded cost-object event and history queries.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct CostReceiptDetails {
+    /// Which of the costs paid together it paid (CR 601.2f): a spell's or an ability's own (`CostOrigin::CastingWay`) or one added
+    /// to it. None for a cost paid as something resolves and a cost to attack or block, each paid alone.
     pub origin: Option<CostOrigin>,
-    pub component: usize,
     pub part: CostPart,
 }

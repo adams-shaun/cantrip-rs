@@ -1116,8 +1116,8 @@ Where costs are joined past four the join is no cost: `Cost::try_and` says `None
 `overflowed`, which the payment refuses (`pay_scheduled_costs`). A cast or an activation whose costs can't be held together
 (`add_extra_totals`: its additional costs, a permission's, a chosen one, an optional one, its kickers', escalate's, the cost
 its targets define) is taken back, and the advice of a mode, a kicker or a way of paying judges it unpayable: never a
-panic, and never paid or judged as less than it asks. A cost printed with more than four is kept as its components, each
-paid in full (`Cost::sequence`).
+panic, and never paid or judged as less than it asks. A cost printed with more than four is marked `overflowed` as it is
+built, and refused as any such join is.
 
 Play cannot reach it. A printed cost has three parts at most (the fetch lands' "{T}, Pay 1 life, Sacrifice this land"; a
 card's test holds every printed cost to four, `printed_costs_hold_their_parts`), and a join, permanents chosen apart (which
@@ -1125,8 +1125,10 @@ each cost keeps on its own), comes to three at most for every card implemented, 
 (counted 2026-12-15, behold, forage, blight, craft and counters from among counted as the parts they become). The same test
 proves it on the whole card table (`every_join_a_cast_or_an_activation_makes_holds_all_its_parts`): each card's additional cost
 joined with what every permission in the table adds, escalate's, each of its ways of paying, its optional cost, its kicker's
-and the cost its targets define, and each activated ability's cost with each of its ways of paying it - more than any game
-allows: two at most today, held to three.
+(each paid once and paid again: multikicker, replicate and escalate pay one cost so many times, `Cost::times`, never one more
+part for each) and the cost its targets define, and each activated ability's cost with each of its ways of paying it - more
+than any game allows: two at most today, held to three. Splice onto Arcane adds mana alone (`CardDef::splice`), and a copy
+pays no cost (CR 707.10).
 
 **Scenarios.** None: no printed card reaches it. Unit tests: `costs_joined_past_what_a_cost_holds_are_refused_without_a_panic`
 (`cantrip-api`), `a_cast_whose_costs_join_past_what_a_cost_holds_is_taken_back` and

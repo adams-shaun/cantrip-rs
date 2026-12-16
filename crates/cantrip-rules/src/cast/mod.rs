@@ -480,7 +480,7 @@ pub(crate) fn cast(
     let parts_x = extra.parts.iter().any(|p| p.x) && !extra.pays_x_life();
     // "This spell costs {1} less to cast for each permanent sacrificed this way" (`Cost::less_each`): generic mana off for each
     // one announced.
-    let less_each = extra_parts.iter().filter(|(_, c)| c.parts.measures_x()).map(|(_, c)| c.less_each).max().unwrap_or(0);
+    let less_each = extra_parts.iter().filter(|(_, c)| c.parts.measures_x()).map(|(_, c)| c.less_each()).max().unwrap_or(0);
     // How many permanents "sacrifice any number of" announces (Rottenmouth Viper): no X (its mana cost has none, CR
     // 107.3), up to every permanent that could be sacrificed (CR 601.2b), kept here for the reduction, and the number of the
     // part that sacrifices them.
@@ -629,7 +629,7 @@ pub(crate) fn cast(
             // cost has no {X} and nothing reads it as the value of X (CR 107.3, 601.2b). It is the number of the part that
             // sacrifices them, in the cost paid.
             sacrificed_any_number = announced;
-            for (_, cost) in extra_parts.iter_mut().filter(|(_, c)| c.less_each > 0) {
+            for (_, cost) in extra_parts.iter_mut().filter(|(_, c)| c.less_each() > 0) {
                 cost.parts = cost.parts.at_x(announced);
             }
         } else {

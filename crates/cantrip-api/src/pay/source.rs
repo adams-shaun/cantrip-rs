@@ -9,7 +9,7 @@
 use super::{Act, Does, PayRule, Payment, Take, What, Zones};
 use crate::card::LibraryPlace;
 use crate::{is_live, Query};
-use cantrip_state::{CounterKind, ObjectId, Zone, ZoneKind};
+use cantrip_state::{CounterKind, ObjectId, Subtype, Zone, ZoneKind};
 
 /// The zones an ability that moves its source may be activated from, as the zone it functions in (CR 113.6): the battlefield,
 /// a hand (channel, cycling) or a graveyard (scavenge, embalm).
@@ -35,6 +35,26 @@ fn there(q: &dyn Query, p: &Payment) -> Option<ObjectId> {
 fn words(q: &dyn Query, p: &Payment, verb: &str, after: &str) -> String {
     format!("{verb} {}{after}", q.chars(p.asker.source).name)
 }
+
+/// The creature type the source chose in secret as the text the payment is asked by (its own where none), while it is still the
+/// permanent that chose it (CR 607.2d, 400.7), and only where its payer is the player who chose it.
+fn secret_type(q: &dyn Query, p: &Payment) -> Option<Subtype> {
+    let source = source(q, p)?;
+    let (subtype, chooser) = q.state().secret_subtype(p.asker.by.unwrap_or_else(|| q.text_linked(source)))?;
+    (chooser == p.payer()).then_some(subtype)
+}
+
+/// "Reveal the creature type you chose" (CR 118.3, 701.20a: A Killer Among Us): the type the source's ability chose in secret
+/// (`Game::remember_secret_subtype`), shown to all with the ability (`PayRule::reveals`). Payable only by the player who chose
+/// it, and only while the permanent is the one that chose it. Only an activated ability has it.
+pub static REVEAL_SECRET_TYPE: PayRule = PayRule {
+    does: Does::NOTHING.to(What::Source),
+    able: |q, p| secret_type(q, p).is_some(),
+    words: |_, _| "Reveal the creature type you chose".into(),
+    told: Some((crate::CostPaymentKind::Reveal, crate::Purpose::Choose)),
+    reveals: Some(secret_type),
+    ..PayRule::NOTHING
+};
 
 /// "Sacrifice this permanent" (CR 701.21a): the source, while it is on the battlefield. Only its controller's to sacrifice,
 /// and none a ban forbids (the core's, from `does`).

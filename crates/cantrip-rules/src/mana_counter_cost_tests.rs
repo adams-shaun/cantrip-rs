@@ -273,9 +273,9 @@ fn could_produce_ignores_counter_cost_payability_and_includes_the_two_mana_repla
     assert_eq!(game.state.player(YOU).pool.total(), 0);
 }
 
-/// Two fixed removals of three kept as separate components (`Cost::sequence`), and any number more on the whole: from five
+/// Two fixed removals of three, six between them, and any number more: from five
 /// counters no X is payable, so activating it pays nothing and adds nothing (CR 118.3).
-const SPLIT: Cost = Cost::sequence(&[remove_counters(CounterKind::Charge, 3), remove_counters(CounterKind::Charge, 3)]).and(COUNTER_COST);
+const SPLIT: Cost = remove_counters(CounterKind::Charge, 3).and(remove_counters(CounterKind::Charge, 3)).and(COUNTER_COST);
 static SPLIT_MANA: CardDef = CardDef {
     name: "Mana counter split", abilities: &[mana_ability(SPLIT, add_by(add_x), "Remove three charge counters, three more, and any number more: Add that much {G}.").x_is_mana_amount()],
     ..BATTERY

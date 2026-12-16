@@ -505,8 +505,8 @@ tests can be written in parallel beforehand.
      parts that take objects of one zone away together (`offer::parts_payable`, `alike`), matched to them where each names
      how many; a graveyard exile counts the cards the cost's discards put there. The executor lists the parts' steps where
      the old steps were (`Steps`: the permanents first, the cards after the counters), so the order it pays them in where
-     their order can't matter is the one the scenarios answer. `Cost::sequence` keeps the parts a whole holds past four as
-     the components it pays (`try_and`). No join panics: what the core joins as it plays asks `Cost::try_and`, and a cast
+     their order can't matter is the one the scenarios answer. `Cost::sequence`, which kept the parts a whole held past four
+     as components, is gone in stage 7: no card prints more than three. No join panics: what the core joins as it plays asks `Cost::try_and`, and a cast
      or an activation whose costs can't be held together is taken back (`add_extra_totals`); `Cost::and` past four gives a
      cost marked `overflowed`, which the payment refuses. The most an implemented cast joins is three (KI-129). Counters
      removed from among permanents are `chosen::REMOVE_COUNTERS_AMONG`: it takes all the permanents with counters it may take

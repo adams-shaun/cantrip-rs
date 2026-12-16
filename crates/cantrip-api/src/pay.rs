@@ -391,6 +391,13 @@ pub struct PayRule {
     /// What it pays of the total cost's mana, where its objects pay for mana (`ForMana`): such a part is paid with the mana, by the
     /// core's mana step, never as a step of its own.
     pub for_mana: Option<ForMana>,
+    /// What it reveals of a choice made in secret, where that is what it does ("Reveal the creature type you chose", CR 118.3,
+    /// 701.20a): read as it is paid - before a later part, a sacrifice of the permanent that keeps it, takes it away (CR 400.7) -
+    /// and told with the ability on the stack, which keeps it for its resolution (`StackItem::announce_type`, CR 608.2h), as the
+    /// action is committed: a hidden choice is not shown while the action may still be given up (the owner's ruling of
+    /// 2026-11-21). `None` where it can't be paid now. Such a part takes no object and records none; the core pays it before the
+    /// other parts where their order can't matter, as it does what is done to the source.
+    pub reveals: Option<fn(&dyn Query, &Payment) -> Option<Subtype>>,
 }
 
 impl PayRule {
@@ -410,6 +417,7 @@ impl PayRule {
         least: 0,
         less: None,
         for_mana: None,
+        reveals: None,
     };
 
     /// `most` for a rule that takes as many objects as its number (`Does::counts`): as many as there are to take.
@@ -438,12 +446,17 @@ pub struct PayPart {
     /// What the objects it takes are called where its words and its question name them as the card does ("behold a Dragon"):
     /// empty where its rule names them itself.
     pub called: &'static str,
+    /// "This spell costs {N} less to cast for each permanent sacrificed this way" (Rottenmouth Viper's, CR 601.2f, 118.7a): a
+    /// spell's additional cost part with X as its number that measures what it takes (`measures_x`), as many as its caster
+    /// announces as the intention to pay it is (CR 601.2b) - its number no X of the spell's (its mana cost has none, CR 107.3) -
+    /// the total {N} less for each. 0 for any other part.
+    pub less_each: u8,
 }
 
 impl PayPart {
     /// `rule` with its number `n`, and nothing else said of it.
     pub const fn new(rule: &'static PayRule, n: u32) -> PayPart {
-        PayPart { rule, n, x: false, kind: None, filter: None, together: None, except: None, called: "" }
+        PayPart { rule, n, x: false, kind: None, filter: None, together: None, except: None, called: "", less_each: 0 }
     }
 
     /// Whether it is craft's exile of its source and its materials (CR 702.167a), as its rule tells it (`Purpose::Craft`):
@@ -478,7 +491,7 @@ impl PayPart {
     /// Whether it adds its number to another of its kind (`Does::adds`): it says nothing of what it takes, and its number is no X.
     const fn plain(&self) -> bool {
         self.rule.does.adds && !self.x && self.kind.is_none() && self.filter.is_none() && self.together.is_none() && self.except.is_none()
-            && self.called.is_empty()
+            && self.called.is_empty() && self.less_each == 0
     }
 }
 
@@ -498,6 +511,7 @@ impl PartialEq for PayPart {
             }
             && self.except == other.except
             && self.called == other.called
+            && self.less_each == other.less_each
     }
 }
 
@@ -681,6 +695,32 @@ impl PayParts {
             kept.parts[at] = Some(part);
         }
         kept
+    }
+
+    /// The most generic mana each object one of them takes takes off the total (`PayPart::less_each`): 0 where none does.
+    pub const fn less_each(&self) -> u8 {
+        let mut most = 0;
+        let mut i = 0;
+        while i < PayParts::MOST {
+            if let Some(part) = &self.parts[i] && part.less_each > most {
+                most = part.less_each;
+            }
+            i += 1;
+        }
+        most
+    }
+
+    /// Those whose X measures what they take (`PayPart::measures_x`) each taking {`n`} off the total for each object they take
+    /// (`PayPart::less_each`).
+    pub const fn less_for_each(mut self, n: u8) -> PayParts {
+        let mut i = 0;
+        while i < PayParts::MOST {
+            if let Some(part) = &mut self.parts[i] && part.measures_x() {
+                part.less_each = n;
+            }
+            i += 1;
+        }
+        self
     }
 
     /// Whether one of them has X as its number and X measures what it takes (`PayPart::measures_x`).

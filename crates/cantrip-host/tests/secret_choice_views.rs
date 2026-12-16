@@ -31,7 +31,7 @@ static ENCHANTMENT: CardDef = CardDef {
     types: TypeSet::of(&[CardType::Enchantment]),
     abilities: &[
         ability(Cost::NONE, choose_in_secret, "{0}: Secretly choose Human or Goblin."),
-        ability(SACRIFICE_THIS.and(Cost { reveal_secret_type: true, ..Cost::NONE }), nothing, "Sacrifice this enchantment, Reveal the creature type you chose: Nothing."),
+        ability(SACRIFICE_THIS.and(REVEAL_SECRET_TYPE), nothing, "Sacrifice this enchantment, Reveal the creature type you chose: Nothing."),
     ],
     ..CardDef::BLANK
 };

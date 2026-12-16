@@ -278,7 +278,7 @@ pub enum Kept {
     Object(ObjectId),
     Player(PlayerId),
     /// A creature type chosen in secret (CR 607.2d), by the player who chose it: only that player is shown it, until it is
-    /// revealed (`Cost::reveal_secret_type`).
+    /// revealed (`pay::source::REVEAL_SECRET_TYPE`).
     SecretSubtype(Subtype, PlayerId),
     /// On an emblem, no choice but what its text names: the object whose ability made it, as the object it was then (CR
     /// 114.2, 400.7), that ability being the `Chosen`'s text and way of acquiring it. Read with `Choices::maker`, by any

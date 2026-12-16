@@ -641,7 +641,7 @@ struct ManaInterval {
     since: u32,
     tapped_since: u32,
     resolution: u32,
-    cost_objects: Vec<(usize, cantrip_api::CostPart, ObjectId)>,
+    cost_objects: Vec<(CostOrigin, cantrip_api::CostPart, ObjectId)>,
     /// The spans of the history the mana abilities done within this one took up (CR 605.3b), whose events their own ends
     /// looked at for triggered mana abilities (`pay::window::activation_triggers`): not looked at again as this one ends.
     nested: Vec<(u32, u32)>,
@@ -3184,9 +3184,9 @@ impl Query for Cx<'_> {
     fn ability_giver(&self, asker: &Asker) -> Option<ObjectId> {
         layers::ability_giver(self.g.cards, &self.g.state, &self.g.log, asker.by?)
     }
-    fn mana_ability_cost_objects(&self, component: usize, part: cantrip_api::CostPart) -> Vec<ObjectId> {
+    fn mana_ability_cost_objects(&self, part: cantrip_api::CostPart) -> Vec<ObjectId> {
         self.g.mana_interval.as_ref().into_iter().flat_map(|i| &i.cost_objects)
-            .filter_map(|&(c, p, o)| (c == component && p == part).then_some(o)).collect()
+            .filter_map(|&(origin, p, o)| (origin == CostOrigin::CastingWay && p == part).then_some(o)).collect()
 
     }
 

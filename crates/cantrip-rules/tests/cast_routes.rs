@@ -455,7 +455,7 @@ fn your_artifact(q: &dyn Query, asker: &Asker, id: ObjectId) -> bool {
 static SACRIFICE_ANY_NUMBER: CardDef = CardDef {
     name: "Route Sacrifice Any Number",
     cost: ManaCost { generic: 5, ..ManaCost::ZERO },
-    additional_cost: Some(Cost { less_each: 1, ..measured(&cantrip_api::pay::chosen::SACRIFICE, your_artifact) }),
+    additional_cost: Some(measured(&cantrip_api::pay::chosen::SACRIFICE, your_artifact).less_for_each(1)),
     spell: Some(SpellDef { targets: &[], effect: nothing_happens }),
     ..PROBE_SPELL
 };
@@ -1786,8 +1786,8 @@ fn alternate_way_and_permission_keep_distinct_permanent_costs() {
     assert!(game.state.obj(sacrifice).became.is_some_and(|id| game.state.obj(id).zone == Zone::graveyard(ME)));
     let item = game.state.stack.last().expect("the spell was cast");
     assert_eq!(item.kind, StackKind::Spell);
-    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::CastingWay, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![sacrifice]);
-    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::PermissionAdditional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![returned]);
+    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::CastingWay, CostPart::Part(0)).collect::<Vec<_>>(), vec![sacrifice]);
+    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::PermissionAdditional, CostPart::Part(0)).collect::<Vec<_>>(), vec![returned]);
 }
 
 #[test]
@@ -1808,8 +1808,8 @@ fn alternate_way_discard_can_feed_permission_graveyard_exile() {
     game.run();
     let item = game.state.stack.last().expect("the spell was cast");
     assert_eq!(item.kind, StackKind::Spell);
-    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::CastingWay, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![card]);
-    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::PermissionAdditional, 0, CostPart::Part(0)).collect::<Vec<_>>(), vec![discarded]);
+    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::CastingWay, CostPart::Part(0)).collect::<Vec<_>>(), vec![card]);
+    assert_eq!(game.history().spell_cost_objects(item.object, CostOrigin::PermissionAdditional, CostPart::Part(0)).collect::<Vec<_>>(), vec![discarded]);
 }
 
 /// CR 702.180a, 601.2b-f: harmonize a permission gives (Songcrafter Mage) is an alternative cost - the card's mana cost - that

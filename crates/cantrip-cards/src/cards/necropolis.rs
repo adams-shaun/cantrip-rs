@@ -5,7 +5,7 @@ use cantrip_oracle as oracle;
 /// The paid creature card's first exile incarnation supplies X, even if it has since left exile (CR 608.2h, 202.3e).
 fn resolve(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     // The exile that paid the cost, read from the history (a replacement may have sent the card elsewhere, which exiled none).
-    let exiled = g.history().ability_cost_objects(item.serial, 0, CostPart::Part(0)).next().and_then(|paid| {
+    let exiled = g.history().ability_cost_objects(item.serial, CostPart::Part(0)).next().and_then(|paid| {
         let exile = EventQuery::kind(EventMask::ZONE_CHANGE).object(paid).to(ZoneKind::Exile);
         g.history().select(exile).find_map(|r| if let Event::ZoneChange { new, .. } = r.event { Some(new) } else { None })
     });

@@ -541,21 +541,22 @@ impl<'a> History<'a> {
         spell
     }
 
-    /// The old permanents paid to one identified component of a spell's cost (CR 601.2h, 608.2h).
+    /// The old permanents paid to one part of one of a spell's costs, the cost by where it came from (CR 601.2h, 608.2h).
     /// Copies, including copies of copies, use the objects that paid the original spell (CR 707.10).
-    pub fn spell_cost_objects(&self, spell: ObjectId, origin: crate::CostOrigin, component: usize, part: crate::CostPart) -> impl Iterator<Item = ObjectId> + 'a {
+    pub fn spell_cost_objects(&self, spell: ObjectId, origin: crate::CostOrigin, part: crate::CostPart) -> impl Iterator<Item = ObjectId> + 'a {
         let spell = self.original_spell(spell);
         let receipts = self.receipts;
         self.records.iter().filter_map(move |r| match r.event {
             Event::CostObjectPaid { spell: paid, object, receipt }
-                if paid == spell && receipts.get(receipt as usize).is_some_and(|d| d.origin == Some(origin) && d.component == component && d.part == part) => Some(object),
+                if paid == spell && receipts.get(receipt as usize).is_some_and(|d| d.origin == Some(origin) && d.part == part) => Some(object),
             _ => None,
         })
     }
 
-    /// Objects paid for one component of an activated ability. Copies use the activation they ultimately copied
-    /// (CR 707.10), and each activation of the same source has its own stack serial (CR 602.2).
-    pub fn ability_cost_objects(&self, mut serial: u32, component: usize, part: crate::CostPart) -> impl Iterator<Item = ObjectId> + 'a {
+    /// Objects paid for one part of an activated ability's own cost (not one added to it, CR 601.2f by way of 602.2b). Copies use
+    /// the activation they ultimately copied (CR 707.10), and each activation of the same source has its own stack serial (CR
+    /// 602.2).
+    pub fn ability_cost_objects(&self, mut serial: u32, part: crate::CostPart) -> impl Iterator<Item = ObjectId> + 'a {
         while let Some(original) = self.records.iter().rev().find_map(|r| match r.event {
             Event::AbilityCopied { copy, original } if copy == serial && copy != original => Some(original),
             _ => None,
@@ -563,30 +564,17 @@ impl<'a> History<'a> {
         let receipts = self.receipts;
         self.records.iter().filter_map(move |r| match r.event {
             Event::AbilityCostObjectPaid { serial: paid, object, receipt }
-                if paid == serial && receipts.get(receipt as usize).is_some_and(|d| d.component == component && d.part == part) => Some(object),
+                if paid == serial && receipts.get(receipt as usize).is_some_and(|d| d.origin == Some(crate::CostOrigin::CastingWay) && d.part == part) => Some(object),
             _ => None,
         })
     }
 
-    /// Objects paid for a particular cost operation across all components of this activation or its original.
-    pub fn ability_cost_objects_of_part(&self, mut serial: u32, part: crate::CostPart) -> impl Iterator<Item = ObjectId> + 'a {
-        while let Some(original) = self.records.iter().rev().find_map(|r| match r.event {
-            Event::AbilityCopied { copy, original } if copy == serial && copy != original => Some(original),
-            _ => None,
-        }) { serial = original; }
-        let receipts = self.receipts;
-        self.records.iter().filter_map(move |r| match r.event {
-            Event::AbilityCostObjectPaid { serial: paid, object, receipt } if paid == serial && receipts.get(receipt as usize).is_some_and(|d| d.part == part) => Some(object),
-            _ => None,
-        })
-    }
-
-    /// Objects paid to a particular resolution payment and component, using their pre-move identities.
-    pub fn resolution_cost_objects(&self, payment: u32, component: usize, part: crate::CostPart) -> impl Iterator<Item = ObjectId> + 'a {
+    /// Objects paid to one part of a particular resolution payment, using their pre-move identities.
+    pub fn resolution_cost_objects(&self, payment: u32, part: crate::CostPart) -> impl Iterator<Item = ObjectId> + 'a {
         let receipts = self.receipts;
         self.records.iter().filter_map(move |r| match r.event {
             Event::ResolutionCostObjectPaid { payment: paid, object, receipt, .. }
-                if paid == payment && receipts.get(receipt as usize).is_some_and(|d| d.component == component && d.part == part) => Some(object),
+                if paid == payment && receipts.get(receipt as usize).is_some_and(|d| d.part == part) => Some(object),
             _ => None,
         })
     }
@@ -849,12 +837,12 @@ mod receipt_arena_tests {
 
     #[test]
     fn full_receipt_identity_is_read_from_owning_arena() {
-        let details = [CostReceiptDetails { origin: Some(CostOrigin::AdditionalChoice(700)), component: 900, part: CostPart::Part(1000) }];
+        let details = [CostReceiptDetails { origin: Some(CostOrigin::AdditionalChoice(700)), part: CostPart::Part(1000) }];
         let event = Event::CostObjectPaid { spell: ObjectId(1), object: ObjectId(2), receipt: 0 };
         let records = [Record { serial: 0, turn: 1, step: Step::Upkeep, active: PlayerId(0), cause: Cause::Rules, event }];
         let history = History::with_receipts(&records, 1, &details);
-        assert_eq!(history.spell_cost_objects(ObjectId(1), CostOrigin::AdditionalChoice(700), 900, CostPart::Part(1000)).collect::<Vec<_>>(), vec![ObjectId(2)]);
-        assert_eq!(history.spell_cost_objects(ObjectId(1), CostOrigin::AdditionalChoice(700), 900, CostPart::Part(1001)).count(), 0);
+        assert_eq!(history.spell_cost_objects(ObjectId(1), CostOrigin::AdditionalChoice(700), CostPart::Part(1000)).collect::<Vec<_>>(), vec![ObjectId(2)]);
+        assert_eq!(history.spell_cost_objects(ObjectId(1), CostOrigin::AdditionalChoice(700), CostPart::Part(1001)).count(), 0);
     }
 }
 

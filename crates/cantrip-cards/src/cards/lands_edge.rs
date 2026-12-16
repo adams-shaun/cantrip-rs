@@ -5,7 +5,7 @@ use cantrip_oracle as oracle;
 /// The card discarded to this activation is a land where it went, unless its characteristics are undefined (CR 701.9c).
 fn if_discarded_card_was_land(g: &mut dyn Game, item: &StackItem) -> Result<(), Suspend> {
     let land = g.history()
-        .ability_cost_objects(item.serial, 0, CostPart::Part(0))
+        .ability_cost_objects(item.serial, CostPart::Part(0))
         .filter_map(|card| g.obj(card).became)
         .any(|card| hand::discarded_chars(g, card).is_some_and(|chars| chars.is(CardType::Land)));
     if land {

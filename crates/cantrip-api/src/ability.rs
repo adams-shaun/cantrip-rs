@@ -31,6 +31,9 @@ pub const DISCARD_THIS: Cost = part(&crate::pay::source::DISCARD, 1);
 /// "Exile this card" or "Exile this permanent", from the zone the ability functions in (`pay::source::EXILE`).
 pub const EXILE_THIS: Cost = part(&crate::pay::source::EXILE, 1);
 
+/// "Reveal the creature type you chose" (CR 118.3, 701.20a): a part of its own (`pay::source::REVEAL_SECRET_TYPE`).
+pub const REVEAL_SECRET_TYPE: Cost = part(&crate::pay::source::REVEAL_SECRET_TYPE, 1);
+
 /// "Exert this permanent" (CR 701.43a): a part of its own (`pay::source::EXERT`).
 pub const EXERT: Cost = part(&crate::pay::source::EXERT, 1);
 
@@ -982,14 +985,15 @@ impl AbilityDef {
         AbilityDef::Activated(ActivatedDef { colors_from: Some(colors_from), ..activated(self, "only a mana ability names colors") })
     }
 
-    /// "Add one mana of any type the sacrificed land could produce" (CR 106.7), when the cost has one sacrifice component.
+    /// "Add one mana of any type the sacrificed land could produce" (CR 106.7), when the cost has one part that sacrifices (or names it,
+    /// `colors_from_sacrifice_part`).
     pub const fn colors_from_sacrifice(self) -> AbilityDef {
         AbilityDef::Activated(ActivatedDef { colors_from_sacrifice: true, ..activated(self, "only a mana ability names colors") })
     }
 
-    /// Name the atomic cost component whose sacrificed permanent supplies the mana types.
-    pub const fn colors_from_sacrifice_component(self, component: usize) -> AbilityDef {
-        AbilityDef::Activated(ActivatedDef { colors_from_sacrifice: true, colors_from_sacrifice_component: Some(component), ..activated(self, "only a mana ability names colors") })
+    /// Name the part of the cost, by its place, whose sacrificed permanent supplies the mana types.
+    pub const fn colors_from_sacrifice_part(self, place: usize) -> AbilityDef {
+        AbilityDef::Activated(ActivatedDef { colors_from_sacrifice: true, colors_from_sacrifice_part: Some(place), ..activated(self, "only a mana ability names colors") })
     }
 
     /// Its mana cost is a waterbend cost (CR 701.67a).
@@ -1733,8 +1737,7 @@ pub const fn multikicker(cost: ManaCost) -> Option<Kicker> {
 /// object, a variable amount) is refused where the card is built.
 pub const fn multikicker_cost(cost: Cost) -> Option<Kicker> {
     assert!(
-        !cost.reveal_secret_type
-            && cost.parts.all_counting()
+        cost.parts.all_counting()
             && !cost.parts.has_x()
             && cost.mana.x == 0
     );

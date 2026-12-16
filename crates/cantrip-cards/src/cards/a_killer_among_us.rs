@@ -40,7 +40,7 @@ pub static CARD: CardDef = CardDef {
             "When this enchantment enters, create a 1/1 white Human creature token, a 1/1 blue Merfolk creature token, and a 1/1 red Goblin creature token. Then secretly choose Human, Merfolk, or Goblin.",
         ),
         ability(
-            SACRIFICE_THIS.and(Cost { reveal_secret_type: true, ..Cost::NONE }),
+            SACRIFICE_THIS.and(REVEAL_SECRET_TYPE),
             put_counters_and_deathtouch_if_the_chosen_type,
             "Sacrifice this enchantment, Reveal the creature type you chose: If target attacking creature token is the chosen type, put three +1/+1 counters on it and it gains deathtouch until end of turn.",
         )

@@ -9,32 +9,15 @@ use crate::layers::live;
 use crate::pay::bans::{self, may_pay_life};
 use crate::pay::offer::{cards_represented, mana_feed, most_by_then, permanents_at_most};
 
-/// The atomic cost components, in declaration order.
-pub(crate) fn atomic_costs<'a>(cost: &'a Cost, out: &mut Vec<&'a Cost>) {
-    if cost.components.is_empty() { out.push(cost); } else { for c in cost.components { atomic_costs(c, out); } }
-}
-
-/// `atomic_costs` as an iterator, allocating nothing for a cost of one part (nearly every cost).
-pub(crate) fn parts_of<'a>(cost: &'a Cost) -> impl Iterator<Item = &'a Cost> + 'a {
-    let flat = (!cost.components.is_empty()).then(|| {
-        let mut parts = Vec::new();
-        atomic_costs(cost, &mut parts);
-        parts
-    });
-    let single = flat.is_none().then_some(cost);
-    single.into_iter().chain(flat.into_iter().flatten())
-}
-
 /// The largest X a source-counter payment can take (CR 118.3), shared by Tetravus's resolving payment and the
-/// storage lands' activations. Fixed removals consume their counters first; repeated variable components share X.
+/// storage lands' activations. Fixed removals consume their counters first; repeated variable parts share X.
 /// A departed incarnation or phased-out source supplies no counters. No mana-X picker limit applies to this count.
 /// `None` when the fixed removals alone take more counters than the source has: no X at all is payable (CR 118.3).
 pub(crate) fn source_counter_x_limit(cx: &Cx, source: ObjectId, kind: CounterKind, cost: &Cost) -> Option<u32> {
     let obj = cx.s().obj(source);
     // A count of counters is never below none (`Obj::remove_counters` stops there; the put path adds no negative count).
     let available = if live(cx.s(), source) && !obj.zone.is(ZoneKind::PhasedOut) { obj.counters(kind) as u32 } else { 0 };
-    // Each component's parts, which the whole may hold only some of (`Cost::sequence`).
-    let (fixed, copies) = parts_of(cost).flat_map(|part| part.parts.iter()).fold((0u32, 0u32), |(fixed, copies), p| {
+    let (fixed, copies) = cost.parts.iter().fold((0u32, 0u32), |(fixed, copies), p| {
         if p.x_counters() == Some(kind) {
             (fixed, copies + 1)
         } else if p.kind == Some(kind) && !p.x && !p.rule.does.loyalty && p.rule.does.is(pay::What::Source, pay::Act::RemoveCounters, pay::Zones::NONE) {
@@ -54,28 +37,31 @@ pub(crate) fn source_counter_x_limit(cx: &Cx, source: ObjectId, kind: CounterKin
 /// `source_counter_x_limit` for a cost with a part that removes X counters from its source (`Cost::removes_x_counters`,
 /// `pay::source::REMOVE_X_COUNTERS`); `None` for any other cost.
 pub(crate) fn source_counter_x_cost(cx: &Cx, source: ObjectId, cost: &Cost) -> Option<Option<u32>> {
-    let kind = cost.removes_x_counters().or_else(|| parts_of(cost).find_map(Cost::removes_x_counters))?;
+    let kind = cost.removes_x_counters()?;
     Some(source_counter_x_limit(cx, source, kind, cost))
 }
 
-/// How many atomic parts `cost` has (`atomic_costs`).
-pub(super) fn part_count(cost: &Cost) -> usize {
-    if cost.components.is_empty() { 1 } else { cost.components.iter().map(part_count).sum() }
+/// Whether `part` sacrifices the permanent whose producible mana a mana ability refers to (CR 106.7): its source, the permanent
+/// that gave it the ability, or permanents chosen.
+pub(super) fn sacrifices_for_colors(part: &pay::PayPart) -> bool {
+    let does = &part.rule.does;
+    does.is_from(pay::What::Source, pay::Act::Remove, pay::Zones::BATTLEFIELD, pay::Zones::GRAVEYARD)
+        || does.is(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD)
+        || does.chooses_permanents() && part.n > 0 && does.sacrifices()
 }
 
-/// Which atomic component names the permanent whose producible mana the ability refers to.
-pub(super) fn color_sacrifice_component(def: &ActivatedDef) -> Option<usize> {
-    let mut parts = Vec::new();
-    atomic_costs(&def.cost, &mut parts);
-    let sacrifices = |part: &&Cost| part.sacrifices_self() || part.parts.any(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD)
-        || part.parts.chosen_permanents().is_some_and(|p| p.n > 0 && p.rule.does.sacrifices());
-    match def.colors_from_sacrifice_component {
-        Some(component) => parts.get(component).filter(|part| sacrifices(part)).map(|_| component),
+/// The place among its cost's parts of the part that sacrifices the permanent whose producible mana the ability refers to
+/// (`sacrifices_for_colors`): the one the ability names (`ActivatedDef::colors_from_sacrifice_part`), or the only one.
+pub(super) fn color_sacrifice_place(def: &ActivatedDef) -> Option<usize> {
+    let parts: Vec<pay::PayPart> = def.cost.parts.iter().collect();
+    let sacrifices = |part: &pay::PayPart| sacrifices_for_colors(part);
+    match def.colors_from_sacrifice_part {
+        Some(place) => parts.get(place).filter(|part| sacrifices(part)).map(|_| place),
         None => {
             let mut matches = parts.iter().enumerate().filter(|(_, part)| sacrifices(part));
             let first = matches.next().map(|(index, _)| index);
             let ambiguous = matches.next().is_some();
-            debug_assert!(!ambiguous, "a mana ability with multiple sacrifice components must specify which determines its colors");
+            debug_assert!(!ambiguous, "a mana ability with several parts that sacrifice must name the one that determines its colors");
             if ambiguous { None } else { first }
         }
     }
@@ -123,15 +109,6 @@ pub(super) fn add_revealed_to_item(cx: &mut Cx, at: usize, revealed: &[ObjectId]
     objects.extend_from_slice(revealed);
     with.members = cx.st().members_push(&objects);
     cx.st().stack_set(at, with);
-}
-
-/// The creature type `source` chose in secret as the text `by` (its own, if none) and who chose it, while it is still the
-/// permanent that chose it, not one that has left the battlefield (CR 607.2d, 400.7).
-pub(super) fn secret_type_of(cx: &Cx, source: ObjectId, by: Option<Linked>) -> Option<(Subtype, PlayerId)> {
-    if !live(cx.s(), source) {
-        return None;
-    }
-    cx.s().secret_subtype(by.unwrap_or_else(|| cx.text_linked(source)))
 }
 
 /// Whether `id` may pay `part` of a cost that has {T} where `taps`, a part that takes permanents chosen (`Does::chooses_permanents`), as the board stands
@@ -287,8 +264,7 @@ pub(crate) fn pay_permanents(cx: &mut Cx, player: PlayerId, how: PermanentAction
 #[derive(Clone)]
 pub(crate) struct Lessened {
     pub origin: CostOrigin,
-    /// Its cost's component (`atomic_costs`), and its place among that component's parts (`PayParts::lessening`).
-    pub component: usize,
+    /// Its place among its cost's parts (`PayParts::lessening`).
     pub place: usize,
     pub part: pay::PayPart,
     pub objects: Vec<ObjectId>,
@@ -316,8 +292,7 @@ impl Lessened {
 /// 118.7a) - or `None`, where it says "up to".
 pub(crate) fn announce_less(cx: &mut Cx, player: PlayerId, spell: ObjectId, origin: CostOrigin, cost: &Cost, settled: &mut dyn FnMut(&mut Cx) -> Option<u32>, out: &mut Vec<Lessened>) -> R<()> {
     let asker = Asker::spell(spell, player);
-    for (component, c) in parts_of(cost).enumerate() {
-    for (place, part) in c.parts.lessening() {
+    for (place, part) in cost.parts.lessening() {
         let Some(less) = part.rule.less else { continue };
         let mut taken: Vec<ObjectId> = out.iter().flat_map(|l| l.objects.iter().copied()).collect();
         taken.sort_unstable();
@@ -345,8 +320,7 @@ pub(crate) fn announce_less(cx: &mut Cx, player: PlayerId, spell: ObjectId, orig
         } else {
             crate::pay::executor::choose_part(cx, Some(CostFor::Spell), &paying, &part)?
         };
-        out.push(Lessened { origin, component, place, part, objects, could });
-    }
+        out.push(Lessened { origin, place, part, objects, could });
     }
     Ok(())
 }
@@ -357,7 +331,7 @@ pub(crate) fn announce_less(cx: &mut Cx, player: PlayerId, spell: ObjectId, orig
 /// so this is only what makes the cast look payable (advice).
 pub(crate) fn most_less(cx: &Cx, player: PlayerId, card: ObjectId, cost: &Cost) -> u32 {
     let asker = Asker::spell(card, player);
-    parts_of(cost).flat_map(|c| c.parts.lessening()).filter(|(_, p)| p.rule.does.act != pay::Act::Tap).map(|(_, part)| {
+    cost.parts.lessening().filter(|(_, p)| p.rule.does.act != pay::Act::Tap).map(|(_, part)| {
         let Some(less) = part.rule.less else { return 0 };
         let paying = pay::Payment::of(asker, None, &part, &[]);
         let take = crate::pay::bans::takes(cx, Some(CostFor::Spell), &paying, part.rule);
@@ -377,7 +351,7 @@ pub(crate) fn most_less(cx: &Cx, player: PlayerId, card: ObjectId, cost: &Cost) 
 /// judges each apart, the permanent kept out of what makes the mana (`available_without`).
 pub(crate) fn tapped_less(cx: &Cx, player: PlayerId, card: ObjectId, cost: &Cost) -> Vec<(ObjectId, u32)> {
     let asker = Asker::spell(card, player);
-    parts_of(cost).flat_map(|c| c.parts.lessening()).filter(|(_, p)| p.rule.does.act == pay::Act::Tap).flat_map(|(_, part)| {
+    cost.parts.lessening().filter(|(_, p)| p.rule.does.act == pay::Act::Tap).flat_map(|(_, part)| {
         let Some(less) = part.rule.less else { return Vec::new() };
         let paying = pay::Payment::of(asker, None, &part, &[]);
         let take = crate::pay::bans::takes(cx, Some(CostFor::Spell), &paying, part.rule);

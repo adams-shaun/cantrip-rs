@@ -13,10 +13,10 @@ use crate::cast::cost::{add_extra_totals, cost_addition_sources, cost_additions_
 use crate::layers::summoning_sick;
 use crate::mana::yields::advised_productions;
 use crate::pay::parts::{
-    atomic_costs, can_pay_life_for, choose_candidates,
+    can_pay_life_for, choose_candidates,
     group_allows, life_fixed, life_restricted,
-    measured_most_now, parts_of, payable_life_for, pays_permanents,
-    permanent_allowed, permanent_parts, secret_type_of,
+    measured_most_now, payable_life_for, pays_permanents,
+    permanent_allowed, permanent_parts,
 };
 use crate::pay::window::{mana_ability_options_as, ManaWindow};
 use crate::permissions::{exile_casts_of, granted_ways_of, own_zone_casts, spell_alternatives_of};
@@ -69,18 +69,16 @@ pub(crate) fn can_pay_other_as(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judg
 /// mana ability's while mana abilities are being looked at (`Judged::Nested`).
 fn permanent_costs_payable(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judged, paid: Option<CostFor>) -> bool {
     let Asker { source, controller, .. } = *asker;
-    let mut components = Vec::new();
-    for cost in costs { atomic_costs(cost, &mut components); }
     let source_tapped = costs.iter().any(|c| c.taps());
     let source_moved = costs.iter().any(|c| c.sacrifices_self() || c.returns_self() || c.exiles_self());
     // The permanent that gave the ability, where a part takes it away, pays nothing else (CR 118.3).
     let granter_taken = costs.iter().any(|c| c.parts.iter().any(|p| p.rule.does.what == What::Giver && p.rule.does.act == Act::Remove));
     let objects = cx.permanents_of(controller);
-    let tappable = if judged == Judged::Nested || !components.iter().any(|c| permanent_parts(c).any(|p| p.rule.does.tapped)) {
+    let tappable = if judged == Judged::Nested || !costs.iter().any(|c| permanent_parts(c).any(|p| p.rule.does.tapped)) {
         Vec::new()
     } else { tappable_for_mana(cx, controller) };
     let mut parts = Vec::new();
-    for c in components {
+    for &c in costs {
         let effective = source_tapped || c.taps();
         // One whose X is yet to be announced takes the least X may be ("one or more", `PayRule::least`).
         for p in permanent_parts(c).map(|p| if p.x { PayPart { n: p.rule.least, x: false, ..p } } else { p }).filter(|p| p.n > 0) {
@@ -150,7 +148,7 @@ fn payable_by_then(cx: &Cx, asker: &Asker, costs: &[&Cost], judged: Judged, paid
     if !feeds || judged == Judged::Nested {
         return false;
     }
-    let parts = || costs.iter().flat_map(|cost| parts_of(cost));
+    let parts = || costs.iter().copied();
     let chooses = |p: &Cost| p.parts.chooses_permanents() || p.choose.is_some() || !p.parts.asks_nothing();
     // An ability's cost is its own here, which a static ability may yet add mana to (CR 601.2f by way of 602.2b).
     let no_mana = judged == Judged::Activation && costs.iter().all(|c| c.mana.is_zero()) && (paid != Some(CostFor::Ability) || cost_change_sources(cx).is_empty());
@@ -189,18 +187,11 @@ fn payable_after_life(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid:
     if judged == Judged::Nested {
         return false;
     }
-    let chooses = parts_of(cost).any(|p| {
-        p.parts.chooses_permanents() || p.choose.is_some() || !p.parts.asks_nothing()
-    });
+    let chooses = cost.parts.chooses_permanents() || cost.choose.is_some() || !cost.parts.asks_nothing();
     if !chooses {
         return false;
     }
-    // A cost of separate parts keeps each part's life and energy with it.
-    let (required, energy) = if cost.components.is_empty() {
-        (cost.life(), cost.energy())
-    } else {
-        parts_of(cost).fold((0, 0), |(l, e), p| (l + p.life(), e + p.energy()))
-    };
+    let (required, energy) = (cost.life(), cost.energy());
     let mut phyrexian: u64 = u64::from(cost.mana.phyrexian_symbols());
     let mut mana_owed = !cost.mana.is_zero();
     // A spell's other costs are paid with this one, in the order its caster chooses: the life its mana cost's Phyrexian
@@ -214,7 +205,7 @@ fn payable_after_life(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, paid:
         phyrexian += u64::from(def.cost.phyrexian_symbols());
         mana_owed |= !def.cost.is_zero();
         symbols = symbols.plus(&def.cost);
-        let life_of = |c: &Cost| -> u64 { if c.components.is_empty() { u64::from(c.life()) } else { parts_of(c).map(|p| u64::from(p.life())).sum() } };
+        let life_of = |c: &Cost| -> u64 { u64::from(c.life()) };
         elsewhere += def.additional_cost.as_ref().map_or(0, life_of);
         elsewhere += def.additional_choice.iter().map(|c| life_of(&c.cost)).max().unwrap_or(0);
         elsewhere += def.optional_cost.as_ref().map_or(0, |o| life_of(&o.cost));
@@ -324,7 +315,7 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
         let def = cx.card(cx.s().obj(source).card);
         let hand = cx.s().zone(Zone::hand(controller)).iter().filter(|&&c| c != source).count();
         let discards = |c: &Cost| -> usize {
-            parts_of(c).map(|p| if p.parts.discards_hand() { hand } else { p.parts.chosen_discards() as usize }).sum::<usize>().min(hand)
+            (if c.parts.discards_hand() { hand } else { c.parts.chosen_discards() as usize }).min(hand)
         };
         def.additional_cost.as_ref().map_or(0, discards)
             + def.additional_choice.iter().map(|c| discards(&c.cost)).max().unwrap_or(0)
@@ -333,19 +324,15 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
     // A discard among the cost's parts puts cards into the graveyard that an exile from it, paid after it, may take
     // (CR 601.2h: the parts are paid in the order the payer chooses): as many as it discards.
     let discarded_for_graveyard = || -> usize {
-        let mut cost_parts = Vec::new();
-        atomic_costs(cost, &mut cost_parts);
         let hand = cx.s().zone(Zone::hand(controller)).iter().filter(|&&c| c != source).count();
-        cost_parts.iter().map(|part| {
-            let mut n = part.parts.chosen_discards() as usize;
-            // As many as the payer chooses ("discard one or more"): the whole hand at most.
-            if part.parts.iter().any(|p| p.rule.does.discards() && p.rule.does.what == What::Chosen && !p.rule.does.counts && !p.x) {
-                n = hand;
-            }
-            if part.parts.discards_hand() { n = hand; }
-            if part.discards_self() { n += 1; }
-            n
-        }).sum::<usize>() + discarded_elsewhere()
+        let mut n = cost.parts.chosen_discards() as usize;
+        // As many as the payer chooses ("discard one or more"): the whole hand at most.
+        if cost.parts.iter().any(|p| p.rule.does.discards() && p.rule.does.what == What::Chosen && !p.rule.does.counts && !p.x) {
+            n = hand;
+        }
+        if cost.parts.discards_hand() { n = hand; }
+        if cost.discards_self() { n += 1; }
+        n + discarded_elsewhere()
     };
     // A creature's {T} ability needs it under its controller's control since their turn began, unless it has haste or the
     // ability may be activated as though it had (CR 302.6).
@@ -391,16 +378,11 @@ fn can_pay_other_judged(cx: &Cx, asker: &Asker, cost: &Cost, judged: Judged, pai
     {
         return false;
     }
-    // A type chosen in secret is revealed only by the player who chose it (CR 607.2d), and only by the permanent that chose it.
-    if cost.reveal_secret_type && !secret_type_of(cx, source, by).is_some_and(|(_, chooser)| chooser == controller) {
-        return false;
-    }
     // The parts that take permanents chosen are judged together, each permanent paying one of them (CR 118.3).
-    if (!cost.components.is_empty() || cost.parts.chooses_permanents()) && !permanent_costs_payable(cx, asker, &[cost], judged, paid) {
+    if cost.parts.chooses_permanents() && !permanent_costs_payable(cx, asker, &[cost], judged, paid) {
         return false;
     }
-    // Each independent choice retains its own filter.
-    if parts_of(cost).any(|part| part.choose.is_some() && choose_candidates(cx, controller, part, source, by, judged == Judged::Cast).is_empty()) {
+    if cost.choose.is_some() && choose_candidates(cx, controller, cost, source, by, judged == Judged::Cast).is_empty() {
         return false;
     }
     // {T} alone was judged above, the parts that take permanents chosen with each other (`permanent_costs_payable`), and life
@@ -740,7 +722,6 @@ fn mana_feed_here(cx: &Cx, player: PlayerId) -> (ManaFeed, FedCards, FedCards) {
 /// takes it from there).
 pub(crate) fn takes_a_permanent(cost: &Cost) -> bool {
     cost.parts.iter().any(|p| p.rule.does.act == Act::Remove && p.rule.does.from.meets(Zones::BATTLEFIELD))
-        || cost.components.iter().any(takes_a_permanent)
 }
 
 /// Whether paying a spell's own costs beside its mana cost, whichever way it is cast, may take a permanent off the

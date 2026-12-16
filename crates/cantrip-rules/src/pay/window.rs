@@ -34,7 +34,7 @@ use crate::pay::offer::{
     takes_a_permanent,
 };
 use crate::pay::parts::{
-    atomic_costs, can_pay_life, color_sacrifice_component, granter_pays, pays_permanents, permanent_parts, source_counter_x_cost,
+    can_pay_life, color_sacrifice_place, granter_pays, pays_permanents, permanent_parts, source_counter_x_cost,
 };
 use crate::special::{granted_special_actions, mana_special_action, SPECIAL_ACTION_LIMIT, take_mana_special_action};
 
@@ -121,33 +121,30 @@ pub(crate) fn mana_ability_options_as(cx: &Cx, player: PlayerId, window: ManaWin
                     .map(Target::Object)
                     .collect();
                 option.targets_required = p.n;
-                // A cost of separately specified parts, or one a cost change may rewrite, chooses its objects as each part
-                // is paid (`activate_mana`), not with the activation.
+                // A cost a cost change may rewrite chooses its objects as each part is paid (`activate_mana`), not with the
+                // activation.
                 // So does one with too few of them now, payable only once its life is paid (`payable_after_life`, CR 601.2h).
-                option.targets_optional = !def.cost.components.is_empty() || !changers.is_empty() || def.cost_change.is_some()
+                option.targets_optional = !changers.is_empty() || def.cost_change.is_some()
                     || option.target_candidates.len() < p.n as usize
                     // Two parts that take permanents choose theirs each as it is paid.
                     || permanent_parts(&def.cost).count() > 1;
             }
             if def.colors_from_sacrifice {
-                // Each sacrifice component has its own filter. Other permanent operations do not name the object
-                // whose producible mana the ability refers to.
+                // The part that sacrifices the permanent names it, with its own filter (`color_sacrifice_place`). Other permanent
+                // operations do not name the object whose producible mana the ability refers to.
                 let (mut colors, mut colorless) = (ColorSet::NONE, false);
-                let mut parts = Vec::new();
-                atomic_costs(&def.cost, &mut parts);
                 let asker = Asker { instance: None, source: id, controller: player, by, spell: false };
                 let mut candidates = Vec::new();
-                let Some(color_component) = color_sacrifice_component(def) else { continue };
-                for (component, part) in parts.into_iter().enumerate() {
-                    if component != color_component { continue; }
-                    if part.sacrifices_self() { candidates.push(id); }
-                    if part.parts.any(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD) {
-                        if let Some(grant) = option.granted_by.and_then(|g| g.some()) { candidates.push(grant.object); }
-                    }
-                    for p in permanent_parts(part).filter(|p| p.rule.does.sacrifices()) {
-                        candidates.extend(cx.permanents_of(player).into_iter().filter(|&o|
-                            pays_permanents(cx, part.taps(), &p, &asker, o, Some(CostFor::ManaAbility))));
-                    }
+                let Some(place) = color_sacrifice_place(def) else { continue };
+                let Some(part) = def.cost.parts.iter().nth(place) else { continue };
+                let does = &part.rule.does;
+                if does.is_from(pay::What::Source, pay::Act::Remove, pay::Zones::BATTLEFIELD, pay::Zones::GRAVEYARD) { candidates.push(id); }
+                if does.is(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD) {
+                    if let Some(grant) = option.granted_by.and_then(|g| g.some()) { candidates.push(grant.object); }
+                }
+                if does.chooses_permanents() && does.sacrifices() {
+                    candidates.extend(cx.permanents_of(player).into_iter().filter(|&o|
+                        pays_permanents(cx, def.cost.taps(), &part, &asker, o, Some(CostFor::ManaAbility))));
                 }
                 for land in candidates {
                     let (c, n) = producible_types(cx, land);
@@ -388,19 +385,15 @@ fn activate_mana_worded(
     // Nor do any where the activation names none of them: none could pay it until another part of its cost is paid.
     let late = def.cost.parts.chosen_permanents().is_some_and(|p| p.rule.does.tapped || p.n > 0 && sacrifice.is_empty())
         || permanent_parts(&def.cost).count() > 1;
-    let color_component = if def.colors_from_sacrifice { color_sacrifice_component(def) } else { None };
+    let color_place = if def.colors_from_sacrifice { color_sacrifice_place(def) } else { None };
     // A color named for the source itself or the permanent that gave the ability, sacrificed for it (CR 106.7), is read
     // as that part of the cost is paid: no permanent comes with the activation for it.
-    let by_itself = color_component.is_some_and(|at| {
-        let mut parts = Vec::new();
-        atomic_costs(&def.cost, &mut parts);
-        parts.get(at).is_some_and(|part| part.sacrifices_self() || part.parts.any(pay::What::Giver, pay::Act::Remove, pay::Zones::GRAVEYARD))
-    });
-    let dynamic = late || by_itself || !def.cost.components.is_empty() || def.cost_change.is_some() || !cost_change_sources(cx).is_empty();
+    let by_itself = color_place.and_then(|at| def.cost.parts.iter().nth(at)).is_some_and(|part| part.rule.does.what.given());
+    let dynamic = late || by_itself || def.cost_change.is_some() || !cost_change_sources(cx).is_empty();
     let chosen: Vec<ObjectId> = if dynamic { Vec::new() } else { sacrifice.iter().filter_map(|t| t.object()).collect() };
 
     let mut adds_nothing = false;
-    if def.colors_from_sacrifice && (!dynamic || color_component.is_none()) {
+    if def.colors_from_sacrifice && (!dynamic || color_place.is_none()) {
         adds_nothing = sacrificed_names(cx, &chosen, color, colorless)?;
     }
     // Mana and a variable counter cost refer to this activation's one X (CR 107.3k, 602.2b, 605.3a).
@@ -464,7 +457,7 @@ fn activate_mana_worded(
     let granted = Grant::of(granted_by(cx, source, None, index as usize, ability, &std::cell::OnceCell::new()));
     let granter = granted.some().map(|grant| grant.object).filter(|&id| granter_pays(cx, &whole, player, id));
     if whole.names_granter() && granter.is_none() { return Err(Stop::Cancel); }
-    let colors = if def.colors_from_sacrifice && dynamic { color_component.map(|which| (which, color, colorless)) } else { None };
+    let colors = if def.colors_from_sacrifice && dynamic { color_place.map(|which| (which, color, colorless)) } else { None };
     let scope = PaymentScope::ManaAbility { linked: Linked { object: source, text: cx.g.cards.linked_card(ability.card), acquired }, asker: Asker::ability(source, player, instance, by), granter, colors };
     // The life its total asks besides its mana, paid once the mana abilities that pay its mana are done (CR 601.2g-h).
     // Its own cost's, the way chosen's and the additional costs' (`imposed` holds both).

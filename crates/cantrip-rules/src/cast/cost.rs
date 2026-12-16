@@ -1234,8 +1234,8 @@ pub(super) fn least_cost_parts(
     }
     // "Costs {1} less for each permanent sacrificed this way": as little as sacrificing every permanent that could be.
     let off = match def.additional_cost {
-        Some(c) if c.less_each > 0 && c.parts.measures_x() => {
-            crate::pay::parts::spell_measured_most(cx, card, player, c.parts.iter()) * u32::from(c.less_each)
+        Some(c) if c.less_each() > 0 && c.parts.measures_x() => {
+            crate::pay::parts::spell_measured_most(cx, card, player, c.parts.iter()) * u32::from(c.less_each())
         }
         _ => 0,
     };
@@ -1330,17 +1330,15 @@ pub(crate) fn life_for_mana_value(def: &CardDef) -> Cost {
     Cost::pay_life(def.cost.mana_value())
 }
 
-/// Totals for independently retained extra cost components. Permanent selection and payment use the original components;
+/// Totals for the extra costs a payment keeps apart (`Bill::extra`). Permanent selection and payment use the original costs;
 /// combining their filters or actions here would lose their identity. `None` where the two can't be held as one total
 /// (`Cost::try_and`: more parts between them than a cost holds, `PayParts::MOST`), which no cast of a card implemented
 /// reaches (docs/known-issues.md, KI-129): the action can't be paid then, and is taken back, never judged by less than it asks.
 pub(crate) fn add_extra_totals(mut a: Cost, mut b: Cost) -> Option<Cost> {
     a.parts = a.parts.without_chosen_permanents();
-    a.components = &[];
     b.parts = b.parts.without_chosen_permanents();
-    b.components = &[];
-    // The aggregate is only advice and mana accounting. The independently scheduled components retain each
-    // choice and its filter; merging two choice fields would discard an operation.
+    // The aggregate is only advice and mana accounting. The costs scheduled apart retain each choice and its filter; merging
+    // two choice fields would discard an operation.
     if a.choose.is_some() { b.choose = None; }
     a.try_and(b)
 }

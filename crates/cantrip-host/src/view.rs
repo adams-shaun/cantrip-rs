@@ -1366,7 +1366,7 @@ impl<'a> Projector<'a> {
             oracle_text: text,
             ..Default::default()
         };
-        // The creature type revealed as its cost was paid (`Cost::reveal_secret_type`, CR 601.2h) is public, as the one a spell's
+        // The creature type revealed as its cost was paid (`pay::source::REVEAL_SECRET_TYPE`, CR 601.2h) is public, as the one a spell's
         // cost announced is (`describe`): it decides what the ability does, and the permanent that chose it may be gone.
         if let Some(sub) = item.announced_type() {
             view.choices.push(ChoiceView { key: "creature type".into(), value: sub.name().to_string(), ..Default::default() });

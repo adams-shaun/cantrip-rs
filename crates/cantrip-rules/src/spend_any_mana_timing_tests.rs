@@ -54,7 +54,7 @@ static ENGINE: CardDef = CardDef {
     name: "Spend Timing Test Engine",
     types: TypeSet::of(&[CardType::Artifact]),
     abilities: &[ability(
-        Cost::sequence(&[cost("{R}{R}"), Cost::sacrifice(1, is_artifact), Cost::sacrifice(1, is_creature)]),
+        cost("{R}{R}").and(Cost::sacrifice(1, is_artifact)).and(Cost::sacrifice(1, is_creature)),
         gain_three,
         "{R}{R}, Sacrifice an artifact, Sacrifice a creature: You gain 3 life.",
     )],
@@ -189,7 +189,7 @@ static GOLEM: CardDef = CardDef {
     power: Some(1),
     toughness: Some(1),
     abilities: &[ability(
-        Cost::sequence(&[cost("{R}{R}"), Cost::sacrifice(1, is_artifact), Cost::sacrifice(1, is_creature)]),
+        cost("{R}{R}").and(Cost::sacrifice(1, is_artifact)).and(Cost::sacrifice(1, is_creature)),
         gain_three,
         "{R}{R}, Sacrifice an artifact, Sacrifice a creature: You gain 3 life.",
     )],
@@ -267,7 +267,7 @@ static SCARAB: CardDef = CardDef {
     power: Some(1),
     toughness: Some(1),
     abilities: &[ability(
-        Cost::sequence(&[cost("{R}{R}"), Cost::sacrifice(1, is_artifact), Cost::sacrifice(1, is_creature)]),
+        cost("{R}{R}").and(Cost::sacrifice(1, is_artifact)).and(Cost::sacrifice(1, is_creature)),
         gain_three,
         "{R}{R}, Sacrifice an artifact, Sacrifice a creature: You gain 3 life.",
     )],

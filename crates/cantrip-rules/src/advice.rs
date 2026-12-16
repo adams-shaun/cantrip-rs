@@ -698,8 +698,8 @@ pub fn sacrifices_for_reduction(advice: &Advice, spell: ObjectId, player: Player
     let game = advice.game;
     let obj = game.state.obj(spell);
     let def = game.cards.get(game.cards.cast_as(obj));
-    let cost = def.additional_cost.filter(|c| c.less_each > 0 && c.parts.measures_x())?;
-    Some((cost.less_each, advice.with(|cx| crate::pay::parts::spell_measured_most(cx, spell, player, cost.parts.iter())) as usize))
+    let cost = def.additional_cost.filter(|c| c.less_each() > 0 && c.parts.measures_x())?;
+    Some((cost.less_each(), advice.with(|cx| crate::pay::parts::spell_measured_most(cx, spell, player, cost.parts.iter())) as usize))
 }
 
 /// For an announcement of an X paid in mana (CR 601.2b) - an {X} in a spell's mana cost or an activation cost, or a kicker

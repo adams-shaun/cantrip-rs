@@ -21,7 +21,7 @@ use crate::pay::offer::{
     can_pay_other_as, imposed_any, imposed_payable, Judged, life_by_payment, mana_ability_payable, takes_a_permanent,
 };
 use crate::pay::parts::{
-    atomic_costs, life_fixed, life_restricted, parts_of, payable_life_for, pays_permanents,
+    life_fixed, life_restricted, payable_life_for, pays_permanents,
     source_counter_x_cost,
 };
 use crate::pay::window::{ManaWindow, UnderWay};
@@ -993,19 +993,16 @@ impl Claim {
 /// pays nothing here, nor does a tap of X permanents (`tap_x_untapped`, a measured part): those are judged as they were.
 pub(crate) fn claims_of(costs: &[&Cost], source: ObjectId, by: Option<Linked>) -> Vec<Claim> {
     fn taps_permanents(cost: &Cost) -> bool {
-        cost.parts.chooses_permanents_to(pay::Act::Tap) || cost.components.iter().any(taps_permanents)
+        cost.parts.chooses_permanents_to(pay::Act::Tap)
     }
     // Nearly every cost taps none: nothing allocated for it.
     if !costs.iter().any(|c| taps_permanents(c)) {
         return Vec::new();
     }
-    let mut parts = Vec::new();
-    for cost in costs {
-        atomic_costs(cost, &mut parts);
-    }
     let tap = costs.iter().any(|c| c.taps());
-    parts
-        .into_iter()
+    costs
+        .iter()
+        .copied()
         .flat_map(|part| {
             let taps = tap || part.taps();
             crate::pay::parts::permanent_parts(part).filter(|p| p.rule.does.act == pay::Act::Tap && p.n > 0).map(move |p| Claim { taps, p, source, by }).collect::<Vec<_>>()
@@ -2082,7 +2079,7 @@ impl Repeat {
 
 /// Whether paying `cost` takes cards of the hand.
 fn takes_from_hand(cost: &Cost) -> bool {
-    parts_of(cost).any(|p| p.parts.takes_from_hand())
+    cost.parts.takes_from_hand()
 }
 
 /// Whether a part takes cards its payer chooses of a hand or a graveyard ("Discard a card", "Exile a card from your graveyard"):
@@ -2094,7 +2091,7 @@ fn takes_a_card(p: &pay::PayPart) -> bool {
 
 /// How many cards of the hand `cost` has to take.
 pub(crate) fn cards_of_hand(cost: &Cost) -> u32 {
-    parts_of(cost).map(|p| p.parts.discards() + p.parts.exiled_from_hand()).sum()
+    cost.parts.discards() + cost.parts.exiled_from_hand()
 }
 
 /// How many cards are in the player's hand, `skip` left out.

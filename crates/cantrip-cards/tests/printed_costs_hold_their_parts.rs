@@ -51,7 +51,7 @@ fn every_printed_cost_holds_all_its_parts() {
 /// What a cast or an activation joins as it is made (`cantrip_rules`' `add_extra_totals`): each cost's parts but those that take
 /// permanents chosen, which each cost keeps on its own, joined with `try_and`; the first choice of an object kept.
 fn join(a: Cost, b: Cost) -> Option<Cost> {
-    let strip = |c: Cost| Cost { parts: c.parts.without_chosen_permanents(), components: &[], ..c };
+    let strip = |c: Cost| Cost { parts: c.parts.without_chosen_permanents(), ..c };
     let (a, mut b) = (strip(a), strip(b));
     if a.choose.is_some() {
         b.choose = None;
@@ -65,7 +65,8 @@ fn any_card(_: &dyn Query, _: &Asker, _: ObjectId) -> bool {
 
 /// The claim of KI-129 proved on the card table, not a sample: whatever a cast joins - the card's additional cost, what any
 /// permission in the table adds (a granted or lasting way's, with each of its ways of paying; an exile cast's; retrace's discard
-/// of a land card), escalate's, each of its own ways of paying an additional cost, its optional cost, its kicker's and the cost
+/// of a land card), escalate's, each of its own ways of paying an additional cost, its optional cost, its kicker's (each paid once
+/// and paid again, multikicker's, replicate's and escalate's, `Cost::times`) and the cost
 /// its targets define - and whatever an activation joins (its cost and each of its ways of paying it), comes to no more than a
 /// cost holds. Every permission is tried with every card, more than the game allows, so what passes here passes in play.
 #[test]
@@ -89,8 +90,11 @@ fn every_join_a_cast_or_an_activation_makes_holds_all_its_parts() {
     for card in table.cards.iter() {
         let own_choices: Vec<Cost> = if card.additional_choice.is_empty() { vec![Cost::NONE] } else { card.additional_choice.iter().map(|c| c.cost).collect() };
         let optional = [Cost::NONE, card.optional_cost.map_or(Cost::NONE, |o| o.cost)];
-        let kicker = [Cost::NONE, card.kicker.and_then(|k| k.extra).unwrap_or(Cost::NONE)];
-        let escalate = [Cost::NONE, card.modal.and_then(|m| m.escalate).unwrap_or(Cost::NONE)];
+        // A cost paid again - multikicker's and replicate's, escalate's for each mode beyond the first - is one cost paid so many
+        // times (`Cost::times`), never one more part for each time: each is joined as paid once and as paid many times.
+        let again = |c: Option<Cost>, times: u32| c.into_iter().flat_map(move |c| [Some(c), c.times(times)]).flatten();
+        let kicker: Vec<Cost> = std::iter::once(Cost::NONE).chain(again(card.kicker.and_then(|k| k.extra), if card.kicker.is_some_and(|k| k.multi) { 7 } else { 1 })).collect();
+        let escalate: Vec<Cost> = std::iter::once(Cost::NONE).chain(again(card.modal.and_then(|m| m.escalate), 3)).collect();
         let targets = [Cost::NONE, if card.cost_of_targets.is_some() { of_targets } else { Cost::NONE }];
         for (name, additional, choices) in &permissions {
             let way_choices: Vec<Cost> = if choices.is_empty() { vec![Cost::NONE] } else { choices.clone() };
@@ -98,11 +102,11 @@ fn every_join_a_cast_or_an_activation_makes_holds_all_its_parts() {
                 wrong.push(format!("{}: additional cost with {name}", card.name));
                 continue;
             };
-            for e in escalate {
+            for &e in &escalate {
                 for own in &own_choices {
                     for way in &way_choices {
                         for o in optional {
-                            for k in kicker {
+                            for &k in &kicker {
                                 for t in targets {
                                     let total = [e, *own, *way, o, k, t].into_iter().try_fold(owed, join);
                                     match total {

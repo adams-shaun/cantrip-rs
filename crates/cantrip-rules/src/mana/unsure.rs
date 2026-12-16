@@ -13,7 +13,6 @@ use crate::cast::cost::{cost_additions_as, mana_activation_cost};
 use crate::layers;
 use crate::mana::available::{Alternative, Available};
 use crate::pay::offer::{activation_takes_a_permanent, imposed_any, imposed_takes, takes_a_permanent};
-use crate::pay::parts::parts_of;
 
 /// What the mana abilities a player could activate take off the battlefield, gathered as they are counted (`available_on`).
 #[derive(Default)]
@@ -34,14 +33,13 @@ pub(crate) struct Taking {
 
 /// Whether the mana ability `def`, its cost `cost` as changed, discards cards, in one of the ways it may be paid.
 pub(crate) fn discards(def: &ActivatedDef, cost: &Cost) -> bool {
-    std::iter::once(cost).chain(def.cost_choice.iter().map(|way| &way.cost)).flat_map(parts_of).any(|p| p.parts.discards_hand() || p.parts.discards() > 0)
+    std::iter::once(cost).chain(def.cost_choice.iter().map(|way| &way.cost)).any(|p| p.parts.discards_hand() || p.parts.discards() > 0)
 }
 
 impl Taking {
     /// Notes the mana ability `def` of `id`, whose cost could be paid: whether paying it takes a permanent.
     pub(crate) fn note(&mut self, cx: &Cx, changers: &[ObjectId], player: PlayerId, costed: Costed, id: ObjectId, def: &ActivatedDef) -> bool {
         let another = def.cost.parts.chooses_permanents_to(pay::Act::Remove)
-            || !def.cost.components.is_empty() && takes_a_permanent(&def.cost)
             || def.cost.parts.iter().any(|p| p.rule.does.what == pay::What::Giver && p.rule.does.act == pay::Act::Remove)
             || def.cost_choice.iter().any(|way| takes_a_permanent(&way.cost))
             || imposed_takes(cx, changers, cx, player, costed);
@@ -63,7 +61,6 @@ impl Taking {
 pub(crate) fn pays_from_graveyard(def: &ActivatedDef, cost: &Cost) -> bool {
     std::iter::once(cost)
         .chain(def.cost_choice.iter().map(|way| &way.cost))
-        .flat_map(parts_of)
         .any(|p| p.parts.iter().any(|part| part.rule.does.from.meets(pay::Zones::GRAVEYARD)))
 }
 
@@ -333,7 +330,7 @@ fn counter_read(kind: CounterKind, reads: StaticReads) -> bool {
 /// Whether the mana ability `def` takes counters in a way that is not worked out, and it matters which: as many as its controller
 /// chooses (Haruspex), or of other permanents.
 fn counts_counters(def: &ActivatedDef, reads: StaticReads) -> bool {
-    parts_of(&def.cost).any(|p| {
+    std::iter::once(&def.cost).any(|p| {
         p.removes_any_counter() || p.removes_counters_among() > 0 || p.removes_x_counters().is_some_and(|kind| counter_read(kind, reads))
     })
 }
@@ -343,7 +340,6 @@ fn moves_cards(def: &ActivatedDef) -> bool {
     pays_from_graveyard(def, &def.cost)
         || std::iter::once(&def.cost)
             .chain(def.cost_choice.iter().map(|way| &way.cost))
-            .flat_map(parts_of)
             .any(|p| p.parts.takes_from_hand())
 }
 

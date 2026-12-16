@@ -484,7 +484,7 @@ fn the_cards_exiled_from_the_hand_to_pay_less_are_a_step_of_the_payment() {
     let scope = b.scope();
     let extra = [(CostOrigin::PrintedAdditional, cost)];
     let less = cost.parts.iter().next().unwrap();
-    let lessened = [Lessened { origin: CostOrigin::PrintedAdditional, component: 0, place: 0, part: less, objects: vec![hand[0]], could: hand.clone() }];
+    let lessened = [Lessened { origin: CostOrigin::PrintedAdditional, place: 0, part: less, objects: vec![hand[0]], could: hand.clone() }];
     let bill = Bill { extra: &extra, lessened: &lessened, ..Bill::of(YOU, source, scope, &Cost::NONE, ManaCost::ZERO, &helpers) };
     assert!(matches!(pay_scheduled_costs(&mut cx(&mut b.g), &bill, &mut Deferred::default()), Err(Stop::Suspend)));
     let RequestKind::ChooseCards { cards, .. } = b.asked() else { panic!("the other part's card") };
@@ -611,4 +611,17 @@ fn the_tap_symbol_of_a_summoning_sick_creature_cant_be_paid() {
     let creature = b.source;
     sick(&mut b, &[creature]);
     assert!(judged(&mut b, &TAP, creature, None), "its abilities may be activated as though it had haste");
+}
+
+/// What reveals a choice made in secret (`PayRule::reveals`) is listed after the rest, what is done to the source among them,
+/// as the old step was, however the card prints it: "Reveal the creature type you chose" printed before "Sacrifice this" is
+/// still listed after it (`Steps::Reveals`), though the reveal names the source as such a part does.
+#[test]
+fn a_reveal_of_a_secret_choice_is_listed_after_the_rest() {
+    for cost in [REVEAL_SECRET_TYPE.and(SACRIFICE_THIS), SACRIFICE_THIS.and(REVEAL_SECRET_TYPE)] {
+        let mut steps = Vec::new();
+        append_fixed_payments(&mut steps, CostOrigin::CastingWay, 0, &cost, &[], &[], SourceText::Own, 0, false);
+        let reveals: Vec<bool> = steps.iter().map(|step| matches!(step, SpellPayment::Part { part, .. } if part.rule.reveals.is_some())).collect();
+        assert_eq!(reveals, [false, true]);
+    }
 }

@@ -166,19 +166,19 @@ impl LeftBattlefield {
 /// one it became (CR 400.7).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Event {
-    /// An object paid a distinct spell cost component; its identity is the one before any zone change.
+    /// An object paid a part of one of a spell's costs (its receipt); its identity is the one before any zone change.
     CostObjectPaid { spell: ObjectId, object: ObjectId, receipt: u32 },
-    /// An old permanent paid one specific component of a stack activation.
+    /// An old permanent paid a part of a stack activation's cost (its receipt).
     AbilityCostObjectPaid { serial: u32, object: ObjectId, receipt: u32 },
     /// A distinct payment requested by a resolving spell or ability; its identity is its journal position.
     ResolutionPaymentBegan { payment: u32, source: ObjectId, payer: PlayerId, resolving: Option<u32> },
-    /// An object paid one component of that resolution payment, identified before any zone change.
+    /// An object paid a part of that resolution payment, identified before any zone change.
     ResolutionCostObjectPaid { payment: u32, source: ObjectId, payer: PlayerId, object: ObjectId, receipt: u32 },
     /// A token made by an ability, with the exact linked text and acquisition (CR 607.2c, 607.5).
     TokenCreatedByAbility { token: ObjectId, by: Linked, ability: AbilityRef },
     /// One locked total payment for a declaration of attackers (CR 508.1h-j).
     CombatPaymentBegan { payment: u32, payer: PlayerId },
-    /// An object paid a component imposed by `source` for `attacker`'s attack.
+    /// An object paid a part of the cost `source` imposes for `attacker`'s attack.
     CombatCostObjectPaid { payment: u32, source: ObjectId, attacker: ObjectId, payer: PlayerId, object: ObjectId, receipt: u32 },
     /// An ability copy's serial and the serial it copied, including copies of copies.
     AbilityCopied { copy: u32, original: u32 },
